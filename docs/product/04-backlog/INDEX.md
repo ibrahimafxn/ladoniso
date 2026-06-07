@@ -3,9 +3,9 @@ id: BACKLOG-INDEX
 titre: Index du backlog produit Doniso
 version: 1.0
 date: 2026-05-27
-total_epics: 13
-total_stories: 60
-total_points: 434
+total_epics: 15
+total_stories: 76
+total_points: 581
 ---
 
 # 📋 Backlog produit — Doniso
@@ -29,7 +29,9 @@ total_points: 434
 | 🔔 Notifications push PWA | [EPIC-PUSH](epics/EPIC-PUSH-notifications-pwa.md) | 6 | 42 | 🔴 Haute | À démarrer |
 | 🟪 Sécurité & ARTCI | [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | 3 | 29 | 🔴 Critique | En cours (US-SEC-03 fait) |
 | 🟦 Mobile | [EPIC-MOB](epics/EPIC-MOB-mobile.md) | 3 | 34 | 🔴 Haute | À démarrer |
-| **Total** | — | **60** | **434** | — | — |
+| 🎨 Design System & Ergonomie unifiée | [EPIC-UX](epics/EPIC-UX-design-system-ergonomie.md) | 8 | 76 | 🔴 Haute | À démarrer |
+| 🧭 Parcours utilisateur parfait | [EPIC-PAR](epics/EPIC-PAR-parcours-utilisateur-parfait.md) | 8 | 71 | 🔴 Haute | En cours |
+| **Total** | — | **76** | **581** | — | — |
 
 ## 🎯 Priorités principales (priorité × valeur business)
 
@@ -64,9 +66,9 @@ total_points: 434
 
 Plan d'exécution lié : [PLAN_SPRINTS_V2_MINISTERIEL](../05-roadmap/PLAN_SPRINTS_V2_MINISTERIEL.md).
 
-- [epics/](epics/) — 13 fiches épic détaillées
+- [epics/](epics/) — 15 fiches épic détaillées
 - [features/](features/) — découpages intermédiaires (à venir si besoin)
-- [user-stories/](user-stories/) — 60 user stories
+- [user-stories/](user-stories/) — 76 user stories
 - [bugs/](bugs/) — défauts détectés
 - [techniques/](techniques/) — dette technique, refactoring
 - [_TEMPLATE_epic.md](_TEMPLATE_epic.md) / [_TEMPLATE_story.md](_TEMPLATE_story.md) — templates

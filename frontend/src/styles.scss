@@ -88,113 +88,39 @@
   --ui-tab-active-bg: var(--color-primary-light);
   --ui-tab-active-text: var(--color-primary-dark);
   --ui-focus-ring: color-mix(in srgb, var(--ui-primary) 18%, transparent);
+
+  /* =============================================
+     US-UX-01 — Couche de tokens canonique (source unique sémantique)
+     Les composants consomment ces tokens de marque/intention,
+     pas les hex en dur. Mappés sur la palette ivoirienne de :root.
+     ============================================= */
+  --brand-primary: var(--color-primary);
+  --brand-primary-hover: var(--color-primary-dark);
+  --brand-primary-soft: var(--color-primary-light);
+  --brand-secondary: var(--color-secondary);
+  --brand-accent: var(--color-accent);
+  --brand-accent-hover: var(--color-accent-dark);
+  --intent-danger: var(--color-danger);
+  --intent-danger-hover: var(--color-danger-dark);
+  --intent-success: var(--color-success);
+  --intent-warning: var(--color-warning);
+  --surface: var(--color-surface);
+  --surface-muted: var(--color-surface-alt);
+  --surface-strong: var(--color-surface-strong);
+  --on-brand: #ffffff;
+  --focus-ring: var(--ui-focus-ring);
 }
 
 /* Dark mode overrides */
-html[data-accent='school'] {
-  --color-primary: #0f766e;
-  --color-primary-dark: #115e59;
-  --color-primary-light: #e6f5f3;
-  --color-secondary: #2563eb;
-  --color-nav-bg: #0d2d2b;
-  --color-nav-bg-strong: #0d9488;
-}
-
-html[data-accent='family'] {
-  --color-primary: #6d28d9;
-  --color-primary-dark: #4c1d95;
-  --color-primary-light: #f3ecff;
-  --color-accent: #db2777;
-  --color-accent-light: #fdf2f8;
-  --color-secondary: #0ea5e9;
-  --color-nav-bg: #21143d;
-  --color-nav-bg-strong: #6d28d9;
-  --ui-primary: #6d28d9;
-  --ui-primary-hover: #4c1d95;
-  --ui-primary-soft: #f3ecff;
-  --ui-secondary: #0ea5e9;
-  --ui-accent: #db2777;
-}
-
-html[data-accent='teacher'] {
-  --color-primary: #0f766e;
-  --color-primary-dark: #115e59;
-  --color-primary-light: #e6fffb;
-  --color-accent: #0ea5e9;
-  --color-accent-light: #e0f2fe;
-  --color-secondary: #14b8a6;
-  --color-nav-bg: #0d2d2b;
-  --color-nav-bg-strong: #0f766e;
-  --ui-primary: #0f766e;
-  --ui-primary-hover: #115e59;
-  --ui-primary-soft: #ccfbf1;
-  --ui-secondary: #0ea5e9;
-  --ui-accent: #14b8a6;
-}
-
-html[data-accent='student'] {
-  --color-primary: #2563eb;
-  --color-primary-dark: #1e40af;
-  --color-primary-light: #eff6ff;
-  --color-accent: #7c3aed;
-  --color-accent-light: #f3e8ff;
-  --color-secondary: #0891b2;
-  --color-nav-bg: #172554;
-  --color-nav-bg-strong: #1d4ed8;
-  --ui-primary: #2563eb;
-  --ui-primary-hover: #1e40af;
-  --ui-primary-soft: #dbeafe;
-  --ui-secondary: #0891b2;
-  --ui-accent: #7c3aed;
-}
-
-html[data-accent='ministere'] {
-  --color-primary: #0b5d3b;
-  --color-primary-dark: #073f2a;
-  --color-primary-light: #e7f4ed;
-  --color-accent: #c46a18;
-  --color-accent-light: #fff1e3;
-  --color-secondary: #0c4f7d;
-  --color-nav-bg: #092d22;
-  --color-nav-bg-strong: #0b5d3b;
-  --ui-primary: #0b5d3b;
-  --ui-primary-hover: #073f2a;
-  --ui-primary-soft: #e7f4ed;
-  --ui-secondary: #0c4f7d;
-  --ui-accent: #c46a18;
-}
-
-html[data-accent='territory'] {
-  --color-primary: #0c4a6e;
-  --color-primary-dark: #082f49;
-  --color-primary-light: #e0f2fe;
-  --color-accent: #ca8a04;
-  --color-accent-light: #fef9c3;
-  --color-secondary: #0369a1;
-  --color-nav-bg: #082f49;
-  --color-nav-bg-strong: #0c4a6e;
-  --ui-primary: #0c4a6e;
-  --ui-primary-hover: #082f49;
-  --ui-primary-soft: #e0f2fe;
-  --ui-secondary: #0369a1;
-  --ui-accent: #ca8a04;
-}
-
-html[data-accent='platform'] {
-  --color-primary: #334155;
-  --color-primary-dark: #0f172a;
-  --color-primary-light: #f1f5f9;
-  --color-accent: #7c3aed;
-  --color-accent-light: #f3e8ff;
-  --color-secondary: #475569;
-  --color-nav-bg: #0f172a;
-  --color-nav-bg-strong: #334155;
-  --ui-primary: #334155;
-  --ui-primary-hover: #0f172a;
-  --ui-primary-soft: #f1f5f9;
-  --ui-secondary: #475569;
-  --ui-accent: #7c3aed;
-}
+/* =============================================
+   US-UX-03 — Uniformité visuelle inter-rôles
+   Les 7 palettes html[data-accent='…'] (school, family, teacher,
+   student, ministere, territory, platform) qui repeignaient toute
+   l'UI selon le rôle ont été supprimées : tous les profils partagent
+   désormais la palette de marque unique définie dans :root.
+   La différenciation du rôle se fait par le bandeau de contexte
+   (libellé/badge) et la densité (data-role-density), jamais la couleur.
+   ============================================= */
 
 html.dark,
 html[data-theme='dark'] {
@@ -1082,6 +1008,72 @@ button,
   &:hover:not(:disabled) {
     transform: translateY(-1px);
   }
+  &:focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* =============================================
+   US-UX-02 — Système de boutons factorisé (variants fermés)
+   Usage : <button class="btn btn--primary"> … hérite du bloc .btn ci-dessus.
+   Chaque variant mappe exclusivement des tokens d'intention (US-UX-01).
+   Couleurs identiques pour tous les rôles (US-UX-03).
+   ============================================= */
+.btn--primary {
+  background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+  color: var(--on-brand);
+  box-shadow: 0 12px 28px rgba(23, 59, 46, 0.14);
+  &:hover:not(:disabled) {
+    background: linear-gradient(135deg, var(--brand-primary-hover), var(--brand-secondary));
+  }
+}
+.btn--secondary {
+  background: var(--surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  &:hover:not(:disabled) {
+    background: var(--surface-muted);
+    border-color: var(--brand-primary-soft);
+  }
+}
+.btn--ghost {
+  background: transparent;
+  color: var(--color-text);
+  border: 1px solid transparent;
+  &:hover:not(:disabled) {
+    background: var(--surface-muted);
+  }
+}
+.btn--danger {
+  background: var(--intent-danger);
+  color: var(--on-brand);
+  &:hover:not(:disabled) {
+    background: var(--intent-danger-hover);
+  }
+}
+.btn--success {
+  background: var(--intent-success);
+  color: var(--on-brand);
+  &:hover:not(:disabled) {
+    filter: brightness(0.95);
+  }
+}
+.btn--sm {
+  min-height: 2.25rem;
+  padding: 0 0.9rem;
+  font-size: 0.9rem;
+}
+.btn--lg {
+  min-height: 3.5rem;
+  padding: 0 1.6rem;
+}
+.btn--icon {
+  padding: 0;
+  width: var(--ui-control-height);
+}
+.btn--block {
+  width: 100%;
 }
 
 .btn-primary,

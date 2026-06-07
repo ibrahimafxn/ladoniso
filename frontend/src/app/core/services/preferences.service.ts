@@ -4,14 +4,12 @@ export type ThemePreference = 'system' | 'light' | 'dark' | 'contrast';
 export type EffectiveTheme = 'light' | 'dark' | 'contrast';
 export type DensityPreference = 'comfortable' | 'standard' | 'compact';
 export type FontSizePreference = 'small' | 'normal' | 'large' | 'xlarge';
-export type AccentPreference = 'institution' | 'school' | 'family' | 'ministere';
 export type DatasetModePreference = 'live' | 'demo-ministere' | 'pilot';
 export type DefaultScopePreference = 'auto' | 'national' | 'territorial' | 'school';
 export type TableRowsPreference = 10 | 25 | 50 | 100;
 
 export interface UiPreferences {
   theme: ThemePreference;
-  accent: AccentPreference;
   density: DensityPreference;
   fontSize: FontSizePreference;
   reduceMotion: boolean;
@@ -26,7 +24,6 @@ const STORAGE_KEY = 'doniso.uiPreferences';
 
 const DEFAULT_PREFERENCES: UiPreferences = {
   theme: 'system',
-  accent: 'institution',
   density: 'standard',
   fontSize: 'normal',
   reduceMotion: false,
@@ -110,11 +107,6 @@ export class PreferencesService {
         ['system', 'light', 'dark', 'contrast'],
         DEFAULT_PREFERENCES.theme,
       ),
-      accent: this.oneOf(
-        value.accent,
-        ['institution', 'school', 'family', 'ministere'],
-        DEFAULT_PREFERENCES.accent,
-      ),
       density: this.oneOf(
         value.density,
         ['comfortable', 'standard', 'compact'],
@@ -169,7 +161,7 @@ export class PreferencesService {
 
     const root = document.documentElement;
     root.dataset['theme'] = effectiveTheme;
-    root.dataset['accent'] = preferences.accent;
+    // US-UX-03 — `accent` retiré : couleur uniforme inter-rôles, plus d'écriture data-accent.
     root.dataset['density'] = preferences.density;
     root.dataset['fontSize'] = preferences.fontSize;
     root.dataset['datasetMode'] = preferences.datasetMode;

@@ -1,7 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, HostListener, inject } from '@angular/core';
 import {
-  AccentPreference,
   DatasetModePreference,
   DefaultScopePreference,
   DensityPreference,
@@ -52,13 +51,6 @@ export class PreferencesPanelComponent {
     },
   ];
 
-  readonly accentOptions: ReadonlyArray<PreferenceOption<AccentPreference>> = [
-    { value: 'institution', labelKey: 'preferences.accentInstitution' },
-    { value: 'school', labelKey: 'preferences.accentSchool' },
-    { value: 'family', labelKey: 'preferences.accentFamily' },
-    { value: 'ministere', labelKey: 'preferences.accentMinistere' },
-  ];
-
   readonly densityOptions: ReadonlyArray<PreferenceOption<DensityPreference>> = [
     { value: 'comfortable', labelKey: 'preferences.densityComfortable' },
     { value: 'standard', labelKey: 'preferences.densityStandard' },
@@ -101,10 +93,6 @@ export class PreferencesPanelComponent {
 
   setTheme(value: ThemePreference): void {
     this.preferences.update('theme', value);
-  }
-
-  setAccent(value: AccentPreference): void {
-    this.preferences.update('accent', value);
   }
 
   setDensity(value: DensityPreference): void {

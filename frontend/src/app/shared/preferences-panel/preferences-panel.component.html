@@ -44,25 +44,6 @@
             </button>
           }
         </div>
-
-        <div class="preferences-field">
-          <label>{{ ts.t('preferences.accentTitle') }}</label>
-          <div class="preferences-segments">
-            @for (option of accentOptions; track option.value) {
-              <button
-                type="button"
-                class="preferences-segment"
-                [class.preferences-segment--active]="
-                  preferences.preferences().accent === option.value
-                "
-                (click)="setAccent(option.value)"
-              >
-                <i class="preferences-swatch" [attr.data-accent]="option.value"></i>
-                {{ ts.t(option.labelKey) }}
-              </button>
-            }
-          </div>
-        </div>
       </section>
 
       <section class="preferences-section">
