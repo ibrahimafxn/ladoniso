@@ -8,11 +8,12 @@ import { PresencesApiService } from '../../core/services/presences-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
+import { MeteoEcoleComponent } from '../meteo-ecole/meteo-ecole.component';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, DatePipe],
+  imports: [CommonModule, RouterLink, DatePipe, MeteoEcoleComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss'],
 })
