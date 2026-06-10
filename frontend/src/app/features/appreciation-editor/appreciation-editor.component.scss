@@ -1,0 +1,233 @@
+.ae-wrap {
+  width: 100%;
+}
+
+/* ── Lecture ────────────────────────────────────────────────── */
+.ae-read {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ae-text {
+  font-size: 0.9rem;
+  color: var(--surface-fg, #1a1a1a);
+  line-height: 1.55;
+  margin: 0;
+}
+
+.ae-empty {
+  font-style: italic;
+  color: #9ca3af;
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.ae-edit-btn {
+  align-self: flex-start;
+  background: none;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #6366f1;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover { background: #f5f3ff; }
+}
+
+/* ── Édition ────────────────────────────────────────────────── */
+.ae-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.ae-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  font-size: 0.875rem;
+  font-family: inherit;
+  resize: vertical;
+  line-height: 1.5;
+  color: var(--surface-fg, #1a1a1a);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  }
+}
+
+/* ── Suggestion IA ──────────────────────────────────────────── */
+.ae-suggestion {
+  background: #faf5ff;
+  border: 1px solid #ddd6fe;
+  border-radius: 10px;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.ae-suggestion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ae-suggestion-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #7c3aed;
+  letter-spacing: 0.02em;
+}
+
+.ae-suggestion-close {
+  background: none;
+  border: none;
+  font-size: 0.8rem;
+  color: #9ca3af;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+
+  &:hover { color: #374151; }
+}
+
+.ae-suggestion-text {
+  font-size: 0.875rem;
+  color: #374151;
+  line-height: 1.5;
+  margin: 0.1rem 0;
+}
+
+.ae-suggestion-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.ae-meta-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.ae-tag {
+  border-radius: 99px;
+  padding: 0.1rem 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+
+  &--green {
+    background: #d1fae5;
+    color: #065f46;
+  }
+
+  &--amber {
+    background: #fef3c7;
+    color: #92400e;
+  }
+}
+
+.ae-suggestion-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+}
+
+/* ── Barre d'actions ────────────────────────────────────────── */
+.ae-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.ae-actions-right {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* ── Boutons ────────────────────────────────────────────────── */
+.ae-btn {
+  border: none;
+  border-radius: 7px;
+  padding: 0.4rem 0.875rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  transition: opacity 0.15s, background 0.15s;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &--ia {
+    background: #ede9fe;
+    color: #5b21b6;
+    border: 1px solid #ddd6fe;
+
+    &:hover:not(:disabled) { background: #ddd6fe; }
+  }
+
+  &--accept {
+    background: #7c3aed;
+    color: #fff;
+
+    &:hover:not(:disabled) { background: #6d28d9; }
+  }
+
+  &--dismiss, &--cancel {
+    background: #f3f4f6;
+    color: #6b7280;
+
+    &:hover:not(:disabled) { background: #e5e7eb; }
+  }
+
+  &--save {
+    background: #4f46e5;
+    color: #fff;
+
+    &:hover:not(:disabled) { background: #4338ca; }
+  }
+}
+
+/* ── Spinner ────────────────────────────────────────────────── */
+.ae-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(0, 0, 0, 0.12);
+  border-top-color: #7c3aed;
+  border-radius: 50%;
+  animation: ae-spin 0.7s linear infinite;
+
+  &--white {
+    border-color: rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
+  }
+}
+
+@keyframes ae-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ae-error {
+  font-size: 0.78rem;
+  color: #dc2626;
+  margin: 0;
+}

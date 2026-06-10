@@ -10,6 +10,7 @@ import {
   AppreciationsApiService,
   Appreciation,
 } from '../../core/services/appreciations-api.service';
+import { AppreciationEditorComponent } from '../appreciation-editor/appreciation-editor.component';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 
@@ -30,7 +31,7 @@ interface DomaineBlock {
 @Component({
   selector: 'app-bulletins-section',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, AppreciationEditorComponent],
   templateUrl: './bulletins-section.component.html',
   styleUrl: './bulletins-section.component.scss',
 })
@@ -166,6 +167,12 @@ export class BulletinsSectionComponent implements OnInit {
 
   initiales(e: Eleve): string {
     return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
+  }
+
+  onApprecSaved(eleveId: string, apprec: Appreciation): void {
+    this.bulletins.update((list) =>
+      list.map((b) => (b.eleve._id === eleveId ? { ...b, appreciation: apprec } : b)),
+    );
   }
 
   printAll(): void {
