@@ -256,6 +256,20 @@
         </div>
       }
 
+      <!-- ══ DÉTECTION PRÉCOCE DIFFICULTÉS ════════════════════════════════════════ -->
+      @if (mesSections().length > 0) {
+        <div class="t-section">
+          <div class="t-section__header">
+            <h2 class="t-section__title">🔍 Élèves à suivre</h2>
+            <a routerLink="/acquis" class="t-section__link">Voir les acquis →</a>
+          </div>
+          <app-alertes-pedagogiques
+            [sectionId]="mesSections()[0]._id"
+            [periode]="quickPeriode()"
+          />
+        </div>
+      }
+
       <!-- ══ RADAR DE LA CLASSE ══════════════════════════════════════════════════ -->
       @if (mesSections().length > 0) {
         <div class="t-section">

@@ -1,0 +1,63 @@
+<div class="ap-wrap">
+  @if (loading()) {
+    <div class="ap-loading">
+      <span class="ap-spinner"></span>Analyse en cours…
+    </div>
+  }
+
+  @if (!loading() && alertes().length === 0) {
+    <div class="ap-empty">
+      <span class="ap-empty__icon">✅</span>
+      <span>Aucun signal de difficulté détecté pour cette période.</span>
+    </div>
+  }
+
+  @if (!loading() && alertes().length > 0) {
+    <div class="ap-count">
+      {{ alertes().length }} élève{{ alertes().length > 1 ? 's' : '' }} à suivre · période {{ periode }}
+    </div>
+
+    <ul class="ap-list">
+      @for (a of alertes(); track a.eleveId) {
+        <li class="ap-item" [class]="'ap-item--' + a.niveau">
+          <!-- Identité -->
+          <div class="ap-item__left">
+            <span class="ap-item__icon">{{ niveauIcon(a.niveau) }}</span>
+            <div>
+              <div class="ap-item__nom">{{ a.prenom }} {{ a.nom }}</div>
+              <div class="ap-item__kpis">
+                @if (a.total > 0) {
+                  <span class="ap-kpi">📊 {{ a.pct }}% <small>(moy. {{ a.moyenneClasse }}%)</small></span>
+                }
+                @if (a.nbAbsences > 0) {
+                  <span class="ap-kpi">📅 {{ a.nbAbsences }} abs. / mois</span>
+                }
+              </div>
+            </div>
+          </div>
+
+          <!-- Signaux -->
+          <div class="ap-item__signaux">
+            @for (s of a.signaux; track s) {
+              <span class="ap-signal" [class]="'ap-signal--' + a.niveau">
+                {{ signalLabels[s] }}
+              </span>
+            }
+          </div>
+
+          <!-- Action -->
+          <a [routerLink]="['/eleves', a.eleveId]" class="ap-item__btn">
+            Voir →
+          </a>
+        </li>
+      }
+    </ul>
+
+    <!-- Légende niveaux -->
+    <div class="ap-legend">
+      <span class="ap-legend-item ap-legend-item--attention">⚠️ Attention · 1 signal</span>
+      <span class="ap-legend-item ap-legend-item--vigilance">🔶 Vigilance · 2 signaux</span>
+      <span class="ap-legend-item ap-legend-item--urgence">🔴 Urgence · 3+ signaux</span>
+    </div>
+  }
+</div>
