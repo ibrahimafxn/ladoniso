@@ -4,6 +4,8 @@ import {
   Output,
   EventEmitter,
   OnChanges,
+  OnInit,
+  OnDestroy,
   SimpleChanges,
   inject,
   signal,
@@ -15,6 +17,31 @@ import {
 } from '../../core/services/appreciations-api.service';
 import { AideMaisonApiService } from '../../core/services/aide-maison-api.service';
 
+type AiTone = 'bienveillant' | 'factuel' | 'encourageant';
+
+interface SpeechRecognitionEvent {
+  resultIndex: number;
+  results: Array<{ isFinal: boolean; 0: { transcript: string } }> & { length: number };
+}
+
+type SpeechRecognitionInstance = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  start(): void;
+  stop(): void;
+  onstart: (() => void) | null;
+  onresult: ((e: SpeechRecognitionEvent) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+};
+
+const TONE_QUESTIONS: Record<AiTone, string> = {
+  bienveillant: 'Adopte un ton bienveillant, positif et rassurant pour les parents.',
+  factuel: 'Adopte un ton factuel, précis et objectif.',
+  encourageant: "Adopte un ton encourageant et motivant, mets en avant les efforts de l'élève.",
+};
+
 @Component({
   selector: 'app-appreciation-editor',
   standalone: true,
@@ -22,7 +49,7 @@ import { AideMaisonApiService } from '../../core/services/aide-maison-api.servic
   templateUrl: './appreciation-editor.component.html',
   styleUrls: ['./appreciation-editor.component.scss'],
 })
-export class AppreciationEditorComponent implements OnChanges {
+export class AppreciationEditorComponent implements OnChanges, OnInit, OnDestroy {
   @Input({ required: true }) eleveId!: string;
   @Input({ required: true }) ecoleId!: string;
   @Input({ required: true }) periode!: string;
@@ -32,19 +59,44 @@ export class AppreciationEditorComponent implements OnChanges {
   private appreciationsApi = inject(AppreciationsApiService);
   private aideMaisonApi = inject(AideMaisonApiService);
 
+  // Edition
   editing = signal(false);
   draft = signal('');
   saving = signal(false);
+  saveError = signal<string | null>(null);
+
+  // Voice
+  voiceSupported = signal(false);
+  recording = signal(false);
+  interimText = signal('');
+  private recognition: SpeechRecognitionInstance | null = null;
+
+  // AI
   aiLoading = signal(false);
   aiSuggestion = signal<string | null>(null);
   aiForces = signal<string[]>([]);
   aiPoints = signal<string[]>([]);
-  saveError = signal<string | null>(null);
+  aiTone = signal<AiTone>('bienveillant');
+
+  readonly tones: { key: AiTone; label: string; emoji: string }[] = [
+    { key: 'bienveillant', label: 'Bienveillant', emoji: '🤗' },
+    { key: 'factuel', label: 'Factuel', emoji: '📋' },
+    { key: 'encourageant', label: 'Encourageant', emoji: '💪' },
+  ];
+
+  ngOnInit(): void {
+    const win = window as Record<string, unknown>;
+    this.voiceSupported.set(!!(win['SpeechRecognition'] ?? win['webkitSpeechRecognition']));
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['existingApprec'] && !this.editing()) {
       this.draft.set(this.existingApprec?.texte ?? '');
     }
+  }
+
+  ngOnDestroy(): void {
+    this.stopVoice();
   }
 
   startEdit(): void {
@@ -55,6 +107,7 @@ export class AppreciationEditorComponent implements OnChanges {
   }
 
   cancel(): void {
+    this.stopVoice();
     this.editing.set(false);
     this.aiSuggestion.set(null);
     this.saveError.set(null);
@@ -64,19 +117,89 @@ export class AppreciationEditorComponent implements OnChanges {
     this.draft.set(value);
   }
 
+  // ── Voice ──────────────────────────────────────────────────────────
+
+  toggleVoice(): void {
+    if (this.recording()) {
+      this.stopVoice();
+    } else {
+      this.startVoice();
+    }
+  }
+
+  private startVoice(): void {
+    const win = window as Record<string, unknown>;
+    const SR = (win['SpeechRecognition'] ?? win['webkitSpeechRecognition']) as
+      | (new () => SpeechRecognitionInstance)
+      | undefined;
+    if (!SR) return;
+
+    const rec = new SR();
+    rec.lang = 'fr-FR';
+    rec.continuous = true;
+    rec.interimResults = true;
+
+    rec.onstart = () => this.recording.set(true);
+
+    rec.onresult = (event: SpeechRecognitionEvent) => {
+      let finalPart = '';
+      let interimPart = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const r = event.results[i];
+        if (r.isFinal) {
+          finalPart += r[0].transcript;
+        } else {
+          interimPart += r[0].transcript;
+        }
+      }
+      this.interimText.set(interimPart);
+      if (finalPart) {
+        const current = this.draft().trimEnd();
+        const sep = current && !current.endsWith(' ') ? ' ' : '';
+        this.draft.set(current + sep + finalPart.trim());
+      }
+    };
+
+    rec.onerror = () => {
+      this.recording.set(false);
+      this.interimText.set('');
+    };
+
+    rec.onend = () => {
+      this.recording.set(false);
+      this.interimText.set('');
+    };
+
+    rec.start();
+    this.recognition = rec;
+  }
+
+  private stopVoice(): void {
+    this.recognition?.stop();
+    this.recognition = null;
+    this.recording.set(false);
+    this.interimText.set('');
+  }
+
+  // ── AI ─────────────────────────────────────────────────────────────
+
   suggestIa(): void {
     if (this.aiLoading()) return;
     this.aiLoading.set(true);
-    this.aiSuggestion.set(null);
-    this.aideMaisonApi.assistantIa(this.eleveId, { objectif: 'resume_enseignant' }).subscribe({
-      next: (res) => {
-        this.aiSuggestion.set(res.reponse.resume);
-        this.aiForces.set(res.reponse.forces ?? []);
-        this.aiPoints.set(res.reponse.pointsAttention ?? []);
-        this.aiLoading.set(false);
-      },
-      error: () => this.aiLoading.set(false),
-    });
+    this.aideMaisonApi
+      .assistantIa(this.eleveId, {
+        objectif: 'resume_enseignant',
+        question: TONE_QUESTIONS[this.aiTone()],
+      })
+      .subscribe({
+        next: (res) => {
+          this.aiSuggestion.set(res.reponse.resume);
+          this.aiForces.set(res.reponse.forces ?? []);
+          this.aiPoints.set(res.reponse.pointsAttention ?? []);
+          this.aiLoading.set(false);
+        },
+        error: () => this.aiLoading.set(false),
+      });
   }
 
   acceptSuggestion(): void {
@@ -88,6 +211,12 @@ export class AppreciationEditorComponent implements OnChanges {
   dismissSuggestion(): void {
     this.aiSuggestion.set(null);
   }
+
+  toneLabelFor(key: AiTone): string {
+    return this.tones.find((t) => t.key === key)?.label ?? key;
+  }
+
+  // ── Save ───────────────────────────────────────────────────────────
 
   save(): void {
     const texte = this.draft().trim();

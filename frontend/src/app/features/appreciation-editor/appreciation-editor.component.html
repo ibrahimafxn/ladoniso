@@ -1,6 +1,7 @@
 <div class="ae-wrap">
+
+  <!-- ══ Mode lecture ═══════════════════════════════════════════════════════════ -->
   @if (!editing()) {
-    <!-- ══ Lecture ══════════════════════════════════════════════════════════ -->
     <div class="ae-read">
       @if (existingApprec?.texte) {
         <p class="ae-text">{{ existingApprec!.texte }}</p>
@@ -9,49 +10,152 @@
       }
       <button class="ae-edit-btn no-print" (click)="startEdit()">✏️ Modifier</button>
     </div>
-  } @else {
-    <!-- ══ Édition (no-print) ════════════════════════════════════════════ -->
-    <div class="ae-edit no-print">
-      <textarea
-        class="ae-textarea"
-        [value]="draft()"
-        (input)="updateDraft($any($event.target).value)"
-        placeholder="Rédigez votre appréciation…"
-        rows="4"
-      ></textarea>
+  }
 
-      <!-- Suggestion IA -->
+  <!-- ══ Mode édition (no-print) ════════════════════════════════════════════════ -->
+  @if (editing()) {
+    <div class="ae-edit no-print">
+
+      <!-- Textarea + compteur caractères -->
+      <div class="ae-textarea-wrap">
+        <textarea
+          class="ae-textarea"
+          [class.ae-textarea--recording]="recording()"
+          [value]="draft()"
+          (input)="updateDraft($any($event.target).value)"
+          placeholder="Rédigez ou dictez votre appréciation…"
+          rows="4"
+        ></textarea>
+        <span class="ae-char-count" [class.ae-char-count--warn]="draft().length > 400">
+          {{ draft().length }} car.
+        </span>
+      </div>
+
+      <!-- Indicateur dictée vocale -->
+      @if (recording()) {
+        <div class="ae-voice-indicator">
+          <span class="ae-voice-dot"></span>
+          <span>Dictée en cours — parlez maintenant…</span>
+          @if (interimText()) {
+            <span class="ae-interim">{{ interimText() }}</span>
+          }
+        </div>
+      }
+
+      <!-- ── Barre d'outils principale ──────────────────────────────────────── -->
+      <div class="ae-toolbar">
+
+        <!-- Dictée vocale -->
+        @if (voiceSupported()) {
+          <button
+            class="ae-btn ae-btn--voice"
+            [class.ae-btn--voice-active]="recording()"
+            (click)="toggleVoice()"
+            [disabled]="saving()"
+            [title]="recording() ? 'Arrêter la dictée' : 'Dicter l\'appréciation à la voix'"
+          >
+            @if (recording()) {
+              <span class="ae-pulse-ring"></span>⏹ Arrêter
+            } @else {
+              🎙️ Dicter
+            }
+          </button>
+        }
+
+        <!-- Sélecteur de ton + bouton IA -->
+        <div class="ae-ia-group">
+          <div class="ae-tone-chips" role="group" aria-label="Ton de la suggestion">
+            @for (t of tones; track t.key) {
+              <button
+                class="ae-tone-chip"
+                [class.ae-tone-chip--active]="aiTone() === t.key"
+                (click)="aiTone.set(t.key)"
+                [disabled]="aiLoading() || saving()"
+                [title]="t.label"
+              >
+                {{ t.emoji }} {{ t.label }}
+              </button>
+            }
+          </div>
+
+          <button
+            class="ae-btn ae-btn--ia"
+            (click)="suggestIa()"
+            [disabled]="aiLoading() || saving() || recording()"
+          >
+            @if (aiLoading()) {
+              <span class="ae-spinner"></span>Génération…
+            } @else if (aiSuggestion()) {
+              ↺ Reformuler
+            } @else {
+              ✨ Suggérer l'IA
+            }
+          </button>
+        </div>
+
+        <!-- Annuler + Enregistrer -->
+        <div class="ae-toolbar-right">
+          <button class="ae-btn ae-btn--cancel" (click)="cancel()" [disabled]="saving()">
+            Annuler
+          </button>
+          <button
+            class="ae-btn ae-btn--save"
+            (click)="save()"
+            [disabled]="saving() || recording() || !draft().trim()"
+          >
+            @if (saving()) {
+              <span class="ae-spinner ae-spinner--white"></span>Enregistrement…
+            } @else {
+              💾 Enregistrer
+            }
+          </button>
+        </div>
+      </div>
+
+      <!-- ── Carte suggestion IA ──────────────────────────────────────────────── -->
       @if (aiSuggestion()) {
         <div class="ae-suggestion">
           <div class="ae-suggestion-header">
-            <span class="ae-suggestion-label">✨ Suggestion IA</span>
-            <button class="ae-suggestion-close" (click)="dismissSuggestion()" title="Fermer">
-              ✕
-            </button>
+            <span class="ae-suggestion-label">
+              ✨ Suggestion IA — {{ toneLabelFor(aiTone()) }}
+            </span>
+            <button class="ae-suggestion-close" (click)="dismissSuggestion()" title="Fermer">✕</button>
           </div>
+
           <p class="ae-suggestion-text">{{ aiSuggestion() }}</p>
 
           @if (aiForces().length > 0) {
-            <div class="ae-suggestion-meta">
-              <span class="ae-meta-label">Points forts :</span>
-              @for (f of aiForces().slice(0, 3); track f) {
-                <span class="ae-tag ae-tag--green">{{ f }}</span>
-              }
+            <div class="ae-suggestion-section">
+              <span class="ae-suggestion-section-label">💪 Points forts détectés</span>
+              <div class="ae-tags">
+                @for (f of aiForces(); track f) {
+                  <span class="ae-tag ae-tag--green">{{ f }}</span>
+                }
+              </div>
             </div>
           }
 
           @if (aiPoints().length > 0) {
-            <div class="ae-suggestion-meta">
-              <span class="ae-meta-label">À travailler :</span>
-              @for (p of aiPoints().slice(0, 2); track p) {
-                <span class="ae-tag ae-tag--amber">{{ p }}</span>
-              }
+            <div class="ae-suggestion-section">
+              <span class="ae-suggestion-section-label">🎯 À travailler</span>
+              <div class="ae-tags">
+                @for (p of aiPoints(); track p) {
+                  <span class="ae-tag ae-tag--amber">{{ p }}</span>
+                }
+              </div>
             </div>
           }
 
           <div class="ae-suggestion-actions">
             <button class="ae-btn ae-btn--accept" (click)="acceptSuggestion()">
-              Utiliser ce texte
+              ✓ Utiliser ce texte
+            </button>
+            <button class="ae-btn ae-btn--ia" (click)="suggestIa()" [disabled]="aiLoading()">
+              @if (aiLoading()) {
+                <span class="ae-spinner"></span>
+              } @else {
+                ↺ Reformuler
+              }
             </button>
             <button class="ae-btn ae-btn--dismiss" (click)="dismissSuggestion()">Ignorer</button>
           </div>
@@ -62,36 +166,7 @@
         <p class="ae-error">{{ saveError() }}</p>
       }
 
-      <div class="ae-actions">
-        <button
-          class="ae-btn ae-btn--ia"
-          (click)="suggestIa()"
-          [disabled]="aiLoading() || saving()"
-        >
-          @if (aiLoading()) {
-            <span class="ae-spinner"></span>Génération…
-          } @else {
-            ✨ Suggérer l'IA
-          }
-        </button>
-
-        <div class="ae-actions-right">
-          <button class="ae-btn ae-btn--cancel" (click)="cancel()" [disabled]="saving()">
-            Annuler
-          </button>
-          <button
-            class="ae-btn ae-btn--save"
-            (click)="save()"
-            [disabled]="saving() || !draft().trim()"
-          >
-            @if (saving()) {
-              <span class="ae-spinner ae-spinner--white"></span>Enregistrement…
-            } @else {
-              💾 Enregistrer
-            }
-          </button>
-        </div>
-      </div>
     </div>
   }
+
 </div>
