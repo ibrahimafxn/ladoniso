@@ -311,6 +311,80 @@ export class AcquisService {
     return { eleves: rows, totaux };
   }
 
+  async getRadarSection(
+    ecoleId: string,
+    periode: string,
+    user: RequestUser,
+    sectionId?: string,
+  ): Promise<{
+    periode: string;
+    nbEleves: number;
+    domaines: Array<{
+      domaine: string;
+      acquis: number;
+      enCours: number;
+      nonEvalue: number;
+      total: number;
+      pct: number;
+    }>;
+  }> {
+    const ecoleObjId = new Types.ObjectId(ecoleId);
+    const empty = { periode, nbEleves: 0, domaines: [] };
+
+    const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
+      user.userId,
+      user.roles,
+      ecoleId,
+      sectionId,
+    );
+
+    const eleveFilter: Record<string, unknown> = { ecoleId: ecoleObjId, actif: true };
+    if (allowedSectionIds !== null) {
+      if (allowedSectionIds.length === 0) return empty;
+      eleveFilter.sectionId = {
+        $in: allowedSectionIds.map((id) => new Types.ObjectId(id)),
+      };
+    }
+
+    const eleves = await this.eleveModel
+      .find(eleveFilter)
+      .select('_id')
+      .lean()
+      .exec();
+    if (eleves.length === 0) return empty;
+
+    const eleveIds = eleves.map((e) => e._id);
+    const allAcquis = await this.acquisModel
+      .find({ eleveId: { $in: eleveIds }, periode })
+      .select('domaine niveau')
+      .lean()
+      .exec();
+
+    const map = new Map<
+      string,
+      { acquis: number; enCours: number; nonEvalue: number; total: number }
+    >();
+    for (const a of allAcquis) {
+      const d = a.domaine ?? 'Général';
+      if (!map.has(d)) map.set(d, { acquis: 0, enCours: 0, nonEvalue: 0, total: 0 });
+      const row = map.get(d)!;
+      row.total++;
+      if (a.niveau === NiveauMaitrise.ACQUIS) row.acquis++;
+      else if (a.niveau === NiveauMaitrise.EN_COURS) row.enCours++;
+      else row.nonEvalue++;
+    }
+
+    const domaines = [...map.entries()]
+      .map(([domaine, stats]) => ({
+        domaine,
+        ...stats,
+        pct: stats.total > 0 ? Math.round((stats.acquis / stats.total) * 100) : 0,
+      }))
+      .sort((a, b) => a.domaine.localeCompare(b.domaine, 'fr'));
+
+    return { periode, nbEleves: eleves.length, domaines };
+  }
+
   async countByCompetenceLibelle(
     ecoleId: string,
     libelle: string,

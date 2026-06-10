@@ -18,11 +18,12 @@ import { ReferentielApiService, CompetenceRef } from '../../core/services/refere
 import { TranslationService } from '../../core/services/translation.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
+import { RadarClasseComponent } from '../radar-classe/radar-classe.component';
 
 @Component({
   selector: 'app-tableau-de-bord-enseignant',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, RadarClasseComponent],
   templateUrl: './tableau-de-bord-enseignant.component.html',
   styleUrls: ['./tableau-de-bord-enseignant.component.scss'],
 })

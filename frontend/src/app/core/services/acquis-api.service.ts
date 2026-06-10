@@ -40,6 +40,21 @@ export interface UpsertAcquisDto {
   ecoleId: string;
 }
 
+export interface RadarDomaineRow {
+  domaine: string;
+  acquis: number;
+  enCours: number;
+  nonEvalue: number;
+  total: number;
+  pct: number;
+}
+
+export interface RadarSectionData {
+  periode: string;
+  nbEleves: number;
+  domaines: RadarDomaineRow[];
+}
+
 export interface AssistantPedagogique {
   eleveId: string;
   periode: string;
@@ -91,6 +106,12 @@ export class AcquisApiService {
     let url = `${this.base}/synthese-section?ecoleId=${ecoleId}&periode=${periode}`;
     if (sectionId) url += `&sectionId=${sectionId}`;
     return this.http.get<SyntheseSection>(url);
+  }
+
+  getRadarSection(periode: string, sectionId?: string) {
+    let url = `${this.base}/radar-section?periode=${encodeURIComponent(periode)}`;
+    if (sectionId) url += `&sectionId=${encodeURIComponent(sectionId)}`;
+    return this.http.get<RadarSectionData>(url);
   }
 
   getAssistantPedagogique(eleveId: string, periode: string) {

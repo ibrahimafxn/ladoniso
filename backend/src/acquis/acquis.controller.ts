@@ -28,6 +28,24 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 export class AcquisController {
   constructor(private readonly acquisService: AcquisService) {}
 
+  /** GET /radar-section — % acquis par domaine pour la classe (spider chart) */
+  @Get('radar-section')
+  @Throttle({ default: { limit: 600, ttl: 60_000 } })
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN, Role.ATSEM)
+  getRadarSection(
+    @CurrentEcole() ecoleId: string,
+    @Query('periode') periode: string,
+    @Request() req: AuthRequest,
+    @Query('sectionId') sectionId?: string,
+  ) {
+    return this.acquisService.getRadarSection(
+      ecoleId,
+      periode,
+      { userId: req.user.userId, roles: req.user.roles },
+      sectionId,
+    );
+  }
+
   /** GET /synthese-section — synthèse par section */
   @Get('synthese-section')
   @Throttle({ default: { limit: 1200, ttl: 60_000 } })
