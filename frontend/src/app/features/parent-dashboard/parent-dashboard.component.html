@@ -277,6 +277,13 @@
             </div>
           </div>
 
+          <!-- Bilan de la semaine -->
+          @if (!isSecondaryChild(enfant._id)) {
+            <div class="p-bilan-semaine">
+              <app-bilan-semaine [eleveId]="enfant._id" />
+            </div>
+          }
+
           <!-- KPIs du mois -->
           @if (!isSecondaryChild(enfant._id)) {
             <div class="p-month-stats">
@@ -398,6 +405,14 @@
                 🕸️ Radar
               </button>
             }
+            @if (!isSecondaryChild(enfant._id)) {
+              <button
+                class="p-action-btn p-action-btn--passeport"
+                (click)="passeportEleveId.set(enfant._id)"
+              >
+                📖 Passeport
+              </button>
+            }
           </div>
 
           <!-- Radar compact (bandes de progression) -->
@@ -512,6 +527,23 @@
     }
   </div>
 </div>
+
+<!-- ══ PASSEPORT ÉLÈVE ════════════════════════════════════════════════════════ -->
+@if (passeportEleveId()) {
+  @let pEnfant = enfants().find(e => e._id === passeportEleveId());
+  @if (pEnfant) {
+    <app-passeport-eleve
+      [eleveId]="pEnfant._id"
+      [ecoleId]="ecoleId"
+      [prenom]="pEnfant.prenom"
+      [nom]="pEnfant.nom"
+      [sectionNom]="sectionFor(pEnfant._id)?.nom ?? null"
+      [genre]="pEnfant.genre"
+      [dateNaissance]="pEnfant.dateNaissance"
+      (closed)="passeportEleveId.set(null)"
+    />
+  }
+}
 
 <!-- ══ LIGHTBOX RADAR ══════════════════════════════════════════════════════════ -->
 @if (radarLightboxId()) {

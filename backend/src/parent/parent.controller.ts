@@ -21,6 +21,28 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 export class ParentController {
   constructor(private readonly parentService: ParentService) {}
 
+  @Get('bilan-semaine/:eleveId')
+  @Roles(Role.PARENT)
+  getBilanSemaine(
+    @Param('eleveId') eleveId: string,
+    @Query('dateDebut') dateDebut: string | undefined,
+    @Query('dateFin') dateFin: string | undefined,
+    @Request() req: AuthRequest,
+    @CurrentEcole() ecoleId: string,
+  ) {
+    const isoRe = /^\d{4}-\d{2}-\d{2}$/;
+    if (!dateDebut || !dateFin || !isoRe.test(dateDebut) || !isoRe.test(dateFin)) {
+      throw new BadRequestException('dateDebut et dateFin (YYYY-MM-DD) sont requis');
+    }
+    return this.parentService.getBilanSemaine(
+      eleveId,
+      req.user.userId,
+      ecoleId,
+      dateDebut,
+      dateFin,
+    );
+  }
+
   @Get('summary/:eleveId')
   @Roles(Role.PARENT)
   getSummary(

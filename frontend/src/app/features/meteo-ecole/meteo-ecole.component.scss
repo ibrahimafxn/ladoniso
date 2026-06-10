@@ -1,0 +1,117 @@
+.me-card {
+  display: flex;
+  gap: 1.25rem;
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  transition: border-color 0.3s;
+}
+
+/* ── Jauge ──────────────────────────────────────────────────────────── */
+.me-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.me-gauge-wrap {
+  position: relative;
+  width: 80px;
+  height: 80px;
+}
+
+.me-gauge {
+  width: 80px;
+  height: 80px;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+
+.me-gauge__track {
+  fill: none;
+  stroke: var(--surface-border, #e5e7eb);
+  stroke-width: 9;
+}
+
+.me-gauge__fill {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s ease, stroke 0.3s;
+}
+
+.me-gauge__emoji {
+  font-size: 22px;
+  dominant-baseline: middle;
+  transform: rotate(90deg) translate(0, -100px);
+  transform-origin: 50px 50px;
+  transform-box: fill-box;
+}
+
+.me-score {
+  position: absolute;
+  bottom: -2px;
+  right: 0;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* ── Partie droite ────────────────────────────────────────────────────*/
+.me-right {
+  flex: 1;
+  min-width: 0;
+}
+
+.me-titre {
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.me-soustitre {
+  font-size: 0.8rem;
+  color: var(--surface-fg-muted, #666);
+  margin-bottom: 0.65rem;
+}
+
+/* ── Indicateurs ──────────────────────────────────────────────────────*/
+.me-indicateurs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.me-ind {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+
+  &__dot { flex-shrink: 0; font-size: 0.85rem; }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  &__label {
+    font-weight: 600;
+    color: var(--surface-fg, #1a1a1a);
+  }
+
+  &__detail {
+    color: var(--surface-fg-muted, #666);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &--ko &__label { color: #9a3412; }
+  &--ko &__detail { color: #c2410c; }
+}

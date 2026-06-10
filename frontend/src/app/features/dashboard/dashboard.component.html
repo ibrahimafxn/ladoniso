@@ -84,6 +84,15 @@
   </header>
 
   <div class="page-container d-body">
+    <!-- ══ MÉTÉO DE L'ÉCOLE ══════════════════════════════════════════════════════ -->
+    <div class="d-meteo-section">
+      <div class="d-meteo-header">
+        <span class="d-meteo-title">Météo de l'école</span>
+        <span class="d-meteo-sub">Score synthétique · présences, messages, sécurité, tendance</span>
+      </div>
+      <app-meteo-ecole [data]="data()" [alerteCount]="alertes().length" />
+    </div>
+
     <!-- ══ ALERTES CRITIQUES ════════════════════════════════════════════════════ -->
     @if (data(); as d) {
       <div class="d-alerts">

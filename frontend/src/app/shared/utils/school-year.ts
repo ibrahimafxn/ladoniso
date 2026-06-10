@@ -11,6 +11,19 @@ export function schoolYearOptions(): string[] {
   return [`${start - 1}-${start}`, `${start}-${start + 1}`, `${start + 1}-${start + 2}`];
 }
 
+/** Returns current week Monday→Sunday dates in ISO format. */
+export function currentWeekDates(): { dateDebut: string; dateFin: string } {
+  const now = new Date();
+  const day = now.getDay(); // 0=Sun
+  const diffToMonday = (day === 0 ? -6 : 1 - day);
+  const monday = new Date(now);
+  monday.setDate(now.getDate() + diffToMonday);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const fmt = (d: Date) => d.toISOString().slice(0, 10);
+  return { dateDebut: fmt(monday), dateFin: fmt(sunday) };
+}
+
 /** Returns the ISO start (Sept 1) and end (July 1) dates of a school year string. */
 export function schoolYearBounds(periode: string): { dateDebut: string; dateFin: string } {
   const [startYear, endYear] = periode.split('-');

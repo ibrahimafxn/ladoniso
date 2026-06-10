@@ -889,3 +889,29 @@
     margin-left: auto;
   }
 }
+
+// ── Météo de l'école ──────────────────────────────────────────────────────────
+.d-meteo-section {
+  margin-bottom: 1rem;
+}
+
+.d-meteo-header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.d-meteo-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--d-slate-600);
+}
+
+.d-meteo-sub {
+  font-size: 0.75rem;
+  color: var(--d-slate-400);
+}

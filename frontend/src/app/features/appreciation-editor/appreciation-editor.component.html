@@ -1,0 +1,97 @@
+<div class="ae-wrap">
+  @if (!editing()) {
+    <!-- ══ Lecture ══════════════════════════════════════════════════════════ -->
+    <div class="ae-read">
+      @if (existingApprec?.texte) {
+        <p class="ae-text">{{ existingApprec!.texte }}</p>
+      } @else {
+        <p class="ae-empty">— Non renseignée —</p>
+      }
+      <button class="ae-edit-btn no-print" (click)="startEdit()">✏️ Modifier</button>
+    </div>
+  } @else {
+    <!-- ══ Édition (no-print) ════════════════════════════════════════════ -->
+    <div class="ae-edit no-print">
+
+      <textarea
+        class="ae-textarea"
+        [value]="draft()"
+        (input)="updateDraft($any($event.target).value)"
+        placeholder="Rédigez votre appréciation…"
+        rows="4"
+      ></textarea>
+
+      <!-- Suggestion IA -->
+      @if (aiSuggestion()) {
+        <div class="ae-suggestion">
+          <div class="ae-suggestion-header">
+            <span class="ae-suggestion-label">✨ Suggestion IA</span>
+            <button class="ae-suggestion-close" (click)="dismissSuggestion()" title="Fermer">✕</button>
+          </div>
+          <p class="ae-suggestion-text">{{ aiSuggestion() }}</p>
+
+          @if (aiForces().length > 0) {
+            <div class="ae-suggestion-meta">
+              <span class="ae-meta-label">Points forts :</span>
+              @for (f of aiForces().slice(0, 3); track f) {
+                <span class="ae-tag ae-tag--green">{{ f }}</span>
+              }
+            </div>
+          }
+
+          @if (aiPoints().length > 0) {
+            <div class="ae-suggestion-meta">
+              <span class="ae-meta-label">À travailler :</span>
+              @for (p of aiPoints().slice(0, 2); track p) {
+                <span class="ae-tag ae-tag--amber">{{ p }}</span>
+              }
+            </div>
+          }
+
+          <div class="ae-suggestion-actions">
+            <button class="ae-btn ae-btn--accept" (click)="acceptSuggestion()">
+              Utiliser ce texte
+            </button>
+            <button class="ae-btn ae-btn--dismiss" (click)="dismissSuggestion()">Ignorer</button>
+          </div>
+        </div>
+      }
+
+      @if (saveError()) {
+        <p class="ae-error">{{ saveError() }}</p>
+      }
+
+      <div class="ae-actions">
+        <button
+          class="ae-btn ae-btn--ia"
+          (click)="suggestIa()"
+          [disabled]="aiLoading() || saving()"
+        >
+          @if (aiLoading()) {
+            <span class="ae-spinner"></span>Génération…
+          } @else {
+            ✨ Suggérer l'IA
+          }
+        </button>
+
+        <div class="ae-actions-right">
+          <button class="ae-btn ae-btn--cancel" (click)="cancel()" [disabled]="saving()">
+            Annuler
+          </button>
+          <button
+            class="ae-btn ae-btn--save"
+            (click)="save()"
+            [disabled]="saving() || !draft().trim()"
+          >
+            @if (saving()) {
+              <span class="ae-spinner ae-spinner--white"></span>Enregistrement…
+            } @else {
+              💾 Enregistrer
+            }
+          </button>
+        </div>
+      </div>
+
+    </div>
+  }
+</div>

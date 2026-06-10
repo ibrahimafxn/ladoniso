@@ -19,11 +19,12 @@ import { TranslationService } from '../../core/services/translation.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { RadarClasseComponent } from '../radar-classe/radar-classe.component';
+import { AlertesPedagogiquesComponent } from '../alertes-pedagogiques/alertes-pedagogiques.component';
 
 @Component({
   selector: 'app-tableau-de-bord-enseignant',
   standalone: true,
-  imports: [CommonModule, RouterLink, RadarClasseComponent],
+  imports: [CommonModule, RouterLink, RadarClasseComponent, AlertesPedagogiquesComponent],
   templateUrl: './tableau-de-bord-enseignant.component.html',
   styleUrls: ['./tableau-de-bord-enseignant.component.scss'],
 })

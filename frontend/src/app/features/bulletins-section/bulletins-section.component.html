@@ -157,11 +157,13 @@
           <!-- Appréciation -->
           <section class="bulletin-section">
             <h2 class="bulletin-section-title">Appréciation de l'enseignant(e)</h2>
-            @if (b.appreciation?.texte) {
-              <p class="bulletin-appreciation">{{ b.appreciation!.texte }}</p>
-            } @else {
-              <p class="bulletin-apprec-empty">— Non renseignée —</p>
-            }
+            <app-appreciation-editor
+              [eleveId]="b.eleve._id"
+              [ecoleId]="ecoleId()"
+              [periode]="periode()"
+              [existingApprec]="b.appreciation"
+              (saved)="onApprecSaved(b.eleve._id, $event)"
+            />
           </section>
 
           <!-- Signatures -->
