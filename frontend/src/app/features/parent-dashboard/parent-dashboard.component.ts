@@ -26,11 +26,12 @@ import {
 } from '../../core/services/sections-api.service';
 import { ChildSwitcherComponent } from './child-switcher.component';
 import { ParentAiAssistantComponent } from './parent-ai-assistant.component';
+import { BilanSemaineComponent } from '../bilan-semaine/bilan-semaine.component';
 
 @Component({
   selector: 'app-parent-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, ChildSwitcherComponent, ParentAiAssistantComponent],
+  imports: [CommonModule, RouterLink, ChildSwitcherComponent, ParentAiAssistantComponent, BilanSemaineComponent],
   templateUrl: './parent-dashboard.component.html',
   styleUrls: ['./parent-dashboard.component.scss'],
 })

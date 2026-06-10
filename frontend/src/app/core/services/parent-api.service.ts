@@ -9,6 +9,15 @@ import { Evenement } from './agenda-api.service';
 import { Message } from './messages-api.service';
 import { GaleriePhoto } from './galerie-api.service';
 
+export interface BilanSemaineData {
+  eleve: { prenom: string; nom: string };
+  semaine: { debut: string; fin: string };
+  presences: { present: number; absent: number; total: number };
+  acquisNouveaux: Array<{ competence: string; domaine: string | null }>;
+  photosCount: number;
+  nextEvent: { titre: string; dateDebut: string; type: string } | null;
+}
+
 export type TodayPresenceStatus = 'present' | 'absent' | 'justifie' | 'cantine' | 'unknown';
 
 export interface ParentAlert {
@@ -123,6 +132,11 @@ export class ParentApiService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/parent`;
   private aideMaisonBase = `${environment.apiUrl}/aide-maison`;
+
+  getBilanSemaine(eleveId: string, dateDebut: string, dateFin: string) {
+    const params = new HttpParams().set('dateDebut', dateDebut).set('dateFin', dateFin);
+    return this.http.get<BilanSemaineData>(`${this.base}/bilan-semaine/${eleveId}`, { params });
+  }
 
   getSummary(eleveId: string, annee: number, mois: number) {
     const params = new HttpParams().set('annee', annee).set('mois', mois);

@@ -176,6 +176,99 @@ export class ParentService {
     };
   }
 
+  async getBilanSemaine(
+    eleveId: string,
+    parentId: string,
+    ecoleId: string,
+    dateDebut: string,
+    dateFin: string,
+  ) {
+    const eleve = (await this.elevesService.findOne(
+      eleveId,
+      { userId: parentId, roles: [Role.PARENT] },
+      ecoleId,
+    )) as EleveLike & { prenom: string; nom: string };
+
+    const debut = new Date(dateDebut);
+    const fin = new Date(dateFin + 'T23:59:59');
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const in30 = new Date();
+    in30.setDate(in30.getDate() + 30);
+
+    const annee = debut.getFullYear();
+    const mois = debut.getMonth() + 1;
+
+    const [presencesMois, allAcquis, photos, events] = await Promise.all([
+      this.presencesService.findByEleveMonth(eleveId, annee, mois, parentId),
+      this.acquisService.findByEleve(eleveId, ecoleId, {
+        userId: parentId,
+        roles: [Role.PARENT],
+      }),
+      this.galerieService.findByEcole(
+        ecoleId,
+        undefined,
+        undefined,
+        eleveId,
+        parentId,
+        [Role.PARENT],
+      ),
+      this.agendaService.findByEcole(
+        ecoleId,
+        todayIso,
+        in30.toISOString().slice(0, 10),
+        { userId: parentId, roles: [Role.PARENT] },
+      ),
+    ]);
+
+    // Présences filtrées sur la semaine
+    const presencesSemaine = presencesMois.filter((p) => {
+      const d = new Date(p.date);
+      return d >= debut && d <= fin;
+    });
+    const present = presencesSemaine.filter(
+      (p) => p.statut === 'present' || p.statut === 'cantine',
+    ).length;
+    const absent = presencesSemaine.filter(
+      (p) => p.statut === 'absent' || p.statut === 'justifie',
+    ).length;
+    const total = presencesSemaine.length;
+
+    // Acquis nouveaux cette semaine (niveau === acquis ET updatedAt dans la plage)
+    const acquisNouveaux = allAcquis
+      .filter((a) => {
+        if (a.niveau !== 'acquis') return false;
+        const updAt = new Date((a as Record<string, unknown>)['updatedAt'] as string);
+        return updAt >= debut && updAt <= fin;
+      })
+      .map((a) => ({ competence: a.competence, domaine: a.domaine ?? null }));
+
+    // Photos publiées cette semaine
+    const photosCount = photos.filter((p) => {
+      const cr = new Date((p as Record<string, unknown>)['createdAt'] as string);
+      return cr >= debut && cr <= fin;
+    }).length;
+
+    const nextEvent = events[0] ?? null;
+
+    return {
+      eleve: {
+        prenom: (eleve as Record<string, unknown>)['prenom'] as string,
+        nom: (eleve as Record<string, unknown>)['nom'] as string,
+      },
+      semaine: { debut: dateDebut, fin: dateFin },
+      presences: { present, absent, total },
+      acquisNouveaux,
+      photosCount,
+      nextEvent: nextEvent
+        ? {
+            titre: (nextEvent as EventLike & { titre?: string }).titre ?? '',
+            dateDebut: (nextEvent as EventLike & { dateDebut?: Date | string }).dateDebut ?? '',
+            type: (nextEvent as EventLike & { type?: string }).type ?? '',
+          }
+        : null,
+    };
+  }
+
   private buildCantineHistory(entries: CantineLike[]) {
     return entries
       .filter(

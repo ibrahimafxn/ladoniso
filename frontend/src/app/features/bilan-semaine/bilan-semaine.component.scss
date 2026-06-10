@@ -1,0 +1,200 @@
+.bs-wrap {
+  width: 100%;
+}
+
+/* ── En-tête ──────────────────────────────────────────────────────────*/
+.bs-head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+
+  &__icon { font-size: 1.2rem; }
+
+  &__title {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--surface-fg, #1a1a1a);
+  }
+
+  &__sub {
+    font-size: 0.72rem;
+    color: var(--surface-fg-muted, #888);
+  }
+}
+
+/* ── États ────────────────────────────────────────────────────────────*/
+.bs-loading, .bs-error {
+  padding: 1.25rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--surface-fg-muted, #888);
+}
+.bs-error { color: #dc2626; }
+
+.bs-spinner {
+  display: inline-block;
+  width: 15px; height: 15px;
+  border: 2px solid #e5e7eb;
+  border-top-color: #6366f1;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: middle;
+  margin-right: 0.4rem;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Grille 2×2 ────────────────────────────────────────────────────── */
+.bs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+/* ── Card ─────────────────────────────────────────────────────────────*/
+.bs-card {
+  border-radius: 12px;
+  padding: 0.75rem 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+
+  &--presences { background: #f0fdf4; }
+  &--acquis    { background: #faf5ff; }
+  &--photos    { background: #ecfeff; }
+  &--event     { background: #fffbeb; }
+
+  &__label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--surface-fg-muted, #888);
+    margin-bottom: 0.15rem;
+  }
+
+  &__big {
+    font-size: 1.7rem;
+    font-weight: 800;
+    line-height: 1;
+
+    &--muted { color: #94a3b8; }
+  }
+
+  &__denom {
+    font-size: 1rem;
+    font-weight: 500;
+    color: #94a3b8;
+  }
+
+  &__sub {
+    font-size: 0.72rem;
+    color: var(--surface-fg-muted, #888);
+  }
+}
+
+/* ── Présences pastilles ──────────────────────────────────────────────*/
+.bs-dots {
+  display: flex;
+  gap: 4px;
+  margin-top: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.bs-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+
+  &--ok  { background: #059669; }
+  &--ko  { background: #ef4444; }
+  &--nd  { background: #e5e7eb; }
+}
+
+.bs-bar {
+  height: 5px;
+  background: #d1fae5;
+  border-radius: 3px;
+  margin-top: 0.4rem;
+  overflow: hidden;
+
+  &__fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+}
+
+/* ── Acquis list ──────────────────────────────────────────────────────*/
+.bs-acquis-list {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.bs-acquis-item {
+  font-size: 0.72rem;
+  color: var(--surface-fg, #333);
+  display: flex;
+  flex-direction: column;
+}
+
+.bs-acquis-domain {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #7c3aed;
+  opacity: 0.8;
+}
+
+.bs-acquis-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bs-acquis-more {
+  font-size: 0.68rem;
+  color: #7c3aed;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+/* ── Lien ─────────────────────────────────────────────────────────────*/
+.bs-link {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #0891b2;
+  text-decoration: none;
+  margin-top: auto;
+
+  &:hover { text-decoration: underline; }
+}
+
+/* ── Événement ────────────────────────────────────────────────────────*/
+.bs-event-type {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #b45309;
+  margin-bottom: 0.1rem;
+}
+
+.bs-event-titre {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--surface-fg, #1a1a1a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bs-event-date {
+  font-size: 0.72rem;
+  color: var(--surface-fg-muted, #888);
+  margin-top: 0.1rem;
+}

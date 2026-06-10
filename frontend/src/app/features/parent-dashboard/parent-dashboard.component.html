@@ -277,6 +277,13 @@
             </div>
           </div>
 
+          <!-- Bilan de la semaine -->
+          @if (!isSecondaryChild(enfant._id)) {
+            <div class="p-bilan-semaine">
+              <app-bilan-semaine [eleveId]="enfant._id" />
+            </div>
+          }
+
           <!-- KPIs du mois -->
           @if (!isSecondaryChild(enfant._id)) {
             <div class="p-month-stats">

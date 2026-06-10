@@ -1803,3 +1803,12 @@
     grid-template-columns: 1.25fr 1.5fr 0.85fr;
   }
 }
+
+// ── Bilan de la semaine ───────────────────────────────────────────────────────
+.p-bilan-semaine {
+  margin: 0.5rem 0 0.25rem;
+  padding: 0.75rem 0.875rem;
+  background: var(--surface-bg, #fff);
+  border-radius: 14px;
+  border: 1px solid var(--surface-border, #f0f0f0);
+}
