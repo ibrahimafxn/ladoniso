@@ -1,0 +1,208 @@
+.rc-wrap {
+  width: 100%;
+}
+
+/* ── États ─────────────────────────────────────────────────────────── */
+.rc-state {
+  padding: 2rem;
+  text-align: center;
+  color: var(--surface-fg-muted, #666);
+  font-size: 0.9rem;
+
+  small {
+    display: block;
+    margin-top: 0.4rem;
+    opacity: 0.75;
+  }
+
+  &--error { color: var(--intent-danger, #c62828); }
+}
+
+.rc-spinner {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--surface-border, #ddd);
+  border-top-color: var(--brand-primary, #1565c0);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: middle;
+  margin-right: 0.5rem;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Header KPI ─────────────────────────────────────────────────────── */
+.rc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.rc-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+
+  &__val {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  &__lbl {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--surface-fg-muted, #888);
+  }
+}
+
+.rc-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+
+  &__item {
+    font-size: 0.78rem;
+    color: var(--surface-fg-muted, #888);
+  }
+}
+
+/* ── SVG ────────────────────────────────────────────────────────────── */
+.rc-svg {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.rc-grid {
+  fill: var(--surface-bg-alt, #f5f5f5);
+  stroke: var(--surface-border, #e0e0e0);
+  stroke-width: 1;
+
+  &--outer {
+    fill: none;
+    stroke: var(--surface-border, #ccc);
+    stroke-dasharray: 4 3;
+  }
+}
+
+.rc-axis {
+  stroke: var(--surface-border, #ddd);
+  stroke-width: 1;
+}
+
+.rc-data {
+  fill-opacity: 0.18;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  transition: all 0.4s ease;
+}
+
+.rc-dot {
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.rc-label {
+  font-size: 9.5px;
+  fill: var(--surface-fg, #333);
+  font-weight: 500;
+  font-family: inherit;
+}
+
+.rc-pct-badge {
+  font-size: 9px;
+  font-weight: 700;
+  font-family: inherit;
+}
+
+.rc-center-pct {
+  font-size: 16px;
+  font-weight: 800;
+  fill: var(--surface-fg, #222);
+  font-family: inherit;
+}
+
+.rc-center-lbl {
+  font-size: 9px;
+  fill: var(--surface-fg-muted, #888);
+  font-family: inherit;
+}
+
+/* ── Légende ────────────────────────────────────────────────────────── */
+.rc-legend {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.rc-legend-item {
+  display: grid;
+  grid-template-columns: 10px 1fr auto 80px;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.rc-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.rc-legend-name {
+  color: var(--surface-fg, #333);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rc-legend-pct {
+  font-weight: 700;
+  font-size: 0.8rem;
+  min-width: 34px;
+  text-align: right;
+}
+
+.rc-legend-bar {
+  height: 6px;
+  background: var(--surface-bg-alt, #eee);
+  border-radius: 3px;
+  overflow: hidden;
+
+  &__fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+}
+
+/* ── Seuils ─────────────────────────────────────────────────────────── */
+.rc-thresholds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  justify-content: center;
+}
+
+.rc-threshold {
+  font-size: 0.7rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 12px;
+  font-weight: 600;
+
+  &--ok  { background: #e8f5e9; color: #2e7d32; }
+  &--mid { background: #fff3e0; color: #ef6c00; }
+  &--low { background: #ffebee; color: #c62828; }
+}
