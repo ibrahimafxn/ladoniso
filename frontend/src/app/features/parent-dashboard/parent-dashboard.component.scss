@@ -927,6 +927,15 @@
       background: #e0e7ff;
     }
   }
+
+  &--passeport {
+    border-color: #fde68a;
+    color: #92400e;
+    background: #fef3c7;
+    &:hover {
+      background: #fde68a;
+    }
+  }
 }
 
 // ── Radar compact (accordion) ─────────────────────────────────────────────────

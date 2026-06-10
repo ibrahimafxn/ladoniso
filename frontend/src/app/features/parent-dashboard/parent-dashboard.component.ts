@@ -27,11 +27,12 @@ import {
 import { ChildSwitcherComponent } from './child-switcher.component';
 import { ParentAiAssistantComponent } from './parent-ai-assistant.component';
 import { BilanSemaineComponent } from '../bilan-semaine/bilan-semaine.component';
+import { PasseportEleveComponent } from '../passeport-eleve/passeport-eleve.component';
 
 @Component({
   selector: 'app-parent-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, ChildSwitcherComponent, ParentAiAssistantComponent, BilanSemaineComponent],
+  imports: [CommonModule, RouterLink, ChildSwitcherComponent, ParentAiAssistantComponent, BilanSemaineComponent, PasseportEleveComponent],
   templateUrl: './parent-dashboard.component.html',
   styleUrls: ['./parent-dashboard.component.scss'],
 })
@@ -76,6 +77,7 @@ export class ParentDashboardComponent implements OnInit {
   exportingBulletinId = signal<string | null>(null);
 
   radarLightboxId = signal<string | null>(null);
+  passeportEleveId = signal<string | null>(null);
   dernieresAnimations = signal<Animation[]>([]);
   private readonly summaryCachePrefix = 'parent-summary';
   private readonly summaryCacheTtl = 5 * 60 * 1000;
