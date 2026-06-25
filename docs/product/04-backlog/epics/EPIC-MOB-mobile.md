@@ -2,7 +2,7 @@
 id: EPIC-MOB
 titre: Mobile
 priorité: Haute
-statut: À démarrer
+statut: En cours
 owner: PO Doniso + Lead Mobile (à recruter/désigner)
 date_creation: 2026-05-27
 date_cible: 2027-06-30
@@ -41,8 +41,8 @@ Déploiement de Doniso en mobilité : app parent et enseignant natives (iOS + An
 
 | ID | Titre | Priorité | Points | Statut |
 |----|-------|----------|--------|--------|
-| [US-MOB-01](../user-stories/US-MOB-01-app-parent.md) | App parent | 🔴 Haute | 13 | À démarrer (à découper) |
-| [US-MOB-02](../user-stories/US-MOB-02-app-enseignant.md) | App enseignant | 🟠 Moyenne | 8 | À démarrer |
+| [US-MOB-01](../user-stories/US-MOB-01-app-parent.md) | App parent | 🔴 Haute | 13 | En cours |
+| [US-MOB-02](../user-stories/US-MOB-02-app-enseignant.md) | App enseignant | 🟠 Moyenne | 8 | En cours |
 | [US-MOB-03](../user-stories/US-MOB-03-mode-hors-ligne.md) | Mode hors-ligne | 🔴 Critique | 13 | À démarrer (à découper) |
 
 ## Dépendances
@@ -59,3 +59,5 @@ Déploiement de Doniso en mobilité : app parent et enseignant natives (iOS + An
 ## Notes
 
 Aligné sur V2-61, V2-62, V2-63, V2-64 du backlog V2. PWA actuelle = base solide.
+
+Réconciliation 2026-06-25 : parcours parent/enseignant mobile-first présents côté web/PWA. Les apps natives store, packaging Capacitor/FCM/APNs et le mode hors-ligne restent à finaliser.

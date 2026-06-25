@@ -4,7 +4,7 @@ titre: Publication d'activités
 epic: EPIC-JV
 priorité: Moyenne
 points: 5
-statut: À démarrer
+statut: En cours
 persona: PERSONA-02
 created: 2026-05-27
 ---

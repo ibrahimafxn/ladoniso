@@ -4,7 +4,7 @@ titre: Validation direction
 epic: EPIC-JV
 priorité: Moyenne
 points: 3
-statut: À démarrer
+statut: En cours
 persona: PERSONA-03
 created: 2026-05-27
 ---

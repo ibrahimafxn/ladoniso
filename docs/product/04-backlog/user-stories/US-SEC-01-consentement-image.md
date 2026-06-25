@@ -4,7 +4,7 @@ titre: Consentement image dynamique
 epic: EPIC-SEC
 priorité: Critique
 points: 8
-statut: À démarrer
+statut: En recette
 persona: PERSONA-01
 created: 2026-05-27
 ---

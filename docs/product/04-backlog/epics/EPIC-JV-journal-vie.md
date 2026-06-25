@@ -2,7 +2,7 @@
 id: EPIC-JV
 titre: Journal de vie pédagogique
 priorité: Moyenne
-statut: À démarrer
+statut: En cours
 owner: PO Doniso
 date_creation: 2026-05-27
 date_cible: 2027-01-31
@@ -41,9 +41,9 @@ Publication par les enseignants de moments de classe (activités, photos, compé
 
 | ID | Titre | Priorité | Points | Statut |
 |----|-------|----------|--------|--------|
-| [US-JV-01](../user-stories/US-JV-01-publication-activites.md) | Publication activités | 🟠 Moyenne | 5 | À démarrer |
-| [US-JV-02](../user-stories/US-JV-02-validation-direction.md) | Validation direction | 🟠 Moyenne | 3 | À démarrer |
-| [US-JV-03](../user-stories/US-JV-03-historique-classe.md) | Historique classe | 🟢 Basse | 3 | À démarrer |
+| [US-JV-01](../user-stories/US-JV-01-publication-activites.md) | Publication activités | 🟠 Moyenne | 5 | En cours |
+| [US-JV-02](../user-stories/US-JV-02-validation-direction.md) | Validation direction | 🟠 Moyenne | 3 | En cours |
+| [US-JV-03](../user-stories/US-JV-03-historique-classe.md) | Historique classe | 🟢 Basse | 3 | En cours |
 
 ## Dépendances
 
@@ -58,3 +58,5 @@ Publication par les enseignants de moments de classe (activités, photos, compé
 ## Notes
 
 Aligné sur V2-21 du backlog V2 et EP-04 du backlog Espace Parent V1.
+
+Réconciliation 2026-06-25 : modules journal/galerie/consentements présents. L'épic reste en cours tant que le workflow de validation, la modération et les tests de consentement sur photos ne sont pas recettés.

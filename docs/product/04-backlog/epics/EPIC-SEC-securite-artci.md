@@ -43,12 +43,12 @@ Mise en conformité réglementaire (ARTCI loi 2013-450 + RGPD) et durcissement s
 
 | ID | Titre | Priorité | Points | Statut |
 |----|-------|----------|--------|--------|
-| [US-SEC-01](../user-stories/US-SEC-01-consentement-image.md) | Consentement image | 🔴 Critique | 8 | À démarrer |
-| [US-SEC-02](../user-stories/US-SEC-02-gestion-roles.md) | Gestion des rôles | 🔴 Haute | 8 | En cours (Sprint Sécurité) |
+| [US-SEC-01](../user-stories/US-SEC-01-consentement-image.md) | Consentement image | 🔴 Critique | 8 | En recette |
+| [US-SEC-02](../user-stories/US-SEC-02-gestion-roles.md) | Gestion des rôles | 🔴 Haute | 8 | En recette |
 | [US-SEC-03](../user-stories/US-SEC-03-chiffrement-donnees.md) | Chiffrement données | 🔴 Critique | 13 | ✅ Fait partiel (Santé AES-256) |
-| [US-SEC-04](../user-stories/US-SEC-04-portail-droits-personnes.md) | Portail des droits des personnes (DSAR) | 🔴 Critique | 8 | À démarrer |
-| [US-SEC-05](../user-stories/US-SEC-05-registre-ia-transparence.md) | Registre IA & transparence algorithmique | 🔴 Haute | 5 | À démarrer |
-| [US-SEC-06](../user-stories/US-SEC-06-residence-souverainete-donnees.md) | Résidence & souveraineté des données | 🔴 Haute | 5 | À démarrer |
+| [US-SEC-04](../user-stories/US-SEC-04-portail-droits-personnes.md) | Portail des droits des personnes (DSAR) | 🔴 Critique | 8 | En cours |
+| [US-SEC-05](../user-stories/US-SEC-05-registre-ia-transparence.md) | Registre IA & transparence algorithmique | 🔴 Haute | 5 | En cours |
+| [US-SEC-06](../user-stories/US-SEC-06-residence-souverainete-donnees.md) | Résidence & souveraineté des données | 🔴 Haute | 5 | En cours |
 
 ## Dépendances
 
@@ -64,3 +64,5 @@ Mise en conformité réglementaire (ARTCI loi 2013-450 + RGPD) et durcissement s
 ## Notes
 
 Sprint Sécurité 2026-05-16 a livré SEC-01 à SEC-12 (TenantGuard, audit cross-tenant, blocklist Redis, throttling). Reste : US-SEC-01 (consentement image dynamique avec workflow complet) et finalisation chiffrement étendu.
+
+Réconciliation 2026-06-25 : RBAC, MFA rôles sensibles, blocklist, rate limiting, consentements, RGPD, logs et chiffrement sensible sont présents. L'épic reste en cours jusqu'à validation ARTCI, portail DSAR complet, audit immuable et chiffrement bout-à-bout des flux sensibles.

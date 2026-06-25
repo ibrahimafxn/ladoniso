@@ -4,7 +4,7 @@ titre: Super-admin supervision et création école
 epic: EPIC-PAR
 priorité: Haute
 points: 13
-statut: À démarrer
+statut: En cours
 persona: PERSONA-07
 created: 2026-06-07
 updated: 2026-06-07

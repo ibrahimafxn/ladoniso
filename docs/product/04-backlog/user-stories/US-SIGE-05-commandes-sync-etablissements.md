@@ -4,7 +4,7 @@ titre: Commandes SIGE établissements
 epic: EPIC-SIGE
 priorité: Critique
 points: 5
-statut: À démarrer
+statut: En cours
 persona: PERSONA-08
 created: 2026-06-05
 updated: 2026-06-05

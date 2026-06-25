@@ -4,7 +4,7 @@ titre: Parent tableau de bord 30 secondes
 epic: EPIC-PAR
 priorité: Haute
 points: 8
-statut: À démarrer
+statut: En recette
 persona: PERSONA-01
 created: 2026-06-07
 updated: 2026-06-07

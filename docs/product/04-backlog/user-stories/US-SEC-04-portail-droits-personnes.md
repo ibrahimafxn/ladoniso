@@ -4,7 +4,7 @@ titre: Portail des droits des personnes (DSAR — loi n°2013-450)
 epic: EPIC-SEC
 priorité: Critique
 points: 8
-statut: À démarrer
+statut: En cours
 sprint: Sx
 persona: PERSONA-01
 created: 2026-06-25

@@ -4,7 +4,7 @@ titre: Gestion fine des rôles
 epic: EPIC-SEC
 priorité: Haute
 points: 8
-statut: En cours
+statut: En recette
 persona: ADMIN
 created: 2026-05-27
 ---

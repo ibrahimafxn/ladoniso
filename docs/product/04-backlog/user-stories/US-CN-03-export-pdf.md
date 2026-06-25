@@ -4,7 +4,7 @@ titre: Export PDF du carnet
 epic: EPIC-CN
 priorité: Basse
 points: 3
-statut: À démarrer
+statut: En recette
 persona: PERSONA-03
 created: 2026-05-27
 ---
@@ -53,6 +53,7 @@ Then le PDF ne contient que les compétences évaluées sur cette période
 - Endpoint : `GET /carnet/:eleveId/export-pdf?periode=...`
 - PDFKit (déjà installé) + template
 - Signature : pour l'instant logo + nom direction ; signature crypto plus tard
+- Réconciliation 2026-06-25 : export PDF présent ; reste validation modèle DECO-MENA, signature et archivage réglementaire.
 
 ## 📊 NFR
 

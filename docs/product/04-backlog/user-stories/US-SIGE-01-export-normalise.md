@@ -4,7 +4,7 @@ titre: Export normalisé SIGE
 epic: EPIC-SIGE
 priorité: Critique
 points: 13
-statut: À démarrer
+statut: En recette
 persona: PERSONA-07
 created: 2026-05-27
 note: À découper (> 8 pts)
@@ -69,6 +69,7 @@ And conservé 12 mois (TTL)
 - Format : JSON, CSV, XML (à confirmer)
 - Pagination cursor-based pour gros exports
 - Stream HTTP pour exports > 10 MB
+- Réconciliation 2026-06-25 : export normalisé présent dans `connecteur-sige` ; recette à terminer sur schéma DISI officiel, checksum et volumétrie.
 
 ## 📊 NFR
 

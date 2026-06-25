@@ -4,7 +4,7 @@ titre: Directeur tableau de bord actionnable
 epic: EPIC-PAR
 priorité: Haute
 points: 8
-statut: À démarrer
+statut: En cours
 persona: PERSONA-03
 created: 2026-06-07
 updated: 2026-06-07

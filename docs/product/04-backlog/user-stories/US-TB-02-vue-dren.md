@@ -4,7 +4,7 @@ titre: Vue DREN
 epic: EPIC-TB
 priorité: Haute
 points: 8
-statut: À démarrer
+statut: En cours
 persona: PERSONA-06
 created: 2026-05-27
 ---

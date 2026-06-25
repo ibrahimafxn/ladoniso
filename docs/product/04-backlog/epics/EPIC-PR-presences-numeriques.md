@@ -41,9 +41,9 @@ Modernisation de l'appel scolaire en remplaçant les cahiers papier par un appel
 
 | ID | Titre | Priorité | Points | Statut |
 |----|-------|----------|--------|--------|
-| [US-PR-01](../user-stories/US-PR-01-appel-qr-code.md) | Appel QR Code | 🔴 Haute | 8 | À démarrer |
+| [US-PR-01](../user-stories/US-PR-01-appel-qr-code.md) | Appel QR Code | 🔴 Haute | 8 | En cours |
 | [US-PR-02](../user-stories/US-PR-02-appel-manuel.md) | Appel manuel | 🔴 Haute | 5 | ✅ Fait (Sprint 3) |
-| [US-PR-03](../user-stories/US-PR-03-alertes-parents.md) | Alertes parents | 🔴 Critique | 13 | À démarrer |
+| [US-PR-03](../user-stories/US-PR-03-alertes-parents.md) | Alertes parents | 🔴 Critique | 13 | En cours |
 
 ## Dépendances
 
@@ -59,3 +59,5 @@ Modernisation de l'appel scolaire en remplaçant les cahiers papier par un appel
 
 US-PR-02 déjà livrée (référence : commit Sprint 3 — `S3-01 Saisie présences/absences`).
 Aligné sur V2-31 du backlog stratégique V2.
+
+Réconciliation 2026-06-25 : appel manuel livré, socle QR/pointage et alertes présents. Les alertes restent en cours tant que push/SMS, consentement et mesure de latence ne sont pas validés en bout-en-bout.

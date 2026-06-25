@@ -4,7 +4,7 @@ titre: Historique classe (vue parent)
 epic: EPIC-JV
 priorité: Basse
 points: 3
-statut: À démarrer
+statut: En cours
 persona: PERSONA-01
 created: 2026-05-27
 ---

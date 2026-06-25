@@ -4,7 +4,7 @@ titre: Institutionnel pilotage sans remplacer le SIGE
 epic: EPIC-PAR
 priorité: Moyenne
 points: 5
-statut: À démarrer
+statut: En cours
 persona: PERSONA-07
 created: 2026-06-07
 updated: 2026-06-07

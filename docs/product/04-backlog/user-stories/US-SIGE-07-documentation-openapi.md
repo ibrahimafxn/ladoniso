@@ -4,7 +4,7 @@ titre: Documentation OpenAPI SIGE
 epic: EPIC-SIGE
 priorité: Haute
 points: 3
-statut: À démarrer
+statut: En recette
 persona: PERSONA-08
 created: 2026-06-05
 updated: 2026-06-05

@@ -4,7 +4,7 @@ titre: Vue École
 epic: EPIC-TB
 priorité: Moyenne
 points: 5
-statut: À démarrer
+statut: En cours
 persona: PERSONA-03
 created: 2026-05-27
 ---

@@ -4,7 +4,7 @@ titre: Saisie des compétences
 epic: EPIC-CN
 priorité: Haute
 points: 8
-statut: À démarrer
+statut: En recette
 persona: PERSONA-02
 created: 2026-05-27
 ---
@@ -61,6 +61,7 @@ And l'observation est associée à la compétence
 - Endpoints : `POST /acquis/bulk`, `POST /acquis/observation`
 - Schema `Acquis` existant à étendre
 - Optimistic UI Angular avec rollback
+- Réconciliation 2026-06-25 : socle acquis/carnet présent ; recette à terminer sur saisie tablette, rollback et rattachement référentiel CI complet.
 
 ## 📊 NFR
 

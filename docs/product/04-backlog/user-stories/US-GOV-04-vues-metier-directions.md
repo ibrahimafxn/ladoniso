@@ -4,7 +4,7 @@ titre: Vues métier par direction
 epic: EPIC-GOV
 priorité: Haute
 points: 13
-statut: À démarrer
+statut: En cours
 sprint: V2-S5
 persona: PERSONA-07
 created: 2026-06-05

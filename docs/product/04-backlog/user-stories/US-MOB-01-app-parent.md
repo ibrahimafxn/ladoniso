@@ -4,7 +4,7 @@ titre: App parent native
 epic: EPIC-MOB
 priorité: Haute
 points: 13
-statut: À démarrer
+statut: En cours
 persona: PERSONA-01
 created: 2026-05-27
 note: À découper (> 8 pts)

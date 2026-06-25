@@ -4,7 +4,7 @@ titre: Système d'alerte précoce décrochage (EWS) interopérable DOB Connect
 epic: EPIC-IA
 priorité: Haute
 points: 13
-statut: À démarrer
+statut: En cours
 sprint: Sx
 persona: PERSONA-07
 created: 2026-06-25
@@ -87,3 +87,5 @@ Then l'alerte est visible et actionnable, alors qu'elle n'existe pas dans DOB Co
 ## 📌 Notes
 
 Bénéfice chiffrable pour le pitch : nombre d'élèves repérés/accompagnés avant rupture. KPI à remonter au DESPS.
+
+Réconciliation 2026-06-25 : une implémentation EWS locale existe (`backend/src/ews/`, `frontend/src/app/features/ews/`, service frontend associé), avec scoring explicable et export DOB Connect. Elle est non versionnée dans Git à cette date ; la story reste donc `En cours` jusqu'à commit, tests, validation du payload DOB Connect et documentation de la base légale.

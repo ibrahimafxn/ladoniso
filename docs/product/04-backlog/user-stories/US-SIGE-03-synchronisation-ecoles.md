@@ -4,7 +4,7 @@ titre: Synchronisation écoles
 epic: EPIC-SIGE
 priorité: Haute
 points: 8
-statut: À démarrer
+statut: En cours
 persona: PERSONA-07
 created: 2026-05-27
 ---

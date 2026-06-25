@@ -4,7 +4,7 @@ titre: Appel par QR Code
 epic: EPIC-PR
 priorité: Haute
 points: 8
-statut: À démarrer
+statut: En cours
 persona: PERSONA-02
 created: 2026-05-27
 ---

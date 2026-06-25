@@ -35,7 +35,9 @@ const EXISTING_INDEX = join(BACKLOG_DIR, 'INDEX.md');
 
 const STATUS_EMOJI: Record<string, string> = {
   'Fait': '✅',
+  'Fait partiel': '🟢',
   'En cours': '🟡',
+  'En recette': '🧪',
   'À faire': '⚪',
   'À démarrer': '⚪',
   'À découper': '✂️',
@@ -93,7 +95,7 @@ function parseFrontmatter(content: string): Frontmatter | null {
   const result: Frontmatter = {};
 
   for (const line of yaml.split('\n')) {
-    const m = line.match(/^([\w_-]+)\s*:\s*(.+?)\s*$/);
+    const m = line.match(/^([^:\s][^:]*)\s*:\s*(.+?)\s*$/);
     if (!m) continue;
     const [, key, rawValue] = m;
     const value = rawValue.replace(/^['"](.*)['"]$/, '$1');
@@ -232,6 +234,9 @@ function priorityBadge(priority: string): string {
 function generateIndex(epics: Map<string, Epic>, stories: Story[], issues: Issue[]): string {
   const totalPoints = stories.reduce((acc, s) => acc + s.points, 0);
   const donePoints = stories.filter(s => s.statut === 'Fait').reduce((acc, s) => acc + s.points, 0);
+  const partialPoints = stories.filter(s => s.statut === 'Fait partiel').reduce((acc, s) => acc + s.points, 0);
+  const reviewPoints = stories.filter(s => s.statut === 'En recette').reduce((acc, s) => acc + s.points, 0);
+  const inProgressPoints = stories.filter(s => s.statut === 'En cours').reduce((acc, s) => acc + s.points, 0);
   const epicsArray = Array.from(epics.values()).sort((a, b) => a.id.localeCompare(b.id));
   const storiesArray = [...stories].sort((a, b) => a.id.localeCompare(b.id));
 
@@ -256,6 +261,9 @@ function generateIndex(epics: Map<string, Epic>, stories: Story[], issues: Issue
   out += `| User stories | **${storiesArray.length}** |\n`;
   out += `| Points totaux | **${totalPoints} pts** |\n`;
   out += `| Points livrés | **${donePoints} pts** (${totalPoints ? Math.round(100 * donePoints / totalPoints) : 0}%) |\n`;
+  out += `| Points faits partiels | **${partialPoints} pts** |\n`;
+  out += `| Points en recette | **${reviewPoints} pts** |\n`;
+  out += `| Points en cours | **${inProgressPoints} pts** |\n`;
   out += `| Issues détectées | ${issues.length} (${issues.filter(i => i.level === 'ERROR').length} erreurs / ${issues.filter(i => i.level === 'WARN').length} warnings) |\n\n`;
 
   out += `## Épics\n\n`;

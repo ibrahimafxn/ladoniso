@@ -4,7 +4,7 @@ titre: App enseignant native
 epic: EPIC-MOB
 priorité: Moyenne
 points: 8
-statut: À démarrer
+statut: En cours
 persona: PERSONA-02
 created: 2026-05-27
 ---

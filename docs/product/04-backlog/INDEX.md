@@ -4,34 +4,44 @@ titre: Index du backlog produit Doniso
 version: 1.0
 date: 2026-05-27
 total_epics: 15
-total_stories: 76
-total_points: 581
+total_stories: 81
+total_points: 620
 ---
 
 # 📋 Backlog produit — Doniso
 
 > Backlog organisé en **Épics → User Stories**. Format INVEST, critères d'acceptation Gherkin, story points en Fibonacci.
 
+## Note de réconciliation 2026-06-25
+
+Une comparaison avec l'état actuel de l'application a été intégrée au backlog. Les statuts distinguent volontairement :
+- **Fait** : livré et vérifié sur le périmètre de la story.
+- **Fait partiel** : socle livré mais critères majeurs encore ouverts.
+- **En recette** : code présent, validation fonctionnelle/réglementaire ou contrat externe à finaliser.
+- **En cours** : implémentation engagée, pas prête à considérer livrée.
+
+Le module EWS/décrochage est identifié comme présent localement mais non versionné Git au 2026-06-25 ; il reste donc en cours jusqu'à commit, tests et validation DOB Connect.
+
 ## 📊 Vue d'ensemble
 
 | Épic | Code | Stories | Points | Priorité globale | Statut |
 |------|------|---------|--------|------------------|--------|
-| 🟦 Tableau de bord national (Ministère) | [EPIC-TB](epics/EPIC-TB-tableau-bord-national.md) | 3 | 26 | 🔴 Haute | À démarrer |
-| 🟩 Interopérabilité SIGE | [EPIC-SIGE](epics/EPIC-SIGE-interoperabilite.md) | 7 | 42 | 🔴 Critique | À démarrer |
+| 🟦 Tableau de bord national (Ministère) | [EPIC-TB](epics/EPIC-TB-tableau-bord-national.md) | 3 | 26 | 🔴 Haute | En cours |
+| 🟩 Interopérabilité SIGE | [EPIC-SIGE](epics/EPIC-SIGE-interoperabilite.md) | 8 | 50 | 🔴 Critique | En cours |
 | 🟧 Présences numériques | [EPIC-PR](epics/EPIC-PR-presences-numeriques.md) | 3 | 26 | 🔴 Critique | En cours (US-PR-02 fait) |
-| 🟨 Journal de vie pédagogique | [EPIC-JV](epics/EPIC-JV-journal-vie.md) | 3 | 11 | 🟠 Moyenne | À démarrer |
-| 🟫 Carnet numérique | [EPIC-CN](epics/EPIC-CN-carnet-numerique.md) | 3 | 16 | 🟠 Moyenne | À démarrer |
-| 🟥 IA & Analyses avancées | [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | 10 | 75 | 🔴 Haute | À démarrer |
+| 🟨 Journal de vie pédagogique | [EPIC-JV](epics/EPIC-JV-journal-vie.md) | 3 | 11 | 🟠 Moyenne | En cours |
+| 🟫 Carnet numérique | [EPIC-CN](epics/EPIC-CN-carnet-numerique.md) | 3 | 16 | 🟠 Moyenne | En recette |
+| 🟥 IA & Analyses avancées | [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | 11 | 88 | 🔴 Haute | En cours |
 | 🧑‍🏫 UX enseignant quotidienne | [EPIC-ENS](epics/EPIC-ENS-ux-enseignant.md) | 6 | 39 | 🔴 Haute | En cours |
-| 🏛️ Profils institutionnels MENANET | [EPIC-GOV](epics/EPIC-GOV-profils-institutionnels-menanet.md) | 4 | 31 | 🔴 Haute | À démarrer |
+| 🏛️ Profils institutionnels MENANET | [EPIC-GOV](epics/EPIC-GOV-profils-institutionnels-menanet.md) | 4 | 31 | 🔴 Haute | En cours |
 | 🗺️ Cartographie & infrastructures | [EPIC-CART](epics/EPIC-CART-cartographie-infrastructures.md) | 3 | 29 | 🔴 Haute | À démarrer |
 | 🎙️ Messagerie vocale inclusive parents | [EPIC-MVOC](epics/EPIC-MVOC-messagerie-vocale-inclusive.md) | 6 | 34 | 🔴 Haute | En cours |
-| 🔔 Notifications push PWA | [EPIC-PUSH](epics/EPIC-PUSH-notifications-pwa.md) | 6 | 42 | 🔴 Haute | À démarrer |
-| 🟪 Sécurité & ARTCI | [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | 3 | 29 | 🔴 Critique | En cours (US-SEC-03 fait) |
-| 🟦 Mobile | [EPIC-MOB](epics/EPIC-MOB-mobile.md) | 3 | 34 | 🔴 Haute | À démarrer |
-| 🎨 Design System & Ergonomie unifiée | [EPIC-UX](epics/EPIC-UX-design-system-ergonomie.md) | 8 | 76 | 🔴 Haute | À démarrer |
+| 🔔 Notifications push PWA | [EPIC-PUSH](epics/EPIC-PUSH-notifications-pwa.md) | 6 | 42 | 🔴 Haute | En cours |
+| 🟪 Sécurité & ARTCI | [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | 6 | 47 | 🔴 Critique | En cours |
+| 🟦 Mobile | [EPIC-MOB](epics/EPIC-MOB-mobile.md) | 3 | 34 | 🔴 Haute | En cours |
+| 🎨 Design System & Ergonomie unifiée | [EPIC-UX](epics/EPIC-UX-design-system-ergonomie.md) | 8 | 76 | 🔴 Haute | En cours |
 | 🧭 Parcours utilisateur parfait | [EPIC-PAR](epics/EPIC-PAR-parcours-utilisateur-parfait.md) | 8 | 71 | 🔴 Haute | En cours |
-| **Total** | — | **76** | **581** | — | — |
+| **Total** | — | **81** | **620** | — | — |
 
 ## 🎯 Priorités principales (priorité × valeur business)
 
@@ -59,7 +69,7 @@ total_points: 581
 - **Priorité** : Critique (bloquant légal/sécurité) > Haute (valeur business forte) > Moyenne > Basse.
 - **Estimation** : Fibonacci — 1, 2, 3, 5, 8, 13, 21.
 - **Découpe** : toute story > 13 pts doit être découpée.
-- **Statut** : À démarrer / En cours / En recette / Fait / Bloqué.
+- **Statut** : À démarrer / En cours / En recette / Fait partiel / Fait / Bloqué.
 - **DoR / DoD** : voir [DOR_DOD.md](DOR_DOD.md).
 
 ## 🔗 Sous-dossiers
@@ -68,7 +78,7 @@ Plan d'exécution lié : [PLAN_SPRINTS_V2_MINISTERIEL](../05-roadmap/PLAN_SPRINT
 
 - [epics/](epics/) — 15 fiches épic détaillées
 - [features/](features/) — découpages intermédiaires (à venir si besoin)
-- [user-stories/](user-stories/) — 76 user stories
+- [user-stories/](user-stories/) — 81 user stories
 - [bugs/](bugs/) — défauts détectés
 - [techniques/](techniques/) — dette technique, refactoring
 - [_TEMPLATE_epic.md](_TEMPLATE_epic.md) / [_TEMPLATE_story.md](_TEMPLATE_story.md) — templates

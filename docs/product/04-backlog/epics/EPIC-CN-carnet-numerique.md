@@ -2,7 +2,7 @@
 id: EPIC-CN
 titre: Carnet numérique de l'élève
 priorité: Haute
-statut: À démarrer
+statut: En recette
 owner: PO Doniso
 date_creation: 2026-05-27
 date_cible: 2027-06-30
@@ -42,9 +42,9 @@ Carnet pédagogique numérique continu de l'élève sur l'ensemble du cursus (TP
 
 | ID | Titre | Priorité | Points | Statut |
 |----|-------|----------|--------|--------|
-| [US-CN-01](../user-stories/US-CN-01-saisie-competences.md) | Saisie compétences | 🔴 Haute | 8 | À démarrer |
-| [US-CN-02](../user-stories/US-CN-02-vue-parent.md) | Vue parent | 🟠 Moyenne | 5 | À démarrer |
-| [US-CN-03](../user-stories/US-CN-03-export-pdf.md) | Export PDF | 🟢 Basse | 3 | À démarrer |
+| [US-CN-01](../user-stories/US-CN-01-saisie-competences.md) | Saisie compétences | 🔴 Haute | 8 | En recette |
+| [US-CN-02](../user-stories/US-CN-02-vue-parent.md) | Vue parent | 🟠 Moyenne | 5 | En recette |
+| [US-CN-03](../user-stories/US-CN-03-export-pdf.md) | Export PDF | 🟢 Basse | 3 | En recette |
 
 ## Dépendances
 
@@ -58,4 +58,4 @@ Carnet pédagogique numérique continu de l'élève sur l'ensemble du cursus (TP
 
 ## Notes
 
-Étend le module Acquis existant. Aligné sur V2-22.
+Réconciliation 2026-06-25 : module `carnet-numerique`, vue parent et export PDF présents dans l'application. Statut conservé en recette tant que le modèle officiel DECO-MENA, la signature et la recette terrain ne sont pas validés.

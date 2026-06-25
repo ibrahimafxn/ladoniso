@@ -4,7 +4,7 @@ titre: Support audit et cloisonnement des parcours
 epic: EPIC-PAR
 priorité: Haute
 points: 8
-statut: À démarrer
+statut: En cours
 persona: PERSONA-08
 created: 2026-06-07
 updated: 2026-06-07

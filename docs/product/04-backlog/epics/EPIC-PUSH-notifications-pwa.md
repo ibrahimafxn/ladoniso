@@ -2,7 +2,7 @@
 id: EPIC-PUSH
 titre: Notifications push PWA
 priorité: Haute
-statut: À démarrer
+statut: En cours
 owner: PO Doniso + Lead Front + Lead Backend
 date_creation: 2026-06-07
 date_cible: 2026-10-31
@@ -68,11 +68,11 @@ Mettre en place des notifications push professionnelles pour la PWA Doniso afin 
 | ID | Titre | Priorité | Points | Statut |
 |----|-------|----------|--------|--------|
 | [US-PUSH-01](../user-stories/US-PUSH-01-consentement-onboarding.md) | Consentement et onboarding push | Haute | 5 | À démarrer |
-| [US-PUSH-02](../user-stories/US-PUSH-02-abonnements-web-push.md) | Abonnements Web Push et registre appareils | Haute | 8 | À démarrer |
-| [US-PUSH-03](../user-stories/US-PUSH-03-service-worker-livraison.md) | Service worker de livraison push | Haute | 8 | À démarrer |
-| [US-PUSH-04](../user-stories/US-PUSH-04-routage-comportement-telephone.md) | Routage et comportement téléphone | Haute | 8 | À démarrer |
-| [US-PUSH-05](../user-stories/US-PUSH-05-preferences-heures-calmes.md) | Préférences et heures calmes | Moyenne | 5 | À démarrer |
-| [US-PUSH-06](../user-stories/US-PUSH-06-observabilite-fallback.md) | Observabilité et fallback multicanal | Haute | 8 | À démarrer |
+| [US-PUSH-02](../user-stories/US-PUSH-02-abonnements-web-push.md) | Abonnements Web Push et registre appareils | Haute | 8 | En cours |
+| [US-PUSH-03](../user-stories/US-PUSH-03-service-worker-livraison.md) | Service worker de livraison push | Haute | 8 | En cours |
+| [US-PUSH-04](../user-stories/US-PUSH-04-routage-comportement-telephone.md) | Routage et comportement téléphone | Haute | 8 | En cours |
+| [US-PUSH-05](../user-stories/US-PUSH-05-preferences-heures-calmes.md) | Préférences et heures calmes | Moyenne | 5 | En cours |
+| [US-PUSH-06](../user-stories/US-PUSH-06-observabilite-fallback.md) | Observabilité et fallback multicanal | Haute | 8 | En cours |
 
 ## Dépendances
 
@@ -88,6 +88,10 @@ Mettre en place des notifications push professionnelles pour la PWA Doniso afin 
 - Support iOS dépendant de l'installation PWA et du navigateur utilisé.
 - Prompt permission demandé trop tôt, entraînant un refus durable.
 - Trop de notifications, donc désinstallation ou blocage.
+
+## Réconciliation 2026-06-25
+
+Socle présent : endpoints VAPID, abonnement/désabonnement Web Push, registre appareils FCM et centre de notifications/préférences. L'épic reste en cours car la livraison serveur est dépendante de la configuration Web Push, du service worker, des deep links, des métriques livré/échoué et des fallbacks SMS/in-app.
 - Téléphone partagé : texte système trop explicite peut exposer une donnée scolaire.
 - Tokens expirés ou invalides non purgés, générant du bruit opérationnel.
 

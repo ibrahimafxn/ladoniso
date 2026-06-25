@@ -4,7 +4,7 @@ titre: Registre IA & transparence algorithmique
 epic: EPIC-SEC
 priorité: Haute
 points: 5
-statut: À démarrer
+statut: En cours
 sprint: Sx
 persona: PERSONA-07
 created: 2026-06-25

@@ -47,13 +47,13 @@ Cet épic transforme le cahier des charges “Parcours utilisateur parfait Donis
 | ID | Titre | Priorité | Points | Statut |
 |----|-------|----------|--------|--------|
 | US-PAR-01 | Référentiel de parcours et menus par rôle | Haute | 8 | En cours |
-| US-PAR-02 | Super-admin : supervision et création école | Haute | 13 | À démarrer |
-| US-PAR-03 | Directeur : assistant de démarrage école en 10 minutes | Haute | 13 | À démarrer |
-| US-PAR-04 | Directeur : tableau de bord actionnable | Haute | 8 | À démarrer |
-| US-PAR-05 | Enseignant/ATSEM : parcours classe quotidien | Haute | 8 | À démarrer |
-| US-PAR-06 | Parent : tableau de bord 30 secondes | Haute | 8 | À démarrer |
-| US-PAR-07 | Institutionnel : pilotage sans remplacer le SIGE | Moyenne | 5 | À démarrer |
-| US-PAR-08 | Support, audit et cloisonnement des parcours | Haute | 8 | À démarrer |
+| US-PAR-02 | Super-admin : supervision et création école | Haute | 13 | En cours |
+| US-PAR-03 | Directeur : assistant de démarrage école en 10 minutes | Haute | 13 | En cours |
+| US-PAR-04 | Directeur : tableau de bord actionnable | Haute | 8 | En cours |
+| US-PAR-05 | Enseignant/ATSEM : parcours classe quotidien | Haute | 8 | En cours |
+| US-PAR-06 | Parent : tableau de bord 30 secondes | Haute | 8 | En recette |
+| US-PAR-07 | Institutionnel : pilotage sans remplacer le SIGE | Moyenne | 5 | En cours |
+| US-PAR-08 | Support, audit et cloisonnement des parcours | Haute | 8 | En cours |
 
 ## Dépendances
 
@@ -70,3 +70,4 @@ Cet épic transforme le cahier des charges “Parcours utilisateur parfait Donis
 
 - Source : `/home/coulibaly/Téléchargements/Cahier_des_charges_Parcours_Utilisateur_Doniso.md`.
 - Première tranche codée : centralisation des menus par rôle dans `UserJourneyService`.
+- Réconciliation 2026-06-25 : routes principales parent, enseignant, direction, super-admin et institutionnelles présentes. Les parcours restent en cours tant que les tests mobiles, RBAC route par route et recettes utilisateurs ne sont pas complets.

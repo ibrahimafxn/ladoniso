@@ -4,7 +4,7 @@ titre: Vue parent du carnet
 epic: EPIC-CN
 priorité: Moyenne
 points: 5
-statut: À démarrer
+statut: En recette
 persona: PERSONA-01
 created: 2026-05-27
 ---
@@ -62,6 +62,7 @@ And visualiser les compétences nouvellement acquises
 - Endpoint : `GET /carnet/parent/:enfantId`
 - Page Angular : à créer
 - Filtre `parentId` → `enfantId` via lien famille (existant)
+- Réconciliation 2026-06-25 : vue parent carnet présente ; recette à finir sur vulgarisation, historique et verrouillage parent-enfant.
 
 ## 📊 NFR
 

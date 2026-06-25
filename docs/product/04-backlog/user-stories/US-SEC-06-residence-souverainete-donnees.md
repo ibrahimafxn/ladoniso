@@ -4,7 +4,7 @@ titre: Tableau de bord résidence & souveraineté des données
 epic: EPIC-SEC
 priorité: Haute
 points: 5
-statut: À démarrer
+statut: En cours
 sprint: Sx
 persona: PERSONA-08
 created: 2026-06-25

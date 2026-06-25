@@ -4,7 +4,7 @@ titre: Enseignant ATSEM parcours classe quotidien
 epic: EPIC-PAR
 priorité: Haute
 points: 8
-statut: À démarrer
+statut: En cours
 persona: PERSONA-02
 created: 2026-06-07
 updated: 2026-06-07

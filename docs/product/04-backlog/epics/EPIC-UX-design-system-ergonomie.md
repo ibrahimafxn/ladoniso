@@ -60,14 +60,14 @@ points_total: 76
 
 | ID | Titre | Priorité | Points | Statut |
 |----|-------|----------|--------|--------|
-| US-UX-01 | Couche de tokens canonique unique (settings layer) | 🔴 Haute | 8 | Fait |
-| US-UX-02 | Système de boutons factorisé (`.btn` + variants fermés) | 🔴 Haute | 8 | En cours (variants `.btn--*` livrés ; reste retrait des doublons `.btn-danger`/`.btn-s` + migration des ~15 classes ad-hoc avec QA visuelle) |
-| US-UX-03 | Uniformisation cross-rôles (suppression des 7 `data-accent` couleur) | 🔴 Haute | 8 | Fait |
-| US-UX-04 | Bandeau de contexte rôle non-coloré + densité conservée | 🟠 Moyenne | 5 | À démarrer |
-| US-UX-05 | Librairie de primitives `shared/ui` (Button, Panel, Badge, Toolbar, EmptyState, Tabs) | 🔴 Haute | 13 | À démarrer |
-| US-UX-06 | Découpage ITCSS de `styles.scss` (couches budgétées) | 🟠 Moyenne | 13 | À démarrer |
-| US-UX-07 | Gouvernance & garde-fous (stylelint, page référence, contraste AA) | 🔴 Haute | 8 | À démarrer |
-| US-UX-08 | Migration des composants à styles inline vers tokens/primitives | 🟠 Moyenne | 13 | À démarrer |
+| [US-UX-01](../user-stories/US-UX-01-tokens-canoniques.md) | Couche de tokens canonique unique (settings layer) | 🔴 Haute | 8 | Fait |
+| [US-UX-02](../user-stories/US-UX-02-boutons-factorises.md) | Système de boutons factorisé (`.btn` + variants fermés) | 🔴 Haute | 8 | En cours |
+| [US-UX-03](../user-stories/US-UX-03-uniformisation-cross-roles.md) | Uniformisation cross-rôles (suppression des 7 `data-accent` couleur) | 🔴 Haute | 8 | Fait |
+| [US-UX-04](../user-stories/US-UX-04-bandeau-contexte-role.md) | Bandeau de contexte rôle non-coloré + densité conservée | 🟠 Moyenne | 5 | À démarrer |
+| [US-UX-05](../user-stories/US-UX-05-primitives-shared-ui.md) | Librairie de primitives `shared/ui` | 🔴 Haute | 13 | À démarrer |
+| [US-UX-06](../user-stories/US-UX-06-decoupage-itcss.md) | Découpage ITCSS de `styles.scss` | 🟠 Moyenne | 13 | À démarrer |
+| [US-UX-07](../user-stories/US-UX-07-gouvernance-garde-fous.md) | Gouvernance & garde-fous | 🔴 Haute | 8 | À démarrer |
+| [US-UX-08](../user-stories/US-UX-08-migration-styles-inline.md) | Migration des composants à styles inline | 🟠 Moyenne | 13 | À démarrer |
 
 ### Détail des critères d'acceptation (Gherkin)
 

@@ -3,7 +3,7 @@
 > 📌 **Nouvelle structure Product Owner (depuis 2026-05-28)**
 >
 > Ce backlog historique est conservé pour traçabilité. La **structure PO formalisée** se trouve désormais dans :
-> - **Backlog structuré (8 épics × 24 user stories)** → [`docs/product/04-backlog/`](docs/product/04-backlog/INDEX.md)
+> - **Backlog structuré (15 épics × 81 user stories)** → [`docs/product/04-backlog/`](docs/product/04-backlog/INDEX.md)
 > - **DoR / DoD** → [`docs/product/04-backlog/DOR_DOD.md`](docs/product/04-backlog/DOR_DOD.md)
 > - **Roadmap 2026** → [`docs/product/05-roadmap/ROADMAP_2026.md`](docs/product/05-roadmap/ROADMAP_2026.md)
 > - **Vision produit + OKR** → [`docs/product/01-vision-strategie/`](docs/product/01-vision-strategie/)
@@ -13,6 +13,8 @@
 >
 > Toute nouvelle story / épic doit être créée dans `docs/product/04-backlog/`.
 > Le contenu ci-dessous reste consultable mais est progressivement migré vers la structure PO.
+>
+> **Réconciliation 2026-06-25** : les statuts opérationnels ont été réalignés dans le backlog structuré. Les éléments historiques ci-dessous peuvent indiquer un besoin initial ; la source de vérité de statut est désormais [`docs/product/04-backlog/INDEX.generated.md`](docs/product/04-backlog/INDEX.generated.md).
 
 ---
 
@@ -133,7 +135,7 @@ Priorités immédiates recommandées : EP-01, EP-03, EP-04, EP-05, EP-09 + EP-10
 | ~~SEC-05~~ | ~~Fix STATMEN req.user.ecole_id → ecoleId~~     | ✅ Fait  | Correction de la lecture du JWT payload (snake_case → camelCase). L'export ministériel XLSX est de nouveau fonctionnel — 2026-05-16        |
 | ~~SEC-06~~ | ~~TenantGuard sur module Frais~~                | ✅ Fait  | Ajout `TenantGuard` au FraisController + correction `req.user.sub` → `userId` — 2026-05-16                                                  |
 | ~~SEC-07~~ | ~~Audit cross-tenant E2E (matrice complète)~~     | ✅ Fait  | `cross-tenant-matrix.e2e-spec.ts` autonome (MongoMemoryServer) — 11 tests sur Élèves / Évaluations / Bulletin / Bulletin PDF / Frais / Paiements Mobile / Santé / Acquis / Sections (POST via body) ; ADMIN bypass légitime vérifié ; fix Mongoose `type: String` sur `NiveauSection` schémas — 2026-05-17 |
-| SEC-08 | MFA obligatoire pour DIRECTEUR/ADMIN/ENSEIGNANT      | 🔴 Haute | Actuellement `mfa_verified = !mfaSecret` (true si non configurée). Force la configuration MFA à la première connexion pour ces rôles        |
+| ~~SEC-08~~ | ~~MFA obligatoire pour DIRECTEUR/ADMIN/ENSEIGNANT~~ | ✅ Fait | Réconciliation 2026-06-25 : MFAGuard impose la vérification MFA aux rôles sensibles, y compris ADMIN/DIRECTEUR/ENSEIGNANT et profils institutionnels. |
 | ~~SEC-09~~ | ~~Blocklist Redis pour refresh tokens~~          | ✅ Fait  | TokenBlocklistService (Redis via ioredis, fallback mémoire) ; JTI UUID sur chaque refresh ; rotation auto au refresh ; logout effectif (blocklist JTI) ; POST /auth/revoke-all/:userId réservé ADMIN ; 12 tests (6 blocklist + 6 rotation) — 2026-05-17 |
 | ~~SEC-10~~ | ~~Rate-limit dédié sur `/auth/login` (5 req/min)~~ | ✅ Fait  | Throttlers nommés `default` (100/min) + `login` (5/min) ; `@Throttle({login})` sur `/login` et `/mfa/verify` ; `/refresh` à 20/min ; `/logout` SkipThrottle ; ThrottlerGuard global ; `trust proxy` activé — 2026-05-17 |
 | SEC-11 | Renommage Bamako → Côte d'Ivoire                     | ✅ Fait  | Swagger title, description, TOTP issuer, README, export.service, rgpd.service.registre — 2026-05-16                                          |
@@ -159,7 +161,7 @@ Priorités immédiates recommandées : EP-01, EP-03, EP-04, EP-05, EP-09 + EP-10
 | ID    | Titre                                              | Priorité | Description                                                                                                                                |
 |-------|----------------------------------------------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------|
 | CI-06 | Discipline (retards, billets, sanctions)           | 🟠 Moy.  | Module vie scolaire avec workflow surveillant général                                                                                       |
-| CI-07 | Mobile Money intégration (Orange / MTN / Wave)     | 🔴 Haute | Module paiement frais scolaires en mobile money (80%+ des paiements en CI)                                                                  |
+| CI-07 | Mobile Money intégration (Orange / MTN / Wave)     | 🔴 Haute | En cours : module paiements mobile via CinetPay présent pour les frais scolaires. Reste à recetter les parcours opérateurs, rapprochements et échecs/remboursements. |
 | CI-08 | SMS opérateurs CI (Orange / MTN / Moov)            | 🟠 Moy.  | Compléter `sms/` avec passerelles locales CI                                                                                                |
 | CI-09 | Transport scolaire                                  | 🟢 Basse | Tracking optionnel des bus, fiche conducteur                                                                                                |
 
@@ -167,9 +169,9 @@ Priorités immédiates recommandées : EP-01, EP-03, EP-04, EP-05, EP-09 + EP-10
 
 | ID    | Titre                                              | Priorité | Description                                                                                                                                |
 |-------|----------------------------------------------------|----------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| CI-10 | Vue consolidée IEPP / DRENA / National             | 🔴 Haute | Dashboard agrégé par circonscription scolaire (effectifs, taux présence, résultats examens) à destination MENA-CI                          |
+| CI-10 | Vue consolidée IEPP / DRENA / National             | 🔴 Haute | En cours : modules pilotage national/territorial et vues institutionnelles présents. Reste validation indicateurs MENET-FP et recette terrain. |
 | CI-11 | Suivi candidats examens nationaux                  | 🟠 Moy.  | Modules CEPE (primaire), BEPC (collège), BAC (lycée) — inscriptions, résultats, archivage                                                  |
-| CI-12 | Référentiel pédagogique officiel CI                | 🔴 Haute | Importer les programmes officiels CI (préscolaire, primaire, secondaire) — remplacer les compétences génériques maternelle                |
+| CI-12 | Référentiel pédagogique officiel CI                | 🔴 Haute | En cours : socle référentiel CI présent. Reste import/validation officielle des programmes complets et coefficients par cycle. |
 
 ### Sprint CI-4 — Conformité juridique
 
@@ -188,18 +190,18 @@ Priorités immédiates recommandées : EP-01, EP-03, EP-04, EP-05, EP-09 + EP-10
 
 | ID    | Titre                                        | Priorité | Description |
 |-------|----------------------------------------------|----------|-------------|
-| V2-11 | Tableau de bord national multi-vue           | 🔴 Haute | Dashboards distincts Ministre / DGPE / DPS / DISI / DREN, statistiques temps réel, alertes automatiques (absences anormales, incidents, surcharge effectifs, dégradation infrastructures). Étend CI-10. |
-| V2-12 | Interopérabilité SIGE                        | 🔴 Haute | API compatible SIGE, exports JSON/CSV normalisés, synchronisation établissements / classes / élèves, remontée automatique programmée des données vers le ministère. |
+| V2-11 | Tableau de bord national multi-vue           | 🔴 Haute | En cours : dashboards/pilotage national et territorial présents. Reste temps réel, indicateurs officiels et recette institutionnelle. Étend CI-10. |
+| V2-12 | Interopérabilité SIGE                        | 🔴 Haute | En cours : exports JSON/CSV/XML, schéma, validation, delta et score qualité présents. Reste auth machine-to-machine, webhooks, contrat DISI et synchronisation programmée production. |
 | V2-13 | Cartographie nationale géolocalisée          | 🟠 Moy.  | Géolocalisation des écoles, indicateurs visuels (effectifs, infrastructures, besoins), alertes classes surchargées / bâtiments dégradés. Vues DREN + Ministère. |
 | V2-14 | Suivi des élèves vulnérables                 | 🟠 Moy.  | Champs orphelins / handicap / difficultés scolaires sur la fiche élève, alertes sociales automatiques, historique de suivi, accès restreint (DREN + assistance sociale). |
-| V2-15 | Journal d'audit exportable DISI              | 🔴 Haute | Étend les `ActionLog` existants : export structuré pour la DISI (connexions, actions sensibles, modifications de données), interface de consultation, rétention conforme. |
+| V2-15 | Journal d'audit exportable DISI              | 🔴 Haute | En cours : logs d'accès/audit existants et exports sensibles journalisés. Reste export DISI structuré, rétention validée et preuve d'immutabilité. |
 
 ### 🟩 V2-2x — Modules pédagogiques (DGPE / DSP)
 
 | ID    | Titre                                        | Priorité | Description |
 |-------|----------------------------------------------|----------|-------------|
 | V2-21 | Journal de vie enrichi (validation direction) | 🟠 Moy. | Étend EP-04 : photos + vidéos + compétences associées + workflow de validation par la direction avant publication aux parents, historique par classe. |
-| V2-22 | Carnet numérique de l'élève                  | 🔴 Haute | Carnet unifié sur le cursus complet : compétences par cycle (TPS→Tle), observations enseignants, évaluations, export PDF officiel. Continuité du dossier inter-cycles. |
+| V2-22 | Carnet numérique de l'élève                  | 🔴 Haute | En recette : carnet numérique, observations, vue parent et export PDF présents. Reste validation modèle officiel DECO-MENA et continuité inter-cycles complète. |
 | V2-23 | Assistant pédagogique IA                     | 🟣 Innov | Suggestions d'activités contextualisées, ressources pédagogiques associées au référentiel CI, IA de synthèse des progrès élève. Validation juridique préalable. |
 
 ### 🟧 V2-3x — Modules administratifs (Écoles / DREN)
@@ -216,14 +218,14 @@ Priorités immédiates recommandées : EP-01, EP-03, EP-04, EP-05, EP-09 + EP-10
 |-------|----------------------------------------------|----------|-------------|
 | V2-41 | IA détection d'absences anormales            | 🟣 Innov | Détection automatique de patterns (absences répétées, jour précis, après-incident), alertes direction + DREN, historique des anomalies détectées. |
 | V2-42 | Analyse prédictive                           | 🟣 Innov | Modèles prédictifs : risques de décrochage, surcharge de classes, défaillance d'infrastructures. Tableau de bord de prévention. |
-| V2-43 | Mode Ministère (vue consolidée nationale)    | 🔴 Haute | Agrégation nationale temps réel, indicateurs clés MENET-FP, alertes automatiques cross-DREN, export complet pour reporting officiel. |
+| V2-43 | Mode Ministère (vue consolidée nationale)    | 🔴 Haute | En cours : profils institutionnels, pilotage national et exports présents. Reste temps réel, alertes cross-DREN, indicateurs officiels et recette ministère. |
 
 ### 🟪 V2-5x — Conformité & Sécurité
 
 | ID    | Titre                                        | Priorité | Description |
 |-------|----------------------------------------------|----------|-------------|
-| V2-51 | Conformité ARTCI complète                    | 🔴 Haute | Audit complet : consentement image dynamique, politique de confidentialité publique, portail de gestion des droits (Art. 15/17/20/21), suppression effective. Étend CI-13 + CI-14. |
-| V2-52 | Sécurité renforcée bout-à-bout               | 🔴 Haute | Chiffrement E2E pour les messages sensibles, audit complet du hashing mot de passe, audit logs immuables, validation hébergement souverain CI. |
+| V2-51 | Conformité ARTCI complète                    | 🔴 Haute | En cours : consentements, confidentialité publique, RGPD et logs présents. Reste portail DSAR complet, suppression effective recettée et dossier ARTCI. Étend CI-13 + CI-14. |
+| V2-52 | Sécurité renforcée bout-à-bout               | 🔴 Haute | En cours : MFA, RBAC, rate limit, blocklist, chiffrement sensible et audit logs présents. Reste E2E messages sensibles, immutabilité audit et validation hébergement souverain CI. |
 
 ### 🟫 V2-6x — Mobile
 
