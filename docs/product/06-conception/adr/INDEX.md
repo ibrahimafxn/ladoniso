@@ -1,0 +1,41 @@
+---
+id: ADR-INDEX
+titre: Index des Architecture Decision Records
+version: 1.0
+date: 2026-05-27
+---
+
+# 🧠 Architecture Decision Records (ADR)
+
+> Trace de toute décision d'architecture structurante. Format inspiré de Michael Nygard.
+
+## Liste
+
+| ID | Titre | Date | Statut |
+|----|-------|------|--------|
+| [ADR-001](ADR-001-mongodb-multitenant.md) | MongoDB + isolation multi-tenant par `ecoleId` | 2026-03-21 | ✅ Accepted |
+| [ADR-002](ADR-002-nestjs-angular-stack.md) | Stack NestJS + Angular plutôt que Next.js fullstack | 2026-04-05 | ✅ Accepted |
+| [ADR-003](ADR-003-auth-jwt-native.md) | Authentification JWT native plutôt que Keycloak | 2026-04-12 | ✅ Accepted |
+| [ADR-004](ADR-004-stockage-minio-r2.md) | Stockage objet MinIO souverain CI | 2026-04-19 | ✅ Accepted |
+| [ADR-005](ADR-005-mobile-wrapper-capacitor.md) | Mobile wrapper Capacitor (R1.5+) | 2026-04-26 | ✅ Accepted |
+| [ADR-006](ADR-006-strategie-offline-first.md) | Offline-first via IndexedDB + Service Worker custom | 2026-05-03 | ✅ Accepted |
+| [ADR-007](ADR-007-service-ml-separe.md) | Service ML séparé (Python/FastAPI) | 2026-05-10 | ✅ Accepted |
+| [ADR-008](ADR-008-versionning-api-sige.md) | Versionning API SIGE par URL path | 2026-05-17 | ✅ Accepted |
+| [ADR-009](ADR-009-vault-kms.md) | HashiCorp Vault self-hosted CI (secrets) | 2026-05-29 | ✅ Accepted |
+| [ADR-010](ADR-010-monorepo-nx.md) | Monorepo Nx (back + front + libs partagées) | 2026-05-29 | ✅ Accepted |
+| [ADR-011](ADR-011-i18n.md) | i18n ngx-translate + audio langues vernaculaires CI | 2026-05-29 | ✅ Accepted |
+| [ADR-012](ADR-012-observabilite-grafana-stack.md) | Observabilité Grafana stack self-hosted CI | 2026-05-29 | ✅ Accepted |
+
+## ADRs futurs (à instruire au fil)
+
+- [ ] ADR-013 — Stratégie de cache (Redis vs CDN local)
+- [ ] ADR-014 — Choix prestataire SMS (volumes industriels R2.0+)
+- [ ] ADR-015 — Politique sauvegarde long-terme (archivage 10 ans bulletins)
+- [ ] ADR-016 — Politique chiffrement homomorphe (R3.0+, statistiques préservant la vie privée)
+
+## Convention
+
+- Format : `ADR-NNN-titre-court-kebab.md`
+- Numérotation incrémentale.
+- Template : [_TEMPLATE.md](_TEMPLATE.md).
+- Une ADR n'est jamais supprimée, seulement **superseded**.

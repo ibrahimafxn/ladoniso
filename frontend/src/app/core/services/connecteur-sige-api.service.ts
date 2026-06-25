@@ -37,6 +37,51 @@ export interface ApercuSige {
   etablissements: LigneSige[];
 }
 
+/** Score qualité d'un établissement (US-SIGE-08). */
+export interface QualiteEtablissement {
+  codeEtab: string;
+  nom: string;
+  region: string | null;
+  completude: number;
+  fraicheur: number;
+  coherence: number;
+  scoreGlobal: number;
+  bloquant: boolean;
+  champsManquants: string[];
+  anomalies: string[];
+  joursDepuisMaj: number | null;
+}
+
+export interface QualiteRegion {
+  region: string;
+  nbEcoles: number;
+  completude: number;
+  fraicheur: number;
+  coherence: number;
+  scoreGlobal: number;
+  nbBloquants: number;
+}
+
+export interface QualiteSige {
+  meta: {
+    format: string;
+    anneeScol: string;
+    region: string | null;
+    generatedAt: string;
+    nbEtablissements: number;
+    seuilBloquantCoherence: number;
+  };
+  global: {
+    completude: number;
+    fraicheur: number;
+    coherence: number;
+    scoreGlobal: number;
+    nbBloquants: number;
+  };
+  parRegion: QualiteRegion[];
+  etablissements: QualiteEtablissement[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class ConnecteurSigeApiService {
   private http = inject(HttpClient);
@@ -45,6 +90,13 @@ export class ConnecteurSigeApiService {
   getApercu(anneeScol: string) {
     const params = new HttpParams().set('anneeScol', anneeScol);
     return this.http.get<ApercuSige>(`${this.base}/apercu`, { params });
+  }
+
+  /** Indice de qualité de la donnée remontée au SIGE (US-SIGE-08). */
+  getQualite(anneeScol: string, region?: string) {
+    let params = new HttpParams().set('anneeScol', anneeScol);
+    if (region) params = params.set('region', region);
+    return this.http.get<QualiteSige>(`${this.base}/qualite`, { params });
   }
 
   getSchema() {

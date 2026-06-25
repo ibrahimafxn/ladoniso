@@ -1,7 +1,7 @@
 ---
 id: BACKLOG-INDEX-GENERATED
 titre: Index automatique du backlog Donisô
-date_génération: 2026-06-07
+date_génération: 2026-06-25
 généré_par: scripts/docs/sync-backlog.ts
 note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 ---
@@ -15,11 +15,11 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 
 | Indicateur | Valeur |
 |------------|--------|
-| Épics totaux | **13** |
-| User stories | **60** |
-| Points totaux | **434 pts** |
+| Épics totaux | **15** |
+| User stories | **73** |
+| Points totaux | **544 pts** |
 | Points livrés | **5 pts** (1%) |
-| Issues détectées | 0 (0 erreurs / 0 warnings) |
+| Issues détectées | 2 (0 erreurs / 2 warnings) |
 
 ## Épics
 
@@ -29,15 +29,17 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [EPIC-CN](epics/EPIC-CN-carnet-numerique.md) | Carnet numérique de l'élève | · ? | ⚪ À démarrer | 3 | 16 |
 | [EPIC-ENS](epics/EPIC-ENS-ux-enseignant.md) | UX enseignant quotidienne | · ? | 🟡 En cours | 6 | 39 |
 | [EPIC-GOV](epics/EPIC-GOV-profils-institutionnels-menanet.md) | Profils institutionnels MENANET | · ? | ⚪ À démarrer | 4 | 31 |
-| [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | IA & Analyses avancées | · ? | ⚪ À démarrer | 10 | 75 |
+| [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | IA & Analyses avancées | · ? | ⚪ À démarrer | 11 | 88 |
 | [EPIC-JV](epics/EPIC-JV-journal-vie.md) | Journal de vie pédagogique | · ? | ⚪ À démarrer | 3 | 11 |
 | [EPIC-MOB](epics/EPIC-MOB-mobile.md) | Mobile | · ? | ⚪ À démarrer | 3 | 34 |
 | [EPIC-MVOC](epics/EPIC-MVOC-messagerie-vocale-inclusive.md) | Messagerie vocale inclusive parents | · ? | 🟡 En cours | 6 | 34 |
+| [EPIC-PAR](epics/EPIC-PAR-parcours-utilisateur-parfait.md) | Parcours utilisateur parfait Doniso | · ? | 🟡 En cours | 8 | 71 |
 | [EPIC-PR](epics/EPIC-PR-presences-numeriques.md) | Présences numériques | · ? | 🟡 En cours | 3 | 26 |
 | [EPIC-PUSH](epics/EPIC-PUSH-notifications-pwa.md) | Notifications push PWA | · ? | ⚪ À démarrer | 6 | 42 |
-| [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | Sécurité & ARTCI | · ? | 🟡 En cours | 3 | 29 |
-| [EPIC-SIGE](epics/EPIC-SIGE-interoperabilite.md) | Interopérabilité SIGE | · ? | ⚪ À démarrer | 7 | 42 |
+| [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | Sécurité & ARTCI | · ? | 🟡 En cours | 6 | 47 |
+| [EPIC-SIGE](epics/EPIC-SIGE-interoperabilite.md) | Interopérabilité SIGE | · ? | ⚪ À démarrer | 8 | 50 |
 | [EPIC-TB](epics/EPIC-TB-tableau-bord-national.md) | Tableau de bord national (Ministère) | · ? | ⚪ À démarrer | 3 | 26 |
+| [EPIC-UX](epics/EPIC-UX-design-system-ergonomie.md) | Design System & Ergonomie unifiée | · ? | 🟡 En cours | 0 | 76 |
 
 ## User stories (groupées par épic)
 
@@ -91,6 +93,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-IA-08](user-stories/US-IA-08-file-validation-direction-aide-maison.md) | File de validation direction Aide maison | · ? | 5 | 🟡 En cours | PERSONA-03 |
 | [US-IA-09](user-stories/US-IA-09-bibliotheque-guides-maison-staff.md) | Bibliothèque staff de guides maison | · ? | 5 | 🟡 En cours | PERSONA-03 |
 | [US-IA-10](user-stories/US-IA-10-assistant-ia-staff-transversal.md) | Assistant IA staff transversal | · ? | 8 | 🟡 En cours | PERSONA-02 |
+| [US-IA-11](user-stories/US-IA-11-ews-decrochage-dob-connect.md) | Système d'alerte précoce décrochage (EWS) interopérable DOB Connect | · ? | 13 | ⚪ À démarrer | PERSONA-07 |
 
 ### EPIC-JV — Journal de vie pédagogique
 
@@ -119,6 +122,19 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-MVOC-05](user-stories/US-MVOC-05-validation-audit-direction.md) | Validation et audit direction | · ? | 8 | ⚪ À démarrer | PERSONA-03 |
 | [US-MVOC-06](user-stories/US-MVOC-06-bas-debit-hors-ligne.md) | Bas débit et hors-ligne | · ? | 3 | ⚪ À démarrer | PERSONA-01 |
 
+### EPIC-PAR — Parcours utilisateur parfait Doniso
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-PAR-01](user-stories/US-PAR-01-referentiel-parcours-menus-role.md) | Référentiel de parcours et menus par rôle | · ? | 8 | 🟡 En cours | PERSONA-01 |
+| [US-PAR-02](user-stories/US-PAR-02-super-admin-supervision-creation-ecole.md) | Super-admin supervision et création école | · ? | 13 | ⚪ À démarrer | PERSONA-07 |
+| [US-PAR-03](user-stories/US-PAR-03-directeur-assistant-demarrage.md) | Directeur assistant de démarrage école en 10 minutes | · ? | 13 | ⚪ À démarrer | PERSONA-03 |
+| [US-PAR-04](user-stories/US-PAR-04-directeur-dashboard-actionnable.md) | Directeur tableau de bord actionnable | · ? | 8 | ⚪ À démarrer | PERSONA-03 |
+| [US-PAR-05](user-stories/US-PAR-05-enseignant-atsem-parcours-classe.md) | Enseignant ATSEM parcours classe quotidien | · ? | 8 | ⚪ À démarrer | PERSONA-02 |
+| [US-PAR-06](user-stories/US-PAR-06-parent-dashboard-30-secondes.md) | Parent tableau de bord 30 secondes | · ? | 8 | ⚪ À démarrer | PERSONA-01 |
+| [US-PAR-07](user-stories/US-PAR-07-institutionnel-pilotage-sige.md) | Institutionnel pilotage sans remplacer le SIGE | · ? | 5 | ⚪ À démarrer | PERSONA-07 |
+| [US-PAR-08](user-stories/US-PAR-08-support-audit-cloisonnement.md) | Support audit et cloisonnement des parcours | · ? | 8 | ⚪ À démarrer | PERSONA-08 |
+
 ### EPIC-PR — Présences numériques
 
 | ID | Titre | Priorité | Pts | Statut | Persona |
@@ -145,6 +161,9 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-SEC-01](user-stories/US-SEC-01-consentement-image.md) | Consentement image dynamique | · ? | 8 | ⚪ À démarrer | PERSONA-01 |
 | [US-SEC-02](user-stories/US-SEC-02-gestion-roles.md) | Gestion fine des rôles | · ? | 8 | 🟡 En cours | ADMIN |
 | [US-SEC-03](user-stories/US-SEC-03-chiffrement-donnees.md) | Chiffrement des données sensibles | · ? | 13 | · Fait partiel | PERSONA-08 |
+| [US-SEC-04](user-stories/US-SEC-04-portail-droits-personnes.md) | Portail des droits des personnes (DSAR — loi n°2013-450) | · ? | 8 | ⚪ À démarrer | PERSONA-01 |
+| [US-SEC-05](user-stories/US-SEC-05-registre-ia-transparence.md) | Registre IA & transparence algorithmique | · ? | 5 | ⚪ À démarrer | PERSONA-07 |
+| [US-SEC-06](user-stories/US-SEC-06-residence-souverainete-donnees.md) | Tableau de bord résidence & souveraineté des données | · ? | 5 | ⚪ À démarrer | PERSONA-08 |
 
 ### EPIC-SIGE — Interopérabilité SIGE
 
@@ -157,6 +176,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-SIGE-05](user-stories/US-SIGE-05-commandes-sync-etablissements.md) | Commandes SIGE établissements | · ? | 5 | ⚪ À démarrer | PERSONA-08 |
 | [US-SIGE-06](user-stories/US-SIGE-06-webhooks-evenements.md) | Webhooks événements SIGE | · ? | 3 | ⚪ À démarrer | PERSONA-08 |
 | [US-SIGE-07](user-stories/US-SIGE-07-documentation-openapi.md) | Documentation OpenAPI SIGE | · ? | 3 | ⚪ À démarrer | PERSONA-08 |
+| [US-SIGE-08](user-stories/US-SIGE-08-score-qualite-donnee.md) | Score de qualité de la donnée remontée au SIGE | · ? | 8 | · En recette | PERSONA-08 |
 
 ### EPIC-TB — Tableau de bord national (Ministère)
 
@@ -165,3 +185,14 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-TB-01](user-stories/US-TB-01-tableau-bord-national.md) | Tableau de bord national | · ? | 13 | ⚪ À démarrer | PERSONA-07 |
 | [US-TB-02](user-stories/US-TB-02-vue-dren.md) | Vue DREN | · ? | 8 | ⚪ À démarrer | PERSONA-06 |
 | [US-TB-03](user-stories/US-TB-03-vue-ecole.md) | Vue École | · ? | 5 | ⚪ À démarrer | PERSONA-03 |
+
+### EPIC-UX — Design System & Ergonomie unifiée
+
+_Aucune story rattachée._
+
+## ⚠️ Issues de cohérence
+
+### Warnings (2)
+
+- ⚠️ Epic EPIC-UX déclare stories_count=8 mais 0 stories trouvées
+- ⚠️ Epic EPIC-UX déclare points_total=76 mais 0 points cumulés (sur les stories rattachées)

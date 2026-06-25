@@ -1,0 +1,67 @@
+{
+  "generatedAt": "2026-06-25T08:02:22.028Z",
+  "sourcePage": "https://www.education.gouv.ci/index.php/Reseaux/etablissement",
+  "total": 2958,
+  "bySource": {
+    "secondaire_prive": 2315,
+    "college_public": 414,
+    "lycee_public": 229
+  },
+  "byType": {
+    "college": 2420,
+    "lycee": 231,
+    "mixte": 307
+  },
+  "byGestion": {
+    "prive": 2315,
+    "public": 643
+  },
+  "byDrena": {
+    "Bondoukou": 78,
+    "Abengourou": 57,
+    "Abidjan 3": 203,
+    "Abidjan 2": 104,
+    "Abidjan 4": 198,
+    "Dabou": 55,
+    "Abidjan 1": 128,
+    "Grand-Bassam": 35,
+    "Tiassale": 52,
+    "Adzope": 81,
+    "Aboisso": 50,
+    "Bouake 1": 48,
+    "Bouake 2": 74,
+    "Daoukro": 42,
+    "Bouafle": 78,
+    "Daloa": 223,
+    "Issia": 55,
+    "Ferkessedougou": 37,
+    "Korhogo": 111,
+    "Duekoue": 92,
+    "Man": 73,
+    "Danane": 44,
+    "Odienne": 27,
+    "Touba": 20,
+    "Minignan": 8,
+    "Soubre": 138,
+    "San-Pedro": 100,
+    "Sassandra": 35,
+    "Yamoussoukro": 97,
+    "Agboville": 41,
+    "Bouna": 19,
+    "Boundiali": 45,
+    "Bongouanou": 49,
+    "Dimbokro": 25,
+    "Divo": 121,
+    "Gagnoa": 120,
+    "Sinfra": 37,
+    "Guiglo": 47,
+    "Katiola": 40,
+    "Seguela": 32,
+    "Mankono": 39
+  },
+  "alerts": {},
+  "confidence": {
+    "min": 1,
+    "average": 1
+  }
+}

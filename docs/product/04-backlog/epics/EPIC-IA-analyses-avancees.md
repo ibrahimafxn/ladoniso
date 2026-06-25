@@ -6,8 +6,8 @@ statut: À démarrer
 owner: PO Doniso + Data Scientist (à recruter)
 date_creation: 2026-05-27
 date_cible: 2027-09-30
-stories_count: 10
-points_total: 75
+stories_count: 11
+points_total: 88
 ---
 
 # 🟥 [EPIC-IA] IA & Analyses avancées
@@ -59,6 +59,7 @@ Apport d'intelligence sur les données collectées : détection automatique d'an
 | [US-IA-08](../user-stories/US-IA-08-file-validation-direction-aide-maison.md) | File de validation direction Aide maison | 🔴 Haute | 5 | En cours |
 | [US-IA-09](../user-stories/US-IA-09-bibliotheque-guides-maison-staff.md) | Bibliothèque staff de guides maison | 🔴 Haute | 5 | En cours |
 | [US-IA-10](../user-stories/US-IA-10-assistant-ia-staff-transversal.md) | Assistant IA staff transversal | 🔴 Haute | 8 | En cours |
+| [US-IA-11](../user-stories/US-IA-11-ews-decrochage-dob-connect.md) | EWS décrochage interopérable DOB Connect | 🔴 Haute | 13 | À démarrer |
 
 ## Découpage agile proposé
 

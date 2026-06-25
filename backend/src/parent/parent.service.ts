@@ -237,7 +237,7 @@ export class ParentService {
     const acquisNouveaux = allAcquis
       .filter((a) => {
         if (a.niveau !== 'acquis') return false;
-        const updAt = new Date((a as Record<string, unknown>)['updatedAt'] as string);
+        const updAt = new Date((a as unknown as Record<string, unknown>)['updatedAt'] as string);
         return updAt >= debut && updAt <= fin;
       })
       .map((a) => ({ competence: a.competence, domaine: a.domaine ?? null }));

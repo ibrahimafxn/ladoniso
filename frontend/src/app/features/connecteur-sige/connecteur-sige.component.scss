@@ -278,3 +278,134 @@
   border-radius: 10px;
   color: #5d4037;
 }
+
+// ── Qualité de la donnée (US-SIGE-08) ───────────────────────────────────────
+.qualite {
+  .qualite-head .hint {
+    margin: 0.25rem 0 1rem;
+    font-size: 0.85rem;
+    color: #6d5b46;
+  }
+
+  h3 {
+    margin: 1.4rem 0 0.6rem;
+    font-size: 0.95rem;
+    color: #5d4037;
+  }
+
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 0.6rem;
+  }
+  .score-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0.9rem 0.5rem;
+    border-radius: 12px;
+    border: 1px solid #e3dcc6;
+    background: #fff;
+    .score-val {
+      font-size: 1.8rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    .score-lib {
+      margin-top: 0.35rem;
+      font-size: 0.72rem;
+      text-align: center;
+      color: #6d5b46;
+    }
+  }
+
+  // Sémantique couleur partagée cellules + pastilles.
+  .score-good {
+    background: #e8f5e9;
+    border-color: #a5d6a7;
+    .score-val {
+      color: #1b5e20;
+    }
+  }
+  .score-warn {
+    background: #fff8e1;
+    border-color: #ffe082;
+    .score-val {
+      color: #e65100;
+    }
+  }
+  .score-bad {
+    background: #fdecea;
+    border-color: #ef9a9a;
+    .score-val {
+      color: #b71c1c;
+    }
+  }
+
+  .table-scroll {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.84rem;
+    th,
+    td {
+      padding: 0.45rem 0.6rem;
+      border-bottom: 1px solid #e3dcc6;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f0e9d6;
+      color: #5d4037;
+      font-weight: 700;
+      font-size: 0.72rem;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    td.muted {
+      color: #bdbdbd;
+    }
+    td.cell-list {
+      max-width: 280px;
+      font-size: 0.78rem;
+      color: #6d5b46;
+    }
+    tr.row-bloquant td {
+      background: #fdecea;
+    }
+  }
+
+  .pill {
+    display: inline-block;
+    min-width: 2rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    font-weight: 700;
+    text-align: center;
+    &.score-good {
+      color: #1b5e20;
+    }
+    &.score-warn {
+      color: #e65100;
+    }
+    &.score-bad {
+      color: #b71c1c;
+    }
+  }
+
+  .tag-bloquant {
+    display: inline-block;
+    margin-left: 0.4rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: #b71c1c;
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+}

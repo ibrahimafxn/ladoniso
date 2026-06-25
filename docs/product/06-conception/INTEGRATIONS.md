@@ -417,9 +417,9 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-06-07._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-06-25._
 
-**Synthèse** : 75 endpoints répartis sur 15 controllers.
+**Synthèse** : 77 endpoints répartis sur 15 controllers.
 
 ### AdminController
 
@@ -463,11 +463,13 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `GET` | `/api/v1/connecteur-sige/apercu` | `apercu` | — | — |
 | `GET` | `/api/v1/connecteur-sige/delta` | `delta` | — | — |
 | `GET` | `/api/v1/connecteur-sige/export` | `export` | — | — |
+| `GET` | `/api/v1/connecteur-sige/qualite` | `qualite` | — | — |
 | `GET` | `/api/v1/connecteur-sige/schema` | `schema` | — | — |
 | `GET` | `/api/v1/connecteur-sige/schema/validate` | `validateSchema` | — | — |
 | `GET` | `/api/v2/connecteur-sige/apercu` | `apercu` | — | — |
 | `GET` | `/api/v2/connecteur-sige/delta` | `delta` | — | — |
 | `GET` | `/api/v2/connecteur-sige/export` | `export` | — | — |
+| `GET` | `/api/v2/connecteur-sige/qualite` | `qualite` | — | — |
 | `GET` | `/api/v2/connecteur-sige/schema` | `schema` | — | — |
 | `GET` | `/api/v2/connecteur-sige/schema/validate` | `validateSchema` | — | — |
 

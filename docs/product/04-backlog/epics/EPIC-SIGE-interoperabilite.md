@@ -6,8 +6,8 @@ statut: À démarrer
 owner: PO Doniso + Lead Dev
 date_creation: 2026-05-27
 date_cible: 2027-03-31
-stories_count: 7
-points_total: 42
+stories_count: 8
+points_total: 50
 ---
 
 # 🟩 [EPIC-SIGE] Interopérabilité SIGE
@@ -48,6 +48,7 @@ Mise en interopérabilité de Doniso avec le SIGE (Système d'Information de Ges
 | [US-SIGE-05](../user-stories/US-SIGE-05-commandes-sync-etablissements.md) | Commandes SIGE établissements | 🔴 Critique | 5 | À démarrer |
 | [US-SIGE-06](../user-stories/US-SIGE-06-webhooks-evenements.md) | Webhooks événements SIGE | 🔴 Haute | 3 | À démarrer |
 | [US-SIGE-07](../user-stories/US-SIGE-07-documentation-openapi.md) | Documentation OpenAPI SIGE | 🔴 Haute | 3 | À démarrer |
+| [US-SIGE-08](../user-stories/US-SIGE-08-score-qualite-donnee.md) | Score de qualité de la donnée | 🔴 Critique | 8 | En recette |
 
 ## Dépendances
 

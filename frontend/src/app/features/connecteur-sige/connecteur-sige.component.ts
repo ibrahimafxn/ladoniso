@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import {
   ApercuSige,
   ConnecteurSigeApiService,
+  QualiteSige,
 } from '../../core/services/connecteur-sige-api.service';
 import { LogsApiService } from '../../core/services/logs-api.service';
 import { TokenStorageService } from '../../core/auth/token-storage.service';
@@ -32,6 +33,8 @@ export class ConnecteurSigeComponent implements OnInit {
 
   anneeScol = signal(currentSchoolYear());
   apercu = signal<ApercuSige | null>(null);
+  qualite = signal<QualiteSige | null>(null);
+  qualiteLoading = signal(false);
   loading = signal(false);
   exporting = signal<'csv' | 'xml' | 'json' | null>(null);
   auditExporting = signal<'csv' | 'json' | null>(null);
@@ -57,6 +60,11 @@ export class ConnecteurSigeComponent implements OnInit {
     'TAUX_RECOUVREMENT_PCT',
   ] as const;
 
+  /** 12 établissements à relancer en priorité (score global le plus faible). */
+  topRelance = computed(() =>
+    (this.qualite()?.etablissements ?? []).slice(0, 12),
+  );
+
   ngOnInit(): void {
     this.charger();
   }
@@ -74,6 +82,23 @@ export class ConnecteurSigeComponent implements OnInit {
           this.error.set(err?.error?.message ?? "Impossible de charger l'aperçu SIGE.");
         },
       });
+    this.chargerQualite();
+  }
+
+  chargerQualite(): void {
+    this.qualiteLoading.set(true);
+    this.api
+      .getQualite(this.anneeScol())
+      .pipe(finalize(() => this.qualiteLoading.set(false)))
+      .subscribe({
+        next: (data) => this.qualite.set(data),
+        error: () => this.qualite.set(null),
+      });
+  }
+
+  /** Classe CSS de pastille selon un score /100 (scan visuel rapide). */
+  scoreClasse(v: number): 'score-good' | 'score-warn' | 'score-bad' {
+    return v >= 80 ? 'score-good' : v >= 60 ? 'score-warn' : 'score-bad';
   }
 
   async telecharger(format: 'csv' | 'xml' | 'json'): Promise<void> {

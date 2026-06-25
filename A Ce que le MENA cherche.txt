@@ -1,0 +1,12 @@
+A. Ce que le MENA cherche réellement à régler (besoins → leviers Doniso)
+Le SIGE est un entrepôt de données top-down : il sait analyser, pas capter au quotidien. Sa faiblesse n°1 est la qualité/fraîcheur de la donnée source, parce qu'elle remonte par enquêtes administratives annuelles, lentes et erronées. C'est exactement le vide que Doniso comble : la donnée naît dans le geste métier quotidien (appel, note, paiement, cantine), donc elle est authentique et temps réel.
+
+L'ARTCI n'est plus qu'un régulateur télécom : c'est désormais l'Autorité de Protection des données, et elle a un agenda politique fort qu'elle cherche à incarner par des exemples concrets :
+
+Déclaration RAPDP d'Abidjan : la protection des données = enjeu de souveraineté numérique, feuille de route 2026-2030 incluant la gouvernance de l'IA et les données des enfants.
+Sensibilisation jeunesse (INJS, janvier 2026) : l'ARTCI veut un cas d'usage vitrine « privacy by design » sur des données de mineurs.
+Or il n'existe aujourd'hui aucune plateforme EdTech ivoirienne « certifiable ARTCI » de référence. Doniso peut devenir ce cas d'école. Ce qui séduit l'ARTCI, ce sont des fonctionnalités qui sont littéralement des artefacts de conformité visibles dans le produit :
+
+Portail des droits des personnes (loi n°2013-450) — accès, rectification, portabilité, effacement, opposition — avec journalisation. Tu as déjà consentements et politique-confidentialite comme socle.
+Registre IA & transparence algorithmique — tu as un moteur de recommandation de compétences (aide-maison, commit 0194bed). Documente le modèle, l'explicabilité, l'opt-out parental. C'est exactement la case « gouvernance IA » de leur feuille de route 2026-2030.
+Tableau de bord souveraineté / résidence des données — preuve d'hébergement CEDEAO, zéro transfert hors-zone (déjà ta position dans docs/artci/)

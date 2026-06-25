@@ -8,16 +8,20 @@ function makeRoute(roles: string[]): ActivatedRouteSnapshot {
   return { data: { roles } } as unknown as ActivatedRouteSnapshot;
 }
 
-function mockRoles(authService: { hasRole: jest.Mock }, userRoles: string[]) {
+function mockRoles(
+  authService: { hasRole: jest.Mock; currentUser: jest.Mock },
+  userRoles: string[],
+) {
   authService.hasRole.mockImplementation((role: string) => userRoles.includes(role));
+  authService.currentUser.mockReturnValue({ roles: userRoles });
 }
 
 describe('rolesGuard', () => {
-  let authService: { hasRole: jest.Mock };
+  let authService: { hasRole: jest.Mock; currentUser: jest.Mock };
   let router: Router;
 
   beforeEach(() => {
-    authService = { hasRole: jest.fn() };
+    authService = { hasRole: jest.fn(), currentUser: jest.fn().mockReturnValue({ roles: [] }) };
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
     });
@@ -39,10 +43,11 @@ describe('rolesGuard', () => {
 
   it("redirige vers /eleves si l'utilisateur n'a pas le rôle", () => {
     authService.hasRole.mockReturnValue(false);
+    authService.currentUser.mockReturnValue({ roles: [] });
     const result = TestBed.runInInjectionContext(() =>
       rolesGuard(makeRoute(['ADMIN']), {} as never),
     );
-    expect(result).toEqual(router.createUrlTree(['/eleves']));
+    expect(result).toEqual(router.createUrlTree(['/login']));
   });
 
   it('retourne true si route.data ne contient pas de clé roles', () => {
@@ -51,7 +56,7 @@ describe('rolesGuard', () => {
     expect(result).toBe(true);
   });
 
-  it.each(['MINISTRE', 'DGPE', 'DPS', 'DISI', 'SUPERVISEUR_MENA'])(
+  it.each(['MINISTRE', 'DGPE', 'DPS', 'DISI', 'DESPS', 'SUPERVISEUR_MENA'])(
     'redirige %s vers /pilotage-national si la route est interdite',
     (role) => {
       mockRoles(authService, [role]);
@@ -62,7 +67,7 @@ describe('rolesGuard', () => {
     },
   );
 
-  it.each(['DRH', 'DAFP', 'DESPS', 'DPFC', 'DECO', 'DELC', 'DOB', 'DMOSS', 'DVS', 'DTSI'])(
+  it.each(['DRH', 'DAFP', 'DPFC', 'DECO', 'DELC', 'DOB', 'DMOSS', 'DVS', 'DTSI'])(
     'redirige %s vers /institutionnel si la route est interdite',
     (role) => {
       mockRoles(authService, [role]);

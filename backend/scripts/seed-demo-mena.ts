@@ -342,7 +342,7 @@ function etatLocal(): string {
 }
 
 /**
- * DRENA proches des frontières Nord / Est (Burkina, Mali, Ghana) — zones
+ * DRENA proches des frontières Nord / Est — zones
  * où la part d'élèves déplacés internes et réfugiés est sensiblement
  * plus élevée. Sert à donner une distribution réaliste à la démo.
  */

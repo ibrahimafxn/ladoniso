@@ -530,7 +530,7 @@ export const routes: Routes = [
   {
     path: 'sante-classe',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-    data: { roles: ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN'] },
+    data: { roles: ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
     loadComponent: () =>
       import('./features/sante-classe/sante-classe.component').then((m) => m.SanteClasseComponent),
   },
