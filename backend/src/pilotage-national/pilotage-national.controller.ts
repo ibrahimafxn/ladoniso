@@ -73,6 +73,12 @@ export class PilotageNationalController {
     return this.service.getInclusion();
   }
 
+  /** Pré-audit conformité ARTCI — agrégats nationaux non nominatifs. */
+  @Get('conformite-artci')
+  getConformiteArtci() {
+    return this.service.getConformiteArtci();
+  }
+
   /** Bilan national sectoriel (DESPS) — JSON pour l'affichage. */
   @Get('bilan')
   getBilan(

@@ -457,6 +457,63 @@ describe('PilotageNationalService', () => {
     });
   });
 
+  describe('getConformiteArtci', () => {
+    it('retourne un pré-audit agrégé sans revendiquer de certification', async () => {
+      const eleveModel = makeModel({
+        countDocuments: jest
+          .fn()
+          .mockResolvedValueOnce(100)
+          .mockResolvedValueOnce(62)
+          .mockResolvedValueOnce(18)
+          .mockResolvedValueOnce(5)
+          .mockResolvedValueOnce(12),
+      });
+      const userModel = makeModel({
+        countDocuments: jest
+          .fn()
+          .mockResolvedValueOnce(10)
+          .mockResolvedValueOnce(7)
+          .mockResolvedValueOnce(2),
+      });
+      const journalModel = makeModel({
+        countDocuments: jest
+          .fn()
+          .mockResolvedValueOnce(240)
+          .mockResolvedValueOnce(65)
+          .mockResolvedValueOnce(8)
+          .mockResolvedValueOnce(3)
+          .mockResolvedValueOnce(21)
+          .mockResolvedValueOnce(9),
+      });
+      const svc = new PilotageNationalService(
+        makeModel() as never,
+        eleveModel as never,
+        makeModel() as never,
+        userModel as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
+        journalModel as never,
+      );
+
+      const out = await svc.getConformiteArtci();
+
+      expect(out.statut.certification).toBe('Non revendiquée');
+      expect(out.consentements).toMatchObject({
+        totalEleves: 100,
+        documentes: 85,
+        nonRenseignes: 15,
+        tauxDocumentation: 85,
+      });
+      expect(out.donneesSensibles.elevesAvecSante).toBe(12);
+      expect(out.accesPrivilegies.tauxMfa).toBe(70);
+      expect(out.audit.disi30j).toBe(65);
+      expect(out.pointsCadrage.length).toBeGreaterThan(0);
+    });
+  });
+
   describe('getBilan', () => {
     it('enrobe la synthèse avec année scolaire et période', async () => {
       const svc = new PilotageNationalService(

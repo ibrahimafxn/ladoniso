@@ -419,7 +419,7 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
 _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-06-25._
 
-**Synthèse** : 77 endpoints répartis sur 15 controllers.
+**Synthèse** : 79 endpoints répartis sur 15 controllers.
 
 ### AdminController
 
@@ -515,6 +515,7 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `GET` | `/api/v1/pilotage-national/bilan.xlsx` | `exportBilan` | — | — |
 | `GET` | `/api/v1/pilotage-national/carte` | `getCarteScolaire` | — | — |
 | `GET` | `/api/v1/pilotage-national/cartographie/ecoles` | `getCartographieEcoles` | — | — |
+| `GET` | `/api/v1/pilotage-national/conformite-artci` | `getConformiteArtci` | — | — |
 | `GET` | `/api/v1/pilotage-national/couverture` | `getCouverture` | — | — |
 | `GET` | `/api/v1/pilotage-national/demographie` | `getDemographie` | — | — |
 | `GET` | `/api/v1/pilotage-national/financier` | `getFinancier` | — | — |
@@ -525,6 +526,7 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `GET` | `/api/v2/pilotage-national/bilan.xlsx` | `exportBilan` | — | — |
 | `GET` | `/api/v2/pilotage-national/carte` | `getCarteScolaire` | — | — |
 | `GET` | `/api/v2/pilotage-national/cartographie/ecoles` | `getCartographieEcoles` | — | — |
+| `GET` | `/api/v2/pilotage-national/conformite-artci` | `getConformiteArtci` | — | — |
 | `GET` | `/api/v2/pilotage-national/couverture` | `getCouverture` | — | — |
 | `GET` | `/api/v2/pilotage-national/demographie` | `getDemographie` | — | — |
 | `GET` | `/api/v2/pilotage-national/financier` | `getFinancier` | — | — |

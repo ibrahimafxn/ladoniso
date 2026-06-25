@@ -20,6 +20,12 @@ import { Frais, FraisDocument } from '../frais/frais.schema';
 import { Paiement, PaiementDocument } from '../frais/paiement.schema';
 import { Facility, FacilityDocument } from '../facility/facility.schema';
 import {
+  ActionLog,
+  AuditCategorie,
+  JournalAcces,
+  JournalAccesDocument,
+} from '../logs/journal-acces.schema';
+import {
   BilanNationalData,
   BilanNationalXlsxFormatter,
 } from './bilan-national-xlsx.formatter';
@@ -44,6 +50,8 @@ export class PilotageNationalService {
     @InjectModel(Paiement.name) private paiementModel: Model<PaiementDocument>,
     @InjectModel(Facility.name) private facilityModel: Model<FacilityDocument>,
     private readonly bilanXlsxFormatter: BilanNationalXlsxFormatter,
+    @InjectModel(JournalAcces.name)
+    private journalModel: Model<JournalAccesDocument>,
   ) {}
 
   // ── 1. COUVERTURE & ADOPTION ───────────────────────────────────────────────
@@ -876,6 +884,181 @@ export class PilotageNationalService {
         region: r._id ?? 'Non renseignée',
         count: r.count,
       })),
+    };
+  }
+
+  // ── 8. CONFORMITÉ ARTCI — PRÉ-AUDIT NATIONAL ──────────────────────────────
+  /**
+   * Tableau de bord conformité destiné au cadrage ARTCI : uniquement des
+   * agrégats, aucune donnée nominative enfant. Les statuts "à cadrer" évitent
+   * de présenter une certification ou une autorisation non obtenue.
+   */
+  async getConformiteArtci() {
+    const now = new Date();
+    const depuis30Jours = new Date(now);
+    depuis30Jours.setDate(depuis30Jours.getDate() - 30);
+
+    const nationalRoles = [
+      Role.SUPERVISEUR_MENA,
+      Role.MINISTRE,
+      Role.DGPE,
+      Role.DPS,
+      Role.DISI,
+      Role.SUPER_ADMIN,
+    ];
+
+    const [
+      totalEleves,
+      consentementActif,
+      consentementRefus,
+      consentementRetire,
+      donneesSante,
+      comptesPrivilegies,
+      comptesPrivilegiesMfa,
+      comptesDemoPrivilegies,
+      auditTotal30j,
+      auditDisi30j,
+      exports30j,
+      suppressions30j,
+      operationsConsentement30j,
+      accesSante30j,
+    ] = await Promise.all([
+      this.eleveModel.countDocuments({ actif: true }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        'consentementImage.accord': true,
+        $or: [
+          { 'consentementImage.dateRetrait': null },
+          { 'consentementImage.dateRetrait': { $exists: false } },
+        ],
+      }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        'consentementImage.accord': false,
+        $or: [
+          { 'consentementImage.dateRetrait': null },
+          { 'consentementImage.dateRetrait': { $exists: false } },
+        ],
+      }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        'consentementImage.dateRetrait': { $exists: true, $ne: null },
+      }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        sante: { $ne: null },
+        $or: [
+          { 'sante.allergies': { $exists: true, $ne: null } },
+          { 'sante.pathologies': { $exists: true, $ne: null } },
+          { 'sante.traitements': { $exists: true, $ne: null } },
+          { 'sante.medecinContact': { $exists: true, $ne: null } },
+        ],
+      }),
+      this.userModel.countDocuments({ roles: { $in: nationalRoles } }),
+      this.userModel.countDocuments({
+        roles: { $in: nationalRoles },
+        mfaSecret: { $ne: null },
+      }),
+      this.userModel.countDocuments({
+        roles: { $in: nationalRoles },
+        isDemo: true,
+      }),
+      this.journalModel.countDocuments({ timestamp: { $gte: depuis30Jours } }),
+      this.journalModel.countDocuments({
+        timestamp: { $gte: depuis30Jours },
+        categorie: AuditCategorie.DISI,
+      }),
+      this.journalModel.countDocuments({
+        timestamp: { $gte: depuis30Jours },
+        action: ActionLog.EXPORT,
+      }),
+      this.journalModel.countDocuments({
+        timestamp: { $gte: depuis30Jours },
+        action: { $in: [ActionLog.DELETE, ActionLog.DELETE_ELEVE] },
+      }),
+      this.journalModel.countDocuments({
+        timestamp: { $gte: depuis30Jours },
+        action: {
+          $in: [
+            ActionLog.ACCESS_CONSENTEMENT,
+            ActionLog.CREATE_CONSENTEMENT,
+            ActionLog.REVOKE_CONSENTEMENT,
+          ],
+        },
+      }),
+      this.journalModel.countDocuments({
+        timestamp: { $gte: depuis30Jours },
+        action: {
+          $in: [
+            ActionLog.ACCESS_SANTE,
+            ActionLog.CREATE_SANTE,
+            ActionLog.UPDATE_SANTE,
+          ],
+        },
+      }),
+    ]);
+
+    const consentementDocumente =
+      consentementActif + consentementRefus + consentementRetire;
+    const consentementNonRenseigne = Math.max(
+      0,
+      totalEleves - consentementDocumente,
+    );
+    const pct = (part: number, total: number) =>
+      total > 0 ? Math.round((part / total) * 1000) / 10 : 0;
+    const tauxMfa = pct(comptesPrivilegiesMfa, comptesPrivilegies);
+    const tauxConsentement = pct(consentementDocumente, totalEleves);
+
+    return {
+      generatedAt: now.toISOString(),
+      statut: {
+        label: 'Pré-audit interne',
+        regime: 'Autorisation préalable à cadrer avec l’ARTCI',
+        certification: 'Non revendiquée',
+      },
+      consentements: {
+        totalEleves,
+        documentes: consentementDocumente,
+        actifs: consentementActif,
+        refus: consentementRefus,
+        retraits: consentementRetire,
+        nonRenseignes: consentementNonRenseigne,
+        tauxDocumentation: tauxConsentement,
+      },
+      donneesSensibles: {
+        elevesAvecSante: donneesSante,
+        tauxElevesAvecSante: pct(donneesSante, totalEleves),
+        mesure: 'Chiffrement applicatif AES-256-GCM pour les champs santé',
+      },
+      droitsPersonnes: {
+        exports30j,
+        effacements30j: suppressions30j,
+        operationsConsentement30j,
+        base: 'Indicateurs issus du journal d’audit, à compléter par un registre DSAR dédié',
+      },
+      audit: {
+        total30j: auditTotal30j,
+        disi30j: auditDisi30j,
+        accesSante30j,
+        chaine: 'Journal chaîné SHA-256 par tenant, vérifiable par la DISI',
+      },
+      accesPrivilegies: {
+        comptes: comptesPrivilegies,
+        mfaActif: comptesPrivilegiesMfa,
+        tauxMfa,
+        comptesDemo: comptesDemoPrivilegies,
+      },
+      residenceDonnees: {
+        statut: 'À contractualiser / valider',
+        engagement: 'Zéro transfert hors zone sans autorisation et registre des sous-traitants',
+      },
+      pointsCadrage: [
+        'Confirmer le régime exact d’autorisation préalable avec l’ARTCI',
+        'Valider le niveau d’anonymisation attendu pour les vues MENA',
+        'Contractualiser l’hébergement souverain et les sous-traitants',
+        'Ouvrir un registre DSAR dédié aux demandes des personnes',
+        'Documenter le registre IA avant toute alerte prédictive nationale',
+      ],
     };
   }
 

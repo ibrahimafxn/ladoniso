@@ -99,6 +99,12 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'alerte-decrochage',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['DIRECTEUR', 'ADMIN', 'ENSEIGNANT'] },
+    loadComponent: () => import('./features/ews/ews.component').then((m) => m.EwsComponent),
+  },
+  {
     path: 'supervision/ecoles/:id',
     canActivate: [authGuard, rolesGuard],
     data: { roles: ['SUPER_ADMIN'] },
