@@ -1778,3 +1778,12 @@
     padding: 0;
   }
 }
+
+// Note discrète sous un KPI (ex. « dont N non rattachés à une école »).
+.kpi-note {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}

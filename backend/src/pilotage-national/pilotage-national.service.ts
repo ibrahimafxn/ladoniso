@@ -39,6 +39,14 @@ import {
  */
 @Injectable()
 export class PilotageNationalService {
+  /**
+   * Nombre minimal de notes pour qu'une moyenne agrégée (par école ou par
+   * région) soit jugée statistiquement fiable et affichée. En deçà, on
+   * renvoie `null` plutôt qu'un chiffre trompeur. Seuil unique pour toutes
+   * les vues afin d'éviter les incohérences.
+   */
+  private readonly SEUIL_NOTES_FIABLES = 10;
+
   constructor(
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
@@ -102,7 +110,6 @@ export class PilotageNationalService {
       parCycle,
       parGenre,
       totalEnseignants,
-      ratioParCycle,
       totalActifs,
       enseignantsNonRattaches,
     ] = await Promise.all([
@@ -127,7 +134,6 @@ export class PilotageNationalService {
           { $group: { _id: '$genre', count: { $sum: 1 } } },
         ]),
         this.userModel.countDocuments({ roles: Role.ENSEIGNANT }),
-        this.computeRatioElevesEnseignantsParCycle(),
         this.eleveModel.countDocuments({ actif: true }),
         // Enseignants sans école de rattachement : ils comptent dans le total
         // national mais PAS dans la somme régionale (carte). On les expose pour
@@ -180,7 +186,6 @@ export class PilotageNationalService {
         cycle,
         nbEleves,
       })),
-      ratioParCycle,
     };
   }
 
@@ -257,7 +262,7 @@ export class PilotageNationalService {
           nbNotes: { $sum: 1 },
         },
       },
-      { $match: { nbNotes: { $gte: 10 } } }, // Filtre statistique
+      { $match: { nbNotes: { $gte: this.SEUIL_NOTES_FIABLES } } },
       {
         // Moyenne pondérée = Σ(note/20 × coef) / Σ(coef).
         $addFields: {
@@ -613,7 +618,7 @@ export class PilotageNationalService {
           ? Math.round((nbEleves / nbEnseignants) * 10) / 10
           : null;
       const moyenne =
-        aca && aca.nbNotes >= 5
+        aca && aca.nbNotes >= this.SEUIL_NOTES_FIABLES
           ? this.moyennePonderee(aca.sommePond, aca.sommeCoef)
           : null;
       const tauxRecouv =

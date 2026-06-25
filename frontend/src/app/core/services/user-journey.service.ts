@@ -88,6 +88,7 @@ export class UserJourneyService {
         { route: '/pilotage', icon: '🏫', label: 'Pilotage & STATMEN' },
         { route: '/alerte-decrochage', icon: '🛟', label: 'Alerte décrochage' },
         { route: '/registre-ia', icon: '🛡️', label: 'Registre IA' },
+        { route: '/residence-donnees', icon: '🌍', label: 'Résidence données' },
       ];
     }
 

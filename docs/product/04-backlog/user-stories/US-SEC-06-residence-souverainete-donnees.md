@@ -4,7 +4,7 @@ titre: Tableau de bord résidence & souveraineté des données
 epic: EPIC-SEC
 priorité: Haute
 points: 5
-statut: En cours
+statut: En recette
 sprint: Sx
 persona: PERSONA-08
 created: 2026-06-25
@@ -70,3 +70,10 @@ Then un document daté listant hébergeurs, zones et sous-traitants est exporté
 ## 📌 Notes
 
 À présenter conjointement avec US-SEC-04 et US-SEC-05 comme triptyque de conformité ARTCI.
+
+### Implémentation (2026-06-25)
+- Backend `backend/src/data-residency/` : inventaire **déclaratif** des composants (stockages + sous-traitants) avec zone (CI/CEDEAO/HORS_ZONE), règle de conformité, synthèse + **attestation datée**. Endpoints `GET /api/v{1,2}/data-residency` et `…/attestation` (DISI/DPO/MENA). Module câblé dans `app.module`.
+- Tests : `data-residency.service.spec.ts` (5 cas — règle CEDEAO, 100 % conforme en prod, **détection d'une non-conformité hypothétique**, attestation cohérente).
+- Frontend `frontend/src/app/features/data-residency/` : tableau de bord (bandeau conforme/non-conforme, table des composants, zones colorées), bouton attestation imprimable, route `/residence-donnees`, entrée nav « 🌍 Résidence données ».
+- Vérifs : `tsc` propre, `ng build` OK, tests verts.
+- **Reste avant « Fait »** : brancher l'inventaire sur la configuration d'infrastructure réelle (source de vérité) ; export PDF dédié si requis (aujourd'hui via impression navigateur).

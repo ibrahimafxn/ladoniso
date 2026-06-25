@@ -60,6 +60,7 @@ import { CantineModule } from './cantine/cantine.module';
 import { AideMaisonModule } from './aide-maison/aide-maison.module';
 import { EwsModule } from './ews/ews.module';
 import { RegistreIaModule } from './registre-ia/registre-ia.module';
+import { DataResidencyModule } from './data-residency/data-residency.module';
 import { InstitutionnelModule } from './institutionnel/institutionnel.module';
 import { PushModule } from './push/push.module';
 import { BullModule } from '@nestjs/bull';
@@ -159,6 +160,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     AideMaisonModule,
     EwsModule,
     RegistreIaModule,
+    DataResidencyModule,
     InstitutionnelModule,
     PushModule,
   ],

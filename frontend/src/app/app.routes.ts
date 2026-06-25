@@ -112,6 +112,15 @@ export const routes: Routes = [
       import('./features/registre-ia/registre-ia.component').then((m) => m.RegistreIaComponent),
   },
   {
+    path: 'residence-donnees',
+    canActivate: [authGuard, rolesGuard],
+    data: { roles: ['ADMIN', 'SUPER_ADMIN', 'DISI', 'SUPERVISEUR_MENA'] },
+    loadComponent: () =>
+      import('./features/data-residency/data-residency.component').then(
+        (m) => m.DataResidencyComponent,
+      ),
+  },
+  {
     path: 'supervision/ecoles/:id',
     canActivate: [authGuard, rolesGuard],
     data: { roles: ['SUPER_ADMIN'] },
