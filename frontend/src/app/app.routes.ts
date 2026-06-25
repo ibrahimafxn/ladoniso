@@ -105,6 +105,13 @@ export const routes: Routes = [
     loadComponent: () => import('./features/ews/ews.component').then((m) => m.EwsComponent),
   },
   {
+    path: 'registre-ia',
+    canActivate: [authGuard, rolesGuard],
+    data: { roles: ['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN', 'SUPERVISEUR_MENA'] },
+    loadComponent: () =>
+      import('./features/registre-ia/registre-ia.component').then((m) => m.RegistreIaComponent),
+  },
+  {
     path: 'supervision/ecoles/:id',
     canActivate: [authGuard, rolesGuard],
     data: { roles: ['SUPER_ADMIN'] },

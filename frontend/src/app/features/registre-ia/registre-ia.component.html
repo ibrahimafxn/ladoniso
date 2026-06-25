@@ -1,0 +1,79 @@
+<div class="page registre-ia">
+  <header class="hero">
+    <span class="eyebrow">CONFORMITÉ — GOUVERNANCE DE L'IA</span>
+    <h1>Registre IA & transparence</h1>
+    <p class="sous-titre">
+      Chaque traitement algorithmique de Doniso est documenté : finalité, données, logique,
+      explicabilité et opt-out. Aucune décision entièrement automatisée — l'humain reste dans la
+      boucle.
+    </p>
+  </header>
+
+  @if (error()) {
+    <div class="banner banner-error">{{ error() }}</div>
+  }
+
+  @if (registre(); as r) {
+    <div class="cadre">
+      <span class="pill-ok">🛡️ {{ r.meta.principe }}</span>
+      <span class="cadre-ref">{{ r.meta.cadre }}</span>
+    </div>
+
+    @for (t of r.traitements; track t.id) {
+      <article class="fiche">
+        <div class="fiche-tete">
+          <h2>{{ t.nom }}</h2>
+          <span class="version">v{{ t.version }} · revu le {{ t.derniereRevue }}</span>
+        </div>
+
+        <dl class="grille">
+          <div>
+            <dt>Finalité</dt>
+            <dd>{{ t.finalite }}</dd>
+          </div>
+          <div>
+            <dt>Base légale</dt>
+            <dd>{{ t.baseLegale }}</dd>
+          </div>
+          <div>
+            <dt>Logique</dt>
+            <dd>{{ t.logique }}</dd>
+          </div>
+          <div>
+            <dt>Explicabilité</dt>
+            <dd>{{ t.explicabilite }}</dd>
+          </div>
+          <div>
+            <dt>Données utilisées</dt>
+            <dd>
+              <ul class="donnees">
+                @for (d of t.donneesUtilisees; track d) {
+                  <li>{{ d }}</li>
+                }
+              </ul>
+            </dd>
+          </div>
+          <div>
+            <dt>Hébergement</dt>
+            <dd>{{ t.hebergement }}</dd>
+          </div>
+        </dl>
+
+        <div class="garanties">
+          <span class="tag" [class.ok]="t.humainDansLaBoucle">
+            {{ t.humainDansLaBoucle ? '✓' : '✗' }} Humain dans la boucle
+          </span>
+          <span class="tag" [class.ok]="!t.decisionAutomatisee">
+            {{ t.decisionAutomatisee ? '✗ Décision automatisée' : '✓ Pas de décision automatisée' }}
+          </span>
+          <span class="tag" [class.ok]="t.optOut.disponible">
+            {{ t.optOut.disponible ? '✓ Opt-out disponible' : 'Opt-out : n/a' }}
+          </span>
+        </div>
+        <p class="optout">{{ t.optOut.modalite }}</p>
+      </article>
+    }
+  } @else if (loading()) {
+    <div class="empty">Chargement du registre…</div>
+  }
+</div>

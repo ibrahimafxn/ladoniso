@@ -23,6 +23,10 @@ export interface DemographieNationale {
   totalFilles: number;
   tauxFilles: number;
   totalEnseignants: number;
+  /** Enseignants rattachés à une école (= somme des effectifs par DRENA). */
+  enseignantsRattaches: number;
+  /** Enseignants sans école de rattachement (comptés au national, pas au régional). */
+  enseignantsNonRattaches: number;
   ratioGlobal: number | null;
   parCycle: Array<{ cycle: CycleScolaire; nbEleves: number }>;
   ratioParCycle: Array<{ cycle: CycleScolaire; ratio: number | null }>;

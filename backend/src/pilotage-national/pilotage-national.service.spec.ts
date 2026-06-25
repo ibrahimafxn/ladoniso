@@ -173,8 +173,14 @@ describe('PilotageNationalService', () => {
       const evalModel = makeModel({
         aggregate: jest
           .fn()
+          // Moyenne pondérée : sommePond / sommeCoef = 3228 / 240 = 13.45.
           .mockResolvedValueOnce([
-            { _id: 'Mathématiques', moyenne: 13.45, nbNotes: 240 },
+            {
+              _id: 'Mathématiques',
+              sommePond: 3228,
+              sommeCoef: 240,
+              nbNotes: 240,
+            },
           ])
           .mockResolvedValueOnce([
             { _id: 'Bien', count: 50 },

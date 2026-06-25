@@ -59,6 +59,7 @@ import { PaiementsMobileModule } from './paiements-mobile/paiements-mobile.modul
 import { CantineModule } from './cantine/cantine.module';
 import { AideMaisonModule } from './aide-maison/aide-maison.module';
 import { EwsModule } from './ews/ews.module';
+import { RegistreIaModule } from './registre-ia/registre-ia.module';
 import { InstitutionnelModule } from './institutionnel/institutionnel.module';
 import { PushModule } from './push/push.module';
 import { BullModule } from '@nestjs/bull';
@@ -157,6 +158,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     CantineModule,
     AideMaisonModule,
     EwsModule,
+    RegistreIaModule,
     InstitutionnelModule,
     PushModule,
   ],

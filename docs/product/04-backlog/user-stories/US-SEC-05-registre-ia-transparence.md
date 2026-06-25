@@ -4,7 +4,7 @@ titre: Registre IA & transparence algorithmique
 epic: EPIC-SEC
 priorité: Haute
 points: 5
-statut: En cours
+statut: En recette
 sprint: Sx
 persona: PERSONA-07
 created: 2026-06-25
@@ -75,3 +75,10 @@ Then elle est présentée comme aide à la décision nécessitant une validation
 ## 📌 Notes
 
 Différenciateur fort : peu d'EdTech africaines documentent leur IA. Atout direct pour l'ARTCI.
+
+### Implémentation (2026-06-25)
+- Backend `backend/src/registre-ia/` : registre **déclaratif, versionné, pur** (`RegistreIaService.FICHES`) documentant les 2 traitements actifs — moteur Aide maison + EWS décrochage (finalité, base légale, données, logique, explicabilité, humain dans la boucle, opt-out, hébergement). Endpoints `GET /api/v{1,2}/registre-ia` (DPO/admin) et `GET …/registre-ia/:id` (notice utilisateur). Module enregistré dans `app.module`.
+- Tests : `registre-ia.service.spec.ts` (4 cas — intégrité des fiches, garanties anti-boîte-noire, cadre ARTCI).
+- Frontend `frontend/src/app/features/registre-ia/` : page DPO (fiche par traitement + garanties), service `registre-ia-api.service.ts`, route `/registre-ia`, entrée nav « 🛡️ Registre IA ».
+- Vérifs : `tsc` propre, `ng build` OK, tests verts.
+- **Reste avant « Fait »** : composant « notice de transparence » inline près des sorties IA (scénario 2) + câblage opt-out effectif côté moteur Aide maison.

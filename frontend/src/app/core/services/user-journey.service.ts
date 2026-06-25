@@ -87,6 +87,7 @@ export class UserJourneyService {
         { route: '/dashboard', icon: '📊', label: 'Tableau de bord' },
         { route: '/pilotage', icon: '🏫', label: 'Pilotage & STATMEN' },
         { route: '/alerte-decrochage', icon: '🛟', label: 'Alerte décrochage' },
+        { route: '/registre-ia', icon: '🛡️', label: 'Registre IA' },
       ];
     }
 

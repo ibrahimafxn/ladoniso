@@ -47,7 +47,7 @@ Mise en conformité réglementaire (ARTCI loi 2013-450 + RGPD) et durcissement s
 | [US-SEC-02](../user-stories/US-SEC-02-gestion-roles.md) | Gestion des rôles | 🔴 Haute | 8 | En recette |
 | [US-SEC-03](../user-stories/US-SEC-03-chiffrement-donnees.md) | Chiffrement données | 🔴 Critique | 13 | ✅ Fait partiel (Santé AES-256) |
 | [US-SEC-04](../user-stories/US-SEC-04-portail-droits-personnes.md) | Portail des droits des personnes (DSAR) | 🔴 Critique | 8 | En cours |
-| [US-SEC-05](../user-stories/US-SEC-05-registre-ia-transparence.md) | Registre IA & transparence algorithmique | 🔴 Haute | 5 | En cours |
+| [US-SEC-05](../user-stories/US-SEC-05-registre-ia-transparence.md) | Registre IA & transparence algorithmique | 🔴 Haute | 5 | En recette |
 | [US-SEC-06](../user-stories/US-SEC-06-residence-souverainete-donnees.md) | Résidence & souveraineté des données | 🔴 Haute | 5 | En cours |
 
 ## Dépendances

@@ -78,6 +78,11 @@ describe('PilotageNationalService — robustesse barème (intégration)', () => 
         bareme: 20,
       })),
       { ecoleId, anneeScol: ANNEE, matiere: 'Maths', note: 5, bareme: 0 },
+      // Français : prouve la pondération par coefficient.
+      // Interro 8/20 coef 1 + Composition 18/20 coef 3.
+      // Moyenne simple = 13 ; moyenne pondérée = (8×1 + 18×3) / 4 = 15.5.
+      { ecoleId, anneeScol: ANNEE, matiere: 'Français', note: 8, bareme: 20, coefficient: 1 },
+      { ecoleId, anneeScol: ANNEE, matiere: 'Français', note: 18, bareme: 20, coefficient: 3 },
     ]);
   });
 
@@ -96,10 +101,21 @@ describe('PilotageNationalService — robustesse barème (intégration)', () => 
     expect(maths?.moyenne).toBe(14);
   });
 
-  it('getCarteScolaire agrège la moyenne régionale sans crash (barème = 0 écarté)', async () => {
+  it('getResultats pondère par coefficient (composition coef 3 > interro coef 1)', async () => {
+    const res = await service.getResultats(ANNEE);
+    const fr = res.parMatiere.find((p) => p.matiere === 'Français');
+    expect(fr).toBeDefined();
+    expect(fr?.nbNotes).toBe(2);
+    // Pondérée = (8×1 + 18×3) / 4 = 15.5 — et NON la moyenne simple 13.
+    expect(fr?.moyenne).toBe(15.5);
+  });
+
+  it('getCarteScolaire agrège la moyenne régionale pondérée sans crash (barème = 0 écarté)', async () => {
     const carte = await service.getCarteScolaire(ANNEE);
     const region = carte.regions.find((r) => r.region === 'Abidjan 1');
     expect(region).toBeDefined();
-    expect(region?.moyenneAcademique).toBe(14);
+    // Région = Maths (6×14, coef 1) + Français (8 coef1, 18 coef3) :
+    // Σpond = 84 + 62 = 146 ; Σcoef = 6 + 4 = 10 ; moyenne = 14.6.
+    expect(region?.moyenneAcademique).toBe(14.6);
   });
 });

@@ -98,8 +98,14 @@ export class PilotageNationalService {
 
   // ── 2. DÉMOGRAPHIE SCOLAIRE ────────────────────────────────────────────────
   async getDemographie() {
-    const [parCycle, parGenre, totalEnseignants, ratioParCycle, totalActifs] =
-      await Promise.all([
+    const [
+      parCycle,
+      parGenre,
+      totalEnseignants,
+      ratioParCycle,
+      totalActifs,
+      enseignantsNonRattaches,
+    ] = await Promise.all([
         this.eleveModel.aggregate<{
           _id: { niveau: NiveauSection };
           count: number;
@@ -123,6 +129,13 @@ export class PilotageNationalService {
         this.userModel.countDocuments({ roles: Role.ENSEIGNANT }),
         this.computeRatioElevesEnseignantsParCycle(),
         this.eleveModel.countDocuments({ actif: true }),
+        // Enseignants sans école de rattachement : ils comptent dans le total
+        // national mais PAS dans la somme régionale (carte). On les expose pour
+        // que les deux vues se réconcilient : national = Σ régions + non rattachés.
+        this.userModel.countDocuments({
+          roles: Role.ENSEIGNANT,
+          $or: [{ ecoleId: null }, { ecoleId: { $exists: false } }],
+        }),
       ]);
 
     const cycles: CycleScolaire[] = [
@@ -155,6 +168,10 @@ export class PilotageNationalService {
           ? Math.round((totalFilles / totalAvecGenre) * 1000) / 10
           : 0,
       totalEnseignants,
+      // Réconciliation national ↔ régional : rattachés = total − non rattachés.
+      // La somme des enseignants par DRENA (carte) correspond aux rattachés.
+      enseignantsRattaches: totalEnseignants - enseignantsNonRattaches,
+      enseignantsNonRattaches,
       ratioGlobal:
         totalEnseignants > 0
           ? Math.round((totalEleves / totalEnseignants) * 10) / 10
@@ -172,18 +189,21 @@ export class PilotageNationalService {
     // Moyennes par matière (toutes écoles confondues), normalisées sur 20.
     const parMatiere = await this.evaluationModel.aggregate<{
       _id: string;
-      moyenne: number;
+      sommePond: number;
+      sommeCoef: number;
       nbNotes: number;
     }>([
       // bareme > 0 : évite la division par zéro (qui ferait échouer toute la
       // requête) et écarte les notes au barème invalide.
       { $match: { anneeScol, bareme: { $gt: 0 } } },
       {
+        // Moyenne PONDÉRÉE par coefficient (une composition coef. 3 pèse plus
+        // qu'une interrogation coef. 1) : on accumule Σ(note/20 × coef) et Σ(coef),
+        // la division se fait ensuite. C'est la vraie moyenne académique.
         $group: {
           _id: '$matiere',
-          moyenne: {
-            $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
-          },
+          sommePond: { $sum: this.notePondereeExpr() },
+          sommeCoef: { $sum: { $ifNull: ['$coefficient', 1] } },
           nbNotes: { $sum: 1 },
         },
       },
@@ -232,13 +252,24 @@ export class PilotageNationalService {
       {
         $group: {
           _id: '$ecoleId',
-          moyenneEcole: {
-            $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
-          },
+          sommePond: { $sum: this.notePondereeExpr() },
+          sommeCoef: { $sum: { $ifNull: ['$coefficient', 1] } },
           nbNotes: { $sum: 1 },
         },
       },
       { $match: { nbNotes: { $gte: 10 } } }, // Filtre statistique
+      {
+        // Moyenne pondérée = Σ(note/20 × coef) / Σ(coef).
+        $addFields: {
+          moyenneEcole: {
+            $cond: [
+              { $gt: ['$sommeCoef', 0] },
+              { $divide: ['$sommePond', '$sommeCoef'] },
+              0,
+            ],
+          },
+        },
+      },
       { $sort: { moyenneEcole: -1 } },
       { $limit: 10 },
     ]);
@@ -255,7 +286,7 @@ export class PilotageNationalService {
       anneeScol,
       parMatiere: parMatiere.map((m) => ({
         matiere: m._id,
-        moyenne: Math.round(m.moyenne * 100) / 100,
+        moyenne: this.moyennePonderee(m.sommePond, m.sommeCoef),
         nbNotes: m.nbNotes,
       })),
       distribution: distribution.map((d) => ({
@@ -439,10 +470,11 @@ export class PilotageNationalService {
           },
         ]),
 
-        // Moyenne académique /20 par DRENA
+        // Moyenne académique /20 par DRENA (pondérée par coefficient)
         this.evaluationModel.aggregate<{
           _id: string | null;
-          moyenne: number;
+          sommePond: number;
+          sommeCoef: number;
           nbNotes: number;
         }>([
           { $match: { anneeScol, bareme: { $gt: 0 } } },
@@ -472,9 +504,8 @@ export class PilotageNationalService {
           {
             $group: {
               _id: '$ec.regionDrena',
-              moyenne: {
-                $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
-              },
+              sommePond: { $sum: this.notePondereeExpr() },
+              sommeCoef: { $sum: { $ifNull: ['$coefficient', 1] } },
               nbNotes: { $sum: 1 },
             },
           },
@@ -582,7 +613,9 @@ export class PilotageNationalService {
           ? Math.round((nbEleves / nbEnseignants) * 10) / 10
           : null;
       const moyenne =
-        aca && aca.nbNotes >= 5 ? Math.round(aca.moyenne * 100) / 100 : null;
+        aca && aca.nbNotes >= 5
+          ? this.moyennePonderee(aca.sommePond, aca.sommeCoef)
+          : null;
       const tauxRecouv =
         fin && fin.totalDu > 0
           ? Math.round((fin.totalPaye / fin.totalDu) * 1000) / 10
@@ -1123,6 +1156,25 @@ export class PilotageNationalService {
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────────
+
+  /**
+   * Expression d'agrégation : note normalisée /20 multipliée par son coefficient.
+   * Sert de numérateur à la moyenne pondérée. À utiliser après un `$match`
+   * garantissant `bareme > 0`.
+   */
+  private notePondereeExpr() {
+    return {
+      $multiply: [
+        { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+        { $ifNull: ['$coefficient', 1] },
+      ],
+    };
+  }
+
+  /** Moyenne pondérée arrondie au centième : Σ(note×coef) / Σ(coef). */
+  private moyennePonderee(sommePond: number, sommeCoef: number): number {
+    return sommeCoef > 0 ? Math.round((sommePond / sommeCoef) * 100) / 100 : 0;
+  }
 
   private toRecord(
     arr: Array<{ _id: string; count: number }>,

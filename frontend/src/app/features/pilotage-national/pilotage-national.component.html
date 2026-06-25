@@ -187,6 +187,12 @@
               <div>
                 <span>Enseignants</span
                 ><strong>{{ s.demographie.totalEnseignants | number: '1.0-0' }}</strong>
+                @if (s.demographie.enseignantsNonRattaches > 0) {
+                  <span class="kpi-note"
+                    >dont {{ s.demographie.enseignantsNonRattaches | number: '1.0-0' }} non
+                    rattachés à une école</span
+                  >
+                }
               </div>
               <div>
                 <span>Ratio élèves / ens.</span
