@@ -67,10 +67,10 @@ describe('PilotageNationalService — robustesse barème (intégration)', () => 
       statut: 'active',
     });
 
-    // 6 notes valides à 14/20 (≥ 5 → seuil de fiabilité de la carte satisfait)
-    // + 1 note au barème 0 (poison) qui ferait crasher le $divide sans le garde.
+    // 10 notes valides à 14/20 (≥ SEUIL_NOTES_FIABLES = 10 → moyenne régionale
+    // affichée) + 1 note au barème 0 (poison) qui ferait crasher le $divide.
     await evaluationModel.collection.insertMany([
-      ...Array.from({ length: 6 }, () => ({
+      ...Array.from({ length: 10 }, () => ({
         ecoleId,
         anneeScol: ANNEE,
         matiere: 'Maths',
@@ -95,9 +95,9 @@ describe('PilotageNationalService — robustesse barème (intégration)', () => 
     const res = await service.getResultats(ANNEE);
     const maths = res.parMatiere.find((p) => p.matiere === 'Maths');
     expect(maths).toBeDefined();
-    // 6 notes valides comptées (la note bareme=0 est écartée), pas 7.
-    expect(maths?.nbNotes).toBe(6);
-    // Moyenne = 14/20 * 20 = 14 sur les 6 notes valides.
+    // 10 notes valides comptées (la note bareme=0 est écartée), pas 11.
+    expect(maths?.nbNotes).toBe(10);
+    // Moyenne = 14/20 * 20 = 14 sur les 10 notes valides.
     expect(maths?.moyenne).toBe(14);
   });
 
@@ -114,8 +114,8 @@ describe('PilotageNationalService — robustesse barème (intégration)', () => 
     const carte = await service.getCarteScolaire(ANNEE);
     const region = carte.regions.find((r) => r.region === 'Abidjan 1');
     expect(region).toBeDefined();
-    // Région = Maths (6×14, coef 1) + Français (8 coef1, 18 coef3) :
-    // Σpond = 84 + 62 = 146 ; Σcoef = 6 + 4 = 10 ; moyenne = 14.6.
-    expect(region?.moyenneAcademique).toBe(14.6);
+    // Région = Maths (10×14, coef 1) + Français (8 coef1, 18 coef3) :
+    // Σpond = 140 + 62 = 202 ; Σcoef = 10 + 4 = 14 ; moyenne = 202/14 ≈ 14.43.
+    expect(region?.moyenneAcademique).toBe(14.43);
   });
 });

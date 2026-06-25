@@ -1,0 +1,120 @@
+<div class="page mes-droits">
+  <header class="hero">
+    <span class="eyebrow">VIE PRIVÉE — VOS DROITS</span>
+    <h1>Mes données & mes droits</h1>
+    <p class="sous-titre">
+      Vous maîtrisez les données de votre enfant. Conformément à la loi n°2013-450, vous pouvez les
+      consulter, les exporter, demander leur correction ou vous opposer à un traitement. Toute
+      demande est tracée et traitée sous 30 jours.
+    </p>
+  </header>
+
+  @if (error()) {
+    <div class="banner banner-error">{{ error() }}</div>
+  }
+  @if (message()) {
+    <div class="banner banner-success">{{ message() }}</div>
+  }
+
+  @if (enfants().length > 0) {
+    <div class="select-enfant">
+      <label>
+        Enfant concerné
+        <select [ngModel]="enfantId()" (ngModelChange)="enfantId.set($event)">
+          @for (e of enfants(); track e._id) {
+            <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    <section class="carte">
+      <h2>📤 Accès & portabilité</h2>
+      <p>Téléchargez l'ensemble des données détenues sur votre enfant.</p>
+      <div class="actions">
+        <button (click)="exporterJson()" [disabled]="busy() === 'json'">
+          {{ busy() === 'json' ? 'Export…' : 'Exporter (JSON)' }}
+        </button>
+        <button (click)="exporterPdf()" [disabled]="busy() === 'pdf'">
+          {{ busy() === 'pdf' ? 'Export…' : 'Exporter (PDF)' }}
+        </button>
+      </div>
+    </section>
+
+    <section class="carte">
+      <h2>✏️ Rectification</h2>
+      <p>Signalez une donnée erronée et la valeur correcte souhaitée.</p>
+      <div class="form">
+        <label>
+          Donnée concernée
+          <input
+            [ngModel]="champ()"
+            (ngModelChange)="champ.set($event)"
+            placeholder="ex : date de naissance"
+          />
+        </label>
+        <label>
+          Valeur souhaitée
+          <input
+            [ngModel]="valeurSouhaitee()"
+            (ngModelChange)="valeurSouhaitee.set($event)"
+            placeholder="ex : 15/01/2021"
+          />
+        </label>
+        <label>
+          Motif
+          <input
+            [ngModel]="motifRectif()"
+            (ngModelChange)="motifRectif.set($event)"
+            placeholder="ex : faute de saisie"
+          />
+        </label>
+      </div>
+      <button (click)="soumettreRectification()" [disabled]="busy() === 'rectif'">
+        {{ busy() === 'rectif' ? 'Envoi…' : 'Demander la rectification' }}
+      </button>
+      @if (rectifReponse(); as r) {
+        <p class="echeance">
+          ✓ Demande enregistrée — traitement attendu avant le
+          <strong>{{ formatEcheance(r.echeanceLegale) }}</strong
+          >.
+        </p>
+      }
+    </section>
+
+    <section class="carte">
+      <h2>🚫 Opposition</h2>
+      <p>Opposez-vous au traitement des données d'un module précis.</p>
+      <div class="form">
+        <label>
+          Module
+          <select [ngModel]="moduleOpposition()" (ngModelChange)="moduleOpposition.set($event)">
+            @for (m of modules; track m) {
+              <option [value]="m">{{ m }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Motif
+          <input
+            [ngModel]="motifOpposition()"
+            (ngModelChange)="motifOpposition.set($event)"
+            placeholder="ex : protection de la vie privée"
+          />
+        </label>
+      </div>
+      <button (click)="soumettreOpposition()" [disabled]="busy() === 'oppo'">
+        {{ busy() === 'oppo' ? 'Envoi…' : "Déclarer l'opposition" }}
+      </button>
+    </section>
+
+    <footer class="note">
+      🛡️ Hébergement souverain en Côte d'Ivoire, sans transfert hors zone CEDEAO. Données médicales
+      chiffrées. Délai légal de réponse : 30 jours.
+    </footer>
+  } @else if (loading()) {
+    <div class="empty">Chargement…</div>
+  } @else {
+    <div class="empty">Aucun enfant rattaché à votre compte.</div>
+  }
+</div>

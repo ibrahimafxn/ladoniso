@@ -20,8 +20,8 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | Points totaux | **620 pts** |
 | Points livrés | **21 pts** (3%) |
 | Points faits partiels | **13 pts** |
-| Points en recette | **110 pts** |
-| Points en cours | **309 pts** |
+| Points en recette | **118 pts** |
+| Points en cours | **301 pts** |
 | Issues détectées | 0 (0 erreurs / 0 warnings) |
 
 ## Épics
@@ -164,7 +164,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-SEC-01](user-stories/US-SEC-01-consentement-image.md) | Consentement image dynamique | 🔴 Critique | 8 | 🧪 En recette | PERSONA-01 |
 | [US-SEC-02](user-stories/US-SEC-02-gestion-roles.md) | Gestion fine des rôles | 🟠 Haute | 8 | 🧪 En recette | ADMIN |
 | [US-SEC-03](user-stories/US-SEC-03-chiffrement-donnees.md) | Chiffrement des données sensibles | 🔴 Critique | 13 | 🟢 Fait partiel | PERSONA-08 |
-| [US-SEC-04](user-stories/US-SEC-04-portail-droits-personnes.md) | Portail des droits des personnes (DSAR — loi n°2013-450) | 🔴 Critique | 8 | 🟡 En cours | PERSONA-01 |
+| [US-SEC-04](user-stories/US-SEC-04-portail-droits-personnes.md) | Portail des droits des personnes (DSAR — loi n°2013-450) | 🔴 Critique | 8 | 🧪 En recette | PERSONA-01 |
 | [US-SEC-05](user-stories/US-SEC-05-registre-ia-transparence.md) | Registre IA & transparence algorithmique | 🟠 Haute | 5 | 🧪 En recette | PERSONA-07 |
 | [US-SEC-06](user-stories/US-SEC-06-residence-souverainete-donnees.md) | Tableau de bord résidence & souveraineté des données | 🟠 Haute | 5 | 🧪 En recette | PERSONA-08 |
 

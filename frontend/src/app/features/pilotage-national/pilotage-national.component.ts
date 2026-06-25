@@ -466,6 +466,14 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
     setTimeout(() => window.print(), 200);
   }
 
+  /** Ratio élèves / enseignant titulaire pour un cycle donné (null si inconnu). */
+  ratioPourCycle(
+    ratios: Array<{ cycle: string; ratio: number | null }>,
+    cycle: string,
+  ): number | null {
+    return ratios.find((r) => r.cycle === cycle)?.ratio ?? null;
+  }
+
   exporterBilan(): void {
     if (this.exportEnCours()) return;
     this.exportEnCours.set(true);

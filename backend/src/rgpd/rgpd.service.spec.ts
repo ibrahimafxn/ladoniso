@@ -226,6 +226,53 @@ describe('RgpdService', () => {
     });
   });
 
+  describe('rectification', () => {
+    it('lève NotFoundException si élève inexistant', async () => {
+      const service = makeService(null);
+      await expect(
+        service.rectification(
+          {
+            eleveId: ELEVE_ID.toHexString(),
+            champ: 'prenom',
+            valeurSouhaitee: 'Aminata',
+            motif: 'faute de frappe',
+          },
+          'user-1',
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('journalise la demande et renvoie une échéance légale (< 30 j)', async () => {
+      const journalModel = makeJournalModel();
+      const service = new RgpdService(
+        makeEleveModel(baseEleve) as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        journalModel as never,
+        makeCrypto(),
+        makeUpload() as never,
+      );
+      const result = await service.rectification(
+        {
+          eleveId: ELEVE_ID.toHexString(),
+          champ: 'dateNaissance',
+          valeurSouhaitee: '2021-01-15',
+          motif: 'date erronée',
+        },
+        new Types.ObjectId().toHexString(),
+      );
+      expect(journalModel.create).toHaveBeenCalled();
+      expect(result.statut).toBe('EN_ATTENTE_VALIDATION');
+      expect(result.champ).toBe('dateNaissance');
+      const jours =
+        (new Date(result.echeanceLegale).getTime() - Date.now()) / 86_400_000;
+      expect(jours).toBeGreaterThan(29);
+      expect(jours).toBeLessThanOrEqual(30);
+    });
+  });
+
   describe('exportPortabilitePdf', () => {
     it('lève NotFoundException si élève inexistant', async () => {
       const service = makeServiceWith({ eleve: null });

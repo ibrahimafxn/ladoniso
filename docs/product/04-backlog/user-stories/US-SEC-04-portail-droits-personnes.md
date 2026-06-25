@@ -4,7 +4,7 @@ titre: Portail des droits des personnes (DSAR — loi n°2013-450)
 epic: EPIC-SEC
 priorité: Critique
 points: 8
-statut: En cours
+statut: En recette
 sprint: Sx
 persona: PERSONA-01
 created: 2026-06-25
@@ -80,3 +80,10 @@ Then chaque demande affiche son délai restant, son statut et un compteur d'aler
 ## 📌 Notes
 
 Démontrable en RDV ARTCI comme preuve concrète de « privacy by design ». Lien fort avec [NOTE_CADRAGE_PARTENARIAT_MENA_ARTCI](../../01-vision-strategie/NOTE_CADRAGE_PARTENARIAT_MENA_ARTCI.md).
+
+### Implémentation (2026-06-25)
+Le backbone préexistait dans le module `rgpd` (export portabilité JSON+PDF, effacement, opposition, registre). Cette US a complété :
+- Backend : **droit de rectification (Art.16)** — `dto/rectification.dto.ts`, `RgpdService.rectification()` (journalisation + **échéance légale < 30 j**), endpoint `POST /api/v{1,2}/rgpd/rectification` (PARENT). 2 tests ajoutés (13 verts au total sur le module).
+- Frontend : **portail self-service parent** `frontend/src/app/features/mes-droits/` — sélection de l'enfant, accès/portabilité (JSON+PDF), rectification (avec échéance affichée), opposition par module ; service `rgpd-api` étendu, route `/mes-droits`, entrée nav parent « 🛡️ Mes droits ».
+- Vérifs : `tsc` propre, `ng build` OK, tests verts.
+- **Reste avant « Fait »** : file de traitement DPO avec compteur d'échéance (la demande est journalisée mais pas encore exposée dans une file dédiée) ; distinction fine données effaçables vs à conservation légale dans l'UI.

@@ -213,6 +213,9 @@
                     <th>Cycle</th>
                     <th>Élèves</th>
                     <th>Part</th>
+                    <th title="Ratio élèves / enseignant titulaire (approché au collège/lycée)">
+                      Ratio él./ens.
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -228,6 +231,9 @@
                         }}
                         %
                       </td>
+                      <td>
+                        {{ ratioPourCycle(s.demographie.ratioParCycle, c.cycle) ?? '—' }}
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -236,6 +242,7 @@
                     <td>Total — parité filles</td>
                     <td>{{ s.demographie.totalEleves | number: '1.0-0' }}</td>
                     <td>{{ s.demographie.tauxFilles }} % F</td>
+                    <td>{{ s.demographie.ratioGlobal ?? '—' }}</td>
                   </tr>
                 </tfoot>
               </table>

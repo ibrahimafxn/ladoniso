@@ -40,6 +40,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'mes-droits',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['PARENT'] },
+    loadComponent: () =>
+      import('./features/mes-droits/mes-droits.component').then((m) => m.MesDroitsComponent),
+  },
+  {
     path: 'parent-dashboard',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['PARENT'] },

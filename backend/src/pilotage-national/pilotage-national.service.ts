@@ -112,6 +112,7 @@ export class PilotageNationalService {
       totalEnseignants,
       totalActifs,
       enseignantsNonRattaches,
+      enseignantsParNiveau,
     ] = await Promise.all([
         this.eleveModel.aggregate<{
           _id: { niveau: NiveauSection };
@@ -142,6 +143,17 @@ export class PilotageNationalService {
           roles: Role.ENSEIGNANT,
           $or: [{ ecoleId: null }, { ecoleId: { $exists: false } }],
         }),
+        // Enseignants titulaires par niveau (via Section.enseignantId). Permet
+        // d'attribuer un cycle à chaque enseignant pour le ratio par cycle.
+        // Exact en maternelle/primaire (1 titulaire/classe), approximatif au
+        // collège/lycée (professeur principal). On dédoublonne par enseignant.
+        this.sectionModel.aggregate<{
+          _id: NiveauSection;
+          enseignants: Types.ObjectId[];
+        }>([
+          { $match: { enseignantId: { $ne: null } } },
+          { $group: { _id: '$niveau', enseignants: { $addToSet: '$enseignantId' } } },
+        ]),
       ]);
 
     const cycles: CycleScolaire[] = [
@@ -155,6 +167,16 @@ export class PilotageNationalService {
     for (const row of parCycle) {
       const cycle = NIVEAU_TO_CYCLE[row._id.niveau];
       if (cycle) cycleMap.set(cycle, (cycleMap.get(cycle) ?? 0) + row.count);
+    }
+
+    // Enseignants distincts par cycle (union des titulaires des niveaux du cycle).
+    const ensParCycle = new Map<CycleScolaire, Set<string>>();
+    for (const c of cycles) ensParCycle.set(c, new Set());
+    for (const row of enseignantsParNiveau) {
+      const cycle = NIVEAU_TO_CYCLE[row._id];
+      if (!cycle) continue;
+      const set = ensParCycle.get(cycle)!;
+      for (const id of row.enseignants) set.add(id.toString());
     }
 
     const totalGarcons = parGenre.find((r) => r._id === 'Garçon')?.count ?? 0;
@@ -186,6 +208,17 @@ export class PilotageNationalService {
         cycle,
         nbEleves,
       })),
+      // Ratio élèves / enseignant titulaire par cycle. `null` si aucun titulaire
+      // connu pour le cycle. Indicateur d'encadrement (fiable maternelle/primaire,
+      // approché collège/lycée — basé sur les professeurs principaux).
+      ratioParCycle: cycles.map((cycle) => {
+        const nbEleves = cycleMap.get(cycle) ?? 0;
+        const nbEns = ensParCycle.get(cycle)?.size ?? 0;
+        return {
+          cycle,
+          ratio: nbEns > 0 ? Math.round((nbEleves / nbEns) * 10) / 10 : null,
+        };
+      }),
     };
   }
 
@@ -1191,19 +1224,5 @@ export class PilotageNationalService {
       },
       {} as Record<string, number>,
     );
-  }
-
-  private async computeRatioElevesEnseignantsParCycle(): Promise<
-    Array<{ cycle: CycleScolaire; ratio: number | null }>
-  > {
-    // Enseignants ne sont pas typés par cycle — on retourne null par cycle
-    // (le ratio global est plus pertinent côté national).
-    const cycles: CycleScolaire[] = [
-      CycleScolaire.MATERNELLE,
-      CycleScolaire.PRIMAIRE,
-      CycleScolaire.COLLEGE,
-      CycleScolaire.LYCEE,
-    ];
-    return cycles.map((cycle) => ({ cycle, ratio: null }));
   }
 }

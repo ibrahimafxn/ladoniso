@@ -29,6 +29,7 @@ export interface DemographieNationale {
   enseignantsNonRattaches: number;
   ratioGlobal: number | null;
   parCycle: Array<{ cycle: CycleScolaire; nbEleves: number }>;
+  /** Ratio élèves / enseignant titulaire par cycle (null si aucun titulaire connu). */
   ratioParCycle: Array<{ cycle: CycleScolaire; ratio: number | null }>;
 }
 

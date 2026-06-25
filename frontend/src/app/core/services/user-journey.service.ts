@@ -173,6 +173,7 @@ export class UserJourneyService {
         icon: '👤',
         links: [
           { route: '/mes-paiements', icon: '💳', label: 'Paiements' },
+          { route: '/mes-droits', icon: '🛡️', label: 'Mes droits' },
           { route: '/profil', icon: '👤', label: 'Profil' },
         ],
       },

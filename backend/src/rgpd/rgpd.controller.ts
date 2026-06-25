@@ -14,6 +14,7 @@ import {
 import type { Response } from 'express';
 import { RgpdService } from './rgpd.service';
 import { OppositionDto } from './dto/opposition.dto';
+import { RectificationDto } from './dto/rectification.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -112,6 +113,28 @@ export class RgpdController {
   @HttpCode(HttpStatus.OK)
   opposition(@Body() dto: OppositionDto, @Request() req: AuthRequest) {
     return this.rgpdService.opposition(dto, req.user.userId);
+  }
+
+  /**
+   * POST /api/v1/rgpd/rectification — Art.16 rectification
+   * Accès : PARENT
+   */
+  @Post('rectification')
+  @Roles(Role.PARENT)
+  @HttpCode(HttpStatus.OK)
+  async rectification(
+    @Body() dto: RectificationDto,
+    @Request() req: AuthRequest,
+  ) {
+    const result = await this.rgpdService.rectification(dto, req.user.userId);
+    this.logsService
+      .log(ActionLog.UPDATE_ELEVE, `rgpd-rectification:${dto.eleveId}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? '',
+      })
+      .catch(() => {});
+    return result;
   }
 
   /**

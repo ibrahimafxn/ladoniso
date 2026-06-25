@@ -166,6 +166,47 @@ describe('PilotageNationalService', () => {
       expect(out.tauxFilles).toBe(50); // 90 / (90 + 90) — base genrée
       expect(out.ratioGlobal).toBe(20); // 200 / 10
     });
+
+    it('calcule le ratio par cycle et dédoublonne les titulaires entre niveaux', async () => {
+      const A = new Types.ObjectId();
+      const B = new Types.ObjectId();
+      const C = new Types.ObjectId();
+      const D = new Types.ObjectId();
+      const eleveModel = makeModel({
+        aggregate: jest
+          .fn()
+          // parCycle : primaire = 120 (CP1) + 80 (CP2) = 200 élèves.
+          .mockResolvedValueOnce([
+            { _id: { niveau: 'CP1' }, count: 120 },
+            { _id: { niveau: 'CP2' }, count: 80 },
+          ])
+          .mockResolvedValueOnce([{ _id: 'Fille', count: 100 }]),
+        countDocuments: jest.fn().mockResolvedValue(200),
+      });
+      const sectionModel = makeModel({
+        // Titulaires : CP1 = {A,B}, CP2 = {B,C,D} → distinct primaire = 4 (B dédoublonné).
+        aggregate: jest.fn().mockResolvedValue([
+          { _id: 'CP1', enseignants: [A, B] },
+          { _id: 'CP2', enseignants: [B, C, D] },
+        ]),
+      });
+      const svc = new PilotageNationalService(
+        makeModel() as never,
+        eleveModel as never,
+        sectionModel as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
+      );
+      const out = await svc.getDemographie();
+      const primaire = out.ratioParCycle.find((r) => r.cycle === 'primaire');
+      expect(primaire?.ratio).toBe(50); // 200 élèves / 4 titulaires distincts
+      // Aucun titulaire connu en maternelle → ratio null (pas 0 trompeur).
+      expect(out.ratioParCycle.find((r) => r.cycle === 'maternelle')?.ratio).toBeNull();
+    });
   });
 
   describe('getResultats', () => {
