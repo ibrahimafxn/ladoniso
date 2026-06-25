@@ -182,4 +182,34 @@ describe('ParentService', () => {
       service.getChildSummary(ELEVE_ID, PARENT_ID, ECOLE_ID, 2026, 5),
     ).rejects.toThrow(ForbiddenException);
   });
+
+  it('calcule les statistiques de présence parent avec cantine comme présence effective', async () => {
+    const { service } = makeService({
+      presencesService: {
+        findByEleveMonth: jest.fn().mockResolvedValue([
+          { date: new Date(), statut: 'present', session: 'matin' },
+          { date: new Date('2026-05-02'), statut: 'cantine', session: 'matin' },
+          { date: new Date('2026-05-03'), statut: 'absent', session: 'matin' },
+          { date: new Date('2026-05-04'), statut: 'justifie', session: 'matin' },
+        ]),
+      },
+    });
+
+    const result = await service.getChildSummary(
+      ELEVE_ID,
+      PARENT_ID,
+      ECOLE_ID,
+      2026,
+      5,
+    );
+
+    expect(result.presenceStats).toMatchObject({
+      present: 1,
+      cantine: 1,
+      absent: 1,
+      justifie: 1,
+      total: 4,
+      tauxPresent: 50,
+    });
+  });
 });

@@ -129,7 +129,7 @@ describe('DashboardService', () => {
       expect(result.present).toBe(2);
       expect(result.absent).toBe(1);
       expect(result.cantine).toBe(1);
-      expect(result.tauxPresence).toBe(50); // 2/4 = 50%
+      expect(result.tauxPresence).toBe(75); // (2 présents + 1 cantine) / 4
     });
 
     it('compte les JUSTIFIE séparément des absents', async () => {
@@ -144,6 +144,7 @@ describe('DashboardService', () => {
       );
       expect(result.justifie).toBe(1);
       expect(result.absent).toBe(0);
+      expect(result.tauxPresence).toBe(50);
     });
   });
 

@@ -47,6 +47,7 @@ export interface ParentSummary {
     present: number;
     absent: number;
     justifie: number;
+    cantine: number;
     total: number;
     tauxPresent: number;
   };

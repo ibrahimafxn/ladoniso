@@ -20,8 +20,8 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | Points totaux | **620 pts** |
 | Points livrés | **21 pts** (3%) |
 | Points faits partiels | **13 pts** |
-| Points en recette | **87 pts** |
-| Points en cours | **332 pts** |
+| Points en recette | **100 pts** |
+| Points en cours | **319 pts** |
 | Issues détectées | 0 (0 erreurs / 0 warnings) |
 
 ## Épics
@@ -96,7 +96,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-IA-08](user-stories/US-IA-08-file-validation-direction-aide-maison.md) | File de validation direction Aide maison | 🟠 Haute | 5 | 🟡 En cours | PERSONA-03 |
 | [US-IA-09](user-stories/US-IA-09-bibliotheque-guides-maison-staff.md) | Bibliothèque staff de guides maison | 🟠 Haute | 5 | 🟡 En cours | PERSONA-03 |
 | [US-IA-10](user-stories/US-IA-10-assistant-ia-staff-transversal.md) | Assistant IA staff transversal | 🟠 Haute | 8 | 🟡 En cours | PERSONA-02 |
-| [US-IA-11](user-stories/US-IA-11-ews-decrochage-dob-connect.md) | Système d'alerte précoce décrochage (EWS) interopérable DOB Connect | 🟠 Haute | 13 | 🟡 En cours | PERSONA-07 |
+| [US-IA-11](user-stories/US-IA-11-ews-decrochage-dob-connect.md) | Système d'alerte précoce décrochage (EWS) interopérable DOB Connect | 🟠 Haute | 13 | 🧪 En recette | PERSONA-07 |
 
 ### EPIC-JV — Journal de vie pédagogique
 

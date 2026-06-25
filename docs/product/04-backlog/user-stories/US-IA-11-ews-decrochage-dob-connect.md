@@ -4,7 +4,7 @@ titre: Système d'alerte précoce décrochage (EWS) interopérable DOB Connect
 epic: EPIC-IA
 priorité: Haute
 points: 13
-statut: En cours
+statut: En recette
 sprint: Sx
 persona: PERSONA-07
 created: 2026-06-25
@@ -86,6 +86,11 @@ Then l'alerte est visible et actionnable, alors qu'elle n'existe pas dans DOB Co
 
 ## 📌 Notes
 
-Bénéfice chiffrable pour le pitch : nombre d'élèves repérés/accompagnés avant rupture. KPI à remonter au DESPS.
+### Implémentation (2026-06-25)
+- Backend `backend/src/ews/` : `ews-scorer.ts` (moteur **pur, déterministe, explicable** — chaque point du score rattaché à un facteur) + `ews.service.ts` (agrégation présences/notes/frais/vulnérabilités, couverture **tous cycles**, résumé par cycle, fenêtre récente 30 j) ; `ews.controller.ts` : `GET /api/v{1,2}/ews/ecole` et `GET …/ews/dob-connect` (TenantGuard, rôles direction). Module enregistré dans `app.module`.
+- Tests : `ews-scorer.spec.ts` (6 cas verts — cumul, tendance, chute, bornage à 100, données insuffisantes).
+- Frontend `frontend/src/app/features/ews/` : page direction (tuiles résumé, filtres risque/cycle, cartes explicables, export DOB Connect JSON), service `ews-api.service.ts`, route `/alerte-decrochage`, entrée nav.
+- Vérifs : `tsc` propre, `ng build` OK, 18 tests backend verts (EWS + connecteur-SIGE).
+- **Reste avant « Fait »** : commit + validation du format d'échange DOB Connect réel (specs MENA/Ediata à obtenir) + base légale de transmission nominative + fiche au registre IA (US-SEC-05). Statut `En recette` en attendant.
 
-Réconciliation 2026-06-25 : une implémentation EWS locale existe (`backend/src/ews/`, `frontend/src/app/features/ews/`, service frontend associé), avec scoring explicable et export DOB Connect. Elle est non versionnée dans Git à cette date ; la story reste donc `En cours` jusqu'à commit, tests, validation du payload DOB Connect et documentation de la base légale.
+Bénéfice chiffrable pour le pitch : nombre d'élèves repérés/accompagnés avant rupture. KPI à remonter au DESPS.

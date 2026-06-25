@@ -98,7 +98,7 @@ export class PilotageNationalService {
 
   // ── 2. DÉMOGRAPHIE SCOLAIRE ────────────────────────────────────────────────
   async getDemographie() {
-    const [parCycle, parGenre, totalEnseignants, ratioParCycle] =
+    const [parCycle, parGenre, totalEnseignants, ratioParCycle, totalActifs] =
       await Promise.all([
         this.eleveModel.aggregate<{
           _id: { niveau: NiveauSection };
@@ -122,6 +122,7 @@ export class PilotageNationalService {
         ]),
         this.userModel.countDocuments({ roles: Role.ENSEIGNANT }),
         this.computeRatioElevesEnseignantsParCycle(),
+        this.eleveModel.countDocuments({ actif: true }),
       ]);
 
     const cycles: CycleScolaire[] = [
@@ -139,15 +140,19 @@ export class PilotageNationalService {
 
     const totalGarcons = parGenre.find((r) => r._id === 'Garçon')?.count ?? 0;
     const totalFilles = parGenre.find((r) => r._id === 'Fille')?.count ?? 0;
-    const totalEleves = totalGarcons + totalFilles;
+    const totalAvecGenre = totalGarcons + totalFilles;
+    // Total canonique = élèves actifs — même définition que getInclusion() et
+    // getCarteScolaire(), pour que le « nombre d'élèves » soit identique sur
+    // tous les écrans. La parité, elle, se calcule sur la base genrée.
+    const totalEleves = totalActifs;
 
     return {
       totalEleves,
       totalGarcons,
       totalFilles,
       tauxFilles:
-        totalEleves > 0
-          ? Math.round((totalFilles / totalEleves) * 1000) / 10
+        totalAvecGenre > 0
+          ? Math.round((totalFilles / totalAvecGenre) * 1000) / 10
           : 0,
       totalEnseignants,
       ratioGlobal:
@@ -170,7 +175,9 @@ export class PilotageNationalService {
       moyenne: number;
       nbNotes: number;
     }>([
-      { $match: { anneeScol } },
+      // bareme > 0 : évite la division par zéro (qui ferait échouer toute la
+      // requête) et écarte les notes au barème invalide.
+      { $match: { anneeScol, bareme: { $gt: 0 } } },
       {
         $group: {
           _id: '$matiere',
@@ -189,7 +196,7 @@ export class PilotageNationalService {
       _id: string;
       count: number;
     }>([
-      { $match: { anneeScol } },
+      { $match: { anneeScol, bareme: { $gt: 0 } } },
       {
         $project: {
           mention: {
@@ -221,7 +228,7 @@ export class PilotageNationalService {
       moyenneEcole: number;
       nbNotes: number;
     }>([
-      { $match: { anneeScol } },
+      { $match: { anneeScol, bareme: { $gt: 0 } } },
       {
         $group: {
           _id: '$ecoleId',
@@ -438,11 +445,25 @@ export class PilotageNationalService {
           moyenne: number;
           nbNotes: number;
         }>([
-          { $match: { anneeScol } },
+          { $match: { anneeScol, bareme: { $gt: 0 } } },
+          // Jointure robuste au typage : convertit ecoleId en ObjectId comme
+          // pour les élèves, afin de ne pas perdre silencieusement des notes.
+          {
+            $addFields: {
+              ecoleObjectId: {
+                $convert: {
+                  input: '$ecoleId',
+                  to: 'objectId',
+                  onError: null,
+                  onNull: null,
+                },
+              },
+            },
+          },
           {
             $lookup: {
               from: 'schools',
-              localField: 'ecoleId',
+              localField: 'ecoleObjectId',
               foreignField: '_id',
               as: 'ec',
             },
@@ -467,9 +488,21 @@ export class PilotageNationalService {
         }>([
           { $match: { anneeScol } },
           {
+            $addFields: {
+              ecoleObjectId: {
+                $convert: {
+                  input: '$ecoleId',
+                  to: 'objectId',
+                  onError: null,
+                  onNull: null,
+                },
+              },
+            },
+          },
+          {
             $lookup: {
               from: 'schools',
-              localField: 'ecoleId',
+              localField: 'ecoleObjectId',
               foreignField: '_id',
               as: 'ec',
             },

@@ -1,4 +1,5 @@
 import { ConnecteurSigeService } from './connecteur-sige.service';
+import { Role } from '../common/enums/roles.enum';
 
 /**
  * scoreEtablissement() est une logique pure et déterministe : elle ne touche
@@ -109,5 +110,88 @@ describe('ConnecteurSigeService.scoreEtablissement', () => {
     );
     expect(r.joursDepuisMaj).toBe(75);
     expect(r.fraicheur).toBe(50);
+  });
+});
+
+describe('ConnecteurSigeService — intégrité des KPI SIGE', () => {
+  const makeCount = (value: number) => ({
+    countDocuments: jest.fn().mockResolvedValue(value),
+  });
+  const makeFind = (value: unknown[]) => ({
+    find: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(value),
+    }),
+  });
+  const makeAggregate = (value: unknown[]) => ({
+    aggregate: jest.fn().mockResolvedValue(value),
+  });
+
+  it('compte les enseignants SIGE avec ecoleId string, comme le schéma User', async () => {
+    const schoolId = { toString: () => '64f000000000000000000001' };
+    const eleveModel = {
+      countDocuments: jest.fn().mockResolvedValueOnce(52).mockResolvedValueOnce(48),
+    };
+    const sectionModel = {
+      find: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockResolvedValue([{ niveau: 'CM2' }]),
+      }),
+    };
+    const userModel = makeCount(4);
+    const evaluationModel = makeAggregate([{ moyenne: 12.5, nb: 8 }]);
+    const fraisModel = makeAggregate([{ du: 100000, paye: 75000 }]);
+    const service = new ConnecteurSigeService(
+      {} as never,
+      eleveModel as never,
+      sectionModel as never,
+      userModel as never,
+      evaluationModel as never,
+      fraisModel as never,
+    );
+
+    const ligne = await (service as unknown as {
+      buildLigneEcole(ecole: Record<string, unknown>, anneeScol: string): Promise<Record<string, unknown>>;
+    }).buildLigneEcole({ _id: schoolId, nom: 'EPP Test' }, '2025-2026');
+
+    expect(userModel.countDocuments).toHaveBeenCalledWith({
+      ecoleId: '64f000000000000000000001',
+      roles: Role.ENSEIGNANT,
+    });
+    expect(ligne.NB_ENSEIGNANTS).toBe(4);
+    expect(ligne.RATIO_E_M).toBe(25);
+  });
+
+  it('expose anneeScolaire dans le delta depuis Section.anneeScol', async () => {
+    const schoolId = { toString: () => '64f000000000000000000001' };
+    const schoolModel = makeFind([{ _id: schoolId, nom: 'EPP Test' }]);
+    const sectionModel = makeFind([
+      {
+        _id: { toString: () => 'section-1' },
+        ecoleId: schoolId,
+        nom: 'CM2 A',
+        niveau: 'CM2',
+        capacite: 50,
+        anneeScol: '2025-2026',
+      },
+    ]);
+    const eleveModel = makeAggregate([]);
+    const service = new ConnecteurSigeService(
+      schoolModel as never,
+      eleveModel as never,
+      sectionModel as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    const delta = await service.getDelta(new Date('2026-01-01T00:00:00Z'));
+
+    expect(sectionModel.find).toHaveBeenCalledWith({ ecoleId: { $in: [schoolId] } });
+    expect(delta.classes[0]).toMatchObject({
+      nom: 'CM2 A',
+      anneeScolaire: '2025-2026',
+    });
   });
 });

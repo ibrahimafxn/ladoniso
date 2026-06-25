@@ -478,7 +478,7 @@ export class ConnecteurSigeService {
     const schoolIds = schools.map((school) => school._id as Types.ObjectId);
     const sections = await this.sectionModel
       .find({ ecoleId: { $in: schoolIds } })
-      .select('ecoleId nom niveau capacite anneeScolaire updatedAt')
+      .select('ecoleId nom niveau capacite anneeScol updatedAt')
       .lean<Array<Record<string, unknown>>>()
       .exec();
 
@@ -536,7 +536,7 @@ export class ConnecteurSigeService {
         nom: section.nom ?? '',
         niveau: section.niveau ?? '',
         capacite: section.capacite ?? null,
-        anneeScolaire: section.anneeScolaire ?? null,
+        anneeScolaire: section.anneeScol ?? null,
         updatedAt: section.updatedAt ?? null,
       })),
       effectifsAgreges: effectifs.map((row) => ({
@@ -604,6 +604,7 @@ export class ConnecteurSigeService {
     anneeScol: string,
   ) {
     const ecoleId = ecole._id as { toString(): string };
+    const ecoleIdString = ecoleId.toString();
     const filterEcole = { ecoleId };
 
     const [nbG, nbF, sections, enseignants, moyenne, recouv] =
@@ -619,7 +620,10 @@ export class ConnecteurSigeService {
           genre: 'Fille',
         }),
         this.sectionModel.find(filterEcole).select('niveau').lean(),
-        this.userModel.countDocuments({ ecoleId, roles: Role.ENSEIGNANT }),
+        this.userModel.countDocuments({
+          ecoleId: ecoleIdString,
+          roles: Role.ENSEIGNANT,
+        }),
         this.computeMoyenneEcole(ecoleId, anneeScol),
         this.computeRecouvrement(ecoleId, anneeScol),
       ]);

@@ -76,6 +76,8 @@ describe('PilotageNationalService', () => {
             { _id: 'Fille', count: 90 },
             { _id: 'Garçon', count: 90 },
           ]),
+        // totalEleves = count des élèves actifs (définition canonique).
+        countDocuments: jest.fn().mockResolvedValue(180),
       });
       const userModel = makeModel({
         countDocuments: jest.fn().mockResolvedValue(12),
@@ -129,6 +131,40 @@ describe('PilotageNationalService', () => {
       );
       const out = await svc.getDemographie();
       expect(out.ratioGlobal).toBeNull();
+    });
+
+    it('totalEleves = élèves actifs (définition canonique), parité sur base genrée', async () => {
+      // count(actif) = 200, mais seuls 180 ont un genre renseigné (90/90).
+      // totalEleves doit suivre le compte des actifs (cohérence avec Inclusion
+      // et Carte), tandis que la parité se calcule sur les 180 genrés.
+      const eleveModel = makeModel({
+        aggregate: jest
+          .fn()
+          .mockResolvedValueOnce([])
+          .mockResolvedValueOnce([
+            { _id: 'Fille', count: 90 },
+            { _id: 'Garçon', count: 90 },
+          ]),
+        countDocuments: jest.fn().mockResolvedValue(200),
+      });
+      const userModel = makeModel({
+        countDocuments: jest.fn().mockResolvedValue(10),
+      });
+      const svc = new PilotageNationalService(
+        makeModel() as never,
+        eleveModel as never,
+        makeModel() as never,
+        userModel as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
+      );
+      const out = await svc.getDemographie();
+      expect(out.totalEleves).toBe(200); // suit count(actif), pas 180
+      expect(out.tauxFilles).toBe(50); // 90 / (90 + 90) — base genrée
+      expect(out.ratioGlobal).toBe(20); // 200 / 10
     });
   });
 
