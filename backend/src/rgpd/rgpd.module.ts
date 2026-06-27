@@ -14,6 +14,7 @@ import { JournalAcces, JournalAccesSchema } from '../logs/journal-acces.schema';
 import { CryptoModule } from '../crypto/crypto.module';
 import { LogsModule } from '../logs/logs.module';
 import { UploadModule } from '../upload/upload.module';
+import { DsarModule } from '../dsar/dsar.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { UploadModule } from '../upload/upload.module';
     CryptoModule,
     LogsModule,
     UploadModule,
+    DsarModule,
   ],
   controllers: [RgpdController],
   providers: [RgpdService],

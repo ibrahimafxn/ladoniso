@@ -471,11 +471,23 @@ export class RgpdService {
     };
   }
 
-  /** Art.30 — Registre des traitements */
+  /**
+   * Art.30 — Registre des traitements. Le DPO est paramétrable via les
+   * variables d'environnement DPO_NOM / DPO_EMAIL (désignation exigée par le
+   * régime d'autorisation ARTCI) ; fallback explicite si non renseigné.
+   */
   getRegistre() {
+    const dpoNom = process.env.DPO_NOM?.trim();
+    const dpoEmail = process.env.DPO_EMAIL?.trim();
     return {
-      responsable: 'Direction Donisô ENT',
-      dpo: 'À désigner',
+      responsable:
+        process.env.DPO_RESPONSABLE?.trim() || 'Direction Donisô ENT',
+      dpo: dpoNom
+        ? dpoEmail
+          ? `${dpoNom} <${dpoEmail}>`
+          : dpoNom
+        : 'À désigner',
+      dpoDesigne: Boolean(dpoNom),
       traitements: REGISTRE,
       dateMAJ: '2026-03-21',
     };

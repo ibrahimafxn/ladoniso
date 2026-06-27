@@ -15,6 +15,7 @@ import type { Response } from 'express';
 import { RgpdService } from './rgpd.service';
 import { OppositionDto } from './dto/opposition.dto';
 import { RectificationDto } from './dto/rectification.dto';
+import { DsarService } from '../dsar/dsar.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -32,6 +33,7 @@ export class RgpdController {
   constructor(
     private readonly rgpdService: RgpdService,
     private readonly logsService: LogsService,
+    private readonly dsar: DsarService,
   ) {}
 
   /**
@@ -111,8 +113,19 @@ export class RgpdController {
   @Post('opposition')
   @Roles(Role.PARENT)
   @HttpCode(HttpStatus.OK)
-  opposition(@Body() dto: OppositionDto, @Request() req: AuthRequest) {
-    return this.rgpdService.opposition(dto, req.user.userId);
+  async opposition(@Body() dto: OppositionDto, @Request() req: AuthRequest) {
+    const result = await this.rgpdService.opposition(dto, req.user.userId);
+    if (req.user.ecoleId) {
+      await this.dsar.creer({
+        ecoleId: req.user.ecoleId,
+        type: 'OPPOSITION',
+        eleveId: dto.eleveId,
+        demandeurUserId: req.user.userId,
+        objet: dto.module,
+        motif: dto.motif,
+      });
+    }
+    return result;
   }
 
   /**
@@ -134,6 +147,17 @@ export class RgpdController {
         ecoleId: req.user.ecoleId ?? '',
       })
       .catch(() => {});
+    if (req.user.ecoleId) {
+      await this.dsar.creer({
+        ecoleId: req.user.ecoleId,
+        type: 'RECTIFICATION',
+        eleveId: dto.eleveId,
+        demandeurUserId: req.user.userId,
+        objet: dto.champ,
+        detail: dto.valeurSouhaitee,
+        motif: dto.motif,
+      });
+    }
     return result;
   }
 

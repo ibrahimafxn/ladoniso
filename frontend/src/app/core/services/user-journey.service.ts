@@ -89,6 +89,7 @@ export class UserJourneyService {
         { route: '/alerte-decrochage', icon: '🛟', label: 'Alerte décrochage' },
         { route: '/registre-ia', icon: '🛡️', label: 'Registre IA' },
         { route: '/residence-donnees', icon: '🌍', label: 'Résidence données' },
+        { route: '/file-dsar', icon: '📋', label: 'Demandes RGPD' },
       ];
     }
 

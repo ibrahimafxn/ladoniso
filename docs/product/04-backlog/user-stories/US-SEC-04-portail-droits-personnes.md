@@ -86,4 +86,10 @@ Le backbone préexistait dans le module `rgpd` (export portabilité JSON+PDF, ef
 - Backend : **droit de rectification (Art.16)** — `dto/rectification.dto.ts`, `RgpdService.rectification()` (journalisation + **échéance légale < 30 j**), endpoint `POST /api/v{1,2}/rgpd/rectification` (PARENT). 2 tests ajoutés (13 verts au total sur le module).
 - Frontend : **portail self-service parent** `frontend/src/app/features/mes-droits/` — sélection de l'enfant, accès/portabilité (JSON+PDF), rectification (avec échéance affichée), opposition par module ; service `rgpd-api` étendu, route `/mes-droits`, entrée nav parent « 🛡️ Mes droits ».
 - Vérifs : `tsc` propre, `ng build` OK, tests verts.
-- **Reste avant « Fait »** : file de traitement DPO avec compteur d'échéance (la demande est journalisée mais pas encore exposée dans une file dédiée) ; distinction fine données effaçables vs à conservation légale dans l'UI.
+
+### Complément (2026-06-27) — file de traitement DPO + DPO désigné
+- Backend : nouveau module `backend/src/dsar/` — schéma `DemandeDsar` persistant (type, statut, **échéance légale +30 j**), `DsarService` (création, file avec **jours restants / retard / urgence**, traitement cloisonné), contrôleur `GET /api/v{1,2}/dsar` + `PATCH /:id` (DIRECTEUR/ADMIN, TenantGuard). Le contrôleur RGPD enregistre désormais chaque **rectification** et **opposition** dans la file. 5 tests `dsar.service.spec.ts`.
+- **DPO désigné** : `getRegistre()` lit `DPO_NOM`/`DPO_EMAIL`/`DPO_RESPONSABLE` (champ `dpoDesigne`), fin du « À désigner » codé en dur. Variables ajoutées à `.env.example`.
+- Frontend : page direction `/file-dsar` (« Demandes RGPD ») — synthèse (total/attente/urgents/retard), instruction (clôturer/refuser avec réponse), badges d'échéance. Service `dsar-api`, route, nav.
+- AIPD du profilage décrochage créée : [AIPD-011](../../10-conformite/aipd/AIPD-011-alerte-precoce-decrochage.md).
+- **Reste avant « Fait »** : désignation réelle du DPO (valeur des variables) ; distinction fine données effaçables vs à conservation légale dans l'UI ; relances automatiques d'échéance.

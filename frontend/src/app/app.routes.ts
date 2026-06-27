@@ -128,6 +128,13 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'file-dsar',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['DIRECTEUR', 'ADMIN'] },
+    loadComponent: () =>
+      import('./features/file-dsar/file-dsar.component').then((m) => m.FileDsarComponent),
+  },
+  {
     path: 'supervision/ecoles/:id',
     canActivate: [authGuard, rolesGuard],
     data: { roles: ['SUPER_ADMIN'] },
