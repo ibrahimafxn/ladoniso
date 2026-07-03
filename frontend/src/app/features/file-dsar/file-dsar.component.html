@@ -70,7 +70,7 @@
           @if (d.statut === 'EN_ATTENTE') {
             <div class="action">
               <input
-                [ngModel]="reponses[d.id] ?? ''"
+                [ngModel]="reponses[d.id]"
                 (ngModelChange)="reponses[d.id] = $event"
                 placeholder="Réponse / décision (optionnel)"
               />

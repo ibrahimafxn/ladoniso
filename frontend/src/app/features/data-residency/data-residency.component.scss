@@ -101,6 +101,11 @@ table {
     color: #8a7c66;
     font-size: 0.8rem;
   }
+  td.mono {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 0.78rem;
+    color: #4b3f30;
+  }
   tr.row-ko td {
     background: #fdecea;
   }
@@ -120,6 +125,12 @@ table {
     background: #fdecea;
     color: #b71c1c;
   }
+}
+
+.non-declare {
+  margin-left: 0.3rem;
+  color: #e65100;
+  font-weight: 700;
 }
 
 .cadre {

@@ -76,4 +76,8 @@ Then un document daté listant hébergeurs, zones et sous-traitants est exporté
 - Tests : `data-residency.service.spec.ts` (5 cas — règle CEDEAO, 100 % conforme en prod, **détection d'une non-conformité hypothétique**, attestation cohérente).
 - Frontend `frontend/src/app/features/data-residency/` : tableau de bord (bandeau conforme/non-conforme, table des composants, zones colorées), bouton attestation imprimable, route `/residence-donnees`, entrée nav « 🌍 Résidence données ».
 - Vérifs : `tsc` propre, `ng build` OK, tests verts.
-- **Reste avant « Fait »** : brancher l'inventaire sur la configuration d'infrastructure réelle (source de vérité) ; export PDF dédié si requis (aujourd'hui via impression navigateur).
+### Renforcement (2026-07-03) — inventaire dérivé de la configuration réelle
+- L'inventaire n'est plus codé en dur : `DataResidencyService` lit les **endpoints réels** depuis la config (`MONGO_URI`, `MINIO_ENDPOINT`, `REDIS_URL`, `SMS_ENABLED`/`SMS_PROVIDER_HOST`) et la **zone déclarée par l'exploitant** via `RESIDENCY_ZONE_*`.
+- Honnêteté de conformité : une appli ne peut pas *prouver* la localisation physique d'un hébergeur ; on distingue donc **endpoint détecté** vs **zone déclarée**. Toute zone non renseignée = `INCONNU` → **non conforme** (fin du « 100 % conforme » par défaut ; compteur `nbNonDeclares`).
+- Helpers purs `estConforme` / `parseZone` / `extraireHote` ; 7 tests. Frontend : colonnes « Endpoint détecté » + « Zone déclarée » (⚠ si non déclarée). Variables ajoutées à `.env.example`.
+- **Reste avant « Fait »** : renseigner effectivement les `RESIDENCY_ZONE_*` en prod ; co-signature DPO de l'attestation ; export PDF dédié si requis (aujourd'hui via impression navigateur).

@@ -2,26 +2,27 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
-export type ZoneDonnees = 'CI' | 'CEDEAO' | 'HORS_ZONE';
+export type ZoneDonnees = 'CI' | 'CEDEAO' | 'HORS_ZONE' | 'INCONNU';
 
 export interface ComposantResidence {
   id: string;
   nom: string;
   categorie: 'stockage' | 'sous_traitant';
   donnees: string;
-  hebergeur: string;
-  pays: string;
+  endpoint: string;
   zone: ZoneDonnees;
+  zoneDeclaree: boolean;
   chiffrement: string;
   conforme: boolean;
 }
 
 export interface TableauResidence {
-  meta: { format: string; generatedAt: string; cadre: string };
+  meta: { format: string; generatedAt: string; cadre: string; note: string };
   synthese: {
     nbComposants: number;
     nbConformes: number;
-    nbHorsZone: number;
+    nbNonConformes: number;
+    nbNonDeclares: number;
     conforme: boolean;
   };
   composants: ComposantResidence[];

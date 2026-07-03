@@ -1,56 +1,102 @@
-import { DataResidencyService, estConforme } from './data-residency.service';
+import { ConfigService } from '@nestjs/config';
+import {
+  DataResidencyService,
+  estConforme,
+  parseZone,
+  extraireHote,
+} from './data-residency.service';
 
-/**
- * Registre de résidence déclaratif et pur — US-SEC-06. On vérifie la règle
- * de conformité CEDEAO et le calcul de synthèse (détection hors-zone).
- */
-describe('DataResidencyService', () => {
-  const service = new DataResidencyService();
+/** ConfigService factice piloté par un dictionnaire de valeurs. */
+function makeConfig(values: Record<string, string>): ConfigService {
+  return { get: (k: string) => values[k] } as unknown as ConfigService;
+}
 
-  it('considère CI et CEDEAO conformes, HORS_ZONE non conforme', () => {
+describe('data-residency — helpers purs', () => {
+  it('estConforme : CI/CEDEAO conformes, HORS_ZONE/INCONNU non', () => {
     expect(estConforme('CI')).toBe(true);
     expect(estConforme('CEDEAO')).toBe(true);
     expect(estConforme('HORS_ZONE')).toBe(false);
+    expect(estConforme('INCONNU')).toBe(false);
   });
 
-  it('tous les composants de production sont dans l’espace CEDEAO', () => {
-    const tb = service.getTableauBord();
-    expect(tb.synthese.nbHorsZone).toBe(0);
-    expect(tb.synthese.conforme).toBe(true);
-    expect(tb.composants.every((c) => c.conforme)).toBe(true);
+  it('parseZone normalise et retombe sur INCONNU', () => {
+    expect(parseZone('ci')).toBe('CI');
+    expect(parseZone(' CEDEAO ')).toBe('CEDEAO');
+    expect(parseZone(undefined)).toBe('INCONNU');
+    expect(parseZone('france')).toBe('INCONNU');
   });
 
-  it('la synthèse compte correctement composants et conformes', () => {
-    const tb = service.getTableauBord();
-    expect(tb.synthese.nbComposants).toBe(
-      DataResidencyService.COMPOSANTS.length,
+  it('extraireHote isole l’hôte d’une URI ou d’un endpoint', () => {
+    expect(extraireHote('mongodb://admin:pw@db.doniso.ci:27017/x')).toBe(
+      'db.doniso.ci',
     );
-    expect(tb.synthese.nbConformes).toBe(tb.synthese.nbComposants);
+    expect(extraireHote('redis://:pw@cache.local:6379')).toBe('cache.local');
+    expect(extraireHote('minio.local')).toBe('minio.local');
+    expect(extraireHote('host:9000')).toBe('host');
+    expect(extraireHote('')).toBe('non configuré');
+  });
+});
+
+describe('DataResidencyService — dérivé de la config', () => {
+  it('détecte les endpoints réels et flague les zones non déclarées', () => {
+    const service = new DataResidencyService(
+      makeConfig({
+        MONGO_URI: 'mongodb://admin:pw@db.doniso.ci:27017/doniso',
+        MINIO_ENDPOINT: 'storage.doniso.ci',
+        REDIS_URL: 'redis://:pw@cache.doniso.ci:6379',
+        // aucune zone déclarée → INCONNU → non conforme
+      }),
+    );
+    const tb = service.getTableauBord();
+    const db = tb.composants.find((c) => c.id === 'DB_PRINCIPALE');
+    expect(db?.endpoint).toBe('db.doniso.ci');
+    expect(db?.zone).toBe('INCONNU');
+    expect(db?.zoneDeclaree).toBe(false);
+    expect(tb.synthese.conforme).toBe(false);
+    expect(tb.synthese.nbNonDeclares).toBe(3);
   });
 
-  it('détecterait une non-conformité si un composant passait hors-zone', () => {
-    // On prouve que le détecteur fonctionne, sans modifier le registre réel.
-    const composants = [
-      ...DataResidencyService.COMPOSANTS,
-      {
-        id: 'TEST_HORS_ZONE',
-        nom: 'Composant fictif',
-        categorie: 'sous_traitant' as const,
-        donnees: 'test',
-        hebergeur: 'Cloud étranger',
-        pays: 'Hors CEDEAO',
-        zone: 'HORS_ZONE' as const,
-        chiffrement: 'TLS',
-      },
-    ];
-    const nbHorsZone = composants.filter((c) => !estConforme(c.zone)).length;
-    expect(nbHorsZone).toBe(1);
+  it('est conforme quand toutes les zones sont déclarées CEDEAO', () => {
+    const service = new DataResidencyService(
+      makeConfig({
+        MONGO_URI: 'mongodb://localhost:27017/doniso',
+        MINIO_ENDPOINT: 'localhost',
+        REDIS_URL: 'redis://localhost:6379',
+        RESIDENCY_ZONE_DB: 'CI',
+        RESIDENCY_ZONE_STORAGE: 'CI',
+        RESIDENCY_ZONE_CACHE: 'CEDEAO',
+      }),
+    );
+    const tb = service.getTableauBord();
+    expect(tb.synthese.conforme).toBe(true);
+    expect(tb.synthese.nbNonConformes).toBe(0);
   });
 
-  it('produit une attestation datée et cohérente avec la synthèse', () => {
+  it('inclut la passerelle SMS uniquement si activée, et détecte un hors-zone', () => {
+    const service = new DataResidencyService(
+      makeConfig({
+        MONGO_URI: 'mongodb://db/doniso',
+        MINIO_ENDPOINT: 'minio',
+        REDIS_URL: 'redis://cache',
+        RESIDENCY_ZONE_DB: 'CI',
+        RESIDENCY_ZONE_STORAGE: 'CI',
+        RESIDENCY_ZONE_CACHE: 'CI',
+        SMS_ENABLED: 'true',
+        RESIDENCY_ZONE_SMS: 'HORS_ZONE',
+      }),
+    );
+    const tb = service.getTableauBord();
+    expect(tb.composants.some((c) => c.id === 'PASSERELLE_SMS')).toBe(true);
+    expect(tb.synthese.nbNonConformes).toBe(1);
+    expect(tb.synthese.conforme).toBe(false);
+  });
+
+  it('produit une attestation cohérente avec la synthèse', () => {
+    const service = new DataResidencyService(
+      makeConfig({ MONGO_URI: 'mongodb://db/x' }),
+    );
     const att = service.getAttestation();
     expect(att.conforme).toBe(service.getTableauBord().synthese.conforme);
     expect(att.dateEmission).toBeTruthy();
-    expect(att.declaration).toMatch(/CEDEAO/);
   });
 });

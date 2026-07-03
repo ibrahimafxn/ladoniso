@@ -19,8 +19,11 @@
       </div>
       <div class="detail">
         {{ t.synthese.nbConformes }}/{{ t.synthese.nbComposants }} composants dans l'espace CEDEAO
-        @if (t.synthese.nbHorsZone > 0) {
-          · {{ t.synthese.nbHorsZone }} hors-zone à corriger
+        @if (t.synthese.nbNonConformes > 0) {
+          · {{ t.synthese.nbNonConformes }} à corriger
+        }
+        @if (t.synthese.nbNonDeclares > 0) {
+          · {{ t.synthese.nbNonDeclares }} zone(s) non déclarée(s)
         }
       </div>
       <button class="print" (click)="imprimer()">🖨️ Attestation</button>
@@ -33,8 +36,8 @@
             <th>Composant</th>
             <th>Type</th>
             <th>Données</th>
-            <th>Hébergeur</th>
-            <th>Zone</th>
+            <th>Endpoint détecté</th>
+            <th>Zone déclarée</th>
             <th>Chiffrement</th>
             <th>Conformité</th>
           </tr>
@@ -45,11 +48,14 @@
               <td>{{ c.nom }}</td>
               <td>{{ categorieLabel[c.categorie] }}</td>
               <td class="muted">{{ c.donnees }}</td>
-              <td>{{ c.hebergeur }} ({{ c.pays }})</td>
+              <td class="mono">{{ c.endpoint }}</td>
               <td>
                 <span class="zone" [class.zone-ok]="c.conforme" [class.zone-ko]="!c.conforme">
                   {{ zoneLabel[c.zone] }}
                 </span>
+                @if (!c.zoneDeclaree) {
+                  <span class="non-declare" title="Zone non déclarée par l'exploitant">⚠</span>
+                }
               </td>
               <td class="muted">{{ c.chiffrement }}</td>
               <td>{{ c.conforme ? '✓' : '✗' }}</td>
@@ -59,7 +65,9 @@
       </table>
     </div>
 
-    <footer class="cadre">{{ t.meta.cadre }}</footer>
+    <footer class="cadre">
+      {{ t.meta.cadre }}<br /><small>{{ t.meta.note }}</small>
+    </footer>
   } @else if (loading()) {
     <div class="empty">Chargement…</div>
   }

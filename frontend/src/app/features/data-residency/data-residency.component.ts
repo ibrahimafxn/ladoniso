@@ -30,6 +30,7 @@ export class DataResidencyComponent implements OnInit {
     CI: "Côte d'Ivoire",
     CEDEAO: 'CEDEAO',
     HORS_ZONE: 'Hors zone',
+    INCONNU: 'Non déclarée',
   };
   readonly categorieLabel: Record<string, string> = {
     stockage: 'Stockage',
