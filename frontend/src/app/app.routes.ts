@@ -116,7 +116,7 @@ export const routes: Routes = [
   {
     path: 'alerte-decrochage',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-    data: { roles: ['DIRECTEUR', 'ADMIN', 'ENSEIGNANT'] },
+    data: { roles: ['DIRECTEUR', 'ADMIN'] },
     loadComponent: () => import('./features/ews/ews.component').then((m) => m.EwsComponent),
   },
   {
@@ -500,7 +500,7 @@ export const routes: Routes = [
   {
     path: 'bulletin/:eleveId',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-    data: { roles: ['PARENT'] },
+    data: { roles: ['PARENT', 'DIRECTEUR', 'ADMIN', 'ENSEIGNANT'] },
     loadComponent: () =>
       import('./features/bulletin/bulletin.component').then((m) => m.BulletinComponent),
   },

@@ -134,7 +134,10 @@ export class BulletinComponent implements OnInit {
     forkJoin({
       eleves: this.elevesApi.getEleves(this.ecoleId),
       sections: this.sectionsApi.getByEcole(this.ecoleId),
-      acquis: this.acquisApi.getByEleve(id, periode),
+      // Les acquis sont saisis par trimestre : on les agrège sur l'année
+      // (dernier niveau par compétence) au lieu d'interroger une période annuelle
+      // inexistante côté données.
+      acquis: this.acquisApi.getByEleve(id),
       stats: this.presencesApi.getStats(this.ecoleId, dateDebut, dateFin, [id]),
       appreciations: this.appreciationsApi.getByEleve(id, periode),
     }).subscribe({
@@ -144,7 +147,7 @@ export class BulletinComponent implements OnInit {
         this.section.set(
           e?.sectionId ? (sections.find((s) => s._id === e.sectionId) ?? null) : null,
         );
-        this.acquisList.set(acquis);
+        this.acquisList.set(this.acquisAnnee(acquis, periode));
         this.stats.set(stats);
         this.appreciation.set(appreciations[0] ?? null);
         this.appreciationTexte.set(appreciations[0]?.texte ?? '');
@@ -155,6 +158,26 @@ export class BulletinComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  /**
+   * Agrège les acquis d'une année scolaire (saisis par trimestre :
+   * 2025-S1/2025-S2/2026-S1 pour 2025-2026), en gardant pour chaque
+   * compétence le niveau du trimestre le plus récent.
+   */
+  private acquisAnnee(all: Acquis[], annee: string): Acquis[] {
+    const [y0, y1] = annee.split('-');
+    const trimestres = [`${y0}-S1`, `${y0}-S2`, `${y1 ?? +y0 + 1}-S1`];
+    const rang = new Map(trimestres.map((p, i) => [p, i]));
+    const parCompetence = new Map<string, Acquis>();
+    for (const a of all) {
+      if (!rang.has(a.periode)) continue;
+      const prev = parCompetence.get(a.competence);
+      if (!prev || (rang.get(a.periode) ?? -1) >= (rang.get(prev.periode) ?? -1)) {
+        parCompetence.set(a.competence, a);
+      }
+    }
+    return [...parCompetence.values()];
   }
 
   saveApprec(): void {
