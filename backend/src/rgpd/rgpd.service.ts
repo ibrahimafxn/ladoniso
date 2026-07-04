@@ -467,15 +467,16 @@ export class RgpdService {
   }
 
   /** Art.21 — Droit d'opposition */
-  async opposition(dto: OppositionDto, userId: string) {
+  async opposition(dto: OppositionDto, user: RgpdRequestUser) {
     const id = new Types.ObjectId(dto.eleveId);
     const eleve = await this.eleveModel.findById(id).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+    this.assertAccesEleve(eleve, user);
 
     // Enregistrement de l'opposition dans le journal
     await this.journalModel.create({
       ecoleId: eleve.ecoleId,
-      userId: userId,
+      userId: user.userId,
       action: 'DELETE',
       ressource: `opposition:${dto.module}:${dto.eleveId}`,
       timestamp: new Date(),
@@ -495,14 +496,15 @@ export class RgpdService {
    * légale de traitement (< 30 j). La validation effective relève de la
    * direction / du DPO (pas de mutation automatique des données).
    */
-  async rectification(dto: RectificationDto, userId: string) {
+  async rectification(dto: RectificationDto, user: RgpdRequestUser) {
     const id = new Types.ObjectId(dto.eleveId);
     const eleve = await this.eleveModel.findById(id).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+    this.assertAccesEleve(eleve, user);
 
     await this.journalModel.create({
       ecoleId: eleve.ecoleId,
-      userId,
+      userId: user.userId,
       action: 'UPDATE_ELEVE',
       ressource: `rectification:${dto.champ}:${dto.eleveId}`,
       timestamp: new Date(),

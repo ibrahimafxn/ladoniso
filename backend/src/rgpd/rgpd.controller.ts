@@ -117,7 +117,7 @@ export class RgpdController {
   @Roles(Role.PARENT)
   @HttpCode(HttpStatus.OK)
   async opposition(@Body() dto: OppositionDto, @Request() req: AuthRequest) {
-    const result = await this.rgpdService.opposition(dto, req.user.userId);
+    const result = await this.rgpdService.opposition(dto, req.user);
     if (req.user.ecoleId) {
       await this.dsar.creer({
         ecoleId: req.user.ecoleId,
@@ -142,7 +142,7 @@ export class RgpdController {
     @Body() dto: RectificationDto,
     @Request() req: AuthRequest,
   ) {
-    const result = await this.rgpdService.rectification(dto, req.user.userId);
+    const result = await this.rgpdService.rectification(dto, req.user);
     this.logsService
       .log(ActionLog.UPDATE_ELEVE, `rgpd-rectification:${dto.eleveId}`, {
         userId: req.user.userId,

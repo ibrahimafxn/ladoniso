@@ -233,7 +233,7 @@ describe('RgpdService', () => {
       await expect(
         service.opposition(
           { eleveId: ELEVE_ID.toHexString(), module: 'sante', motif: 'test' },
-          'user-1',
+          USER,
         ),
       ).rejects.toThrow(NotFoundException);
     });
@@ -256,11 +256,29 @@ describe('RgpdService', () => {
           module: 'presences',
           motif: 'vie privée',
         },
-        new Types.ObjectId().toHexString(),
+        USER,
       );
       expect(journalModel.create).toHaveBeenCalled();
       expect(result.module).toBe('presences');
       expect(result.message).toContain('Opposition');
+    });
+
+    it("refuse l'opposition d'un parent sur un enfant tiers", async () => {
+      const service = makeService({
+        ...baseEleve,
+        parentIds: [new Types.ObjectId()],
+      });
+      const parent = {
+        userId: 'autre-parent',
+        roles: ['PARENT'],
+        ecoleId: ECOLE_ID.toString(),
+      };
+      await expect(
+        service.opposition(
+          { eleveId: ELEVE_ID.toHexString(), module: 'sante', motif: 'x' },
+          parent,
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -275,7 +293,7 @@ describe('RgpdService', () => {
             valeurSouhaitee: 'Aminata',
             motif: 'faute de frappe',
           },
-          'user-1',
+          USER,
         ),
       ).rejects.toThrow(NotFoundException);
     });
@@ -299,7 +317,7 @@ describe('RgpdService', () => {
           valeurSouhaitee: '2021-01-15',
           motif: 'date erronée',
         },
-        new Types.ObjectId().toHexString(),
+        USER,
       );
       expect(journalModel.create).toHaveBeenCalled();
       expect(result.statut).toBe('EN_ATTENTE_VALIDATION');
