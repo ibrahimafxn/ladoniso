@@ -202,6 +202,28 @@ export class BulletinsSectionComponent implements OnInit {
     return Math.round((b.acquis.filter((a) => a.niveau === 'acquis').length / total) * 100);
   }
 
+  /** La décision de fin d'année ne s'affiche qu'au 3e trimestre. */
+  readonly estFinAnnee = computed(() => this.trimestre() === 'T3');
+
+  /**
+   * Proposition de décision de fin d'année, fondée sur le taux de compétences
+   * acquises. Reste une PROPOSITION : le conseil des maîtres décide (pratique
+   * ivoirienne). Seuil indicatif : ≥ 50 % de compétences acquises → admission.
+   */
+  decision(b: BulletinData): { texte: string; favorable: boolean; evaluable: boolean } {
+    if (b.acquis.length === 0) {
+      return { texte: 'Décision différée — évaluations à compléter', favorable: false, evaluable: false };
+    }
+    const favorable = this.pct(b) >= 50;
+    return {
+      texte: favorable
+        ? 'Admis(e) en classe supérieure'
+        : 'Maintenu(e) dans la classe (redoublement)',
+      favorable,
+      evaluable: true,
+    };
+  }
+
   niveauClass(n: string): string {
     return (
       { acquis: 'niveau-acquis', en_cours: 'niveau-encours', non_evalue: 'niveau-non' }[n] ?? ''

@@ -191,6 +191,25 @@
             />
           </section>
 
+          <!-- Décision de fin d'année (3e trimestre) -->
+          @if (estFinAnnee()) {
+            <section class="bulletin-section bulletin-decision">
+              <h2 class="bulletin-section-title">Décision de fin d'année</h2>
+              @let d = decision(b);
+              <div
+                class="bulletin-decision-box"
+                [class.bulletin-decision--ok]="d.evaluable && d.favorable"
+                [class.bulletin-decision--ko]="d.evaluable && !d.favorable"
+              >
+                <span class="bulletin-decision-texte">{{ d.texte }}</span>
+                <span class="bulletin-decision-note"
+                  >Proposition fondée sur {{ pct(b) }} % de compétences acquises — à valider par le
+                  conseil des maîtres.</span
+                >
+              </div>
+            </section>
+          }
+
           <!-- Signatures -->
           <footer class="bulletin-footer">
             <div class="bulletin-signature">
