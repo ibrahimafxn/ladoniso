@@ -64,7 +64,7 @@
           <!-- En-tête -->
           <header class="bulletin-header">
             <div class="bulletin-school">
-              <strong>LadoniSô — École maternelle</strong>
+              <strong>{{ ecoleNom() || 'Établissement scolaire' }}</strong>
               <span
                 >{{ selectedSection()?.nom ?? '' }} ({{ selectedSection()?.niveau ?? '' }})</span
               >

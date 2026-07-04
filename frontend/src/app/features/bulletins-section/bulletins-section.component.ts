@@ -12,6 +12,7 @@ import {
 } from '../../core/services/appreciations-api.service';
 import { AppreciationEditorComponent } from '../appreciation-editor/appreciation-editor.component';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
+import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 
 interface BulletinData {
@@ -42,7 +43,10 @@ export class BulletinsSectionComponent implements OnInit {
   private acquisApi = inject(AcquisApiService);
   private appreciationsApi = inject(AppreciationsApiService);
   private presencesApi = inject(PresencesApiService);
+  private schoolsApi = inject(SchoolsApiService);
 
+  /** Nom réel de l'établissement (en-tête du bulletin). */
+  ecoleNom = signal<string>('');
   sections = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
   periode = signal(currentSchoolYear());
@@ -65,6 +69,10 @@ export class BulletinsSectionComponent implements OnInit {
   ngOnInit(): void {
     const ecoleId = this.ecoleId();
     if (!ecoleId) return;
+    this.schoolsApi.getMonEcole().subscribe({
+      next: (e) => this.ecoleNom.set(e?.nom ?? ''),
+      error: () => this.ecoleNom.set(''),
+    });
     this.sectionsApi.getByEcole(ecoleId).subscribe({
       next: (list) => {
         this.sections.set(list.filter((s) => s.active));
