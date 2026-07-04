@@ -66,6 +66,48 @@ export class BulletinsSectionComponent implements OnInit {
     () => this.sections().find((s) => s._id === this.selectedSectionId()) ?? null,
   );
 
+  /** Trimestre APC sélectionné (bulletin trimestriel ivoirien). */
+  trimestre = signal<'T1' | 'T2' | 'T3'>('T1');
+
+  readonly trimestres: ReadonlyArray<{ key: 'T1' | 'T2' | 'T3'; label: string }> = [
+    { key: 'T1', label: '1er trimestre' },
+    { key: 'T2', label: '2e trimestre' },
+    { key: 'T3', label: '3e trimestre' },
+  ];
+
+  /** Période « acquis » (semestre technique) dérivée de l'année + du trimestre. */
+  readonly trimestrePeriode = computed(() => {
+    const [y0, y1] = this.periode().split('-');
+    const y1n = y1 ?? String(+y0 + 1);
+    const map: Record<'T1' | 'T2' | 'T3', string> = {
+      T1: `${y0}-S1`,
+      T2: `${y0}-S2`,
+      T3: `${y1n}-S1`,
+    };
+    return map[this.trimestre()];
+  });
+
+  readonly trimestreLabel = computed(
+    () => this.trimestres.find((t) => t.key === this.trimestre())?.label ?? '',
+  );
+
+  /** Bornes calendaires du trimestre (assiduité). */
+  private trimestreBornes(): { debut: string; fin: string } {
+    const [y0, y1] = this.periode().split('-');
+    const y1n = y1 ?? String(+y0 + 1);
+    const map: Record<'T1' | 'T2' | 'T3', { debut: string; fin: string }> = {
+      T1: { debut: `${y0}-09-01`, fin: `${y0}-11-30` },
+      T2: { debut: `${y0}-12-01`, fin: `${y1n}-02-28` },
+      T3: { debut: `${y1n}-03-01`, fin: `${y1n}-05-31` },
+    };
+    return map[this.trimestre()];
+  }
+
+  changerTrimestre(t: 'T1' | 'T2' | 'T3'): void {
+    this.trimestre.set(t);
+    this.load();
+  }
+
   ngOnInit(): void {
     const ecoleId = this.ecoleId();
     if (!ecoleId) return;
@@ -90,15 +132,14 @@ export class BulletinsSectionComponent implements OnInit {
   load(): void {
     const sectionId = this.selectedSectionId();
     const ecoleId = this.ecoleId();
-    const periode = this.periode();
     if (!sectionId || !ecoleId) return;
 
     this.loading.set(true);
     this.error.set(null);
 
-    const annee = periode.split('-');
-    const dateDebut = `${annee[0]}-09-01`;
-    const dateFin = `${annee[1] ?? String(+annee[0] + 1)}-07-01`;
+    // Bulletin TRIMESTRIEL (APC) : acquis, appréciation et assiduité du trimestre.
+    const per = this.trimestrePeriode();
+    const { debut: dateDebut, fin: dateFin } = this.trimestreBornes();
 
     this.elevesApi.getEleves(ecoleId).subscribe({
       next: (all) => {
@@ -110,12 +151,8 @@ export class BulletinsSectionComponent implements OnInit {
         }
 
         forkJoin({
-          // Bulletin annuel : on récupère tous les acquis de l'élève puis on
-          // agrège les trimestres de l'année (dernier niveau par compétence).
-          acquis: forkJoin(eleves.map((e) => this.acquisApi.getByEleve(e._id))),
-          appreciations: forkJoin(
-            eleves.map((e) => this.appreciationsApi.getByEleve(e._id, periode)),
-          ),
+          acquis: forkJoin(eleves.map((e) => this.acquisApi.getByEleve(e._id, per))),
+          appreciations: forkJoin(eleves.map((e) => this.appreciationsApi.getByEleve(e._id, per))),
           stats: forkJoin(
             eleves.map((e) => this.presencesApi.getStats(ecoleId, dateDebut, dateFin, [e._id])),
           ),
@@ -124,7 +161,7 @@ export class BulletinsSectionComponent implements OnInit {
             this.bulletins.set(
               eleves.map((e, i) => ({
                 eleve: e,
-                acquis: this.acquisAnnee(acquis[i] ?? [], periode),
+                acquis: acquis[i] ?? [],
                 appreciation: appreciations[i]?.[0] ?? null,
                 stats: stats[i] ?? null,
               })),
@@ -142,26 +179,6 @@ export class BulletinsSectionComponent implements OnInit {
         this.loading.set(false);
       },
     });
-  }
-
-  /**
-   * Agrège les acquis de l'année scolaire : les acquis sont saisis par
-   * trimestre (ex. 2025-S1/2025-S2/2026-S1 pour 2025-2026). Le bulletin annuel
-   * conserve, pour chaque compétence, le niveau du trimestre le plus récent.
-   */
-  private acquisAnnee(all: Acquis[], annee: string): Acquis[] {
-    const [y0, y1] = annee.split('-');
-    const trimestres = [`${y0}-S1`, `${y0}-S2`, `${y1 ?? +y0 + 1}-S1`];
-    const rang = new Map(trimestres.map((p, i) => [p, i]));
-    const parCompetence = new Map<string, Acquis>();
-    for (const a of all) {
-      if (!rang.has(a.periode)) continue;
-      const existant = parCompetence.get(a.competence);
-      if (!existant || (rang.get(a.periode) ?? -1) >= (rang.get(existant.periode) ?? -1)) {
-        parCompetence.set(a.competence, a);
-      }
-    }
-    return [...parCompetence.values()];
   }
 
   parDomaine(acquis: Acquis[]): DomaineBlock[] {

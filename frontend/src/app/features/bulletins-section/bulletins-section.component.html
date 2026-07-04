@@ -21,6 +21,17 @@
         <option value="2025-2026">2025-2026</option>
         <option value="2026-2027">2026-2027</option>
       </select>
+      <div class="bs-trimestres" role="group" aria-label="Trimestre">
+        @for (t of trimestres; track t.key) {
+          <button
+            class="bs-trim-btn"
+            [class.bs-trim-btn--active]="trimestre() === t.key"
+            (click)="changerTrimestre(t.key)"
+          >
+            {{ t.key }}
+          </button>
+        }
+      </div>
       <button
         class="btn-primary"
         (click)="printAll()"
@@ -61,17 +72,28 @@
     <div class="bs-print-area">
       @for (b of bulletins(); track b.eleve._id) {
         <div class="bs-bulletin">
+          <!-- État civil réglementaire -->
+          <div class="bulletin-nation">
+            <span>RÉPUBLIQUE DE CÔTE D'IVOIRE</span>
+            <span class="bulletin-devise">Union — Discipline — Travail</span>
+            <span>Ministère de l'Éducation Nationale et de l'Alphabétisation</span>
+          </div>
+
           <!-- En-tête -->
           <header class="bulletin-header">
             <div class="bulletin-school">
               <strong>{{ ecoleNom() || 'Établissement scolaire' }}</strong>
               <span
-                >{{ selectedSection()?.nom ?? '' }} ({{ selectedSection()?.niveau ?? '' }})</span
+                >Classe : {{ selectedSection()?.nom ?? '' }} ({{
+                  selectedSection()?.niveau ?? ''
+                }})</span
               >
             </div>
             <div class="bulletin-title">
               <h1>Bulletin de compétences</h1>
-              <span class="bulletin-periode">Année {{ periode() }}</span>
+              <span class="bulletin-periode"
+                >{{ trimestreLabel() }} · Année scolaire {{ periode() }}</span
+              >
             </div>
             <div class="bulletin-date">Édité le {{ today }}</div>
           </header>
@@ -97,7 +119,7 @@
           <!-- Assiduité -->
           @if (b.stats) {
             <section class="bulletin-section">
-              <h2 class="bulletin-section-title">Assiduité</h2>
+              <h2 class="bulletin-section-title">Assiduité ({{ trimestreLabel() }})</h2>
               <div class="bulletin-presences">
                 <div class="bulletin-pres-item bulletin-pres--present">
                   <span class="bulletin-pres-nb">{{ b.stats.present }}</span>
@@ -118,14 +140,17 @@
           <!-- Acquis par domaine -->
           <section class="bulletin-section">
             <h2 class="bulletin-section-title">
-              Compétences — {{ b.acquis.filter(a => a.niveau === 'acquis').length }}/{{
-                b.acquis.length
-              }}
+              Compétences ({{ trimestreLabel() }}) —
+              {{ b.acquis.filter(a => a.niveau === 'acquis').length }}/{{ b.acquis.length }}
               acquises ({{ pct(b) }}%)
             </h2>
+            <p class="bulletin-echelle">
+              Échelle APC : <strong>A</strong> = Acquis · <strong>EC</strong> = En cours
+              d'acquisition · <strong>NE</strong> = Non évalué
+            </p>
             @if (b.acquis.length === 0) {
               <p style="color: #999; font-style: italic; font-size: 0.875rem">
-                Aucune évaluation enregistrée.
+                Aucune évaluation enregistrée pour ce trimestre.
               </p>
             }
             @for (bloc of parDomaine(b.acquis); track bloc.domaine) {
@@ -160,7 +185,7 @@
             <app-appreciation-editor
               [eleveId]="b.eleve._id"
               [ecoleId]="ecoleId()"
-              [periode]="periode()"
+              [periode]="trimestrePeriode()"
               [existingApprec]="b.appreciation"
               (saved)="onApprecSaved(b.eleve._id, $event)"
             />
@@ -169,8 +194,9 @@
           <!-- Signatures -->
           <footer class="bulletin-footer">
             <div class="bulletin-signature">
-              <div class="bulletin-sig-box"><span>Signature du directeur</span></div>
-              <div class="bulletin-sig-box"><span>Signature des parents</span></div>
+              <div class="bulletin-sig-box"><span>L'Enseignant(e)</span></div>
+              <div class="bulletin-sig-box"><span>Le Directeur / La Directrice</span></div>
+              <div class="bulletin-sig-box"><span>Les Parents</span></div>
             </div>
           </footer>
         </div>
