@@ -13,6 +13,7 @@ import {
 import { AppreciationEditorComponent } from '../appreciation-editor/appreciation-editor.component';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
+import { PreferencesService } from '../../core/services/preferences.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 
 interface BulletinData {
@@ -44,6 +45,7 @@ export class BulletinsSectionComponent implements OnInit {
   private appreciationsApi = inject(AppreciationsApiService);
   private presencesApi = inject(PresencesApiService);
   private schoolsApi = inject(SchoolsApiService);
+  private prefs = inject(PreferencesService);
 
   /** Nom réel de l'établissement (en-tête du bulletin). */
   ecoleNom = signal<string>('');
@@ -202,8 +204,13 @@ export class BulletinsSectionComponent implements OnInit {
     return Math.round((b.acquis.filter((a) => a.niveau === 'acquis').length / total) * 100);
   }
 
-  /** La décision de fin d'année ne s'affiche qu'au 3e trimestre. */
-  readonly estFinAnnee = computed(() => this.trimestre() === 'T3');
+  /**
+   * La décision de fin d'année ne s'affiche qu'au 3e trimestre ET si la
+   * direction a activé l'option dans ses préférences (désactivée par défaut).
+   */
+  readonly estFinAnnee = computed(
+    () => this.trimestre() === 'T3' && this.prefs.preferences().bulletinDecision,
+  );
 
   /**
    * Proposition de décision de fin d'année, fondée sur le taux de compétences

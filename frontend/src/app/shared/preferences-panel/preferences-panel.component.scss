@@ -219,6 +219,13 @@
   }
 }
 
+.preferences-hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--color-text-light, #5d6a5f);
+}
+
 .preferences-toggle {
   min-height: 2.6rem;
   display: flex;
