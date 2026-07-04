@@ -35,8 +35,13 @@ export class LoginComponent {
   schoolBranding = signal<SchoolLoginBranding | null>(null);
   brandingLoading = signal(false);
   readonly audienceIsFamily = computed(() => this.audience() === 'family');
-  readonly schoolId = this.route.snapshot.paramMap.get('schoolId');
-  readonly isSchoolLogin = computed(() => !!this.schoolBranding() || !!this.schoolId);
+  /** Slug lisible du portail (`/login/:slug`), le cas échéant. */
+  readonly slug = this.route.snapshot.paramMap.get('slug');
+  /** Id d'école : issu du param `:schoolId` ou résolu depuis le branding par slug. */
+  private schoolId = signal<string | null>(this.route.snapshot.paramMap.get('schoolId'));
+  readonly isSchoolLogin = computed(
+    () => !!this.schoolBranding() || !!this.schoolId() || !!this.slug,
+  );
   readonly isMinistryLogin = computed(() => !this.isSchoolLogin());
   readonly loginPageClass = computed(() => (this.isSchoolLogin() ? 'school' : 'platform'));
 
@@ -124,8 +129,9 @@ export class LoginComponent {
     schoolId?: string;
     audience?: 'institution' | 'family';
   } {
-    return this.schoolId
-      ? { portal: 'ecole', schoolId: this.schoolId, audience: this.audience() }
+    const schoolId = this.schoolId();
+    return schoolId
+      ? { portal: 'ecole', schoolId, audience: this.audience() }
       : { portal: 'ministere' };
   }
 
@@ -238,21 +244,37 @@ export class LoginComponent {
   }
 
   private loadSchoolBranding(): void {
-    if (!this.schoolId) return;
-    this.pwaBranding.rememberSchoolContext(this.schoolId);
+    const directId = this.schoolId();
+    if (directId) {
+      this.pwaBranding.rememberSchoolContext(directId);
+      this.fetchBranding(this.schoolsApi.getPublicLoginBranding(directId), directId);
+      return;
+    }
+    if (this.slug) {
+      // Portail par slug : on résout l'école depuis le branding (qui porte `_id`).
+      this.fetchBranding(this.schoolsApi.getPublicLoginBrandingBySlug(this.slug), null);
+    }
+  }
+
+  private fetchBranding(
+    source: ReturnType<SchoolsApiService['getPublicLoginBranding']>,
+    knownSchoolId: string | null,
+  ): void {
     this.brandingLoading.set(true);
-    this.schoolsApi
-      .getPublicLoginBranding(this.schoolId)
-      .pipe(finalize(() => this.brandingLoading.set(false)))
-      .subscribe({
-        next: (branding) => {
-          this.schoolBranding.set(branding);
-          this.pwaBranding.applySchoolBranding(this.schoolId!, branding);
-        },
-        error: () => {
-          this.schoolBranding.set(null);
-          this.pwaBranding.applySchoolBranding(this.schoolId!);
-        },
-      });
+    source.pipe(finalize(() => this.brandingLoading.set(false))).subscribe({
+      next: (branding) => {
+        this.schoolBranding.set(branding);
+        const resolvedId = knownSchoolId ?? branding?._id ?? null;
+        if (resolvedId) {
+          this.schoolId.set(resolvedId);
+          this.pwaBranding.rememberSchoolContext(resolvedId);
+          this.pwaBranding.applySchoolBranding(resolvedId, branding ?? undefined);
+        }
+      },
+      error: () => {
+        this.schoolBranding.set(null);
+        if (knownSchoolId) this.pwaBranding.applySchoolBranding(knownSchoolId);
+      },
+    });
   }
 }

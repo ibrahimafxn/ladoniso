@@ -166,14 +166,20 @@
        VUE STAFF : dropdown + liste
   ═══════════════════════════════════════════ -->
 
-    <div class="page-header">
-      <h1>{{ ts.t('acquis.scolaires') }}</h1>
-    </div>
+    <header class="acquis-hero">
+      <div class="acquis-hero__icon" aria-hidden="true">🎓</div>
+      <div class="acquis-hero__copy">
+        <span class="acquis-hero__eyebrow">Suivi pédagogique</span>
+        <h1>{{ ts.t('acquis.scolaires') }}</h1>
+        <p>Évaluez les compétences et visualisez la progression de chaque élève.</p>
+      </div>
+    </header>
 
     <!-- Onglets -->
-    <div class="tabs" style="margin-bottom: 1.25rem">
+    <nav class="tabs acquis-view-switcher" aria-label="Mode d’affichage des acquis">
       <button
         class="tab-btn"
+        type="button"
         [class.active]="activeTab() === 'eleve'"
         (click)="activeTab.set('eleve')"
       >
@@ -181,12 +187,13 @@
       </button>
       <button
         class="tab-btn"
+        type="button"
         [class.active]="activeTab() === 'synthese'"
         (click)="activeTab.set('synthese')"
       >
         {{ ts.t('acquis.synthese') }}
       </button>
-    </div>
+    </nav>
 
     <!-- ── Onglet par élève ── -->
     @if (activeTab() === 'eleve') {

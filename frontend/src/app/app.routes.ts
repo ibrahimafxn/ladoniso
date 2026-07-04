@@ -31,6 +31,14 @@ export const routes: Routes = [
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    // Portail de connexion dédié par établissement, via slug lisible
+    // (ex. /login/epv-les-collinettes). Déclaré après les routes login
+    // statiques (ministere) pour ne pas les masquer.
+    path: 'login/:slug',
+    loadComponent: () =>
+      import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
     path: 'parent/dashboard',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['PARENT'] },

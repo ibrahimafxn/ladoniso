@@ -45,6 +45,8 @@ describe('SchoolsService', () => {
     schoolModel = {
       findOne: jest.fn(),
       create: jest.fn(),
+      // genererSlugUnique() : pas de collision de slug par défaut.
+      exists: jest.fn().mockResolvedValue(false),
       find: jest.fn().mockReturnValue({
         sort: jest.fn().mockReturnValue({
           lean: jest

@@ -65,6 +65,7 @@ export interface SchoolProfile {
 
 export interface SchoolLoginBranding {
   _id: string;
+  slug?: string | null;
   nom: string;
   ville: string;
   typeEtablissement: TypeEtablissement;
@@ -141,6 +142,13 @@ export class SchoolsApiService {
     }
     return this.http.get<SchoolLoginBranding | null>(
       `${this.base}/public/${schoolId}/login-branding`,
+    );
+  }
+
+  /** Branding du portail de connexion résolu par slug (`/login/:slug`). */
+  getPublicLoginBrandingBySlug(slug: string): Observable<SchoolLoginBranding | null> {
+    return this.http.get<SchoolLoginBranding | null>(
+      `${this.base}/public/by-slug/${encodeURIComponent(slug)}/login-branding`,
     );
   }
 

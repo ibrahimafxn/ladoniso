@@ -13,9 +13,10 @@
 }
 
 .acquis {
-  padding: 1.5rem;
-  max-width: 960px;
+  width: 100%;
+  max-width: 1180px;
   margin: 0 auto;
+  padding: clamp(1rem, 2vw, 1.75rem);
 }
 
 // ── Messages ──────────────────────────────────────────────────────────────────
@@ -379,11 +380,77 @@
 //  VUE STAFF
 // ══════════════════════════════════════════════════════════════════════════════
 
-.page-header h1 {
-  font-size: 1.4rem;
+.acquis-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+  padding: clamp(1.2rem, 2.5vw, 1.75rem);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 88% 15%, rgba(255, 255, 255, 0.16), transparent 27%),
+    linear-gradient(135deg, #312e81 0%, #5b21b6 48%, #7c3aed 100%);
+  box-shadow: 0 22px 48px rgba(76, 29, 149, 0.18);
+  color: #fff;
+
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    right: -3.5rem;
+    bottom: -6rem;
+    width: 15rem;
+    aspect-ratio: 1;
+    border: 1.75rem solid rgba(255, 255, 255, 0.06);
+    border-radius: 50%;
+  }
+}
+
+.acquis-hero__icon {
+  display: grid;
+  width: 4rem;
+  height: 4rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  font-size: 1.85rem;
+  backdrop-filter: blur(8px);
+}
+
+.acquis-hero__copy {
+  min-width: 0;
+
+  h1 {
+    margin: 0.15rem 0 0.3rem;
+    color: #fff;
+    font-size: clamp(1.55rem, 3vw, 2.2rem);
+    line-height: 1.05;
+    font-weight: 900;
+    letter-spacing: -0.035em;
+  }
+
+  p {
+    max-width: 42rem;
+    margin: 0;
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 0.86rem;
+    line-height: 1.5;
+  }
+}
+
+.acquis-hero__eyebrow {
+  color: #ddd6fe;
+  font-size: 0.68rem;
   font-weight: 900;
-  margin: 0 0 1.25rem;
-  color: var(--aq-slate-900);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .tabs {
@@ -391,24 +458,40 @@
   gap: 0.5rem;
   flex-wrap: wrap;
 }
-.tab-btn {
-  padding: 0.45rem 1.1rem;
+
+.tabs.acquis-view-switcher {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 1.35rem;
+  padding: 0.3rem;
+  gap: 0.25rem;
+  border: 1px solid var(--aq-slate-200);
   border-radius: 999px;
-  border: 1.5px solid var(--aq-slate-200);
   background: #fff;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.06);
+}
+
+.tab-btn {
+  min-height: 42px;
+  padding: 0.5rem 1.1rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
   font-size: 0.82rem;
   font-weight: 700;
   color: #475569;
   cursor: pointer;
   transition: all 0.15s;
   &:hover {
-    border-color: var(--aq-violet);
+    border-color: #ddd6fe;
+    background: #f5f3ff;
     color: var(--aq-violet);
   }
   &.active {
-    background: var(--aq-violet);
+    background: linear-gradient(135deg, #6d28d9, #7c3aed);
     border-color: var(--aq-violet);
     color: #fff;
+    box-shadow: 0 8px 18px rgba(124, 58, 237, 0.24);
   }
 }
 
@@ -1056,6 +1139,33 @@
 @media (max-width: 768px) {
   .acquis {
     padding: 1rem 0.75rem calc(7rem + env(safe-area-inset-bottom));
+  }
+
+  .acquis-hero {
+    gap: 0.75rem;
+    padding: 1rem;
+    border-radius: 18px;
+  }
+
+  .acquis-hero__icon {
+    width: 3.2rem;
+    height: 3.2rem;
+    border-radius: 14px;
+    font-size: 1.4rem;
+  }
+
+  .acquis-hero__copy {
+    h1 {
+      font-size: 1.45rem;
+    }
+
+    p {
+      font-size: 0.76rem;
+    }
+  }
+
+  .tabs.acquis-view-switcher {
+    margin-bottom: 1rem;
   }
 
   .acquis-parent-header {

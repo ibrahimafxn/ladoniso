@@ -81,6 +81,7 @@ export class SchoolsService {
       ),
       typeEtablissement: ecoleFields.typeEtablissement ?? 'prescolaire',
       typeGestion: ecoleFields.typeGestion ?? 'prive_laic',
+      slug: await this.genererSlugUnique(ecoleFields.nom),
       adminEmail,
       statut: 'trial',
       adminCompteActif: !!adminPassword,
@@ -238,15 +239,52 @@ export class SchoolsService {
     this.ensureValidObjectId(id);
     const school = await this.schoolModel.findById(id).lean().exec();
     if (!school) throw new NotFoundException('Établissement introuvable');
+    return this.brandingFromSchool(school);
+  }
+
+  /** Branding du portail de connexion résolu par slug (`/login/:slug`). */
+  async getPublicLoginBrandingBySlug(slug: string) {
+    const school = await this.schoolModel
+      .findOne({ slug: slug.toLowerCase() })
+      .lean()
+      .exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    return this.brandingFromSchool(school);
+  }
+
+  private async brandingFromSchool<T extends Record<string, any>>(school: T) {
     const enriched = await this.enrichSchool(school);
     return {
       _id: enriched._id,
+      slug: (school.slug as string) ?? null,
       nom: enriched.nom,
       ville: enriched.ville,
       typeEtablissement: enriched.typeEtablissement,
       logoUrl: enriched.logoUrl ?? null,
       loginMarketingUrl: enriched.loginMarketingUrl ?? null,
     };
+  }
+
+  /**
+   * Génère un slug d'URL lisible et unique à partir du nom de l'établissement
+   * (ex. « EPV Les Collinettes » → « epv-les-collinettes »). En cas de collision,
+   * suffixe incrémental.
+   */
+  async genererSlugUnique(nom: string): Promise<string> {
+    const base =
+      (nom ?? '')
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '') // retire les accents
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 60) || 'ecole';
+    let slug = base;
+    let n = 1;
+    while (await this.schoolModel.exists({ slug })) {
+      slug = `${base}-${++n}`;
+    }
+    return slug;
   }
 
   async getPublicManifest(id: string) {

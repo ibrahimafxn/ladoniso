@@ -296,54 +296,94 @@
 }
 
 .d-alert {
+  --d-accent: var(--d-red);
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: 0.9rem 1.25rem;
-  border-radius: var(--d-radius-sm);
-  font-size: 0.875rem;
+  gap: 0.9rem;
+  padding: 0.95rem 1.35rem 0.95rem 1.5rem;
+  border-radius: 16px;
+  font-size: 0.9rem;
   font-weight: 500;
-  box-shadow: var(--d-shadow);
   text-decoration: none;
   color: inherit;
-  transition: transform 0.15s;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--d-accent) 12%, #fff), #fff 70%);
+  border: 1px solid color-mix(in srgb, var(--d-accent) 22%, transparent);
+  box-shadow: 0 8px 22px -14px color-mix(in srgb, var(--d-accent) 60%, transparent);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+
+  /* Barre d'accent verticale à gauche */
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 5px;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--d-accent) 70%, #fff),
+      var(--d-accent)
+    );
+  }
 
   &:hover {
-    transform: translateX(3px);
+    transform: translateY(-2px);
+    box-shadow: 0 16px 32px -16px color-mix(in srgb, var(--d-accent) 70%, transparent);
+  }
+  &:hover .d-alert__arrow {
+    transform: translateX(4px);
+    opacity: 1;
   }
 
   &__icon {
-    font-size: 1.2rem;
     flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    background: color-mix(in srgb, var(--d-accent) 16%, #fff);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--d-accent) 22%, transparent);
   }
   &__text {
     flex: 1;
+    line-height: 1.35;
   }
   &__count {
     font-weight: 800;
-    font-size: 1.1rem;
-    margin-right: 0.25rem;
+    font-size: 1.35rem;
+    letter-spacing: -0.03em;
+    margin-right: 0.3rem;
+    color: var(--d-accent);
+    font-variant-numeric: tabular-nums;
   }
   &__arrow {
-    color: currentColor;
-    opacity: 0.5;
+    color: var(--d-accent);
+    opacity: 0.6;
     margin-left: auto;
+    font-size: 1.1rem;
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
   }
 
   &--red {
-    background: #fef2f2;
-    color: #991b1b;
-    border-left: 3px solid var(--d-red);
+    --d-accent: var(--d-red);
+    color: #7f1d1d;
   }
   &--amber {
-    background: #fffbeb;
-    color: #92400e;
-    border-left: 3px solid var(--d-amber);
+    --d-accent: var(--d-amber);
+    color: #7c2d12;
   }
   &--indigo {
-    background: #eef2ff;
+    --d-accent: var(--d-indigo);
     color: #312e81;
-    border-left: 3px solid var(--d-indigo);
   }
 }
 
@@ -892,26 +932,48 @@
 
 // ── Météo de l'école ──────────────────────────────────────────────────────────
 .d-meteo-section {
+  padding-top: 1.5rem;
   margin-bottom: 1rem;
 }
 
 .d-meteo-header {
   display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  margin-bottom: 0.5rem;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 0.8rem;
+}
+
+.d-meteo-ico {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+  border: 1px solid rgba(79, 70, 229, 0.18);
+  box-shadow: 0 3px 10px -4px rgba(79, 70, 229, 0.4);
+}
+
+.d-meteo-heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 0.1rem;
 }
 
 .d-meteo-title {
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--d-slate-600);
+  font-size: 1.02rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--d-slate-900);
+  line-height: 1.15;
 }
 
 .d-meteo-sub {
-  font-size: 0.75rem;
+  font-size: 0.76rem;
   color: var(--d-slate-400);
+  line-height: 1.3;
 }

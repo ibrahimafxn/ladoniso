@@ -12,10 +12,23 @@
   >
     @if (showAuthenticatedChrome()) {
       <app-nav />
-      <app-parent-hero />
-      <app-staff-hero />
     }
-    <router-outlet />
+    <div
+      class="app-content"
+      [class.app-content--login]="isLoginRoute()"
+      [class.app-content--authenticated]="showAuthenticatedChrome()"
+    >
+      @if (showAuthenticatedChrome()) {
+        <app-parent-hero />
+        <app-staff-hero />
+      }
+      <div
+        class="app-route-frame"
+        [class.app-route-frame--authenticated]="showAuthenticatedChrome()"
+      >
+        <router-outlet />
+      </div>
+    </div>
   </main>
   @defer (on idle) {
     <app-footer />
