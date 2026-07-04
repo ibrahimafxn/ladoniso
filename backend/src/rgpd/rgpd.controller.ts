@@ -24,7 +24,7 @@ import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
 
 interface AuthRequest {
-  user: { userId: string; email?: string; ecoleId?: string };
+  user: { userId: string; email?: string; ecoleId?: string; roles: string[] };
 }
 
 @Controller(['api/v1/rgpd', 'api/v2/rgpd'])
@@ -46,7 +46,7 @@ export class RgpdController {
     @Param('eleveId') eleveId: string,
     @Request() req: AuthRequest,
   ) {
-    const data = await this.rgpdService.exportPortabilite(eleveId);
+    const data = await this.rgpdService.exportPortabilite(eleveId, req.user);
     this.logsService
       .log(ActionLog.EXPORT, `rgpd-export:${eleveId}`, {
         userId: req.user.userId,
@@ -68,7 +68,7 @@ export class RgpdController {
     @Request() req: AuthRequest,
     @Res() res: Response,
   ) {
-    const buffer = await this.rgpdService.exportPortabilitePdf(eleveId);
+    const buffer = await this.rgpdService.exportPortabilitePdf(eleveId, req.user);
     this.logsService
       .log(ActionLog.EXPORT, `rgpd-export-pdf:${eleveId}`, {
         userId: req.user.userId,
@@ -95,7 +95,7 @@ export class RgpdController {
     @Param('eleveId') eleveId: string,
     @Request() req: AuthRequest,
   ) {
-    const result = await this.rgpdService.effacer(eleveId);
+    const result = await this.rgpdService.effacer(eleveId, req.user);
     this.logsService
       .log(ActionLog.DELETE, `rgpd-effacement:${eleveId}`, {
         userId: req.user.userId,

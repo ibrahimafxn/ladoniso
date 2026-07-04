@@ -349,7 +349,12 @@ export const routes: Routes = [
     canActivate: [authGuard, schoolOnlyGuard],
     children: [
       {
+        // Annuaire complet des élèves : réservé au personnel (un parent ne
+        // doit pas parcourir tous les élèves). La fiche `:id` reste ouverte au
+        // parent pour SON enfant — le backend cloisonne l'accès aux données.
         path: '',
+        canActivate: [rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN', 'ENSEIGNANT', 'ATSEM'] },
         loadComponent: () =>
           import('./features/eleves/eleves-list/eleves-list.component').then(
             (m) => m.ElevesListComponent,

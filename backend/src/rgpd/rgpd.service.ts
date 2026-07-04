@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const PDFDocument = require('pdfkit') as typeof import('pdfkit');
 import { InjectModel } from '@nestjs/mongoose';
@@ -19,6 +23,21 @@ import { CryptoService } from '../crypto/crypto.service';
 import { UploadService } from '../upload/upload.service';
 import { OppositionDto } from './dto/opposition.dto';
 import { RectificationDto } from './dto/rectification.dto';
+import { Role } from '../common/enums/roles.enum';
+
+/** Contexte d'accès de l'utilisateur courant (issu du JWT). */
+export interface RgpdRequestUser {
+  userId: string;
+  roles: string[];
+  ecoleId?: string;
+}
+
+const STAFF_ROLES: string[] = [
+  Role.DIRECTEUR,
+  Role.ADMIN,
+  Role.ENSEIGNANT,
+  Role.ATSEM,
+];
 
 // Registre des traitements Art. 30 RGPD (statique)
 const REGISTRE = [
@@ -84,11 +103,39 @@ export class RgpdService {
     private upload: UploadService,
   ) {}
 
+  /**
+   * Contrôle d'accès à un élève : isolation multi-tenant (même établissement)
+   * + cloisonnement parent (uniquement ses propres enfants). Empêche l'accès
+   * par simple manipulation de l'`eleveId` dans l'URL (IDOR).
+   */
+  private assertAccesEleve(
+    eleve: { ecoleId?: unknown; parentIds?: unknown[] },
+    user: RgpdRequestUser,
+  ): void {
+    if (user.ecoleId && String(eleve.ecoleId) !== String(user.ecoleId)) {
+      throw new ForbiddenException(
+        'Accès refusé : élève hors de votre établissement',
+      );
+    }
+    const estStaff = user.roles.some((r) => STAFF_ROLES.includes(r));
+    if (!estStaff && user.roles.includes(Role.PARENT)) {
+      const owned = (eleve.parentIds ?? []).some(
+        (p) => String(p) === user.userId,
+      );
+      if (!owned) {
+        throw new ForbiddenException(
+          'Accès refusé : élève non rattaché à votre compte',
+        );
+      }
+    }
+  }
+
   /** Art.20 — Export portabilité JSON */
-  async exportPortabilite(eleveId: string) {
+  async exportPortabilite(eleveId: string, user: RgpdRequestUser) {
     const id = new Types.ObjectId(eleveId);
     const eleve = await this.eleveModel.findById(id).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+    this.assertAccesEleve(eleve, user);
 
     // Déchiffrement des données sensibles
     const eleveDecrypte = {
@@ -127,8 +174,11 @@ export class RgpdService {
   }
 
   /** Art.20 — Export portabilité PDF */
-  async exportPortabilitePdf(eleveId: string): Promise<Buffer> {
-    const data = await this.exportPortabilite(eleveId);
+  async exportPortabilitePdf(
+    eleveId: string,
+    user: RgpdRequestUser,
+  ): Promise<Buffer> {
+    const data = await this.exportPortabilite(eleveId, user);
     const eleve = data.eleve as Record<string, unknown>;
     const presences = data.presences as unknown as Record<string, unknown>[];
     const acquis = data.acquis as unknown as Record<string, unknown>[];
@@ -368,10 +418,11 @@ export class RgpdService {
   }
 
   /** Art.17 — Droit à l'oubli (anonymisation complète) */
-  async effacer(eleveId: string) {
+  async effacer(eleveId: string, user: RgpdRequestUser) {
     const id = new Types.ObjectId(eleveId);
     const eleve = await this.eleveModel.findById(id).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+    this.assertAccesEleve(eleve, user);
 
     // Suppression fichiers MinIO (portfolio + photo)
     const items = await this.portfolioModel.find({ eleveId: id }).lean().exec();
