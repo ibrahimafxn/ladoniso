@@ -110,7 +110,9 @@ export class BulletinsSectionComponent implements OnInit {
         }
 
         forkJoin({
-          acquis: forkJoin(eleves.map((e) => this.acquisApi.getByEleve(e._id, periode))),
+          // Bulletin annuel : on récupère tous les acquis de l'élève puis on
+          // agrège les trimestres de l'année (dernier niveau par compétence).
+          acquis: forkJoin(eleves.map((e) => this.acquisApi.getByEleve(e._id))),
           appreciations: forkJoin(
             eleves.map((e) => this.appreciationsApi.getByEleve(e._id, periode)),
           ),
@@ -122,7 +124,7 @@ export class BulletinsSectionComponent implements OnInit {
             this.bulletins.set(
               eleves.map((e, i) => ({
                 eleve: e,
-                acquis: acquis[i] ?? [],
+                acquis: this.acquisAnnee(acquis[i] ?? [], periode),
                 appreciation: appreciations[i]?.[0] ?? null,
                 stats: stats[i] ?? null,
               })),
@@ -140,6 +142,26 @@ export class BulletinsSectionComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  /**
+   * Agrège les acquis de l'année scolaire : les acquis sont saisis par
+   * trimestre (ex. 2025-S1/2025-S2/2026-S1 pour 2025-2026). Le bulletin annuel
+   * conserve, pour chaque compétence, le niveau du trimestre le plus récent.
+   */
+  private acquisAnnee(all: Acquis[], annee: string): Acquis[] {
+    const [y0, y1] = annee.split('-');
+    const trimestres = [`${y0}-S1`, `${y0}-S2`, `${y1 ?? +y0 + 1}-S1`];
+    const rang = new Map(trimestres.map((p, i) => [p, i]));
+    const parCompetence = new Map<string, Acquis>();
+    for (const a of all) {
+      if (!rang.has(a.periode)) continue;
+      const existant = parCompetence.get(a.competence);
+      if (!existant || (rang.get(a.periode) ?? -1) >= (rang.get(existant.periode) ?? -1)) {
+        parCompetence.set(a.competence, a);
+      }
+    }
+    return [...parCompetence.values()];
   }
 
   parDomaine(acquis: Acquis[]): DomaineBlock[] {
