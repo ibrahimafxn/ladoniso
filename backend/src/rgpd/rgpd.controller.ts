@@ -68,7 +68,10 @@ export class RgpdController {
     @Request() req: AuthRequest,
     @Res() res: Response,
   ) {
-    const buffer = await this.rgpdService.exportPortabilitePdf(eleveId, req.user);
+    const buffer = await this.rgpdService.exportPortabilitePdf(
+      eleveId,
+      req.user,
+    );
     this.logsService
       .log(ActionLog.EXPORT, `rgpd-export-pdf:${eleveId}`, {
         userId: req.user.userId,
