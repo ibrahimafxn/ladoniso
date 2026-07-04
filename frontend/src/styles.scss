@@ -8594,26 +8594,58 @@ html.dark .blog-album-card {
   flex-direction: column;
   justify-content: center;
 
-  /* ── Variante ADMIN / DIRECTEUR — ciel arc-en-ciel 🦄 ── */
+  /* ── Variante ADMIN / DIRECTEUR — sobre & premium ── */
   &.staff-hero--admin {
-    background: linear-gradient(135deg, #fecfef 0%, #c3a8ff 40%, #89cff0 75%, #b5ead7 100%);
+    background:
+      radial-gradient(circle at 88% 14%, rgba(255, 255, 255, 0.16), transparent 32%),
+      linear-gradient(135deg, #0b3d32 0%, #116149 48%, #167a5a 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 18px 44px rgba(11, 61, 50, 0.2);
+
+    /* Décors « maternelle » masqués pour la vue direction */
+    .sh-deco,
+    .sh-cloud,
+    .sh-hills,
+    .sh-mascot {
+      display: none;
+    }
+
+    .sh-content {
+      justify-content: flex-start;
+    }
 
     .sh-badge {
-      background: rgba(255, 255, 255, 0.92);
-      color: #7b1fa2;
-      box-shadow: 0 2px 12px rgba(156, 39, 176, 0.22);
+      background: rgba(255, 255, 255, 0.16);
+      color: #ecfdf5;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow: none;
+      backdrop-filter: blur(6px);
     }
     .sh-name {
-      color: #5e0080;
+      color: #fff;
     }
     .sh-hello {
-      color: rgba(70, 0, 100, 0.68);
+      color: rgba(255, 255, 255, 0.72);
     }
     .sh-sub {
-      color: rgba(60, 0, 90, 0.6);
+      color: rgba(255, 255, 255, 0.82);
       strong {
-        color: rgba(60, 0, 90, 0.88);
+        color: #fff;
       }
+    }
+
+    /* Anneau décoratif discret (langage premium-page-header) */
+    &::after {
+      content: '';
+      position: absolute;
+      z-index: 0;
+      right: -3.5rem;
+      bottom: -6rem;
+      width: 15rem;
+      aspect-ratio: 1;
+      border: 1.75rem solid rgba(255, 255, 255, 0.06);
+      border-radius: 50%;
+      pointer-events: none;
     }
   }
 
