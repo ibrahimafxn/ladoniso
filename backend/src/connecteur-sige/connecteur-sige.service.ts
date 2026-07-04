@@ -235,6 +235,237 @@ export class ConnecteurSigeService {
     };
   }
 
+  // ── Qualité de la donnée (US-SIGE-08) ──────────────────────────────────────
+
+  /** Seuil de cohérence sous lequel un flux est marqué bloquant (à corriger). */
+  static readonly SEUIL_BLOQUANT_COHERENCE = 70;
+  /** Donnée fraîche : mise à jour il y a ≤ 30 j (cadence mensuelle attendue). */
+  static readonly FRAICHEUR_OK_JOURS = 30;
+  /** Donnée périmée : aucune mise à jour depuis ≥ 120 j → fraîcheur nulle. */
+  static readonly FRAICHEUR_KO_JOURS = 120;
+
+  /**
+   * Champs de complétude évalués par établissement (clé technique → libellé
+   * lisible affiché dans la liste des champs manquants).
+   */
+  static readonly CHAMPS_COMPLETUDE: ReadonlyArray<{
+    cle: string;
+    label: string;
+  }> = [
+    { cle: 'CODE_ETAB_MIN', label: 'Code établissement ministériel' },
+    { cle: 'CODE_STATMEN', label: 'Code STATMEN' },
+    { cle: 'REGION_DRENA', label: 'Région DRENA' },
+    { cle: 'DEPARTEMENT', label: 'Département' },
+    { cle: 'TYPE_GESTION', label: 'Type de gestion' },
+    { cle: 'CODE_IEPP', label: 'Code IEPP' },
+    { cle: 'NB_ELEVES_TOTAL', label: 'Effectif élèves' },
+    { cle: 'NB_ENSEIGNANTS', label: 'Effectif enseignants' },
+    { cle: 'GEOLOCALISATION', label: 'Géolocalisation (latitude/longitude)' },
+  ];
+
+  /**
+   * Calcule l'indice de qualité de donnée d'un établissement sur trois
+   * dimensions normalisées 0–100 (complétude / fraîcheur / cohérence).
+   * Logique pure et déterministe (aucun accès base) afin d'être testable
+   * isolément, à l'image de `validateSchema`.
+   *
+   * @param ligne   ligne établissement issue de `buildLigneEcole`.
+   * @param majDate date de dernière mise à jour de l'établissement.
+   * @param now     horloge injectable (timestamp ms) pour la fraîcheur.
+   */
+  static scoreEtablissement(
+    ligne: Record<string, unknown>,
+    majDate: Date | string | null | undefined,
+    now: number = Date.now(),
+  ) {
+    const str = (v: unknown): string =>
+      v === null || v === undefined ? '' : String(v).trim();
+    const num = (v: unknown): number | null =>
+      typeof v === 'number' && Number.isFinite(v) ? v : null;
+
+    const total = num(ligne.NB_ELEVES_TOTAL) ?? 0;
+    const nbG = num(ligne.NB_ELEVES_G) ?? 0;
+    const nbF = num(ligne.NB_ELEVES_F) ?? 0;
+    const enseignants = num(ligne.NB_ENSEIGNANTS) ?? 0;
+    const ratio = num(ligne.RATIO_E_M);
+    const tauxFilles = num(ligne.TAUX_FILLES_PCT);
+    const moyenne = num(ligne.MOYENNE_GENERALE);
+    const recouvrement = num(ligne.TAUX_RECOUVREMENT_PCT);
+    const lat = num(ligne.LATITUDE);
+    const lon = num(ligne.LONGITUDE);
+
+    // ── Complétude ──
+    const champsManquants: string[] = [];
+    for (const champ of ConnecteurSigeService.CHAMPS_COMPLETUDE) {
+      let present: boolean;
+      if (champ.cle === 'GEOLOCALISATION')
+        present = lat !== null && lon !== null;
+      else if (champ.cle === 'NB_ELEVES_TOTAL') present = total > 0;
+      else if (champ.cle === 'NB_ENSEIGNANTS') present = enseignants > 0;
+      else present = str(ligne[champ.cle]) !== '';
+      if (!present) champsManquants.push(champ.label);
+    }
+    const nbChamps = ConnecteurSigeService.CHAMPS_COMPLETUDE.length;
+    const completude = Math.round(
+      ((nbChamps - champsManquants.length) / nbChamps) * 100,
+    );
+
+    // ── Fraîcheur ──
+    const maj = majDate ? new Date(majDate) : null;
+    let fraicheur: number;
+    let joursDepuisMaj: number | null = null;
+    if (!maj || Number.isNaN(maj.getTime())) {
+      fraicheur = 0;
+    } else {
+      joursDepuisMaj = Math.max(
+        0,
+        Math.floor((now - maj.getTime()) / 86_400_000),
+      );
+      const { FRAICHEUR_OK_JOURS: ok, FRAICHEUR_KO_JOURS: ko } =
+        ConnecteurSigeService;
+      if (joursDepuisMaj <= ok) fraicheur = 100;
+      else if (joursDepuisMaj >= ko) fraicheur = 0;
+      else
+        fraicheur = Math.round(100 * (1 - (joursDepuisMaj - ok) / (ko - ok)));
+    }
+
+    // ── Cohérence ──
+    const anomalies: string[] = [];
+    let coherence = 100;
+    if (nbG + nbF !== total) {
+      coherence -= 40;
+      anomalies.push('Somme garçons + filles ≠ effectif total');
+    }
+    if (ratio !== null && (ratio <= 0 || ratio > 80)) {
+      coherence -= 25;
+      anomalies.push('Ratio élèves/maître implausible');
+    }
+    if (tauxFilles !== null && (tauxFilles < 0 || tauxFilles > 100)) {
+      coherence -= 20;
+      anomalies.push('Taux de filles hors bornes [0–100]');
+    }
+    if (moyenne !== null && (moyenne < 0 || moyenne > 20)) {
+      coherence -= 20;
+      anomalies.push('Moyenne générale hors bornes [0–20]');
+    }
+    if (recouvrement !== null && (recouvrement < 0 || recouvrement > 100)) {
+      coherence -= 15;
+      anomalies.push('Taux de recouvrement hors bornes [0–100]');
+    }
+    if ((lat === null) !== (lon === null)) {
+      coherence -= 10;
+      anomalies.push('Coordonnées géographiques incomplètes');
+    }
+    coherence = Math.max(0, coherence);
+
+    const scoreGlobal = Math.round(
+      0.4 * completude + 0.3 * fraicheur + 0.3 * coherence,
+    );
+
+    return {
+      completude,
+      fraicheur,
+      coherence,
+      scoreGlobal,
+      bloquant: coherence < ConnecteurSigeService.SEUIL_BLOQUANT_COHERENCE,
+      champsManquants,
+      anomalies,
+      joursDepuisMaj,
+    };
+  }
+
+  /**
+   * Indice de qualité de la donnée remontée au SIGE (US-SIGE-08).
+   * Score par établissement + consolidation nationale / DRENA, classement
+   * des établissements à relancer (du moins bon au meilleur). Aucune donnée
+   * nominative : agrégats et identifiants d'établissement uniquement.
+   */
+  async getQualiteDonnee(anneeScol: string, region?: string) {
+    const ecoles = await this.schoolModel
+      .find({})
+      .lean<Array<Record<string, unknown>>>();
+    const cible = region
+      ? ecoles.filter((ec) => String(ec.regionDrena ?? '') === region)
+      : ecoles;
+    const now = Date.now();
+
+    const etablissements = await Promise.all(
+      cible.map(async (ec) => {
+        const ligne = await this.buildLigneEcole(ec, anneeScol);
+        const score = ConnecteurSigeService.scoreEtablissement(
+          ligne as Record<string, unknown>,
+          ec.updatedAt as Date | undefined,
+          now,
+        );
+        return {
+          codeEtab: ligne.CODE_ETAB,
+          nom: ligne.NOM_ETAB,
+          region: ligne.REGION_DRENA || null,
+          ...score,
+        };
+      }),
+    );
+
+    // Tri "à relancer d'abord" : score global croissant.
+    etablissements.sort((a, b) => a.scoreGlobal - b.scoreGlobal);
+
+    const moyenne = (sel: (e: (typeof etablissements)[number]) => number) =>
+      etablissements.length === 0
+        ? 0
+        : Math.round(
+            (etablissements.reduce((s, e) => s + sel(e), 0) /
+              etablissements.length) *
+              10,
+          ) / 10;
+
+    const global = {
+      completude: moyenne((e) => e.completude),
+      fraicheur: moyenne((e) => e.fraicheur),
+      coherence: moyenne((e) => e.coherence),
+      scoreGlobal: moyenne((e) => e.scoreGlobal),
+      nbBloquants: etablissements.filter((e) => e.bloquant).length,
+    };
+
+    // Consolidation par DRENA.
+    const groupes = new Map<string, typeof etablissements>();
+    for (const e of etablissements) {
+      const cle = e.region ?? '— Non renseignée';
+      const arr = groupes.get(cle) ?? [];
+      arr.push(e);
+      groupes.set(cle, arr);
+    }
+    const parRegion = [...groupes.entries()]
+      .map(([reg, arr]) => {
+        const moy = (sel: (e: (typeof arr)[number]) => number) =>
+          Math.round((arr.reduce((s, e) => s + sel(e), 0) / arr.length) * 10) /
+          10;
+        return {
+          region: reg,
+          nbEcoles: arr.length,
+          completude: moy((e) => e.completude),
+          fraicheur: moy((e) => e.fraicheur),
+          coherence: moy((e) => e.coherence),
+          scoreGlobal: moy((e) => e.scoreGlobal),
+          nbBloquants: arr.filter((e) => e.bloquant).length,
+        };
+      })
+      .sort((a, b) => a.scoreGlobal - b.scoreGlobal);
+
+    return {
+      meta: {
+        format: 'DONISO-SIGE-QUALITE-v1',
+        anneeScol,
+        region: region ?? null,
+        generatedAt: new Date().toISOString(),
+        nbEtablissements: etablissements.length,
+        seuilBloquantCoherence: ConnecteurSigeService.SEUIL_BLOQUANT_COHERENCE,
+      },
+      global,
+      parRegion,
+      etablissements,
+    };
+  }
+
   async getDelta(since = new Date(0)) {
     const schoolFilter = { updatedAt: { $gte: since } };
     const schools = await this.schoolModel
@@ -247,7 +478,7 @@ export class ConnecteurSigeService {
     const schoolIds = schools.map((school) => school._id as Types.ObjectId);
     const sections = await this.sectionModel
       .find({ ecoleId: { $in: schoolIds } })
-      .select('ecoleId nom niveau capacite anneeScolaire updatedAt')
+      .select('ecoleId nom niveau capacite anneeScol updatedAt')
       .lean<Array<Record<string, unknown>>>()
       .exec();
 
@@ -305,7 +536,7 @@ export class ConnecteurSigeService {
         nom: section.nom ?? '',
         niveau: section.niveau ?? '',
         capacite: section.capacite ?? null,
-        anneeScolaire: section.anneeScolaire ?? null,
+        anneeScolaire: section.anneeScol ?? null,
         updatedAt: section.updatedAt ?? null,
       })),
       effectifsAgreges: effectifs.map((row) => ({
@@ -373,6 +604,7 @@ export class ConnecteurSigeService {
     anneeScol: string,
   ) {
     const ecoleId = ecole._id as { toString(): string };
+    const ecoleIdString = ecoleId.toString();
     const filterEcole = { ecoleId };
 
     const [nbG, nbF, sections, enseignants, moyenne, recouv] =
@@ -388,7 +620,10 @@ export class ConnecteurSigeService {
           genre: 'Fille',
         }),
         this.sectionModel.find(filterEcole).select('niveau').lean(),
-        this.userModel.countDocuments({ ecoleId, roles: Role.ENSEIGNANT }),
+        this.userModel.countDocuments({
+          ecoleId: ecoleIdString,
+          roles: Role.ENSEIGNANT,
+        }),
         this.computeMoyenneEcole(ecoleId, anneeScol),
         this.computeRecouvrement(ecoleId, anneeScol),
       ]);

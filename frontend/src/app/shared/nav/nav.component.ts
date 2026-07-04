@@ -21,6 +21,12 @@ import { NotificationsApiService } from '../../core/services/notifications-api.s
 import { PreferencesService } from '../../core/services/preferences.service';
 import { RoleUiService } from '../../core/services/role-ui.service';
 import {
+  UserJourneyService,
+  type JourneyBadgeKind,
+  type JourneyNavGroup,
+  type JourneyNavLink,
+} from '../../core/services/user-journey.service';
+import {
   NIVEAU_TO_CYCLE,
   SectionsApiService,
   Section,
@@ -69,26 +75,6 @@ const DIRECTION_CENTRALE_ROLES = [
   'DTSI',
 ];
 
-/** Type de compteur affiché en pastille sur un lien. */
-type BadgeKind = 'messages' | 'agenda' | 'notifications';
-
-/** Une entrée de menu. `labelKey` (i18n) prioritaire sur `label` (littéral). */
-interface NavLink {
-  route: string;
-  icon: string;
-  labelKey?: string;
-  label?: string;
-  badge?: BadgeKind;
-}
-
-/** Un groupe repliable de liens. */
-interface NavGroup {
-  id: string;
-  label: string;
-  icon: string;
-  links: NavLink[];
-}
-
 @Component({
   selector: 'app-nav',
   standalone: true,
@@ -104,6 +90,7 @@ export class NavComponent implements OnInit, OnDestroy {
   private agendaBadge = inject(AgendaBadgeService);
   private notifApi = inject(NotificationsApiService);
   private router = inject(Router);
+  private journey = inject(UserJourneyService);
   readonly preferences = inject(PreferencesService);
   readonly roleUi = inject(RoleUiService);
   readonly ts = inject(TranslationService);
@@ -224,280 +211,17 @@ export class NavComponent implements OnInit, OnDestroy {
    * Liens directs affichés en tête, hors groupe (tableau de bord, pilotage,
    * ou — pour les autorités de tutelle — l'intégralité de leur menu allégé).
    */
-  readonly soloLinks = computed<NavLink[]>(() => {
+  readonly soloLinks = computed<JourneyNavLink[]>(() => {
     const roles = this.auth.currentUser()?.roles ?? [];
-    const has = (r: string) => roles.includes(r as never);
-    const isAdmin = has('ADMIN');
-    const isDir = has('DIRECTEUR') || isAdmin;
-    const isTeacher = has('ENSEIGNANT') && !isDir;
-    const isTutelle =
-      has('SUPER_ADMIN') ||
-      has('SUPERVISEUR_MENA') ||
-      has('MINISTRE') ||
-      has('DGPE') ||
-      has('DPS') ||
-      has('DISI') ||
-      DIRECTION_CENTRALE_ROLES.some(has) ||
-      has('DREN') ||
-      has('SUPERVISEUR_DRENA') ||
-      has('SUPERVISEUR_IEPP');
-
-    if (isTutelle) {
-      const links: NavLink[] = [];
-      if (
-        has('SUPERVISEUR_MENA') ||
-        has('MINISTRE') ||
-        has('DGPE') ||
-        has('DPS') ||
-        has('DISI') ||
-        has('DESPS')
-      ) {
-        links.push({
-          route: '/pilotage-national',
-          icon: '🇨🇮',
-          label: 'Pilotage National MENA-CI',
-        });
-      }
-      if (DIRECTION_CENTRALE_ROLES.some(has) || has('DREN')) {
-        links.push({ route: '/institutionnel', icon: '🏛️', label: 'Portail institutionnel' });
-      }
-      if (has('DREN') || has('SUPERVISEUR_DRENA') || has('SUPERVISEUR_IEPP')) {
-        links.push({ route: '/pilotage-territorial', icon: '🗺️', label: 'Pilotage IEPP / DRENA' });
-      }
-      if (has('SUPER_ADMIN')) {
-        links.push({ route: '/supervision', icon: '🛰️', label: 'Console institutionnelle' });
-        links.push({
-          route: '/pilotage-national',
-          icon: '🇨🇮',
-          label: 'Pilotage National (lecture)',
-        });
-        links.push({ route: '/utilisateurs', icon: '👥', label: 'Utilisateurs (transversal)' });
-        links.push({
-          route: '/referentiel-territorial',
-          icon: '🗂️',
-          label: 'Référentiel territorial',
-        });
-      }
-      if (
-        has('SUPER_ADMIN') ||
-        has('SUPERVISEUR_MENA') ||
-        has('MINISTRE') ||
-        has('DGPE') ||
-        has('DPS') ||
-        has('DISI') ||
-        has('DREN') ||
-        DIRECTION_CENTRALE_ROLES.some(has)
-      ) {
-        links.push({ route: '/alertes', icon: '🚨', label: 'Centre de veille' });
-      }
-      if (
-        has('SUPER_ADMIN') ||
-        has('SUPERVISEUR_MENA') ||
-        has('MINISTRE') ||
-        has('DGPE') ||
-        has('DPS') ||
-        has('DISI') ||
-        has('DTSI')
-      ) {
-        links.push({ route: '/connecteur-sige', icon: '🔄', label: 'Connecteur SIGE' });
-      }
-      return links;
-    }
-
-    if (has('PARENT')) {
-      return [{ route: '/parent/dashboard', icon: '🏡', labelKey: 'nav.monEspace' }];
-    }
-    if (isTeacher) {
-      return [
-        {
-          route: '/tableau-de-bord-enseignant',
-          icon: '📊',
-          labelKey: 'nav.tableauDeBordEnseignant',
-        },
-      ];
-    }
-    return [
-      { route: '/dashboard', icon: '📊', labelKey: 'nav.dashboard' },
-      { route: '/pilotage', icon: '🏫', label: 'Pilotage & STATMEN' },
-    ];
+    return this.journey.soloLinksFor(roles);
   });
 
   /** Groupes repliables — vide pour les autorités de tutelle. */
-  readonly menuGroups = computed<NavGroup[]>(() => {
+  readonly menuGroups = computed<JourneyNavGroup[]>(() => {
     const roles = this.auth.currentUser()?.roles ?? [];
-    const has = (r: string) => roles.includes(r as never);
-    const isAdmin = has('ADMIN');
-    const isDir = has('DIRECTEUR') || isAdmin;
-    const isTeacher = has('ENSEIGNANT') && !isDir;
-    const isParent = has('PARENT');
-    const isTutelle =
-      has('SUPER_ADMIN') ||
-      has('SUPERVISEUR_MENA') ||
-      has('MINISTRE') ||
-      has('DGPE') ||
-      has('DPS') ||
-      has('DISI') ||
-      DIRECTION_CENTRALE_ROLES.some(has) ||
-      has('DREN') ||
-      has('SUPERVISEUR_DRENA') ||
-      has('SUPERVISEUR_IEPP');
-
-    if (isTutelle) return [];
-
-    if (isParent) {
-      const hideAcquis = this.parentSecondaryOnly();
-      const bulletinLink: NavLink = hideAcquis
-        ? { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' }
-        : { route: '/bulletins', icon: '🗂️', label: 'Bulletin' };
-      return [
-        {
-          id: 'scolarite',
-          label: 'Scolarité',
-          icon: '🎓',
-          links: [
-            { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
-            ...(hideAcquis ? [] : [{ route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' }]),
-            bulletinLink,
-            { route: '/journal-de-vie', icon: '📖', labelKey: 'nav.journalDeVie' },
-            { route: '/annee-en-chiffres', icon: '🌟', labelKey: 'nav.anneeEnChiffres' },
-            { route: '/emploi-du-temps', icon: '🗓️', labelKey: 'nav.emploiDuTemps' },
-          ],
-        },
-        {
-          id: 'communication',
-          label: 'Communication',
-          icon: '✉️',
-          links: [
-            { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
-            { route: '/agenda', icon: '📅', labelKey: 'nav.agenda', badge: 'agenda' },
-            {
-              route: '/notifications',
-              icon: '🔔',
-              labelKey: 'nav.notifications',
-              badge: 'notifications',
-            },
-            { route: '/annuaire', icon: '📒', labelKey: 'nav.annuaire' },
-            { route: '/galerie', icon: '🖼️', labelKey: 'nav.galerie' },
-            { route: '/animations', icon: '🎬', labelKey: 'nav.animations' },
-          ],
-        },
-        {
-          id: 'demarches',
-          label: 'Démarches',
-          icon: '📋',
-          links: [
-            { route: '/mes-paiements', icon: '💳', label: 'Mes paiements' },
-            { route: '/consentements', icon: '🔐', labelKey: 'nav.consentements' },
-          ],
-        },
-      ];
-    }
-
-    if (isTeacher) {
-      return [
-        {
-          id: 'pedagogie',
-          label: 'Pédagogie',
-          icon: '🎓',
-          links: [
-            { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
-            { route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' },
-            { route: '/aide-maison', icon: '🏠', label: 'Aide maison' },
-            { route: '/evaluations', icon: '📝', label: 'Évaluations' },
-            { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' },
-            { route: '/suivi-journalier', icon: '📸', label: 'Suivi journalier' },
-            { route: '/referentiel', icon: '📚', labelKey: 'nav.referentiel' },
-          ],
-        },
-        {
-          id: 'vie-scolaire',
-          label: 'Vie scolaire',
-          icon: '🗓️',
-          links: [
-            { route: '/presences', icon: '✅', labelKey: 'nav.presences' },
-            { route: '/emploi-du-temps', icon: '🗓️', labelKey: 'nav.emploiDuTemps' },
-            { route: '/sante', icon: '🏥', labelKey: 'nav.sante' },
-          ],
-        },
-        {
-          id: 'communication',
-          label: 'Communication',
-          icon: '✉️',
-          links: [
-            { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
-            { route: '/agenda', icon: '📅', labelKey: 'nav.agenda' },
-            {
-              route: '/notifications',
-              icon: '🔔',
-              labelKey: 'nav.notifications',
-              badge: 'notifications',
-            },
-            { route: '/annuaire', icon: '📒', labelKey: 'nav.annuaire' },
-            { route: '/galerie', icon: '🖼️', labelKey: 'nav.galerie' },
-            { route: '/animations', icon: '🎬', labelKey: 'nav.animations' },
-          ],
-        },
-      ];
-    }
-
-    // ── Directeur / Admin ──────────────────────────────────────────────
-    const administration: NavLink[] = [
-      { route: '/utilisateurs', icon: '👥', labelKey: 'nav.utilisateurs' },
-      { route: '/frais', icon: '💰', label: 'Frais scolaires' },
-      { route: '/cantine', icon: '🍽️', label: 'Cantine' },
-      { route: '/sms-settings', icon: '💬', label: 'Notifications SMS' },
-      { route: '/parametres-ecole', icon: '🏫', label: 'Paramètres établissement' },
-      { route: '/locaux-infrastructures', icon: '🏗️', label: 'Locaux & infrastructures' },
-      { route: '/config-ecole', icon: '🧩', label: 'Programmes & cycles' },
-      { route: '/journal', icon: '📋', labelKey: 'nav.journal' },
-    ];
-    return [
-      {
-        id: 'pedagogie',
-        label: 'Pédagogie',
-        icon: '🎓',
-        links: [
-          { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
-          { route: '/sections', icon: '🏛️', labelKey: 'nav.sections' },
-          { route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' },
-          { route: '/aide-maison', icon: '🏠', label: 'Aide maison' },
-          { route: '/evaluations', icon: '📝', label: 'Évaluations' },
-          { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' },
-          { route: '/referentiel', icon: '📚', labelKey: 'nav.referentiel' },
-        ],
-      },
-      {
-        id: 'vie-scolaire',
-        label: 'Vie scolaire',
-        icon: '🗓️',
-        links: [
-          { route: '/presences', icon: '✅', labelKey: 'nav.presences' },
-          { route: '/pointage', icon: '🕐', label: 'Pointage' },
-          { route: '/inscriptions', icon: '📝', labelKey: 'nav.inscriptions' },
-          { route: '/emploi-du-temps', icon: '🗓️', labelKey: 'nav.emploiDuTemps' },
-          { route: '/sante', icon: '🏥', labelKey: 'nav.sante' },
-        ],
-      },
-      {
-        id: 'communication',
-        label: 'Communication',
-        icon: '✉️',
-        links: [
-          { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
-          { route: '/agenda', icon: '📅', labelKey: 'nav.agenda' },
-          {
-            route: '/notifications',
-            icon: '🔔',
-            labelKey: 'nav.notifications',
-            badge: 'notifications',
-          },
-          { route: '/annuaire', icon: '📒', labelKey: 'nav.annuaire' },
-          { route: '/galerie', icon: '🖼️', labelKey: 'nav.galerie' },
-          { route: '/animations', icon: '🎬', labelKey: 'nav.animations' },
-        ],
-      },
-      { id: 'administration', label: 'Administration', icon: '⚙️', links: administration },
-    ];
+    return this.journey.menuGroupsFor(roles, {
+      parentSecondaryOnly: this.parentSecondaryOnly(),
+    });
   });
 
   /** URL courante — sert à détecter le groupe actif. */
@@ -506,12 +230,12 @@ export class NavComponent implements OnInit, OnDestroy {
   private openOverrides = signal<Record<string, boolean>>({});
 
   /** Libellé final d'un lien (i18n ou littéral). */
-  linkLabel(link: NavLink): string {
+  linkLabel(link: JourneyNavLink): string {
     return link.labelKey ? this.ts.t(link.labelKey) : (link.label ?? '');
   }
 
   /** Compteur de pastille pour un type de badge donné. */
-  badgeCount(kind: BadgeKind | undefined): number {
+  badgeCount(kind: JourneyBadgeKind | undefined): number {
     if (kind === 'messages') return this.unreadCount();
     if (kind === 'notifications') return this.notifCount();
     if (kind === 'agenda') return this.isParent() ? this.agendaBadgeCount() : 0;
@@ -519,23 +243,23 @@ export class NavComponent implements OnInit, OnDestroy {
   }
 
   /** Somme des pastilles d'un groupe — affichée quand il est replié. */
-  groupBadge(group: NavGroup): number {
+  groupBadge(group: JourneyNavGroup): number {
     return group.links.reduce((sum, l) => sum + this.badgeCount(l.badge), 0);
   }
 
   /** Vrai si la page courante appartient au groupe. */
-  isGroupActive(group: NavGroup): boolean {
+  isGroupActive(group: JourneyNavGroup): boolean {
     const url = this.currentUrl();
     return group.links.some((l) => url === l.route || url.startsWith(l.route + '/'));
   }
 
   /** Un groupe est ouvert s'il a été déplié, ou (par défaut) s'il est actif. */
-  isGroupOpen(group: NavGroup): boolean {
+  isGroupOpen(group: JourneyNavGroup): boolean {
     const override = this.openOverrides()[group.id];
     return override === undefined ? this.isGroupActive(group) : override;
   }
 
-  toggleGroup(group: NavGroup): void {
+  toggleGroup(group: JourneyNavGroup): void {
     const open = this.isGroupOpen(group);
     this.openOverrides.update((m) => ({ ...m, [group.id]: !open }));
   }

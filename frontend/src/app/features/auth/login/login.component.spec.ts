@@ -9,7 +9,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { SchoolsApiService } from '../../../core/services/schools-api.service';
 
 describe('LoginComponent', () => {
-  let authService: { login: jest.Mock; hasRole: jest.Mock };
+  let authService: { login: jest.Mock; hasRole: jest.Mock; currentUser: jest.Mock };
   let router: Router;
   let activatedRoute: {
     snapshot: { queryParamMap: { get: jest.Mock }; paramMap: { get: jest.Mock } };
@@ -19,6 +19,7 @@ describe('LoginComponent', () => {
     authService = {
       login: jest.fn(),
       hasRole: jest.fn().mockReturnValue(false),
+      currentUser: jest.fn().mockReturnValue({ roles: ['DIRECTEUR'] }),
     };
     activatedRoute = {
       snapshot: {
@@ -34,6 +35,7 @@ describe('LoginComponent', () => {
       imports: [LoginComponent],
       providers: [
         provideRouter([
+          { path: 'dashboard', component: LoginComponent },
           { path: 'eleves', component: LoginComponent },
           { path: 'institutionnel', component: LoginComponent },
         ]),
@@ -84,7 +86,7 @@ describe('LoginComponent', () => {
     expect(authService.login).not.toHaveBeenCalled();
   });
 
-  it('onSubmit appelle login et navigue vers /eleves en cas de succès', async () => {
+  it('onSubmit appelle login et navigue vers le parcours directeur en cas de succès', async () => {
     authService.login.mockReturnValue(of({}));
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
 
@@ -99,12 +101,12 @@ describe('LoginComponent', () => {
       portal: 'ministere',
     });
     await fixture.whenStable();
-    expect(navigateSpy).toHaveBeenCalledWith(['/eleves']);
+    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
   });
 
   it('redirige une direction centrale vers le portail institutionnel', async () => {
     authService.login.mockReturnValue(of({}));
-    authService.hasRole.mockImplementation((role: string) => role === 'DESPS');
+    authService.currentUser.mockReturnValue({ roles: ['DRH'] });
     const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(LoginComponent);

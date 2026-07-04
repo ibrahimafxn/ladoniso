@@ -31,6 +31,14 @@ export const routes: Routes = [
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    // Portail de connexion dédié par établissement, via slug lisible
+    // (ex. /login/epv-les-collinettes). Déclaré après les routes login
+    // statiques (ministere) pour ne pas les masquer.
+    path: 'login/:slug',
+    loadComponent: () =>
+      import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+  {
     path: 'parent/dashboard',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
     data: { roles: ['PARENT'] },
@@ -38,6 +46,13 @@ export const routes: Routes = [
       import('./features/parent-dashboard/parent-dashboard.component').then(
         (m) => m.ParentDashboardComponent,
       ),
+  },
+  {
+    path: 'mes-droits',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['PARENT'] },
+    loadComponent: () =>
+      import('./features/mes-droits/mes-droits.component').then((m) => m.MesDroitsComponent),
   },
   {
     path: 'parent-dashboard',
@@ -97,6 +112,35 @@ export const routes: Routes = [
       import('./features/locaux-infrastructures/locaux-infrastructures.component').then(
         (m) => m.LocauxInfrastructuresComponent,
       ),
+  },
+  {
+    path: 'alerte-decrochage',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['DIRECTEUR', 'ADMIN'] },
+    loadComponent: () => import('./features/ews/ews.component').then((m) => m.EwsComponent),
+  },
+  {
+    path: 'registre-ia',
+    canActivate: [authGuard, rolesGuard],
+    data: { roles: ['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN', 'SUPERVISEUR_MENA'] },
+    loadComponent: () =>
+      import('./features/registre-ia/registre-ia.component').then((m) => m.RegistreIaComponent),
+  },
+  {
+    path: 'residence-donnees',
+    canActivate: [authGuard, rolesGuard],
+    data: { roles: ['ADMIN', 'SUPER_ADMIN', 'DISI', 'SUPERVISEUR_MENA'] },
+    loadComponent: () =>
+      import('./features/data-residency/data-residency.component').then(
+        (m) => m.DataResidencyComponent,
+      ),
+  },
+  {
+    path: 'file-dsar',
+    canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+    data: { roles: ['DIRECTEUR', 'ADMIN'] },
+    loadComponent: () =>
+      import('./features/file-dsar/file-dsar.component').then((m) => m.FileDsarComponent),
   },
   {
     path: 'supervision/ecoles/:id',
@@ -456,7 +500,7 @@ export const routes: Routes = [
   {
     path: 'bulletin/:eleveId',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-    data: { roles: ['PARENT'] },
+    data: { roles: ['PARENT', 'DIRECTEUR', 'ADMIN', 'ENSEIGNANT'] },
     loadComponent: () =>
       import('./features/bulletin/bulletin.component').then((m) => m.BulletinComponent),
   },
@@ -530,7 +574,7 @@ export const routes: Routes = [
   {
     path: 'sante-classe',
     canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-    data: { roles: ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN'] },
+    data: { roles: ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
     loadComponent: () =>
       import('./features/sante-classe/sante-classe.component').then((m) => m.SanteClasseComponent),
   },

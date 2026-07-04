@@ -29,6 +29,7 @@
     "seed:coccinelle-cantine": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-cantine.ts",
     "seed:coccinelle-journal-vie": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-journal-vie.ts",
     "seed:coccinelle-galerie": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-galerie.ts",
+    "seed:collinettes-galerie": "ts-node -r tsconfig-paths/register scripts/seed-collinettes-gallery.ts",
     "seed:coccinelle-fatou-journal": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-fatou-journal.ts",
     "seed:coccinelle-paiements": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-paiements.ts",
     "seed:coccinelle-inclusion": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-inclusion.ts",
@@ -45,7 +46,8 @@
     "auth:attach-orphans":      "ts-node -r tsconfig-paths/register scripts/auth-tool.ts attach-orphans",
     "auth:promote-super-admin": "ts-node -r tsconfig-paths/register scripts/auth-tool.ts promote-super-admin",
     "auth:create-super-admin":  "ts-node -r tsconfig-paths/register scripts/auth-tool.ts create-super-admin",
-    "seed:institutional-users": "ts-node -r tsconfig-paths/register scripts/seed-institutional-users.ts"
+    "seed:institutional-users": "ts-node -r tsconfig-paths/register scripts/seed-institutional-users.ts",
+    "data:etablissements-officiels": "ts-node -r tsconfig-paths/register scripts/build-etablissements-officiels.ts"
   },
   "dependencies": {
     "@nestjs/bull": "^11.0.4",

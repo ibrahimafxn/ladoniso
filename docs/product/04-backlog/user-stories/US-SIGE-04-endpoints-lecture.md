@@ -4,7 +4,7 @@ titre: Endpoints lecture SIGE
 epic: EPIC-SIGE
 priorité: Critique
 points: 5
-statut: À démarrer
+statut: En recette
 persona: PERSONA-08
 created: 2026-06-05
 updated: 2026-06-05
@@ -60,6 +60,7 @@ And les totaux agrégés restent cohérents avec la page retournée
 - Pagination par curseur.
 - Validation JSON Schema côté tests.
 - Audit de chaque consultation par client machine.
+- Réconciliation 2026-06-25 : endpoints de consultation/apercu/schema présents ; recette à finir sur contrat OpenAPI, pagination et scope machine `sige.read`.
 
 ## 📊 NFR
 

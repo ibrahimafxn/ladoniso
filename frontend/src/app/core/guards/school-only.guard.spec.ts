@@ -3,16 +3,21 @@ import { provideRouter, Router } from '@angular/router';
 import { schoolOnlyGuard } from './school-only.guard';
 import { AuthService } from '../auth/auth.service';
 
-function mockRoles(authService: { hasRole: jest.Mock }, userRoles: string[]) {
+function mockRoles(
+  authService: { hasRole: jest.Mock; currentUser: jest.Mock },
+  userRoles: string[],
+  ecoleId = '',
+) {
   authService.hasRole.mockImplementation((role: string) => userRoles.includes(role));
+  authService.currentUser.mockReturnValue({ roles: userRoles, ecoleId });
 }
 
 describe('schoolOnlyGuard', () => {
-  let authService: { hasRole: jest.Mock };
+  let authService: { hasRole: jest.Mock; currentUser: jest.Mock };
   let router: Router;
 
   beforeEach(() => {
-    authService = { hasRole: jest.fn() };
+    authService = { hasRole: jest.fn(), currentUser: jest.fn().mockReturnValue({ roles: [] }) };
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
     });
@@ -21,7 +26,7 @@ describe('schoolOnlyGuard', () => {
 
   it('autorise les rôles école à rester sur les pages école', () => {
     for (const role of ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']) {
-      mockRoles(authService, [role]);
+      mockRoles(authService, [role], 'ecole-1');
       const result = TestBed.runInInjectionContext(() => schoolOnlyGuard({} as never, {} as never));
       expect(result).toBe(true);
     }
@@ -33,7 +38,7 @@ describe('schoolOnlyGuard', () => {
     expect(result).toEqual(router.createUrlTree(['/supervision']));
   });
 
-  it.each(['SUPERVISEUR_MENA', 'MINISTRE', 'DGPE', 'DPS', 'DISI'])(
+  it.each(['SUPERVISEUR_MENA', 'MINISTRE', 'DGPE', 'DPS', 'DISI', 'DESPS'])(
     'redirige %s vers le pilotage national',
     (role) => {
       mockRoles(authService, [role]);
@@ -42,7 +47,7 @@ describe('schoolOnlyGuard', () => {
     },
   );
 
-  it.each(['DRH', 'DAFP', 'DESPS', 'DPFC', 'DECO', 'DELC', 'DOB', 'DMOSS', 'DVS', 'DTSI'])(
+  it.each(['DRH', 'DAFP', 'DPFC', 'DECO', 'DELC', 'DOB', 'DMOSS', 'DVS', 'DTSI'])(
     'redirige %s vers le portail institutionnel',
     (role) => {
       mockRoles(authService, [role]);
@@ -59,4 +64,10 @@ describe('schoolOnlyGuard', () => {
       expect(result).toEqual(router.createUrlTree(['/pilotage-territorial']));
     },
   );
+
+  it('redirige un rôle institutionnel même si un ecoleId est présent', () => {
+    mockRoles(authService, ['DRH'], 'ecole-1');
+    const result = TestBed.runInInjectionContext(() => schoolOnlyGuard({} as never, {} as never));
+    expect(result).toEqual(router.createUrlTree(['/institutionnel']));
+  });
 });

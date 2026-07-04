@@ -4,20 +4,18 @@ export type ThemePreference = 'system' | 'light' | 'dark' | 'contrast';
 export type EffectiveTheme = 'light' | 'dark' | 'contrast';
 export type DensityPreference = 'comfortable' | 'standard' | 'compact';
 export type FontSizePreference = 'small' | 'normal' | 'large' | 'xlarge';
-export type DatasetModePreference = 'live' | 'demo-ministere' | 'pilot';
-export type DefaultScopePreference = 'auto' | 'national' | 'territorial' | 'school';
-export type TableRowsPreference = 10 | 25 | 50 | 100;
 
 export interface UiPreferences {
   theme: ThemePreference;
   density: DensityPreference;
   fontSize: FontSizePreference;
   reduceMotion: boolean;
-  datasetMode: DatasetModePreference;
-  schoolYear: string;
-  defaultScope: DefaultScopePreference;
-  tableRows: TableRowsPreference;
-  hideResolved: boolean;
+  /**
+   * Affiche, au 3e trimestre du bulletin, une proposition de décision de fin
+   * d'année (admis/maintenu). Désactivé par défaut : la décision reste du
+   * ressort du conseil des maîtres (réglementation ivoirienne).
+   */
+  bulletinDecision: boolean;
 }
 
 const STORAGE_KEY = 'doniso.uiPreferences';
@@ -27,11 +25,7 @@ const DEFAULT_PREFERENCES: UiPreferences = {
   density: 'standard',
   fontSize: 'normal',
   reduceMotion: false,
-  datasetMode: 'live',
-  schoolYear: '2025-2026',
-  defaultScope: 'auto',
-  tableRows: 25,
-  hideResolved: true,
+  bulletinDecision: false,
 };
 
 @Injectable({ providedIn: 'root' })
@@ -121,25 +115,10 @@ export class PreferencesService {
         typeof value.reduceMotion === 'boolean'
           ? value.reduceMotion
           : DEFAULT_PREFERENCES.reduceMotion,
-      datasetMode: this.oneOf(
-        value.datasetMode,
-        ['live', 'demo-ministere', 'pilot'],
-        DEFAULT_PREFERENCES.datasetMode,
-      ),
-      schoolYear:
-        typeof value.schoolYear === 'string' && value.schoolYear.trim()
-          ? value.schoolYear.trim()
-          : DEFAULT_PREFERENCES.schoolYear,
-      defaultScope: this.oneOf(
-        value.defaultScope,
-        ['auto', 'national', 'territorial', 'school'],
-        DEFAULT_PREFERENCES.defaultScope,
-      ),
-      tableRows: this.oneOf(value.tableRows, [10, 25, 50, 100], DEFAULT_PREFERENCES.tableRows),
-      hideResolved:
-        typeof value.hideResolved === 'boolean'
-          ? value.hideResolved
-          : DEFAULT_PREFERENCES.hideResolved,
+      bulletinDecision:
+        typeof value.bulletinDecision === 'boolean'
+          ? value.bulletinDecision
+          : DEFAULT_PREFERENCES.bulletinDecision,
     };
   }
 
@@ -161,11 +140,8 @@ export class PreferencesService {
 
     const root = document.documentElement;
     root.dataset['theme'] = effectiveTheme;
-    // US-UX-03 — `accent` retiré : couleur uniforme inter-rôles, plus d'écriture data-accent.
     root.dataset['density'] = preferences.density;
     root.dataset['fontSize'] = preferences.fontSize;
-    root.dataset['datasetMode'] = preferences.datasetMode;
-    root.dataset['tableRows'] = `${preferences.tableRows}`;
     root.classList.toggle('dark', effectiveTheme === 'dark' || effectiveTheme === 'contrast');
     root.classList.toggle('contrast', effectiveTheme === 'contrast');
     root.classList.toggle('reduce-motion', preferences.reduceMotion);

@@ -23,8 +23,13 @@ export interface DemographieNationale {
   totalFilles: number;
   tauxFilles: number;
   totalEnseignants: number;
+  /** Enseignants rattachés à une école (= somme des effectifs par DRENA). */
+  enseignantsRattaches: number;
+  /** Enseignants sans école de rattachement (comptés au national, pas au régional). */
+  enseignantsNonRattaches: number;
   ratioGlobal: number | null;
   parCycle: Array<{ cycle: CycleScolaire; nbEleves: number }>;
+  /** Ratio élèves / enseignant titulaire par cycle (null si aucun titulaire connu). */
   ratioParCycle: Array<{ cycle: CycleScolaire; ratio: number | null }>;
 }
 
@@ -162,6 +167,52 @@ export interface InclusionNationale {
   parRegion: Array<{ region: string; count: number }>;
 }
 
+export interface ConformiteArtciNationale {
+  generatedAt: string;
+  statut: {
+    label: string;
+    regime: string;
+    certification: string;
+  };
+  consentements: {
+    totalEleves: number;
+    documentes: number;
+    actifs: number;
+    refus: number;
+    retraits: number;
+    nonRenseignes: number;
+    tauxDocumentation: number;
+  };
+  donneesSensibles: {
+    elevesAvecSante: number;
+    tauxElevesAvecSante: number;
+    mesure: string;
+  };
+  droitsPersonnes: {
+    exports30j: number;
+    effacements30j: number;
+    operationsConsentement30j: number;
+    base: string;
+  };
+  audit: {
+    total30j: number;
+    disi30j: number;
+    accesSante30j: number;
+    chaine: string;
+  };
+  accesPrivilegies: {
+    comptes: number;
+    mfaActif: number;
+    tauxMfa: number;
+    comptesDemo: number;
+  };
+  residenceDonnees: {
+    statut: string;
+    engagement: string;
+  };
+  pointsCadrage: string[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class PilotageNationalApiService {
   private http = inject(HttpClient);
@@ -209,6 +260,10 @@ export class PilotageNationalApiService {
 
   getInclusion() {
     return this.http.get<InclusionNationale>(`${this.base}/inclusion`);
+  }
+
+  getConformiteArtci() {
+    return this.http.get<ConformiteArtciNationale>(`${this.base}/conformite-artci`);
   }
 
   /** Bilan national sectoriel (DESPS) au format Excel — binaire. */

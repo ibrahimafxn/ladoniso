@@ -52,6 +52,19 @@ export class ConnecteurSigeController {
     return this.service.validateSchema();
   }
 
+  /**
+   * GET /qualite?anneeScol=&region= — indice de qualité de la donnée
+   * remontée au SIGE (US-SIGE-08) : score par établissement + consolidation
+   * nationale/DRENA et classement des établissements à relancer.
+   */
+  @Get('qualite')
+  qualite(
+    @Query('anneeScol') anneeScol: string,
+    @Query('region') region?: string,
+  ) {
+    return this.service.getQualiteDonnee(anneeScol, region || undefined);
+  }
+
   /** GET /delta?since=2026-05-01T00:00:00Z — synchronisation incrémentale pilote. */
   @Get('delta')
   delta(@Query('since') since?: string) {

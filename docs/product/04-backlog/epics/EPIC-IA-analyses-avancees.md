@@ -2,12 +2,12 @@
 id: EPIC-IA
 titre: IA & Analyses avancées
 priorité: Haute
-statut: À démarrer
+statut: En cours
 owner: PO Doniso + Data Scientist (à recruter)
 date_creation: 2026-05-27
 date_cible: 2027-09-30
-stories_count: 10
-points_total: 75
+stories_count: 11
+points_total: 88
 ---
 
 # 🟥 [EPIC-IA] IA & Analyses avancées
@@ -49,8 +49,8 @@ Apport d'intelligence sur les données collectées : détection automatique d'an
 
 | ID | Titre | Priorité | Points | Statut |
 |----|-------|----------|--------|--------|
-| [US-IA-01](../user-stories/US-IA-01-absences-anormales.md) | Absences anormales | 🔴 Haute | 13 | À démarrer (à découper) |
-| [US-IA-02](../user-stories/US-IA-02-analyse-predictive.md) | Analyse prédictive | 🟠 Moyenne | 13 | À démarrer (à découper) |
+| [US-IA-01](../user-stories/US-IA-01-absences-anormales.md) | Absences anormales | 🔴 Haute | 13 | En cours |
+| [US-IA-02](../user-stories/US-IA-02-analyse-predictive.md) | Analyse prédictive | 🟠 Moyenne | 13 | En cours |
 | [US-IA-03](../user-stories/US-IA-03-diagnostic-pedagogique.md) | Diagnostic pédagogique personnalisé | 🔴 Haute | 8 | En cours |
 | [US-IA-04](../user-stories/US-IA-04-guides-valides-direction.md) | Guides maison validés par la direction | 🔴 Haute | 5 | À démarrer |
 | [US-IA-05](../user-stories/US-IA-05-espace-parent-aide-maison.md) | Espace parent Aide maison | 🔴 Haute | 8 | En cours |
@@ -59,6 +59,7 @@ Apport d'intelligence sur les données collectées : détection automatique d'an
 | [US-IA-08](../user-stories/US-IA-08-file-validation-direction-aide-maison.md) | File de validation direction Aide maison | 🔴 Haute | 5 | En cours |
 | [US-IA-09](../user-stories/US-IA-09-bibliotheque-guides-maison-staff.md) | Bibliothèque staff de guides maison | 🔴 Haute | 5 | En cours |
 | [US-IA-10](../user-stories/US-IA-10-assistant-ia-staff-transversal.md) | Assistant IA staff transversal | 🔴 Haute | 8 | En cours |
+| [US-IA-11](../user-stories/US-IA-11-ews-decrochage-dob-connect.md) | EWS décrochage interopérable DOB Connect | 🔴 Haute | 13 | En recette |
 
 ## Découpage agile proposé
 
@@ -89,3 +90,5 @@ Apport d'intelligence sur les données collectées : détection automatique d'an
 ## Notes
 
 Stories à 13 pts → à découper. Aligné sur V2-41, V2-42 et le nouveau module "Aide à la maison" attendu pour différencier Doniso auprès des partenaires investis dans l'éducation en Afrique.
+
+Réconciliation 2026-06-25 : modules `aide-maison` et assistant staff présents ; prototype local EWS détecté dans l'espace de travail mais non versionné Git. Les stories prédictives restent en cours, pas faites, jusqu'à commit, tests, contrat DOB Connect et registre IA validés.

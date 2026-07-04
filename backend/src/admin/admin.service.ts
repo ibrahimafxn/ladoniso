@@ -33,6 +33,7 @@ export class AdminService {
     const now = new Date();
     const hier = new Date(now);
     hier.setDate(hier.getDate() - 1);
+    const dansSeptJours = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
     const [
       totalEcoles,
@@ -52,7 +53,7 @@ export class AdminService {
       this.schoolModel
         .countDocuments({
           statut: 'trial',
-          trialEndsAt: { $lte: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
+          trialEndsAt: { $gte: now, $lte: dansSeptJours },
         })
         .exec(),
       this.userModel.countDocuments().exec(),

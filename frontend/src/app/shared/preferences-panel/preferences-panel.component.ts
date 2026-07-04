@@ -1,14 +1,12 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, inject } from '@angular/core';
+import { Component, HostListener, computed, inject } from '@angular/core';
 import {
-  DatasetModePreference,
-  DefaultScopePreference,
   DensityPreference,
   FontSizePreference,
   PreferencesService,
-  TableRowsPreference,
   ThemePreference,
 } from '../../core/services/preferences.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 
 interface PreferenceOption<T extends string | number> {
@@ -16,6 +14,9 @@ interface PreferenceOption<T extends string | number> {
   labelKey: string;
   descriptionKey?: string;
 }
+
+/** Rôles ayant accès aux réglages « bulletins » (direction d'établissement). */
+const STAFF_ROLES = ['DIRECTEUR', 'ADMIN', 'ENSEIGNANT'];
 
 @Component({
   selector: 'app-preferences-panel',
@@ -27,6 +28,12 @@ interface PreferenceOption<T extends string | number> {
 export class PreferencesPanelComponent {
   readonly preferences = inject(PreferencesService);
   readonly ts = inject(TranslationService);
+  private readonly auth = inject(AuthService);
+
+  /** Section « Bulletins » réservée à la direction / aux enseignants. */
+  readonly showBulletinSettings = computed(() =>
+    (this.auth.currentUser()?.roles ?? []).some((r) => STAFF_ROLES.includes(r)),
+  );
 
   readonly themeOptions: ReadonlyArray<PreferenceOption<ThemePreference>> = [
     {
@@ -64,33 +71,6 @@ export class PreferencesPanelComponent {
     { value: 'xlarge', labelKey: 'preferences.fontXLarge' },
   ];
 
-  readonly datasetOptions: ReadonlyArray<PreferenceOption<DatasetModePreference>> = [
-    {
-      value: 'live',
-      labelKey: 'preferences.datasetLive',
-      descriptionKey: 'preferences.datasetLiveDesc',
-    },
-    {
-      value: 'demo-ministere',
-      labelKey: 'preferences.datasetDemo',
-      descriptionKey: 'preferences.datasetDemoDesc',
-    },
-    {
-      value: 'pilot',
-      labelKey: 'preferences.datasetPilot',
-      descriptionKey: 'preferences.datasetPilotDesc',
-    },
-  ];
-
-  readonly scopeOptions: ReadonlyArray<PreferenceOption<DefaultScopePreference>> = [
-    { value: 'auto', labelKey: 'preferences.scopeAuto' },
-    { value: 'national', labelKey: 'preferences.scopeNational' },
-    { value: 'territorial', labelKey: 'preferences.scopeTerritorial' },
-    { value: 'school', labelKey: 'preferences.scopeSchool' },
-  ];
-
-  readonly tableRowOptions: readonly TableRowsPreference[] = [10, 25, 50, 100];
-
   setTheme(value: ThemePreference): void {
     this.preferences.update('theme', value);
   }
@@ -103,29 +83,12 @@ export class PreferencesPanelComponent {
     this.preferences.update('fontSize', value);
   }
 
-  setDatasetMode(value: DatasetModePreference): void {
-    this.preferences.update('datasetMode', value);
-  }
-
-  setDefaultScope(value: DefaultScopePreference): void {
-    this.preferences.update('defaultScope', value);
-  }
-
-  setTableRows(value: TableRowsPreference): void {
-    this.preferences.update('tableRows', value);
-  }
-
   setReduceMotion(value: boolean): void {
     this.preferences.update('reduceMotion', value);
   }
 
-  setHideResolved(value: boolean): void {
-    this.preferences.update('hideResolved', value);
-  }
-
-  setSchoolYear(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    this.preferences.update('schoolYear', input.value);
+  setBulletinDecision(value: boolean): void {
+    this.preferences.update('bulletinDecision', value);
   }
 
   @HostListener('document:keydown.escape')

@@ -12,6 +12,8 @@ import {
 } from '../../core/services/appreciations-api.service';
 import { AppreciationEditorComponent } from '../appreciation-editor/appreciation-editor.component';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
+import { SchoolsApiService } from '../../core/services/schools-api.service';
+import { PreferencesService } from '../../core/services/preferences.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 
 interface BulletinData {
@@ -42,7 +44,11 @@ export class BulletinsSectionComponent implements OnInit {
   private acquisApi = inject(AcquisApiService);
   private appreciationsApi = inject(AppreciationsApiService);
   private presencesApi = inject(PresencesApiService);
+  private schoolsApi = inject(SchoolsApiService);
+  private prefs = inject(PreferencesService);
 
+  /** Nom réel de l'établissement (en-tête du bulletin). */
+  ecoleNom = signal<string>('');
   sections = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
   periode = signal(currentSchoolYear());
@@ -62,9 +68,55 @@ export class BulletinsSectionComponent implements OnInit {
     () => this.sections().find((s) => s._id === this.selectedSectionId()) ?? null,
   );
 
+  /** Trimestre APC sélectionné (bulletin trimestriel ivoirien). */
+  trimestre = signal<'T1' | 'T2' | 'T3'>('T1');
+
+  readonly trimestres: ReadonlyArray<{ key: 'T1' | 'T2' | 'T3'; label: string }> = [
+    { key: 'T1', label: '1er trimestre' },
+    { key: 'T2', label: '2e trimestre' },
+    { key: 'T3', label: '3e trimestre' },
+  ];
+
+  /** Période « acquis » (semestre technique) dérivée de l'année + du trimestre. */
+  readonly trimestrePeriode = computed(() => {
+    const [y0, y1] = this.periode().split('-');
+    const y1n = y1 ?? String(+y0 + 1);
+    const map: Record<'T1' | 'T2' | 'T3', string> = {
+      T1: `${y0}-S1`,
+      T2: `${y0}-S2`,
+      T3: `${y1n}-S1`,
+    };
+    return map[this.trimestre()];
+  });
+
+  readonly trimestreLabel = computed(
+    () => this.trimestres.find((t) => t.key === this.trimestre())?.label ?? '',
+  );
+
+  /** Bornes calendaires du trimestre (assiduité). */
+  private trimestreBornes(): { debut: string; fin: string } {
+    const [y0, y1] = this.periode().split('-');
+    const y1n = y1 ?? String(+y0 + 1);
+    const map: Record<'T1' | 'T2' | 'T3', { debut: string; fin: string }> = {
+      T1: { debut: `${y0}-09-01`, fin: `${y0}-11-30` },
+      T2: { debut: `${y0}-12-01`, fin: `${y1n}-02-28` },
+      T3: { debut: `${y1n}-03-01`, fin: `${y1n}-05-31` },
+    };
+    return map[this.trimestre()];
+  }
+
+  changerTrimestre(t: 'T1' | 'T2' | 'T3'): void {
+    this.trimestre.set(t);
+    this.load();
+  }
+
   ngOnInit(): void {
     const ecoleId = this.ecoleId();
     if (!ecoleId) return;
+    this.schoolsApi.getMonEcole().subscribe({
+      next: (e) => this.ecoleNom.set(e?.nom ?? ''),
+      error: () => this.ecoleNom.set(''),
+    });
     this.sectionsApi.getByEcole(ecoleId).subscribe({
       next: (list) => {
         this.sections.set(list.filter((s) => s.active));
@@ -82,15 +134,14 @@ export class BulletinsSectionComponent implements OnInit {
   load(): void {
     const sectionId = this.selectedSectionId();
     const ecoleId = this.ecoleId();
-    const periode = this.periode();
     if (!sectionId || !ecoleId) return;
 
     this.loading.set(true);
     this.error.set(null);
 
-    const annee = periode.split('-');
-    const dateDebut = `${annee[0]}-09-01`;
-    const dateFin = `${annee[1] ?? String(+annee[0] + 1)}-07-01`;
+    // Bulletin TRIMESTRIEL (APC) : acquis, appréciation et assiduité du trimestre.
+    const per = this.trimestrePeriode();
+    const { debut: dateDebut, fin: dateFin } = this.trimestreBornes();
 
     this.elevesApi.getEleves(ecoleId).subscribe({
       next: (all) => {
@@ -102,10 +153,8 @@ export class BulletinsSectionComponent implements OnInit {
         }
 
         forkJoin({
-          acquis: forkJoin(eleves.map((e) => this.acquisApi.getByEleve(e._id, periode))),
-          appreciations: forkJoin(
-            eleves.map((e) => this.appreciationsApi.getByEleve(e._id, periode)),
-          ),
+          acquis: forkJoin(eleves.map((e) => this.acquisApi.getByEleve(e._id, per))),
+          appreciations: forkJoin(eleves.map((e) => this.appreciationsApi.getByEleve(e._id, per))),
           stats: forkJoin(
             eleves.map((e) => this.presencesApi.getStats(ecoleId, dateDebut, dateFin, [e._id])),
           ),
@@ -153,6 +202,33 @@ export class BulletinsSectionComponent implements OnInit {
     const total = b.acquis.length;
     if (!total) return 0;
     return Math.round((b.acquis.filter((a) => a.niveau === 'acquis').length / total) * 100);
+  }
+
+  /**
+   * La décision de fin d'année ne s'affiche qu'au 3e trimestre ET si la
+   * direction a activé l'option dans ses préférences (désactivée par défaut).
+   */
+  readonly estFinAnnee = computed(
+    () => this.trimestre() === 'T3' && this.prefs.preferences().bulletinDecision,
+  );
+
+  /**
+   * Proposition de décision de fin d'année, fondée sur le taux de compétences
+   * acquises. Reste une PROPOSITION : le conseil des maîtres décide (pratique
+   * ivoirienne). Seuil indicatif : ≥ 50 % de compétences acquises → admission.
+   */
+  decision(b: BulletinData): { texte: string; favorable: boolean; evaluable: boolean } {
+    if (b.acquis.length === 0) {
+      return { texte: 'Décision différée — évaluations à compléter', favorable: false, evaluable: false };
+    }
+    const favorable = this.pct(b) >= 50;
+    return {
+      texte: favorable
+        ? 'Admis(e) en classe supérieure'
+        : 'Maintenu(e) dans la classe (redoublement)',
+      favorable,
+      evaluable: true,
+    };
   }
 
   niveauClass(n: string): string {

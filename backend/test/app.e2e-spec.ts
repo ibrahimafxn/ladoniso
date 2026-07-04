@@ -53,7 +53,7 @@ function makeToken(
   return jwtService.sign(
     {
       sub: opts.userId ?? new Types.ObjectId().toHexString(),
-      email: 'test@ent.ml',
+      email: 'test@ent.ci',
       realm_access: { roles },
       mfa_verified: opts.mfaVerified ?? true,
       ecole_id: opts.ecoleId,
@@ -168,7 +168,7 @@ describe('AppController (e2e)', () => {
     it('retourne 401 si les identifiants Keycloak sont invalides', () => {
       return request(app.getHttpServer())
         .post('/api/v1/auth/login')
-        .send({ email: 'bad@test.ml', password: 'wrong' })
+        .send({ email: 'bad@test.ci', password: 'wrong' })
         .expect(401);
     });
   });
@@ -605,7 +605,7 @@ describe('AppController (e2e)', () => {
       // Signer un token sans le champ sub
       const tokenWithoutSub = jwtService.sign(
         {
-          email: 'test@test.ml',
+          email: 'test@test.ci',
           realm_access: { roles: ['DIRECTEUR'] },
           mfa_verified: true,
         },
@@ -621,7 +621,7 @@ describe('AppController (e2e)', () => {
       const tokenNoRoles = jwtService.sign(
         {
           sub: new Types.ObjectId().toHexString(),
-          email: 'test@test.ml',
+          email: 'test@test.ci',
           mfa_verified: true,
         },
         { secret: JWT_SECRET },
@@ -638,7 +638,7 @@ describe('AppController (e2e)', () => {
       const tokenNoMfa = jwtService.sign(
         {
           sub: new Types.ObjectId().toHexString(),
-          email: 'test@test.ml',
+          email: 'test@test.ci',
           realm_access: { roles: ['DIRECTEUR'] },
           // pas de mfa_verified → false par défaut
         },

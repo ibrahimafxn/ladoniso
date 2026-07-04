@@ -58,6 +58,10 @@ import { AlertingModule } from './alerting/alerting.module';
 import { PaiementsMobileModule } from './paiements-mobile/paiements-mobile.module';
 import { CantineModule } from './cantine/cantine.module';
 import { AideMaisonModule } from './aide-maison/aide-maison.module';
+import { EwsModule } from './ews/ews.module';
+import { RegistreIaModule } from './registre-ia/registre-ia.module';
+import { DataResidencyModule } from './data-residency/data-residency.module';
+import { DsarModule } from './dsar/dsar.module';
 import { InstitutionnelModule } from './institutionnel/institutionnel.module';
 import { PushModule } from './push/push.module';
 import { BullModule } from '@nestjs/bull';
@@ -155,6 +159,10 @@ import { ScheduleModule } from '@nestjs/schedule';
     PaiementsMobileModule,
     CantineModule,
     AideMaisonModule,
+    EwsModule,
+    RegistreIaModule,
+    DataResidencyModule,
+    DsarModule,
     InstitutionnelModule,
     PushModule,
   ],

@@ -1,36 +1,49 @@
 @if (meteo(); as m) {
-  <div class="me-card" [style.background]="m.couleurBg" [style.border-color]="m.couleur + '44'">
+  <div class="me-card" [style.--me-color]="m.couleur" [style.--me-bg]="m.couleurBg">
+    <span class="me-glow" aria-hidden="true"></span>
+    <span class="me-watermark" aria-hidden="true">{{ m.emoji }}</span>
 
-    <!-- ══ Partie gauche : jauge + icône ════════════════════════════════ -->
+    <!-- ══ Jauge score ═══════════════════════════════════════════════════ -->
     <div class="me-left">
       <div class="me-gauge-wrap">
         <svg class="me-gauge" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-          <!-- Piste de fond -->
+          <defs>
+            <linearGradient id="meGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" [attr.stop-color]="m.couleur" stop-opacity="0.45" />
+              <stop offset="1" [attr.stop-color]="m.couleur" stop-opacity="1" />
+            </linearGradient>
+          </defs>
           <circle class="me-gauge__track" cx="50" cy="50" r="40" />
-          <!-- Arc de données -->
           <circle
             class="me-gauge__fill"
-            cx="50" cy="50" r="40"
-            [style.stroke]="m.couleur"
+            cx="50"
+            cy="50"
+            r="40"
+            [attr.stroke]="'url(#meGrad)'"
             [attr.stroke-dasharray]="circ"
             [attr.stroke-dashoffset]="dashOffset()"
           />
-          <!-- Emoji météo centré -->
-          <text class="me-gauge__emoji" x="50" y="54" text-anchor="middle">{{ m.emoji }}</text>
         </svg>
-        <span class="me-score" [style.color]="m.couleur">{{ m.score }}</span>
+        <div class="me-gauge__center">
+          <span class="me-gauge__emoji">{{ m.emoji }}</span>
+          <span class="me-gauge__score" [style.color]="m.couleur">{{ m.score }}</span>
+          <span class="me-gauge__max">/ 100</span>
+        </div>
       </div>
     </div>
 
-    <!-- ══ Partie droite : titre + indicateurs ═══════════════════════════ -->
+    <!-- ══ Titre + indicateurs ═══════════════════════════════════════════ -->
     <div class="me-right">
-      <div class="me-titre" [style.color]="m.couleur">{{ m.emoji }} {{ m.titre }}</div>
-      <div class="me-soustitre">{{ m.soustitre }}</div>
+      <span class="me-badge">
+        <span class="me-badge__emoji">{{ m.emoji }}</span>
+        {{ m.titre }}
+      </span>
+      <p class="me-soustitre">{{ m.soustitre }}</p>
 
       <div class="me-indicateurs">
         @for (ind of m.indicateurs; track ind.label) {
           <div class="me-ind" [class.me-ind--ok]="ind.ok" [class.me-ind--ko]="!ind.ok">
-            <span class="me-ind__dot">{{ ind.ok ? '✅' : '⚠️' }}</span>
+            <span class="me-ind__icon">{{ ind.ok ? '✓' : '!' }}</span>
             <div class="me-ind__body">
               <span class="me-ind__label">{{ ind.label }}</span>
               <span class="me-ind__detail">{{ ind.detail }}</span>
@@ -39,6 +52,5 @@
         }
       </div>
     </div>
-
   </div>
 }

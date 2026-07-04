@@ -4,7 +4,7 @@ titre: Comptes de démonstration institutionnels
 epic: EPIC-GOV
 priorité: Haute
 points: 5
-statut: À démarrer
+statut: En recette
 sprint: V2-S1
 persona: PERSONA-07
 created: 2026-06-05

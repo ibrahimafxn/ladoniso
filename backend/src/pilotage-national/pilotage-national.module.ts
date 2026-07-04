@@ -8,6 +8,10 @@ import { Evaluation, EvaluationSchema } from '../evaluations/evaluation.schema';
 import { Frais, FraisSchema } from '../frais/frais.schema';
 import { Paiement, PaiementSchema } from '../frais/paiement.schema';
 import { Facility, FacilitySchema } from '../facility/facility.schema';
+import {
+  JournalAcces,
+  JournalAccesSchema,
+} from '../logs/journal-acces.schema';
 import { AuthModule } from '../auth/auth.module';
 import { PilotageNationalService } from './pilotage-national.service';
 import { PilotageNationalController } from './pilotage-national.controller';
@@ -25,6 +29,7 @@ import { BilanNationalXlsxFormatter } from './bilan-national-xlsx.formatter';
       { name: Frais.name, schema: FraisSchema },
       { name: Paiement.name, schema: PaiementSchema },
       { name: Facility.name, schema: FacilitySchema },
+      { name: JournalAcces.name, schema: JournalAccesSchema },
     ]),
   ],
   providers: [PilotageNationalService, BilanNationalXlsxFormatter],

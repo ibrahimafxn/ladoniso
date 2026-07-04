@@ -2,7 +2,7 @@
 id: EPIC-GOV
 titre: Profils institutionnels MENANET
 priorité: Haute
-statut: À démarrer
+statut: En cours
 owner: PO Doniso + Référent MENET-FP
 date_creation: 2026-06-05
 date_cible: 2027-06-30
@@ -77,10 +77,10 @@ Règle mot de passe démonstration : valeur fournie par `INSTITUTIONAL_DEMO_PASS
 
 | ID | Titre | Priorité | Points | Statut |
 |----|-------|----------|--------|--------|
-| [US-GOV-01](../user-stories/US-GOV-01-referentiel-directions-menanet.md) | Référentiel des directions MENANET | 🔴 Haute | 5 | À démarrer |
-| [US-GOV-02](../user-stories/US-GOV-02-rbac-institutionnel.md) | RBAC institutionnel par mission | 🔴 Haute | 8 | À démarrer |
-| [US-GOV-03](../user-stories/US-GOV-03-comptes-demo-institutionnels.md) | Comptes de démonstration institutionnels | 🔴 Haute | 5 | À démarrer |
-| [US-GOV-04](../user-stories/US-GOV-04-vues-metier-directions.md) | Vues métier par direction | 🔴 Haute | 13 | À démarrer |
+| [US-GOV-01](../user-stories/US-GOV-01-referentiel-directions-menanet.md) | Référentiel des directions MENANET | 🔴 Haute | 5 | En recette |
+| [US-GOV-02](../user-stories/US-GOV-02-rbac-institutionnel.md) | RBAC institutionnel par mission | 🔴 Haute | 8 | En recette |
+| [US-GOV-03](../user-stories/US-GOV-03-comptes-demo-institutionnels.md) | Comptes de démonstration institutionnels | 🔴 Haute | 5 | En recette |
+| [US-GOV-04](../user-stories/US-GOV-04-vues-metier-directions.md) | Vues métier par direction | 🔴 Haute | 13 | En cours |
 
 ## Découpage agile proposé
 

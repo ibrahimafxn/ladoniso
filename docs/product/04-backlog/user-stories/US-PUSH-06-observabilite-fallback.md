@@ -4,7 +4,7 @@ titre: Observabilité et fallback multicanal
 epic: EPIC-PUSH
 priorité: Haute
 points: 8
-statut: À démarrer
+statut: En cours
 persona: PERSONA-08
 created: 2026-06-07
 ---

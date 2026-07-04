@@ -18,6 +18,7 @@ import {
 import { CryptoService } from '../crypto/crypto.service';
 import { UploadService } from '../upload/upload.service';
 import { OppositionDto } from './dto/opposition.dto';
+import { RectificationDto } from './dto/rectification.dto';
 
 // Registre des traitements Art. 30 RGPD (statique)
 const REGISTRE = [
@@ -437,11 +438,56 @@ export class RgpdService {
     };
   }
 
-  /** Art.30 — Registre des traitements */
-  getRegistre() {
+  /**
+   * Art.16 — Droit de rectification. Enregistre une demande de correction
+   * (donnée erronée → valeur souhaitée) dans le journal et renvoie l'échéance
+   * légale de traitement (< 30 j). La validation effective relève de la
+   * direction / du DPO (pas de mutation automatique des données).
+   */
+  async rectification(dto: RectificationDto, userId: string) {
+    const id = new Types.ObjectId(dto.eleveId);
+    const eleve = await this.eleveModel.findById(id).lean().exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    await this.journalModel.create({
+      ecoleId: eleve.ecoleId,
+      userId,
+      action: 'UPDATE_ELEVE',
+      ressource: `rectification:${dto.champ}:${dto.eleveId}`,
+      timestamp: new Date(),
+    });
+
+    const echeance = new Date();
+    echeance.setDate(echeance.getDate() + 30);
+
     return {
-      responsable: 'Direction Donisô ENT',
-      dpo: 'À désigner',
+      message: 'Demande de rectification enregistrée (Art. 16).',
+      eleveId: dto.eleveId,
+      champ: dto.champ,
+      valeurSouhaitee: dto.valeurSouhaitee,
+      motif: dto.motif,
+      statut: 'EN_ATTENTE_VALIDATION',
+      echeanceLegale: echeance.toISOString(),
+    };
+  }
+
+  /**
+   * Art.30 — Registre des traitements. Le DPO est paramétrable via les
+   * variables d'environnement DPO_NOM / DPO_EMAIL (désignation exigée par le
+   * régime d'autorisation ARTCI) ; fallback explicite si non renseigné.
+   */
+  getRegistre() {
+    const dpoNom = process.env.DPO_NOM?.trim();
+    const dpoEmail = process.env.DPO_EMAIL?.trim();
+    return {
+      responsable:
+        process.env.DPO_RESPONSABLE?.trim() || 'Direction Donisô ENT',
+      dpo: dpoNom
+        ? dpoEmail
+          ? `${dpoNom} <${dpoEmail}>`
+          : dpoNom
+        : 'À désigner',
+      dpoDesigne: Boolean(dpoNom),
       traitements: REGISTRE,
       dateMAJ: '2026-03-21',
     };

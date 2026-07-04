@@ -83,6 +83,7 @@ function makeSummary(child: Eleve, patch: Partial<ParentSummary> = {}): ParentSu
       present: 0,
       absent: 0,
       justifie: 0,
+      cantine: 0,
       total: 0,
       tauxPresent: 0,
     },
@@ -223,5 +224,25 @@ describe('ParentDashboardComponent', () => {
 
     expect(fixture.componentInstance.selectedChildId()).toBe('child-b');
     expect(localStorage.getItem('parent-selected-child:ecole-1:parent-1')).toBe('child-b');
+  });
+
+  it('compte cantine comme présence effective et justifié comme absence dans les KPI parent', () => {
+    fixture = TestBed.createComponent(ParentDashboardComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.selectedChildSummary.set(
+      makeSummary(ENFANTS[0], {
+        presences: [
+          { _id: 'p1', ecoleId: 'ecole-1', eleveId: 'child-a', date: '2026-05-01', session: 'matin', statut: 'present', saisiPar: 'u1' },
+          { _id: 'p2', ecoleId: 'ecole-1', eleveId: 'child-a', date: '2026-05-02', session: 'matin', statut: 'cantine', saisiPar: 'u1' },
+          { _id: 'p3', ecoleId: 'ecole-1', eleveId: 'child-a', date: '2026-05-03', session: 'matin', statut: 'absent', saisiPar: 'u1' },
+          { _id: 'p4', ecoleId: 'ecole-1', eleveId: 'child-a', date: '2026-05-04', session: 'matin', statut: 'justifie', saisiPar: 'u1' },
+        ],
+      }),
+    );
+
+    expect(component.presentsCountFor('child-a')).toBe(2);
+    expect(component.absentsCountFor('child-a')).toBe(2);
+    expect(component.tauxPresenceFor('child-a')).toBe(50);
   });
 });

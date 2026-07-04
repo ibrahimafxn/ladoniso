@@ -1,0 +1,35 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { finalize } from 'rxjs';
+import { RegistreIaApiService, RegistreIa } from '../../core/services/registre-ia-api.service';
+
+/**
+ * Registre IA & transparence algorithmique (US-SEC-05).
+ * Vue DPO / administrateur : fiche de transparence par traitement IA
+ * (finalité, données, logique, explicabilité, humain dans la boucle, opt-out).
+ */
+@Component({
+  selector: 'app-registre-ia',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './registre-ia.component.html',
+  styleUrls: ['./registre-ia.component.scss'],
+})
+export class RegistreIaComponent implements OnInit {
+  private api = inject(RegistreIaApiService);
+
+  registre = signal<RegistreIa | null>(null);
+  loading = signal(false);
+  error = signal<string | null>(null);
+
+  ngOnInit(): void {
+    this.loading.set(true);
+    this.api
+      .getRegistre()
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: (r) => this.registre.set(r),
+        error: () => this.error.set('Registre IA indisponible.'),
+      });
+  }
+}

@@ -76,6 +76,8 @@ describe('PilotageNationalService', () => {
             { _id: 'Fille', count: 90 },
             { _id: 'Garçon', count: 90 },
           ]),
+        // totalEleves = count des élèves actifs (définition canonique).
+        countDocuments: jest.fn().mockResolvedValue(180),
       });
       const userModel = makeModel({
         countDocuments: jest.fn().mockResolvedValue(12),
@@ -130,6 +132,81 @@ describe('PilotageNationalService', () => {
       const out = await svc.getDemographie();
       expect(out.ratioGlobal).toBeNull();
     });
+
+    it('totalEleves = élèves actifs (définition canonique), parité sur base genrée', async () => {
+      // count(actif) = 200, mais seuls 180 ont un genre renseigné (90/90).
+      // totalEleves doit suivre le compte des actifs (cohérence avec Inclusion
+      // et Carte), tandis que la parité se calcule sur les 180 genrés.
+      const eleveModel = makeModel({
+        aggregate: jest
+          .fn()
+          .mockResolvedValueOnce([])
+          .mockResolvedValueOnce([
+            { _id: 'Fille', count: 90 },
+            { _id: 'Garçon', count: 90 },
+          ]),
+        countDocuments: jest.fn().mockResolvedValue(200),
+      });
+      const userModel = makeModel({
+        countDocuments: jest.fn().mockResolvedValue(10),
+      });
+      const svc = new PilotageNationalService(
+        makeModel() as never,
+        eleveModel as never,
+        makeModel() as never,
+        userModel as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
+      );
+      const out = await svc.getDemographie();
+      expect(out.totalEleves).toBe(200); // suit count(actif), pas 180
+      expect(out.tauxFilles).toBe(50); // 90 / (90 + 90) — base genrée
+      expect(out.ratioGlobal).toBe(20); // 200 / 10
+    });
+
+    it('calcule le ratio par cycle et dédoublonne les titulaires entre niveaux', async () => {
+      const A = new Types.ObjectId();
+      const B = new Types.ObjectId();
+      const C = new Types.ObjectId();
+      const D = new Types.ObjectId();
+      const eleveModel = makeModel({
+        aggregate: jest
+          .fn()
+          // parCycle : primaire = 120 (CP1) + 80 (CP2) = 200 élèves.
+          .mockResolvedValueOnce([
+            { _id: { niveau: 'CP1' }, count: 120 },
+            { _id: { niveau: 'CP2' }, count: 80 },
+          ])
+          .mockResolvedValueOnce([{ _id: 'Fille', count: 100 }]),
+        countDocuments: jest.fn().mockResolvedValue(200),
+      });
+      const sectionModel = makeModel({
+        // Titulaires : CP1 = {A,B}, CP2 = {B,C,D} → distinct primaire = 4 (B dédoublonné).
+        aggregate: jest.fn().mockResolvedValue([
+          { _id: 'CP1', enseignants: [A, B] },
+          { _id: 'CP2', enseignants: [B, C, D] },
+        ]),
+      });
+      const svc = new PilotageNationalService(
+        makeModel() as never,
+        eleveModel as never,
+        sectionModel as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
+      );
+      const out = await svc.getDemographie();
+      const primaire = out.ratioParCycle.find((r) => r.cycle === 'primaire');
+      expect(primaire?.ratio).toBe(50); // 200 élèves / 4 titulaires distincts
+      // Aucun titulaire connu en maternelle → ratio null (pas 0 trompeur).
+      expect(out.ratioParCycle.find((r) => r.cycle === 'maternelle')?.ratio).toBeNull();
+    });
   });
 
   describe('getResultats', () => {
@@ -137,8 +214,14 @@ describe('PilotageNationalService', () => {
       const evalModel = makeModel({
         aggregate: jest
           .fn()
+          // Moyenne pondérée : sommePond / sommeCoef = 3228 / 240 = 13.45.
           .mockResolvedValueOnce([
-            { _id: 'Mathématiques', moyenne: 13.45, nbNotes: 240 },
+            {
+              _id: 'Mathématiques',
+              sommePond: 3228,
+              sommeCoef: 240,
+              nbNotes: 240,
+            },
           ])
           .mockResolvedValueOnce([
             { _id: 'Bien', count: 50 },
@@ -454,6 +537,63 @@ describe('PilotageNationalService', () => {
           }),
         ]),
       );
+    });
+  });
+
+  describe('getConformiteArtci', () => {
+    it('retourne un pré-audit agrégé sans revendiquer de certification', async () => {
+      const eleveModel = makeModel({
+        countDocuments: jest
+          .fn()
+          .mockResolvedValueOnce(100)
+          .mockResolvedValueOnce(62)
+          .mockResolvedValueOnce(18)
+          .mockResolvedValueOnce(5)
+          .mockResolvedValueOnce(12),
+      });
+      const userModel = makeModel({
+        countDocuments: jest
+          .fn()
+          .mockResolvedValueOnce(10)
+          .mockResolvedValueOnce(7)
+          .mockResolvedValueOnce(2),
+      });
+      const journalModel = makeModel({
+        countDocuments: jest
+          .fn()
+          .mockResolvedValueOnce(240)
+          .mockResolvedValueOnce(65)
+          .mockResolvedValueOnce(8)
+          .mockResolvedValueOnce(3)
+          .mockResolvedValueOnce(21)
+          .mockResolvedValueOnce(9),
+      });
+      const svc = new PilotageNationalService(
+        makeModel() as never,
+        eleveModel as never,
+        makeModel() as never,
+        userModel as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        makeModel() as never,
+        { format: jest.fn().mockResolvedValue(Buffer.from('')) } as never,
+        journalModel as never,
+      );
+
+      const out = await svc.getConformiteArtci();
+
+      expect(out.statut.certification).toBe('Non revendiquée');
+      expect(out.consentements).toMatchObject({
+        totalEleves: 100,
+        documentes: 85,
+        nonRenseignes: 15,
+        tauxDocumentation: 85,
+      });
+      expect(out.donneesSensibles.elevesAvecSante).toBe(12);
+      expect(out.accesPrivilegies.tauxMfa).toBe(70);
+      expect(out.audit.disi30j).toBe(65);
+      expect(out.pointsCadrage.length).toBeGreaterThan(0);
     });
   });
 

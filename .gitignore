@@ -1,6 +1,7 @@
 # Build artifacts
 backend/dist/
 frontend/dist/
+ladoniso/
 
 # Dependencies
 node_modules/
@@ -11,6 +12,13 @@ frontend/node_modules/
 .env
 .env.local
 .env.*.local
+docs/ladoniso.txt
+
+# Local tooling / generated reports
+.codex
+.vercel/
+backend/backups/
+backend/coverage/
 
 # Logs
 *.log

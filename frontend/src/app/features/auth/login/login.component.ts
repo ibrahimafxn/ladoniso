@@ -8,6 +8,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { TranslationService } from '../../../core/services/translation.service';
 import { SchoolLoginBranding, SchoolsApiService } from '../../../core/services/schools-api.service';
 import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
+import { UserJourneyService } from '../../../core/services/user-journey.service';
 
 @Component({
   selector: 'app-login',
@@ -22,6 +23,7 @@ export class LoginComponent {
   private route = inject(ActivatedRoute);
   private schoolsApi = inject(SchoolsApiService);
   private pwaBranding = inject(PwaBrandingService);
+  private journey = inject(UserJourneyService);
   readonly ts = inject(TranslationService);
 
   email = signal('');
@@ -33,8 +35,13 @@ export class LoginComponent {
   schoolBranding = signal<SchoolLoginBranding | null>(null);
   brandingLoading = signal(false);
   readonly audienceIsFamily = computed(() => this.audience() === 'family');
-  readonly schoolId = this.route.snapshot.paramMap.get('schoolId');
-  readonly isSchoolLogin = computed(() => !!this.schoolBranding() || !!this.schoolId);
+  /** Slug lisible du portail (`/login/:slug`), le cas échéant. */
+  readonly slug = this.route.snapshot.paramMap.get('slug');
+  /** Id d'école : issu du param `:schoolId` ou résolu depuis le branding par slug. */
+  private schoolId = signal<string | null>(this.route.snapshot.paramMap.get('schoolId'));
+  readonly isSchoolLogin = computed(
+    () => !!this.schoolBranding() || !!this.schoolId() || !!this.slug,
+  );
   readonly isMinistryLogin = computed(() => !this.isSchoolLogin());
   readonly loginPageClass = computed(() => (this.isSchoolLogin() ? 'school' : 'platform'));
 
@@ -113,43 +120,8 @@ export class LoginComponent {
     });
   }
 
-  /**
-   * Choisit la route de destination après login en fonction du rôle.
-   * Aligné sur `landingRouteForCurrentUser` du rolesGuard : un PARENT
-   * arrive sur son tableau de bord familial, pas sur le listing
-   * administratif /eleves (qui renvoie 403 à l'API pour ce rôle).
-   */
   private landingRouteForUser(): string {
-    const centralDirectionRoles = [
-      'DRH',
-      'DAFP',
-      'DESPS',
-      'DPFC',
-      'DECO',
-      'DELC',
-      'DOB',
-      'DMOSS',
-      'DVS',
-      'DTSI',
-    ];
-    if (this.auth.hasRole('SUPER_ADMIN')) return '/supervision';
-    if (
-      this.auth.hasRole('MINISTRE') ||
-      this.auth.hasRole('DGPE') ||
-      this.auth.hasRole('DPS') ||
-      this.auth.hasRole('DISI')
-    )
-      return '/pilotage-national';
-    if (centralDirectionRoles.some((role) => this.auth.hasRole(role))) return '/institutionnel';
-    if (this.auth.hasRole('DREN')) return '/pilotage-territorial';
-    if (this.auth.hasRole('SUPERVISEUR_MENA')) return '/pilotage-national';
-    if (this.auth.hasRole('SUPERVISEUR_IEPP')) return '/pilotage-territorial';
-    if (this.auth.hasRole('SUPERVISEUR_DRENA')) return '/pilotage-territorial';
-    if (this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')) return '/eleves';
-    if (this.auth.hasRole('ENSEIGNANT') || this.auth.hasRole('ATSEM'))
-      return '/tableau-de-bord-enseignant';
-    if (this.auth.hasRole('PARENT')) return '/parent/dashboard';
-    return '/eleves';
+    return this.journey.homeRouteFor(this.auth.currentUser()?.roles ?? []);
   }
 
   private loginContext(): {
@@ -157,8 +129,9 @@ export class LoginComponent {
     schoolId?: string;
     audience?: 'institution' | 'family';
   } {
-    return this.schoolId
-      ? { portal: 'ecole', schoolId: this.schoolId, audience: this.audience() }
+    const schoolId = this.schoolId();
+    return schoolId
+      ? { portal: 'ecole', schoolId, audience: this.audience() }
       : { portal: 'ministere' };
   }
 
@@ -271,21 +244,37 @@ export class LoginComponent {
   }
 
   private loadSchoolBranding(): void {
-    if (!this.schoolId) return;
-    this.pwaBranding.rememberSchoolContext(this.schoolId);
+    const directId = this.schoolId();
+    if (directId) {
+      this.pwaBranding.rememberSchoolContext(directId);
+      this.fetchBranding(this.schoolsApi.getPublicLoginBranding(directId), directId);
+      return;
+    }
+    if (this.slug) {
+      // Portail par slug : on résout l'école depuis le branding (qui porte `_id`).
+      this.fetchBranding(this.schoolsApi.getPublicLoginBrandingBySlug(this.slug), null);
+    }
+  }
+
+  private fetchBranding(
+    source: ReturnType<SchoolsApiService['getPublicLoginBranding']>,
+    knownSchoolId: string | null,
+  ): void {
     this.brandingLoading.set(true);
-    this.schoolsApi
-      .getPublicLoginBranding(this.schoolId)
-      .pipe(finalize(() => this.brandingLoading.set(false)))
-      .subscribe({
-        next: (branding) => {
-          this.schoolBranding.set(branding);
-          this.pwaBranding.applySchoolBranding(this.schoolId!, branding);
-        },
-        error: () => {
-          this.schoolBranding.set(null);
-          this.pwaBranding.applySchoolBranding(this.schoolId!);
-        },
-      });
+    source.pipe(finalize(() => this.brandingLoading.set(false))).subscribe({
+      next: (branding) => {
+        this.schoolBranding.set(branding);
+        const resolvedId = knownSchoolId ?? branding?._id ?? null;
+        if (resolvedId) {
+          this.schoolId.set(resolvedId);
+          this.pwaBranding.rememberSchoolContext(resolvedId);
+          this.pwaBranding.applySchoolBranding(resolvedId, branding ?? undefined);
+        }
+      },
+      error: () => {
+        this.schoolBranding.set(null);
+        if (knownSchoolId) this.pwaBranding.applySchoolBranding(knownSchoolId);
+      },
+    });
   }
 }

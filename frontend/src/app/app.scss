@@ -25,6 +25,32 @@
   padding: var(--app-main-padding);
 }
 
+:host .app-content {
+  width: min(100%, var(--app-content-max-width));
+  min-width: 0;
+  margin-inline: auto;
+}
+
+:host .app-content--login {
+  width: 100%;
+  max-width: none;
+}
+
+:host .app-route-frame {
+  width: 100%;
+  min-width: 0;
+}
+
+:host .app-route-frame--authenticated {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  border: 1px solid color-mix(in srgb, var(--color-border) 78%, transparent);
+  border-radius: var(--app-content-radius);
+  background: color-mix(in srgb, var(--color-surface) 96%, var(--color-bg));
+  box-shadow: var(--app-content-shadow);
+}
+
 :host main.app-main--chrome {
   padding-left: calc(var(--nav-width) + 1.5rem);
 }
@@ -73,7 +99,34 @@
     padding: 0;
   }
 
+  :host .app-content {
+    width: 100%;
+  }
+
+  :host .app-route-frame--authenticated {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
   :host app-footer {
     display: none;
+  }
+}
+
+@media print {
+  :host .app-content {
+    width: 100%;
+    max-width: none;
+  }
+
+  :host .app-route-frame--authenticated {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    box-shadow: none;
   }
 }

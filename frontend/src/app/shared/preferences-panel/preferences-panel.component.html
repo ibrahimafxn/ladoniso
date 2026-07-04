@@ -99,86 +99,29 @@
         </label>
       </section>
 
-      <section class="preferences-section">
-        <div class="preferences-section__head">
-          <h3>{{ ts.t('preferences.dataTitle') }}</h3>
-          <p>{{ ts.t('preferences.dataDesc') }}</p>
-        </div>
+      @if (showBulletinSettings()) {
+        <section class="preferences-section">
+          <div class="preferences-section__head">
+            <h3>Bulletins &amp; évaluation</h3>
+            <p>Réglages du bulletin de compétences (APC).</p>
+          </div>
 
-        <div class="preferences-choice-grid">
-          @for (option of datasetOptions; track option.value) {
-            <button
-              type="button"
-              class="preferences-choice"
-              [class.preferences-choice--active]="
-                preferences.preferences().datasetMode === option.value
-              "
-              (click)="setDatasetMode(option.value)"
-            >
-              <span>{{ ts.t(option.labelKey) }}</span>
-              @if (option.descriptionKey) {
-                <small>{{ ts.t(option.descriptionKey) }}</small>
-              }
-            </button>
-          }
-        </div>
-
-        <div class="preferences-form-grid">
-          <label class="preferences-input">
-            <span>{{ ts.t('preferences.schoolYear') }}</span>
+          <label class="preferences-toggle">
             <input
-              type="text"
-              [value]="preferences.preferences().schoolYear"
-              (input)="setSchoolYear($event)"
-              inputmode="numeric"
+              type="checkbox"
+              [checked]="preferences.preferences().bulletinDecision"
+              (change)="setBulletinDecision($any($event.target).checked)"
             />
+            <span></span>
+            <strong>Proposer une décision de fin d'année</strong>
           </label>
-
-          <div class="preferences-field">
-            <label>{{ ts.t('preferences.tableRows') }}</label>
-            <div class="preferences-segments preferences-segments--tight">
-              @for (rows of tableRowOptions; track rows) {
-                <button
-                  type="button"
-                  class="preferences-segment"
-                  [class.preferences-segment--active]="preferences.preferences().tableRows === rows"
-                  (click)="setTableRows(rows)"
-                >
-                  {{ rows }}
-                </button>
-              }
-            </div>
-          </div>
-        </div>
-
-        <div class="preferences-field">
-          <label>{{ ts.t('preferences.defaultScope') }}</label>
-          <div class="preferences-segments">
-            @for (option of scopeOptions; track option.value) {
-              <button
-                type="button"
-                class="preferences-segment"
-                [class.preferences-segment--active]="
-                  preferences.preferences().defaultScope === option.value
-                "
-                (click)="setDefaultScope(option.value)"
-              >
-                {{ ts.t(option.labelKey) }}
-              </button>
-            }
-          </div>
-        </div>
-
-        <label class="preferences-toggle">
-          <input
-            type="checkbox"
-            [checked]="preferences.preferences().hideResolved"
-            (change)="setHideResolved($any($event.target).checked)"
-          />
-          <span></span>
-          <strong>{{ ts.t('preferences.hideResolved') }}</strong>
-        </label>
-      </section>
+          <p class="preferences-hint">
+            Affiche au 3<sup>e</sup> trimestre une proposition « Admis / Maintenu » calculée sur les
+            compétences acquises. Reste une proposition — la décision appartient au conseil des
+            maîtres.
+          </p>
+        </section>
+      }
     </div>
 
     <footer class="preferences-footer">

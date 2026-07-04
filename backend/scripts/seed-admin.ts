@@ -22,7 +22,7 @@ async function seed() {
   await mongoose.connect(MONGO_URI);
   console.log('Connecté à MongoDB');
 
-  const email    = 'admin@ecole-bamako.ml';
+  const email    = 'admin@ecole.ci';
   const password = 'Admin1234!';
   const ecoleId  = '65f0000000000000000ec01e'; // ObjectId 24 hex valide
 

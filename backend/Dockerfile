@@ -1,5 +1,5 @@
 # ============================================================
-# Dockerfile — ENT Maternelle Bamako (NestJS)
+# Dockerfile — Doniso (NestJS)
 # Build multi-stage : builder → production
 # Usage : docker build --target production -t ent-backend .
 # ============================================================
@@ -26,8 +26,8 @@ RUN npm ci --omit=dev --ignore-scripts
 FROM node:20-alpine AS production
 
 # Métadonnées OCI
-LABEL org.opencontainers.image.title="ENT Maternelle Bamako — Backend"
-LABEL org.opencontainers.image.description="API NestJS — école maternelle, Bamako, Mali"
+LABEL org.opencontainers.image.title="Doniso — Backend"
+LABEL org.opencontainers.image.description="API NestJS — ENT scolaire, Côte d'Ivoire"
 LABEL org.opencontainers.image.source="https://github.com/coulibaly/Ladoniso"
 
 # Sécurité : utilisateur non-root

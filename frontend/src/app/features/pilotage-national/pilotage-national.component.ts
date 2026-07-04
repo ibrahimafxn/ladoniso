@@ -9,6 +9,7 @@ import {
   CarteScolaire,
   RegionCarte,
   AlerteCarte,
+  ConformiteArtciNationale,
 } from '../../core/services/pilotage-national-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { CarteScolaireComponent } from './carte-scolaire/carte-scolaire.component';
@@ -130,6 +131,7 @@ const SECTIONS = [
   'alertes',
   'carte',
   'inclusion',
+  'conformite',
   'couverture',
   'demographie',
   'resultats',
@@ -164,6 +166,7 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
   anneeScol = signal(currentSchoolYear());
   synthese = signal<SyntheseNationale | null>(null);
   carte = signal<CarteScolaire | null>(null);
+  conformite = signal<ConformiteArtciNationale | null>(null);
   loading = signal(false);
   error = signal<string | null>(null);
 
@@ -463,6 +466,14 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
     setTimeout(() => window.print(), 200);
   }
 
+  /** Ratio élèves / enseignant titulaire pour un cycle donné (null si inconnu). */
+  ratioPourCycle(
+    ratios: Array<{ cycle: string; ratio: number | null }>,
+    cycle: string,
+  ): number | null {
+    return ratios.find((r) => r.cycle === cycle)?.ratio ?? null;
+  }
+
   exporterBilan(): void {
     if (this.exportEnCours()) return;
     this.exportEnCours.set(true);
@@ -496,18 +507,21 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
     forkJoin({
       synthese: this.api.getSynthese(this.anneeScol()),
       carte: this.api.getCarteScolaire(this.anneeScol()),
+      conformite: this.api.getConformiteArtci(),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ synthese, carte }) => {
+        next: ({ synthese, carte, conformite }) => {
           this.synthese.set(synthese);
           this.carte.set(carte);
+          this.conformite.set(conformite);
           this.activerScrollSpy();
         },
         error: (err: { error?: { message?: string } }) => {
           this.error.set(err?.error?.message ?? 'Impossible de charger les indicateurs nationaux.');
           this.synthese.set(null);
           this.carte.set(null);
+          this.conformite.set(null);
         },
       });
   }

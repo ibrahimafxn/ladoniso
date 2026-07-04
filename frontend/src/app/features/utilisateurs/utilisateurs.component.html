@@ -1,5 +1,5 @@
 <div class="page-container">
-  <div class="page-header">
+  <div class="page-header premium-page-header" data-page-icon="👤">
     <h1>{{ ts.t('utilisateurs.title') }}</h1>
     <div class="page-header-actions">
       @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
@@ -43,7 +43,7 @@
             type="email"
             [value]="formEmail()"
             (input)="formEmail.set($any($event.target).value)"
-            placeholder="prenom.nom@ecole.ml"
+            placeholder="prenom.nom@ecole.ci"
           />
         </div>
         <div class="form-group">

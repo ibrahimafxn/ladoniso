@@ -20,6 +20,12 @@ import { Frais, FraisDocument } from '../frais/frais.schema';
 import { Paiement, PaiementDocument } from '../frais/paiement.schema';
 import { Facility, FacilityDocument } from '../facility/facility.schema';
 import {
+  ActionLog,
+  AuditCategorie,
+  JournalAcces,
+  JournalAccesDocument,
+} from '../logs/journal-acces.schema';
+import {
   BilanNationalData,
   BilanNationalXlsxFormatter,
 } from './bilan-national-xlsx.formatter';
@@ -33,6 +39,14 @@ import {
  */
 @Injectable()
 export class PilotageNationalService {
+  /**
+   * Nombre minimal de notes pour qu'une moyenne agrégée (par école ou par
+   * région) soit jugée statistiquement fiable et affichée. En deçà, on
+   * renvoie `null` plutôt qu'un chiffre trompeur. Seuil unique pour toutes
+   * les vues afin d'éviter les incohérences.
+   */
+  private readonly SEUIL_NOTES_FIABLES = 10;
+
   constructor(
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
@@ -44,6 +58,8 @@ export class PilotageNationalService {
     @InjectModel(Paiement.name) private paiementModel: Model<PaiementDocument>,
     @InjectModel(Facility.name) private facilityModel: Model<FacilityDocument>,
     private readonly bilanXlsxFormatter: BilanNationalXlsxFormatter,
+    @InjectModel(JournalAcces.name)
+    private journalModel: Model<JournalAccesDocument>,
   ) {}
 
   // ── 1. COUVERTURE & ADOPTION ───────────────────────────────────────────────
@@ -90,8 +106,14 @@ export class PilotageNationalService {
 
   // ── 2. DÉMOGRAPHIE SCOLAIRE ────────────────────────────────────────────────
   async getDemographie() {
-    const [parCycle, parGenre, totalEnseignants, ratioParCycle] =
-      await Promise.all([
+    const [
+      parCycle,
+      parGenre,
+      totalEnseignants,
+      totalActifs,
+      enseignantsNonRattaches,
+      enseignantsParNiveau,
+    ] = await Promise.all([
         this.eleveModel.aggregate<{
           _id: { niveau: NiveauSection };
           count: number;
@@ -113,7 +135,25 @@ export class PilotageNationalService {
           { $group: { _id: '$genre', count: { $sum: 1 } } },
         ]),
         this.userModel.countDocuments({ roles: Role.ENSEIGNANT }),
-        this.computeRatioElevesEnseignantsParCycle(),
+        this.eleveModel.countDocuments({ actif: true }),
+        // Enseignants sans école de rattachement : ils comptent dans le total
+        // national mais PAS dans la somme régionale (carte). On les expose pour
+        // que les deux vues se réconcilient : national = Σ régions + non rattachés.
+        this.userModel.countDocuments({
+          roles: Role.ENSEIGNANT,
+          $or: [{ ecoleId: null }, { ecoleId: { $exists: false } }],
+        }),
+        // Enseignants titulaires par niveau (via Section.enseignantId). Permet
+        // d'attribuer un cycle à chaque enseignant pour le ratio par cycle.
+        // Exact en maternelle/primaire (1 titulaire/classe), approximatif au
+        // collège/lycée (professeur principal). On dédoublonne par enseignant.
+        this.sectionModel.aggregate<{
+          _id: NiveauSection;
+          enseignants: Types.ObjectId[];
+        }>([
+          { $match: { enseignantId: { $ne: null } } },
+          { $group: { _id: '$niveau', enseignants: { $addToSet: '$enseignantId' } } },
+        ]),
       ]);
 
     const cycles: CycleScolaire[] = [
@@ -129,19 +169,37 @@ export class PilotageNationalService {
       if (cycle) cycleMap.set(cycle, (cycleMap.get(cycle) ?? 0) + row.count);
     }
 
+    // Enseignants distincts par cycle (union des titulaires des niveaux du cycle).
+    const ensParCycle = new Map<CycleScolaire, Set<string>>();
+    for (const c of cycles) ensParCycle.set(c, new Set());
+    for (const row of enseignantsParNiveau) {
+      const cycle = NIVEAU_TO_CYCLE[row._id];
+      if (!cycle) continue;
+      const set = ensParCycle.get(cycle)!;
+      for (const id of row.enseignants) set.add(id.toString());
+    }
+
     const totalGarcons = parGenre.find((r) => r._id === 'Garçon')?.count ?? 0;
     const totalFilles = parGenre.find((r) => r._id === 'Fille')?.count ?? 0;
-    const totalEleves = totalGarcons + totalFilles;
+    const totalAvecGenre = totalGarcons + totalFilles;
+    // Total canonique = élèves actifs — même définition que getInclusion() et
+    // getCarteScolaire(), pour que le « nombre d'élèves » soit identique sur
+    // tous les écrans. La parité, elle, se calcule sur la base genrée.
+    const totalEleves = totalActifs;
 
     return {
       totalEleves,
       totalGarcons,
       totalFilles,
       tauxFilles:
-        totalEleves > 0
-          ? Math.round((totalFilles / totalEleves) * 1000) / 10
+        totalAvecGenre > 0
+          ? Math.round((totalFilles / totalAvecGenre) * 1000) / 10
           : 0,
       totalEnseignants,
+      // Réconciliation national ↔ régional : rattachés = total − non rattachés.
+      // La somme des enseignants par DRENA (carte) correspond aux rattachés.
+      enseignantsRattaches: totalEnseignants - enseignantsNonRattaches,
+      enseignantsNonRattaches,
       ratioGlobal:
         totalEnseignants > 0
           ? Math.round((totalEleves / totalEnseignants) * 10) / 10
@@ -150,7 +208,17 @@ export class PilotageNationalService {
         cycle,
         nbEleves,
       })),
-      ratioParCycle,
+      // Ratio élèves / enseignant titulaire par cycle. `null` si aucun titulaire
+      // connu pour le cycle. Indicateur d'encadrement (fiable maternelle/primaire,
+      // approché collège/lycée — basé sur les professeurs principaux).
+      ratioParCycle: cycles.map((cycle) => {
+        const nbEleves = cycleMap.get(cycle) ?? 0;
+        const nbEns = ensParCycle.get(cycle)?.size ?? 0;
+        return {
+          cycle,
+          ratio: nbEns > 0 ? Math.round((nbEleves / nbEns) * 10) / 10 : null,
+        };
+      }),
     };
   }
 
@@ -159,16 +227,21 @@ export class PilotageNationalService {
     // Moyennes par matière (toutes écoles confondues), normalisées sur 20.
     const parMatiere = await this.evaluationModel.aggregate<{
       _id: string;
-      moyenne: number;
+      sommePond: number;
+      sommeCoef: number;
       nbNotes: number;
     }>([
-      { $match: { anneeScol } },
+      // bareme > 0 : évite la division par zéro (qui ferait échouer toute la
+      // requête) et écarte les notes au barème invalide.
+      { $match: { anneeScol, bareme: { $gt: 0 } } },
       {
+        // Moyenne PONDÉRÉE par coefficient (une composition coef. 3 pèse plus
+        // qu'une interrogation coef. 1) : on accumule Σ(note/20 × coef) et Σ(coef),
+        // la division se fait ensuite. C'est la vraie moyenne académique.
         $group: {
           _id: '$matiere',
-          moyenne: {
-            $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
-          },
+          sommePond: { $sum: this.notePondereeExpr() },
+          sommeCoef: { $sum: { $ifNull: ['$coefficient', 1] } },
           nbNotes: { $sum: 1 },
         },
       },
@@ -181,7 +254,7 @@ export class PilotageNationalService {
       _id: string;
       count: number;
     }>([
-      { $match: { anneeScol } },
+      { $match: { anneeScol, bareme: { $gt: 0 } } },
       {
         $project: {
           mention: {
@@ -213,17 +286,28 @@ export class PilotageNationalService {
       moyenneEcole: number;
       nbNotes: number;
     }>([
-      { $match: { anneeScol } },
+      { $match: { anneeScol, bareme: { $gt: 0 } } },
       {
         $group: {
           _id: '$ecoleId',
-          moyenneEcole: {
-            $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
-          },
+          sommePond: { $sum: this.notePondereeExpr() },
+          sommeCoef: { $sum: { $ifNull: ['$coefficient', 1] } },
           nbNotes: { $sum: 1 },
         },
       },
-      { $match: { nbNotes: { $gte: 10 } } }, // Filtre statistique
+      { $match: { nbNotes: { $gte: this.SEUIL_NOTES_FIABLES } } },
+      {
+        // Moyenne pondérée = Σ(note/20 × coef) / Σ(coef).
+        $addFields: {
+          moyenneEcole: {
+            $cond: [
+              { $gt: ['$sommeCoef', 0] },
+              { $divide: ['$sommePond', '$sommeCoef'] },
+              0,
+            ],
+          },
+        },
+      },
       { $sort: { moyenneEcole: -1 } },
       { $limit: 10 },
     ]);
@@ -240,7 +324,7 @@ export class PilotageNationalService {
       anneeScol,
       parMatiere: parMatiere.map((m) => ({
         matiere: m._id,
-        moyenne: Math.round(m.moyenne * 100) / 100,
+        moyenne: this.moyennePonderee(m.sommePond, m.sommeCoef),
         nbNotes: m.nbNotes,
       })),
       distribution: distribution.map((d) => ({
@@ -424,17 +508,32 @@ export class PilotageNationalService {
           },
         ]),
 
-        // Moyenne académique /20 par DRENA
+        // Moyenne académique /20 par DRENA (pondérée par coefficient)
         this.evaluationModel.aggregate<{
           _id: string | null;
-          moyenne: number;
+          sommePond: number;
+          sommeCoef: number;
           nbNotes: number;
         }>([
-          { $match: { anneeScol } },
+          { $match: { anneeScol, bareme: { $gt: 0 } } },
+          // Jointure robuste au typage : convertit ecoleId en ObjectId comme
+          // pour les élèves, afin de ne pas perdre silencieusement des notes.
+          {
+            $addFields: {
+              ecoleObjectId: {
+                $convert: {
+                  input: '$ecoleId',
+                  to: 'objectId',
+                  onError: null,
+                  onNull: null,
+                },
+              },
+            },
+          },
           {
             $lookup: {
               from: 'schools',
-              localField: 'ecoleId',
+              localField: 'ecoleObjectId',
               foreignField: '_id',
               as: 'ec',
             },
@@ -443,9 +542,8 @@ export class PilotageNationalService {
           {
             $group: {
               _id: '$ec.regionDrena',
-              moyenne: {
-                $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
-              },
+              sommePond: { $sum: this.notePondereeExpr() },
+              sommeCoef: { $sum: { $ifNull: ['$coefficient', 1] } },
               nbNotes: { $sum: 1 },
             },
           },
@@ -459,9 +557,21 @@ export class PilotageNationalService {
         }>([
           { $match: { anneeScol } },
           {
+            $addFields: {
+              ecoleObjectId: {
+                $convert: {
+                  input: '$ecoleId',
+                  to: 'objectId',
+                  onError: null,
+                  onNull: null,
+                },
+              },
+            },
+          },
+          {
             $lookup: {
               from: 'schools',
-              localField: 'ecoleId',
+              localField: 'ecoleObjectId',
               foreignField: '_id',
               as: 'ec',
             },
@@ -541,7 +651,9 @@ export class PilotageNationalService {
           ? Math.round((nbEleves / nbEnseignants) * 10) / 10
           : null;
       const moyenne =
-        aca && aca.nbNotes >= 5 ? Math.round(aca.moyenne * 100) / 100 : null;
+        aca && aca.nbNotes >= this.SEUIL_NOTES_FIABLES
+          ? this.moyennePonderee(aca.sommePond, aca.sommeCoef)
+          : null;
       const tauxRecouv =
         fin && fin.totalDu > 0
           ? Math.round((fin.totalPaye / fin.totalDu) * 1000) / 10
@@ -879,6 +991,181 @@ export class PilotageNationalService {
     };
   }
 
+  // ── 8. CONFORMITÉ ARTCI — PRÉ-AUDIT NATIONAL ──────────────────────────────
+  /**
+   * Tableau de bord conformité destiné au cadrage ARTCI : uniquement des
+   * agrégats, aucune donnée nominative enfant. Les statuts "à cadrer" évitent
+   * de présenter une certification ou une autorisation non obtenue.
+   */
+  async getConformiteArtci() {
+    const now = new Date();
+    const depuis30Jours = new Date(now);
+    depuis30Jours.setDate(depuis30Jours.getDate() - 30);
+
+    const nationalRoles = [
+      Role.SUPERVISEUR_MENA,
+      Role.MINISTRE,
+      Role.DGPE,
+      Role.DPS,
+      Role.DISI,
+      Role.SUPER_ADMIN,
+    ];
+
+    const [
+      totalEleves,
+      consentementActif,
+      consentementRefus,
+      consentementRetire,
+      donneesSante,
+      comptesPrivilegies,
+      comptesPrivilegiesMfa,
+      comptesDemoPrivilegies,
+      auditTotal30j,
+      auditDisi30j,
+      exports30j,
+      suppressions30j,
+      operationsConsentement30j,
+      accesSante30j,
+    ] = await Promise.all([
+      this.eleveModel.countDocuments({ actif: true }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        'consentementImage.accord': true,
+        $or: [
+          { 'consentementImage.dateRetrait': null },
+          { 'consentementImage.dateRetrait': { $exists: false } },
+        ],
+      }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        'consentementImage.accord': false,
+        $or: [
+          { 'consentementImage.dateRetrait': null },
+          { 'consentementImage.dateRetrait': { $exists: false } },
+        ],
+      }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        'consentementImage.dateRetrait': { $exists: true, $ne: null },
+      }),
+      this.eleveModel.countDocuments({
+        actif: true,
+        sante: { $ne: null },
+        $or: [
+          { 'sante.allergies': { $exists: true, $ne: null } },
+          { 'sante.pathologies': { $exists: true, $ne: null } },
+          { 'sante.traitements': { $exists: true, $ne: null } },
+          { 'sante.medecinContact': { $exists: true, $ne: null } },
+        ],
+      }),
+      this.userModel.countDocuments({ roles: { $in: nationalRoles } }),
+      this.userModel.countDocuments({
+        roles: { $in: nationalRoles },
+        mfaSecret: { $ne: null },
+      }),
+      this.userModel.countDocuments({
+        roles: { $in: nationalRoles },
+        isDemo: true,
+      }),
+      this.journalModel.countDocuments({ timestamp: { $gte: depuis30Jours } }),
+      this.journalModel.countDocuments({
+        timestamp: { $gte: depuis30Jours },
+        categorie: AuditCategorie.DISI,
+      }),
+      this.journalModel.countDocuments({
+        timestamp: { $gte: depuis30Jours },
+        action: ActionLog.EXPORT,
+      }),
+      this.journalModel.countDocuments({
+        timestamp: { $gte: depuis30Jours },
+        action: { $in: [ActionLog.DELETE, ActionLog.DELETE_ELEVE] },
+      }),
+      this.journalModel.countDocuments({
+        timestamp: { $gte: depuis30Jours },
+        action: {
+          $in: [
+            ActionLog.ACCESS_CONSENTEMENT,
+            ActionLog.CREATE_CONSENTEMENT,
+            ActionLog.REVOKE_CONSENTEMENT,
+          ],
+        },
+      }),
+      this.journalModel.countDocuments({
+        timestamp: { $gte: depuis30Jours },
+        action: {
+          $in: [
+            ActionLog.ACCESS_SANTE,
+            ActionLog.CREATE_SANTE,
+            ActionLog.UPDATE_SANTE,
+          ],
+        },
+      }),
+    ]);
+
+    const consentementDocumente =
+      consentementActif + consentementRefus + consentementRetire;
+    const consentementNonRenseigne = Math.max(
+      0,
+      totalEleves - consentementDocumente,
+    );
+    const pct = (part: number, total: number) =>
+      total > 0 ? Math.round((part / total) * 1000) / 10 : 0;
+    const tauxMfa = pct(comptesPrivilegiesMfa, comptesPrivilegies);
+    const tauxConsentement = pct(consentementDocumente, totalEleves);
+
+    return {
+      generatedAt: now.toISOString(),
+      statut: {
+        label: 'Pré-audit interne',
+        regime: 'Autorisation préalable à cadrer avec l’ARTCI',
+        certification: 'Non revendiquée',
+      },
+      consentements: {
+        totalEleves,
+        documentes: consentementDocumente,
+        actifs: consentementActif,
+        refus: consentementRefus,
+        retraits: consentementRetire,
+        nonRenseignes: consentementNonRenseigne,
+        tauxDocumentation: tauxConsentement,
+      },
+      donneesSensibles: {
+        elevesAvecSante: donneesSante,
+        tauxElevesAvecSante: pct(donneesSante, totalEleves),
+        mesure: 'Chiffrement applicatif AES-256-GCM pour les champs santé',
+      },
+      droitsPersonnes: {
+        exports30j,
+        effacements30j: suppressions30j,
+        operationsConsentement30j,
+        base: 'Indicateurs issus du journal d’audit, à compléter par un registre DSAR dédié',
+      },
+      audit: {
+        total30j: auditTotal30j,
+        disi30j: auditDisi30j,
+        accesSante30j,
+        chaine: 'Journal chaîné SHA-256 par tenant, vérifiable par la DISI',
+      },
+      accesPrivilegies: {
+        comptes: comptesPrivilegies,
+        mfaActif: comptesPrivilegiesMfa,
+        tauxMfa,
+        comptesDemo: comptesDemoPrivilegies,
+      },
+      residenceDonnees: {
+        statut: 'À contractualiser / valider',
+        engagement: 'Zéro transfert hors zone sans autorisation et registre des sous-traitants',
+      },
+      pointsCadrage: [
+        'Confirmer le régime exact d’autorisation préalable avec l’ARTCI',
+        'Valider le niveau d’anonymisation attendu pour les vues MENA',
+        'Contractualiser l’hébergement souverain et les sous-traitants',
+        'Ouvrir un registre DSAR dédié aux demandes des personnes',
+        'Documenter le registre IA avant toute alerte prédictive nationale',
+      ],
+    };
+  }
+
   // ── 6. SYNTHÈSE — Toutes les sections d'un coup pour la home ──────────────
   async getSynthese(anneeScol: string) {
     const [couverture, demographie, resultats, financier] = await Promise.all([
@@ -908,6 +1195,25 @@ export class PilotageNationalService {
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
+  /**
+   * Expression d'agrégation : note normalisée /20 multipliée par son coefficient.
+   * Sert de numérateur à la moyenne pondérée. À utiliser après un `$match`
+   * garantissant `bareme > 0`.
+   */
+  private notePondereeExpr() {
+    return {
+      $multiply: [
+        { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+        { $ifNull: ['$coefficient', 1] },
+      ],
+    };
+  }
+
+  /** Moyenne pondérée arrondie au centième : Σ(note×coef) / Σ(coef). */
+  private moyennePonderee(sommePond: number, sommeCoef: number): number {
+    return sommeCoef > 0 ? Math.round((sommePond / sommeCoef) * 100) / 100 : 0;
+  }
+
   private toRecord(
     arr: Array<{ _id: string; count: number }>,
   ): Record<string, number> {
@@ -918,19 +1224,5 @@ export class PilotageNationalService {
       },
       {} as Record<string, number>,
     );
-  }
-
-  private async computeRatioElevesEnseignantsParCycle(): Promise<
-    Array<{ cycle: CycleScolaire; ratio: number | null }>
-  > {
-    // Enseignants ne sont pas typés par cycle — on retourne null par cycle
-    // (le ratio global est plus pertinent côté national).
-    const cycles: CycleScolaire[] = [
-      CycleScolaire.MATERNELLE,
-      CycleScolaire.PRIMAIRE,
-      CycleScolaire.COLLEGE,
-      CycleScolaire.LYCEE,
-    ];
-    return cycles.map((cycle) => ({ cycle, ratio: null }));
   }
 }

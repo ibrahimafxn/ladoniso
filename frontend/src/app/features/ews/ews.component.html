@@ -1,0 +1,129 @@
+<div class="page ews">
+  <header class="hero premium-page-header" data-page-icon="⚠️">
+    <div class="hero-content">
+      <span class="eyebrow">RÉUSSITE SCOLAIRE — ALERTE PRÉCOCE</span>
+      <h1>Décrochage : alerte précoce</h1>
+      <p class="sous-titre">
+        Repérage des élèves à risque de décrochage, du préscolaire au lycée, à partir des signaux
+        quotidiens (absences, résultats, impayés, vulnérabilités). Chaque alerte est
+        <strong>explicable</strong> et reste une aide à la décision — la direction valide
+        l'accompagnement.
+      </p>
+    </div>
+    <div class="hero-controls">
+      <label>
+        Année scolaire
+        <input
+          type="text"
+          [ngModel]="anneeScol()"
+          (ngModelChange)="anneeScol.set($event)"
+          placeholder="2025-2026"
+        />
+      </label>
+      <button (click)="charger()" [disabled]="loading()">
+        {{ loading() ? 'Calcul…' : '↻ Recalculer' }}
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="banner banner-error">{{ error() }}</div>
+  }
+
+  @if (data(); as d) {
+    <section class="tiles">
+      <div class="tile risk-eleve">
+        <span class="val">{{ d.resume.eleve }}</span>
+        <span class="lib">Risque élevé</span>
+      </div>
+      <div class="tile risk-surveille">
+        <span class="val">{{ d.resume.surveille }}</span>
+        <span class="lib">À surveiller</span>
+      </div>
+      <div class="tile risk-aucun">
+        <span class="val">{{ d.resume.aucun }}</span>
+        <span class="lib">Sans alerte</span>
+      </div>
+      <div class="tile neutre">
+        <span class="val">{{ d.meta.nbEleves }}</span>
+        <span class="lib">Élèves évalués</span>
+      </div>
+    </section>
+
+    <section class="filtres">
+      <div class="seg">
+        <span class="seg-lbl">Risque</span>
+        <button [class.on]="filtreRisque() === 'tous'" (click)="filtreRisque.set('tous')">
+          Tous
+        </button>
+        <button [class.on]="filtreRisque() === 'eleve'" (click)="filtreRisque.set('eleve')">
+          Élevé
+        </button>
+        <button [class.on]="filtreRisque() === 'surveille'" (click)="filtreRisque.set('surveille')">
+          À surveiller
+        </button>
+      </div>
+      @if (cyclesDisponibles().length > 1) {
+        <div class="seg">
+          <span class="seg-lbl">Cycle</span>
+          <button [class.on]="filtreCycle() === 'tous'" (click)="filtreCycle.set('tous')">
+            Tous
+          </button>
+          @for (c of cyclesDisponibles(); track c) {
+            <button [class.on]="filtreCycle() === c" (click)="filtreCycle.set(c)">
+              {{ cycleNom(c) }}
+            </button>
+          }
+        </div>
+      }
+      <button
+        class="dob"
+        (click)="exporterDobConnect()"
+        [disabled]="exporting()"
+        title="Signalement secondaire pseudonymisé pour DOB Connect"
+      >
+        {{ exporting() ? 'Export…' : '↗ Export DOB Connect' }}
+      </button>
+    </section>
+
+    <section class="liste">
+      @if (elevesFiltres().length === 0) {
+        <div class="empty">Aucun élève ne correspond à ce filtre.</div>
+      } @else {
+        @for (e of elevesFiltres(); track e.eleveId) {
+          <article class="carte" [ngClass]="risqueClasse(e.niveauRisque)">
+            <div class="entete">
+              <div class="ident">
+                <strong>{{ e.nom || 'Élève' }}</strong>
+                <span class="cycle">{{ cycleNom(e.cycle) }}</span>
+              </div>
+              <div class="score-bloc">
+                <span class="badge">{{ risqueLabel[e.niveauRisque] }}</span>
+                <span class="score">{{ e.score }}<small>/100</small></span>
+              </div>
+            </div>
+            @if (e.facteurs.length > 0) {
+              <ul class="facteurs">
+                @for (f of e.facteurs; track f.code) {
+                  <li>
+                    <span class="f-lib">{{ f.libelle }}</span>
+                    <span class="f-detail">{{ f.detail }}</span>
+                    <span class="f-pts">+{{ f.contribution }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </article>
+        }
+      }
+    </section>
+
+    <footer class="note-ia">
+      🛡️ Modèle explicable, déterministe — documenté au registre IA (US-SEC-05). Couvre tous les
+      cycles, là où DOB Connect ne couvre que le secondaire. Aucune décision automatisée : la
+      direction reste décisionnaire.
+    </footer>
+  } @else if (!loading() && !error()) {
+    <div class="empty">Aucune donnée à afficher.</div>
+  }
+</div>

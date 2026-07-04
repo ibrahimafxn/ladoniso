@@ -83,6 +83,11 @@ export class SchoolsPublicController {
     return this.schoolsService.getPublicLoginBranding(id);
   }
 
+  @Get('public/by-slug/:slug/login-branding')
+  getPublicLoginBrandingBySlug(@Param('slug') slug: string) {
+    return this.schoolsService.getPublicLoginBrandingBySlug(slug);
+  }
+
   @Get('public/:id/manifest.webmanifest')
   @Header('Content-Type', 'application/manifest+json')
   getPublicManifest(@Param('id') id: string) {

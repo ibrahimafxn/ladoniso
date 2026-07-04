@@ -30,6 +30,20 @@ export class School {
   @Prop({ required: true })
   nom: string;
 
+  /**
+   * Identifiant lisible et unique pour l'URL du portail de connexion dédié
+   * (`/login/:slug`). Optionnel (sparse) pour compatibilité avec l'existant ;
+   * généré à partir du nom à la création.
+   */
+  @Prop({
+    type: String,
+    default: null,
+    unique: true,
+    sparse: true,
+    lowercase: true,
+  })
+  slug: string | null;
+
   @Prop({ required: true })
   ville: string;
 

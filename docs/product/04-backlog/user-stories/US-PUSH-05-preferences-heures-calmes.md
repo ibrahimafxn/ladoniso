@@ -4,7 +4,7 @@ titre: Préférences et heures calmes
 epic: EPIC-PUSH
 priorité: Moyenne
 points: 5
-statut: À démarrer
+statut: En cours
 persona: PERSONA-01
 created: 2026-06-07
 ---

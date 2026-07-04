@@ -332,11 +332,11 @@ export class ParentDashboardComponent implements OnInit {
   }
 
   presentsCountFor(enfantId: string): number {
-    return this.getPresencesFor(enfantId).filter((p) => p.statut === 'present').length;
+    return this.getPresencesFor(enfantId).filter((p) => this.isPresenceEffective(p.statut)).length;
   }
 
   absentsCountFor(enfantId: string): number {
-    return this.getPresencesFor(enfantId).filter((p) => p.statut === 'absent').length;
+    return this.getPresencesFor(enfantId).filter((p) => this.isAbsenceLike(p.statut)).length;
   }
 
   tauxPresenceFor(enfantId: string): number {
@@ -385,6 +385,7 @@ export class ParentDashboardComponent implements OnInit {
 
   todayPresenceClass(): 'present' | 'absent' | 'justifie' | 'none' {
     const status = this.todayPresenceStatus();
+    if (status === 'cantine') return 'present';
     if (status === 'present' || status === 'absent' || status === 'justifie') return status;
     return 'none';
   }
@@ -437,13 +438,15 @@ export class ParentDashboardComponent implements OnInit {
 
   // ── Getters globaux (widget présences) ───────────────────────────
   get presentsCount(): number {
-    return this.getPresencesFor(this.selectedChildId() ?? '').filter((p) => p.statut === 'present')
-      .length;
+    return this.getPresencesFor(this.selectedChildId() ?? '').filter((p) =>
+      this.isPresenceEffective(p.statut),
+    ).length;
   }
 
   get absentsCount(): number {
-    return this.getPresencesFor(this.selectedChildId() ?? '').filter((p) => p.statut === 'absent')
-      .length;
+    return this.getPresencesFor(this.selectedChildId() ?? '').filter((p) =>
+      this.isAbsenceLike(p.statut),
+    ).length;
   }
 
   get tauxPresence(): number {
@@ -569,6 +572,14 @@ export class ParentDashboardComponent implements OnInit {
       AUTRE: '#757575',
     };
     return map[type] ?? '#757575';
+  }
+
+  private isPresenceEffective(statut: string): boolean {
+    return statut === 'present' || statut === 'cantine';
+  }
+
+  private isAbsenceLike(statut: string): boolean {
+    return statut === 'absent' || statut === 'justifie';
   }
 
   // ── Radar SVG ────────────────────────────────────────────────────

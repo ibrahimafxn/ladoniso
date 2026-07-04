@@ -1,0 +1,94 @@
+A. Ce que le MENA cherche réellement à régler (besoins → leviers Doniso)
+Le SIGE est un entrepôt de données top-down : il sait analyser, pas capter au quotidien. Sa faiblesse n°1 est la qualité/fraîcheur de la donnée source, parce qu'elle remonte par enquêtes administratives annuelles, lentes et erronées. C'est exactement le vide que Doniso comble : la donnée naît dans le geste métier quotidien (appel, note, paiement, cantine), donc elle est authentique et temps réel.
+
+L'ARTCI n'est plus qu'un régulateur télécom : c'est désormais l'Autorité de Protection des données, et elle a un agenda politique fort qu'elle cherche à incarner par des exemples concrets :
+
+Déclaration RAPDP d'Abidjan : la protection des données = enjeu de souveraineté numérique, feuille de route 2026-2030 incluant la gouvernance de l'IA et les données des enfants.
+Sensibilisation jeunesse (INJS, janvier 2026) : l'ARTCI veut un cas d'usage vitrine « privacy by design » sur des données de mineurs.
+Or il n'existe aujourd'hui aucune plateforme EdTech ivoirienne « certifiable ARTCI » de référence. Doniso peut devenir ce cas d'école. Ce qui séduit l'ARTCI, ce sont des fonctionnalités qui sont littéralement des artefacts de conformité visibles dans le produit :
+
+Portail des droits des personnes (loi n°2013-450) — accès, rectification, portabilité, effacement, opposition — avec journalisation. Tu as déjà consentements et politique-confidentialite comme socle.
+Registre IA & transparence algorithmique — tu as un moteur de recommandation de compétences (aide-maison, commit 0194bed). Documente le modèle, l'explicabilité, l'opt-out parental. C'est exactement la case « gouvernance IA » de leur feuille de route 2026-2030.
+Tableau de bord souveraineté / résidence des données — preuve d'hébergement CEDEAO, zéro transfert hors-zone (déjà ta position dans docs/artci/)
+
+B. Ce qui peut séduire l'ARTCI lors du prochain rendez-vous téléphonique
+
+Positionnement à défendre :
+Doniso doit être présenté comme un cas pilote ivoirien de protection des données scolaires des mineurs, et pas seulement comme une plateforme de gestion d'école.
+
+Phrase d'ouverture recommandée :
+« Notre ambition est de faire de Doniso un pilote national exemplaire de protection des données scolaires des mineurs, validé avec l'ARTCI, puis exploitable par le MENA comme couche terrain complémentaire au SIGE. »
+
+Angle central :
+Doniso est la couche terrain souveraine, conforme et auditée qui permet au MENA de piloter l'école en temps réel sans exposer inutilement les données nominatives des enfants.
+
+1. Montrer un produit privacy by design, visible dans l'interface
+- Vues nationales agrégées, sans noms d'élèves par défaut.
+- Cloisonnement strict par rôle : Ministre, DGPE, DPS, DISI, DREN, école, parent.
+- Journalisation des accès sensibles.
+- Export DISI / ARTCI traçable.
+- Séparation claire entre données nominatives école et statistiques ministérielles.
+
+2. Renforcer pilotage-national avec une vue conformité ARTCI
+Ce qui serait très séduisant : ajouter dans pilotage-national un tableau de bord conformité avec :
+- statut des consentements image ;
+- demandes d'accès, rectification, effacement, opposition ;
+- suivi des purges et durées de conservation ;
+- incidents et notifications 72h ;
+- résidence des données ;
+- audit des accès aux données sensibles ;
+- indicateurs de complétude du registre de traitement.
+
+3. Mettre en avant la protection spécifique des mineurs
+C'est l'argument le plus fort pour l'ARTCI :
+- consentement du tuteur légal pour image, santé et notifications ;
+- retrait immédiat du consentement ;
+- données santé PAI chiffrées ;
+- accès parent limité à ses propres enfants ;
+- aucune décision automatique punitive sur un enfant ;
+- statistiques ministérielles anonymisées ou pseudonymisées ;
+- conservation limitée selon la finalité.
+
+4. Adopter une posture réglementaire humble et sérieuse
+Formulation conseillée :
+« Nous ne venons pas demander un blanc-seing. Nous venons cadrer avec l'ARTCI le régime applicable, les pièces attendues et le périmètre pilote avant toute généralisation. »
+
+Cette phrase rassure. Elle montre que Doniso reconnaît l'autorité de l'ARTCI et souhaite construire le pilote dans le bon cadre.
+
+5. Positionner Doniso comme complément du SIGE, pas concurrent
+Message clé :
+« Doniso ne remplace pas le SIGE. Doniso améliore la qualité et la fraîcheur de la donnée source qui peut alimenter le SIGE. »
+
+Ce point est essentiel pour le MENA. Il faut éviter toute posture de remplacement d'un outil national déjà engagé.
+
+6. Faire de la souveraineté un argument institutionnel
+Points à mettre en avant :
+- hébergement Côte d'Ivoire ou CEDEAO à contractualiser / valider ;
+- zéro transfert hors zone sans autorisation ;
+- chiffrement au repos et en transit ;
+- sauvegardes maîtrisées ;
+- PRA / PCA documenté ;
+- registre des sous-traitants ;
+- auditabilité par la DISI et, si nécessaire, par l'ARTCI.
+
+7. Encadrer très prudemment la gouvernance IA
+Si l'on parle d'alertes prédictives, d'analyse d'absentéisme ou de recommandation pédagogique, les présenter comme :
+- aide à la décision ;
+- explicables ;
+- supervisées humainement ;
+- documentées dans un registre IA ;
+- désactivables ou opposables selon le cadre validé ;
+- sans sanction automatique envers un enfant.
+
+8. Ce qu'il ne faut surtout pas dire
+- Ne pas dire : « Doniso est déjà certifié ARTCI » si l'autorisation n'est pas officiellement obtenue.
+- Ne pas dire : « Doniso remplace le SIGE ».
+- Ne pas dire : « L'IA détecte les élèves à problème ».
+- Ne pas dire : « Toutes les données sont anonymes » si certaines vues manipulent encore du nominatif.
+- Ne pas dire : « L'hébergement souverain est réglé » tant que le contrat et le périmètre ne sont pas validés.
+
+9. Réponse courte si l'ARTCI demande pourquoi soutenir Doniso
+« Parce que Doniso peut devenir un démonstrateur national concret de conformité sur les données de mineurs : consentement, droits des personnes, chiffrement, journalisation, minimisation, résidence des données et pilotage public sans exposition inutile des données nominatives. »
+
+10. Réponse courte si l'ARTCI demande ce que Doniso attend d'elle
+« Nous souhaitons un cadrage officiel : régime applicable, pièces à fournir, exigences sur l'hébergement, modalités de consentement, niveau d'anonymisation attendu pour les vues MENA, et conditions d'un pilote conforme. »

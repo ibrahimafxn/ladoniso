@@ -1,0 +1,74 @@
+<div class="page data-residency">
+  <header class="hero premium-page-header" data-page-icon="🛡️">
+    <span class="eyebrow">CONFORMITÉ — SOUVERAINETÉ DES DONNÉES</span>
+    <h1>Résidence des données</h1>
+    <p class="sous-titre">
+      Localisation de chaque composant traitant des données personnelles. Preuve d'un hébergement
+      souverain CEDEAO, sans transfert hors-zone — exigence ARTCI sur les données d'enfants.
+    </p>
+  </header>
+
+  @if (error()) {
+    <div class="banner banner-error">{{ error() }}</div>
+  }
+
+  @if (tableau(); as t) {
+    <div class="bandeau" [class.ok]="t.synthese.conforme" [class.ko]="!t.synthese.conforme">
+      <div class="statut">
+        {{ t.synthese.conforme ? '✓ Conforme' : '✗ Non conforme' }}
+      </div>
+      <div class="detail">
+        {{ t.synthese.nbConformes }}/{{ t.synthese.nbComposants }} composants dans l'espace CEDEAO
+        @if (t.synthese.nbNonConformes > 0) {
+          · {{ t.synthese.nbNonConformes }} à corriger
+        }
+        @if (t.synthese.nbNonDeclares > 0) {
+          · {{ t.synthese.nbNonDeclares }} zone(s) non déclarée(s)
+        }
+      </div>
+      <button class="print" (click)="imprimer()">🖨️ Attestation</button>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Composant</th>
+            <th>Type</th>
+            <th>Données</th>
+            <th>Endpoint détecté</th>
+            <th>Zone déclarée</th>
+            <th>Chiffrement</th>
+            <th>Conformité</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of t.composants; track c.id) {
+            <tr [class.row-ko]="!c.conforme">
+              <td>{{ c.nom }}</td>
+              <td>{{ categorieLabel[c.categorie] }}</td>
+              <td class="muted">{{ c.donnees }}</td>
+              <td class="mono">{{ c.endpoint }}</td>
+              <td>
+                <span class="zone" [class.zone-ok]="c.conforme" [class.zone-ko]="!c.conforme">
+                  {{ zoneLabel[c.zone] }}
+                </span>
+                @if (!c.zoneDeclaree) {
+                  <span class="non-declare" title="Zone non déclarée par l'exploitant">⚠</span>
+                }
+              </td>
+              <td class="muted">{{ c.chiffrement }}</td>
+              <td>{{ c.conforme ? '✓' : '✗' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="cadre">
+      {{ t.meta.cadre }}<br /><small>{{ t.meta.note }}</small>
+    </footer>
+  } @else if (loading()) {
+    <div class="empty">Chargement…</div>
+  }
+</div>

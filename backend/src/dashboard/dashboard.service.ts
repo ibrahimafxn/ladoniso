@@ -74,7 +74,8 @@ export class DashboardService {
       absent,
       justifie,
       cantine,
-      tauxPresence: total > 0 ? Math.round((present / total) * 100) : 0,
+      tauxPresence:
+        total > 0 ? Math.round(((present + cantine) / total) * 100) : 0,
     };
   }
 
@@ -172,14 +173,14 @@ export class DashboardService {
           .countDocuments({
             ecoleId: id,
             actif: true,
-            'sante.allergies': { $ne: null },
+            'sante.allergies': { $exists: true, $ne: null },
           })
           .exec(),
         this.eleveModel
           .countDocuments({
             ecoleId: id,
             actif: true,
-            'sante.traitements': { $ne: null },
+            'sante.traitements': { $exists: true, $ne: null },
           })
           .exec(),
         this.eleveModel

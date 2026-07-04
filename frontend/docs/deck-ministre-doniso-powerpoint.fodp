@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<office:document
+  xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
+  xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+  xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
+  xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+  xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0"
+  xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
+  office:version="1.3"
+  office:mimetype="application/vnd.oasis.opendocument.presentation">
+  <office:automatic-styles>
+    <style:style style:name="dp1" style:family="drawing-page"/>
+    <style:style style:name="gr1" style:family="graphic"/>
+    <style:page-layout style:name="pm1">
+      <style:page-layout-properties presentation:display-footer="true" presentation:display-page-number="false" presentation:display-date-time="false"/>
+    </style:page-layout>
+    <style:style style:name="Default" style:family="presentation-page-layout"/>
+  </office:automatic-styles>
+  <office:master-styles>
+    <style:master-page style:name="Default" style:page-layout-name="pm1"/>
+  </office:master-styles>
+  <office:body>
+    <office:presentation>
+
+      <draw:page draw:name="page1" draw:style-name="dp1" draw:master-page-name="Default" presentation:presentation-page-layout-name="Default">
+        <draw:frame presentation:class="title" svg:x="1.8cm" svg:y="1.3cm" svg:width="24.4cm" svg:height="2.4cm">
+          <draw:text-box><text:p>Doniso</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="subtitle" svg:x="1.8cm" svg:y="4.0cm" svg:width="24.4cm" svg:height="2.1cm">
+          <draw:text-box><text:p>Plateforme de pilotage d'etablissement scolaire et de qualite des donnees de terrain</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="outline" svg:x="1.9cm" svg:y="6.4cm" svg:width="23.8cm" svg:height="10.2cm">
+          <draw:text-box><text:list><text:list-item><text:p>Proposition de pilote institutionnel</text:p></text:list-item><text:list-item><text:p>Alignement avec la digitalisation de l'education en Cote d'Ivoire</text:p></text:list-item><text:list-item><text:p>ADAMA SYSTEMS</text:p></text:list-item></text:list></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="notes" svg:x="1.8cm" svg:y="18.1cm" svg:width="24.4cm" svg:height="0.9cm">
+          <draw:text-box><text:p>Doniso • Pilote institutionnel</text:p></draw:text-box>
+        </draw:frame>
+      </draw:page>
+
+      <draw:page draw:name="page2" draw:style-name="dp1" draw:master-page-name="Default" presentation:presentation-page-layout-name="Default">
+        <draw:frame presentation:class="title" svg:x="1.8cm" svg:y="1.3cm" svg:width="24.4cm" svg:height="2.4cm">
+          <draw:text-box><text:p>Le probleme</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="subtitle" svg:x="1.8cm" svg:y="4.0cm" svg:width="24.4cm" svg:height="2.1cm">
+          <draw:text-box><text:p>Des donnees essentielles existent, mais restent souvent dispersees, incompletes ou peu exploitables</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="outline" svg:x="1.9cm" svg:y="6.4cm" svg:width="23.8cm" svg:height="10.2cm">
+          <draw:text-box><text:list><text:list-item><text:p>Gestion ecole-famille encore peu structuree</text:p></text:list-item><text:list-item><text:p>Suivi local souvent fragmente</text:p></text:list-item><text:list-item><text:p>Remontees heterogenes</text:p></text:list-item><text:list-item><text:p>Decision parfois ralentie par le manque de visibilite terrain</text:p></text:list-item></text:list></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="notes" svg:x="1.8cm" svg:y="18.1cm" svg:width="24.4cm" svg:height="0.9cm">
+          <draw:text-box><text:p>Doniso • Pilote institutionnel</text:p></draw:text-box>
+        </draw:frame>
+      </draw:page>
+
+      <draw:page draw:name="page3" draw:style-name="dp1" draw:master-page-name="Default" presentation:presentation-page-layout-name="Default">
+        <draw:frame presentation:class="title" svg:x="1.8cm" svg:y="1.3cm" svg:width="24.4cm" svg:height="2.4cm">
+          <draw:text-box><text:p>Notre reponse</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="subtitle" svg:x="1.8cm" svg:y="4.0cm" svg:width="24.4cm" svg:height="2.1cm">
+          <draw:text-box><text:p>Une brique de terrain qui structure la gestion quotidienne et ameliore la qualite de l'information</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="outline" svg:x="1.9cm" svg:y="6.4cm" svg:width="23.8cm" svg:height="10.2cm">
+          <draw:text-box><text:list><text:list-item><text:p>Eleves, sections, inscriptions</text:p></text:list-item><text:list-item><text:p>Presences et pointage</text:p></text:list-item><text:list-item><text:p>Communication ecole-famille</text:p></text:list-item><text:list-item><text:p>Suivi pedagogique</text:p></text:list-item><text:list-item><text:p>Securite, sante, consentements</text:p></text:list-item><text:list-item><text:p>Fiche etablissement et reporting</text:p></text:list-item></text:list></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="notes" svg:x="1.8cm" svg:y="18.1cm" svg:width="24.4cm" svg:height="0.9cm">
+          <draw:text-box><text:p>Doniso • Pilote institutionnel</text:p></draw:text-box>
+        </draw:frame>
+      </draw:page>
+
+      <draw:page draw:name="page4" draw:style-name="dp1" draw:master-page-name="Default" presentation:presentation-page-layout-name="Default">
+        <draw:frame presentation:class="title" svg:x="1.8cm" svg:y="1.3cm" svg:width="24.4cm" svg:height="2.4cm">
+          <draw:text-box><text:p>Positionnement institutionnel</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="subtitle" svg:x="1.8cm" svg:y="4.0cm" svg:width="24.4cm" svg:height="2.1cm">
+          <draw:text-box><text:p>Complementaire au SIGE, non concurrent</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="outline" svg:x="1.9cm" svg:y="6.4cm" svg:width="23.8cm" svg:height="10.2cm">
+          <draw:text-box><text:list><text:list-item><text:p>Couche etablissement</text:p></text:list-item><text:list-item><text:p>Collecte structuree</text:p></text:list-item><text:list-item><text:p>Amelioration de la qualite des donnees</text:p></text:list-item><text:list-item><text:p>Preparation des remontees</text:p></text:list-item><text:list-item><text:p>Support de supervision intermediaire</text:p></text:list-item></text:list></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="notes" svg:x="1.8cm" svg:y="18.1cm" svg:width="24.4cm" svg:height="0.9cm">
+          <draw:text-box><text:p>Doniso • Pilote institutionnel</text:p></draw:text-box>
+        </draw:frame>
+      </draw:page>
+
+      <draw:page draw:name="page5" draw:style-name="dp1" draw:master-page-name="Default" presentation:presentation-page-layout-name="Default">
+        <draw:frame presentation:class="title" svg:x="1.8cm" svg:y="1.3cm" svg:width="24.4cm" svg:height="2.4cm">
+          <draw:text-box><text:p>Valeur pour l'etablissement</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="subtitle" svg:x="1.8cm" svg:y="4.0cm" svg:width="24.4cm" svg:height="2.1cm">
+          <draw:text-box><text:p>Ce que voient la direction, les enseignants et les familles</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="outline" svg:x="1.9cm" svg:y="6.4cm" svg:width="23.8cm" svg:height="10.2cm">
+          <draw:text-box><text:list><text:list-item><text:p>Effectifs et sections</text:p></text:list-item><text:list-item><text:p>Assiduite et alertes</text:p></text:list-item><text:list-item><text:p>Sante et situations sensibles</text:p></text:list-item><text:list-item><text:p>Messagerie et notifications</text:p></text:list-item><text:list-item><text:p>Bulletins, evaluations, emploi du temps</text:p></text:list-item><text:list-item><text:p>Vision claire de la completude administrative</text:p></text:list-item></text:list></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="notes" svg:x="1.8cm" svg:y="18.1cm" svg:width="24.4cm" svg:height="0.9cm">
+          <draw:text-box><text:p>Doniso • Pilote institutionnel</text:p></draw:text-box>
+        </draw:frame>
+      </draw:page>
+
+      <draw:page draw:name="page6" draw:style-name="dp1" draw:master-page-name="Default" presentation:presentation-page-layout-name="Default">
+        <draw:frame presentation:class="title" svg:x="1.8cm" svg:y="1.3cm" svg:width="24.4cm" svg:height="2.4cm">
+          <draw:text-box><text:p>Valeur pour l'institution</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="subtitle" svg:x="1.8cm" svg:y="4.0cm" svg:width="24.4cm" svg:height="2.1cm">
+          <draw:text-box><text:p>Une lecture plus structuree du terrain, ecole par ecole puis zone par zone</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="outline" svg:x="1.9cm" svg:y="6.4cm" svg:width="23.8cm" svg:height="10.2cm">
+          <draw:text-box><text:list><text:list-item><text:p>Supervision multi-ecoles</text:p></text:list-item><text:list-item><text:p>Lecture inspection</text:p></text:list-item><text:list-item><text:p>Agregation type DRENA</text:p></text:list-item><text:list-item><text:p>Suivi des fiches incompletes</text:p></text:list-item><text:list-item><text:p>Suivi des agrements et codes administratifs</text:p></text:list-item><text:list-item><text:p>Preparation d'exports institutionnels</text:p></text:list-item></text:list></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="notes" svg:x="1.8cm" svg:y="18.1cm" svg:width="24.4cm" svg:height="0.9cm">
+          <draw:text-box><text:p>Doniso • Pilote institutionnel</text:p></draw:text-box>
+        </draw:frame>
+      </draw:page>
+
+      <draw:page draw:name="page7" draw:style-name="dp1" draw:master-page-name="Default" presentation:presentation-page-layout-name="Default">
+        <draw:frame presentation:class="title" svg:x="1.8cm" svg:y="1.3cm" svg:width="24.4cm" svg:height="2.4cm">
+          <draw:text-box><text:p>Maturite de la solution</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="subtitle" svg:x="1.8cm" svg:y="4.0cm" svg:width="24.4cm" svg:height="2.1cm">
+          <draw:text-box><text:p>Une base deja operationnelle, pas une simple intention</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="outline" svg:x="1.9cm" svg:y="6.4cm" svg:width="23.8cm" svg:height="10.2cm">
+          <draw:text-box><text:list><text:list-item><text:p>Modules metier deja disponibles</text:p></text:list-item><text:list-item><text:p>Console direction et console de supervision</text:p></text:list-item><text:list-item><text:p>Export STATMEN</text:p></text:list-item><text:list-item><text:p>Fiche etablissement</text:p></text:list-item><text:list-item><text:p>Vue des locaux</text:p></text:list-item><text:list-item><text:p>Base logicielle stable</text:p></text:list-item></text:list></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="notes" svg:x="1.8cm" svg:y="18.1cm" svg:width="24.4cm" svg:height="0.9cm">
+          <draw:text-box><text:p>Doniso • Pilote institutionnel</text:p></draw:text-box>
+        </draw:frame>
+      </draw:page>
+
+      <draw:page draw:name="page8" draw:style-name="dp1" draw:master-page-name="Default" presentation:presentation-page-layout-name="Default">
+        <draw:frame presentation:class="title" svg:x="1.8cm" svg:y="1.3cm" svg:width="24.4cm" svg:height="2.4cm">
+          <draw:text-box><text:p>Securite et conformite</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="subtitle" svg:x="1.8cm" svg:y="4.0cm" svg:width="24.4cm" svg:height="2.1cm">
+          <draw:text-box><text:p>La protection des donnees des eleves est une exigence centrale</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="outline" svg:x="1.9cm" svg:y="6.4cm" svg:width="23.8cm" svg:height="10.2cm">
+          <draw:text-box><text:list><text:list-item><text:p>Authentification par roles</text:p></text:list-item><text:list-item><text:p>Journalisation et audit</text:p></text:list-item><text:list-item><text:p>Chiffrement</text:p></text:list-item><text:list-item><text:p>Gestion des consentements</text:p></text:list-item><text:list-item><text:p>Regles de conservation</text:p></text:list-item><text:list-item><text:p>Export controle</text:p></text:list-item></text:list></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="notes" svg:x="1.8cm" svg:y="18.1cm" svg:width="24.4cm" svg:height="0.9cm">
+          <draw:text-box><text:p>Doniso • Pilote institutionnel</text:p></draw:text-box>
+        </draw:frame>
+      </draw:page>
+
+      <draw:page draw:name="page9" draw:style-name="dp1" draw:master-page-name="Default" presentation:presentation-page-layout-name="Default">
+        <draw:frame presentation:class="title" svg:x="1.8cm" svg:y="1.3cm" svg:width="24.4cm" svg:height="2.4cm">
+          <draw:text-box><text:p>Proposition de pilote</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="subtitle" svg:x="1.8cm" svg:y="4.0cm" svg:width="24.4cm" svg:height="2.1cm">
+          <draw:text-box><text:p>Commencer sur un perimetre limite, mesurable et reversible</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="outline" svg:x="1.9cm" svg:y="6.4cm" svg:width="23.8cm" svg:height="10.2cm">
+          <draw:text-box><text:list><text:list-item><text:p>5 a 20 etablissements</text:p></text:list-item><text:list-item><text:p>1 zone pilote</text:p></text:list-item><text:list-item><text:p>3 a 6 mois</text:p></text:list-item><text:list-item><text:p>Utilisateurs: direction, enseignants, administration</text:p></text:list-item><text:list-item><text:p>Indicateurs de completude, usage et qualite des exports</text:p></text:list-item></text:list></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="notes" svg:x="1.8cm" svg:y="18.1cm" svg:width="24.4cm" svg:height="0.9cm">
+          <draw:text-box><text:p>Doniso • Pilote institutionnel</text:p></draw:text-box>
+        </draw:frame>
+      </draw:page>
+
+      <draw:page draw:name="page10" draw:style-name="dp1" draw:master-page-name="Default" presentation:presentation-page-layout-name="Default">
+        <draw:frame presentation:class="title" svg:x="1.8cm" svg:y="1.3cm" svg:width="24.4cm" svg:height="2.4cm">
+          <draw:text-box><text:p>Ce que nous sollicitons</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="subtitle" svg:x="1.8cm" svg:y="4.0cm" svg:width="24.4cm" svg:height="2.1cm">
+          <draw:text-box><text:p>Un cadre de travail pour experimenter la valeur du dispositif</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="outline" svg:x="1.9cm" svg:y="6.4cm" svg:width="23.8cm" svg:height="10.2cm">
+          <draw:text-box><text:list><text:list-item><text:p>Validation de principe pour un pilote</text:p></text:list-item><text:list-item><text:p>Designation d'un point focal metier</text:p></text:list-item><text:list-item><text:p>Designation d'un point focal technique</text:p></text:list-item><text:list-item><text:p>Choix du perimetre pilote</text:p></text:list-item><text:list-item><text:p>Atelier technique de cadrage</text:p></text:list-item></text:list></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="notes" svg:x="1.8cm" svg:y="18.1cm" svg:width="24.4cm" svg:height="0.9cm">
+          <draw:text-box><text:p>Doniso • Pilote institutionnel</text:p></draw:text-box>
+        </draw:frame>
+      </draw:page>
+
+      <draw:page draw:name="page11" draw:style-name="dp1" draw:master-page-name="Default" presentation:presentation-page-layout-name="Default">
+        <draw:frame presentation:class="title" svg:x="1.8cm" svg:y="1.3cm" svg:width="24.4cm" svg:height="2.4cm">
+          <draw:text-box><text:p>Conclusion</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="subtitle" svg:x="1.8cm" svg:y="4.0cm" svg:width="24.4cm" svg:height="2.1cm">
+          <draw:text-box><text:p>Commencer petit, mesurer vite, decider sur preuve</text:p></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="outline" svg:x="1.9cm" svg:y="6.4cm" svg:width="23.8cm" svg:height="10.2cm">
+          <draw:text-box><text:list><text:list-item><text:p>Brique de terrain</text:p></text:list-item><text:list-item><text:p>Donnee plus propre</text:p></text:list-item><text:list-item><text:p>Supervision plus lisible</text:p></text:list-item><text:list-item><text:p>Pilote compatible avec la gouvernance nationale</text:p></text:list-item></text:list></draw:text-box>
+        </draw:frame>
+        <draw:frame presentation:class="notes" svg:x="1.8cm" svg:y="18.1cm" svg:width="24.4cm" svg:height="0.9cm">
+          <draw:text-box><text:p>Doniso • Pilote institutionnel</text:p></draw:text-box>
+        </draw:frame>
+      </draw:page>
+    </office:presentation>
+  </office:body>
+</office:document>

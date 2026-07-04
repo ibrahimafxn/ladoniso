@@ -82,6 +82,13 @@ describe('AdminService', () => {
       expect(result.eleves.total).toBe(500);
       expect(result.ecoles.trial).toBe(5);
       expect(result.ecoles.trialsExpirantBientot).toBe(2);
+      expect(schoolModel.countDocuments).toHaveBeenNthCalledWith(5, {
+        statut: 'trial',
+        trialEndsAt: {
+          $gte: expect.any(Date),
+          $lte: expect.any(Date),
+        },
+      });
     });
   });
 

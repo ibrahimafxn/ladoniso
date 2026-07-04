@@ -1,6 +1,6 @@
 <div class="page sige">
   <!-- Hero -->
-  <header class="hero">
+  <header class="hero premium-page-header" data-page-icon="🔄">
     <div class="hero-bande"></div>
     <div class="hero-content">
       <span class="eyebrow">INTEROPÉRABILITÉ — MENA-CI / DSPS</span>
@@ -32,6 +32,133 @@
   }
   @if (success()) {
     <div class="banner banner-success">{{ success() }}</div>
+  }
+
+  <!-- Qualité de la donnée (US-SIGE-08) -->
+  @if (qualite(); as q) {
+    <section class="meta-card qualite">
+      <div class="qualite-head">
+        <h2>Qualité de la donnée remontée</h2>
+        <p class="hint">
+          Indice mesuré sur {{ q.meta.nbEtablissements }} établissement(s) —
+          complétude, fraîcheur et cohérence. Un flux dont la cohérence est
+          &lt; {{ q.meta.seuilBloquantCoherence }} est marqué « à corriger » et
+          n'est pas transmis au SIGE.
+        </p>
+      </div>
+
+      <div class="score-grid">
+        <div class="score-cell" [ngClass]="scoreClasse(q.global.scoreGlobal)">
+          <span class="score-val">{{ q.global.scoreGlobal }}</span>
+          <span class="score-lib">Score global /100</span>
+        </div>
+        <div class="score-cell" [ngClass]="scoreClasse(q.global.completude)">
+          <span class="score-val">{{ q.global.completude }}</span>
+          <span class="score-lib">Complétude</span>
+        </div>
+        <div class="score-cell" [ngClass]="scoreClasse(q.global.fraicheur)">
+          <span class="score-val">{{ q.global.fraicheur }}</span>
+          <span class="score-lib">Fraîcheur</span>
+        </div>
+        <div class="score-cell" [ngClass]="scoreClasse(q.global.coherence)">
+          <span class="score-val">{{ q.global.coherence }}</span>
+          <span class="score-lib">Cohérence</span>
+        </div>
+        <div
+          class="score-cell"
+          [class.score-bad]="q.global.nbBloquants > 0"
+          [class.score-good]="q.global.nbBloquants === 0"
+        >
+          <span class="score-val">{{ q.global.nbBloquants }}</span>
+          <span class="score-lib">À corriger (bloquants)</span>
+        </div>
+      </div>
+
+      @if (q.parRegion.length > 1) {
+        <h3>Par DRENA</h3>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>DRENA</th>
+                <th>Écoles</th>
+                <th>Global</th>
+                <th>Complétude</th>
+                <th>Fraîcheur</th>
+                <th>Cohérence</th>
+                <th>À corriger</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of q.parRegion; track r.region) {
+                <tr>
+                  <td>{{ r.region }}</td>
+                  <td>{{ r.nbEcoles }}</td>
+                  <td>
+                    <span class="pill" [ngClass]="scoreClasse(r.scoreGlobal)">{{
+                      r.scoreGlobal
+                    }}</span>
+                  </td>
+                  <td>{{ r.completude }}</td>
+                  <td>{{ r.fraicheur }}</td>
+                  <td>{{ r.coherence }}</td>
+                  <td [class.muted]="r.nbBloquants === 0">{{ r.nbBloquants }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <h3>Établissements à relancer en priorité</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Établissement</th>
+              <th>DRENA</th>
+              <th>Global</th>
+              <th>Champs manquants</th>
+              <th>Anomalies</th>
+              <th>Dernière MAJ</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of topRelance(); track e.codeEtab) {
+              <tr [class.row-bloquant]="e.bloquant">
+                <td>
+                  {{ e.nom }}
+                  @if (e.bloquant) {
+                    <span class="tag-bloquant">à corriger</span>
+                  }
+                </td>
+                <td>{{ e.region ?? '—' }}</td>
+                <td>
+                  <span class="pill" [ngClass]="scoreClasse(e.scoreGlobal)">{{
+                    e.scoreGlobal
+                  }}</span>
+                </td>
+                <td class="cell-list">
+                  {{ e.champsManquants.length ? e.champsManquants.join(', ') : '—' }}
+                </td>
+                <td class="cell-list">
+                  {{ e.anomalies.length ? e.anomalies.join(' · ') : '—' }}
+                </td>
+                <td>
+                  {{
+                    e.joursDepuisMaj === null
+                      ? 'inconnue'
+                      : 'il y a ' + e.joursDepuisMaj + ' j'
+                  }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else if (qualiteLoading()) {
+    <div class="empty">Calcul de l'indice qualité…</div>
   }
 
   @if (apercu(); as a) {

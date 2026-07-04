@@ -4,7 +4,7 @@ titre: RBAC institutionnel par mission
 epic: EPIC-GOV
 priorité: Haute
 points: 8
-statut: À démarrer
+statut: En recette
 sprint: V2-S1
 persona: PERSONA-08
 created: 2026-06-05

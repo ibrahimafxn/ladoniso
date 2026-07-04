@@ -99,6 +99,7 @@
             alertes: 'Alertes',
             carte: 'Carte scolaire',
             inclusion: 'Inclusion',
+            conformite: 'ARTCI',
             couverture: 'Couverture',
             demographie: 'Démographie',
             resultats: 'Résultats',
@@ -186,6 +187,12 @@
               <div>
                 <span>Enseignants</span
                 ><strong>{{ s.demographie.totalEnseignants | number: '1.0-0' }}</strong>
+                @if (s.demographie.enseignantsNonRattaches > 0) {
+                  <span class="kpi-note"
+                    >dont {{ s.demographie.enseignantsNonRattaches | number: '1.0-0' }} non
+                    rattachés à une école</span
+                  >
+                }
               </div>
               <div>
                 <span>Ratio élèves / ens.</span
@@ -206,6 +213,9 @@
                     <th>Cycle</th>
                     <th>Élèves</th>
                     <th>Part</th>
+                    <th title="Ratio élèves / enseignant titulaire (approché au collège/lycée)">
+                      Ratio él./ens.
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -221,6 +231,9 @@
                         }}
                         %
                       </td>
+                      <td>
+                        {{ ratioPourCycle(s.demographie.ratioParCycle, c.cycle) ?? '—' }}
+                      </td>
                     </tr>
                   }
                 </tbody>
@@ -229,6 +242,7 @@
                     <td>Total — parité filles</td>
                     <td>{{ s.demographie.totalEleves | number: '1.0-0' }}</td>
                     <td>{{ s.demographie.tauxFilles }} % F</td>
+                    <td>{{ s.demographie.ratioGlobal ?? '—' }}</td>
                   </tr>
                 </tfoot>
               </table>
@@ -640,10 +654,110 @@
           <app-inclusion-national />
         </section>
 
+        <!-- ══ CONFORMITÉ ARTCI ══ -->
+        @if (conformite(); as c) {
+          <section id="conformite" class="block minister-section artci-section">
+            <header class="section-heading">
+              <span class="section-number">03</span>
+              <div>
+                <p class="section-eyebrow">Protection des données des mineurs</p>
+                <h2>Pré-audit conformité ARTCI</h2>
+                <p>
+                  Indicateurs agrégés non nominatifs pour cadrer le pilote Doniso avec l'ARTCI.
+                </p>
+              </div>
+            </header>
+
+            <div class="artci-status">
+              <div>
+                <span class="artci-status__label">{{ c.statut.label }}</span>
+                <strong>{{ c.statut.regime }}</strong>
+                <p>Certification : {{ c.statut.certification }}</p>
+              </div>
+              <div class="artci-status__stamp">ARTCI</div>
+            </div>
+
+            <div class="artci-grid">
+              <article class="artci-card artci-card--primary">
+                <span class="artci-card__code">CONS</span>
+                <h3>Consentements image</h3>
+                <strong>{{ c.consentements.tauxDocumentation }}<small>%</small></strong>
+                <p>
+                  {{ c.consentements.documentes | number: '1.0-0' }} dossiers documentés sur
+                  {{ c.consentements.totalEleves | number: '1.0-0' }} élèves actifs.
+                </p>
+                <div class="artci-meter" aria-hidden="true">
+                  <span [style.width.%]="c.consentements.tauxDocumentation"></span>
+                </div>
+              </article>
+
+              <article class="artci-card">
+                <span class="artci-card__code">DROITS</span>
+                <h3>Droits des personnes</h3>
+                <ul>
+                  <li>
+                    <strong>{{ c.droitsPersonnes.exports30j }}</strong> exports / portabilité
+                  </li>
+                  <li>
+                    <strong>{{ c.droitsPersonnes.effacements30j }}</strong> effacements tracés
+                  </li>
+                  <li>
+                    <strong>{{ c.droitsPersonnes.operationsConsentement30j }}</strong> opérations
+                    consentement
+                  </li>
+                </ul>
+              </article>
+
+              <article class="artci-card">
+                <span class="artci-card__code">AUDIT</span>
+                <h3>Journal DISI</h3>
+                <ul>
+                  <li><strong>{{ c.audit.total30j }}</strong> événements en 30 jours</li>
+                  <li><strong>{{ c.audit.disi30j }}</strong> actions sensibles DISI</li>
+                  <li><strong>{{ c.audit.accesSante30j }}</strong> accès santé tracés</li>
+                </ul>
+              </article>
+
+              <article class="artci-card">
+                <span class="artci-card__code">MFA</span>
+                <h3>Accès privilégiés</h3>
+                <strong>{{ c.accesPrivilegies.tauxMfa }}<small>%</small></strong>
+                <p>
+                  {{ c.accesPrivilegies.mfaActif }}/{{ c.accesPrivilegies.comptes }} comptes
+                  nationaux avec MFA actif.
+                </p>
+              </article>
+
+              <article class="artci-card">
+                <span class="artci-card__code">SANTÉ</span>
+                <h3>Données sensibles</h3>
+                <strong>{{ c.donneesSensibles.elevesAvecSante | number: '1.0-0' }}</strong>
+                <p>{{ c.donneesSensibles.mesure }}</p>
+              </article>
+
+              <article class="artci-card">
+                <span class="artci-card__code">DATA</span>
+                <h3>Résidence des données</h3>
+                <strong>{{ c.residenceDonnees.statut }}</strong>
+                <p>{{ c.residenceDonnees.engagement }}</p>
+              </article>
+            </div>
+
+            <div class="artci-followup">
+              <h3>Points de cadrage à valider avec l'ARTCI</h3>
+              <ol>
+                @for (point of c.pointsCadrage; track point) {
+                  <li>{{ point }}</li>
+                }
+              </ol>
+            </div>
+          </section>
+        }
+
         <!-- ══ COUVERTURE ══ -->
         <section id="couverture" class="block minister-section">
           <header class="section-heading">
-            <span class="section-number">03</span>
+            <span class="section-number">04</span>
             <div>
               <p class="section-eyebrow">Déploiement Doniso</p>
               <h2>Couverture nationale et raccordement</h2>
@@ -738,7 +852,7 @@
         <!-- ══ DÉMOGRAPHIE ══ -->
         <section id="demographie" class="block minister-section">
           <header class="section-heading">
-            <span class="section-number">04</span>
+            <span class="section-number">05</span>
             <div>
               <p class="section-eyebrow">Effectifs et parité</p>
               <h2>Démographie scolaire</h2>
@@ -853,7 +967,7 @@
         <!-- ══ RÉSULTATS ══ -->
         <section id="resultats" class="block minister-section">
           <header class="section-heading">
-            <span class="section-number">05</span>
+            <span class="section-number">06</span>
             <div>
               <p class="section-eyebrow">Performance pédagogique</p>
               <h2>Résultats académiques nationaux</h2>
@@ -959,7 +1073,7 @@
         <!-- ══ FINANCES ══ -->
         <section id="finances" class="block minister-section">
           <header class="section-heading">
-            <span class="section-number">06</span>
+            <span class="section-number">07</span>
             <div>
               <p class="section-eyebrow">Suivi budgétaire</p>
               <h2>Flux financiers nationaux</h2>
