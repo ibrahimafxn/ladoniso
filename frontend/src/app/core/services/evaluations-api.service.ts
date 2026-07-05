@@ -59,6 +59,9 @@ export interface MoyenneMatiere {
 }
 
 export interface BulletinTrimestriel {
+  format: 'notes';
+  cycle: 'college' | 'lycee';
+  niveau: string;
   eleveId: string;
   trimestre: Trimestre;
   anneeScol: string;
@@ -67,6 +70,53 @@ export interface BulletinTrimestriel {
   rang: number | null;
   effectifClasse: number | null;
 }
+
+export type NiveauMaitriseBulletin = 'non_evalue' | 'en_cours' | 'acquis';
+
+export interface LigneAcquisBulletin {
+  code: string;
+  domaine: string;
+  competence: string;
+  niveau: NiveauMaitriseBulletin;
+  commentaire: string | null;
+}
+
+export interface DomaineAcquisBulletin {
+  domaine: string;
+  items: LigneAcquisBulletin[];
+  acquis: number;
+  enCours: number;
+  nonEvalue: number;
+  total: number;
+}
+
+export interface BulletinCompetences {
+  format: 'competences';
+  cycle: 'primaire';
+  niveau: 'CP1' | 'CP2' | 'CE1' | 'CE2' | 'CM1' | 'CM2';
+  eleveId: string;
+  trimestre: Trimestre;
+  anneeScol: string;
+  periode: string;
+  parDomaine: DomaineAcquisBulletin[];
+  synthese: {
+    acquis: number;
+    enCours: number;
+    nonEvalue: number;
+    evalues: number;
+    total: number;
+    pourcentageAcquis: number;
+  };
+  sourceReferentiel: {
+    organisme: 'MENA-DPFC';
+    version: string;
+    niveau: string;
+    url: string;
+    consulteLe: string;
+  };
+}
+
+export type BulletinScolaire = BulletinTrimestriel | BulletinCompetences;
 
 export interface ClassementRow {
   eleveId: string;
@@ -125,7 +175,7 @@ export class EvaluationsApiService {
 
   getBulletin(eleveId: string, anneeScol: string, trimestre: Trimestre) {
     const params = new HttpParams().set('anneeScol', anneeScol).set('trimestre', trimestre);
-    return this.http.get<BulletinTrimestriel>(`${this.base}/bulletin/${eleveId}`, { params });
+    return this.http.get<BulletinScolaire>(`${this.base}/bulletin/${eleveId}`, { params });
   }
 
   classement(sectionId: string, anneeScol: string, trimestre: Trimestre) {
@@ -133,7 +183,7 @@ export class EvaluationsApiService {
     return this.http.get<ClassementRow[]>(`${this.base}/classement/${sectionId}`, { params });
   }
 
-  /** Télécharge le bulletin trimestriel au format PDF officiel (style DECO). */
+  /** Télécharge le bulletin trimestriel au format PDF institutionnel. */
   getBulletinPdf(eleveId: string, anneeScol: string, trimestre: Trimestre) {
     const params = new HttpParams().set('anneeScol', anneeScol).set('trimestre', trimestre);
     return this.http.get(`${this.base}/bulletin/${eleveId}/pdf`, {

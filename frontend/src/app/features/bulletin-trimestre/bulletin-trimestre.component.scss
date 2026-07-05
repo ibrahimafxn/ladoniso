@@ -223,6 +223,118 @@
     }
   }
 
+  .competences-intro {
+    display: grid;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+    padding: 0.8rem;
+    border-radius: 10px;
+    background: #eef5ff;
+
+    span {
+      color: #555;
+      font-size: 0.78rem;
+      line-height: 1.4;
+    }
+  }
+
+  .domaine-acquis {
+    margin-bottom: 1rem;
+    border: 1px solid #e0e7ef;
+    border-radius: 10px;
+    overflow: hidden;
+
+    > header {
+      display: grid;
+      gap: 0.2rem;
+      padding: 0.65rem 0.75rem;
+      background: #f2f6fb;
+
+      h3 {
+        margin: 0;
+        color: #154f86;
+        font-size: 0.95rem;
+      }
+
+      span {
+        color: #526579;
+        font-size: 0.75rem;
+      }
+    }
+  }
+
+  .table-responsive {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .table-competences {
+    width: 100%;
+    min-width: 320px;
+    border-collapse: collapse;
+
+    td {
+      padding: 0.65rem 0.7rem;
+      border-bottom: 1px solid #edf0f3;
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .col-niveau {
+      width: 52px;
+      text-align: center;
+    }
+  }
+
+  .niveau-badge {
+    display: inline-grid;
+    min-width: 34px;
+    min-height: 30px;
+    place-items: center;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 800;
+  }
+
+  .niveau-acquis {
+    background: #d9f2e3;
+    color: #08713f;
+  }
+
+  .niveau-encours {
+    background: #fff0d5;
+    color: #975200;
+  }
+
+  .niveau-non {
+    background: #eceff2;
+    color: #626a73;
+  }
+
+  .synthese-acquis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: #f5f8f6;
+
+    strong {
+      display: block;
+      margin-top: 0.2rem;
+      color: #154f86;
+      font-size: 1.35rem;
+    }
+  }
+
+  .referentiel-source {
+    color: #777;
+    font-size: 0.7rem;
+    font-style: italic;
+    text-align: center;
+  }
+
   /* Synthèse : empilée en mobile */
   .synthese {
     display: grid;
@@ -355,6 +467,13 @@
     .synthese {
       grid-template-columns: repeat(3, 1fr);
       padding: 1.25rem;
+    }
+    .synthese-acquis {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .domaine-acquis > header {
+      grid-template-columns: 1fr auto;
+      align-items: center;
     }
     .synthese > div {
       border-top: none;

@@ -97,12 +97,12 @@ export class LoginComponent {
   }
 
   logoUrl(): string {
-    return this.schoolBranding()?.logoUrl ?? 'assets/icons/doniso-symbol.svg';
+    return this.schoolBranding()?.logoUrl ?? 'assets/images/les-collinettes-logo.jpg';
   }
 
   schoolLogoBackground(): string {
     const logo = this.schoolBranding()?.logoUrl;
-    return logo ? `url("${logo}")` : 'none';
+    return logo ? `url("${logo}")` : 'url("assets/images/les-collinettes-logo.jpg")';
   }
 
   onSubmit() {

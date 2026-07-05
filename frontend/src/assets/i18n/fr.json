@@ -177,7 +177,7 @@
     "progressionLabel": "Progression :",
     "aucunAcquisEnfant": "Aucun acquis enregistré pour l'instant.",
     "aucunEnfant": "Aucun enfant associé à votre compte.",
-    "uniquementMaternelle": "Les acquis ne concernent que la maternelle (TPS → GS). Pour les autres niveaux, consultez les bulletins trimestriels.",
+    "uniquementMaternelle": "Les acquis concernent la maternelle et le primaire (TPS → CM2). Pour le collège et le lycée, consultez les bulletins par matières.",
     "supprimerTitre": "Supprimer la compétence",
     "supprime": "Compétence supprimée.",
     "erreurSuppression": "Erreur lors de la suppression.",

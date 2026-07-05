@@ -9,8 +9,8 @@
 
   <!-- ── Hero ── -->
   <div class="bs-hero no-print">
-    <h1 class="bs-title">📋 Bulletins par section</h1>
-    <p class="bs-subtitle">Générez et imprimez les bulletins de compétences de votre classe</p>
+    <h1 class="bs-title">📋 Bulletins du primaire</h1>
+    <p class="bs-subtitle">Acquis APC adaptés à chaque niveau du CP1 au CM2</p>
   </div>
 
   <!-- ── Toolbar no-print ── -->
@@ -140,20 +140,16 @@
           <!-- Acquis par domaine -->
           <section class="bulletin-section">
             <h2 class="bulletin-section-title">
-              Compétences ({{ trimestreLabel() }}) —
-              {{ b.acquis.filter(a => a.niveau === 'acquis').length }}/{{ b.acquis.length }}
+              Compétences ({{ trimestreLabel() }}) — {{ b.bulletin.synthese.acquis }}/{{
+                b.bulletin.synthese.total
+              }}
               acquises ({{ pct(b) }}%)
             </h2>
             <p class="bulletin-echelle">
               Échelle APC : <strong>A</strong> = Acquis · <strong>EC</strong> = En cours
               d'acquisition · <strong>NE</strong> = Non évalué
             </p>
-            @if (b.acquis.length === 0) {
-              <p style="color: #999; font-style: italic; font-size: 0.875rem">
-                Aucune évaluation enregistrée pour ce trimestre.
-              </p>
-            }
-            @for (bloc of parDomaine(b.acquis); track bloc.domaine) {
+            @for (bloc of b.bulletin.parDomaine; track bloc.domaine) {
               <div class="bulletin-domaine">
                 <h3 class="bulletin-domaine-title">
                   {{ bloc.domaine }}
@@ -163,7 +159,7 @@
                 </h3>
                 <table class="bulletin-table">
                   <tbody>
-                    @for (item of bloc.items; track item._id) {
+                    @for (item of bloc.items; track item.code) {
                       <tr>
                         <td class="bulletin-competence">{{ item.competence }}</td>
                         <td class="bulletin-niveau">
@@ -177,6 +173,10 @@
                 </table>
               </div>
             }
+            <p class="bulletin-echelle">
+              Référentiel {{ b.bulletin.sourceReferentiel.organisme }} — {{ b.bulletin.niveau }} —
+              {{ b.bulletin.sourceReferentiel.version }}
+            </p>
           </section>
 
           <!-- Appréciation -->

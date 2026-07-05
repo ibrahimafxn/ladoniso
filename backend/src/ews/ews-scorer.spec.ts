@@ -15,10 +15,16 @@ function signauxSains(): SignauxEleve {
     sessionsAbsent: 2,
     sessionsTotalRecent: 20,
     sessionsAbsentRecent: 0,
+    sessionsCantine: 30,
+    sessionsCantineRecent: 5,
+    nbNotes: 8,
+    nbNotesRecent: 2,
     moyenneGenerale: 14,
+    moyenneReference: 14,
     moyenneRecente: 14,
     nbFraisImpayes: 0,
     vulnerabilites: [],
+    risqueDeclare: 'aucun',
   };
 }
 
@@ -56,7 +62,7 @@ describe('scorerEleve (EWS — US-IA-11)', () => {
   it('détecte une aggravation récente de l’absentéisme', () => {
     const r = scorerEleve({
       ...signauxSains(),
-      sessionsAbsent: 6, // ~5 % global
+      sessionsAbsent: 10, // 2 absences avant la fenêtre récente
       sessionsTotalRecent: 20,
       sessionsAbsentRecent: 8, // 40 % récent → hausse marquée
     });
@@ -67,6 +73,7 @@ describe('scorerEleve (EWS — US-IA-11)', () => {
     const r = scorerEleve({
       ...signauxSains(),
       moyenneGenerale: 13,
+      moyenneReference: 13,
       moyenneRecente: 9, // chute de 4 points
     });
     expect(r.facteurs.map((f) => f.code)).toContain('CHUTE_NOTES');
@@ -96,11 +103,61 @@ describe('scorerEleve (EWS — US-IA-11)', () => {
       sessionsAbsent: 0,
       sessionsTotalRecent: 0,
       sessionsAbsentRecent: 0,
+      sessionsCantine: 0,
+      sessionsCantineRecent: 0,
+      nbNotes: 0,
+      nbNotesRecent: 0,
       moyenneGenerale: null,
+      moyenneReference: null,
       moyenneRecente: null,
     });
     expect(r.facteurs.find((f) => f.code === 'ABSENTEISME')).toBeUndefined();
     expect(r.facteurs.find((f) => f.code === 'NOTES_FAIBLES')).toBeUndefined();
     expect(r.score).toBe(0);
+    expect(r.niveauRisque).toBe('indetermine');
+    expect(r.qualiteDonnees).toBe('insuffisante');
+  });
+
+  it('reprend un signalement humain dans le score et le niveau de risque', () => {
+    const r = scorerEleve({
+      ...signauxSains(),
+      risqueDeclare: 'surveille',
+    });
+
+    expect(r.niveauRisque).toBe('surveille');
+    expect(r.facteurs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          code: 'SIGNALEMENT_HUMAIN',
+          contribution: 35,
+        }),
+      ]),
+    );
+  });
+
+  it('détecte une baisse significative de fréquentation cantine', () => {
+    const r = scorerEleve({
+      ...signauxSains(),
+      sessionsTotal: 120,
+      sessionsTotalRecent: 20,
+      sessionsCantine: 32,
+      sessionsCantineRecent: 2,
+    });
+
+    expect(r.facteurs.map((f) => f.code)).toContain('CANTINE_BAISSE');
+  });
+
+  it('qualifie de partielles les données sans notes hors maternelle', () => {
+    const r = scorerEleve({
+      ...signauxSains(),
+      nbNotes: 0,
+      nbNotesRecent: 0,
+      moyenneGenerale: null,
+      moyenneReference: null,
+      moyenneRecente: null,
+    });
+
+    expect(r.qualiteDonnees).toBe('partielle');
+    expect(r.donneesManquantes).toContain('évaluations suffisantes');
   });
 });

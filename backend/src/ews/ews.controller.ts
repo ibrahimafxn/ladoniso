@@ -19,7 +19,7 @@ export class EwsController {
 
   /** GET /ecole?anneeScol= — scores de risque de l'école courante. */
   @Get('ecole')
-  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   evaluerEcole(
     @CurrentEcole() ecoleId: string,
     @Query('anneeScol') anneeScol: string,

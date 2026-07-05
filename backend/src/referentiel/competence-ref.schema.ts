@@ -1,16 +1,15 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
+import { NiveauSection } from '../sections/section.schema';
 
 export type CompetenceRefDocument = CompetenceRef & Document;
-
-export type NiveauSection = 'TPS' | 'PS' | 'MS' | 'GS';
 
 @Schema({ timestamps: true, collection: 'referentiel_competences' })
 export class CompetenceRef {
   @Prop({ type: Types.ObjectId, required: true, index: true })
   ecoleId: Types.ObjectId;
 
-  @Prop({ required: true, enum: ['TPS', 'PS', 'MS', 'GS'] })
+  @Prop({ type: String, required: true, enum: NiveauSection })
   niveau: NiveauSection;
 
   @Prop({ required: true })

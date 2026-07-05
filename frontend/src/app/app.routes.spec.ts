@@ -91,6 +91,7 @@ describe('app routes access rules', () => {
     for (const path of [
       'dashboard',
       'pilotage',
+      'alerte-decrochage',
       'locaux-infrastructures',
       'sections',
       'inscriptions',

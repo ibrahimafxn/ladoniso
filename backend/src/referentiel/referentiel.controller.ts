@@ -55,7 +55,7 @@ export class ReferentielController {
     return this.referentielService.repairAcquisDomaines(ecoleId);
   }
 
-  /** POST /seed — insérer le référentiel standard maternelle (DIRECTEUR, ADMIN) */
+  /** POST /seed — insérer les référentiels des cycles de l'école (DIRECTEUR, ADMIN) */
   @Post('seed')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)

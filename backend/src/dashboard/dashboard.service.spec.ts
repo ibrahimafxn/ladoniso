@@ -1,9 +1,12 @@
 import { DashboardService } from './dashboard.service';
 import { StatutPresence } from '../presences/presence.schema';
 import { NiveauMaitrise } from '../acquis/acquis.schema';
+import { CryptoService } from '../crypto/crypto.service';
+import { ConfigService } from '@nestjs/config';
 import { Types } from 'mongoose';
 
 const ECOLE_ID = new Types.ObjectId();
+const VALID_KEY = 'a'.repeat(64);
 
 const chainedFind = (docs: unknown[] = []) =>
   jest.fn().mockReturnValue({
@@ -14,12 +17,25 @@ const chainedFind = (docs: unknown[] = []) =>
     exec: jest.fn().mockResolvedValue(docs),
   });
 
-function makeEleveModel(count = 5) {
+function makeCrypto(): CryptoService {
+  const cfg = {
+    getOrThrow: jest.fn().mockReturnValue(VALID_KEY),
+  } as unknown as ConfigService;
+  return new CryptoService(cfg);
+}
+
+function makeEleveModel(count = 5, healthDocs: unknown[] = []) {
+  const countDocuments = jest.fn().mockImplementation((query?: Record<string, unknown>) => {
+    const result =
+      query && 'personnesAutorisees' in query
+        ? 0
+        : count;
+    return { exec: jest.fn().mockResolvedValue(result) };
+  });
+
   return {
-    countDocuments: jest
-      .fn()
-      .mockReturnValue({ exec: jest.fn().mockResolvedValue(count) }),
-    find: chainedFind([]),
+    countDocuments,
+    find: chainedFind(healthDocs),
   };
 }
 
@@ -79,16 +95,18 @@ function makeService(
     presences?: unknown[];
     acquis?: unknown[];
     messagesNonLus?: number;
+    elevesSante?: unknown[];
   } = {},
 ) {
   return new DashboardService(
-    makeEleveModel(overrides.eleveCount ?? 10) as never,
+    makeEleveModel(overrides.eleveCount ?? 10, overrides.elevesSante ?? []) as never,
     makePresenceModel(overrides.presences ?? []) as never,
     makeAcquisModel(overrides.acquis ?? []) as never,
     makeMessageModel(overrides.messagesNonLus ?? 0) as never,
     makeSectionModel() as never,
     makeEvenementModel() as never,
     makePointageModel() as never,
+    makeCrypto(),
   );
 }
 
@@ -186,6 +204,24 @@ describe('DashboardService', () => {
       expect(result).toHaveProperty('compteurs');
       expect(result).toHaveProperty('presencesAujourdhui');
       expect(result).toHaveProperty('acquis');
+    });
+  });
+
+  describe('getAlertesSecurite', () => {
+    it("ignore les allergies vides ou constituées d'espaces", async () => {
+      const crypto = makeCrypto();
+      const service = makeService({
+        elevesSante: [
+          { sante: { allergies: crypto.encrypt('arachides'), traitements: null } },
+          { sante: { allergies: crypto.encrypt('   '), traitements: null } },
+          { sante: { allergies: null, traitements: crypto.encrypt('ventoline') } },
+        ],
+      });
+
+      const result = await service.getAlertesSecurite(ECOLE_ID.toHexString());
+
+      expect(result.avecAllergie).toBe(1);
+      expect(result.avecTraitement).toBe(1);
     });
   });
 });

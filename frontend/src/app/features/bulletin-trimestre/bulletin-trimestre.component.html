@@ -9,7 +9,7 @@
 
   <div class="np-large-title premium-page-header no-print" data-page-icon="📊">
     <h1>Bulletin trimestriel</h1>
-    <p>Système éducatif ivoirien — notes /20 par trimestre</p>
+    <p>Primaire : acquis APC · Secondaire : matières et notes /20</p>
   </div>
 
   @if (error()) {
@@ -91,7 +91,9 @@
           <span class="ministere">Ministère de l'Éducation Nationale et de l'Alphabétisation</span>
         </div>
         <div class="entete-centre">
-          <h2>Bulletin Scolaire</h2>
+          <h2>
+            {{ b.format === 'competences' ? 'Bulletin de compétences' : 'Bulletin scolaire' }}
+          </h2>
           <span>{{ trimestreLabels[selectedTrimestre()] }} — Année scolaire {{ b.anneeScol }}</span>
         </div>
       </header>
@@ -105,8 +107,60 @@
         <div><span class="label">Classe :</span> {{ sectionLabel(b.eleveId) }}</div>
       </section>
 
-      <!-- Tableau des notes par matière -->
-      @if (b.parMatiere.length === 0) {
+      @if (b.format === 'competences') {
+        <section class="competences-intro">
+          <strong>Référentiel primaire {{ b.niveau }}</strong>
+          <span>Échelle APC : A = Acquis · EC = En cours d'acquisition · NE = Non évalué</span>
+        </section>
+
+        @for (domaine of b.parDomaine; track domaine.domaine) {
+          <section class="domaine-acquis">
+            <header>
+              <h3>{{ domaine.domaine }}</h3>
+              <span
+                >{{ domaine.acquis }} A · {{ domaine.enCours }} EC ·
+                {{ domaine.nonEvalue }} NE</span
+              >
+            </header>
+            <div class="table-responsive">
+              <table class="table-competences">
+                <tbody>
+                  @for (item of domaine.items; track item.code) {
+                    <tr>
+                      <td>{{ item.competence }}</td>
+                      <td class="col-niveau">
+                        <span [class]="'niveau-badge ' + niveauClass(item.niveau)">
+                          {{ niveauLabel(item.niveau) }}
+                        </span>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </section>
+        }
+
+        <section class="synthese synthese-acquis">
+          <div>
+            <span class="label">Acquis</span><strong>{{ b.synthese.acquis }}</strong>
+          </div>
+          <div>
+            <span class="label">En cours</span><strong>{{ b.synthese.enCours }}</strong>
+          </div>
+          <div>
+            <span class="label">Non évalués</span><strong>{{ b.synthese.nonEvalue }}</strong>
+          </div>
+          <div>
+            <span class="label">Taux acquis</span>
+            <strong>{{ b.synthese.pourcentageAcquis }} %</strong>
+          </div>
+        </section>
+        <p class="referentiel-source">
+          Référentiel {{ b.sourceReferentiel.organisme }} — {{ b.niveau }} —
+          {{ b.sourceReferentiel.version }}
+        </p>
+      } @else if (b.parMatiere.length === 0) {
         <p class="muted">Aucune évaluation enregistrée pour ce trimestre.</p>
       } @else {
         <table class="table-matieres">
@@ -154,26 +208,25 @@
             </div>
           }
         </section>
-
-        <!-- Pied de bulletin -->
-        <footer class="bulletin-footer">
-          <div class="signature">
-            <div class="signature-bloc">
-              <span class="signature-label">Le Directeur</span>
-              <div class="signature-zone"></div>
-            </div>
-            <div class="signature-bloc">
-              <span class="signature-label">Visa des parents</span>
-              <div class="signature-zone"></div>
-            </div>
-          </div>
-        </footer>
       }
+
+      <footer class="bulletin-footer">
+        <div class="signature">
+          <div class="signature-bloc">
+            <span class="signature-label">Le Directeur</span>
+            <div class="signature-zone"></div>
+          </div>
+          <div class="signature-bloc">
+            <span class="signature-label">Visa des parents</span>
+            <div class="signature-zone"></div>
+          </div>
+        </div>
+      </footer>
 
       <!-- Boutons d'export -->
       <div class="bt-actions no-print">
         <button class="np-btn np-btn--primary" [disabled]="loading()" (click)="telechargerPdf()">
-          📥 Télécharger PDF officiel
+          📥 Télécharger le PDF
         </button>
         <button class="np-btn np-btn--ghost" (click)="imprimer()">🖨 Imprimer</button>
       </div>

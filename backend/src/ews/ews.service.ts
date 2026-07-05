@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
@@ -23,6 +23,8 @@ import {
 
 /** Fenêtre « récente » pour la détection de tendance (jours). */
 const FENETRE_RECENTE_JOURS = 30;
+const RETARD_IMPAYE_JOURS = 30;
+const VERSION_MODELE = 'DONISO-EWS-RULES-v2';
 
 /** Cycles relevant du secondaire général (périmètre DOB Connect). */
 const CYCLES_SECONDAIRE: CycleEleve[] = ['college', 'lycee'];
@@ -40,7 +42,17 @@ export class EwsService {
 
   /** Bornes calendaires d'une année scolaire "2025-2026" (1er sept → 31 août). */
   private bornesAnnee(anneeScol: string): { debut: Date; fin: Date } {
+    if (!/^\d{4}-\d{4}$/.test(anneeScol)) {
+      throw new BadRequestException(
+        'Année scolaire invalide : format attendu YYYY-YYYY',
+      );
+    }
     const [y1, y2] = anneeScol.split('-').map((y) => parseInt(y, 10));
+    if (y2 !== y1 + 1) {
+      throw new BadRequestException(
+        "Année scolaire invalide : l'année de fin doit suivre l'année de début",
+      );
+    }
     const debut = new Date(Date.UTC(y1, 8, 1)); // 1er septembre
     const fin = new Date(Date.UTC(y2, 7, 31, 23, 59, 59)); // 31 août
     return { debut, fin };
@@ -55,22 +67,46 @@ export class EwsService {
     const ecoleObjId = new Types.ObjectId(ecoleId);
     const { debut, fin } = this.bornesAnnee(anneeScol);
     const now = Date.now();
+    const finEffective = new Date(Math.min(fin.getTime(), now));
+    if (finEffective < debut) {
+      throw new BadRequestException(
+        "Impossible d'évaluer une année scolaire future",
+      );
+    }
     const debutRecent = new Date(
-      Math.max(debut.getTime(), now - FENETRE_RECENTE_JOURS * 86_400_000),
+      Math.max(
+        debut.getTime(),
+        finEffective.getTime() - FENETRE_RECENTE_JOURS * 86_400_000,
+      ),
+    );
+    const limiteImpayes = new Date(
+      finEffective.getTime() - RETARD_IMPAYE_JOURS * 86_400_000,
     );
 
-    const [eleves, sections, presences, notes, impayes] = await Promise.all([
+    const sections = await this.sectionModel
+      .find({ ecoleId: ecoleObjId, anneeScol })
+      .select('niveau')
+      .lean<Array<{ _id: Types.ObjectId; niveau: string }>>();
+    const sectionIds = sections.map((section) => section._id);
+
+    const [eleves, presences, notes, impayes] = await Promise.all([
       this.eleveModel
-        .find({ ecoleId: ecoleObjId, actif: true })
+        .find({
+          ecoleId: ecoleObjId,
+          actif: true,
+          sectionId: { $in: sectionIds },
+        })
         .select('prenom nom sectionId vulnerabilite')
         .lean(),
-      this.sectionModel
-        .find({ ecoleId: ecoleObjId })
-        .select('niveau')
-        .lean<Array<{ _id: Types.ObjectId; niveau: string }>>(),
-      this.aggregatePresences(ecoleObjId, debut, fin, debutRecent),
-      this.aggregateNotes(ecoleObjId, anneeScol, debutRecent),
-      this.aggregateImpayes(ecoleObjId, anneeScol),
+      this.aggregatePresences(ecoleObjId, debut, finEffective, debutRecent),
+      this.aggregateNotes(
+        ecoleObjId,
+        anneeScol,
+        debut,
+        finEffective,
+        debutRecent,
+      ),
+      this.aggregateImpayes(ecoleObjId, anneeScol, limiteImpayes),
     ]);
 
     const cycleParSection = new Map<string, CycleEleve>();
@@ -96,10 +132,20 @@ export class EwsService {
         sessionsAbsent: pres?.absent ?? 0,
         sessionsTotalRecent: pres?.totalRecent ?? 0,
         sessionsAbsentRecent: pres?.absentRecent ?? 0,
+        sessionsCantine: pres?.cantine ?? 0,
+        sessionsCantineRecent: pres?.cantineRecent ?? 0,
+        nbNotes: note?.nb ?? 0,
+        nbNotesRecent: note?.nbRecent ?? 0,
         moyenneGenerale: note?.moyenne ?? null,
+        moyenneReference: note?.moyenneReference ?? null,
         moyenneRecente: note?.moyenneRecente ?? null,
         nbFraisImpayes: impayes.get(id) ?? 0,
         vulnerabilites: this.libellesVulnerabilite(el.vulnerabilite),
+        risqueDeclare:
+          el.vulnerabilite?.risqueDecrochage === 'surveille' ||
+          el.vulnerabilite?.risqueDecrochage === 'eleve'
+            ? el.vulnerabilite.risqueDecrochage
+            : 'aucun',
       };
       return scorerEleve(signaux);
     });
@@ -108,12 +154,20 @@ export class EwsService {
 
     return {
       meta: {
-        format: 'DONISO-EWS-v1',
+        format: 'DONISO-EWS-v2',
+        versionModele: VERSION_MODELE,
         ecoleId,
         anneeScol,
         generatedAt: new Date().toISOString(),
         fenetreRecenteJours: FENETRE_RECENTE_JOURS,
+        retardImpayesJours: RETARD_IMPAYE_JOURS,
         nbEleves: evaluations.length,
+        nbElevesEvalues: evaluations.filter(
+          (e) => e.niveauRisque !== 'indetermine',
+        ).length,
+        nbDonneesInsuffisantes: evaluations.filter(
+          (e) => e.niveauRisque === 'indetermine',
+        ).length,
       },
       resume: this.resumer(evaluations),
       eleves: evaluations,
@@ -131,7 +185,8 @@ export class EwsService {
     const signalements = eleves
       .filter(
         (e) =>
-          CYCLES_SECONDAIRE.includes(e.cycle) && e.niveauRisque !== 'aucun',
+          CYCLES_SECONDAIRE.includes(e.cycle) &&
+          (e.niveauRisque === 'surveille' || e.niveauRisque === 'eleve'),
       )
       .map((e) => ({
         refEleve: e.eleveId, // identifiant technique, non nominatif
@@ -171,6 +226,8 @@ export class EwsService {
         absent: number;
         totalRecent: number;
         absentRecent: number;
+        cantine: number;
+        cantineRecent: number;
       }
     >
   > {
@@ -180,6 +237,8 @@ export class EwsService {
       absent: number;
       totalRecent: number;
       absentRecent: number;
+      cantine: number;
+      cantineRecent: number;
     }>([
       { $match: { ecoleId, date: { $gte: debut, $lte: fin } } },
       {
@@ -206,6 +265,23 @@ export class EwsService {
               ],
             },
           },
+          cantine: {
+            $sum: { $cond: [{ $eq: ['$statut', 'cantine'] }, 1, 0] },
+          },
+          cantineRecent: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ['$statut', 'cantine'] },
+                    { $gte: ['$date', debutRecent] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
         },
       },
     ]);
@@ -215,30 +291,92 @@ export class EwsService {
   private async aggregateNotes(
     ecoleId: Types.ObjectId,
     anneeScol: string,
+    debut: Date,
+    fin: Date,
     debutRecent: Date,
   ): Promise<
-    Map<string, { moyenne: number | null; moyenneRecente: number | null }>
+    Map<
+      string,
+      {
+        nb: number;
+        nbRecent: number;
+        moyenne: number | null;
+        moyenneReference: number | null;
+        moyenneRecente: number | null;
+      }
+    >
   > {
     const rows = await this.evaluationModel.aggregate<{
       _id: Types.ObjectId;
-      sumNote: number;
+      sumPonderee: number;
+      sommeCoefficients: number;
       nb: number;
-      sumNoteRecent: number;
+      sumPondereeReference: number;
+      sommeCoefficientsReference: number;
+      sumPondereeRecent: number;
+      sommeCoefficientsRecent: number;
       nbRecent: number;
     }>([
-      { $match: { ecoleId, anneeScol } },
+      {
+        $match: {
+          ecoleId,
+          anneeScol,
+          dateEval: { $gte: debut, $lte: fin },
+          bareme: { $gt: 0 },
+        },
+      },
+      {
+        $set: {
+          _ewsCoefficient: {
+            $cond: [
+              { $gt: [{ $ifNull: ['$coefficient', 1] }, 0] },
+              { $ifNull: ['$coefficient', 1] },
+              1,
+            ],
+          },
+          _ewsNote20: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+        },
+      },
       {
         $group: {
           _id: '$eleveId',
-          sumNote: {
-            $sum: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+          sumPonderee: {
+            $sum: { $multiply: ['$_ewsNote20', '$_ewsCoefficient'] },
           },
+          sommeCoefficients: { $sum: '$_ewsCoefficient' },
           nb: { $sum: 1 },
-          sumNoteRecent: {
+          sumPondereeReference: {
+            $sum: {
+              $cond: [
+                { $lt: ['$dateEval', debutRecent] },
+                { $multiply: ['$_ewsNote20', '$_ewsCoefficient'] },
+                0,
+              ],
+            },
+          },
+          sommeCoefficientsReference: {
+            $sum: {
+              $cond: [
+                { $lt: ['$dateEval', debutRecent] },
+                '$_ewsCoefficient',
+                0,
+              ],
+            },
+          },
+          sumPondereeRecent: {
             $sum: {
               $cond: [
                 { $gte: ['$dateEval', debutRecent] },
-                { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+                { $multiply: ['$_ewsNote20', '$_ewsCoefficient'] },
+                0,
+              ],
+            },
+          },
+          sommeCoefficientsRecent: {
+            $sum: {
+              $cond: [
+                { $gte: ['$dateEval', debutRecent] },
+                '$_ewsCoefficient',
                 0,
               ],
             },
@@ -254,10 +392,21 @@ export class EwsService {
       rows.map((r) => [
         String(r._id),
         {
+          nb: r.nb,
+          nbRecent: r.nbRecent,
           // Au moins 3 notes pour une moyenne significative.
-          moyenne: r.nb >= 3 ? round1(r.sumNote / r.nb) : null,
+          moyenne:
+            r.nb >= 3 && r.sommeCoefficients > 0
+              ? round1(r.sumPonderee / r.sommeCoefficients)
+              : null,
+          moyenneReference:
+            r.nb - r.nbRecent >= 3 && r.sommeCoefficientsReference > 0
+              ? round1(r.sumPondereeReference / r.sommeCoefficientsReference)
+              : null,
           moyenneRecente:
-            r.nbRecent >= 2 ? round1(r.sumNoteRecent / r.nbRecent) : null,
+            r.nbRecent >= 2 && r.sommeCoefficientsRecent > 0
+              ? round1(r.sumPondereeRecent / r.sommeCoefficientsRecent)
+              : null,
         },
       ]),
     );
@@ -266,6 +415,7 @@ export class EwsService {
   private async aggregateImpayes(
     ecoleId: Types.ObjectId,
     anneeScol: string,
+    limiteImpayes: Date,
   ): Promise<Map<string, number>> {
     const rows = await this.fraisModel.aggregate<{
       _id: Types.ObjectId;
@@ -276,6 +426,7 @@ export class EwsService {
           ecoleId,
           anneeScol,
           statut: { $in: ['IMPAYE', 'PARTIEL'] },
+          dateEcheance: { $ne: null, $lte: limiteImpayes },
         },
       },
       { $group: { _id: '$eleveId', nb: { $sum: 1 } } },
@@ -312,6 +463,8 @@ export class EwsService {
           nbEleves: arr.length,
           eleve: compter(arr, 'eleve'),
           surveille: compter(arr, 'surveille'),
+          aucun: compter(arr, 'aucun'),
+          indetermine: compter(arr, 'indetermine'),
         };
       })
       .filter((c) => c.nbEleves > 0);
@@ -320,6 +473,16 @@ export class EwsService {
       eleve: compter(evaluations, 'eleve'),
       surveille: compter(evaluations, 'surveille'),
       aucun: compter(evaluations, 'aucun'),
+      indetermine: compter(evaluations, 'indetermine'),
+      qualiteDonnees: {
+        complete: evaluations.filter((e) => e.qualiteDonnees === 'complete')
+          .length,
+        partielle: evaluations.filter((e) => e.qualiteDonnees === 'partielle')
+          .length,
+        insuffisante: evaluations.filter(
+          (e) => e.qualiteDonnees === 'insuffisante',
+        ).length,
+      },
       parCycle,
     };
   }

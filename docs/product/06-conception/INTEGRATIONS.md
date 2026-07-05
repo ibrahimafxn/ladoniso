@@ -115,6 +115,9 @@ graph LR
 ### 4.2 Format imposé (cf. [DECO_MENA §3](../10-conformite/DECO_MENA.md))
 - PDF A4 portrait
 - En-tête République CI + MENET-FP + logos
+- Primaire CP1→CM2 : acquis APC propres au programme DPFC du niveau, sans moyenne ni rang
+- Collège/lycée : matières, coefficients, moyennes sur 20 et rang
+- Traçabilité du référentiel primaire : organisme, niveau et version dans le PDF
 - QR code authenticité
 - Filigrane "Bulletin officiel — Donisô"
 - Champs obligatoires détaillés
@@ -417,9 +420,9 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-06-25._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-07-04._
 
-**Synthèse** : 79 endpoints répartis sur 15 controllers.
+**Synthèse** : 90 endpoints répartis sur 17 controllers.
 
 ### AdminController
 
@@ -473,12 +476,30 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `GET` | `/api/v2/connecteur-sige/schema` | `schema` | — | — |
 | `GET` | `/api/v2/connecteur-sige/schema/validate` | `validateSchema` | — | — |
 
+### DataResidencyController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `GET` | `/api/v1/data-residency` | `getTableauBord` | — | — |
+| `GET` | `/api/v1/data-residency/attestation` | `getAttestation` | — | — |
+| `GET` | `/api/v2/data-residency` | `getTableauBord` | — | — |
+| `GET` | `/api/v2/data-residency/attestation` | `getAttestation` | — | — |
+
 ### DevicesController
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
 | `POST` | `/api/devices/push-token` | `register` | — | — |
 | `DELETE` | `/api/devices/push-token` | `remove` | — | — |
+
+### DsarController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `GET` | `/api/v1/dsar` | `liste` | — | — |
+| `PATCH` | `/api/v1/dsar/:id` | `traiter` | — | — |
+| `GET` | `/api/v2/dsar` | `liste` | — | — |
+| `PATCH` | `/api/v2/dsar/:id` | `traiter` | — | — |
 
 ### GaleriePartagePublicController
 
@@ -552,10 +573,13 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
 | `GET` | `/api/v1/schools/public/:id/login-branding` | `getPublicLoginBranding` | — | — |
+| `GET` | `/api/v1/schools/public/by-slug/:slug/login-branding` | `getPublicLoginBrandingBySlug` | — | — |
 | `GET` | `/api/v1/schools/public/directory` | `searchPublicDirectory` | — | — |
 | `GET` | `/api/v2/etablissements/public/:id/login-branding` | `getPublicLoginBranding` | — | — |
+| `GET` | `/api/v2/etablissements/public/by-slug/:slug/login-branding` | `getPublicLoginBrandingBySlug` | — | — |
 | `GET` | `/api/v2/etablissements/public/directory` | `searchPublicDirectory` | — | — |
 | `GET` | `/api/v2/schools/public/:id/login-branding` | `getPublicLoginBranding` | — | — |
+| `GET` | `/api/v2/schools/public/by-slug/:slug/login-branding` | `getPublicLoginBrandingBySlug` | — | — |
 | `GET` | `/api/v2/schools/public/directory` | `searchPublicDirectory` | — | — |
 
 ### StatmenController

@@ -6,9 +6,12 @@ const PDFDocument = require('pdfkit') as typeof import('pdfkit');
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { Section, SectionDocument } from '../sections/section.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
-import { EvaluationsService } from './evaluations.service';
 import type { RequestUser } from './evaluations.service';
 import { Trimestre } from './evaluation.schema';
+import {
+  BulletinCompetences,
+  BulletinScolaireService,
+} from './bulletin-scolaire.service';
 
 const COULEUR_ORANGE_CI = '#ff8400';
 const COULEUR_VERT_CI = '#009e60';
@@ -40,12 +43,12 @@ export class BulletinPdfService {
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
-    private readonly evalService: EvaluationsService,
+    private readonly bulletinScolaire: BulletinScolaireService,
   ) {}
 
   /**
-   * Génère le bulletin trimestriel au format PDF officiel
-   * (style République de Côte d'Ivoire — utilisable pour archivage
+   * Génère le bulletin trimestriel au format PDF institutionnel
+   * (en-tête République de Côte d'Ivoire — utilisable pour archivage
    * et signature par le Directeur).
    */
   async generateBulletinPdf(
@@ -56,7 +59,7 @@ export class BulletinPdfService {
     user: RequestUser,
   ): Promise<Buffer> {
     // Données métier (autorisations gérées dans getBulletinTrimestre)
-    const bulletin = await this.evalService.getBulletinTrimestre(
+    const bulletin = await this.bulletinScolaire.getBulletinTrimestre(
       eleveId,
       ecoleId,
       anneeScol,
@@ -90,16 +93,18 @@ export class BulletinPdfService {
       this.drawCiBanner(doc);
 
       // ─── En-tête République ─────────────────────────────────────────
-      this.drawHeader(doc, ecole, anneeScol, trimestre);
+      this.drawHeader(doc, ecole, anneeScol, trimestre, bulletin.format);
 
       // ─── Identité élève + classe ────────────────────────────────────
       this.drawIdentite(doc, eleve, section);
 
-      // ─── Tableau des matières ───────────────────────────────────────
-      this.drawTableMatieres(doc, bulletin.parMatiere);
-
-      // ─── Synthèse (moyenne générale + mention + rang) ───────────────
-      this.drawSynthese(doc, bulletin);
+      if (bulletin.format === 'competences') {
+        this.drawTableCompetences(doc, bulletin);
+        this.drawSyntheseCompetences(doc, bulletin);
+      } else {
+        this.drawTableMatieres(doc, bulletin.parMatiere);
+        this.drawSynthese(doc, bulletin);
+      }
 
       // ─── Signatures ─────────────────────────────────────────────────
       this.drawSignatures(doc);
@@ -129,6 +134,7 @@ export class BulletinPdfService {
     ecole: School,
     anneeScol: string,
     trimestre: Trimestre,
+    format: 'competences' | 'notes',
   ): void {
     doc.moveDown();
     doc
@@ -154,7 +160,14 @@ export class BulletinPdfService {
       .fontSize(16)
       .font('Helvetica-Bold')
       .fillColor(COULEUR_BLEU)
-      .text('BULLETIN SCOLAIRE', { align: 'center' });
+      .text(
+        format === 'competences'
+          ? 'BULLETIN DE COMPÉTENCES'
+          : 'BULLETIN SCOLAIRE',
+        {
+          align: 'center',
+        },
+      );
     doc
       .fontSize(11)
       .font('Helvetica')
@@ -241,6 +254,160 @@ export class BulletinPdfService {
       .stroke();
     doc.strokeColor('black').lineWidth(1);
     doc.moveDown(0.7);
+  }
+
+  private drawTableCompetences(
+    doc: PDFKit.PDFDocument,
+    bulletin: BulletinCompetences,
+  ): void {
+    const tableX = 50;
+    const tableW = doc.page.width - 100;
+    const competenceW = tableW - 58;
+
+    doc
+      .fontSize(9)
+      .font('Helvetica-Oblique')
+      .fillColor('#555')
+      .text(
+        `Niveau ${bulletin.niveau} — Échelle APC : A = Acquis · EC = En cours d'acquisition · NE = Non évalué`,
+        tableX,
+        doc.y,
+        { width: tableW },
+      );
+    doc.moveDown(0.5).fillColor('black');
+
+    for (const domaine of bulletin.parDomaine) {
+      if (doc.y > doc.page.height - 110) {
+        doc.addPage();
+        this.drawCiBanner(doc);
+        doc.y = 30;
+      }
+      const domainY = doc.y;
+      doc.rect(tableX, domainY, tableW, 19).fill('#eef5ff');
+      doc
+        .fillColor(COULEUR_BLEU)
+        .fontSize(9)
+        .font('Helvetica-Bold')
+        .text(domaine.domaine, tableX + 6, domainY + 5, {
+          width: competenceW - 6,
+        });
+      doc
+        .fontSize(8)
+        .text(
+          `${domaine.acquis} A · ${domaine.enCours} EC · ${domaine.nonEvalue} NE`,
+          tableX + competenceW,
+          domainY + 5,
+          { width: 52, align: 'right' },
+        );
+      doc.y = domainY + 19;
+      doc.fillColor('black');
+
+      for (const item of domaine.items) {
+        const textHeight = doc
+          .fontSize(8.5)
+          .font('Helvetica')
+          .heightOfString(item.competence, { width: competenceW - 12 });
+        const rowH = Math.max(19, textHeight + 8);
+        if (doc.y + rowH > doc.page.height - 70) {
+          doc.addPage();
+          this.drawCiBanner(doc);
+          doc.y = 30;
+        }
+        const rowY = doc.y;
+        doc
+          .fontSize(8.5)
+          .font('Helvetica')
+          .fillColor('black')
+          .text(item.competence, tableX + 6, rowY + 4, {
+            width: competenceW - 12,
+          });
+        doc
+          .fontSize(9)
+          .font('Helvetica-Bold')
+          .fillColor(this.couleurNiveau(item.niveau))
+          .text(
+            this.libelleNiveau(item.niveau),
+            tableX + competenceW,
+            rowY + 5,
+            {
+              width: 52,
+              align: 'center',
+            },
+          );
+        doc
+          .moveTo(tableX, rowY + rowH)
+          .lineTo(tableX + tableW, rowY + rowH)
+          .strokeColor('#ddd')
+          .lineWidth(0.4)
+          .stroke();
+        doc.y = rowY + rowH;
+      }
+    }
+    doc.fillColor('black').strokeColor('black').lineWidth(1).moveDown(0.7);
+  }
+
+  private drawSyntheseCompetences(
+    doc: PDFKit.PDFDocument,
+    bulletin: BulletinCompetences,
+  ): void {
+    if (doc.y > doc.page.height - 155) doc.addPage();
+    const blocY = doc.y;
+    const blocW = doc.page.width - 100;
+    const blocH = 65;
+    const colW = blocW / 4;
+
+    doc.rect(50, blocY, blocW, blocH).fill('#f5f8f6');
+    const libelles = ['Acquis', 'En cours', 'Non évalués', 'Taux acquis'];
+    const valeurs = [
+      bulletin.synthese.acquis.toString(),
+      bulletin.synthese.enCours.toString(),
+      bulletin.synthese.nonEvalue.toString(),
+      `${bulletin.synthese.pourcentageAcquis} %`,
+    ];
+    for (let i = 0; i < libelles.length; i += 1) {
+      doc
+        .fontSize(8)
+        .font('Helvetica')
+        .fillColor('#555')
+        .text(libelles[i], 50 + i * colW, blocY + 9, {
+          width: colW,
+          align: 'center',
+        });
+      doc
+        .fontSize(16)
+        .font('Helvetica-Bold')
+        .fillColor(i === 0 ? COULEUR_VERT_CI : COULEUR_BLEU)
+        .text(valeurs[i], 50 + i * colW, blocY + 27, {
+          width: colW,
+          align: 'center',
+        });
+    }
+    doc.y = blocY + blocH + 5;
+    doc
+      .fontSize(6.8)
+      .font('Helvetica-Oblique')
+      .fillColor('#777')
+      .text(
+        `Référentiel ${bulletin.sourceReferentiel.organisme} — ${bulletin.niveau} — ${bulletin.sourceReferentiel.version}`,
+        50,
+        doc.y,
+        { width: blocW, align: 'center' },
+      );
+    doc.fillColor('black').moveDown(0.8);
+  }
+
+  private libelleNiveau(niveau: string): string {
+    return { acquis: 'A', en_cours: 'EC', non_evalue: 'NE' }[niveau] ?? 'NE';
+  }
+
+  private couleurNiveau(niveau: string): string {
+    return (
+      {
+        acquis: COULEUR_VERT_CI,
+        en_cours: COULEUR_ORANGE_CI,
+        non_evalue: '#777777',
+      }[niveau] ?? '#777777'
+    );
   }
 
   private drawTableMatieres(
@@ -458,7 +625,7 @@ export class BulletinPdfService {
     doc.fontSize(7).fillColor('#888').font('Helvetica');
     doc.text(
       `Document généré par Doniso ENT — ${ecole.nom}, ${ecole.ville}. ` +
-        `Conforme au système éducatif ivoirien (MENA-CI / DECO). ` +
+        `Référentiels pédagogiques ivoiriens MENA-DPFC. ` +
         `Édité le ${new Date().toLocaleDateString('fr-FR')}.`,
       50,
       y,

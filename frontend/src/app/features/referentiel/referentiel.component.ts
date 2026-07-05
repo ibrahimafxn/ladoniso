@@ -255,7 +255,7 @@ export class ReferentielComponent implements OnInit {
     const ok = await this.confirmSvc.confirm({
       title: '⚠️ Réinitialiser avec le référentiel MENA CI',
       message:
-        "Cette action supprime TOUTES les compétences existantes et les remplace par le programme officiel du Ministère de l'Éducation Nationale de Côte d'Ivoire (TPS → GS). Les acquis élèves ne sont pas effacés. Confirmer ?",
+        "Cette action supprime TOUTES les compétences existantes et les remplace par les référentiels MENA-DPFC des cycles de l'établissement. Les acquis élèves ne sont pas effacés. Confirmer ?",
       confirmLabel: 'Réinitialiser',
       type: 'danger',
     });
@@ -289,7 +289,7 @@ export class ReferentielComponent implements OnInit {
     const ok = await this.confirmSvc.confirm({
       title: 'Importer le référentiel standard',
       message:
-        'Importer toutes les compétences maternelle (TPS, PS, MS, GS) ? Cette action ne modifie pas les compétences existantes.',
+        "Importer les compétences officielles des cycles de l'établissement ? Cette action ne modifie pas les compétences existantes.",
     });
     if (!ok) return;
     this.seeding.set(true);
@@ -298,12 +298,12 @@ export class ReferentielComponent implements OnInit {
       .pipe(finalize(() => this.seeding.set(false)))
       .subscribe({
         next: (res) => {
-          if (res.skipped) {
-            this.success.set(`Le référentiel contient déjà ${res.count} compétences.`);
-          } else {
-            this.success.set(`${res.inserted} compétences importées avec succès.`);
-            this.load();
-          }
+          this.success.set(
+            res.inserted > 0
+              ? `${res.inserted} compétences officielles manquantes ont été ajoutées.`
+              : 'Le référentiel officiel est déjà à jour.',
+          );
+          this.load();
         },
         error: () => this.error.set("Impossible d'importer le référentiel."),
       });

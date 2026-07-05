@@ -1,6 +1,6 @@
 import { Types } from 'mongoose';
 import { BulletinPdfService } from './bulletin-pdf.service';
-import { EvaluationsService } from './evaluations.service';
+import { BulletinScolaireService } from './bulletin-scolaire.service';
 import { Trimestre } from './evaluation.schema';
 
 const ECOLE_ID = new Types.ObjectId();
@@ -8,11 +8,14 @@ const ELEVE_ID = new Types.ObjectId();
 const SECTION_ID = new Types.ObjectId();
 const USER = { userId: new Types.ObjectId().toString(), roles: ['DIRECTEUR'] };
 
-function makeEvalService(
+function makeBulletinService(
   bulletinOverride: Record<string, unknown> = {},
-): EvaluationsService {
+): BulletinScolaireService {
   return {
     getBulletinTrimestre: jest.fn().mockResolvedValue({
+      format: 'notes',
+      cycle: 'lycee',
+      niveau: 'Tle',
       eleveId: ELEVE_ID.toString(),
       trimestre: 'T2' as Trimestre,
       anneeScol: '2025-2026',
@@ -26,7 +29,7 @@ function makeEvalService(
       effectifClasse: 28,
       ...bulletinOverride,
     }),
-  } as unknown as EvaluationsService;
+  } as unknown as BulletinScolaireService;
 }
 
 function makeEleveModel() {
@@ -81,7 +84,7 @@ describe('BulletinPdfService', () => {
       makeEleveModel() as never,
       makeSectionModel() as never,
       makeSchoolModel() as never,
-      makeEvalService(),
+      makeBulletinService(),
     );
 
     const pdf = await service.generateBulletinPdf(
@@ -103,7 +106,7 @@ describe('BulletinPdfService', () => {
       makeEleveModel() as never,
       makeSectionModel() as never,
       makeSchoolModel() as never,
-      makeEvalService({
+      makeBulletinService({
         parMatiere: [],
         moyenneGenerale: 0,
         rang: null,
@@ -123,6 +126,65 @@ describe('BulletinPdfService', () => {
     expect(pdf.subarray(0, 5).toString('ascii')).toBe('%PDF-');
   });
 
+  it('génère le PDF primaire à partir des acquis, sans tableau de matières', async () => {
+    const service = new BulletinPdfService(
+      makeEleveModel() as never,
+      makeSectionModel() as never,
+      makeSchoolModel() as never,
+      makeBulletinService({
+        format: 'competences',
+        cycle: 'primaire',
+        niveau: 'CE1',
+        periode: '2025-S1',
+        parDomaine: [
+          {
+            domaine: 'Français',
+            items: [
+              {
+                code: 'CE1-FRAN-01',
+                domaine: 'Français',
+                competence:
+                  'Lit un texte et en dégage les informations essentielles',
+                niveau: 'acquis',
+                commentaire: null,
+              },
+            ],
+            acquis: 1,
+            enCours: 0,
+            nonEvalue: 0,
+            total: 1,
+          },
+        ],
+        synthese: {
+          acquis: 1,
+          enCours: 0,
+          nonEvalue: 0,
+          evalues: 1,
+          total: 1,
+          pourcentageAcquis: 100,
+        },
+        sourceReferentiel: {
+          organisme: 'MENA-DPFC',
+          version: 'DONISO-DPFC-PRIMAIRE-2026.1',
+          niveau: 'CE1',
+          url: 'https://dpfc-ci.net/CE1.pdf',
+          consulteLe: '2026-07-04',
+        },
+      }),
+    );
+
+    const pdf = await service.generateBulletinPdf(
+      ELEVE_ID.toString(),
+      ECOLE_ID.toString(),
+      '2025-2026',
+      'T1',
+      USER,
+    );
+
+    expect(pdf.subarray(0, 5).toString('ascii')).toBe('%PDF-');
+    expect(pdf.length).toBeGreaterThan(1000);
+  });
+
   it("propage l'erreur si l'élève est introuvable", async () => {
     const eleveModel = {
       findById: jest.fn().mockReturnValue({
@@ -134,7 +196,7 @@ describe('BulletinPdfService', () => {
       eleveModel as never,
       makeSectionModel() as never,
       makeSchoolModel() as never,
-      makeEvalService(),
+      makeBulletinService(),
     );
 
     await expect(

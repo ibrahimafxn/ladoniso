@@ -3,9 +3,16 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
-import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import {
+  SectionsApiService,
+  Section,
+  NIVEAU_TO_CYCLE,
+} from '../../core/services/sections-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
+import {
+  BulletinCompetences,
+  EvaluationsApiService,
+} from '../../core/services/evaluations-api.service';
 import {
   AppreciationsApiService,
   Appreciation,
@@ -18,16 +25,9 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
 
 interface BulletinData {
   eleve: Eleve;
-  acquis: Acquis[];
+  bulletin: BulletinCompetences;
   appreciation: Appreciation | null;
   stats: PresenceStats | null;
-}
-
-interface DomaineBlock {
-  domaine: string;
-  items: Acquis[];
-  acquis: number;
-  enCours: number;
 }
 
 @Component({
@@ -41,7 +41,7 @@ export class BulletinsSectionComponent implements OnInit {
   private auth = inject(AuthService);
   private sectionsApi = inject(SectionsApiService);
   private elevesApi = inject(ElevesApiService);
-  private acquisApi = inject(AcquisApiService);
+  private evaluationsApi = inject(EvaluationsApiService);
   private appreciationsApi = inject(AppreciationsApiService);
   private presencesApi = inject(PresencesApiService);
   private schoolsApi = inject(SchoolsApiService);
@@ -119,8 +119,9 @@ export class BulletinsSectionComponent implements OnInit {
     });
     this.sectionsApi.getByEcole(ecoleId).subscribe({
       next: (list) => {
-        this.sections.set(list.filter((s) => s.active));
-        if (list.length > 0) this.selectSection(list[0]._id);
+        const primaire = list.filter((s) => s.active && NIVEAU_TO_CYCLE[s.niveau] === 'primaire');
+        this.sections.set(primaire);
+        if (primaire.length > 0) this.selectSection(primaire[0]._id);
       },
     });
   }
@@ -153,20 +154,31 @@ export class BulletinsSectionComponent implements OnInit {
         }
 
         forkJoin({
-          acquis: forkJoin(eleves.map((e) => this.acquisApi.getByEleve(e._id, per))),
+          bulletins: forkJoin(
+            eleves.map((e) =>
+              this.evaluationsApi.getBulletin(e._id, this.periode(), this.trimestre()),
+            ),
+          ),
           appreciations: forkJoin(eleves.map((e) => this.appreciationsApi.getByEleve(e._id, per))),
           stats: forkJoin(
             eleves.map((e) => this.presencesApi.getStats(ecoleId, dateDebut, dateFin, [e._id])),
           ),
         }).subscribe({
-          next: ({ acquis, appreciations, stats }) => {
+          next: ({ bulletins, appreciations, stats }) => {
             this.bulletins.set(
-              eleves.map((e, i) => ({
-                eleve: e,
-                acquis: acquis[i] ?? [],
-                appreciation: appreciations[i]?.[0] ?? null,
-                stats: stats[i] ?? null,
-              })),
+              eleves.flatMap((e, i) => {
+                const bulletin = bulletins[i];
+                return bulletin?.format === 'competences'
+                  ? [
+                      {
+                        eleve: e,
+                        bulletin,
+                        appreciation: appreciations[i]?.[0] ?? null,
+                        stats: stats[i] ?? null,
+                      },
+                    ]
+                  : [];
+              }),
             );
             this.loading.set(false);
           },
@@ -183,25 +195,8 @@ export class BulletinsSectionComponent implements OnInit {
     });
   }
 
-  parDomaine(acquis: Acquis[]): DomaineBlock[] {
-    const map = new Map<string, Acquis[]>();
-    for (const a of acquis) {
-      const d = a.domaine ?? 'Général';
-      if (!map.has(d)) map.set(d, []);
-      map.get(d)!.push(a);
-    }
-    return [...map.entries()].map(([domaine, items]) => ({
-      domaine,
-      items,
-      acquis: items.filter((i) => i.niveau === 'acquis').length,
-      enCours: items.filter((i) => i.niveau === 'en_cours').length,
-    }));
-  }
-
   pct(b: BulletinData): number {
-    const total = b.acquis.length;
-    if (!total) return 0;
-    return Math.round((b.acquis.filter((a) => a.niveau === 'acquis').length / total) * 100);
+    return b.bulletin.synthese.pourcentageAcquis;
   }
 
   /**
@@ -218,8 +213,12 @@ export class BulletinsSectionComponent implements OnInit {
    * ivoirienne). Seuil indicatif : ≥ 50 % de compétences acquises → admission.
    */
   decision(b: BulletinData): { texte: string; favorable: boolean; evaluable: boolean } {
-    if (b.acquis.length === 0) {
-      return { texte: 'Décision différée — évaluations à compléter', favorable: false, evaluable: false };
+    if (b.bulletin.synthese.evalues === 0) {
+      return {
+        texte: 'Décision différée — évaluations à compléter',
+        favorable: false,
+        evaluable: false,
+      };
     }
     const favorable = this.pct(b) >= 50;
     return {

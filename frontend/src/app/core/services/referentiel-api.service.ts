@@ -83,7 +83,7 @@ export class ReferentielApiService {
   }
 
   seed(ecoleId: string) {
-    return this.http.post<{ inserted: number; skipped?: boolean; count?: number }>(
+    return this.http.post<{ inserted: number; source: string; cycles: string[] }>(
       `${environment.apiUrl}/referentiel/seed?ecoleId=${ecoleId}`,
       {},
     );

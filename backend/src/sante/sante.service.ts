@@ -63,22 +63,34 @@ export class SanteService {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
 
+    const normalized = {
+      allergies: this.normalizeText(dto.allergies),
+      pathologies: this.normalizeText(dto.pathologies),
+      traitements: this.normalizeText(dto.traitements),
+      medecinContact: this.normalizeText(dto.medecinContact),
+    };
+
     eleve.sante = {
-      allergies: this.crypto.encryptIfPresent(dto.allergies ?? null),
-      pathologies: this.crypto.encryptIfPresent(dto.pathologies ?? null),
-      traitements: this.crypto.encryptIfPresent(dto.traitements ?? null),
-      medecinContact: this.crypto.encryptIfPresent(dto.medecinContact ?? null),
+      allergies: this.crypto.encryptIfPresent(normalized.allergies),
+      pathologies: this.crypto.encryptIfPresent(normalized.pathologies),
+      traitements: this.crypto.encryptIfPresent(normalized.traitements),
+      medecinContact: this.crypto.encryptIfPresent(normalized.medecinContact),
       updatedAt: new Date(),
     };
 
     await eleve.save();
 
     return {
-      allergies: dto.allergies ?? null,
-      pathologies: dto.pathologies ?? null,
-      traitements: dto.traitements ?? null,
-      medecinContact: dto.medecinContact ?? null,
+      allergies: normalized.allergies,
+      pathologies: normalized.pathologies,
+      traitements: normalized.traitements,
+      medecinContact: normalized.medecinContact,
       updatedAt: eleve.sante.updatedAt,
     };
+  }
+
+  private normalizeText(value?: string | null): string | null {
+    const trimmed = value?.trim();
+    return trimmed ? trimmed : null;
   }
 }

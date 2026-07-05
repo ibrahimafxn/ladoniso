@@ -38,16 +38,11 @@ export const DOMAINES_MATERNELLE: DomaineOption[] = [
 export const DOMAINES_PRIMAIRE: DomaineOption[] = [
   { value: 'Français', label: 'Français', color: '#4f46e5' },
   { value: 'Mathématiques', label: 'Mathématiques', color: '#f59e0b' },
-  { value: 'Sciences et technologie', label: 'Sciences et technologie', color: '#10b981' },
-  { value: 'Histoire et géographie', label: 'Histoire et géographie', color: '#0891b2' },
-  { value: 'Éducation civique et morale', label: 'Éducation civique et morale', color: '#f97316' },
-  {
-    value: 'Éducation physique et sportive',
-    label: 'Éducation physique et sportive',
-    color: '#0d9488',
-  },
-  { value: 'Arts plastiques et musique', label: 'Arts plastiques et musique', color: '#7c3aed' },
-  { value: 'Anglais', label: 'Anglais', color: '#dc2626' },
+  { value: 'Sciences et Technologie', label: 'Sciences et Technologie', color: '#10b981' },
+  { value: 'Histoire-Géographie', label: 'Histoire-Géographie', color: '#0891b2' },
+  { value: 'EDHC', label: 'EDHC', color: '#f97316' },
+  { value: 'EPS', label: 'Éducation physique et sportive (EPS)', color: '#0d9488' },
+  { value: 'AEC', label: "Activités d'expression et de création (AEC)", color: '#7c3aed' },
 ];
 
 // Programme MENA CI — Collège (6e → 3e)

@@ -13,12 +13,11 @@
     <div class="hero-controls">
       <label>
         Année scolaire
-        <input
-          type="text"
-          [ngModel]="anneeScol()"
-          (ngModelChange)="anneeScol.set($event)"
-          placeholder="2025-2026"
-        />
+        <select [ngModel]="anneeScol()" (ngModelChange)="anneeScol.set($event)">
+          @for (annee of anneesDisponibles; track annee) {
+            <option [value]="annee">{{ annee }}</option>
+          }
+        </select>
       </label>
       <button (click)="charger()" [disabled]="loading()">
         {{ loading() ? 'Calcul…' : '↻ Recalculer' }}
@@ -33,21 +32,33 @@
   @if (data(); as d) {
     <section class="tiles">
       <div class="tile risk-eleve">
-        <span class="val">{{ d.resume.eleve }}</span>
+        <span class="val">{{ kpisFiltres().eleve }}</span>
         <span class="lib">Risque élevé</span>
       </div>
       <div class="tile risk-surveille">
-        <span class="val">{{ d.resume.surveille }}</span>
+        <span class="val">{{ kpisFiltres().surveille }}</span>
         <span class="lib">À surveiller</span>
       </div>
       <div class="tile risk-aucun">
-        <span class="val">{{ d.resume.aucun }}</span>
+        <span class="val">{{ kpisFiltres().aucun }}</span>
         <span class="lib">Sans alerte</span>
       </div>
+      <div class="tile risk-indetermine">
+        <span class="val">{{ kpisFiltres().indetermine }}</span>
+        <span class="lib">Données insuffisantes</span>
+      </div>
       <div class="tile neutre">
-        <span class="val">{{ d.meta.nbEleves }}</span>
+        <span class="val">{{ kpisFiltres().evalues }}</span>
         <span class="lib">Élèves évalués</span>
       </div>
+    </section>
+
+    <section class="data-integrity" aria-label="Qualité des données">
+      <strong>Couverture des données</strong>
+      <span>{{ d.resume.qualiteDonnees.complete }} complètes</span>
+      <span>{{ d.resume.qualiteDonnees.partielle }} partielles</span>
+      <span>{{ d.resume.qualiteDonnees.insuffisante }} insuffisantes</span>
+      <span>{{ d.meta.nbEleves }} élèves dans le périmètre {{ d.meta.anneeScol }}</span>
     </section>
 
     <section class="filtres">
@@ -61,6 +72,15 @@
         </button>
         <button [class.on]="filtreRisque() === 'surveille'" (click)="filtreRisque.set('surveille')">
           À surveiller
+        </button>
+        <button [class.on]="filtreRisque() === 'aucun'" (click)="filtreRisque.set('aucun')">
+          Sans alerte
+        </button>
+        <button
+          [class.on]="filtreRisque() === 'indetermine'"
+          (click)="filtreRisque.set('indetermine')"
+        >
+          Données insuffisantes
         </button>
       </div>
       @if (cyclesDisponibles().length > 1) {
@@ -76,6 +96,27 @@
           }
         </div>
       }
+      <div class="seg">
+        <span class="seg-lbl">Qualité</span>
+        <button [class.on]="filtreQualite() === 'toutes'" (click)="filtreQualite.set('toutes')">
+          Toutes
+        </button>
+        <button [class.on]="filtreQualite() === 'complete'" (click)="filtreQualite.set('complete')">
+          Complètes
+        </button>
+        <button
+          [class.on]="filtreQualite() === 'partielle'"
+          (click)="filtreQualite.set('partielle')"
+        >
+          Partielles
+        </button>
+        <button
+          [class.on]="filtreQualite() === 'insuffisante'"
+          (click)="filtreQualite.set('insuffisante')"
+        >
+          Insuffisantes
+        </button>
+      </div>
       <button
         class="dob"
         (click)="exporterDobConnect()"
@@ -96,10 +137,19 @@
               <div class="ident">
                 <strong>{{ e.nom || 'Élève' }}</strong>
                 <span class="cycle">{{ cycleNom(e.cycle) }}</span>
+                <span class="quality" [ngClass]="qualiteClasse(e.qualiteDonnees)">
+                  {{ qualiteLabel[e.qualiteDonnees] }}
+                </span>
               </div>
               <div class="score-bloc">
                 <span class="badge">{{ risqueLabel[e.niveauRisque] }}</span>
-                <span class="score">{{ e.score }}<small>/100</small></span>
+                <span class="score">
+                  @if (e.niveauRisque === 'indetermine') {
+                    —
+                  } @else {
+                    {{ e.score }}<small>/100</small>
+                  }
+                </span>
               </div>
             </div>
             @if (e.facteurs.length > 0) {
@@ -113,15 +163,18 @@
                 }
               </ul>
             }
+            @if (e.donneesManquantes.length > 0) {
+              <p class="missing-data">Données manquantes : {{ e.donneesManquantes.join(', ') }}.</p>
+            }
           </article>
         }
       }
     </section>
 
     <footer class="note-ia">
-      🛡️ Modèle explicable, déterministe — documenté au registre IA (US-SEC-05). Couvre tous les
-      cycles, là où DOB Connect ne couvre que le secondaire. Aucune décision automatisée : la
-      direction reste décisionnaire.
+      🛡️ Moteur de règles explicable et déterministe {{ d.meta.versionModele }}. Il ne constitue pas
+      un modèle prédictif statistiquement validé. Aucune décision automatisée : la direction reste
+      décisionnaire.
     </footer>
   } @else if (!loading() && !error()) {
     <div class="empty">Aucune donnée à afficher.</div>

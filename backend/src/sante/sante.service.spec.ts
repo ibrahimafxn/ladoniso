@@ -148,5 +148,33 @@ describe('SanteService', () => {
       expect(result.allergies).toBeNull();
       expect(result.pathologies).toBeNull();
     });
+
+    it('normalise les champs vides et supprime les espaces parasites', async () => {
+      const save = jest.fn().mockResolvedValue(undefined);
+      const eleveDoc = { _id: '1', sante: null as unknown, save };
+      const model = {
+        findById: jest.fn().mockReturnValue({
+          lean: () => ({ exec: jest.fn().mockResolvedValue(eleveDoc) }),
+          exec: jest.fn().mockResolvedValue(eleveDoc),
+        }),
+      };
+      const service = new SanteService(
+        model as never,
+        crypto,
+        makeSectionAccess() as never,
+      );
+
+      const result = await service.updateSante('1', {
+        allergies: '   ',
+        traitements: '  ventoline  ',
+      });
+
+      expect(result.allergies).toBeNull();
+      expect(result.traitements).toBe('ventoline');
+      expect((eleveDoc.sante as { allergies: string | null }).allergies).toBeNull();
+      expect(crypto.decrypt((eleveDoc.sante as { traitements: string }).traitements)).toBe(
+        'ventoline',
+      );
+    });
   });
 });

@@ -1,7 +1,7 @@
 ---
 id: BACKLOG-INDEX-GENERATED
 titre: Index automatique du backlog Donisô
-date_génération: 2026-06-25
+date_génération: 2026-07-04
 généré_par: scripts/docs/sync-backlog.ts
 note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 ---
@@ -21,7 +21,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | Points livrés | **21 pts** (3%) |
 | Points faits partiels | **13 pts** |
 | Points en recette | **118 pts** |
-| Points en cours | **301 pts** |
+| Points en cours | **306 pts** |
 | Issues détectées | 0 (0 erreurs / 0 warnings) |
 
 ## Épics
@@ -69,7 +69,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-ENS-01](user-stories/US-ENS-01-home-enseignant-1-clic.md) | Home enseignant 1 clic | 🔴 Critique | 5 | 🟡 En cours | PERSONA-02 |
 | [US-ENS-02](user-stories/US-ENS-02-presences-2-clics.md) | Présences en 2 clics | 🔴 Critique | 8 | 🟡 En cours | PERSONA-02 |
 | [US-ENS-03](user-stories/US-ENS-03-notes-fluides-autosave.md) | Notes fluides autosave | 🔴 Critique | 8 | ⚪ À démarrer | PERSONA-02 |
-| [US-ENS-04](user-stories/US-ENS-04-bulletins-automatiques.md) | Bulletins automatiques | 🟠 Haute | 5 | ⚪ À démarrer | PERSONA-02 |
+| [US-ENS-04](user-stories/US-ENS-04-bulletins-automatiques.md) | Bulletins automatiques | 🟠 Haute | 5 | 🟡 En cours | PERSONA-02 |
 | [US-ENS-05](user-stories/US-ENS-05-communication-whatsapp-like.md) | Communication WhatsApp-like | 🟠 Haute | 5 | ⚪ À démarrer | PERSONA-02 |
 | [US-ENS-06](user-stories/US-ENS-06-hors-ligne-enseignant.md) | Hors-ligne enseignant | 🔴 Critique | 8 | ⚪ À démarrer | PERSONA-02 |
 

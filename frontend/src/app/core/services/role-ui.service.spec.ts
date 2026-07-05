@@ -64,6 +64,14 @@ describe('RoleUiService', () => {
     expect(service.isTeacher()).toBe(true);
   });
 
+  it('applique le thème centralisé sur l’élément racine pour un profil parent', () => {
+    currentUser.set(userWithRoles(['PARENT']));
+    TestBed.inject(RoleUiService);
+
+    expect(document.documentElement.dataset['roleTheme']).toBe('family');
+    expect(document.documentElement.dataset['roleUi']).toBe('parent');
+  });
+
   function userWithRoles(roles: User['roles']): User {
     return {
       userId: 'user-1',

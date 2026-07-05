@@ -8,7 +8,7 @@ statut: En recette
 sprint: Sx
 persona: PERSONA-07
 created: 2026-06-25
-updated: 2026-06-25
+updated: 2026-07-04
 ---
 
 # [US-IA-11] Système d'alerte précoce décrochage (EWS) interopérable DOB Connect
@@ -92,5 +92,18 @@ Then l'alerte est visible et actionnable, alors qu'elle n'existe pas dans DOB Co
 - Frontend `frontend/src/app/features/ews/` : page direction (tuiles résumé, filtres risque/cycle, cartes explicables, export DOB Connect JSON), service `ews-api.service.ts`, route `/alerte-decrochage`, entrée nav.
 - Vérifs : `tsc` propre, `ng build` OK, 18 tests backend verts (EWS + connecteur-SIGE).
 - **Reste avant « Fait »** : commit + validation du format d'échange DOB Connect réel (specs MENA/Ediata à obtenir) + base légale de transmission nominative + fiche au registre IA (US-SEC-05). Statut `En recette` en attendant.
+
+### Renforcement d'intégrité EWS v2 (2026-07-04)
+
+- Le contrat `DONISO-EWS-v2` distingue désormais les niveaux `eleve`, `surveille`, `aucun` et `indetermine`. Un dossier sans signal pédagogique exploitable n'est plus classé à tort « sans alerte ».
+- La qualité des données est exposée pour chaque élève (`complete`, `partielle`, `insuffisante`) et dans les KPI agrégés. Le nombre d'élèves évalués exclut strictement les dossiers indéterminés.
+- Le signalement humain `vulnerabilite.risqueDecrochage` est intégré comme facteur explicite et prioritaire (`SIGNALEMENT_HUMAIN`), ce qui aligne la page EWS avec le tableau national d'inclusion.
+- Les tendances comparent la fenêtre récente de 30 jours à la période antérieure, avec un volume minimal de sessions. La baisse de fréquentation cantine est désormais un facteur calculé (`CANTINE_BAISSE`).
+- Les moyennes utilisent les coefficients des évaluations, excluent les barèmes invalides et séparent moyenne récente et référence antérieure.
+- Les impayés ne contribuent au score que si leur échéance est dépassée depuis au moins 30 jours.
+- Le périmètre élève et les sections sont contraints à l'année scolaire demandée ; les dates futures sont exclues et le format d'année est validé.
+- Les tuiles KPI suivent les filtres risque, cycle et qualité. L'interface mobile distingue visuellement les données insuffisantes et expose les données manquantes.
+- Validation automatisée : tests unitaires du moteur, tests d'agrégation du service, tests du composant Angular, contrôles des invariants de résumé et compilations TypeScript.
+- Le composant est présenté avec exactitude comme un **moteur de règles déterministe**. La qualification de modèle prédictif et la cible F1 ≥ 0,75 restent conditionnées à une campagne séparée de validation sur des résultats de décrochage labellisés.
 
 Bénéfice chiffrable pour le pitch : nombre d'élèves repérés/accompagnés avant rupture. KPI à remonter au DESPS.

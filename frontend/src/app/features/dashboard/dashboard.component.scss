@@ -26,7 +26,12 @@
 
 // ── Hero ─────────────────────────────────────────────────────────────────────
 .d-hero {
-  background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+  background:
+    linear-gradient(135deg, rgba(30, 27, 75, 0.94) 0%, rgba(49, 46, 129, 0.92) 50%, rgba(67, 56, 202, 0.9) 100%),
+    url('/assets/images/les-collinettes-logo.jpg');
+  background-size: cover, 32rem;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
   color: #fff;
   padding: 2.25rem 2rem 3.5rem;
   position: relative;

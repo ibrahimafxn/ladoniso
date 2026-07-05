@@ -9,9 +9,11 @@ import { Message, MessageSchema } from '../messages/message.schema';
 import { Section, SectionSchema } from '../sections/section.schema';
 import { Evenement, EvenementSchema } from '../agenda/evenement.schema';
 import { Pointage, PointageSchema } from '../pointage/pointage.schema';
+import { CryptoModule } from '../crypto/crypto.module';
 
 @Module({
   imports: [
+    CryptoModule,
     MongooseModule.forFeature([
       { name: Eleve.name, schema: EleveSchema },
       { name: Presence.name, schema: PresenceSchema },

@@ -17,6 +17,7 @@ import {
   TypeEtablissement,
 } from '../schools/school.schema';
 import { v4 as uuidv4 } from 'uuid';
+import { REFERENTIEL_PRIMAIRE_CI } from '../evaluations/referentiel-primaire-ci.const';
 
 type Cycle = 'maternelle' | 'primaire' | 'college' | 'lycee';
 
@@ -90,12 +91,8 @@ export class ReferentielService {
   }
 
   async seed(ecoleId: string) {
-    const existing = await this.model.countDocuments({
-      ecoleId: new Types.ObjectId(ecoleId),
-    });
-    if (existing > 0) return { skipped: true, count: existing };
     const cycles = await this._cyclesForEcole(ecoleId);
-    return this._insertMenaCI(ecoleId, cycles);
+    return this._insertMenaCI(ecoleId, cycles, true);
   }
 
   /** Réinitialise et réinsère le référentiel officiel MENA CI (ADMIN seulement) */
@@ -112,11 +109,15 @@ export class ReferentielService {
     return CYCLES_PAR_TYPE[school.typeEtablissement] ?? ['maternelle'];
   }
 
-  private async _insertMenaCI(ecoleId: string, cycles: Cycle[]) {
+  private async _insertMenaCI(
+    ecoleId: string,
+    cycles: Cycle[],
+    onlyMissing = false,
+  ) {
     const oid = new Types.ObjectId(ecoleId);
     const D = {
       social: 'Développement personnel et social',
-      langage: 'Communication et Langage',
+      langage: 'Communication et langage',
       maths: 'Éveil mathématique et logique',
       enviro: "Découverte de l'environnement",
       physique: 'Éducation physique et motricité',
@@ -931,109 +932,41 @@ export class ReferentielService {
       ...lyceeCompetences,
     ];
 
-    if (competences.length === 0) {
+    let aInserer = competences;
+    if (onlyMissing && competences.length > 0) {
+      const existantes = await this.model
+        .find({ ecoleId: oid })
+        .select('niveau libelle')
+        .lean()
+        .exec();
+      const clesExistantes = new Set(
+        existantes.map((item) => `${item.niveau}|${item.libelle}`),
+      );
+      aInserer = competences.filter(
+        (item) => !clesExistantes.has(`${item.niveau}|${item.libelle}`),
+      );
+    }
+
+    if (aInserer.length === 0) {
       return { inserted: 0, source: 'MENA-CI', cycles };
     }
 
-    const result = await this.model.insertMany(competences, { ordered: false });
+    const result = await this.model.insertMany(aInserer, { ordered: false });
     return { inserted: result.length, source: 'MENA-CI', cycles };
   }
 
   /** Compétences baseline pour le primaire (CP1 → CM2), MENA CI. */
   private _buildPrimaireCompetences(oid: Types.ObjectId) {
-    const niveaux: Array<'CP1' | 'CP2' | 'CE1' | 'CE2' | 'CM1' | 'CM2'> = [
-      'CP1',
-      'CP2',
-      'CE1',
-      'CE2',
-      'CM1',
-      'CM2',
-    ];
-    const matieres: Array<{ domaine: string; libs: string[] }> = [
-      {
-        domaine: 'Français',
-        libs: [
-          'Lit avec aisance un texte adapté à son niveau',
-          'Écrit lisiblement et orthographie les mots courants',
-          'Rédige une phrase simple, puis un court texte cohérent',
-          'Comprend un texte lu et répond à des questions',
-          "S'exprime à l'oral devant la classe (présentation, récit)",
-        ],
-      },
-      {
-        domaine: 'Mathématiques',
-        libs: [
-          'Maîtrise les nombres et la numération de son niveau',
-          'Effectue les quatre opérations (selon le niveau)',
-          'Résout un problème en plusieurs étapes',
-          'Reconnaît et trace les figures géométriques de base',
-          'Utilise les unités de mesure (longueur, masse, temps, monnaie)',
-        ],
-      },
-      {
-        domaine: 'Histoire et géographie',
-        libs: [
-          "Situe les grands repères du temps et de l'espace ivoiriens",
-          "Décrit la géographie de la Côte d'Ivoire (relief, climat, peuples)",
-          "Identifie les symboles de la République de Côte d'Ivoire",
-        ],
-      },
-      {
-        domaine: 'Sciences et technologie',
-        libs: [
-          'Observe et décrit un phénomène naturel ou technique',
-          'Classe les êtres vivants et les objets selon des critères',
-          "Adopte des gestes d'hygiène et de sécurité au quotidien",
-        ],
-      },
-      {
-        domaine: "Éducation aux droits de l'Homme et à la citoyenneté (EDHC)",
-        libs: [
-          "Connaît les droits et devoirs de l'enfant",
-          'Respecte les règles de vie commune et la diversité',
-        ],
-      },
-      {
-        domaine: "Activités d'expression et de création (AEC)",
-        libs: [
-          'Réalise une production artistique (dessin, chant, danse)',
-          'Présente une œuvre devant un public',
-        ],
-      },
-      {
-        domaine: 'Éducation physique et sportive (EPS)',
-        libs: [
-          'Participe activement aux activités physiques collectives',
-          'Coordonne ses gestes (courir, sauter, lancer, attraper)',
-        ],
-      },
-      {
-        domaine: 'Anglais',
-        libs: ['Comprend et utilise des expressions courantes en anglais'],
-      },
-    ];
-
-    const out: Array<{
-      ecoleId: Types.ObjectId;
-      niveau: string;
-      domaine: string;
-      libelle: string;
-      ordre: number;
-    }> = [];
-    for (const niveau of niveaux) {
-      for (const m of matieres) {
-        m.libs.forEach((libelle, i) => {
-          out.push({
-            ecoleId: oid,
-            niveau,
-            domaine: m.domaine,
-            libelle,
-            ordre: i + 1,
-          });
-        });
-      }
-    }
-    return out;
+    return Object.entries(REFERENTIEL_PRIMAIRE_CI).flatMap(
+      ([niveau, references]) =>
+        references.map((reference) => ({
+          ecoleId: oid,
+          niveau,
+          domaine: reference.domaine,
+          libelle: reference.libelle,
+          ordre: reference.ordre,
+        })),
+    );
   }
 
   /** Compétences baseline pour le collège (6e → 3e), MENA CI. */

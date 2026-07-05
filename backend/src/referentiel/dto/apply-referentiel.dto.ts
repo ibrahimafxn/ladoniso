@@ -1,4 +1,5 @@
 import { IsEnum, IsMongoId, IsString } from 'class-validator';
+import { NiveauSection } from '../../sections/section.schema';
 
 export class ApplyReferentielDto {
   @IsMongoId()
@@ -7,8 +8,8 @@ export class ApplyReferentielDto {
   @IsMongoId()
   eleveId: string;
 
-  @IsEnum(['TPS', 'PS', 'MS', 'GS'])
-  niveau: 'TPS' | 'PS' | 'MS' | 'GS';
+  @IsEnum(NiveauSection)
+  niveau: NiveauSection;
 
   @IsString()
   periode: string;

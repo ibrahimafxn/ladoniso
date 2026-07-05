@@ -8,8 +8,9 @@ import {
   EvaluationRisque,
   NiveauRisque,
   CycleEleve,
+  QualiteDonnees,
 } from '../../core/services/ews-api.service';
-import { currentSchoolYear } from '../../shared/utils/school-year';
+import { currentSchoolYear, schoolYearOptions } from '../../shared/utils/school-year';
 
 /**
  * Système d'alerte précoce du décrochage (EWS — US-IA-11).
@@ -30,6 +31,7 @@ export class EwsComponent implements OnInit {
   private api = inject(EwsApiService);
 
   anneeScol = signal(currentSchoolYear());
+  readonly anneesDisponibles = schoolYearOptions().slice(0, 2);
   data = signal<EwsEcole | null>(null);
   loading = signal(false);
   error = signal<string | null>(null);
@@ -38,6 +40,7 @@ export class EwsComponent implements OnInit {
   /** Filtres d'affichage. */
   filtreRisque = signal<NiveauRisque | 'tous'>('tous');
   filtreCycle = signal<CycleEleve | 'tous'>('tous');
+  filtreQualite = signal<QualiteDonnees | 'toutes'>('toutes');
 
   readonly cycleLabel: Record<string, string> = {
     maternelle: 'Préscolaire',
@@ -46,9 +49,15 @@ export class EwsComponent implements OnInit {
     lycee: 'Lycée',
   };
   readonly risqueLabel: Record<NiveauRisque, string> = {
+    indetermine: 'Données insuffisantes',
     eleve: 'Risque élevé',
     surveille: 'À surveiller',
     aucun: 'Aucun',
+  };
+  readonly qualiteLabel: Record<QualiteDonnees, string> = {
+    complete: 'Données complètes',
+    partielle: 'Données partielles',
+    insuffisante: 'Données insuffisantes',
   };
 
   /** Cycles présents dans les données (pour le filtre). */
@@ -61,9 +70,28 @@ export class EwsComponent implements OnInit {
     const eleves = this.data()?.eleves ?? [];
     const fr = this.filtreRisque();
     const fc = this.filtreCycle();
+    const fq = this.filtreQualite();
     return eleves.filter(
-      (e) => (fr === 'tous' || e.niveauRisque === fr) && (fc === 'tous' || e.cycle === fc),
+      (e) =>
+        (fr === 'tous' || e.niveauRisque === fr) &&
+        (fc === 'tous' || e.cycle === fc) &&
+        (fq === 'toutes' || e.qualiteDonnees === fq),
     );
+  });
+
+  /** Les tuiles suivent exactement les filtres actifs. */
+  kpisFiltres = computed(() => {
+    const eleves = this.elevesFiltres();
+    const countRisk = (niveau: NiveauRisque) =>
+      eleves.filter((e) => e.niveauRisque === niveau).length;
+    return {
+      eleve: countRisk('eleve'),
+      surveille: countRisk('surveille'),
+      aucun: countRisk('aucun'),
+      indetermine: countRisk('indetermine'),
+      evalues: eleves.filter((e) => e.niveauRisque !== 'indetermine').length,
+      population: eleves.length,
+    };
   });
 
   ngOnInit(): void {
@@ -116,5 +144,9 @@ export class EwsComponent implements OnInit {
   /** Classe CSS du badge de risque. */
   risqueClasse(n: NiveauRisque): string {
     return `risk-${n}`;
+  }
+
+  qualiteClasse(q: QualiteDonnees): string {
+    return `quality-${q}`;
   }
 }

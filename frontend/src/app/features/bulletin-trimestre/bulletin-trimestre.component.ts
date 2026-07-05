@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   EvaluationsApiService,
-  BulletinTrimestriel,
+  BulletinScolaire,
   Trimestre,
   TRIMESTRE_LABELS,
   mention,
@@ -19,7 +19,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 
 /**
- * Bulletin trimestriel — système éducatif ivoirien (notes /20, trimestres T1/T2/T3).
+ * Bulletin trimestriel ivoirien : acquis APC au primaire, notes /20 au secondaire.
  * Visible par PARENT (filtré à ses enfants par le backend) + ENSEIGNANT / DIRECTEUR / ADMIN.
  */
 @Component({
@@ -53,7 +53,7 @@ export class BulletinTrimestreComponent implements OnInit {
   anneeScol = signal(currentSchoolYear());
 
   // Bulletin chargé
-  bulletin = signal<BulletinTrimestriel | null>(null);
+  bulletin = signal<BulletinScolaire | null>(null);
 
   loading = signal(false);
   error = signal<string | null>(null);
@@ -94,12 +94,13 @@ export class BulletinTrimestreComponent implements OnInit {
   /** Mention pédagogique selon la moyenne. */
   mentionLabel = computed(() => {
     const b = this.bulletin();
-    return b ? mention(b.moyenneGenerale) : '';
+    return b?.format === 'notes' ? mention(b.moyenneGenerale) : '';
   });
 
   /** Classe de couleur selon la moyenne (pour visuel ministre). */
   mentionClass = computed(() => {
-    const m = this.bulletin()?.moyenneGenerale ?? 0;
+    const b = this.bulletin();
+    const m = b?.format === 'notes' ? b.moyenneGenerale : 0;
     if (m >= 14) return 'mention-bien';
     if (m >= 10) return 'mention-passable';
     return 'mention-insuffisant';
@@ -187,13 +188,27 @@ export class BulletinTrimestreComponent implements OnInit {
     return cycle === 'primaire' || cycle === 'college' || cycle === 'lycee';
   }
 
+  niveauLabel(niveau: string): string {
+    return { acquis: 'A', en_cours: 'EC', non_evalue: 'NE' }[niveau] ?? niveau;
+  }
+
+  niveauClass(niveau: string): string {
+    return (
+      {
+        acquis: 'niveau-acquis',
+        en_cours: 'niveau-encours',
+        non_evalue: 'niveau-non',
+      }[niveau] ?? ''
+    );
+  }
+
   /** Lance l'impression navigateur (raccourci rapide). */
   imprimer(): void {
     window.print();
   }
 
   /**
-   * Télécharge le bulletin au format PDF officiel (style DECO),
+   * Télécharge le bulletin au format PDF institutionnel,
    * généré côté serveur — utilisable pour archivage et signature.
    */
   telechargerPdf(): void {
@@ -217,7 +232,7 @@ export class BulletinTrimestreComponent implements OnInit {
           a.click();
           URL.revokeObjectURL(url);
         },
-        error: () => this.error.set('Impossible de générer le PDF officiel.'),
+        error: () => this.error.set('Impossible de générer le PDF du bulletin.'),
       });
   }
 }

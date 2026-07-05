@@ -49,6 +49,12 @@
       </div>
     </div>
 
+    <div class="nav-role-card">
+      <span class="nav-role-card__eyebrow">Compte actif</span>
+      <span class="nav-role-card__title">{{ roleLabel }}</span>
+      <span class="nav-role-card__hint">{{ roleUi.profile().primaryIntent }}</span>
+    </div>
+
     <!-- Horloge -->
     <div class="nav-clock">
       <div class="nav-clock-time">{{ heureActuelle() }}</div>
@@ -82,6 +88,8 @@
         }
       </ul>
     }
+
+    <div class="nav-section-head">Services</div>
 
     <!-- Groupes repliables -->
     @for (group of menuGroups(); track group.id) {

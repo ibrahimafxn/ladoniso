@@ -226,15 +226,22 @@ const eleveSchema = new Schema({
 | lu | Map<userId, Date> | |
 
 ### 3.8 `bulletins`
+
+Le bulletin exposé par l'API est discriminé par cycle. Au primaire, il est calculé depuis les acquis du référentiel officiel du niveau ; au collège et au lycée, il est calculé depuis les évaluations par matière.
+
 | Champ | Type | Notes |
 |-------|------|------|
 | ecoleId | ObjectId | |
 | eleveId | ObjectId | |
 | trimestre | number 1-3 | |
 | anneeScol | string | |
-| notes | [{ matiere, note, coef, appreciation, profId }] | |
-| moyenneGenerale | number | |
-| rang | number | |
+| format | enum | `competences` (primaire) ou `notes` (secondaire) |
+| niveau | enum NiveauSection | niveau de la section active |
+| notes | [{ matiere, note, coef, appreciation, profId }]? | secondaire uniquement |
+| parDomaine | [{ domaine, items, acquis, enCours, nonEvalue }]? | primaire uniquement |
+| sourceReferentiel | { organisme, version, niveau, url, consulteLe }? | primaire uniquement |
+| moyenneGenerale | number? | secondaire uniquement |
+| rang | number? | secondaire uniquement |
 | decisionConseil | string | |
 | pdfUrl | string | MinIO |
 | qrAuthCode | string | vérif authenticité |
@@ -251,6 +258,17 @@ const eleveSchema = new Schema({
 | statut | enum | ATTEINT, EN_COURS, NON_ATTEINT |
 | evaluePar | ObjectId | enseignant |
 | date | Date | |
+
+### 3.9 bis `referentiel_competences`
+
+| Champ | Type | Notes |
+|-------|------|------|
+| ecoleId | ObjectId | périmètre établissement |
+| niveau | enum NiveauSection | TPS à Tle ; le schéma ne se limite pas à la maternelle |
+| domaine | string | Français, Mathématiques, EDHC, AEC, EPS, etc. |
+| libelle | string | acquis observable |
+| ordre | number | ordre d'affichage officiel dans le niveau |
+| photos | string[] | chemins MinIO optionnels |
 
 ### 3.10 `consentements`
 | Champ | Type | Notes |

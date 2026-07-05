@@ -237,7 +237,18 @@ export class AcquisComponent implements OnInit {
     return scoped.filter((s) => this.isAcquisSection(s));
   });
 
-  readonly niveauxSection: NiveauSection[] = ['TPS', 'PS', 'MS', 'GS'];
+  readonly niveauxSection: NiveauSection[] = [
+    'TPS',
+    'PS',
+    'MS',
+    'GS',
+    'CP1',
+    'CP2',
+    'CE1',
+    'CE2',
+    'CM1',
+    'CM2',
+  ];
   readonly niveauOptions: NiveauMaitrise[] = ['non_evalue', 'en_cours', 'acquis'];
   readonly niveauLabels: Record<NiveauMaitrise, string> = {
     non_evalue: 'Non évalué',
@@ -304,18 +315,17 @@ export class AcquisComponent implements OnInit {
   }
 
   private loadChildCards(eleves: Eleve[], sections: Section[]): void {
-    // Côté parent, on ne montre que les enfants en classe de maternelle :
-    // les acquis ne concernent pas le primaire/collège/lycée.
-    const maternelleEleves = eleves.filter((e) => {
+    // Les acquis structurent le suivi de la maternelle et du primaire.
+    const elevesAvecAcquis = eleves.filter((e) => {
       if (!e.sectionId) return false;
       const section = sections.find((s) => s._id === e.sectionId);
-      return section ? NIVEAU_TO_CYCLE[section.niveau] === 'maternelle' : false;
+      return section ? this.isAcquisSection(section) : false;
     });
-    if (maternelleEleves.length === 0) {
+    if (elevesAvecAcquis.length === 0) {
       this.childCards.set([]);
       return;
     }
-    eleves = maternelleEleves;
+    eleves = elevesAvecAcquis;
     this.loading.set(true);
 
     // 1. Charger toutes les compétences (tous niveaux) pour matcher les photos
@@ -457,12 +467,12 @@ export class AcquisComponent implements OnInit {
 
   /**
    * Détermine si une section relève du suivi par « acquis ».
-   * Les acquis sont une évaluation par compétences propre à la maternelle (TPS → GS).
-   * Les autres cycles (primaire / collège / lycée) sont évalués par notes/20
-   * via le bulletin trimestriel — ils n'apparaissent pas sur cette page.
+   * La maternelle et le primaire sont suivis par acquis. Le collège et le
+   * lycée restent suivis par notes/20 et matières.
    */
   private isAcquisSection(section: Section): boolean {
-    return NIVEAU_TO_CYCLE[section.niveau] === 'maternelle';
+    const cycle = NIVEAU_TO_CYCLE[section.niveau];
+    return cycle === 'maternelle' || cycle === 'primaire';
   }
 
   loadAcquis(): void {
@@ -492,6 +502,7 @@ export class AcquisComponent implements OnInit {
       return;
     }
     this.selectedEleveId.set(eleveId);
+    this.refNiveau.set(section.niveau);
     this.sectionCompetences.set([]);
     this.loadAcquis();
     // Charger toutes les compétences (tous niveaux) pour les photos

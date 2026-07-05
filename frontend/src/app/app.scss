@@ -45,9 +45,9 @@
   position: relative;
   isolation: isolate;
   overflow-x: clip;
-  border: 1px solid color-mix(in srgb, var(--color-border) 78%, transparent);
+  border: 1px solid var(--app-shell-border);
   border-radius: var(--app-content-radius);
-  background: color-mix(in srgb, var(--color-surface) 96%, var(--color-bg));
+  background: linear-gradient(180deg, var(--app-shell-surface) 0%, color-mix(in srgb, var(--color-surface) 96%, var(--color-bg)) 100%);
   box-shadow: var(--app-content-shadow);
 }
 

@@ -147,15 +147,20 @@ export class RoleUiService {
     ['territory', 'ministry', 'platform'].includes(this.audience()),
   );
 
+  private applyProfileToDocument(profile: RoleUiProfile): void {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    root.dataset['roleUi'] = profile.audience;
+    root.dataset['roleTheme'] = profile.accent;
+    // US-UX-03 — Plus de repaint par rôle : la couleur ne dépend plus de l'accent.
+    // `profile.accent` reste une métadonnée de profil, non appliquée au DOM.
+    root.dataset['roleDensity'] = profile.density;
+  }
+
   constructor() {
+    this.applyProfileToDocument(this.profile());
     effect(() => {
-      const profile = this.profile();
-      if (typeof document === 'undefined') return;
-      const root = document.documentElement;
-      root.dataset['roleUi'] = profile.audience;
-      // US-UX-03 — Plus de repaint par rôle : la couleur ne dépend plus de l'accent.
-      // `profile.accent` reste une métadonnée de profil, non appliquée au DOM.
-      root.dataset['roleDensity'] = profile.density;
+      this.applyProfileToDocument(this.profile());
     });
   }
 }
