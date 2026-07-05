@@ -15,7 +15,7 @@
 }
 
 .cantine-page {
-  max-width: 1080px;
+  max-width: var(--page-max-width);
   margin: 0 auto;
   padding: 1.25rem 1rem 5rem;
 }

@@ -19,7 +19,7 @@
   flex-wrap: wrap;
   gap: 1.5rem;
   padding: 1.5rem;
-  max-width: 1100px;
+  max-width: var(--page-max-width);
   margin: 0 auto;
   align-items: flex-start;
 }

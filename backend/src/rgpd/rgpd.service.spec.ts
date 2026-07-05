@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { RgpdService } from './rgpd.service';
 import { CryptoService } from '../crypto/crypto.service';
 import { ConfigService } from '@nestjs/config';
@@ -7,6 +7,11 @@ import { Types } from 'mongoose';
 const VALID_KEY = 'a'.repeat(64);
 const ELEVE_ID = new Types.ObjectId();
 const ECOLE_ID = new Types.ObjectId();
+const USER = {
+  userId: 'staff-1',
+  roles: ['ADMIN'],
+  ecoleId: ECOLE_ID.toString(),
+};
 
 function makeCrypto(): CryptoService {
   const cfg = {
@@ -106,13 +111,16 @@ describe('RgpdService', () => {
     it('lève NotFoundException si élève inexistant', async () => {
       const service = makeService(null);
       await expect(
-        service.exportPortabilite(ELEVE_ID.toHexString()),
+        service.exportPortabilite(ELEVE_ID.toHexString(), USER),
       ).rejects.toThrow(NotFoundException);
     });
 
     it("retourne les données de l'élève", async () => {
       const service = makeService();
-      const result = await service.exportPortabilite(ELEVE_ID.toHexString());
+      const result = await service.exportPortabilite(
+        ELEVE_ID.toHexString(),
+        USER,
+      );
       expect(result).toHaveProperty('eleve');
       expect(result).toHaveProperty('presences');
       expect(result).toHaveProperty('acquis');
@@ -143,19 +151,49 @@ describe('RgpdService', () => {
         crypto,
         makeUpload() as never,
       );
-      const result = await service.exportPortabilite(ELEVE_ID.toHexString());
+      const result = await service.exportPortabilite(
+        ELEVE_ID.toHexString(),
+        USER,
+      );
       expect(
         (result.eleve as { sante: { allergies: string } }).sante?.allergies,
       ).toBe('arachides');
+    });
+
+    it("refuse l'export à un parent pour un enfant qui n'est pas le sien (IDOR)", async () => {
+      const service = makeService({
+        ...baseEleve,
+        parentIds: [new Types.ObjectId()],
+      });
+      const parent = {
+        userId: 'autre-parent',
+        roles: ['PARENT'],
+        ecoleId: ECOLE_ID.toString(),
+      };
+      await expect(
+        service.exportPortabilite(ELEVE_ID.toHexString(), parent),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it("refuse l'export inter-établissement (isolation multi-tenant)", async () => {
+      const service = makeService(baseEleve);
+      const autreEcole = {
+        userId: 'admin-2',
+        roles: ['ADMIN'],
+        ecoleId: new Types.ObjectId().toString(),
+      };
+      await expect(
+        service.exportPortabilite(ELEVE_ID.toHexString(), autreEcole),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
   describe('effacer', () => {
     it('lève NotFoundException si élève inexistant', async () => {
       const service = makeService(null);
-      await expect(service.effacer(ELEVE_ID.toHexString())).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.effacer(ELEVE_ID.toHexString(), USER),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('anonymise les données et supprime les entrées associées', async () => {
@@ -176,7 +214,7 @@ describe('RgpdService', () => {
         makeUpload() as never,
       );
 
-      const result = await service.effacer(ELEVE_ID.toHexString());
+      const result = await service.effacer(ELEVE_ID.toHexString(), USER);
       expect(eleveModel.findByIdAndUpdate).toHaveBeenCalledWith(
         ELEVE_ID,
         expect.objectContaining({ prenom: 'ANONYMISÉ', nom: 'ANONYMISÉ' }),
@@ -195,7 +233,7 @@ describe('RgpdService', () => {
       await expect(
         service.opposition(
           { eleveId: ELEVE_ID.toHexString(), module: 'sante', motif: 'test' },
-          'user-1',
+          USER,
         ),
       ).rejects.toThrow(NotFoundException);
     });
@@ -218,11 +256,29 @@ describe('RgpdService', () => {
           module: 'presences',
           motif: 'vie privée',
         },
-        new Types.ObjectId().toHexString(),
+        USER,
       );
       expect(journalModel.create).toHaveBeenCalled();
       expect(result.module).toBe('presences');
       expect(result.message).toContain('Opposition');
+    });
+
+    it("refuse l'opposition d'un parent sur un enfant tiers", async () => {
+      const service = makeService({
+        ...baseEleve,
+        parentIds: [new Types.ObjectId()],
+      });
+      const parent = {
+        userId: 'autre-parent',
+        roles: ['PARENT'],
+        ecoleId: ECOLE_ID.toString(),
+      };
+      await expect(
+        service.opposition(
+          { eleveId: ELEVE_ID.toHexString(), module: 'sante', motif: 'x' },
+          parent,
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -237,7 +293,7 @@ describe('RgpdService', () => {
             valeurSouhaitee: 'Aminata',
             motif: 'faute de frappe',
           },
-          'user-1',
+          USER,
         ),
       ).rejects.toThrow(NotFoundException);
     });
@@ -261,7 +317,7 @@ describe('RgpdService', () => {
           valeurSouhaitee: '2021-01-15',
           motif: 'date erronée',
         },
-        new Types.ObjectId().toHexString(),
+        USER,
       );
       expect(journalModel.create).toHaveBeenCalled();
       expect(result.statut).toBe('EN_ATTENTE_VALIDATION');
@@ -277,13 +333,16 @@ describe('RgpdService', () => {
     it('lève NotFoundException si élève inexistant', async () => {
       const service = makeServiceWith({ eleve: null });
       await expect(
-        service.exportPortabilitePdf(ELEVE_ID.toHexString()),
+        service.exportPortabilitePdf(ELEVE_ID.toHexString(), USER),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('génère un PDF non vide pour un élève sans données associées', async () => {
       const service = makeServiceWith({ eleve: baseEleve });
-      const buf = await service.exportPortabilitePdf(ELEVE_ID.toHexString());
+      const buf = await service.exportPortabilitePdf(
+        ELEVE_ID.toHexString(),
+        USER,
+      );
       expect(Buffer.isBuffer(buf)).toBe(true);
       expect(buf.length).toBeGreaterThan(500);
       // En-tête PDF
@@ -357,7 +416,10 @@ describe('RgpdService', () => {
         makeUpload() as never,
       );
 
-      const buf = await service.exportPortabilitePdf(ELEVE_ID.toHexString());
+      const buf = await service.exportPortabilitePdf(
+        ELEVE_ID.toHexString(),
+        USER,
+      );
       expect(Buffer.isBuffer(buf)).toBe(true);
       expect(buf.subarray(0, 4).toString()).toBe('%PDF');
       expect(buf.length).toBeGreaterThan(2000);

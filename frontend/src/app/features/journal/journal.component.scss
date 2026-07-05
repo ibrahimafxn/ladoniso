@@ -6,7 +6,7 @@
 }
 
 .journal-page {
-  max-width: 1000px;
+  max-width: var(--page-max-width);
   margin: 0 auto;
   padding: 1.5rem 1rem 5rem;
 }
