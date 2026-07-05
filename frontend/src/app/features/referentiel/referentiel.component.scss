@@ -14,7 +14,7 @@
 }
 
 .referentiel {
-  max-width: 940px;
+  max-width: var(--page-max-width);
   margin: 0 auto;
   padding: 1.5rem;
 }

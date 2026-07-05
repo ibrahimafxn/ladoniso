@@ -13,7 +13,7 @@
 }
 
 .messages {
-  max-width: 800px;
+  max-width: var(--page-max-width-narrow);
   margin: 0 auto;
   padding: 1.5rem;
 }
