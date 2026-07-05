@@ -139,7 +139,15 @@
         [class.scard--expanded]="selectedSectionId() === section._id"
       >
         <!-- Résumé cliquable -->
-        <div class="scard-summary" (click)="toggleSection(section)">
+        <button
+          type="button"
+          class="scard-summary"
+          (click)="toggleSection(section)"
+          [attr.aria-expanded]="selectedSectionId() === section._id"
+          [attr.aria-label]="
+            (selectedSectionId() === section._id ? 'Replier ' : 'Afficher ') + section.nom
+          "
+        >
           <div class="scard-niveau-badge niveau-badge--{{ section.niveau | lowercase }}">
             {{ section.niveau }}
           </div>
@@ -186,7 +194,7 @@
               stroke-linejoin="round"
             />
           </svg>
-        </div>
+        </button>
 
         <!-- Zone actions (toujours visible) -->
         <div class="scard-actions">

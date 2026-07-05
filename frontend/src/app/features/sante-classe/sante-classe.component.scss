@@ -296,6 +296,14 @@
   gap: 0.6rem;
 }
 
+.sc-detail-title {
+  margin: 0 0 0.15rem;
+  color: var(--op-slate-900);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
 .sc-detail-row {
   display: flex;
   gap: 0.75rem;

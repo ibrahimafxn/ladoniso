@@ -13,6 +13,9 @@
   @if (error()) {
     <div class="error-message" role="alert">{{ error() }}</div>
   }
+  @if (editSuccess()) {
+    <div class="success" role="status">{{ editSuccess() }}</div>
+  }
 
   @if (eleve() && !editMode()) {
     <!-- ── Hero Profile ── -->
@@ -984,11 +987,14 @@
           />
         }
       </div>
+      @if (editError()) {
+        <div class="error-message" role="alert">{{ editError() }}</div>
+      }
       <div class="form-actions">
-        <button class="btn-primary" (click)="saveEdit()" [disabled]="saving()">
+        <button type="button" class="btn-primary" (click)="saveEdit()" [disabled]="saving()">
           {{ saving() ? ts.t('eleves.enregistrement') : ts.t('eleves.sauvegarder') }}
         </button>
-        <button class="btn-secondary" (click)="editMode.set(false)">
+        <button type="button" class="btn-secondary" (click)="editMode.set(false)">
           {{ ts.t('eleves.annuler') }}
         </button>
       </div>

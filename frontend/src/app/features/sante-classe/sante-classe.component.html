@@ -2,14 +2,14 @@
   <header class="np-appbar">
     <div class="np-appbar__row">
       <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">Retour</a>
-      <h1 class="np-appbar__title">Santé classe</h1>
+      <h1 class="np-appbar__title">Santé de la classe</h1>
       <span class="np-appbar__spacer" aria-hidden="true"></span>
     </div>
   </header>
 
   <div class="sc-header">
-    <h2 class="sc-title">⚕️ Santé classe</h2>
-    <p class="sc-subtitle">Alertes santé à connaître pour chaque enfant</p>
+    <h2 class="sc-title">⚕️ Santé de la classe</h2>
+    <p class="sc-subtitle">Informations de santé à connaître pour chaque élève</p>
   </div>
 
   @if (error()) {
@@ -43,12 +43,12 @@
   @if (!loading() && eleves().length > 0) {
     <div class="sc-alerte-banner" [class.sc-alerte-banner--ok]="nbAlertesSection === 0">
       @if (nbAlertesSection > 0) {
-        <span
-          >⚠️ <strong>{{ nbAlertesSection }}</strong> enfant(s) avec des informations santé à
-          prendre en compte</span
-        >
+        <span>
+          ⚠️ <strong>{{ nbAlertesSection }}</strong> élève{{ nbAlertesSection > 1 ? 's' : '' }} avec
+          des informations de santé à prendre en compte
+        </span>
       } @else {
-        <span>✅ Aucune alerte santé enregistrée dans cette section</span>
+        <span>✅ Aucune alerte de santé enregistrée dans cette classe</span>
       }
     </div>
   }
@@ -78,18 +78,20 @@
             <!-- Badges alertes -->
             <div class="sc-badges">
               @if (e.sante?.allergies) {
-                <span class="sc-badge sc-badge--allergie" title="Allergie">🚨 Allergie</span>
+                <span class="sc-badge sc-badge--allergie" title="Allergie déclarée"
+                  >🚨 Allergie</span
+                >
               }
               @if (e.sante?.traitements) {
                 <span class="sc-badge sc-badge--traitement" title="Traitement en cours"
-                  >💊 Traitement</span
+                  >💊 Traitement en cours</span
                 >
               }
               @if (e.sante?.pathologies) {
                 <span class="sc-badge sc-badge--pathologie" title="Pathologie">🏥 Pathologie</span>
               }
               @if (!hasAlert(e)) {
-                <span class="sc-badge sc-badge--ok">✅ RAS</span>
+                <span class="sc-badge sc-badge--ok">✅ Aucune alerte</span>
               }
             </div>
 
@@ -101,6 +103,7 @@
           <!-- Détails (accordéon) -->
           @if (expandedId() === e._id) {
             <div class="sc-detail">
+              <h3 class="sc-detail-title">Informations de santé de l’élève</h3>
               @if (e.sante) {
                 @if (e.sante.allergies) {
                   <div class="sc-detail-row sc-detail-row--allergie">
@@ -139,7 +142,7 @@
                   </div>
                 }
               } @else {
-                <p class="sc-no-data">Aucune information santé enregistrée.</p>
+                <p class="sc-no-data">Aucune information de santé enregistrée.</p>
               }
               <a [routerLink]="['/eleves', e._id]" class="sc-detail-link">
                 Voir le dossier complet →

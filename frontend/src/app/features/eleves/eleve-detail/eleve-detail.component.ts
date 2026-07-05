@@ -1,5 +1,6 @@
 import { Component, inject, signal, computed, OnInit, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
@@ -54,6 +55,8 @@ export class EleveDetailComponent implements OnInit {
   deleting = signal(false);
   cantineSaving = signal(false);
   error = signal<string | null>(null);
+  editError = signal<string | null>(null);
+  editSuccess = signal<string | null>(null);
   editMode = signal(false);
 
   // Responsables légaux
@@ -773,34 +776,61 @@ export class EleveDetailComponent implements OnInit {
       this.nationalite.set('OTHER');
       this.nationaliteAutre.set(nat);
     }
+    this.editError.set(null);
+    this.editSuccess.set(null);
     this.editMode.set(true);
   }
 
-  async saveEdit() {
+  async saveEdit(): Promise<void> {
+    if (this.saving()) return;
+
+    const prenom = this.prenom().trim();
+    const nom = this.nom().trim();
+    const dateNaissance = this.dateNaissance();
+    const nationalite =
+      this.nationalite() === 'OTHER' ? this.nationaliteAutre().trim() : this.nationalite();
+
+    this.editError.set(null);
+    this.editSuccess.set(null);
+
+    if (!prenom || !nom || !dateNaissance) {
+      this.editError.set('Le prénom, le nom et la date de naissance sont obligatoires.');
+      return;
+    }
+    if (!nationalite || nationalite === 'OTHER') {
+      this.editError.set('Veuillez préciser la nationalité.');
+      return;
+    }
+
     const ok = await this.confirmSvc.confirm({
       title: 'Sauvegarder les modifications',
-      message: `Modifier le dossier de ${this.prenom()} ${this.nom()} ?`,
+      message: `Modifier le dossier de ${prenom} ${nom} ?`,
+      confirmLabel: 'Enregistrer',
     });
     if (!ok) return;
     this.saving.set(true);
     this.elevesApi
       .updateEleve(this.id, {
-        prenom: this.prenom(),
-        nom: this.nom(),
-        dateNaissance: this.dateNaissance(),
+        prenom,
+        nom,
+        dateNaissance,
         genre: this.genre(),
-        nationalite:
-          this.nationalite() === 'OTHER'
-            ? this.nationaliteAutre().trim() || 'OTHER'
-            : this.nationalite(),
+        nationalite,
       })
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (updated) => {
           this.eleve.set(updated);
           this.editMode.set(false);
+          this.editSuccess.set(`Le dossier de ${updated.prenom} ${updated.nom} a été enregistré.`);
+          setTimeout(() => this.editSuccess.set(null), 4000);
         },
-        error: () => this.error.set('Erreur lors de la modification.'),
+        error: (err: HttpErrorResponse) => {
+          const apiMessage = Array.isArray(err.error?.message)
+            ? err.error.message.join(' ')
+            : err.error?.message;
+          this.editError.set(apiMessage || 'Erreur lors de la modification du dossier.');
+        },
       });
   }
 

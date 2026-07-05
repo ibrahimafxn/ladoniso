@@ -16,7 +16,10 @@ const MOCK_ELEVE: Eleve = {
   prenom: 'Awa',
   nom: 'Diallo',
   dateNaissance: '2020-01-01',
+  genre: 'Fille',
   actif: true,
+  inscritCantine: false,
+  nationalite: 'CI',
 };
 
 describe('EleveDetailComponent', () => {
@@ -94,5 +97,43 @@ describe('EleveDetailComponent', () => {
 
     expect(fixture.componentInstance.error()).toBe('Impossible de charger le dossier.');
     expect(fixture.componentInstance.loading()).toBe(false);
+  });
+
+  it('enregistre les modifications après confirmation', async () => {
+    const fixture = TestBed.createComponent(EleveDetailComponent);
+    const component = fixture.componentInstance;
+    component.id = 'id1';
+    fixture.detectChanges();
+    component.startEdit();
+    component.prenom.set('  Aminata  ');
+
+    await component.saveEdit();
+
+    expect(elevesApi.updateEleve).toHaveBeenCalledWith(
+      'id1',
+      expect.objectContaining({
+        prenom: 'Aminata',
+        nom: 'Diallo',
+        dateNaissance: '2020-01-01',
+        genre: 'Fille',
+        nationalite: 'CI',
+      }),
+    );
+    expect(component.editMode()).toBe(false);
+    expect(component.editSuccess()).toContain('enregistré');
+  });
+
+  it("bloque l'enregistrement si un champ obligatoire est vide", async () => {
+    const fixture = TestBed.createComponent(EleveDetailComponent);
+    const component = fixture.componentInstance;
+    component.id = 'id1';
+    fixture.detectChanges();
+    component.startEdit();
+    component.prenom.set('');
+
+    await component.saveEdit();
+
+    expect(elevesApi.updateEleve).not.toHaveBeenCalled();
+    expect(component.editError()).toContain('obligatoires');
   });
 });
