@@ -11,6 +11,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { UploadService } from './upload.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { InjectModel } from '@nestjs/mongoose';
@@ -32,7 +33,7 @@ export const photoFileFilter = (
 };
 
 @Controller('api/v1/eleves')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class UploadController {
   constructor(
     private readonly uploadService: UploadService,

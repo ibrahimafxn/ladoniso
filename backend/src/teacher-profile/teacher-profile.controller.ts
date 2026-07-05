@@ -16,6 +16,7 @@ import { UpsertTeacherProfileDto } from './dto/upsert-teacher-profile.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { MfaGuard } from '../auth/guards/mfa.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
@@ -28,7 +29,7 @@ interface AuthRequest {
 }
 
 @Controller('api/v1/teacher-profiles')
-@UseGuards(JwtAuthGuard, MfaGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, MfaGuard, RolesGuard, TenantGuard)
 export class TeacherProfileController {
   constructor(private readonly service: TeacherProfileService) {}
 

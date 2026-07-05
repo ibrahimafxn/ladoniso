@@ -45,12 +45,16 @@ export class DashboardService {
   /** Taux de présence pour une date donnée */
   async getPresencesJour(ecoleId: string, date: string) {
     const id = new Types.ObjectId(ecoleId);
-    const dateObj = new Date(date);
+    // Requête par PLAGE [jour, lendemain[ plutôt qu'égalité exacte de Date :
+    // un enregistrement avec composante horaire (≠ minuit UTC) était sinon
+    // silencieusement manqué, faussant le taux de présence du jour.
+    const jour = new Date(date);
+    const lendemain = new Date(jour.getTime() + 24 * 60 * 60 * 1000);
 
     const presences = await this.presenceModel
       .find({
         ecoleId: id,
-        date: dateObj,
+        date: { $gte: jour, $lt: lendemain },
       })
       .lean()
       .exec();
@@ -144,7 +148,9 @@ export class DashboardService {
           niveau: s.niveau,
           capacite: s.capacite,
           nbEleves,
-          tauxRemplissage: Math.round((nbEleves / s.capacite) * 100),
+          // Garde contre capacité nulle/absente (sinon NaN/Infinity).
+          tauxRemplissage:
+            s.capacite > 0 ? Math.round((nbEleves / s.capacite) * 100) : 0,
         };
       }),
     );

@@ -13,11 +13,12 @@ import { InscrireEleveDto } from './dto/inscrire-eleve.dto';
 import { ClotureAnneeDto } from './dto/cloture-annee.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 
 @Controller('api/v1/inscriptions')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class InscriptionsController {
   constructor(private readonly inscriptionsService: InscriptionsService) {}
 

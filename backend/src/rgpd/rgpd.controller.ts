@@ -18,6 +18,7 @@ import { RectificationDto } from './dto/rectification.dto';
 import { DsarService } from '../dsar/dsar.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { LogsService } from '../logs/logs.service';
@@ -28,7 +29,7 @@ interface AuthRequest {
 }
 
 @Controller(['api/v1/rgpd', 'api/v2/rgpd'])
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class RgpdController {
   constructor(
     private readonly rgpdService: RgpdService,

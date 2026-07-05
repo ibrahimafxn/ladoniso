@@ -10,12 +10,13 @@ import {
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Role } from '../common/enums/roles.enum';
 import { SmsService } from './sms.service';
 import { SmsSettings } from './sms-settings.schema';
 
 @Controller('api/v1/sms')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class SmsController {
   constructor(private smsService: SmsService) {}
 

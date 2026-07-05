@@ -681,7 +681,17 @@ export class ConnecteurSigeService {
       moyenne: number;
       nb: number;
     }>([
-      { $match: { ecoleId, anneeScol } },
+      // Exclut barème ≤ 0 (division par zéro → crash de l'agrégation Mongo)
+      // et notes nulles. Sans ce filtre, une seule évaluation à barème 0
+      // faisait échouer tout le calcul de MOYENNE_GENERALE.
+      {
+        $match: {
+          ecoleId,
+          anneeScol,
+          bareme: { $gt: 0 },
+          note: { $ne: null },
+        },
+      },
       {
         $group: {
           _id: null,

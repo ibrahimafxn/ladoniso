@@ -25,6 +25,7 @@ import { UpdateFamilleDto } from './dto/update-famille.dto';
 import { CreateParentDto } from './dto/create-parent.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { LogsService } from '../logs/logs.service';
@@ -32,7 +33,7 @@ import { ActionLog } from '../logs/journal-acces.schema';
 import { photoFileFilter } from '../upload/upload.controller';
 
 @Controller('api/v1/parents')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class AllParentsController {
   constructor(private readonly familleService: FamilleService) {}
 
@@ -44,7 +45,7 @@ export class AllParentsController {
 }
 
 @Controller('api/v1/users')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class UsersListController {
   constructor(
     private readonly familleService: FamilleService,
@@ -197,7 +198,7 @@ interface AuthRequest {
 }
 
 @Controller('api/v1/eleves/:id/famille')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class FamilleController {
   constructor(
     private readonly familleService: FamilleService,
