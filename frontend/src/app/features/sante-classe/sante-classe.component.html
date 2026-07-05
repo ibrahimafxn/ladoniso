@@ -16,18 +16,29 @@
     <div class="error-message" role="alert">{{ error() }}</div>
   }
 
-  <!-- Onglets sections -->
-  <div class="sc-tabs">
-    @for (s of sections(); track s._id) {
-      <button
-        class="sc-tab"
-        [class.sc-tab--active]="selectedSectionId() === s._id"
-        (click)="selectSection(s._id)"
-      >
-        {{ s.nom }} <span class="sc-tab-niv">{{ s.niveau }}</span>
-      </button>
-    }
-  </div>
+  <!-- Sélecteur de classe -->
+  @if (sections().length > 0) {
+    <div class="sc-classpicker">
+      <div class="sc-classpicker__head">
+        <span class="sc-classpicker__label">Classes</span>
+        <span class="sc-classpicker__count">{{ sections().length }}</span>
+      </div>
+      <div class="sc-tabs" role="tablist" aria-label="Sélection de la classe">
+        @for (s of sections(); track s._id) {
+          <button
+            type="button"
+            class="sc-tab"
+            role="tab"
+            [attr.aria-selected]="selectedSectionId() === s._id"
+            [class.sc-tab--active]="selectedSectionId() === s._id"
+            (click)="selectSection(s._id)"
+          >
+            {{ s.nom }}
+          </button>
+        }
+      </div>
+    </div>
+  }
 
   @if (!loading() && eleves().length > 0) {
     <div class="sc-alerte-banner" [class.sc-alerte-banner--ok]="nbAlertesSection === 0">

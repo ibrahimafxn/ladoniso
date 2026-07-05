@@ -71,44 +71,90 @@
 }
 
 // ── Tabs ──────────────────────────────────────────────────────────────────────
-.sc-tabs {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+// Carte blanche autonome : straddle le bas du hero, chips lisibles quel que
+// soit le nombre de classes (fini le texte blanc invisible sur fond clair).
+.sc-classpicker {
   max-width: 820px;
-  margin: -1.25rem auto 1rem;
-  padding: 0 1.5rem;
+  margin: -1.5rem auto 1.25rem;
+  padding: 0.85rem 1rem 1rem;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: var(--op-shadow);
   position: relative;
 }
 
-.sc-tab {
-  display: inline-flex;
+.sc-classpicker__head {
+  display: flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.5rem 1.1rem;
-  border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s;
-  backdrop-filter: blur(6px);
-
-  &--active {
-    background: #fff;
-    border-color: #fff;
-    color: var(--op-teal);
-  }
-  &:not(.sc-tab--active):hover {
-    background: rgba(255, 255, 255, 0.25);
-  }
+  gap: 0.5rem;
+  margin-bottom: 0.7rem;
+  padding-inline: 0.15rem;
 }
 
-.sc-tab-niv {
-  font-size: 0.68rem;
-  opacity: 0.7;
+.sc-classpicker__label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--op-slate-400);
+}
+
+.sc-classpicker__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--op-teal-bg);
+  color: var(--op-teal);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.sc-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sc-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.4rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 11px;
+  border: 1.5px solid var(--op-slate-200);
+  background: var(--op-slate-50);
+  color: var(--op-slate-900);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.12s,
+    background 0.15s,
+    border-color 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+  -webkit-tap-highlight-color: transparent;
+
+  &--active {
+    background: var(--op-teal);
+    border-color: var(--op-teal);
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(13, 148, 136, 0.28);
+  }
+  &:not(.sc-tab--active):hover {
+    background: #fff;
+    border-color: var(--op-teal);
+    color: var(--op-teal);
+  }
+  &:active {
+    transform: scale(0.96);
+  }
 }
 
 // ── Contenu ────────────────────────────────────────────────────────────────────
@@ -364,11 +410,9 @@
     padding: 1.25rem 1rem 2rem;
   }
 
-  .sc-tabs {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    margin-top: -1rem;
-    padding: 0 1rem;
+  .sc-classpicker {
+    margin: -1.25rem 1rem 1rem;
+    padding: 0.75rem 0.85rem 0.85rem;
   }
 
   .sc-alerte-banner,
