@@ -6,6 +6,7 @@ import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { SchoolsApiService, SchoolProfile } from '../../core/services/schools-api.service';
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
 import {
@@ -35,6 +36,7 @@ export class BulletinComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
+  private schoolsApi = inject(SchoolsApiService);
   private acquisApi = inject(AcquisApiService);
   private presencesApi = inject(PresencesApiService);
   private appreciationsApi = inject(AppreciationsApiService);
@@ -58,6 +60,7 @@ export class BulletinComponent implements OnInit {
 
   eleve = signal<Eleve | null>(null);
   section = signal<Section | null>(null);
+  ecole = signal<SchoolProfile | null>(null);
   acquisList = signal<Acquis[]>([]);
   stats = signal<PresenceStats | null>(null);
   appreciation = signal<Appreciation | null>(null);
@@ -94,6 +97,45 @@ export class BulletinComponent implements OnInit {
   pct = computed(() =>
     this.totalItems() > 0 ? Math.round((this.totalAcquis() / this.totalItems()) * 100) : 0,
   );
+
+  // ── Identité école / synthèse (en-tête officiel) ──
+  readonly logoFallback = 'assets/images/les-collinettes-logo.jpg';
+  logoUrl = computed(() => this.ecole()?.logoUrl || this.logoFallback);
+
+  ecoleInitiales = computed(() => {
+    const nom = this.ecole()?.nom ?? '';
+    return (
+      nom
+        .split(/\s+/)
+        .filter((w) => w.length > 2)
+        .slice(0, 2)
+        .map((w) => w[0]?.toUpperCase() ?? '')
+        .join('') || 'É'
+    );
+  });
+
+  ecoleLieu = computed(() => {
+    const e = this.ecole();
+    if (!e) return '';
+    return [e.quartier, e.commune ?? e.ville].filter(Boolean).join(', ');
+  });
+
+  eleveInitiales = computed(() => {
+    const e = this.eleve();
+    return `${e?.prenom?.[0] ?? ''}${e?.nom?.[0] ?? ''}`.toUpperCase();
+  });
+
+  /** Mention synthétique dérivée du taux d'acquis (indicatif, APC). */
+  mention = computed(() => {
+    if (this.totalItems() === 0) return 'Non évalué';
+    const p = this.pct();
+    if (p >= 90) return 'Excellent';
+    if (p >= 75) return 'Très bien';
+    if (p >= 60) return 'Bien';
+    if (p >= 50) return 'Assez bien';
+    if (p >= 35) return 'En progrès';
+    return 'À consolider';
+  });
 
   niveauLabel(n: string): string {
     const m: Record<string, string> = {
@@ -134,6 +176,7 @@ export class BulletinComponent implements OnInit {
     forkJoin({
       eleves: this.elevesApi.getEleves(this.ecoleId),
       sections: this.sectionsApi.getByEcole(this.ecoleId),
+      ecole: this.schoolsApi.getMonEcole(),
       // Les acquis sont saisis par trimestre : on les agrège sur l'année
       // (dernier niveau par compétence) au lieu d'interroger une période annuelle
       // inexistante côté données.
@@ -141,9 +184,10 @@ export class BulletinComponent implements OnInit {
       stats: this.presencesApi.getStats(this.ecoleId, dateDebut, dateFin, [id]),
       appreciations: this.appreciationsApi.getByEleve(id, periode),
     }).subscribe({
-      next: ({ eleves, sections, acquis, stats, appreciations }) => {
+      next: ({ eleves, sections, ecole, acquis, stats, appreciations }) => {
         const e = eleves.find((x) => x._id === id) ?? null;
         this.eleve.set(e);
+        this.ecole.set(ecole ?? null);
         this.section.set(
           e?.sectionId ? (sections.find((s) => s._id === e.sectionId) ?? null) : null,
         );
