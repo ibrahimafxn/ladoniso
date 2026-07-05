@@ -4,6 +4,7 @@
 }
 
 .school-login-page {
+  --school-logo-bg: none;
   min-height: 100vh;
   background:
     linear-gradient(90deg, rgba(19, 44, 34, 0.035) 1px, transparent 1px),
@@ -13,6 +14,36 @@
     3rem 3rem,
     auto;
   color: #132c22;
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+}
+
+.school-login-page::before {
+  content: '';
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+  background-image: var(--school-logo-bg);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: min(72vw, 46rem) auto;
+  filter: saturate(0.72);
+  opacity: 0.1;
+  pointer-events: none;
+}
+
+.school-login-watermark {
+  position: fixed;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: min(72vw, 46rem);
+  max-height: 82vh;
+  object-fit: contain;
+  opacity: 0.16;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .school-login-shell {
@@ -23,6 +54,8 @@
   display: grid;
   align-content: start;
   gap: 0.8rem;
+  position: relative;
+  z-index: 1;
 }
 
 .school-login-nav {
@@ -45,12 +78,11 @@
 }
 
 .school-login-card {
-  --school-logo-bg: none;
   width: 100%;
   padding: 1rem;
   border: 1px solid #dbe8e2;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.93);
   box-shadow: 0 1rem 2.4rem rgba(19, 44, 34, 0.1);
   position: relative;
   overflow: hidden;
@@ -62,9 +94,9 @@
   inset: 0;
   background-image: var(--school-logo-bg);
   background-repeat: no-repeat;
-  background-position: center 7.8rem;
-  background-size: min(20rem, 72%);
-  opacity: 0.055;
+  background-position: right -3rem bottom 1rem;
+  background-size: min(22rem, 78%) auto;
+  opacity: 0.12;
   pointer-events: none;
   filter: saturate(0.5);
 }
@@ -598,9 +630,9 @@
 
   /* Filigrane plus discret sur mobile : sinon il pollue la lecture */
   .school-login-card::before {
-    opacity: 0.04;
-    background-position: center 8.5rem;
-    background-size: min(15rem, 78%);
+    opacity: 0.08;
+    background-position: right -3rem bottom 1rem;
+    background-size: min(16rem, 76%) auto;
   }
 
   .school-login-profile {

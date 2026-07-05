@@ -1,6 +1,6 @@
 /* Dashboard parent — overrides natifs iOS */
 .p-page.np-page {
-  background: var(--ios-bg);
+  background-color: var(--ios-bg);
   min-width: 0;
   max-width: 100%;
 }
@@ -34,7 +34,38 @@
 
 /* Le grand titre natif ne doit pas avoir le fond gris uniforme — on garde la transparence pour laisser le blur de l'app-bar respirer */
 .p-page .np-large-title {
-  background: transparent;
+  background-color: #6d28d9;
+  background-image:
+    linear-gradient(135deg, rgba(76, 29, 149, 0.9), rgba(219, 39, 119, 0.84)),
+    var(--school-logo-background, none);
+  background-position:
+    center,
+    right 1rem center;
+  background-repeat: no-repeat;
+  background-size:
+    auto,
+    min(48vw, 13rem) auto;
+}
+
+.p-dashboard-watermark {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  right: 1rem;
+  width: min(42vw, 11rem);
+  max-height: 84%;
+  padding: 0.55rem;
+  border-radius: 1.5rem;
+  background: rgba(255, 255, 255, 0.14);
+  object-fit: contain;
+  opacity: 0.34;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.p-page .np-large-title :where(h1, p) {
+  position: relative;
+  z-index: 1;
 }
 
 .p-page .p-body {
@@ -71,7 +102,18 @@
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 .p-page {
-  background: var(--p-slate-100);
+  background-color: var(--p-slate-100);
+  background-image:
+    linear-gradient(rgba(241, 245, 249, 0.82), rgba(241, 245, 249, 0.9)),
+    var(--school-logo-background, none);
+  background-position:
+    center,
+    center 7rem;
+  background-repeat: no-repeat;
+  background-size:
+    auto,
+    min(72vw, 30rem) auto;
+  background-attachment: scroll;
   min-height: 100vh;
   padding-bottom: calc(5rem + env(safe-area-inset-bottom));
 }

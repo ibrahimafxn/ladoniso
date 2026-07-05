@@ -1,6 +1,9 @@
 <div class="t-page">
   <!-- ══ HERO ══════════════════════════════════════════════════════════════════ -->
   <header class="t-hero">
+    @if (schoolLogoUrl(); as logoUrl) {
+      <img class="t-hero__watermark" [src]="logoUrl" alt="" aria-hidden="true" />
+    }
     <div class="t-hero__row">
       <div class="t-hero__greeting">
         <h1 class="t-hero__title">Bonjour, {{ prenomLabel }} 👋</h1>

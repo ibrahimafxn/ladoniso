@@ -54,6 +54,7 @@ export class App implements OnInit {
   private router = inject(Router);
   private schoolsApi = inject(SchoolsApiService);
   private pwaBranding = inject(PwaBrandingService);
+  readonly schoolLogoBackground = this.pwaBranding.schoolLogoBackground;
   readonly viewport = inject(ViewportService);
   readonly roleUi = inject(RoleUiService);
   private manifestSchoolId = '';

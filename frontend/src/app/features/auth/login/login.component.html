@@ -1,7 +1,12 @@
 @if (isSchoolLogin()) {
-  <div class="school-login-page" [class.school-login-page--family]="audienceIsFamily()">
+  <div
+    class="school-login-page"
+    [class.school-login-page--family]="audienceIsFamily()"
+    [style.--school-logo-bg]="schoolLogoBackground()"
+  >
+    <img class="school-login-watermark" [src]="logoUrl()" alt="" aria-hidden="true" />
     <main class="school-login-shell" aria-labelledby="school-login-title">
-      <section class="school-login-card" [style.--school-logo-bg]="schoolLogoBackground()">
+      <section class="school-login-card">
         <div class="school-login-profile">
           <img class="school-login-logo" [src]="logoUrl()" [alt]="displayName()" />
           <p class="school-login-kicker">Portail école</p>

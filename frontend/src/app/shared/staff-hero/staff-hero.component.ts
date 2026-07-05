@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/auth/auth.service';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import type { Role } from '../../core/auth/auth.models';
 
 const MINISTRY_ROLES: Role[] = [
@@ -35,6 +36,7 @@ export class StaffHeroComponent {
   private readonly schoolsApi = inject(SchoolsApiService);
   private readonly destroyRef = inject(DestroyRef);
   readonly ts = inject(TranslationService);
+  readonly schoolLogoUrl = inject(PwaBrandingService).schoolLogoUrl;
   readonly schoolName = signal<string>('');
   readonly isCoccinelleSchool = computed(() => /coccinelle/i.test(this.schoolName()));
 

@@ -16,6 +16,7 @@ import {
 } from '../../core/services/acquis-api.service';
 import { ReferentielApiService, CompetenceRef } from '../../core/services/referentiel-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { RadarClasseComponent } from '../radar-classe/radar-classe.component';
@@ -39,6 +40,7 @@ export class TableauDeBordEnseignantComponent implements OnInit {
   private referentielApi = inject(ReferentielApiService);
   private confirmSvc = inject(ConfirmService);
   readonly ts = inject(TranslationService);
+  readonly schoolLogoUrl = inject(PwaBrandingService).schoolLogoUrl;
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly userId = this.auth.currentUser()?.userId ?? '';

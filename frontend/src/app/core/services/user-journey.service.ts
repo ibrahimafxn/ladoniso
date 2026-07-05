@@ -83,14 +83,7 @@ export class UserJourneyService {
     }
 
     if (this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])) {
-      return [
-        { route: '/dashboard', icon: '📊', label: 'Tableau de bord' },
-        { route: '/pilotage', icon: '🏫', label: 'Pilotage & STATMEN' },
-        { route: '/alerte-decrochage', icon: '🛟', label: 'Alerte décrochage' },
-        { route: '/registre-ia', icon: '🛡️', label: 'Registre IA' },
-        { route: '/residence-donnees', icon: '🌍', label: 'Résidence données' },
-        { route: '/file-dsar', icon: '📋', label: 'Demandes RGPD' },
-      ];
+      return [{ route: '/dashboard', icon: '📊', label: 'Tableau de bord' }];
     }
 
     if (this.hasAny(roles, ['ENSEIGNANT', 'ATSEM'])) {
@@ -170,12 +163,11 @@ export class UserJourneyService {
       },
       {
         id: 'parent-compte',
-        label: 'Compte',
-        icon: '👤',
+        label: 'Paiements & droits',
+        icon: '🛡️',
         links: [
           { route: '/mes-paiements', icon: '💳', label: 'Paiements' },
           { route: '/mes-droits', icon: '🛡️', label: 'Mes droits' },
-          { route: '/profil', icon: '👤', label: 'Profil' },
         ],
       },
     ];
@@ -189,6 +181,8 @@ export class UserJourneyService {
         icon: '🎓',
         links: [
           { route: '/presences', icon: '✅', label: 'Présences' },
+          { route: '/pointage', icon: '🕐', label: 'Pointage' },
+          { route: '/gestion-sorties', icon: '🚸', label: 'Sorties' },
           { route: '/suivi-journalier', icon: '📸', label: 'Suivi journalier' },
           { route: '/acquis', icon: '🎯', label: 'Acquis' },
           { route: '/galerie', icon: '🖼️', label: 'Galerie' },
@@ -229,6 +223,8 @@ export class UserJourneyService {
         icon: '🗓️',
         links: [
           { route: '/presences', icon: '✅', label: 'Présences' },
+          { route: '/pointage', icon: '🕐', label: 'Pointage' },
+          { route: '/gestion-sorties', icon: '🚸', label: 'Sorties' },
           { route: '/suivi-journalier', icon: '📸', label: 'Suivi journalier' },
           { route: '/agenda', icon: '📅', label: 'Agenda' },
           { route: '/sante', icon: '🏥', label: 'Santé' },
@@ -256,6 +252,17 @@ export class UserJourneyService {
           { route: '/notifications', icon: '🔔', label: 'Notifications', badge: 'notifications' },
           { route: '/annuaire', icon: '📒', label: 'Annuaire' },
           { route: '/galerie', icon: '🖼️', label: 'Galerie' },
+          { route: '/sms-settings', icon: '💬', label: 'Notifications SMS' },
+        ],
+      },
+      {
+        id: 'direction-pilotage',
+        label: 'Pilotage & analyses',
+        icon: '📊',
+        links: [
+          { route: '/pilotage', icon: '🏫', label: 'Pilotage & STATMEN' },
+          { route: '/alerte-decrochage', icon: '🛟', label: 'Alerte décrochage' },
+          { route: '/registre-ia', icon: '🤖', label: 'Registre IA' },
         ],
       },
       {
@@ -265,8 +272,16 @@ export class UserJourneyService {
         links: [
           { route: '/frais', icon: '💰', label: 'Frais scolaires' },
           { route: '/abonnement', icon: '📦', label: 'Abonnement' },
-          { route: '/sms-settings', icon: '💬', label: 'Notifications SMS' },
-          { route: '/journal', icon: '📋', label: 'Journal' },
+        ],
+      },
+      {
+        id: 'direction-conformite',
+        label: 'Données & conformité',
+        icon: '🔐',
+        links: [
+          { route: '/residence-donnees', icon: '🌍', label: 'Résidence des données' },
+          { route: '/file-dsar', icon: '📨', label: 'Demandes RGPD' },
+          { route: '/journal', icon: '📋', label: "Journal d'audit" },
         ],
       },
     ];

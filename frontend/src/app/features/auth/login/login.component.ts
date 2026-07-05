@@ -97,11 +97,11 @@ export class LoginComponent {
   }
 
   logoUrl(): string {
-    return this.schoolBranding()?.logoUrl ?? 'assets/icons/doniso-symbol.svg';
+    return this.pwaBranding.logoUrlFor(this.schoolBranding()) ?? 'assets/icons/doniso-symbol.svg';
   }
 
   schoolLogoBackground(): string {
-    const logo = this.schoolBranding()?.logoUrl;
+    const logo = this.pwaBranding.logoUrlFor(this.schoolBranding());
     return logo ? `url("${logo}")` : 'none';
   }
 

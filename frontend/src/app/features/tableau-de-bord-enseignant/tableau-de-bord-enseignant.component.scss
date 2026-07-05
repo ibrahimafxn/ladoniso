@@ -21,14 +21,26 @@
 
 // ── Page ───────────────────────────────────────────────────────────────────────
 .t-page {
-  background: var(--t-slate-100);
+  background-color: var(--t-slate-100);
+  background-image:
+    linear-gradient(rgba(241, 245, 249, 0.82), rgba(241, 245, 249, 0.9)),
+    var(--school-logo-background, none);
+  background-position:
+    center,
+    center 7rem;
+  background-repeat: no-repeat;
+  background-size:
+    auto,
+    min(72vw, 30rem) auto;
+  background-attachment: scroll;
   min-height: 100vh;
   padding-bottom: 4rem;
 }
 
 // ── Hero ───────────────────────────────────────────────────────────────────────
 .t-hero {
-  background: linear-gradient(135deg, #134e4a 0%, #0d9488 45%, #4f46e5 100%);
+  background-color: #0d9488;
+  background-image: linear-gradient(135deg, #134e4a 0%, #0d9488 45%, #4f46e5 100%);
   padding: 2rem 1.5rem 3.5rem;
   color: #fff;
   position: relative;
@@ -51,6 +63,23 @@
     gap: 1rem;
     flex-wrap: wrap;
     position: relative;
+    z-index: 1;
+  }
+
+  &__watermark {
+    position: absolute;
+    z-index: 0;
+    top: 50%;
+    right: 1.5rem;
+    width: clamp(11rem, 30vw, 18rem);
+    max-height: 82%;
+    padding: 0.65rem;
+    border-radius: 1.75rem;
+    background: rgba(255, 255, 255, 0.14);
+    object-fit: contain;
+    opacity: 0.34;
+    transform: translateY(-50%);
+    pointer-events: none;
   }
 
   &__greeting {

@@ -27,6 +27,13 @@ export class FcmService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
+    if (this.config.get<string>('FCM_ENABLED') === 'false') {
+      this.logger.log(
+        'Push Firebase désactivé par configuration (FCM_ENABLED=false)',
+      );
+      return;
+    }
+
     const serviceAccountJson = this.config.get<string>(
       'FIREBASE_SERVICE_ACCOUNT',
     );

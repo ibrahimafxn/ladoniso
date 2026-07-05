@@ -1,5 +1,5 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, inject } from '@angular/core';
+import { computed, Injectable, inject, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { SchoolLoginBranding } from './schools-api.service';
 
@@ -9,6 +9,16 @@ export class PwaBrandingService {
   private readonly defaultManifest = 'manifest.webmanifest';
   private readonly defaultIcon = 'assets/icons/doniso-symbol.svg';
   private readonly schoolStorageKey = 'doniso-pwa-school-id';
+  private readonly collinettesLogo = 'assets/images/les-collinettes-logo.jpg';
+
+  /** Branding actif, partagé par le shell, la navigation et les dashboards. */
+  readonly currentBranding = signal<SchoolLoginBranding | null>(null);
+  readonly schoolLogoUrl = computed(() => this.logoUrlFor(this.currentBranding()));
+  readonly schoolLogoBackground = computed(() => {
+    const logoUrl = this.schoolLogoUrl();
+    if (!logoUrl) return 'none';
+    return `url("${logoUrl.replace(/["\\]/g, '\\$&')}")`;
+  });
 
   applySchoolBranding(schoolId: string, branding?: SchoolLoginBranding | null): void {
     if (!schoolId) {
@@ -16,11 +26,12 @@ export class PwaBrandingService {
       return;
     }
 
+    this.currentBranding.set(branding ?? null);
     this.rememberSchoolContext(schoolId);
     const manifestHref = `${environment.apiUrl}/schools/public/${encodeURIComponent(schoolId)}/manifest.webmanifest`;
     this.setLink('manifest', manifestHref);
 
-    const iconUrl = branding?.logoUrl || this.defaultIcon;
+    const iconUrl = this.logoUrlFor(branding) || this.defaultIcon;
     this.setLink('apple-touch-icon', iconUrl);
 
     const appTitle = branding?.nom || 'Doniso';
@@ -47,6 +58,13 @@ export class PwaBrandingService {
     }
   }
 
+  logoUrlFor(branding?: SchoolLoginBranding | null): string | null {
+    if (branding?.nom && /collinettes/i.test(branding.nom)) {
+      return this.collinettesLogo;
+    }
+    return branding?.logoUrl ?? null;
+  }
+
   isStandaloneApp(): boolean {
     const win = this.document.defaultView;
     if (!win) return false;
@@ -58,6 +76,7 @@ export class PwaBrandingService {
   }
 
   useDefaultBranding(): void {
+    this.currentBranding.set(null);
     this.setLink('manifest', this.defaultManifest);
     this.setLink('apple-touch-icon', this.defaultIcon);
     this.setMeta('apple-mobile-web-app-title', 'Doniso');

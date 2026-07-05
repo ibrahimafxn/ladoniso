@@ -66,10 +66,20 @@ import { InstitutionnelModule } from './institutionnel/institutionnel.module';
 import { PushModule } from './push/push.module';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
+import { resolve } from 'node:path';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      // Fonctionne aussi bien depuis `backend/` que depuis la racine du dépôt.
+      // Le fichier backend garde la priorité, le fichier racine complète les
+      // variables d'infrastructure partagées (notamment REDIS_URL).
+      envFilePath: [
+        resolve(__dirname, '../.env'),
+        resolve(__dirname, '../../.env'),
+      ],
+    }),
     ScheduleModule.forRoot(),
     BullModule.forRootAsync({
       imports: [ConfigModule],

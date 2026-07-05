@@ -19,6 +19,7 @@ import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
 import { PreferencesService } from '../../core/services/preferences.service';
+import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import { RoleUiService } from '../../core/services/role-ui.service';
 import {
   UserJourneyService,
@@ -92,15 +93,17 @@ export class NavComponent implements OnInit, OnDestroy {
   private router = inject(Router);
   private journey = inject(UserJourneyService);
   readonly preferences = inject(PreferencesService);
+  private readonly pwaBranding = inject(PwaBrandingService);
   readonly roleUi = inject(RoleUiService);
   readonly ts = inject(TranslationService);
+  readonly schoolBranding = this.pwaBranding.currentBranding;
+  readonly schoolLogoUrl = this.pwaBranding.schoolLogoUrl;
 
   readonly agendaBadgeCount = this.agendaBadge.count;
   readonly notifCount = this.notifApi.unreadCount;
   private parentSecondaryOnly = signal(false);
 
   navOpen = signal(this.isDesktopViewport());
-  darkMode = computed(() => ['dark', 'contrast'].includes(this.preferences.effectiveTheme()));
 
   toggleNav(): void {
     this.navOpen.update((v) => !v);
@@ -112,10 +115,6 @@ export class NavComponent implements OnInit, OnDestroy {
   toggleLang(): void {
     const cycle: Record<string, 'fr' | 'ar' | 'en'> = { fr: 'ar', ar: 'en', en: 'fr' };
     void this.ts.setLang(cycle[this.ts.lang()]);
-  }
-
-  toggleDark(): void {
-    this.preferences.toggleTheme();
   }
 
   openPreferences(): void {

@@ -55,6 +55,13 @@
           <span>CI</span>
           <small>MENA</small>
         </div>
+      } @else if (isSchoolAdmin) {
+        <div class="sh-admin-brand">
+          @if (schoolLogoUrl(); as logoUrl) {
+            <img [src]="logoUrl" [alt]="schoolName()" />
+          }
+          <span>Direction</span>
+        </div>
       } @else {
         <div class="sh-mascot sh-mascot--left">{{ mascotLeft }}</div>
       }
@@ -63,7 +70,7 @@
         <!-- Badge rôle -->
         <div class="sh-badge">{{ tag }}</div>
 
-        @if (isCoccinelleSchool()) {
+        @if (isCoccinelleSchool() && !isSchoolAdmin) {
           <img
             class="sh-school-icon"
             src="assets/images/login-school-marketing.jpg"
@@ -87,6 +94,11 @@
       @if (isMinistry) {
         <div class="sh-ministry-rhythm" aria-hidden="true">
           <span></span><span></span><span></span><span></span>
+        </div>
+      } @else if (isSchoolAdmin) {
+        <div class="sh-admin-trust" aria-label="Connexion sécurisée">
+          <span><i></i> École connectée</span>
+          <small>Pilotage sécurisé</small>
         </div>
       } @else {
         <div class="sh-mascot sh-mascot--right">{{ mascotRight }}</div>

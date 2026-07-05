@@ -27,15 +27,21 @@
   <div class="nav-head">
     <!-- Logo + nom école / institution -->
     <div class="nav-brand">
-      <img class="nav-logo" src="assets/icons/doniso-symbol.svg" alt="Doniso" />
+      <img
+        class="nav-logo"
+        [src]="schoolLogoUrl() || 'assets/icons/doniso-symbol.svg'"
+        [alt]="schoolBranding()?.nom || 'Doniso'"
+      />
       <div class="nav-brand-text">
-        <span class="nav-school-name">Donisô</span>
+        <span class="nav-school-name">{{ schoolBranding()?.nom || 'Donisô' }}</span>
         @if (isMena()) {
           <span class="nav-school-sub">🇨🇮 Cabinet Ministériel MENA-CI</span>
         } @else if (isSuperviseur()) {
           <span class="nav-school-sub">🛰️ Autorité de tutelle</span>
         } @else {
-          <span class="nav-school-sub">Système éducatif ivoirien</span>
+          <span class="nav-school-sub">
+            {{ schoolBranding()?.ville || 'Système éducatif ivoirien' }}
+          </span>
         }
       </div>
     </div>
@@ -148,21 +154,23 @@
       </button>
       <button
         type="button"
-        class="nav-tool"
-        (click)="toggleDark()"
-        [attr.aria-label]="ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre')"
-        [attr.title]="ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre')"
+        class="nav-tool nav-tool--disabled"
+        disabled
+        aria-label="Mode sombre désactivé"
+        title="Mode sombre désactivé"
       >
-        <span class="nav-tool-icon">{{ darkMode() ? '☀️' : '🌙' }}</span>
-        <span class="nav-tool-label">{{
-          ts.t(darkMode() ? 'nav.modeClair' : 'nav.modeSombre')
-        }}</span>
+        <span class="nav-tool-icon">🌙</span>
+        <span class="nav-tool-label">Indisponible</span>
       </button>
     </div>
 
     <a routerLink="/profil" routerLinkActive="active" class="nav-profil" (click)="closeNav()">
-      <span class="nav-icon">👤</span>
-      <span class="nav-label">Mon profil</span>
+      <span class="nav-profil__icon" aria-hidden="true">👤</span>
+      <span class="nav-profil__text">
+        <strong>Mon profil</strong>
+        <small>Gérer mes informations</small>
+      </span>
+      <span class="nav-profil__arrow" aria-hidden="true">›</span>
     </a>
 
     <button type="button" class="nav-logout" (click)="logout()">

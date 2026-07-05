@@ -159,8 +159,9 @@
 
 // ── Contenu ────────────────────────────────────────────────────────────────────
 .sc-alerte-banner {
-  max-width: 820px;
-  margin: 0 1.5rem 1rem;
+  width: calc(100% - 3rem);
+  max-width: 772px;
+  margin: 0 auto 1rem;
   padding: 0.75rem 1rem;
   border-radius: 10px;
   font-size: 0.85rem;
@@ -180,9 +181,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  max-width: 820px;
+  width: calc(100% - 3rem);
+  max-width: 772px;
   margin: 0 auto;
-  padding: 0 1.5rem;
 }
 
 .sc-card {
@@ -358,9 +359,9 @@
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  max-width: 820px;
+  width: calc(100% - 3rem);
+  max-width: 772px;
   margin: 0 auto;
-  padding: 0 1.5rem;
 }
 
 .sc-skeleton-row {
@@ -419,8 +420,10 @@
   .sc-list,
   .sc-skeleton-list,
   .error-message {
-    margin-left: 1rem;
-    margin-right: 1rem;
+    width: calc(100% - 2rem);
+    max-width: none;
+    margin-left: auto;
+    margin-right: auto;
   }
 
   .sc-card-header {

@@ -18,7 +18,6 @@ describe('UserJourneyService', () => {
         '/mes-paiements',
         '/bulletins',
         '/agenda',
-        '/profil',
       ]),
     );
   });
@@ -53,16 +52,20 @@ describe('UserJourneyService', () => {
       .menuGroupsFor(['DIRECTEUR'])
       .flatMap((group) => group.links.map((link) => link.route));
 
-    expect(soloRoutes).toEqual([
-      '/dashboard',
-      '/pilotage',
-      '/alerte-decrochage',
-      '/registre-ia',
-      '/residence-donnees',
-      '/file-dsar',
-    ]);
+    expect(soloRoutes).toEqual(['/dashboard']);
     expect(groupRoutes).toEqual(
-      expect.arrayContaining(['/eleves', '/sections', '/utilisateurs', '/frais', '/cantine']),
+      expect.arrayContaining([
+        '/eleves',
+        '/sections',
+        '/utilisateurs',
+        '/frais',
+        '/cantine',
+        '/pilotage',
+        '/alerte-decrochage',
+        '/registre-ia',
+        '/residence-donnees',
+        '/file-dsar',
+      ]),
     );
   });
 
@@ -70,11 +73,6 @@ describe('UserJourneyService', () => {
     expect(service.homeRouteFor(['DIRECTEUR', 'ENSEIGNANT'])).toBe('/dashboard');
     expect(service.soloLinksFor(['DIRECTEUR', 'ENSEIGNANT']).map((link) => link.route)).toEqual([
       '/dashboard',
-      '/pilotage',
-      '/alerte-decrochage',
-      '/registre-ia',
-      '/residence-donnees',
-      '/file-dsar',
     ]);
   });
 

@@ -48,6 +48,13 @@ export class PushService implements OnModuleInit {
   ) {}
 
   onModuleInit(): void {
+    if (this.config.get<string>('WEB_PUSH_ENABLED') === 'false') {
+      this.logger.log(
+        'Web Push PWA désactivé par configuration (WEB_PUSH_ENABLED=false)',
+      );
+      return;
+    }
+
     this.publicKey =
       this.config.get<string>('WEB_PUSH_VAPID_PUBLIC_KEY') ??
       this.config.get<string>('VAPID_PUBLIC_KEY') ??

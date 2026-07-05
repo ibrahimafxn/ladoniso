@@ -5,6 +5,7 @@ import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { AgendaApiService, Evenement } from '../../core/services/agenda-api.service';
 import { MessagesApiService } from '../../core/services/messages-api.service';
@@ -46,6 +47,7 @@ import { PasseportEleveComponent } from '../passeport-eleve/passeport-eleve.comp
 export class ParentDashboardComponent implements OnInit {
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
+  readonly schoolLogoUrl = inject(PwaBrandingService).schoolLogoUrl;
   private router = inject(Router);
   private elevesApi = inject(ElevesApiService);
   private agendaApi = inject(AgendaApiService);
