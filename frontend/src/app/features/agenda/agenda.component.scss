@@ -18,8 +18,9 @@
 
 .page-container.agenda {
   width: 100%;
-  max-width: 1180px;
-  margin: 0 auto;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
   padding: clamp(1rem, 2vw, 1.75rem);
   border: 0;
   border-radius: 0;

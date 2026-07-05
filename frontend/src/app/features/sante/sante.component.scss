@@ -1,5 +1,10 @@
 /* Santé — overrides natifs iOS */
 .sante-page {
+  width: 100%;
+  min-width: 0;
+  /* Gouttière unique portée par la racine → contenu aligné et responsive,
+     comme les autres pages (au lieu de paddings de section hétérogènes). */
+  padding-inline: clamp(1rem, 2vw, 1.75rem);
   padding-bottom: calc(2rem + env(safe-area-inset-bottom));
 }
 
@@ -22,7 +27,6 @@
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 0.5rem;
-  padding: 0 0.85rem;
 }
 
 .sante-stat {
@@ -67,7 +71,6 @@
 
 /* ── Chips filtres tri-état ───────────────── */
 .sante-chips-wrap {
-  padding: 0 0.85rem;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x proximity;
