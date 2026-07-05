@@ -205,7 +205,9 @@ describe('PilotageNationalService', () => {
       const primaire = out.ratioParCycle.find((r) => r.cycle === 'primaire');
       expect(primaire?.ratio).toBe(50); // 200 élèves / 4 titulaires distincts
       // Aucun titulaire connu en maternelle → ratio null (pas 0 trompeur).
-      expect(out.ratioParCycle.find((r) => r.cycle === 'maternelle')?.ratio).toBeNull();
+      expect(
+        out.ratioParCycle.find((r) => r.cycle === 'maternelle')?.ratio,
+      ).toBeNull();
     });
   });
 

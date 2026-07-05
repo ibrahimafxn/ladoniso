@@ -122,7 +122,8 @@ export class RapportTerritorialXlsxFormatter {
     ws.getCell('A2').font = TITLE_FONT;
 
     ws.mergeCells('A3:B3');
-    ws.getCell('A3').value = `Édité le ${new Date().toLocaleDateString('fr-FR')}`;
+    ws.getCell('A3').value =
+      `Édité le ${new Date().toLocaleDateString('fr-FR')}`;
     ws.getCell('A3').font = { italic: true, size: 9 };
 
     const pctFilles =
@@ -242,8 +243,7 @@ export class RapportTerritorialXlsxFormatter {
         enseignants: e.nbEnseignants,
         ratio,
         gps: e.localisation.statut === 'validee' ? 'Validée' : 'À valider',
-        alertes:
-          e.alertes.map((a) => ALERTE_LABEL[a] ?? a).join(' · ') || '—',
+        alertes: e.alertes.map((a) => ALERTE_LABEL[a] ?? a).join(' · ') || '—',
       });
       styleData(r);
     }

@@ -5,10 +5,11 @@ jest.mock('nodemailer', () => ({
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import { MailService } from './mail.service';
-import { StatutCantineMenu } from './cantine.schema';
 
 const mockSendMail = jest.fn().mockResolvedValue({});
-const mockCreateTransport = jest.fn().mockReturnValue({ sendMail: mockSendMail });
+const mockCreateTransport = jest
+  .fn()
+  .mockReturnValue({ sendMail: mockSendMail });
 const createTransportMock = nodemailer.createTransport as jest.MockedFunction<
   typeof nodemailer.createTransport
 >;
@@ -57,9 +58,9 @@ describe('MailService', () => {
     const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
     expect(mail.from).toBe('Donisô <noreply@doniso.ci>');
     expect(mail.to).toBe('admin@example.ci');
-    expect((mail.subject as string)).toContain('École Demo');
-    expect((mail.html as string)).toContain('maternelle et primaire');
-    expect((mail.html as string)).toContain('setup-compte?token=token-123');
+    expect(mail.subject as string).toContain('École Demo');
+    expect(mail.html as string).toContain('maternelle et primaire');
+    expect(mail.html as string).toContain('setup-compte?token=token-123');
   });
 
   it('envoie un email de bienvenue avec le lien de connexion', async () => {
@@ -72,8 +73,8 @@ describe('MailService', () => {
     expect(mockSendMail).toHaveBeenCalledTimes(1);
     const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
     expect(mail.subject).toContain('Collège Test');
-    expect((mail.html as string)).toContain('Bonjour Fatou');
-    expect((mail.html as string)).toContain('https://doniso.test/connexion');
+    expect(mail.html as string).toContain('Bonjour Fatou');
+    expect(mail.html as string).toContain('https://doniso.test/connexion');
   });
 
   it('envoie une confirmation de paiement avec la date formattée FR-CI', async () => {
@@ -92,9 +93,9 @@ describe('MailService', () => {
     expect(mockSendMail).toHaveBeenCalledTimes(1);
     const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
     expect(mail.subject).toContain('Donisô Pro');
-    expect((mail.html as string)).toContain('Lycée Demo');
-    expect((mail.html as string)).toContain(dateFinStr);
-    expect((mail.html as string)).toContain('FAC-2026-001');
+    expect(mail.html as string).toContain('Lycée Demo');
+    expect(mail.html as string).toContain(dateFinStr);
+    expect(mail.html as string).toContain('FAC-2026-001');
   });
 
   it('envoie un email de suspension d’abonnement', async () => {
@@ -107,8 +108,8 @@ describe('MailService', () => {
     expect(mockSendMail).toHaveBeenCalledTimes(1);
     const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
     expect(mail.subject).toContain('Accès Donisô suspendu');
-    expect((mail.html as string)).toContain('École Suspendue');
-    expect((mail.html as string)).toContain('Donisô Standard');
+    expect(mail.html as string).toContain('École Suspendue');
+    expect(mail.html as string).toContain('Donisô Standard');
   });
 
   it('envoie une alerte d’expiration d’abonnement avec pluriel correct', async () => {
@@ -123,12 +124,14 @@ describe('MailService', () => {
     expect(mockSendMail).toHaveBeenCalledTimes(1);
     const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
     expect(mail.subject).toContain('expire dans 2 jours');
-    expect((mail.html as string)).toContain('2&nbsp;jours');
+    expect(mail.html as string).toContain('2&nbsp;jours');
   });
 
   it('envoie un avertissement d’expiration où sendMail peut échouer sans lancer', async () => {
     mockSendMail.mockRejectedValueOnce(new Error('SMTP failed'));
-    const errorSpy = jest.spyOn(service['logger'], 'error').mockImplementation();
+    const errorSpy = jest
+      .spyOn(service['logger'], 'error')
+      .mockImplementation();
 
     await expect(
       service.sendExpirationWarning({

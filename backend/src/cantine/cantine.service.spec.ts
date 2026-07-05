@@ -11,14 +11,12 @@ function leanExec<T>(value: T) {
   return { lean: () => ({ exec: () => Promise.resolve(value) }) };
 }
 
-function sortLeanExec<T>(value: T) {
-  return { sort: jest.fn().mockReturnValue(leanExec(value)) };
-}
-
 describe('CantineService', () => {
   describe('list()', () => {
     it('construit un filtre complet avec date, statut et recherche', async () => {
-      const querySpy = jest.fn().mockReturnValue({ sort: jest.fn().mockReturnValue(leanExec(['menu'])) });
+      const querySpy = jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnValue(leanExec(['menu'])),
+      });
       const model = { find: querySpy };
       const service = new CantineService(model as never);
 
@@ -39,7 +37,11 @@ describe('CantineService', () => {
     });
 
     it('ignore q vide et ne filtre pas sur le texte', async () => {
-      const model = { find: jest.fn().mockReturnValue({ sort: jest.fn().mockReturnValue(leanExec([])) }) };
+      const model = {
+        find: jest
+          .fn()
+          .mockReturnValue({ sort: jest.fn().mockReturnValue(leanExec([])) }),
+      };
       const service = new CantineService(model as never);
 
       const result = await service.list(ECOLE_ID, { q: '   ' });
@@ -90,7 +92,9 @@ describe('CantineService', () => {
         },
       ];
       const model = {
-        find: jest.fn().mockReturnValue({ sort: jest.fn().mockReturnValue(leanExec(docs)) }),
+        find: jest
+          .fn()
+          .mockReturnValue({ sort: jest.fn().mockReturnValue(leanExec(docs)) }),
       };
       const service = new CantineService(model as never);
 
@@ -101,7 +105,10 @@ describe('CantineService', () => {
       });
 
       expect(result).toHaveLength(1);
-      expect(result[0]).toMatchObject({ titre: 'Menu test', dateMenu: '2026-06-05' });
+      expect(result[0]).toMatchObject({
+        titre: 'Menu test',
+        dateMenu: '2026-06-05',
+      });
     });
 
     it('retourne tous les événements si aucun filtre date', async () => {
@@ -112,12 +119,21 @@ describe('CantineService', () => {
           titre: 'Menu test',
           statut: StatutCantineMenu.BROUILLON,
           historique: [
-            { action: 'CREATE', at: '2026-06-02T10:00:00Z', auteurId: null, auteurEmail: null, resume: null, snapshot: null },
+            {
+              action: 'CREATE',
+              at: '2026-06-02T10:00:00Z',
+              auteurId: null,
+              auteurEmail: null,
+              resume: null,
+              snapshot: null,
+            },
           ],
         },
       ];
       const model = {
-        find: jest.fn().mockReturnValue({ sort: jest.fn().mockReturnValue(leanExec(docs)) }),
+        find: jest
+          .fn()
+          .mockReturnValue({ sort: jest.fn().mockReturnValue(leanExec(docs)) }),
       };
       const service = new CantineService(model as never);
 
@@ -135,7 +151,11 @@ describe('CantineService', () => {
       const service = new CantineService(model as never);
 
       await expect(
-        service.create(ECOLE_ID, USER, { date: '2026-06-10', titre: 'Menu', menuCantine: [] }),
+        service.create(ECOLE_ID, USER, {
+          date: '2026-06-10',
+          titre: 'Menu',
+          menuCantine: [],
+        }),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
@@ -153,7 +173,9 @@ describe('CantineService', () => {
         allergenes: ['gluten', 'gluten'],
       } as any;
 
-      expect(await service.create(ECOLE_ID, USER, dto)).toEqual({ created: true });
+      expect(await service.create(ECOLE_ID, USER, dto)).toEqual({
+        created: true,
+      });
       const created = model.create.mock.calls[0][0];
       expect(created.titre).toBe('Menu test');
       expect(created.menuCantine).toEqual(['Riz']);
@@ -164,7 +186,11 @@ describe('CantineService', () => {
 
   describe('update()', () => {
     it('rejette un menu introuvable', async () => {
-      const model = { findOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) };
+      const model = {
+        findOne: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      };
       const service = new CantineService(model as never);
 
       await expect(
@@ -173,10 +199,22 @@ describe('CantineService', () => {
     });
 
     it('rejette la mise à jour en cas de date en doublon', async () => {
-      const current = { _id: MENU_ID, actif: true, date: '2026-06-10', titre: 'Menu', historique: [], save: jest.fn() };
-      const findOne = jest.fn()
+      const current = {
+        _id: MENU_ID,
+        actif: true,
+        date: '2026-06-10',
+        titre: 'Menu',
+        historique: [],
+        save: jest.fn(),
+      };
+      const findOne = jest
+        .fn()
         .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(current) })
-        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: 'other' }) }) });
+        .mockReturnValueOnce({
+          lean: jest.fn().mockReturnValue({
+            exec: jest.fn().mockResolvedValue({ _id: 'other' }),
+          }),
+        });
       const model = { findOne };
       const service = new CantineService(model as never);
 
@@ -196,13 +234,20 @@ describe('CantineService', () => {
         historique: [],
         save: jest.fn().mockResolvedValue(true),
       };
-      const findOne = jest.fn()
+      const findOne = jest
+        .fn()
         .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(current) })
-        .mockReturnValueOnce({ lean: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) });
+        .mockReturnValueOnce({
+          lean: jest
+            .fn()
+            .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+        });
       const model = { findOne };
       const service = new CantineService(model as never);
 
-      const result = await service.update(ECOLE_ID, MENU_ID, USER, { titre: 'Nouveau menu' });
+      const result = await service.update(ECOLE_ID, MENU_ID, USER, {
+        titre: 'Nouveau menu',
+      });
       expect(result.titre).toBe('Nouveau menu');
       expect(result.historique).toHaveLength(1);
       expect(result.historique[0].action).toBe('update');
@@ -211,8 +256,16 @@ describe('CantineService', () => {
 
   describe('remove()', () => {
     it('retourne l’objet tel quel si déjà archivé', async () => {
-      const current = { actif: false, statut: StatutCantineMenu.ARCHIVE, save: jest.fn() };
-      const model = { findOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(current) }) };
+      const current = {
+        actif: false,
+        statut: StatutCantineMenu.ARCHIVE,
+        save: jest.fn(),
+      };
+      const model = {
+        findOne: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(current) }),
+      };
       const service = new CantineService(model as never);
 
       expect(await service.remove(ECOLE_ID, MENU_ID, USER)).toEqual(current);
@@ -228,7 +281,11 @@ describe('CantineService', () => {
         historique: [],
         save: jest.fn().mockResolvedValue(true),
       };
-      const model = { findOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(current) }) };
+      const model = {
+        findOne: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(current) }),
+      };
       const service = new CantineService(model as never);
 
       const result = await service.remove(ECOLE_ID, MENU_ID, USER);
@@ -243,7 +300,11 @@ describe('CantineService', () => {
     it('rejette un format de date invalide', async () => {
       const service = new CantineService({} as never);
       await expect(
-        service.create(ECOLE_ID, USER, { date: '10-06-2026', titre: 'Menu', menuCantine: [] } as any),
+        service.create(ECOLE_ID, USER, {
+          date: '10-06-2026',
+          titre: 'Menu',
+          menuCantine: [],
+        } as any),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
   });

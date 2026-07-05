@@ -57,7 +57,7 @@ export class PresencesService {
       .select('_id')
       .lean()
       .exec();
-    return eleves.map((e) => e._id as Types.ObjectId);
+    return eleves.map((e) => e._id);
   }
 
   async findByClasseAndDate(
@@ -567,7 +567,7 @@ export class PresencesService {
         .exec();
       if (sectionEleves.length === 0) return [];
       filter.eleveId = {
-        $in: sectionEleves.map((e) => e._id as Types.ObjectId),
+        $in: sectionEleves.map((e) => e._id),
       };
     }
 

@@ -79,7 +79,13 @@ describe('DsarService', () => {
     model.findOne.mockResolvedValue(null);
     const service = new DsarService(model as never);
     await expect(
-      service.traiter(new Types.ObjectId().toHexString(), ECOLE, 'TRAITEE', 'ok', 'U1'),
+      service.traiter(
+        new Types.ObjectId().toHexString(),
+        ECOLE,
+        'TRAITEE',
+        'ok',
+        'U1',
+      ),
     ).rejects.toThrow(NotFoundException);
   });
 

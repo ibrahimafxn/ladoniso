@@ -168,7 +168,7 @@ export class RgpdService {
       portfolio,
       messages: messages.map((m) => ({
         ...m,
-        corps: this.crypto.decryptIfPresent(m.corps as string) ?? '',
+        corps: this.crypto.decryptIfPresent(m.corps) ?? '',
       })),
     };
   }

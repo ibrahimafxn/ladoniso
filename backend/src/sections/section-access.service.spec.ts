@@ -36,9 +36,9 @@ describe('SectionAccessService', () => {
       find: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnThis(),
         lean: jest.fn().mockReturnThis(),
-        exec: jest.fn().mockResolvedValue([
-          { _id: new Types.ObjectId().toHexString() },
-        ]),
+        exec: jest
+          .fn()
+          .mockResolvedValue([{ _id: new Types.ObjectId().toHexString() }]),
       }),
     });
     const service = new SectionAccessService(model);
@@ -76,9 +76,7 @@ describe('SectionAccessService', () => {
       find: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnThis(),
         lean: jest.fn().mockReturnThis(),
-        exec: jest.fn().mockResolvedValue([
-          { _id: 'sec' },
-        ]),
+        exec: jest.fn().mockResolvedValue([{ _id: 'sec' }]),
       }),
     });
     const service = new SectionAccessService(model);

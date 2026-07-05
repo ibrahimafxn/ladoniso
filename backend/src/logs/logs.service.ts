@@ -432,8 +432,7 @@ export class LogsService {
     const items = [...journalItems, ...adminItems]
       .sort(
         (a, b) =>
-          new Date(b.horodatage as Date).getTime() -
-          new Date(a.horodatage as Date).getTime(),
+          new Date(b.horodatage).getTime() - new Date(a.horodatage).getTime(),
       )
       .slice(0, limit);
 

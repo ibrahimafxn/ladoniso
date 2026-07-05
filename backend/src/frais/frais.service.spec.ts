@@ -1,12 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { FraisService } from './frais.service';
-import { Frais, FraisDocument, StatutFrais } from './frais.schema';
-import { Paiement, PaiementDocument } from './paiement.schema';
-import { Eleve, EleveDocument } from '../eleves/eleve.schema';
-import { School, SchoolDocument } from '../schools/school.schema';
+import { Frais } from './frais.schema';
+import { Paiement } from './paiement.schema';
+import { Eleve } from '../eleves/eleve.schema';
+import { School } from '../schools/school.schema';
 
 const ECOLE_ID = new Types.ObjectId().toHexString();
 const ELEVE_ID = new Types.ObjectId().toHexString();
@@ -214,18 +218,20 @@ describe('FraisService', () => {
   describe('getImpayesParFamille', () => {
     it('regroupe les impayés par élève et ajoute le nom', async () => {
       const autreEleveId = new Types.ObjectId().toHexString();
-      fraisModel.find.mockReturnValue(makeSortLeanQuery([
-        {
-          eleveId: { toString: () => ELEVE_ID },
-          montantDu: 1000,
-          montantPaye: 500,
-        },
-        {
-          eleveId: { toString: () => autreEleveId },
-          montantDu: 800,
-          montantPaye: 0,
-        },
-      ]));
+      fraisModel.find.mockReturnValue(
+        makeSortLeanQuery([
+          {
+            eleveId: { toString: () => ELEVE_ID },
+            montantDu: 1000,
+            montantPaye: 500,
+          },
+          {
+            eleveId: { toString: () => autreEleveId },
+            montantDu: 800,
+            montantPaye: 0,
+          },
+        ]),
+      );
       eleveModel.find.mockReturnValue(
         makeSelectLeanQuery([
           { _id: ELEVE_ID, prenom: 'A', nom: 'B' },
@@ -257,16 +263,22 @@ describe('FraisService', () => {
           reference: 'REF123',
         }),
       );
-      fraisModel.findById.mockReturnValue(makeLeanQuery({
-        libelle: 'Frais de scolarité',
-        montantDu: 1000,
-        montantPaye: 1000,
-      }));
+      fraisModel.findById.mockReturnValue(
+        makeLeanQuery({
+          libelle: 'Frais de scolarité',
+          montantDu: 1000,
+          montantPaye: 1000,
+        }),
+      );
       eleveModel.findById.mockReturnValue(
         makeSelectLeanQuery({ prenom: 'A', nom: 'B' }),
       );
       schoolModel.findOne.mockReturnValue(
-        makeSelectLeanQuery({ nom: 'École Test', adresse: 'Rue 1', telephone: '000' }),
+        makeSelectLeanQuery({
+          nom: 'École Test',
+          adresse: 'Rue 1',
+          telephone: '000',
+        }),
       );
 
       const result = await service.generateRecu(ECOLE_ID, PAIEMENT_ID);

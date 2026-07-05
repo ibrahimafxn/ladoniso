@@ -76,7 +76,10 @@ describe('FacilityService', () => {
     const service = new FacilityService(facilityModel, {} as any);
 
     expect(await service.findAll(ECOLE_ID)).toEqual([{ nom: 'Local 1' }]);
-    const filter = facilityModel.find.mock.calls[0][0] as Record<string, unknown>;
+    const filter = facilityModel.find.mock.calls[0][0] as Record<
+      string,
+      unknown
+    >;
     expect(filter).toMatchObject({ actif: true });
   });
 
@@ -123,7 +126,9 @@ describe('FacilityService', () => {
     } as any;
     const service = new FacilityService(facilityModel, {} as any);
 
-    await expect(service.remove(ECOLE_ID, FACILITY_ID)).resolves.toBeUndefined();
+    await expect(
+      service.remove(ECOLE_ID, FACILITY_ID),
+    ).resolves.toBeUndefined();
     expect(facilityModel.updateOne).toHaveBeenCalledWith(
       expect.objectContaining({}),
       { $set: { actif: false } },
@@ -196,14 +201,16 @@ describe('FacilityService', () => {
       totalLocaux: 1,
       parEtat: { degrade: 1 },
       urgences: [expect.objectContaining({ nom: 'Salle 1' })],
-      ecoles: [expect.objectContaining({
-        nom: 'École A',
-        totalLocaux: 1,
-        classes: 1,
-        capacite: 30,
-        degrade: 1,
-        urgents: 1,
-      })],
+      ecoles: [
+        expect.objectContaining({
+          nom: 'École A',
+          totalLocaux: 1,
+          classes: 1,
+          capacite: 30,
+          degrade: 1,
+          urgents: 1,
+        }),
+      ],
     });
   });
 });

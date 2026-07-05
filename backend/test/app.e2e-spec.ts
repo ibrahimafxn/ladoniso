@@ -584,9 +584,9 @@ describe('AppController (e2e)', () => {
   describe('POST /api/v1/auth/mfa/verify — code invalide', () => {
     it('retourne 400 si le code TOTP est invalide', async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], { mfaVerified: true });
-      // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
+
       const otplibMock = require('otplib');
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
+
       otplibMock.verifySync.mockReturnValueOnce({ valid: false });
 
       return request(app.getHttpServer())

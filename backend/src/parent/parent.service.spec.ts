@@ -190,7 +190,11 @@ describe('ParentService', () => {
           { date: new Date(), statut: 'present', session: 'matin' },
           { date: new Date('2026-05-02'), statut: 'cantine', session: 'matin' },
           { date: new Date('2026-05-03'), statut: 'absent', session: 'matin' },
-          { date: new Date('2026-05-04'), statut: 'justifie', session: 'matin' },
+          {
+            date: new Date('2026-05-04'),
+            statut: 'justifie',
+            session: 'matin',
+          },
         ]),
       },
     });

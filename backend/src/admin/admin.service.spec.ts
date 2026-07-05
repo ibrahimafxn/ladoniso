@@ -2,12 +2,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
 import { AdminService } from './admin.service';
-import { School, SchoolDocument } from '../schools/school.schema';
-import { User, UserDocument } from '../auth/user.schema';
-import { Eleve, EleveDocument } from '../eleves/eleve.schema';
-import { Evaluation, EvaluationDocument } from '../evaluations/evaluation.schema';
-import { Frais, FraisDocument } from '../frais/frais.schema';
-import { Role } from '../common/enums/roles.enum';
+import { School } from '../schools/school.schema';
+import { User } from '../auth/user.schema';
+import { Eleve } from '../eleves/eleve.schema';
+import { Evaluation } from '../evaluations/evaluation.schema';
+import { Frais } from '../frais/frais.schema';
 
 const makeExecQuery = (result: unknown) => ({
   sort: jest.fn().mockReturnThis(),
@@ -111,9 +110,7 @@ describe('AdminService', () => {
 
   describe('getSchoolKpis', () => {
     it('lève NotFoundException si l’école est introuvable', async () => {
-      schoolModel.findById.mockReturnValue(
-        makeExecQuery(null),
-      );
+      schoolModel.findById.mockReturnValue(makeExecQuery(null));
       await expect(
         service.getSchoolKpis('ecole-1', '2025-2026'),
       ).rejects.toThrow(NotFoundException);
@@ -158,7 +155,9 @@ describe('AdminService', () => {
         makeExecQuery([{ _id: 's1', nom: 'École Trial' }]),
       );
 
-      const result = await service.getTrialsExpirantAvant(new Date('2026-06-30'));
+      const result = await service.getTrialsExpirantAvant(
+        new Date('2026-06-30'),
+      );
 
       expect(result).toEqual([{ _id: 's1', nom: 'École Trial' }]);
       expect(schoolModel.find).toHaveBeenCalledWith({

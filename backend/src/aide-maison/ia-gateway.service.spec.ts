@@ -3,7 +3,9 @@ import { IaGatewayService } from './ia-gateway.service';
 
 function makeConfig(values: Record<string, string | undefined>): ConfigService {
   return {
-    get: jest.fn((key: string, defaultValue?: string) => values[key] ?? defaultValue),
+    get: jest.fn(
+      (key: string, defaultValue?: string) => values[key] ?? defaultValue,
+    ),
     getOrThrow: jest.fn((key: string) => {
       const value = values[key];
       if (!value) throw new Error(`Missing ${key}`);

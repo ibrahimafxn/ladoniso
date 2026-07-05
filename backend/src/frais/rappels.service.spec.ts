@@ -41,8 +41,15 @@ describe('RappelsService', () => {
         lean: jest.fn().mockResolvedValue([]),
       }),
     });
-    const service = new RappelsService(model, makeModel() as any, makeModel() as any, makeSms());
-    await expect(service.envoyerRappelsEcole(ECOLE_ID, '2025-2026')).resolves.toEqual({ envoyes: 0 });
+    const service = new RappelsService(
+      model,
+      makeModel() as any,
+      makeModel() as any,
+      makeSms(),
+    );
+    await expect(
+      service.envoyerRappelsEcole(ECOLE_ID, '2025-2026'),
+    ).resolves.toEqual({ envoyes: 0 });
   });
 
   it('envoie un SMS par parent pour chaque élève impayé', async () => {

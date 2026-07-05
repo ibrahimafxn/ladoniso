@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Types } from 'mongoose';
 import { GalerieService } from './galerie.service';
 
@@ -62,7 +66,11 @@ describe('GalerieService', () => {
         find: jest.fn().mockReturnValue({
           sort: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue([{ minioPath: 'p1', sectionId: new Types.ObjectId(SECTION_ID) }]),
+          exec: jest
+            .fn()
+            .mockResolvedValue([
+              { minioPath: 'p1', sectionId: new Types.ObjectId(SECTION_ID) },
+            ]),
         }),
       });
       const service = new GalerieService(
@@ -71,8 +79,17 @@ describe('GalerieService', () => {
         { sign: jest.fn().mockReturnValue('token') } as any,
         makeSectionAccess([SECTION_ID]),
       );
-      const result = await service.findByEcole(ECOLE_ID, SECTION_ID, 'album', undefined, USER.userId, USER.roles);
-      expect(model.find).toHaveBeenCalledWith(expect.objectContaining({ $or: expect.any(Array) }));
+      const result = await service.findByEcole(
+        ECOLE_ID,
+        SECTION_ID,
+        'album',
+        undefined,
+        USER.userId,
+        USER.roles,
+      );
+      expect(model.find).toHaveBeenCalledWith(
+        expect.objectContaining({ $or: expect.any(Array) }),
+      );
       expect(result[0].url).toBe('https://signed.url');
     });
 
@@ -81,7 +98,9 @@ describe('GalerieService', () => {
         find: jest.fn().mockReturnValue({
           sort: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue([{ minioPath: 'p2', sectionId: null }]),
+          exec: jest
+            .fn()
+            .mockResolvedValue([{ minioPath: 'p2', sectionId: null }]),
         }),
       });
       const service = new GalerieService(
@@ -90,8 +109,17 @@ describe('GalerieService', () => {
         { sign: jest.fn().mockReturnValue('token') } as any,
         makeSectionAccess([SECTION_ID]),
       );
-      await service.findByEcole(ECOLE_ID, 'other-section', 'album', undefined, USER.userId, USER.roles);
-      expect(model.find).toHaveBeenCalledWith(expect.objectContaining({ $or: [{ sectionId: null }] }));
+      await service.findByEcole(
+        ECOLE_ID,
+        'other-section',
+        'album',
+        undefined,
+        USER.userId,
+        USER.roles,
+      );
+      expect(model.find).toHaveBeenCalledWith(
+        expect.objectContaining({ $or: [{ sectionId: null }] }),
+      );
     });
   });
 
@@ -104,14 +132,26 @@ describe('GalerieService', () => {
         { sign: jest.fn().mockReturnValue('token') } as any,
         makeSectionAccess(),
       );
-      const result = await service.addPhoto(ECOLE_ID, 'album', fakeFile(), USER, SECTION_ID, 'Ma légende', ELEVE_ID);
-      expect(model.create).toHaveBeenCalledWith(expect.objectContaining({ album: 'album', legende: 'Ma légende' }));
+      const result = await service.addPhoto(
+        ECOLE_ID,
+        'album',
+        fakeFile(),
+        USER,
+        SECTION_ID,
+        'Ma légende',
+        ELEVE_ID,
+      );
+      expect(model.create).toHaveBeenCalledWith(
+        expect.objectContaining({ album: 'album', legende: 'Ma légende' }),
+      );
       expect(result.url).toBe('https://signed.url');
     });
 
     it('rejette si l’accès à la section est refusé', async () => {
       const sectionAccess = makeSectionAccess();
-      sectionAccess.assertSectionAllowed.mockRejectedValue(new ForbiddenException('Accès refusé'));
+      sectionAccess.assertSectionAllowed.mockRejectedValue(
+        new ForbiddenException('Accès refusé'),
+      );
       const service = new GalerieService(
         makeModel(),
         makeUpload(),
@@ -128,10 +168,19 @@ describe('GalerieService', () => {
     it('génère et vérifie un token de partage', async () => {
       const jwtService = {
         sign: jest.fn().mockReturnValue('share-token'),
-        verify: jest.fn().mockReturnValue({ sub: ECOLE_ID, album: 'album', type: 'galerie-partage' }),
+        verify: jest.fn().mockReturnValue({
+          sub: ECOLE_ID,
+          album: 'album',
+          type: 'galerie-partage',
+        }),
       } as any;
       const model = makeModel();
-      const service = new GalerieService(model, makeUpload(), jwtService, makeSectionAccess(null));
+      const service = new GalerieService(
+        model,
+        makeUpload(),
+        jwtService,
+        makeSectionAccess(null),
+      );
 
       const tokenData = service.generatePartageToken(ECOLE_ID, 'album');
       expect(tokenData.token).toBe('share-token');
@@ -144,28 +193,57 @@ describe('GalerieService', () => {
     });
 
     it('rejette un token invalide', async () => {
-      const jwtService = { verify: jest.fn().mockImplementation(() => { throw new Error('invalid'); }) } as any;
-      const service = new GalerieService(makeModel(), makeUpload(), jwtService, makeSectionAccess(null));
-      await expect(service.getAlbumByToken('bad-token')).rejects.toThrow(UnauthorizedException);
+      const jwtService = {
+        verify: jest.fn().mockImplementation(() => {
+          throw new Error('invalid');
+        }),
+      } as any;
+      const service = new GalerieService(
+        makeModel(),
+        makeUpload(),
+        jwtService,
+        makeSectionAccess(null),
+      );
+      await expect(service.getAlbumByToken('bad-token')).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
   });
 
   describe('remove', () => {
     it('lève NotFoundException si la photo est introuvable', async () => {
       const model = makeModel();
-      const service = new GalerieService(model, makeUpload(), { sign: jest.fn() } as any, makeSectionAccess());
-      await expect(service.remove('missing', ECOLE_ID, USER)).rejects.toThrow(NotFoundException);
+      const service = new GalerieService(
+        model,
+        makeUpload(),
+        { sign: jest.fn() } as any,
+        makeSectionAccess(),
+      );
+      await expect(service.remove('missing', ECOLE_ID, USER)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('lève ForbiddenException si la photo appartient à une autre école', async () => {
       const model = makeModel({
         findById: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue({ ecoleId: new Types.ObjectId().toString(), minioPath: 'x', uploadedBy: 'other' }),
+          exec: jest.fn().mockResolvedValue({
+            ecoleId: new Types.ObjectId().toString(),
+            minioPath: 'x',
+            uploadedBy: 'other',
+          }),
         }),
       });
-      const service = new GalerieService(model, makeUpload(), { sign: jest.fn() } as any, makeSectionAccess());
-      await expect(service.remove('1', ECOLE_ID, USER)).rejects.toThrow(ForbiddenException);
+      const service = new GalerieService(
+        model,
+        makeUpload(),
+        { sign: jest.fn() } as any,
+        makeSectionAccess(),
+      );
+      await expect(service.remove('1', ECOLE_ID, USER)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('supprime la photo même si MinIO échoue', async () => {
@@ -181,8 +259,15 @@ describe('GalerieService', () => {
           }),
         }),
       });
-      const upload = makeUpload({ deletePhoto: jest.fn().mockRejectedValue(new Error('MinIO down')) });
-      const service = new GalerieService(model, upload, { sign: jest.fn() } as any, makeSectionAccess([SECTION_ID]));
+      const upload = makeUpload({
+        deletePhoto: jest.fn().mockRejectedValue(new Error('MinIO down')),
+      });
+      const service = new GalerieService(
+        model,
+        upload,
+        { sign: jest.fn() } as any,
+        makeSectionAccess([SECTION_ID]),
+      );
       const result = await service.remove(validId, ECOLE_ID, USER);
       expect(upload.deletePhoto).toHaveBeenCalledWith('p1');
       expect(model.deleteOne).toHaveBeenCalledWith({ _id: expect.any(Object) });

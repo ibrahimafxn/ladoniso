@@ -6,7 +6,9 @@ const USER_ID = new Types.ObjectId().toHexString();
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     findOneAndUpdate: jest.fn().mockResolvedValue(undefined),
-    find: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue([{ fcmToken: 'token-1' }]) }),
+    find: jest.fn().mockReturnValue({
+      lean: jest.fn().mockResolvedValue([{ fcmToken: 'token-1' }]),
+    }),
     deleteOne: jest.fn().mockResolvedValue(undefined),
     deleteMany: jest.fn().mockResolvedValue(undefined),
     ...overrides,
@@ -27,7 +29,9 @@ describe('DevicesService', () => {
 
   it('retourne les tokens d’un utilisateur', async () => {
     const model = makeModel({
-      find: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue([{ fcmToken: 'token-a' }]) }),
+      find: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue([{ fcmToken: 'token-a' }]),
+      }),
     });
     const service = new DevicesService(model);
     const result = await service.getTokensForUser(USER_ID);
@@ -38,10 +42,12 @@ describe('DevicesService', () => {
     const otherUserId = new Types.ObjectId().toHexString();
     const model = makeModel({
       find: jest.fn().mockReturnValue({
-        lean: jest.fn().mockResolvedValue([
-          { fcmToken: 'token-a' },
-          { fcmToken: 'token-b' },
-        ]),
+        lean: jest
+          .fn()
+          .mockResolvedValue([
+            { fcmToken: 'token-a' },
+            { fcmToken: 'token-b' },
+          ]),
       }),
     });
     const service = new DevicesService(model);

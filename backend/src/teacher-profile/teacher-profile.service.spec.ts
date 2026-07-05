@@ -25,16 +25,12 @@ function makeProfileModel() {
     findOneAndUpdate: jest
       .fn()
       .mockReturnValue({ exec: () => Promise.resolve({ _id: 'p1' }) }),
-    findOne: jest
-      .fn()
-      .mockReturnValue({
-        lean: () => ({ exec: () => Promise.resolve({ _id: 'p1' }) }),
-      }),
-    find: jest
-      .fn()
-      .mockReturnValue({
-        lean: () => ({ exec: () => Promise.resolve([{ _id: 'p1' }]) }),
-      }),
+    findOne: jest.fn().mockReturnValue({
+      lean: () => ({ exec: () => Promise.resolve({ _id: 'p1' }) }),
+    }),
+    find: jest.fn().mockReturnValue({
+      lean: () => ({ exec: () => Promise.resolve([{ _id: 'p1' }]) }),
+    }),
     deleteOne: jest.fn().mockResolvedValue({ deletedCount: 1 }),
   };
 }

@@ -262,8 +262,7 @@ export class PaiementsMobileService {
         saisiPar: tx.parentId.toString(),
         numeroRecu: numero,
       });
-      if (!premierPaiementId)
-        premierPaiementId = paiement._id as Types.ObjectId;
+      if (!premierPaiementId) premierPaiementId = paiement._id;
 
       const nouveauPaye = frais.montantPaye + aPayer;
       const statut: StatutFrais =

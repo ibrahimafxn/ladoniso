@@ -157,7 +157,12 @@ export const REFERENTIEL_PRIMAIRE_CI: Record<
       'Comprend un texte court et répond à des questions de compréhension',
       ['Répond à des questions sur un texte court'],
     ),
-    c('CP2', 'Français', 4, 'Produit une phrase simple, correcte et compréhensible'),
+    c(
+      'CP2',
+      'Français',
+      4,
+      'Produit une phrase simple, correcte et compréhensible',
+    ),
     c(
       'CP2',
       'Mathématiques',
@@ -217,9 +222,13 @@ export const REFERENTIEL_PRIMAIRE_CI: Record<
       'Lit un texte et en extrait les informations essentielles',
       ["Lit un paragraphe et en dégage l'idée principale"],
     ),
-    c('CE1', 'Français', 3, 'Rédige plusieurs phrases cohérentes et liées à une consigne', [
-      'Rédige quelques phrases cohérentes',
-    ]),
+    c(
+      'CE1',
+      'Français',
+      3,
+      'Rédige plusieurs phrases cohérentes et liées à une consigne',
+      ['Rédige quelques phrases cohérentes'],
+    ),
     c(
       'CE1',
       'Français',
@@ -239,9 +248,13 @@ export const REFERENTIEL_PRIMAIRE_CI: Record<
       6,
       'Effectue des additions, soustractions, multiplications et divisions simples',
     ),
-    c('CE1', 'Mathématiques', 7, 'Résout un problème numérique simple en choisissant l’opération pertinente', [
-      'Résout un problème simple en plusieurs étapes',
-    ]),
+    c(
+      'CE1',
+      'Mathématiques',
+      7,
+      'Résout un problème numérique simple en choisissant l’opération pertinente',
+      ['Résout un problème simple en plusieurs étapes'],
+    ),
     c(
       'CE1',
       'Mathématiques',
@@ -382,9 +395,13 @@ export const REFERENTIEL_PRIMAIRE_CI: Record<
       'Comprend un texte long et en restitue les idées essentielles',
       ['Comprend un texte plus long et en fait un résumé'],
     ),
-    c('CM1', 'Français', 3, 'Rédige un paragraphe structuré, cohérent et adapté à la consigne', [
-      'Rédige un paragraphe structuré',
-    ]),
+    c(
+      'CM1',
+      'Français',
+      3,
+      'Rédige un paragraphe structuré, cohérent et adapté à la consigne',
+      ['Rédige un paragraphe structuré'],
+    ),
     c(
       'CM1',
       'Français',

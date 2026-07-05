@@ -80,7 +80,9 @@ function makeNotifService() {
 function makeUploadService() {
   return {
     uploadFile: jest.fn().mockImplementation(async (path: string) => path),
-    getSignedUrl: jest.fn().mockImplementation(async (path: string) => `https://cdn.test/${path}`),
+    getSignedUrl: jest
+      .fn()
+      .mockImplementation(async (path: string) => `https://cdn.test/${path}`),
   };
 }
 

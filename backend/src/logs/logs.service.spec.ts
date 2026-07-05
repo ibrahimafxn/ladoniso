@@ -40,7 +40,9 @@ function makeJournalModel(entries: unknown[] = []) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(entries),
     }),
-    countDocuments: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(entries.length) }),
+    countDocuments: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(entries.length) }),
     findOne: jest.fn().mockReturnValue({
       sort: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
@@ -283,7 +285,11 @@ describe('LogsService', () => {
         }),
       } as any;
       const service = new LogsService(journalModel as never, adminAuditModel);
-      const result = await service.exportDisi({ ecoleId: ECOLE_ID, action: 'LOGIN', limit: 2 });
+      const result = await service.exportDisi({
+        ecoleId: ECOLE_ID,
+        action: 'LOGIN',
+        limit: 2,
+      });
       expect(result.meta.format).toBe('DONISO-DISI-AUDIT-v1');
       expect(result.meta.total).toBe(2);
       expect(result.items[0].source).toBe('admin_audit');

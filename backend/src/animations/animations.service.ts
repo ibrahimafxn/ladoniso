@@ -106,7 +106,6 @@ export class AnimationsService {
     return count;
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private async toDto(doc: any) {
     const mediasWithUrls = await Promise.all(
       (doc.medias ?? []).map(async (m: AnimationMedia) => ({

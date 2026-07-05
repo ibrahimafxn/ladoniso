@@ -70,7 +70,7 @@ export class FamilleService {
     });
     if (existing) {
       // Le compte existe déjà : on le lie simplement s'il ne l'est pas encore
-      const uid = existing._id as Types.ObjectId;
+      const uid = existing._id;
       if (!eleve.parentIds.some((id) => id.equals(uid))) {
         eleve.parentIds.push(uid);
         await eleve.save();
@@ -100,7 +100,7 @@ export class FamilleService {
       mfaSecret: null,
     });
 
-    eleve.parentIds.push(user._id as Types.ObjectId);
+    eleve.parentIds.push(user._id);
     await eleve.save();
 
     return {

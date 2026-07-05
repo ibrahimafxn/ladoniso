@@ -1235,7 +1235,7 @@ export class ReferentielService {
       .exec();
     const entries = refs
       .filter((r) => r.domaine)
-      .map((r) => ({ libelle: r.libelle, domaine: r.domaine as string }));
+      .map((r) => ({ libelle: r.libelle, domaine: r.domaine }));
     return this.acquisService.repairDomaines(ecoleId, entries);
   }
 

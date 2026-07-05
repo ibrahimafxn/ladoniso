@@ -75,7 +75,9 @@ describe('AnimationsService', () => {
 
   it('lève NotFoundException si l’animation est introuvable', async () => {
     const service = new AnimationsService(makeModel(), makeUpload());
-    await expect(service.findById('missing')).rejects.toThrow(NotFoundException);
+    await expect(service.findById('missing')).rejects.toThrow(
+      NotFoundException,
+    );
   });
 
   it('crée une animation avec photo et vidéo', async () => {
@@ -117,7 +119,9 @@ describe('AnimationsService', () => {
       }),
       deleteOne: jest.fn().mockResolvedValue(undefined),
     });
-    const upload = makeUpload({ deletePhoto: jest.fn().mockRejectedValue(new Error('not found')) });
+    const upload = makeUpload({
+      deletePhoto: jest.fn().mockRejectedValue(new Error('not found')),
+    });
     const service = new AnimationsService(model, upload);
     const result = await service.remove(id, ECOLE_ID);
     expect(upload.deletePhoto).toHaveBeenCalledWith('x.jpg');
@@ -137,7 +141,9 @@ describe('AnimationsService', () => {
       }),
     });
     const service = new AnimationsService(model, makeUpload());
-    await expect(service.remove(id, ECOLE_ID)).rejects.toThrow(ForbiddenException);
+    await expect(service.remove(id, ECOLE_ID)).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 
   it('purge les animations expirées', async () => {
@@ -145,9 +151,11 @@ describe('AnimationsService', () => {
     const model = makeModel({
       find: jest.fn().mockReturnValue({
         lean: jest.fn().mockReturnThis(),
-        exec: jest.fn().mockResolvedValue([
-          { _id: id, medias: [{ minioPath: 'expired.jpg' }] },
-        ]),
+        exec: jest
+          .fn()
+          .mockResolvedValue([
+            { _id: id, medias: [{ minioPath: 'expired.jpg' }] },
+          ]),
       }),
       deleteOne: jest.fn().mockResolvedValue(undefined),
     });

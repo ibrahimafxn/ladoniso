@@ -224,9 +224,7 @@ export class AuthService {
     userId: string,
     code: string,
   ): Promise<{ activated: true }> {
-    const user = (await this.userModel.findById(userId)) as
-      | (UserDocument & { pendingMfaSecret?: string })
-      | null;
+    const user = await this.userModel.findById(userId);
     if (!user) throw new UnauthorizedException('Utilisateur introuvable');
     const pending = user.pendingMfaSecret;
     if (!pending)
@@ -294,7 +292,7 @@ export class AuthService {
 
     const roles = user.roles ?? [];
     const isInstitutional = roles.some((role) =>
-      INSTITUTIONAL_ROLES.includes(role as Role),
+      INSTITUTIONAL_ROLES.includes(role),
     );
 
     if (dto.portal === 'ministere') {

@@ -49,8 +49,6 @@ afterAll(async () => {
 // Les imports doivent venir APRÈS le set des process.env mais Node hoist les
 // imports en haut. On utilise donc des `require` paresseux dans le describe.
 
-/* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires */
-
 describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   let app: INestApplication<App>;
   let jwt: JwtService;

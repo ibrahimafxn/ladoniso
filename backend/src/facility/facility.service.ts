@@ -108,7 +108,7 @@ export class FacilityService {
       .select('_id nom ville regionDrena codeIepp')
       .lean()
       .exec();
-    const schoolIds = schools.map((s) => s._id as Types.ObjectId);
+    const schoolIds = schools.map((s) => s._id);
     if (schoolIds.length === 0) {
       return {
         totalEcoles: 0,

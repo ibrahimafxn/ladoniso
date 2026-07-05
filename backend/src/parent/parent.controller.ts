@@ -31,8 +31,15 @@ export class ParentController {
     @CurrentEcole() ecoleId: string,
   ) {
     const isoRe = /^\d{4}-\d{2}-\d{2}$/;
-    if (!dateDebut || !dateFin || !isoRe.test(dateDebut) || !isoRe.test(dateFin)) {
-      throw new BadRequestException('dateDebut et dateFin (YYYY-MM-DD) sont requis');
+    if (
+      !dateDebut ||
+      !dateFin ||
+      !isoRe.test(dateDebut) ||
+      !isoRe.test(dateFin)
+    ) {
+      throw new BadRequestException(
+        'dateDebut et dateFin (YYYY-MM-DD) sont requis',
+      );
     }
     return this.parentService.getBilanSemaine(
       eleveId,

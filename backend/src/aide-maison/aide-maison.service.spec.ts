@@ -360,14 +360,16 @@ describe('AideMaisonService', () => {
       }),
     };
     const iaGateway = {
-      generateStructuredJson: jest.fn().mockImplementation((_prompt, fallback) =>
-        Promise.resolve({
-          provider: 'fallback',
-          configured: false,
-          externalCall: false,
-          content: fallback,
-        }),
-      ),
+      generateStructuredJson: jest
+        .fn()
+        .mockImplementation((_prompt, fallback) =>
+          Promise.resolve({
+            provider: 'fallback',
+            configured: false,
+            externalCall: false,
+            content: fallback,
+          }),
+        ),
       isExternalEnabled: jest.fn().mockReturnValue(false),
     };
     const service = new AideMaisonService(

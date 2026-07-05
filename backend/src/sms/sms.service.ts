@@ -21,7 +21,7 @@ export interface SendSmsJobData {
 @Injectable()
 export class SmsService {
   private readonly logger = new Logger(SmsService.name);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   private readonly atSms: any = null;
   private readonly smsEnabled: boolean;
 

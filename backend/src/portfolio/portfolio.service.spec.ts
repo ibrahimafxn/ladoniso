@@ -1,4 +1,8 @@
-import { NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import {
+  NotFoundException,
+  BadRequestException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { PortfolioService } from './portfolio.service';
 import { TypeFichier } from './portfolio-item.schema';
 import { Types } from 'mongoose';

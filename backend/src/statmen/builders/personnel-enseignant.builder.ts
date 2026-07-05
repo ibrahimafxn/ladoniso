@@ -69,7 +69,7 @@ export class PersonnelEnseignantBuilder {
     );
 
     const lignes: LignePersonnel[] = enseignants.map((u) => {
-      const id = (u._id as Types.ObjectId).toString();
+      const id = u._id.toString();
       const profile = profileMap.get(id);
       return {
         nom: u.nom ?? '',

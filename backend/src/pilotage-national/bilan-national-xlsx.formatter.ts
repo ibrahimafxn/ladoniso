@@ -88,7 +88,12 @@ export interface BilanNationalData {
     totalDu: number;
     totalEncaisse: number;
     tauxRecouvrement: number;
-    parStatut: Array<{ statut: string; count: number; totalDu: number; totalPaye: number }>;
+    parStatut: Array<{
+      statut: string;
+      count: number;
+      totalDu: number;
+      totalPaye: number;
+    }>;
   };
 }
 
@@ -147,7 +152,8 @@ export class BilanNationalXlsxFormatter {
     ws.getCell('A1').font = { bold: true, size: 10 };
 
     ws.mergeCells('A2:B2');
-    ws.getCell('A2').value = `${PERIODE_LABEL[d.periode] ?? 'Bilan'} — Année scolaire ${d.anneeScol}`;
+    ws.getCell('A2').value =
+      `${PERIODE_LABEL[d.periode] ?? 'Bilan'} — Année scolaire ${d.anneeScol}`;
     ws.getCell('A2').font = TITLE_FONT;
 
     ws.mergeCells('A3:B3');
@@ -167,9 +173,15 @@ export class BilanNationalXlsxFormatter {
       ['Établissements couverts', d.couverture.totalEcoles],
       ['Régions DRENA couvertes', d.couverture.parRegion.length],
       ['Élèves inscrits', d.demographie.totalEleves],
-      ['dont filles', `${d.demographie.totalFilles} (${d.demographie.tauxFilles} %)`],
+      [
+        'dont filles',
+        `${d.demographie.totalFilles} (${d.demographie.tauxFilles} %)`,
+      ],
       ['Enseignants', d.demographie.totalEnseignants],
-      ['Ratio élèves / enseignant', d.demographie.ratioGlobal ?? 'indisponible'],
+      [
+        'Ratio élèves / enseignant',
+        d.demographie.ratioGlobal ?? 'indisponible',
+      ],
       ['Taux de recouvrement financier', `${d.financier.tauxRecouvrement} %`],
     ];
     for (const [label, val] of rows) styleData(ws.addRow([label, val]));
@@ -246,7 +258,9 @@ export class BilanNationalXlsxFormatter {
     styleHeader(ws.addRow(['Indicateur', 'Montant (FCFA)']));
     styleData(ws.addRow(['Total dû', d.financier.totalDu]));
     styleData(ws.addRow(['Total encaissé', d.financier.totalEncaisse]));
-    styleTotal(ws.addRow(['Taux de recouvrement', `${d.financier.tauxRecouvrement} %`]));
+    styleTotal(
+      ws.addRow(['Taux de recouvrement', `${d.financier.tauxRecouvrement} %`]),
+    );
     ws.addRow([]);
     styleHeader(ws.addRow(['Statut', 'Dossiers']));
     for (const s of d.financier.parStatut) {

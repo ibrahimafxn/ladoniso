@@ -131,7 +131,10 @@ describe('ConnecteurSigeService — intégrité des KPI SIGE', () => {
   it('compte les enseignants SIGE avec ecoleId string, comme le schéma User', async () => {
     const schoolId = { toString: () => '64f000000000000000000001' };
     const eleveModel = {
-      countDocuments: jest.fn().mockResolvedValueOnce(52).mockResolvedValueOnce(48),
+      countDocuments: jest
+        .fn()
+        .mockResolvedValueOnce(52)
+        .mockResolvedValueOnce(48),
     };
     const sectionModel = {
       find: jest.fn().mockReturnValue({
@@ -151,9 +154,14 @@ describe('ConnecteurSigeService — intégrité des KPI SIGE', () => {
       fraisModel as never,
     );
 
-    const ligne = await (service as unknown as {
-      buildLigneEcole(ecole: Record<string, unknown>, anneeScol: string): Promise<Record<string, unknown>>;
-    }).buildLigneEcole({ _id: schoolId, nom: 'EPP Test' }, '2025-2026');
+    const ligne = await (
+      service as unknown as {
+        buildLigneEcole(
+          ecole: Record<string, unknown>,
+          anneeScol: string,
+        ): Promise<Record<string, unknown>>;
+      }
+    ).buildLigneEcole({ _id: schoolId, nom: 'EPP Test' }, '2025-2026');
 
     expect(userModel.countDocuments).toHaveBeenCalledWith({
       ecoleId: '64f000000000000000000001',
@@ -188,7 +196,9 @@ describe('ConnecteurSigeService — intégrité des KPI SIGE', () => {
 
     const delta = await service.getDelta(new Date('2026-01-01T00:00:00Z'));
 
-    expect(sectionModel.find).toHaveBeenCalledWith({ ecoleId: { $in: [schoolId] } });
+    expect(sectionModel.find).toHaveBeenCalledWith({
+      ecoleId: { $in: [schoolId] },
+    });
     expect(delta.classes[0]).toMatchObject({
       nom: 'CM2 A',
       anneeScolaire: '2025-2026',

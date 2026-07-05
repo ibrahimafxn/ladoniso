@@ -45,15 +45,15 @@ export class IaGatewayService {
     if (provider === 'azure-openai') {
       return Boolean(
         this.config.get<string>('AZURE_OPENAI_ENDPOINT') &&
-          this.config.get<string>('AZURE_OPENAI_API_KEY') &&
-          this.config.get<string>('AZURE_OPENAI_DEPLOYMENT') &&
-          this.config.get<string>('AZURE_OPENAI_API_VERSION'),
+        this.config.get<string>('AZURE_OPENAI_API_KEY') &&
+        this.config.get<string>('AZURE_OPENAI_DEPLOYMENT') &&
+        this.config.get<string>('AZURE_OPENAI_API_VERSION'),
       );
     }
     if (provider === 'openai') {
       return Boolean(
         this.config.get<string>('OPENAI_API_KEY') &&
-          this.config.get<string>('OPENAI_MODEL'),
+        this.config.get<string>('OPENAI_MODEL'),
       );
     }
     return false;

@@ -46,7 +46,8 @@ describe('AiPromptService', () => {
       },
       {
         objectif: ObjectifAssistantIa.PRIORITES_DIRECTION,
-        question: 'Recommandations Doniso existantes: candidate: Lecture (80/100).',
+        question:
+          'Recommandations Doniso existantes: candidate: Lecture (80/100).',
       },
     );
 
@@ -58,7 +59,9 @@ describe('AiPromptService', () => {
 
     expect(prompt.system).toContain('direction scolaire');
     expect(user.cible).toBe('direction');
-    expect(user.consignesObjectif.recommandationsAttendues.join(' ')).toContain('valider');
+    expect(user.consignesObjectif.recommandationsAttendues.join(' ')).toContain(
+      'valider',
+    );
     expect(user.contraintes.maximumActions).toBe(3);
     expect(user.contraintes).toMatchObject({
       prochainsPasObligatoires: true,

@@ -114,47 +114,52 @@ export class PilotageNationalService {
       enseignantsNonRattaches,
       enseignantsParNiveau,
     ] = await Promise.all([
-        this.eleveModel.aggregate<{
-          _id: { niveau: NiveauSection };
-          count: number;
-        }>([
-          { $match: { actif: true, sectionId: { $exists: true, $ne: null } } },
-          {
-            $lookup: {
-              from: 'sections',
-              localField: 'sectionId',
-              foreignField: '_id',
-              as: 's',
-            },
+      this.eleveModel.aggregate<{
+        _id: { niveau: NiveauSection };
+        count: number;
+      }>([
+        { $match: { actif: true, sectionId: { $exists: true, $ne: null } } },
+        {
+          $lookup: {
+            from: 'sections',
+            localField: 'sectionId',
+            foreignField: '_id',
+            as: 's',
           },
-          { $unwind: '$s' },
-          { $group: { _id: { niveau: '$s.niveau' }, count: { $sum: 1 } } },
-        ]),
-        this.eleveModel.aggregate<{ _id: string; count: number }>([
-          { $match: { actif: true } },
-          { $group: { _id: '$genre', count: { $sum: 1 } } },
-        ]),
-        this.userModel.countDocuments({ roles: Role.ENSEIGNANT }),
-        this.eleveModel.countDocuments({ actif: true }),
-        // Enseignants sans école de rattachement : ils comptent dans le total
-        // national mais PAS dans la somme régionale (carte). On les expose pour
-        // que les deux vues se réconcilient : national = Σ régions + non rattachés.
-        this.userModel.countDocuments({
-          roles: Role.ENSEIGNANT,
-          $or: [{ ecoleId: null }, { ecoleId: { $exists: false } }],
-        }),
-        // Enseignants titulaires par niveau (via Section.enseignantId). Permet
-        // d'attribuer un cycle à chaque enseignant pour le ratio par cycle.
-        // Exact en maternelle/primaire (1 titulaire/classe), approximatif au
-        // collège/lycée (professeur principal). On dédoublonne par enseignant.
-        this.sectionModel.aggregate<{
-          _id: NiveauSection;
-          enseignants: Types.ObjectId[];
-        }>([
-          { $match: { enseignantId: { $ne: null } } },
-          { $group: { _id: '$niveau', enseignants: { $addToSet: '$enseignantId' } } },
-        ]),
-      ]);
+        },
+        { $unwind: '$s' },
+        { $group: { _id: { niveau: '$s.niveau' }, count: { $sum: 1 } } },
+      ]),
+      this.eleveModel.aggregate<{ _id: string; count: number }>([
+        { $match: { actif: true } },
+        { $group: { _id: '$genre', count: { $sum: 1 } } },
+      ]),
+      this.userModel.countDocuments({ roles: Role.ENSEIGNANT }),
+      this.eleveModel.countDocuments({ actif: true }),
+      // Enseignants sans école de rattachement : ils comptent dans le total
+      // national mais PAS dans la somme régionale (carte). On les expose pour
+      // que les deux vues se réconcilient : national = Σ régions + non rattachés.
+      this.userModel.countDocuments({
+        roles: Role.ENSEIGNANT,
+        $or: [{ ecoleId: null }, { ecoleId: { $exists: false } }],
+      }),
+      // Enseignants titulaires par niveau (via Section.enseignantId). Permet
+      // d'attribuer un cycle à chaque enseignant pour le ratio par cycle.
+      // Exact en maternelle/primaire (1 titulaire/classe), approximatif au
+      // collège/lycée (professeur principal). On dédoublonne par enseignant.
+      this.sectionModel.aggregate<{
+        _id: NiveauSection;
+        enseignants: Types.ObjectId[];
+      }>([
+        { $match: { enseignantId: { $ne: null } } },
+        {
+          $group: {
+            _id: '$niveau',
+            enseignants: { $addToSet: '$enseignantId' },
+          },
+        },
+      ]),
+    ]);
 
     const cycles: CycleScolaire[] = [
       CycleScolaire.MATERNELLE,
@@ -710,7 +715,7 @@ export class PilotageNationalService {
       )
       .lean()
       .exec();
-    const schoolIds = schools.map((s) => s._id as Types.ObjectId);
+    const schoolIds = schools.map((s) => s._id);
     if (schoolIds.length === 0) {
       return {
         generatedAt: new Date().toISOString(),
@@ -1154,7 +1159,8 @@ export class PilotageNationalService {
       },
       residenceDonnees: {
         statut: 'À contractualiser / valider',
-        engagement: 'Zéro transfert hors zone sans autorisation et registre des sous-traitants',
+        engagement:
+          'Zéro transfert hors zone sans autorisation et registre des sous-traitants',
       },
       pointsCadrage: [
         'Confirmer le régime exact d’autorisation préalable avec l’ARTCI',
@@ -1182,13 +1188,19 @@ export class PilotageNationalService {
    * `periode` ∈ {annuel, semestre_1, semestre_2} : sert d'intitulé documentaire ;
    * les agrégats reflètent l'état consolidé de l'année scolaire à l'édition.
    */
-  async getBilan(anneeScol: string, periode = 'annuel'): Promise<BilanNationalData> {
+  async getBilan(
+    anneeScol: string,
+    periode = 'annuel',
+  ): Promise<BilanNationalData> {
     const synthese = await this.getSynthese(anneeScol);
     return { anneeScol, periode, ...synthese };
   }
 
   /** Bilan national au format Excel (document de synthèse DESPS). */
-  async exportBilanXlsx(anneeScol: string, periode = 'annuel'): Promise<Buffer> {
+  async exportBilanXlsx(
+    anneeScol: string,
+    periode = 'annuel',
+  ): Promise<Buffer> {
     const bilan = await this.getBilan(anneeScol, periode);
     return this.bilanXlsxFormatter.format(bilan);
   }

@@ -54,7 +54,9 @@ describe('MetricsService', () => {
     expect(service['loginTotal'].inc).toHaveBeenCalledWith({ success: 'true' });
 
     service.incLogin(false);
-    expect(service['loginTotal'].inc).toHaveBeenCalledWith({ success: 'false' });
+    expect(service['loginTotal'].inc).toHaveBeenCalledWith({
+      success: 'false',
+    });
   });
 
   it('incrémente les compteurs RGPD', () => {

@@ -219,7 +219,11 @@ export class MessagesService {
       );
     }
 
-    const audioPath = await this.uploadVoiceFile(dto.ecoleId, expediteur.userId, file);
+    const audioPath = await this.uploadVoiceFile(
+      dto.ecoleId,
+      expediteur.userId,
+      file,
+    );
     const fallback = dto.corps?.trim() || 'Message vocal Doniso';
     const corpsChiffre = this.crypto.encrypt(fallback);
     const duration =
@@ -372,7 +376,11 @@ export class MessagesService {
   ) {
     const ext = this.audioExtension(file.mimetype);
     const objectPath = `messages-vocaux/${ecoleId}/${expediteurId}/${Date.now()}-${new Types.ObjectId().toString()}.${ext}`;
-    return this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
+    return this.uploadService.uploadFile(
+      objectPath,
+      file.buffer,
+      file.mimetype,
+    );
   }
 
   private audioExtension(mimeType: string): string {

@@ -303,7 +303,11 @@ export class PushService implements OnModuleInit {
     return 24 * 3600;
   }
 
-  private asObjectIdOrNull(value: string | null | undefined): Types.ObjectId | null {
-    return value && Types.ObjectId.isValid(value) ? new Types.ObjectId(value) : null;
+  private asObjectIdOrNull(
+    value: string | null | undefined,
+  ): Types.ObjectId | null {
+    return value && Types.ObjectId.isValid(value)
+      ? new Types.ObjectId(value)
+      : null;
   }
 }

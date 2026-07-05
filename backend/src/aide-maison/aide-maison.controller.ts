@@ -185,7 +185,14 @@ export class AideMaisonController {
   }
 
   @Get('impact')
-  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.DREN, Role.DGPE, Role.DPS, Role.MINISTRE)
+  @Roles(
+    Role.DIRECTEUR,
+    Role.ADMIN,
+    Role.DREN,
+    Role.DGPE,
+    Role.DPS,
+    Role.MINISTRE,
+  )
   impact(@CurrentEcole() ecoleId: string) {
     return this.aideMaison.impact(ecoleId);
   }

@@ -37,7 +37,10 @@ describe('PilotageNationalService — robustesse barème (intégration)', () => 
     mongo = await MongoMemoryServer.create();
     await mongoose.connect(mongo.getUri());
 
-    const m = (name: string, schema: mongoose.Schema): Model<Record<string, unknown>> =>
+    const m = (
+      name: string,
+      schema: mongoose.Schema,
+    ): Model<Record<string, unknown>> =>
       mongoose.model(name, schema) as unknown as Model<Record<string, unknown>>;
 
     schoolModel = m('School', SchoolSchema);
@@ -81,8 +84,22 @@ describe('PilotageNationalService — robustesse barème (intégration)', () => 
       // Français : prouve la pondération par coefficient.
       // Interro 8/20 coef 1 + Composition 18/20 coef 3.
       // Moyenne simple = 13 ; moyenne pondérée = (8×1 + 18×3) / 4 = 15.5.
-      { ecoleId, anneeScol: ANNEE, matiere: 'Français', note: 8, bareme: 20, coefficient: 1 },
-      { ecoleId, anneeScol: ANNEE, matiere: 'Français', note: 18, bareme: 20, coefficient: 3 },
+      {
+        ecoleId,
+        anneeScol: ANNEE,
+        matiere: 'Français',
+        note: 8,
+        bareme: 20,
+        coefficient: 1,
+      },
+      {
+        ecoleId,
+        anneeScol: ANNEE,
+        matiere: 'Français',
+        note: 18,
+        bareme: 20,
+        coefficient: 3,
+      },
     ]);
   });
 

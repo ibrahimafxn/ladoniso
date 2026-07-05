@@ -8,7 +8,6 @@ import { FamilleService } from './famille.service';
 import { CryptoService } from '../crypto/crypto.service';
 import { ConfigService } from '@nestjs/config';
 import { TypeResponsable } from '../eleves/eleve.schema';
-import { Role } from '../common/enums/roles.enum';
 
 const VALID_KEY = 'a'.repeat(64);
 
@@ -231,15 +230,27 @@ describe('FamilleService', () => {
       const eleveModel = {
         findById: jest.fn().mockReturnValue({
           lean: () =>
-            ({ exec: jest.fn().mockResolvedValue({ parentIds: [parentId] }) } as any),
+            ({
+              exec: jest.fn().mockResolvedValue({ parentIds: [parentId] }),
+            }) as any,
         }),
       } as any;
       const userModel = {
         find: jest.fn().mockReturnValue({
-          select: () => ({ lean: () => ({ exec: () => Promise.resolve([{ _id: parentId, email: 'p@example.com' }]) }) }),
+          select: () => ({
+            lean: () => ({
+              exec: () =>
+                Promise.resolve([{ _id: parentId, email: 'p@example.com' }]),
+            }),
+          }),
         }),
       } as any;
-      const service = new FamilleService(eleveModel, userModel, crypto, {} as any);
+      const service = new FamilleService(
+        eleveModel,
+        userModel,
+        crypto,
+        {} as any,
+      );
 
       await expect(service.getParents('1')).resolves.toEqual([
         { _id: parentId, email: 'p@example.com' },
@@ -252,28 +263,59 @@ describe('FamilleService', () => {
       const uid = new Types.ObjectId();
       const eleveDoc = { _id: '1', parentIds: [] as any[], save: jest.fn() };
       const eleveModel = {
-        findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }),
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }),
       } as any;
       const userModel = {
-        findOne: jest.fn().mockResolvedValue({ _id: uid, email: 'p@example.com', nom: 'P', prenom: 'Parent' }),
+        findOne: jest.fn().mockResolvedValue({
+          _id: uid,
+          email: 'p@example.com',
+          nom: 'P',
+          prenom: 'Parent',
+        }),
       } as any;
-      const service = new FamilleService(eleveModel, userModel, crypto, {} as any);
+      const service = new FamilleService(
+        eleveModel,
+        userModel,
+        crypto,
+        {} as any,
+      );
 
-      const result = await service.createParent('1', { email: 'p@example.com' } as any, 'ecole');
+      const result = await service.createParent(
+        '1',
+        { email: 'p@example.com' } as any,
+        'ecole',
+      );
 
-      expect(result).toMatchObject({ linked: true, userId: uid.toString(), email: 'p@example.com' });
+      expect(result).toMatchObject({
+        linked: true,
+        userId: uid.toString(),
+        email: 'p@example.com',
+      });
       expect(eleveDoc.parentIds).toContain(uid);
       expect(eleveDoc.save).toHaveBeenCalled();
     });
 
     it('lève ConflictException si création d’un nouveau parent sans mot de passe', async () => {
       const eleveModel = {
-        findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({ _id: '1', parentIds: [] as any[], save: jest.fn() }) }),
+        findById: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue({
+            _id: '1',
+            parentIds: [] as any[],
+            save: jest.fn(),
+          }),
+        }),
       } as any;
       const userModel = {
         findOne: jest.fn().mockResolvedValue(null),
       } as any;
-      const service = new FamilleService(eleveModel, userModel, crypto, {} as any);
+      const service = new FamilleService(
+        eleveModel,
+        userModel,
+        crypto,
+        {} as any,
+      );
 
       await expect(
         service.createParent('1', { email: 'new@example.com' } as any, 'ecole'),
@@ -284,9 +326,16 @@ describe('FamilleService', () => {
   describe('uploadUserPhoto', () => {
     it('lève NotFoundException si l’utilisateur est introuvable', async () => {
       const userModel = {
-        findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
       } as any;
-      const service = new FamilleService({} as any, userModel, crypto, {} as any);
+      const service = new FamilleService(
+        {} as any,
+        userModel,
+        crypto,
+        {} as any,
+      );
 
       await expect(
         service.uploadUserPhoto('u1', 'ecole', Buffer.from('x'), 'image/jpeg'),
@@ -296,9 +345,16 @@ describe('FamilleService', () => {
     it('lève ForbiddenException si l’utilisateur appartient à une autre école', async () => {
       const user = { _id: 'u1', ecoleId: 'other', save: jest.fn() };
       const userModel = {
-        findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(user) }),
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(user) }),
       } as any;
-      const service = new FamilleService({} as any, userModel, crypto, {} as any);
+      const service = new FamilleService(
+        {} as any,
+        userModel,
+        crypto,
+        {} as any,
+      );
 
       await expect(
         service.uploadUserPhoto('u1', 'ecole', Buffer.from('x'), 'image/png'),
@@ -309,22 +365,36 @@ describe('FamilleService', () => {
       const save = jest.fn().mockResolvedValue(undefined);
       const user = { _id: 'u1', ecoleId: 'ecole', photoMinioPath: null, save };
       const userModel = {
-        findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(user) }),
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(user) }),
       } as any;
       const uploadService = {
         uploadFile: jest.fn().mockResolvedValue(undefined),
         getSignedUrl: jest.fn().mockResolvedValue('https://signed.url'),
       } as any;
-      const service = new FamilleService({} as any, userModel, crypto, uploadService);
+      const service = new FamilleService(
+        {} as any,
+        userModel,
+        crypto,
+        uploadService,
+      );
 
-      const result = await service.uploadUserPhoto('u1', 'ecole', Buffer.from('x'), 'image/jpeg');
+      const result = await service.uploadUserPhoto(
+        'u1',
+        'ecole',
+        Buffer.from('x'),
+        'image/jpeg',
+      );
 
       expect(uploadService.uploadFile).toHaveBeenCalledWith(
         'users/ecole/u1/photo.jpeg',
         expect.any(Buffer),
         'image/jpeg',
       );
-      expect(uploadService.getSignedUrl).toHaveBeenCalledWith('users/ecole/u1/photo.jpeg');
+      expect(uploadService.getSignedUrl).toHaveBeenCalledWith(
+        'users/ecole/u1/photo.jpeg',
+      );
       expect(result).toEqual({ photoUrl: 'https://signed.url' });
       expect(save).toHaveBeenCalled();
     });
@@ -339,9 +409,16 @@ describe('FamilleService', () => {
         save: jest.fn().mockResolvedValue(undefined),
       };
       const eleveModel = {
-        findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }),
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }),
       } as any;
-      const service = new FamilleService(eleveModel, {} as any, crypto, {} as any);
+      const service = new FamilleService(
+        eleveModel,
+        {} as any,
+        crypto,
+        {} as any,
+      );
 
       const result = await service.unlinkParent('1', parentId.toHexString());
 

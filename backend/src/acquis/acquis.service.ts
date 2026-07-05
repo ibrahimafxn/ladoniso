@@ -338,7 +338,10 @@ export class AcquisService {
       sectionId,
     );
 
-    const eleveFilter: Record<string, unknown> = { ecoleId: ecoleObjId, actif: true };
+    const eleveFilter: Record<string, unknown> = {
+      ecoleId: ecoleObjId,
+      actif: true,
+    };
     if (allowedSectionIds !== null) {
       if (allowedSectionIds.length === 0) return empty;
       eleveFilter.sectionId = {
@@ -366,7 +369,8 @@ export class AcquisService {
     >();
     for (const a of allAcquis) {
       const d = a.domaine ?? 'Général';
-      if (!map.has(d)) map.set(d, { acquis: 0, enCours: 0, nonEvalue: 0, total: 0 });
+      if (!map.has(d))
+        map.set(d, { acquis: 0, enCours: 0, nonEvalue: 0, total: 0 });
       const row = map.get(d)!;
       row.total++;
       if (a.niveau === NiveauMaitrise.ACQUIS) row.acquis++;
@@ -378,7 +382,8 @@ export class AcquisService {
       .map(([domaine, stats]) => ({
         domaine,
         ...stats,
-        pct: stats.total > 0 ? Math.round((stats.acquis / stats.total) * 100) : 0,
+        pct:
+          stats.total > 0 ? Math.round((stats.acquis / stats.total) * 100) : 0,
       }))
       .sort((a, b) => a.domaine.localeCompare(b.domaine, 'fr'));
 
