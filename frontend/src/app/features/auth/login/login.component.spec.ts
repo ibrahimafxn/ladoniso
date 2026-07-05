@@ -6,7 +6,9 @@ import { Router } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../../core/auth/auth.service';
+import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
 import { SchoolsApiService } from '../../../core/services/schools-api.service';
+import { UserJourneyService } from '../../../core/services/user-journey.service';
 
 describe('LoginComponent', () => {
   let authService: { login: jest.Mock; hasRole: jest.Mock; currentUser: jest.Mock };
@@ -43,7 +45,25 @@ describe('LoginComponent', () => {
         { provide: ActivatedRoute, useValue: activatedRoute },
         {
           provide: SchoolsApiService,
-          useValue: { getPublicLoginBranding: jest.fn().mockReturnValue(of(null)) },
+          useValue: {
+            getPublicLoginBranding: jest.fn().mockReturnValue(of(null)),
+            getPublicLoginBrandingBySlug: jest.fn().mockReturnValue(of(null)),
+          },
+        },
+        {
+          provide: PwaBrandingService,
+          useValue: {
+            rememberSchoolContext: jest.fn(),
+            applySchoolBranding: jest.fn(),
+          },
+        },
+        {
+          provide: UserJourneyService,
+          useValue: {
+            homeRouteFor: jest.fn((roles: string[]) =>
+              roles.includes('DRH') ? '/institutionnel' : '/dashboard',
+            ),
+          },
         },
       ],
     }).compileComponents();
@@ -66,12 +86,14 @@ describe('LoginComponent', () => {
   });
 
   it('active le mode login école via :schoolId', () => {
-    activatedRoute.snapshot.paramMap.get.mockReturnValue('school-1');
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) =>
+      key === 'schoolId' ? 'school-1' : null,
+    );
 
     const fixture = TestBed.createComponent(LoginComponent);
     const comp = fixture.componentInstance;
 
-    expect(comp.schoolId).toBe('school-1');
+    expect(comp['schoolId']()).toBe('school-1');
     expect(comp.isSchoolLogin()).toBe(true);
   });
 
@@ -121,7 +143,9 @@ describe('LoginComponent', () => {
   });
 
   it('onSubmit envoie le contexte équipe école sur le portail école', () => {
-    activatedRoute.snapshot.paramMap.get.mockReturnValue('school-1');
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) =>
+      key === 'schoolId' ? 'school-1' : null,
+    );
     authService.login.mockReturnValue(of({}));
 
     const fixture = TestBed.createComponent(LoginComponent);
@@ -140,7 +164,9 @@ describe('LoginComponent', () => {
   });
 
   it('onSubmit envoie le contexte famille sur le portail école', () => {
-    activatedRoute.snapshot.paramMap.get.mockReturnValue('school-1');
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) =>
+      key === 'schoolId' ? 'school-1' : null,
+    );
     authService.login.mockReturnValue(of({}));
 
     const fixture = TestBed.createComponent(LoginComponent);

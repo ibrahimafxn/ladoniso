@@ -114,7 +114,7 @@ function makeSummary(child: Eleve, patch: Partial<ParentSummary> = {}): ParentSu
 describe('ParentDashboardComponent', () => {
   let fixture: ComponentFixture<ParentDashboardComponent>;
   let elevesApi: { getEleves: jest.Mock };
-  let parentApi: { getSummary: jest.Mock };
+  let parentApi: { getSummary: jest.Mock; getBilanSemaine: jest.Mock };
 
   beforeEach(async () => {
     localStorage.clear();
@@ -129,6 +129,23 @@ describe('ParentDashboardComponent', () => {
             notificationCount: childId === 'child-b' ? 7 : 2,
           }),
         ),
+      ),
+      getBilanSemaine: jest.fn().mockReturnValue(
+        of({
+          eleve: { prenom: 'Aminata', nom: 'Kone' },
+          semaine: {
+            debut: '2026-05-18',
+            fin: '2026-05-24',
+          },
+          presences: {
+            present: 4,
+            absent: 1,
+            total: 5,
+          },
+          acquisNouveaux: [],
+          photosCount: 0,
+          nextEvent: null,
+        }),
       ),
     };
     await TestBed.configureTestingModule({
