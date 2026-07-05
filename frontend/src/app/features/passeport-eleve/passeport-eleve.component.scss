@@ -55,18 +55,25 @@
   font-weight: 600;
   cursor: pointer;
 
-  &:disabled { opacity: 0.55; cursor: not-allowed; }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
 
   &--print {
     background: #6366f1;
     color: #fff;
-    &:hover:not(:disabled) { background: #4f46e5; }
+    &:hover:not(:disabled) {
+      background: #4f46e5;
+    }
   }
 
   &--close {
     background: rgba(255, 255, 255, 0.12);
     color: #e0e7ff;
-    &:hover { background: rgba(255, 255, 255, 0.22); }
+    &:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
   }
 }
 
@@ -79,19 +86,28 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  &--loading { color: #6366f1; }
-  &--error   { color: #dc2626; }
+  &--loading {
+    color: #6366f1;
+  }
+  &--error {
+    color: #dc2626;
+  }
 }
 
 .pe-spinner {
   display: inline-block;
-  width: 16px; height: 16px;
+  width: 16px;
+  height: 16px;
   border: 2px solid #e0e7ff;
   border-top-color: #6366f1;
   border-radius: 50%;
   animation: pe-spin 0.7s linear infinite;
 }
-@keyframes pe-spin { to { transform: rotate(360deg); } }
+@keyframes pe-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 /* ══════════════════════════════════════════════════════════════════
    Pages du passeport
@@ -126,7 +142,11 @@
 }
 
 /* Étoiles décoratives */
-.pe-stars { position: absolute; inset: 0; pointer-events: none; }
+.pe-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 
 .pe-star {
   position: absolute;
@@ -134,19 +154,66 @@
   color: rgba(245, 158, 11, 0.4);
   animation: pe-twinkle 3s ease-in-out infinite;
 
-  &--1  { top: 8%;  left: 6%;  font-size: 1.4rem; animation-delay: 0s;    }
-  &--2  { top: 14%; right: 8%; font-size: 0.9rem; animation-delay: 0.4s;  }
-  &--3  { top: 28%; left: 12%; font-size: 0.7rem; animation-delay: 0.8s;  }
-  &--4  { top: 5%;  right: 22%; font-size: 1.1rem; animation-delay: 1.2s; }
-  &--5  { bottom: 20%; left: 8%;  font-size: 1.3rem; animation-delay: 0.6s; }
-  &--6  { bottom: 15%; right: 10%; font-size: 0.8rem; animation-delay: 1s;  }
-  &--7  { bottom: 28%; left: 22%;  font-size: 0.9rem; animation-delay: 1.4s; }
-  &--8  { bottom: 8%;  right: 25%; font-size: 1.2rem; animation-delay: 0.2s; }
+  &--1 {
+    top: 8%;
+    left: 6%;
+    font-size: 1.4rem;
+    animation-delay: 0s;
+  }
+  &--2 {
+    top: 14%;
+    right: 8%;
+    font-size: 0.9rem;
+    animation-delay: 0.4s;
+  }
+  &--3 {
+    top: 28%;
+    left: 12%;
+    font-size: 0.7rem;
+    animation-delay: 0.8s;
+  }
+  &--4 {
+    top: 5%;
+    right: 22%;
+    font-size: 1.1rem;
+    animation-delay: 1.2s;
+  }
+  &--5 {
+    bottom: 20%;
+    left: 8%;
+    font-size: 1.3rem;
+    animation-delay: 0.6s;
+  }
+  &--6 {
+    bottom: 15%;
+    right: 10%;
+    font-size: 0.8rem;
+    animation-delay: 1s;
+  }
+  &--7 {
+    bottom: 28%;
+    left: 22%;
+    font-size: 0.9rem;
+    animation-delay: 1.4s;
+  }
+  &--8 {
+    bottom: 8%;
+    right: 25%;
+    font-size: 1.2rem;
+    animation-delay: 0.2s;
+  }
 }
 
 @keyframes pe-twinkle {
-  0%, 100% { opacity: 0.4; transform: scale(1);    }
-  50%       { opacity: 0.8; transform: scale(1.15); }
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.15);
+  }
 }
 
 .pe-cover-body {
@@ -239,9 +306,18 @@
   padding-bottom: 0.5rem;
   border-bottom: 3px solid currentColor;
 
-  &--primary { color: #4f46e5; border-color: #818cf8; }
-  &--green   { color: #059669; border-color: #6ee7b7; }
-  &--amber   { color: #b45309; border-color: #fcd34d; }
+  &--primary {
+    color: #4f46e5;
+    border-color: #818cf8;
+  }
+  &--green {
+    color: #059669;
+    border-color: #6ee7b7;
+  }
+  &--amber {
+    color: #b45309;
+    border-color: #fcd34d;
+  }
 }
 
 .pe-subsection-title {
@@ -270,9 +346,15 @@
   align-items: center;
   gap: 0.3rem;
 
-  &--purple { background: #f5f3ff; }
-  &--blue   { background: #eff6ff; }
-  &--green  { background: #f0fdf4; }
+  &--purple {
+    background: #f5f3ff;
+  }
+  &--blue {
+    background: #eff6ff;
+  }
+  &--green {
+    background: #f0fdf4;
+  }
 
   &__val {
     font-size: 2rem;
@@ -289,9 +371,15 @@
   }
 }
 
-.pe-kpi--purple .pe-kpi__val { color: #7c3aed; }
-.pe-kpi--blue   .pe-kpi__val { color: #1d4ed8; }
-.pe-kpi--green  .pe-kpi__val { color: #059669; }
+.pe-kpi--purple .pe-kpi__val {
+  color: #7c3aed;
+}
+.pe-kpi--blue .pe-kpi__val {
+  color: #1d4ed8;
+}
+.pe-kpi--green .pe-kpi__val {
+  color: #059669;
+}
 
 /* ── Timeline ─────────────────────────────────────────────────── */
 .pe-timeline {
@@ -309,7 +397,8 @@
 }
 
 .pe-tl-dot {
-  width: 16px; height: 16px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   border: 3px solid #d1d5db;
   background: white;
@@ -378,8 +467,14 @@
   border-radius: 99px;
   padding: 0.1rem 0.5rem;
 
-  &--acquis  { background: #d1fae5; color: #065f46; }
-  &--encours { background: #fef3c7; color: #92400e; }
+  &--acquis {
+    background: #d1fae5;
+    color: #065f46;
+  }
+  &--encours {
+    background: #fef3c7;
+    color: #92400e;
+  }
 }
 
 .pe-tl-bar {
@@ -569,10 +664,25 @@
    Responsive
 ══════════════════════════════════════════════════════════════════ */
 @media (max-width: 600px) {
-  .pe-page { padding: 1.5rem 1rem; }
-  .pe-kpi-row { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
-  .pe-kpi__val { font-size: 1.5rem; }
-  .pe-domains { grid-template-columns: 1fr; }
-  .pe-cover-name { font-size: 1.6rem; }
-  .pe-cover-avatar { width: 80px; height: 80px; font-size: 2rem; }
+  .pe-page {
+    padding: 1.5rem 1rem;
+  }
+  .pe-kpi-row {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+  }
+  .pe-kpi__val {
+    font-size: 1.5rem;
+  }
+  .pe-domains {
+    grid-template-columns: 1fr;
+  }
+  .pe-cover-name {
+    font-size: 1.6rem;
+  }
+  .pe-cover-avatar {
+    width: 80px;
+    height: 80px;
+    font-size: 2rem;
+  }
 }

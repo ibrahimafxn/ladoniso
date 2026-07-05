@@ -15,7 +15,9 @@
     opacity: 0.75;
   }
 
-  &--error { color: var(--intent-danger, #c62828); }
+  &--error {
+    color: var(--intent-danger, #c62828);
+  }
 }
 
 .rc-spinner {
@@ -30,7 +32,11 @@
   margin-right: 0.5rem;
 }
 
-@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 /* ── Header KPI ─────────────────────────────────────────────────────── */
 .rc-header {
@@ -202,7 +208,16 @@
   border-radius: 12px;
   font-weight: 600;
 
-  &--ok  { background: #e8f5e9; color: #2e7d32; }
-  &--mid { background: #fff3e0; color: #ef6c00; }
-  &--low { background: #ffebee; color: #c62828; }
+  &--ok {
+    background: #e8f5e9;
+    color: #2e7d32;
+  }
+  &--mid {
+    background: #fff3e0;
+    color: #ef6c00;
+  }
+  &--low {
+    background: #ffebee;
+    color: #c62828;
+  }
 }

@@ -48,10 +48,18 @@ export class SanteService {
     if (!eleve.sante) return null;
 
     return {
-      allergies: this.crypto.decryptIfPresent(eleve.sante.allergies),
-      pathologies: this.crypto.decryptIfPresent(eleve.sante.pathologies),
-      traitements: this.crypto.decryptIfPresent(eleve.sante.traitements),
-      medecinContact: this.crypto.decryptIfPresent(eleve.sante.medecinContact),
+      allergies: this.normalizeSensitiveValue(
+        this.crypto.decryptIfPresent(eleve.sante.allergies),
+      ),
+      pathologies: this.normalizeSensitiveValue(
+        this.crypto.decryptIfPresent(eleve.sante.pathologies),
+      ),
+      traitements: this.normalizeSensitiveValue(
+        this.crypto.decryptIfPresent(eleve.sante.traitements),
+      ),
+      medecinContact: this.normalizeSensitiveValue(
+        this.crypto.decryptIfPresent(eleve.sante.medecinContact),
+      ),
       updatedAt: eleve.sante.updatedAt,
     };
   }
@@ -63,22 +71,32 @@ export class SanteService {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
 
+    const allergies = this.normalizeSensitiveValue(dto.allergies);
+    const pathologies = this.normalizeSensitiveValue(dto.pathologies);
+    const traitements = this.normalizeSensitiveValue(dto.traitements);
+    const medecinContact = this.normalizeSensitiveValue(dto.medecinContact);
+
     eleve.sante = {
-      allergies: this.crypto.encryptIfPresent(dto.allergies ?? null),
-      pathologies: this.crypto.encryptIfPresent(dto.pathologies ?? null),
-      traitements: this.crypto.encryptIfPresent(dto.traitements ?? null),
-      medecinContact: this.crypto.encryptIfPresent(dto.medecinContact ?? null),
+      allergies: this.crypto.encryptIfPresent(allergies),
+      pathologies: this.crypto.encryptIfPresent(pathologies),
+      traitements: this.crypto.encryptIfPresent(traitements),
+      medecinContact: this.crypto.encryptIfPresent(medecinContact),
       updatedAt: new Date(),
     };
 
     await eleve.save();
 
     return {
-      allergies: dto.allergies ?? null,
-      pathologies: dto.pathologies ?? null,
-      traitements: dto.traitements ?? null,
-      medecinContact: dto.medecinContact ?? null,
+      allergies,
+      pathologies,
+      traitements,
+      medecinContact,
       updatedAt: eleve.sante.updatedAt,
     };
+  }
+
+  private normalizeSensitiveValue(value?: string | null): string | null {
+    const normalized = value?.trim();
+    return normalized ? normalized : null;
   }
 }

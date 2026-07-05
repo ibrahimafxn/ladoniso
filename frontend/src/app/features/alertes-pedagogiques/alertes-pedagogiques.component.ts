@@ -1,4 +1,12 @@
-import { Component, Input, OnChanges, SimpleChanges, inject, signal, computed } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnChanges,
+  SimpleChanges,
+  inject,
+  signal,
+  computed,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -66,9 +74,7 @@ export class AlertesPedagogiquesComponent implements OnChanges {
 
     const absMap = new Map(abs.map((a) => [a.eleveId, a.absences]));
     const moyenneClasse =
-      syn.totaux.total > 0
-        ? Math.round((syn.totaux.acquis / syn.totaux.total) * 100)
-        : 0;
+      syn.totaux.total > 0 ? Math.round((syn.totaux.acquis / syn.totaux.total) * 100) : 0;
 
     return syn.eleves
       .map((e) => {
@@ -107,9 +113,7 @@ export class AlertesPedagogiquesComponent implements OnChanges {
       synthese: this.acquisApi
         .getSyntheseSection(this.ecoleId, this.periode, this.sectionId)
         .pipe(catchError(() => of(null))),
-      absences: this.presencesApi
-        .getAlertes(this.ecoleId, 3, 30)
-        .pipe(catchError(() => of([]))),
+      absences: this.presencesApi.getAlertes(this.ecoleId, 3, 30).pipe(catchError(() => of([]))),
     }).subscribe({
       next: ({ synthese, absences }) => {
         this.synthese.set(synthese);

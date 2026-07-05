@@ -61,9 +61,7 @@ export class ConnecteurSigeComponent implements OnInit {
   ] as const;
 
   /** 12 établissements à relancer en priorité (score global le plus faible). */
-  topRelance = computed(() =>
-    (this.qualite()?.etablissements ?? []).slice(0, 12),
-  );
+  topRelance = computed(() => (this.qualite()?.etablissements ?? []).slice(0, 12));
 
   ngOnInit(): void {
     this.charger();

@@ -1,8 +1,6 @@
 <div class="ap-wrap">
   @if (loading()) {
-    <div class="ap-loading">
-      <span class="ap-spinner"></span>Analyse en cours…
-    </div>
+    <div class="ap-loading"><span class="ap-spinner"></span>Analyse en cours…</div>
   }
 
   @if (!loading() && alertes().length === 0) {
@@ -14,7 +12,8 @@
 
   @if (!loading() && alertes().length > 0) {
     <div class="ap-count">
-      {{ alertes().length }} élève{{ alertes().length > 1 ? 's' : '' }} à suivre · période {{ periode }}
+      {{ alertes().length }} élève{{ alertes().length > 1 ? 's' : '' }} à suivre · période
+      {{ periode }}
     </div>
 
     <ul class="ap-list">
@@ -27,7 +26,9 @@
               <div class="ap-item__nom">{{ a.prenom }} {{ a.nom }}</div>
               <div class="ap-item__kpis">
                 @if (a.total > 0) {
-                  <span class="ap-kpi">📊 {{ a.pct }}% <small>(moy. {{ a.moyenneClasse }}%)</small></span>
+                  <span class="ap-kpi"
+                    >📊 {{ a.pct }}% <small>(moy. {{ a.moyenneClasse }}%)</small></span
+                  >
                 }
                 @if (a.nbAbsences > 0) {
                   <span class="ap-kpi">📅 {{ a.nbAbsences }} abs. / mois</span>
@@ -46,9 +47,7 @@
           </div>
 
           <!-- Action -->
-          <a [routerLink]="['/eleves', a.eleveId]" class="ap-item__btn">
-            Voir →
-          </a>
+          <a [routerLink]="['/eleves', a.eleveId]" class="ap-item__btn"> Voir → </a>
         </li>
       }
     </ul>

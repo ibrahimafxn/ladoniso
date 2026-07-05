@@ -1,4 +1,12 @@
-import { Component, Input, OnChanges, SimpleChanges, inject, signal, computed } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnChanges,
+  SimpleChanges,
+  inject,
+  signal,
+  computed,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AcquisApiService, RadarSectionData } from '../../core/services/acquis-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';

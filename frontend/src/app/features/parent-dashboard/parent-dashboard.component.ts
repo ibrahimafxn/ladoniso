@@ -32,7 +32,14 @@ import { PasseportEleveComponent } from '../passeport-eleve/passeport-eleve.comp
 @Component({
   selector: 'app-parent-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, ChildSwitcherComponent, ParentAiAssistantComponent, BilanSemaineComponent, PasseportEleveComponent],
+  imports: [
+    CommonModule,
+    RouterLink,
+    ChildSwitcherComponent,
+    ParentAiAssistantComponent,
+    BilanSemaineComponent,
+    PasseportEleveComponent,
+  ],
   templateUrl: './parent-dashboard.component.html',
   styleUrls: ['./parent-dashboard.component.scss'],
 })

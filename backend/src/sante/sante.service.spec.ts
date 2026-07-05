@@ -148,5 +148,29 @@ describe('SanteService', () => {
       expect(result.allergies).toBeNull();
       expect(result.pathologies).toBeNull();
     });
+
+    it('normalise les espaces et ne chiffre pas les valeurs vides', async () => {
+      const save = jest.fn().mockResolvedValue(undefined);
+      const eleveDoc = { _id: '1', sante: null as unknown, save };
+      const service = new SanteService(
+        makeModel(eleveDoc) as never,
+        crypto,
+        makeSectionAccess() as never,
+      );
+
+      const result = await service.updateSante('1', {
+        allergies: '  arachides  ',
+        traitements: '   ',
+      });
+
+      expect(result.allergies).toBe('arachides');
+      expect(result.traitements).toBeNull();
+      const stored = eleveDoc.sante as {
+        allergies: string;
+        traitements: null;
+      };
+      expect(crypto.decrypt(stored.allergies)).toBe('arachides');
+      expect(stored.traitements).toBeNull();
+    });
   });
 });

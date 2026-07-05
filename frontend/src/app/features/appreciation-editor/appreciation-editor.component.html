@@ -12,7 +12,6 @@
   } @else {
     <!-- ══ Édition (no-print) ════════════════════════════════════════════ -->
     <div class="ae-edit no-print">
-
       <textarea
         class="ae-textarea"
         [value]="draft()"
@@ -26,7 +25,9 @@
         <div class="ae-suggestion">
           <div class="ae-suggestion-header">
             <span class="ae-suggestion-label">✨ Suggestion IA</span>
-            <button class="ae-suggestion-close" (click)="dismissSuggestion()" title="Fermer">✕</button>
+            <button class="ae-suggestion-close" (click)="dismissSuggestion()" title="Fermer">
+              ✕
+            </button>
           </div>
           <p class="ae-suggestion-text">{{ aiSuggestion() }}</p>
 
@@ -91,7 +92,6 @@
           </button>
         </div>
       </div>
-
     </div>
   }
 </div>

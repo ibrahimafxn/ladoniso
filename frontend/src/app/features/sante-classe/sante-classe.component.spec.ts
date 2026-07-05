@@ -69,4 +69,24 @@ describe('SanteClasseComponent', () => {
     expect(fixture.componentInstance.error()).toBe('Impossible de charger les élèves.');
     expect(fixture.componentInstance.loading()).toBe(false);
   });
+
+  it("ignore les alertes santé vides ou constituées d'espaces", () => {
+    const fixture = TestBed.createComponent(SanteClasseComponent);
+    const component = fixture.componentInstance;
+    const eleve = {
+      _id: 'e1',
+      ecoleId: 'e1',
+      prenom: 'Awa',
+      nom: 'Kone',
+      actif: true,
+      sante: {
+        allergies: '   ',
+        traitements: '',
+        pathologies: null,
+        medecinContact: null,
+      },
+    } as never;
+
+    expect(component.hasAlert(eleve)).toBe(false);
+  });
 });

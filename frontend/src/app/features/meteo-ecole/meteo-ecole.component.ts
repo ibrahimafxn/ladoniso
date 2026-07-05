@@ -16,13 +16,15 @@ interface MeteoResult {
   emoji: string;
   titre: string;
   soustitre: string;
-  score: number;          // 0–100
+  score: number; // 0–100
   indicateurs: Indicateur[];
   couleur: string;
   couleurBg: string;
 }
 
-function round1(n: number) { return Math.round(n * 10) / 10; }
+function round1(n: number) {
+  return Math.round(n * 10) / 10;
+}
 
 @Component({
   selector: 'app-meteo-ecole',
@@ -35,8 +37,12 @@ export class MeteoEcoleComponent {
   private _data = signal<VueEnsemble | null>(null);
   private _alerteCount = signal(0);
 
-  @Input() set data(v: VueEnsemble | null) { this._data.set(v); }
-  @Input() set alerteCount(v: number) { this._alerteCount.set(v); }
+  @Input() set data(v: VueEnsemble | null) {
+    this._data.set(v);
+  }
+  @Input() set alerteCount(v: number) {
+    this._alerteCount.set(v);
+  }
 
   meteo = computed<MeteoResult | null>(() => {
     const d = this._data();
@@ -52,14 +58,15 @@ export class MeteoEcoleComponent {
     const scoreSecurite = 1 - Math.min(sansAutorisation / 5, 1);
 
     const jours7 = d.presences7jours ?? [];
-    const avg7j = jours7.length > 0
-      ? jours7.reduce((s, j) => s + j.tauxPresence, 0) / jours7.length
-      : d.presencesAujourdhui.tauxPresence;
+    const avg7j =
+      jours7.length > 0
+        ? jours7.reduce((s, j) => s + j.tauxPresence, 0) / jours7.length
+        : d.presencesAujourdhui.tauxPresence;
     const scoreTendance = avg7j / 100;
 
     // ── Score global pondéré ───────────────────────────────────────────────
     const score = Math.round(
-      (scorePres * 40 + scoreMsgs * 25 + scoreSecurite * 20 + scoreTendance * 15)
+      scorePres * 40 + scoreMsgs * 25 + scoreSecurite * 20 + scoreTendance * 15,
     );
 
     // ── Indicateurs détaillés ──────────────────────────────────────────────
@@ -72,14 +79,18 @@ export class MeteoEcoleComponent {
       {
         label: 'Messagerie',
         ok: msgs === 0,
-        detail: msgs === 0 ? 'Boîte à jour' : `${msgs} message${msgs > 1 ? 's' : ''} non lu${msgs > 1 ? 's' : ''}`,
+        detail:
+          msgs === 0
+            ? 'Boîte à jour'
+            : `${msgs} message${msgs > 1 ? 's' : ''} non lu${msgs > 1 ? 's' : ''}`,
       },
       {
         label: 'Sécurité sorties',
         ok: sansAutorisation === 0,
-        detail: sansAutorisation === 0
-          ? 'Tous les élèves ont une personne autorisée'
-          : `${sansAutorisation} élève${sansAutorisation > 1 ? 's' : ''} sans autorisation de sortie`,
+        detail:
+          sansAutorisation === 0
+            ? 'Tous les élèves ont une personne autorisée'
+            : `${sansAutorisation} élève${sansAutorisation > 1 ? 's' : ''} sans autorisation de sortie`,
       },
       {
         label: 'Tendance 7 j.',
@@ -106,30 +117,40 @@ export class MeteoEcoleComponent {
     let couleurBg: string;
 
     if (score >= 80) {
-      temps = 'soleil'; emoji = '☀️';
+      temps = 'soleil';
+      emoji = '☀️';
       titre = 'Ensoleillé';
-      soustitre = 'L\'école se porte très bien aujourd\'hui.';
-      couleur = '#059669'; couleurBg = '#ecfdf5';
+      soustitre = "L'école se porte très bien aujourd'hui.";
+      couleur = '#059669';
+      couleurBg = '#ecfdf5';
     } else if (score >= 60) {
-      temps = 'beau'; emoji = '🌤️';
+      temps = 'beau';
+      emoji = '🌤️';
       titre = 'Beau temps';
       soustitre = 'Bonne journée — quelques points à surveiller.';
-      couleur = '#0891b2'; couleurBg = '#ecfeff';
+      couleur = '#0891b2';
+      couleurBg = '#ecfeff';
     } else if (score >= 40) {
-      temps = 'nuageux'; emoji = '⛅';
+      temps = 'nuageux';
+      emoji = '⛅';
       titre = 'Nuageux';
       soustitre = 'Vigilance requise sur plusieurs indicateurs.';
-      couleur = '#d97706'; couleurBg = '#fffbeb';
+      couleur = '#d97706';
+      couleurBg = '#fffbeb';
     } else if (score >= 20) {
-      temps = 'pluie'; emoji = '🌧️';
+      temps = 'pluie';
+      emoji = '🌧️';
       titre = 'Pluvieux';
       soustitre = 'Plusieurs signaux négatifs — action conseillée.';
-      couleur = '#ea580c'; couleurBg = '#fff7ed';
+      couleur = '#ea580c';
+      couleurBg = '#fff7ed';
     } else {
-      temps = 'orage'; emoji = '⛈️';
+      temps = 'orage';
+      emoji = '⛈️';
       titre = 'Orageux';
       soustitre = 'Situation critique — intervention urgente requise.';
-      couleur = '#dc2626'; couleurBg = '#fef2f2';
+      couleur = '#dc2626';
+      couleurBg = '#fef2f2';
     }
 
     return { temps, emoji, titre, soustitre, score, indicateurs, couleur, couleurBg };

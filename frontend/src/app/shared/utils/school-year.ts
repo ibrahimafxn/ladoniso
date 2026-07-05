@@ -15,7 +15,7 @@ export function schoolYearOptions(): string[] {
 export function currentWeekDates(): { dateDebut: string; dateFin: string } {
   const now = new Date();
   const day = now.getDay(); // 0=Sun
-  const diffToMonday = (day === 0 ? -6 : 1 - day);
+  const diffToMonday = day === 0 ? -6 : 1 - day;
   const monday = new Date(now);
   monday.setDate(now.getDate() + diffToMonday);
   const sunday = new Date(monday);

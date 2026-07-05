@@ -263,10 +263,7 @@
             <h2 class="t-section__title">🔍 Élèves à suivre</h2>
             <a routerLink="/acquis" class="t-section__link">Voir les acquis →</a>
           </div>
-          <app-alertes-pedagogiques
-            [sectionId]="mesSections()[0]._id"
-            [periode]="quickPeriode()"
-          />
+          <app-alertes-pedagogiques [sectionId]="mesSections()[0]._id" [periode]="quickPeriode()" />
         </div>
       }
 
@@ -277,10 +274,7 @@
             <h2 class="t-section__title">🕸️ Radar de la classe</h2>
             <a routerLink="/acquis" class="t-section__link">Détail acquis →</a>
           </div>
-          <app-radar-classe
-            [sectionId]="mesSections()[0]._id"
-            [periode]="quickPeriode()"
-          />
+          <app-radar-classe [sectionId]="mesSections()[0]._id" [periode]="quickPeriode()" />
         </div>
       }
 

@@ -53,7 +53,14 @@ describe('UserJourneyService', () => {
       .menuGroupsFor(['DIRECTEUR'])
       .flatMap((group) => group.links.map((link) => link.route));
 
-    expect(soloRoutes).toEqual(['/dashboard', '/pilotage']);
+    expect(soloRoutes).toEqual([
+      '/dashboard',
+      '/pilotage',
+      '/alerte-decrochage',
+      '/registre-ia',
+      '/residence-donnees',
+      '/file-dsar',
+    ]);
     expect(groupRoutes).toEqual(
       expect.arrayContaining(['/eleves', '/sections', '/utilisateurs', '/frais', '/cantine']),
     );
@@ -64,6 +71,10 @@ describe('UserJourneyService', () => {
     expect(service.soloLinksFor(['DIRECTEUR', 'ENSEIGNANT']).map((link) => link.route)).toEqual([
       '/dashboard',
       '/pilotage',
+      '/alerte-decrochage',
+      '/registre-ia',
+      '/residence-donnees',
+      '/file-dsar',
     ]);
   });
 

@@ -13,7 +13,9 @@
   @if (!loading() && !error() && radarData() && radarData()!.domaines.length < 3) {
     <div class="rc-state rc-state--empty">
       Pas assez de domaines évalués pour afficher le radar.<br />
-      <small>Ajoutez des acquis avec des domaines pour visualiser la progression de la classe.</small>
+      <small
+        >Ajoutez des acquis avec des domaines pour visualiser la progression de la classe.</small
+      >
     </div>
   }
 
@@ -27,7 +29,9 @@
         <span class="rc-kpi__lbl">moyenne classe</span>
       </div>
       <div class="rc-meta">
-        <span class="rc-meta__item">📚 {{ data.nbEleves }} élève{{ data.nbEleves > 1 ? 's' : '' }}</span>
+        <span class="rc-meta__item"
+          >📚 {{ data.nbEleves }} élève{{ data.nbEleves > 1 ? 's' : '' }}</span
+        >
         <span class="rc-meta__item">📅 {{ data.periode }}</span>
       </div>
     </div>
@@ -42,11 +46,7 @@
     >
       <!-- Grilles de fond -->
       @for (grid of cfg.grids; track grid.label; let last = $last) {
-        <polygon
-          class="rc-grid"
-          [class.rc-grid--outer]="last"
-          [attr.points]="grid.points"
-        />
+        <polygon class="rc-grid" [class.rc-grid--outer]="last" [attr.points]="grid.points" />
       }
 
       <!-- Axes -->
@@ -55,7 +55,12 @@
       }
 
       <!-- Polygon données -->
-      <polygon class="rc-data" [attr.points]="cfg.dataPoints" [style.stroke]="cfg.fillColor" [style.fill]="cfg.fillColor" />
+      <polygon
+        class="rc-data"
+        [attr.points]="cfg.dataPoints"
+        [style.stroke]="cfg.fillColor"
+        [style.fill]="cfg.fillColor"
+      />
 
       <!-- Points sur chaque axe -->
       @for (axis of cfg.axes; track axis.domaine) {
@@ -80,7 +85,9 @@
             <tspan
               [attr.x]="axis.labelX"
               [attr.dy]="i === 0 ? (axis.lines.length > 1 ? '-0.4em' : '0.35em') : '1.1em'"
-            >{{ line }}</tspan>
+            >
+              {{ line }}
+            </tspan>
           }
         </text>
         <!-- % badge sur chaque axe -->
@@ -90,7 +97,9 @@
           [attr.y]="axis.labelY + (axis.lines.length > 1 ? 22 : 14)"
           [attr.text-anchor]="axis.anchor"
           [style.fill]="axis.color"
-        >{{ axis.pct }}%</text>
+        >
+          {{ axis.pct }}%
+        </text>
       }
 
       <!-- Libellé % moyen au centre -->
@@ -106,7 +115,11 @@
           <span class="rc-legend-name">{{ d.domaine }}</span>
           <span class="rc-legend-pct" [style.color]="pctColor(d.pct)">{{ d.pct }}%</span>
           <div class="rc-legend-bar">
-            <div class="rc-legend-bar__fill" [style.width.%]="d.pct" [style.background]="pctColor(d.pct)"></div>
+            <div
+              class="rc-legend-bar__fill"
+              [style.width.%]="d.pct"
+              [style.background]="pctColor(d.pct)"
+            ></div>
           </div>
         </div>
       }

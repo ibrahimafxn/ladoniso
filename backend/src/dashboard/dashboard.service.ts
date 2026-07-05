@@ -16,6 +16,7 @@ import { Message, MessageDocument } from '../messages/message.schema';
 import { Section, SectionDocument } from '../sections/section.schema';
 import { Evenement, EvenementDocument } from '../agenda/evenement.schema';
 import { Pointage, PointageDocument } from '../pointage/pointage.schema';
+import { CryptoService } from '../crypto/crypto.service';
 
 @Injectable()
 export class DashboardService {
@@ -28,6 +29,7 @@ export class DashboardService {
     @InjectModel(Evenement.name)
     private evenementModel: Model<EvenementDocument>,
     @InjectModel(Pointage.name) private pointageModel: Model<PointageDocument>,
+    private crypto: CryptoService,
   ) {}
 
   /** Compteurs généraux de l'école */
@@ -167,31 +169,43 @@ export class DashboardService {
   /** Alertes santé + personnes manquantes */
   async getAlertesSecurite(ecoleId: string) {
     const id = new Types.ObjectId(ecoleId);
-    const [avecAllergie, avecTraitement, sansSortieAutorisee] =
-      await Promise.all([
-        this.eleveModel
-          .countDocuments({
-            ecoleId: id,
-            actif: true,
-            'sante.allergies': { $exists: true, $ne: null },
-          })
-          .exec(),
-        this.eleveModel
-          .countDocuments({
-            ecoleId: id,
-            actif: true,
-            'sante.traitements': { $exists: true, $ne: null },
-          })
-          .exec(),
-        this.eleveModel
-          .countDocuments({
-            ecoleId: id,
-            actif: true,
-            personnesAutorisees: { $size: 0 },
-          })
-          .exec(),
-      ]);
+    const [elevesAvecSante, sansSortieAutorisee] = await Promise.all([
+      this.eleveModel
+        .find({
+          ecoleId: id,
+          actif: true,
+          sante: { $ne: null },
+        })
+        .select('sante.allergies sante.traitements')
+        .lean()
+        .exec(),
+      this.eleveModel
+        .countDocuments({
+          ecoleId: id,
+          actif: true,
+          personnesAutorisees: { $size: 0 },
+        })
+        .exec(),
+    ]);
+
+    const avecAllergie = elevesAvecSante.filter((eleve) =>
+      this.hasMeaningfulEncryptedValue(eleve.sante?.allergies),
+    ).length;
+    const avecTraitement = elevesAvecSante.filter((eleve) =>
+      this.hasMeaningfulEncryptedValue(eleve.sante?.traitements),
+    ).length;
+
     return { avecAllergie, avecTraitement, sansSortieAutorisee };
+  }
+
+  private hasMeaningfulEncryptedValue(value?: string | null): boolean {
+    if (!value) return false;
+    try {
+      return !!this.crypto.decryptIfPresent(value)?.trim();
+    } catch {
+      // Une donnée chiffrée invalide ne doit pas devenir une fausse alerte santé.
+      return false;
+    }
   }
 
   /** Vue d'ensemble pour le directeur */

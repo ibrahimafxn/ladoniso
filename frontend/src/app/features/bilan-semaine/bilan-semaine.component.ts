@@ -1,12 +1,25 @@
-import { Component, Input, OnChanges, SimpleChanges, inject, signal, computed } from '@angular/core';
+import {
+  Component,
+  Input,
+  OnChanges,
+  SimpleChanges,
+  inject,
+  signal,
+  computed,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ParentApiService, BilanSemaineData } from '../../core/services/parent-api.service';
 import { currentWeekDates } from '../../shared/utils/school-year';
 
 const TYPE_LABELS: Record<string, string> = {
-  SORTIE: 'Sortie', REUNION: 'Réunion', CONGE: 'Congé',
-  ACTIVITE: 'Activité', RAPPEL: 'Rappel', INTERVENANT: 'Intervenant',
-  RYTHME: 'Rythme', AUTRE: 'Événement',
+  SORTIE: 'Sortie',
+  REUNION: 'Réunion',
+  CONGE: 'Congé',
+  ACTIVITE: 'Activité',
+  RAPPEL: 'Rappel',
+  INTERVENANT: 'Intervenant',
+  RYTHME: 'Rythme',
+  AUTRE: 'Événement',
 };
 
 @Component({
@@ -58,7 +71,9 @@ export class BilanSemaineComponent implements OnChanges {
     const ev = this.data()?.nextEvent;
     if (!ev) return null;
     const date = new Date(ev.dateDebut).toLocaleDateString('fr-FR', {
-      weekday: 'short', day: 'numeric', month: 'short',
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
     });
     const type = TYPE_LABELS[ev.type] ?? 'Événement';
     return { titre: ev.titre, date, type };
@@ -72,8 +87,14 @@ export class BilanSemaineComponent implements OnChanges {
     this.loading.set(true);
     this.error.set(false);
     this.parentApi.getBilanSemaine(this.eleveId, this.week.dateDebut, this.week.dateFin).subscribe({
-      next: (d) => { this.data.set(d); this.loading.set(false); },
-      error: () => { this.error.set(true); this.loading.set(false); },
+      next: (d) => {
+        this.data.set(d);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set(true);
+        this.loading.set(false);
+      },
     });
   }
 }

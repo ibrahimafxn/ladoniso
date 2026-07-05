@@ -141,7 +141,9 @@
           <section class="bulletin-section">
             <h2 class="bulletin-section-title">
               Compétences ({{ trimestreLabel() }}) —
-              {{ b.acquis.filter(a => a.niveau === 'acquis').length }}/{{ b.acquis.length }}
+              {{ b.acquis.filter(a => a.niveau === 'acquis').length }}/{{
+                b.acquis.length
+              }}
               acquises ({{ pct(b) }}%)
             </h2>
             <p class="bulletin-echelle">

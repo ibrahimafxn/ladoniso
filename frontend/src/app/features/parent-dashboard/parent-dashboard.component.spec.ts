@@ -250,10 +250,42 @@ describe('ParentDashboardComponent', () => {
     component.selectedChildSummary.set(
       makeSummary(ENFANTS[0], {
         presences: [
-          { _id: 'p1', ecoleId: 'ecole-1', eleveId: 'child-a', date: '2026-05-01', session: 'matin', statut: 'present', saisiPar: 'u1' },
-          { _id: 'p2', ecoleId: 'ecole-1', eleveId: 'child-a', date: '2026-05-02', session: 'matin', statut: 'cantine', saisiPar: 'u1' },
-          { _id: 'p3', ecoleId: 'ecole-1', eleveId: 'child-a', date: '2026-05-03', session: 'matin', statut: 'absent', saisiPar: 'u1' },
-          { _id: 'p4', ecoleId: 'ecole-1', eleveId: 'child-a', date: '2026-05-04', session: 'matin', statut: 'justifie', saisiPar: 'u1' },
+          {
+            _id: 'p1',
+            ecoleId: 'ecole-1',
+            eleveId: 'child-a',
+            date: '2026-05-01',
+            session: 'matin',
+            statut: 'present',
+            saisiPar: 'u1',
+          },
+          {
+            _id: 'p2',
+            ecoleId: 'ecole-1',
+            eleveId: 'child-a',
+            date: '2026-05-02',
+            session: 'matin',
+            statut: 'cantine',
+            saisiPar: 'u1',
+          },
+          {
+            _id: 'p3',
+            ecoleId: 'ecole-1',
+            eleveId: 'child-a',
+            date: '2026-05-03',
+            session: 'matin',
+            statut: 'absent',
+            saisiPar: 'u1',
+          },
+          {
+            _id: 'p4',
+            ecoleId: 'ecole-1',
+            eleveId: 'child-a',
+            date: '2026-05-04',
+            session: 'matin',
+            statut: 'justifie',
+            saisiPar: 'u1',
+          },
         ],
       }),
     );

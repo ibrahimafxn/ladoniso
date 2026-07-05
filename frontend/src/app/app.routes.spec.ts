@@ -88,7 +88,7 @@ describe('app routes access rules', () => {
     }
   });
 
-  it("réserve la fiche bulletin détaillée au parent concerné et au personnel autorisé", () => {
+  it('réserve la fiche bulletin détaillée au parent concerné et au personnel autorisé', () => {
     expectGuards('bulletin/:eleveId', [authGuard, schoolOnlyGuard, rolesGuard]);
     expect(roles('bulletin/:eleveId')).toEqual(['PARENT', 'DIRECTEUR', 'ADMIN', 'ENSEIGNANT']);
   });

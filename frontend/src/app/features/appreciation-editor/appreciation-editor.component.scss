@@ -35,7 +35,9 @@
   cursor: pointer;
   transition: background 0.15s;
 
-  &:hover { background: #f5f3ff; }
+  &:hover {
+    background: #f5f3ff;
+  }
 }
 
 /* ── Édition ────────────────────────────────────────────────── */
@@ -57,7 +59,9 @@
   line-height: 1.5;
   color: var(--surface-fg, #1a1a1a);
   outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
 
   &:focus {
     border-color: #6366f1;
@@ -98,7 +102,9 @@
   padding: 0;
   line-height: 1;
 
-  &:hover { color: #374151; }
+  &:hover {
+    color: #374151;
+  }
 }
 
 .ae-suggestion-text {
@@ -169,7 +175,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  transition: opacity 0.15s, background 0.15s;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
 
   &:disabled {
     opacity: 0.55;
@@ -181,28 +189,37 @@
     color: #5b21b6;
     border: 1px solid #ddd6fe;
 
-    &:hover:not(:disabled) { background: #ddd6fe; }
+    &:hover:not(:disabled) {
+      background: #ddd6fe;
+    }
   }
 
   &--accept {
     background: #7c3aed;
     color: #fff;
 
-    &:hover:not(:disabled) { background: #6d28d9; }
+    &:hover:not(:disabled) {
+      background: #6d28d9;
+    }
   }
 
-  &--dismiss, &--cancel {
+  &--dismiss,
+  &--cancel {
     background: #f3f4f6;
     color: #6b7280;
 
-    &:hover:not(:disabled) { background: #e5e7eb; }
+    &:hover:not(:disabled) {
+      background: #e5e7eb;
+    }
   }
 
   &--save {
     background: #4f46e5;
     color: #fff;
 
-    &:hover:not(:disabled) { background: #4338ca; }
+    &:hover:not(:disabled) {
+      background: #4338ca;
+    }
   }
 }
 
@@ -223,7 +240,9 @@
 }
 
 @keyframes ae-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .ae-error {

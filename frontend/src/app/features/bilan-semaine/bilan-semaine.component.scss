@@ -9,7 +9,9 @@
   gap: 0.6rem;
   margin-bottom: 0.75rem;
 
-  &__icon { font-size: 1.2rem; }
+  &__icon {
+    font-size: 1.2rem;
+  }
 
   &__title {
     font-size: 0.9rem;
@@ -24,17 +26,21 @@
 }
 
 /* ── États ────────────────────────────────────────────────────────────*/
-.bs-loading, .bs-error {
+.bs-loading,
+.bs-error {
   padding: 1.25rem;
   text-align: center;
   font-size: 0.85rem;
   color: var(--surface-fg-muted, #888);
 }
-.bs-error { color: #dc2626; }
+.bs-error {
+  color: #dc2626;
+}
 
 .bs-spinner {
   display: inline-block;
-  width: 15px; height: 15px;
+  width: 15px;
+  height: 15px;
   border: 2px solid #e5e7eb;
   border-top-color: #6366f1;
   border-radius: 50%;
@@ -42,7 +48,11 @@
   vertical-align: middle;
   margin-right: 0.4rem;
 }
-@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 /* ── Grille 2×2 ────────────────────────────────────────────────────── */
 .bs-grid {
@@ -59,10 +69,18 @@
   flex-direction: column;
   gap: 0.15rem;
 
-  &--presences { background: #f0fdf4; }
-  &--acquis    { background: #faf5ff; }
-  &--photos    { background: #ecfeff; }
-  &--event     { background: #fffbeb; }
+  &--presences {
+    background: #f0fdf4;
+  }
+  &--acquis {
+    background: #faf5ff;
+  }
+  &--photos {
+    background: #ecfeff;
+  }
+  &--event {
+    background: #fffbeb;
+  }
 
   &__label {
     font-size: 0.7rem;
@@ -78,7 +96,9 @@
     font-weight: 800;
     line-height: 1;
 
-    &--muted { color: #94a3b8; }
+    &--muted {
+      color: #94a3b8;
+    }
   }
 
   &__denom {
@@ -102,12 +122,19 @@
 }
 
 .bs-dot {
-  width: 14px; height: 14px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
 
-  &--ok  { background: #059669; }
-  &--ko  { background: #ef4444; }
-  &--nd  { background: #e5e7eb; }
+  &--ok {
+    background: #059669;
+  }
+  &--ko {
+    background: #ef4444;
+  }
+  &--nd {
+    background: #e5e7eb;
+  }
 }
 
 .bs-bar {
@@ -171,7 +198,9 @@
   text-decoration: none;
   margin-top: auto;
 
-  &:hover { text-decoration: underline; }
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 /* ── Événement ────────────────────────────────────────────────────────*/

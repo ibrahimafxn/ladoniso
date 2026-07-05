@@ -5,6 +5,7 @@ import { App } from 'supertest/types';
 import { JwtService } from '@nestjs/jwt';
 import { getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
 import { AppModule } from './../src/app.module';
 import { AuthService } from './../src/auth/auth.service';
 import { UploadService } from './../src/upload/upload.service';
@@ -26,8 +27,6 @@ import { TypeEvenement } from './../src/agenda/evenement.schema';
 
 // ── Variables d'environnement pour les tests ──────────────────────────────
 const JWT_SECRET = 'ci-test-secret-256-bits-minimum-length-here';
-process.env['MONGO_URI'] =
-  process.env['MONGO_URI'] ?? 'mongodb://localhost:27017/ent_e2e_test';
 process.env['JWT_SECRET'] = JWT_SECRET;
 process.env['KEYCLOAK_AUTH_SERVER_URL'] = 'http://localhost:8080';
 process.env['KEYCLOAK_REALM'] = 'ent-maternelle';
@@ -43,6 +42,17 @@ process.env['MINIO_ACCESS_KEY'] = 'minioadmin';
 process.env['MINIO_SECRET_KEY'] = 'ci-test-secret';
 process.env['MINIO_BUCKET_PHOTOS'] = 'ent-photos-test';
 process.env['ENCRYPTION_KEY'] = 'a'.repeat(64);
+
+// Base strictement éphémère : cette suite exécute des deleteMany globaux.
+// Ne jamais réutiliser MONGO_URI du poste, qui peut viser Atlas.
+let mongoServer: MongoMemoryServer;
+beforeAll(async () => {
+  mongoServer = await MongoMemoryServer.create();
+  process.env['MONGO_URI'] = mongoServer.getUri();
+});
+afterAll(async () => {
+  await mongoServer?.stop();
+});
 
 // ── Helpers ───────────────────────────────────────────────────────────────
 function makeToken(

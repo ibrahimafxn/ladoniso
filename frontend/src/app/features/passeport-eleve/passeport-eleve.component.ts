@@ -124,9 +124,7 @@ export class PasseportEleveComponent implements OnInit {
     return age;
   });
 
-  initiales = computed(() =>
-    `${this.prenom[0] ?? ''}${this.nom[0] ?? ''}`.toUpperCase(),
-  );
+  initiales = computed(() => `${this.prenom[0] ?? ''}${this.nom[0] ?? ''}`.toUpperCase());
 
   avatarColor = computed(() => {
     if (this.genre === 'Fille') return { bg: '#fce7f3', fg: '#be185d' };
@@ -163,17 +161,26 @@ export class PasseportEleveComponent implements OnInit {
   print(): void {
     this.printing.set(true);
     const content = document.querySelector('.pe-book');
-    if (!content) { this.printing.set(false); return; }
+    if (!content) {
+      this.printing.set(false);
+      return;
+    }
 
     const styles = Array.from(document.styleSheets)
       .flatMap((ss) => {
-        try { return Array.from(ss.cssRules).map((r) => r.cssText); }
-        catch { return []; }
+        try {
+          return Array.from(ss.cssRules).map((r) => r.cssText);
+        } catch {
+          return [];
+        }
       })
       .join('\n');
 
     const win = window.open('', '_blank', 'width=900,height=700');
-    if (!win) { this.printing.set(false); return; }
+    if (!win) {
+      this.printing.set(false);
+      return;
+    }
 
     win.document.write(`<!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">

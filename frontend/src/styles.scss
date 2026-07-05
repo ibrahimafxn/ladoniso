@@ -451,7 +451,12 @@ main.app-main--login {
 .main-nav {
   width: var(--nav-width);
   height: 100vh;
-  background: linear-gradient(185deg, var(--color-nav-bg) 0%, var(--color-nav-bg-strong) 60%, var(--color-nav-bg) 100%);
+  background: linear-gradient(
+    185deg,
+    var(--color-nav-bg) 0%,
+    var(--color-nav-bg-strong) 60%,
+    var(--color-nav-bg) 100%
+  );
   display: flex;
   flex-direction: column;
   position: fixed;
@@ -509,7 +514,9 @@ main.app-main--login {
   .nav-solo a.active {
     background: rgba(255, 255, 255, 0.16);
     color: #fff7ed;
-    &::before { background: var(--color-accent); }
+    &::before {
+      background: var(--color-accent);
+    }
   }
   .nav-list a:hover,
   .nav-tool:hover,
@@ -527,7 +534,9 @@ main.app-main--login {
   .nav-solo a.active {
     background: rgba(255, 255, 255, 0.16);
     color: #ecfeff;
-    &::before { background: var(--color-accent); }
+    &::before {
+      background: var(--color-accent);
+    }
   }
   .nav-list a:hover,
   .nav-tool:hover,
@@ -622,7 +631,7 @@ main.app-main--login {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255,255,255,0.67);
+  color: rgba(255, 255, 255, 0.67);
 }
 
 .nav-role-card__title {
@@ -633,7 +642,7 @@ main.app-main--login {
 
 .nav-role-card__hint {
   font-size: 0.7rem;
-  color: rgba(255,255,255,0.72);
+  color: rgba(255, 255, 255, 0.72);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -730,7 +739,7 @@ main.app-main--login {
 /* Section heading */
 .nav-section-head {
   margin: 0.4rem 0.7rem 0.25rem;
-  color: rgba(255,255,255,0.66);
+  color: rgba(255, 255, 255, 0.66);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -1561,7 +1570,11 @@ main[data-role-ui='platform'] {
 .eleve-card,
 .section-card,
 .message-item {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--color-surface) 96%, transparent) 0%, color-mix(in srgb, var(--color-surface-alt) 92%, transparent) 100%);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-surface) 96%, transparent) 0%,
+    color-mix(in srgb, var(--color-surface-alt) 92%, transparent) 100%
+  );
   border: 1px solid color-mix(in srgb, var(--color-accent) 18%, var(--color-border));
   position: relative;
   overflow: hidden;
@@ -4179,7 +4192,11 @@ html.dark .ed-resp-type {
     align-items: stretch;
     text-align: left;
     gap: 0.6rem;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.98) 0%, rgba(247, 241, 231, 0.97) 100%);
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.98) 0%,
+      rgba(247, 241, 231, 0.97) 100%
+    );
     color: var(--color-text);
     border: 1px solid rgba(22, 96, 63, 0.16);
     box-shadow: 0 12px 28px rgba(16, 57, 28, 0.08);
@@ -10777,7 +10794,12 @@ html.dark .blog-album-card {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0%, transparent 30%, rgba(22, 96, 63, 0.12) 100%);
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      transparent 30%,
+      rgba(22, 96, 63, 0.12) 100%
+    );
     pointer-events: none;
   }
 
@@ -10848,7 +10870,11 @@ html.dark .blog-album-card {
 
   /* Carte blanche */
   .hero-card {
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 243, 199, 0.92) 100%);
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.96) 0%,
+      rgba(255, 243, 199, 0.92) 100%
+    );
     backdrop-filter: blur(10px);
     border-radius: 18px;
     padding: 0.95rem 2.2rem;
@@ -11929,7 +11955,7 @@ html[dir='rtl'] {
   left: 0;
   right: 0;
   z-index: 1000;
-  background: linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(251,245,236,0.98) 100%);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(251, 245, 236, 0.98) 100%);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   backdrop-filter: saturate(180%) blur(20px);
   border-top: 1px solid color-mix(in srgb, var(--color-border) 65%, transparent);
@@ -13778,4 +13804,3 @@ html[dir='rtl'] {
     max-width: 100%;
   }
 }
-

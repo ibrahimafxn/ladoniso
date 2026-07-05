@@ -19,6 +19,10 @@ import mongoose from 'mongoose';
 import { hash } from 'bcryptjs';
 
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
+// _id STABLE de l'école : garantit l'idempotence. Sans cela, chaque exécution
+// régénérait un _id et orphelinait toutes les données liées (users, cantine,
+// galerie, frais, évaluations…). NE PAS modifier — c'est l'id historique.
+const ECOLE_ID = '6a484582a1ff489a698f1e1b';
 const SLUG = 'epv-les-collinettes';
 const ADMIN_EMAIL = 'direction@epvlescollinettes.ci'; // À CONFIRMER
 const ADMIN_PASSWORD = 'Collinettes2026!'; // identifiant de démonstration
@@ -96,86 +100,93 @@ async function main() {
   const User = mongoose.model('SeedUser', UserSchema);
   const Section = mongoose.model('SeedSection', SectionSchema);
 
-  // ── Nettoyage du périmètre propre (idempotence) ──
-  const existing = await School.findOne({
-    $or: [{ slug: SLUG }, { adminEmail: ADMIN_EMAIL }],
-  }).lean();
-  if (existing) {
-    await Section.deleteMany({ ecoleId: existing._id });
-    await School.deleteOne({ _id: existing._id });
-  }
-  await User.deleteOne({ email: ADMIN_EMAIL });
+  const ecoleObjId = new mongoose.Types.ObjectId(ECOLE_ID);
 
-  // ── École ──
-  const ecole = await School.create({
-    nom: 'EPV Les Collinettes',
-    slug: SLUG,
-    ville: 'Abidjan',
-    pays: 'CI',
-    typeEtablissement: 'maternelle_primaire', // maternelle + primaire (prog. français)
-    adminEmail: ADMIN_EMAIL,
-    statut: 'active',
-    devise: 'XOF',
-    telephone: '+225 27 22 40 28 54', // annuaire GoAfricaOnline
-    adresse: 'Cocody Angré, à proximité du nouveau CHU',
-    emailEtablissement: 'contact@epvlescollinettes.ci', // À CONFIRMER
-    siteWeb: 'https://www.epvlescollinettes.com',
-    latitude: 5.396, // Cocody Angré (approx.) — À VÉRIFIER
-    longitude: -3.985,
-    statutGeolocalisation: 'a_verifier',
-    sourceGeolocalisation: 'seed_demo',
-    typeGestion: 'prive_laic',
-    numeroAgrement: null, // À CONFIRMER
-    dateOuverture: null, // À CONFIRMER
-    regime: 'externat',
-    regionDrena: 'Abidjan 4', // Cocody ⊂ DRENA Abidjan 4 — À VÉRIFIER
-    departement: 'Abidjan',
-    commune: 'Cocody',
-    quartier: 'Angré',
-    zoneImplantation: 'urbaine',
-    directeurNom: 'Directrice — EPV Les Collinettes', // À CONFIRMER
-    directeurTelephone: '+225 07 48 48 42 42', // annuaire GoAfricaOnline
-    directeurEmail: ADMIN_EMAIL,
-    adminCompteActif: true,
-  });
-
-  // ── Compte de direction (démo) ──
-  const passwordHash = await hash(ADMIN_PASSWORD, 10);
-  await User.create({
-    email: ADMIN_EMAIL,
-    passwordHash,
-    roles: ['ADMIN', 'DIRECTEUR'],
-    ecoleId: ecole._id.toString(),
-    nom: 'Direction',
-    prenom: 'EPV Les Collinettes',
-    isDemo: true,
-  });
-
-  // ── Classes (programme français : maternelle + primaire) ──
-  const niveaux: Array<{ niveau: string; nom: string; capacite: number }> = [
-    { niveau: 'PS', nom: 'Petite Section', capacite: 25 },
-    { niveau: 'MS', nom: 'Moyenne Section', capacite: 25 },
-    { niveau: 'GS', nom: 'Grande Section', capacite: 28 },
-    { niveau: 'CP1', nom: 'CP', capacite: 30 },
-    { niveau: 'CE1', nom: 'CE1', capacite: 30 },
-    { niveau: 'CM2', nom: 'CM2', capacite: 32 },
-  ];
-  await Section.insertMany(
-    niveaux.map((n) => ({
-      ecoleId: ecole._id,
-      nom: n.nom,
-      niveau: n.niveau,
-      capacite: n.capacite,
-      anneeScol: ANNEE_SCOL,
-      active: true,
-    })),
+  // ── École (UPSERT sur _id stable) ──
+  // ⚠️ NON destructif : on n'efface JAMAIS l'école ni ses sections. Le relancer
+  // met à jour les champs sans changer l'_id → aucun lien orphelin.
+  await School.updateOne(
+    { _id: ecoleObjId },
+    {
+      $set: {
+        nom: 'EPV Les Collinettes',
+        slug: SLUG,
+        ville: 'Abidjan',
+        pays: 'CI',
+        typeEtablissement: 'maternelle_primaire', // maternelle + primaire (prog. français)
+        adminEmail: ADMIN_EMAIL,
+        statut: 'active',
+        devise: 'XOF',
+        telephone: '+225 27 22 40 28 54', // annuaire GoAfricaOnline
+        adresse: 'Cocody Angré, à proximité du nouveau CHU',
+        emailEtablissement: 'contact@epvlescollinettes.ci', // À CONFIRMER
+        siteWeb: 'https://www.epvlescollinettes.com',
+        latitude: 5.396, // Cocody Angré (approx.) — À VÉRIFIER
+        longitude: -3.985,
+        statutGeolocalisation: 'a_verifier',
+        sourceGeolocalisation: 'seed_demo',
+        typeGestion: 'prive_laic',
+        regime: 'externat',
+        regionDrena: 'Abidjan 4', // Cocody ⊂ DRENA Abidjan 4 — À VÉRIFIER
+        departement: 'Abidjan',
+        commune: 'Cocody',
+        quartier: 'Angré',
+        zoneImplantation: 'urbaine',
+        directeurNom: 'Directrice — EPV Les Collinettes', // À CONFIRMER
+        directeurTelephone: '+225 07 48 48 42 42', // annuaire GoAfricaOnline
+        directeurEmail: ADMIN_EMAIL,
+        adminCompteActif: true,
+      },
+    },
+    { upsert: true },
   );
 
-  console.log('✅ EPV Les Collinettes seedée.');
-  console.log(`   école _id : ${ecole._id.toString()}`);
+  // ── Compte de direction (démo, UPSERT par email) ──
+  const passwordHash = await hash(ADMIN_PASSWORD, 10);
+  await User.updateOne(
+    { email: ADMIN_EMAIL },
+    {
+      $set: {
+        passwordHash,
+        roles: ['ADMIN', 'DIRECTEUR'],
+        ecoleId: ECOLE_ID,
+        nom: 'Direction',
+        prenom: 'EPV Les Collinettes',
+        isDemo: true,
+      },
+    },
+    { upsert: true },
+  );
+
+  // ── Classes : créées UNIQUEMENT si absentes (ne jamais réorpheliner les
+  //    sectionId déjà référencés par les évaluations / emplois du temps) ──
+  const nbSections = await Section.countDocuments({ ecoleId: ecoleObjId });
+  if (nbSections === 0) {
+    const niveaux: Array<{ niveau: string; nom: string; capacite: number }> = [
+      { niveau: 'PS', nom: 'Petite Section', capacite: 25 },
+      { niveau: 'MS', nom: 'Moyenne Section', capacite: 25 },
+      { niveau: 'GS', nom: 'Grande Section', capacite: 28 },
+      { niveau: 'CP1', nom: 'CP', capacite: 30 },
+      { niveau: 'CE1', nom: 'CE1', capacite: 30 },
+      { niveau: 'CM2', nom: 'CM2', capacite: 32 },
+    ];
+    await Section.insertMany(
+      niveaux.map((n) => ({
+        ecoleId: ecoleObjId,
+        nom: n.nom,
+        niveau: n.niveau,
+        capacite: n.capacite,
+        anneeScol: ANNEE_SCOL,
+        active: true,
+      })),
+    );
+  }
+
+  console.log('✅ EPV Les Collinettes seedée (idempotent, _id stable).');
+  console.log(`   école _id : ${ECOLE_ID}`);
+  console.log(`   sections  : ${nbSections === 0 ? 6 : nbSections} (préservées)`);
   console.log(`   portail   : /login/${SLUG}`);
   console.log(`   direction : ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
-  console.log(`   classes   : ${niveaux.length} (${ANNEE_SCOL})`);
 
   await mongoose.disconnect();
 }

@@ -78,7 +78,9 @@ export class SanteClasseComponent implements OnInit {
   }
 
   hasAlert(e: EleveAvecSante): boolean {
-    return !!(e.sante?.allergies || e.sante?.traitements || e.sante?.pathologies);
+    return [e.sante?.allergies, e.sante?.traitements, e.sante?.pathologies].some(
+      (value) => !!value?.trim(),
+    );
   }
 
   initiales(e: Eleve): string {

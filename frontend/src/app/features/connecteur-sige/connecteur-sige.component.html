@@ -40,10 +40,9 @@
       <div class="qualite-head">
         <h2>Qualité de la donnée remontée</h2>
         <p class="hint">
-          Indice mesuré sur {{ q.meta.nbEtablissements }} établissement(s) —
-          complétude, fraîcheur et cohérence. Un flux dont la cohérence est
-          &lt; {{ q.meta.seuilBloquantCoherence }} est marqué « à corriger » et
-          n'est pas transmis au SIGE.
+          Indice mesuré sur {{ q.meta.nbEtablissements }} établissement(s) — complétude, fraîcheur
+          et cohérence. Un flux dont la cohérence est &lt; {{ q.meta.seuilBloquantCoherence }} est
+          marqué « à corriger » et n'est pas transmis au SIGE.
         </p>
       </div>
 
@@ -145,11 +144,7 @@
                   {{ e.anomalies.length ? e.anomalies.join(' · ') : '—' }}
                 </td>
                 <td>
-                  {{
-                    e.joursDepuisMaj === null
-                      ? 'inconnue'
-                      : 'il y a ' + e.joursDepuisMaj + ' j'
-                  }}
+                  {{ e.joursDepuisMaj === null ? 'inconnue' : 'il y a ' + e.joursDepuisMaj + ' j' }}
                 </td>
               </tr>
             }

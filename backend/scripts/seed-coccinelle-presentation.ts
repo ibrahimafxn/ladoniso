@@ -2,7 +2,7 @@
  * Seed de presentation pour une ecole maternelle/primaire.
  *
  * Usage:
- *   npm run seed:coccinelle-presentation -- <ecoleId|nom_ou_partie_du_nom> [--to=YYYY-MM-DD] [--dry-run]
+ *   npm run seed:coccinelle-presentation -- <ecoleId|nom_ou_partie_du_nom> [--to=YYYY-MM-DD] [--compact] [--dry-run]
  *
  * Objectif:
  * - prendre une ecole existante (ex: La Coccinelle Montessori)
@@ -34,33 +34,98 @@ const DEMO_PASSWORD = 'Doniso2026!';
 const args = process.argv.slice(2);
 const selectorArg = args.find((arg) => !arg.startsWith('--'));
 const dryRun = args.includes('--dry-run');
-const toArg = args.find((arg) => arg.startsWith('--to='))?.split('=')[1] ?? DEFAULT_TO_ISO;
+const compactMode = args.includes('--compact');
+const toArg =
+  args.find((arg) => arg.startsWith('--to='))?.split('=')[1] ?? DEFAULT_TO_ISO;
 
 if (!/^\d{4}-\d{2}-\d{2}$/.test(toArg)) {
   console.error('--to doit etre au format YYYY-MM-DD');
   process.exit(1);
 }
 
-const School = mongoose.model('CoccinelleSchool', new mongoose.Schema({}, { collection: 'schools', strict: false }));
-const User = mongoose.model('CoccinelleUser', new mongoose.Schema({}, { collection: 'users', strict: false }));
-const Section = mongoose.model('CoccinelleSection', new mongoose.Schema({}, { collection: 'sections', strict: false }));
-const Eleve = mongoose.model('CoccinelleEleve', new mongoose.Schema({}, { collection: 'eleves', strict: false }));
-const Presence = mongoose.model('CoccinellePresence', new mongoose.Schema({}, { collection: 'presences', strict: false }));
-const VieQuotidienne = mongoose.model('CoccinelleVieQuotidienne', new mongoose.Schema({}, { collection: 'vie_quotidienne', strict: false }));
-const Evaluation = mongoose.model('CoccinelleEvaluation', new mongoose.Schema({}, { collection: 'evaluations', strict: false }));
-const Acquis = mongoose.model('CoccinelleAcquis', new mongoose.Schema({}, { collection: 'acquis', strict: false }));
-const Evenement = mongoose.model('CoccinelleEvenement', new mongoose.Schema({}, { collection: 'evenements', strict: false }));
-const Message = mongoose.model('CoccinelleMessage', new mongoose.Schema({}, { collection: 'messages', strict: false }));
-const Appreciation = mongoose.model('CoccinelleAppreciation', new mongoose.Schema({}, { collection: 'appreciations', strict: false }));
-const Notification = mongoose.model('CoccinelleNotification', new mongoose.Schema({}, { collection: 'notifications', strict: false }));
-const Frais = mongoose.model('CoccinelleFrais', new mongoose.Schema({}, { collection: 'frais', strict: false }));
-const Paiement = mongoose.model('CoccinellePaiement', new mongoose.Schema({}, { collection: 'paiements', strict: false }));
-const JustificatifAbsence = mongoose.model('CoccinelleJustificatifAbsence', new mongoose.Schema({}, { collection: 'justificatifs_absence', strict: false }));
-const PilotageSnapshot = mongoose.model('CoccinellePilotageSnapshot', new mongoose.Schema({}, { collection: 'pilotage_snapshots', strict: false }));
-const TeacherProfile = mongoose.model('CoccinelleTeacherProfile', new mongoose.Schema({}, { collection: 'teacher_profiles', strict: false }));
-const PortfolioItem = mongoose.model('CoccinellePortfolioItem', new mongoose.Schema({}, { collection: 'portfolio_items', strict: false }));
-const CantineMenu = mongoose.model('CoccinelleCantineMenu', new mongoose.Schema({}, { collection: 'cantine_menus', strict: false }));
-const EcoleProgramme = mongoose.model('CoccinelleEcoleProgramme', new mongoose.Schema({}, { collection: 'ecole_programmes', strict: false }));
+const School = mongoose.model(
+  'CoccinelleSchool',
+  new mongoose.Schema({}, { collection: 'schools', strict: false }),
+);
+const User = mongoose.model(
+  'CoccinelleUser',
+  new mongoose.Schema({}, { collection: 'users', strict: false }),
+);
+const Section = mongoose.model(
+  'CoccinelleSection',
+  new mongoose.Schema({}, { collection: 'sections', strict: false }),
+);
+const Eleve = mongoose.model(
+  'CoccinelleEleve',
+  new mongoose.Schema({}, { collection: 'eleves', strict: false }),
+);
+const Presence = mongoose.model(
+  'CoccinellePresence',
+  new mongoose.Schema({}, { collection: 'presences', strict: false }),
+);
+const VieQuotidienne = mongoose.model(
+  'CoccinelleVieQuotidienne',
+  new mongoose.Schema({}, { collection: 'vie_quotidienne', strict: false }),
+);
+const Evaluation = mongoose.model(
+  'CoccinelleEvaluation',
+  new mongoose.Schema({}, { collection: 'evaluations', strict: false }),
+);
+const Acquis = mongoose.model(
+  'CoccinelleAcquis',
+  new mongoose.Schema({}, { collection: 'acquis', strict: false }),
+);
+const Evenement = mongoose.model(
+  'CoccinelleEvenement',
+  new mongoose.Schema({}, { collection: 'evenements', strict: false }),
+);
+const Message = mongoose.model(
+  'CoccinelleMessage',
+  new mongoose.Schema({}, { collection: 'messages', strict: false }),
+);
+const Appreciation = mongoose.model(
+  'CoccinelleAppreciation',
+  new mongoose.Schema({}, { collection: 'appreciations', strict: false }),
+);
+const Notification = mongoose.model(
+  'CoccinelleNotification',
+  new mongoose.Schema({}, { collection: 'notifications', strict: false }),
+);
+const Frais = mongoose.model(
+  'CoccinelleFrais',
+  new mongoose.Schema({}, { collection: 'frais', strict: false }),
+);
+const Paiement = mongoose.model(
+  'CoccinellePaiement',
+  new mongoose.Schema({}, { collection: 'paiements', strict: false }),
+);
+const JustificatifAbsence = mongoose.model(
+  'CoccinelleJustificatifAbsence',
+  new mongoose.Schema(
+    {},
+    { collection: 'justificatifs_absence', strict: false },
+  ),
+);
+const PilotageSnapshot = mongoose.model(
+  'CoccinellePilotageSnapshot',
+  new mongoose.Schema({}, { collection: 'pilotage_snapshots', strict: false }),
+);
+const TeacherProfile = mongoose.model(
+  'CoccinelleTeacherProfile',
+  new mongoose.Schema({}, { collection: 'teacher_profiles', strict: false }),
+);
+const PortfolioItem = mongoose.model(
+  'CoccinellePortfolioItem',
+  new mongoose.Schema({}, { collection: 'portfolio_items', strict: false }),
+);
+const CantineMenu = mongoose.model(
+  'CoccinelleCantineMenu',
+  new mongoose.Schema({}, { collection: 'cantine_menus', strict: false }),
+);
+const EcoleProgramme = mongoose.model(
+  'CoccinelleEcoleProgramme',
+  new mongoose.Schema({}, { collection: 'ecole_programmes', strict: false }),
+);
 
 type LeanDoc = Record<string, unknown>;
 
@@ -130,7 +195,11 @@ type SummaryCounters = {
 const MATERNELLE_LEVELS = ['TPS', 'PS', 'MS', 'GS'] as const;
 const PRIMAIRE_LEVELS = ['CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'] as const;
 
-const SECTION_PLAN: Array<{ niveau: string; effectifMin: number; effectifMax: number }> = [
+const SECTION_PLAN: Array<{
+  niveau: string;
+  effectifMin: number;
+  effectifMax: number;
+}> = [
   { niveau: 'TPS', effectifMin: 12, effectifMax: 14 },
   { niveau: 'PS', effectifMin: 14, effectifMax: 16 },
   { niveau: 'MS', effectifMin: 16, effectifMax: 18 },
@@ -144,59 +213,286 @@ const SECTION_PLAN: Array<{ niveau: string; effectifMin: number; effectifMax: nu
 ];
 
 const SUBJECTS_MATERNELLE: SubjectDef[] = [
-  { code: 'LANG', libelle: 'Langage', coefficient: 1, horaireHebdo: 5, couleur: '#2563eb' },
-  { code: 'MATH', libelle: 'Maths Montessori', coefficient: 1, horaireHebdo: 4, couleur: '#7c3aed' },
-  { code: 'EVEIL', libelle: 'Eveil du monde', coefficient: 1, horaireHebdo: 3, couleur: '#16a34a' },
-  { code: 'MOT', libelle: 'Motricite', coefficient: 1, horaireHebdo: 3, couleur: '#dc2626' },
-  { code: 'ART', libelle: 'Arts plastiques', coefficient: 1, horaireHebdo: 2, couleur: '#db2777' },
-  { code: 'VIE', libelle: 'Vie pratique', coefficient: 1, horaireHebdo: 2, couleur: '#ca8a04' },
-  { code: 'CNT', libelle: 'Conte et bibliotheque', coefficient: 1, horaireHebdo: 2, couleur: '#0f766e' },
-  { code: 'ANG', libelle: 'Anglais ludique', coefficient: 1, horaireHebdo: 2, couleur: '#0891b2' },
+  {
+    code: 'LANG',
+    libelle: 'Langage',
+    coefficient: 1,
+    horaireHebdo: 5,
+    couleur: '#2563eb',
+  },
+  {
+    code: 'MATH',
+    libelle: 'Maths Montessori',
+    coefficient: 1,
+    horaireHebdo: 4,
+    couleur: '#7c3aed',
+  },
+  {
+    code: 'EVEIL',
+    libelle: 'Eveil du monde',
+    coefficient: 1,
+    horaireHebdo: 3,
+    couleur: '#16a34a',
+  },
+  {
+    code: 'MOT',
+    libelle: 'Motricite',
+    coefficient: 1,
+    horaireHebdo: 3,
+    couleur: '#dc2626',
+  },
+  {
+    code: 'ART',
+    libelle: 'Arts plastiques',
+    coefficient: 1,
+    horaireHebdo: 2,
+    couleur: '#db2777',
+  },
+  {
+    code: 'VIE',
+    libelle: 'Vie pratique',
+    coefficient: 1,
+    horaireHebdo: 2,
+    couleur: '#ca8a04',
+  },
+  {
+    code: 'CNT',
+    libelle: 'Conte et bibliotheque',
+    coefficient: 1,
+    horaireHebdo: 2,
+    couleur: '#0f766e',
+  },
+  {
+    code: 'ANG',
+    libelle: 'Anglais ludique',
+    coefficient: 1,
+    horaireHebdo: 2,
+    couleur: '#0891b2',
+  },
 ];
 
 const SUBJECTS_PRIMAIRE: SubjectDef[] = [
-  { code: 'FR', libelle: 'Francais', coefficient: 4, horaireHebdo: 5, couleur: '#2563eb' },
-  { code: 'MATH', libelle: 'Mathematiques', coefficient: 4, horaireHebdo: 6, couleur: '#7c3aed' },
-  { code: 'SCI', libelle: 'Sciences', coefficient: 2, horaireHebdo: 3, couleur: '#16a34a' },
-  { code: 'HG', libelle: 'Histoire-Geographie', coefficient: 2, horaireHebdo: 3, couleur: '#ca8a04' },
-  { code: 'ANG', libelle: 'Anglais', coefficient: 2, horaireHebdo: 3, couleur: '#0891b2' },
-  { code: 'EDHC', libelle: 'EDHC', coefficient: 1, horaireHebdo: 2, couleur: '#475569' },
-  { code: 'ART', libelle: 'Arts plastiques', coefficient: 1, horaireHebdo: 2, couleur: '#db2777' },
-  { code: 'EPS', libelle: 'EPS', coefficient: 1, horaireHebdo: 2, couleur: '#dc2626' },
+  {
+    code: 'FR',
+    libelle: 'Francais',
+    coefficient: 4,
+    horaireHebdo: 5,
+    couleur: '#2563eb',
+  },
+  {
+    code: 'MATH',
+    libelle: 'Mathematiques',
+    coefficient: 4,
+    horaireHebdo: 6,
+    couleur: '#7c3aed',
+  },
+  {
+    code: 'SCI',
+    libelle: 'Sciences',
+    coefficient: 2,
+    horaireHebdo: 3,
+    couleur: '#16a34a',
+  },
+  {
+    code: 'HG',
+    libelle: 'Histoire-Geographie',
+    coefficient: 2,
+    horaireHebdo: 3,
+    couleur: '#ca8a04',
+  },
+  {
+    code: 'ANG',
+    libelle: 'Anglais',
+    coefficient: 2,
+    horaireHebdo: 3,
+    couleur: '#0891b2',
+  },
+  {
+    code: 'EDHC',
+    libelle: 'EDHC',
+    coefficient: 1,
+    horaireHebdo: 2,
+    couleur: '#475569',
+  },
+  {
+    code: 'ART',
+    libelle: 'Arts plastiques',
+    coefficient: 1,
+    horaireHebdo: 2,
+    couleur: '#db2777',
+  },
+  {
+    code: 'EPS',
+    libelle: 'EPS',
+    coefficient: 1,
+    horaireHebdo: 2,
+    couleur: '#dc2626',
+  },
 ];
 
-const MONTH_RATES: Record<string, { absence: number; justified: number; meal: number; recovery: number; scoreBoost: number }> = {
-  '2025-09': { absence: 0.042, justified: 0.50, meal: 0.58, recovery: 0.56, scoreBoost: 0 },
-  '2025-10': { absence: 0.052, justified: 0.58, meal: 0.60, recovery: 0.61, scoreBoost: 0.12 },
-  '2025-11': { absence: 0.078, justified: 0.62, meal: 0.63, recovery: 0.64, scoreBoost: 0.22 },
-  '2025-12': { absence: 0.065, justified: 0.67, meal: 0.66, recovery: 0.69, scoreBoost: 0.35 },
-  '2026-01': { absence: 0.070, justified: 0.70, meal: 0.67, recovery: 0.72, scoreBoost: 0.50 },
-  '2026-02': { absence: 0.096, justified: 0.74, meal: 0.68, recovery: 0.75, scoreBoost: 0.62 },
-  '2026-03': { absence: 0.060, justified: 0.78, meal: 0.70, recovery: 0.80, scoreBoost: 0.84 },
-  '2026-04': { absence: 0.046, justified: 0.81, meal: 0.71, recovery: 0.84, scoreBoost: 1.00 },
-  '2026-05': { absence: 0.036, justified: 0.84, meal: 0.72, recovery: 0.88, scoreBoost: 1.10 },
+const MONTH_RATES: Record<
+  string,
+  {
+    absence: number;
+    justified: number;
+    meal: number;
+    recovery: number;
+    scoreBoost: number;
+  }
+> = {
+  '2025-09': {
+    absence: 0.042,
+    justified: 0.5,
+    meal: 0.58,
+    recovery: 0.56,
+    scoreBoost: 0,
+  },
+  '2025-10': {
+    absence: 0.052,
+    justified: 0.58,
+    meal: 0.6,
+    recovery: 0.61,
+    scoreBoost: 0.12,
+  },
+  '2025-11': {
+    absence: 0.078,
+    justified: 0.62,
+    meal: 0.63,
+    recovery: 0.64,
+    scoreBoost: 0.22,
+  },
+  '2025-12': {
+    absence: 0.065,
+    justified: 0.67,
+    meal: 0.66,
+    recovery: 0.69,
+    scoreBoost: 0.35,
+  },
+  '2026-01': {
+    absence: 0.07,
+    justified: 0.7,
+    meal: 0.67,
+    recovery: 0.72,
+    scoreBoost: 0.5,
+  },
+  '2026-02': {
+    absence: 0.096,
+    justified: 0.74,
+    meal: 0.68,
+    recovery: 0.75,
+    scoreBoost: 0.62,
+  },
+  '2026-03': {
+    absence: 0.06,
+    justified: 0.78,
+    meal: 0.7,
+    recovery: 0.8,
+    scoreBoost: 0.84,
+  },
+  '2026-04': {
+    absence: 0.046,
+    justified: 0.81,
+    meal: 0.71,
+    recovery: 0.84,
+    scoreBoost: 1.0,
+  },
+  '2026-05': {
+    absence: 0.036,
+    justified: 0.84,
+    meal: 0.72,
+    recovery: 0.88,
+    scoreBoost: 1.1,
+  },
 };
 
 const TRIMESTERS = [
-  { key: 'T1' as const, start: '2025-09-08', end: '2025-11-28', composition: '2025-11-24' },
-  { key: 'T2' as const, start: '2025-12-01', end: '2026-02-27', composition: '2026-02-23' },
-  { key: 'T3' as const, start: '2026-03-02', end: '2026-05-23', composition: '2026-05-18' },
+  {
+    key: 'T1' as const,
+    start: '2025-09-08',
+    end: '2025-11-28',
+    composition: '2025-11-24',
+  },
+  {
+    key: 'T2' as const,
+    start: '2025-12-01',
+    end: '2026-02-27',
+    composition: '2026-02-23',
+  },
+  {
+    key: 'T3' as const,
+    start: '2026-03-02',
+    end: '2026-05-23',
+    composition: '2026-05-18',
+  },
 ];
 
 const GLOBAL_EVENTS = [
-  ['2025-09-08', 'Rentree des classes', 'Accueil des familles, installation des enfants et reprise progressive des routines.', 'REUNION'],
-  ['2025-09-19', 'Atelier d integration TPS / PS', 'Temps d accompagnement des plus petits et des nouveaux inscrits.', 'ACTIVITE'],
-  ['2025-10-04', 'Reunion de rentree parents', 'Presentation du calendrier, des regles de vie et du suivi scolaire.', 'REUNION'],
-  ['2025-11-15', 'Semaine des apprentissages Montessori', 'Ouverture des ateliers de langage, motricite et vie pratique.', 'ACTIVITE'],
-  ['2025-12-13', 'Spectacle de Noel et exposition', 'Restitution des productions des enfants et partage avec les familles.', 'ACTIVITE'],
-  ['2026-01-17', 'Bilan pedagogique du premier semestre', 'Point sur l assiduite, les acquis et les besoins de remobilisation.', 'REUNION'],
-  ['2026-02-07', 'Sortie pedagogique', 'Visite culturelle et decouverte du monde pour les classes concernes.', 'SORTIE'],
-  ['2026-03-21', 'Journee portes ouvertes', 'Accueil des familles et demonstration des ateliers de classe.', 'ACTIVITE'],
-  ['2026-04-11', 'Atelier sante et hygiene', 'Education a la sante, au lavage des mains et au vivre ensemble.', 'INTERVENANT'],
-  ['2026-05-09', 'Remise des livrets et exposition des acquis', 'Restitution de fin d annee et valorisation des progres des enfants.', 'REUNION'],
+  [
+    '2025-09-08',
+    'Rentree des classes',
+    'Accueil des familles, installation des enfants et reprise progressive des routines.',
+    'REUNION',
+  ],
+  [
+    '2025-09-19',
+    'Atelier d integration TPS / PS',
+    'Temps d accompagnement des plus petits et des nouveaux inscrits.',
+    'ACTIVITE',
+  ],
+  [
+    '2025-10-04',
+    'Reunion de rentree parents',
+    'Presentation du calendrier, des regles de vie et du suivi scolaire.',
+    'REUNION',
+  ],
+  [
+    '2025-11-15',
+    'Semaine des apprentissages Montessori',
+    'Ouverture des ateliers de langage, motricite et vie pratique.',
+    'ACTIVITE',
+  ],
+  [
+    '2025-12-13',
+    'Spectacle de Noel et exposition',
+    'Restitution des productions des enfants et partage avec les familles.',
+    'ACTIVITE',
+  ],
+  [
+    '2026-01-17',
+    'Bilan pedagogique du premier semestre',
+    'Point sur l assiduite, les acquis et les besoins de remobilisation.',
+    'REUNION',
+  ],
+  [
+    '2026-02-07',
+    'Sortie pedagogique',
+    'Visite culturelle et decouverte du monde pour les classes concernes.',
+    'SORTIE',
+  ],
+  [
+    '2026-03-21',
+    'Journee portes ouvertes',
+    'Accueil des familles et demonstration des ateliers de classe.',
+    'ACTIVITE',
+  ],
+  [
+    '2026-04-11',
+    'Atelier sante et hygiene',
+    'Education a la sante, au lavage des mains et au vivre ensemble.',
+    'INTERVENANT',
+  ],
+  [
+    '2026-05-09',
+    'Remise des livrets et exposition des acquis',
+    'Restitution de fin d annee et valorisation des progres des enfants.',
+    'REUNION',
+  ],
 ] as const;
 
-const MATERNELLE_COMPETENCES: Record<string, Array<{ domaine: string; competence: string }>> = {
+const MATERNELLE_COMPETENCES: Record<
+  string,
+  Array<{ domaine: string; competence: string }>
+> = {
   TPS: [
     { domaine: 'Langage', competence: 'Ecouter une consigne simple' },
     { domaine: 'Maths', competence: 'Distinguer un objet et plusieurs objets' },
@@ -204,7 +500,10 @@ const MATERNELLE_COMPETENCES: Record<string, Array<{ domaine: string; competence
     { domaine: 'Vie de classe', competence: 'Dire bonjour et au revoir' },
   ],
   PS: [
-    { domaine: 'Langage', competence: 'Comprendre une consigne simple en contexte' },
+    {
+      domaine: 'Langage',
+      competence: 'Comprendre une consigne simple en contexte',
+    },
     { domaine: 'Maths', competence: 'Compter jusqu a 5' },
     { domaine: 'Motricite', competence: 'Se deplacer en equilibre' },
     { domaine: 'Vie de classe', competence: 'Respecter son tour' },
@@ -219,7 +518,10 @@ const MATERNELLE_COMPETENCES: Record<string, Array<{ domaine: string; competence
     { domaine: 'Langage', competence: 'Reconnaître les lettres de son prenom' },
     { domaine: 'Maths', competence: 'Compter jusqu a 30' },
     { domaine: 'Motricite', competence: 'Enchainer courir et sauter' },
-    { domaine: 'Vie de classe', competence: 'Etre autonome dans les taches quotidiennes' },
+    {
+      domaine: 'Vie de classe',
+      competence: 'Etre autonome dans les taches quotidiennes',
+    },
   ],
 };
 
@@ -239,7 +541,8 @@ let random = Math.random;
 
 function seedRandomFromText(value: string): void {
   let seed = 0;
-  for (let i = 0; i < value.length; i++) seed = (seed * 31 + value.charCodeAt(i)) >>> 0;
+  for (let i = 0; i < value.length; i++)
+    seed = (seed * 31 + value.charCodeAt(i)) >>> 0;
   random = mulberry32(seed || 20260908);
 }
 
@@ -287,7 +590,11 @@ function monthKey(date: Date): string {
 
 function daysBetween(startIso: string, endIso: string): string[] {
   const out: string[] = [];
-  for (let cursor = atIso(startIso); cursor <= atIso(endIso); cursor = addDays(cursor, 1)) {
+  for (
+    let cursor = atIso(startIso);
+    cursor <= atIso(endIso);
+    cursor = addDays(cursor, 1)
+  ) {
     out.push(iso(cursor));
   }
   return out;
@@ -300,17 +607,23 @@ function isWeekend(date: Date): boolean {
 function isHoliday(date: Date): boolean {
   const value = iso(date);
   return [
-    { start: '2025-10-29', end: '2025-11-02' },
-    { start: '2025-12-20', end: '2026-01-04' },
-    { start: '2026-02-18', end: '2026-02-22' },
-    { start: '2026-04-01', end: '2026-04-12' },
+    // Calendrier officiel MENA Côte d'Ivoire 2025-2026 (arrêté).
+    { start: '2025-10-28', end: '2025-11-02' }, // Congés de Toussaint
+    { start: '2025-12-19', end: '2026-01-04' }, // Congés de Noël / nouvel an
+    { start: '2026-02-17', end: '2026-02-22' }, // Congés de février
+    { start: '2026-03-31', end: '2026-04-12' }, // Congés de Pâques
+    { start: '2026-05-09', end: '2026-09-06' }, // Après fin des cours (8 mai) → grandes vacances
   ].some((holiday) => value >= holiday.start && value <= holiday.end);
 }
 
 function getSchoolDays(toIso: string): Date[] {
   const end = atIso(toIso);
   const out: Date[] = [];
-  for (let cursor = atIso(START_ISO); cursor <= end; cursor = addDays(cursor, 1)) {
+  for (
+    let cursor = atIso(START_ISO);
+    cursor <= end;
+    cursor = addDays(cursor, 1)
+  ) {
     if (!isWeekend(cursor) && !isHoliday(cursor)) out.push(new Date(cursor));
   }
   return out;
@@ -320,25 +633,47 @@ function encrypt(value: string | null): string | null {
   if (!value) return null;
   const raw = process.env.ENCRYPTION_KEY;
   if (!raw || !/^[0-9a-fA-F]{64}$/.test(raw)) {
-    throw new Error('ENCRYPTION_KEY invalide ou absente: chiffrement seed impossible.');
+    throw new Error(
+      'ENCRYPTION_KEY invalide ou absente: chiffrement seed impossible.',
+    );
   }
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', Buffer.from(raw, 'hex'), iv, { authTagLength: 16 });
-  const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  const cipher = crypto.createCipheriv(
+    'aes-256-gcm',
+    Buffer.from(raw, 'hex'),
+    iv,
+    { authTagLength: 16 },
+  );
+  const encrypted = Buffer.concat([
+    cipher.update(value, 'utf8'),
+    cipher.final(),
+  ]);
   const tag = cipher.getAuthTag();
-  return [iv.toString('hex'), tag.toString('hex'), encrypted.toString('hex')].join(':');
+  return [
+    iv.toString('hex'),
+    tag.toString('hex'),
+    encrypted.toString('hex'),
+  ].join(':');
 }
 
 function cycleForNiveau(niveau: string): 'maternelle' | 'primaire' {
-  return MATERNELLE_LEVELS.includes(niveau as (typeof MATERNELLE_LEVELS)[number]) ? 'maternelle' : 'primaire';
+  return MATERNELLE_LEVELS.includes(
+    niveau as (typeof MATERNELLE_LEVELS)[number],
+  )
+    ? 'maternelle'
+    : 'primaire';
 }
 
 function subjectsFor(section: SectionDoc): SubjectDef[] {
-  return cycleForNiveau(section.niveau) === 'maternelle' ? SUBJECTS_MATERNELLE : SUBJECTS_PRIMAIRE;
+  return cycleForNiveau(section.niveau) === 'maternelle'
+    ? SUBJECTS_MATERNELLE
+    : SUBJECTS_PRIMAIRE;
 }
 
 function evaluationSubjects(section: SectionDoc): SubjectDef[] {
-  return cycleForNiveau(section.niveau) === 'primaire' ? SUBJECTS_PRIMAIRE.slice(0, 6) : [];
+  return cycleForNiveau(section.niveau) === 'primaire'
+    ? SUBJECTS_PRIMAIRE.slice(0, 6)
+    : [];
 }
 
 function note(base: number): number {
@@ -353,8 +688,18 @@ function baseScore(eleve: EleveDoc, section: SectionDoc): number {
 }
 
 function buildPresenceNote(statut: string, dayIso: string): string | null {
-  if (statut === 'absent') return pick(['Absence a verifier', 'Parent a contacter', `Absence a regulariser (${dayIso})`]);
-  if (statut === 'justifie') return pick(['Justificatif parent recu', 'Motif familial signale', 'Certificat medical recu']);
+  if (statut === 'absent')
+    return pick([
+      'Absence a verifier',
+      'Parent a contacter',
+      `Absence a regulariser (${dayIso})`,
+    ]);
+  if (statut === 'justifie')
+    return pick([
+      'Justificatif parent recu',
+      'Motif familial signale',
+      'Certificat medical recu',
+    ]);
   if (statut === 'cantine') return 'Repas cantine enregistre';
   return null;
 }
@@ -414,7 +759,7 @@ const ACQUIS_LEVEL_PROFILES: Record<string, AcquisLevelProfile> = {
     total: 8,
     quotas: {
       Langage: 2,
-      'Mathématiques': 1,
+      Mathématiques: 1,
       'Activités artistiques': 1,
       'Éducation physique': 1,
       'Découverte du monde': 1,
@@ -425,7 +770,7 @@ const ACQUIS_LEVEL_PROFILES: Record<string, AcquisLevelProfile> = {
     total: 10,
     quotas: {
       Langage: 2,
-      'Mathématiques': 2,
+      Mathématiques: 2,
       'Activités artistiques': 1,
       'Éducation physique': 1,
       'Découverte du monde': 2,
@@ -436,7 +781,7 @@ const ACQUIS_LEVEL_PROFILES: Record<string, AcquisLevelProfile> = {
     total: 12,
     quotas: {
       Langage: 3,
-      'Mathématiques': 3,
+      Mathématiques: 3,
       'Activités artistiques': 1,
       'Éducation physique': 1,
       'Découverte du monde': 2,
@@ -447,7 +792,7 @@ const ACQUIS_LEVEL_PROFILES: Record<string, AcquisLevelProfile> = {
     total: 14,
     quotas: {
       Langage: 3,
-      'Mathématiques': 4,
+      Mathématiques: 4,
       'Activités artistiques': 1,
       'Éducation physique': 2,
       'Découverte du monde': 2,
@@ -485,84 +830,424 @@ const PRIMARY_ACQUIS_LEVEL_PROFILES: Record<string, AcquisLevelProfile> = {
 
 const PRIMARY_ACQUIS_LIBRARY: Record<string, ReferentielCompetenceDoc[]> = {
   CP1: [
-    { niveau: 'CP1', domaine: 'Français', ordre: 1, libelle: 'Lit des syllabes et des mots fréquents' },
-    { niveau: 'CP1', domaine: 'Français', ordre: 2, libelle: 'Comprend une consigne écrite très simple' },
-    { niveau: 'CP1', domaine: 'Mathématiques', ordre: 1, libelle: 'Compte, compare et écrit les nombres jusqu\'à 20' },
-    { niveau: 'CP1', domaine: 'Mathématiques', ordre: 2, libelle: 'Résout des additions simples avec support' },
-    { niveau: 'CP1', domaine: 'Sciences', ordre: 1, libelle: 'Observe et décrit son environnement proche' },
-    { niveau: 'CP1', domaine: 'Histoire-Géographie', ordre: 1, libelle: 'Se repère dans la journée, la semaine et l\'école' },
-    { niveau: 'CP1', domaine: 'Anglais', ordre: 1, libelle: 'Salue et se présente avec des formules simples' },
-    { niveau: 'CP1', domaine: 'EDHC', ordre: 1, libelle: 'Respecte les règles de classe et travaille en groupe' },
-    { niveau: 'CP1', domaine: 'Arts plastiques', ordre: 1, libelle: 'Réalise une production à partir d\'une consigne' },
-    { niveau: 'CP1', domaine: 'EPS', ordre: 1, libelle: 'Coordonne course, saut et lancer dans un parcours' },
+    {
+      niveau: 'CP1',
+      domaine: 'Français',
+      ordre: 1,
+      libelle: 'Lit des syllabes et des mots fréquents',
+    },
+    {
+      niveau: 'CP1',
+      domaine: 'Français',
+      ordre: 2,
+      libelle: 'Comprend une consigne écrite très simple',
+    },
+    {
+      niveau: 'CP1',
+      domaine: 'Mathématiques',
+      ordre: 1,
+      libelle: "Compte, compare et écrit les nombres jusqu'à 20",
+    },
+    {
+      niveau: 'CP1',
+      domaine: 'Mathématiques',
+      ordre: 2,
+      libelle: 'Résout des additions simples avec support',
+    },
+    {
+      niveau: 'CP1',
+      domaine: 'Sciences',
+      ordre: 1,
+      libelle: 'Observe et décrit son environnement proche',
+    },
+    {
+      niveau: 'CP1',
+      domaine: 'Histoire-Géographie',
+      ordre: 1,
+      libelle: "Se repère dans la journée, la semaine et l'école",
+    },
+    {
+      niveau: 'CP1',
+      domaine: 'Anglais',
+      ordre: 1,
+      libelle: 'Salue et se présente avec des formules simples',
+    },
+    {
+      niveau: 'CP1',
+      domaine: 'EDHC',
+      ordre: 1,
+      libelle: 'Respecte les règles de classe et travaille en groupe',
+    },
+    {
+      niveau: 'CP1',
+      domaine: 'Arts plastiques',
+      ordre: 1,
+      libelle: "Réalise une production à partir d'une consigne",
+    },
+    {
+      niveau: 'CP1',
+      domaine: 'EPS',
+      ordre: 1,
+      libelle: 'Coordonne course, saut et lancer dans un parcours',
+    },
   ],
   CP2: [
-    { niveau: 'CP2', domaine: 'Français', ordre: 1, libelle: 'Lit un court texte avec fluidité' },
-    { niveau: 'CP2', domaine: 'Français', ordre: 2, libelle: 'Répond à des questions sur un texte court' },
-    { niveau: 'CP2', domaine: 'Mathématiques', ordre: 1, libelle: 'Maîtrise les nombres jusqu\'à 50' },
-    { niveau: 'CP2', domaine: 'Mathématiques', ordre: 2, libelle: 'Pose et résout des additions avec retenue simple' },
-    { niveau: 'CP2', domaine: 'Sciences', ordre: 1, libelle: 'Trie des objets selon un critère observable' },
-    { niveau: 'CP2', domaine: 'Histoire-Géographie', ordre: 1, libelle: 'Utilise un calendrier pour situer les événements' },
-    { niveau: 'CP2', domaine: 'Anglais', ordre: 1, libelle: 'Comprend et exécute des consignes de classe en anglais' },
-    { niveau: 'CP2', domaine: 'EDHC', ordre: 1, libelle: 'Participe à un échange sans couper la parole' },
-    { niveau: 'CP2', domaine: 'Arts plastiques', ordre: 1, libelle: 'Compose une image simple avec plusieurs éléments' },
-    { niveau: 'CP2', domaine: 'EPS', ordre: 1, libelle: 'Maintient son effort et respecte les règles du jeu' },
+    {
+      niveau: 'CP2',
+      domaine: 'Français',
+      ordre: 1,
+      libelle: 'Lit un court texte avec fluidité',
+    },
+    {
+      niveau: 'CP2',
+      domaine: 'Français',
+      ordre: 2,
+      libelle: 'Répond à des questions sur un texte court',
+    },
+    {
+      niveau: 'CP2',
+      domaine: 'Mathématiques',
+      ordre: 1,
+      libelle: "Maîtrise les nombres jusqu'à 50",
+    },
+    {
+      niveau: 'CP2',
+      domaine: 'Mathématiques',
+      ordre: 2,
+      libelle: 'Pose et résout des additions avec retenue simple',
+    },
+    {
+      niveau: 'CP2',
+      domaine: 'Sciences',
+      ordre: 1,
+      libelle: 'Trie des objets selon un critère observable',
+    },
+    {
+      niveau: 'CP2',
+      domaine: 'Histoire-Géographie',
+      ordre: 1,
+      libelle: 'Utilise un calendrier pour situer les événements',
+    },
+    {
+      niveau: 'CP2',
+      domaine: 'Anglais',
+      ordre: 1,
+      libelle: 'Comprend et exécute des consignes de classe en anglais',
+    },
+    {
+      niveau: 'CP2',
+      domaine: 'EDHC',
+      ordre: 1,
+      libelle: 'Participe à un échange sans couper la parole',
+    },
+    {
+      niveau: 'CP2',
+      domaine: 'Arts plastiques',
+      ordre: 1,
+      libelle: 'Compose une image simple avec plusieurs éléments',
+    },
+    {
+      niveau: 'CP2',
+      domaine: 'EPS',
+      ordre: 1,
+      libelle: 'Maintient son effort et respecte les règles du jeu',
+    },
   ],
   CE1: [
-    { niveau: 'CE1', domaine: 'Français', ordre: 1, libelle: 'Lit un paragraphe et en dégage l\'idée principale' },
-    { niveau: 'CE1', domaine: 'Français', ordre: 2, libelle: 'Rédige quelques phrases cohérentes' },
-    { niveau: 'CE1', domaine: 'Mathématiques', ordre: 1, libelle: 'Résout des additions et des soustractions posées' },
-    { niveau: 'CE1', domaine: 'Mathématiques', ordre: 2, libelle: 'Utilise la multiplication comme addition répétée' },
-    { niveau: 'CE1', domaine: 'Sciences', ordre: 1, libelle: 'Explique un phénomène simple observé en classe' },
-    { niveau: 'CE1', domaine: 'Histoire-Géographie', ordre: 1, libelle: 'Situe sa commune et son pays sur une carte simple' },
-    { niveau: 'CE1', domaine: 'Anglais', ordre: 1, libelle: 'Comprend et répond à des phrases simples en anglais' },
-    { niveau: 'CE1', domaine: 'EDHC', ordre: 1, libelle: 'Respecte les règles communes et aide ses camarades' },
-    { niveau: 'CE1', domaine: 'Arts plastiques', ordre: 1, libelle: 'Produit un travail soigné et expliqué' },
-    { niveau: 'CE1', domaine: 'EPS', ordre: 1, libelle: 'Enchaîne des actions motrices dans un relais' },
-    { niveau: 'CE1', domaine: 'Mathématiques', ordre: 3, libelle: 'Résout un problème simple en plusieurs étapes' },
-    { niveau: 'CE1', domaine: 'Français', ordre: 3, libelle: 'Orthographie correctement les mots fréquents' },
+    {
+      niveau: 'CE1',
+      domaine: 'Français',
+      ordre: 1,
+      libelle: "Lit un paragraphe et en dégage l'idée principale",
+    },
+    {
+      niveau: 'CE1',
+      domaine: 'Français',
+      ordre: 2,
+      libelle: 'Rédige quelques phrases cohérentes',
+    },
+    {
+      niveau: 'CE1',
+      domaine: 'Mathématiques',
+      ordre: 1,
+      libelle: 'Résout des additions et des soustractions posées',
+    },
+    {
+      niveau: 'CE1',
+      domaine: 'Mathématiques',
+      ordre: 2,
+      libelle: 'Utilise la multiplication comme addition répétée',
+    },
+    {
+      niveau: 'CE1',
+      domaine: 'Sciences',
+      ordre: 1,
+      libelle: 'Explique un phénomène simple observé en classe',
+    },
+    {
+      niveau: 'CE1',
+      domaine: 'Histoire-Géographie',
+      ordre: 1,
+      libelle: 'Situe sa commune et son pays sur une carte simple',
+    },
+    {
+      niveau: 'CE1',
+      domaine: 'Anglais',
+      ordre: 1,
+      libelle: 'Comprend et répond à des phrases simples en anglais',
+    },
+    {
+      niveau: 'CE1',
+      domaine: 'EDHC',
+      ordre: 1,
+      libelle: 'Respecte les règles communes et aide ses camarades',
+    },
+    {
+      niveau: 'CE1',
+      domaine: 'Arts plastiques',
+      ordre: 1,
+      libelle: 'Produit un travail soigné et expliqué',
+    },
+    {
+      niveau: 'CE1',
+      domaine: 'EPS',
+      ordre: 1,
+      libelle: 'Enchaîne des actions motrices dans un relais',
+    },
+    {
+      niveau: 'CE1',
+      domaine: 'Mathématiques',
+      ordre: 3,
+      libelle: 'Résout un problème simple en plusieurs étapes',
+    },
+    {
+      niveau: 'CE1',
+      domaine: 'Français',
+      ordre: 3,
+      libelle: 'Orthographie correctement les mots fréquents',
+    },
   ],
   CE2: [
-    { niveau: 'CE2', domaine: 'Français', ordre: 1, libelle: 'Lit avec aisance un texte narratif' },
-    { niveau: 'CE2', domaine: 'Français', ordre: 2, libelle: 'Produits un texte court avec ponctuation' },
-    { niveau: 'CE2', domaine: 'Mathématiques', ordre: 1, libelle: 'Pose et résout des opérations avec retenue' },
-    { niveau: 'CE2', domaine: 'Mathématiques', ordre: 2, libelle: 'Résout des problèmes à données utiles et inutiles' },
-    { niveau: 'CE2', domaine: 'Sciences', ordre: 1, libelle: 'Compare et classe selon des critères scientifiques' },
-    { niveau: 'CE2', domaine: 'Histoire-Géographie', ordre: 1, libelle: 'Lit un plan simple et se repère dans l\'espace' },
-    { niveau: 'CE2', domaine: 'Anglais', ordre: 1, libelle: 'Utilise des phrases courtes pour parler de lui' },
-    { niveau: 'CE2', domaine: 'EDHC', ordre: 1, libelle: 'Participe à la vie du groupe avec autonomie' },
-    { niveau: 'CE2', domaine: 'Arts plastiques', ordre: 1, libelle: 'Explique ses choix graphiques et colorés' },
-    { niveau: 'CE2', domaine: 'EPS', ordre: 1, libelle: 'Contrôle ses gestes dans des situations variées' },
-    { niveau: 'CE2', domaine: 'Sciences', ordre: 2, libelle: 'Présente un petit compte rendu d\'observation' },
+    {
+      niveau: 'CE2',
+      domaine: 'Français',
+      ordre: 1,
+      libelle: 'Lit avec aisance un texte narratif',
+    },
+    {
+      niveau: 'CE2',
+      domaine: 'Français',
+      ordre: 2,
+      libelle: 'Produits un texte court avec ponctuation',
+    },
+    {
+      niveau: 'CE2',
+      domaine: 'Mathématiques',
+      ordre: 1,
+      libelle: 'Pose et résout des opérations avec retenue',
+    },
+    {
+      niveau: 'CE2',
+      domaine: 'Mathématiques',
+      ordre: 2,
+      libelle: 'Résout des problèmes à données utiles et inutiles',
+    },
+    {
+      niveau: 'CE2',
+      domaine: 'Sciences',
+      ordre: 1,
+      libelle: 'Compare et classe selon des critères scientifiques',
+    },
+    {
+      niveau: 'CE2',
+      domaine: 'Histoire-Géographie',
+      ordre: 1,
+      libelle: "Lit un plan simple et se repère dans l'espace",
+    },
+    {
+      niveau: 'CE2',
+      domaine: 'Anglais',
+      ordre: 1,
+      libelle: 'Utilise des phrases courtes pour parler de lui',
+    },
+    {
+      niveau: 'CE2',
+      domaine: 'EDHC',
+      ordre: 1,
+      libelle: 'Participe à la vie du groupe avec autonomie',
+    },
+    {
+      niveau: 'CE2',
+      domaine: 'Arts plastiques',
+      ordre: 1,
+      libelle: 'Explique ses choix graphiques et colorés',
+    },
+    {
+      niveau: 'CE2',
+      domaine: 'EPS',
+      ordre: 1,
+      libelle: 'Contrôle ses gestes dans des situations variées',
+    },
+    {
+      niveau: 'CE2',
+      domaine: 'Sciences',
+      ordre: 2,
+      libelle: "Présente un petit compte rendu d'observation",
+    },
   ],
   CM1: [
-    { niveau: 'CM1', domaine: 'Français', ordre: 1, libelle: 'Comprend un texte plus long et en fait un résumé' },
-    { niveau: 'CM1', domaine: 'Français', ordre: 2, libelle: 'Rédige un paragraphe structuré' },
-    { niveau: 'CM1', domaine: 'Mathématiques', ordre: 1, libelle: 'Résout des problèmes multi-étapes' },
-    { niveau: 'CM1', domaine: 'Mathématiques', ordre: 2, libelle: 'Maîtrise les opérations avec nombres entiers' },
-    { niveau: 'CM1', domaine: 'Sciences', ordre: 1, libelle: 'Formule une hypothèse et l\'argumente' },
-    { niveau: 'CM1', domaine: 'Histoire-Géographie', ordre: 1, libelle: 'Situe des repères chronologiques importants' },
-    { niveau: 'CM1', domaine: 'Anglais', ordre: 1, libelle: 'Comprend des échanges simples à l\'oral' },
-    { niveau: 'CM1', domaine: 'EDHC', ordre: 1, libelle: 'Prend des responsabilités dans le groupe classe' },
-    { niveau: 'CM1', domaine: 'Arts plastiques', ordre: 1, libelle: 'Présente une réalisation personnelle aboutie' },
-    { niveau: 'CM1', domaine: 'EPS', ordre: 1, libelle: 'Tient un effort sur la durée et coopère en équipe' },
-    { niveau: 'CM1', domaine: 'Français', ordre: 3, libelle: 'Orthographie correctement les mots fréquents' },
-    { niveau: 'CM1', domaine: 'Mathématiques', ordre: 3, libelle: 'Utilise les fractions simples dans des situations concrètes' },
+    {
+      niveau: 'CM1',
+      domaine: 'Français',
+      ordre: 1,
+      libelle: 'Comprend un texte plus long et en fait un résumé',
+    },
+    {
+      niveau: 'CM1',
+      domaine: 'Français',
+      ordre: 2,
+      libelle: 'Rédige un paragraphe structuré',
+    },
+    {
+      niveau: 'CM1',
+      domaine: 'Mathématiques',
+      ordre: 1,
+      libelle: 'Résout des problèmes multi-étapes',
+    },
+    {
+      niveau: 'CM1',
+      domaine: 'Mathématiques',
+      ordre: 2,
+      libelle: 'Maîtrise les opérations avec nombres entiers',
+    },
+    {
+      niveau: 'CM1',
+      domaine: 'Sciences',
+      ordre: 1,
+      libelle: "Formule une hypothèse et l'argumente",
+    },
+    {
+      niveau: 'CM1',
+      domaine: 'Histoire-Géographie',
+      ordre: 1,
+      libelle: 'Situe des repères chronologiques importants',
+    },
+    {
+      niveau: 'CM1',
+      domaine: 'Anglais',
+      ordre: 1,
+      libelle: "Comprend des échanges simples à l'oral",
+    },
+    {
+      niveau: 'CM1',
+      domaine: 'EDHC',
+      ordre: 1,
+      libelle: 'Prend des responsabilités dans le groupe classe',
+    },
+    {
+      niveau: 'CM1',
+      domaine: 'Arts plastiques',
+      ordre: 1,
+      libelle: 'Présente une réalisation personnelle aboutie',
+    },
+    {
+      niveau: 'CM1',
+      domaine: 'EPS',
+      ordre: 1,
+      libelle: 'Tient un effort sur la durée et coopère en équipe',
+    },
+    {
+      niveau: 'CM1',
+      domaine: 'Français',
+      ordre: 3,
+      libelle: 'Orthographie correctement les mots fréquents',
+    },
+    {
+      niveau: 'CM1',
+      domaine: 'Mathématiques',
+      ordre: 3,
+      libelle: 'Utilise les fractions simples dans des situations concrètes',
+    },
   ],
   CM2: [
-    { niveau: 'CM2', domaine: 'Français', ordre: 1, libelle: 'Lit et comprend un texte documentaire' },
-    { niveau: 'CM2', domaine: 'Français', ordre: 2, libelle: 'Rédige un texte clair et organisé' },
-    { niveau: 'CM2', domaine: 'Mathématiques', ordre: 1, libelle: 'Résout des problèmes complexes et justifie sa démarche' },
-    { niveau: 'CM2', domaine: 'Mathématiques', ordre: 2, libelle: 'Maîtrise les opérations et les fractions usuelles' },
-    { niveau: 'CM2', domaine: 'Sciences', ordre: 1, libelle: 'Explique une expérience et interprète les résultats' },
-    { niveau: 'CM2', domaine: 'Histoire-Géographie', ordre: 1, libelle: 'Situe des événements dans le temps et l\'espace' },
-    { niveau: 'CM2', domaine: 'Anglais', ordre: 1, libelle: 'Communique sur des situations de la vie quotidienne' },
-    { niveau: 'CM2', domaine: 'EDHC', ordre: 1, libelle: 'Participe avec autonomie et sens des responsabilités' },
-    { niveau: 'CM2', domaine: 'Arts plastiques', ordre: 1, libelle: 'Présente une production avec commentaire personnel' },
-    { niveau: 'CM2', domaine: 'EPS', ordre: 1, libelle: 'Coordonne ses efforts dans une activité collective' },
-    { niveau: 'CM2', domaine: 'Français', ordre: 3, libelle: 'Produit une réponse argumentée à partir d\'un texte' },
-    { niveau: 'CM2', domaine: 'Mathématiques', ordre: 3, libelle: 'Utilise les mesures et les conversions simples' },
-    { niveau: 'CM2', domaine: 'EDHC', ordre: 2, libelle: 'Respecte et explique les règles du vivre-ensemble' },
+    {
+      niveau: 'CM2',
+      domaine: 'Français',
+      ordre: 1,
+      libelle: 'Lit et comprend un texte documentaire',
+    },
+    {
+      niveau: 'CM2',
+      domaine: 'Français',
+      ordre: 2,
+      libelle: 'Rédige un texte clair et organisé',
+    },
+    {
+      niveau: 'CM2',
+      domaine: 'Mathématiques',
+      ordre: 1,
+      libelle: 'Résout des problèmes complexes et justifie sa démarche',
+    },
+    {
+      niveau: 'CM2',
+      domaine: 'Mathématiques',
+      ordre: 2,
+      libelle: 'Maîtrise les opérations et les fractions usuelles',
+    },
+    {
+      niveau: 'CM2',
+      domaine: 'Sciences',
+      ordre: 1,
+      libelle: 'Explique une expérience et interprète les résultats',
+    },
+    {
+      niveau: 'CM2',
+      domaine: 'Histoire-Géographie',
+      ordre: 1,
+      libelle: "Situe des événements dans le temps et l'espace",
+    },
+    {
+      niveau: 'CM2',
+      domaine: 'Anglais',
+      ordre: 1,
+      libelle: 'Communique sur des situations de la vie quotidienne',
+    },
+    {
+      niveau: 'CM2',
+      domaine: 'EDHC',
+      ordre: 1,
+      libelle: 'Participe avec autonomie et sens des responsabilités',
+    },
+    {
+      niveau: 'CM2',
+      domaine: 'Arts plastiques',
+      ordre: 1,
+      libelle: 'Présente une production avec commentaire personnel',
+    },
+    {
+      niveau: 'CM2',
+      domaine: 'EPS',
+      ordre: 1,
+      libelle: 'Coordonne ses efforts dans une activité collective',
+    },
+    {
+      niveau: 'CM2',
+      domaine: 'Français',
+      ordre: 3,
+      libelle: "Produit une réponse argumentée à partir d'un texte",
+    },
+    {
+      niveau: 'CM2',
+      domaine: 'Mathématiques',
+      ordre: 3,
+      libelle: 'Utilise les mesures et les conversions simples',
+    },
+    {
+      niveau: 'CM2',
+      domaine: 'EDHC',
+      ordre: 2,
+      libelle: 'Respecte et explique les règles du vivre-ensemble',
+    },
   ],
 };
 
@@ -593,7 +1278,10 @@ function selectAcquisCompetences(
     const quota = profile.quotas[domain] ?? 0;
     if (!quota) continue;
     const choices = grouped.get(domain) ?? [];
-    const ordered = shuffleWithSeed([...choices].sort((a, b) => a.ordre - b.ordre), `${seedValue}:${domain}:quota`);
+    const ordered = shuffleWithSeed(
+      [...choices].sort((a, b) => a.ordre - b.ordre),
+      `${seedValue}:${domain}:quota`,
+    );
     for (const competence of ordered.slice(0, quota)) {
       take(competence);
     }
@@ -601,12 +1289,12 @@ function selectAcquisCompetences(
 
   if (selected.length < profile.total) {
     const remaining = shuffleWithSeed(
-      templates
-        .slice()
-        .sort((a, b) => {
-          const domainDiff = ACQUIS_DOMAIN_ORDER.indexOf(a.domaine) - ACQUIS_DOMAIN_ORDER.indexOf(b.domaine);
-          return domainDiff !== 0 ? domainDiff : a.ordre - b.ordre;
-        }),
+      templates.slice().sort((a, b) => {
+        const domainDiff =
+          ACQUIS_DOMAIN_ORDER.indexOf(a.domaine) -
+          ACQUIS_DOMAIN_ORDER.indexOf(b.domaine);
+        return domainDiff !== 0 ? domainDiff : a.ordre - b.ordre;
+      }),
       `${seedValue}:topup`,
     );
     for (const competence of remaining) {
@@ -615,10 +1303,14 @@ function selectAcquisCompetences(
     }
   }
 
-  return selected.slice(0, Math.min(total, profile.total, templates.length)).sort((a, b) => {
-    const domainDiff = ACQUIS_DOMAIN_ORDER.indexOf(a.domaine) - ACQUIS_DOMAIN_ORDER.indexOf(b.domaine);
-    return domainDiff !== 0 ? domainDiff : a.ordre - b.ordre;
-  });
+  return selected
+    .slice(0, Math.min(total, profile.total, templates.length))
+    .sort((a, b) => {
+      const domainDiff =
+        ACQUIS_DOMAIN_ORDER.indexOf(a.domaine) -
+        ACQUIS_DOMAIN_ORDER.indexOf(b.domaine);
+      return domainDiff !== 0 ? domainDiff : a.ordre - b.ordre;
+    });
 }
 
 function selectPrimaryAcquisCompetences(
@@ -626,9 +1318,16 @@ function selectPrimaryAcquisCompetences(
   niveau: string,
   seedValue: string,
 ): ReferentielCompetenceDoc[] {
-  const total = PRIMARY_ACQUIS_LEVEL_PROFILES[niveau]?.total ?? targetPrimaryAcquisCount(niveau);
-  const selected = shuffleWithSeed(templates, `${seedValue}:primary`).slice(0, Math.min(total, templates.length));
-  return selected.sort((a, b) => a.ordre - b.ordre || a.domaine.localeCompare(b.domaine));
+  const total =
+    PRIMARY_ACQUIS_LEVEL_PROFILES[niveau]?.total ??
+    targetPrimaryAcquisCount(niveau);
+  const selected = shuffleWithSeed(templates, `${seedValue}:primary`).slice(
+    0,
+    Math.min(total, templates.length),
+  );
+  return selected.sort(
+    (a, b) => a.ordre - b.ordre || a.domaine.localeCompare(b.domaine),
+  );
 }
 
 function progressLevelForPeriod(
@@ -637,20 +1336,30 @@ function progressLevelForPeriod(
   eleve: EleveDoc,
   index: number,
 ): 'non_evalue' | 'en_cours' | 'acquis' {
-  const baseSeed = hashSeed(`${eleve._id.toString()}:${competence.libelle}:${competence.domaine}:${competence.ordre}`);
-  const base = ((baseSeed % 1000) / 1000) + (index % 5) * 0.015;
-  const periodBoost = period === '2025-S1' ? 0 : period === '2025-S2' ? 0.18 : 0.36;
-  const levelBoost = competence.niveau === 'GS' ? -0.02 : competence.niveau === 'MS' ? 0.01 : competence.niveau === 'PS' ? 0.04 : 0.08;
+  const baseSeed = hashSeed(
+    `${eleve._id.toString()}:${competence.libelle}:${competence.domaine}:${competence.ordre}`,
+  );
+  const base = (baseSeed % 1000) / 1000 + (index % 5) * 0.015;
+  const periodBoost =
+    period === '2025-S1' ? 0 : period === '2025-S2' ? 0.18 : 0.36;
+  const levelBoost =
+    competence.niveau === 'GS'
+      ? -0.02
+      : competence.niveau === 'MS'
+        ? 0.01
+        : competence.niveau === 'PS'
+          ? 0.04
+          : 0.08;
   const orderBias = Math.max(0, 0.12 - (competence.ordre - 1) * 0.012);
   const total = base + periodBoost + levelBoost;
   const adjusted = total + orderBias;
   if (period === '2025-S1') {
-    if (adjusted >= 0.70) return 'acquis';
+    if (adjusted >= 0.7) return 'acquis';
     if (adjusted >= 0.32) return 'en_cours';
     return 'non_evalue';
   }
   if (period === '2025-S2') {
-    if (adjusted >= 0.60) return 'acquis';
+    if (adjusted >= 0.6) return 'acquis';
     if (adjusted >= 0.24) return 'en_cours';
     return 'non_evalue';
   }
@@ -671,13 +1380,19 @@ async function resolveSchool(selector?: string) {
     school = await School.findById(selector).lean<LeanDoc | null>();
   } else if (selector) {
     const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    school = await School.findOne({ nom: new RegExp(escaped, 'i') }).lean<LeanDoc | null>();
+    school = await School.findOne({
+      nom: new RegExp(escaped, 'i'),
+    }).lean<LeanDoc | null>();
   } else {
-    school = await School.findOne({ nom: /coccinelle montessori/i }).lean<LeanDoc | null>();
+    school = await School.findOne({
+      nom: /coccinelle montessori/i,
+    }).lean<LeanDoc | null>();
   }
 
   if (!school) {
-    throw new Error(`Ecole introuvable: ${selector ?? 'La Coccinelle Montessori'}`);
+    throw new Error(
+      `Ecole introuvable: ${selector ?? 'La Coccinelle Montessori'}`,
+    );
   }
 
   ECOLE_ID = new Types.ObjectId(String(school._id));
@@ -687,12 +1402,14 @@ async function resolveSchool(selector?: string) {
   return school;
 }
 
-async function loadReferentielCompetences(): Promise<Map<string, ReferentielCompetenceDoc[]>> {
-  const rows = await mongoose.connection.db
+async function loadReferentielCompetences(): Promise<
+  Map<string, ReferentielCompetenceDoc[]>
+> {
+  const rows = (await mongoose.connection.db
     ?.collection('referentiel_competences')
     .find({ ecoleId: ECOLE_ID })
     .sort({ niveau: 1, domaine: 1, ordre: 1 })
-    .toArray() as ReferentielCompetenceDoc[] | undefined;
+    .toArray()) as ReferentielCompetenceDoc[] | undefined;
 
   const byNiveau = new Map<string, ReferentielCompetenceDoc[]>();
   for (const row of rows ?? []) {
@@ -710,16 +1427,22 @@ async function loadReferentielCompetences(): Promise<Map<string, ReferentielComp
 
 async function runReferentielSeed(): Promise<void> {
   const script = path.resolve(__dirname, 'seed-referentiel.ts');
-  const result = spawnSync(process.execPath, [
-    '-r', 'ts-node/register',
-    '-r', 'tsconfig-paths/register',
-    script,
-    ECOLE_ID_STR,
-    '--force',
-  ], {
-    stdio: 'inherit',
-    env: process.env,
-  });
+  const result = spawnSync(
+    process.execPath,
+    [
+      '-r',
+      'ts-node/register',
+      '-r',
+      'tsconfig-paths/register',
+      script,
+      ECOLE_ID_STR,
+      '--force',
+    ],
+    {
+      stdio: 'inherit',
+      env: process.env,
+    },
+  );
 
   if (result.status !== 0) {
     throw new Error(`Seed du referentiel echoue (code ${result.status ?? 1}).`);
@@ -746,8 +1469,13 @@ async function cleanTargetSchool(): Promise<void> {
     PortfolioItem.deleteMany({ ecoleId: ECOLE_ID }),
     CantineMenu.deleteMany({ ecoleId: ECOLE_ID }),
     EcoleProgramme.deleteMany({ ecoleId: ECOLE_ID }),
-    User.deleteMany({ ecoleId: ECOLE_ID_STR, roles: { $in: ['ENSEIGNANT', 'PARENT', 'ATSEM'] } }),
-    mongoose.connection.db?.collection('referentiel_competences').deleteMany({ ecoleId: ECOLE_ID }),
+    User.deleteMany({
+      ecoleId: ECOLE_ID_STR,
+      roles: { $in: ['ENSEIGNANT', 'PARENT', 'ATSEM'] },
+    }),
+    mongoose.connection.db
+      ?.collection('referentiel_competences')
+      .deleteMany({ ecoleId: ECOLE_ID }),
   ]);
 }
 
@@ -761,7 +1489,13 @@ async function buildStructure(passwordHash: string, write = true) {
 
   const sectionTeacherIds = new Map<string, Types.ObjectId>();
   const emailSuffix = ECOLE_ID_STR.slice(-6);
-  const teacherPool: Array<{ id: Types.ObjectId; prenom: string; nom: string; email: string; niveau: string }> = [];
+  const teacherPool: Array<{
+    id: Types.ObjectId;
+    prenom: string;
+    nom: string;
+    email: string;
+    niveau: string;
+  }> = [];
 
   for (const plan of SECTION_PLAN) {
     const teacherId = new Types.ObjectId();
@@ -777,8 +1511,18 @@ async function buildStructure(passwordHash: string, write = true) {
   }
 
   const supportTeachers = [
-    { email: `vie.scolaire.${emailSuffix}@demo-doniso.ci`, prenom: 'Aminata', nom: 'Kone', roles: ['ATSEM'] },
-    { email: `cantine.${emailSuffix}@demo-doniso.ci`, prenom: 'Fatou', nom: 'Traore', roles: ['ATSEM'] },
+    {
+      email: `vie.scolaire.${emailSuffix}@demo-doniso.ci`,
+      prenom: 'Aminata',
+      nom: 'Kone',
+      roles: ['ATSEM'],
+    },
+    {
+      email: `cantine.${emailSuffix}@demo-doniso.ci`,
+      prenom: 'Fatou',
+      nom: 'Traore',
+      roles: ['ATSEM'],
+    },
   ];
 
   for (const t of teacherPool) {
@@ -799,8 +1543,18 @@ async function buildStructure(passwordHash: string, write = true) {
       ecoleId: ECOLE_ID,
       enseignantId: t.id,
       statutEmploi: pick(['CDI', 'CDD', 'contractuel']),
-      diplomes: [{ niveau: pick(['CAP', 'CEAP', 'licence', 'master']), institution: 'CAFOP / ENS Abidjan', anneeObtention: range(2012, 2024), intitule: 'Sciences de l education' }],
-      specialisation: cycleForNiveau(t.niveau) === 'maternelle' ? 'Prescolaire et Montessori' : 'Primaire',
+      diplomes: [
+        {
+          niveau: pick(['CAP', 'CEAP', 'licence', 'master']),
+          institution: 'CAFOP / ENS Abidjan',
+          anneeObtention: range(2012, 2024),
+          intitule: 'Sciences de l education',
+        },
+      ],
+      specialisation:
+        cycleForNiveau(t.niveau) === 'maternelle'
+          ? 'Prescolaire et Montessori'
+          : 'Primaire',
       anneeExperience: range(3, 17),
       dateEmbauche: new Date(range(2012, 2024), range(0, 8), range(1, 28)),
       diplomePrincipal: pick(['CAP', 'CEAP', 'licence', 'master']),
@@ -843,7 +1597,13 @@ async function buildStructure(passwordHash: string, write = true) {
         ecoleId: ECOLE_ID,
         niveau: cycle,
         serie: null,
-        matieres: subjectsFor({ _id: sectionId, nom: sectionName, niveau: plan.niveau, serie: null, enseignantId: teacherId }).map((s) => ({
+        matieres: subjectsFor({
+          _id: sectionId,
+          nom: sectionName,
+          niveau: plan.niveau,
+          serie: null,
+          enseignantId: teacherId,
+        }).map((s) => ({
           code: s.code,
           libelle: s.libelle,
           coefficient: s.coefficient,
@@ -896,17 +1656,29 @@ async function buildStructure(passwordHash: string, write = true) {
 
       const sante = hasPai
         ? {
-            allergies: encrypt(pick(['Arachide', 'Poussiere', 'Pollen', 'Lait'])),
-            pathologies: encrypt(pick(['Asthme intermittent', 'Rhinite allergique', 'Epilepsie stabilisee'])),
-            traitements: encrypt(pick([
-              'Surveillance renforcee en classe',
-              'Traitement a domicile selon protocole',
-              'Informer la famille en cas de symptomes',
-            ])),
-            medecinContact: encrypt(pick([
-              'Dr Koffi, Centre medical Danane, +225 07 11 22 33 44',
-              'Dr Traore, Cabinet Medical, +225 05 22 33 44 55',
-            ])),
+            allergies: encrypt(
+              pick(['Arachide', 'Poussiere', 'Pollen', 'Lait']),
+            ),
+            pathologies: encrypt(
+              pick([
+                'Asthme intermittent',
+                'Rhinite allergique',
+                'Epilepsie stabilisee',
+              ]),
+            ),
+            traitements: encrypt(
+              pick([
+                'Surveillance renforcee en classe',
+                'Traitement a domicile selon protocole',
+                'Informer la famille en cas de symptomes',
+              ]),
+            ),
+            medecinContact: encrypt(
+              pick([
+                'Dr Koffi, Centre medical Danane, +225 07 11 22 33 44',
+                'Dr Traore, Cabinet Medical, +225 05 22 33 44 55',
+              ]),
+            ),
             updatedAt: new Date(),
           }
         : null;
@@ -965,14 +1737,16 @@ async function buildStructure(passwordHash: string, write = true) {
 
   if (write) {
     await User.insertMany([...teacherDocs, ...parentDocs]);
-    await Section.insertMany(sectionDocs.map((section) => ({
-      ...section,
-      ecoleId: ECOLE_ID,
-      capacite: 30,
-      anneeScol: ANNEE_SCOL,
-      active: true,
-      sourceDemo: MARKER,
-    })));
+    await Section.insertMany(
+      sectionDocs.map((section) => ({
+        ...section,
+        ecoleId: ECOLE_ID,
+        capacite: 30,
+        anneeScol: ANNEE_SCOL,
+        active: true,
+        sourceDemo: MARKER,
+      })),
+    );
     await TeacherProfile.insertMany(teacherProfiles);
     await EcoleProgramme.insertMany([...programmesByCycle.values()]);
   }
@@ -1006,7 +1780,10 @@ function buildTimetableDocs(sections: SectionDoc[]): LeanDoc[] {
           heureFin: slots[slotIndex][1],
           matiere: subject.libelle,
           enseignantId: section.enseignantId,
-          salle: cycleForNiveau(section.niveau) === 'maternelle' && slotIndex < 2 ? 'Atelier Montessori' : `Salle ${section.nom}`,
+          salle:
+            cycleForNiveau(section.niveau) === 'maternelle' && slotIndex < 2
+              ? 'Atelier Montessori'
+              : `Salle ${section.nom}`,
           semaine: null,
           semainesAnnulees: [],
           description: `${subject.libelle} - ${section.nom}`,
@@ -1028,7 +1805,8 @@ function buildMenus(schoolDays: Date[]): LeanDoc[] {
     ['Haricots au riz', 'Omelette', 'Pasteque', 'Jus de gingembre leger'],
   ];
   return schoolDays.map((date, index) => {
-    const [platPrincipal, accompagnement, dessert, boisson] = menus[index % menus.length];
+    const [platPrincipal, accompagnement, dessert, boisson] =
+      menus[index % menus.length];
     return {
       ecoleId: ECOLE_ID,
       date: iso(date),
@@ -1047,7 +1825,10 @@ function buildMenus(schoolDays: Date[]): LeanDoc[] {
   });
 }
 
-function buildEvents(sections: SectionDoc[], actorId: Types.ObjectId): LeanDoc[] {
+function buildEvents(
+  sections: SectionDoc[],
+  actorId: Types.ObjectId,
+): LeanDoc[] {
   const docs: LeanDoc[] = [];
   for (const [date, titre, description, type] of GLOBAL_EVENTS) {
     docs.push({
@@ -1067,17 +1848,48 @@ function buildEvents(sections: SectionDoc[], actorId: Types.ObjectId): LeanDoc[]
   }
 
   for (const section of sections) {
-    const sectionEvents = cycleForNiveau(section.niveau) === 'maternelle'
-      ? [
-          ['2025-10-18', `Atelier parents ${section.nom}`, 'Presentation des routines Montessori et du suivi individualise.', 'REUNION'],
-          ['2026-01-24', `Vie de classe ${section.nom}`, 'Point sur les acquis, le langage et la motricite.', 'RYTHME'],
-          ['2026-04-18', `Expo des apprentissages ${section.nom}`, 'Valorisation des activites et productions des enfants.', 'ACTIVITE'],
-        ]
-      : [
-          ['2025-10-25', `Reunion parents ${section.nom}`, 'Point sur les routines de travail et l assiduite.', 'REUNION'],
-          ['2026-01-31', `Point pedagogique ${section.nom}`, 'Retour sur les notes, les acquis et le comportement.', 'REUNION'],
-          ['2026-04-25', `Projet de classe ${section.nom}`, 'Presentation des travaux et ateliers interdisciplinaires.', 'ACTIVITE'],
-        ];
+    const sectionEvents =
+      cycleForNiveau(section.niveau) === 'maternelle'
+        ? [
+            [
+              '2025-10-18',
+              `Atelier parents ${section.nom}`,
+              'Presentation des routines Montessori et du suivi individualise.',
+              'REUNION',
+            ],
+            [
+              '2026-01-24',
+              `Vie de classe ${section.nom}`,
+              'Point sur les acquis, le langage et la motricite.',
+              'RYTHME',
+            ],
+            [
+              '2026-04-18',
+              `Expo des apprentissages ${section.nom}`,
+              'Valorisation des activites et productions des enfants.',
+              'ACTIVITE',
+            ],
+          ]
+        : [
+            [
+              '2025-10-25',
+              `Reunion parents ${section.nom}`,
+              'Point sur les routines de travail et l assiduite.',
+              'REUNION',
+            ],
+            [
+              '2026-01-31',
+              `Point pedagogique ${section.nom}`,
+              'Retour sur les notes, les acquis et le comportement.',
+              'REUNION',
+            ],
+            [
+              '2026-04-25',
+              `Projet de classe ${section.nom}`,
+              'Presentation des travaux et ateliers interdisciplinaires.',
+              'ACTIVITE',
+            ],
+          ];
 
     for (const [date, titre, description, type] of sectionEvents) {
       docs.push({
@@ -1108,14 +1920,35 @@ function buildPresenceAndDailyLife(
   presenceOps: LeanDoc[];
   vqOps: LeanDoc[];
   justificatifs: LeanDoc[];
-  statsByMonth: Map<string, { sessions: number; present: number; absent: number; justified: number; meals: number }>;
+  statsByMonth: Map<
+    string,
+    {
+      sessions: number;
+      present: number;
+      absent: number;
+      justified: number;
+      meals: number;
+    }
+  >;
   absenceByStudent: Map<string, number>;
-  counters: Pick<SummaryCounters, 'presences' | 'absences' | 'justified' | 'cantineMeals' | 'justificatifs'>;
+  counters: Pick<
+    SummaryCounters,
+    'presences' | 'absences' | 'justified' | 'cantineMeals' | 'justificatifs'
+  >;
 } {
   const presenceOps: LeanDoc[] = [];
   const vqOps: LeanDoc[] = [];
   const justificatifs: LeanDoc[] = [];
-  const statsByMonth = new Map<string, { sessions: number; present: number; absent: number; justified: number; meals: number }>();
+  const statsByMonth = new Map<
+    string,
+    {
+      sessions: number;
+      present: number;
+      absent: number;
+      justified: number;
+      meals: number;
+    }
+  >();
   const absenceByStudent = new Map<string, number>();
   let presences = 0;
   let absences = 0;
@@ -1134,18 +1967,34 @@ function buildPresenceAndDailyLife(
       const isJustified = isAbsent && random() < rate.justified;
 
       const sessionStatuses = isAbsent
-        ? [isJustified ? 'justifie' : 'absent', isJustified ? 'justifie' : 'absent']
-        : ['present', isCantine && random() < rate.meal ? 'cantine' : 'present'];
+        ? [
+            isJustified ? 'justifie' : 'absent',
+            isJustified ? 'justifie' : 'absent',
+          ]
+        : [
+            'present',
+            isCantine && random() < rate.meal ? 'cantine' : 'present',
+          ];
 
       if (isAbsent) {
-        absenceByStudent.set(eleve._id.toString(), (absenceByStudent.get(eleve._id.toString()) ?? 0) + 1);
+        absenceByStudent.set(
+          eleve._id.toString(),
+          (absenceByStudent.get(eleve._id.toString()) ?? 0) + 1,
+        );
       }
 
-      for (const [index, session] of (['matin', 'apres_midi'] as const).entries()) {
+      for (const [index, session] of (
+        ['matin', 'apres_midi'] as const
+      ).entries()) {
         const statut = sessionStatuses[index];
         presenceOps.push({
           updateOne: {
-            filter: { ecoleId: ECOLE_ID, eleveId: eleve._id, date: atIso(dayIso), session },
+            filter: {
+              ecoleId: ECOLE_ID,
+              eleveId: eleve._id,
+              date: atIso(dayIso),
+              session,
+            },
             update: {
               $set: {
                 ecoleId: ECOLE_ID,
@@ -1165,7 +2014,13 @@ function buildPresenceAndDailyLife(
           },
         });
 
-        const monthly = statsByMonth.get(monthKey(day)) ?? { sessions: 0, present: 0, absent: 0, justified: 0, meals: 0 };
+        const monthly = statsByMonth.get(monthKey(day)) ?? {
+          sessions: 0,
+          present: 0,
+          absent: 0,
+          justified: 0,
+          meals: 0,
+        };
         monthly.sessions += 1;
         if (statut === 'present') monthly.present += 1;
         if (statut === 'absent') {
@@ -1194,7 +2049,8 @@ function buildPresenceAndDailyLife(
           documentMinioPath: null,
           ajoutePar: eleve.parentId,
           validePar: String(section?.enseignantId ?? eleve.enseignantId),
-          commentaireEnseignant: 'Document pris en compte dans le suivi familial.',
+          commentaireEnseignant:
+            'Document pris en compte dans le suivi familial.',
           dateAbsence: atIso(dayIso),
           sourceDemo: MARKER,
           createdAt: atHour(dayIso, 18),
@@ -1211,19 +2067,42 @@ function buildPresenceAndDailyLife(
                 eleveId: eleve._id,
                 date: dayIso,
                 repas: random() > 0.1 ? 'bien' : 'peu',
-                menuCantine: [pick(SUBJECTS_MATERNELLE).libelle, 'Repas du jour'],
-                platPrincipal: pick(['Riz sauce legume', 'Attieke', 'Riz gras', 'Placali']),
-                accompagnement: pick(['Poisson grille', 'Poulet', 'Oeuf dur', 'Sauce gombo']),
+                menuCantine: [
+                  pick(SUBJECTS_MATERNELLE).libelle,
+                  'Repas du jour',
+                ],
+                platPrincipal: pick([
+                  'Riz sauce legume',
+                  'Attieke',
+                  'Riz gras',
+                  'Placali',
+                ]),
+                accompagnement: pick([
+                  'Poisson grille',
+                  'Poulet',
+                  'Oeuf dur',
+                  'Sauce gombo',
+                ]),
                 dessert: pick(['Banane', 'Orange', 'Papaye', 'Ananas']),
-                boisson: pick(['Eau filtree', 'Bissap leger', 'Jus leger', 'Eau']),
-                sieste: cycleForNiveau(eleve.niveau) === 'maternelle' ? pick(['courte', 'normale']) : null,
+                boisson: pick([
+                  'Eau filtree',
+                  'Bissap leger',
+                  'Jus leger',
+                  'Eau',
+                ]),
+                sieste:
+                  cycleForNiveau(eleve.niveau) === 'maternelle'
+                    ? pick(['courte', 'normale'])
+                    : null,
                 humeur: pick(['heureux', 'neutre', 'fatigue']),
-                activites: cycleForNiveau(eleve.niveau) === 'maternelle'
-                  ? ['Cantine', 'Atelier calme', 'Jeux libres']
-                  : ['Cantine', 'Pause dejeuner', 'Lecture rapide'],
-                commentaire: cycleForNiveau(eleve.niveau) === 'maternelle'
-                  ? `Repas pris correctement par ${eleve.prenom}.`
-                  : `Dejeuner suivi sans incident pour ${eleve.prenom}.`,
+                activites:
+                  cycleForNiveau(eleve.niveau) === 'maternelle'
+                    ? ['Cantine', 'Atelier calme', 'Jeux libres']
+                    : ['Cantine', 'Pause dejeuner', 'Lecture rapide'],
+                commentaire:
+                  cycleForNiveau(eleve.niveau) === 'maternelle'
+                    ? `Repas pris correctement par ${eleve.prenom}.`
+                    : `Dejeuner suivi sans incident pour ${eleve.prenom}.`,
                 medicamentAdministre: false,
                 noteMedicament: null,
                 auteurId: String(section?.enseignantId ?? eleve.enseignantId),
@@ -1245,7 +2124,13 @@ function buildPresenceAndDailyLife(
     justificatifs,
     statsByMonth,
     absenceByStudent,
-    counters: { presences, absences, justified, cantineMeals, justificatifs: justificatifs.length },
+    counters: {
+      presences,
+      absences,
+      justified,
+      cantineMeals,
+      justificatifs: justificatifs.length,
+    },
   };
 }
 
@@ -1262,19 +2147,29 @@ function buildEvaluationDocs(
     if (!section || cycleForNiveau(section.niveau) !== 'primaire') continue;
     const subjects = evaluationSubjects(section);
     const base = baseScore(eleve, section);
-    const absencePenalty = Math.min(1.3, (absenceByStudent.get(eleve._id.toString()) ?? 0) * 0.04);
+    const absencePenalty = Math.min(
+      1.3,
+      (absenceByStudent.get(eleve._id.toString()) ?? 0) * 0.04,
+    );
 
     for (const trimester of TRIMESTERS) {
       if (atIso(trimester.start) > atIso(toArg)) continue;
-      const trimesterBoost = trimester.key === 'T1' ? 0 : trimester.key === 'T2' ? 0.7 : 1.1;
+      const trimesterBoost =
+        trimester.key === 'T1' ? 0 : trimester.key === 'T2' ? 0.7 : 1.1;
       for (const subject of subjects) {
-        const dt = trimester.key === 'T1'
-          ? addDays(atIso(trimester.start), 18 + range(0, 8))
-          : trimester.key === 'T2'
-            ? addDays(atIso(trimester.start), 38 + range(0, 8))
-            : atIso(trimester.composition);
+        const dt =
+          trimester.key === 'T1'
+            ? addDays(atIso(trimester.start), 18 + range(0, 8))
+            : trimester.key === 'T2'
+              ? addDays(atIso(trimester.start), 38 + range(0, 8))
+              : atIso(trimester.composition);
         if (dt > atIso(toArg)) continue;
-        const value = note(base + trimesterBoost + (MONTH_RATES[monthKey(dt)]?.scoreBoost ?? 0) - absencePenalty);
+        const value = note(
+          base +
+            trimesterBoost +
+            (MONTH_RATES[monthKey(dt)]?.scoreBoost ?? 0) -
+            absencePenalty,
+        );
         docs.push({
           ecoleId: ECOLE_ID,
           eleveId: eleve._id,
@@ -1291,22 +2186,34 @@ function buildEvaluationDocs(
           saisiPar: String(eleve.enseignantId),
           sourceDemo: MARKER,
         });
-        byMonth.set(monthKey(dt), [...(byMonth.get(monthKey(dt)) ?? []), value]);
+        byMonth.set(monthKey(dt), [
+          ...(byMonth.get(monthKey(dt)) ?? []),
+          value,
+        ]);
       }
     }
   }
 
   const averageByMonth = new Map<string, number>();
   for (const [month, notes] of byMonth.entries()) {
-    averageByMonth.set(month, Math.round((notes.reduce((sum, value) => sum + value, 0) / notes.length) * 100) / 100);
+    averageByMonth.set(
+      month,
+      Math.round(
+        (notes.reduce((sum, value) => sum + value, 0) / notes.length) * 100,
+      ) / 100,
+    );
   }
 
   return { docs, averageByMonth };
 }
 
-function buildEvaluationComment(value: number, trimester: 'T1' | 'T2' | 'T3'): string {
+function buildEvaluationComment(
+  value: number,
+  trimester: 'T1' | 'T2' | 'T3',
+): string {
   if (value >= 15) return `Tres bon niveau au ${trimester}, a maintenir.`;
-  if (value >= 12) return `Resultat solide au ${trimester}, progression reguliere.`;
+  if (value >= 12)
+    return `Resultat solide au ${trimester}, progression reguliere.`;
   if (value >= 10) return `Acquis fragiles au ${trimester}, suivi conseille.`;
   return `Difficulte reperee au ${trimester}, remediations necessaires.`;
 }
@@ -1318,37 +2225,50 @@ function buildAcquisDocs(
 ): { docs: LeanDoc[]; countByPeriod: Map<string, number> } {
   const docs: LeanDoc[] = [];
   const countByPeriod = new Map<string, number>();
-  const periods: Array<'2025-S1' | '2025-S2' | '2026-S1'> = ['2025-S1', '2025-S2', '2026-S1'];
+  const periods: Array<'2025-S1' | '2025-S2' | '2026-S1'> = [
+    '2025-S1',
+    '2025-S2',
+    '2026-S1',
+  ];
 
   for (const [eleveIndex, eleve] of eleves.entries()) {
     const section = sectionsById.get(eleve.sectionId.toString());
     if (!section) continue;
 
-    const selected = cycleForNiveau(section.niveau) === 'maternelle'
-      ? selectAcquisCompetences(
-          (referentielByNiveau.get(section.niveau)?.length
-            ? referentielByNiveau.get(section.niveau)!
-            : (MATERNELLE_COMPETENCES[section.niveau as keyof typeof MATERNELLE_COMPETENCES] ?? MATERNELLE_COMPETENCES.GS)
-                .map((competence, index) => ({
+    const selected =
+      cycleForNiveau(section.niveau) === 'maternelle'
+        ? selectAcquisCompetences(
+            referentielByNiveau.get(section.niveau)?.length
+              ? referentielByNiveau.get(section.niveau)!
+              : (
+                  MATERNELLE_COMPETENCES[
+                    section.niveau as keyof typeof MATERNELLE_COMPETENCES
+                  ] ?? MATERNELLE_COMPETENCES.GS
+                ).map((competence, index) => ({
                   niveau: section.niveau,
                   domaine: competence.domaine,
                   libelle: competence.competence,
                   ordre: index + 1,
-                }))),
-          section.niveau,
-          `${eleve._id.toString()}:${section.niveau}:${MARKER}`,
-        )
-      : selectPrimaryAcquisCompetences(
-          PRIMARY_ACQUIS_LIBRARY[section.niveau] ?? [],
-          section.niveau,
-          `${eleve._id.toString()}:${section.niveau}:${MARKER}`,
-        );
+                })),
+            section.niveau,
+            `${eleve._id.toString()}:${section.niveau}:${MARKER}`,
+          )
+        : selectPrimaryAcquisCompetences(
+            PRIMARY_ACQUIS_LIBRARY[section.niveau] ?? [],
+            section.niveau,
+            `${eleve._id.toString()}:${section.niveau}:${MARKER}`,
+          );
 
     if (selected.length === 0) continue;
 
     for (const periode of periods) {
       for (const [index, competence] of selected.entries()) {
-        const niveau = progressLevelForPeriod(periode, competence, eleve, eleveIndex + index);
+        const niveau = progressLevelForPeriod(
+          periode,
+          competence,
+          eleve,
+          eleveIndex + index,
+        );
         docs.push({
           ecoleId: ECOLE_ID,
           eleveId: eleve._id,
@@ -1378,7 +2298,12 @@ function buildAppreciations(eleves: EleveDoc[]): LeanDoc[] {
       docs.push({
         ecoleId: ECOLE_ID,
         eleveId: eleve._id,
-        periode: trimester.key === 'T3' ? '2026-S1' : trimester.key === 'T2' ? '2025-S2' : '2025-S1',
+        periode:
+          trimester.key === 'T3'
+            ? '2026-S1'
+            : trimester.key === 'T2'
+              ? '2025-S2'
+              : '2025-S1',
         auteurId: String(sectionTeacher),
         texte: pick(APPRECIATIONS),
         sourceDemo: MARKER,
@@ -1388,7 +2313,10 @@ function buildAppreciations(eleves: EleveDoc[]): LeanDoc[] {
   return docs;
 }
 
-function buildMessagesAndNotifications(eleves: EleveDoc[], sectionsById: Map<string, SectionDoc>): { messages: LeanDoc[]; notifications: LeanDoc[] } {
+function buildMessagesAndNotifications(
+  eleves: EleveDoc[],
+  sectionsById: Map<string, SectionDoc>,
+): { messages: LeanDoc[]; notifications: LeanDoc[] } {
   const messages: LeanDoc[] = [];
   const notifications: LeanDoc[] = [];
   const expireAt = addDays(atIso(toArg), 365);
@@ -1399,7 +2327,14 @@ function buildMessagesAndNotifications(eleves: EleveDoc[], sectionsById: Map<str
     const parentId = eleve.parentId;
     const section = sectionsById.get(eleve.sectionId.toString());
     const teacherId = eleve.enseignantId;
-    const date = pick(['2025-09-18', '2025-10-14', '2025-12-09', '2026-02-11', '2026-04-22', '2026-05-07']);
+    const date = pick([
+      '2025-09-18',
+      '2025-10-14',
+      '2025-12-09',
+      '2026-02-11',
+      '2026-04-22',
+      '2026-05-07',
+    ]);
     const teacherText = pick([
       `Bonjour, ${eleve.prenom} progresse bien et reste attentif aux ateliers.`,
       `Bonjour, nous suivons l assiduite de ${eleve.prenom} et restons disponibles.`,
@@ -1419,7 +2354,13 @@ function buildMessagesAndNotifications(eleves: EleveDoc[], sectionsById: Map<str
       ecoleId: ECOLE_ID,
       expediteurId: teacherId,
       destinataireId: parentId,
-      sujet: pick(['Suivi scolaire', 'Absence / justificatif', 'Cantine', 'Evaluation', 'Point pedagogique']),
+      sujet: pick([
+        'Suivi scolaire',
+        'Absence / justificatif',
+        'Cantine',
+        'Evaluation',
+        'Point pedagogique',
+      ]),
       corps: encrypt(teacherText),
       lu: random() < 0.7,
       expireAt,
@@ -1447,7 +2388,12 @@ function buildMessagesAndNotifications(eleves: EleveDoc[], sectionsById: Map<str
       ecoleId: ECOLE_ID,
       expediteurId: parentId,
       destinataireId: teacherId,
-      sujet: pick(['Reponse suivi', 'Justificatif transmis', 'Merci', 'Point familial']),
+      sujet: pick([
+        'Reponse suivi',
+        'Justificatif transmis',
+        'Merci',
+        'Point familial',
+      ]),
       corps: encrypt(replyText),
       lu: random() < 0.5,
       expireAt,
@@ -1473,7 +2419,11 @@ function buildMessagesAndNotifications(eleves: EleveDoc[], sectionsById: Map<str
   return { messages, notifications };
 }
 
-function buildFeesAndPayments(eleves: EleveDoc[]): { frais: LeanDoc[]; paiements: LeanDoc[]; recoveryByMonth: Map<string, number> } {
+function buildFeesAndPayments(eleves: EleveDoc[]): {
+  frais: LeanDoc[];
+  paiements: LeanDoc[];
+  recoveryByMonth: Map<string, number>;
+} {
   const frais: LeanDoc[] = [];
   const paiements: LeanDoc[] = [];
   const recoveryByMonth = new Map<string, { due: number; paid: number }>();
@@ -1481,27 +2431,77 @@ function buildFeesAndPayments(eleves: EleveDoc[]): { frais: LeanDoc[]; paiements
 
   for (const eleve of eleves) {
     const monthlyFees = [
-      { libelle: 'Inscription annuelle', type: 'INSCRIPTION', montantDu: 45000, dateEcheance: '2025-09-18' },
-      { libelle: 'Scolarite T1', type: 'MENSUALITE', montantDu: 35000, dateEcheance: '2025-10-10' },
-      { libelle: 'Scolarite T2', type: 'MENSUALITE', montantDu: 35000, dateEcheance: '2026-01-10' },
-      { libelle: 'Scolarite T3', type: 'MENSUALITE', montantDu: 35000, dateEcheance: '2026-04-10' },
-      { libelle: 'Fournitures', type: 'MATERIEL', montantDu: 12000, dateEcheance: '2025-11-12' },
+      {
+        libelle: 'Inscription annuelle',
+        type: 'INSCRIPTION',
+        montantDu: 45000,
+        dateEcheance: '2025-09-18',
+      },
+      {
+        libelle: 'Scolarite T1',
+        type: 'MENSUALITE',
+        montantDu: 35000,
+        dateEcheance: '2025-10-10',
+      },
+      {
+        libelle: 'Scolarite T2',
+        type: 'MENSUALITE',
+        montantDu: 35000,
+        dateEcheance: '2026-01-10',
+      },
+      {
+        libelle: 'Scolarite T3',
+        type: 'MENSUALITE',
+        montantDu: 35000,
+        dateEcheance: '2026-04-10',
+      },
+      {
+        libelle: 'Fournitures',
+        type: 'MATERIEL',
+        montantDu: 12000,
+        dateEcheance: '2025-11-12',
+      },
     ];
 
     if (eleve.inscritCantine) {
       monthlyFees.push(
-        { libelle: 'Cantine T1', type: 'CANTINE', montantDu: 12000, dateEcheance: '2025-10-20' },
-        { libelle: 'Cantine T2', type: 'CANTINE', montantDu: 12000, dateEcheance: '2026-01-20' },
-        { libelle: 'Cantine T3', type: 'CANTINE', montantDu: 12000, dateEcheance: '2026-04-20' },
+        {
+          libelle: 'Cantine T1',
+          type: 'CANTINE',
+          montantDu: 12000,
+          dateEcheance: '2025-10-20',
+        },
+        {
+          libelle: 'Cantine T2',
+          type: 'CANTINE',
+          montantDu: 12000,
+          dateEcheance: '2026-01-20',
+        },
+        {
+          libelle: 'Cantine T3',
+          type: 'CANTINE',
+          montantDu: 12000,
+          dateEcheance: '2026-04-20',
+        },
       );
     }
 
     for (const item of monthlyFees) {
       const fraisId = new Types.ObjectId();
-      const monthRate = MONTH_RATES[item.dateEcheance.slice(0, 7)]?.recovery ?? 0.78;
+      const monthRate =
+        MONTH_RATES[item.dateEcheance.slice(0, 7)]?.recovery ?? 0.78;
       const paye = random() < monthRate;
-      const montantPaye = paye ? (random() < 0.18 ? Math.floor(item.montantDu * 0.5) : item.montantDu) : 0;
-      const statut = montantPaye === 0 ? 'IMPAYE' : montantPaye < item.montantDu ? 'PARTIEL' : 'SOLDE';
+      const montantPaye = paye
+        ? random() < 0.18
+          ? Math.floor(item.montantDu * 0.5)
+          : item.montantDu
+        : 0;
+      const statut =
+        montantPaye === 0
+          ? 'IMPAYE'
+          : montantPaye < item.montantDu
+            ? 'PARTIEL'
+            : 'SOLDE';
       frais.push({
         _id: fraisId,
         ecoleId: ECOLE_ID,
@@ -1542,14 +2542,26 @@ function buildFeesAndPayments(eleves: EleveDoc[]): { frais: LeanDoc[]; paiements
 
   const ratio = new Map<string, number>();
   for (const [month, value] of recoveryByMonth.entries()) {
-    ratio.set(month, value.due > 0 ? Math.round((value.paid / value.due) * 10000) / 100 : 0);
+    ratio.set(
+      month,
+      value.due > 0 ? Math.round((value.paid / value.due) * 10000) / 100 : 0,
+    );
   }
 
   return { frais, paiements, recoveryByMonth: ratio };
 }
 
 function buildSnapshots(
-  statsByMonth: Map<string, { sessions: number; present: number; absent: number; justified: number; meals: number }>,
+  statsByMonth: Map<
+    string,
+    {
+      sessions: number;
+      present: number;
+      absent: number;
+      justified: number;
+      meals: number;
+    }
+  >,
   averageByMonth: Map<string, number>,
   recoveryByMonth: Map<string, number>,
   eventsCount: number,
@@ -1557,17 +2569,27 @@ function buildSnapshots(
   acquisCount: number,
   appreciationsCount: number,
 ): LeanDoc[] {
-  const months = Array.from(new Set([
-    ...statsByMonth.keys(),
-    ...averageByMonth.keys(),
-    ...recoveryByMonth.keys(),
-  ])).sort();
+  const months = Array.from(
+    new Set([
+      ...statsByMonth.keys(),
+      ...averageByMonth.keys(),
+      ...recoveryByMonth.keys(),
+    ]),
+  ).sort();
   const snapshots: LeanDoc[] = [];
 
   for (const month of months) {
-    const stats = statsByMonth.get(month) ?? { sessions: 0, present: 0, absent: 0, justified: 0, meals: 0 };
+    const stats = statsByMonth.get(month) ?? {
+      sessions: 0,
+      present: 0,
+      absent: 0,
+      justified: 0,
+      meals: 0,
+    };
     const activeSessions = Math.max(1, stats.sessions);
-    const tauxPresence = Math.round(((stats.present + stats.justified) / activeSessions) * 10000) / 100;
+    const tauxPresence =
+      Math.round(((stats.present + stats.justified) / activeSessions) * 10000) /
+      100;
     snapshots.push({
       ecoleId: ECOLE_ID,
       mois: month,
@@ -1599,15 +2621,27 @@ function buildSnapshots(
   return snapshots;
 }
 
-async function insertManyChunked(model: mongoose.Model<any>, docs: LeanDoc[], chunkSize = 1000): Promise<void> {
+async function insertManyChunked(
+  model: mongoose.Model<any>,
+  docs: LeanDoc[],
+  chunkSize = 1000,
+): Promise<void> {
   for (let index = 0; index < docs.length; index += chunkSize) {
-    await model.insertMany(docs.slice(index, index + chunkSize), { ordered: false });
+    await model.insertMany(docs.slice(index, index + chunkSize), {
+      ordered: false,
+    });
   }
 }
 
-async function bulkWriteChunked(model: mongoose.Model<any>, ops: LeanDoc[], chunkSize = 1000): Promise<void> {
+async function bulkWriteChunked(
+  model: mongoose.Model<any>,
+  ops: LeanDoc[],
+  chunkSize = 1000,
+): Promise<void> {
   for (let index = 0; index < ops.length; index += chunkSize) {
-    await model.bulkWrite(ops.slice(index, index + chunkSize) as any[], { ordered: false });
+    await model.bulkWrite(ops.slice(index, index + chunkSize) as any[], {
+      ordered: false,
+    });
   }
 }
 
@@ -1665,16 +2699,39 @@ async function main(): Promise<void> {
   const referentielByNiveau = await loadReferentielCompetences();
 
   const structure = await buildStructure(passwordHash, !dryRun);
-  const sectionsById = new Map(structure.sections.map((section) => [section._id.toString(), section]));
-  const schoolDays = getSchoolDays(toArg);
+  const sectionsById = new Map(
+    structure.sections.map((section) => [section._id.toString(), section]),
+  );
+  const allSchoolDays = getSchoolDays(toArg);
+  // Le mode compact conserve un mois et évite de saturer Atlas M0 tout en
+  // gardant assez d'historique pour les graphiques et alertes de démonstration.
+  const schoolDays = compactMode ? allSchoolDays.slice(-30) : allSchoolDays;
   const timetableDocs = buildTimetableDocs(structure.sections);
   const menuDocs = buildMenus(schoolDays);
-  const eventDocs = buildEvents(structure.sections, structure.teacherBySection.get('TPS') ?? structure.sections[0].enseignantId);
-  const presenceBuild = buildPresenceAndDailyLife(structure.eleves, sectionsById, schoolDays);
-  const evaluationBuild = buildEvaluationDocs(structure.eleves, sectionsById, presenceBuild.absenceByStudent);
-  const acquisBuild = buildAcquisDocs(structure.eleves, sectionsById, referentielByNiveau);
+  const eventDocs = buildEvents(
+    structure.sections,
+    structure.teacherBySection.get('TPS') ?? structure.sections[0].enseignantId,
+  );
+  const presenceBuild = buildPresenceAndDailyLife(
+    structure.eleves,
+    sectionsById,
+    schoolDays,
+  );
+  const evaluationBuild = buildEvaluationDocs(
+    structure.eleves,
+    sectionsById,
+    presenceBuild.absenceByStudent,
+  );
+  const acquisBuild = buildAcquisDocs(
+    structure.eleves,
+    sectionsById,
+    referentielByNiveau,
+  );
   const appreciationsDocs = buildAppreciations(structure.eleves);
-  const messagesBuild = buildMessagesAndNotifications(structure.eleves, sectionsById);
+  const messagesBuild = buildMessagesAndNotifications(
+    structure.eleves,
+    sectionsById,
+  );
   const feesBuild = buildFeesAndPayments(structure.eleves);
   const snapshotsDocs = buildSnapshots(
     presenceBuild.statsByMonth,
@@ -1689,10 +2746,19 @@ async function main(): Promise<void> {
   const counters: SummaryCounters = {
     teachers: structure.sections.length + 2,
     schoolDays: schoolDays.length,
-    holidayDays: daysBetween('2025-10-29', '2025-11-02').filter((day) => !isWeekend(atIso(day))).length
-      + daysBetween('2025-12-20', '2026-01-04').filter((day) => !isWeekend(atIso(day))).length
-      + daysBetween('2026-02-18', '2026-02-22').filter((day) => !isWeekend(atIso(day))).length
-      + daysBetween('2026-04-01', '2026-04-12').filter((day) => !isWeekend(atIso(day))).length,
+    holidayDays:
+      daysBetween('2025-10-28', '2025-11-02').filter(
+        (day) => !isWeekend(atIso(day)),
+      ).length +
+      daysBetween('2025-12-19', '2026-01-04').filter(
+        (day) => !isWeekend(atIso(day)),
+      ).length +
+      daysBetween('2026-02-17', '2026-02-22').filter(
+        (day) => !isWeekend(atIso(day)),
+      ).length +
+      daysBetween('2026-03-31', '2026-04-12').filter(
+        (day) => !isWeekend(atIso(day)),
+      ).length,
     timetable: timetableDocs.length,
     presences: presenceBuild.counters.presences,
     absences: presenceBuild.counters.absences,
@@ -1741,8 +2807,16 @@ main().catch(async (error) => {
 
 function birthDateForNiveau(niveau: string): Date {
   const ageMap: Record<string, number> = {
-    TPS: 3, PS: 4, MS: 5, GS: 6,
-    CP1: 7, CP2: 8, CE1: 9, CE2: 10, CM1: 11, CM2: 12,
+    TPS: 3,
+    PS: 4,
+    MS: 5,
+    GS: 6,
+    CP1: 7,
+    CP2: 8,
+    CE1: 9,
+    CE2: 10,
+    CM1: 11,
+    CM2: 12,
   };
   const age = ageMap[niveau] ?? 7;
   const year = new Date().getFullYear() - age;

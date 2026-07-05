@@ -219,7 +219,11 @@ export class BulletinsSectionComponent implements OnInit {
    */
   decision(b: BulletinData): { texte: string; favorable: boolean; evaluable: boolean } {
     if (b.acquis.length === 0) {
-      return { texte: 'Décision différée — évaluations à compléter', favorable: false, evaluable: false };
+      return {
+        texte: 'Décision différée — évaluations à compléter',
+        favorable: false,
+        evaluable: false,
+      };
     }
     const favorable = this.pct(b) >= 50;
     return {
