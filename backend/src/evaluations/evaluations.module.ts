@@ -8,6 +8,8 @@ import { Section, SectionSchema } from '../sections/section.schema';
 import { School, SchoolSchema } from '../schools/school.schema';
 import { SectionsModule } from '../sections/sections.module';
 import { BulletinPdfService } from './bulletin-pdf.service';
+import { Acquis, AcquisSchema } from '../acquis/acquis.schema';
+import { BulletinScolaireService } from './bulletin-scolaire.service';
 
 @Module({
   imports: [
@@ -16,10 +18,11 @@ import { BulletinPdfService } from './bulletin-pdf.service';
       { name: Eleve.name, schema: EleveSchema },
       { name: Section.name, schema: SectionSchema },
       { name: School.name, schema: SchoolSchema },
+      { name: Acquis.name, schema: AcquisSchema },
     ]),
     SectionsModule,
   ],
-  providers: [EvaluationsService, BulletinPdfService],
+  providers: [EvaluationsService, BulletinScolaireService, BulletinPdfService],
   controllers: [EvaluationsController],
   exports: [EvaluationsService],
 })

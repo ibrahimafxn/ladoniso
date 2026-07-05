@@ -53,6 +53,7 @@ describe('app routes access rules', () => {
       'login/ministere',
       'super-admin/login',
       'login/ecole/:schoolId',
+      'login/:slug',
       'partage-album/:token',
       'confidentialite',
       '**',
@@ -78,13 +79,18 @@ describe('app routes access rules', () => {
       'parent/cantine',
       'mes-paiements',
       'bulletins',
-      'bulletin/:eleveId',
       'journal-de-vie',
       'annee-en-chiffres',
+      'mes-droits',
     ]) {
       expectGuards(path, [authGuard, schoolOnlyGuard, rolesGuard]);
       expect(roles(path)).toEqual(['PARENT']);
     }
+  });
+
+  it("réserve la fiche bulletin détaillée au parent concerné et au personnel autorisé", () => {
+    expectGuards('bulletin/:eleveId', [authGuard, schoolOnlyGuard, rolesGuard]);
+    expect(roles('bulletin/:eleveId')).toEqual(['PARENT', 'DIRECTEUR', 'ADMIN', 'ENSEIGNANT']);
   });
 
   it('réserve les pages d’administration école aux rôles DIRECTEUR/ADMIN', () => {
@@ -120,7 +126,7 @@ describe('app routes access rules', () => {
       ['suivi-journalier', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
       ['gestion-sorties', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
       ['pointage', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
-      ['sante-classe', ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN']],
+      ['sante-classe', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
       ['bulletins-section', ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN']],
     ];
 

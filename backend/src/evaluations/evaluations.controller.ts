@@ -27,6 +27,7 @@ import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
+import { BulletinScolaireService } from './bulletin-scolaire.service';
 
 @Controller([
   'api/v1/evaluations',
@@ -37,6 +38,7 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 export class EvaluationsController {
   constructor(
     private readonly evalService: EvaluationsService,
+    private readonly bulletinScolaire: BulletinScolaireService,
     private readonly bulletinPdf: BulletinPdfService,
   ) {}
 
@@ -123,7 +125,7 @@ export class EvaluationsController {
     @Query('anneeScol') anneeScol: string,
     @Query('trimestre') trimestre: Trimestre,
   ) {
-    return this.evalService.getBulletinTrimestre(
+    return this.bulletinScolaire.getBulletinTrimestre(
       eleveId,
       ecoleId,
       anneeScol,

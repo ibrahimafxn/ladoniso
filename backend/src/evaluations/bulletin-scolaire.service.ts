@@ -1,0 +1,285 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import {
+  Acquis,
+  AcquisDocument,
+  NiveauMaitrise,
+} from '../acquis/acquis.schema';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import {
+  CycleScolaire,
+  NIVEAU_TO_CYCLE,
+  Section,
+  SectionDocument,
+} from '../sections/section.schema';
+import { Trimestre } from './evaluation.schema';
+import {
+  BulletinTrimestriel,
+  EvaluationsService,
+  RequestUser,
+} from './evaluations.service';
+import {
+  isNiveauPrimaire,
+  NiveauPrimaire,
+  REFERENTIEL_PRIMAIRE_CI,
+  sourceReferentielPrimaire,
+  SourceReferentielPrimaire,
+} from './referentiel-primaire-ci.const';
+
+export interface LigneAcquisBulletin {
+  code: string;
+  domaine: string;
+  competence: string;
+  niveau: NiveauMaitrise;
+  commentaire: string | null;
+}
+
+export interface DomaineAcquisBulletin {
+  domaine: string;
+  items: LigneAcquisBulletin[];
+  acquis: number;
+  enCours: number;
+  nonEvalue: number;
+  total: number;
+}
+
+export interface SyntheseAcquisBulletin {
+  acquis: number;
+  enCours: number;
+  nonEvalue: number;
+  evalues: number;
+  total: number;
+  pourcentageAcquis: number;
+}
+
+export interface BulletinCompetences {
+  format: 'competences';
+  cycle: 'primaire';
+  niveau: NiveauPrimaire;
+  eleveId: string;
+  trimestre: Trimestre;
+  anneeScol: string;
+  periode: string;
+  parDomaine: DomaineAcquisBulletin[];
+  synthese: SyntheseAcquisBulletin;
+  sourceReferentiel: SourceReferentielPrimaire;
+}
+
+export interface BulletinNotes extends BulletinTrimestriel {
+  format: 'notes';
+  cycle: 'college' | 'lycee';
+  niveau: string;
+}
+
+export type BulletinScolaire = BulletinCompetences | BulletinNotes;
+
+@Injectable()
+export class BulletinScolaireService {
+  constructor(
+    @InjectModel(Eleve.name) private readonly eleveModel: Model<EleveDocument>,
+    @InjectModel(Section.name)
+    private readonly sectionModel: Model<SectionDocument>,
+    @InjectModel(Acquis.name)
+    private readonly acquisModel: Model<AcquisDocument>,
+    private readonly evaluationsService: EvaluationsService,
+  ) {}
+
+  async getBulletinTrimestre(
+    eleveId: string,
+    ecoleId: string,
+    anneeScol: string,
+    trimestre: Trimestre,
+    withRang: boolean,
+    user: RequestUser,
+  ): Promise<BulletinScolaire> {
+    this.validerParametres(anneeScol, trimestre);
+    await this.evaluationsService.assertAccesEleve(eleveId, ecoleId, user);
+
+    const eleve = await this.eleveModel
+      .findById(eleveId)
+      .select('sectionId')
+      .lean()
+      .exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+    if (!eleve.sectionId) {
+      throw new BadRequestException("L'élève n'est affecté à aucune section");
+    }
+
+    const section = await this.sectionModel
+      .findOne({
+        _id: eleve.sectionId,
+        ecoleId: new Types.ObjectId(ecoleId),
+        anneeScol,
+        active: true,
+      })
+      .select('niveau')
+      .lean()
+      .exec();
+    if (!section) {
+      throw new BadRequestException(
+        "La section active de l'élève ne correspond pas à l'année scolaire demandée",
+      );
+    }
+
+    const cycle = NIVEAU_TO_CYCLE[section.niveau];
+    if (cycle === CycleScolaire.PRIMAIRE && isNiveauPrimaire(section.niveau)) {
+      return this.getBulletinPrimaire(
+        eleveId,
+        ecoleId,
+        anneeScol,
+        trimestre,
+        section.niveau,
+      );
+    }
+
+    if (cycle === CycleScolaire.COLLEGE || cycle === CycleScolaire.LYCEE) {
+      const bulletin = await this.evaluationsService.getBulletinTrimestre(
+        eleveId,
+        ecoleId,
+        anneeScol,
+        trimestre,
+        withRang,
+        user,
+      );
+      return {
+        ...bulletin,
+        format: 'notes',
+        cycle: cycle === CycleScolaire.COLLEGE ? 'college' : 'lycee',
+        niveau: section.niveau,
+      };
+    }
+
+    throw new BadRequestException(
+      'Ce bulletin est réservé au primaire, au collège et au lycée',
+    );
+  }
+
+  private async getBulletinPrimaire(
+    eleveId: string,
+    ecoleId: string,
+    anneeScol: string,
+    trimestre: Trimestre,
+    niveau: NiveauPrimaire,
+  ): Promise<BulletinCompetences> {
+    const periode = this.periodeAcquis(anneeScol, trimestre);
+    const saisies = await this.acquisModel
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        eleveId: new Types.ObjectId(eleveId),
+        periode,
+      })
+      .select('competence domaine niveau commentaire')
+      .lean()
+      .exec();
+
+    const parLibelle = new Map(
+      saisies.map((item) => [this.normaliser(item.competence), item]),
+    );
+    const domaines = new Map<string, LigneAcquisBulletin[]>();
+
+    for (const reference of REFERENTIEL_PRIMAIRE_CI[niveau]) {
+      const cles = [reference.libelle, ...(reference.aliases ?? [])].map(
+        (libelle) => this.normaliser(libelle),
+      );
+      const saisie = cles.map((cle) => parLibelle.get(cle)).find(Boolean);
+      const ligne: LigneAcquisBulletin = {
+        code: reference.code,
+        domaine: reference.domaine,
+        competence: reference.libelle,
+        niveau: saisie?.niveau ?? NiveauMaitrise.NON_EVALUE,
+        commentaire: saisie?.commentaire ?? null,
+      };
+      const items = domaines.get(reference.domaine) ?? [];
+      items.push(ligne);
+      domaines.set(reference.domaine, items);
+    }
+
+    const parDomaine = [...domaines.entries()].map(([domaine, items]) => ({
+      domaine,
+      items,
+      acquis: items.filter((item) => item.niveau === NiveauMaitrise.ACQUIS)
+        .length,
+      enCours: items.filter((item) => item.niveau === NiveauMaitrise.EN_COURS)
+        .length,
+      nonEvalue: items.filter(
+        (item) => item.niveau === NiveauMaitrise.NON_EVALUE,
+      ).length,
+      total: items.length,
+    }));
+    const synthese = parDomaine.reduce<SyntheseAcquisBulletin>(
+      (total, domaine) => ({
+        acquis: total.acquis + domaine.acquis,
+        enCours: total.enCours + domaine.enCours,
+        nonEvalue: total.nonEvalue + domaine.nonEvalue,
+        evalues: total.evalues + domaine.acquis + domaine.enCours,
+        total: total.total + domaine.total,
+        pourcentageAcquis: 0,
+      }),
+      {
+        acquis: 0,
+        enCours: 0,
+        nonEvalue: 0,
+        evalues: 0,
+        total: 0,
+        pourcentageAcquis: 0,
+      },
+    );
+    synthese.pourcentageAcquis = synthese.evalues
+      ? Math.round((synthese.acquis / synthese.evalues) * 100)
+      : 0;
+
+    return {
+      format: 'competences',
+      cycle: 'primaire',
+      niveau,
+      eleveId,
+      trimestre,
+      anneeScol,
+      periode,
+      parDomaine,
+      synthese,
+      sourceReferentiel: sourceReferentielPrimaire(niveau),
+    };
+  }
+
+  private periodeAcquis(anneeScol: string, trimestre: Trimestre): string {
+    const [debut, fin] = anneeScol.split('-');
+    return {
+      [Trimestre.T1]: `${debut}-S1`,
+      [Trimestre.T2]: `${debut}-S2`,
+      [Trimestre.T3]: `${fin}-S1`,
+    }[trimestre];
+  }
+
+  private validerParametres(anneeScol: string, trimestre: Trimestre): void {
+    if (!/^\d{4}-\d{4}$/.test(anneeScol)) {
+      throw new BadRequestException(
+        "L'année scolaire doit respecter le format AAAA-AAAA",
+      );
+    }
+    const [debut, fin] = anneeScol.split('-').map(Number);
+    if (fin !== debut + 1) {
+      throw new BadRequestException(
+        "L'année scolaire doit couvrir deux années consécutives",
+      );
+    }
+    if (!Object.values(Trimestre).includes(trimestre)) {
+      throw new BadRequestException('Trimestre invalide');
+    }
+  }
+
+  private normaliser(libelle: string): string {
+    return libelle
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[’']/g, ' ')
+      .replace(/[^a-zA-Z0-9]+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+}
