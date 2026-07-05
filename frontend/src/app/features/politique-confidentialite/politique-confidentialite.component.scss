@@ -10,7 +10,7 @@
 }
 
 .pp-container {
-  max-width: 780px;
+  max-width: var(--page-max-width-narrow);
   margin: 0 auto;
 }
 

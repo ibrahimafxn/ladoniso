@@ -95,6 +95,9 @@
   /* Largeur unifiée du contenu des pages « larges » (données / dashboard).
      Les pages formulaire/texte peuvent rester plus étroites (lisibilité). */
   --page-max-width: 1180px;
+  /* Largeur unifiée des pages « étroites » (colonne unique : formulaires,
+     lecture, demandes DSAR). Améliore la lisibilité vs. une pleine largeur. */
+  --page-max-width-narrow: 820px;
   /* Gouttière horizontale uniforme des pages. */
   --page-gutter: clamp(1rem, 2vw, 1.75rem);
   --app-content-radius: 24px;

@@ -8,7 +8,7 @@
 }
 
 .inscriptions {
-  max-width: 820px;
+  max-width: var(--page-max-width-narrow);
   margin: 0 auto;
   padding: 1.5rem 1rem 5rem;
 

@@ -6,7 +6,7 @@
   --eval-fille: #be185d;
   --eval-garcon: #047481;
 
-  max-width: 1100px;
+  max-width: var(--page-max-width);
   margin: 0 auto;
   padding: 1rem;
 
