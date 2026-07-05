@@ -25,14 +25,24 @@
     @if (activeTab() === 'settings') {
       <section class="settings-card">
         <div class="sender-row">
-          <label>Expéditeur affiché</label>
-          <input
-            type="text"
-            [(ngModel)]="settings()!.senderId"
-            maxlength="11"
-            placeholder="Doniso"
-          />
-          <span class="hint">11 caractères max (Africa's Talking)</span>
+          <div class="sender-heading">
+            <span class="sender-icon" aria-hidden="true">✉️</span>
+            <div class="sender-copy">
+              <label for="sms-sender-id">Expéditeur affiché</label>
+              <span class="hint">Nom visible par les parents lors de la réception du SMS.</span>
+            </div>
+          </div>
+          <div class="sender-control">
+            <input
+              id="sms-sender-id"
+              type="text"
+              [(ngModel)]="settings()!.senderId"
+              maxlength="11"
+              placeholder="Doniso"
+            />
+            <span class="sender-count">{{ (settings()!.senderId || '').length }}/11</span>
+          </div>
+          <span class="sender-provider">Africa's Talking · 11 caractères maximum</span>
         </div>
 
         <div class="triggers-list">
@@ -55,7 +65,8 @@
         </div>
 
         <div class="actions">
-          <button class="btn-save" (click)="save()" [disabled]="saving()">
+          <button type="button" class="btn-save" (click)="save()" [disabled]="saving()">
+            <span aria-hidden="true">{{ saving() ? '⏳' : '✓' }}</span>
             {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
           </button>
         </div>
