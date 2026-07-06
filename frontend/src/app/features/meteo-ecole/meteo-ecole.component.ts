@@ -57,7 +57,10 @@ export class MeteoEcoleComponent {
     const sansAutorisation = d.alertesSecurite.sansSortieAutorisee;
     const scoreSecurite = 1 - Math.min(sansAutorisation / 5, 1);
 
-    const jours7 = d.presences7jours ?? [];
+    // On ne compte que les jours d'école : un jour sans aucune saisie
+    // (week-end, jour férié) a un taux de 0 % qui ne doit pas fausser la
+    // tendance à la baisse.
+    const jours7 = (d.presences7jours ?? []).filter((j) => j.total > 0);
     const avg7j =
       jours7.length > 0
         ? jours7.reduce((s, j) => s + j.tauxPresence, 0) / jours7.length

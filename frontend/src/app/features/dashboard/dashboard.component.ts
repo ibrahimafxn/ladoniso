@@ -37,9 +37,19 @@ export class DashboardComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
 
-  // Graphique barres présences 7 jours
+  // Graphique barres présences 7 jours — les samedis et dimanches (pas
+  // d'école) ne sont pas pris en compte dans la tendance.
+  private static isWeekend(dateStr: string): boolean {
+    const jour = new Date(`${dateStr}T00:00:00Z`).getUTCDay();
+    return jour === 0 || jour === 6;
+  }
+
+  presences7joursOuvres = computed(() =>
+    (this.data()?.presences7jours ?? []).filter((d) => !DashboardComponent.isWeekend(d.date)),
+  );
+
   presenceMax = computed(() => {
-    const days = this.data()?.presences7jours ?? [];
+    const days = this.presences7joursOuvres();
     return Math.max(...days.map((d) => d.total), 1);
   });
 

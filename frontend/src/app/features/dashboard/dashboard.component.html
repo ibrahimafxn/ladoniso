@@ -319,9 +319,9 @@
             <span class="d-card__title">Présences — 7 derniers jours</span>
           </div>
 
-          @if (d.presences7jours.length > 0) {
+          @if (presences7joursOuvres().length > 0) {
             <div class="d-bars">
-              @for (jour of d.presences7jours; track jour.date) {
+              @for (jour of presences7joursOuvres(); track jour.date) {
                 <div class="d-bars__col">
                   <div class="d-bars__bar-wrap">
                     <div class="d-bars__bar" [style.height.%]="barHeight(jour.present)"></div>

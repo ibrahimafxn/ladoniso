@@ -13,14 +13,16 @@ import mongoose, { AnyBulkWriteOperation, Types } from 'mongoose';
  *
  * Intelligent / sûr :
  * - ancré sur « aujourd'hui » (la fenêtre réellement lue par la météo) ;
- * - courbe lissée, légèrement ascendante, avec un léger creux le week-end ;
+ * - samedis et dimanches IGNORÉS : aucune présence n'est saisie le week-end
+ *   (pas d'école) — ces jours ne comptent donc pas dans la tendance ;
+ * - courbe lissée, légèrement ascendante, sur les seuls jours d'école ;
  * - taux cible atteint exactement (répartition déterministe présents/absents) ;
  * - idempotent : upsert sur l'index unique {eleveId, date, session} ;
  * - marqué `sourceDemo` pour un nettoyage éventuel.
  *
  * Usage:
  *   npm run seed:coccinelle-meteo -- [ecoleId|nom] [--dry-run] \
- *       [--weekdays-only] [--min=88] [--max=96]
+ *       [--min=88] [--max=96]
  */
 
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
@@ -29,7 +31,6 @@ const MARKER = 'coccinelle-meteo-tendance';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
-const weekdaysOnly = args.includes('--weekdays-only');
 const selector = args.find((arg) => !arg.startsWith('--')) ?? DEFAULT_SELECTOR;
 
 const TAUX_MIN = clampTaux(Number(valueArg('--min') ?? 88));
@@ -89,17 +90,17 @@ function isWeekend(day: string): boolean {
 }
 
 /**
- * Taux cible pour un jour donné : interpolation lissée de MIN → MAX sur la
- * semaine (tendance douce et ascendante), avec léger creux le week-end. Le
- * résultat est déterministe (même entrée → même sortie) donc rejouable.
+ * Taux cible pour un jour d'école : interpolation lissée de MIN → MAX sur la
+ * séquence des jours d'école (tendance douce et ascendante). `rang` est la
+ * position parmi les jours d'école, `total` leur nombre. Déterministe (même
+ * entrée → même sortie) donc rejouable.
  */
-function tauxCible(days: string[], index: number): number {
-  const span = Math.max(1, days.length - 1);
-  const base = TAUX_MIN + ((TAUX_MAX - TAUX_MIN) * index) / span;
+function tauxCible(rang: number, total: number): number {
+  const span = Math.max(1, total - 1);
+  const base = TAUX_MIN + ((TAUX_MAX - TAUX_MIN) * rang) / span;
   // Ondulation douce pour éviter une droite parfaite, bornée à ±1.5 pt.
-  const wobble = Math.sin(index * 1.3) * 1.5;
-  const weekendDip = isWeekend(days[index]) ? -4 : 0;
-  return clampTaux(base + wobble + weekendDip);
+  const wobble = Math.sin(rang * 1.3) * 1.5;
+  return clampTaux(base + wobble);
 }
 
 async function resolveSchool(): Promise<LeanDoc> {
@@ -159,26 +160,24 @@ async function main(): Promise<void> {
 
   const authorId = await resolveAuthor(ecoleId);
   const days = last7Days();
+  // Samedis et dimanches ignorés : pas d'école, donc aucune présence saisie.
+  const schoolDays = days.filter((day) => !isWeekend(day));
   const N = eleves.length;
 
   const ops: AnyBulkWriteOperation[] = [];
-  const apercu: { day: string; taux: number; skip: boolean }[] = [];
+  const apercu: { day: string; taux: number | null }[] = [];
+  const tauxParJour = new Map<string, number>();
 
-  days.forEach((day, dayIndex) => {
-    if (weekdaysOnly && isWeekend(day)) {
-      apercu.push({ day, taux: 0, skip: true });
-      return;
-    }
-
-    const taux = tauxCible(days, dayIndex);
+  schoolDays.forEach((day, rang) => {
+    const taux = tauxCible(rang, schoolDays.length);
+    tauxParJour.set(day, taux);
     const presentsVises = Math.round((N * taux) / 100);
-    apercu.push({ day, taux, skip: false });
 
     eleves.forEach((eleve, studentIndex) => {
       // Rotation déterministe : la répartition présents/absents change de jour
       // en jour tout en restant stable d'une exécution à l'autre.
-      const rang = (studentIndex + dayIndex * 7) % N;
-      const statut = statutPour(rang, presentsVises);
+      const rotation = (studentIndex + rang * 7) % N;
+      const statut = statutPour(rotation, presentsVises);
 
       ops.push({
         updateOne: {
@@ -201,22 +200,27 @@ async function main(): Promise<void> {
     });
   });
 
+  for (const day of days) {
+    apercu.push({ day, taux: tauxParJour.get(day) ?? null });
+  }
+
   if (!dryRun && ops.length > 0) {
     await bulkWriteChunked(Presence, ops);
   }
 
   const tauxMoyen =
-    apercu.filter((a) => !a.skip).reduce((s, a) => s + a.taux, 0) /
-    Math.max(1, apercu.filter((a) => !a.skip).length);
+    schoolDays.reduce((s, day) => s + (tauxParJour.get(day) ?? 0), 0) /
+    Math.max(1, schoolDays.length);
 
   console.log(`Seed météo — tendance 7 jours : ${school.nom}`);
   console.log(`Élèves actifs : ${N}${dryRun ? '  (dry-run)' : ''}`);
   console.log('Fenêtre lue par la météo (getPresences7Jours) :');
   for (const a of apercu) {
-    const label = a.skip ? 'week-end ignoré' : `${a.taux} %`;
+    const label = a.taux === null ? 'week-end — non compté' : `${a.taux} %`;
     console.log(`  ${a.day}${isWeekend(a.day) ? ' (we)' : '    '}  ${label}`);
   }
-  console.log(`Taux présence moyen 7 j. : ${Math.round(tauxMoyen)} %`);
+  console.log(`Taux présence moyen (jours d'école) : ${Math.round(tauxMoyen)} %`);
+  console.log(`Jours d'école couverts : ${schoolDays.length}`);
   console.log(`Saisies présence upsert : ${ops.length}`);
 
   await mongoose.disconnect();
