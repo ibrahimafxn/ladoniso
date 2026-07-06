@@ -1657,26 +1657,26 @@ async function buildStructure(passwordHash: string, write = true) {
       const sante = hasPai
         ? {
             allergies: encrypt(
-              pick(['Arachide', 'Poussiere', 'Pollen', 'Lait']),
+              pick(['Arachide', 'Poussière', 'Pollen', 'Lait']),
             ),
             pathologies: encrypt(
               pick([
                 'Asthme intermittent',
                 'Rhinite allergique',
-                'Epilepsie stabilisee',
+                'Épilepsie stabilisée',
               ]),
             ),
             traitements: encrypt(
               pick([
-                'Surveillance renforcee en classe',
-                'Traitement a domicile selon protocole',
-                'Informer la famille en cas de symptomes',
+                'Surveillance renforcée en classe',
+                'Traitement à domicile selon protocole',
+                'Informer la famille en cas de symptômes',
               ]),
             ),
             medecinContact: encrypt(
               pick([
-                'Dr Koffi, Centre medical Danane, +225 07 11 22 33 44',
-                'Dr Traore, Cabinet Medical, +225 05 22 33 44 55',
+                'Dr Koffi, Centre médical Danane, +225 07 11 22 33 44',
+                'Dr Traoré, Cabinet médical, +225 05 22 33 44 55',
               ]),
             ),
             updatedAt: new Date(),

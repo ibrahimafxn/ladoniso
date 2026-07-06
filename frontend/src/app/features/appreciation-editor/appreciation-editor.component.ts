@@ -85,7 +85,7 @@ export class AppreciationEditorComponent implements OnChanges, OnInit, OnDestroy
   ];
 
   ngOnInit(): void {
-    const win = window as Record<string, unknown>;
+    const win = window as unknown as Record<string, unknown>;
     this.voiceSupported.set(!!(win['SpeechRecognition'] ?? win['webkitSpeechRecognition']));
   }
 
@@ -128,7 +128,7 @@ export class AppreciationEditorComponent implements OnChanges, OnInit, OnDestroy
   }
 
   private startVoice(): void {
-    const win = window as Record<string, unknown>;
+    const win = window as unknown as Record<string, unknown>;
     const SR = (win['SpeechRecognition'] ?? win['webkitSpeechRecognition']) as
       | (new () => SpeechRecognitionInstance)
       | undefined;

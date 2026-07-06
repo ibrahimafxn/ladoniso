@@ -31,6 +31,36 @@ export class SanteClasseComponent implements OnInit {
   error = signal<string | null>(null);
   expandedId = signal<string | null>(null);
 
+  private readonly healthTextCorrections: ReadonlyArray<readonly [RegExp, string]> = [
+    [/\bEpilepsie\b/g, 'Épilepsie'],
+    [/\bstabilisee\b/g, 'stabilisée'],
+    [/\bPoussiere\b/g, 'Poussière'],
+    [/\bPenicilline\b/g, 'Pénicilline'],
+    [/\beviter\b/g, 'éviter'],
+    [/\bEviter\b/g, 'Éviter'],
+    [/\breaction\b/g, 'réaction'],
+    [/\bsymptomes\b/g, 'symptômes'],
+    [/\bsaisonniere\b/g, 'saisonnière'],
+    [/\brenforcee\b/g, 'renforcée'],
+    [/\bmedical\b/g, 'médical'],
+    [/\bMedical\b/g, 'Médical'],
+    [/\bmedicamenteux\b/g, 'médicamenteux'],
+    [/\bbilaterale\b/g, 'bilatérale'],
+    [/\blegere\b/g, 'légère'],
+    [/\binferieur\b/g, 'inférieur'],
+    [/\bfatigabilite\b/g, 'fatigabilité'],
+    [/\bautorisee\b/g, 'autorisée'],
+    [/\bcorrigee\b/g, 'corrigée'],
+    [/\bmatinee\b/g, 'matinée'],
+    [/\bdifficulte\b/g, 'difficulté'],
+    [/\bmotricite\b/g, 'motricité'],
+    [/\bevaluation\b/g, 'évaluation'],
+    [/\bamenagement\b/g, 'aménagement'],
+    [/\bTraitement a domicile\b/g, 'Traitement à domicile'],
+    [/\btraitement a domicile\b/g, 'traitement à domicile'],
+    [/\b a la direction\b/g, ' à la direction'],
+  ];
+
   ngOnInit(): void {
     const ecoleId = this.auth.currentUser()?.ecoleId;
     if (!ecoleId) return;
@@ -75,6 +105,14 @@ export class SanteClasseComponent implements OnInit {
 
   toggleExpand(id: string): void {
     this.expandedId.set(this.expandedId() === id ? null : id);
+  }
+
+  formatHealthText(value: string | null | undefined): string {
+    if (!value) return '';
+    return this.healthTextCorrections.reduce(
+      (text, [pattern, replacement]) => text.replace(pattern, replacement),
+      value,
+    );
   }
 
   hasAlert(e: EleveAvecSante): boolean {

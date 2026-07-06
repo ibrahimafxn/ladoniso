@@ -89,4 +89,17 @@ describe('SanteClasseComponent', () => {
 
     expect(component.hasAlert(eleve)).toBe(false);
   });
+
+  it('rétablit les accents des anciennes données de démonstration', () => {
+    const fixture = TestBed.createComponent(SanteClasseComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.formatHealthText('Epilepsie stabilisee')).toBe('Épilepsie stabilisée');
+    expect(component.formatHealthText('Traitement a domicile selon protocole')).toBe(
+      'Traitement à domicile selon protocole',
+    );
+    expect(component.formatHealthText('Dr Koffi, Centre medical Danane')).toBe(
+      'Dr Koffi, Centre médical Danane',
+    );
+  });
 });

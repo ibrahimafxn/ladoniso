@@ -23,28 +23,75 @@ const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
 const ecoleIdArg = process.argv[2];
 
 if (!ecoleIdArg || !Types.ObjectId.isValid(ecoleIdArg)) {
-  console.error('Usage: npx ts-node -r tsconfig-paths/register scripts/seed-school-demo.ts <ecoleId>');
+  console.error(
+    'Usage: npx ts-node -r tsconfig-paths/register scripts/seed-school-demo.ts <ecoleId>',
+  );
   process.exit(1);
 }
 
 const anneeScol = '2025-2026';
 const ECOLE_ID = new Types.ObjectId(ecoleIdArg);
 
-const School = mongoose.model('TargetSeedSchool', new mongoose.Schema({}, { collection: 'schools', strict: false }));
-const User = mongoose.model('TargetSeedUser', new mongoose.Schema({}, { collection: 'users', strict: false }));
-const Section = mongoose.model('TargetSeedSection', new mongoose.Schema({}, { collection: 'sections', strict: false }));
-const Eleve = mongoose.model('TargetSeedEleve', new mongoose.Schema({}, { collection: 'eleves', strict: false }));
-const Facility = mongoose.model('TargetSeedFacility', new mongoose.Schema({}, { collection: 'facilities', strict: false }));
-const TeacherProfile = mongoose.model('TargetSeedTeacherProfile', new mongoose.Schema({}, { collection: 'teacher_profiles', strict: false }));
-const Presence = mongoose.model('TargetSeedPresence', new mongoose.Schema({}, { collection: 'presences', strict: false }));
-const Evaluation = mongoose.model('TargetSeedEvaluation', new mongoose.Schema({}, { collection: 'evaluations', strict: false }));
-const EmploiDuTemps = mongoose.model('TargetSeedEmploiDuTemps', new mongoose.Schema({}, { collection: 'emploi_du_temps', strict: false }));
-const EcoleProgramme = mongoose.model('TargetSeedEcoleProgramme', new mongoose.Schema({}, { collection: 'ecole_programmes', strict: false }));
-const Frais = mongoose.model('TargetSeedFrais', new mongoose.Schema({}, { collection: 'frais', strict: false }));
-const Paiement = mongoose.model('TargetSeedPaiement', new mongoose.Schema({}, { collection: 'paiements', strict: false }));
-const PortfolioItem = mongoose.model('TargetSeedPortfolioItem', new mongoose.Schema({}, { collection: 'portfolio_items', strict: false }));
-const Message = mongoose.model('TargetSeedMessage', new mongoose.Schema({}, { collection: 'messages', strict: false }));
-const Evenement = mongoose.model('TargetSeedEvenement', new mongoose.Schema({}, { collection: 'evenements', strict: false }));
+const School = mongoose.model(
+  'TargetSeedSchool',
+  new mongoose.Schema({}, { collection: 'schools', strict: false }),
+);
+const User = mongoose.model(
+  'TargetSeedUser',
+  new mongoose.Schema({}, { collection: 'users', strict: false }),
+);
+const Section = mongoose.model(
+  'TargetSeedSection',
+  new mongoose.Schema({}, { collection: 'sections', strict: false }),
+);
+const Eleve = mongoose.model(
+  'TargetSeedEleve',
+  new mongoose.Schema({}, { collection: 'eleves', strict: false }),
+);
+const Facility = mongoose.model(
+  'TargetSeedFacility',
+  new mongoose.Schema({}, { collection: 'facilities', strict: false }),
+);
+const TeacherProfile = mongoose.model(
+  'TargetSeedTeacherProfile',
+  new mongoose.Schema({}, { collection: 'teacher_profiles', strict: false }),
+);
+const Presence = mongoose.model(
+  'TargetSeedPresence',
+  new mongoose.Schema({}, { collection: 'presences', strict: false }),
+);
+const Evaluation = mongoose.model(
+  'TargetSeedEvaluation',
+  new mongoose.Schema({}, { collection: 'evaluations', strict: false }),
+);
+const EmploiDuTemps = mongoose.model(
+  'TargetSeedEmploiDuTemps',
+  new mongoose.Schema({}, { collection: 'emploi_du_temps', strict: false }),
+);
+const EcoleProgramme = mongoose.model(
+  'TargetSeedEcoleProgramme',
+  new mongoose.Schema({}, { collection: 'ecole_programmes', strict: false }),
+);
+const Frais = mongoose.model(
+  'TargetSeedFrais',
+  new mongoose.Schema({}, { collection: 'frais', strict: false }),
+);
+const Paiement = mongoose.model(
+  'TargetSeedPaiement',
+  new mongoose.Schema({}, { collection: 'paiements', strict: false }),
+);
+const PortfolioItem = mongoose.model(
+  'TargetSeedPortfolioItem',
+  new mongoose.Schema({}, { collection: 'portfolio_items', strict: false }),
+);
+const Message = mongoose.model(
+  'TargetSeedMessage',
+  new mongoose.Schema({}, { collection: 'messages', strict: false }),
+);
+const Evenement = mongoose.model(
+  'TargetSeedEvenement',
+  new mongoose.Schema({}, { collection: 'evenements', strict: false }),
+);
 
 const MATIERES = [
   { code: 'FR', libelle: 'Francais', coefficient: 3, horaireHebdo: 5 },
@@ -52,16 +99,31 @@ const MATIERES = [
   { code: 'PC', libelle: 'Physique-Chimie', coefficient: 4, horaireHebdo: 4 },
   { code: 'SVT', libelle: 'SVT', coefficient: 3, horaireHebdo: 3 },
   { code: 'ANG', libelle: 'Anglais', coefficient: 2, horaireHebdo: 3 },
-  { code: 'HG', libelle: 'Histoire-Geographie', coefficient: 2, horaireHebdo: 3 },
+  {
+    code: 'HG',
+    libelle: 'Histoire-Geographie',
+    coefficient: 2,
+    horaireHebdo: 3,
+  },
   { code: 'PHILO', libelle: 'Philosophie', coefficient: 2, horaireHebdo: 2 },
 ];
 const MATIERES_A2 = [
   { code: 'FR', libelle: 'Francais', coefficient: 4, horaireHebdo: 6 },
   { code: 'PHILO', libelle: 'Philosophie', coefficient: 4, horaireHebdo: 5 },
   { code: 'ANG', libelle: 'Anglais', coefficient: 4, horaireHebdo: 4 },
-  { code: 'HG', libelle: 'Histoire-Geographie', coefficient: 3, horaireHebdo: 4 },
+  {
+    code: 'HG',
+    libelle: 'Histoire-Geographie',
+    coefficient: 3,
+    horaireHebdo: 4,
+  },
   { code: 'MATH', libelle: 'Mathematiques', coefficient: 2, horaireHebdo: 3 },
-  { code: 'EPS', libelle: 'Education physique et sportive', coefficient: 1, horaireHebdo: 2 },
+  {
+    code: 'EPS',
+    libelle: 'Education physique et sportive',
+    coefficient: 1,
+    horaireHebdo: 2,
+  },
 ];
 const MATIERES_D = [
   { code: 'MATH', libelle: 'Mathematiques', coefficient: 5, horaireHebdo: 6 },
@@ -70,7 +132,12 @@ const MATIERES_D = [
   { code: 'FR', libelle: 'Francais', coefficient: 3, horaireHebdo: 4 },
   { code: 'ANG', libelle: 'Anglais', coefficient: 2, horaireHebdo: 3 },
   { code: 'PHILO', libelle: 'Philosophie', coefficient: 2, horaireHebdo: 3 },
-  { code: 'EPS', libelle: 'Education physique et sportive', coefficient: 1, horaireHebdo: 2 },
+  {
+    code: 'EPS',
+    libelle: 'Education physique et sportive',
+    coefficient: 1,
+    horaireHebdo: 2,
+  },
 ];
 const TIMETABLE_COLORS: Record<string, string> = {
   Francais: '#1d4ed8',
@@ -92,7 +159,9 @@ function createMinioClient(): Minio.Client {
   const accessKey = process.env.MINIO_ACCESS_KEY;
   const secretKey = process.env.MINIO_SECRET_KEY;
   if (!endpoint || !port || !accessKey || !secretKey || !MINIO_BUCKET) {
-    throw new Error('Variables MinIO manquantes pour uploader les images de l agenda.');
+    throw new Error(
+      'Variables MinIO manquantes pour uploader les images de l agenda.',
+    );
   }
   return new Minio.Client({
     endPoint: endpoint,
@@ -113,7 +182,12 @@ function escapeXml(value: string): string {
     .replace(/'/g, '&apos;');
 }
 
-function buildAgendaBanner(title: string, subtitle: string, colors: readonly [string, string], accent: string): Buffer {
+function buildAgendaBanner(
+  title: string,
+  subtitle: string,
+  colors: readonly [string, string],
+  accent: string,
+): Buffer {
   const svg = `
   <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
     <defs>
@@ -144,7 +218,14 @@ function buildAgendaBanner(title: string, subtitle: string, colors: readonly [st
   return Buffer.from(svg.trim(), 'utf8');
 }
 
-async function uploadAgendaCover(client: Minio.Client, objectPath: string, title: string, subtitle: string, colors: readonly [string, string], accent: string): Promise<string> {
+async function uploadAgendaCover(
+  client: Minio.Client,
+  objectPath: string,
+  title: string,
+  subtitle: string,
+  colors: readonly [string, string],
+  accent: string,
+): Promise<string> {
   const buffer = buildAgendaBanner(title, subtitle, colors, accent);
   await client.putObject(MINIO_BUCKET, objectPath, buffer, buffer.length, {
     'Content-Type': 'image/svg+xml',
@@ -160,7 +241,13 @@ function futureDate(daysOffset: number, hour: number, minute = 0): Date {
   return date;
 }
 
-type SectionDoc = { _id: Types.ObjectId; nom: string; niveau: string; serie: string | null; enseignantId: Types.ObjectId };
+type SectionDoc = {
+  _id: Types.ObjectId;
+  nom: string;
+  niveau: string;
+  serie: string | null;
+  enseignantId: Types.ObjectId;
+};
 type EleveDoc = {
   _id: Types.ObjectId;
   sectionId: Types.ObjectId;
@@ -180,7 +267,11 @@ function range(min: number, max: number): number {
 }
 
 function birthDateForLevel(niveau: string): Date {
-  const ageByLevel: Record<string, number> = { '2nde': 16, '1ere': 17, Tle: 18 };
+  const ageByLevel: Record<string, number> = {
+    '2nde': 16,
+    '1ere': 17,
+    Tle: 18,
+  };
   const year = new Date().getFullYear() - (ageByLevel[niveau] ?? 16);
   return new Date(year, range(0, 11), range(1, 28));
 }
@@ -228,9 +319,15 @@ function buildTimetable(section: SectionDoc): Record<string, unknown>[] {
   const docs: Record<string, unknown>[] = [];
   for (let jour = 0; jour < 5; jour++) {
     for (let slotIndex = 0; slotIndex < slots.length; slotIndex++) {
-      const matiere = slotIndex === 5 && jour === 4
-        ? { libelle: 'Vie de classe', code: 'VIE', coefficient: 1, horaireHebdo: 1 }
-        : matieres[(jour + slotIndex) % matieres.length];
+      const matiere =
+        slotIndex === 5 && jour === 4
+          ? {
+              libelle: 'Vie de classe',
+              code: 'VIE',
+              coefficient: 1,
+              horaireHebdo: 1,
+            }
+          : matieres[(jour + slotIndex) % matieres.length];
       docs.push({
         ecoleId: ECOLE_ID,
         sectionId: section._id,
@@ -238,7 +335,10 @@ function buildTimetable(section: SectionDoc): Record<string, unknown>[] {
         heureDebut: slots[slotIndex][0],
         heureFin: slots[slotIndex][1],
         matiere: matiere.libelle,
-        description: slotIndex < 4 ? `Cours ${matiere.libelle} - ${section.nom}` : `Travaux diriges / approfondissement - ${section.nom}`,
+        description:
+          slotIndex < 4
+            ? `Cours ${matiere.libelle} - ${section.nom}`
+            : `Travaux diriges / approfondissement - ${section.nom}`,
         couleur: TIMETABLE_COLORS[matiere.libelle] ?? '#1565c0',
       });
     }
@@ -250,43 +350,64 @@ function encrypt(value: string | null): string | null {
   if (!value) return null;
   const raw = process.env.ENCRYPTION_KEY;
   if (!raw || !/^[0-9a-fA-F]{64}$/.test(raw)) {
-    throw new Error('ENCRYPTION_KEY invalide ou absente: chiffrement seed impossible.');
+    throw new Error(
+      'ENCRYPTION_KEY invalide ou absente: chiffrement seed impossible.',
+    );
   }
   const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv('aes-256-gcm', Buffer.from(raw, 'hex'), iv, { authTagLength: 16 });
-  const encrypted = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  const cipher = crypto.createCipheriv(
+    'aes-256-gcm',
+    Buffer.from(raw, 'hex'),
+    iv,
+    { authTagLength: 16 },
+  );
+  const encrypted = Buffer.concat([
+    cipher.update(value, 'utf8'),
+    cipher.final(),
+  ]);
   const tag = cipher.getAuthTag();
-  return [iv.toString('hex'), tag.toString('hex'), encrypted.toString('hex')].join(':');
+  return [
+    iv.toString('hex'),
+    tag.toString('hex'),
+    encrypted.toString('hex'),
+  ].join(':');
 }
 
-function santePaiForStudent(): { sante: Record<string, unknown> | null; hasPai: boolean } {
+function santePaiForStudent(): {
+  sante: Record<string, unknown> | null;
+  hasPai: boolean;
+} {
   const r = Math.random();
   if (r > 0.32) return { sante: null, hasPai: false };
 
   const scenarios = [
     {
-      allergies: 'Arachide - eviter tout aliment contenant des traces.',
-      pathologies: 'Allergie alimentaire avec risque de reaction rapide.',
-      traitements: 'Antihistaminique disponible au bureau de la vie scolaire. Appeler le parent si symptomes.',
-      medecinContact: 'Dr Koffi, Centre medical Danane, +225 07 11 22 33 44',
+      allergies: 'Arachide - éviter tout aliment contenant des traces.',
+      pathologies: 'Allergie alimentaire avec risque de réaction rapide.',
+      traitements:
+        'Antihistaminique disponible au bureau de la vie scolaire. Appeler le parent si symptômes.',
+      medecinContact: 'Dr Koffi, Centre médical Danane, +225 07 11 22 33 44',
     },
     {
       allergies: null,
       pathologies: 'Asthme intermittent.',
-      traitements: 'Ventoline selon protocole PAI, eviter effort intense en cas de crise.',
-      medecinContact: 'Dr Traore, CHR Man, +225 05 22 33 44 55',
+      traitements:
+        'Ventoline selon protocole PAI, éviter un effort intense en cas de crise.',
+      medecinContact: 'Dr Traoré, CHR Man, +225 05 22 33 44 55',
     },
     {
       allergies: null,
-      pathologies: 'Epilepsie stabilisee.',
-      traitements: 'Surveillance adulte en EPS, protocole urgence transmis a la direction.',
+      pathologies: 'Épilepsie stabilisée.',
+      traitements:
+        'Surveillance adulte en EPS, protocole d’urgence transmis à la direction.',
       medecinContact: 'Dr Bamba, Clinique Sainte-Marie, +225 01 45 67 89 10',
     },
     {
-      allergies: 'Poussiere et pollen.',
-      pathologies: 'Rhinite allergique saisonniere.',
-      traitements: 'Traitement oral le matin a domicile. Informer parent si crise persistante.',
-      medecinContact: 'Dr Camara, Cabinet Medical Danane, +225 07 40 41 42 43',
+      allergies: 'Poussière et pollen.',
+      pathologies: 'Rhinite allergique saisonnière.',
+      traitements:
+        'Traitement oral le matin à domicile. Informer le parent si la crise persiste.',
+      medecinContact: 'Dr Camara, Cabinet médical Danane, +225 07 40 41 42 43',
     },
   ];
   const selected = pick(scenarios);
@@ -317,14 +438,20 @@ async function cleanTargetSchool(): Promise<void> {
     Paiement.deleteMany({ ecoleId: ECOLE_ID }),
     PortfolioItem.deleteMany({ ecoleId: ECOLE_ID }),
     Message.deleteMany({ ecoleId: ECOLE_ID }),
-    User.deleteMany({ ecoleId: ecoleIdArg, roles: { $in: ['ENSEIGNANT', 'PARENT'] } }),
+    User.deleteMany({
+      ecoleId: ecoleIdArg,
+      roles: { $in: ['ENSEIGNANT', 'PARENT'] },
+    }),
   ]);
 }
 
 async function main(): Promise<void> {
   await mongoose.connect(MONGO_URI);
 
-  const school = await School.findById(ECOLE_ID).lean() as Record<string, unknown> | null;
+  const school = (await School.findById(ECOLE_ID).lean()) as Record<
+    string,
+    unknown
+  > | null;
   if (!school) {
     throw new Error(`Ecole introuvable: ${ecoleIdArg}`);
   }
@@ -371,19 +498,24 @@ async function main(): Promise<void> {
   }
 
   await User.insertMany(teacherDocs);
-  await Section.insertMany(sections.map((s) => ({
-    _id: s._id,
-    ecoleId: ECOLE_ID,
-    nom: s.nom,
-    niveau: s.niveau,
-    serie: s.serie,
-    enseignantId: s.enseignantId,
-    capacite: 45,
-    anneeScol,
-    active: true,
-  })));
+  await Section.insertMany(
+    sections.map((s) => ({
+      _id: s._id,
+      ecoleId: ECOLE_ID,
+      nom: s.nom,
+      niveau: s.niveau,
+      serie: s.serie,
+      enseignantId: s.enseignantId,
+      capacite: 45,
+      anneeScol,
+      active: true,
+    })),
+  );
 
-  const programmeKeys = new Map<string, { niveau: string; serie: string | null; matieres: typeof MATIERES }>();
+  const programmeKeys = new Map<
+    string,
+    { niveau: string; serie: string | null; matieres: typeof MATIERES }
+  >();
   for (const section of sections) {
     programmeKeys.set(`${section.niveau}:${section.serie ?? ''}`, {
       niveau: section.niveau,
@@ -410,16 +542,25 @@ async function main(): Promise<void> {
   const timetableBatch = sections.flatMap((section) => buildTimetable(section));
   await EmploiDuTemps.insertMany(timetableBatch);
 
-  await TeacherProfile.insertMany(sections.map((s) => ({
-    ecoleId: ECOLE_ID,
-    enseignantId: s.enseignantId,
-    statutEmploi: pick(['CDI', 'CDD', 'contractuel']),
-    diplomes: [{ niveau: pick(['licence', 'master', 'CAPES']), institution: 'ENS Abidjan', anneeObtention: range(2012, 2024), intitule: 'Sciences de l education' }],
-    specialisation: pick(MATIERES).libelle,
-    anneeExperience: range(2, 18),
-    dateEmbauche: new Date(range(2014, 2025), range(0, 8), range(1, 28)),
-    diplomePrincipal: pick(['licence', 'master', 'CAPES']),
-  })));
+  await TeacherProfile.insertMany(
+    sections.map((s) => ({
+      ecoleId: ECOLE_ID,
+      enseignantId: s.enseignantId,
+      statutEmploi: pick(['CDI', 'CDD', 'contractuel']),
+      diplomes: [
+        {
+          niveau: pick(['licence', 'master', 'CAPES']),
+          institution: 'ENS Abidjan',
+          anneeObtention: range(2012, 2024),
+          intitule: 'Sciences de l education',
+        },
+      ],
+      specialisation: pick(MATIERES).libelle,
+      anneeExperience: range(2, 18),
+      dateEmbauche: new Date(range(2014, 2025), range(0, 8), range(1, 28)),
+      diplomePrincipal: pick(['licence', 'master', 'CAPES']),
+    })),
+  );
 
   await Facility.insertMany([
     ...sections.map((s) => ({
@@ -432,9 +573,36 @@ async function main(): Promise<void> {
       equipements: ['tableau', 'tables-bancs', 'ventilateur'],
       actif: true,
     })),
-    { ecoleId: ECOLE_ID, nom: 'Bureau direction', type: 'bureau', superficie: 24, capacite: 4, etat: 'bon', equipements: ['ordinateur', 'armoire'], actif: true },
-    { ecoleId: ECOLE_ID, nom: 'Bibliotheque', type: 'bibliotheque', superficie: 60, capacite: 35, etat: 'bon', equipements: ['rayonnages', 'coin lecture'], actif: true },
-    { ecoleId: ECOLE_ID, nom: 'Bloc sanitaire eleves', type: 'bloc_sanitaire', superficie: 42, capacite: null, etat: 'acceptable', equipements: ['lavabos'], actif: true },
+    {
+      ecoleId: ECOLE_ID,
+      nom: 'Bureau direction',
+      type: 'bureau',
+      superficie: 24,
+      capacite: 4,
+      etat: 'bon',
+      equipements: ['ordinateur', 'armoire'],
+      actif: true,
+    },
+    {
+      ecoleId: ECOLE_ID,
+      nom: 'Bibliotheque',
+      type: 'bibliotheque',
+      superficie: 60,
+      capacite: 35,
+      etat: 'bon',
+      equipements: ['rayonnages', 'coin lecture'],
+      actif: true,
+    },
+    {
+      ecoleId: ECOLE_ID,
+      nom: 'Bloc sanitaire eleves',
+      type: 'bloc_sanitaire',
+      superficie: 42,
+      capacite: null,
+      etat: 'acceptable',
+      equipements: ['lavabos'],
+      actif: true,
+    },
   ]);
 
   const eleves: EleveDoc[] = [];
@@ -477,20 +645,28 @@ async function main(): Promise<void> {
         actif: true,
         inscritCantine: Math.random() < 0.35,
         nationalite: Math.random() < 0.92 ? 'CI' : pick(['ML', 'BF', 'GN']),
-        responsablesLegaux: [{
-          type: 'pere',
-          prenom: prenomParent,
-          nom,
-          telephone: `+225 07 ${range(10, 99)} ${range(10, 99)} ${range(10, 99)} ${range(10, 99)}`,
-          email: `parent.${eleveId.toString().slice(-8)}@demo-doniso.ci`,
-          adresse: 'Danane',
-          situationFamiliale: null,
-          autoriteParentale: true,
-        }],
-        consentementImage: { accord: Math.random() < 0.7, dateSignature: new Date(), dateRetrait: null },
+        responsablesLegaux: [
+          {
+            type: 'pere',
+            prenom: prenomParent,
+            nom,
+            telephone: `+225 07 ${range(10, 99)} ${range(10, 99)} ${range(10, 99)} ${range(10, 99)}`,
+            email: `parent.${eleveId.toString().slice(-8)}@demo-doniso.ci`,
+            adresse: 'Danane',
+            situationFamiliale: null,
+            autoriteParentale: true,
+          },
+        ],
+        consentementImage: {
+          accord: Math.random() < 0.7,
+          dateSignature: new Date(),
+          dateRetrait: null,
+        },
         sante: health.sante,
         vulnerabilite: {
-          situationHandicap: health.hasPai ? Math.random() < 0.15 : Math.random() < 0.02,
+          situationHandicap: health.hasPai
+            ? Math.random() < 0.15
+            : Math.random() < 0.02,
           typeHandicap: null,
           amenagementRequis: health.hasPai,
           orphelin: Math.random() < 0.08 ? 'partiel' : 'non',
@@ -530,9 +706,20 @@ async function main(): Promise<void> {
           date,
           session,
           statut,
-          note: statut === 'absent'
-            ? pick(['Absence non signalee par la famille', 'Absence a verifier', 'Parent a contacter'])
-            : (statut === 'justifie' ? pick(['Certificat medical recu', 'Mot du parent recu', 'Rendez-vous familial signale']) : null),
+          note:
+            statut === 'absent'
+              ? pick([
+                  'Absence non signalee par la famille',
+                  'Absence a verifier',
+                  'Parent a contacter',
+                ])
+              : statut === 'justifie'
+                ? pick([
+                    'Certificat medical recu',
+                    'Mot du parent recu',
+                    'Rendez-vous familial signale',
+                  ])
+                : null,
           saisiPar: eleve.enseignantId.toString(),
         });
       }
@@ -541,14 +728,20 @@ async function main(): Promise<void> {
   await Presence.insertMany(presenceBatch);
 
   const paiEleves = eleveDocs.filter((e) => e.sante).length;
-  const absentEvents = presenceBatch.filter((p) => p.statut === 'absent').length;
-  const justifiedEvents = presenceBatch.filter((p) => p.statut === 'justifie').length;
+  const absentEvents = presenceBatch.filter(
+    (p) => p.statut === 'absent',
+  ).length;
+  const justifiedEvents = presenceBatch.filter(
+    (p) => p.statut === 'justifie',
+  ).length;
 
   const messageBatch: Record<string, unknown>[] = [];
   const expireAt = new Date(Date.now() + 365 * 24 * 3600 * 1000);
   for (const eleve of eleves.slice(0, Math.min(70, eleves.length))) {
     const createdAt = new Date(Date.now() - range(1, 20) * 24 * 3600 * 1000);
-    const hasHealth = eleveDocs.some((doc) => String(doc._id) === eleve._id.toString() && doc.sante);
+    const hasHealth = eleveDocs.some(
+      (doc) => String(doc._id) === eleve._id.toString() && doc.sante,
+    );
     const parentToTeacher = hasHealth
       ? `Bonjour, je confirme que le PAI de ${eleve.prenom} est a jour. Merci de me prevenir en cas de symptomes.`
       : pick([
@@ -561,7 +754,9 @@ async function main(): Promise<void> {
       ecoleId: ECOLE_ID,
       expediteurId: eleve.parentId,
       destinataireId: eleve.enseignantId,
-      sujet: hasHealth ? `PAI - ${eleve.prenom} ${eleve.nom}` : pick(['Absence a justifier', 'Suivi scolaire', 'Information parent']),
+      sujet: hasHealth
+        ? `PAI - ${eleve.prenom} ${eleve.nom}`
+        : pick(['Absence a justifier', 'Suivi scolaire', 'Information parent']),
       corps: encrypt(parentToTeacher),
       lu: Math.random() < 0.72,
       expireAt,
@@ -572,13 +767,19 @@ async function main(): Promise<void> {
       ecoleId: ECOLE_ID,
       expediteurId: eleve.enseignantId,
       destinataireId: eleve.parentId,
-      sujet: pick(['Reponse suivi absence', 'Information vie scolaire', 'Point hebdomadaire']),
-      corps: encrypt(pick([
-        `Bonjour, nous avons bien note l information concernant ${eleve.prenom}.`,
-        `Bonjour, ${eleve.prenom} a repris les cours normalement. Merci pour votre retour.`,
-        `Bonjour, merci de fournir le justificatif d absence au plus tard demain matin.`,
-        `Bonjour, ${eleve.prenom} progresse bien. Nous restons attentifs a son assiduite.`,
-      ])),
+      sujet: pick([
+        'Reponse suivi absence',
+        'Information vie scolaire',
+        'Point hebdomadaire',
+      ]),
+      corps: encrypt(
+        pick([
+          `Bonjour, nous avons bien note l information concernant ${eleve.prenom}.`,
+          `Bonjour, ${eleve.prenom} a repris les cours normalement. Merci pour votre retour.`,
+          `Bonjour, merci de fournir le justificatif d absence au plus tard demain matin.`,
+          `Bonjour, ${eleve.prenom} progresse bien. Nous restons attentifs a son assiduite.`,
+        ]),
+      ),
       lu: Math.random() < 0.55,
       expireAt,
       createdAt: new Date(createdAt.getTime() + range(1, 7) * 3600 * 1000),
@@ -605,7 +806,8 @@ async function main(): Promise<void> {
       daysOffset: 2,
       sectionId: null,
       titre: 'Rentrée pédagogique et coordination',
-      description: 'Réunion de cadrage des équipes, rappel des objectifs du trimestre et des priorités de suivi.',
+      description:
+        'Réunion de cadrage des équipes, rappel des objectifs du trimestre et des priorités de suivi.',
       type: 'REUNION',
       destinataires: 'ecole',
       visibleParents: true,
@@ -621,7 +823,8 @@ async function main(): Promise<void> {
       daysOffset: 5,
       sectionId: first2nde._id,
       titre: 'Réunion parents - 2nde A',
-      description: 'Présentation des équipes, du calendrier des contrôles et des attentes du lycée.',
+      description:
+        'Présentation des équipes, du calendrier des contrôles et des attentes du lycée.',
       type: 'REUNION',
       destinataires: 'section',
       visibleParents: true,
@@ -637,7 +840,8 @@ async function main(): Promise<void> {
       daysOffset: 8,
       sectionId: null,
       titre: 'Atelier santé, PAI et prévention',
-      description: 'Rappel des procédures santé, PAI et personnes à contacter en cas d’urgence.',
+      description:
+        'Rappel des procédures santé, PAI et personnes à contacter en cas d’urgence.',
       type: 'RAPPEL',
       destinataires: 'familles',
       visibleParents: true,
@@ -653,7 +857,8 @@ async function main(): Promise<void> {
       daysOffset: 13,
       sectionId: null,
       titre: 'Journée portes ouvertes et orientation',
-      description: 'Accueil des familles, présentation des parcours, des séries et des débouchés.',
+      description:
+        'Accueil des familles, présentation des parcours, des séries et des débouchés.',
       type: 'ACTIVITE',
       destinataires: 'familles',
       visibleParents: true,
@@ -669,7 +874,8 @@ async function main(): Promise<void> {
       daysOffset: 18,
       sectionId: first1ereA2._id,
       titre: 'Sortie culturelle à la bibliothèque',
-      description: 'Séance de lecture encadrée et activité de recherche documentaire.',
+      description:
+        'Séance de lecture encadrée et activité de recherche documentaire.',
       type: 'SORTIE',
       destinataires: 'section',
       visibleParents: true,
@@ -685,7 +891,8 @@ async function main(): Promise<void> {
       daysOffset: 24,
       sectionId: firstTleD._id,
       titre: 'Concours interclasses et esprit d’équipe',
-      description: 'Animation sportive et pédagogique pour renforcer la cohésion des classes terminales.',
+      description:
+        'Animation sportive et pédagogique pour renforcer la cohésion des classes terminales.',
       type: 'RYTHME',
       destinataires: 'section',
       visibleParents: true,
@@ -701,7 +908,14 @@ async function main(): Promise<void> {
 
   const agendaBatch: Record<string, unknown>[] = [];
   for (const item of agendaDefinitions) {
-    await uploadAgendaCover(minio, item.cover.path, item.cover.title, item.cover.subtitle, item.cover.colors, item.cover.accent);
+    await uploadAgendaCover(
+      minio,
+      item.cover.path,
+      item.cover.title,
+      item.cover.subtitle,
+      item.cover.colors,
+      item.cover.accent,
+    );
     agendaBatch.push({
       ecoleId: ECOLE_ID,
       titre: item.titre,
@@ -750,14 +964,32 @@ async function main(): Promise<void> {
   let receipt = 0;
   for (const eleve of eleves) {
     for (const item of [
-      { libelle: 'Inscription annuelle', type: 'INSCRIPTION', montantDu: 50000 },
+      {
+        libelle: 'Inscription annuelle',
+        type: 'INSCRIPTION',
+        montantDu: 50000,
+      },
       { libelle: 'Mensualite Mai', type: 'MENSUALITE', montantDu: 30000 },
-      { libelle: 'Fournitures pedagogiques', type: 'MATERIEL', montantDu: 15000 },
+      {
+        libelle: 'Fournitures pedagogiques',
+        type: 'MATERIEL',
+        montantDu: 15000,
+      },
     ]) {
       const fraisId = new Types.ObjectId();
       const payState = Math.random();
-      const montantPaye = payState < 0.58 ? item.montantDu : (payState < 0.78 ? Math.floor(item.montantDu / 2) : 0);
-      const statut = montantPaye === 0 ? 'IMPAYE' : (montantPaye < item.montantDu ? 'PARTIEL' : 'SOLDE');
+      const montantPaye =
+        payState < 0.58
+          ? item.montantDu
+          : payState < 0.78
+            ? Math.floor(item.montantDu / 2)
+            : 0;
+      const statut =
+        montantPaye === 0
+          ? 'IMPAYE'
+          : montantPaye < item.montantDu
+            ? 'PARTIEL'
+            : 'SOLDE';
       fraisBatch.push({
         _id: fraisId,
         ecoleId: ECOLE_ID,

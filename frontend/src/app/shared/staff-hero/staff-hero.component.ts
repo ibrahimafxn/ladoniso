@@ -38,6 +38,7 @@ export class StaffHeroComponent {
   readonly ts = inject(TranslationService);
   readonly schoolLogoUrl = inject(PwaBrandingService).schoolLogoUrl;
   readonly schoolName = signal<string>('');
+  readonly directeurNom = signal<string>('');
   readonly isCoccinelleSchool = computed(() => /coccinelle/i.test(this.schoolName()));
 
   constructor() {
@@ -46,8 +47,14 @@ export class StaffHeroComponent {
       .getMonEcole()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (school) => this.schoolName.set(school?.nom ?? ''),
-        error: () => this.schoolName.set(''),
+        next: (school) => {
+          this.schoolName.set(school?.nom ?? '');
+          this.directeurNom.set(school?.directeurNom ?? '');
+        },
+        error: () => {
+          this.schoolName.set('');
+          this.directeurNom.set('');
+        },
       });
   }
 
@@ -90,11 +97,14 @@ export class StaffHeroComponent {
       return "Pilotage national, coordination des DRENA et suivi des priorités de l'année scolaire";
     }
 
-    const key =
-      this.auth.hasRole('ADMIN') || this.auth.hasRole('DIRECTEUR')
-        ? 'hero.soustitrePilotage'
-        : 'hero.soustritreEnseignant';
-    return `${this.ts.t(key)} <strong>${this.schoolName() || 'votre école'}</strong>`;
+    const isPilotage = this.auth.hasRole('ADMIN') || this.auth.hasRole('DIRECTEUR');
+    const key = isPilotage ? 'hero.soustitrePilotage' : 'hero.soustritreEnseignant';
+
+    // Pour la direction, on affiche le nom du directeur/de la directrice à la
+    // place du nom de l'école ; repli sur le nom de l'école sinon.
+    const directeur = this.directeurNom().trim();
+    const cible = isPilotage && directeur ? directeur : this.schoolName() || 'votre école';
+    return `${this.ts.t(key)} <strong>${cible}</strong>`;
   }
 
   get mascotLeft(): string {
