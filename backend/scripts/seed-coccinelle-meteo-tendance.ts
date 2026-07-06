@@ -9,20 +9,18 @@ import mongoose, { AnyBulkWriteOperation, Types } from 'mongoose';
  * chacun des 7 derniers jours calendaires (aujourd'hui inclus), le taux de
  * présence = (présents + cantine) / total. Ce seed alimente donc la collection
  * `presences` sur EXACTEMENT cette fenêtre, une saisie MATIN par élève et par
- * jour, de façon à produire une courbe de tendance crédible et lisible.
+ * jour, pour une « semaine parfaite » : 100 % de présence chaque jour d'école.
  *
  * Intelligent / sûr :
  * - ancré sur « aujourd'hui » (la fenêtre réellement lue par la météo) ;
  * - samedis et dimanches IGNORÉS : aucune présence n'est saisie le week-end
  *   (pas d'école) — ces jours ne comptent donc pas dans la tendance ;
- * - courbe lissée, légèrement ascendante, sur les seuls jours d'école ;
- * - taux cible atteint exactement (répartition déterministe présents/absents) ;
+ * - 100 % de présence sur chaque jour d'école → tendance 7 j. = 100 % ;
  * - idempotent : upsert sur l'index unique {eleveId, date, session} ;
  * - marqué `sourceDemo` pour un nettoyage éventuel.
  *
  * Usage:
- *   npm run seed:coccinelle-meteo -- [ecoleId|nom] [--dry-run] \
- *       [--min=88] [--max=96]
+ *   npm run seed:coccinelle-meteo -- [ecoleId|nom] [--dry-run]
  */
 
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
@@ -33,9 +31,6 @@ const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const selector = args.find((arg) => !arg.startsWith('--')) ?? DEFAULT_SELECTOR;
 
-const TAUX_MIN = clampTaux(Number(valueArg('--min') ?? 88));
-const TAUX_MAX = clampTaux(Number(valueArg('--max') ?? 96));
-
 const School = mongoose.model('MeteoSeedSchool', new mongoose.Schema({}, { collection: 'schools', strict: false }));
 const Eleve = mongoose.model('MeteoSeedEleve', new mongoose.Schema({}, { collection: 'eleves', strict: false }));
 const User = mongoose.model('MeteoSeedUser', new mongoose.Schema({}, { collection: 'users', strict: false }));
@@ -43,16 +38,6 @@ const Presence = mongoose.model('MeteoSeedPresence', new mongoose.Schema({}, { c
 
 type LooseDoc = Record<string, any>;
 type LeanDoc = LooseDoc & { _id: Types.ObjectId };
-
-function valueArg(prefix: string): string | undefined {
-  const found = args.find((arg) => arg.startsWith(`${prefix}=`));
-  return found?.slice(prefix.length + 1);
-}
-
-function clampTaux(n: number): number {
-  if (!Number.isFinite(n)) return 0;
-  return Math.max(0, Math.min(100, Math.round(n)));
-}
 
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -89,20 +74,6 @@ function isWeekend(day: string): boolean {
   return jour === 0 || jour === 6;
 }
 
-/**
- * Taux cible pour un jour d'école : interpolation lissée de MIN → MAX sur la
- * séquence des jours d'école (tendance douce et ascendante). `rang` est la
- * position parmi les jours d'école, `total` leur nombre. Déterministe (même
- * entrée → même sortie) donc rejouable.
- */
-function tauxCible(rang: number, total: number): number {
-  const span = Math.max(1, total - 1);
-  const base = TAUX_MIN + ((TAUX_MAX - TAUX_MIN) * rang) / span;
-  // Ondulation douce pour éviter une droite parfaite, bornée à ±1.5 pt.
-  const wobble = Math.sin(rang * 1.3) * 1.5;
-  return clampTaux(base + wobble);
-}
-
 async function resolveSchool(): Promise<LeanDoc> {
   const school = await School.findOne(schoolQueryFromSelector(selector)).lean<LeanDoc>().exec();
   if (!school) throw new Error(`Établissement introuvable: ${selector}`);
@@ -127,20 +98,15 @@ async function bulkWriteChunked(model: mongoose.Model<any>, ops: AnyBulkWriteOpe
 }
 
 /**
- * Statut d'un élève à un rang donné pour atteindre exactement `presentsVises`
- * présences (présent + cantine comptent comme présence dans le taux). Les
- * premiers rangs sont « présents », les derniers « absents », avec un mélange
- * réaliste (un peu de cantine côté présents, un peu de justifié côté absents).
+ * Semaine parfaite : tous les élèves comptent comme présents (présent + cantine
+ * comptent tous deux comme présence dans le taux → 100 %). On garde un peu de
+ * cantine pour un rendu réaliste sans jamais faire baisser le taux.
  */
-function statutPour(rang: number, presentsVises: number): string {
-  if (rang < presentsVises) {
-    return rang % 5 === 0 ? 'cantine' : 'present';
-  }
-  return rang % 3 === 0 ? 'absent' : 'justifie';
+function statutPresent(index: number): string {
+  return index % 5 === 0 ? 'cantine' : 'present';
 }
 
 async function main(): Promise<void> {
-  if (TAUX_MIN > TAUX_MAX) throw new Error('--min doit être ≤ --max.');
   await mongoose.connect(MONGO_URI);
 
   const school = await resolveSchool();
@@ -166,18 +132,12 @@ async function main(): Promise<void> {
 
   const ops: AnyBulkWriteOperation[] = [];
   const apercu: { day: string; taux: number | null }[] = [];
-  const tauxParJour = new Map<string, number>();
+  const joursSemes = new Set(schoolDays);
 
-  schoolDays.forEach((day, rang) => {
-    const taux = tauxCible(rang, schoolDays.length);
-    tauxParJour.set(day, taux);
-    const presentsVises = Math.round((N * taux) / 100);
-
+  schoolDays.forEach((day) => {
     eleves.forEach((eleve, studentIndex) => {
-      // Rotation déterministe : la répartition présents/absents change de jour
-      // en jour tout en restant stable d'une exécution à l'autre.
-      const rotation = (studentIndex + rang * 7) % N;
-      const statut = statutPour(rotation, presentsVises);
+      // Semaine parfaite : tous présents → taux 100 % chaque jour d'école.
+      const statut = statutPresent(studentIndex);
 
       ops.push({
         updateOne: {
@@ -201,7 +161,7 @@ async function main(): Promise<void> {
   });
 
   for (const day of days) {
-    apercu.push({ day, taux: tauxParJour.get(day) ?? null });
+    apercu.push({ day, taux: joursSemes.has(day) ? 100 : null });
   }
 
   if (!dryRun && ops.length > 0) {
@@ -209,7 +169,7 @@ async function main(): Promise<void> {
   }
 
   const tauxMoyen =
-    schoolDays.reduce((s, day) => s + (tauxParJour.get(day) ?? 0), 0) /
+    schoolDays.reduce((s, day) => s + (joursSemes.has(day) ? 100 : 0), 0) /
     Math.max(1, schoolDays.length);
 
   console.log(`Seed météo — tendance 7 jours : ${school.nom}`);
