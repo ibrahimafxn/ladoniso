@@ -1,7 +1,7 @@
 ---
 id: BACKLOG-INDEX-GENERATED
 titre: Index automatique du backlog Donisô
-date_génération: 2026-06-25
+date_génération: 2026-07-07
 généré_par: scripts/docs/sync-backlog.ts
 note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 ---
@@ -15,19 +15,20 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 
 | Indicateur | Valeur |
 |------------|--------|
-| Épics totaux | **15** |
-| User stories | **81** |
-| Points totaux | **620 pts** |
+| Épics totaux | **16** |
+| User stories | **89** |
+| Points totaux | **683 pts** |
 | Points livrés | **21 pts** (3%) |
 | Points faits partiels | **13 pts** |
 | Points en recette | **118 pts** |
-| Points en cours | **301 pts** |
+| Points en cours | **317 pts** |
 | Issues détectées | 0 (0 erreurs / 0 warnings) |
 
 ## Épics
 
 | ID | Titre | Priorité | Statut | Stories | Points |
 |----|-------|----------|--------|---------|--------|
+| [EPIC-ADM](epics/EPIC-ADM-console-administration-plateforme.md) | Console d'administration plateforme (super-admin) | 🟠 Haute | 🟡 En cours | 8 | 63 |
 | [EPIC-CART](epics/EPIC-CART-cartographie-infrastructures.md) | Cartographie nationale & infrastructures | 🟠 Haute | ⚪ À démarrer | 3 | 29 |
 | [EPIC-CN](epics/EPIC-CN-carnet-numerique.md) | Carnet numérique de l'élève | 🟠 Haute | 🧪 En recette | 3 | 16 |
 | [EPIC-ENS](epics/EPIC-ENS-ux-enseignant.md) | UX enseignant quotidienne | 🔴 Critique | 🟡 En cours | 6 | 39 |
@@ -45,6 +46,19 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [EPIC-UX](epics/EPIC-UX-design-system-ergonomie.md) | Design System & Ergonomie unifiée | 🟠 Haute | 🟡 En cours | 8 | 76 |
 
 ## User stories (groupées par épic)
+
+### EPIC-ADM — Console d'administration plateforme (super-admin)
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-ADM-01](user-stories/US-ADM-01-tableau-bord-plateforme-premium.md) | Tableau de bord plateforme premium | 🟠 Haute | 8 | 🟡 En cours | PERSONA-08 |
+| [US-ADM-02](user-stories/US-ADM-02-annuaire-global-utilisateurs.md) | Annuaire global des utilisateurs | 🟠 Haute | 8 | ⚪ À démarrer | PERSONA-08 |
+| [US-ADM-03](user-stories/US-ADM-03-cycle-vie-utilisateur-cross-tenant.md) | Cycle de vie utilisateur cross-tenant | 🟠 Haute | 13 | ⚪ À démarrer | PERSONA-08 |
+| [US-ADM-04](user-stories/US-ADM-04-cycle-vie-etablissement.md) | Cycle de vie établissement (assistant + statuts) | 🟠 Haute | 8 | 🟡 En cours | PERSONA-08 |
+| [US-ADM-05](user-stories/US-ADM-05-analytique-multi-ecoles-comparateur.md) | Analytique multi-écoles & comparateur | 🟡 Moyenne | 8 | ⚪ À démarrer | PERSONA-08 |
+| [US-ADM-06](user-stories/US-ADM-06-audit-support-impersonation.md) | Audit, support & impersonation encadrée | 🟠 Haute | 8 | ⚪ À démarrer | PERSONA-08 |
+| [US-ADM-07](user-stories/US-ADM-07-securite-garde-fous-super-admin.md) | Sécurité & garde-fous super-admin (MFA, portail) | 🔴 Critique | 5 | ⚪ À démarrer | PERSONA-08 |
+| [US-ADM-08](user-stories/US-ADM-08-design-premium-console-ui.md) | Design premium & console UI system | 🟠 Haute | 5 | ⚪ À démarrer | PERSONA-08 |
 
 ### EPIC-CART — Cartographie nationale & infrastructures
 
