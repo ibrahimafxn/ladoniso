@@ -3,6 +3,13 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { SchoolProfile, StatutEcole, TypeEtablissement } from './schools-api.service';
 
+export interface AdminAlerte {
+  type: 'trial_expirant' | 'admin_inactif' | 'ecole_suspendue';
+  niveau: 'danger' | 'warning' | 'info';
+  count: number;
+  message: string;
+}
+
 export interface AdminDashboard {
   ecoles: {
     total: number;
@@ -10,6 +17,7 @@ export interface AdminDashboard {
     trial: number;
     suspendues: number;
     trialsExpirantBientot: number;
+    adminInactifs: number;
   };
   utilisateurs: { total: number };
   eleves: { total: number };
@@ -24,6 +32,10 @@ export interface AdminDashboard {
     adminCompteActif?: boolean;
     createdAt?: string;
   }>;
+  alertes: AdminAlerte[];
+  tendances: {
+    ecolesParSemaine: Array<{ semaine: string; count: number }>;
+  };
 }
 
 export interface SupervisionSchool extends SchoolProfile {

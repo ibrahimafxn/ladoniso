@@ -31,9 +31,11 @@ export class AdminService {
   /** Vue d'ensemble plateforme pour le super-admin */
   async getDashboard() {
     const now = new Date();
-    const hier = new Date(now);
-    hier.setDate(hier.getDate() - 1);
     const dansSeptJours = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    // Fenêtre de tendance : 8 dernières semaines (lundi → dimanche).
+    const NB_SEMAINES = 8;
+    const debutTendance = new Date(now);
+    debutTendance.setDate(debutTendance.getDate() - NB_SEMAINES * 7);
 
     const [
       totalEcoles,
@@ -41,9 +43,11 @@ export class AdminService {
       ecolesTrial,
       ecolesSuspendues,
       ecolesTrialExpirantSoon,
+      adminInactifs,
       totalUsers,
       totalEleves,
       ecolesRecentes,
+      ecolesPourTendance,
     ] = await Promise.all([
       this.schoolModel.countDocuments().exec(),
       this.schoolModel.countDocuments({ statut: 'active' }).exec(),
@@ -56,6 +60,10 @@ export class AdminService {
           trialEndsAt: { $gte: now, $lte: dansSeptJours },
         })
         .exec(),
+      // Écoles dont le compte direction n'est pas encore activé
+      this.schoolModel
+        .countDocuments({ adminCompteActif: { $ne: true } })
+        .exec(),
       this.userModel.countDocuments().exec(),
       this.eleveModel.countDocuments({ actif: true }).exec(),
       this.schoolModel
@@ -67,7 +75,34 @@ export class AdminService {
         )
         .lean()
         .exec(),
+      this.schoolModel
+        .find({ createdAt: { $gte: debutTendance } })
+        .select('createdAt')
+        .lean()
+        .exec(),
     ]);
+
+    // Alertes actionnables (uniquement celles à traiter, count > 0).
+    const alertes = [
+      {
+        type: 'trial_expirant',
+        niveau: 'warning' as const,
+        count: ecolesTrialExpirantSoon,
+        message: `${ecolesTrialExpirantSoon} essai(s) expirent sous 7 jours`,
+      },
+      {
+        type: 'admin_inactif',
+        niveau: 'info' as const,
+        count: adminInactifs,
+        message: `${adminInactifs} école(s) sans compte direction activé`,
+      },
+      {
+        type: 'ecole_suspendue',
+        niveau: 'danger' as const,
+        count: ecolesSuspendues,
+        message: `${ecolesSuspendues} école(s) suspendue(s)`,
+      },
+    ].filter((a) => a.count > 0);
 
     return {
       ecoles: {
@@ -76,11 +111,61 @@ export class AdminService {
         trial: ecolesTrial,
         suspendues: ecolesSuspendues,
         trialsExpirantBientot: ecolesTrialExpirantSoon,
+        adminInactifs,
       },
       utilisateurs: { total: totalUsers },
       eleves: { total: totalEleves },
       ecolesRecentes,
+      alertes,
+      tendances: {
+        ecolesParSemaine: this.bucketParSemaine(
+          ecolesPourTendance.map((e) => e.createdAt as Date | undefined),
+          NB_SEMAINES,
+          now,
+        ),
+      },
     };
+  }
+
+  /**
+   * Répartit des dates de création en `nbSemaines` buckets hebdomadaires
+   * consécutifs se terminant à la semaine courante. Renvoie un tableau ordonné
+   * (plus ancien → plus récent) de { semaine: 'YYYY-MM-DD' (lundi), count }.
+   */
+  private bucketParSemaine(
+    dates: Array<Date | undefined>,
+    nbSemaines: number,
+    now: Date,
+  ): Array<{ semaine: string; count: number }> {
+    // Lundi de la semaine courante (UTC), à minuit.
+    const lundiCourant = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
+    );
+    const jour = (lundiCourant.getUTCDay() + 6) % 7; // 0 = lundi
+    lundiCourant.setUTCDate(lundiCourant.getUTCDate() - jour);
+
+    const buckets: Array<{ semaine: string; count: number }> = [];
+    const debuts: number[] = [];
+    for (let i = nbSemaines - 1; i >= 0; i--) {
+      const d = new Date(lundiCourant);
+      d.setUTCDate(d.getUTCDate() - i * 7);
+      debuts.push(d.getTime());
+      buckets.push({ semaine: d.toISOString().slice(0, 10), count: 0 });
+    }
+
+    for (const date of dates) {
+      if (!date) continue;
+      const t = new Date(date).getTime();
+      // Dernier début de semaine ≤ t.
+      for (let i = debuts.length - 1; i >= 0; i--) {
+        if (t >= debuts[i]) {
+          buckets[i].count += 1;
+          break;
+        }
+      }
+    }
+
+    return buckets;
   }
 
   /** Liste des écoles avec leurs indicateurs */

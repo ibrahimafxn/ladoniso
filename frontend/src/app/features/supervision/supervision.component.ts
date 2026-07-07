@@ -112,6 +112,30 @@ export class SupervisionComponent implements OnInit {
   readonly totalZones = computed(() => this.zones().length);
   readonly totalSchoolsFiltered = computed(() => this.filteredSchools().length);
 
+  /** Alertes plateforme actionnables (calculées côté serveur). */
+  readonly alertes = computed(() => this.dashboard()?.alertes ?? []);
+
+  /** Tendance de création d'écoles sur les 8 dernières semaines. */
+  readonly tendance = computed(
+    () => this.dashboard()?.tendances?.ecolesParSemaine ?? [],
+  );
+  readonly tendanceMax = computed(() =>
+    Math.max(1, ...this.tendance().map((point) => point.count)),
+  );
+  readonly tendanceTotal = computed(() =>
+    this.tendance().reduce((sum, point) => sum + point.count, 0),
+  );
+
+  /** Hauteur (%) d'une barre de sparkline pour la tendance. */
+  sparkHeight(count: number): number {
+    return Math.round((count / this.tendanceMax()) * 100);
+  }
+
+  /** Classe CSS d'une alerte selon sa gravité. */
+  alerteClass(niveau: 'danger' | 'warning' | 'info'): string {
+    return `alerte--${niveau}`;
+  }
+
   readonly inspectionAlerts = computed(() =>
     this.zones().filter(
       (zone) => zone.sansAgrement > 0 || zone.sansIepp > 0 || zone.adminInactif > 0,

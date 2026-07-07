@@ -60,17 +60,18 @@ describe('AdminService', () => {
   describe('getDashboard', () => {
     it('retourne le tableau de bord super-admin', async () => {
       schoolModel.countDocuments
-        .mockReturnValueOnce(makeCountQuery(20))
-        .mockReturnValueOnce(makeCountQuery(10))
-        .mockReturnValueOnce(makeCountQuery(5))
-        .mockReturnValueOnce(makeCountQuery(2))
-        .mockReturnValueOnce(makeCountQuery(2));
+        .mockReturnValueOnce(makeCountQuery(20)) // total
+        .mockReturnValueOnce(makeCountQuery(10)) // actives
+        .mockReturnValueOnce(makeCountQuery(5)) // trial
+        .mockReturnValueOnce(makeCountQuery(2)) // suspendues
+        .mockReturnValueOnce(makeCountQuery(2)) // trials expirant < 7j
+        .mockReturnValueOnce(makeCountQuery(3)); // admin direction inactif
       userModel.countDocuments.mockReturnValue(makeCountQuery(100));
       eleveModel.countDocuments.mockReturnValue(makeCountQuery(500));
       schoolModel.find.mockReturnValue(
         makeExecQuery([
-          { _id: 's1', nom: 'École A' },
-          { _id: 's2', nom: 'École B' },
+          { _id: 's1', nom: 'École A', createdAt: new Date() },
+          { _id: 's2', nom: 'École B', createdAt: new Date() },
         ]),
       );
 
@@ -81,6 +82,7 @@ describe('AdminService', () => {
       expect(result.eleves.total).toBe(500);
       expect(result.ecoles.trial).toBe(5);
       expect(result.ecoles.trialsExpirantBientot).toBe(2);
+      expect(result.ecoles.adminInactifs).toBe(3);
       expect(schoolModel.countDocuments).toHaveBeenNthCalledWith(5, {
         statut: 'trial',
         trialEndsAt: {
@@ -88,6 +90,20 @@ describe('AdminService', () => {
           $lte: expect.any(Date),
         },
       });
+      // Alertes actionnables : trial expirant (2), admin inactif (3), suspendues (2).
+      expect(result.alertes).toHaveLength(3);
+      expect(result.alertes.map((a) => a.type)).toEqual([
+        'trial_expirant',
+        'admin_inactif',
+        'ecole_suspendue',
+      ]);
+      // Tendance sur 8 semaines, ordonnée, avec les 2 écoles de la semaine courante.
+      expect(result.tendances.ecolesParSemaine).toHaveLength(8);
+      expect(
+        result.tendances.ecolesParSemaine[
+          result.tendances.ecolesParSemaine.length - 1
+        ].count,
+      ).toBe(2);
     });
   });
 
