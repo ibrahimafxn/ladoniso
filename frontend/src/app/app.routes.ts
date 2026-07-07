@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { rolesGuard } from './core/guards/roles.guard';
 import { schoolOnlyGuard } from './core/guards/school-only.guard';
+import { mfaGuard } from './core/guards/mfa.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -143,36 +144,46 @@ export const routes: Routes = [
       import('./features/file-dsar/file-dsar.component').then((m) => m.FileDsarComponent),
   },
   {
-    path: 'supervision/ecoles/:id',
-    canActivate: [authGuard, rolesGuard],
+    // Console d'administration plateforme (super-admin) — layout premium
+    // commun + MFA obligatoire (US-ADM-07 / US-ADM-08). Les gardes portées
+    // par le parent s'appliquent à toutes les pages enfants.
+    path: '',
+    canActivate: [authGuard, rolesGuard, mfaGuard],
     data: { roles: ['SUPER_ADMIN'] },
     loadComponent: () =>
-      import('./features/supervision/school-detail.component').then((m) => m.SchoolDetailComponent),
-  },
-  {
-    path: 'supervision',
-    canActivate: [authGuard, rolesGuard],
-    data: { roles: ['SUPER_ADMIN'] },
-    loadComponent: () =>
-      import('./features/supervision/supervision.component').then((m) => m.SupervisionComponent),
-  },
-  {
-    path: 'nouvelle-ecole',
-    canActivate: [authGuard, rolesGuard],
-    data: { roles: ['SUPER_ADMIN'] },
-    loadComponent: () =>
-      import('./features/nouvelle-ecole/nouvelle-ecole.component').then(
-        (m) => m.NouvelleEcoleComponent,
+      import('./features/supervision/supervision-layout.component').then(
+        (m) => m.SupervisionLayoutComponent,
       ),
-  },
-  {
-    path: 'referentiel-territorial',
-    canActivate: [authGuard, rolesGuard],
-    data: { roles: ['SUPER_ADMIN'] },
-    loadComponent: () =>
-      import('./features/referentiel-territorial/referentiel-territorial.component').then(
-        (m) => m.ReferentielTerritorialComponent,
-      ),
+    children: [
+      {
+        path: 'supervision/ecoles/:id',
+        loadComponent: () =>
+          import('./features/supervision/school-detail.component').then(
+            (m) => m.SchoolDetailComponent,
+          ),
+      },
+      {
+        path: 'supervision',
+        loadComponent: () =>
+          import('./features/supervision/supervision.component').then(
+            (m) => m.SupervisionComponent,
+          ),
+      },
+      {
+        path: 'nouvelle-ecole',
+        loadComponent: () =>
+          import('./features/nouvelle-ecole/nouvelle-ecole.component').then(
+            (m) => m.NouvelleEcoleComponent,
+          ),
+      },
+      {
+        path: 'referentiel-territorial',
+        loadComponent: () =>
+          import('./features/referentiel-territorial/referentiel-territorial.component').then(
+            (m) => m.ReferentielTerritorialComponent,
+          ),
+      },
+    ],
   },
   {
     path: 'alertes',

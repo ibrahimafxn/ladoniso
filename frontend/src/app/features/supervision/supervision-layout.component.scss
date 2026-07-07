@@ -1,0 +1,101 @@
+.console-shell {
+  --cs-ink: #14213d;
+  --cs-slate: #617085;
+  --cs-line: #d8e0eb;
+  --cs-blue: #103c67;
+  --cs-teal: #12a594;
+
+  min-height: calc(100vh - 4rem);
+}
+
+.console-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.7rem 1.25rem;
+  background: linear-gradient(135deg, #0e3557 0%, #12324f 100%);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  box-shadow: 0 6px 20px rgba(14, 53, 87, 0.18);
+
+  &__brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  &__mark {
+    font-size: 1.4rem;
+  }
+
+  &__title {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+
+    strong {
+      font-size: 0.98rem;
+    }
+    small {
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.72);
+    }
+  }
+
+  &__tabs {
+    display: flex;
+    gap: 0.35rem;
+    margin-left: 0.5rem;
+    flex: 1;
+    flex-wrap: wrap;
+  }
+
+  &__cta {
+    padding: 0.5rem 0.95rem;
+    background: #fff;
+    color: #12324f;
+    font-weight: 700;
+    font-size: 0.85rem;
+    border-radius: 10px;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      background: #eaf3ff;
+    }
+  }
+}
+
+.console-tab {
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+  }
+
+  &.is-active {
+    background: rgba(18, 165, 148, 0.9);
+    color: #fff;
+  }
+}
+
+@media (max-width: 640px) {
+  .console-bar {
+    padding: 0.6rem 0.85rem;
+  }
+  .console-bar__cta {
+    order: 3;
+  }
+}
