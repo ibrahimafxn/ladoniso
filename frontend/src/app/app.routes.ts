@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { rolesGuard } from './core/guards/roles.guard';
 import { schoolOnlyGuard } from './core/guards/school-only.guard';
-import { mfaGuard } from './core/guards/mfa.guard';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -145,10 +144,13 @@ export const routes: Routes = [
   },
   {
     // Console d'administration plateforme (super-admin) — layout premium
-    // commun + MFA obligatoire (US-ADM-07 / US-ADM-08). Les gardes portées
-    // par le parent s'appliquent à toutes les pages enfants.
+    // commun (US-ADM-08). Les gardes portées par le parent s'appliquent à
+    // toutes les pages enfants.
+    // NB : mfaGuard temporairement désactivé (US-ADM-07) le temps de valider
+    // le parcours MFA de bout en bout ; l'accès console est protégé côté
+    // layout par un mot de passe démo. Réactiver mfaGuard ensuite.
     path: '',
-    canActivate: [authGuard, rolesGuard, mfaGuard],
+    canActivate: [authGuard, rolesGuard],
     data: { roles: ['SUPER_ADMIN'] },
     loadComponent: () =>
       import('./features/supervision/supervision-layout.component').then(

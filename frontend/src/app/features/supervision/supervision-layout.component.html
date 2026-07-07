@@ -1,32 +1,60 @@
-<div class="console-shell">
-  <nav class="console-bar" aria-label="Navigation console d'administration">
-    <div class="console-bar__brand">
-      <span class="console-bar__mark" aria-hidden="true">🛰️</span>
-      <span class="console-bar__title">
-        <strong>Console plateforme</strong>
-        <small>Administration Donisô</small>
-      </span>
-    </div>
+@if (unlocked()) {
+  <div class="console-shell">
+    <nav class="console-bar" aria-label="Navigation console d'administration">
+      <div class="console-bar__brand">
+        <span class="console-bar__mark" aria-hidden="true">🛰️</span>
+        <span class="console-bar__title">
+          <strong>Console plateforme</strong>
+          <small>Administration Donisô</small>
+        </span>
+      </div>
 
-    <div class="console-bar__tabs">
-      <a
-        routerLink="/supervision"
-        routerLinkActive="is-active"
-        [routerLinkActiveOptions]="{ exact: true }"
-        class="console-tab"
-        >Tableau de bord</a
+      <div class="console-bar__tabs">
+        <a
+          routerLink="/supervision"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="console-tab"
+          >Tableau de bord</a
+        >
+        <a routerLink="/referentiel-territorial" routerLinkActive="is-active" class="console-tab"
+          >Référentiel territorial</a
+        >
+      </div>
+
+      <a routerLink="/nouvelle-ecole" routerLinkActive="is-active" class="console-bar__cta"
+        >🏫 Nouvelle école</a
       >
-      <a routerLink="/referentiel-territorial" routerLinkActive="is-active" class="console-tab"
-        >Référentiel territorial</a
-      >
+    </nav>
+
+    <div class="console-content">
+      <router-outlet />
     </div>
-
-    <a routerLink="/nouvelle-ecole" routerLinkActive="is-active" class="console-bar__cta"
-      >🏫 Nouvelle école</a
-    >
-  </nav>
-
-  <div class="console-content">
-    <router-outlet />
   </div>
-</div>
+} @else {
+  <div class="console-lock">
+    <form class="console-lock__card" (ngSubmit)="submit()">
+      <span class="console-lock__mark" aria-hidden="true">🛰️</span>
+      <h1>Console plateforme</h1>
+      <p class="console-lock__hint">Accès protégé — saisissez le mot de passe.</p>
+
+      <input
+        type="password"
+        class="console-lock__input"
+        name="consolePassword"
+        [(ngModel)]="password"
+        placeholder="Mot de passe"
+        autocomplete="off"
+        autofocus
+        [class.is-error]="error()"
+        (input)="error.set(false)"
+      />
+
+      @if (error()) {
+        <p class="console-lock__error">Mot de passe incorrect.</p>
+      }
+
+      <button type="submit" class="console-lock__btn">Déverrouiller</button>
+    </form>
+  </div>
+}

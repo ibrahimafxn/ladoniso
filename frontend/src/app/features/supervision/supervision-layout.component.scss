@@ -99,3 +99,84 @@
     order: 3;
   }
 }
+
+/* ── Porte d'accès par mot de passe (démo) ── */
+.console-lock {
+  min-height: calc(100vh - 4rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background:
+    radial-gradient(circle at top left, rgba(16, 60, 103, 0.14), transparent 30%),
+    linear-gradient(180deg, #0e3557 0%, #12324f 100%);
+
+  &__card {
+    width: min(360px, 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 2rem 1.6rem;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 24px 50px rgba(6, 24, 44, 0.4);
+    text-align: center;
+
+    h1 {
+      margin: 0.2rem 0 0;
+      font-size: 1.25rem;
+      color: var(--cs-ink);
+    }
+  }
+
+  &__mark {
+    font-size: 2rem;
+  }
+
+  &__hint {
+    margin: 0 0 0.4rem;
+    font-size: 0.85rem;
+    color: var(--cs-slate);
+  }
+
+  &__input {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 1.5px solid var(--cs-line);
+    border-radius: 12px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s ease;
+
+    &:focus {
+      border-color: var(--cs-teal);
+    }
+    &.is-error {
+      border-color: #d33;
+    }
+  }
+
+  &__error {
+    margin: 0;
+    font-size: 0.82rem;
+    color: #d33;
+  }
+
+  &__btn {
+    width: 100%;
+    margin-top: 0.4rem;
+    padding: 0.7rem 1rem;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #12a594 0%, #103c67 100%);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.95rem;
+    cursor: pointer;
+
+    &:hover {
+      filter: brightness(1.05);
+    }
+  }
+}
