@@ -22,7 +22,7 @@ import { RoleUiService } from '../../core/services/role-ui.service';
           <span class="bn-icon">📄</span><span class="bn-label">{{ ts.t('nav.bulletin') }}</span>
         </a>
         <a routerLink="/parent/aide-maison" routerLinkActive="bn-active" class="bn-item">
-          <span class="bn-icon">🎯</span><span class="bn-label">Aide</span>
+          <span class="bn-icon">🎯</span><span class="bn-label">{{ ts.t('bottomNav.aide') }}</span>
         </a>
         <a routerLink="/messages" routerLinkActive="bn-active" class="bn-item bn-item--badge">
           <span class="bn-icon">✉️</span>

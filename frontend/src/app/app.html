@@ -1,6 +1,7 @@
 <div
   class="app-body"
   [ngClass]="roleUi.profile().shellClass"
+  [class.app-body--jin-school]="isJinSchool()"
   [attr.data-viewport]="viewport.mode()"
   [attr.data-role-ui]="roleUi.audience()"
   [style.--school-logo-background]="schoolLogoBackground()"
@@ -46,4 +47,5 @@
   <app-toast />
   <app-offline-banner />
 }
+<app-global-loading />
 <app-confirm-modal />

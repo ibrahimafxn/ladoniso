@@ -10,6 +10,8 @@ export class PwaBrandingService {
   private readonly defaultIcon = 'assets/icons/doniso-symbol.svg';
   private readonly schoolStorageKey = 'doniso-pwa-school-id';
   private readonly collinettesLogo = 'assets/images/les-collinettes-logo.jpg';
+  private readonly jinLogo = 'assets/images/jin-a-school-logo.png';
+  private readonly jinLoginVisual = 'assets/images/jin-a-school-login.jpg';
 
   /** Branding actif, partagé par le shell, la navigation et les dashboards. */
   readonly currentBranding = signal<SchoolLoginBranding | null>(null);
@@ -36,7 +38,7 @@ export class PwaBrandingService {
 
     const appTitle = branding?.nom || 'Doniso';
     this.setMeta('apple-mobile-web-app-title', this.shortTitle(appTitle));
-    this.setMeta('theme-color', '#0f766e');
+    this.setMeta('theme-color', this.isJinSchool(branding) ? '#1eaaf1' : '#0f766e');
     this.document.title = `${appTitle} - Doniso`;
   }
 
@@ -62,7 +64,22 @@ export class PwaBrandingService {
     if (branding?.nom && /collinettes/i.test(branding.nom)) {
       return this.collinettesLogo;
     }
+    if (this.isJinSchool(branding)) {
+      return this.jinLogo;
+    }
     return branding?.logoUrl ?? null;
+  }
+
+  loginVisualUrlFor(branding?: SchoolLoginBranding | null): string | null {
+    if (this.isJinSchool(branding)) {
+      return this.jinLoginVisual;
+    }
+    return branding?.loginMarketingUrl ?? null;
+  }
+
+  isJinSchool(branding?: SchoolLoginBranding | null): boolean {
+    const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
+    return /\bjin\s*-?\s*a\b/i.test(identity) || /jin-a-school/i.test(identity);
   }
 
   isStandaloneApp(): boolean {

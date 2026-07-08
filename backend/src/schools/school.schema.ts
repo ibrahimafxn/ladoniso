@@ -198,6 +198,9 @@ export class School {
 
   @Prop({ type: String, default: null })
   loginMarketingMinioPath: string | null;
+
+  createdAt?: Date;
+  updatedAt?: Date;
 }
 
 export const SchoolSchema = SchemaFactory.createForClass(School);

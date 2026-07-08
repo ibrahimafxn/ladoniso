@@ -2,14 +2,20 @@
   <div
     class="school-login-page"
     [class.school-login-page--family]="audienceIsFamily()"
+    [class.school-login-page--jin]="isJinSchool()"
     [style.--school-logo-bg]="schoolLogoBackground()"
   >
     <img class="school-login-watermark" [src]="logoUrl()" alt="" aria-hidden="true" />
     <main class="school-login-shell" aria-labelledby="school-login-title">
       <section class="school-login-card">
+        @if (isJinSchool()) {
+          <figure class="school-login-visual">
+            <img [src]="visualImageUrl()" [alt]="displayName()" />
+          </figure>
+        }
         <div class="school-login-profile">
           <img class="school-login-logo" [src]="logoUrl()" [alt]="displayName()" />
-          <p class="school-login-kicker">Portail école</p>
+          <p class="school-login-kicker">{{ ts.t('login.portailEcole') }}</p>
           <h1 id="school-login-title">{{ displayName() }}</h1>
           <span>{{ displaySubtext() }}</span>
         </div>
@@ -26,8 +32,8 @@
             [attr.aria-selected]="!audienceIsFamily()"
             (click)="setAudience('institution')"
           >
-            <strong>Équipe école</strong>
-            <span>Direction, administration, enseignants</span>
+            <strong>{{ ts.t('login.equipeEcole') }}</strong>
+            <span>{{ ts.t('login.equipeEcoleDesc') }}</span>
           </button>
           <button
             type="button"
@@ -36,8 +42,8 @@
             [attr.aria-selected]="audienceIsFamily()"
             (click)="setAudience('family')"
           >
-            <strong>Parents et élèves</strong>
-            <span>Familles rattachées à cette école</span>
+            <strong>{{ ts.t('login.parentsEleves') }}</strong>
+            <span>{{ ts.t('login.parentsElevesDesc') }}</span>
           </button>
         </div>
 
@@ -123,7 +129,7 @@
         </form>
 
         <footer class="school-login-footer">
-          <span>Accès nominatif et journalisé</span>
+          <span>{{ ts.t('login.footerAccess') }}</span>
           <a routerLink="/confidentialite">{{ ts.t('login.privacyLink') }}</a>
         </footer>
       </section>

@@ -37,10 +37,27 @@ export class LoginComponent {
   readonly audienceIsFamily = computed(() => this.audience() === 'family');
   /** Slug lisible du portail (`/login/:slug`), le cas échéant. */
   readonly slug = this.route.snapshot.paramMap.get('slug');
+  private readonly slugBranding = computed<SchoolLoginBranding | null>(() =>
+    /jin-a-school/i.test(this.slug ?? '')
+      ? {
+          _id: '',
+          slug: 'jin-a-school',
+          nom: 'ECOLE JIN-A SCHOOL',
+          ville: 'Abidjan',
+          typeEtablissement: 'mixte',
+          logoUrl: null,
+          loginMarketingUrl: null,
+        }
+      : null,
+  );
+  readonly effectiveSchoolBranding = computed(() => this.schoolBranding() ?? this.slugBranding());
   /** Id d'école : issu du param `:schoolId` ou résolu depuis le branding par slug. */
   private schoolId = signal<string | null>(this.route.snapshot.paramMap.get('schoolId'));
   readonly isSchoolLogin = computed(
     () => !!this.schoolBranding() || !!this.schoolId() || !!this.slug,
+  );
+  readonly isJinSchool = computed(() =>
+    this.pwaBranding.isJinSchool(this.effectiveSchoolBranding()),
   );
   readonly isMinistryLogin = computed(() => !this.isSchoolLogin());
   readonly loginPageClass = computed(() => (this.isSchoolLogin() ? 'school' : 'platform'));
@@ -65,6 +82,7 @@ export class LoginComponent {
 
   displayName(): string {
     if (this.schoolBranding()?.nom) return this.schoolBranding()!.nom;
+    if (this.slugBranding()?.nom) return this.slugBranding()!.nom;
     return this.isSchoolLogin() ? 'Portail école' : this.ts.t('login.schoolName');
   }
 
@@ -75,6 +93,7 @@ export class LoginComponent {
   displaySubtext(): string {
     if (this.isSchoolLogin()) {
       const branding = this.schoolBranding();
+      if (!branding && this.slugBranding()?.ville) return this.slugBranding()!.ville;
       return branding?.ville ? branding.ville : 'Connexion dédiée établissement';
     }
     return 'Accès réservé aux comptes plateforme, inspection, DRENA, IEPP et pilotage national.';
@@ -93,15 +112,22 @@ export class LoginComponent {
   }
 
   visualImageUrl(): string {
-    return this.schoolBranding()?.loginMarketingUrl ?? 'assets/images/login-school-marketing.jpg';
+    return (
+      this.pwaBranding.loginVisualUrlFor(this.schoolBranding()) ??
+      this.pwaBranding.loginVisualUrlFor(this.slugBranding()) ??
+      'assets/images/login-school-marketing.jpg'
+    );
   }
 
   logoUrl(): string {
-    return this.pwaBranding.logoUrlFor(this.schoolBranding()) ?? 'assets/icons/doniso-symbol.svg';
+    return (
+      this.pwaBranding.logoUrlFor(this.effectiveSchoolBranding()) ??
+      'assets/icons/doniso-symbol.svg'
+    );
   }
 
   schoolLogoBackground(): string {
-    const logo = this.pwaBranding.logoUrlFor(this.schoolBranding());
+    const logo = this.pwaBranding.logoUrlFor(this.effectiveSchoolBranding());
     return logo ? `url("${logo}")` : 'none';
   }
 

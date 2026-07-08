@@ -1,0 +1,26 @@
+@if (loading.visible()) {
+  <div class="global-loading" role="status" aria-live="polite" aria-busy="true">
+    <div class="global-loading__panel">
+      <div class="global-loading__brand" aria-hidden="true">
+        <span class="global-loading__mark">D</span>
+        <span class="global-loading__pulse"></span>
+      </div>
+
+      <div class="global-loading__content">
+        <p class="global-loading__label">{{ loading.message() }}</p>
+        <strong class="global-loading__percent">{{ loading.progress() }}%</strong>
+      </div>
+
+      <div
+        class="global-loading__track"
+        aria-label="Progression du chargement"
+        [attr.aria-valuenow]="loading.progress()"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        role="progressbar"
+      >
+        <span class="global-loading__bar" [style.width.%]="loading.progress()"></span>
+      </div>
+    </div>
+  </div>
+}

@@ -1,8 +1,8 @@
 <div class="access-portal">
   <header class="access-head">
     <img src="assets/icons/doniso-symbol.svg" alt="Doniso" class="access-head__logo" />
-    <h1>Choisissez votre portail</h1>
-    <p>Sélectionnez la voie d'accès qui correspond à votre profil.</p>
+    <h1>{{ ts.t('accessPortal.titre') }}</h1>
+    <p>{{ ts.t('accessPortal.sousTitre') }}</p>
   </header>
 
   <section class="access-choices">
@@ -20,12 +20,12 @@
             <img src="assets/icons/doniso-symbol.svg" alt="" />
           </span>
           <span class="access-choice__heading">
-            <span class="access-choice__kicker">Portail officiel</span>
-            <strong>Ministère &amp; Pilotage</strong>
+            <span class="access-choice__kicker">{{ ts.t('accessPortal.portailOfficiel') }}</span>
+            <strong>{{ ts.t('accessPortal.ministerePilotage') }}</strong>
           </span>
         </span>
         <small class="access-choice__desc">
-          Connexion réservée aux comptes plateforme, supervision et autorités de tutelle.
+          {{ ts.t('accessPortal.ministereDesc') }}
         </small>
         <span class="access-choice__tags">
           <span class="access-tag access-tag--green">MENA</span>
@@ -33,15 +33,17 @@
           <span class="access-tag access-tag--blue">IEPP</span>
           <span class="access-tag access-tag--dark">SaaS</span>
         </span>
-        <span class="access-choice__cta">Ouvrir le portail <span aria-hidden="true">→</span></span>
+        <span class="access-choice__cta"
+          >{{ ts.t('accessPortal.ouvrirPortail') }} <span aria-hidden="true">→</span></span
+        >
       </span>
     </button>
 
     <div class="access-choice access-choice--school">
       <span class="access-choice__icon" aria-hidden="true">🏫</span>
       <div class="access-choice__body">
-        <strong>Mon école</strong>
-        <small>Recherchez votre établissement pour ouvrir son portail.</small>
+        <strong>{{ ts.t('accessPortal.monEcole') }}</strong>
+        <small>{{ ts.t('accessPortal.monEcoleDesc') }}</small>
 
         <label class="access-search" for="school-search">
           <input
@@ -49,7 +51,7 @@
             type="search"
             [ngModel]="schoolQuery()"
             (ngModelChange)="onSchoolQueryChange($event)"
-            placeholder="Nom de l'école ou ville…"
+            [placeholder]="ts.t('accessPortal.recherchePlaceholder')"
             autocomplete="off"
           />
         </label>
@@ -57,9 +59,9 @@
         @if (error()) {
           <div class="access-feedback access-feedback--error">{{ error() }}</div>
         } @else if (loading()) {
-          <div class="access-feedback">Recherche en cours…</div>
+          <div class="access-feedback">{{ ts.t('accessPortal.rechercheEnCours') }}</div>
         } @else if (hasTypedEnough() && results().length === 0) {
-          <div class="access-feedback">Aucune école trouvée.</div>
+          <div class="access-feedback">{{ ts.t('accessPortal.aucuneEcole') }}</div>
         }
 
         @if (results().length > 0) {

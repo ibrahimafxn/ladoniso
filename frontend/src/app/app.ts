@@ -22,6 +22,7 @@ import { BottomNavComponent } from './shared/bottom-nav/bottom-nav.component';
 import { OfflineBannerComponent } from './shared/offline-banner/offline-banner.component';
 import { PreferencesPanelComponent } from './shared/preferences-panel/preferences-panel.component';
 import { PwaInstallPromptComponent } from './shared/pwa-install-prompt/pwa-install-prompt.component';
+import { GlobalLoadingComponent } from './shared/global-loading/global-loading.component';
 import { environment } from '../environments/environment';
 import { SchoolsApiService } from './core/services/schools-api.service';
 import { PwaBrandingService } from './core/services/pwa-branding.service';
@@ -44,6 +45,7 @@ import { RoleUiService } from './core/services/role-ui.service';
     OfflineBannerComponent,
     PreferencesPanelComponent,
     PwaInstallPromptComponent,
+    GlobalLoadingComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -55,6 +57,9 @@ export class App implements OnInit {
   private schoolsApi = inject(SchoolsApiService);
   private pwaBranding = inject(PwaBrandingService);
   readonly schoolLogoBackground = this.pwaBranding.schoolLogoBackground;
+  readonly isJinSchool = computed(() =>
+    this.pwaBranding.isJinSchool(this.pwaBranding.currentBranding()),
+  );
   readonly viewport = inject(ViewportService);
   readonly roleUi = inject(RoleUiService);
   private manifestSchoolId = '';

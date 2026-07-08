@@ -37,10 +37,10 @@
         @if (isMena()) {
           <span class="nav-school-sub">🇨🇮 Cabinet Ministériel MENA-CI</span>
         } @else if (isSuperviseur()) {
-          <span class="nav-school-sub">🛰️ Autorité de tutelle</span>
+          <span class="nav-school-sub">🛰️ {{ ts.t('nav.sousTitreTutelle') }}</span>
         } @else {
           <span class="nav-school-sub">
-            {{ schoolBranding()?.ville || 'Système éducatif ivoirien' }}
+            {{ schoolBranding()?.ville || ts.t('nav.systemeEducatif') }}
           </span>
         }
       </div>
@@ -103,7 +103,9 @@
           [attr.aria-expanded]="isGroupOpen(group)"
         >
           <span class="nav-group-icon" aria-hidden="true">{{ group.icon }}</span>
-          <span class="nav-group-label">{{ group.label }}</span>
+          <span class="nav-group-label">{{
+            group.labelKey ? ts.t(group.labelKey) : group.label
+          }}</span>
           @if (!isGroupOpen(group) && groupBadge(group) > 0) {
             <span class="nav-badge nav-badge--group">{{ groupBadge(group) }}</span>
           }
@@ -156,19 +158,19 @@
         type="button"
         class="nav-tool nav-tool--disabled"
         disabled
-        aria-label="Mode sombre désactivé"
-        title="Mode sombre désactivé"
+        [attr.aria-label]="ts.t('nav.modeSombreDesactive')"
+        [attr.title]="ts.t('nav.modeSombreDesactive')"
       >
         <span class="nav-tool-icon">🌙</span>
-        <span class="nav-tool-label">Indisponible</span>
+        <span class="nav-tool-label">{{ ts.t('nav.indisponible') }}</span>
       </button>
     </div>
 
     <a routerLink="/profil" routerLinkActive="active" class="nav-profil" (click)="closeNav()">
       <span class="nav-profil__icon" aria-hidden="true">👤</span>
       <span class="nav-profil__text">
-        <strong>Mon profil</strong>
-        <small>Gérer mes informations</small>
+        <strong>{{ ts.t('nav.monProfil') }}</strong>
+        <small>{{ ts.t('nav.gererInfos') }}</small>
       </span>
       <span class="nav-profil__arrow" aria-hidden="true">›</span>
     </a>

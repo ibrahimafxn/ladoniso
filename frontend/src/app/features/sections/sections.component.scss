@@ -2,6 +2,16 @@
   --sc-teal: #0d9488;
   --sc-indigo: #4f46e5;
   --sc-green: #16a34a;
+}
+
+/* Thème JIN-A : palette locale de la page Classes → bleu premium */
+:host-context(.app-body--jin-school) {
+  --sc-teal: #1461c9;
+  --sc-indigo: #0e4aa0;
+  --sc-green: #1c86e0;
+}
+
+:host {
   --sc-amber: #d97706;
   --sc-red: #dc2626;
   --sc-slate-50: #f8fafc;

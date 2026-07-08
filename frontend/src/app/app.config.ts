@@ -12,6 +12,7 @@ import { provideServiceWorker } from '@angular/service-worker';
 import { Capacitor } from '@capacitor/core';
 import { routes } from './app.routes';
 import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
+import { loadingInterceptor } from './core/interceptors/loading.interceptor';
 import { offlineInterceptor } from './core/interceptors/offline.interceptor';
 
 registerLocaleData(localeFr);
@@ -20,7 +21,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes, withComponentInputBinding()),
-    provideHttpClient(withInterceptors([offlineInterceptor, jwtInterceptor])),
+    provideHttpClient(withInterceptors([loadingInterceptor, offlineInterceptor, jwtInterceptor])),
     { provide: LOCALE_ID, useValue: 'fr' },
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode() && !Capacitor.isNativePlatform(),

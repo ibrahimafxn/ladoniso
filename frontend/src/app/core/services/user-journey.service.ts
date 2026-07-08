@@ -13,7 +13,8 @@ export interface JourneyNavLink {
 
 export interface JourneyNavGroup {
   id: string;
-  label: string;
+  labelKey?: string;
+  label?: string;
   icon: string;
   links: JourneyNavLink[];
 }
@@ -79,15 +80,15 @@ export class UserJourneyService {
     }
 
     if (this.has(roles, 'PARENT')) {
-      return [{ route: '/parent/dashboard', icon: '🏡', label: 'Accueil' }];
+      return [{ route: '/parent/dashboard', icon: '🏡', labelKey: 'menu.accueil' }];
     }
 
     if (this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])) {
-      return [{ route: '/dashboard', icon: '📊', label: 'Tableau de bord' }];
+      return [{ route: '/dashboard', icon: '📊', labelKey: 'nav.dashboard' }];
     }
 
     if (this.hasAny(roles, ['ENSEIGNANT', 'ATSEM'])) {
-      return [{ route: '/tableau-de-bord-enseignant', icon: '📊', label: 'Accueil' }];
+      return [{ route: '/tableau-de-bord-enseignant', icon: '📊', labelKey: 'menu.accueil' }];
     }
 
     return [];
@@ -137,37 +138,37 @@ export class UserJourneyService {
 
   private parentGroups(options: JourneyMenuOptions): JourneyNavGroup[] {
     const bulletinLink: JourneyNavLink = options.parentSecondaryOnly
-      ? { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletin trimestriel' }
-      : { route: '/bulletins', icon: '🗂️', label: 'Bulletins' };
+      ? { route: '/bulletin-trimestre', icon: '📄', labelKey: 'menu.bulletinTrimestriel' }
+      : { route: '/bulletins', icon: '🗂️', labelKey: 'menu.bulletins' };
 
     return [
       {
         id: 'parent-vie-scolaire',
-        label: 'Vie scolaire',
+        labelKey: 'menu.vieScolaire',
         icon: '🎓',
         links: [
-          { route: '/journal-de-vie', icon: '📖', label: 'Journal de vie' },
+          { route: '/journal-de-vie', icon: '📖', labelKey: 'nav.journalDeVie' },
           bulletinLink,
-          { route: '/agenda', icon: '📅', label: 'Agenda', badge: 'agenda' },
-          { route: '/parent/aide-maison', icon: '🏠', label: 'Aide maison' },
+          { route: '/agenda', icon: '📅', labelKey: 'nav.agenda', badge: 'agenda' },
+          { route: '/parent/aide-maison', icon: '🏠', labelKey: 'menu.aideMaison' },
         ],
       },
       {
         id: 'parent-communication',
-        label: 'Communication',
+        labelKey: 'menu.communication',
         icon: '✉️',
         links: [
-          { route: '/messages', icon: '✉️', label: 'Messages', badge: 'messages' },
-          { route: '/notifications', icon: '🔔', label: 'Notifications', badge: 'notifications' },
+          { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
+          { route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' },
         ],
       },
       {
         id: 'parent-compte',
-        label: 'Paiements & droits',
+        labelKey: 'menu.paiementsDroits',
         icon: '🛡️',
         links: [
-          { route: '/mes-paiements', icon: '💳', label: 'Paiements' },
-          { route: '/mes-droits', icon: '🛡️', label: 'Mes droits' },
+          { route: '/mes-paiements', icon: '💳', labelKey: 'menu.paiements' },
+          { route: '/mes-droits', icon: '🛡️', labelKey: 'menu.mesDroits' },
         ],
       },
     ];
@@ -177,26 +178,26 @@ export class UserJourneyService {
     return [
       {
         id: 'classe-quotidien',
-        label: 'Classe',
+        labelKey: 'menu.classe',
         icon: '🎓',
         links: [
-          { route: '/presences', icon: '✅', label: 'Présences' },
-          { route: '/pointage', icon: '🕐', label: 'Pointage' },
-          { route: '/gestion-sorties', icon: '🚸', label: 'Sorties' },
-          { route: '/suivi-journalier', icon: '📸', label: 'Suivi journalier' },
-          { route: '/acquis', icon: '🎯', label: 'Acquis' },
-          { route: '/galerie', icon: '🖼️', label: 'Galerie' },
-          { route: '/sante-classe', icon: '🏥', label: 'Santé classe' },
+          { route: '/presences', icon: '✅', labelKey: 'nav.presences' },
+          { route: '/pointage', icon: '🕐', labelKey: 'menu.pointage' },
+          { route: '/gestion-sorties', icon: '🚸', labelKey: 'menu.sorties' },
+          { route: '/suivi-journalier', icon: '📸', labelKey: 'menu.suiviJournalier' },
+          { route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' },
+          { route: '/galerie', icon: '🖼️', labelKey: 'nav.galerie' },
+          { route: '/sante-classe', icon: '🏥', labelKey: 'menu.santeClasse' },
         ],
       },
       {
         id: 'classe-communication',
-        label: 'Communication',
+        labelKey: 'menu.communication',
         icon: '✉️',
         links: [
-          { route: '/messages', icon: '✉️', label: 'Messages', badge: 'messages' },
-          { route: '/agenda', icon: '📅', label: 'Agenda' },
-          { route: '/notifications', icon: '🔔', label: 'Notifications', badge: 'notifications' },
+          { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
+          { route: '/agenda', icon: '📅', labelKey: 'nav.agenda' },
+          { route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' },
         ],
       },
     ];
@@ -206,82 +207,82 @@ export class UserJourneyService {
     return [
       {
         id: 'direction-base-ecole',
-        label: 'École',
+        labelKey: 'menu.ecole',
         icon: '🏫',
         links: [
-          { route: '/eleves', icon: '👧', label: 'Élèves' },
-          { route: '/sections', icon: '🏛️', label: 'Classes' },
-          { route: '/utilisateurs', icon: '👥', label: 'Enseignants & parents' },
-          { route: '/import-eleves', icon: '⬆️', label: 'Import élèves' },
-          { route: '/import-enseignants', icon: '⬆️', label: 'Import enseignants' },
-          { route: '/parametres-ecole', icon: '🏫', label: 'Paramètres école' },
+          { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
+          { route: '/sections', icon: '🏛️', labelKey: 'nav.sections' },
+          { route: '/utilisateurs', icon: '👥', labelKey: 'menu.enseignantsParents' },
+          { route: '/import-eleves', icon: '⬆️', labelKey: 'menu.importEleves' },
+          { route: '/import-enseignants', icon: '⬆️', labelKey: 'menu.importEnseignants' },
+          { route: '/parametres-ecole', icon: '🏫', labelKey: 'menu.parametresEcole' },
         ],
       },
       {
         id: 'direction-vie-scolaire',
-        label: 'Vie scolaire',
+        labelKey: 'menu.vieScolaire',
         icon: '🗓️',
         links: [
-          { route: '/presences', icon: '✅', label: 'Présences' },
-          { route: '/pointage', icon: '🕐', label: 'Pointage' },
-          { route: '/gestion-sorties', icon: '🚸', label: 'Sorties' },
-          { route: '/suivi-journalier', icon: '📸', label: 'Suivi journalier' },
-          { route: '/agenda', icon: '📅', label: 'Agenda' },
-          { route: '/sante', icon: '🏥', label: 'Santé' },
-          { route: '/cantine', icon: '🍽️', label: 'Cantine' },
+          { route: '/presences', icon: '✅', labelKey: 'nav.presences' },
+          { route: '/pointage', icon: '🕐', labelKey: 'menu.pointage' },
+          { route: '/gestion-sorties', icon: '🚸', labelKey: 'menu.sorties' },
+          { route: '/suivi-journalier', icon: '📸', labelKey: 'menu.suiviJournalier' },
+          { route: '/agenda', icon: '📅', labelKey: 'nav.agenda' },
+          { route: '/sante', icon: '🏥', labelKey: 'nav.sante' },
+          { route: '/cantine', icon: '🍽️', labelKey: 'menu.cantine' },
         ],
       },
       {
         id: 'direction-pedagogie',
-        label: 'Pédagogie',
+        labelKey: 'menu.pedagogie',
         icon: '🎯',
         links: [
-          { route: '/acquis', icon: '🎯', label: 'Acquis' },
-          { route: '/aide-maison', icon: '🏠', label: 'Aide maison' },
-          { route: '/evaluations', icon: '📝', label: 'Évaluations' },
-          { route: '/bulletin-trimestre', icon: '📄', label: 'Bulletins' },
-          { route: '/referentiel', icon: '📚', label: 'Référentiel' },
+          { route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' },
+          { route: '/aide-maison', icon: '🏠', labelKey: 'menu.aideMaison' },
+          { route: '/evaluations', icon: '📝', labelKey: 'menu.evaluations' },
+          { route: '/bulletin-trimestre', icon: '📄', labelKey: 'menu.bulletins' },
+          { route: '/referentiel', icon: '📚', labelKey: 'nav.referentiel' },
         ],
       },
       {
         id: 'direction-communication',
-        label: 'Communication',
+        labelKey: 'menu.communication',
         icon: '✉️',
         links: [
-          { route: '/messages', icon: '✉️', label: 'Messages', badge: 'messages' },
-          { route: '/notifications', icon: '🔔', label: 'Notifications', badge: 'notifications' },
-          { route: '/annuaire', icon: '📒', label: 'Annuaire' },
-          { route: '/galerie', icon: '🖼️', label: 'Galerie' },
-          { route: '/sms-settings', icon: '💬', label: 'Notifications SMS' },
+          { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
+          { route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' },
+          { route: '/annuaire', icon: '📒', labelKey: 'nav.annuaire' },
+          { route: '/galerie', icon: '🖼️', labelKey: 'nav.galerie' },
+          { route: '/sms-settings', icon: '💬', labelKey: 'menu.notificationsSms' },
         ],
       },
       {
         id: 'direction-pilotage',
-        label: 'Pilotage & analyses',
+        labelKey: 'menu.pilotageAnalyses',
         icon: '📊',
         links: [
-          { route: '/pilotage', icon: '🏫', label: 'Pilotage & STATMEN' },
-          { route: '/alerte-decrochage', icon: '🛟', label: 'Alerte décrochage' },
-          { route: '/registre-ia', icon: '🤖', label: 'Registre IA' },
+          { route: '/pilotage', icon: '🏫', labelKey: 'menu.pilotageStatmen' },
+          { route: '/alerte-decrochage', icon: '🛟', labelKey: 'menu.alerteDecrochage' },
+          { route: '/registre-ia', icon: '🤖', labelKey: 'menu.registreIa' },
         ],
       },
       {
         id: 'direction-finances',
-        label: 'Finances',
+        labelKey: 'menu.finances',
         icon: '💰',
         links: [
-          { route: '/frais', icon: '💰', label: 'Frais scolaires' },
-          { route: '/abonnement', icon: '📦', label: 'Abonnement' },
+          { route: '/frais', icon: '💰', labelKey: 'menu.fraisScolaires' },
+          { route: '/abonnement', icon: '📦', labelKey: 'menu.abonnement' },
         ],
       },
       {
         id: 'direction-conformite',
-        label: 'Données & conformité',
+        labelKey: 'menu.donneesConformite',
         icon: '🔐',
         links: [
-          { route: '/residence-donnees', icon: '🌍', label: 'Résidence des données' },
-          { route: '/file-dsar', icon: '📨', label: 'Demandes RGPD' },
-          { route: '/journal', icon: '📋', label: "Journal d'audit" },
+          { route: '/residence-donnees', icon: '🌍', labelKey: 'menu.residenceDonnees' },
+          { route: '/file-dsar', icon: '📨', labelKey: 'menu.demandesRgpd' },
+          { route: '/journal', icon: '📋', labelKey: 'nav.journal' },
         ],
       },
     ];

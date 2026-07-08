@@ -10,6 +10,7 @@ import {
   SchoolsApiService,
 } from '../../../core/services/schools-api.service';
 import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
+import { TranslationService } from '../../../core/services/translation.service';
 
 @Component({
   selector: 'app-access-portal',
@@ -19,6 +20,7 @@ import { PwaBrandingService } from '../../../core/services/pwa-branding.service'
   styleUrl: './access-portal.component.scss',
 })
 export class AccessPortalComponent {
+  readonly ts = inject(TranslationService);
   private readonly schoolsApi = inject(SchoolsApiService);
   private readonly pwaBranding = inject(PwaBrandingService);
   private readonly router = inject(Router);
@@ -80,23 +82,23 @@ export class AccessPortalComponent {
   }
 
   typeLabel(type: string): string {
-    const labels: Record<string, string> = {
-      prescolaire: 'Préscolaire',
-      maternelle: 'Maternelle',
-      maternelle_primaire: 'Maternelle + primaire',
-      primaire: 'Primaire',
-      college: 'Collège',
-      lycee: 'Lycée',
-      mixte: 'Mixte',
+    const keys: Record<string, string> = {
+      prescolaire: 'accessPortal.typePrescolaire',
+      maternelle: 'accessPortal.typeMaternelle',
+      maternelle_primaire: 'accessPortal.typeMaternellePrimaire',
+      primaire: 'accessPortal.typePrimaire',
+      college: 'accessPortal.typeCollege',
+      lycee: 'accessPortal.typeLycee',
+      mixte: 'accessPortal.typeMixte',
     };
-    return labels[type] ?? type;
+    return keys[type] ? this.ts.t(keys[type]) : type;
   }
 
   private describeSearchError(err: unknown): string {
     if (err instanceof HttpErrorResponse && err.status === 0) {
-      return "Impossible de charger l'annuaire des écoles pour le moment.";
+      return this.ts.t('accessPortal.errAnnuaire');
     }
-    return 'La recherche des écoles est momentanément indisponible.';
+    return this.ts.t('accessPortal.errIndispo');
   }
 
   private redirectFromGeneralLogin(): void {

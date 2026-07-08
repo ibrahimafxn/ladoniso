@@ -18,6 +18,60 @@
   min-width: 0;
 }
 
+/* ============================================================
+   Thème ECOLE JIN-A SCHOOL — bleu / jaune / vert (logo & style)
+   Surcharge l'ensemble des tokens pour propager l'identité de
+   l'école à tout le shell (nav, hero, surfaces, ombres, accents).
+   ============================================================ */
+:host .app-body--jin-school {
+  /* Bleu royal prononcé — identité JIN-A, rendu premium */
+  --color-primary: #1461c9;
+  --color-primary-dark: #0e4aa0;
+  --color-primary-light: #e8f1fe;
+
+  /* Bleu ciel — reflets & états secondaires (plus de vert de marque) */
+  --color-secondary: #1c86e0;
+  --color-secondary-dark: #135ca6;
+  --color-tertiary: #38b6f5;
+
+  /* Or discret — accent ponctuel (figures du logo) */
+  --color-accent: #f4b81f;
+  --color-accent-dark: #cf9612;
+  --color-accent-light: #fff4d2;
+
+  /* Vert conservé uniquement pour le sens « succès » */
+  --color-success: #1f9d57;
+  --color-warning: #f4b81f;
+
+  /* Neutres teintés bleu, ambiance premium */
+  --color-text: #0f2740;
+  --color-text-light: #51677c;
+  --color-border: #d0e2f4;
+  --color-bg: #eef5fc;
+  --color-surface: #ffffff;
+  --color-surface-alt: #eaf3fd;
+  --color-surface-strong: #d8e9f9;
+  --color-shadow: rgb(20 97 201 / 0.1);
+  --color-shadow-strong: rgb(14 74 160 / 0.2);
+
+  /* Navigation navy premium */
+  --color-nav-bg: #0b3f74;
+  --color-nav-bg-strong: #072b50;
+  --color-nav-text: #eff7ff;
+
+  /* Dégradés de hero par audience → navy → bleu royal → ciel */
+  --theme-school-bg: linear-gradient(135deg, #06213f 0%, #0e57a6 52%, #1f95dc 100%);
+  --theme-school-surface: rgba(20, 97, 201, 0.14);
+  --theme-teacher-bg: linear-gradient(135deg, #06213f 0%, #0e57a6 52%, #1f95dc 100%);
+  --theme-teacher-surface: rgba(20, 97, 201, 0.14);
+  --theme-family-bg: linear-gradient(135deg, #0b3f74 0%, #1461c9 48%, #38b6f5 100%);
+  --theme-family-surface: rgba(14, 74, 160, 0.12);
+
+  --shadow: 0 18px 40px rgb(14 74 160 / 0.16);
+  --shadow-md: 0 12px 26px rgb(14 74 160 / 0.16);
+  --app-content-shadow: 0 1rem 2.5rem rgb(20 97 201 / 0.12);
+}
+
 :host main {
   flex: 1 1 auto;
   min-width: 0;

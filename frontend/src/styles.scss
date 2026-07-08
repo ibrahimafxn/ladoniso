@@ -13995,3 +13995,46 @@ html[dir='rtl'] {
     max-width: 100%;
   }
 }
+
+/* ============================================================
+   JIN-A SCHOOL — surcharge des surfaces à dégradé vert codé en
+   dur (non tokenisées) vers un bleu premium prononcé.
+   ============================================================ */
+.app-body--jin-school {
+  /* Hero direction / admin — navy → bleu royal → ciel */
+  .staff-hero.staff-hero--admin {
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.16), transparent 26%),
+      radial-gradient(circle at 88% 14%, rgba(56, 182, 245, 0.3), transparent 34%),
+      linear-gradient(120deg, #06213f 0%, #0e4c92 46%, #1b8fd6 100%);
+    border-color: rgba(255, 255, 255, 0.22);
+    box-shadow:
+      0 22px 52px rgba(8, 40, 78, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* Hero enseignant — bleu premium (au lieu du dégradé chaud/vert) */
+  .staff-hero.staff-hero--enseignant {
+    background: linear-gradient(135deg, #06213f 0%, #0e57a6 45%, #1f95dc 100%);
+  }
+
+  /* Bandeau d'en-tête PARTAGÉ de toutes les pages (Classes, Utilisateurs,
+     Élèves, Frais…) — dégradé vert en dur → bleu premium. */
+  .app-route-frame--authenticated .premium-page-header.premium-page-header {
+    background:
+      radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.18), transparent 28%),
+      linear-gradient(135deg, #06213f 0%, #0e57a6 48%, #1f95dc 100%);
+    box-shadow: 0 22px 48px rgba(8, 40, 78, 0.22);
+  }
+
+  /* Cartes KPI de synthèse & barres « présent » — vert → bleu */
+  .synth-kpi.synth-kpi--acquis {
+    background: linear-gradient(135deg, #0e4aa0 0%, #1f95dc 100%);
+  }
+  .synth-kpi.synth-kpi--eleves {
+    background: linear-gradient(135deg, #06213f 0%, #1461c9 100%);
+  }
+  .bar-present {
+    background: linear-gradient(180deg, #0e4aa0 0%, #1f95dc 100%);
+  }
+}

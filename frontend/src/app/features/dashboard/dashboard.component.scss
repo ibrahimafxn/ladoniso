@@ -33,6 +33,12 @@
   position: relative;
   overflow: hidden;
 
+  // Thème JIN-A : hero directeur en bleu premium (navy → royal → ciel)
+  :host-context(.app-body--jin-school) & {
+    background-color: #0b3f74;
+    background-image: linear-gradient(135deg, #06213f 0%, #0e57a6 55%, #1f95dc 100%);
+  }
+
   &::before {
     content: '';
     position: absolute;
