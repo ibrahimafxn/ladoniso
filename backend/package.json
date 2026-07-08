@@ -29,6 +29,7 @@
     "seed:coccinelle-cantine": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-cantine.ts",
     "seed:coccinelle-meteo": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-meteo-tendance.ts",
     "seed:jin-a-presentation": "ts-node -r tsconfig-paths/register scripts/seed-jin-a-presentation.ts",
+    "seed:jin-a-content": "ts-node -r tsconfig-paths/register scripts/seed-jin-a-content.ts",
     "seed:coccinelle-journal-vie": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-journal-vie.ts",
     "seed:coccinelle-galerie": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-galerie.ts",
     "seed:collinettes-galerie": "ts-node -r tsconfig-paths/register scripts/seed-collinettes-gallery.ts",
