@@ -100,6 +100,15 @@ const SUJETS = [
   ['Félicitations', 'Bravo à votre enfant pour ses résultats au dernier devoir de mathématiques.'],
   ['Réunion parents', 'La réunion parents-professeurs aura lieu samedi à 9h à l’école.'],
 ];
+// Messages écrits par les familles à la direction (boîte de réception admin).
+const SUJETS_PARENT = [
+  ['Justificatif d’absence', "Bonjour Madame la Directrice, mon enfant était souffrant hier. Voici le justificatif."],
+  ['Demande de rendez-vous', 'Bonjour, serait-il possible d’avoir un rendez-vous cette semaine ?'],
+  ['Question cantine', 'Bonjour, mon enfant a une allergie. Pouvez-vous vérifier le menu de cette semaine ?'],
+  ['Retard du matin', 'Bonjour, nous serons en retard demain matin pour raison médicale.'],
+  ['Remerciements', "Merci à toute l'équipe pour l'accompagnement de notre enfant ce trimestre."],
+  ['Autorisation de sortie', 'Bonjour, j’autorise ma sœur à venir chercher mon enfant vendredi.'],
+];
 
 async function main(): Promise<void> {
   await mongoose.connect(MONGO_URI);
@@ -114,10 +123,11 @@ async function main(): Promise<void> {
   const Acquis = loose('CtAcquis', 'acquis');
   const Message = loose('CtMessage', 'messages');
 
-  const [sections, eleves, teachers] = await Promise.all([
+  const [sections, eleves, teachers, admin] = await Promise.all([
     Section.find({ ecoleId: ecoleObjId }).lean<LeanDoc[]>(),
     Eleve.find({ ecoleId: ecoleObjId, actif: true }).lean<LeanDoc[]>(),
     User.find({ ecoleId: ECOLE_ID, roles: 'ENSEIGNANT' }).lean<LeanDoc[]>(),
+    User.findOne({ ecoleId: ECOLE_ID, roles: { $in: ['ADMIN', 'DIRECTEUR'] } }).lean<LeanDoc>(),
   ]);
   if (eleves.length === 0) throw new Error('Aucun élève. Lance d’abord seed:jin-a-presentation.');
   const sectionById = new Map(sections.map((s) => [String(s._id), s]));
@@ -223,6 +233,35 @@ async function main(): Promise<void> {
       });
     }
   });
+
+  // ── Messages impliquant la DIRECTION (pour la boîte du compte admin connecté) ──
+  if (admin?._id) {
+    const familles = eleves.filter((e) => (e.parentIds ?? [])[0]);
+    // Reçus : parent → direction
+    for (let i = 0; i < Math.min(30, familles.length); i++) {
+      const parentId = (familles[i].parentIds ?? [])[0];
+      const [sujet, texte] = pick(SUJETS_PARENT);
+      const corps = encrypt(texte);
+      if (!corps) { cryptoWarned = true; break; }
+      msgDocs.push({
+        _id: new Types.ObjectId(), ecoleId: ecoleObjId, expediteurId: parentId, destinataireId: admin._id,
+        sujet, corps, type: 'texte', lu: rand() > 0.45, createdAt: atHour(pick(days), 8 + Math.floor(rand() * 9)), expireAt, sourceDemo: MARKER,
+      });
+    }
+    // Envoyés : direction → parent ou enseignant
+    for (let i = 0; i < 18; i++) {
+      const toTeacher = rand() > 0.5 && teachers.length > 0;
+      const dest = toTeacher ? pick(teachers)._id : (pick(familles).parentIds ?? [])[0];
+      if (!dest) continue;
+      const [sujet, texte] = pick(SUJETS);
+      const corps = encrypt(texte);
+      if (!corps) { cryptoWarned = true; break; }
+      msgDocs.push({
+        _id: new Types.ObjectId(), ecoleId: ecoleObjId, expediteurId: admin._id, destinataireId: dest,
+        sujet, corps, type: 'texte', lu: rand() > 0.5, createdAt: atHour(pick(days), 9 + Math.floor(rand() * 7)), expireAt, sourceDemo: MARKER,
+      });
+    }
+  }
   if (cryptoWarned) console.warn('⚠️  ENCRYPTION_KEY absente/invalide : messages ignorés.');
 
   const insertChunks = async (model: mongoose.Model<any>, docs: any[]) => {
