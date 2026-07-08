@@ -299,7 +299,9 @@ export class ParentDashboardComponent implements OnInit {
   }
 
   bulletinLabel(enfantId: string): string {
-    return this.isSecondaryChild(enfantId) ? 'Bulletin trimestriel' : 'Bulletin';
+    return this.isSecondaryChild(enfantId)
+      ? this.ts.t('parentDashboard.bulletinTrimestriel')
+      : this.ts.t('parentDashboard.bulletinSimple');
   }
 
   bulletinRoute(enfant: Eleve): string | unknown[] {
@@ -356,10 +358,10 @@ export class ParentDashboardComponent implements OnInit {
   // ── Badges de progression ────────────────────────────────────────
   progressBadge(enfantId: string): { icon: string; label: string } | null {
     const n = this.acquisCount(enfantId);
-    if (n >= 30) return { icon: '🏆', label: 'Champion !' };
-    if (n >= 20) return { icon: '🥇', label: '20+ acquis' };
-    if (n >= 10) return { icon: '🥈', label: '10+ acquis' };
-    if (n >= 5) return { icon: '⭐', label: '5+ acquis' };
+    if (n >= 30) return { icon: '🏆', label: this.ts.t('parentDashboard.badgeChampion') };
+    if (n >= 20) return { icon: '🥇', label: this.ts.t('parentDashboard.badge20') };
+    if (n >= 10) return { icon: '🥈', label: this.ts.t('parentDashboard.badge10') };
+    if (n >= 5) return { icon: '⭐', label: this.ts.t('parentDashboard.badge5') };
     return null;
   }
 
@@ -401,11 +403,11 @@ export class ParentDashboardComponent implements OnInit {
 
   todayPresenceLabel(): string {
     const map: Record<TodayPresenceStatus, string> = {
-      present: "Présent(e) aujourd'hui",
-      absent: "Absent(e) aujourd'hui",
-      justifie: 'Absence justifiée',
-      cantine: 'Présence cantine enregistrée',
-      unknown: 'Pas encore pointé(e)',
+      present: this.ts.t('parentDashboard.presentAujourdhui'),
+      absent: this.ts.t('parentDashboard.absentAujourdhui'),
+      justifie: this.ts.t('parentDashboard.absenceJustifiee'),
+      cantine: this.ts.t('parentDashboard.presenceCantine'),
+      unknown: this.ts.t('parentDashboard.pasEncorePointe'),
     };
     return map[this.todayPresenceStatus()];
   }
@@ -416,12 +418,12 @@ export class ParentDashboardComponent implements OnInit {
 
   repasLabel(value: CantineHistoryItem['repas']): string {
     const map: Record<NonNullable<CantineHistoryItem['repas']>, string> = {
-      rien: 'N’a pas mangé',
-      peu: 'A peu mangé',
-      bien: 'A bien mangé',
-      tout: 'A tout mangé',
+      rien: this.ts.t('parentDashboard.repasRien'),
+      peu: this.ts.t('parentDashboard.repasPeu'),
+      bien: this.ts.t('parentDashboard.repasBien'),
+      tout: this.ts.t('parentDashboard.repasTout'),
     };
-    return value ? map[value] : 'Repas non renseigné';
+    return value ? map[value] : this.ts.t('parentDashboard.repasNonRenseigne');
   }
 
   menuLabel(item: CantineHistoryItem): string {
@@ -517,17 +519,17 @@ export class ParentDashboardComponent implements OnInit {
   }
 
   typeLabel(type: string): string {
-    const map: Record<string, string> = {
-      ACTIVITE: 'Activité',
-      SORTIE: 'Sortie',
-      REUNION: 'Réunion',
-      RAPPEL: 'Rappel',
-      CONGE: 'Congé',
-      INTERVENANT: 'Intervenant',
-      RYTHME: 'Rythme',
-      AUTRE: 'Autre',
-    };
-    return map[type] ?? type;
+    const known = [
+      'ACTIVITE',
+      'SORTIE',
+      'REUNION',
+      'RAPPEL',
+      'CONGE',
+      'INTERVENANT',
+      'RYTHME',
+      'AUTRE',
+    ];
+    return known.includes(type) ? this.ts.t(`eventTypes.${type}`) : type;
   }
 
   moisLabel(): string {

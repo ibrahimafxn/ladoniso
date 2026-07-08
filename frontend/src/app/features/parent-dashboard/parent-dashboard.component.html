@@ -2,13 +2,15 @@
   <header class="np-appbar">
     <div class="np-appbar__row">
       <span class="np-appbar__back" aria-hidden="true"></span>
-      <h1 class="np-appbar__title">Mon espace</h1>
+      <h1 class="np-appbar__title">{{ ts.t('nav.monEspace') }}</h1>
       <a
         routerLink="/messages"
         class="np-appbar__action np-appbar__action--bold p-msg-action"
         [class.p-msg-action--unread]="messagesNonLus() > 0"
         [attr.aria-label]="
-          messagesNonLus() > 0 ? messagesNonLus() + ' messages non lus' : 'Messages'
+          messagesNonLus() > 0
+            ? messagesNonLus() + ' ' + ts.t('parentDashboard.messagesNonLus')
+            : ts.t('nav.messages')
         "
       >
         ✉
@@ -25,7 +27,7 @@
     @if (schoolLogoUrl(); as logoUrl) {
       <img class="p-dashboard-watermark" [src]="logoUrl" alt="" aria-hidden="true" />
     }
-    <h1>Aujourd'hui</h1>
+    <h1>{{ ts.t('parentDashboard.aujourdhui') }}</h1>
     <p>{{ dateLabel }}</p>
   </div>
 
@@ -52,7 +54,7 @@
     @if (!loading()) {
       @if (enfants().length === 0) {
         <div class="p-section">
-          <p class="p-section__empty">Aucun enfant associé à votre compte.</p>
+          <p class="p-section__empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
         </div>
       }
 
@@ -73,7 +75,7 @@
         @let section = sectionFor(enfant._id);
 
         @if (summaryLoading()) {
-          <div class="p-summary-loading">Actualisation des informations...</div>
+          <div class="p-summary-loading">{{ ts.t('parentDashboard.actualisation') }}</div>
         }
 
         @if (selectedChildSummary(); as summary) {
@@ -91,11 +93,14 @@
 
             <div class="p-critical-grid">
               <article class="p-critical-card p-critical-card--status">
-                <span class="p-critical-card__label">Aujourd'hui</span>
+                <span class="p-critical-card__label">{{ ts.t('parentDashboard.aujourdhui') }}</span>
                 <strong>{{ todayPresenceLabel() }}</strong>
                 <span
-                  >{{ summary.todayPresence.records.length }} pointage{{
-                    summary.todayPresence.records.length > 1 ? 's' : ''
+                  >{{ summary.todayPresence.records.length }}
+                  {{
+                    summary.todayPresence.records.length > 1
+                      ? ts.t('parentDashboard.pointages')
+                      : ts.t('parentDashboard.pointage')
                   }}</span
                 >
               </article>
@@ -112,28 +117,36 @@
                     </div>
                   }
                   <div class="p-critical-card__content">
-                    <span class="p-critical-card__label">Prochain événement</span>
+                    <span class="p-critical-card__label">{{
+                      ts.t('parentDashboard.prochainEvenement')
+                    }}</span>
                     <strong>{{ summary.nextEvent.titre }}</strong>
                     <span>{{ formatDate(summary.nextEvent.dateDebut) }}</span>
                   </div>
                 } @else {
-                  <span class="p-critical-card__label">Prochain événement</span>
-                  <strong>Aucun événement</strong>
-                  <span>Rien à préparer</span>
+                  <span class="p-critical-card__label">{{
+                    ts.t('parentDashboard.prochainEvenement')
+                  }}</span>
+                  <strong>{{ ts.t('parentDashboard.aucunEvenementCard') }}</strong>
+                  <span>{{ ts.t('parentDashboard.rienAPreparer') }}</span>
                 }
               </article>
 
               <article class="p-critical-card">
-                <span class="p-critical-card__label">Messages</span>
+                <span class="p-critical-card__label">{{ ts.t('nav.messages') }}</span>
                 <strong>{{ summary.unreadMessages }}</strong>
-                <span>non lu{{ summary.unreadMessages > 1 ? 's' : '' }}</span>
+                <span>{{
+                  summary.unreadMessages > 1
+                    ? ts.t('parentDashboard.nonLus')
+                    : ts.t('parentDashboard.nonLu')
+                }}</span>
               </article>
             </div>
 
             <div class="p-parent-feed">
               <a routerLink="/galerie" class="p-feed-card">
                 <div class="p-feed-card__head">
-                  <span>Dernières photos</span>
+                  <span>{{ ts.t('parentDashboard.dernieresPhotos') }}</span>
                   <strong>{{ summary.latestPhotos.length }}</strong>
                 </div>
                 @if (summary.latestPhotos.length > 0) {
@@ -141,19 +154,19 @@
                     @for (photo of summary.latestPhotos; track photo._id) {
                       <img
                         [src]="photo.url"
-                        [alt]="photo.legende || 'Photo de classe'"
+                        [alt]="photo.legende || ts.t('parentDashboard.photoClasse')"
                         loading="lazy"
                       />
                     }
                   </div>
                 } @else {
-                  <p>Aucune photo récente</p>
+                  <p>{{ ts.t('parentDashboard.aucunePhoto') }}</p>
                 }
               </a>
 
               <a routerLink="/messages" class="p-feed-card">
                 <div class="p-feed-card__head">
-                  <span>Derniers messages</span>
+                  <span>{{ ts.t('parentDashboard.derniersMessages') }}</span>
                   <strong>{{ summary.latestMessages.length }}</strong>
                 </div>
                 @if (summary.latestMessages.length > 0) {
@@ -161,13 +174,13 @@
                     <p class="p-message-line">{{ message.sujet }}</p>
                   }
                 } @else {
-                  <p>Aucun message récent</p>
+                  <p>{{ ts.t('parentDashboard.aucunMessage') }}</p>
                 }
               </a>
 
               <a routerLink="/agenda" class="p-feed-card">
                 <div class="p-feed-card__head">
-                  <span>Activités du jour</span>
+                  <span>{{ ts.t('parentDashboard.activitesJour') }}</span>
                   <strong>{{ summary.todayActivities.length }}</strong>
                 </div>
                 @if (summary.todayActivities.length > 0) {
@@ -194,7 +207,7 @@
                     }
                   </div>
                 } @else {
-                  <p>Aucune activité publiée</p>
+                  <p>{{ ts.t('parentDashboard.aucuneActivite') }}</p>
                 }
               </a>
             </div>
@@ -219,7 +232,11 @@
             <div class="p-child-card__info">
               <h2 class="p-child-card__name">{{ enfant.prenom }} {{ enfant.nom }}</h2>
               <div class="p-child-card__meta">
-                <span>{{ enfant.genre === 'Fille' ? '👧 Fille' : '👦 Garçon' }}</span>
+                <span>{{
+                  enfant.genre === 'Fille'
+                    ? ts.t('parentDashboard.fille')
+                    : ts.t('parentDashboard.garcon')
+                }}</span>
                 @if (section) {
                   <span class="p-child-card__section-tag">{{ sectionBadgeLabel(section) }}</span>
                 }
@@ -238,24 +255,24 @@
             <div class="p-today-status__dot"></div>
             <div>
               @if (todayStatus === 'present') {
-                <span>Présent(e) aujourd'hui</span>
+                <span>{{ ts.t('parentDashboard.presentAujourdhui') }}</span>
               }
               @if (todayStatus === 'absent') {
-                <span>Absent(e) aujourd'hui</span>
+                <span>{{ ts.t('parentDashboard.absentAujourdhui') }}</span>
               }
               @if (todayStatus === 'justifie') {
-                <span>Absence justifiée</span>
+                <span>{{ ts.t('parentDashboard.absenceJustifiee') }}</span>
               }
               @if (todayStatus === 'none') {
-                <span>Pas encore pointé(e)</span>
+                <span>{{ ts.t('parentDashboard.pasEncorePointe') }}</span>
               }
-              <span class="p-today-status__label">Statut du jour</span>
+              <span class="p-today-status__label">{{ ts.t('parentDashboard.statutJour') }}</span>
             </div>
           </div>
 
           <!-- Semaine en cours -->
           <div class="p-week">
-            <div class="p-week__title">Cette semaine</div>
+            <div class="p-week__title">{{ ts.t('parentDashboard.cetteSemaine') }}</div>
             <div class="p-week__row">
               @for (day of weekDays; track day.iso) {
                 @let ds = presenceStatusFor(enfant._id, day.iso);
@@ -299,11 +316,11 @@
                 >
                   {{ tauxMois }}%
                 </span>
-                <span class="p-month-stats__lbl">présence ce mois</span>
+                <span class="p-month-stats__lbl">{{ ts.t('parentDashboard.presenceCeMois') }}</span>
               </div>
               <div class="p-month-stats__item">
                 <span class="p-month-stats__val">{{ presentsCountFor(enfant._id) }}</span>
-                <span class="p-month-stats__lbl">jours présent</span>
+                <span class="p-month-stats__lbl">{{ ts.t('parentDashboard.joursPresent') }}</span>
               </div>
               <div class="p-month-stats__item">
                 <span
@@ -312,7 +329,7 @@
                 >
                   {{ absentsCountFor(enfant._id) }}
                 </span>
-                <span class="p-month-stats__lbl">absences</span>
+                <span class="p-month-stats__lbl">{{ ts.t('parentDashboard.absences') }}</span>
               </div>
               <div class="p-month-stats__item">
                 <span
@@ -321,25 +338,22 @@
                 >
                   {{ nAcquis }}
                 </span>
-                <span class="p-month-stats__lbl">compétences acquises</span>
+                <span class="p-month-stats__lbl">{{ ts.t('parentDashboard.competencesAcquises') }}</span>
               </div>
             </div>
           } @else {
             <div class="p-secondary-followup-card">
               <span class="p-secondary-followup-card__eyebrow">{{
-                section ? sectionBadgeLabel(section) : 'Secondaire'
+                section ? sectionBadgeLabel(section) : ts.t('parentDashboard.secondaire')
               }}</span>
-              <strong>Le suivi se fait par les notes et les bulletins.</strong>
-              <p>
-                Les acquis ne sont pas affichés pour les classes du secondaire. Consultez plutôt les
-                évaluations, les bulletins et l'emploi du temps.
-              </p>
+              <strong>{{ ts.t('parentDashboard.suiviSecondaire') }}</strong>
+              <p>{{ ts.t('parentDashboard.acquisSecondaireDesc') }}</p>
               <div class="p-secondary-followup-card__actions">
                 <a routerLink="/bulletin-trimestre" class="p-action-btn p-action-btn--outline">
-                  📄 Bulletin trimestriel
+                  📄 {{ ts.t('menu.bulletinTrimestriel') }}
                 </a>
                 <a routerLink="/evaluations" class="p-action-btn p-action-btn--outline"
-                  >📝 Évaluations</a
+                  >📝 {{ ts.t('menu.evaluations') }}</a
                 >
               </div>
             </div>
@@ -350,14 +364,14 @@
             <div class="p-cantine-history">
               <div class="p-cantine-history__head">
                 <div>
-                  <span class="p-cantine-history__eyebrow">Cantine</span>
-                  <strong>Plats mangés récemment</strong>
+                  <span class="p-cantine-history__eyebrow">{{ ts.t('menu.cantine') }}</span>
+                  <strong>{{ ts.t('parentDashboard.platsRecents') }}</strong>
                 </div>
                 <a
                   routerLink="/parent/cantine"
                   [queryParams]="{ enfant: enfant._id }"
                   class="p-cantine-history__link"
-                  >Historique →</a
+                  >{{ ts.t('parentDashboard.historique') }} →</a
                 >
               </div>
               <div class="p-cantine-history__list">
@@ -380,17 +394,17 @@
           <!-- Actions rapides -->
           <div class="p-actions">
             <a [routerLink]="['/eleves', enfant._id]" class="p-action-btn p-action-btn--outline">
-              📋 Dossier
+              📋 {{ ts.t('parentDashboard.dossier') }}
             </a>
             <a [routerLink]="bulletinRoute(enfant)" class="p-action-btn p-action-btn--outline">
               📄 {{ bulletinLabel(enfant._id) }}
             </a>
             <a routerLink="/parent/carnet" class="p-action-btn p-action-btn--outline">
-              📘 Carnet
+              📘 {{ ts.t('parentDashboard.carnet') }}
             </a>
             @if (!isSecondaryChild(enfant._id)) {
               <a routerLink="/acquis" class="p-action-btn p-action-btn--outline">
-                🎯 Compétences
+                🎯 {{ ts.t('parentDashboard.competences') }}
               </a>
             }
             <button
@@ -398,14 +412,18 @@
               (click)="exportBulletinPdf(enfant)"
               [disabled]="exportingBulletinId() === enfant._id"
             >
-              {{ exportingBulletinId() === enfant._id ? '⏳ Export…' : '⬇️ Télécharger' }}
+              {{
+                exportingBulletinId() === enfant._id
+                  ? '⏳ ' + ts.t('parentDashboard.exportEnCours')
+                  : '⬇️ ' + ts.t('parentDashboard.telecharger')
+              }}
             </button>
             @if (!isSecondaryChild(enfant._id) && getAcquisFor(enfant._id).length > 0) {
               <button
                 class="p-action-btn p-action-btn--radar"
                 (click)="radarLightboxId.set(enfant._id)"
               >
-                🕸️ Radar
+                🕸️ {{ ts.t('parentDashboard.radar') }}
               </button>
             }
             @if (!isSecondaryChild(enfant._id)) {
@@ -413,7 +431,7 @@
                 class="p-action-btn p-action-btn--passeport"
                 (click)="passeportEleveId.set(enfant._id)"
               >
-                📖 Passeport
+                📖 {{ ts.t('parentDashboard.passeport') }}
               </button>
             }
           </div>
@@ -424,7 +442,7 @@
               <div
                 style="font-size: 0.78rem; font-weight: 700; color: #475569; margin-bottom: 0.5rem"
               >
-                Compétences par domaine
+                {{ ts.t('parentDashboard.competencesParDomaine') }}
               </div>
               <div class="p-radar-panel__legend">
                 @for (d of radarDataFor(getAcquisFor(enfant._id)); track d.key) {
@@ -453,7 +471,7 @@
         </div>
       } @else {
         <div class="p-section">
-          <p class="p-section__empty">Aucun enfant associé à votre compte.</p>
+          <p class="p-section__empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
         </div>
       }
 
@@ -461,8 +479,8 @@
       @if (evenements().length > 0) {
         <div class="p-section">
           <div class="p-section__header">
-            <span class="p-section__title">📅 Prochains événements</span>
-            <a routerLink="/agenda" class="p-section__link">Voir tout →</a>
+            <span class="p-section__title">📅 {{ ts.t('parentDashboard.prochainsEvenements') }}</span>
+            <a routerLink="/agenda" class="p-section__link">{{ ts.t('parentDashboard.voirTout') }} →</a>
           </div>
           <div class="p-agenda">
             @for (evt of evenements(); track evt._id) {
@@ -486,8 +504,8 @@
       @if (dernieresAnimations().length > 0) {
         <div class="p-section">
           <div class="p-section__head">
-            <span class="p-section__title">🎬 Animations de l'école</span>
-            <a routerLink="/animations" class="p-section__link">Voir tout →</a>
+            <span class="p-section__title">🎬 {{ ts.t('parentDashboard.animationsEcole') }}</span>
+            <a routerLink="/animations" class="p-section__link">{{ ts.t('parentDashboard.voirTout') }} →</a>
           </div>
           <div class="p-anim-grid">
             @for (anim of dernieresAnimations(); track anim._id) {
@@ -499,7 +517,12 @@
                     <div class="p-anim-card__placeholder">🎬</div>
                   }
                   <span class="p-anim-card__badge">
-                    {{ anim.medias.length }} média{{ anim.medias.length > 1 ? 's' : '' }}
+                    {{ anim.medias.length }}
+                    {{
+                      anim.medias.length > 1
+                        ? ts.t('parentDashboard.medias')
+                        : ts.t('parentDashboard.media')
+                    }}
                   </span>
                 </div>
                 <div class="p-anim-card__info">
@@ -516,11 +539,11 @@
         <div class="p-year-cta">
           <div class="p-year-cta__stars">✨ ⭐ 🌟 ✨</div>
           <p class="p-year-cta__subtitle">2025–2026</p>
-          <h3 class="p-year-cta__title">Mon année en chiffres</h3>
-          <p class="p-year-cta__desc">
-            Présences, compétences, progrès — un bilan visuel de toute l'année
-          </p>
-          <a routerLink="/annee-en-chiffres" class="p-year-cta__btn"> Découvrir mon bilan → </a>
+          <h3 class="p-year-cta__title">{{ ts.t('parentDashboard.anneeEnChiffres') }}</h3>
+          <p class="p-year-cta__desc">{{ ts.t('parentDashboard.anneeCtaDesc') }}</p>
+          <a routerLink="/annee-en-chiffres" class="p-year-cta__btn">
+            {{ ts.t('parentDashboard.decouvrirBilan') }} →
+          </a>
         </div>
       }
 
@@ -555,7 +578,7 @@
     <div class="p-lightbox" (click)="radarLightboxId.set(null)">
       <div class="p-lightbox-card" (click)="$event.stopPropagation()">
         <button class="p-lightbox-close" (click)="radarLightboxId.set(null)">✕</button>
-        <div class="p-lightbox-title">🕸️ Compétences — {{ lbEnfant.prenom }}</div>
+        <div class="p-lightbox-title">🕸️ {{ ts.t('parentDashboard.competences') }} — {{ lbEnfant.prenom }}</div>
 
         <svg [attr.viewBox]="'-60 0 460 330'" class="radar-lightbox-svg" aria-hidden="true">
           @for (level of GRID_LEVELS; track level) {

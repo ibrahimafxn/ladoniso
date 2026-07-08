@@ -6,22 +6,22 @@
     }
     <div class="t-hero__row">
       <div class="t-hero__greeting">
-        <h1 class="t-hero__title">Bonjour, {{ prenomLabel }} 👋</h1>
+        <h1 class="t-hero__title">{{ ts.t('tdb.bonjour') }}, {{ prenomLabel }} 👋</h1>
         <p class="t-hero__date">{{ dateLabel }}</p>
         @if (mesSections().length > 0) {
           @for (s of mesSections(); track s._id) {
-            <span class="t-hero__section">🏛️ {{ s.nom }} · {{ mesEleves().length }} élèves</span>
+            <span class="t-hero__section"
+              >🏛️ {{ s.nom }} · {{ mesEleves().length }} {{ ts.t('tdb.eleves') }}</span
+            >
           }
         }
       </div>
       @if (messagesNonLus() > 0) {
         <a routerLink="/messages" class="t-hero__msg-badge t-hero__msg-badge--pulse">
-          ✉️ {{ messagesNonLus() }} message{{ messagesNonLus() > 1 ? 's' : '' }} non lu{{
-            messagesNonLus() > 1 ? 's' : ''
-          }}
+          ✉️ {{ messagesNonLus() }} {{ ts.t('tdb.messagesNonLus') }}
         </a>
       } @else {
-        <a routerLink="/messages" class="t-hero__msg-badge">✉️ Messagerie</a>
+        <a routerLink="/messages" class="t-hero__msg-badge">✉️ {{ ts.t('tdb.messagerie') }}</a>
       }
     </div>
   </header>
@@ -29,7 +29,7 @@
   <div class="t-body">
     <!-- ══ LOADING ═══════════════════════════════════════════════════════════════ -->
     @if (loading()) {
-      <div class="t-loading">Chargement du tableau de bord…</div>
+      <div class="t-loading">{{ ts.t('tdb.chargement') }}</div>
     }
 
     @if (!loading()) {
@@ -37,12 +37,14 @@
       @if (mesEleves().length > 0) {
         <div class="t-presence-card">
           <div class="t-presence-header">
-            <span class="t-presence-title">✅ Présences aujourd'hui</span>
+            <span class="t-presence-title">✅ {{ ts.t('tdb.presencesAujourdhui') }}</span>
             @if (presencesStats().nonSaisi > 0) {
-              <a routerLink="/presences" class="t-presence-cta">📋 Saisir les présences</a>
+              <a routerLink="/presences" class="t-presence-cta"
+                >📋 {{ ts.t('tdb.saisirPresences') }}</a
+              >
             } @else {
               <a routerLink="/presences" class="t-presence-cta t-presence-cta--secondary"
-                >Voir les présences →</a
+                >{{ ts.t('tdb.voirPresences') }} →</a
               >
             }
           </div>
@@ -50,19 +52,19 @@
           <div class="t-presence-kpis">
             <div class="t-pkpi t-pkpi--present">
               <span class="t-pkpi__val">{{ presencesStats().present }}</span>
-              <span class="t-pkpi__lbl">Présents</span>
+              <span class="t-pkpi__lbl">{{ ts.t('tdb.presents') }}</span>
             </div>
             <div class="t-pkpi t-pkpi--absent">
               <span class="t-pkpi__val">{{ presencesStats().absent }}</span>
-              <span class="t-pkpi__lbl">Absents</span>
+              <span class="t-pkpi__lbl">{{ ts.t('tdb.absents') }}</span>
             </div>
             <div class="t-pkpi t-pkpi--nonsaisi">
               <span class="t-pkpi__val">{{ presencesStats().nonSaisi }}</span>
-              <span class="t-pkpi__lbl">Non saisi</span>
+              <span class="t-pkpi__lbl">{{ ts.t('tdb.nonSaisi') }}</span>
             </div>
             <div class="t-pkpi t-pkpi--total">
               <span class="t-pkpi__val">{{ presencesStats().total }}</span>
-              <span class="t-pkpi__lbl">Total</span>
+              <span class="t-pkpi__lbl">{{ ts.t('tdb.total') }}</span>
             </div>
           </div>
 
@@ -90,43 +92,43 @@
       <div class="t-commands">
         <a routerLink="/presences" class="t-cmd t-cmd--primary">
           <span class="t-cmd__icon">✅</span>
-          <span class="t-cmd__label">Présences</span>
+          <span class="t-cmd__label">{{ ts.t('nav.presences') }}</span>
         </a>
         <a routerLink="/pointage" class="t-cmd t-cmd--primary">
           <span class="t-cmd__icon">🕐</span>
-          <span class="t-cmd__label">Pointage</span>
+          <span class="t-cmd__label">{{ ts.t('menu.pointage') }}</span>
         </a>
         <a routerLink="/suivi-journalier" class="t-cmd t-cmd--photo">
           <span class="t-cmd__icon">📸</span>
-          <span class="t-cmd__label">Suivi journalier</span>
+          <span class="t-cmd__label">{{ ts.t('menu.suiviJournalier') }}</span>
         </a>
         <a routerLink="/gestion-sorties" class="t-cmd t-cmd--sorties">
           <span class="t-cmd__icon">🚪</span>
-          <span class="t-cmd__label">Sorties</span>
+          <span class="t-cmd__label">{{ ts.t('menu.sorties') }}</span>
         </a>
         <a routerLink="/sante-classe" class="t-cmd t-cmd--sante">
           <span class="t-cmd__icon">⚕️</span>
-          <span class="t-cmd__label">Santé</span>
+          <span class="t-cmd__label">{{ ts.t('nav.sante') }}</span>
         </a>
         <a routerLink="/acquis" class="t-cmd t-cmd--acquis">
           <span class="t-cmd__icon">🎯</span>
-          <span class="t-cmd__label">Acquis</span>
+          <span class="t-cmd__label">{{ ts.t('nav.acquis') }}</span>
         </a>
         <a routerLink="/eleves" class="t-cmd">
           <span class="t-cmd__icon">👧</span>
-          <span class="t-cmd__label">Élèves</span>
+          <span class="t-cmd__label">{{ ts.t('nav.eleves') }}</span>
         </a>
         <a routerLink="/galerie" class="t-cmd">
           <span class="t-cmd__icon">🖼️</span>
-          <span class="t-cmd__label">Galerie</span>
+          <span class="t-cmd__label">{{ ts.t('nav.galerie') }}</span>
         </a>
         <a routerLink="/agenda" class="t-cmd">
           <span class="t-cmd__icon">📅</span>
-          <span class="t-cmd__label">Agenda</span>
+          <span class="t-cmd__label">{{ ts.t('nav.agenda') }}</span>
         </a>
         <a routerLink="/messages" class="t-cmd t-cmd--messages">
           <span class="t-cmd__icon">✉️</span>
-          <span class="t-cmd__label">Messages</span>
+          <span class="t-cmd__label">{{ ts.t('nav.messages') }}</span>
           @if (messagesNonLus() > 0) {
             <span class="t-cmd__badge">{{ messagesNonLus() }}</span>
           }
@@ -137,10 +139,10 @@
       @if (mesEleves().length > 0) {
         <div class="t-section">
           <div class="t-section__header">
-            <h2 class="t-section__title">⚠️ Alertes absences répétées</h2>
+            <h2 class="t-section__title">⚠️ {{ ts.t('tdb.alertesAbsences') }}</h2>
           </div>
           @if (alertes().length === 0) {
-            <div class="t-alertes-ok">✅ Aucune absence répétée détectée</div>
+            <div class="t-alertes-ok">✅ {{ ts.t('tdb.aucuneAbsenceRepetee') }}</div>
           } @else {
             <ul class="t-alerte-list">
               @for (a of alertes(); track a.eleveId) {
@@ -148,11 +150,14 @@
                   <div>
                     <div class="t-alerte-item__nom">{{ a.prenom }} {{ a.nom }}</div>
                     <div class="t-alerte-item__count">
-                      <strong>{{ a.absences }}</strong> absence{{ a.absences > 1 ? 's' : '' }} ce
-                      mois
+                      <strong>{{ a.absences }}</strong>
+                      {{ a.absences > 1 ? ts.t('tdb.absencesWord') : ts.t('tdb.absence') }}
+                      {{ ts.t('tdb.ceMois') }}
                     </div>
                   </div>
-                  <a [routerLink]="['/eleves', a.eleveId]" class="t-alerte-item__btn">Voir →</a>
+                  <a [routerLink]="['/eleves', a.eleveId]" class="t-alerte-item__btn"
+                    >{{ ts.t('tdb.voir') }} →</a
+                  >
                 </li>
               }
             </ul>
@@ -164,29 +169,29 @@
       @if (mesEleves().length > 0 && competencesDisponibles().length > 0) {
         <div class="t-section">
           <div class="t-section__header">
-            <h2 class="t-section__title">🎯 Saisie rapide — compétence</h2>
+            <h2 class="t-section__title">🎯 {{ ts.t('tdb.saisieRapideCompetence') }}</h2>
           </div>
           <div class="t-quick-form">
             <div class="t-quick-row">
               <div class="t-fg">
-                <label>Élève</label>
+                <label>{{ ts.t('tdb.eleve') }}</label>
                 <select
                   [value]="quickEleveId()"
                   (change)="quickEleveId.set($any($event.target).value)"
                 >
-                  <option value="">Choisir un élève</option>
+                  <option value="">{{ ts.t('tdb.choisirEleve') }}</option>
                   @for (e of mesEleves(); track e._id) {
                     <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
                   }
                 </select>
               </div>
               <div class="t-fg t-fg--wide">
-                <label>Compétence</label>
+                <label>{{ ts.t('tdb.competence') }}</label>
                 <select
                   [value]="quickCompId()"
                   (change)="quickCompId.set($any($event.target).value)"
                 >
-                  <option value="">Choisir une compétence</option>
+                  <option value="">{{ ts.t('tdb.choisirCompetence') }}</option>
                   @for (c of competencesDisponibles(); track c._id) {
                     <option [value]="c._id">
                       {{ c.domaine ? '[' + c.domaine + '] ' : '' }}{{ c.libelle }}
@@ -197,7 +202,7 @@
             </div>
             <div class="t-quick-row">
               <div class="t-fg">
-                <label>Niveau</label>
+                <label>{{ ts.t('tdb.niveau') }}</label>
                 <select
                   [value]="quickNiveau()"
                   (change)="quickNiveau.set($any($event.target).value)"
@@ -208,7 +213,7 @@
                 </select>
               </div>
               <div class="t-fg">
-                <label>Période</label>
+                <label>{{ ts.t('tdb.periode') }}</label>
                 <input
                   type="text"
                   [value]="quickPeriode()"
@@ -223,7 +228,11 @@
                 (click)="saveQuickAcquis()"
                 [disabled]="quickSaving() || !quickEleveId() || !quickCompId()"
               >
-                {{ quickSaving() ? '⏳ Enregistrement…' : "✓ Enregistrer l'acquis" }}
+                {{
+                  quickSaving()
+                    ? '⏳ ' + ts.t('tdb.enregistrementEnCours')
+                    : '✓ ' + ts.t('tdb.enregistrerLacquis')
+                }}
               </button>
               @if (quickSuccess()) {
                 <span class="t-feedback t-feedback--success">{{ quickSuccess() }}</span>
@@ -240,8 +249,8 @@
       @if (mesSections().length > 0) {
         <div class="t-section">
           <div class="t-section__header">
-            <h2 class="t-section__title">🏛️ Mes classes</h2>
-            <a routerLink="/eleves" class="t-section__link">Voir les élèves →</a>
+            <h2 class="t-section__title">🏛️ {{ ts.t('tdb.mesClasses') }}</h2>
+            <a routerLink="/eleves" class="t-section__link">{{ ts.t('tdb.voirEleves') }} →</a>
           </div>
           <div class="t-sections-row">
             @for (s of mesSections(); track s._id) {

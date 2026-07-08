@@ -3,8 +3,8 @@
   <header class="d-hero">
     <div class="d-hero__top">
       <div>
-        <p class="d-hero__greeting">Bienvenue,</p>
-        <h1 class="d-hero__title">Tableau de bord directeur</h1>
+        <p class="d-hero__greeting">{{ ts.t('dashboard.bienvenue') }}</p>
+        <h1 class="d-hero__title">{{ ts.t('dashboard.titreDirecteur') }}</h1>
       </div>
       <span class="d-hero__date">{{ today }}</span>
     </div>
@@ -24,10 +24,10 @@
           >
             {{ d.presencesAujourdhui.tauxPresence }}%
           </span>
-          <span class="d-hero__stat-label">présents aujourd'hui</span>
+          <span class="d-hero__stat-label">{{ ts.t('dashboard.presentsAujourdhui') }}</span>
           <span class="d-hero__stat-sub"
-            >{{ d.presencesAujourdhui.present }} présents ·
-            {{ d.presencesAujourdhui.absent }} absents</span
+            >{{ d.presencesAujourdhui.present }} {{ ts.t('dashboard.presentsMin') }} ·
+            {{ d.presencesAujourdhui.absent }} {{ ts.t('dashboard.absentsMin') }}</span
           >
         </a>
 
@@ -38,9 +38,10 @@
           <span class="d-hero__stat-value d-hero__stat-value--white">{{
             d.compteurs.elevesActifs
           }}</span>
-          <span class="d-hero__stat-label">élèves actifs</span>
+          <span class="d-hero__stat-label">{{ ts.t('dashboard.elevesActifsLabel') }}</span>
           <span class="d-hero__stat-sub"
-            >{{ d.elevesArchives }} archivés · {{ d.elevesParSection.length }} classes</span
+            >{{ d.elevesArchives }} {{ ts.t('dashboard.archivesMin') }} ·
+            {{ d.elevesParSection.length }} {{ ts.t('dashboard.classesMin') }}</span
           >
         </a>
 
@@ -55,9 +56,10 @@
           >
             {{ d.pointageJour.nbPresents }}
           </span>
-          <span class="d-hero__stat-label">pointés arrivés</span>
+          <span class="d-hero__stat-label">{{ ts.t('dashboard.pointesArrives') }}</span>
           <span class="d-hero__stat-sub"
-            >{{ d.pointageJour.nbPointes }} pointés · {{ d.pointageJour.nbPartis }} sortis</span
+            >{{ d.pointageJour.nbPointes }} {{ ts.t('dashboard.pointesMin') }} ·
+            {{ d.pointageJour.nbPartis }} {{ ts.t('dashboard.sortisMin') }}</span
           >
         </a>
 
@@ -72,14 +74,16 @@
           >
             {{ d.compteurs.messagesNonLus }}
           </span>
-          <span class="d-hero__stat-label">messages non lus</span>
+          <span class="d-hero__stat-label">{{ ts.t('dashboard.messagesNonLusLabel') }}</span>
           <span class="d-hero__stat-sub">{{
-            d.compteurs.messagesNonLus > 0 ? 'à traiter en priorité' : 'boîte à jour'
+            d.compteurs.messagesNonLus > 0
+              ? ts.t('dashboard.aTraiterPriorite')
+              : ts.t('dashboard.boiteAJour')
           }}</span>
         </a>
       </div>
     } @else if (loading()) {
-      <p style="color: rgba(255, 255, 255, 0.5); font-size: 0.85rem">Chargement…</p>
+      <p style="color: rgba(255, 255, 255, 0.5); font-size: 0.85rem">{{ ts.t('common.loading') }}</p>
     }
   </header>
 
@@ -89,10 +93,8 @@
       <div class="d-meteo-header">
         <span class="d-meteo-ico" aria-hidden="true">🌦️</span>
         <span class="d-meteo-heading">
-          <span class="d-meteo-title">Météo de l'école</span>
-          <span class="d-meteo-sub"
-            >Score synthétique · présences, messages, sécurité, tendance</span
-          >
+          <span class="d-meteo-title">{{ ts.t('dashboard.meteoTitre') }}</span>
+          <span class="d-meteo-sub">{{ ts.t('dashboard.meteoSub') }}</span>
         </span>
       </div>
       <app-meteo-ecole [data]="data()" [alerteCount]="alertes().length" />
@@ -106,8 +108,12 @@
             <span class="d-alert__icon">🚨</span>
             <span class="d-alert__text">
               <span class="d-alert__count">{{ d.alertesSecurite.sansSortieAutorisee }}</span>
-              élève{{ d.alertesSecurite.sansSortieAutorisee > 1 ? 's' : '' }} sans personne
-              autorisée au retrait
+              {{
+                d.alertesSecurite.sansSortieAutorisee > 1
+                  ? ts.t('dashboard.eleves')
+                  : ts.t('dashboard.eleve')
+              }}
+              {{ ts.t('dashboard.sansPersonneRetrait') }}
             </span>
             <span class="d-alert__arrow">→</span>
           </a>
@@ -118,7 +124,8 @@
             <span class="d-alert__icon">⚠️</span>
             <span class="d-alert__text">
               <span class="d-alert__count">{{ alertes().length }}</span>
-              élève{{ alertes().length > 1 ? 's' : '' }} avec absences répétées —
+              {{ alertes().length > 1 ? ts.t('dashboard.eleves') : ts.t('dashboard.eleve') }}
+              {{ ts.t('dashboard.avecAbsencesRepetees') }}
               @for (a of alertes().slice(0, 4); track a.eleveId) {
                 <span style="font-weight: 600">{{ a.nom }}</span
                 >{{ $index < alertes().slice(0, 4).length - 1 ? ', ' : '' }}
@@ -136,8 +143,12 @@
             <span class="d-alert__icon">💊</span>
             <span class="d-alert__text">
               <span class="d-alert__count">{{ d.alertesSecurite.avecAllergie }}</span>
-              élève{{ d.alertesSecurite.avecAllergie > 1 ? 's' : '' }} avec allergie déclarée — voir
-              fiche santé
+              {{
+                d.alertesSecurite.avecAllergie > 1
+                  ? ts.t('dashboard.eleves')
+                  : ts.t('dashboard.eleve')
+              }}
+              {{ ts.t('dashboard.avecAllergie') }}
             </span>
             <span class="d-alert__arrow">→</span>
           </a>
@@ -161,7 +172,10 @@
             >
               {{ d.presencesAujourdhui.present }}
             </div>
-            <div class="d-kpi__label">présents · {{ d.presencesAujourdhui.absent }} absents</div>
+            <div class="d-kpi__label">
+              {{ ts.t('dashboard.presentsMin') }} · {{ d.presencesAujourdhui.absent }}
+              {{ ts.t('dashboard.absentsMin') }}
+            </div>
           </div>
         </a>
 
@@ -169,7 +183,10 @@
           <div class="d-kpi__icon" style="background: #dbeafe">🕐</div>
           <div class="d-kpi__body">
             <div class="d-kpi__value" style="color: #1d4ed8">{{ d.pointageJour.nbPointes }}</div>
-            <div class="d-kpi__label">pointés · {{ d.pointageJour.nbPartis }} repartis</div>
+            <div class="d-kpi__label">
+              {{ ts.t('dashboard.pointesMin') }} · {{ d.pointageJour.nbPartis }}
+              {{ ts.t('dashboard.repartisMin') }}
+            </div>
           </div>
         </a>
 
@@ -177,7 +194,10 @@
           <div class="d-kpi__icon" style="background: #ede9fe">🧒</div>
           <div class="d-kpi__body">
             <div class="d-kpi__value" style="color: #7c3aed">{{ d.compteurs.elevesActifs }}</div>
-            <div class="d-kpi__label">élèves actifs · {{ d.elevesArchives }} archivés</div>
+            <div class="d-kpi__label">
+              {{ ts.t('dashboard.elevesActifsLabel') }} · {{ d.elevesArchives }}
+              {{ ts.t('dashboard.archivesMin') }}
+            </div>
           </div>
         </a>
 
@@ -199,7 +219,7 @@
             >
               {{ d.compteurs.messagesNonLus }}
             </div>
-            <div class="d-kpi__label">messages non lus</div>
+            <div class="d-kpi__label">{{ ts.t('dashboard.messagesNonLusLabel') }}</div>
           </div>
         </a>
       </div>
@@ -209,39 +229,39 @@
     <div class="d-commands">
       <a class="d-cmd d-cmd--presences" routerLink="/presences">
         <div class="d-cmd__icon">📋</div>
-        <span class="d-cmd__label">Présences</span>
+        <span class="d-cmd__label">{{ ts.t('nav.presences') }}</span>
       </a>
       <a class="d-cmd d-cmd--pointage" routerLink="/pointage">
         <div class="d-cmd__icon">🕐</div>
-        <span class="d-cmd__label">Pointage arrivées</span>
+        <span class="d-cmd__label">{{ ts.t('dashboard.cmdPointage') }}</span>
       </a>
       <a class="d-cmd d-cmd--sorties" routerLink="/gestion-sorties">
         <div class="d-cmd__icon">🚪</div>
-        <span class="d-cmd__label">Gestion des sorties</span>
+        <span class="d-cmd__label">{{ ts.t('dashboard.cmdSorties') }}</span>
       </a>
       <a class="d-cmd d-cmd--sante" routerLink="/sante-classe">
         <div class="d-cmd__icon">⚕️</div>
-        <span class="d-cmd__label">Santé classe</span>
+        <span class="d-cmd__label">{{ ts.t('menu.santeClasse') }}</span>
       </a>
       <a class="d-cmd d-cmd--bulletins" routerLink="/bulletins-section">
         <div class="d-cmd__icon">🎓</div>
-        <span class="d-cmd__label">Bulletins section</span>
+        <span class="d-cmd__label">{{ ts.t('dashboard.cmdBulletinsSection') }}</span>
       </a>
       <a class="d-cmd d-cmd--messages" routerLink="/messages">
         <div class="d-cmd__icon">💬</div>
-        <span class="d-cmd__label">Messagerie</span>
+        <span class="d-cmd__label">{{ ts.t('dashboard.cmdMessagerie') }}</span>
       </a>
       <a class="d-cmd d-cmd--annuaire" routerLink="/annuaire">
         <div class="d-cmd__icon">👥</div>
-        <span class="d-cmd__label">Annuaire</span>
+        <span class="d-cmd__label">{{ ts.t('nav.annuaire') }}</span>
       </a>
       <a class="d-cmd d-cmd--pilotage" routerLink="/pilotage">
         <div class="d-cmd__icon">🏫</div>
-        <span class="d-cmd__label">Pilotage &amp; STATMEN</span>
+        <span class="d-cmd__label">{{ ts.t('menu.pilotageStatmen') }}</span>
       </a>
       <a class="d-cmd d-cmd--abonnement" routerLink="/parametres-ecole">
         <div class="d-cmd__icon">🏫</div>
-        <span class="d-cmd__label">Fiche établissement</span>
+        <span class="d-cmd__label">{{ ts.t('dashboard.cmdFiche') }}</span>
       </a>
     </div>
 
@@ -251,7 +271,7 @@
         <!-- Répartition du jour -->
         <div class="d-card">
           <div class="d-card__header">
-            <span class="d-card__title">Présences aujourd'hui</span>
+            <span class="d-card__title">{{ ts.t('dashboard.presencesAujourdhui') }}</span>
             <span class="d-card__badge">{{
               d.presencesAujourdhui.date | date: 'd MMM' : '' : 'fr'
             }}</span>
@@ -292,22 +312,22 @@
           <div class="d-presence-legend">
             <div class="d-presence-legend__item">
               <div class="d-presence-legend__dot" style="background: #10b981"></div>
-              Présents
+              {{ ts.t('dashboard.presents') }}
               <strong class="d-presence-legend__val">{{ d.presencesAujourdhui.present }}</strong>
             </div>
             <div class="d-presence-legend__item">
               <div class="d-presence-legend__dot" style="background: #ef4444"></div>
-              Absents
+              {{ ts.t('dashboard.absents') }}
               <strong class="d-presence-legend__val">{{ d.presencesAujourdhui.absent }}</strong>
             </div>
             <div class="d-presence-legend__item">
               <div class="d-presence-legend__dot" style="background: #f59e0b"></div>
-              Justifiés
+              {{ ts.t('dashboard.justifies') }}
               <strong class="d-presence-legend__val">{{ d.presencesAujourdhui.justifie }}</strong>
             </div>
             <div class="d-presence-legend__item">
               <div class="d-presence-legend__dot" style="background: #6366f1"></div>
-              Cantine
+              {{ ts.t('dashboard.cantine') }}
               <strong class="d-presence-legend__val">{{ d.presencesAujourdhui.cantine }}</strong>
             </div>
           </div>
@@ -316,7 +336,7 @@
         <!-- Tendance 7 jours -->
         <div class="d-card">
           <div class="d-card__header">
-            <span class="d-card__title">Présences — 7 derniers jours</span>
+            <span class="d-card__title">{{ ts.t('dashboard.presences7jours') }}</span>
           </div>
 
           @if (presences7joursOuvres().length > 0) {
@@ -331,7 +351,7 @@
               }
             </div>
           } @else {
-            <p class="d-card__empty">Aucune donnée cette semaine</p>
+            <p class="d-card__empty">{{ ts.t('dashboard.aucuneDonneeSemaine') }}</p>
           }
         </div>
       </div>
@@ -341,8 +361,10 @@
         <!-- Sections -->
         <div class="d-card">
           <div class="d-card__header">
-            <span class="d-card__title">Sections</span>
-            <span class="d-card__badge">{{ d.elevesParSection.length }} classes</span>
+            <span class="d-card__title">{{ ts.t('dashboard.sections') }}</span>
+            <span class="d-card__badge"
+              >{{ d.elevesParSection.length }} {{ ts.t('dashboard.classesMin') }}</span
+            >
           </div>
 
           @if (d.elevesParSection.length > 0) {
@@ -375,14 +397,14 @@
               }
             </div>
           } @else {
-            <p class="d-card__empty">Aucune section configurée</p>
+            <p class="d-card__empty">{{ ts.t('dashboard.aucuneSection') }}</p>
           }
         </div>
 
         <!-- Acquis (donut) -->
         <div class="d-card">
           <div class="d-card__header">
-            <span class="d-card__title">Acquis</span>
+            <span class="d-card__title">{{ ts.t('dashboard.acquisTitre') }}</span>
             <span class="d-card__badge">{{ d.acquis.periode }}</span>
           </div>
 
@@ -417,20 +439,20 @@
                   class="d-donut-legend__item"
                   style="margin-top: 0.25rem; border-top: 1px solid #e2e8f0; padding-top: 0.35rem"
                 >
-                  <span>Total</span>
+                  <span>{{ ts.t('common.total') }}</span>
                   <span class="d-donut-legend__val">{{ d.acquis.total }}</span>
                 </div>
               </div>
             </div>
           } @else {
-            <p class="d-card__empty">Aucune évaluation</p>
+            <p class="d-card__empty">{{ ts.t('dashboard.aucuneEvaluation') }}</p>
           }
         </div>
 
         <!-- Derniers inscrits -->
         <div class="d-card">
           <div class="d-card__header">
-            <span class="d-card__title">Nouveaux inscrits</span>
+            <span class="d-card__title">{{ ts.t('dashboard.nouveauxInscrits') }}</span>
           </div>
 
           @if (d.inscriptionsRecentes.length > 0) {
@@ -457,7 +479,7 @@
               }
             </div>
           } @else {
-            <p class="d-card__empty">Aucune inscription récente</p>
+            <p class="d-card__empty">{{ ts.t('dashboard.aucuneInscription') }}</p>
           }
         </div>
       </div>
@@ -465,11 +487,11 @@
       <!-- ══ AGENDA ══════════════════════════════════════════════════════════ -->
       <div class="d-card">
         <div class="d-card__header">
-          <span class="d-card__title">Prochains événements</span>
+          <span class="d-card__title">{{ ts.t('dashboard.prochainsEvenements') }}</span>
           <a
             routerLink="/agenda"
             style="font-size: 0.78rem; color: #4f46e5; text-decoration: none; font-weight: 600"
-            >Tout voir →</a
+            >{{ ts.t('dashboard.toutVoir') }} →</a
           >
         </div>
 
@@ -492,7 +514,7 @@
             }
           </div>
         } @else {
-          <p class="d-card__empty">Aucun événement prévu</p>
+          <p class="d-card__empty">{{ ts.t('dashboard.aucunEvenement') }}</p>
         }
       </div>
     }

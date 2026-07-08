@@ -68,9 +68,9 @@ export class DashboardComponent implements OnInit {
       non_evalue: '#94a3b8',
     };
     const labels: Record<string, string> = {
-      acquis: 'Acquis',
-      en_cours: 'En cours',
-      non_evalue: 'Non évalué',
+      acquis: this.ts.t('dashboard.niveauAcquis'),
+      en_cours: this.ts.t('dashboard.niveauEnCours'),
+      non_evalue: this.ts.t('dashboard.niveauNonEvalue'),
     };
     let offset = 0;
     return Object.entries(p).map(([key, count]) => {
@@ -89,17 +89,17 @@ export class DashboardComponent implements OnInit {
   });
 
   typeLabel(type: string): string {
-    const map: Record<string, string> = {
-      ACTIVITE: 'Activité',
-      SORTIE: 'Sortie',
-      REUNION: 'Réunion',
-      RAPPEL: 'Rappel',
-      CONGE: 'Congé',
-      INTERVENANT: 'Intervenant',
-      RYTHME: 'Rythme',
-      AUTRE: 'Autre',
-    };
-    return map[type] ?? type;
+    const known = [
+      'ACTIVITE',
+      'SORTIE',
+      'REUNION',
+      'RAPPEL',
+      'CONGE',
+      'INTERVENANT',
+      'RYTHME',
+      'AUTRE',
+    ];
+    return known.includes(type) ? this.ts.t(`eventTypes.${type}`) : type;
   }
 
   typeColor(type: string): string {
@@ -166,7 +166,7 @@ export class DashboardComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (d) => this.data.set(d),
-        error: () => this.error.set('Impossible de charger le tableau de bord.'),
+        error: () => this.error.set(this.ts.t('dashboard.errChargement')),
       });
   }
 }
