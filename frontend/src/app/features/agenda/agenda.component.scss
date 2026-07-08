@@ -5,6 +5,27 @@
   --ag-amber: #d97706;
   --ag-blue: #2563eb;
   --ag-green: #16a34a;
+}
+
+/* Thème JIN-A : teal de marque de l'agenda → bleu premium */
+:host-context(.app-body--jin-school) {
+  --ag-teal: #1461c9;
+  --ag-indigo: #0e4aa0;
+}
+:host-context(.app-body--jin-school) .btn-primary {
+  background: linear-gradient(135deg, #0e4aa0, #1f95dc);
+  &:hover:not(:disabled) {
+    background: linear-gradient(135deg, #06213f, #0e57a6);
+  }
+}
+
+:host {
+  --ag-teal: #0d9488;
+  --ag-indigo: #4f46e5;
+  --ag-red: #dc2626;
+  --ag-amber: #d97706;
+  --ag-blue: #2563eb;
+  --ag-green: #16a34a;
   --ag-violet: #7c3aed;
   --ag-slate-50: #f8fafc;
   --ag-slate-100: #f1f5f9;
