@@ -18,6 +18,7 @@ import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
+import { MfaGuard } from './guards/mfa.guard';
 import { Roles } from './decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { AdminAuditService } from '../admin/admin-audit.service';
@@ -37,7 +38,7 @@ export class AuthController {
    * appliquée côté service — cf. `AuthService.register` (SEC-FIX).
    */
   @Post('register')
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, MfaGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.DIRECTEUR, Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.CREATED)
   register(@Body() dto: RegisterDto, @Request() req: AuthRequest) {
@@ -95,7 +96,7 @@ export class AuthController {
    * passe. Token court (2h), journalisé (SCHOOL.IMPERSONATE).
    */
   @Post('impersonate/:ecoleId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, MfaGuard, RolesGuard)
   @Roles(Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.OK)
   async impersonate(
@@ -115,13 +116,11 @@ export class AuthController {
 
   /**
    * POST /revoke-all/:userId — révoque tous les refresh tokens d'un user
-   * (compromission, licenciement, désactivation). Réservé ADMIN. SEC-09.
-   * SEC-FIX : un ADMIN ne peut cibler qu'un compte de sa propre école —
-   * cf. `AuthService.revokeAllForUser`.
+   * (compromission, licenciement, désactivation). Réservé SUPER_ADMIN.
    */
   @Post('revoke-all/:userId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(Role.ADMIN, Role.SUPER_ADMIN)
+  @UseGuards(JwtAuthGuard, MfaGuard, RolesGuard)
+  @Roles(Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
   async revokeAll(
     @Param('userId') userId: string,

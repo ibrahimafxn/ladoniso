@@ -322,22 +322,18 @@ export class AuthService {
    * Révoque l'ensemble des refresh tokens d'un utilisateur (compromission,
    * licenciement, désactivation de compte). Endpoint admin.
    *
-   * SEC-FIX : un appelant non SUPER_ADMIN ne peut révoquer que les sessions
-   * d'un utilisateur de SA PROPRE école — sans ce contrôle, un ADMIN pouvait
-   * déconnecter de force n'importe quel compte de n'importe quelle école
-   * (déni de service cross-tenant) en devinant/énumérant un ObjectId.
+   * SEC-FIX : seul le SUPER_ADMIN peut révoquer globalement les sessions.
+   * Même un ADMIN d'école est refusé : la révocation globale est une action
+   * plateforme qui peut interrompre l'accès d'utilisateurs hors périmètre.
    */
   async revokeAllForUser(
     userId: string,
     caller: RegisterCaller,
   ): Promise<void> {
     if (!caller.roles.includes(Role.SUPER_ADMIN)) {
-      const target = await this.userModel.findById(userId);
-      if (!target || !caller.ecoleId || target.ecoleId !== caller.ecoleId) {
-        throw new ForbiddenException(
-          "Ce compte n'appartient pas à votre établissement",
-        );
-      }
+      throw new ForbiddenException(
+        'Seul le super-administrateur peut révoquer les sessions.',
+      );
     }
     await this.blocklist.revokeAllForUser(userId);
   }

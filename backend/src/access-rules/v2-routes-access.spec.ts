@@ -47,6 +47,17 @@ function guardNames(controller: ControllerClass): string[] {
   return guards.map((guard) => guard.name);
 }
 
+function methodGuardNames(
+  controller: ControllerClass,
+  methodName: string,
+): string[] {
+  const guards = (Reflect.getMetadata(
+    GUARDS_METADATA,
+    controller.prototype[methodName],
+  ) ?? []) as Array<Function>;
+  return guards.map((guard) => guard.name);
+}
+
 function classRoles(controller: ControllerClass): Role[] {
   return (Reflect.getMetadata(ROLES_KEY, controller) ?? []) as Role[];
 }
@@ -67,6 +78,21 @@ function expectNoRoles(actual: Role[], denied: Role[]) {
 }
 
 describe('V2 route access rules', () => {
+  it('réserve incarnation et révocation de tokens au SUPER_ADMIN avec MFA', () => {
+    expect(methodRoles(AuthController, 'impersonate')).toEqual([
+      Role.SUPER_ADMIN,
+    ]);
+    expect(methodRoles(AuthController, 'revokeAll')).toEqual([
+      Role.SUPER_ADMIN,
+    ]);
+    expect(methodGuardNames(AuthController, 'impersonate')).toEqual(
+      expect.arrayContaining(['JwtAuthGuard', 'MfaGuard', 'RolesGuard']),
+    );
+    expect(methodGuardNames(AuthController, 'revokeAll')).toEqual(
+      expect.arrayContaining(['JwtAuthGuard', 'MfaGuard', 'RolesGuard']),
+    );
+  });
+
   it('expose le pilotage national en API v2 et le réserve aux rôles nationaux', () => {
     expect(controllerPaths(PilotageNationalController)).toContain(
       'api/v2/pilotage-national',

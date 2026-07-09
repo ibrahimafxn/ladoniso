@@ -2,6 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AdminAuditService } from '../admin/admin-audit.service';
+import { ROLES_KEY } from './decorators/roles.decorator';
+import { Role } from '../common/enums/roles.enum';
 
 const mockAuthService = {
   login: jest.fn(),
@@ -94,12 +96,18 @@ describe('AuthController', () => {
   });
 
   describe('revokeAll', () => {
-    it("transmet userId cible + rôles/ecoleId de l'appelant, puis journalise", async () => {
+    it('est réservé au rôle SUPER_ADMIN dans les métadonnées de route', () => {
+      expect(
+        Reflect.getMetadata(ROLES_KEY, AuthController.prototype.revokeAll),
+      ).toEqual([Role.SUPER_ADMIN]);
+    });
+
+    it("transmet userId cible + rôles SUPER_ADMIN de l'appelant, puis journalise", async () => {
       mockAuthService.revokeAllForUser.mockResolvedValueOnce(undefined);
       const req = {
         user: {
-          roles: ['ADMIN'],
-          ecoleId: 'ecole-123',
+          roles: ['SUPER_ADMIN'],
+          ecoleId: null,
           email: 'a@a.com',
           sub: 's1',
         },
@@ -109,8 +117,8 @@ describe('AuthController', () => {
       await controller.revokeAll('user-42', req as never);
 
       expect(mockAuthService.revokeAllForUser).toHaveBeenCalledWith('user-42', {
-        roles: ['ADMIN'],
-        ecoleId: 'ecole-123',
+        roles: ['SUPER_ADMIN'],
+        ecoleId: null,
       });
       expect(mockAuditService.log).toHaveBeenCalledWith(
         expect.objectContaining({

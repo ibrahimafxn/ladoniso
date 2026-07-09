@@ -444,6 +444,29 @@ describe('AuthService', () => {
     });
   });
 
+  describe('revokeAllForUser', () => {
+    it('refuse un ADMIN, même dans son propre établissement', async () => {
+      await expect(
+        service.revokeAllForUser(USER_ID, {
+          roles: [Role.ADMIN],
+          ecoleId: 'ecole-123',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('autorise uniquement le SUPER_ADMIN', async () => {
+      await service.revokeAllForUser(USER_ID, {
+        roles: [Role.SUPER_ADMIN],
+        ecoleId: null,
+      });
+
+      const blocklist = (
+        service as unknown as { blocklist: TokenBlocklistService }
+      ).blocklist;
+      expect(blocklist.revokeAllForUser).toHaveBeenCalledWith(USER_ID);
+    });
+  });
+
   // ── impersonateEcoleAdmin ────────────────────────────────────────────────
 
   describe('impersonateEcoleAdmin', () => {
