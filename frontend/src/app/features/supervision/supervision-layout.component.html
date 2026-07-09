@@ -46,6 +46,7 @@
         placeholder="Mot de passe"
         autocomplete="off"
         autofocus
+        [disabled]="checking()"
         [class.is-error]="error()"
         (input)="error.set(false)"
       />
@@ -54,7 +55,9 @@
         <p class="console-lock__error">Mot de passe incorrect.</p>
       }
 
-      <button type="submit" class="console-lock__btn">Déverrouiller</button>
+      <button type="submit" class="console-lock__btn" [disabled]="checking()">
+        {{ checking() ? 'Vérification…' : 'Déverrouiller' }}
+      </button>
     </form>
   </div>
 }

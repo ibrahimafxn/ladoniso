@@ -79,16 +79,20 @@
       <!-- KPIs complémentaires -->
       <article class="cockpit-card cockpit-card--kpis">
         <div class="mini-kpi">
-          <strong>{{ dash.ecoles.actives }}</strong><span>actives</span>
+          <strong>{{ dash.ecoles.actives }}</strong
+          ><span>actives</span>
         </div>
         <div class="mini-kpi">
-          <strong>{{ dash.ecoles.trial }}</strong><span>en essai</span>
+          <strong>{{ dash.ecoles.trial }}</strong
+          ><span>en essai</span>
         </div>
         <div class="mini-kpi mini-kpi--warn">
-          <strong>{{ dash.ecoles.suspendues }}</strong><span>suspendues</span>
+          <strong>{{ dash.ecoles.suspendues }}</strong
+          ><span>suspendues</span>
         </div>
         <div class="mini-kpi mini-kpi--info">
-          <strong>{{ dash.ecoles.adminInactifs }}</strong><span>direction inactive</span>
+          <strong>{{ dash.ecoles.adminInactifs }}</strong
+          ><span>direction inactive</span>
         </div>
       </article>
     </section>
@@ -119,6 +123,14 @@
         (click)="setTab('drena')"
       >
         DRENA
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'abonnements'"
+        (click)="setTab('abonnements')"
+      >
+        Abonnements
       </button>
     </div>
 
@@ -345,6 +357,158 @@
                     <span class="quality-pill" [class]="qualityTone(zone.scoreQualite)">
                       {{ zone.scoreQualite }}%
                     </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  }
+
+  @if (!loading() && activeTab() === 'abonnements' && subscriptionsOverview(); as overview) {
+    <section class="supervision-cockpit">
+      <article class="cockpit-card cockpit-card--kpis">
+        <div class="mini-kpi">
+          <strong>{{ overview.stats.abonnementsActifs }}</strong
+          ><span>abonnements actifs</span>
+        </div>
+        <div class="mini-kpi mini-kpi--info">
+          <strong>{{ overview.stats.sansAbonnement }}</strong
+          ><span>sans abonnement</span>
+        </div>
+        <div class="mini-kpi mini-kpi--warn">
+          <strong>{{ overview.stats.expirentSousSeptJours }}</strong
+          ><span>expirent sous 7 jours</span>
+        </div>
+        <div class="mini-kpi">
+          <strong>{{ formatFcfa(overview.stats.mrrEstime) }}</strong
+          ><span>MRR estimé</span>
+        </div>
+      </article>
+      <article class="cockpit-card">
+        <header class="cockpit-card__head">
+          <h2>Répartition par plan</h2>
+        </header>
+        <div class="mini-kpi">
+          <strong>{{ overview.stats.parPlan.standard }}</strong
+          ><span>Standard</span>
+        </div>
+        <div class="mini-kpi">
+          <strong>{{ overview.stats.parPlan.premium }}</strong
+          ><span>Premium</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="supervision-grid">
+      <article class="supervision-card">
+        <div class="card-header">
+          <div>
+            <p class="card-label">Pilotage abonnements</p>
+            <h2>{{ overview.ecoles.length }} établissement(s)</h2>
+          </div>
+          <span class="sub-chip">Octroi manuel hors CinetPay</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="supervision-table">
+            <thead>
+              <tr>
+                <th>École</th>
+                <th>Plan</th>
+                <th>Statut abonnement</th>
+                <th>Échéance</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of overview.ecoles; track row.ecoleId) {
+                <tr>
+                  <td>
+                    <strong>{{ row.nom }}</strong>
+                    <small>{{ row.ville }}</small>
+                  </td>
+                  <td>{{ row.abonnement ? planLabel(row.abonnement.plan) : '—' }}</td>
+                  <td>
+                    @if (row.abonnement) {
+                      <span
+                        class="status-chip"
+                        [class]="subscriptionStatusClass(row.abonnement.statut)"
+                      >
+                        {{ subscriptionStatusLabel(row.abonnement.statut) }}
+                      </span>
+                    } @else {
+                      <span class="status-chip">Aucun</span>
+                    }
+                  </td>
+                  <td>
+                    {{
+                      row.abonnement?.dateFin ? (row.abonnement!.dateFin | date: 'dd/MM/yyyy') : '—'
+                    }}
+                  </td>
+                  <td class="actions-cell">
+                    <button
+                      type="button"
+                      class="mini-btn mini-btn--success"
+                      (click)="toggleGrantForm(row.ecoleId)"
+                      [disabled]="isSubscriptionBusy(row.ecoleId)"
+                    >
+                      {{ grantFormOpenId() === row.ecoleId ? 'Fermer' : 'Accorder / Prolonger' }}
+                    </button>
+                    @if (row.abonnement?.statut === 'active') {
+                      <button
+                        type="button"
+                        class="mini-btn mini-btn--danger"
+                        (click)="cancelSubscription(row.ecoleId, row.nom)"
+                        [disabled]="isSubscriptionBusy(row.ecoleId)"
+                      >
+                        {{ isSubscriptionBusy(row.ecoleId) ? '…' : 'Annuler' }}
+                      </button>
+                    }
+
+                    @if (grantFormOpenId() === row.ecoleId) {
+                      <div class="grant-form">
+                        <label>
+                          <span>Plan</span>
+                          <select
+                            [ngModel]="grantForm().plan"
+                            (ngModelChange)="updateGrantForm('plan', $event)"
+                          >
+                            <option value="standard">Standard</option>
+                            <option value="premium">Premium</option>
+                          </select>
+                        </label>
+                        <label>
+                          <span>Durée (jours)</span>
+                          <input
+                            type="number"
+                            min="1"
+                            max="3650"
+                            [ngModel]="grantForm().dureeJours"
+                            (ngModelChange)="updateGrantForm('dureeJours', $any($event))"
+                          />
+                        </label>
+                        <label>
+                          <span>Montant (FCFA, optionnel)</span>
+                          <input
+                            type="number"
+                            min="0"
+                            [ngModel]="grantForm().montant"
+                            (ngModelChange)="updateGrantForm('montant', $any($event))"
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          class="mini-btn mini-btn--success"
+                          (click)="submitGrant(row.ecoleId, row.nom)"
+                          [disabled]="isSubscriptionBusy(row.ecoleId)"
+                        >
+                          {{ isSubscriptionBusy(row.ecoleId) ? 'Enregistrement…' : 'Valider' }}
+                        </button>
+                      </div>
+                    }
                   </td>
                 </tr>
               }

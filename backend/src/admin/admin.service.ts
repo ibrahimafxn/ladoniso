@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { ConfigService } from '@nestjs/config';
+import { timingSafeEqual } from 'crypto';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
@@ -10,6 +12,9 @@ import {
 } from '../evaluations/evaluation.schema';
 import { Frais, FraisDocument } from '../frais/frais.schema';
 import { Role } from '../common/enums/roles.enum';
+
+/** Mot de passe de secours si `SUPERVISION_CONSOLE_PASSWORD` n'est pas configuré (dev/démo). */
+const DEFAULT_CONSOLE_PASSWORD = 'dady';
 
 function currentSchoolYear(): string {
   const now = new Date();
@@ -26,7 +31,29 @@ export class AdminService {
     @InjectModel(Evaluation.name)
     private evaluationModel: Model<EvaluationDocument>,
     @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
+    private readonly config: ConfigService,
   ) {}
+
+  /**
+   * Vérifie le mot de passe d'accès à la console supervision (barrière
+   * d'affichage secondaire — la sécurité réelle reste JWT + Role.SUPER_ADMIN,
+   * déjà exigés par ce contrôleur). Comparaison à temps constant pour éviter
+   * une fuite d'information par timing.
+   */
+  verifyConsolePassword(password: string): boolean {
+    const configured = this.config
+      .get<string>('SUPERVISION_CONSOLE_PASSWORD')
+      ?.trim();
+    const expected =
+      configured && configured.length > 0
+        ? configured
+        : DEFAULT_CONSOLE_PASSWORD;
+
+    const a = Buffer.from(password);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length) return false;
+    return timingSafeEqual(a, b);
+  }
 
   /** Vue d'ensemble plateforme pour le super-admin */
   async getDashboard() {

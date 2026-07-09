@@ -20,6 +20,7 @@ import { FooterComponent } from './shared/footer/footer.component';
 import { ToastComponent } from './shared/toast/toast.component';
 import { BottomNavComponent } from './shared/bottom-nav/bottom-nav.component';
 import { OfflineBannerComponent } from './shared/offline-banner/offline-banner.component';
+import { ImpersonationBannerComponent } from './shared/impersonation-banner/impersonation-banner.component';
 import { PreferencesPanelComponent } from './shared/preferences-panel/preferences-panel.component';
 import { PwaInstallPromptComponent } from './shared/pwa-install-prompt/pwa-install-prompt.component';
 import { GlobalLoadingComponent } from './shared/global-loading/global-loading.component';
@@ -43,6 +44,7 @@ import { RoleUiService } from './core/services/role-ui.service';
     ToastComponent,
     BottomNavComponent,
     OfflineBannerComponent,
+    ImpersonationBannerComponent,
     PreferencesPanelComponent,
     PwaInstallPromptComponent,
     GlobalLoadingComponent,

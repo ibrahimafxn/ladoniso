@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
+import { ConfigService } from '@nestjs/config';
 import { AdminService } from './admin.service';
 import { School } from '../schools/school.schema';
 import { User } from '../auth/user.schema';
@@ -35,6 +36,7 @@ describe('AdminService', () => {
   let eleveModel: ReturnType<typeof makeModel>;
   let evaluationModel: ReturnType<typeof makeModel>;
   let fraisModel: ReturnType<typeof makeModel>;
+  let config: { get: jest.Mock };
 
   beforeEach(async () => {
     schoolModel = makeModel();
@@ -42,6 +44,7 @@ describe('AdminService', () => {
     eleveModel = makeModel();
     evaluationModel = makeModel();
     fraisModel = makeModel();
+    config = { get: jest.fn().mockReturnValue(undefined) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -51,6 +54,7 @@ describe('AdminService', () => {
         { provide: getModelToken(Eleve.name), useValue: eleveModel },
         { provide: getModelToken(Evaluation.name), useValue: evaluationModel },
         { provide: getModelToken(Frais.name), useValue: fraisModel },
+        { provide: ConfigService, useValue: config },
       ],
     }).compile();
 
@@ -162,6 +166,20 @@ describe('AdminService', () => {
       expect(result.performance.tauxReussite).toBe(60);
       expect(result.solvabilite.totalDu).toBe(2500);
       expect(result.solvabilite.tauxRecouvrement).toBe(60);
+    });
+  });
+
+  describe('verifyConsolePassword', () => {
+    it('accepte le mot de passe de secours quand rien n’est configuré', () => {
+      config.get.mockReturnValue(undefined);
+      expect(service.verifyConsolePassword('dady')).toBe(true);
+      expect(service.verifyConsolePassword('mauvais')).toBe(false);
+    });
+
+    it('utilise le mot de passe configuré via SUPERVISION_CONSOLE_PASSWORD', () => {
+      config.get.mockReturnValue('secret-fort');
+      expect(service.verifyConsolePassword('secret-fort')).toBe(true);
+      expect(service.verifyConsolePassword('dady')).toBe(false);
     });
   });
 

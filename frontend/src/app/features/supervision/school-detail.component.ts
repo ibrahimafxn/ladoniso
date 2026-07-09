@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { AdminApiService, SchoolKpis } from '../../core/services/admin-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { LogsApiService, JournalPage } from '../../core/services/logs-api.service';
 import {
@@ -49,6 +50,7 @@ export class SchoolDetailComponent implements OnInit {
   private logsApi = inject(LogsApiService);
   private confirm = inject(ConfirmService);
   private toast = inject(ToastService);
+  private auth = inject(AuthService);
 
   readonly schoolYears = schoolYearOptions();
   readonly school = signal<SchoolProfile | null>(null);
@@ -57,6 +59,7 @@ export class SchoolDetailComponent implements OnInit {
   readonly loading = signal(false);
   readonly saving = signal(false);
   readonly actionLoading = signal(false);
+  readonly impersonating = signal(false);
   readonly logLoading = signal(false);
   readonly geoLocating = signal(false);
   readonly geoMessage = signal<string | null>(null);
@@ -260,6 +263,40 @@ export class SchoolDetailComponent implements OnInit {
         error: () => {
           this.error.set("Impossible d'enregistrer les modifications.");
           this.toast.error("Impossible d'enregistrer les modifications.");
+        },
+      });
+  }
+
+  /**
+   * Incarne l'administrateur réel de l'établissement — aucune ressaisie de
+   * mot de passe. Bascule la session courante puis redirige vers le
+   * tableau de bord de l'école.
+   */
+  impersonateAsAdmin(): void {
+    const school = this.school();
+    if (!school) return;
+
+    this.impersonating.set(true);
+    this.error.set(null);
+
+    this.adminApi
+      .impersonateSchool(school._id)
+      .pipe(finalize(() => this.impersonating.set(false)))
+      .subscribe({
+        next: (res) => {
+          this.auth.enterImpersonation(
+            {
+              access_token: res.access_token,
+              refresh_token: res.refresh_token,
+              expires_in: res.expires_in,
+            },
+            { schoolId: res.ecole.id, schoolName: res.ecole.nom },
+          );
+        },
+        error: () => {
+          this.toast.error(
+            "Impossible d'accéder à cet établissement — aucun compte administrateur actif ?",
+          );
         },
       });
   }

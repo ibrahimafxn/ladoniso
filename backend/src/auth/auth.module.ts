@@ -12,12 +12,16 @@ import { TenantGuard } from './guards/tenant.guard';
 import { TokenBlocklistService } from './token-blocklist.service';
 import { User, UserSchema } from './user.schema';
 import { AdminModule } from '../admin/admin.module';
+import { School, SchoolSchema } from '../schools/school.schema';
 
 @Module({
   imports: [
     PassportModule,
     AdminModule,
-    MongooseModule.forFeature([{ name: User.name, schema: UserSchema }]),
+    MongooseModule.forFeature([
+      { name: User.name, schema: UserSchema },
+      { name: School.name, schema: SchoolSchema },
+    ]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

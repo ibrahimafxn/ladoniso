@@ -1,9 +1,9 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { finalize } from 'rxjs';
+import { AdminApiService } from '../../core/services/admin-api.service';
 
-/** Mot de passe démo d'accès à la console (barrière d'affichage, pas de sécurité forte). */
-const CONSOLE_PASSWORD = 'dady';
 const UNLOCK_KEY = 'doniso-console-unlocked';
 
 function readUnlocked(): boolean {
@@ -19,8 +19,11 @@ function readUnlocked(): boolean {
  * Enveloppe les pages super-admin (supervision, écoles, référentiel, création)
  * d'une barre de contexte cohérente + router-outlet.
  *
- * Ajoute une porte par mot de passe (démo) : l'accès à la console exige de
- * saisir le mot de passe, mémorisé le temps de la session (sessionStorage).
+ * Porte par mot de passe : le mot de passe est vérifié côté serveur
+ * (POST /admin/console/verify-password, throttlé), plus lisible dans le
+ * bundle JS livré au navigateur. Barrière d'affichage secondaire : la
+ * sécurité réelle reste le JWT + Role.SUPER_ADMIN déjà exigés par le guard
+ * de route. Déverrouillage mémorisé le temps de la session (sessionStorage).
  */
 @Component({
   selector: 'app-supervision-layout',
@@ -30,22 +33,36 @@ function readUnlocked(): boolean {
   styleUrls: ['./supervision-layout.component.scss'],
 })
 export class SupervisionLayoutComponent {
+  private adminApi = inject(AdminApiService);
+
   readonly unlocked = signal(readUnlocked());
   readonly error = signal(false);
+  readonly checking = signal(false);
   password = '';
 
   submit(): void {
-    if (this.password === CONSOLE_PASSWORD) {
-      try {
-        sessionStorage.setItem(UNLOCK_KEY, '1');
-      } catch {
-        /* sessionStorage indisponible : on déverrouille quand même la session courante. */
-      }
-      this.unlocked.set(true);
-      this.error.set(false);
-    } else {
-      this.error.set(true);
-    }
-    this.password = '';
+    if (this.checking() || !this.password) return;
+    this.checking.set(true);
+    this.error.set(false);
+
+    this.adminApi
+      .verifyConsolePassword(this.password)
+      .pipe(finalize(() => this.checking.set(false)))
+      .subscribe({
+        next: () => {
+          try {
+            sessionStorage.setItem(UNLOCK_KEY, '1');
+          } catch {
+            /* sessionStorage indisponible : on déverrouille quand même la session courante. */
+          }
+          this.unlocked.set(true);
+          this.error.set(false);
+          this.password = '';
+        },
+        error: () => {
+          this.error.set(true);
+          this.password = '';
+        },
+      });
   }
 }
