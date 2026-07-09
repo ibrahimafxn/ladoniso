@@ -178,7 +178,10 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         canActivate: [ministereIndexGuard],
-        redirectTo: 'pilotage-national',
+        loadComponent: () =>
+          import('./shared/global-loading/global-loading.component').then(
+            (m) => m.GlobalLoadingComponent,
+          ),
       },
       {
         path: 'alertes',
@@ -721,5 +724,12 @@ export const routes: Routes = [
   // Réécrit toute URL non résolue par les blocs ci-dessus vers son
   // équivalent canonique préfixé (cf. `legacyRedirectGuard`). Doit rester
   // en tout dernier : Angular résout les routes dans l'ordre déclaré.
-  { path: '**', redirectTo: 'login', canActivate: [legacyRedirectGuard] },
+  {
+    path: '**',
+    canActivate: [legacyRedirectGuard],
+    loadComponent: () =>
+      import('./shared/global-loading/global-loading.component').then(
+        (m) => m.GlobalLoadingComponent,
+      ),
+  },
 ];

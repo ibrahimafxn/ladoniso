@@ -205,6 +205,7 @@ describe('app routes access rules', () => {
 
     const index = ministereRoot?.children?.find((route) => route.path === '');
     expect(index?.canActivate).toContain(ministereIndexGuard);
+    expect(index?.redirectTo).toBeUndefined();
 
     for (const leaf of [
       'alertes',
@@ -223,5 +224,6 @@ describe('app routes access rules', () => {
     const last = routes[routes.length - 1];
     expect(last.path).toBe('**');
     expect(last.canActivate).toContain(legacyRedirectGuard);
+    expect(last.redirectTo).toBeUndefined();
   });
 });
