@@ -9,6 +9,8 @@ const mockAuthService = {
   logout: jest.fn(),
   verifyTotp: jest.fn(),
   impersonateEcoleAdmin: jest.fn(),
+  register: jest.fn(),
+  revokeAllForUser: jest.fn(),
 };
 
 const mockAuditService = {
@@ -52,6 +54,70 @@ describe('AuthController', () => {
         email: 'test@test.com',
         password: 'pass',
       });
+    });
+  });
+
+  describe('register', () => {
+    it("transmet au service les rôles et l'ecoleId de l'appelant (jamais ceux du body seul)", async () => {
+      mockAuthService.register.mockResolvedValueOnce({
+        userId: 'u1',
+        email: 'x@test.com',
+        roles: ['ENSEIGNANT'],
+      });
+      const req = { user: { roles: ['ADMIN'], ecoleId: 'ecole-123' } };
+      const dto = {
+        email: 'x@test.com',
+        password: 'pass',
+        roles: ['ENSEIGNANT'],
+        ecoleId: 'ecole-AUTRE-ENVOYEE-PAR-LE-CLIENT',
+      };
+
+      await controller.register(dto as never, req as never);
+
+      expect(mockAuthService.register).toHaveBeenCalledWith(dto, {
+        roles: ['ADMIN'],
+        ecoleId: 'ecole-123',
+      });
+    });
+
+    it('passe ecoleId=null si le compte appelant (rôle transversal) n’en a pas', async () => {
+      mockAuthService.register.mockResolvedValueOnce({});
+      const req = { user: { roles: ['SUPER_ADMIN'] } };
+
+      await controller.register({} as never, req as never);
+
+      expect(mockAuthService.register).toHaveBeenCalledWith(
+        {},
+        { roles: ['SUPER_ADMIN'], ecoleId: null },
+      );
+    });
+  });
+
+  describe('revokeAll', () => {
+    it("transmet userId cible + rôles/ecoleId de l'appelant, puis journalise", async () => {
+      mockAuthService.revokeAllForUser.mockResolvedValueOnce(undefined);
+      const req = {
+        user: {
+          roles: ['ADMIN'],
+          ecoleId: 'ecole-123',
+          email: 'a@a.com',
+          sub: 's1',
+        },
+        headers: {},
+      };
+
+      await controller.revokeAll('user-42', req as never);
+
+      expect(mockAuthService.revokeAllForUser).toHaveBeenCalledWith('user-42', {
+        roles: ['ADMIN'],
+        ecoleId: 'ecole-123',
+      });
+      expect(mockAuditService.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'USER.REVOKE_TOKENS',
+          targetId: 'user-42',
+        }),
+      );
     });
   });
 

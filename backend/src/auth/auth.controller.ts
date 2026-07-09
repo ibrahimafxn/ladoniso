@@ -8,7 +8,6 @@ import {
   HttpStatus,
   UseGuards,
   Request,
-  ForbiddenException,
 } from '@nestjs/common';
 import type { Request as ExpressRequest } from 'express';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
@@ -23,6 +22,7 @@ import { Roles } from './decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { auditContext } from '../admin/audit-context';
+import type { AuthRequest } from './interfaces/auth-request.interface';
 
 @Controller('api/v1/auth')
 export class AuthController {
@@ -31,36 +31,20 @@ export class AuthController {
     private readonly audit: AdminAuditService,
   ) {}
 
-  /** POST /register — créer un compte (ADMIN/DIRECTEUR d'école, ou SUPER_ADMIN éditeur). */
+  /**
+   * POST /register — créer un compte (ADMIN/DIRECTEUR d'école, ou SUPER_ADMIN
+   * éditeur). L'autorisation fine (école forcée, rôles attribuables) est
+   * appliquée côté service — cf. `AuthService.register` (SEC-FIX).
+   */
   @Post('register')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.ADMIN, Role.DIRECTEUR, Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  register(
-    @Body() dto: RegisterDto,
-    @Request()
-    req: {
-      user: {
-        userId?: string;
-        sub?: string;
-        ecoleId?: string;
-        ecole_id?: string;
-        roles?: string[];
-        realm_access?: { roles: string[] };
-      };
-    },
-  ) {
-    const callerRoles: string[] =
-      req.user.roles ?? req.user.realm_access?.roles ?? [];
-    const isDirecteur =
-      callerRoles.includes(Role.DIRECTEUR) && !callerRoles.includes(Role.ADMIN);
-    if (isDirecteur) {
-      const ecoleId = req.user.ecoleId ?? req.user.ecole_id;
-      if (!ecoleId)
-        throw new ForbiddenException('ecoleId manquant dans le token');
-      dto.ecoleId = ecoleId;
-    }
-    return this.authService.register(dto);
+  register(@Body() dto: RegisterDto, @Request() req: AuthRequest) {
+    return this.authService.register(dto, {
+      roles: req.user.roles ?? [],
+      ecoleId: req.user.ecoleId ?? null,
+    });
   }
 
   /**
@@ -132,6 +116,8 @@ export class AuthController {
   /**
    * POST /revoke-all/:userId — révoque tous les refresh tokens d'un user
    * (compromission, licenciement, désactivation). Réservé ADMIN. SEC-09.
+   * SEC-FIX : un ADMIN ne peut cibler qu'un compte de sa propre école —
+   * cf. `AuthService.revokeAllForUser`.
    */
   @Post('revoke-all/:userId')
   @UseGuards(JwtAuthGuard, RolesGuard)
@@ -139,9 +125,13 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async revokeAll(
     @Param('userId') userId: string,
-    @Request() req: ExpressRequest,
+    @Request()
+    req: ExpressRequest & { user: { roles?: string[]; ecoleId?: string } },
   ) {
-    await this.authService.revokeAllForUser(userId);
+    await this.authService.revokeAllForUser(userId, {
+      roles: req.user.roles ?? [],
+      ecoleId: req.user.ecoleId ?? null,
+    });
     await this.audit.log({
       ...auditContext(req),
       action: 'USER.REVOKE_TOKENS',

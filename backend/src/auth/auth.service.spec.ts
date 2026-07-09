@@ -113,12 +113,15 @@ describe('AuthService', () => {
   describe('register', () => {
     it('crée un utilisateur et retourne userId/email/roles', async () => {
       userModel.findOne.mockResolvedValue(null);
-      const result = await service.register({
-        email: 'test@test.com',
-        password: 'pass',
-        roles: ['DIRECTEUR'],
-        ecoleId: 'ecole-123',
-      });
+      const result = await service.register(
+        {
+          email: 'test@test.com',
+          password: 'pass',
+          roles: ['DIRECTEUR'],
+          ecoleId: 'ecole-123',
+        },
+        { roles: ['ADMIN'], ecoleId: 'ecole-123' },
+      );
       expect(result.email).toBe('test@test.com');
       expect(result.roles).toContain('DIRECTEUR');
     });
@@ -126,13 +129,93 @@ describe('AuthService', () => {
     it('lève ConflictException si email déjà utilisé', async () => {
       userModel.findOne.mockResolvedValue(mockUser);
       await expect(
-        service.register({
-          email: 'test@test.com',
-          password: 'pass',
-          roles: ['DIRECTEUR'],
-          ecoleId: 'ecole-123',
-        }),
+        service.register(
+          {
+            email: 'test@test.com',
+            password: 'pass',
+            roles: ['DIRECTEUR'],
+            ecoleId: 'ecole-123',
+          },
+          { roles: ['ADMIN'], ecoleId: 'ecole-123' },
+        ),
       ).rejects.toThrow(ConflictException);
+    });
+
+    it("SEC-FIX : un ADMIN ne peut pas s'auto-attribuer SUPER_ADMIN", async () => {
+      userModel.findOne.mockResolvedValue(null);
+      await expect(
+        service.register(
+          {
+            email: 'evil@test.com',
+            password: 'pass',
+            roles: ['SUPER_ADMIN'],
+            ecoleId: 'ecole-123',
+          },
+          { roles: ['ADMIN'], ecoleId: 'ecole-123' },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(userModel.create).not.toHaveBeenCalled();
+    });
+
+    it('SEC-FIX : un ADMIN ne peut pas attribuer un rôle institutionnel', async () => {
+      userModel.findOne.mockResolvedValue(null);
+      await expect(
+        service.register(
+          {
+            email: 'evil@test.com',
+            password: 'pass',
+            roles: ['SUPERVISEUR_MENA'],
+            ecoleId: 'ecole-123',
+          },
+          { roles: ['DIRECTEUR'], ecoleId: 'ecole-123' },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('SEC-FIX : un ADMIN ne peut pas créer un compte pour une autre école (ecoleId forcé)', async () => {
+      userModel.findOne.mockResolvedValue(null);
+      const dto = {
+        email: 'nouveau@test.com',
+        password: 'pass',
+        roles: ['ENSEIGNANT'],
+        ecoleId: 'ecole-victime',
+      };
+      await service.register(dto, { roles: ['ADMIN'], ecoleId: 'ecole-123' });
+      expect(userModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({ ecoleId: 'ecole-123' }),
+      );
+    });
+
+    it('SEC-FIX : un appelant sans ecoleId (rôle transversal égaré) est rejeté', async () => {
+      userModel.findOne.mockResolvedValue(null);
+      await expect(
+        service.register(
+          {
+            email: 'x@test.com',
+            password: 'pass',
+            roles: ['PARENT'],
+            ecoleId: 'ecole-123',
+          },
+          { roles: ['ADMIN'], ecoleId: null },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('un SUPER_ADMIN peut créer un compte pour une école et un rôle arbitraires', async () => {
+      userModel.findOne.mockResolvedValue(null);
+      const dto = {
+        email: 'nouveau@test.com',
+        password: 'pass',
+        roles: ['SUPER_ADMIN'],
+        ecoleId: 'peu-importe',
+      };
+      await service.register(dto, { roles: ['SUPER_ADMIN'], ecoleId: null });
+      expect(userModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ecoleId: 'peu-importe',
+          roles: ['SUPER_ADMIN'],
+        }),
+      );
     });
   });
 

@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
 import { AuthService } from './auth.service';
 import { TokenBlocklistService } from './token-blocklist.service';
@@ -143,8 +143,39 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
     expect(blocklist.revoke).not.toHaveBeenCalled();
   });
 
-  it('revokeAllForUser délègue au TokenBlocklistService', async () => {
-    await svc.revokeAllForUser('user-42');
+  it('revokeAllForUser : un SUPER_ADMIN peut révoquer n’importe quel compte', async () => {
+    await svc.revokeAllForUser('user-42', {
+      roles: ['SUPER_ADMIN'],
+      ecoleId: null,
+    });
     expect(blocklist.revokeAllForUser).toHaveBeenCalledWith('user-42');
+  });
+
+  it('revokeAllForUser : un ADMIN peut révoquer un compte de sa propre école', async () => {
+    await svc.revokeAllForUser('user-1', {
+      roles: ['ADMIN'],
+      ecoleId: 'ecole-1',
+    });
+    expect(blocklist.revokeAllForUser).toHaveBeenCalledWith('user-1');
+  });
+
+  it("revokeAllForUser SEC-FIX : un ADMIN ne peut pas révoquer un compte d'une autre école", async () => {
+    await expect(
+      svc.revokeAllForUser('user-1', {
+        roles: ['ADMIN'],
+        ecoleId: 'ecole-AUTRE',
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(blocklist.revokeAllForUser).not.toHaveBeenCalled();
+  });
+
+  it('revokeAllForUser SEC-FIX : rejette si le compte cible est introuvable', async () => {
+    userModel.findById.mockResolvedValueOnce(null);
+    await expect(
+      svc.revokeAllForUser('user-inconnu', {
+        roles: ['ADMIN'],
+        ecoleId: 'ecole-1',
+      }),
+    ).rejects.toThrow(ForbiddenException);
   });
 });

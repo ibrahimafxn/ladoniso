@@ -59,6 +59,24 @@ const SCHOOL_STAFF_ROLES = [
   Role.ATSEM,
 ];
 
+// SEC-FIX : rôles qu'un compte école (ADMIN/DIRECTEUR) a le droit
+// d'attribuer via /auth/register. N'inclut délibérément aucun rôle
+// SUPER_ADMIN ni aucun rôle institutionnel (tutelle) — seul un SUPER_ADMIN
+// peut créer ce type de compte. Sans cette liste, un simple ADMIN d'école
+// pouvait s'auto-attribuer SUPER_ADMIN (élévation de privilèges).
+const SCHOOL_ASSIGNABLE_ROLES = [
+  Role.PARENT,
+  Role.ENSEIGNANT,
+  Role.ATSEM,
+  Role.DIRECTEUR,
+  Role.ADMIN,
+];
+
+export interface RegisterCaller {
+  roles: string[];
+  ecoleId?: string | null;
+}
+
 @Injectable()
 export class AuthService {
   private readonly jwtSecret: string;
@@ -73,8 +91,36 @@ export class AuthService {
     this.jwtSecret = this.config.getOrThrow<string>('JWT_SECRET');
   }
 
-  // ── Inscription (ADMIN uniquement, appelée par le contrôleur) ────────────
-  async register(dto: RegisterDto) {
+  // ── Inscription (ADMIN/DIRECTEUR d'école, ou SUPER_ADMIN) ────────────────
+  /**
+   * SEC-FIX : l'autorisation est appliquée ici, côté service, et non plus
+   * seulement dans le contrôleur — deux garde-fous indépendants du DTO
+   * fourni par le client :
+   *   1. Un appelant non SUPER_ADMIN ne peut créer que des comptes rattachés
+   *      à SA PROPRE école (ecoleId forcé, jamais celui du body).
+   *   2. Un appelant non SUPER_ADMIN ne peut attribuer que des rôles école
+   *      (PARENT/ENSEIGNANT/ATSEM/DIRECTEUR/ADMIN) — jamais SUPER_ADMIN ni
+   *      un rôle institutionnel (tutelle), même si le body le demande.
+   */
+  async register(dto: RegisterDto, caller: RegisterCaller) {
+    const callerIsSuperAdmin = caller.roles.includes(Role.SUPER_ADMIN);
+
+    if (!callerIsSuperAdmin) {
+      if (!caller.ecoleId) {
+        throw new ForbiddenException('Aucune école associée à ce compte');
+      }
+      dto.ecoleId = caller.ecoleId;
+
+      const disallowed = dto.roles.filter(
+        (role) => !SCHOOL_ASSIGNABLE_ROLES.includes(role),
+      );
+      if (disallowed.length > 0) {
+        throw new ForbiddenException(
+          `Rôle(s) non autorisé(s) pour cet appelant : ${disallowed.join(', ')}`,
+        );
+      }
+    }
+
     const exists = await this.userModel.findOne({
       email: dto.email.toLowerCase(),
     });
@@ -275,8 +321,24 @@ export class AuthService {
   /**
    * Révoque l'ensemble des refresh tokens d'un utilisateur (compromission,
    * licenciement, désactivation de compte). Endpoint admin.
+   *
+   * SEC-FIX : un appelant non SUPER_ADMIN ne peut révoquer que les sessions
+   * d'un utilisateur de SA PROPRE école — sans ce contrôle, un ADMIN pouvait
+   * déconnecter de force n'importe quel compte de n'importe quelle école
+   * (déni de service cross-tenant) en devinant/énumérant un ObjectId.
    */
-  async revokeAllForUser(userId: string): Promise<void> {
+  async revokeAllForUser(
+    userId: string,
+    caller: RegisterCaller,
+  ): Promise<void> {
+    if (!caller.roles.includes(Role.SUPER_ADMIN)) {
+      const target = await this.userModel.findById(userId);
+      if (!target || !caller.ecoleId || target.ecoleId !== caller.ecoleId) {
+        throw new ForbiddenException(
+          "Ce compte n'appartient pas à votre établissement",
+        );
+      }
+    }
     await this.blocklist.revokeAllForUser(userId);
   }
 

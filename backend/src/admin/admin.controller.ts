@@ -15,11 +15,15 @@ import { AdminService } from './admin.service';
 import { AdminAuditService } from './admin-audit.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { MfaGuard } from '../auth/guards/mfa.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 
+// SEC-FIX : la console super-admin exposait le tableau de bord plateforme,
+// la liste des écoles et le journal d'audit sans exiger le MFA, alors que
+// SUPER_ADMIN figure dans MFA_REQUIRED_ROLES (cf. mfa.guard.ts).
 @Controller('api/v1/admin')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, MfaGuard)
 @Roles(Role.SUPER_ADMIN)
 export class AdminController {
   constructor(
