@@ -6,6 +6,7 @@ import { getModelToken } from '@nestjs/mongoose';
 import { AuthService } from './auth.service';
 import { TokenBlocklistService } from './token-blocklist.service';
 import { User } from './user.schema';
+import { School } from '../schools/school.schema';
 
 /**
  * SEC-09 — vérifie le contrat rotation/révocation des refresh tokens :
@@ -52,6 +53,7 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
       providers: [
         AuthService,
         { provide: getModelToken(User.name), useValue: userModel },
+        { provide: getModelToken(School.name), useValue: {} },
         { provide: JwtService, useValue: jwtService },
         {
           provide: ConfigService,

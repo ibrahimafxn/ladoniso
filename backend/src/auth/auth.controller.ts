@@ -106,6 +106,30 @@ export class AuthController {
   }
 
   /**
+   * POST /impersonate/:ecoleId — un SUPER_ADMIN entre dans un établissement
+   * avec les droits de son administrateur réel, sans ressaisir de mot de
+   * passe. Token court (2h), journalisé (SCHOOL.IMPERSONATE).
+   */
+  @Post('impersonate/:ecoleId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.SUPER_ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async impersonate(
+    @Param('ecoleId') ecoleId: string,
+    @Request() req: ExpressRequest,
+  ) {
+    const result = await this.authService.impersonateEcoleAdmin(ecoleId);
+    await this.audit.log({
+      ...auditContext(req),
+      action: 'SCHOOL.IMPERSONATE',
+      targetId: ecoleId,
+      targetLabel: result.ecole.nom,
+      metadata: { adminEmail: result.adminUser.email },
+    });
+    return result;
+  }
+
+  /**
    * POST /revoke-all/:userId — révoque tous les refresh tokens d'un user
    * (compromission, licenciement, désactivation). Réservé ADMIN. SEC-09.
    */

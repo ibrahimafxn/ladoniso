@@ -49,6 +49,14 @@
       <div class="hero-actions">
         <button
           type="button"
+          class="btn-primary btn-impersonate"
+          (click)="impersonateAsAdmin()"
+          [disabled]="impersonating() || !school()"
+        >
+          {{ impersonating() ? 'Connexion…' : '🔑 Se connecter en tant qu’admin' }}
+        </button>
+        <button
+          type="button"
           class="btn-soft"
           (click)="activateSchool()"
           [disabled]="actionLoading() || !school()"

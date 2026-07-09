@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { tap, catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { TokenStorageService } from './token-storage.service';
+import { TokenStorageService, ImpersonationContext } from './token-storage.service';
 import { LoginContext, User, TokenResponse } from './auth.models';
 import { jwtDecode } from 'jwt-decode';
 import { ChatSocketService } from '../services/chat-socket.service';
@@ -36,6 +36,12 @@ export class AuthService {
   private _currentUser = signal<User | null>(this.loadUserFromToken());
   readonly currentUser = this._currentUser.asReadonly();
   readonly isAuthenticated = computed(() => this._currentUser() !== null);
+
+  private _impersonationContext = signal<ImpersonationContext | null>(
+    this.tokenStorage.getImpersonationContext(),
+  );
+  readonly impersonationContext = this._impersonationContext.asReadonly();
+  readonly isImpersonating = computed(() => this._impersonationContext() !== null);
 
   constructor() {
     // Reconnexion WebSocket si déjà authentifié (refresh page)
@@ -100,6 +106,35 @@ export class AuthService {
       queryParams: currentUser?.roles.includes('PARENT') ? { audience: 'family' } : undefined,
       replaceUrl: true,
     });
+  }
+
+  /**
+   * Bascule la session sur un token d'incarnation (super-admin agissant en
+   * tant qu'admin d'une école, sans ressaisir de mot de passe). Conserve la
+   * session super-admin d'origine pour un retour en un clic.
+   */
+  enterImpersonation(tokens: TokenResponse, context: ImpersonationContext): void {
+    this.tokenStorage.beginImpersonation(context);
+    this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
+    this._currentUser.set(this.decodeUser(tokens.access_token));
+    this._impersonationContext.set(context);
+    this.connectChatSocketSafely();
+    this.connectNotificationsSocketSafely();
+    void this.router.navigate(['/dashboard'], { replaceUrl: true });
+  }
+
+  /** Quitte l'incarnation et restitue la session super-admin d'origine. */
+  exitImpersonation(): void {
+    const origin = this.tokenStorage.endImpersonation();
+    this._impersonationContext.set(null);
+    if (!origin) {
+      this.logout();
+      return;
+    }
+    this.tokenStorage.setTokens(origin.access, origin.refresh);
+    this._currentUser.set(this.decodeUser(origin.access));
+    this.connectNotificationsSocketSafely();
+    void this.router.navigate(['/supervision'], { replaceUrl: true });
   }
 
   hasRole(role: string): boolean {

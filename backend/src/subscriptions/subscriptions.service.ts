@@ -1,10 +1,16 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+  Logger,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { randomUUID } from 'crypto';
 import {
   Subscription,
   SubscriptionDocument,
+  PlanAbonnement,
   PLANS,
 } from './subscription.schema';
 import { Payment, PaymentDocument } from './payment.schema';
@@ -12,6 +18,32 @@ import { CinetPayService } from './cinetpay.service';
 import { FacturesService } from './factures.service';
 import { SchoolsService } from '../schools/schools.service';
 import { MailService } from '../mail/mail.service';
+
+export interface AdminSubscriptionRow {
+  ecoleId: string;
+  nom: string;
+  ville: string;
+  statutEcole: string;
+  abonnement: {
+    plan: PlanAbonnement;
+    statut: string;
+    montant: number;
+    dateDebut: Date | null;
+    dateFin: Date | null;
+  } | null;
+}
+
+export interface AdminSubscriptionsOverview {
+  stats: {
+    totalEcoles: number;
+    abonnementsActifs: number;
+    sansAbonnement: number;
+    expirentSousSeptJours: number;
+    mrrEstime: number;
+    parPlan: { standard: number; premium: number };
+  };
+  ecoles: AdminSubscriptionRow[];
+}
 
 @Injectable()
 export class SubscriptionsService {
@@ -214,5 +246,127 @@ export class SubscriptionsService {
     await this.subscriptionModel.findByIdAndUpdate(subscriptionId, {
       statut: 'expired',
     });
+  }
+
+  // ── Pilotage super-admin ─────────────────────────────────────────────────
+
+  /**
+   * Vue consolidée des abonnements pour la console supervision : dernier
+   * abonnement connu par établissement + statistiques agrégées (MRR
+   * estimé, répartition par plan, échéances proches).
+   */
+  async getVueGlobale(): Promise<AdminSubscriptionsOverview> {
+    const [schools, allSubs] = await Promise.all([
+      this.schools.findAll(),
+      this.subscriptionModel.find().sort({ createdAt: -1 }).lean().exec(),
+    ]);
+
+    const latestByEcole = new Map<string, SubscriptionDocument>();
+    for (const sub of allSubs) {
+      const key = sub.ecoleId.toString();
+      if (!latestByEcole.has(key)) latestByEcole.set(key, sub);
+    }
+
+    const ecoles: AdminSubscriptionRow[] = schools.map((school) => {
+      const ecoleId = school._id.toString();
+      const sub = latestByEcole.get(ecoleId) ?? null;
+      return {
+        ecoleId,
+        nom: school.nom,
+        ville: school.ville,
+        statutEcole: school.statut,
+        abonnement: sub
+          ? {
+              plan: sub.plan,
+              statut: sub.statut,
+              montant: sub.montant,
+              dateDebut: sub.dateDebut,
+              dateFin: sub.dateFin,
+            }
+          : null,
+      };
+    });
+
+    const now = new Date();
+    const dansSeptJours = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const actifs = ecoles.filter((e) => e.abonnement?.statut === 'active');
+    const expirentSousSeptJours = actifs.filter(
+      (e) =>
+        e.abonnement?.dateFin &&
+        new Date(e.abonnement.dateFin) >= now &&
+        new Date(e.abonnement.dateFin) <= dansSeptJours,
+    ).length;
+
+    return {
+      stats: {
+        totalEcoles: ecoles.length,
+        abonnementsActifs: actifs.length,
+        sansAbonnement: ecoles.filter((e) => !e.abonnement).length,
+        expirentSousSeptJours,
+        mrrEstime: actifs.reduce(
+          (sum, e) => sum + (e.abonnement?.montant ?? 0),
+          0,
+        ),
+        parPlan: {
+          standard: actifs.filter((e) => e.abonnement?.plan === 'standard')
+            .length,
+          premium: actifs.filter((e) => e.abonnement?.plan === 'premium')
+            .length,
+        },
+      },
+      ecoles,
+    };
+  }
+
+  /**
+   * Octroi manuel d'un abonnement par le SUPER_ADMIN, hors flux CinetPay
+   * (partenariat, pilote gratuit, régularisation). Réactive l'école si elle
+   * était suspendue.
+   */
+  async accorderManuel(
+    ecoleId: string,
+    plan: PlanAbonnement,
+    dureeJours: number,
+    montant?: number,
+  ): Promise<SubscriptionDocument> {
+    const planConfig = PLANS[plan];
+    if (!planConfig) throw new BadRequestException('Plan invalide');
+
+    const school = await this.schools.findById(ecoleId); // 404 si absent
+
+    const now = new Date();
+    const dateFin = new Date(now.getTime() + dureeJours * 24 * 60 * 60 * 1000);
+
+    const subscription = await this.subscriptionModel.create({
+      ecoleId,
+      plan,
+      statut: 'active',
+      montant: montant ?? planConfig.montant,
+      dateDebut: now,
+      dateFin,
+      warningsSent: [],
+    });
+
+    if (school.statut === 'suspended') {
+      await this.schools.activate(ecoleId);
+    }
+
+    return subscription;
+  }
+
+  /** Annulation manuelle de l'abonnement actif d'un établissement. */
+  async annulerManuel(
+    ecoleId: string,
+  ): Promise<{ ecoleId: string; statut: 'cancelled' }> {
+    const active = await this.getStatut(ecoleId);
+    if (!active) {
+      throw new NotFoundException(
+        'Aucun abonnement actif pour cet établissement.',
+      );
+    }
+    await this.subscriptionModel.findByIdAndUpdate(active._id, {
+      statut: 'cancelled',
+    });
+    return { ecoleId, statut: 'cancelled' };
   }
 }

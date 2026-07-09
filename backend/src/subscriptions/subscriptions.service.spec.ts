@@ -50,6 +50,12 @@ describe('SubscriptionsService', () => {
   let mail: Record<string, jest.Mock>;
 
   beforeEach(async () => {
+    const findChain: Record<string, jest.Mock> = {};
+    findChain['sort'] = jest.fn().mockReturnValue(findChain);
+    findChain['lean'] = jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue([]) });
+
     subscriptionModel = {
       create: jest.fn(),
       findOne: jest.fn().mockReturnValue({
@@ -57,11 +63,7 @@ describe('SubscriptionsService', () => {
           lean: jest.fn().mockReturnValue({ exec: jest.fn() }),
         }),
       }),
-      find: jest.fn().mockReturnValue({
-        lean: jest
-          .fn()
-          .mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }),
-      }),
+      find: jest.fn().mockReturnValue(findChain),
       findByIdAndUpdate: jest.fn().mockReturnValue({
         lean: jest.fn().mockReturnValue({ exec: jest.fn() }),
       }),
@@ -98,6 +100,7 @@ describe('SubscriptionsService', () => {
 
     schools = {
       findById: jest.fn().mockResolvedValue(mockSchool()),
+      findAll: jest.fn().mockResolvedValue([mockSchool()]),
       activate: jest.fn().mockResolvedValue({}),
       suspend: jest.fn().mockResolvedValue({}),
     };
@@ -243,6 +246,118 @@ describe('SubscriptionsService', () => {
 
       const result = await service.getStatut(ECOLE_ID);
       expect(result).toBeNull();
+    });
+  });
+
+  // ── getVueGlobale() ───────────────────────────────────────────────────────
+  describe('getVueGlobale()', () => {
+    it('agrège le dernier abonnement par école et les statistiques', async () => {
+      schools.findAll.mockResolvedValue([
+        mockSchool(),
+        {
+          _id: { toString: () => 'ecole-sans-abo' },
+          nom: 'École B',
+          ville: 'Bouaké',
+          statut: 'trial',
+        },
+      ]);
+      subscriptionModel.find.mockReturnValue({
+        sort: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnValue({
+            exec: jest.fn().mockResolvedValue([mockSub()]),
+          }),
+        }),
+      });
+
+      const result = await service.getVueGlobale();
+
+      expect(result.stats.totalEcoles).toBe(2);
+      expect(result.stats.abonnementsActifs).toBe(1);
+      expect(result.stats.sansAbonnement).toBe(1);
+      expect(result.stats.mrrEstime).toBe(15_000);
+      expect(result.stats.parPlan.standard).toBe(1);
+      expect(
+        result.ecoles.find((e) => e.ecoleId === ECOLE_ID)?.abonnement?.plan,
+      ).toBe('standard');
+      expect(
+        result.ecoles.find((e) => e.nom === 'École B')?.abonnement,
+      ).toBeNull();
+    });
+  });
+
+  // ── accorderManuel() ──────────────────────────────────────────────────────
+  describe('accorderManuel()', () => {
+    it('crée un abonnement actif et réactive l’école suspendue', async () => {
+      schools.findById.mockResolvedValue({
+        ...mockSchool(),
+        statut: 'suspended',
+      });
+      subscriptionModel.create.mockResolvedValue(mockSub({ plan: 'premium' }));
+
+      const result = await service.accorderManuel(ECOLE_ID, 'premium', 30);
+
+      expect(subscriptionModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ecoleId: ECOLE_ID,
+          plan: 'premium',
+          statut: 'active',
+          montant: 25_000,
+        }),
+      );
+      expect(schools.activate).toHaveBeenCalledWith(ECOLE_ID);
+      expect(result.plan).toBe('premium');
+    });
+
+    it('utilise le montant fourni si précisé', async () => {
+      subscriptionModel.create.mockResolvedValue(mockSub());
+      await service.accorderManuel(ECOLE_ID, 'standard', 15, 0);
+      expect(subscriptionModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({ montant: 0 }),
+      );
+    });
+
+    it('rejette un plan invalide', async () => {
+      await expect(
+        service.accorderManuel(ECOLE_ID, 'gold' as never, 30),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  // ── annulerManuel() ───────────────────────────────────────────────────────
+  describe('annulerManuel()', () => {
+    it('annule l’abonnement actif courant', async () => {
+      const sub = mockSub();
+      subscriptionModel.findOne.mockReturnValue({
+        sort: jest.fn().mockReturnValue({
+          lean: jest
+            .fn()
+            .mockReturnValue({ exec: jest.fn().mockResolvedValue(sub) }),
+        }),
+      });
+
+      const result = await service.annulerManuel(ECOLE_ID);
+
+      expect(result).toEqual({ ecoleId: ECOLE_ID, statut: 'cancelled' });
+      expect(subscriptionModel.findByIdAndUpdate).toHaveBeenCalledWith(
+        sub._id,
+        {
+          statut: 'cancelled',
+        },
+      );
+    });
+
+    it('lève NotFoundException si aucun abonnement actif', async () => {
+      subscriptionModel.findOne.mockReturnValue({
+        sort: jest.fn().mockReturnValue({
+          lean: jest
+            .fn()
+            .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+        }),
+      });
+
+      await expect(service.annulerManuel(ECOLE_ID)).rejects.toThrow(
+        'Aucun abonnement actif',
+      );
     });
   });
 });

@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -13,6 +14,7 @@ import { hash, compare } from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { verifySync as totpVerify, generateSecret } from 'otplib';
 import { User, UserDocument } from './user.schema';
+import { School, SchoolDocument } from '../schools/school.schema';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
@@ -24,6 +26,10 @@ import { Role } from '../common/enums/roles.enum';
 const SALT_ROUNDS = 12;
 const REFRESH_EXPIRES = '7d';
 const REFRESH_EXPIRES_SECONDS = 7 * 24 * 60 * 60;
+// Durée volontairement courte : un token d'incarnation donne les droits
+// ADMIN d'une école à un SUPER_ADMIN sans ressaisie de mot de passe.
+const IMPERSONATION_EXPIRES = '2h';
+const IMPERSONATION_EXPIRES_SECONDS = 2 * 60 * 60;
 const INSTITUTIONAL_ROLES = [
   Role.SUPER_ADMIN,
   Role.SUPERVISEUR_MENA,
@@ -58,6 +64,7 @@ export class AuthService {
 
   constructor(
     @InjectModel(User.name) private userModel: Model<UserDocument>,
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     private config: ConfigService,
     private jwtService: JwtService,
     private blocklist: TokenBlocklistService,
@@ -103,6 +110,96 @@ export class AuthService {
 
     this.assertLoginPortal(user, dto);
     return this.issueTokens(user);
+  }
+
+  // ── Incarnation d'établissement (SUPER_ADMIN → ADMIN/DIRECTEUR) ─────────
+  /**
+   * Permet à un SUPER_ADMIN déjà authentifié d'accéder à un établissement
+   * avec les droits de son compte administrateur réel, sans ressaisir de
+   * mot de passe. Le token émis est scellé sur ce compte (traçabilité
+   * inchangée pour les modules métier) et volontairement court (2h).
+   * L'appelant (AuthController) journalise chaque incarnation.
+   */
+  async impersonateEcoleAdmin(ecoleId: string): Promise<{
+    access_token: string;
+    refresh_token: string;
+    expires_in: number;
+    ecole: { id: string; nom: string };
+    adminUser: {
+      id: string;
+      email: string;
+      nom: string | null;
+      prenom: string | null;
+      roles: Role[];
+    };
+  }> {
+    const school = await this.schoolModel.findById(ecoleId).lean().exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+
+    const ecoleIdStr = school._id.toString();
+    const adminUser =
+      (await this.userModel.findOne({
+        ecoleId: ecoleIdStr,
+        roles: Role.DIRECTEUR,
+      })) ??
+      (await this.userModel.findOne({
+        ecoleId: ecoleIdStr,
+        roles: Role.ADMIN,
+      }));
+
+    if (!adminUser) {
+      throw new NotFoundException(
+        "Aucun compte administrateur actif pour cet établissement — impossible d'y accéder en tant qu'admin.",
+      );
+    }
+
+    const userId = adminUser._id.toString();
+    const accessPayload = {
+      sub: userId,
+      email: adminUser.email,
+      prenom: adminUser.prenom ?? null,
+      nom: adminUser.nom ?? null,
+      realm_access: { roles: adminUser.roles },
+      // Le SUPER_ADMIN qui incarne est déjà authentifié + habilité en amont ;
+      // on ne réimpose pas un parcours MFA sur le compte incarné.
+      mfa_verified: true,
+      mfa_setup_required: false,
+      ecole_id: adminUser.ecoleId,
+      scope_iepp: null,
+      scope_region: null,
+      institutional_profile: null,
+      is_demo: adminUser.isDemo ?? false,
+      impersonated: true,
+    };
+
+    const refreshPayload = {
+      sub: userId,
+      type: 'refresh',
+      jti: randomUUID(),
+      impersonated: true,
+    };
+
+    const access_token = this.jwtService.sign(accessPayload, {
+      expiresIn: IMPERSONATION_EXPIRES,
+    });
+    const refresh_token = this.jwtService.sign(refreshPayload, {
+      secret: this.jwtSecret,
+      expiresIn: IMPERSONATION_EXPIRES,
+    });
+
+    return {
+      access_token,
+      refresh_token,
+      expires_in: IMPERSONATION_EXPIRES_SECONDS,
+      ecole: { id: ecoleIdStr, nom: school.nom },
+      adminUser: {
+        id: userId,
+        email: adminUser.email,
+        nom: adminUser.nom ?? null,
+        prenom: adminUser.prenom ?? null,
+        roles: adminUser.roles,
+      },
+    };
   }
 
   // ── Rafraîchissement du token ────────────────────────────────────────────

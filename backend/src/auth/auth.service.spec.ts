@@ -9,8 +9,11 @@ import {
   UnauthorizedException,
   BadRequestException,
   ForbiddenException,
+  NotFoundException,
 } from '@nestjs/common';
 import { User } from './user.schema';
+import { School } from '../schools/school.schema';
+import { Role } from '../common/enums/roles.enum';
 
 // Mock bcryptjs
 jest.mock('bcryptjs', () => ({
@@ -53,13 +56,25 @@ function makeUserModel(overrides: Record<string, jest.Mock> = {}) {
   };
 }
 
+function makeSchoolModel(overrides: Record<string, jest.Mock> = {}) {
+  return {
+    findById: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(null),
+    }),
+    ...overrides,
+  };
+}
+
 describe('AuthService', () => {
   let service: AuthService;
   let userModel: ReturnType<typeof makeUserModel>;
+  let schoolModel: ReturnType<typeof makeSchoolModel>;
   let jwtService: { sign: jest.Mock; verify: jest.Mock };
 
   beforeEach(async () => {
     userModel = makeUserModel();
+    schoolModel = makeSchoolModel();
     jwtService = {
       sign: jest.fn().mockReturnValue('mock-token'),
       verify: jest.fn(),
@@ -76,6 +91,7 @@ describe('AuthService', () => {
       providers: [
         AuthService,
         { provide: getModelToken(User.name), useValue: userModel },
+        { provide: getModelToken(School.name), useValue: schoolModel },
         {
           provide: ConfigService,
           useValue: {
@@ -299,6 +315,71 @@ describe('AuthService', () => {
       const { secret, otpauthUrl } = service.generateTotpSecret();
       expect(secret).toBe('MOCKSECRET');
       expect(otpauthUrl).toContain('otpauth://totp/');
+    });
+  });
+
+  // ── impersonateEcoleAdmin ────────────────────────────────────────────────
+
+  describe('impersonateEcoleAdmin', () => {
+    const school = { _id: { toString: () => 'ecole-123' }, nom: 'École A' };
+
+    it("lève NotFoundException si l'établissement est introuvable", async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(null),
+      });
+      await expect(
+        service.impersonateEcoleAdmin('ecole-inconnue'),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it("lève NotFoundException si aucun compte admin n'existe pour l'école", async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(school),
+      });
+      userModel.findOne.mockResolvedValue(null);
+      await expect(service.impersonateEcoleAdmin('ecole-123')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('émet un token scellé sur le compte DIRECTEUR réel de l’école', async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(school),
+      });
+      userModel.findOne.mockResolvedValueOnce({
+        ...mockUser,
+        roles: [Role.DIRECTEUR],
+      });
+
+      const result = await service.impersonateEcoleAdmin('ecole-123');
+
+      expect(result.access_token).toBe('mock-token');
+      expect(result.refresh_token).toBe('mock-token');
+      expect(result.expires_in).toBe(2 * 60 * 60);
+      expect(result.ecole).toEqual({ id: 'ecole-123', nom: 'École A' });
+      expect(result.adminUser.email).toBe(mockUser.email);
+      expect(jwtService.sign).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ sub: USER_ID, impersonated: true }),
+        { expiresIn: '2h' },
+      );
+    });
+
+    it('retombe sur un compte ADMIN si aucun DIRECTEUR n’est trouvé', async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(school),
+      });
+      userModel.findOne
+        .mockResolvedValueOnce(null) // DIRECTEUR absent
+        .mockResolvedValueOnce({ ...mockUser, roles: [Role.ADMIN] });
+
+      const result = await service.impersonateEcoleAdmin('ecole-123');
+
+      expect(result.adminUser.roles).toEqual([Role.ADMIN]);
     });
   });
 });

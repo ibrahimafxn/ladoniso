@@ -1,4 +1,16 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Param,
+  Query,
+  Body,
+  UseGuards,
+  HttpCode,
+  HttpStatus,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { AdminService } from './admin.service';
 import { AdminAuditService } from './admin-audit.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -42,6 +54,22 @@ export class AdminController {
     @Query('anneeScol') anneeScol?: string,
   ) {
     return this.adminService.getSchoolKpis(id, anneeScol);
+  }
+
+  /**
+   * POST /admin/console/verify-password — vérifie côté serveur le mot de
+   * passe d'accès à la console supervision (barrière d'affichage
+   * secondaire ; la sécurité réelle reste le JWT + Role.SUPER_ADMIN déjà
+   * exigés par ce contrôleur). Throttlé comme /auth/login.
+   */
+  @Post('console/verify-password')
+  @Throttle({ login: { limit: 5, ttl: 60_000 } })
+  @HttpCode(HttpStatus.OK)
+  verifyConsolePassword(@Body('password') password?: string) {
+    if (!this.adminService.verifyConsolePassword(password ?? '')) {
+      throw new UnauthorizedException('Mot de passe incorrect.');
+    }
+    return { unlocked: true };
   }
 
   /**

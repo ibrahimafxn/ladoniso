@@ -1,5 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import {
@@ -7,10 +8,21 @@ import {
   AdminDashboard,
   SupervisionSchool,
 } from '../../core/services/admin-api.service';
+import {
+  AdminSubscriptionsApiService,
+  AdminSubscriptionsOverview,
+  PlanAbonnement,
+} from '../../core/services/admin-subscriptions-api.service';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 
-type SupervisionTab = 'multi-ecoles' | 'inspection' | 'drena';
+type SupervisionTab = 'multi-ecoles' | 'inspection' | 'drena' | 'abonnements';
 type SchoolFilter = 'all' | 'active' | 'trial' | 'suspended';
+
+interface GrantForm {
+  plan: PlanAbonnement;
+  dureeJours: number;
+  montant: number | null;
+}
 
 interface ZoneAggregate {
   zone: string;
@@ -30,13 +42,14 @@ interface ZoneAggregate {
 @Component({
   selector: 'app-supervision',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './supervision.component.html',
   styleUrls: ['./supervision.component.scss'],
 })
 export class SupervisionComponent implements OnInit {
   private adminApi = inject(AdminApiService);
   private schoolsApi = inject(SchoolsApiService);
+  private subscriptionsApi = inject(AdminSubscriptionsApiService);
 
   readonly activeTab = signal<SupervisionTab>('multi-ecoles');
   readonly schoolFilter = signal<SchoolFilter>('all');
@@ -49,6 +62,11 @@ export class SupervisionComponent implements OnInit {
   readonly brandingLoadingId = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly success = signal<string | null>(null);
+
+  readonly subscriptionsOverview = signal<AdminSubscriptionsOverview | null>(null);
+  readonly grantFormOpenId = signal<string | null>(null);
+  readonly grantForm = signal<GrantForm>({ plan: 'standard', dureeJours: 30, montant: null });
+  readonly subscriptionActionId = signal<string | null>(null);
 
   readonly filteredSchools = computed(() => {
     const query = this.search().trim().toLowerCase();
@@ -116,9 +134,7 @@ export class SupervisionComponent implements OnInit {
   readonly alertes = computed(() => this.dashboard()?.alertes ?? []);
 
   /** Tendance de création d'écoles sur les 8 dernières semaines. */
-  readonly tendance = computed(
-    () => this.dashboard()?.tendances?.ecolesParSemaine ?? [],
-  );
+  readonly tendance = computed(() => this.dashboard()?.tendances?.ecolesParSemaine ?? []);
   readonly tendanceMax = computed(() =>
     Math.max(1, ...this.tendance().map((point) => point.count)),
   );
@@ -168,19 +184,120 @@ export class SupervisionComponent implements OnInit {
     forkJoin({
       dashboard: this.adminApi.getDashboard(),
       schools: this.adminApi.getEcoles(),
+      subscriptions: this.subscriptionsApi.getOverview(),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ dashboard, schools }) => {
+        next: ({ dashboard, schools, subscriptions }) => {
           this.dashboard.set(dashboard);
           this.schools.set(schools);
+          this.subscriptionsOverview.set(subscriptions);
         },
         error: () => this.error.set('Impossible de charger la supervision institutionnelle.'),
       });
   }
 
+  private reloadSubscriptions(): void {
+    this.subscriptionsApi.getOverview().subscribe({
+      next: (overview) => this.subscriptionsOverview.set(overview),
+      error: () => this.error.set('Impossible de recharger les abonnements.'),
+    });
+  }
+
   setTab(tab: SupervisionTab): void {
     this.activeTab.set(tab);
+  }
+
+  // ── Pilotage abonnements (module premium) ────────────────────────────────
+
+  toggleGrantForm(ecoleId: string): void {
+    if (this.grantFormOpenId() === ecoleId) {
+      this.grantFormOpenId.set(null);
+      return;
+    }
+    this.grantFormOpenId.set(ecoleId);
+    this.grantForm.set({ plan: 'standard', dureeJours: 30, montant: null });
+  }
+
+  updateGrantForm<K extends keyof GrantForm>(key: K, value: GrantForm[K]): void {
+    this.grantForm.update((form) => ({ ...form, [key]: value }));
+  }
+
+  submitGrant(ecoleId: string, nom: string): void {
+    const form = this.grantForm();
+    if (!form.dureeJours || form.dureeJours < 1) {
+      this.error.set('Durée invalide.');
+      return;
+    }
+
+    this.subscriptionActionId.set(ecoleId);
+    this.error.set(null);
+    this.success.set(null);
+
+    this.subscriptionsApi
+      .grant(ecoleId, {
+        plan: form.plan,
+        dureeJours: form.dureeJours,
+        montant: form.montant ?? undefined,
+      })
+      .pipe(finalize(() => this.subscriptionActionId.set(null)))
+      .subscribe({
+        next: () => {
+          this.success.set(`Abonnement ${form.plan} accordé à ${nom}.`);
+          this.grantFormOpenId.set(null);
+          this.reloadSubscriptions();
+        },
+        error: () => this.error.set(`Impossible d'accorder un abonnement à ${nom}.`),
+      });
+  }
+
+  cancelSubscription(ecoleId: string, nom: string): void {
+    this.subscriptionActionId.set(ecoleId);
+    this.error.set(null);
+    this.success.set(null);
+
+    this.subscriptionsApi
+      .cancel(ecoleId)
+      .pipe(finalize(() => this.subscriptionActionId.set(null)))
+      .subscribe({
+        next: () => {
+          this.success.set(`Abonnement annulé pour ${nom}.`);
+          this.reloadSubscriptions();
+        },
+        error: () => this.error.set(`Impossible d'annuler l'abonnement de ${nom}.`),
+      });
+  }
+
+  isSubscriptionBusy(ecoleId: string): boolean {
+    return this.subscriptionActionId() === ecoleId;
+  }
+
+  planLabel(plan: PlanAbonnement | string): string {
+    return plan === 'premium' ? 'Premium' : 'Standard';
+  }
+
+  subscriptionStatusLabel(statut: string): string {
+    const labels: Record<string, string> = {
+      pending: 'En attente',
+      active: 'Actif',
+      expired: 'Expiré',
+      cancelled: 'Annulé',
+    };
+    return labels[statut] ?? statut;
+  }
+
+  subscriptionStatusClass(statut: string): string {
+    const classes: Record<string, string> = {
+      active: 'status-active',
+      pending: 'status-trial',
+      expired: 'status-suspended',
+      cancelled: 'status-suspended',
+    };
+    return classes[statut] ?? '';
+  }
+
+  formatFcfa(value: number): string {
+    return `${value.toLocaleString('fr-FR')} FCFA`;
   }
 
   setFilter(filter: SchoolFilter): void {

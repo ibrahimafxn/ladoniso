@@ -10,9 +10,11 @@ import {
   SubscriptionsController,
   WebhooksController,
 } from './subscriptions.controller';
+import { AdminSubscriptionsController } from './admin-subscriptions.controller';
 import { SchoolsModule } from '../schools/schools.module';
 import { MailModule } from '../mail/mail.module';
 import { UploadModule } from '../upload/upload.module';
+import { AdminModule } from '../admin/admin.module';
 
 @Module({
   imports: [
@@ -23,8 +25,13 @@ import { UploadModule } from '../upload/upload.module';
     SchoolsModule,
     MailModule,
     UploadModule,
+    AdminModule,
   ],
-  controllers: [WebhooksController, SubscriptionsController],
+  controllers: [
+    WebhooksController,
+    SubscriptionsController,
+    AdminSubscriptionsController,
+  ],
   providers: [
     CinetPayService,
     FacturesService,

@@ -8,6 +8,7 @@ const mockAuthService = {
   refresh: jest.fn(),
   logout: jest.fn(),
   verifyTotp: jest.fn(),
+  impersonateEcoleAdmin: jest.fn(),
 };
 
 const mockAuditService = {
@@ -98,6 +99,47 @@ describe('AuthController', () => {
       expect(mockAuthService.verifyTotp).toHaveBeenCalledWith(
         { totp_code: '123456', user_id: 'uid' },
         '',
+      );
+    });
+  });
+
+  describe('impersonate', () => {
+    it('émet les tokens et journalise SCHOOL.IMPERSONATE', async () => {
+      const result = {
+        access_token: 'acc',
+        refresh_token: 'ref',
+        expires_in: 7200,
+        ecole: { id: 'ecole-123', nom: 'École A' },
+        adminUser: {
+          id: 'u1',
+          email: 'admin@ecole-a.ci',
+          nom: 'Diallo',
+          prenom: 'Awa',
+          roles: ['DIRECTEUR'],
+        },
+      };
+      mockAuthService.impersonateEcoleAdmin.mockResolvedValueOnce(result);
+      const req = {
+        user: {
+          email: 'super@doniso.ci',
+          sub: 'super-1',
+          roles: ['SUPER_ADMIN'],
+        },
+        headers: {},
+      };
+
+      const response = await controller.impersonate('ecole-123', req as never);
+
+      expect(response).toEqual(result);
+      expect(mockAuthService.impersonateEcoleAdmin).toHaveBeenCalledWith(
+        'ecole-123',
+      );
+      expect(mockAuditService.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'SCHOOL.IMPERSONATE',
+          targetId: 'ecole-123',
+          targetLabel: 'École A',
+        }),
       );
     });
   });

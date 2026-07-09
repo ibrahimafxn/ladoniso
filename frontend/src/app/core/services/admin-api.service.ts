@@ -43,6 +43,21 @@ export interface SupervisionSchool extends SchoolProfile {
   nbUtilisateurs: number;
 }
 
+/** Réponse de POST /auth/impersonate/:ecoleId. */
+export interface ImpersonationResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  ecole: { id: string; nom: string };
+  adminUser: {
+    id: string;
+    email: string;
+    nom: string | null;
+    prenom: string | null;
+    roles: string[];
+  };
+}
+
 export interface SchoolKpis {
   ecoleId: string;
   anneeScol: string;
@@ -78,6 +93,19 @@ export class AdminApiService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/admin`;
   private schoolsBase = `${environment.apiUrl}/schools`;
+  private authBase = `${environment.apiUrl}/auth`;
+
+  /** Vérifie côté serveur le mot de passe d'accès à la console supervision. */
+  verifyConsolePassword(password: string) {
+    return this.http.post<{ unlocked: true }>(`${this.base}/console/verify-password`, {
+      password,
+    });
+  }
+
+  /** Incarne l'administrateur réel d'une école — aucun mot de passe à ressaisir. */
+  impersonateSchool(ecoleId: string) {
+    return this.http.post<ImpersonationResponse>(`${this.authBase}/impersonate/${ecoleId}`, {});
+  }
 
   getDashboard() {
     return this.http.get<AdminDashboard>(`${this.base}/dashboard`);

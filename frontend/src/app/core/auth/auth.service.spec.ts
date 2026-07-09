@@ -44,6 +44,8 @@ describe('AuthService', () => {
           { path: 'login', component: StubComponent },
           { path: 'login/ministere', component: StubComponent },
           { path: 'eleves', component: StubComponent },
+          { path: 'dashboard', component: StubComponent },
+          { path: 'supervision', component: StubComponent },
         ]),
         AuthService,
         TokenStorageService,
@@ -179,6 +181,44 @@ describe('AuthService', () => {
     it('retourne null si le token est invalide', () => {
       const result = service['decodeUser']('not-a-valid-jwt');
       expect(result).toBeNull();
+    });
+  });
+
+  describe('enterImpersonation / exitImpersonation', () => {
+    const context = { schoolId: 'ecole-123', schoolName: 'École A' };
+
+    it('bascule la session sur le token incarné et mémorise le contexte', () => {
+      tokenStorage.setTokens('super-admin-token', 'super-admin-refresh');
+
+      service.enterImpersonation(
+        { access_token: MOCK_JWT, refresh_token: 'impersonated-ref', expires_in: 7200 },
+        context,
+      );
+
+      expect(tokenStorage.getAccessToken()).toBe(MOCK_JWT);
+      expect(service.isImpersonating()).toBe(true);
+      expect(service.impersonationContext()).toEqual(context);
+    });
+
+    it("restitue la session d'origine à la sortie", () => {
+      tokenStorage.setTokens('super-admin-token', 'super-admin-refresh');
+      service.enterImpersonation(
+        { access_token: MOCK_JWT, refresh_token: 'impersonated-ref', expires_in: 7200 },
+        context,
+      );
+
+      service.exitImpersonation();
+
+      expect(tokenStorage.getAccessToken()).toBe('super-admin-token');
+      expect(service.isImpersonating()).toBe(false);
+      expect(service.impersonationContext()).toBeNull();
+    });
+
+    it('se déconnecte si aucune session d’origine n’est retrouvée', () => {
+      service.exitImpersonation();
+
+      expect(service.isAuthenticated()).toBe(false);
+      expect(service.isImpersonating()).toBe(false);
     });
   });
 });
