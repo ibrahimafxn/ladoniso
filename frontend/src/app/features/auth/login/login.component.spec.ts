@@ -55,6 +55,10 @@ describe('LoginComponent', () => {
           useValue: {
             rememberSchoolContext: jest.fn(),
             applySchoolBranding: jest.fn(),
+            isJinSchool: jest.fn().mockReturnValue(false),
+            isHillsViewSchool: jest.fn().mockReturnValue(false),
+            logoUrlFor: jest.fn().mockReturnValue(null),
+            loginVisualUrlFor: jest.fn().mockReturnValue(null),
           },
         },
         {

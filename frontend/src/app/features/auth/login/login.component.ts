@@ -48,6 +48,16 @@ export class LoginComponent {
           logoUrl: null,
           loginMarketingUrl: null,
         }
+      : /hills-view|hvis/i.test(this.slug ?? '')
+        ? {
+            _id: '',
+            slug: 'hills-view-international-school',
+            nom: 'Hills View International School',
+            ville: 'Abidjan - Palmeraie',
+            typeEtablissement: 'mixte',
+            logoUrl: null,
+            loginMarketingUrl: null,
+          }
       : null,
   );
   readonly effectiveSchoolBranding = computed(() => this.schoolBranding() ?? this.slugBranding());
@@ -58,6 +68,9 @@ export class LoginComponent {
   );
   readonly isJinSchool = computed(() =>
     this.pwaBranding.isJinSchool(this.effectiveSchoolBranding()),
+  );
+  readonly isHillsViewSchool = computed(() =>
+    this.pwaBranding.isHillsViewSchool(this.effectiveSchoolBranding()),
   );
   readonly isMinistryLogin = computed(() => !this.isSchoolLogin());
   readonly loginPageClass = computed(() => (this.isSchoolLogin() ? 'school' : 'platform'));

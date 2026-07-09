@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1080" viewBox="0 0 1440 1080" role="img" aria-labelledby="title desc">
+  <title id="title">HVIS login visual</title>
+  <desc id="desc">Illustration de connexion Hills View International School.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#eaf6ff"/>
+      <stop offset=".52" stop-color="#0099ff"/>
+      <stop offset="1" stop-color="#07396f"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity=".18"/>
+    </linearGradient>
+  </defs>
+  <rect width="1440" height="1080" fill="url(#bg)"/>
+  <circle cx="1140" cy="180" r="96" fill="#f8c21c"/>
+  <circle cx="190" cy="160" r="260" fill="#ffffff" opacity=".18"/>
+  <circle cx="1240" cy="870" r="320" fill="#ffffff" opacity=".12"/>
+  <path d="M-40 770c170-230 340-330 510-300 150 26 250 158 420 148 150-9 250-122 366-72 94 40 156 138 224 232v340H-40z" fill="#1f7a3b"/>
+  <path d="M0 770c170-180 322-245 456-195 127 47 176 157 314 154 169-4 267-143 410-98 99 31 178 111 260 239v210H0z" fill="#67bd45" opacity=".9"/>
+  <rect x="96" y="112" width="560" height="356" rx="44" fill="url(#glass)" stroke="#ffffff" stroke-opacity=".55" stroke-width="2"/>
+  <text x="150" y="208" font-family="Georgia, 'Times New Roman', serif" font-size="88" font-weight="700" fill="#07396f">HVIS</text>
+  <text x="152" y="270" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="800" fill="#07396f">Hills View International School</text>
+  <text x="154" y="326" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="700" fill="#145f3d">Committed to quality education</text>
+  <rect x="154" y="364" width="330" height="12" rx="6" fill="#0099ff"/>
+  <rect x="154" y="392" width="230" height="12" rx="6" fill="#67bd45"/>
+  <g opacity=".92">
+    <rect x="770" y="180" width="470" height="330" rx="34" fill="#ffffff"/>
+    <rect x="820" y="238" width="370" height="28" rx="14" fill="#ccecff"/>
+    <rect x="820" y="294" width="290" height="28" rx="14" fill="#d9f1d0"/>
+    <rect x="820" y="350" width="340" height="28" rx="14" fill="#ccecff"/>
+    <circle cx="855" cy="442" r="38" fill="#0099ff"/>
+    <circle cx="960" cy="442" r="38" fill="#67bd45"/>
+    <circle cx="1065" cy="442" r="38" fill="#f8c21c"/>
+  </g>
+</svg>

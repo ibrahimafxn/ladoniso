@@ -62,6 +62,9 @@ export class App implements OnInit {
   readonly isJinSchool = computed(() =>
     this.pwaBranding.isJinSchool(this.pwaBranding.currentBranding()),
   );
+  readonly isHillsViewSchool = computed(() =>
+    this.pwaBranding.isHillsViewSchool(this.pwaBranding.currentBranding()),
+  );
   readonly viewport = inject(ViewportService);
   readonly roleUi = inject(RoleUiService);
   private manifestSchoolId = '';

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Hills View International School</title>
+  <desc id="desc">Logo HVIS de démonstration pour Doniso.</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#0099ff"/>
+      <stop offset="1" stop-color="#004f9f"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#67bd45"/>
+      <stop offset="1" stop-color="#1f7a3b"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#ffffff"/>
+  <rect x="34" y="34" width="444" height="444" rx="92" fill="#f1f8ff" stroke="#0099ff" stroke-width="16"/>
+  <circle cx="374" cy="134" r="42" fill="#f8c21c"/>
+  <path d="M80 328c74-96 145-132 214-110 47 15 93 59 138 132v78H80z" fill="url(#hill)"/>
+  <path d="M78 306c88-118 173-162 255-132 42 15 77 45 101 83" fill="none" stroke="url(#sky)" stroke-width="24" stroke-linecap="round"/>
+  <path d="M118 326h276" stroke="#ffffff" stroke-width="18" stroke-linecap="round" opacity=".9"/>
+  <text x="256" y="270" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="92" font-weight="700" fill="#07396f">HVIS</text>
+  <text x="256" y="404" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="28" font-weight="800" letter-spacing="3" fill="#07396f">HILLS VIEW</text>
+</svg>

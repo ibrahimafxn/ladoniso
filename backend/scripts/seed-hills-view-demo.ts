@@ -1,0 +1,419 @@
+/**
+ * Seed HILLS VIEW INTERNATIONAL SCHOOL (HVIS) — école + démo complète.
+ *
+ * Sources publiques vérifiées le 2026-07-09 :
+ * - https://www.hills-view.com/
+ * - https://www.hills-view.com/index.php/about-us/our-mission-vision
+ *
+ * Données officielles reprises : nom, adresse 19 BP 241 Palmeraie Abidjan,
+ * contacts, site, école internationale anglophone, curriculum England/Cambridge,
+ * Early Years / Primary / Secondary / ESL, mission et vision.
+ *
+ * Aucun nom de directeur/directrice n'est publié de manière fiable sur le site :
+ * le compte direction ci-dessous est volontairement non nominatif.
+ *
+ * Usage :
+ *   npm run seed:hills-view-demo -- [--dry-run] [--par-classe=10] [--semaines=8]
+ */
+import 'dotenv/config';
+import mongoose, { Types } from 'mongoose';
+import { hash } from 'bcryptjs';
+import * as crypto from 'crypto';
+
+if (process.env.NODE_ENV === 'production') {
+  console.error('Refus d execution: NODE_ENV=production.');
+  process.exit(1);
+}
+
+const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
+const ECOLE_ID = '686f0000000000000000a115';
+const ANNEE_SCOL = '2026-2027';
+const MARKER = 'hills-view-demo';
+const DEMO_PASSWORD = 'Hills2026!';
+
+const args = process.argv.slice(2);
+const dryRun = args.includes('--dry-run');
+const parClasse = Number(args.find((a) => a.startsWith('--par-classe='))?.split('=')[1] ?? 10);
+const nbSemaines = Number(args.find((a) => a.startsWith('--semaines='))?.split('=')[1] ?? 8);
+
+const loose = (name: string, collection: string) =>
+  mongoose.model(name, new mongoose.Schema({}, { collection, strict: false }));
+type LeanDoc = Record<string, any> & { _id: Types.ObjectId };
+
+let seed = 20260709;
+const rand = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+const pick = <T>(arr: T[]): T => arr[Math.floor(rand() * arr.length)];
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+const PRENOMS_G = ['Ethan', 'Noah', 'Liam', 'Joshua', 'David', 'Samuel', 'Yanis', 'Adam', 'Ibrahim', 'Nathan', 'Ryan', 'Elijah'];
+const PRENOMS_F = ['Emma', 'Olivia', 'Ava', 'Sarah', 'Maya', 'Aisha', 'Naomi', 'Leah', 'Grace', 'Zoe', 'Chloe', 'Ines'];
+const NOMS = ['Kone', 'Kouame', 'Traore', 'Mensah', 'Johnson', 'Barry', 'Diop', 'Coulibaly', 'Nguessan', 'Brown', 'Toure', 'Smith'];
+const TEACHERS = [
+  ['Direction', 'HVIS', 'direction', ['Leadership', 'Admissions']],
+  ['Sarah', 'Mensah', 'early.years', ['Early Years', 'Phonics']],
+  ['Michael', 'Johnson', 'primary', ['English', 'Mathematics']],
+  ['Awa', 'Kone', 'esl', ['ESL', 'French']],
+  ['Daniel', 'Brown', 'science', ['Science', 'ICT']],
+  ['Grace', 'Amani', 'secondary', ['History', 'Global Perspectives']],
+];
+
+const SECTIONS = [
+  { nom: 'Early Years - Nursery', niveau: 'PS', cycle: 'early_years', capacite: 18 },
+  { nom: 'Reception', niveau: 'GS', cycle: 'early_years', capacite: 20 },
+  { nom: 'Year 1', niveau: 'CP1', cycle: 'primary', capacite: 24 },
+  { nom: 'Year 3', niveau: 'CE2', cycle: 'primary', capacite: 24 },
+  { nom: 'Year 5', niveau: 'CM2', cycle: 'primary', capacite: 24 },
+  { nom: 'Year 7', niveau: '6e', cycle: 'secondary', capacite: 26 },
+  { nom: 'Year 9', niveau: '4e', cycle: 'secondary', capacite: 26 },
+  { nom: 'Year 11', niveau: '2nde', cycle: 'secondary', capacite: 24 },
+];
+
+const AGE_PAR_NIVEAU: Record<string, number> = {
+  PS: 4, GS: 6, CP1: 7, CE2: 10, CM2: 12, '6e': 13, '4e': 15, '2nde': 17,
+};
+const MATIERES: Record<string, string[]> = {
+  early_years: ['Phonics', 'Numeracy', 'Creative Arts', 'Personal Social Development'],
+  primary: ['English', 'Mathematics', 'Science', 'French', 'ICT'],
+  secondary: ['English', 'Mathematics', 'Science', 'Global Perspectives', 'ICT', 'French'],
+};
+const COMPETENCES = [
+  { domaine: 'Communication', c: 'Understands classroom instructions in English' },
+  { domaine: 'Literacy', c: 'Reads and discusses an age-appropriate text' },
+  { domaine: 'Numeracy', c: 'Solves problems using manipulatives or written methods' },
+  { domaine: 'Community', c: 'Collaborates respectfully with peers' },
+  { domaine: 'Confidence', c: 'Presents work clearly to the class' },
+];
+const MENUS = [
+  { plat: 'Jollof rice', acc: 'Grilled chicken', dessert: 'Pineapple', score: 84 },
+  { plat: 'Attieke', acc: 'Tuna and vegetables', dessert: 'Orange', score: 80 },
+  { plat: 'Vegetable pasta', acc: 'Fruit yogurt', dessert: 'Banana', score: 78 },
+  { plat: 'Rice and peanut sauce', acc: 'Boiled egg', dessert: 'Papaya', score: 82 },
+  { plat: 'Chicken sandwich', acc: 'Carrot salad', dessert: 'Apple', score: 76 },
+];
+
+function slugify(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '.').toLowerCase().replace(/^\.|\.$/g, '');
+}
+
+function birthDate(niveau: string): Date {
+  const year = 2026 - (AGE_PAR_NIVEAU[niveau] ?? 8);
+  return new Date(Date.UTC(year, Math.floor(rand() * 12), 1 + Math.floor(rand() * 27)));
+}
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+const atMidnight = (day: string) => new Date(`${day}T00:00:00.000Z`);
+const atHour = (day: string, h: number) => new Date(`${day}T${String(h).padStart(2, '0')}:00:00.000Z`);
+const isWeekend = (day: string) => [0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay());
+
+function schoolDays(): string[] {
+  const days: string[] = [];
+  const end = new Date();
+  const cur = new Date(end);
+  cur.setUTCDate(cur.getUTCDate() - nbSemaines * 7);
+  while (cur <= end) {
+    const d = iso(cur);
+    if (!isWeekend(d)) days.push(d);
+    cur.setUTCDate(cur.getUTCDate() + 1);
+  }
+  return days;
+}
+
+function encrypt(value: string): string | null {
+  const raw = process.env.ENCRYPTION_KEY;
+  if (!raw || !/^[0-9a-fA-F]{64}$/.test(raw)) return null;
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', Buffer.from(raw, 'hex'), iv, { authTagLength: 16 });
+  const enc = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  return [iv.toString('hex'), cipher.getAuthTag().toString('hex'), enc.toString('hex')].join(':');
+}
+
+async function insertChunks(model: mongoose.Model<any>, docs: any[]): Promise<void> {
+  for (let i = 0; i < docs.length; i += 500) {
+    await model.insertMany(docs.slice(i, i + 500), { ordered: false });
+  }
+}
+
+async function bulkChunks(model: mongoose.Model<any>, ops: any[]): Promise<void> {
+  for (let i = 0; i < ops.length; i += 1000) {
+    await model.bulkWrite(ops.slice(i, i + 1000), { ordered: false });
+  }
+}
+
+async function main(): Promise<void> {
+  await mongoose.connect(MONGO_URI);
+  const ecoleObjId = new Types.ObjectId(ECOLE_ID);
+  const School = loose('HillsSchool', 'schools');
+  const Section = loose('HillsSection', 'sections');
+  const Eleve = loose('HillsEleve', 'eleves');
+  const User = loose('HillsUser', 'users');
+  const Presence = loose('HillsPresence', 'presences');
+  const Vq = loose('HillsVq', 'vie_quotidienne');
+  const CantineMenu = loose('HillsMenu', 'cantine_menus');
+  const Evaluation = loose('HillsEval', 'evaluations');
+  const Acquis = loose('HillsAcquis', 'acquis');
+  const Message = loose('HillsMessage', 'messages');
+  const Facility = loose('HillsFacility', 'facilities');
+  const Event = loose('HillsEvent', 'evenements');
+
+  const passwordHash = await hash(DEMO_PASSWORD, 10);
+  const teacherIds = TEACHERS.map(() => new Types.ObjectId());
+
+  const schoolDoc = {
+    _id: ecoleObjId,
+    nom: 'Hills View International School',
+    slug: 'hills-view-international-school',
+    ville: 'Abidjan',
+    pays: 'CI',
+    typeEtablissement: 'mixte',
+    adminEmail: 'direction@hills-view.demo',
+    statut: 'active',
+    trialEndsAt: new Date('2027-12-31T23:59:59.000Z'),
+    devise: 'XOF',
+    telephone: '+225 07 57 83 93 74 / +225 07 79 14 19 46',
+    adresse: '19 BP 241, Palmeraie, Abidjan, Cote d Ivoire',
+    emailEtablissement: 'info@hills-view.com',
+    siteWeb: 'https://www.hills-view.com',
+    typeGestion: 'prive_laic',
+    regime: 'demi_pension',
+    regionDrena: 'Abidjan',
+    departement: 'Abidjan',
+    commune: 'Cocody',
+    quartier: 'Palmeraie',
+    zoneImplantation: 'urbaine',
+    directeurNom: 'Direction HVIS',
+    directeurTelephone: '+225 07 57 83 93 74',
+    directeurEmail: 'direction@hills-view.demo',
+    adminCompteActif: true,
+    logoMinioPath: null,
+    loginMarketingMinioPath: null,
+    sourceDemo: MARKER,
+    metadataDemo: {
+      curriculum: 'National Curriculum of England, Cambridge pathway target',
+      programmes: ['Early Years', 'Primary', 'Secondary', 'ESL'],
+      mission: 'Quality international English education with care, discipline, respect, tolerance and trust.',
+    },
+  };
+
+  const sectionDocs = SECTIONS.map((section, i) => ({
+    _id: new Types.ObjectId(),
+    ecoleId: ecoleObjId,
+    nom: section.nom,
+    niveau: section.niveau,
+    capacite: section.capacite,
+    anneeScol: ANNEE_SCOL,
+    enseignantId: teacherIds[(i % (teacherIds.length - 1)) + 1],
+    active: true,
+    cycleInternational: section.cycle,
+    sourceDemo: MARKER,
+  }));
+
+  const userDocs: LeanDoc[] = TEACHERS.map(([prenom, nom, key, matieres], i) => ({
+    _id: teacherIds[i],
+    email: i === 0 ? 'direction@hills-view.demo' : `${key}@hills-view.demo`,
+    passwordHash,
+    roles: i === 0 ? ['ADMIN', 'DIRECTEUR'] : ['ENSEIGNANT'],
+    ecoleId: ECOLE_ID,
+    nom,
+    prenom,
+    matieres,
+    isDemo: true,
+    sourceDemo: MARKER,
+  }));
+
+  const eleveDocs: LeanDoc[] = [];
+  const parentDocs: LeanDoc[] = [];
+  for (const section of sectionDocs) {
+    for (let i = 0; i < parClasse; i++) {
+      const genreF = rand() > 0.5;
+      const prenom = pick(genreF ? PRENOMS_F : PRENOMS_G);
+      const nom = pick(NOMS);
+      const eleveId = new Types.ObjectId();
+      const parentId = new Types.ObjectId();
+      const parentPrenom = pick(rand() > 0.5 ? PRENOMS_F : PRENOMS_G);
+      parentDocs.push({
+        _id: parentId,
+        email: `parent.${slugify(prenom)}.${slugify(nom)}.${String(eleveId).slice(-5)}@hills-view.demo`,
+        passwordHash,
+        roles: ['PARENT'],
+        ecoleId: ECOLE_ID,
+        nom,
+        prenom: parentPrenom,
+        isDemo: true,
+        sourceDemo: MARKER,
+      });
+      eleveDocs.push({
+        _id: eleveId,
+        ecoleId: ecoleObjId,
+        prenom,
+        nom,
+        dateNaissance: birthDate(String(section.niveau)),
+        genre: genreF ? 'Fille' : 'Garcon',
+        sectionId: section._id,
+        actif: true,
+        inscritCantine: rand() > 0.2,
+        nationalite: pick(['CI', 'GH', 'NG', 'LB', 'FR', 'US']),
+        langues: ['English', rand() > 0.45 ? 'French' : 'ESL support'],
+        parentIds: [parentId],
+        responsablesLegaux: [{
+          lien: rand() > 0.5 ? 'mere' : 'pere',
+          nom,
+          prenom: parentPrenom,
+          telephone: `+225 07 ${10 + Math.floor(rand() * 89)} ${10 + Math.floor(rand() * 89)} ${1000 + Math.floor(rand() * 8999)}`,
+          estContactPrincipal: true,
+        }],
+        sourceDemo: MARKER,
+      });
+    }
+  }
+
+  const days = schoolDays();
+  const sectionById = new Map(sectionDocs.map((s) => [String(s._id), s]));
+  const teacherId = (i: number) => teacherIds[(i % (teacherIds.length - 1)) + 1];
+
+  const menuDocs = days.map((day, i) => {
+    const m = MENUS[i % MENUS.length];
+    return {
+      ecoleId: ecoleObjId, date: day, titre: `HVIS lunch - ${day}`, statut: 'publie',
+      menuCantine: [m.plat, m.acc, m.dessert], platPrincipal: m.plat, accompagnement: m.acc,
+      dessert: m.dessert, boisson: 'Water', nutritionScore: m.score, actif: true, sourceDemo: MARKER,
+    };
+  });
+
+  const presenceOps: any[] = [];
+  const vqOps: any[] = [];
+  eleveDocs.forEach((el, ei) => {
+    days.forEach((day, di) => {
+      const r = rand();
+      const statut = r < 0.9 ? (el.inscritCantine ? 'cantine' : 'present') : r < 0.97 ? 'justifie' : 'absent';
+      presenceOps.push({
+        updateOne: {
+          filter: { eleveId: el._id, date: atMidnight(day), session: 'matin' },
+          update: { $set: { ecoleId: ecoleObjId, eleveId: el._id, date: atMidnight(day), session: 'matin', statut, note: null, saisiPar: String(teacherId(ei)), sourceDemo: MARKER } },
+          upsert: true,
+        },
+      });
+      if (el.inscritCantine && statut !== 'absent') {
+        const m = MENUS[di % MENUS.length];
+        vqOps.push({
+          updateOne: {
+            filter: { eleveId: el._id, date: day },
+            update: { $set: { ecoleId: ecoleObjId, eleveId: el._id, date: day, repas: pick(['bien', 'tout', 'peu']), humeur: pick(['heureux', 'heureux', 'concentre', 'fatigue']), menuCantine: [m.plat, m.acc, m.dessert], platPrincipal: m.plat, auteurId: String(teacherId(ei)), sourceDemo: MARKER, updatedAt: atHour(day, 13) }, $setOnInsert: { createdAt: atHour(day, 13) } },
+            upsert: true,
+          },
+        });
+      }
+    });
+  });
+
+  const evalDocs: LeanDoc[] = [];
+  const acquisDocs: LeanDoc[] = [];
+  eleveDocs.forEach((el, ei) => {
+    const sec = sectionById.get(String(el.sectionId));
+    const mats = MATIERES[String(sec?.cycleInternational)] ?? MATIERES.primary;
+    for (let k = 0; k < Math.min(days.length, 6); k++) {
+      const day = days[Math.floor((k / 6) * (days.length - 1))];
+      evalDocs.push({
+        _id: new Types.ObjectId(), ecoleId: ecoleObjId, eleveId: el._id, sectionId: el.sectionId,
+        matiere: mats[k % mats.length], type: pick(['quiz', 'assignment', 'checkpoint']), note: round1(10 + rand() * 8.5),
+        bareme: 20, coefficient: 1, trimestre: 'T3', anneeScol: ANNEE_SCOL, dateEval: atHour(day, 10),
+        commentaire: 'HVIS demo assessment', saisiPar: teacherId(ei), sourceDemo: MARKER,
+      });
+    }
+    for (const comp of COMPETENCES) {
+      acquisDocs.push({
+        _id: new Types.ObjectId(), ecoleId: ecoleObjId, eleveId: el._id, competence: comp.c,
+        domaine: comp.domaine, niveau: pick(['acquis', 'acquis', 'en_cours']), commentaire: null,
+        saisiPar: String(teacherId(ei)), periode: '2026-S2', sourceDemo: MARKER,
+      });
+    }
+  });
+
+  const msgDocs: LeanDoc[] = [];
+  const expireAt = new Date(Date.now() + 365 * 24 * 3600 * 1000);
+  const adminId = teacherIds[0];
+  let cryptoWarned = false;
+  for (const el of eleveDocs.slice(0, 40)) {
+    const parentId = el.parentIds[0];
+    const corps = encrypt(pick([
+      'Dear family, your child made strong progress in English reading this week.',
+      'Reminder: Cambridge pathway information meeting starts Saturday at 9:00.',
+      'Please confirm participation for the next school activity.',
+    ]));
+    if (!corps) { cryptoWarned = true; break; }
+    msgDocs.push({
+      _id: new Types.ObjectId(), ecoleId: ecoleObjId, expediteurId: adminId, destinataireId: parentId,
+      sujet: pick(['Weekly progress', 'School activity', 'Parent meeting']), corps,
+      type: 'texte', lu: rand() > 0.5, createdAt: atHour(pick(days), 9 + Math.floor(rand() * 7)), expireAt, sourceDemo: MARKER,
+    });
+  }
+  if (cryptoWarned) console.warn('ENCRYPTION_KEY absente/invalide : messages ignores.');
+
+  const facilityDocs = [
+    ['Secure main gate', 'securite', 'Main access control and visitor check-in'],
+    ['Spacious classrooms', 'salle_classe', 'Airy classrooms aligned with HVIS public presentation'],
+    ['ESL support room', 'pedagogique', 'Dedicated language support space'],
+    ['Multipurpose activity area', 'sport_culture', 'School activities and assemblies'],
+  ].map(([nom, type, description]) => ({
+    _id: new Types.ObjectId(), ecoleId: ecoleObjId, nom, type, description, etat: 'bon',
+    capacite: 30, actif: true, sourceDemo: MARKER,
+  }));
+
+  const eventDocs = [
+    ['Cambridge pathway information session', 7, 'Academic roadmap for families'],
+    ['International reading week', 14, 'English literacy and storytelling activities'],
+    ['Parent Teacher Organisation meeting', 21, 'Community meeting for HVIS families'],
+  ].map(([titre, offset, description]) => ({
+    _id: new Types.ObjectId(), ecoleId: ecoleObjId, titre, description,
+    dateDebut: atHour(iso(new Date(Date.now() + Number(offset) * 24 * 3600 * 1000)), 9),
+    dateFin: atHour(iso(new Date(Date.now() + Number(offset) * 24 * 3600 * 1000)), 11),
+    type: 'ecole', publicCible: ['parents', 'enseignants'], sourceDemo: MARKER,
+  }));
+
+  if (!dryRun) {
+    await Promise.all([
+      School.deleteOne({ _id: ecoleObjId }),
+      Section.deleteMany({ ecoleId: ecoleObjId }),
+      Eleve.deleteMany({ ecoleId: ecoleObjId }),
+      User.deleteMany({ ecoleId: ECOLE_ID, sourceDemo: MARKER }),
+      Presence.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
+      Vq.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
+      CantineMenu.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
+      Evaluation.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
+      Acquis.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
+      Message.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
+      Facility.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
+      Event.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
+    ]);
+    await School.create(schoolDoc);
+    await insertChunks(Section, sectionDocs);
+    await insertChunks(User, [...userDocs, ...parentDocs]);
+    await insertChunks(Eleve, eleveDocs);
+    await insertChunks(CantineMenu, menuDocs);
+    await bulkChunks(Presence, presenceOps);
+    await bulkChunks(Vq, vqOps);
+    await insertChunks(Evaluation, evalDocs);
+    await insertChunks(Acquis, acquisDocs);
+    await insertChunks(Message, msgDocs);
+    await insertChunks(Facility, facilityDocs);
+    await insertChunks(Event, eventDocs);
+  }
+
+  console.log(`Seed HVIS ${dryRun ? '(dry-run) ' : ''}pret pour: ${schoolDoc.nom}`);
+  console.log(`  EcoleId       : ${ECOLE_ID}`);
+  console.log(`  Sections      : ${sectionDocs.length}`);
+  console.log(`  Direction     : direction@hills-view.demo / ${DEMO_PASSWORD}`);
+  console.log(`  Enseignant    : primary@hills-view.demo / ${DEMO_PASSWORD}`);
+  console.log(`  Parent exemple: ${parentDocs[0]?.email} / ${DEMO_PASSWORD}`);
+  console.log(`  Eleves        : ${eleveDocs.length}`);
+  console.log(`  Presences     : ${presenceOps.length}`);
+  console.log(`  Evaluations   : ${evalDocs.length}`);
+  console.log(`  Acquis        : ${acquisDocs.length}`);
+  console.log(`  Messages      : ${msgDocs.length}`);
+  await mongoose.disconnect();
+}
+
+main().catch(async (e) => {
+  console.error('Seed HVIS — echec :', e);
+  try { await mongoose.disconnect(); } catch {}
+  process.exit(1);
+});

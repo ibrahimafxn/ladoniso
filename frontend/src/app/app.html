@@ -3,6 +3,7 @@
   class="app-body"
   [ngClass]="roleUi.profile().shellClass"
   [class.app-body--jin-school]="isJinSchool()"
+  [class.app-body--hills-view]="isHillsViewSchool()"
   [attr.data-viewport]="viewport.mode()"
   [attr.data-role-ui]="roleUi.audience()"
   [style.--school-logo-background]="schoolLogoBackground()"

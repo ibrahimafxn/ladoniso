@@ -12,6 +12,8 @@ export class PwaBrandingService {
   private readonly collinettesLogo = 'assets/images/les-collinettes-logo.jpg';
   private readonly jinLogo = 'assets/images/jin-a-school-logo.png';
   private readonly jinLoginVisual = 'assets/images/jin-a-school-login.jpg';
+  private readonly hillsLogo = 'assets/images/hills-view-logo.svg';
+  private readonly hillsLoginVisual = 'assets/images/hills-view-login.svg';
 
   /** Branding actif, partagé par le shell, la navigation et les dashboards. */
   readonly currentBranding = signal<SchoolLoginBranding | null>(null);
@@ -38,7 +40,7 @@ export class PwaBrandingService {
 
     const appTitle = branding?.nom || 'Doniso';
     this.setMeta('apple-mobile-web-app-title', this.shortTitle(appTitle));
-    this.setMeta('theme-color', this.isJinSchool(branding) ? '#1eaaf1' : '#0f766e');
+    this.setMeta('theme-color', this.themeColorFor(branding));
     this.document.title = `${appTitle} - Doniso`;
   }
 
@@ -67,6 +69,9 @@ export class PwaBrandingService {
     if (this.isJinSchool(branding)) {
       return this.jinLogo;
     }
+    if (this.isHillsViewSchool(branding)) {
+      return this.hillsLogo;
+    }
     return branding?.logoUrl ?? null;
   }
 
@@ -74,12 +79,20 @@ export class PwaBrandingService {
     if (this.isJinSchool(branding)) {
       return this.jinLoginVisual;
     }
+    if (this.isHillsViewSchool(branding)) {
+      return this.hillsLoginVisual;
+    }
     return branding?.loginMarketingUrl ?? null;
   }
 
   isJinSchool(branding?: SchoolLoginBranding | null): boolean {
     const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
     return /\bjin\s*-?\s*a\b/i.test(identity) || /jin-a-school/i.test(identity);
+  }
+
+  isHillsViewSchool(branding?: SchoolLoginBranding | null): boolean {
+    const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
+    return /hills?\s*-?\s*view/i.test(identity) || /hvis/i.test(identity);
   }
 
   isStandaloneApp(): boolean {
@@ -128,5 +141,11 @@ export class PwaBrandingService {
         .trim()
         .slice(0, 24) || 'Doniso'
     );
+  }
+
+  private themeColorFor(branding?: SchoolLoginBranding | null): string {
+    if (this.isJinSchool(branding)) return '#1eaaf1';
+    if (this.isHillsViewSchool(branding)) return '#0099ff';
+    return '#0f766e';
   }
 }
