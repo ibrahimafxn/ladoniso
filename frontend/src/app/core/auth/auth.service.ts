@@ -19,6 +19,7 @@ interface JwtPayload {
   mfa_verified?: boolean;
   mfa_setup_required?: boolean;
   ecole_id?: string;
+  ecole_slug?: string | null;
   scope_iepp?: string | null;
   scope_region?: string | null;
   institutional_profile?: string | null;
@@ -153,6 +154,7 @@ export class AuthService {
         mfaVerified: payload.mfa_verified ?? false,
         mfaSetupRequired: payload.mfa_setup_required ?? false,
         ecoleId: payload.ecole_id ?? '',
+        ecoleSlug: payload.ecole_slug ?? null,
         scopeIepp: payload.scope_iepp ?? null,
         scopeRegion: payload.scope_region ?? null,
         institutionalProfileCode: payload.institutional_profile ?? null,

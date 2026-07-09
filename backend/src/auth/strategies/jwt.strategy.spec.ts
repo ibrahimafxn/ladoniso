@@ -31,6 +31,7 @@ describe('JwtStrategy', () => {
         prenom: null,
         nom: null,
         ecoleId: undefined,
+        ecoleSlug: null,
         scopeIepp: null,
         scopeRegion: null,
         institutionalProfileCode: null,

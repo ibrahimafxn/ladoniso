@@ -18,6 +18,7 @@ import { SetupSchoolDto } from './dto/setup-school.dto';
 import { UpdateMonEcoleDto } from './dto/update-mon-ecole.dto';
 import { ReferentielTerritorialService } from '../referentiel-territorial/referentiel-territorial.service';
 import { UploadService } from '../upload/upload.service';
+import { genererSlugUniqueUtil } from './slug.util';
 
 const SETUP_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const SALT_ROUNDS = 12;
@@ -131,6 +132,7 @@ export class SchoolsService {
       adminEmail: email,
       telephone: dto.telephone ?? null,
       adresse: dto.adresse ?? null,
+      slug: await this.genererSlugUnique(dto.nom),
       statut: 'trial',
       setupToken,
       setupTokenExpiresAt,
@@ -268,23 +270,11 @@ export class SchoolsService {
   /**
    * Génère un slug d'URL lisible et unique à partir du nom de l'établissement
    * (ex. « EPV Les Collinettes » → « epv-les-collinettes »). En cas de collision,
-   * suffixe incrémental.
+   * suffixe incrémental. Écarte aussi les segments réservés par le routeur
+   * (ex. une école nommée « Login ») — cf. `slug.util.ts`.
    */
   async genererSlugUnique(nom: string): Promise<string> {
-    const base =
-      (nom ?? '')
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '') // retire les accents
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 60) || 'ecole';
-    let slug = base;
-    let n = 1;
-    while (await this.schoolModel.exists({ slug })) {
-      slug = `${base}-${++n}`;
-    }
-    return slug;
+    return genererSlugUniqueUtil(this.schoolModel, nom);
   }
 
   async getPublicManifest(id: string) {

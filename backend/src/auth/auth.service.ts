@@ -15,6 +15,7 @@ import { randomUUID } from 'crypto';
 import { verifySync as totpVerify, generateSecret } from 'otplib';
 import { User, UserDocument } from './user.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
+import { genererSlugUniqueUtil } from '../schools/slug.util';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
@@ -137,6 +138,7 @@ export class AuthService {
     if (!school) throw new NotFoundException('Établissement introuvable');
 
     const ecoleIdStr = school._id.toString();
+    const ecoleSlug = await this.resolveEcoleSlug(ecoleIdStr);
     const adminUser =
       (await this.userModel.findOne({
         ecoleId: ecoleIdStr,
@@ -165,6 +167,7 @@ export class AuthService {
       mfa_verified: true,
       mfa_setup_required: false,
       ecole_id: adminUser.ecoleId,
+      ecole_slug: ecoleSlug,
       scope_iepp: null,
       scope_region: null,
       institutional_profile: null,
@@ -337,8 +340,26 @@ export class AuthService {
     return { activated: true };
   }
 
+  /**
+   * Résout le slug d'URL de l'école d'un utilisateur, en le générant à la
+   * volée (backfill paresseux) si l'établissement n'en a pas encore —
+   * cas des écoles créées avant l'introduction du module de redirection
+   * multi-tenant (`ladoniso.ci/:slug/logiciel/**`).
+   */
+  private async resolveEcoleSlug(ecoleId: string | null): Promise<string | null> {
+    if (!ecoleId) return null;
+    const school = await this.schoolModel.findById(ecoleId).exec();
+    if (!school) return null;
+    if (school.slug) return school.slug;
+
+    const slug = await genererSlugUniqueUtil(this.schoolModel, school.nom);
+    school.slug = slug;
+    await school.save();
+    return slug;
+  }
+
   // ── Méthode privée — émission des tokens ─────────────────────────────────
-  private issueTokens(user: UserDocument) {
+  private async issueTokens(user: UserDocument) {
     const userId = user._id.toString();
 
     // SEC-08 : si le rôle exige MFA et que le secret n'est PAS configuré,
@@ -351,6 +372,7 @@ export class AuthService {
     const rolesArr = user.roles ?? [];
     const requiresMfa = rolesArr.some((r) => MFA_REQUIRED_ROLES.includes(r));
     const mfaConfigured = !!user.mfaSecret;
+    const ecoleSlug = await this.resolveEcoleSlug(user.ecoleId);
 
     const accessPayload = {
       sub: userId,
@@ -361,6 +383,7 @@ export class AuthService {
       mfa_verified: !mfaConfigured, // true si pas encore configuré ou validé par TOTP
       mfa_setup_required: requiresMfa && !mfaConfigured, // flag pour le frontend
       ecole_id: user.ecoleId,
+      ecole_slug: ecoleSlug,
       scope_iepp: user.scopeIepp ?? null,
       scope_region: user.scopeRegion ?? null,
       institutional_profile: user.institutionalProfileCode ?? null,

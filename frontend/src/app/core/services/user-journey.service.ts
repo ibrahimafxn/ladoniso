@@ -23,7 +23,7 @@ export interface JourneyMenuOptions {
   parentSecondaryOnly?: boolean;
 }
 
-const DIRECTION_CENTRALE_ROLES: Role[] = [
+export const DIRECTION_CENTRALE_ROLES: Role[] = [
   'DRH',
   'DAFP',
   'DESPS',
@@ -36,9 +36,20 @@ const DIRECTION_CENTRALE_ROLES: Role[] = [
   'DTSI',
 ];
 
-const MINISTRY_ROLES: Role[] = ['SUPERVISEUR_MENA', 'MINISTRE', 'DGPE', 'DPS', 'DISI', 'DESPS'];
-const TERRITORY_ROLES: Role[] = ['DREN', 'SUPERVISEUR_DRENA', 'SUPERVISEUR_IEPP'];
-const INSTITUTION_ROLES: Role[] = [
+export const MINISTRY_ROLES: Role[] = [
+  'SUPERVISEUR_MENA',
+  'MINISTRE',
+  'DGPE',
+  'DPS',
+  'DISI',
+  'DESPS',
+];
+export const TERRITORY_ROLES: Role[] = ['DREN', 'SUPERVISEUR_DRENA', 'SUPERVISEUR_IEPP'];
+/**
+ * Union de tous les rôles autorisés sur le portail ministère
+ * (`ladoniso.ci/ministere/**`) — inclut SUPER_ADMIN (accès démo/support).
+ */
+export const INSTITUTION_ROLES: Role[] = [
   'SUPER_ADMIN',
   'SUPERVISEUR_MENA',
   'MINISTRE',
@@ -159,7 +170,12 @@ export class UserJourneyService {
         icon: '✉️',
         links: [
           { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
-          { route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' },
+          {
+            route: '/notifications',
+            icon: '🔔',
+            labelKey: 'nav.notifications',
+            badge: 'notifications',
+          },
         ],
       },
       {
@@ -197,7 +213,12 @@ export class UserJourneyService {
         links: [
           { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
           { route: '/agenda', icon: '📅', labelKey: 'nav.agenda' },
-          { route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' },
+          {
+            route: '/notifications',
+            icon: '🔔',
+            labelKey: 'nav.notifications',
+            badge: 'notifications',
+          },
         ],
       },
     ];
@@ -250,7 +271,12 @@ export class UserJourneyService {
         icon: '✉️',
         links: [
           { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
-          { route: '/notifications', icon: '🔔', labelKey: 'nav.notifications', badge: 'notifications' },
+          {
+            route: '/notifications',
+            icon: '🔔',
+            labelKey: 'nav.notifications',
+            badge: 'notifications',
+          },
           { route: '/annuaire', icon: '📒', labelKey: 'nav.annuaire' },
           { route: '/galerie', icon: '🖼️', labelKey: 'nav.galerie' },
           { route: '/sms-settings', icon: '💬', labelKey: 'menu.notificationsSms' },
