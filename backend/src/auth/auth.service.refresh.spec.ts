@@ -53,7 +53,10 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
       providers: [
         AuthService,
         { provide: getModelToken(User.name), useValue: userModel },
-        { provide: getModelToken(School.name), useValue: {} },
+        {
+          provide: getModelToken(School.name),
+          useValue: { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) },
+        },
         { provide: JwtService, useValue: jwtService },
         {
           provide: ConfigService,

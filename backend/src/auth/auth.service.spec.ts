@@ -62,6 +62,7 @@ function makeSchoolModel(overrides: Record<string, jest.Mock> = {}) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(null),
     }),
+    exists: jest.fn().mockResolvedValue(false),
     ...overrides,
   };
 }
@@ -148,6 +149,48 @@ describe('AuthService', () => {
       expect(result.access_token).toBe('mock-token');
       expect(result.refresh_token).toBe('mock-token');
       expect(result.expires_in).toBe(28_800);
+    });
+
+    it('inclut le slug existant de l’école dans le token, sans backfill', async () => {
+      userModel.findOne.mockResolvedValue(mockUser);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+      const save = jest.fn();
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({ slug: 'ecole-existante', nom: 'École', save }),
+      });
+
+      await service.login({ email: 'test@test.com', password: 'pass' });
+
+      expect(save).not.toHaveBeenCalled();
+      expect(jwtService.sign).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ ecole_slug: 'ecole-existante' }),
+      );
+    });
+
+    it('génère et sauvegarde un slug (backfill) si l’école n’en a pas encore', async () => {
+      userModel.findOne.mockResolvedValue(mockUser);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+      const save = jest.fn().mockResolvedValue(undefined);
+      const schoolDoc: { slug: string | null; nom: string; save: jest.Mock } = {
+        slug: null,
+        nom: 'École Sans Slug',
+        save,
+      };
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(schoolDoc),
+      });
+
+      await service.login({ email: 'test@test.com', password: 'pass' });
+
+      expect(save).toHaveBeenCalled();
+      expect(schoolDoc.slug).toBe('ecole-sans-slug');
+      expect(jwtService.sign).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ ecole_slug: 'ecole-sans-slug' }),
+      );
     });
 
     it('lève UnauthorizedException si utilisateur introuvable', async () => {
@@ -321,7 +364,11 @@ describe('AuthService', () => {
   // ── impersonateEcoleAdmin ────────────────────────────────────────────────
 
   describe('impersonateEcoleAdmin', () => {
-    const school = { _id: { toString: () => 'ecole-123' }, nom: 'École A' };
+    const school = {
+      _id: { toString: () => 'ecole-123' },
+      nom: 'École A',
+      slug: 'ecole-a',
+    };
 
     it("lève NotFoundException si l'établissement est introuvable", async () => {
       schoolModel.findById.mockReturnValue({

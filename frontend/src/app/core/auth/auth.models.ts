@@ -34,6 +34,8 @@ export interface User {
   /** SEC-08 : un rôle sensible n'a pas encore configuré sa MFA. */
   mfaSetupRequired?: boolean;
   ecoleId: string;
+  /** Slug d'URL de l'école (ex. « epv-les-collinettes ») — module de redirection multi-tenant. */
+  ecoleSlug?: string | null;
   telephone?: string | null;
   smsOptIn?: boolean;
   scopeIepp?: string | null;

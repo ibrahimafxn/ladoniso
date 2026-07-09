@@ -3,6 +3,9 @@ import { routes } from './app.routes';
 import { authGuard } from './core/guards/auth.guard';
 import { rolesGuard } from './core/guards/roles.guard';
 import { schoolOnlyGuard } from './core/guards/school-only.guard';
+import { schoolContextGuard } from './core/guards/school-context.guard';
+import { legacyRedirectGuard } from './core/guards/legacy-redirect.guard';
+import { ministereIndexGuard } from './core/guards/ministere-index.guard';
 
 function flattenRoutes(items: Routes): Route[] {
   return items.flatMap((route) => [
@@ -182,5 +185,43 @@ describe('app routes access rules', () => {
     expect(roles('utilisateurs')).not.toEqual(
       expect.arrayContaining(['ENSEIGNANT', 'ATSEM', 'PARENT']),
     );
+  });
+
+  // ── Module de redirection multi-tenant ────────────────────────────────────
+
+  it('protège le préfixe /:schoolSlug/logiciel par authGuard + schoolContextGuard', () => {
+    const schoolRoot = routes.find((route) => route.path === ':schoolSlug/logiciel');
+    expect(schoolRoot).toBeDefined();
+    expect(schoolRoot?.canActivate).toContain(authGuard);
+    expect(schoolRoot?.canActivate).toContain(schoolContextGuard);
+    expect(schoolRoot?.children?.length ?? 0).toBeGreaterThan(50);
+  });
+
+  it('protège le préfixe /ministere par authGuard + rolesGuard, avec un index redirigeant selon le rôle', () => {
+    const ministereRoot = routes.find((route) => route.path === 'ministere');
+    expect(ministereRoot).toBeDefined();
+    expect(ministereRoot?.canActivate).toContain(authGuard);
+    expect(ministereRoot?.canActivate).toContain(rolesGuard);
+
+    const index = ministereRoot?.children?.find((route) => route.path === '');
+    expect(index?.canActivate).toContain(ministereIndexGuard);
+
+    for (const leaf of [
+      'alertes',
+      'institutionnel',
+      'pilotage-territorial',
+      'pilotage-national',
+      'connecteur-sige',
+    ]) {
+      const child = ministereRoot?.children?.find((route) => route.path === leaf);
+      expect(child?.canActivate).toContain(authGuard);
+      expect(child?.canActivate).toContain(rolesGuard);
+    }
+  });
+
+  it('place le filet legacyRedirectGuard en toute dernière position (**)', () => {
+    const last = routes[routes.length - 1];
+    expect(last.path).toBe('**');
+    expect(last.canActivate).toContain(legacyRedirectGuard);
   });
 });
