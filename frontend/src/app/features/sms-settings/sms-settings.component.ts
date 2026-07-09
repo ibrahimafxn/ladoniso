@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SmsApiService, SmsSettings, SmsLog } from '../../core/services/sms-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 interface TriggerRow {
   key: keyof SmsSettings;
-  label: string;
-  description: string;
+  /** Slug sous smsSettings.triggers.* pour label + description. */
+  i18n: string;
 }
 
 @Component({
@@ -20,6 +21,22 @@ interface TriggerRow {
 export class SmsSettingsComponent implements OnInit {
   private smsApi = inject(SmsApiService);
   private toast = inject(ToastService);
+  readonly ts = inject(TranslationService);
+
+  /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
+  }
+
+  /** Valeurs issues du backend : on retombe sur la valeur brute si non traduite. */
+  triggerLabel(trigger: string): string {
+    return this.tOr(`smsSettings.triggers.${trigger}.label`, trigger);
+  }
+
+  statusLabel(status: string): string {
+    return this.tOr(`smsSettings.statuts.${status}`, status);
+  }
 
   settings = signal<SmsSettings | null>(null);
   logs = signal<SmsLog[]>([]);
@@ -29,36 +46,12 @@ export class SmsSettingsComponent implements OnInit {
   activeTab = signal<'settings' | 'logs'>('settings');
 
   readonly triggers: TriggerRow[] = [
-    {
-      key: 'absenceEnabled',
-      label: 'Absence élève',
-      description: "Alerter les parents en cas d'absence.",
-    },
-    {
-      key: 'messageEnabled',
-      label: 'Nouveau message',
-      description: "Notifier par SMS à la réception d'un message.",
-    },
-    {
-      key: 'bulletinEnabled',
-      label: 'Bulletin disponible',
-      description: 'Prévenir les parents quand le bulletin est prêt.',
-    },
-    {
-      key: 'paiementRetardEnabled',
-      label: 'Retard de paiement',
-      description: 'Rappeler les familles en retard de frais.',
-    },
-    {
-      key: 'compteCreéEnabled',
-      label: 'Création de compte',
-      description: 'Envoyer les identifiants à la création du compte parent.',
-    },
-    {
-      key: 'agendaJ1Enabled',
-      label: 'Rappel agenda J-1',
-      description: 'Rappeler les événements du lendemain.',
-    },
+    { key: 'absenceEnabled', i18n: 'absence' },
+    { key: 'messageEnabled', i18n: 'message' },
+    { key: 'bulletinEnabled', i18n: 'bulletin' },
+    { key: 'paiementRetardEnabled', i18n: 'paiementRetard' },
+    { key: 'compteCreéEnabled', i18n: 'compteCree' },
+    { key: 'agendaJ1Enabled', i18n: 'agendaJ1' },
   ];
 
   logStatusClass = computed(() => (status: string) => {
@@ -83,7 +76,7 @@ export class SmsSettingsComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.errorMsg.set('Impossible de charger les paramètres SMS.');
+        this.errorMsg.set(this.ts.t('smsSettings.erreurChargement'));
         this.loading.set(false);
       },
     });
@@ -107,11 +100,11 @@ export class SmsSettingsComponent implements OnInit {
       next: (updated) => {
         this.settings.set(updated);
         this.saving.set(false);
-        this.toast.show('Paramètres SMS enregistrés.', 'success');
+        this.toast.show(this.ts.t('smsSettings.toastEnregistre'), 'success');
       },
       error: () => {
         this.saving.set(false);
-        this.toast.show('Erreur lors de la sauvegarde.', 'error');
+        this.toast.show(this.ts.t('smsSettings.toastErreur'), 'error');
       },
     });
   }

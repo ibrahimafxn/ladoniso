@@ -6,6 +6,7 @@ import {
   AbonnementStatut,
   PaiementHistorique,
 } from '../../core/services/subscriptions-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-abonnement',
@@ -17,6 +18,12 @@ import {
 export class AbonnementComponent implements OnInit {
   private readonly api = inject(SubscriptionsApiService);
   private readonly location = inject(Location);
+  readonly ts = inject(TranslationService);
+
+  /** Étiquette de locale Intl dérivée de la langue courante. */
+  private locale(): string {
+    return { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
+  }
 
   goBack(): void {
     this.location.back();
@@ -48,7 +55,7 @@ export class AbonnementComponent implements OnInit {
       this.statut.set(statut);
       this.historique.set(historique);
     } catch {
-      this.error.set("Impossible de charger les informations d'abonnement.");
+      this.error.set(this.ts.t('abonnement.erreurChargement'));
     } finally {
       this.loading.set(false);
     }
@@ -61,32 +68,32 @@ export class AbonnementComponent implements OnInit {
       const result = await this.api.initierPaiement(planId);
       window.location.href = result.paymentUrl;
     } catch {
-      this.error.set("Erreur lors de l'initiation du paiement. Veuillez réessayer.");
+      this.error.set(this.ts.t('abonnement.erreurPaiement'));
       this.paying.set(false);
     }
   }
 
   formatDate(d?: string): string {
     if (!d) return '—';
-    return new Date(d).toLocaleDateString('fr-FR', {
+    return new Date(d).toLocaleDateString(this.locale(), {
       day: '2-digit',
       month: 'long',
       year: 'numeric',
     });
   }
 
+  formatNombre(m: number): string {
+    return m.toLocaleString(this.locale());
+  }
+
   formatMontant(m?: number): string {
     if (m == null) return '—';
-    return m.toLocaleString('fr-FR') + ' XOF';
+    return this.formatNombre(m) + ' XOF';
   }
 
   statutLabel(s: string): string {
-    const labels: Record<string, string> = {
-      success: 'Réussi',
-      pending: 'En attente',
-      failed: 'Échoué',
-      cancelled: 'Annulé',
-    };
-    return labels[s] ?? s;
+    const key = `abonnement.statuts.${s}`;
+    const label = this.ts.t(key);
+    return label === key ? s : label;
   }
 }

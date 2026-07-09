@@ -18,6 +18,7 @@ import {
   NiveauSection,
 } from '../../core/services/sections-api.service';
 import { SchoolsApiService, type TypeEtablissement } from '../../core/services/schools-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 type CycleSel = Record<CycleScolaire, boolean>;
 
@@ -42,6 +43,7 @@ export class ConfigEcoleComponent implements OnInit {
   private api = inject(ReferentielCiApiService);
   private confirmSvc = inject(ConfirmService);
   private schoolsApi = inject(SchoolsApiService);
+  readonly ts = inject(TranslationService);
 
   // ── Étape 1 : sélection des cycles ─────────────────────────────────
   /** typeEtablissement de l'école, chargé en ngOnInit. */
@@ -127,7 +129,7 @@ export class ConfigEcoleComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (list) => this.programmes.set(list),
-        error: () => this.error.set('Impossible de charger les programmes.'),
+        error: () => this.error.set(this.ts.t('configEcole.erreurChargement')),
       });
   }
 
@@ -148,11 +150,11 @@ export class ConfigEcoleComponent implements OnInit {
     if (choisis.length === 0) return;
 
     const ok = await this.confirmSvc.confirm({
-      title: 'Initialiser les programmes',
-      message: `Pré-remplir les programmes officiels MENA-CI pour : ${choisis
-        .map((c) => CYCLE_LABELS[c])
-        .join(', ')} ?\n\nLes programmes déjà customisés ne seront pas écrasés.`,
-      confirmLabel: 'Initialiser',
+      title: this.ts.t('configEcole.confirmBootstrapTitre'),
+      message: `${this.ts.t('configEcole.confirmBootstrapMessage')} ${choisis
+        .map((c) => this.cycleLabel(c))
+        .join(', ')} ?\n\n${this.ts.t('configEcole.confirmBootstrapNote')}`,
+      confirmLabel: this.ts.t('configEcole.initialiser'),
     });
     if (!ok) return;
 
@@ -166,11 +168,11 @@ export class ConfigEcoleComponent implements OnInit {
       .subscribe({
         next: (res) => {
           this.bootstrapMessage.set(
-            `${res.crees} programme(s) initialisé(s), ${res.ignores} ignoré(s) (déjà customisés).`,
+            `${res.crees} ${this.ts.t('configEcole.bootstrapCrees')}, ${res.ignores} ${this.ts.t('configEcole.bootstrapIgnores')}`,
           );
           this.loadAll();
         },
-        error: () => this.error.set('Bootstrap échoué.'),
+        error: () => this.error.set(this.ts.t('configEcole.erreurBootstrap')),
       });
   }
 
@@ -207,8 +209,8 @@ export class ConfigEcoleComponent implements OnInit {
     if (!p) return;
 
     const ok = await this.confirmSvc.confirm({
-      title: 'Sauvegarder le programme',
-      message: `Enregistrer les matières et coefficients pour ${this.classeLabel(p)} ?`,
+      title: this.ts.t('configEcole.confirmSauvegardeTitre'),
+      message: `${this.ts.t('configEcole.confirmSauvegardeMessage')} ${this.classeLabel(p)} ?`,
     });
     if (!ok) return;
 
@@ -230,33 +232,40 @@ export class ConfigEcoleComponent implements OnInit {
                 : it,
             ),
           );
-          this.success.set('Programme enregistré.');
+          this.success.set(this.ts.t('configEcole.succesEnregistre'));
           this.fermerEdition();
         },
-        error: () => this.error.set('Sauvegarde échouée.'),
+        error: () => this.error.set(this.ts.t('configEcole.erreurSauvegarde')),
       });
   }
 
   async reinitialiser(p: EcoleProgramme): Promise<void> {
     const ok = await this.confirmSvc.confirm({
-      title: 'Réinitialiser ce programme',
-      message: `Restaurer les matières officielles MENA-CI pour ${this.classeLabel(p)} ?\n\nVos personnalisations seront perdues.`,
-      confirmLabel: 'Réinitialiser',
+      title: this.ts.t('configEcole.confirmResetTitre'),
+      message: `${this.ts.t('configEcole.confirmResetMessage')} ${this.classeLabel(p)} ?\n\n${this.ts.t('configEcole.confirmResetNote')}`,
+      confirmLabel: this.ts.t('configEcole.reinitialiser'),
       type: 'danger',
     });
     if (!ok) return;
 
     this.api.remove(p.niveau, p.serie ?? null).subscribe({
       next: () => {
-        this.success.set('Programme réinitialisé.');
+        this.success.set(this.ts.t('configEcole.succesReinitialise'));
         this.loadAll();
       },
-      error: () => this.error.set('Réinitialisation échouée.'),
+      error: () => this.error.set(this.ts.t('configEcole.erreurReinitialisation')),
     });
   }
 
   classeLabel(p: { niveau: NiveauSection; serie?: SerieLycee | null }): string {
     return p.serie ? `${p.niveau} — ${SERIE_LABELS[p.serie]}` : p.niveau;
+  }
+
+  /** Libellé de cycle traduit ; retombe sur la constante FR du référentiel. */
+  cycleLabel(c: CycleScolaire): string {
+    const key = `cycles.${c}`;
+    const label = this.ts.t(key);
+    return label === key ? CYCLE_LABELS[c] : label;
   }
 
   totalCoefficients(p: EcoleProgramme): number {

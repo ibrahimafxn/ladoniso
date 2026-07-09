@@ -1,12 +1,13 @@
 <div class="page nouvelle-ecole">
   <header class="hero premium-page-header" data-page-icon="🏫">
     <div>
-      <span class="eyebrow">CONSOLE INSTITUTIONNELLE — ENRÔLEMENT D'ÉTABLISSEMENT</span>
-      <h1>Nouvelle école</h1>
+      <span class="eyebrow">{{ ts.t('nouvelleEcole.eyebrow') }}</span>
+      <h1>{{ ts.t('nouvelleEcole.title') }}</h1>
       <p class="sous-titre">
-        Fiche signalétique conforme au format STATMEN / MENA-CI. L'établissement est créé en statut
-        <strong>« prévalidation pilote »</strong> ; les champs marqués
-        <span class="req-mark">*</span> sont obligatoires.
+        {{ ts.t('nouvelleEcole.sousTitre1') }}
+        <strong>{{ ts.t('nouvelleEcole.prevalidationPilote') }}</strong>
+        {{ ts.t('nouvelleEcole.sousTitre2') }}
+        <span class="req-mark">*</span> {{ ts.t('nouvelleEcole.sousTitre3') }}
       </p>
     </div>
   </header>
@@ -21,14 +22,14 @@
   <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
     <!-- Section 1 — Identité -->
     <fieldset>
-      <legend>1. Identité de l'établissement</legend>
+      <legend>{{ ts.t('nouvelleEcole.section1') }}</legend>
       <div class="grid">
         <label class="field span-2">
-          <span>Nom de l'établissement <span class="req-mark">*</span></span>
+          <span>{{ ts.t('nouvelleEcole.nom') }} <span class="req-mark">*</span></span>
           <input
             type="text"
             formControlName="nom"
-            placeholder="Ex : Groupe Scolaire Les Palmiers"
+            [placeholder]="ts.t('nouvelleEcole.nomPlaceholder')"
           />
           @if (err('nom'); as e) {
             <small class="err">{{ e }}</small>
@@ -36,32 +37,36 @@
         </label>
 
         <label class="field">
-          <span>Ville <span class="req-mark">*</span></span>
-          <input type="text" formControlName="ville" placeholder="Ex : Abidjan" />
+          <span>{{ ts.t('nouvelleEcole.ville') }} <span class="req-mark">*</span></span>
+          <input
+            type="text"
+            formControlName="ville"
+            [placeholder]="ts.t('nouvelleEcole.villePlaceholder')"
+          />
           @if (err('ville'); as e) {
             <small class="err">{{ e }}</small>
           }
         </label>
 
         <label class="field">
-          <span>Pays</span>
+          <span>{{ ts.t('nouvelleEcole.pays') }}</span>
           <input type="text" formControlName="pays" />
         </label>
 
         <label class="field">
-          <span>Type d'établissement <span class="req-mark">*</span></span>
+          <span>{{ ts.t('nouvelleEcole.typeEtablissement') }} <span class="req-mark">*</span></span>
           <select formControlName="typeEtablissement">
-            @for (o of typeEtablissementOptions; track o.value) {
-              <option [value]="o.value">{{ o.label }}</option>
+            @for (o of typeEtablissementOptions; track o) {
+              <option [value]="o">{{ typeEtablissementLabel(o) }}</option>
             }
           </select>
         </label>
 
         <label class="field">
-          <span>Type de gestion</span>
+          <span>{{ ts.t('nouvelleEcole.typeGestion') }}</span>
           <select formControlName="typeGestion">
-            @for (o of typeGestionOptions; track o.value) {
-              <option [value]="o.value">{{ o.label }}</option>
+            @for (o of typeGestionOptions; track o) {
+              <option [value]="o">{{ typeGestionLabel(o) }}</option>
             }
           </select>
         </label>
@@ -70,23 +75,23 @@
 
     <!-- Section 2 — Rattachement administratif -->
     <fieldset>
-      <legend>2. Rattachement administratif MENA-CI</legend>
+      <legend>{{ ts.t('nouvelleEcole.section2') }}</legend>
       @if (referentielVide()) {
         <p class="hint hint-warn">
-          ⚠️ Le référentiel territorial est vide. Lancez
-          <code>npm run seed:referentiel</code> pour peupler les DRENA et IEPP, ou créez-les depuis
-          la page « Référentiel territorial ».
+          ⚠️ {{ ts.t('nouvelleEcole.referentielVide1') }}
+          <code>npm run seed:referentiel</code>
+          {{ ts.t('nouvelleEcole.referentielVide2') }}
         </p>
       }
       <div class="grid">
         <label class="field">
-          <span>DRENA de rattachement</span>
+          <span>{{ ts.t('nouvelleEcole.drena') }}</span>
           <select
             [value]="drenaSelectionnee()"
             (change)="onDrenaChange($any($event.target).value)"
             [disabled]="referentielVide()"
           >
-            <option value="">— Sélectionner une DRENA —</option>
+            <option value="">{{ ts.t('nouvelleEcole.selectionnerDrena') }}</option>
             @for (d of arborescence(); track d._id) {
               <option [value]="d._id">{{ d.nom }}</option>
             }
@@ -94,11 +99,13 @@
         </label>
 
         <label class="field">
-          <span>IEPP de rattachement</span>
+          <span>{{ ts.t('nouvelleEcole.iepp') }}</span>
           <select formControlName="ieppId" [disabled]="!drenaSelectionnee()">
             <option value="">
               {{
-                drenaSelectionnee() ? '— Sélectionner un IEPP —' : "— Choisir d'abord une DRENA —"
+                drenaSelectionnee()
+                  ? ts.t('nouvelleEcole.selectionnerIepp')
+                  : ts.t('nouvelleEcole.choisirDrenaDabord')
               }}
             </option>
             @for (i of ieppsDisponibles(); track i._id) {
@@ -108,33 +115,38 @@
         </label>
 
         <label class="field">
-          <span>Numéro d'agrément MENA</span>
-          <input type="text" formControlName="numeroAgrement" placeholder="Privés uniquement" />
+          <span>{{ ts.t('nouvelleEcole.numeroAgrement') }}</span>
+          <input
+            type="text"
+            formControlName="numeroAgrement"
+            [placeholder]="ts.t('nouvelleEcole.numeroAgrementPlaceholder')"
+          />
           @if (err('numeroAgrement'); as e) {
             <small class="err">{{ e }}</small>
           }
         </label>
       </div>
-      <p class="hint">
-        Le rattachement se fait par l'IEPP : la DRENA en découle automatiquement, ce qui garantit la
-        cohérence hiérarchique. Le numéro d'agrément concerne les établissements privés.
-      </p>
+      <p class="hint">{{ ts.t('nouvelleEcole.rattachementHint') }}</p>
     </fieldset>
 
     <!-- Section 3 — Coordonnées -->
     <fieldset>
-      <legend>3. Coordonnées</legend>
+      <legend>{{ ts.t('nouvelleEcole.section3') }}</legend>
       <div class="grid">
         <label class="field span-2">
-          <span>Adresse</span>
-          <input type="text" formControlName="adresse" placeholder="Quartier, repère, BP…" />
+          <span>{{ ts.t('nouvelleEcole.adresse') }}</span>
+          <input
+            type="text"
+            formControlName="adresse"
+            [placeholder]="ts.t('nouvelleEcole.adressePlaceholder')"
+          />
           @if (err('adresse'); as e) {
             <small class="err">{{ e }}</small>
           }
         </label>
 
         <label class="field">
-          <span>Téléphone</span>
+          <span>{{ ts.t('nouvelleEcole.telephone') }}</span>
           <input type="text" formControlName="telephone" placeholder="+225 27 00 00 00 00" />
           @if (err('telephone'); as e) {
             <small class="err">{{ e }}</small>
@@ -142,14 +154,14 @@
         </label>
 
         <label class="field">
-          <span>Latitude GPS</span>
+          <span>{{ ts.t('nouvelleEcole.latitude') }}</span>
           <input
             type="number"
             formControlName="latitude"
             min="-90"
             max="90"
             step="0.000001"
-            placeholder="Ex : 5.348404"
+            placeholder="5.348404"
           />
           @if (err('latitude'); as e) {
             <small class="err">{{ e }}</small>
@@ -157,14 +169,14 @@
         </label>
 
         <label class="field">
-          <span>Longitude GPS</span>
+          <span>{{ ts.t('nouvelleEcole.longitude') }}</span>
           <input
             type="number"
             formControlName="longitude"
             min="-180"
             max="180"
             step="0.000001"
-            placeholder="Ex : -4.017107"
+            placeholder="-4.017107"
           />
           @if (err('longitude'); as e) {
             <small class="err">{{ e }}</small>
@@ -178,12 +190,13 @@
           (click)="utiliserPositionActuelle()"
           [disabled]="geoLocating() || saving()"
         >
-          {{ geoLocating() ? 'Recherche GPS…' : 'Utiliser ma position actuelle' }}
+          {{
+            geoLocating()
+              ? ts.t('nouvelleEcole.rechercheGps')
+              : ts.t('nouvelleEcole.positionActuelle')
+          }}
         </button>
-        <p class="hint">
-          Capturez la position sur place ou saisissez les coordonnées. La supervision devra valider
-          le point avant son exploitation officielle.
-        </p>
+        <p class="hint">{{ ts.t('nouvelleEcole.geoHint') }}</p>
       </div>
       @if (geoMessage()) {
         <p class="geo-message">{{ geoMessage() }}</p>
@@ -192,10 +205,10 @@
 
     <!-- Section 4 — Administrateur -->
     <fieldset>
-      <legend>4. Administrateur de l'établissement</legend>
+      <legend>{{ ts.t('nouvelleEcole.section4') }}</legend>
       <div class="grid">
         <label class="field span-2">
-          <span>Email administrateur <span class="req-mark">*</span></span>
+          <span>{{ ts.t('nouvelleEcole.adminEmail') }} <span class="req-mark">*</span></span>
           <input
             type="email"
             formControlName="adminEmail"
@@ -209,51 +222,61 @@
 
       <label class="toggle-row">
         <input type="checkbox" [checked]="creerCompteAdmin()" (change)="toggleCompteAdmin()" />
-        <span>Créer le compte de connexion ADMIN maintenant</span>
+        <span>{{ ts.t('nouvelleEcole.creerCompteAdmin') }}</span>
       </label>
 
       @if (creerCompteAdmin()) {
         <div class="grid compte-admin">
           <label class="field">
-            <span>Prénom de l'administrateur</span>
-            <input type="text" formControlName="adminPrenom" placeholder="Ex : Aya" />
+            <span>{{ ts.t('nouvelleEcole.adminPrenom') }}</span>
+            <input
+              type="text"
+              formControlName="adminPrenom"
+              [placeholder]="ts.t('nouvelleEcole.adminPrenomPlaceholder')"
+            />
           </label>
           <label class="field">
-            <span>Nom de l'administrateur</span>
-            <input type="text" formControlName="adminNom" placeholder="Ex : Koné" />
+            <span>{{ ts.t('nouvelleEcole.adminNom') }}</span>
+            <input
+              type="text"
+              formControlName="adminNom"
+              [placeholder]="ts.t('nouvelleEcole.adminNomPlaceholder')"
+            />
           </label>
           <label class="field span-2">
-            <span>Mot de passe initial <span class="req-mark">*</span></span>
+            <span
+              >{{ ts.t('nouvelleEcole.motDePasseInitial') }} <span class="req-mark">*</span></span
+            >
             <input
               type="text"
               formControlName="adminPassword"
-              placeholder="8 caractères minimum"
+              [placeholder]="ts.t('nouvelleEcole.motDePassePlaceholder')"
               autocomplete="new-password"
             />
             @if (err('adminPassword'); as e) {
               <small class="err">{{ e }}</small>
             }
-            <small class="hint-inline">
-              À communiquer à l'établissement de manière sécurisée. L'administrateur devra activer
-              la MFA à sa première connexion (rôle sensible).
-            </small>
+            <small class="hint-inline">{{ ts.t('nouvelleEcole.motDePasseHint') }}</small>
           </label>
         </div>
       } @else {
         <p class="hint">
-          Compte non créé : l'établissement existera mais personne ne pourra s'y connecter. Le
-          compte ADMIN devra être provisionné ensuite (console Utilisateurs ou CLI
-          <code>auth-tool</code>).
+          {{ ts.t('nouvelleEcole.compteNonCree1') }} <code>auth-tool</code
+          >{{ ts.t('nouvelleEcole.compteNonCree2') }}
         </p>
       }
     </fieldset>
 
     <div class="actions">
       <button type="button" class="btn-ghost" (click)="annuler()" [disabled]="saving()">
-        Annuler
+        {{ ts.t('common.cancel') }}
       </button>
       <button type="submit" class="btn-primary" [disabled]="saving()">
-        {{ saving() ? 'Création…' : "🏫  Créer l'établissement" }}
+        {{
+          saving()
+            ? ts.t('nouvelleEcole.creationEnCours')
+            : '🏫  ' + ts.t('nouvelleEcole.creerEtablissement')
+        }}
       </button>
     </div>
   </form>

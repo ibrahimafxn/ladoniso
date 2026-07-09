@@ -1,11 +1,7 @@
 <div class="page config-ecole">
   <header class="page-header premium-page-header" data-page-icon="⚙️">
-    <h1>Configuration de l'école</h1>
-    <p class="hint">
-      Pré-remplissez les programmes officiels MENA-CI pour les cycles enseignés par votre
-      établissement, puis personnalisez librement les matières et coefficients selon votre projet
-      pédagogique.
-    </p>
+    <h1>{{ ts.t('configEcole.title') }}</h1>
+    <p class="hint">{{ ts.t('configEcole.hint') }}</p>
   </header>
 
   @if (error()) {
@@ -17,24 +13,22 @@
 
   <!-- ÉTAPE 1 : choix des cycles -->
   <section class="card">
-    <h2>1. Cycles enseignés</h2>
-    <p class="muted">
-      Cochez les cycles correspondant à votre école. Le bouton initialise les programmes officiels
-      associés.
-    </p>
+    <h2>{{ ts.t('configEcole.etape1Titre') }}</h2>
+    <p class="muted">{{ ts.t('configEcole.etape1Muted') }}</p>
 
     <div class="cycles-grid">
       @for (c of cycles(); track c) {
         <label class="cycle-card" [class.active]="cycleEstActif(c)">
           <input type="checkbox" [checked]="cycleEstActif(c)" (change)="toggleCycle(c)" />
-          <span class="cycle-label">{{ cycleLabels[c] }}</span>
+          <span class="cycle-label">{{ cycleLabel(c) }}</span>
         </label>
       }
     </div>
     @if (cycles().length < 4) {
       <p class="muted" style="margin-top: 0.6rem">
-        Seuls les cycles correspondant au type d'établissement choisi en
-        <em>Paramètres école</em> sont affichés.
+        {{ ts.t('configEcole.cyclesFiltres1') }}
+        <em>{{ ts.t('configEcole.parametresEcole') }}</em>
+        {{ ts.t('configEcole.cyclesFiltres2') }}
       </p>
     }
 
@@ -44,7 +38,11 @@
         [disabled]="selectionVide() || bootstrapLoading()"
         (click)="lancerBootstrap()"
       >
-        {{ bootstrapLoading() ? 'Initialisation…' : 'Initialiser les programmes officiels' }}
+        {{
+          bootstrapLoading()
+            ? ts.t('configEcole.initialisationEnCours')
+            : ts.t('configEcole.initialiserProgrammes')
+        }}
       </button>
     </div>
 
@@ -55,27 +53,24 @@
 
   <!-- ÉTAPE 2 : programmes configurés -->
   <section class="card">
-    <h2>2. Programmes configurés</h2>
+    <h2>{{ ts.t('configEcole.etape2Titre') }}</h2>
 
     @if (loading()) {
-      <p class="muted">Chargement…</p>
+      <p class="muted">{{ ts.t('common.loading') }}</p>
     } @else if (programmes().length === 0) {
-      <p class="muted">
-        Aucun programme configuré. Sélectionnez les cycles ci-dessus puis cliquez sur « Initialiser
-        ».
-      </p>
+      <p class="muted">{{ ts.t('configEcole.aucunProgramme') }}</p>
     } @else {
       @for (cycle of cycles(); track cycle) {
         @if (programmesByCycle()[cycle].length > 0) {
-          <h3 class="cycle-titre">{{ cycleLabels[cycle] }}</h3>
+          <h3 class="cycle-titre">{{ cycleLabel(cycle) }}</h3>
           <table class="prog-table">
             <thead>
               <tr>
-                <th>Classe</th>
-                <th class="col-num">Matières</th>
-                <th class="col-num">Σ coefficients</th>
-                <th class="col-status">État</th>
-                <th class="col-actions">Actions</th>
+                <th>{{ ts.t('configEcole.colClasse') }}</th>
+                <th class="col-num">{{ ts.t('configEcole.colMatieres') }}</th>
+                <th class="col-num">{{ ts.t('configEcole.colCoefficients') }}</th>
+                <th class="col-status">{{ ts.t('configEcole.colEtat') }}</th>
+                <th class="col-actions">{{ ts.t('configEcole.colActions') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -91,16 +86,18 @@
                   <td class="col-num">{{ totalCoefficients(p) }}</td>
                   <td class="col-status">
                     @if (p.customise) {
-                      <span class="badge badge-custom">Personnalisé</span>
+                      <span class="badge badge-custom">{{ ts.t('configEcole.personnalise') }}</span>
                     } @else {
-                      <span class="badge badge-officiel">Officiel</span>
+                      <span class="badge badge-officiel">{{ ts.t('configEcole.officiel') }}</span>
                     }
                   </td>
                   <td class="col-actions">
-                    <button class="btn btn-sm" (click)="editerProgramme(p)">✏️ Éditer</button>
+                    <button class="btn btn-sm" (click)="editerProgramme(p)">
+                      ✏️ {{ ts.t('configEcole.editer') }}
+                    </button>
                     @if (p.customise) {
                       <button class="btn btn-sm btn-danger" (click)="reinitialiser(p)">
-                        ↺ Réinitialiser
+                        ↺ {{ ts.t('configEcole.reinitialiser') }}
                       </button>
                     }
                   </td>
@@ -118,22 +115,28 @@
     <div class="modal-backdrop" (click)="fermerEdition()"></div>
     <div class="modal" role="dialog">
       <header class="modal-header">
-        <h3>Éditer le programme — {{ classeLabel(e) }}</h3>
-        <button class="modal-close" (click)="fermerEdition()">×</button>
+        <h3>{{ ts.t('configEcole.editerProgramme') }} — {{ classeLabel(e) }}</h3>
+        <button
+          class="modal-close"
+          (click)="fermerEdition()"
+          [attr.aria-label]="ts.t('common.close')"
+        >
+          ×
+        </button>
       </header>
 
       <div class="modal-body">
         @if (editMatieres().length === 0) {
-          <p class="muted">Aucune matière. Ajoutez-en avec le bouton ci-dessous.</p>
+          <p class="muted">{{ ts.t('configEcole.aucuneMatiere') }}</p>
         } @else {
           <table class="edit-table">
             <thead>
               <tr>
-                <th>Code</th>
-                <th>Libellé</th>
-                <th class="col-num">Coef.</th>
-                <th class="col-num">Horaire / sem.</th>
-                <th class="col-bool">Obligatoire</th>
+                <th>{{ ts.t('configEcole.colCode') }}</th>
+                <th>{{ ts.t('configEcole.colLibelle') }}</th>
+                <th class="col-num">{{ ts.t('configEcole.colCoef') }}</th>
+                <th class="col-num">{{ ts.t('configEcole.colHoraire') }}</th>
+                <th class="col-bool">{{ ts.t('configEcole.colObligatoire') }}</th>
                 <th></th>
               </tr>
             </thead>
@@ -181,7 +184,11 @@
                     />
                   </td>
                   <td>
-                    <button class="btn btn-sm btn-danger" (click)="supprimerMatiere($index)">
+                    <button
+                      class="btn btn-sm btn-danger"
+                      (click)="supprimerMatiere($index)"
+                      [attr.aria-label]="ts.t('common.delete')"
+                    >
                       ✕
                     </button>
                   </td>
@@ -191,13 +198,15 @@
           </table>
         }
 
-        <button class="btn btn-secondary" (click)="ajouterMatiere()">+ Ajouter une matière</button>
+        <button class="btn btn-secondary" (click)="ajouterMatiere()">
+          + {{ ts.t('configEcole.ajouterMatiere') }}
+        </button>
       </div>
 
       <footer class="modal-footer">
-        <button class="btn" (click)="fermerEdition()">Annuler</button>
+        <button class="btn" (click)="fermerEdition()">{{ ts.t('common.cancel') }}</button>
         <button class="btn btn-primary" [disabled]="loading()" (click)="sauvegarder()">
-          {{ loading() ? 'Enregistrement…' : 'Enregistrer' }}
+          {{ loading() ? ts.t('configEcole.enregistrement') : ts.t('common.save') }}
         </button>
       </footer>
     </div>

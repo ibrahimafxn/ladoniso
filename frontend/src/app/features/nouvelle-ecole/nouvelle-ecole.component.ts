@@ -9,6 +9,7 @@ import {
   ReferentielTerritorialApiService,
 } from '../../core/services/referentiel-territorial-api.service';
 import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
+import { TranslationService } from '../../core/services/translation.service';
 
 /**
  * Formulaire concepteur (SUPER_ADMIN) pour enrôler une école avec tous les
@@ -27,6 +28,7 @@ export class NouvelleEcoleComponent implements OnInit {
   private referentiel = inject(ReferentielTerritorialApiService);
   private router = inject(Router);
   private fb = inject(FormBuilder);
+  readonly ts = inject(TranslationService);
 
   saving = signal(false);
   geoLocating = signal(false);
@@ -80,10 +82,7 @@ export class NouvelleEcoleComponent implements OnInit {
   ngOnInit(): void {
     this.referentiel.getArborescence().subscribe({
       next: (arbo) => this.arborescence.set(arbo),
-      error: () =>
-        this.error.set(
-          'Référentiel territorial indisponible — le rattachement DRENA/IEPP sera vide.',
-        ),
+      error: () => this.error.set(this.ts.t('nouvelleEcole.erreurReferentiel')),
     });
   }
 
@@ -113,32 +112,40 @@ export class NouvelleEcoleComponent implements OnInit {
    * 2nd cycle = lycée).
    */
   readonly typeEtablissementOptions = [
-    { value: 'prescolaire', label: 'Préscolaire (TPS · PS · MS · GS)' },
-    { value: 'maternelle_primaire', label: 'Maternelle + primaire (TPS → CM2)' },
-    { value: 'primaire', label: 'Primaire (CP1 → CM2)' },
-    { value: 'college', label: 'Secondaire 1er cycle — Collège (6ᵉ → 3ᵉ)' },
-    { value: 'lycee', label: 'Secondaire 2nd cycle — Lycée (2ⁿᵈᵉ → Tle)' },
-    { value: 'mixte', label: 'Mixte (plusieurs niveaux)' },
+    'prescolaire',
+    'maternelle_primaire',
+    'primaire',
+    'college',
+    'lycee',
+    'mixte',
   ];
 
   readonly typeGestionOptions = [
-    { value: 'public', label: 'Public' },
-    { value: 'prive_laic', label: 'Privé laïc' },
-    { value: 'prive_catholique', label: 'Privé catholique' },
-    { value: 'prive_protestant', label: 'Privé protestant' },
-    { value: 'prive_musulman', label: 'Privé musulman' },
-    { value: 'communautaire', label: 'Communautaire' },
+    'public',
+    'prive_laic',
+    'prive_catholique',
+    'prive_protestant',
+    'prive_musulman',
+    'communautaire',
   ];
+
+  typeEtablissementLabel(v: string): string {
+    return this.ts.t(`nouvelleEcole.typesEtablissement.${v}`);
+  }
+
+  typeGestionLabel(v: string): string {
+    return this.ts.t(`nouvelleEcole.typesGestion.${v}`);
+  }
 
   err(field: string): string | null {
     const ctrl = this.form.get(field);
     if (!ctrl || !ctrl.touched || !ctrl.errors) return null;
-    if (ctrl.errors['required']) return 'Champ obligatoire';
-    if (ctrl.errors['email']) return 'Email invalide';
+    if (ctrl.errors['required']) return this.ts.t('nouvelleEcole.errRequired');
+    if (ctrl.errors['email']) return this.ts.t('nouvelleEcole.errEmail');
     if (ctrl.errors['maxlength'])
-      return `Trop long (${ctrl.errors['maxlength'].requiredLength} car. max)`;
-    if (ctrl.errors['pattern']) return 'Format invalide';
-    return 'Valeur invalide';
+      return `${this.ts.t('nouvelleEcole.errMaxlengthPrefix')} (${ctrl.errors['maxlength'].requiredLength} ${this.ts.t('nouvelleEcole.errMaxlengthSuffix')})`;
+    if (ctrl.errors['pattern']) return this.ts.t('nouvelleEcole.errPattern');
+    return this.ts.t('nouvelleEcole.errInvalide');
   }
 
   async utiliserPositionActuelle(): Promise<void> {
@@ -152,12 +159,10 @@ export class NouvelleEcoleComponent implements OnInit {
         longitude: position.longitude,
       });
       this.geoMessage.set(
-        `Position détectée à ${position.accuracy} m près. Elle sera soumise à validation.`,
+        `${this.ts.t('nouvelleEcole.geoDetectee1')} ${position.accuracy} ${this.ts.t('nouvelleEcole.geoDetectee2')}`,
       );
     } catch (error) {
-      this.error.set(
-        error instanceof Error ? error.message : 'Impossible de récupérer la position GPS.',
-      );
+      this.error.set(error instanceof Error ? error.message : this.ts.t('nouvelleEcole.erreurGps'));
     } finally {
       this.geoLocating.set(false);
     }
@@ -166,13 +171,13 @@ export class NouvelleEcoleComponent implements OnInit {
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.error.set("Corrigez les champs en rouge avant d'envoyer.");
+      this.error.set(this.ts.t('nouvelleEcole.erreurChampsRouges'));
       return;
     }
     const latitude = this.form.get('latitude')?.value;
     const longitude = this.form.get('longitude')?.value;
     if ((latitude === null) !== (longitude === null)) {
-      this.error.set('Renseignez la latitude et la longitude ensemble.');
+      this.error.set(this.ts.t('nouvelleEcole.erreurLatLng'));
       return;
     }
     this.saving.set(true);
@@ -198,10 +203,10 @@ export class NouvelleEcoleComponent implements OnInit {
       .subscribe({
         next: (ecole) => {
           this.success.set(
-            `✓ Établissement "${ecole.nom}" créé en prévalidation pilote.` +
+            `✓ ${this.ts.t('nouvelleEcole.succesPrefix')} "${ecole.nom}" ${this.ts.t('nouvelleEcole.succesSuffix')}` +
               (compteCree
-                ? ` Compte ADMIN "${payload.adminEmail}" actif — connexion possible immédiatement.`
-                : ' Aucun compte de connexion créé — à provisionner ensuite.'),
+                ? ` ${this.ts.t('nouvelleEcole.succesCompte1')} "${payload.adminEmail}" ${this.ts.t('nouvelleEcole.succesCompte2')}`
+                : ` ${this.ts.t('nouvelleEcole.succesSansCompte')}`),
           );
           setTimeout(() => void this.router.navigate(['/supervision']), 2200);
         },
@@ -210,7 +215,7 @@ export class NouvelleEcoleComponent implements OnInit {
           this.error.set(
             Array.isArray(message)
               ? message.join(' · ')
-              : (message ?? 'Erreur lors de la création.'),
+              : (message ?? this.ts.t('nouvelleEcole.erreurCreation')),
           );
         },
       });

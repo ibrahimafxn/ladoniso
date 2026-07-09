@@ -7,6 +7,7 @@ import {
   ResultatImport,
 } from '../../core/services/eleves-import-api.service';
 import { TokenStorageService } from '../../core/auth/token-storage.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 type Etape = 'choix' | 'apercu' | 'termine';
 
@@ -26,6 +27,7 @@ export class ImportElevesComponent {
   private api = inject(ElevesImportApiService);
   private tokens = inject(TokenStorageService);
   private router = inject(Router);
+  readonly ts = inject(TranslationService);
 
   etape = signal<Etape>('choix');
   fichier = signal<File | null>(null);
@@ -66,7 +68,7 @@ export class ImportElevesComponent {
   async telechargerModele(): Promise<void> {
     const token = this.tokens.getAccessToken();
     if (!token) {
-      this.error.set('Session expirée — reconnectez-vous.');
+      this.error.set(this.ts.t('importEleves.erreurSession'));
       return;
     }
     try {
@@ -80,7 +82,7 @@ export class ImportElevesComponent {
   analyser(): void {
     const f = this.fichier();
     if (!f) {
-      this.error.set("Sélectionnez d'abord un fichier.");
+      this.error.set(this.ts.t('importEleves.erreurAucunFichier'));
       return;
     }
     this.loading.set(true);
@@ -94,7 +96,8 @@ export class ImportElevesComponent {
           this.filtreErreurs.set(r.enErreur > 0);
           this.etape.set('apercu');
         },
-        error: (err) => this.error.set(err?.error?.message ?? "Échec de l'analyse du fichier."),
+        error: (err) =>
+          this.error.set(err?.error?.message ?? this.ts.t('importEleves.erreurAnalyse')),
       });
   }
 
@@ -112,7 +115,8 @@ export class ImportElevesComponent {
           this.resultat.set(r);
           this.etape.set('termine');
         },
-        error: (err) => this.error.set(err?.error?.message ?? "Échec de l'import."),
+        error: (err) =>
+          this.error.set(err?.error?.message ?? this.ts.t('importEleves.erreurImport')),
       });
   }
 

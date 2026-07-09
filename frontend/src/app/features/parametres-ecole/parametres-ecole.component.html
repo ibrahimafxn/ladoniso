@@ -1,14 +1,11 @@
 <div class="page parametres-ecole">
   <header class="page-header premium-page-header" data-page-icon="🏛️">
-    <h1>Paramètres de l'établissement</h1>
-    <p class="hint">
-      Complétez la fiche signalétique qui alimente les exports STATMEN, SIGE et la cartographie
-      nationale.
-    </p>
+    <h1>{{ ts.t('parametresEcole.title') }}</h1>
+    <p class="hint">{{ ts.t('parametresEcole.hint') }}</p>
   </header>
 
   @if (loading()) {
-    <p class="muted">Chargement…</p>
+    <p class="muted">{{ ts.t('common.loading') }}</p>
   }
 
   @if (status()) {
@@ -24,58 +21,49 @@
   @if (ecole(); as e) {
     <!-- Bloc lecture seule — infos non modifiables -->
     <section class="card readonly">
-      <h2>Identifiants administratifs (non modifiables)</h2>
+      <h2>{{ ts.t('parametresEcole.readonlyTitle') }}</h2>
       <div class="info-grid">
         <div>
-          <span class="info-label">Email administrateur</span>
+          <span class="info-label">{{ ts.t('parametresEcole.adminEmail') }}</span>
           <span class="info-value">{{ e.adminEmail }}</span>
         </div>
         <div>
-          <span class="info-label">Statut</span>
+          <span class="info-label">{{ ts.t('parametresEcole.statut') }}</span>
           <span
             class="info-value"
             [class.badge-active]="e.statut === 'active'"
             [class.badge-trial]="e.statut === 'trial'"
             [class.badge-suspended]="e.statut === 'suspended'"
           >
-            {{
-              e.statut === 'active'
-                ? 'Actif'
-                : e.statut === 'trial'
-                  ? 'Prévalidation pilote'
-                  : 'Suspendu'
-            }}
+            {{ statutEcoleLabel(e.statut) }}
           </span>
         </div>
         <div>
-          <span class="info-label">Pays</span>
-          <span class="info-value">🇨🇮 Côte d'Ivoire</span>
+          <span class="info-label">{{ ts.t('parametresEcole.pays') }}</span>
+          <span class="info-value">🇨🇮 {{ ts.t('parametresEcole.paysValeur') }}</span>
         </div>
         <div>
-          <span class="info-label">Devise</span>
+          <span class="info-label">{{ ts.t('parametresEcole.devise') }}</span>
           <span class="info-value">{{ e.devise }}</span>
         </div>
       </div>
-      <p class="muted-small">Pour modifier ces informations, contactez le support Doniso.</p>
+      <p class="muted-small">{{ ts.t('parametresEcole.supportNote') }}</p>
     </section>
 
     <form class="settings-form" (ngSubmit)="sauvegarder()">
       <section class="card completion-card">
         <div>
-          <h2>Conformité MENA</h2>
-          <p class="hint">
-            Score calculé uniquement sur les renseignements obligatoires pour la fiche
-            établissement, STATMEN, SIGE et la cartographie nationale.
-          </p>
+          <h2>{{ ts.t('parametresEcole.conformiteTitle') }}</h2>
+          <p class="hint">{{ ts.t('parametresEcole.conformiteHint') }}</p>
         </div>
-        <div class="completion-meter" aria-label="Complétude de la fiche établissement">
+        <div class="completion-meter" [attr.aria-label]="ts.t('parametresEcole.completudeAria')">
           <small>{{ complianceStatus() }}</small>
           <span>{{ completion() }}%</span>
           <div><i [style.width.%]="completion()"></i></div>
         </div>
         @if (missingMenaFields().length > 0) {
           <div class="missing-fields">
-            <strong>Champs obligatoires manquants</strong>
+            <strong>{{ ts.t('parametresEcole.champsManquants') }}</strong>
             <ul>
               @for (field of missingMenaFields(); track field) {
                 <li>{{ field }}</li>
@@ -87,45 +75,51 @@
 
       <!-- Formulaire édition -->
       <section class="card">
-        <h2>Identité et contacts</h2>
+        <h2>{{ ts.t('parametresEcole.identiteTitle') }}</h2>
         <p class="required-legend">
-          Les champs marqués <span>Obligatoire MENA</span> entrent dans le score de conformité.
+          {{ ts.t('parametresEcole.requiredLegend1') }}
+          <span>{{ ts.t('parametresEcole.badgeObligatoireMena') }}</span>
+          {{ ts.t('parametresEcole.requiredLegend2') }}
         </p>
         <div class="form-grid">
           <label class="full">
             <span class="field-title">
-              Nom de l'établissement
-              <em [class.is-valid]="menaRequirementValid('nom')">Obligatoire MENA</em>
+              {{ ts.t('parametresEcole.nom') }}
+              <em [class.is-valid]="menaRequirementValid('nom')">{{
+                ts.t('parametresEcole.badgeObligatoireMena')
+              }}</em>
             </span>
             <input
               type="text"
               required
               [value]="form().nom ?? ''"
               (input)="setField('nom', $any($event.target).value)"
-              placeholder="ex: Groupe Scolaire Pilote d'Abidjan"
+              [placeholder]="ts.t('parametresEcole.nomPlaceholder')"
             />
           </label>
 
           <label>
             <span class="field-title">
-              Ville / localité
-              <em [class.is-valid]="menaRequirementValid('ville')">Obligatoire MENA</em>
+              {{ ts.t('parametresEcole.ville') }}
+              <em [class.is-valid]="menaRequirementValid('ville')">{{
+                ts.t('parametresEcole.badgeObligatoireMena')
+              }}</em>
             </span>
             <input
               type="text"
               required
               [value]="form().ville ?? ''"
               (input)="setField('ville', $any($event.target).value)"
-              placeholder="ex: Abidjan"
+              [placeholder]="ts.t('parametresEcole.villePlaceholder')"
             />
           </label>
 
           <label>
             <span class="field-title">
-              Téléphone officiel
-              <em [class.is-valid]="menaRequirementValid('officialContact')"
-                >Tel ou email obligatoire</em
-              >
+              {{ ts.t('parametresEcole.telephoneOfficiel') }}
+              <em [class.is-valid]="menaRequirementValid('officialContact')">{{
+                ts.t('parametresEcole.badgeTelOuEmail')
+              }}</em>
             </span>
             <input
               type="tel"
@@ -137,10 +131,10 @@
 
           <label>
             <span class="field-title">
-              Email officiel
-              <em [class.is-valid]="menaRequirementValid('officialContact')"
-                >Tel ou email obligatoire</em
-              >
+              {{ ts.t('parametresEcole.emailOfficiel') }}
+              <em [class.is-valid]="menaRequirementValid('officialContact')">{{
+                ts.t('parametresEcole.badgeTelOuEmail')
+              }}</em>
             </span>
             <input
               type="email"
@@ -151,7 +145,7 @@
           </label>
 
           <label>
-            Site web
+            {{ ts.t('parametresEcole.siteWeb') }}
             <input
               type="url"
               [value]="form().siteWeb ?? ''"
@@ -161,51 +155,57 @@
           </label>
 
           <label class="full">
-            Adresse postale / indications d'accès
+            {{ ts.t('parametresEcole.adressePostale') }}
             <textarea
               rows="2"
               [value]="form().adresse ?? ''"
               (input)="setField('adresse', $any($event.target).value)"
-              placeholder="ex: Quartier Cocody, Rue des Jardins, BP 1234"
+              [placeholder]="ts.t('parametresEcole.adressePlaceholder')"
             ></textarea>
           </label>
 
           <label>
             <span class="field-title">
-              Type d'établissement
-              <em [class.is-valid]="menaRequirementValid('typeEtablissement')">Obligatoire MENA</em>
+              {{ ts.t('parametresEcole.typeEtablissement') }}
+              <em [class.is-valid]="menaRequirementValid('typeEtablissement')">{{
+                ts.t('parametresEcole.badgeObligatoireMena')
+              }}</em>
             </span>
             <select
               required
               [value]="form().typeEtablissement ?? ''"
               (change)="setField('typeEtablissement', $any($event.target).value)"
             >
-              @for (t of types; track t.value) {
-                <option [value]="t.value">{{ t.label }}</option>
+              @for (t of types; track t) {
+                <option [value]="t">{{ typeLabel(t) }}</option>
               }
             </select>
           </label>
 
           <label>
             <span class="field-title">
-              Type de gestion
-              <em [class.is-valid]="menaRequirementValid('typeGestion')">Obligatoire MENA</em>
+              {{ ts.t('parametresEcole.typeGestion') }}
+              <em [class.is-valid]="menaRequirementValid('typeGestion')">{{
+                ts.t('parametresEcole.badgeObligatoireMena')
+              }}</em>
             </span>
             <select
               required
               [value]="form().typeGestion || 'prive_laic'"
               (change)="setField('typeGestion', $any($event.target).value)"
             >
-              @for (g of gestions; track g.value) {
-                <option [value]="g.value">{{ g.label }}</option>
+              @for (g of gestions; track g) {
+                <option [value]="g">{{ gestionLabel(g) }}</option>
               }
             </select>
           </label>
 
           <label>
             <span class="field-title">
-              Régime
-              <em [class.is-valid]="menaRequirementValid('regime')">Obligatoire MENA</em>
+              {{ ts.t('parametresEcole.regime') }}
+              <em [class.is-valid]="menaRequirementValid('regime')">{{
+                ts.t('parametresEcole.badgeObligatoireMena')
+              }}</em>
             </span>
             <select
               name="regime"
@@ -213,9 +213,9 @@
               [ngModel]="form().regime ?? ''"
               (ngModelChange)="setNullableSelectField('regime', $event)"
             >
-              <option value="">— Non précisé —</option>
-              @for (regime of regimes; track regime.value) {
-                <option [value]="regime.value">{{ regime.label }}</option>
+              <option value="">{{ ts.t('parametresEcole.nonPrecise') }}</option>
+              @for (regime of regimes; track regime) {
+                <option [value]="regime">{{ regimeLabel(regime) }}</option>
               }
             </select>
           </label>
@@ -223,41 +223,41 @@
       </section>
 
       <section class="card">
-        <h2>Références MENA-CI</h2>
+        <h2>{{ ts.t('parametresEcole.referencesTitle') }}</h2>
         <div class="form-grid">
           <label>
             <span class="field-title">
-              Code établissement ministère
-              <em [class.is-valid]="menaRequirementValid('officialCode')"
-                >Code ministère ou STATMEN obligatoire</em
-              >
+              {{ ts.t('parametresEcole.codeMinistere') }}
+              <em [class.is-valid]="menaRequirementValid('officialCode')">{{
+                ts.t('parametresEcole.badgeCodeMinistereOuStatmen')
+              }}</em>
             </span>
             <input
               type="text"
               [value]="form().codeEtablissementMinisteriel ?? ''"
               (input)="setField('codeEtablissementMinisteriel', $any($event.target).value)"
-              placeholder="ex: ETAB-CI-ABJ-000123"
+              placeholder="ETAB-CI-ABJ-000123"
             />
           </label>
 
           <label>
             <span class="field-title">
-              Code STATMEN
-              <em [class.is-valid]="menaRequirementValid('officialCode')"
-                >Code ministère ou STATMEN obligatoire</em
-              >
+              {{ ts.t('parametresEcole.codeStatmen') }}
+              <em [class.is-valid]="menaRequirementValid('officialCode')">{{
+                ts.t('parametresEcole.badgeCodeMinistereOuStatmen')
+              }}</em>
             </span>
             <input
               type="text"
               [value]="form().codeStatmen ?? ''"
               (input)="setField('codeStatmen', $any($event.target).value)"
-              placeholder="ex: STATMEN-000123"
+              placeholder="STATMEN-000123"
             />
           </label>
 
           <label>
             <span class="field-title">
-              Numéro d'agrément
+              {{ ts.t('parametresEcole.numeroAgrement') }}
               <em [class.is-valid]="menaRequirementValid('numeroAgrement')">
                 {{ numeroAgrementBadgeLabel() }}
               </em>
@@ -266,14 +266,16 @@
               type="text"
               [value]="form().numeroAgrement ?? ''"
               (input)="setField('numeroAgrement', $any($event.target).value)"
-              placeholder="ex: AG-2018-0042"
+              placeholder="AG-2018-0042"
             />
           </label>
 
           <label>
             <span class="field-title">
-              Date d'ouverture
-              <em [class.is-valid]="menaRequirementValid('dateOuverture')">Obligatoire MENA</em>
+              {{ ts.t('parametresEcole.dateOuverture') }}
+              <em [class.is-valid]="menaRequirementValid('dateOuverture')">{{
+                ts.t('parametresEcole.badgeObligatoireMena')
+              }}</em>
             </span>
             <input
               type="date"
@@ -285,91 +287,97 @@
 
           <label>
             <span class="field-title">
-              Code IEPP
-              <em [class.is-valid]="menaRequirementValid('codeIepp')">Obligatoire MENA</em>
+              {{ ts.t('parametresEcole.codeIepp') }}
+              <em [class.is-valid]="menaRequirementValid('codeIepp')">{{
+                ts.t('parametresEcole.badgeObligatoireMena')
+              }}</em>
             </span>
             <input
               type="text"
               required
               [value]="form().codeIepp ?? ''"
               (input)="setField('codeIepp', $any($event.target).value)"
-              placeholder="ex: IEPP-ABJ-1-ADJAME-220-LOGEMENTS"
+              placeholder="IEPP-ABJ-1-ADJAME-220-LOGEMENTS"
             />
           </label>
 
           <label>
             <span class="field-title">
-              DRENA
-              <em [class.is-valid]="menaRequirementValid('regionDrena')">Obligatoire MENA</em>
+              {{ ts.t('parametresEcole.drena') }}
+              <em [class.is-valid]="menaRequirementValid('regionDrena')">{{
+                ts.t('parametresEcole.badgeObligatoireMena')
+              }}</em>
             </span>
             <input
               type="text"
               required
               [value]="form().regionDrena ?? ''"
               (input)="setField('regionDrena', $any($event.target).value)"
-              placeholder="ex: Abidjan 1, Bouaké, Korhogo…"
+              [placeholder]="ts.t('parametresEcole.drenaPlaceholder')"
             />
           </label>
         </div>
       </section>
 
       <section class="card">
-        <h2>Rattachement territorial</h2>
+        <h2>{{ ts.t('parametresEcole.territorialTitle') }}</h2>
         <div class="form-grid">
           <label>
-            Département
+            {{ ts.t('parametresEcole.departement') }}
             <input
               type="text"
               [value]="form().departement ?? ''"
               (input)="setField('departement', $any($event.target).value)"
-              placeholder="ex: Abidjan"
+              placeholder="Abidjan"
             />
           </label>
 
           <label>
             <span class="field-title">
-              Sous-préfecture
-              <em [class.is-valid]="menaRequirementValid('territory')"
-                >Commune ou sous-préfecture obligatoire</em
-              >
+              {{ ts.t('parametresEcole.sousPrefecture') }}
+              <em [class.is-valid]="menaRequirementValid('territory')">{{
+                ts.t('parametresEcole.badgeCommuneOuSousPrefecture')
+              }}</em>
             </span>
             <input
               type="text"
               [value]="form().sousPrefecture ?? ''"
               (input)="setField('sousPrefecture', $any($event.target).value)"
-              placeholder="ex: Cocody"
+              placeholder="Cocody"
             />
           </label>
 
           <label>
             <span class="field-title">
-              Commune
-              <em [class.is-valid]="menaRequirementValid('territory')"
-                >Commune ou sous-préfecture obligatoire</em
-              >
+              {{ ts.t('parametresEcole.commune') }}
+              <em [class.is-valid]="menaRequirementValid('territory')">{{
+                ts.t('parametresEcole.badgeCommuneOuSousPrefecture')
+              }}</em>
             </span>
             <input
               type="text"
               [value]="form().commune ?? ''"
               (input)="setField('commune', $any($event.target).value)"
-              placeholder="ex: Cocody"
+              placeholder="Cocody"
             />
           </label>
 
           <label>
-            Quartier / village
+            {{ ts.t('parametresEcole.quartier') }}
             <input
               type="text"
               [value]="form().quartier ?? ''"
               (input)="setField('quartier', $any($event.target).value)"
-              placeholder="ex: Angré 8e tranche"
+              placeholder="Angré 8e tranche"
             />
           </label>
 
           <label>
             <span class="field-title">
-              Zone d'implantation
-              <em [class.is-valid]="menaRequirementValid('zoneImplantation')">Obligatoire MENA</em>
+              {{ ts.t('parametresEcole.zoneImplantation') }}
+              <em [class.is-valid]="menaRequirementValid('zoneImplantation')">{{
+                ts.t('parametresEcole.badgeObligatoireMena')
+              }}</em>
             </span>
             <select
               name="zoneImplantation"
@@ -377,9 +385,9 @@
               [ngModel]="form().zoneImplantation ?? ''"
               (ngModelChange)="setNullableSelectField('zoneImplantation', $event)"
             >
-              <option value="">— Non précisée —</option>
-              @for (zone of zones; track zone.value) {
-                <option [value]="zone.value">{{ zone.label }}</option>
+              <option value="">{{ ts.t('parametresEcole.nonPrecisee') }}</option>
+              @for (zone of zones; track zone) {
+                <option [value]="zone">{{ zoneLabel(zone) }}</option>
               }
             </select>
           </label>
@@ -387,28 +395,30 @@
       </section>
 
       <section class="card">
-        <h2>Direction</h2>
+        <h2>{{ ts.t('parametresEcole.directionTitle') }}</h2>
         <div class="form-grid">
           <label>
             <span class="field-title">
-              Nom du directeur / responsable
-              <em [class.is-valid]="menaRequirementValid('directeurNom')">Obligatoire MENA</em>
+              {{ ts.t('parametresEcole.directeurNom') }}
+              <em [class.is-valid]="menaRequirementValid('directeurNom')">{{
+                ts.t('parametresEcole.badgeObligatoireMena')
+              }}</em>
             </span>
             <input
               type="text"
               required
               [value]="form().directeurNom ?? ''"
               (input)="setField('directeurNom', $any($event.target).value)"
-              placeholder="Nom et prénoms"
+              [placeholder]="ts.t('parametresEcole.directeurNomPlaceholder')"
             />
           </label>
 
           <label>
             <span class="field-title">
-              Téléphone direction
-              <em [class.is-valid]="menaRequirementValid('directionContact')"
-                >Tel ou email direction obligatoire</em
-              >
+              {{ ts.t('parametresEcole.directeurTelephone') }}
+              <em [class.is-valid]="menaRequirementValid('directionContact')">{{
+                ts.t('parametresEcole.badgeTelOuEmailDirection')
+              }}</em>
             </span>
             <input
               type="tel"
@@ -420,10 +430,10 @@
 
           <label>
             <span class="field-title">
-              Email direction
-              <em [class.is-valid]="menaRequirementValid('directionContact')"
-                >Tel ou email direction obligatoire</em
-              >
+              {{ ts.t('parametresEcole.directeurEmail') }}
+              <em [class.is-valid]="menaRequirementValid('directionContact')">{{
+                ts.t('parametresEcole.badgeTelOuEmailDirection')
+              }}</em>
             </span>
             <input
               type="email"
@@ -436,15 +446,12 @@
       </section>
 
       <section class="card">
-        <h2>Géolocalisation de l'établissement</h2>
+        <h2>{{ ts.t('parametresEcole.geoTitle') }}</h2>
         <div class="geo-panel">
           <div class="geo-panel__intro">
             <div>
-              <strong>Position GPS du site principal</strong>
-              <p>
-                Capturez la position depuis l'établissement. Elle apparaîtra sur la carte nationale
-                après validation par la supervision.
-              </p>
+              <strong>{{ ts.t('parametresEcole.geoPositionTitre') }}</strong>
+              <p>{{ ts.t('parametresEcole.geoPositionTexte') }}</p>
             </div>
             <span class="geo-status">{{ geolocationLabel() }}</span>
           </div>
@@ -452,8 +459,10 @@
           <div class="form-grid">
             <label>
               <span class="field-title">
-                Latitude
-                <em [class.is-valid]="menaRequirementValid('gps')">GPS complet obligatoire</em>
+                {{ ts.t('parametresEcole.latitude') }}
+                <em [class.is-valid]="menaRequirementValid('gps')">{{
+                  ts.t('parametresEcole.badgeGpsComplet')
+                }}</em>
               </span>
               <input
                 type="number"
@@ -463,13 +472,15 @@
                 step="0.000001"
                 [value]="form().latitude ?? ''"
                 (input)="setField('latitude', coordinateValue($any($event.target).value))"
-                placeholder="ex: 5.348404"
+                placeholder="5.348404"
               />
             </label>
             <label>
               <span class="field-title">
-                Longitude
-                <em [class.is-valid]="menaRequirementValid('gps')">GPS complet obligatoire</em>
+                {{ ts.t('parametresEcole.longitude') }}
+                <em [class.is-valid]="menaRequirementValid('gps')">{{
+                  ts.t('parametresEcole.badgeGpsComplet')
+                }}</em>
               </span>
               <input
                 type="number"
@@ -479,7 +490,7 @@
                 step="0.000001"
                 [value]="form().longitude ?? ''"
                 (input)="setField('longitude', coordinateValue($any($event.target).value))"
-                placeholder="ex: -4.017107"
+                placeholder="-4.017107"
               />
             </label>
           </div>
@@ -490,7 +501,11 @@
             (click)="localiserEcole()"
             [disabled]="geoLocating() || saving()"
           >
-            {{ geoLocating() ? 'Recherche GPS…' : 'Utiliser ma position actuelle' }}
+            {{
+              geoLocating()
+                ? ts.t('parametresEcole.rechercheGps')
+                : ts.t('parametresEcole.positionActuelle')
+            }}
           </button>
 
           @if (geoMessage()) {
@@ -501,28 +516,25 @@
 
       <div class="form-actions">
         <button type="button" class="btn btn-secondary" (click)="charger()" [disabled]="saving()">
-          Annuler les modifications
+          {{ ts.t('parametresEcole.annulerModifications') }}
         </button>
         <button type="submit" class="btn btn-primary" [disabled]="saving() || loading()">
-          {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          {{ saving() ? ts.t('parametresEcole.enregistrement') : ts.t('common.save') }}
         </button>
       </div>
     </form>
 
     <section class="card">
-      <h2>Branding du portail école</h2>
-      <p class="hint">
-        Ces visuels seront utilisés sur la page de connexion SaaS de votre établissement. Le portail
-        ministère reste séparé.
-      </p>
+      <h2>{{ ts.t('parametresEcole.brandingTitle') }}</h2>
+      <p class="hint">{{ ts.t('parametresEcole.brandingHint') }}</p>
 
       <div class="branding-grid">
         <div class="branding-card">
-          <span class="branding-label">Logo école</span>
+          <span class="branding-label">{{ ts.t('parametresEcole.logoEcole') }}</span>
           @if (e.logoUrl) {
             <img class="branding-logo-preview" [src]="e.logoUrl" [alt]="e.nom" />
           } @else {
-            <div class="branding-logo-placeholder">Aucun logo</div>
+            <div class="branding-logo-placeholder">{{ ts.t('parametresEcole.aucunLogo') }}</div>
           }
           <label class="branding-upload">
             <input
@@ -530,23 +542,27 @@
               accept="image/jpeg,image/png,image/webp"
               (change)="uploadLogo($event)"
             />
-            <span>{{ logoUploading() ? 'Téléversement…' : 'Choisir un logo' }}</span>
+            <span>{{
+              logoUploading()
+                ? ts.t('parametresEcole.televersement')
+                : ts.t('parametresEcole.choisirLogo')
+            }}</span>
           </label>
         </div>
 
         <div class="branding-card branding-card--visual">
-          <span class="branding-label">Visuel marketing login</span>
+          <span class="branding-label">{{ ts.t('parametresEcole.visuelMarketing') }}</span>
           @if (e.loginMarketingUrl) {
             <img
               class="branding-hero-preview"
               [src]="e.loginMarketingUrl"
-              [alt]="'Visuel ' + e.nom"
+              [alt]="ts.t('parametresEcole.visuelAltPrefix') + ' ' + e.nom"
             />
           } @else {
             <div class="branding-hero-preview branding-hero-preview--placeholder">
               <img
                 src="assets/images/login-school-marketing.jpg"
-                alt="Visuel marketing par défaut"
+                [alt]="ts.t('parametresEcole.visuelDefautAlt')"
               />
             </div>
           }
@@ -556,7 +572,11 @@
               accept="image/jpeg,image/png,image/webp"
               (change)="uploadLoginVisual($event)"
             />
-            <span>{{ visualUploading() ? 'Téléversement…' : 'Choisir un visuel login' }}</span>
+            <span>{{
+              visualUploading()
+                ? ts.t('parametresEcole.televersement')
+                : ts.t('parametresEcole.choisirVisuel')
+            }}</span>
           </label>
         </div>
       </div>

@@ -1,19 +1,21 @@
 <div class="page-container np-page abonn-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">Abonnement</h1>
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('abonnement.title') }}</h1>
       <span class="np-appbar__action"></span>
     </div>
   </header>
 
   <div class="np-large-title premium-page-header" data-page-icon="💎">
-    <h1>Mon abonnement</h1>
-    <p>Plan en cours, offres et historique de paiements</p>
+    <h1>{{ ts.t('abonnement.heroTitle') }}</h1>
+    <p>{{ ts.t('abonnement.heroSubtitle') }}</p>
   </div>
 
   @if (loading()) {
-    <p class="np-loading">Chargement…</p>
+    <p class="np-loading">{{ ts.t('common.loading') }}</p>
   } @else {
     @if (error()) {
       <section class="np-section">
@@ -23,7 +25,7 @@
 
     <!-- Statut courant -->
     <section class="np-section">
-      <div class="np-section__header">État</div>
+      <div class="np-section__header">{{ ts.t('abonnement.statut') }}</div>
       <div class="np-list">
         <div class="np-row">
           <span
@@ -34,49 +36,59 @@
           </span>
           <div class="np-row__body">
             @if (isActif()) {
-              <span class="np-row__title">Abonnement actif — {{ statut()?.plan | uppercase }}</span>
-              <span class="np-row__subtitle">Expire le {{ formatDate(statut()?.dateFin) }}</span>
+              <span class="np-row__title"
+                >{{ ts.t('abonnement.actif') }} — {{ statut()?.plan | uppercase }}</span
+              >
+              <span class="np-row__subtitle"
+                >{{ ts.t('abonnement.expireLe') }} {{ formatDate(statut()?.dateFin) }}</span
+              >
             } @else {
-              <span class="np-row__title">Aucun abonnement actif</span>
-              <span class="np-row__subtitle">Choisissez un plan pour accéder à tout</span>
+              <span class="np-row__title">{{ ts.t('abonnement.aucunActif') }}</span>
+              <span class="np-row__subtitle">{{ ts.t('abonnement.choisirPlan') }}</span>
             }
           </div>
         </div>
       </div>
       @if (joursRestants() !== null && joursRestants()! <= 7) {
         <div class="np-section__footer abonn-renewal">
-          Il vous reste <strong>{{ joursRestants() }} jour(s)</strong> — pensez à renouveler.
+          {{ ts.t('abonnement.ilVousReste') }}
+          <strong>{{ joursRestants() }} {{ ts.t('abonnement.jours') }}</strong>
+          {{ ts.t('abonnement.penserRenouveler') }}
         </div>
       }
     </section>
 
     <!-- Plans -->
     <section class="np-section">
-      <div class="np-section__header">Nos offres</div>
+      <div class="np-section__header">{{ ts.t('abonnement.nosOffres') }}</div>
       <div class="abonn-plans-grid">
         @for (plan of plans(); track plan.id) {
           <article class="np-card abonn-plan" [class.abonn-plan--premium]="plan.id === 'premium'">
             @if (plan.id === 'premium') {
-              <span class="np-badge np-badge--orange abonn-plan__badge">Recommandé</span>
+              <span class="np-badge np-badge--orange abonn-plan__badge">{{
+                ts.t('abonnement.recommande')
+              }}</span>
             }
             <h3 class="abonn-plan__title">{{ plan.label }}</h3>
             <p class="abonn-plan__price">
-              <span class="abonn-plan__amount">{{ plan.montant.toLocaleString('fr-FR') }}</span>
-              <span class="abonn-plan__devise">{{ plan.devise }} / mois</span>
+              <span class="abonn-plan__amount">{{ formatNombre(plan.montant) }}</span>
+              <span class="abonn-plan__devise"
+                >{{ plan.devise }} {{ ts.t('abonnement.parMois') }}</span
+              >
             </p>
             <ul class="abonn-plan__features">
               @if (plan.id === 'standard') {
-                <li>Gestion des élèves &amp; sections</li>
-                <li>Présences &amp; pointage</li>
-                <li>Messagerie parents</li>
-                <li>Bulletins scolaires</li>
+                <li>{{ ts.t('abonnement.features.gestionEleves') }}</li>
+                <li>{{ ts.t('abonnement.features.presencesPointage') }}</li>
+                <li>{{ ts.t('abonnement.features.messagerieParents') }}</li>
+                <li>{{ ts.t('abonnement.features.bulletinsScolaires') }}</li>
               }
               @if (plan.id === 'premium') {
-                <li>Tout le plan Standard</li>
-                <li>Galerie photos &amp; portfolio</li>
-                <li>Notifications automatiques</li>
-                <li>Export &amp; statistiques avancés</li>
-                <li>Animations pédagogiques B06</li>
+                <li>{{ ts.t('abonnement.features.toutStandard') }}</li>
+                <li>{{ ts.t('abonnement.features.galeriePortfolio') }}</li>
+                <li>{{ ts.t('abonnement.features.notificationsAuto') }}</li>
+                <li>{{ ts.t('abonnement.features.exportStats') }}</li>
+                <li>{{ ts.t('abonnement.features.animationsB06') }}</li>
               }
             </ul>
             <button
@@ -86,20 +98,20 @@
               [disabled]="paying()"
               (click)="souscrire(plan.id)"
             >
-              {{ paying() ? 'Redirection…' : 'Souscrire' }}
+              {{ paying() ? ts.t('abonnement.redirection') : ts.t('abonnement.souscrire') }}
             </button>
           </article>
         }
       </div>
       <div class="np-section__footer">
-        Paiement sécurisé via CinetPay — Mobile Money, carte bancaire.
+        {{ ts.t('abonnement.paiementSecurise') }}
       </div>
     </section>
 
     <!-- Historique -->
     @if (historique().length > 0) {
       <section class="np-section">
-        <div class="np-section__header">Historique des paiements</div>
+        <div class="np-section__header">{{ ts.t('abonnement.historiqueTitre') }}</div>
         <div class="np-list">
           @for (p of historique(); track p._id) {
             <div class="np-row">

@@ -2,12 +2,9 @@
   <header class="hero premium-page-header import-page-hero">
     <div class="import-page-hero__icon" aria-hidden="true">🎒</div>
     <div class="import-page-hero__copy">
-      <span class="eyebrow">ONBOARDING — IMPORT EN MASSE</span>
-      <h1>Importer des élèves</h1>
-      <p class="sous-titre">
-        Enrôlez tout votre effectif en une fois depuis un fichier Excel. Les données sont vérifiées
-        ligne par ligne avant tout enregistrement.
-      </p>
+      <span class="eyebrow">{{ ts.t('importEleves.eyebrow') }}</span>
+      <h1>{{ ts.t('importEleves.title') }}</h1>
+      <p class="sous-titre">{{ ts.t('importEleves.sousTitre') }}</p>
     </div>
   </header>
 
@@ -17,24 +14,28 @@
 
   <!-- Fil d'étapes -->
   <ol class="steps">
-    <li [class.active]="etape() === 'choix'" [class.done]="etape() !== 'choix'">1. Fichier</li>
-    <li [class.active]="etape() === 'apercu'" [class.done]="etape() === 'termine'">
-      2. Vérification
+    <li [class.active]="etape() === 'choix'" [class.done]="etape() !== 'choix'">
+      {{ ts.t('importEleves.step1') }}
     </li>
-    <li [class.active]="etape() === 'termine'">3. Import</li>
+    <li [class.active]="etape() === 'apercu'" [class.done]="etape() === 'termine'">
+      {{ ts.t('importEleves.step2') }}
+    </li>
+    <li [class.active]="etape() === 'termine'">{{ ts.t('importEleves.step3') }}</li>
   </ol>
 
   <!-- ─── Étape 1 — Choix du fichier ─────────────────────────────────────── -->
   @if (etape() === 'choix') {
     <section class="card">
-      <h2>1. Préparez puis déposez votre fichier</h2>
+      <h2>{{ ts.t('importEleves.etape1Titre') }}</h2>
 
       <div class="modele-bloc">
         <div>
-          <strong>Pas encore de fichier ?</strong>
-          <p>Téléchargez le modèle Excel : il contient les colonnes attendues et 2 exemples.</p>
+          <strong>{{ ts.t('importEleves.pasDeFichier') }}</strong>
+          <p>{{ ts.t('importEleves.modeleTexte') }}</p>
         </div>
-        <button class="btn-ghost" (click)="telechargerModele()">⬇ Télécharger le modèle</button>
+        <button class="btn-ghost" (click)="telechargerModele()">
+          ⬇ {{ ts.t('importEleves.telechargerModele') }}
+        </button>
       </div>
 
       <div
@@ -46,13 +47,17 @@
       >
         @if (fichier(); as f) {
           <p class="fichier-nom">📄 {{ f.name }}</p>
-          <p class="fichier-taille">{{ (f.size / 1024).toFixed(0) }} Ko</p>
-          <button class="btn-lien" (click)="fichier.set(null)">Changer de fichier</button>
+          <p class="fichier-taille">
+            {{ (f.size / 1024).toFixed(0) }} {{ ts.t('importEleves.ko') }}
+          </p>
+          <button class="btn-lien" (click)="fichier.set(null)">
+            {{ ts.t('importEleves.changerFichier') }}
+          </button>
         } @else {
-          <p class="dz-titre">Glissez votre fichier Excel ici</p>
-          <p class="dz-sub">ou</p>
+          <p class="dz-titre">{{ ts.t('importEleves.glisserFichier') }}</p>
+          <p class="dz-sub">{{ ts.t('importEleves.ou') }}</p>
           <label class="btn-ghost">
-            Parcourir…
+            {{ ts.t('importEleves.parcourir') }}
             <input type="file" accept=".xlsx,.xls" hidden (change)="onFichierChoisi($event)" />
           </label>
         }
@@ -60,7 +65,9 @@
 
       <div class="actions">
         <button class="btn-primary" (click)="analyser()" [disabled]="!fichier() || loading()">
-          {{ loading() ? 'Analyse…' : 'Vérifier le fichier →' }}
+          {{
+            loading() ? ts.t('importEleves.analyseEnCours') : ts.t('importEleves.verifierFichier')
+          }}
         </button>
       </div>
     </section>
@@ -69,27 +76,31 @@
   <!-- ─── Étape 2 — Aperçu validé ────────────────────────────────────────── -->
   @if (etape() === 'apercu' && resultat(); as r) {
     <section class="card">
-      <h2>2. Vérification — {{ r.total }} ligne(s) analysée(s)</h2>
+      <h2>
+        {{ ts.t('importEleves.etape2Titre') }} — {{ r.total }}
+        {{ ts.t('importEleves.lignesAnalysees') }}
+      </h2>
 
       <div class="bilan">
         <div class="pastille ok">
           <span class="nb">{{ r.valides }}</span
-          ><span>prêt(s) à importer</span>
+          ><span>{{ ts.t('importEleves.pretsAImporter') }}</span>
         </div>
         <div class="pastille err" [class.zero]="r.enErreur === 0">
           <span class="nb">{{ r.enErreur }}</span
-          ><span>en erreur</span>
+          ><span>{{ ts.t('importEleves.enErreur') }}</span>
         </div>
         <div class="pastille warn" [class.zero]="r.doublons === 0">
           <span class="nb">{{ r.doublons }}</span
-          ><span>doublon(s)</span>
+          ><span>{{ ts.t('importEleves.doublons') }}</span>
         </div>
       </div>
 
       @if (r.enErreur > 0) {
         <p class="hint">
-          Les lignes en erreur seront <strong>ignorées</strong> lors de l'import. Corrigez-les dans
-          le fichier puis relancez la vérification, ou poursuivez sans elles.
+          {{ ts.t('importEleves.hintErreurs1') }}
+          <strong>{{ ts.t('importEleves.hintErreursIgnorees') }}</strong>
+          {{ ts.t('importEleves.hintErreurs2') }}
         </p>
         <label class="filtre">
           <input
@@ -97,7 +108,7 @@
             [checked]="filtreErreurs()"
             (change)="filtreErreurs.set(!filtreErreurs())"
           />
-          N'afficher que les lignes en erreur
+          {{ ts.t('importEleves.filtreErreurs') }}
         </label>
       }
 
@@ -105,14 +116,14 @@
         <table class="table-import">
           <thead>
             <tr>
-              <th>Ligne</th>
-              <th>Prénom</th>
-              <th>Nom</th>
-              <th>Naissance</th>
-              <th>Genre</th>
-              <th>Classe</th>
-              <th>Nationalité</th>
-              <th>État</th>
+              <th>{{ ts.t('importEleves.colLigne') }}</th>
+              <th>{{ ts.t('importEleves.colPrenom') }}</th>
+              <th>{{ ts.t('importEleves.colNom') }}</th>
+              <th>{{ ts.t('importEleves.colNaissance') }}</th>
+              <th>{{ ts.t('importEleves.colGenre') }}</th>
+              <th>{{ ts.t('importEleves.colClasse') }}</th>
+              <th>{{ ts.t('importEleves.colNationalite') }}</th>
+              <th>{{ ts.t('importEleves.colEtat') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -127,7 +138,7 @@
                 <td>{{ l.nationalite }}</td>
                 <td>
                   @if (l.valide) {
-                    <span class="tag tag-ok">✓ Valide</span>
+                    <span class="tag tag-ok">✓ {{ ts.t('importEleves.valide') }}</span>
                   } @else {
                     <span class="tag tag-err" [title]="l.erreurs.join(' · ')">
                       ✗ {{ l.erreurs.join(' · ') }}
@@ -142,10 +153,18 @@
 
       <div class="actions">
         <button class="btn-ghost" (click)="recommencer()" [disabled]="loading()">
-          ← Changer de fichier
+          ← {{ ts.t('importEleves.changerFichier') }}
         </button>
         <button class="btn-primary" (click)="confirmer()" [disabled]="loading() || r.valides === 0">
-          {{ loading() ? 'Import…' : 'Importer ' + r.valides + ' élève(s) →' }}
+          {{
+            loading()
+              ? ts.t('importEleves.importEnCours')
+              : ts.t('importEleves.importer') +
+                ' ' +
+                r.valides +
+                ' ' +
+                ts.t('importEleves.elevesSuffixe')
+          }}
         </button>
       </div>
     </section>
@@ -154,16 +173,20 @@
   <!-- ─── Étape 3 — Terminé ──────────────────────────────────────────────── -->
   @if (etape() === 'termine' && resultat(); as r) {
     <section class="card succes">
-      <h2>✅ Import terminé</h2>
+      <h2>✅ {{ ts.t('importEleves.importTermine') }}</h2>
       <p class="resume">
-        <strong>{{ r.importes }}</strong> élève(s) ont été ajoutés à l'établissement.
+        <strong>{{ r.importes }}</strong> {{ ts.t('importEleves.resumeAjoutes') }}
         @if (r.enErreur > 0) {
-          {{ r.enErreur }} ligne(s) en erreur ont été ignorées.
+          {{ r.enErreur }} {{ ts.t('importEleves.resumeIgnorees') }}
         }
       </p>
       <div class="actions">
-        <button class="btn-ghost" (click)="recommencer()">Importer un autre fichier</button>
-        <button class="btn-primary" (click)="versListeEleves()">Voir la liste des élèves →</button>
+        <button class="btn-ghost" (click)="recommencer()">
+          {{ ts.t('importEleves.importerAutre') }}
+        </button>
+        <button class="btn-primary" (click)="versListeEleves()">
+          {{ ts.t('importEleves.voirListe') }}
+        </button>
       </div>
     </section>
   }

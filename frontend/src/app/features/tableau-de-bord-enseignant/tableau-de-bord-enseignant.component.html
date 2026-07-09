@@ -259,7 +259,7 @@
                 <div>
                   <div class="t-section-chip__nom">{{ s.nom }}</div>
                   <div class="t-section-chip__meta">
-                    {{ mesEleves().length }} / {{ s.capacite }} élèves
+                    {{ mesEleves().length }} / {{ s.capacite }} {{ ts.t('tdb.eleves') }}
                   </div>
                 </div>
               </div>
@@ -272,8 +272,8 @@
       @if (mesSections().length > 0) {
         <div class="t-section">
           <div class="t-section__header">
-            <h2 class="t-section__title">🔍 Élèves à suivre</h2>
-            <a routerLink="/acquis" class="t-section__link">Voir les acquis →</a>
+            <h2 class="t-section__title">🔍 {{ ts.t('tdb.elevesASuivre') }}</h2>
+            <a routerLink="/acquis" class="t-section__link">{{ ts.t('tdb.voirAcquis') }} →</a>
           </div>
           <app-alertes-pedagogiques [sectionId]="mesSections()[0]._id" [periode]="quickPeriode()" />
         </div>
@@ -283,8 +283,8 @@
       @if (mesSections().length > 0) {
         <div class="t-section">
           <div class="t-section__header">
-            <h2 class="t-section__title">🕸️ Radar de la classe</h2>
-            <a routerLink="/acquis" class="t-section__link">Détail acquis →</a>
+            <h2 class="t-section__title">🕸️ {{ ts.t('tdb.radarClasse') }}</h2>
+            <a routerLink="/acquis" class="t-section__link">{{ ts.t('tdb.detailAcquis') }} →</a>
           </div>
           <app-radar-classe [sectionId]="mesSections()[0]._id" [periode]="quickPeriode()" />
         </div>
@@ -294,15 +294,15 @@
       @if (evenements().length > 0) {
         <div class="t-section">
           <div class="t-section__header">
-            <h2 class="t-section__title">📅 Prochains événements</h2>
-            <a routerLink="/agenda" class="t-section__link">Voir l'agenda →</a>
+            <h2 class="t-section__title">📅 {{ ts.t('tdb.prochainsEvenements') }}</h2>
+            <a routerLink="/agenda" class="t-section__link">{{ ts.t('tdb.voirLagenda') }} →</a>
           </div>
           <div class="t-events">
             @for (evt of evenements(); track evt._id) {
               <div class="t-event">
                 <div class="t-event__bar" [style.background]="typeColor(evt.type)"></div>
                 <div class="t-event__body">
-                  <div class="t-event__type">{{ typeLabels[evt.type] }}</div>
+                  <div class="t-event__type">{{ ts.t('eventTypes.' + evt.type) }}</div>
                   <div class="t-event__titre">{{ evt.titre }}</div>
                   <div class="t-event__date">{{ formatDate(evt.dateDebut) }}</div>
                 </div>

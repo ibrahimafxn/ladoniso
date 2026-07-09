@@ -7,6 +7,7 @@ import {
   ResultatImportEnseignants,
 } from '../../core/services/enseignants-import-api.service';
 import { TokenStorageService } from '../../core/auth/token-storage.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 type Etape = 'choix' | 'apercu' | 'termine';
 
@@ -26,6 +27,7 @@ export class ImportEnseignantsComponent {
   private api = inject(EnseignantsImportApiService);
   private tokens = inject(TokenStorageService);
   private router = inject(Router);
+  readonly ts = inject(TranslationService);
 
   etape = signal<Etape>('choix');
   fichier = signal<File | null>(null);
@@ -64,7 +66,7 @@ export class ImportEnseignantsComponent {
   async telechargerModele(): Promise<void> {
     const token = this.tokens.getAccessToken();
     if (!token) {
-      this.error.set('Session expirée — reconnectez-vous.');
+      this.error.set(this.ts.t('importEnseignants.erreurSession'));
       return;
     }
     try {
@@ -77,7 +79,7 @@ export class ImportEnseignantsComponent {
   analyser(): void {
     const f = this.fichier();
     if (!f) {
-      this.error.set("Sélectionnez d'abord un fichier.");
+      this.error.set(this.ts.t('importEnseignants.erreurAucunFichier'));
       return;
     }
     this.loading.set(true);
@@ -91,7 +93,8 @@ export class ImportEnseignantsComponent {
           this.filtreErreurs.set(r.enErreur > 0);
           this.etape.set('apercu');
         },
-        error: (err) => this.error.set(err?.error?.message ?? "Échec de l'analyse."),
+        error: (err) =>
+          this.error.set(err?.error?.message ?? this.ts.t('importEnseignants.erreurAnalyse')),
       });
   }
 
@@ -108,7 +111,8 @@ export class ImportEnseignantsComponent {
           this.resultat.set(r);
           this.etape.set('termine');
         },
-        error: (err) => this.error.set(err?.error?.message ?? "Échec de l'import."),
+        error: (err) =>
+          this.error.set(err?.error?.message ?? this.ts.t('importEnseignants.erreurImport')),
       });
   }
 

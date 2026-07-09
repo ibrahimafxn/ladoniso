@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { MfaApiService } from '../../core/services/mfa-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 /**
  * Page d'enrôlement MFA — SEC-08.
@@ -24,6 +25,7 @@ export class SecuriteMfaComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
   private location = inject(Location);
+  readonly ts = inject(TranslationService);
 
   goBack(): void {
     this.location.back();
@@ -58,7 +60,7 @@ export class SecuriteMfaComponent {
           this.step.set('activate');
         },
         error: (err) => {
-          this.error.set(err?.error?.message ?? "Impossible de démarrer l'enrôlement.");
+          this.error.set(err?.error?.message ?? this.ts.t('securiteMfa.erreurEnrolement'));
           this.step.set('idle');
         },
       });
@@ -67,7 +69,7 @@ export class SecuriteMfaComponent {
   valider(): void {
     const c = this.code().trim();
     if (!/^\d{6}$/.test(c)) {
-      this.error.set('Le code doit comporter 6 chiffres.');
+      this.error.set(this.ts.t('securiteMfa.erreurFormatCode'));
       return;
     }
     this.loading.set(true);
@@ -84,7 +86,8 @@ export class SecuriteMfaComponent {
             this.router.navigateByUrl('/login');
           }, 2500);
         },
-        error: (err) => this.error.set(err?.error?.message ?? 'Code invalide. Réessayez.'),
+        error: (err) =>
+          this.error.set(err?.error?.message ?? this.ts.t('securiteMfa.erreurCodeInvalide')),
       });
   }
 }

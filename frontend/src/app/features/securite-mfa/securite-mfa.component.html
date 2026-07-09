@@ -1,15 +1,17 @@
 <div class="page-container np-page mfa-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">Sécurité</h1>
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('securiteMfa.title') }}</h1>
       <span class="np-appbar__action"></span>
     </div>
   </header>
 
   <div class="np-large-title premium-page-header" data-page-icon="🔐">
-    <h1>Double authentification</h1>
-    <p>Ajoutez une couche de sécurité avec un code à 6 chiffres généré sur votre téléphone.</p>
+    <h1>{{ ts.t('securiteMfa.heroTitle') }}</h1>
+    <p>{{ ts.t('securiteMfa.heroSubtitle') }}</p>
   </div>
 
   @if (error()) {
@@ -21,27 +23,27 @@
   @switch (step()) {
     @case ('idle') {
       <section class="np-section">
-        <div class="np-section__header">Préparation</div>
+        <div class="np-section__header">{{ ts.t('securiteMfa.preparation') }}</div>
         <div class="np-list">
           <div class="np-row">
             <span class="np-row__icon np-row__icon--blue">①</span>
             <div class="np-row__body">
-              <span class="np-row__title">Installer une app authenticator</span>
+              <span class="np-row__title">{{ ts.t('securiteMfa.etape1Titre') }}</span>
               <span class="np-row__subtitle">Google Authenticator, Authy, 1Password…</span>
             </div>
           </div>
           <div class="np-row">
             <span class="np-row__icon np-row__icon--purple">②</span>
             <div class="np-row__body">
-              <span class="np-row__title">Générer le code secret</span>
-              <span class="np-row__subtitle">Doniso affichera un QR code</span>
+              <span class="np-row__title">{{ ts.t('securiteMfa.etape2Titre') }}</span>
+              <span class="np-row__subtitle">{{ ts.t('securiteMfa.etape2Sous') }}</span>
             </div>
           </div>
           <div class="np-row">
             <span class="np-row__icon np-row__icon--orange">③</span>
             <div class="np-row__body">
-              <span class="np-row__title">Scanner et confirmer</span>
-              <span class="np-row__subtitle">Saisir le code à 6 chiffres affiché</span>
+              <span class="np-row__title">{{ ts.t('securiteMfa.etape3Titre') }}</span>
+              <span class="np-row__subtitle">{{ ts.t('securiteMfa.etape3Sous') }}</span>
             </div>
           </div>
         </div>
@@ -50,7 +52,9 @@
       <section class="np-section">
         <div class="np-body">
           <button class="np-btn np-btn--primary" (click)="demarrer()" [disabled]="loading()">
-            {{ loading() ? 'Préparation…' : 'Générer mon code secret' }}
+            {{
+              loading() ? ts.t('securiteMfa.preparationEnCours') : ts.t('securiteMfa.genererCode')
+            }}
           </button>
         </div>
       </section>
@@ -58,27 +62,27 @@
 
     @case ('activate') {
       <section class="np-section">
-        <div class="np-section__header">Scanner</div>
+        <div class="np-section__header">{{ ts.t('securiteMfa.scanner') }}</div>
         <div class="np-card mfa-qr-card">
-          <img class="mfa-qr" [src]="qrUrl()" alt="QR code à scanner" />
-          <p class="mfa-qr-hint">Scannez avec votre app authenticator</p>
+          <img class="mfa-qr" [src]="qrUrl()" [alt]="ts.t('securiteMfa.qrAlt')" />
+          <p class="mfa-qr-hint">{{ ts.t('securiteMfa.qrHint') }}</p>
         </div>
       </section>
 
       <section class="np-section">
-        <div class="np-section__header">Clé manuelle</div>
+        <div class="np-section__header">{{ ts.t('securiteMfa.cleManuelle') }}</div>
         <div class="np-list">
           <div class="np-row">
             <div class="np-row__body">
               <span class="np-row__title mfa-key">{{ manualKey() }}</span>
-              <span class="np-row__subtitle">À saisir si le QR ne fonctionne pas</span>
+              <span class="np-row__subtitle">{{ ts.t('securiteMfa.cleManuelleSous') }}</span>
             </div>
           </div>
         </div>
       </section>
 
       <section class="np-section">
-        <div class="np-section__header">Vérification</div>
+        <div class="np-section__header">{{ ts.t('securiteMfa.verification') }}</div>
         <div class="np-list">
           <div class="np-row mfa-code-row">
             <input
@@ -93,13 +97,13 @@
             />
           </div>
         </div>
-        <div class="np-section__footer">Code à 6 chiffres affiché par votre app authenticator.</div>
+        <div class="np-section__footer">{{ ts.t('securiteMfa.verificationSous') }}</div>
       </section>
 
       <section class="np-section">
         <div class="np-body">
           <button class="np-btn np-btn--success" (click)="valider()" [disabled]="loading()">
-            {{ loading() ? 'Validation…' : 'Activer la MFA' }}
+            {{ loading() ? ts.t('securiteMfa.validation') : ts.t('securiteMfa.activerMfa') }}
           </button>
         </div>
       </section>
@@ -108,16 +112,18 @@
     @case ('done') {
       <section class="np-empty">
         <div class="np-empty__icon mfa-success-icon">✓</div>
-        <p><strong>MFA activée</strong></p>
-        <p>Vous serez redirigé vers la connexion pour vous reconnecter avec votre code.</p>
+        <p>
+          <strong>{{ ts.t('securiteMfa.mfaActivee') }}</strong>
+        </p>
+        <p>{{ ts.t('securiteMfa.redirectionLogin') }}</p>
       </section>
     }
   }
 
   <section class="np-section">
     <div class="np-section__footer mfa-warning">
-      <strong>Conservez votre application authenticator.</strong> Sans elle, vous ne pourrez plus
-      accéder à votre compte. En cas de perte, contactez le concepteur Doniso.
+      <strong>{{ ts.t('securiteMfa.avertissementTitre') }}</strong>
+      {{ ts.t('securiteMfa.avertissementTexte') }}
     </div>
   </section>
 </div>

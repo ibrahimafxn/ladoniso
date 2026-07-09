@@ -16,6 +16,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { schoolYearOptions, currentSchoolYear } from '../../shared/utils/school-year';
+import { TranslationService } from '../../core/services/translation.service';
 
 type Tab = 'dashboard' | 'frais' | 'impayes';
 
@@ -32,22 +33,20 @@ export class FraisComponent implements OnInit {
   private auth = inject(AuthService);
   private toast = inject(ToastService);
   private confirm = inject(ConfirmService);
+  readonly ts = inject(TranslationService);
 
   readonly ANNEES = schoolYearOptions();
-  readonly TYPES: { value: TypeFrais; label: string }[] = [
-    { value: 'INSCRIPTION', label: 'Inscription' },
-    { value: 'MENSUALITE', label: 'Mensualité' },
-    { value: 'SORTIE', label: 'Sortie scolaire' },
-    { value: 'MATERIEL', label: 'Matériel' },
-    { value: 'CANTINE', label: 'Cantine' },
-    { value: 'AUTRE', label: 'Autre' },
+  readonly TYPES: TypeFrais[] = [
+    'INSCRIPTION',
+    'MENSUALITE',
+    'SORTIE',
+    'MATERIEL',
+    'CANTINE',
+    'AUTRE',
   ];
-  readonly MODES: { value: ModePaiement; label: string }[] = [
-    { value: 'ESPECES', label: 'Espèces' },
-    { value: 'MOBILE_MONEY', label: 'Mobile Money' },
-    { value: 'VIREMENT', label: 'Virement' },
-    { value: 'CHEQUE', label: 'Chèque' },
-  ];
+  readonly MODES: ModePaiement[] = ['ESPECES', 'MOBILE_MONEY', 'VIREMENT', 'CHEQUE'];
+  /** '' = aucun filtre (tous les statuts). */
+  readonly STATUT_FILTERS: ('' | StatutFrais)[] = ['', 'IMPAYE', 'PARTIEL', 'SOLDE'];
 
   activeTab = signal<Tab>('dashboard');
   /* Année par défaut : l'année scolaire COURANTE, pas la précédente.
@@ -169,12 +168,12 @@ export class FraisComponent implements OnInit {
           this.fSaving.set(false);
           this.showCreateForm.set(false);
           this.resetCreateForm();
-          this.toast.show('Frais créé.', 'success');
+          this.toast.show(this.ts.t('frais.toastCree'), 'success');
           this.loadAll();
         },
         error: () => {
           this.fSaving.set(false);
-          this.toast.show('Erreur lors de la création.', 'error');
+          this.toast.show(this.ts.t('frais.toastErreurCreation'), 'error');
         },
       });
   }
@@ -189,16 +188,16 @@ export class FraisComponent implements OnInit {
 
   async deleteFrais(f: Frais) {
     const ok = await this.confirm.confirm({
-      title: 'Supprimer',
-      message: `Supprimer les frais "${f.libelle}" ?`,
+      title: this.ts.t('common.delete'),
+      message: `${this.ts.t('frais.confirmSupprimer')} "${f.libelle}" ?`,
     });
     if (!ok) return;
     this.fraisApi.deleteFrais(f._id).subscribe({
       next: () => {
-        this.toast.show('Frais supprimé.', 'success');
+        this.toast.show(this.ts.t('frais.toastSupprime'), 'success');
         this.loadAll();
       },
-      error: () => this.toast.show('Erreur lors de la suppression.', 'error'),
+      error: () => this.toast.show(this.ts.t('frais.toastErreurSuppression'), 'error'),
     });
   }
 
@@ -229,13 +228,13 @@ export class FraisComponent implements OnInit {
       .subscribe({
         next: () => {
           this.pSaving.set(false);
-          this.toast.show('Paiement enregistré.', 'success');
+          this.toast.show(this.ts.t('frais.toastPaiement'), 'success');
           this.closePaiement();
           this.loadAll();
         },
         error: (err) => {
           this.pSaving.set(false);
-          const msg = err?.error?.message ?? 'Erreur lors du paiement.';
+          const msg = err?.error?.message ?? this.ts.t('frais.toastErreurPaiement');
           this.toast.show(msg, 'error');
         },
       });
@@ -255,22 +254,37 @@ export class FraisComponent implements OnInit {
       },
       error: () => {
         this.downloadingId.set(null);
-        this.toast.show('Erreur téléchargement.', 'error');
+        this.toast.show(this.ts.t('frais.toastErreurTelechargement'), 'error');
       },
     });
   }
 
   // ── Utilitaires ───────────────────────────────────────────────────────
+  /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
+  }
+
   statutLabel(s: StatutFrais): string {
-    return { IMPAYE: 'Impayé', PARTIEL: 'Partiel', SOLDE: 'Soldé' }[s] ?? s;
+    return this.tOr(`frais.statuts.${s}`, s);
   }
 
   typeLabel(t: TypeFrais): string {
-    return this.TYPES.find((x) => x.value === t)?.label ?? t;
+    return this.tOr(`frais.types.${t}`, t);
+  }
+
+  modeLabel(m: ModePaiement): string {
+    return this.tOr(`frais.modes.${m}`, m);
+  }
+
+  filtreLabel(s: '' | StatutFrais): string {
+    return s === '' ? this.ts.t('frais.filtreTous') : this.ts.t(`frais.statutsPluriel.${s}`);
   }
 
   formatFCFA(n: number): string {
-    return n.toLocaleString('fr-FR') + ' FCFA';
+    const locale = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
+    return n.toLocaleString(locale) + ' FCFA';
   }
 
   pct(encaisse: number, du: number): number {
@@ -283,11 +297,11 @@ export class FraisComponent implements OnInit {
     this.fraisApi.sendRappels(this.anneeScol()).subscribe({
       next: (res) => {
         this.sendingRappels.set(false);
-        this.toast.show(`${res.envoyes} rappel(s) SMS envoyé(s).`, 'success');
+        this.toast.show(`${res.envoyes} ${this.ts.t('frais.toastRappels')}`, 'success');
       },
       error: () => {
         this.sendingRappels.set(false);
-        this.toast.show("Erreur lors de l'envoi des rappels.", 'error');
+        this.toast.show(this.ts.t('frais.toastErreurRappels'), 'error');
       },
     });
   }

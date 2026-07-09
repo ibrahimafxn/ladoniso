@@ -14,38 +14,30 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
+import { TranslationService } from '../../core/services/translation.service';
 
-const TYPES: Array<{ value: TypeEtablissement; label: string }> = [
-  { value: 'prescolaire', label: 'Préscolaire' },
-  { value: 'maternelle', label: 'Maternelle' },
-  { value: 'maternelle_primaire', label: 'Maternelle + primaire' },
-  { value: 'primaire', label: 'Primaire' },
-  { value: 'college', label: 'Collège' },
-  { value: 'lycee', label: 'Lycée' },
-  { value: 'mixte', label: 'Mixte (multi-cycles)' },
+const TYPES: TypeEtablissement[] = [
+  'prescolaire',
+  'maternelle',
+  'maternelle_primaire',
+  'primaire',
+  'college',
+  'lycee',
+  'mixte',
 ];
 
-const GESTIONS: Array<{ value: string; label: string }> = [
-  { value: 'prive_laic', label: 'Privé laïc' },
-  { value: 'prive_catholique', label: 'Privé catholique' },
-  { value: 'prive_protestant', label: 'Privé protestant' },
-  { value: 'prive_musulman', label: 'Privé musulman' },
-  { value: 'public', label: 'Public' },
-  { value: 'communautaire', label: 'Communautaire' },
+const GESTIONS: string[] = [
+  'prive_laic',
+  'prive_catholique',
+  'prive_protestant',
+  'prive_musulman',
+  'public',
+  'communautaire',
 ];
 
-const REGIMES: Array<{ value: RegimeEtablissement; label: string }> = [
-  { value: 'externat', label: 'Externat' },
-  { value: 'demi_pension', label: 'Demi-pension' },
-  { value: 'internat', label: 'Internat' },
-  { value: 'mixte', label: 'Mixte' },
-];
+const REGIMES: RegimeEtablissement[] = ['externat', 'demi_pension', 'internat', 'mixte'];
 
-const ZONES: Array<{ value: ZoneImplantation; label: string }> = [
-  { value: 'urbaine', label: 'Urbaine' },
-  { value: 'periurbaine', label: 'Périurbaine' },
-  { value: 'rurale', label: 'Rurale' },
-];
+const ZONES: ZoneImplantation[] = ['urbaine', 'periurbaine', 'rurale'];
 
 const DEFAULT_TYPE_ETABLISSEMENT: TypeEtablissement = 'prescolaire';
 const DEFAULT_TYPE_GESTION = 'prive_laic';
@@ -81,6 +73,29 @@ export class ParametresEcoleComponent implements OnInit {
   private confirm = inject(ConfirmService);
   private toast = inject(ToastService);
   readonly auth = inject(AuthService);
+  readonly ts = inject(TranslationService);
+
+  typeLabel(v: TypeEtablissement): string {
+    return this.ts.t(`parametresEcole.types.${v}`);
+  }
+
+  gestionLabel(v: string): string {
+    return this.ts.t(`parametresEcole.gestions.${v}`);
+  }
+
+  regimeLabel(v: RegimeEtablissement): string {
+    return this.ts.t(`parametresEcole.regimes.${v}`);
+  }
+
+  zoneLabel(v: ZoneImplantation): string {
+    return this.ts.t(`parametresEcole.zones.${v}`);
+  }
+
+  statutEcoleLabel(statut: string): string {
+    const key = `parametresEcole.statuts.${statut}`;
+    const label = this.ts.t(key);
+    return label === key ? statut : label;
+  }
 
   readonly types = TYPES;
   readonly gestions = GESTIONS;
@@ -116,10 +131,10 @@ export class ParametresEcoleComponent implements OnInit {
 
   readonly complianceStatus = computed(() => {
     const score = this.completion();
-    if (score === 100) return 'Conforme MENA';
-    if (score >= 80) return 'Presque conforme';
-    if (score >= 50) return 'À compléter';
-    return 'Non conforme';
+    if (score === 100) return this.ts.t('parametresEcole.conformite.conforme');
+    if (score >= 80) return this.ts.t('parametresEcole.conformite.presque');
+    if (score >= 50) return this.ts.t('parametresEcole.conformite.aCompleter');
+    return this.ts.t('parametresEcole.conformite.nonConforme');
   });
 
   ngOnInit(): void {
@@ -129,7 +144,7 @@ export class ParametresEcoleComponent implements OnInit {
   charger(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.status.set('Chargement des valeurs enregistrées...');
+    this.status.set(this.ts.t('parametresEcole.statusChargement'));
     this.api
       .getMonEcole()
       .pipe(
@@ -141,12 +156,12 @@ export class ParametresEcoleComponent implements OnInit {
         next: (data) => {
           this.ecole.set(data);
           this.syncForm(data);
-          this.status.set('Valeurs enregistrées chargées depuis la fiche établissement.');
+          this.status.set(this.ts.t('parametresEcole.statusCharge'));
         },
         error: () => {
           this.status.set(null);
-          this.error.set("Impossible de charger les informations de l'école.");
-          this.toast.error("Impossible de charger les valeurs enregistrées de l'établissement.");
+          this.error.set(this.ts.t('parametresEcole.erreurChargement'));
+          this.toast.error(this.ts.t('parametresEcole.toastErreurChargement'));
         },
       });
   }
@@ -181,11 +196,11 @@ export class ParametresEcoleComponent implements OnInit {
         sourceGeolocalisation: 'gps_navigateur',
       }));
       this.geoMessage.set(
-        `Position détectée à ${position.accuracy} m près. Enregistrez pour la transmettre.`,
+        `${this.ts.t('parametresEcole.geoDetectee1')} ${position.accuracy} ${this.ts.t('parametresEcole.geoDetectee2')}`,
       );
     } catch (error) {
       this.error.set(
-        error instanceof Error ? error.message : 'Impossible de récupérer la position GPS.',
+        error instanceof Error ? error.message : this.ts.t('parametresEcole.erreurGps'),
       );
     } finally {
       this.geoLocating.set(false);
@@ -195,12 +210,12 @@ export class ParametresEcoleComponent implements OnInit {
   geolocationLabel(): string {
     const status = this.form().statutGeolocalisation ?? this.ecole()?.statutGeolocalisation;
     return status === 'validee'
-      ? 'Validée'
+      ? this.ts.t('parametresEcole.statutsGeo.validee')
       : status === 'a_valider'
-        ? 'À valider'
+        ? this.ts.t('parametresEcole.statutsGeo.a_valider')
         : status === 'a_verifier'
-          ? 'À vérifier'
-          : 'Non renseignée';
+          ? this.ts.t('parametresEcole.statutsGeo.a_verifier')
+          : this.ts.t('parametresEcole.statutsGeo.non_renseignee');
   }
 
   menaRequirementValid(requirement: MenaRequirement): boolean {
@@ -225,9 +240,9 @@ export class ParametresEcoleComponent implements OnInit {
       case 'territory':
         return this.hasText(f.commune) || this.hasText(f.sousPrefecture);
       case 'zoneImplantation':
-        return this.zones.some((zone) => zone.value === f.zoneImplantation);
+        return this.zones.some((zone) => zone === f.zoneImplantation);
       case 'regime':
-        return this.regimes.some((regime) => regime.value === f.regime);
+        return this.regimes.some((regime) => regime === f.regime);
       case 'dateOuverture':
         return this.hasText(f.dateOuverture);
       case 'gps':
@@ -242,53 +257,52 @@ export class ParametresEcoleComponent implements OnInit {
   }
 
   numeroAgrementBadgeLabel(): string {
-    if (!this.isPrivateSchool()) return 'Non requis public';
+    if (!this.isPrivateSchool()) return this.ts.t('parametresEcole.agrement.nonRequisPublic');
     return this.menaRequirementValid('numeroAgrement')
-      ? 'Obligatoire MENA'
-      : 'Obligatoire si privé';
+      ? this.ts.t('parametresEcole.badgeObligatoireMena')
+      : this.ts.t('parametresEcole.agrement.obligatoireSiPrive');
   }
 
   async sauvegarder(): Promise<void> {
     const data = this.form();
     if (!data.nom || data.nom.trim().length === 0) {
-      this.error.set("Le nom de l'établissement est obligatoire.");
+      this.error.set(this.ts.t('parametresEcole.errNom'));
       return;
     }
     if (!data.ville || data.ville.trim().length === 0) {
-      this.error.set('La ville est obligatoire.');
+      this.error.set(this.ts.t('parametresEcole.errVille'));
       return;
     }
     if ((data.latitude === undefined) !== (data.longitude === undefined)) {
-      this.error.set('Renseignez la latitude et la longitude ensemble.');
+      this.error.set(this.ts.t('parametresEcole.errLatLng'));
       return;
     }
     if (!this.isValidOptionalEmail(data.emailEtablissement)) {
-      this.error.set("L'email officiel de l'établissement est invalide.");
+      this.error.set(this.ts.t('parametresEcole.errEmailOfficiel'));
       return;
     }
     if (!this.isValidOptionalEmail(data.directeurEmail)) {
-      this.error.set("L'email de la direction est invalide.");
+      this.error.set(this.ts.t('parametresEcole.errEmailDirection'));
       return;
     }
 
     const ok = await this.confirm.confirm({
-      title: 'Enregistrer les paramètres',
-      message:
-        'Mettre à jour la fiche établissement utilisée pour les exports ministère, SIGE et STATMEN ?',
-      confirmLabel: 'Enregistrer',
+      title: this.ts.t('parametresEcole.confirmTitre'),
+      message: this.ts.t('parametresEcole.confirmMessage'),
+      confirmLabel: this.ts.t('common.save'),
       type: 'primary',
     });
     if (!ok) {
-      this.status.set('Enregistrement annulé.');
-      this.toast.info('Enregistrement annulé.');
+      this.status.set(this.ts.t('parametresEcole.statusAnnule'));
+      this.toast.info(this.ts.t('parametresEcole.statusAnnule'));
       return;
     }
 
     this.saving.set(true);
     this.error.set(null);
     this.success.set(null);
-    this.status.set('Enregistrement des paramètres en cours...');
-    this.toast.info('Enregistrement des paramètres en cours...');
+    this.status.set(this.ts.t('parametresEcole.statusEnCours'));
+    this.toast.info(this.ts.t('parametresEcole.statusEnCours'));
     const payload = this.cleanForm(data);
     const current = this.ecole();
     if (
@@ -309,12 +323,12 @@ export class ParametresEcoleComponent implements OnInit {
         next: (persisted) => {
           this.ecole.set(persisted);
           this.syncForm(persisted);
-          this.success.set('Informations enregistrées avec succès.');
-          this.status.set('Paramètres enregistrés et valeurs relues depuis la base.');
-          this.toast.success('Paramètres établissement enregistrés.');
+          this.success.set(this.ts.t('parametresEcole.succesEnregistre'));
+          this.status.set(this.ts.t('parametresEcole.statusEnregistre'));
+          this.toast.success(this.ts.t('parametresEcole.toastEnregistre'));
         },
         error: (err) => {
-          const msg = err?.error?.message ?? 'Échec de la mise à jour.';
+          const msg = err?.error?.message ?? this.ts.t('parametresEcole.erreurMaj');
           const message = Array.isArray(msg) ? msg.join(' • ') : msg;
           this.status.set(null);
           this.error.set(message);
@@ -340,9 +354,9 @@ export class ParametresEcoleComponent implements OnInit {
       .subscribe({
         next: ({ school }) => {
           this.ecole.set(school);
-          this.success.set('Logo de connexion mis à jour.');
+          this.success.set(this.ts.t('parametresEcole.succesLogo'));
         },
-        error: () => this.error.set('Impossible de téléverser le logo.'),
+        error: () => this.error.set(this.ts.t('parametresEcole.erreurLogo')),
       });
   }
 
@@ -363,9 +377,9 @@ export class ParametresEcoleComponent implements OnInit {
       .subscribe({
         next: ({ school }) => {
           this.ecole.set(school);
-          this.success.set('Visuel marketing de connexion mis à jour.');
+          this.success.set(this.ts.t('parametresEcole.succesVisuel'));
         },
-        error: () => this.error.set('Impossible de téléverser le visuel marketing.'),
+        error: () => this.error.set(this.ts.t('parametresEcole.erreurVisuel')),
       });
   }
 
@@ -419,43 +433,29 @@ export class ParametresEcoleComponent implements OnInit {
   }
 
   private menaComplianceChecks(): Array<{ label: string; valid: boolean }> {
+    const check = (requirement: MenaRequirement) => ({
+      label: this.ts.t(`parametresEcole.checks.${requirement}`),
+      valid: this.menaRequirementValid(requirement),
+    });
     const checks = [
-      { label: "Nom officiel de l'établissement", valid: this.menaRequirementValid('nom') },
-      { label: "Type d'établissement", valid: this.menaRequirementValid('typeEtablissement') },
-      { label: 'Type de gestion', valid: this.menaRequirementValid('typeGestion') },
-      {
-        label: 'Code établissement ministère ou code STATMEN',
-        valid: this.menaRequirementValid('officialCode'),
-      },
-      { label: 'DRENA de rattachement', valid: this.menaRequirementValid('regionDrena') },
-      { label: 'Code IEPP', valid: this.menaRequirementValid('codeIepp') },
-      { label: 'Ville / localité', valid: this.menaRequirementValid('ville') },
-      {
-        label: 'Commune ou sous-préfecture',
-        valid: this.menaRequirementValid('territory'),
-      },
-      {
-        label: "Zone d'implantation",
-        valid: this.menaRequirementValid('zoneImplantation'),
-      },
-      { label: "Régime de l'établissement", valid: this.menaRequirementValid('regime') },
-      { label: "Date d'ouverture", valid: this.menaRequirementValid('dateOuverture') },
-      { label: 'Coordonnées GPS complètes', valid: this.menaRequirementValid('gps') },
-      {
-        label: 'Contact officiel établissement',
-        valid: this.menaRequirementValid('officialContact'),
-      },
-      {
-        label: 'Nom du directeur / responsable',
-        valid: this.menaRequirementValid('directeurNom'),
-      },
-      { label: 'Contact direction', valid: this.menaRequirementValid('directionContact') },
+      check('nom'),
+      check('typeEtablissement'),
+      check('typeGestion'),
+      check('officialCode'),
+      check('regionDrena'),
+      check('codeIepp'),
+      check('ville'),
+      check('territory'),
+      check('zoneImplantation'),
+      check('regime'),
+      check('dateOuverture'),
+      check('gps'),
+      check('officialContact'),
+      check('directeurNom'),
+      check('directionContact'),
     ];
     if (this.isPrivateSchool()) {
-      checks.splice(4, 0, {
-        label: "Numéro d'agrément pour établissement privé",
-        valid: this.menaRequirementValid('numeroAgrement'),
-      });
+      checks.splice(4, 0, check('numeroAgrement'));
     }
     return checks;
   }
