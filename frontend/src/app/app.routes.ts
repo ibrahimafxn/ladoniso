@@ -36,7 +36,9 @@ export const routes: Routes = [
   {
     path: 'super-admin/login',
     loadComponent: () =>
-      import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+      import('./features/auth/super-admin-login/super-admin-login.component').then(
+        (m) => m.SuperAdminLoginComponent,
+      ),
   },
   {
     path: 'login/ecole/:schoolId',

@@ -1,0 +1,93 @@
+<main class="sa-page" aria-labelledby="sa-title">
+  <section class="sa-hero" aria-label="Console super-admin Doniso">
+    <div class="sa-grid" aria-hidden="true"></div>
+    <div class="sa-orb sa-orb--one" aria-hidden="true"></div>
+    <div class="sa-orb sa-orb--two" aria-hidden="true"></div>
+
+    <div class="sa-brand">
+      <span class="sa-brand__mark">D</span>
+      <span>
+        <strong>Doniso Control</strong>
+        <small>Super-admin SaaS</small>
+      </span>
+    </div>
+
+    <div class="sa-copy">
+      <p class="sa-kicker">Acces plateforme</p>
+      <h1 id="sa-title">Console super-admin</h1>
+      <p>
+        Espace reserve au pilotage des etablissements, a l'incarnation controlee
+        et aux operations sensibles auditees.
+      </p>
+    </div>
+
+    <ul class="sa-assurance" aria-label="Garanties de securite">
+      <li>Role SUPER_ADMIN requis</li>
+      <li>MFA impose sur les actions sensibles</li>
+      <li>Journal d'audit exportable</li>
+    </ul>
+  </section>
+
+  <section class="sa-card" aria-label="Formulaire de connexion super-admin">
+    <div class="sa-card__head">
+      <span class="sa-chip">Acces nomme</span>
+      <h2>Connexion super-admin</h2>
+      <p>Utilisez exclusivement votre compte plateforme Doniso.</p>
+    </div>
+
+    @if (error()) {
+      <div class="sa-error" role="alert">{{ error() }}</div>
+    }
+
+    <form class="sa-form" (ngSubmit)="onSubmit()">
+      <label>
+        <span>Email super-admin</span>
+        <input
+          type="email"
+          name="email"
+          autocomplete="email"
+          autocapitalize="off"
+          autocorrect="off"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+          [disabled]="loading()"
+          required
+        />
+      </label>
+
+      <label>
+        <span>Mot de passe</span>
+        <div class="sa-password">
+          <input
+            [type]="showPassword() ? 'text' : 'password'"
+            name="password"
+            autocomplete="current-password"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            [ngModel]="password()"
+            (ngModelChange)="password.set($event)"
+            [disabled]="loading()"
+            required
+          />
+          <button
+            type="button"
+            (click)="showPassword.set(!showPassword())"
+            [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+          >
+            {{ showPassword() ? 'Masquer' : 'Voir' }}
+          </button>
+        </div>
+      </label>
+
+      <button class="sa-submit" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Verification...' : 'Entrer dans la console' }}
+      </button>
+    </form>
+
+    <footer class="sa-links">
+      <a routerLink="/login/ministere">Portail ministere</a>
+      <a routerLink="/confidentialite">Confidentialite</a>
+    </footer>
+  </section>
+</main>
