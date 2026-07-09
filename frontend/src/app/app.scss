@@ -83,7 +83,7 @@
 :host .app-body--hills-view {
   --color-primary: #1f3a75;
   --color-primary-dark: #142757;
-  --color-primary-light: #e7ecf7;
+  --color-primary-light: #edf2fb;
 
   --color-secondary: #35519c;
   --color-secondary-dark: #223a72;
@@ -98,25 +98,25 @@
   --color-success: #1f7a3b;
   --color-warning: #f4b81f;
 
-  --color-text: #101c3a;
-  --color-text-light: #4e5b7c;
-  --color-border: #d3d9ec;
-  --color-bg: #eef1f9;
+  --color-text: #17213b;
+  --color-text-light: #52607e;
+  --color-border: #d8deef;
+  --color-bg: #f5f7fc;
   --color-surface: #ffffff;
-  --color-surface-alt: #e7ecf7;
-  --color-surface-strong: #d3dcf2;
+  --color-surface-alt: #eef2fb;
+  --color-surface-strong: #dce4f5;
   --color-shadow: rgb(31 58 117 / 0.12);
-  --color-shadow-strong: rgb(20 39 87 / 0.22);
+  --color-shadow-strong: rgb(20 39 87 / 0.18);
 
   --color-nav-bg: #1f3a75;
-  --color-nav-bg-strong: #142757;
-  --color-nav-text: #f2f5fc;
+  --color-nav-bg-strong: #2f4f99;
+  --color-nav-text: #f7f9ff;
 
-  --theme-school-bg: linear-gradient(135deg, #142757 0%, #1f3a75 55%, #35519c 100%);
+  --theme-school-bg: linear-gradient(135deg, #1f3a75 0%, #35519c 58%, #dc3c3c 100%);
   --theme-school-surface: rgba(31, 58, 117, 0.14);
-  --theme-teacher-bg: linear-gradient(135deg, #142757 0%, #1f3a75 55%, #6f8bc9 100%);
+  --theme-teacher-bg: linear-gradient(135deg, #1f3a75 0%, #4261ad 58%, #6f8bc9 100%);
   --theme-teacher-surface: rgba(31, 58, 117, 0.14);
-  --theme-family-bg: linear-gradient(135deg, #eef1f9 0%, #35519c 46%, #dc3c3c 100%);
+  --theme-family-bg: linear-gradient(135deg, #35519c 0%, #6f8bc9 54%, #dc3c3c 100%);
   --theme-family-surface: rgba(31, 58, 117, 0.12);
 
   --shadow: 0 18px 42px rgb(20 39 87 / 0.18);
