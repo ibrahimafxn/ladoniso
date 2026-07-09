@@ -53,17 +53,54 @@ export class PresencesComponent implements OnInit {
     this.selectedSession() === 'matin'
       ? {
           key: 'matin',
-          label: 'Matin',
+          label: this.ts.t('presences.matin'),
           icon: '🌅',
-          hint: 'Repère bleu-menthe pour la tournée du matin.',
+          hint: this.ts.t('presences.matinHint'),
         }
       : {
           key: 'apres-midi',
-          label: 'Après-midi',
+          label: this.ts.t('presences.apresMidi'),
           icon: '🌤',
-          hint: 'Repère orange-doré pour la tournée de l’après-midi.',
+          hint: this.ts.t('presences.apresMidiHint'),
         },
   );
+
+  /** Étiquette de locale Intl dérivée de la langue courante. */
+  private locale(): string {
+    return { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
+  }
+
+  /** Date au format long, dans la langue active (remplace le pipe figé sur 'fr'). */
+  dateLongue(iso: string): string {
+    return new Date(iso).toLocaleDateString(this.locale(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  }
+
+  /** En-têtes des exports CSV, traduits dans la langue active. */
+  private csvHeaders() {
+    const t = (k: string) => this.ts.t(`presences.${k}`);
+    return {
+      date: t('colDate'),
+      session: t('session'),
+      prenom: t('csvPrenom'),
+      nom: t('csvNom'),
+      classe: t('csvClasse'),
+      statut: t('statut'),
+      note: t('note'),
+      saisiPar: t('saisiPar'),
+      presents: t('presents'),
+      absents: t('absents'),
+      justifies: t('justifies'),
+      cantine: t('cantine'),
+      total: t('total'),
+      pctPresence: `% ${t('pctPresence')}`,
+      pctAbsence: `% ${t('pctAbsence')}`,
+    };
+  }
   eleves = signal<Eleve[]>([]);
   sections = signal<Section[]>([]);
   presences = signal<Record<string, string>>({});
@@ -146,7 +183,9 @@ export class PresencesComponent implements OnInit {
       return {
         id: group.id,
         title: group.label,
-        subtitle: group.section ? `${group.section.capacite} places` : 'Affectation à compléter',
+        subtitle: group.section
+          ? `${group.section.capacite} ${this.ts.t('presences.places')}`
+          : this.ts.t('presences.affectationACompleter'),
         badge: group.section?.niveau ?? '—',
         badges,
         data: group,
@@ -221,7 +260,7 @@ export class PresencesComponent implements OnInit {
           actifs.forEach((e) => (initial[e._id] = 'present'));
           this.presences.set(initial);
         },
-        error: () => this.error.set('Impossible de charger la liste des élèves.'),
+        error: () => this.error.set(this.ts.t('presences.erreurEleves')),
       });
   }
 
@@ -333,8 +372,8 @@ export class PresencesComponent implements OnInit {
     }));
     const sessionLabel = this.sessionMeta().label;
     const ok = await this.confirmSvc.confirm({
-      title: 'Enregistrer les présences',
-      message: `Enregistrer les présences du ${this.selectedDate()} (${sessionLabel}) pour ${entries.length} élève(s) ?`,
+      title: this.ts.t('presences.saveAll'),
+      message: `${this.ts.t('presences.confirmSaisie1')} ${this.selectedDate()} (${sessionLabel}) ${this.ts.t('presences.confirmSaisie2')} ${entries.length} ${this.ts.t('presences.elevesSuffixe')} ?`,
     });
     if (!ok) return;
 
@@ -353,14 +392,14 @@ export class PresencesComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
-          this.success.set('Présences enregistrées.');
+          this.success.set(this.ts.t('presences.succesEnregistre'));
           void this.nativeUi.success();
           this.loadStats();
           // Synchroniser l'historique si la date correspond
           this.historyDate.set(dateEnregistree);
           this.loadHistory(dateEnregistree);
         },
-        error: () => this.error.set("Impossible d'enregistrer les présences."),
+        error: () => this.error.set(this.ts.t('presences.erreurEnregistrer')),
       });
   }
 
@@ -411,13 +450,14 @@ export class PresencesComponent implements OnInit {
     const eleveMap = new Map(this.eleves().map((e) => [e._id, e]));
     const rows = this.historyRecords().map((r) => {
       const eleve = eleveMap.get(r.eleveId);
+      const c = this.csvHeaders();
       return {
-        Date: r.date,
-        Prénom: eleve?.prenom ?? '',
-        Nom: eleve?.nom ?? '',
-        Classe: eleve?.sectionId ? (sectionMap.get(eleve.sectionId) ?? '') : '',
-        Statut: this.statutLabel(r.statut),
-        Note: r.note ?? '',
+        [c.date]: r.date,
+        [c.prenom]: eleve?.prenom ?? '',
+        [c.nom]: eleve?.nom ?? '',
+        [c.classe]: eleve?.sectionId ? (sectionMap.get(eleve.sectionId) ?? '') : '',
+        [c.statut]: this.statutLabel(r.statut),
+        [c.note]: r.note ?? '',
       };
     });
     exportCsv(`presences_${this.historyDate()}.csv`, rows);
@@ -498,31 +538,34 @@ export class PresencesComponent implements OnInit {
   }
 
   exportHistorique(): void {
+    const c = this.csvHeaders();
     const rows = this.histoRecords().map((r) => ({
-      Date: new Date(r.date).toLocaleDateString('fr-FR'),
-      Session: r.session === 'matin' ? 'Matin' : 'Après-midi',
-      Prénom: r.prenom,
-      Nom: r.nom,
-      Statut: this.statutLabel(r.statut),
-      Note: r.note ?? '',
-      'Saisi par': r.saisiPar,
+      [c.date]: new Date(r.date).toLocaleDateString(this.locale()),
+      [c.session]:
+        r.session === 'matin' ? this.ts.t('presences.matin') : this.ts.t('presences.apresMidi'),
+      [c.prenom]: r.prenom,
+      [c.nom]: r.nom,
+      [c.statut]: this.statutLabel(r.statut),
+      [c.note]: r.note ?? '',
+      [c.saisiPar]: r.saisiPar,
     }));
     exportCsv(`historique_presences_${this.histoDateDebut()}_${this.histoDateFin()}.csv`, rows);
   }
 
   exportStats(): void {
+    const c = this.csvHeaders();
     const rows = this.statsRowsEnriched.flatMap((g) =>
       g.rows.map((r) => ({
-        Classe: g.sectionNom,
-        Prénom: r.prenom,
-        Nom: r.nom,
-        Présents: r.present,
-        Absents: r.absent,
-        Justifiés: r.justifie,
-        Cantine: r.cantine,
-        Total: r.total,
-        '% présence': r.pctPresent,
-        '% absence': r.pctAbsent,
+        [c.classe]: g.sectionNom,
+        [c.prenom]: r.prenom,
+        [c.nom]: r.nom,
+        [c.presents]: r.present,
+        [c.absents]: r.absent,
+        [c.justifies]: r.justifie,
+        [c.cantine]: r.cantine,
+        [c.total]: r.total,
+        [c.pctPresence]: r.pctPresent,
+        [c.pctAbsence]: r.pctAbsent,
       })),
     );
     exportCsv(`stats_presences_${this.statsDateDebut()}_${this.statsDateFin()}.csv`, rows);
@@ -542,7 +585,7 @@ export class PresencesComponent implements OnInit {
           this.qrToken.set(res.token);
           this.qrExpiresAt.set(res.expiresAt);
         },
-        error: () => this.qrError.set('Impossible de générer le QR de présence.'),
+        error: () => this.qrError.set(this.ts.t('presences.qrErreurGenerer')),
       });
   }
 
@@ -565,12 +608,12 @@ export class PresencesComponent implements OnInit {
   async scannerQr(): Promise<void> {
     const token = this.qrScanToken().trim();
     if (!token) {
-      this.qrError.set('Collez ou scannez un jeton QR avant de valider.');
+      this.qrError.set(this.ts.t('presences.qrErreurJeton'));
       return;
     }
     const ok = await this.confirmSvc.confirm({
-      title: 'Pointer par QR code',
-      message: `Enregistrer une présence QR pour le ${this.selectedDate()} (${this.sessionMeta().label}) ?`,
+      title: this.ts.t('presences.qrConfirmTitre'),
+      message: `${this.ts.t('presences.qrConfirmMessage')} ${this.selectedDate()} (${this.sessionMeta().label}) ?`,
     });
     if (!ok) return;
 
@@ -591,7 +634,8 @@ export class PresencesComponent implements OnInit {
           this.loadStats();
           this.loadHistory(this.selectedDate());
         },
-        error: (err) => this.qrError.set(err?.error?.message ?? 'QR code refusé ou expiré.'),
+        error: (err) =>
+          this.qrError.set(err?.error?.message ?? this.ts.t('presences.qrErreurRefuse')),
       });
   }
 

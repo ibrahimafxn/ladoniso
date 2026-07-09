@@ -11,6 +11,13 @@
   --sc-green: #1c86e0;
 }
 
+/* Thème HILLS VIEW : palette locale de la page Classes → marine/rouge du blason */
+:host-context(.app-body--hills-view) {
+  --sc-teal: #1f3a75;
+  --sc-indigo: #101c3a;
+  --sc-green: #dc3c3c;
+}
+
 :host {
   --sc-amber: #d97706;
   --sc-red: #dc2626;

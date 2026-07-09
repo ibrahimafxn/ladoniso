@@ -10,7 +10,7 @@ describe('UserJourneyService', () => {
     const groups = service.menuGroupsFor(['PARENT']);
     const routes = groups.flatMap((group) => group.links.map((link) => link.route));
 
-    expect(solo).toEqual([{ route: '/parent/dashboard', icon: '🏡', label: 'Accueil' }]);
+    expect(solo).toEqual([{ route: '/parent/dashboard', icon: '🏡', labelKey: 'menu.accueil' }]);
     expect(routes).toEqual(
       expect.arrayContaining([
         '/journal-de-vie',

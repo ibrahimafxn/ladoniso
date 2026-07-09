@@ -58,7 +58,7 @@ export class LoginComponent {
             logoUrl: null,
             loginMarketingUrl: null,
           }
-      : null,
+        : null,
   );
   readonly effectiveSchoolBranding = computed(() => this.schoolBranding() ?? this.slugBranding());
   /** Id d'école : issu du param `:schoolId` ou résolu depuis le branding par slug. */
@@ -96,32 +96,34 @@ export class LoginComponent {
   displayName(): string {
     if (this.schoolBranding()?.nom) return this.schoolBranding()!.nom;
     if (this.slugBranding()?.nom) return this.slugBranding()!.nom;
-    return this.isSchoolLogin() ? 'Portail école' : this.ts.t('login.schoolName');
+    return this.isSchoolLogin() ? this.ts.t('login.portailEcole') : this.ts.t('login.schoolName');
   }
 
   displayKicker(): string {
-    return this.isSchoolLogin() ? 'Portail école' : 'Portail ministère / supervision';
+    return this.isSchoolLogin()
+      ? this.ts.t('login.portailEcole')
+      : this.ts.t('login.portailMinistere');
   }
 
   displaySubtext(): string {
     if (this.isSchoolLogin()) {
       const branding = this.schoolBranding();
       if (!branding && this.slugBranding()?.ville) return this.slugBranding()!.ville;
-      return branding?.ville ? branding.ville : 'Connexion dédiée établissement';
+      return branding?.ville ? branding.ville : this.ts.t('login.connexionDediee');
     }
-    return 'Accès réservé aux comptes plateforme, inspection, DRENA, IEPP et pilotage national.';
+    return this.ts.t('login.accesReserve');
   }
 
   formTitle(): string {
     if (!this.isSchoolLogin()) return this.ts.t('login.titre');
-    return this.audienceIsFamily() ? 'Connexion famille' : 'Connexion équipe école';
+    return this.audienceIsFamily()
+      ? this.ts.t('login.connexionFamille')
+      : this.ts.t('login.connexionEquipe');
   }
 
   formNote(): string {
     if (!this.isSchoolLogin()) return this.ts.t(this.contentKey('formNote'));
-    return this.audienceIsFamily()
-      ? 'Accédez aux informations et échanges liés à votre enfant.'
-      : 'Connectez-vous avec votre compte direction, administration ou enseignant.';
+    return this.audienceIsFamily() ? this.ts.t('login.noteFamille') : this.ts.t('login.noteEquipe');
   }
 
   visualImageUrl(): string {
@@ -178,11 +180,11 @@ export class LoginComponent {
     const status = this.getErrorStatus(err);
 
     if (status === 0) {
-      return "Impossible de joindre le backend. Vérifie la connexion ou l'URL de l'API.";
+      return this.ts.t('login.erreurBackend');
     }
 
     if (status === 401) {
-      return 'Identifiants invalides. Veuillez réessayer.';
+      return this.ts.t('login.erreurIdentifiants');
     }
 
     const backendMessage = this.getBackendMessage(err);
@@ -191,13 +193,13 @@ export class LoginComponent {
     }
 
     if (err instanceof Error && err.message) {
-      return `Erreur lors de la connexion: ${err.message}`;
+      return `${this.ts.t('login.erreurConnexion')} ${err.message}`;
     }
 
     const fallbackMessage = this.describeUnknownError(err);
     return fallbackMessage
-      ? `Erreur lors de la connexion: ${fallbackMessage}`
-      : 'Erreur lors de la connexion: erreur inattendue.';
+      ? `${this.ts.t('login.erreurConnexion')} ${fallbackMessage}`
+      : `${this.ts.t('login.erreurConnexion')} ${this.ts.t('login.erreurInattendue')}`;
   }
 
   private getErrorStatus(err: unknown): number | null {

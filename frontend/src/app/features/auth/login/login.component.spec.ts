@@ -9,6 +9,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
 import { SchoolsApiService } from '../../../core/services/schools-api.service';
 import { UserJourneyService } from '../../../core/services/user-journey.service';
+import { TranslationService } from '../../../core/services/translation.service';
+import { translationStub } from '../../../../testing/translation-stub';
 
 describe('LoginComponent', () => {
   let authService: { login: jest.Mock; hasRole: jest.Mock; currentUser: jest.Mock };
@@ -42,6 +44,7 @@ describe('LoginComponent', () => {
           { path: 'institutionnel', component: LoginComponent },
         ]),
         { provide: AuthService, useValue: authService },
+        { provide: TranslationService, useValue: translationStub() },
         { provide: ActivatedRoute, useValue: activatedRoute },
         {
           provide: SchoolsApiService,

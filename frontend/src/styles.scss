@@ -14038,3 +14038,47 @@ html[dir='rtl'] {
     background: linear-gradient(180deg, #0e4aa0 0%, #1f95dc 100%);
   }
 }
+
+/* ============================================================
+   HILLS VIEW INTERNATIONAL SCHOOL — surcharge des surfaces à
+   dégradé vert codé en dur (non tokenisées) vers les couleurs du
+   blason (bleu marine #1f3a75 dominant, rouge #dc3c3c en accent).
+   ============================================================ */
+.app-body--hills-view {
+  /* Hero direction / admin — marine profond + touche rouge (blason) */
+  .staff-hero.staff-hero--admin {
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.14), transparent 26%),
+      radial-gradient(circle at 88% 14%, rgba(220, 60, 60, 0.28), transparent 34%),
+      linear-gradient(120deg, #101c3a 0%, #1f3a75 46%, #35519c 100%);
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow:
+      0 22px 52px rgba(16, 28, 58, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  /* Hero enseignant — marine → bleu plus clair */
+  .staff-hero.staff-hero--enseignant {
+    background: linear-gradient(135deg, #101c3a 0%, #1f3a75 45%, #6f8bc9 100%);
+  }
+
+  /* Bandeau d'en-tête PARTAGÉ de toutes les pages — dégradé vert en dur
+     → marine avec liseré rouge discret (blason). */
+  .app-route-frame--authenticated .premium-page-header.premium-page-header {
+    background:
+      radial-gradient(circle at 88% 12%, rgba(220, 60, 60, 0.22), transparent 28%),
+      linear-gradient(135deg, #101c3a 0%, #1f3a75 48%, #35519c 100%);
+    box-shadow: 0 22px 48px rgba(16, 28, 58, 0.24);
+  }
+
+  /* Cartes KPI de synthèse & barres « présent » — vert → marine/rouge */
+  .synth-kpi.synth-kpi--acquis {
+    background: linear-gradient(135deg, #1f3a75 0%, #6f8bc9 100%);
+  }
+  .synth-kpi.synth-kpi--eleves {
+    background: linear-gradient(135deg, #101c3a 0%, #dc3c3c 100%);
+  }
+  .bar-present {
+    background: linear-gradient(180deg, #1f3a75 0%, #6f8bc9 100%);
+  }
+}

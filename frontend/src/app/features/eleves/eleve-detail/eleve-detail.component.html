@@ -1,8 +1,8 @@
 <div class="eleve-detail">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <a [routerLink]="['/eleves']" class="np-appbar__back">Retour</a>
-      <h1 class="np-appbar__title">Dossier élève</h1>
+      <a [routerLink]="['/eleves']" class="np-appbar__back">{{ ts.t('common.back') }}</a>
+      <h1 class="np-appbar__title">{{ ts.t('eleveDetail.titre') }}</h1>
       <span class="np-appbar__spacer" aria-hidden="true"></span>
     </div>
   </header>
@@ -73,7 +73,7 @@
                     (click)="clearElevePhotoSelection()"
                     [disabled]="photoUploading()"
                   >
-                    Annuler
+                    {{ ts.t('common.cancel') }}
                   </button>
                 </div>
               }
@@ -285,26 +285,28 @@
                 [checked]="v.situationHandicap"
                 (change)="majVuln('situationHandicap', $any($event.target).checked)"
               />
-              Situation de handicap
+              {{ ts.t('eleveDetail.situationHandicap') }}
             </label>
 
             @if (v.situationHandicap) {
               <div class="ed-vuln-sub">
                 <label>
-                  Type de handicap
+                  {{ ts.t('eleveDetail.typeHandicap') }}
                   <select
                     [value]="v.typeHandicap ?? ''"
                     (change)="majVuln('typeHandicap', $any($event.target).value || null)"
                     class="ed-select"
                   >
-                    <option value="">— À préciser —</option>
-                    <option value="moteur">Moteur</option>
-                    <option value="visuel">Visuel</option>
-                    <option value="auditif">Auditif</option>
-                    <option value="intellectuel">Intellectuel</option>
-                    <option value="langage">Langage</option>
-                    <option value="multiple">Multiple</option>
-                    <option value="autre">Autre</option>
+                    <option value="">{{ ts.t('eleveDetail.aPreciser') }}</option>
+                    <option value="moteur">{{ ts.t('eleveDetail.handicaps.moteur') }}</option>
+                    <option value="visuel">{{ ts.t('eleveDetail.handicaps.visuel') }}</option>
+                    <option value="auditif">{{ ts.t('eleveDetail.handicaps.auditif') }}</option>
+                    <option value="intellectuel">
+                      {{ ts.t('eleveDetail.handicaps.intellectuel') }}
+                    </option>
+                    <option value="langage">{{ ts.t('eleveDetail.handicaps.langage') }}</option>
+                    <option value="multiple">{{ ts.t('eleveDetail.handicaps.multiple') }}</option>
+                    <option value="autre">{{ ts.t('eleveDetail.handicaps.autre') }}</option>
                   </select>
                 </label>
                 <label class="ed-vuln-check">
@@ -313,21 +315,21 @@
                     [checked]="v.amenagementRequis"
                     (change)="majVuln('amenagementRequis', $any($event.target).checked)"
                   />
-                  Aménagements pédagogiques requis (PAI)
+                  {{ ts.t('eleveDetail.amenagementsPai') }}
                 </label>
               </div>
             }
 
             <label>
-              Statut « orphelin »
+              {{ ts.t('eleveDetail.statutOrphelin') }}
               <select
                 [value]="v.orphelin"
                 (change)="majVuln('orphelin', $any($event.target).value)"
                 class="ed-select"
               >
-                <option value="non">Non concerné</option>
-                <option value="partiel">Orphelin partiel (un parent)</option>
-                <option value="total">Orphelin total (deux parents)</option>
+                <option value="non">{{ ts.t('eleveDetail.orphelins.non') }}</option>
+                <option value="partiel">{{ ts.t('eleveDetail.orphelins.partiel') }}</option>
+                <option value="total">{{ ts.t('eleveDetail.orphelins.total') }}</option>
               </select>
             </label>
 
@@ -337,7 +339,7 @@
                 [checked]="v.deplaceInterne"
                 (change)="majVuln('deplaceInterne', $any($event.target).checked)"
               />
-              Enfant déplacé interne
+              {{ ts.t('eleveDetail.deplaceInterne') }}
             </label>
             <label class="ed-vuln-check">
               <input
@@ -345,19 +347,19 @@
                 [checked]="v.enfantRefugie"
                 (change)="majVuln('enfantRefugie', $any($event.target).checked)"
               />
-              Enfant réfugié
+              {{ ts.t('eleveDetail.enfantRefugie') }}
             </label>
 
             <label>
-              Risque de décrochage scolaire
+              {{ ts.t('eleveDetail.risqueDecrochage') }}
               <select
                 [value]="v.risqueDecrochage"
                 (change)="majVuln('risqueDecrochage', $any($event.target).value)"
                 class="ed-select"
               >
-                <option value="aucun">Aucun</option>
-                <option value="surveille">À surveiller</option>
-                <option value="eleve">Élevé</option>
+                <option value="aucun">{{ ts.t('eleveDetail.decrochage.aucun') }}</option>
+                <option value="surveille">{{ ts.t('eleveDetail.decrochage.surveille') }}</option>
+                <option value="eleve">{{ ts.t('eleveDetail.decrochage.eleve') }}</option>
               </select>
             </label>
 
@@ -367,16 +369,16 @@
                 [checked]="v.priseEnChargeSociale"
                 (change)="majVuln('priseEnChargeSociale', $any($event.target).checked)"
               />
-              Prise en charge sociale (bourse, cantine gratuite, kit scolaire)
+              {{ ts.t('eleveDetail.priseEnChargeSocialeLong') }}
             </label>
 
             <label>
-              Observations
+              {{ ts.t('eleveDetail.observations') }}
               <textarea
                 [value]="v.observations ?? ''"
                 (input)="majVuln('observations', $any($event.target).value || null)"
                 maxlength="500"
-                placeholder="Contexte, suivi particulier…"
+                [placeholder]="ts.t('eleveDetail.observationsPlaceholder')"
               ></textarea>
             </label>
 
@@ -402,42 +404,52 @@
           <ul class="ed-vuln-list">
             @if (v.situationHandicap) {
               <li>
-                <span class="ed-vuln-dot dot-handicap"></span> Situation de handicap{{
-                  v.typeHandicap ? ' — ' + v.typeHandicap : ''
-                }}
-                {{ v.amenagementRequis ? ' (aménagements requis)' : '' }}
+                <span class="ed-vuln-dot dot-handicap"></span>
+                {{ ts.t('eleveDetail.situationHandicap')
+                }}{{ v.typeHandicap ? ' — ' + handicapLabel(v.typeHandicap) : '' }}
+                {{ v.amenagementRequis ? ' ' + ts.t('eleveDetail.amenagementsRequis') : '' }}
               </li>
             }
             @if (v.orphelin === 'partiel' || v.orphelin === 'total') {
               <li>
-                <span class="ed-vuln-dot dot-orphelin"></span> Orphelin
-                {{ v.orphelin === 'total' ? 'total' : 'partiel' }}
+                <span class="ed-vuln-dot dot-orphelin"></span>
+                {{ ts.t('eleveDetail.orphelinsCourt.' + v.orphelin) }}
               </li>
             }
             @if (v.deplaceInterne) {
-              <li><span class="ed-vuln-dot dot-deplace"></span> Enfant déplacé interne</li>
+              <li>
+                <span class="ed-vuln-dot dot-deplace"></span>
+                {{ ts.t('eleveDetail.deplaceInterne') }}
+              </li>
             }
             @if (v.enfantRefugie) {
-              <li><span class="ed-vuln-dot dot-deplace"></span> Enfant réfugié</li>
+              <li>
+                <span class="ed-vuln-dot dot-deplace"></span>
+                {{ ts.t('eleveDetail.enfantRefugie') }}
+              </li>
             }
             @if (v.risqueDecrochage !== 'aucun') {
               <li>
-                <span class="ed-vuln-dot dot-decrochage"></span> Risque de décrochage :
-                {{ v.risqueDecrochage === 'eleve' ? 'élevé' : 'à surveiller' }}
+                <span class="ed-vuln-dot dot-decrochage"></span>
+                {{ ts.t('eleveDetail.risqueDecrochageCourt') }} :
+                {{ ts.t('eleveDetail.decrochage.' + v.risqueDecrochage) | lowercase }}
               </li>
             }
             @if (v.priseEnChargeSociale) {
-              <li><span class="ed-vuln-dot dot-social"></span> Prise en charge sociale</li>
+              <li>
+                <span class="ed-vuln-dot dot-social"></span>
+                {{ ts.t('eleveDetail.priseEnChargeSociale') }}
+              </li>
             }
             @if (nbMarqueursVuln() === 0) {
-              <li class="ed-empty">Aucun marqueur de vulnérabilité.</li>
+              <li class="ed-empty">{{ ts.t('eleveDetail.aucunMarqueur') }}</li>
             }
           </ul>
           @if (v.observations) {
             <p class="ed-vuln-obs">{{ v.observations }}</p>
           }
         } @else {
-          <p class="ed-empty">Aucune information d'inclusion renseignée.</p>
+          <p class="ed-empty">{{ ts.t('eleveDetail.aucuneInclusion') }}</p>
         }
       </div>
     }
@@ -466,8 +478,8 @@
             <div class="form-group">
               <label>{{ ts.t('eleves.lien') }}</label>
               <select [value]="respType()" (change)="respType.set($any($event.target).value)">
-                @for (opt of typeResponsableOptions; track opt.value) {
-                  <option [value]="opt.value">{{ opt.label }}</option>
+                @for (opt of typeResponsableOptions; track opt) {
+                  <option [value]="opt">{{ typeResponsableLabel(opt) }}</option>
                 }
               </select>
             </div>
@@ -514,7 +526,7 @@
                 type="text"
                 [value]="respAdresse()"
                 (input)="respAdresse.set($any($event.target).value)"
-                placeholder="Rue, quartier, ville..."
+                [placeholder]="ts.t('eleveDetail.adressePlaceholder')"
               />
             </div>
           </div>
@@ -526,7 +538,9 @@
                 (change)="respSituation.set($any($event.target).value)"
               >
                 @for (opt of situationFamilialeOptions; track opt) {
-                  <option [value]="opt">{{ opt || ts.t('eleves.nonRenseigne') }}</option>
+                  <option [value]="opt">
+                    {{ opt ? situationFamilialeLabel(opt) : ts.t('eleves.nonRenseigne') }}
+                  </option>
                 }
               </select>
             </div>
@@ -710,9 +724,11 @@
   @if (!auth.hasRole('PARENT')) {
     <div class="ed-section">
       <div class="ed-section-header">
-        <div class="ed-section-title"><span>🚪</span> Personnes autorisées au retrait</div>
+        <div class="ed-section-title">
+          <span>🚪</span> {{ ts.t('eleveDetail.personnesAutorisees') }}
+        </div>
         <button class="btn-secondary btn-sm" (click)="showPersonneForm.set(!showPersonneForm())">
-          {{ showPersonneForm() ? 'Annuler' : '+ Ajouter' }}
+          {{ showPersonneForm() ? ts.t('common.cancel') : '+ ' + ts.t('common.add') }}
         </button>
       </div>
 
@@ -727,36 +743,36 @@
         <div class="parent-form">
           <div class="form-row">
             <div class="form-group">
-              <label>Prénom *</label>
+              <label>{{ ts.t('eleves.prenom') }} *</label>
               <input
                 type="text"
                 [value]="personnePrenom()"
                 (input)="personnePrenom.set($any($event.target).value)"
-                placeholder="Prénom"
+                [placeholder]="ts.t('eleves.prenom')"
               />
             </div>
             <div class="form-group">
-              <label>Nom *</label>
+              <label>{{ ts.t('eleves.nom') }} *</label>
               <input
                 type="text"
                 [value]="personneNom()"
                 (input)="personneNom.set($any($event.target).value)"
-                placeholder="Nom"
+                [placeholder]="ts.t('eleves.nom')"
               />
             </div>
             <div class="form-group">
-              <label>Lien avec l'enfant *</label>
+              <label>{{ ts.t('eleveDetail.lienAvecEnfant') }} *</label>
               <input
                 type="text"
                 [value]="personneLien()"
                 (input)="personneLien.set($any($event.target).value)"
-                placeholder="ex : grand-mère, nourrice…"
+                [placeholder]="ts.t('eleveDetail.lienPlaceholder')"
               />
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label>Téléphone</label>
+              <label>{{ ts.t('eleves.telephone') }}</label>
               <input
                 type="tel"
                 [value]="personneTelephone()"
@@ -765,14 +781,18 @@
               />
             </div>
             <div class="form-group">
-              <label>Photo d'identité (optionnel)</label>
+              <label>{{ ts.t('eleveDetail.photoIdentite') }}</label>
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 (change)="onPersonnePhotoChange($event)"
               />
               @if (personnePhotoPreview()) {
-                <img [src]="personnePhotoPreview()!" class="personne-photo-preview" alt="Aperçu" />
+                <img
+                  [src]="personnePhotoPreview()!"
+                  class="personne-photo-preview"
+                  [alt]="ts.t('eleveDetail.apercu')"
+                />
               }
             </div>
           </div>
@@ -781,7 +801,11 @@
             (click)="addPersonneAutorisee()"
             [disabled]="personneLoading() || !personnePrenom() || !personneNom() || !personneLien()"
           >
-            {{ personneLoading() ? 'Enregistrement…' : 'Ajouter la personne' }}
+            {{
+              personneLoading()
+                ? ts.t('eleves.enregistrement')
+                : ts.t('eleveDetail.ajouterPersonne')
+            }}
           </button>
         </div>
       }
@@ -812,13 +836,13 @@
                 class="btn-sm btn-danger"
                 (click)="removePersonneAutorisee(p._id, p.prenom + ' ' + p.nom)"
               >
-                Supprimer
+                {{ ts.t('common.delete') }}
               </button>
             </div>
           }
         </div>
       } @else {
-        <p class="ed-empty">Aucune personne autorisée enregistrée.</p>
+        <p class="ed-empty">{{ ts.t('eleveDetail.aucunePersonne') }}</p>
       }
     </div>
   }
@@ -827,7 +851,7 @@
   @if (canManageConsent() || auth.hasRole('PARENT')) {
     <div class="ed-section" id="consentement-image-section">
       <div class="ed-section-header">
-        <div class="ed-section-title"><span>📸</span> Droit à l'image</div>
+        <div class="ed-section-title"><span>📸</span> {{ ts.t('eleveDetail.droitImage') }}</div>
         @if (canManageConsent() && consentement() !== undefined) {
           <div style="display: flex; gap: 0.5rem">
             @if (!consentement() || consentement()!.dateRetrait || !consentement()!.accord) {
@@ -836,7 +860,11 @@
                 (click)="showConsentForm.set(!showConsentForm())"
               >
                 {{
-                  showConsentForm() ? 'Annuler' : consentement() ? '✏️ Modifier' : '+ Enregistrer'
+                  showConsentForm()
+                    ? ts.t('common.cancel')
+                    : consentement()
+                      ? '✏️ ' + ts.t('common.edit')
+                      : '+ ' + ts.t('common.save')
                 }}
               </button>
             }
@@ -846,7 +874,7 @@
                 (click)="revoquerConsentement()"
                 [disabled]="consentRevoking()"
               >
-                {{ consentRevoking() ? '…' : '🚫 Révoquer' }}
+                {{ consentRevoking() ? '…' : '🚫 ' + ts.t('eleveDetail.revoquer') }}
               </button>
             }
           </div>
@@ -862,14 +890,14 @@
 
       <!-- Statut actuel -->
       @if (consentement() === undefined) {
-        <p class="ed-empty">Chargement…</p>
+        <p class="ed-empty">{{ ts.t('common.loading') }}</p>
       } @else if (!consentement()) {
         <div class="consent-status consent-status--none">
           <span class="consent-icon">⚪</span>
           <div>
-            <strong>Aucun consentement enregistré</strong>
+            <strong>{{ ts.t('eleveDetail.aucunConsentement') }}</strong>
             @if (!canManageConsent()) {
-              <p class="cs-note">Contactez l'école pour enregistrer ce document.</p>
+              <p class="cs-note">{{ ts.t('eleveDetail.contactezEcole') }}</p>
             }
           </div>
         </div>
@@ -877,22 +905,25 @@
         <div class="consent-status consent-status--revoked">
           <span class="consent-icon">🚫</span>
           <div>
-            <strong>Consentement révoqué</strong>
-            <p class="cs-note">Retiré le {{ formatConsentDate(consentement()!.dateRetrait) }}</p>
+            <strong>{{ ts.t('eleveDetail.consentementRevoque') }}</strong>
+            <p class="cs-note">
+              {{ ts.t('eleveDetail.retireLe') }}
+              {{ formatConsentDate(consentement()!.dateRetrait) }}
+            </p>
           </div>
         </div>
       } @else if (consentement()!.accord) {
         <div class="consent-status consent-status--ok">
           <span class="consent-icon">✅</span>
           <div>
-            <strong>Accordé</strong>
+            <strong>{{ ts.t('eleveDetail.accorde') }}</strong>
             @if (consentement()!.dateSignature) {
               <p class="cs-note">Signé le {{ formatConsentDate(consentement()!.dateSignature) }}</p>
             }
             @if (consentement()!.fichierSigneUrl) {
               <p class="cs-note">
                 <a [href]="consentement()!.fichierSigneUrl!" target="_blank"
-                  >📎 Voir le document signé</a
+                  >📎 {{ ts.t('eleveDetail.voirDocument') }}</a
                 >
               </p>
             }
@@ -902,7 +933,7 @@
         <div class="consent-status consent-status--refused">
           <span class="consent-icon">❌</span>
           <div>
-            <strong>Refusé</strong>
+            <strong>{{ ts.t('eleveDetail.refuse') }}</strong>
             @if (consentement()!.dateSignature) {
               <p class="cs-note">Signé le {{ formatConsentDate(consentement()!.dateSignature) }}</p>
             }
@@ -915,17 +946,17 @@
         <div class="parent-form" style="margin-top: 1rem">
           <div class="form-row">
             <div class="form-group">
-              <label>Décision du parent</label>
+              <label>{{ ts.t('eleveDetail.decisionParent') }}</label>
               <select
                 [value]="consentAccord() ? 'true' : 'false'"
                 (change)="consentAccord.set($any($event.target).value === 'true')"
               >
-                <option value="true">✅ Accordé</option>
-                <option value="false">❌ Refusé</option>
+                <option value="true">✅ {{ ts.t('eleveDetail.accorde') }}</option>
+                <option value="false">❌ {{ ts.t('eleveDetail.refuse') }}</option>
               </select>
             </div>
             <div class="form-group" style="flex: 2">
-              <label>URL du document signé (optionnel)</label>
+              <label>{{ ts.t('eleveDetail.urlDocument') }}</label>
               <input
                 type="url"
                 [value]="consentFichierUrl()"
@@ -935,7 +966,11 @@
             </div>
           </div>
           <button class="btn-primary" (click)="saveConsentement()" [disabled]="consentSaving()">
-            {{ consentSaving() ? 'Enregistrement…' : 'Enregistrer le consentement' }}
+            {{
+              consentSaving()
+                ? ts.t('eleves.enregistrement')
+                : ts.t('eleveDetail.enregistrerConsentement')
+            }}
           </button>
         </div>
       }
@@ -966,15 +1001,15 @@
         <label>{{ ts.t('eleves.genre') }}</label>
         <select [value]="genre()" (change)="genre.set($any($event.target).value)">
           @for (g of genreOptions; track g) {
-            <option [value]="g">{{ g }}</option>
+            <option [value]="g">{{ genreLabel(g) }}</option>
           }
         </select>
       </div>
       <div class="form-group">
-        <label>Nationalité</label>
+        <label>{{ ts.t('eleveDetail.nationalite') }}</label>
         <select [value]="nationalite()" (change)="nationalite.set($any($event.target).value)">
-          @for (n of nationaliteOptions; track n.code) {
-            <option [value]="n.code">{{ n.label }}</option>
+          @for (n of nationaliteOptions; track n) {
+            <option [value]="n">{{ nationaliteLabel(n) }}</option>
           }
         </select>
         @if (nationalite() === 'OTHER') {
@@ -983,7 +1018,7 @@
             style="margin-top: 0.5rem"
             [value]="nationaliteAutre()"
             (input)="nationaliteAutre.set($any($event.target).value)"
-            placeholder="Précisez la nationalité"
+            [placeholder]="ts.t('eleveDetail.preciserNationalite')"
           />
         }
       </div>

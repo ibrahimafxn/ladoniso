@@ -83,11 +83,7 @@ export class EleveDetailComponent implements OnInit {
   respLoading = signal(false);
   respSuccess = signal<string | null>(null);
 
-  readonly typeResponsableOptions: { value: TypeResponsable; label: string }[] = [
-    { value: 'pere', label: 'Père' },
-    { value: 'mere', label: 'Mère' },
-    { value: 'tuteur', label: 'Tuteur / Tutrice' },
-  ];
+  readonly typeResponsableOptions: TypeResponsable[] = ['pere', 'mere', 'tuteur'];
 
   // Gestion des comptes parents
   parents = signal<ParentCompte[]>([]);
@@ -126,18 +122,60 @@ export class EleveDetailComponent implements OnInit {
 
   readonly genreOptions: Genre[] = ['Garçon', 'Fille'];
   readonly nationaliteOptions = [
-    { code: 'CI', label: 'Ivoirien(ne)' },
-    { code: 'BF', label: 'Burkinabè' },
-    { code: 'ML', label: 'Malien(ne)' },
-    { code: 'SN', label: 'Sénégalais(e)' },
-    { code: 'GN', label: 'Guinéen(ne)' },
-    { code: 'GH', label: 'Ghanéen(ne)' },
-    { code: 'NG', label: 'Nigérian(e)' },
-    { code: 'CM', label: 'Camerounais(e)' },
-    { code: 'FR', label: 'Français(e)' },
-    { code: 'LB', label: 'Libanais(e)' },
-    { code: 'OTHER', label: 'Autre' },
+    'CI',
+    'BF',
+    'ML',
+    'SN',
+    'GN',
+    'GH',
+    'NG',
+    'CM',
+    'FR',
+    'LB',
+    'OTHER',
   ];
+
+  /* Les valeurs de `situationFamilialeOptions` et `genreOptions` sont persistées
+     telles quelles côté backend : on ne traduit que leur affichage. */
+  private readonly situationFamilialeSlugs: Record<string, string> = {
+    'Marié(e)': 'marie',
+    Célibataire: 'celibataire',
+    'Divorcé(e)': 'divorce',
+    'Séparé(e)': 'separe',
+    'Veuf/Veuve': 'veuf',
+    'Union libre': 'unionLibre',
+  };
+
+  private readonly genreSlugs: Record<string, string> = {
+    Garçon: 'garcon',
+    Fille: 'fille',
+  };
+
+  /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
+  }
+
+  typeResponsableLabel(v: TypeResponsable): string {
+    return this.tOr(`eleveDetail.typesResponsable.${v}`, v);
+  }
+
+  nationaliteLabel(code: string): string {
+    return this.tOr(`eleveDetail.nationalites.${code}`, code);
+  }
+
+  handicapLabel(v: string): string {
+    return this.tOr(`eleveDetail.handicaps.${v}`, v);
+  }
+
+  genreLabel(v: string): string {
+    return this.tOr(`eleveDetail.genres.${this.genreSlugs[v] ?? v}`, v);
+  }
+
+  situationFamilialeLabel(v: string): string {
+    return this.tOr(`eleveDetail.situations.${this.situationFamilialeSlugs[v] ?? v}`, v);
+  }
 
   initiales(e: Eleve): string {
     return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
@@ -192,17 +230,17 @@ export class EleveDetailComponent implements OnInit {
     if (!this.canManageConsent()) return null;
     const consent = this.consentement();
     if (consent === undefined) return 'Chargement du consentement image…';
-    if (!consent) return 'Enregistrez le droit à l’image avant d’ajouter une photo.';
-    if (consent.dateRetrait) return 'Consentement révoqué : aucune photo ne peut être affichée.';
-    if (!consent.accord) return 'Consentement refusé : aucune photo ne peut être affichée.';
+    if (!consent) return this.ts.t('eleveDetail.photoBloqueeAucunConsentement');
+    if (consent.dateRetrait) return this.ts.t('eleveDetail.photoBloqueeRevoque');
+    if (!consent.accord) return this.ts.t('eleveDetail.photoBloqueeRefuse');
     return null;
   });
   readonly photoConsentCtaLabel = computed(() => {
     const consent = this.consentement();
     if (consent === undefined) return 'Chargement…';
     if (!consent) return 'Enregistrer droit image';
-    if (consent.dateRetrait) return 'Réactiver droit image';
-    if (!consent.accord) return 'Changer décision';
+    if (consent.dateRetrait) return this.ts.t('eleveDetail.reactiverDroitImage');
+    if (!consent.accord) return this.ts.t('eleveDetail.changerDecision');
     return 'Droit image requis';
   });
   readonly displayedPhotoUrl = computed(
@@ -219,7 +257,9 @@ export class EleveDetailComponent implements OnInit {
   async saveConsentement(): Promise<void> {
     const ok = await this.confirmSvc.confirm({
       title: 'Enregistrer le consentement',
-      message: `Enregistrer le droit à l'image (${this.consentAccord() ? 'accordé' : 'refusé'}) ?`,
+      message: `${this.ts.t('eleveDetail.confirmConsentement')} (${
+        this.consentAccord() ? this.ts.t('eleveDetail.accorde') : this.ts.t('eleveDetail.refuse')
+      }) ?`,
     });
     if (!ok) return;
     this.consentSaving.set(true);
@@ -235,7 +275,7 @@ export class EleveDetailComponent implements OnInit {
         next: (c) => {
           this.consentement.set(c);
           this.showConsentForm.set(false);
-          this.consentSuccess.set('Consentement enregistré.');
+          this.consentSuccess.set(this.ts.t('eleveDetail.succesConsentement'));
           setTimeout(() => this.consentSuccess.set(null), 3000);
         },
         error: () => this.consentError.set("Erreur lors de l'enregistrement."),
@@ -245,9 +285,9 @@ export class EleveDetailComponent implements OnInit {
   async revoquerConsentement(): Promise<void> {
     const e = this.eleve();
     const ok = await this.confirmSvc.confirm({
-      title: 'Révoquer le consentement',
-      message: `Retirer le droit à l'image de ${e?.prenom} ${e?.nom} ? Les photos seront supprimées.`,
-      confirmLabel: 'Révoquer',
+      title: this.ts.t('eleveDetail.confirmRevoquerTitre'),
+      message: `${this.ts.t('eleveDetail.confirmRevoquer1')} ${e?.prenom} ${e?.nom} ? ${this.ts.t('eleveDetail.confirmRevoquer2')}`,
+      confirmLabel: this.ts.t('eleveDetail.revoquer'),
       type: 'danger',
     });
     if (!ok) return;
@@ -262,10 +302,10 @@ export class EleveDetailComponent implements OnInit {
           const current = this.eleve();
           if (current) this.eleve.set({ ...current, photoUrl: null });
           this.clearElevePhotoSelection();
-          this.consentSuccess.set('Consentement révoqué.');
+          this.consentSuccess.set(this.ts.t('eleveDetail.succesRevoque'));
           setTimeout(() => this.consentSuccess.set(null), 3000);
         },
-        error: () => this.consentError.set('Erreur lors de la révocation.'),
+        error: () => this.consentError.set(this.ts.t('eleveDetail.erreurRevocation')),
       });
   }
 
@@ -300,14 +340,14 @@ export class EleveDetailComponent implements OnInit {
     }
 
     if (!this.canUploadPhoto()) {
-      this.photoError.set(this.photoBlockedReason() ?? 'Photo non autorisée.');
+      this.photoError.set(this.photoBlockedReason() ?? this.ts.t('eleveDetail.photoNonAutorisee'));
       input.value = '';
       this.clearElevePhotoSelection();
       return;
     }
 
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
-      this.photoError.set('Formats acceptés : JPEG, PNG ou WebP.');
+      this.photoError.set(this.ts.t('eleveDetail.formatsAcceptes'));
       input.value = '';
       this.clearElevePhotoSelection();
       return;
@@ -332,7 +372,9 @@ export class EleveDetailComponent implements OnInit {
     if (!file || !eleve || !this.canUploadPhoto()) return;
 
     const ok = await this.confirmSvc.confirm({
-      title: eleve.photoUrl ? 'Changer la photo élève' : 'Ajouter la photo élève',
+      title: eleve.photoUrl
+        ? this.ts.t('eleveDetail.changerPhoto')
+        : this.ts.t('eleveDetail.ajouterPhoto'),
       message: `Enregistrer cette photo comme photo de profil de ${eleve.prenom} ${eleve.nom} ?`,
     });
     if (!ok) return;
@@ -346,7 +388,7 @@ export class EleveDetailComponent implements OnInit {
         next: (updated) => {
           this.eleve.set(updated);
           this.clearElevePhotoSelection();
-          this.photoSuccess.set('Photo de profil enregistrée.');
+          this.photoSuccess.set(this.ts.t('eleveDetail.succesPhoto'));
           setTimeout(() => this.photoSuccess.set(null), 3000);
         },
         error: (err: unknown) => {
@@ -421,7 +463,7 @@ export class EleveDetailComponent implements OnInit {
       .subscribe({
         next: (list) => {
           this.personnesAutorisees.set(list);
-          this.personneSuccess.set('Personne ajoutée.');
+          this.personneSuccess.set(this.ts.t('eleveDetail.succesPersonne'));
           this.showPersonneForm.set(false);
           this.personnePrenom.set('');
           this.personneNom.set('');
@@ -437,8 +479,8 @@ export class EleveDetailComponent implements OnInit {
 
   async removePersonneAutorisee(personneId: string, nom: string): Promise<void> {
     const ok = await this.confirmSvc.confirm({
-      title: 'Supprimer la personne autorisée',
-      message: `Supprimer ${nom} de la liste des retraits autorisés ?`,
+      title: this.ts.t('eleveDetail.confirmSupprPersonneTitre'),
+      message: `${this.ts.t('eleveDetail.confirmSupprPersonne1')} ${nom} ${this.ts.t('eleveDetail.confirmSupprPersonne2')}`,
       confirmLabel: 'Supprimer',
       type: 'danger',
     });
@@ -530,7 +572,7 @@ export class EleveDetailComponent implements OnInit {
   }
 
   typeLabel(type: TypeResponsable): string {
-    return this.typeResponsableOptions.find((o) => o.value === type)?.label ?? type;
+    return this.typeResponsableLabel(type);
   }
 
   async addResponsable(): Promise<void> {
@@ -559,7 +601,7 @@ export class EleveDetailComponent implements OnInit {
     this.familleApi.updateResponsables(this.id, liste).subscribe({
       next: (data) => {
         this.responsables.set(data);
-        this.respSuccess.set('Responsable ajouté.');
+        this.respSuccess.set(this.ts.t('eleveDetail.succesResponsable'));
         this.showResponsableForm.set(false);
         this.respPrenom.set('');
         this.respNom.set('');
@@ -632,8 +674,15 @@ export class EleveDetailComponent implements OnInit {
     }
 
     const ok = await this.confirmSvc.confirm({
-      title: sel === 'new' ? 'Créer un compte parent' : 'Lier le compte parent',
-      message: `${sel === 'new' ? 'Créer et lier' : 'Lier'} ${label} à cet élève ?`,
+      title:
+        sel === 'new'
+          ? this.ts.t('eleveDetail.confirmCreerParent')
+          : this.ts.t('eleveDetail.confirmLierParent'),
+      message: `${
+        sel === 'new'
+          ? this.ts.t('eleveDetail.creerEtLierVerbe')
+          : this.ts.t('eleveDetail.lierVerbe')
+      } ${label} ${this.ts.t('eleveDetail.aCetEleve')}`,
     });
     if (!ok) return;
 
@@ -643,7 +692,11 @@ export class EleveDetailComponent implements OnInit {
 
     this.familleApi.createParent(this.id, dto).subscribe({
       next: (res) => {
-        this.parentSuccess.set(res.linked ? 'Compte existant lié.' : 'Compte créé et lié.');
+        this.parentSuccess.set(
+          res.linked
+            ? this.ts.t('eleveDetail.succesCompteLie')
+            : this.ts.t('eleveDetail.succesCompteCree'),
+        );
         this.showParentForm.set(false);
         this.selectedParentId.set(null);
         this.parentEmail.set('');
@@ -661,15 +714,15 @@ export class EleveDetailComponent implements OnInit {
 
   async unlinkParent(userId: string, email: string) {
     const ok = await this.confirmSvc.confirm({
-      title: 'Délier le compte parent',
-      message: `Supprimer l'accès de ${email} à cet élève ?`,
-      confirmLabel: 'Délier',
+      title: this.ts.t('eleveDetail.confirmDelierTitre'),
+      message: `${this.ts.t('eleveDetail.confirmDelier1')} ${email} ${this.ts.t('eleveDetail.aCetEleve')}`,
+      confirmLabel: this.ts.t('eleveDetail.delier'),
       type: 'danger',
     });
     if (!ok) return;
     this.familleApi.unlinkParent(this.id, userId).subscribe({
       next: () => this.loadParents(),
-      error: () => this.error.set('Impossible de délier le compte.'),
+      error: () => this.error.set(this.ts.t('eleveDetail.erreurDelier')),
     });
   }
 
@@ -683,8 +736,8 @@ export class EleveDetailComponent implements OnInit {
     const ok = await this.confirmSvc.confirm({
       title: label,
       message: newState
-        ? `Inscrire ${e.prenom} ${e.nom} à la cantine ?`
-        : `Désinscrire ${e.prenom} ${e.nom} de la cantine ?`,
+        ? `${this.ts.t('eleveDetail.confirmCantineInscrire')} ${e.prenom} ${e.nom} ?`
+        : `${this.ts.t('eleveDetail.confirmCantineDesinscrire')} ${e.prenom} ${e.nom} ?`,
     });
     if (!ok) return;
     this.cantineSaving.set(true);
@@ -742,7 +795,7 @@ export class EleveDetailComponent implements OnInit {
           if (e) this.eleve.set({ ...e, vulnerabilite: res.vulnerabilite });
           this.vulnEdit.set(null);
         },
-        error: () => this.error.set("Impossible d'enregistrer les marqueurs de vulnérabilité."),
+        error: () => this.error.set(this.ts.t('eleveDetail.erreurVulnerabilite')),
       });
   }
 
@@ -767,7 +820,7 @@ export class EleveDetailComponent implements OnInit {
     this.nom.set(e.nom);
     this.dateNaissance.set(e.dateNaissance.slice(0, 10));
     this.genre.set(e.genre);
-    const knownCodes = this.nationaliteOptions.map((n) => n.code);
+    const knownCodes = this.nationaliteOptions;
     const nat = e.nationalite ?? 'CI';
     if (knownCodes.includes(nat)) {
       this.nationalite.set(nat);
@@ -794,11 +847,11 @@ export class EleveDetailComponent implements OnInit {
     this.editSuccess.set(null);
 
     if (!prenom || !nom || !dateNaissance) {
-      this.editError.set('Le prénom, le nom et la date de naissance sont obligatoires.');
+      this.editError.set(this.ts.t('eleveDetail.errChampsObligatoires'));
       return;
     }
     if (!nationalite || nationalite === 'OTHER') {
-      this.editError.set('Veuillez préciser la nationalité.');
+      this.editError.set(this.ts.t('eleveDetail.errNationalite'));
       return;
     }
 
@@ -822,7 +875,9 @@ export class EleveDetailComponent implements OnInit {
         next: (updated) => {
           this.eleve.set(updated);
           this.editMode.set(false);
-          this.editSuccess.set(`Le dossier de ${updated.prenom} ${updated.nom} a été enregistré.`);
+          this.editSuccess.set(
+            `${this.ts.t('eleveDetail.succesDossier1')} ${updated.prenom} ${updated.nom} ${this.ts.t('eleveDetail.succesDossier2')}`,
+          );
           setTimeout(() => this.editSuccess.set(null), 4000);
         },
         error: (err: HttpErrorResponse) => {
@@ -837,9 +892,9 @@ export class EleveDetailComponent implements OnInit {
   async archiver() {
     const e = this.eleve();
     const ok = await this.confirmSvc.confirm({
-      title: "Archiver l'élève",
-      message: `Archiver le dossier de ${e?.prenom} ${e?.nom} ? Cette action est irréversible.`,
-      confirmLabel: 'Archiver',
+      title: this.ts.t('eleveDetail.confirmArchiverTitre'),
+      message: `${this.ts.t('eleveDetail.confirmArchiver1')} ${e?.prenom} ${e?.nom} ? ${this.ts.t('eleveDetail.confirmArchiver2')}`,
+      confirmLabel: this.ts.t('eleves.archiver'),
       type: 'danger',
     });
     if (!ok) return;

@@ -140,8 +140,8 @@
     <div class="ministry-flag-bar" aria-hidden="true"><span></span><span></span><span></span></div>
 
     <header class="ministry-republic" role="banner">
-      <p class="ministry-republic__title">République de Côte d'Ivoire</p>
-      <p class="ministry-republic__motto">Union — Discipline — Travail</p>
+      <p class="ministry-republic__title">{{ ts.t('login.ministry.republique') }}</p>
+      <p class="ministry-republic__motto">{{ ts.t('login.ministry.devise') }}</p>
     </header>
 
     <main class="ministry-shell" aria-labelledby="ministry-title">
@@ -149,15 +149,17 @@
         <div class="ministry-arms" aria-hidden="true">
           <img src="assets/icons/doniso-symbol.svg" alt="" class="ministry-arms__img" />
         </div>
-        <p class="ministry-kicker">Ministère</p>
-        <h1 id="ministry-title">Éducation Nationale<br />et de l'Alphabétisation</h1>
-        <p class="ministry-subtitle">Portail national de pilotage et de supervision</p>
+        <p class="ministry-kicker">{{ ts.t('login.ministry.kicker') }}</p>
+        <h1 id="ministry-title">
+          {{ ts.t('login.ministry.titreLigne1') }}<br />{{ ts.t('login.ministry.titreLigne2') }}
+        </h1>
+        <p class="ministry-subtitle">{{ ts.t('login.ministry.sousTitre') }}</p>
       </section>
 
       <section class="ministry-card" [attr.aria-label]="ts.t('login.sectionLabel')">
         <div class="ministry-card-head">
-          <h2>Connexion sécurisée</h2>
-          <p>Accès réservé aux comptes plateforme, MENA, DRENA, IEPP et pilotage national.</p>
+          <h2>{{ ts.t('login.ministry.cardTitre') }}</h2>
+          <p>{{ ts.t('login.ministry.cardNote') }}</p>
         </div>
 
         @if (error()) {
@@ -237,14 +239,14 @@
         </form>
 
         <footer class="ministry-card-footer">
-          <span>Accès nominatif et journalisé</span>
+          <span>{{ ts.t('login.footerAccess') }}</span>
           <a routerLink="/confidentialite">{{ ts.t('login.privacyLink') }}</a>
         </footer>
       </section>
     </main>
 
     <footer class="ministry-page-footer">
-      <p>Doniso ENT · Plateforme officielle de l'éducation</p>
+      <p>{{ ts.t('login.ministry.footer') }}</p>
     </footer>
   </div>
 }

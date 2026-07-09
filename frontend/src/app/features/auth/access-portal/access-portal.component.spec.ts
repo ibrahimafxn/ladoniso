@@ -3,6 +3,8 @@ import { of, throwError } from 'rxjs';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { AccessPortalComponent } from './access-portal.component';
 import { SchoolsApiService } from '../../../core/services/schools-api.service';
+import { TranslationService } from '../../../core/services/translation.service';
+import { translationStub } from '../../../../testing/translation-stub';
 
 describe('AccessPortalComponent', () => {
   let schoolsApi: { searchPublicDirectory: jest.Mock };
@@ -22,6 +24,7 @@ describe('AccessPortalComponent', () => {
         provideRouter([]),
         { provide: SchoolsApiService, useValue: schoolsApi },
         { provide: ActivatedRoute, useValue: { snapshot: { data: routeSnapshotData } } },
+        { provide: TranslationService, useValue: translationStub() },
       ],
     }).compileComponents();
 

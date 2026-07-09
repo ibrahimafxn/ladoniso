@@ -5,8 +5,10 @@
 >
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">Retour</a>
-      <h1 class="np-appbar__title">Présences</h1>
+      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">{{
+        ts.t('common.back')
+      }}</a>
+      <h1 class="np-appbar__title">{{ ts.t('presences.title') }}</h1>
       <span class="np-appbar__spacer" aria-hidden="true"></span>
     </div>
   </header>
@@ -15,9 +17,9 @@
   <header class="pr-hero">
     <div class="pr-hero__row pr-session-animated">
       <div class="pr-hero__heading">
-        <h1 class="pr-hero__title">✅ Gestion des présences</h1>
+        <h1 class="pr-hero__title">✅ {{ ts.t('presences.gestion') }}</h1>
         <div class="pr-session-pill">
-          <span class="pr-session-pill__label">Session active</span>
+          <span class="pr-session-pill__label">{{ ts.t('presences.sessionActive') }}</span>
           <strong class="pr-session-pill__value"
             >{{ sessionMeta().icon }} {{ sessionMeta().label }}</strong
           >
@@ -36,14 +38,14 @@
             [class.pr-session-btn--active]="selectedSession() === 'matin'"
             (click)="setSession('matin')"
           >
-            🌅 Matin
+            🌅 {{ ts.t('presences.matin') }}
           </button>
           <button
             class="pr-session-btn"
             [class.pr-session-btn--active]="selectedSession() === 'apres_midi'"
             (click)="setSession('apres_midi')"
           >
-            🌤 Après-midi
+            🌤 {{ ts.t('presences.apresMidi') }}
           </button>
         </div>
       </div>
@@ -58,21 +60,21 @@
         [class.pr-tab--active]="activeTab() === 'saisie'"
         (click)="activeTab.set('saisie')"
       >
-        ✅ Saisie
+        ✅ {{ ts.t('presences.saisie') }}
       </button>
       <button
         class="pr-tab"
         [class.pr-tab--active]="activeTab() === 'historique'"
         (click)="activeTab.set('historique')"
       >
-        📋 Historique
+        📋 {{ ts.t('presences.tabHistorique') }}
       </button>
       <button
         class="pr-tab"
         [class.pr-tab--active]="activeTab() === 'stats'"
         (click)="activeTab.set('stats')"
       >
-        📊 Statistiques
+        📊 {{ ts.t('presences.statistiques') }}
       </button>
     </div>
 
@@ -80,7 +82,7 @@
     @if (activeTab() === 'historique') {
       <div class="pr-section-card">
         <div class="pr-section-card__header">
-          <span class="pr-section-card__title">📋 Historique des présences</span>
+          <span class="pr-section-card__title">📋 {{ ts.t('presences.historique') }}</span>
           <div class="pr-section-card__controls">
             <input
               type="date"
@@ -100,16 +102,16 @@
               [value]="histoSession()"
               (change)="histoSession.set($any($event.target).value)"
             >
-              <option value="">Toutes sessions</option>
-              <option value="matin">🌅 Matin</option>
-              <option value="apres_midi">🌤 Après-midi</option>
+              <option value="">{{ ts.t('presences.toutesSessions') }}</option>
+              <option value="matin">🌅 {{ ts.t('presences.matin') }}</option>
+              <option value="apres_midi">🌤 {{ ts.t('presences.apresMidi') }}</option>
             </select>
             <button
               class="pr-ctrl-btn pr-ctrl-btn--primary"
               (click)="loadHistorique()"
               [disabled]="histoLoading()"
             >
-              Charger
+              {{ ts.t('presences.charger') }}
             </button>
             @if (histoRecords().length > 0) {
               <button class="pr-ctrl-btn" (click)="exportHistorique()">📥 CSV</button>
@@ -121,31 +123,38 @@
           <div class="pr-feedback pr-feedback--error">{{ histoError() }}</div>
         }
         @if (histoLoading()) {
-          <div class="pr-loading">Chargement…</div>
+          <div class="pr-loading">{{ ts.t('common.loading') }}</div>
         }
 
         @if (!histoLoading() && histoRecords().length > 0) {
           <p style="font-size: 0.75rem; color: #94a3b8; margin: 0 0 0.75rem">
-            {{ histoRecords().length }} enregistrement(s) du {{ histoDateDebut() }} au
-            {{ histoDateFin() }}
+            {{ histoRecords().length }} {{ ts.t('presences.enregistrements') }}
+            {{ ts.t('presences.dateDebut') | lowercase }} {{ histoDateDebut() }}
+            {{ ts.t('presences.dateFin') | lowercase }} {{ histoDateFin() }}
           </p>
           <div class="pr-table-wrap">
             <table class="pr-table">
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Session</th>
-                  <th>Élève</th>
-                  <th>Statut</th>
-                  <th>Note</th>
-                  <th>Saisi par</th>
+                  <th>{{ ts.t('presences.colDate') }}</th>
+                  <th>{{ ts.t('presences.session') }}</th>
+                  <th>{{ ts.t('presences.eleve') }}</th>
+                  <th>{{ ts.t('presences.statut') }}</th>
+                  <th>{{ ts.t('presences.note') }}</th>
+                  <th>{{ ts.t('presences.saisiPar') }}</th>
                 </tr>
               </thead>
               <tbody>
                 @for (r of histoRecords(); track r._id) {
                   <tr>
                     <td>{{ r.date | date: 'dd/MM/yyyy' }}</td>
-                    <td>{{ r.session === 'matin' ? '🌅 Matin' : '🌤 AM' }}</td>
+                    <td>
+                      {{
+                        r.session === 'matin'
+                          ? '🌅 ' + ts.t('presences.matin')
+                          : '🌤 ' + ts.t('presences.apresMidi')
+                      }}
+                    </td>
                     <td>
                       <strong>{{ r.prenom }} {{ r.nom }}</strong>
                     </td>
@@ -168,7 +177,11 @@
                 <div class="pr-history-card__top">
                   <span class="pr-history-card__date">{{ r.date | date: 'dd/MM/yyyy' }}</span>
                   <span class="pr-history-card__session">
-                    {{ r.session === 'matin' ? '🌅 Matin' : '🌤 Après-midi' }}
+                    {{
+                      r.session === 'matin'
+                        ? '🌅 ' + ts.t('presences.matin')
+                        : '🌤 ' + ts.t('presences.apresMidi')
+                    }}
                   </span>
                   <span class="pr-statut-badge pr-statut-badge--{{ r.statut }}">
                     {{ statutLabel(r.statut) }}
@@ -179,11 +192,13 @@
 
                 <div class="pr-history-card__meta">
                   <div class="pr-history-card__meta-item">
-                    <span class="pr-history-card__meta-label">Note</span>
+                    <span class="pr-history-card__meta-label">{{ ts.t('presences.note') }}</span>
                     <span class="pr-history-card__meta-value">{{ r.note ?? '—' }}</span>
                   </div>
                   <div class="pr-history-card__meta-item">
-                    <span class="pr-history-card__meta-label">Saisi par</span>
+                    <span class="pr-history-card__meta-label">{{
+                      ts.t('presences.saisiPar')
+                    }}</span>
                     <span class="pr-history-card__meta-value">{{ r.saisiPar }}</span>
                   </div>
                 </div>
@@ -191,7 +206,7 @@
             }
           </div>
         } @else if (!histoLoading() && histoRecords().length === 0) {
-          <div class="pr-empty">Sélectionnez une période et cliquez sur Charger.</div>
+          <div class="pr-empty">{{ ts.t('presences.selectionnerPeriode') }}</div>
         }
       </div>
     }
@@ -200,7 +215,7 @@
     @if (activeTab() === 'stats') {
       <div class="pr-section-card">
         <div class="pr-section-card__header">
-          <span class="pr-section-card__title">📊 Statistiques par élève</span>
+          <span class="pr-section-card__title">📊 {{ ts.t('presences.statsParEleve') }}</span>
           <div class="pr-section-card__controls">
             <input
               type="date"
@@ -220,7 +235,7 @@
               (click)="loadStatsEleves()"
               [disabled]="statsLoading()"
             >
-              Charger
+              {{ ts.t('presences.charger') }}
             </button>
             @if (statsRows().length > 0) {
               <button class="pr-ctrl-btn" (click)="exportStats()">📥 CSV</button>
@@ -229,7 +244,7 @@
         </div>
 
         @if (statsLoading()) {
-          <div class="pr-loading">Chargement…</div>
+          <div class="pr-loading">{{ ts.t('common.loading') }}</div>
         }
         @if (statsError()) {
           <div class="pr-feedback pr-feedback--error">{{ statsError() }}</div>
@@ -241,14 +256,14 @@
             <table class="pr-table">
               <thead>
                 <tr>
-                  <th>Élève</th>
-                  <th>✅ Présents</th>
-                  <th>❌ Absents</th>
-                  <th>📋 Justifiés</th>
-                  <th>🍽️ Cantine</th>
-                  <th>Total</th>
-                  <th>% Présence</th>
-                  <th>% Absence</th>
+                  <th>{{ ts.t('presences.eleve') }}</th>
+                  <th>✅ {{ ts.t('presences.presents') }}</th>
+                  <th>❌ {{ ts.t('presences.absents') }}</th>
+                  <th>📋 {{ ts.t('presences.justifies') }}</th>
+                  <th>🍽️ {{ ts.t('presences.cantine') }}</th>
+                  <th>{{ ts.t('presences.total') }}</th>
+                  <th>% {{ ts.t('presences.pctPresence') }}</th>
+                  <th>% {{ ts.t('presences.pctAbsence') }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -300,17 +315,17 @@
                 </div>
                 <div class="pr-stats-card__metrics">
                   <div class="pr-stats-card__metric">
-                    <span class="pr-stats-card__label">Total</span>
+                    <span class="pr-stats-card__label">{{ ts.t('presences.total') }}</span>
                     <strong class="pr-stats-card__value">{{ row.total }}</strong>
                   </div>
                   <div class="pr-stats-card__metric">
-                    <span class="pr-stats-card__label">% présence</span>
+                    <span class="pr-stats-card__label">% {{ ts.t('presences.pctPresence') }}</span>
                     <strong class="pr-stats-card__value pr-stats-card__value--present"
                       >{{ row.pctPresent }}%</strong
                     >
                   </div>
                   <div class="pr-stats-card__metric">
-                    <span class="pr-stats-card__label">% absence</span>
+                    <span class="pr-stats-card__label">% {{ ts.t('presences.pctAbsence') }}</span>
                     <strong class="pr-stats-card__value pr-stats-card__value--absent"
                       >{{ row.pctAbsent }}%</strong
                     >
@@ -322,7 +337,7 @@
         }
 
         @if (!statsLoading() && statsRows().length === 0 && !statsError()) {
-          <div class="pr-empty">Sélectionnez une période et cliquez sur Charger.</div>
+          <div class="pr-empty">{{ ts.t('presences.selectionnerPeriode') }}</div>
         }
       </div>
     }
@@ -331,26 +346,27 @@
     @if (activeTab() === 'saisie') {
       <section class="pr-session-banner pr-session-animated">
         <div>
-          <p class="pr-session-banner__eyebrow">Session de saisie</p>
+          <p class="pr-session-banner__eyebrow">{{ ts.t('presences.sessionDeSaisie') }}</p>
           <h2 class="pr-session-banner__title">
             {{ sessionMeta().icon }} {{ sessionMeta().label }}
           </h2>
           <p class="pr-session-banner__hint">{{ sessionMeta().hint }}</p>
           <div class="pr-session-banner__stats">
-            <span class="pr-session-banner__stat">{{ draftStats().total }} élève(s)</span>
-            <span class="pr-session-banner__stat pr-session-banner__stat--alert"
-              >{{ draftStats().absent + draftStats().justifie }} à vérifier</span
+            <span class="pr-session-banner__stat"
+              >{{ draftStats().total }} {{ ts.t('presences.elevesSuffixe') }}</span
             >
-            <span class="pr-session-banner__stat">{{ draftStats().cantine }} cantine</span>
+            <span class="pr-session-banner__stat pr-session-banner__stat--alert"
+              >{{ draftStats().absent + draftStats().justifie }}
+              {{ ts.t('presences.aVerifier') }}</span
+            >
+            <span class="pr-session-banner__stat"
+              >{{ draftStats().cantine }} {{ ts.t('presences.cantineMot') }}</span
+            >
           </div>
         </div>
         <div class="pr-session-banner__meta">
-          <span class="pr-session-banner__date">{{
-            selectedDate() | date: 'EEEE d MMMM y' : '' : 'fr'
-          }}</span>
-          <span class="pr-session-banner__status"
-            >Les cartes et le bouton d’enregistrement suivent cette session.</span
-          >
+          <span class="pr-session-banner__date">{{ dateLongue(selectedDate()) }}</span>
+          <span class="pr-session-banner__status">{{ ts.t('presences.sessionSuivi') }}</span>
         </div>
       </section>
 
@@ -366,11 +382,9 @@
 
       <section class="pr-qr-panel pr-session-animated">
         <div class="pr-qr-panel__main">
-          <span class="pr-qr-panel__eyebrow">Appel QR code</span>
-          <strong class="pr-qr-panel__title">Scanner ou générer un QR de présence</strong>
-          <span class="pr-qr-panel__hint"
-            >Le jeton est limité à l'établissement, à l'élève et à une durée de 24 h.</span
-          >
+          <span class="pr-qr-panel__eyebrow">{{ ts.t('presences.qrEyebrow') }}</span>
+          <strong class="pr-qr-panel__title">{{ ts.t('presences.qrTitre') }}</strong>
+          <span class="pr-qr-panel__hint">{{ ts.t('presences.qrHint') }}</span>
         </div>
         <div class="pr-qr-panel__scan">
           <input
@@ -378,14 +392,14 @@
             type="text"
             [value]="qrScanToken()"
             (input)="setQrScanToken($any($event.target).value)"
-            placeholder="Jeton QR scanné"
+            [placeholder]="ts.t('presences.qrPlaceholder')"
           />
           <button
             class="pr-ctrl-btn pr-ctrl-btn--primary"
             (click)="scannerQr()"
             [disabled]="qrLoading()"
           >
-            {{ qrLoading() ? 'Validation…' : 'Valider QR' }}
+            {{ qrLoading() ? ts.t('presences.qrValidation') : ts.t('presences.qrValider') }}
           </button>
         </div>
       </section>
@@ -394,28 +408,31 @@
         <section class="pr-qr-card">
           <header>
             <div>
-              <span class="pr-qr-card__eyebrow">QR élève</span>
+              <span class="pr-qr-card__eyebrow">{{ ts.t('presences.qrEleveLabel') }}</span>
               <h3>{{ qe.prenom }} {{ qe.nom }}</h3>
             </div>
             <button
               class="pr-qr-card__close"
               type="button"
               (click)="fermerQr()"
-              aria-label="Fermer"
+              [attr.aria-label]="ts.t('common.close')"
             >
               ×
             </button>
           </header>
           @if (qrToken(); as token) {
             <div class="pr-qr-card__body">
-              <img [src]="qrImageUrl(token)" alt="QR code de présence" />
+              <img [src]="qrImageUrl(token)" [alt]="ts.t('presences.qrAlt')" />
               <div class="pr-qr-card__meta">
-                <span>Expire le {{ qrExpiresAt() | date: 'dd/MM/yyyy HH:mm' }}</span>
+                <span
+                  >{{ ts.t('presences.qrExpireLe') }}
+                  {{ qrExpiresAt() | date: 'dd/MM/yyyy HH:mm' }}</span
+                >
                 <code>{{ token }}</code>
               </div>
             </div>
           } @else if (qrLoading()) {
-            <div class="pr-loading">Génération du QR…</div>
+            <div class="pr-loading">{{ ts.t('presences.qrGeneration') }}</div>
           }
         </section>
       }
@@ -425,39 +442,39 @@
         <div class="pr-kpis pr-session-animated">
           <div class="pr-kpi pr-kpi--present">
             <span class="pr-kpi__val">{{ s.present }}</span>
-            <span class="pr-kpi__lbl">Présents</span>
+            <span class="pr-kpi__lbl">{{ ts.t('presences.presents') }}</span>
           </div>
           <div class="pr-kpi pr-kpi--absent">
             <span class="pr-kpi__val">{{ s.absent }}</span>
-            <span class="pr-kpi__lbl">Absents</span>
+            <span class="pr-kpi__lbl">{{ ts.t('presences.absents') }}</span>
           </div>
           <div class="pr-kpi pr-kpi--justifie">
             <span class="pr-kpi__val">{{ s.justifie }}</span>
-            <span class="pr-kpi__lbl">Justifiés</span>
+            <span class="pr-kpi__lbl">{{ ts.t('presences.justifies') }}</span>
           </div>
           <div class="pr-kpi pr-kpi--cantine">
             <span class="pr-kpi__val">{{ s.cantine }}</span>
-            <span class="pr-kpi__lbl">Cantine</span>
+            <span class="pr-kpi__lbl">{{ ts.t('presences.cantine') }}</span>
           </div>
         </div>
       }
 
       @if (loading()) {
-        <div class="pr-loading">Chargement…</div>
+        <div class="pr-loading">{{ ts.t('common.loading') }}</div>
       }
 
       @if (eleves().length > 0) {
         <!-- Bulk global -->
         <div class="pr-bulk pr-session-animated">
-          <span class="pr-bulk__label">Tout marquer</span>
+          <span class="pr-bulk__label">{{ ts.t('presences.toutMarquerSimple') }}</span>
           <button class="pr-bulk-btn pr-bulk-btn--present" (click)="setAllStatut('present')">
-            ✅ Tous présents
+            ✅ {{ ts.t('presences.tousPresents') }}
           </button>
           <button class="pr-bulk-btn pr-bulk-btn--absent" (click)="setAllStatut('absent')">
-            ❌ Tous absents
+            ❌ {{ ts.t('presences.tousAbsents') }}
           </button>
           <button class="pr-bulk-btn pr-bulk-btn--cantine" (click)="setAllStatut('cantine')">
-            🍽️ Cantine
+            🍽️ {{ ts.t('presences.cantine') }}
           </button>
         </div>
 
@@ -465,7 +482,7 @@
           class="pr-session-animated"
           [groups]="presenceAccordionGroups()"
           storageKey="presences.saisie.sections.open"
-          controlsLabel="Sections à pointer"
+          [controlsLabel]="ts.t('presences.sectionsAPointer')"
           [contentTemplate]="presenceSectionTpl"
         />
 
@@ -473,20 +490,20 @@
           <div class="pr-group">
             <div class="pr-group__header">
               <span class="pr-group__label"
-                >{{ sectionGroup.data.eleves.length }} élève(s) à pointer</span
+                >{{ sectionGroup.data.eleves.length }} {{ ts.t('presences.elevesAPointer') }}</span
               >
               <div class="pr-group__bulk">
                 <button
                   class="pr-group__bulk-sm"
                   (click)="setAllStatut('present', sectionGroup.data.eleves.map(e => e._id))"
                 >
-                  ✅ Tous
+                  ✅ {{ ts.t('presences.tous') }}
                 </button>
                 <button
                   class="pr-group__bulk-sm"
                   (click)="setAllStatut('absent', sectionGroup.data.eleves.map(e => e._id))"
                 >
-                  ❌ Absents
+                  ❌ {{ ts.t('presences.absents') }}
                 </button>
               </div>
             </div>
@@ -517,16 +534,16 @@
                       (click)="setStatut(eleve._id, statut)"
                     >
                       @if (statut === 'present') {
-                        ✅ Présent
+                        ✅ {{ ts.t('presences.present') }}
                       }
                       @if (statut === 'absent') {
-                        ❌ Absent
+                        ❌ {{ ts.t('presences.absent') }}
                       }
                       @if (statut === 'justifie') {
-                        📋 Justifié
+                        📋 {{ ts.t('presences.justifie') }}
                       }
                       @if (statut === 'cantine') {
-                        🍽️ Cantine
+                        🍽️ {{ ts.t('presences.cantine') }}
                       }
                     </button>
                   }
@@ -536,7 +553,7 @@
                   class="pr-note-input"
                   [value]="notes()[eleve._id] ?? ''"
                   (input)="setNote(eleve._id, $any($event.target).value)"
-                  placeholder="Note (optionnel)"
+                  [placeholder]="ts.t('presences.notePlaceholder')"
                 />
                 <button
                   type="button"
@@ -544,7 +561,7 @@
                   (click)="genererQr(eleve)"
                   [disabled]="qrLoading()"
                 >
-                  QR présence
+                  {{ ts.t('presences.qrBouton') }}
                 </button>
               </div>
             }
@@ -553,25 +570,30 @@
 
         <div class="pr-action-bar pr-session-animated">
           <div class="pr-action-bar__summary">
-            <span class="pr-action-bar__eyebrow">Prêt à enregistrer</span>
+            <span class="pr-action-bar__eyebrow">{{ ts.t('presences.pretAEnregistrer') }}</span>
             <strong class="pr-action-bar__title"
-              >{{ sessionMeta().icon }} {{ sessionMeta().label }} •
-              {{ draftStats().total }} élève(s)</strong
+              >{{ sessionMeta().icon }} {{ sessionMeta().label }} • {{ draftStats().total }}
+              {{ ts.t('presences.elevesSuffixe') }}</strong
             >
             <span class="pr-action-bar__detail">
-              {{ draftStats().present }} présents
+              {{ draftStats().present }} {{ ts.t('presences.presentsMot') }}
               @if (draftStats().absent > 0 || draftStats().justifie > 0) {
-                • {{ draftStats().absent + draftStats().justifie }} signalé(s)
+                • {{ draftStats().absent + draftStats().justifie }}
+                {{ ts.t('presences.signales') }}
               }
             </span>
           </div>
           <button class="pr-save-btn" (click)="submitPresences()" [disabled]="loading()">
-            {{ loading() ? '⏳ Enregistrement…' : '💾 Enregistrer les présences' }}
+            {{
+              loading()
+                ? '⏳ ' + ts.t('presences.enregistrementEnCours')
+                : '💾 ' + ts.t('presences.saveAll')
+            }}
           </button>
         </div>
       } @else {
         @if (!loading()) {
-          <div class="pr-empty">Aucun élève actif enregistré.</div>
+          <div class="pr-empty">{{ ts.t('presences.aucunEleve') }}</div>
         }
       }
     }

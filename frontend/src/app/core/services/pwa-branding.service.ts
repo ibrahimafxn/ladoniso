@@ -145,7 +145,7 @@ export class PwaBrandingService {
 
   private themeColorFor(branding?: SchoolLoginBranding | null): string {
     if (this.isJinSchool(branding)) return '#1eaaf1';
-    if (this.isHillsViewSchool(branding)) return '#0099ff';
+    if (this.isHillsViewSchool(branding)) return '#1f3a75';
     return '#0f766e';
   }
 }

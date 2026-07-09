@@ -73,50 +73,55 @@
 }
 
 /* ============================================================
-   Theme HILLS VIEW INTERNATIONAL SCHOOL — ciel / vert colline / or.
+   Theme HILLS VIEW INTERNATIONAL SCHOOL — couleurs extraites du
+   blason officiel (échantillonnage pixel) : bleu marine #1f3a75
+   (dominant) + rouge #dc3c3c (accent). Blanc du blason = fond, pas
+   une couleur de marque.
    Mobile first: contrastes nets, surfaces lumineuses et actions lisibles
    pour les espaces parents, enseignants et direction.
    ============================================================ */
 :host .app-body--hills-view {
-  --color-primary: #0099ff;
-  --color-primary-dark: #0068b7;
-  --color-primary-light: #e3f4ff;
+  --color-primary: #1f3a75;
+  --color-primary-dark: #142757;
+  --color-primary-light: #e7ecf7;
 
-  --color-secondary: #1f7a3b;
-  --color-secondary-dark: #145f3d;
-  --color-tertiary: #67bd45;
+  --color-secondary: #35519c;
+  --color-secondary-dark: #223a72;
+  --color-tertiary: #6f8bc9;
 
-  --color-accent: #f8c21c;
-  --color-accent-dark: #c88f09;
-  --color-accent-light: #fff6d1;
+  --color-accent: #dc3c3c;
+  --color-accent-dark: #b32c2c;
+  --color-accent-light: #fbe1e1;
 
+  /* Vert/or conservés uniquement pour le sens sémantique succès/alerte —
+     pas des couleurs de marque de l'école. */
   --color-success: #1f7a3b;
-  --color-warning: #f8c21c;
+  --color-warning: #f4b81f;
 
-  --color-text: #073050;
-  --color-text-light: #536b7c;
-  --color-border: #bfdded;
-  --color-bg: #eef8ff;
+  --color-text: #101c3a;
+  --color-text-light: #4e5b7c;
+  --color-border: #d3d9ec;
+  --color-bg: #eef1f9;
   --color-surface: #ffffff;
-  --color-surface-alt: #e7f6ec;
-  --color-surface-strong: #cfeeff;
-  --color-shadow: rgb(0 105 183 / 0.12);
-  --color-shadow-strong: rgb(7 48 80 / 0.22);
+  --color-surface-alt: #e7ecf7;
+  --color-surface-strong: #d3dcf2;
+  --color-shadow: rgb(31 58 117 / 0.12);
+  --color-shadow-strong: rgb(20 39 87 / 0.22);
 
-  --color-nav-bg: #07396f;
-  --color-nav-bg-strong: #052748;
-  --color-nav-text: #f2fbff;
+  --color-nav-bg: #1f3a75;
+  --color-nav-bg-strong: #142757;
+  --color-nav-text: #f2f5fc;
 
-  --theme-school-bg: linear-gradient(135deg, #07396f 0%, #0099ff 58%, #67bd45 100%);
-  --theme-school-surface: rgba(0, 153, 255, 0.14);
-  --theme-teacher-bg: linear-gradient(135deg, #052748 0%, #007ed8 54%, #1f7a3b 100%);
-  --theme-teacher-surface: rgba(31, 122, 59, 0.14);
-  --theme-family-bg: linear-gradient(135deg, #eaf6ff 0%, #0099ff 46%, #1f7a3b 100%);
-  --theme-family-surface: rgba(0, 153, 255, 0.12);
+  --theme-school-bg: linear-gradient(135deg, #142757 0%, #1f3a75 55%, #35519c 100%);
+  --theme-school-surface: rgba(31, 58, 117, 0.14);
+  --theme-teacher-bg: linear-gradient(135deg, #142757 0%, #1f3a75 55%, #6f8bc9 100%);
+  --theme-teacher-surface: rgba(31, 58, 117, 0.14);
+  --theme-family-bg: linear-gradient(135deg, #eef1f9 0%, #35519c 46%, #dc3c3c 100%);
+  --theme-family-surface: rgba(31, 58, 117, 0.12);
 
-  --shadow: 0 18px 42px rgb(0 105 183 / 0.18);
-  --shadow-md: 0 12px 28px rgb(31 122 59 / 0.16);
-  --app-content-shadow: 0 1rem 2.5rem rgb(0 105 183 / 0.14);
+  --shadow: 0 18px 42px rgb(20 39 87 / 0.18);
+  --shadow-md: 0 12px 28px rgb(20 39 87 / 0.16);
+  --app-content-shadow: 0 1rem 2.5rem rgb(20 39 87 / 0.14);
 }
 
 :host main {

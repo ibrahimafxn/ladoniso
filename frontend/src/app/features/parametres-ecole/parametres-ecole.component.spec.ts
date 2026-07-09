@@ -1,6 +1,4 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { of } from 'rxjs';
 import { ParametresEcoleComponent } from './parametres-ecole.component';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
@@ -8,26 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../core/services/translation.service';
-
-/* Le vrai bundle FR : les assertions portent sur le texte affiché, ce qui
-   vérifie du même coup que chaque clé i18n référencée existe bien. */
-const FR: unknown = JSON.parse(
-  readFileSync(join(__dirname, '../../../assets/i18n/fr.json'), 'utf-8'),
-);
-
-const translationStub = {
-  lang: () => 'fr',
-  t: (key: string): string => {
-    const value = key
-      .split('.')
-      .reduce<unknown>(
-        (node, part) =>
-          node && typeof node === 'object' ? (node as Record<string, unknown>)[part] : undefined,
-        FR,
-      );
-    return typeof value === 'string' ? value : key;
-  },
-} as unknown as TranslationService;
+import { translationStub } from '../../../testing/translation-stub';
 
 describe('ParametresEcoleComponent', () => {
   let fixture: ComponentFixture<ParametresEcoleComponent>;
@@ -96,7 +75,7 @@ describe('ParametresEcoleComponent', () => {
         },
         {
           provide: TranslationService,
-          useValue: translationStub,
+          useValue: translationStub(),
         },
       ],
     }).compileComponents();

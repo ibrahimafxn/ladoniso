@@ -11,6 +11,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { NativeUiService } from '../../core/services/native-ui.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { translationStub } from '../../../testing/translation-stub';
 
 const SECTIONS: Section[] = [
   { _id: 's1', ecoleId: 'e1', nom: 'Petits', niveau: 'PS', anneeScol: '2025-2026', capacite: 20 },
@@ -72,7 +73,7 @@ describe('PresencesComponent', () => {
         { provide: AuthService, useValue: authService },
         { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
         { provide: NativeUiService, useValue: nativeUi },
-        { provide: TranslationService, useValue: { t: (k: string) => k } },
+        { provide: TranslationService, useValue: translationStub() },
       ],
     }).compileComponents();
   });

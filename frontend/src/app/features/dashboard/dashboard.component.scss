@@ -39,6 +39,12 @@
     background-image: linear-gradient(135deg, #06213f 0%, #0e57a6 55%, #1f95dc 100%);
   }
 
+  // Thème HILLS VIEW : hero directeur aux couleurs du blason (marine → rouge)
+  :host-context(.app-body--hills-view) & {
+    background-color: #1f3a75;
+    background-image: linear-gradient(135deg, #101c3a 0%, #1f3a75 55%, #dc3c3c 100%);
+  }
+
   &::before {
     content: '';
     position: absolute;

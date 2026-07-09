@@ -9,6 +9,7 @@ import { AppreciationsApiService } from '../../../core/services/appreciations-ap
 import { AuthService } from '../../../core/auth/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { TranslationService } from '../../../core/services/translation.service';
+import { translationStub } from '../../../../testing/translation-stub';
 
 const MOCK_ELEVE: Eleve = {
   _id: 'id1',
@@ -61,7 +62,7 @@ describe('EleveDetailComponent', () => {
         },
         { provide: AuthService, useValue: authService },
         { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
-        { provide: TranslationService, useValue: { t: (k: string) => k } },
+        { provide: TranslationService, useValue: translationStub() },
       ],
     }).compileComponents();
   });
