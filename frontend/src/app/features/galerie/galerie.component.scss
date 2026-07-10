@@ -604,6 +604,28 @@
   justify-content: flex-end;
 }
 
+/* Correction commune galerie : l'icône data-page-icon ne doit jamais
+   chevaucher le titre, quelle que soit l'école ou le thème actif. */
+.np-large-title.premium-page-header[data-page-icon] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-left: clamp(5.1rem, 9vw, 6.2rem);
+}
+
+.np-large-title.premium-page-header[data-page-icon]::before {
+  top: 50%;
+  left: clamp(1rem, 2vw, 1.45rem);
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 1rem;
+  transform: translateY(-50%);
+}
+
+.np-large-title.premium-page-header[data-page-icon] h1 {
+  min-width: 0;
+  line-height: 1.05;
+}
+
 /* HILLS View — contraste dédié pour la galerie école.
    Les composants np-* globaux héritent parfois de surfaces sombres du shell ;
    on force ici une mise en page claire et lisible, scoped à l'école HILLS. */
