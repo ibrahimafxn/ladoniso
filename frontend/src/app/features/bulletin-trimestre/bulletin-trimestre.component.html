@@ -1,15 +1,17 @@
 <div class="page-container np-page bulletin-trimestre">
   <header class="np-appbar no-print">
     <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">Bulletin trimestriel</h1>
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('bulletinTrimestre.titre') }}</h1>
       <span class="np-appbar__action"></span>
     </div>
   </header>
 
   <div class="np-large-title premium-page-header no-print" data-page-icon="📊">
-    <h1>Bulletin trimestriel</h1>
-    <p>Système éducatif ivoirien — notes /20 par trimestre</p>
+    <h1>{{ ts.t('bulletinTrimestre.titre') }}</h1>
+    <p>{{ ts.t('bulletinTrimestre.sousTitre') }}</p>
   </div>
 
   @if (error()) {
@@ -20,12 +22,12 @@
 
   <!-- Sélecteurs -->
   <section class="np-section no-print">
-    <div class="np-section__header">Sélection</div>
+    <div class="np-section__header">{{ ts.t('bulletinTrimestre.selection') }}</div>
     <div class="np-list">
       <label class="np-field">
-        <span class="np-field__label">Classe</span>
+        <span class="np-field__label">{{ ts.t('bulletin.section') }}</span>
         <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
-          <option value="">— choisir —</option>
+          <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
           @for (s of visibleSections(); track s._id) {
             <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
           }
@@ -33,7 +35,7 @@
       </label>
 
       <label class="np-field">
-        <span class="np-field__label">Élève</span>
+        <span class="np-field__label">{{ ts.t('bulletin.eleve') }}</span>
         <select [value]="selectedEleve()" (change)="selectEleve($any($event.target).value)">
           <option value="">— choisir —</option>
           @for (e of elevesSection(); track e._id) {
@@ -43,19 +45,19 @@
       </label>
 
       <label class="np-field">
-        <span class="np-field__label">Trimestre</span>
+        <span class="np-field__label">{{ ts.t('bulletinTrimestre.trimestre') }}</span>
         <select
           [value]="selectedTrimestre()"
           (change)="onTrimestreChange($any($event.target).value)"
         >
           @for (t of trimestres; track t) {
-            <option [value]="t">{{ trimestreLabels[t] }}</option>
+            <option [value]="t">{{ trimestreLabel(t) }}</option>
           }
         </select>
       </label>
 
       <label class="np-field">
-        <span class="np-field__label">Année</span>
+        <span class="np-field__label">{{ ts.t('bulletin.annee') }}</span>
         <input
           type="text"
           [value]="anneeScol()"
@@ -77,7 +79,7 @@
   </section>
 
   @if (loading()) {
-    <p class="muted no-print">Chargement…</p>
+    <p class="muted no-print">{{ ts.t('common.loading') }}</p>
   }
 
   <!-- Bulletin proprement dit -->
@@ -86,37 +88,43 @@
       <!-- En-tête (style officiel) -->
       <header class="bulletin-header">
         <div class="entete-gauche">
-          <strong>RÉPUBLIQUE DE CÔTE D'IVOIRE</strong>
-          <span class="devise">Union – Discipline – Travail</span>
-          <span class="ministere">Ministère de l'Éducation Nationale et de l'Alphabétisation</span>
+          <strong>{{ ts.t('entete.republique') | uppercase }}</strong>
+          <span class="devise">{{ ts.t('entete.devise') }}</span>
+          <span class="ministere">{{ ts.t('entete.ministere') }}</span>
         </div>
         <div class="entete-centre">
-          <h2>Bulletin Scolaire</h2>
-          <span>{{ trimestreLabels[selectedTrimestre()] }} — Année scolaire {{ b.anneeScol }}</span>
+          <h2>{{ ts.t('bulletin.title') }}</h2>
+          <span
+            >{{ trimestreLabel(selectedTrimestre()) }} — {{ ts.t('bulletin.anneeScolaireLabel') }}
+            {{ b.anneeScol }}</span
+          >
         </div>
       </header>
 
       <!-- Identité élève -->
       <section class="identite">
         <div>
-          <span class="label">Nom &amp; Prénoms :</span>
+          <span class="label">{{ ts.t('bulletinTrimestre.nomPrenoms') }} :</span>
           <strong>{{ eleveLabel(b.eleveId) }}</strong>
         </div>
-        <div><span class="label">Classe :</span> {{ sectionLabel(b.eleveId) }}</div>
+        <div>
+          <span class="label">{{ ts.t('bulletin.sectionLabel') }}</span>
+          {{ sectionLabel(b.eleveId) }}
+        </div>
       </section>
 
       <!-- Tableau des notes par matière -->
       @if (b.parMatiere.length === 0) {
-        <p class="muted">Aucune évaluation enregistrée pour ce trimestre.</p>
+        <p class="muted">{{ ts.t('bulletinsSection.aucuneEvaluation') }}</p>
       } @else {
         <table class="table-matieres">
           <thead>
             <tr>
-              <th class="col-matiere">Matière</th>
-              <th class="col-num">Nb notes</th>
-              <th class="col-num">Moyenne /20</th>
-              <th class="col-num">Coef.</th>
-              <th class="col-num">Total</th>
+              <th class="col-matiere">{{ ts.t('bulletinTrimestre.matiere') }}</th>
+              <th class="col-num">{{ ts.t('bulletinTrimestre.nbNotes') }}</th>
+              <th class="col-num">{{ ts.t('bulletinTrimestre.moyenne20') }}</th>
+              <th class="col-num">{{ ts.t('bulletinTrimestre.coef') }}</th>
+              <th class="col-num">{{ ts.t('common.total') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -137,16 +145,16 @@
         <!-- Synthèse globale -->
         <section class="synthese" [class]="mentionClass()">
           <div class="moyenne-bloc">
-            <span class="label">Moyenne générale</span>
+            <span class="label">{{ ts.t('bulletinTrimestre.moyenneGenerale') }}</span>
             <span class="moyenne-valeur">{{ b.moyenneGenerale | number: '1.0-2' }} / 20</span>
           </div>
           <div class="mention-bloc">
-            <span class="label">Mention</span>
+            <span class="label">{{ ts.t('bulletinTrimestre.mention') }}</span>
             <span class="mention-valeur">{{ mentionLabel() }}</span>
           </div>
           @if (b.rang !== null && b.effectifClasse !== null) {
             <div class="rang-bloc">
-              <span class="label">Rang</span>
+              <span class="label">{{ ts.t('bulletinTrimestre.rang') }}</span>
               <span class="rang-valeur"
                 >{{ b.rang }}<sup>{{ b.rang === 1 ? 'er' : 'e' }}</sup> /
                 {{ b.effectifClasse }}</span
@@ -159,11 +167,11 @@
         <footer class="bulletin-footer">
           <div class="signature">
             <div class="signature-bloc">
-              <span class="signature-label">Le Directeur</span>
+              <span class="signature-label">{{ ts.t('bulletinTrimestre.leDirecteur') }}</span>
               <div class="signature-zone"></div>
             </div>
             <div class="signature-bloc">
-              <span class="signature-label">Visa des parents</span>
+              <span class="signature-label">{{ ts.t('bulletinTrimestre.visaParents') }}</span>
               <div class="signature-zone"></div>
             </div>
           </div>
@@ -173,9 +181,11 @@
       <!-- Boutons d'export -->
       <div class="bt-actions no-print">
         <button class="np-btn np-btn--primary" [disabled]="loading()" (click)="telechargerPdf()">
-          📥 Télécharger PDF officiel
+          📥 {{ ts.t('bulletinTrimestre.telechargerPdf') }}
         </button>
-        <button class="np-btn np-btn--ghost" (click)="imprimer()">🖨 Imprimer</button>
+        <button class="np-btn np-btn--ghost" (click)="imprimer()">
+          🖨 {{ ts.t('common.print') }}
+        </button>
       </div>
     </article>
   }

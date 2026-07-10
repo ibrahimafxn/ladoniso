@@ -90,14 +90,17 @@ export const TYPE_EVAL_LABELS: Record<TypeEvaluation, string> = {
   examen_blanc: 'Examen blanc',
 };
 
-/** Mention pédagogique CI selon la moyenne /20. */
-export function mention(moyenne: number): string {
-  if (moyenne >= 16) return 'Très bien';
-  if (moyenne >= 14) return 'Bien';
-  if (moyenne >= 12) return 'Assez bien';
-  if (moyenne >= 10) return 'Passable';
-  if (moyenne >= 8) return 'Insuffisant';
-  return 'Très insuffisant';
+/**
+ * Mention pédagogique CI selon la moyenne /20.
+ * Retourne un slug i18n (`mentions20.*`), traduit au point d'affichage.
+ */
+export function mentionKey(moyenne: number): string {
+  if (moyenne >= 16) return 'tresBien';
+  if (moyenne >= 14) return 'bien';
+  if (moyenne >= 12) return 'assezBien';
+  if (moyenne >= 10) return 'passable';
+  if (moyenne >= 8) return 'insuffisant';
+  return 'tresInsuffisant';
 }
 
 @Injectable({ providedIn: 'root' })

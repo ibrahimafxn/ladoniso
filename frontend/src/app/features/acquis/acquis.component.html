@@ -45,21 +45,22 @@
           @if (isSecondarySection(card.section)) {
             <div class="secondary-followup-card secondary-followup-card--compact">
               <span class="secondary-followup-eyebrow"
-                >{{ cycleLabel(card.section) }} · suivi par notes</span
+                >{{ cycleLabel(card.section) }} · {{ ts.t('acquis.suiviParNotes') }}</span
               >
-              <h2>Suivi scolaire par évaluations et bulletins</h2>
-              <p>
-                Pour cette classe, les acquis ne sont pas l'indicateur principal. Consultez plutôt
-                les notes, moyennes, bulletins et messages de l'équipe éducative.
-              </p>
+              <h2>{{ ts.t('acquis.suiviScolaire') }}</h2>
+              <p>{{ ts.t('acquis.suiviScolaireTexte') }}</p>
               <div class="secondary-followup-actions">
                 <a
                   routerLink="/bulletins"
                   class="secondary-followup-link secondary-followup-link--primary"
-                  >Voir les bulletins</a
+                  >{{ ts.t('acquis.voirBulletins') }}</a
                 >
-                <a routerLink="/emploi-du-temps" class="secondary-followup-link">Emploi du temps</a>
-                <a routerLink="/messages" class="secondary-followup-link">Messages</a>
+                <a routerLink="/emploi-du-temps" class="secondary-followup-link">{{
+                  ts.t('nav.emploiDuTemps')
+                }}</a>
+                <a routerLink="/messages" class="secondary-followup-link">{{
+                  ts.t('nav.messages')
+                }}</a>
               </div>
             </div>
           } @else {
@@ -140,7 +141,7 @@
                     <span class="acquis-competence">{{ acquis.competence }}</span>
                     <div class="acquis-meta-row">
                       <span class="acquis-niveau niveau-{{ acquis.niveau }}">
-                        {{ niveauLabels[acquis.niveau] }}
+                        {{ niveauLabel(acquis.niveau) }}
                       </span>
                       <span class="acquis-periode">{{ acquis.periode }}</span>
                     </div>
@@ -169,14 +170,14 @@
     <header class="acquis-hero">
       <div class="acquis-hero__icon" aria-hidden="true">🎓</div>
       <div class="acquis-hero__copy">
-        <span class="acquis-hero__eyebrow">Suivi pédagogique</span>
+        <span class="acquis-hero__eyebrow">{{ ts.t('acquis.suiviPedagogique') }}</span>
         <h1>{{ ts.t('acquis.scolaires') }}</h1>
-        <p>Évaluez les compétences et visualisez la progression de chaque élève.</p>
+        <p>{{ ts.t('acquis.heroSousTitre') }}</p>
       </div>
     </header>
 
     <!-- Onglets -->
-    <nav class="tabs acquis-view-switcher" aria-label="Mode d’affichage des acquis">
+    <nav class="tabs acquis-view-switcher" [attr.aria-label]="ts.t('acquis.modeAffichage')">
       <button
         class="tab-btn"
         type="button"
@@ -226,39 +227,34 @@
                   }
                 }
               </span>
-              <h2>Pour le collège et le lycée, le suivi principal passe par les évaluations.</h2>
-              <p>
-                Les acquis restent utiles pour des compétences transversales ou un plan de
-                remédiation, mais ils ne doivent pas remplacer les notes, moyennes, bulletins
-                trimestriels et appréciations par matière.
-              </p>
+              <h2>{{ ts.t('acquis.secondaireTitre') }}</h2>
+              <p>{{ ts.t('acquis.secondaireTexte') }}</p>
               <div class="secondary-followup-steps">
                 <div>
-                  <strong>1. Saisir les notes</strong>
-                  <span>Ajoutez devoirs, compositions et coefficients par matière.</span>
+                  <strong>{{ ts.t('acquis.etape1Titre') }}</strong>
+                  <span>{{ ts.t('acquis.etape1Texte') }}</span>
                 </div>
                 <div>
-                  <strong>2. Contrôler le bulletin</strong>
-                  <span>Vérifiez moyennes, rangs, appréciations et décision du conseil.</span>
+                  <strong>{{ ts.t('acquis.etape2Titre') }}</strong>
+                  <span>{{ ts.t('acquis.etape2Texte') }}</span>
                 </div>
                 <div>
-                  <strong>3. Garder les acquis en option</strong>
-                  <span
-                    >Utilisez-les seulement pour l'autonomie, la méthode, l'oral ou la
-                    remédiation.</span
-                  >
+                  <strong>{{ ts.t('acquis.etape3Titre') }}</strong>
+                  <span>{{ ts.t('acquis.etape3Texte') }}</span>
                 </div>
               </div>
               <div class="secondary-followup-actions">
                 <a
                   routerLink="/evaluations"
                   class="secondary-followup-link secondary-followup-link--primary"
-                  >Ouvrir les évaluations</a
+                  >{{ ts.t('acquis.ouvrirEvaluations') }}</a
                 >
-                <a routerLink="/bulletin-trimestre" class="secondary-followup-link"
-                  >Bulletin trimestriel</a
-                >
-                <a routerLink="/emploi-du-temps" class="secondary-followup-link">Emploi du temps</a>
+                <a routerLink="/bulletin-trimestre" class="secondary-followup-link">{{
+                  ts.t('bulletinTrimestre.titre')
+                }}</a>
+                <a routerLink="/emploi-du-temps" class="secondary-followup-link">{{
+                  ts.t('nav.emploiDuTemps')
+                }}</a>
               </div>
             </div>
           } @else {
@@ -335,7 +331,7 @@
                         [class.active]="filterNiveauAcquis() === n"
                         (click)="onNiveauFilter(n)"
                       >
-                        {{ niveauLabels[n] }}
+                        {{ niveauLabel(n) }}
                       </button>
                     }
                   </div>
@@ -372,14 +368,14 @@
                             [disabled]="loading()"
                             (click)="saveNiveau(acquis, n)"
                           >
-                            {{ niveauLabels[n] }}
+                            {{ niveauLabel(n) }}
                           </button>
                         }
                       </div>
                     } @else {
                       <div class="acquis-meta-row">
                         <span class="acquis-niveau niveau-{{ acquis.niveau }}">{{
-                          niveauLabels[acquis.niveau]
+                          niveauLabel(acquis.niveau)
                         }}</span>
                         <span class="acquis-periode">{{ acquis.periode }}</span>
                       </div>
@@ -531,11 +527,11 @@
           </div>
           @if (isSynthSecondary()) {
             <div class="form-group">
-              <label>Trimestre</label>
+              <label>{{ ts.t('bulletinTrimestre.trimestre') }}</label>
               <select (change)="synthTrimestre.set($any($event.target).value)">
                 @for (t of trimestreOptions; track t) {
                   <option [value]="t" [selected]="t === synthTrimestre()">
-                    {{ TRIMESTRE_LABELS[t] }}
+                    {{ trimestreLabel(t) }}
                   </option>
                 }
               </select>
@@ -551,11 +547,11 @@
           <div class="synth-mode-banner synth-mode-banner--notes">
             <span class="synth-mode-icon">📊</span>
             <div>
-              <strong>Synthèse {{ cycleLabel(synthSelectedSection()) }} — orientée notes</strong>
-              <p>
-                Au collège et au lycée, le suivi de classe se fait par moyennes générales et rangs.
-                Les acquis de compétences n'y sont pas l'indicateur principal.
-              </p>
+              <strong
+                >{{ ts.t('acquis.syntheseMot') }} {{ cycleLabel(synthSelectedSection()) }} —
+                {{ ts.t('acquis.orienteeNotes') }}</strong
+              >
+              <p>{{ ts.t('acquis.syntheseSecondaireTexte') }}</p>
             </div>
           </div>
 
@@ -566,35 +562,35 @@
                 <div class="synth-kpi-icon">🎯</div>
                 <div class="synth-kpi-body">
                   <div class="synth-kpi-val">{{ sec.moyenneClasse | number: '1.2-2' }}</div>
-                  <div class="synth-kpi-lbl">Moyenne de classe</div>
+                  <div class="synth-kpi-lbl">{{ ts.t('acquis.moyenneClasse') }}</div>
                 </div>
               </div>
               <div class="synth-kpi-card synth-kpi--acquis">
                 <div class="synth-kpi-icon">✅</div>
                 <div class="synth-kpi-body">
                   <div class="synth-kpi-val">{{ sec.tauxReussite }} %</div>
-                  <div class="synth-kpi-lbl">Réussite (moy. ≥ 10)</div>
+                  <div class="synth-kpi-lbl">{{ ts.t('acquis.reussite') }}</div>
                 </div>
               </div>
               <div class="synth-kpi-card synth-kpi--encours">
                 <div class="synth-kpi-icon">⬆️</div>
                 <div class="synth-kpi-body">
                   <div class="synth-kpi-val">{{ sec.meilleure | number: '1.2-2' }}</div>
-                  <div class="synth-kpi-lbl">Meilleure moyenne</div>
+                  <div class="synth-kpi-lbl">{{ ts.t('acquis.meilleureMoyenne') }}</div>
                 </div>
               </div>
               <div class="synth-kpi-card synth-kpi--non">
                 <div class="synth-kpi-icon">⬇️</div>
                 <div class="synth-kpi-body">
                   <div class="synth-kpi-val">{{ sec.plusBasse | number: '1.2-2' }}</div>
-                  <div class="synth-kpi-lbl">Plus basse moyenne</div>
+                  <div class="synth-kpi-lbl">{{ ts.t('acquis.plusBasseMoyenne') }}</div>
                 </div>
               </div>
               <div class="synth-kpi-card synth-kpi--eleves">
                 <div class="synth-kpi-icon">👥</div>
                 <div class="synth-kpi-body">
                   <div class="synth-kpi-val">{{ sec.nbEvalues }} / {{ sec.effectif }}</div>
-                  <div class="synth-kpi-lbl">Élèves évalués</div>
+                  <div class="synth-kpi-lbl">{{ ts.t('acquis.elevesEvalues') }}</div>
                 </div>
               </div>
             </div>
@@ -605,11 +601,11 @@
                 <table class="synthese-table synthese-table--notes">
                   <thead>
                     <tr>
-                      <th class="col-rang">Rang</th>
+                      <th class="col-rang">{{ ts.t('bulletinTrimestre.rang') }}</th>
                       <th>{{ ts.t('acquis.eleveLabel') }}</th>
-                      <th>Moyenne /20</th>
-                      <th>Mention</th>
-                      <th class="col-notes">Notes saisies</th>
+                      <th>{{ ts.t('bulletinTrimestre.moyenne20') }}</th>
+                      <th>{{ ts.t('bulletinTrimestre.mention') }}</th>
+                      <th class="col-notes">{{ ts.t('acquis.notesSaisies') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -646,7 +642,7 @@
                               {{ row.moyenne | number: '1.2-2' }}
                             </span>
                           } @else {
-                            <span class="cell-non">Non évalué</span>
+                            <span class="cell-non">{{ ts.t('bulletin.mentions.nonEvalue') }}</span>
                           }
                         </td>
                         <td>{{ row.mention }}</td>
@@ -657,7 +653,7 @@
                 </table>
               </div>
             } @else {
-              <p class="empty">Aucun élève dans cette classe.</p>
+              <p class="empty">{{ ts.t('bulletinsSection.aucunEleve') }}</p>
             }
           }
         } @else {

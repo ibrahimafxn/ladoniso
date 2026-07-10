@@ -24,6 +24,7 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
+import { TranslationService } from '../../core/services/translation.service';
 
 /**
  * Module Évaluations — saisie de notes (système ivoirien /20, par trimestre).
@@ -37,6 +38,7 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
   styleUrls: ['./evaluations.component.scss'],
 })
 export class EvaluationsComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private api = inject(EvaluationsApiService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
@@ -110,8 +112,23 @@ export class EvaluationsComponent implements OnInit {
     'participation',
     'examen_blanc',
   ];
-  readonly trimestreLabels = TRIMESTRE_LABELS;
-  readonly typeLabels = TYPE_EVAL_LABELS;
+  /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
+  }
+
+  trimestreLabel(t: Trimestre): string {
+    return this.tOr(`trimestres.${t}`, TRIMESTRE_LABELS[t]);
+  }
+
+  typeLabel(t: TypeEvaluation): string {
+    return this.tOr(`typesEval.${t}`, TYPE_EVAL_LABELS[t]);
+  }
+
+  genreLabel(e: Eleve): string {
+    return this.tOr(`eleveDetail.genres.${this.genreClasse(e)}`, e.genre);
+  }
 
   /** Sections filtrées : un enseignant ne voit que les siennes. */
   visibleSections = computed(() => {
@@ -183,7 +200,7 @@ export class EvaluationsComponent implements OnInit {
             this.loadMatieresForSection(first._id);
           }
         },
-        error: () => this.error.set('Impossible de charger sections et élèves.'),
+        error: () => this.error.set(this.ts.t('evaluations.erreurSections')),
       });
   }
 
@@ -248,7 +265,7 @@ export class EvaluationsComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (evals) => this.evaluations.set(evals),
-        error: () => this.error.set('Impossible de charger les évaluations.'),
+        error: () => this.error.set(this.ts.t('evaluations.erreurEvaluations')),
       });
   }
 
@@ -289,11 +306,11 @@ export class EvaluationsComponent implements OnInit {
   saveEvaluation(): void {
     const f = this.form();
     if (!f.eleveId || !f.matiere || f.note === null) {
-      this.error.set('Élève, matière et note sont obligatoires.');
+      this.error.set(this.ts.t('evaluations.errObligatoires'));
       return;
     }
     if (f.note < 0 || f.note > f.bareme) {
-      this.error.set(`La note doit être comprise entre 0 et ${f.bareme}.`);
+      this.error.set(`${this.ts.t('evaluations.errNoteBornes')} ${f.bareme}.`);
       return;
     }
     this.saving.set(true);
@@ -314,7 +331,7 @@ export class EvaluationsComponent implements OnInit {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
-          this.success.set('Note enregistrée.');
+          this.success.set(this.ts.t('evaluations.succesEnregistree'));
           this.showForm.set(false);
           this.loadEvaluations();
         },
@@ -324,17 +341,17 @@ export class EvaluationsComponent implements OnInit {
 
   async deleteEvaluation(ev: Evaluation): Promise<void> {
     const ok = await this.confirm.confirm({
-      title: 'Supprimer la note',
-      message: `Supprimer définitivement la note ${ev.note}/${ev.bareme} en ${ev.matiere} ?`,
+      title: this.ts.t('evaluations.supprimerNote'),
+      message: `${this.ts.t('evaluations.confirmSupprimer')} ${ev.note}/${ev.bareme} ${this.ts.t('evaluations.enMatiere')} ${ev.matiere} ?`,
       type: 'danger',
     });
     if (!ok) return;
     this.api.remove(ev._id).subscribe({
       next: () => {
-        this.success.set('Note supprimée.');
+        this.success.set(this.ts.t('evaluations.succesSupprimee'));
         this.loadEvaluations();
       },
-      error: () => this.error.set('Impossible de supprimer la note.'),
+      error: () => this.error.set(this.ts.t('evaluations.erreurSupprimer')),
     });
   }
 
@@ -366,7 +383,7 @@ export class EvaluationsComponent implements OnInit {
   }
 
   homonymeDetail(e: Eleve): string {
-    return `Né(e) le ${this.formatDateNaissance(e.dateNaissance)} · Code #${this.eleveCodeCourt(e)}`;
+    return `${this.ts.t('bulletin.naissance')} ${this.formatDateNaissance(e.dateNaissance)} · ${this.ts.t('evaluations.code')} #${this.eleveCodeCourt(e)}`;
   }
 
   private compareEleves(a: Eleve, b: Eleve): number {

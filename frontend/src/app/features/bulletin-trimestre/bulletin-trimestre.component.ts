@@ -7,7 +7,7 @@ import {
   BulletinTrimestriel,
   Trimestre,
   TRIMESTRE_LABELS,
-  mention,
+  mentionKey,
 } from '../../core/services/evaluations-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import {
@@ -17,6 +17,7 @@ import {
 } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
+import { TranslationService } from '../../core/services/translation.service';
 
 /**
  * Bulletin trimestriel — système éducatif ivoirien (notes /20, trimestres T1/T2/T3).
@@ -30,6 +31,7 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
   styleUrls: ['./bulletin-trimestre.component.scss'],
 })
 export class BulletinTrimestreComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private api = inject(EvaluationsApiService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
@@ -59,7 +61,11 @@ export class BulletinTrimestreComponent implements OnInit {
   error = signal<string | null>(null);
 
   readonly trimestres: Trimestre[] = ['T1', 'T2', 'T3'];
-  readonly trimestreLabels = TRIMESTRE_LABELS;
+  trimestreLabel(t: Trimestre): string {
+    const key = `trimestres.${t}`;
+    const label = this.ts.t(key);
+    return label === key ? TRIMESTRE_LABELS[t] : label;
+  }
 
   readonly isParent = computed(
     () =>
@@ -94,7 +100,7 @@ export class BulletinTrimestreComponent implements OnInit {
   /** Mention pédagogique selon la moyenne. */
   mentionLabel = computed(() => {
     const b = this.bulletin();
-    return b ? mention(b.moyenneGenerale) : '';
+    return b ? this.ts.t(`mentions20.${mentionKey(b.moyenneGenerale)}`) : '';
   });
 
   /** Classe de couleur selon la moyenne (pour visuel ministre). */
@@ -130,7 +136,7 @@ export class BulletinTrimestreComponent implements OnInit {
             }
           }
         },
-        error: () => this.error.set('Impossible de charger les références.'),
+        error: () => this.error.set(this.ts.t('bulletinTrimestre.erreurReferences')),
       });
   }
 
@@ -217,7 +223,7 @@ export class BulletinTrimestreComponent implements OnInit {
           a.click();
           URL.revokeObjectURL(url);
         },
-        error: () => this.error.set('Impossible de générer le PDF officiel.'),
+        error: () => this.error.set(this.ts.t('bulletinTrimestre.erreurPdf')),
       });
   }
 }

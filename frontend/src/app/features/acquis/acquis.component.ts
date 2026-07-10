@@ -16,7 +16,7 @@ import {
   ClassementRow,
   Trimestre,
   TRIMESTRE_LABELS,
-  mention,
+  mentionKey,
 } from '../../core/services/evaluations-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import {
@@ -195,7 +195,11 @@ export class AcquisComponent implements OnInit {
   synthSortAsc = signal(true);
 
   readonly trimestreOptions: Trimestre[] = ['T1', 'T2', 'T3'];
-  readonly TRIMESTRE_LABELS = TRIMESTRE_LABELS;
+  trimestreLabel(t: Trimestre): string {
+    const key = `trimestres.${t}`;
+    const label = this.ts.t(key);
+    return label === key ? TRIMESTRE_LABELS[t] : label;
+  }
 
   synthRows = computed(() => {
     const rows = [...(this.synthSection()?.eleves ?? [])];
@@ -239,11 +243,9 @@ export class AcquisComponent implements OnInit {
 
   readonly niveauxSection: NiveauSection[] = ['TPS', 'PS', 'MS', 'GS'];
   readonly niveauOptions: NiveauMaitrise[] = ['non_evalue', 'en_cours', 'acquis'];
-  readonly niveauLabels: Record<NiveauMaitrise, string> = {
-    non_evalue: 'Non évalué',
-    en_cours: "En cours d'acquisition",
-    acquis: 'Acquis',
-  };
+  niveauLabel(n: NiveauMaitrise): string {
+    return this.ts.t(`bulletin.niveaux.${n}`);
+  }
   readonly acquisPeriodOptions = ACQUIS_PERIOD_OPTIONS;
   readonly acquisPeriodLabels = ACQUIS_PERIOD_LABELS;
 
@@ -299,7 +301,7 @@ export class AcquisComponent implements OnInit {
             this.loadChildCards(eleves, sections);
           }
         },
-        error: () => this.error.set('Impossible de charger la liste des élèves.'),
+        error: () => this.error.set(this.ts.t('presences.erreurEleves')),
       });
   }
 
@@ -377,7 +379,7 @@ export class AcquisComponent implements OnInit {
       )
       .subscribe({
         next: (cards) => this.childCards.set(cards),
-        error: () => this.error.set('Impossible de charger les données.'),
+        error: () => this.error.set(this.ts.t('acquis.erreurDonnees')),
       });
   }
 
@@ -441,12 +443,8 @@ export class AcquisComponent implements OnInit {
   }
 
   cycleLabel(section: Section | null): string {
-    if (!section) return 'Cycle non défini';
-    const cycle = NIVEAU_TO_CYCLE[section.niveau];
-    if (cycle === 'lycee') return 'Lycée';
-    if (cycle === 'college') return 'Collège';
-    if (cycle === 'primaire') return 'Primaire';
-    return 'Maternelle';
+    if (!section) return this.ts.t('acquis.cycleNonDefini');
+    return this.ts.t(`parametresEcole.types.${NIVEAU_TO_CYCLE[section.niveau]}`);
   }
 
   isSecondarySection(section: Section | null): boolean {
@@ -529,7 +527,7 @@ export class AcquisComponent implements OnInit {
       .pipe(finalize(() => this.synthLoading.set(false)))
       .subscribe({
         next: (data) => this.synthSection.set(data),
-        error: () => this.error.set('Impossible de charger la synthèse.'),
+        error: () => this.error.set(this.ts.t('acquis.erreurSynthese')),
       });
   }
 
@@ -540,7 +538,7 @@ export class AcquisComponent implements OnInit {
   loadSyntheseSecondaire(): void {
     const sectionId = this.synthSectionId();
     if (!sectionId) {
-      this.error.set('Sélectionnez une classe pour afficher la synthèse.');
+      this.error.set(this.ts.t('acquis.errSelectionnerClasse'));
       return;
     }
     this.synthSection.set(null);
@@ -552,7 +550,7 @@ export class AcquisComponent implements OnInit {
       .pipe(finalize(() => this.synthLoading.set(false)))
       .subscribe({
         next: (rows) => this.synthSecondaire.set(this.buildSyntheseSecondaire(rows)),
-        error: () => this.error.set('Impossible de charger la synthèse de la classe.'),
+        error: () => this.error.set(this.ts.t('acquis.erreurSyntheseClasse')),
       });
   }
 
@@ -571,7 +569,7 @@ export class AcquisComponent implements OnInit {
         moyenne: row.moyenne,
         nbNotes,
         evalue,
-        mention: evalue ? mention(row.moyenne) : '—',
+        mention: evalue ? this.ts.t(`mentions20.${mentionKey(row.moyenne)}`) : '—',
       };
     });
 
@@ -617,7 +615,7 @@ export class AcquisComponent implements OnInit {
     }
     const ok = await this.confirmSvc.confirm({
       title: 'Modifier le niveau',
-      message: `Passer "${acquis.competence}" de ${this.niveauLabels[acquis.niveau]} à ${this.niveauLabels[niveau]} ?`,
+      message: `${this.ts.t('acquis.confirmPasser')} "${acquis.competence}" ${this.ts.t('acquis.de')} ${this.niveauLabel(acquis.niveau)} ${this.ts.t('acquis.a')} ${this.niveauLabel(niveau)} ?`,
     });
     if (!ok) return;
     this.loading.set(true);
@@ -636,7 +634,7 @@ export class AcquisComponent implements OnInit {
       .subscribe({
         next: () => {
           this.editingId.set(null);
-          this.success.set('Niveau mis à jour.');
+          this.success.set(this.ts.t('acquis.succesNiveau'));
           this.loadAcquis();
         },
         error: () => this.error.set('Impossible de modifier le niveau.'),
@@ -673,8 +671,8 @@ export class AcquisComponent implements OnInit {
     const eleve = this.eleves().find((e) => e._id === eleveId);
     const nom = eleve ? `${eleve.prenom} ${eleve.nom}` : eleveId;
     const ok = await this.confirmSvc.confirm({
-      title: 'Appliquer le référentiel',
-      message: `Ajouter toutes les compétences ${niveau} au dossier de ${nom} pour la période ${this.acquisPeriode()} ?`,
+      title: this.ts.t('acquis.appliquerReferentiel'),
+      message: `${this.ts.t('acquis.confirmReferentiel1')} ${niveau} ${this.ts.t('acquis.confirmReferentiel2')} ${nom} ${this.ts.t('acquis.confirmReferentiel3')} ${this.acquisPeriode()} ?`,
     });
     if (!ok) return;
     this.applyLoading.set(true);
@@ -688,7 +686,7 @@ export class AcquisComponent implements OnInit {
           this.success.set(`${res.inserted} compétence(s) ajoutée(s) sur ${res.total}.`);
           this.loadAcquis();
         },
-        error: () => this.error.set("Impossible d'appliquer le référentiel."),
+        error: () => this.error.set(this.ts.t('acquis.erreurReferentiel')),
       });
   }
 

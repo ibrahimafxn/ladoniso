@@ -16,6 +16,7 @@ import {
   Appreciation,
 } from '../../core/services/appreciations-api.service';
 import { AideMaisonApiService } from '../../core/services/aide-maison-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 type AiTone = 'bienveillant' | 'factuel' | 'encourageant';
 
@@ -56,6 +57,7 @@ export class AppreciationEditorComponent implements OnChanges, OnInit, OnDestroy
   @Input() existingApprec: Appreciation | null = null;
   @Output() saved = new EventEmitter<Appreciation>();
 
+  readonly ts = inject(TranslationService);
   private appreciationsApi = inject(AppreciationsApiService);
   private aideMaisonApi = inject(AideMaisonApiService);
 
@@ -78,10 +80,10 @@ export class AppreciationEditorComponent implements OnChanges, OnInit, OnDestroy
   aiPoints = signal<string[]>([]);
   aiTone = signal<AiTone>('bienveillant');
 
-  readonly tones: { key: AiTone; label: string; emoji: string }[] = [
-    { key: 'bienveillant', label: 'Bienveillant', emoji: '🤗' },
-    { key: 'factuel', label: 'Factuel', emoji: '📋' },
-    { key: 'encourageant', label: 'Encourageant', emoji: '💪' },
+  readonly tones: { key: AiTone; emoji: string }[] = [
+    { key: 'bienveillant', emoji: '🤗' },
+    { key: 'factuel', emoji: '📋' },
+    { key: 'encourageant', emoji: '💪' },
   ];
 
   ngOnInit(): void {
@@ -135,7 +137,7 @@ export class AppreciationEditorComponent implements OnChanges, OnInit, OnDestroy
     if (!SR) return;
 
     const rec = new SR();
-    rec.lang = 'fr-FR';
+    rec.lang = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
     rec.continuous = true;
     rec.interimResults = true;
 
@@ -183,13 +185,26 @@ export class AppreciationEditorComponent implements OnChanges, OnInit, OnDestroy
 
   // ── AI ─────────────────────────────────────────────────────────────
 
+  /**
+   * Les prompts de ton sont rédigés en français ; on impose au modèle la langue
+   * de réponse attendue, sinon la suggestion revient toujours en français.
+   */
+  private promptAvecLangue(prompt: string): string {
+    const consigne = {
+      fr: '',
+      en: ' Réponds exclusivement en anglais.',
+      ar: ' Réponds exclusivement en arabe.',
+    }[this.ts.lang()];
+    return prompt + consigne;
+  }
+
   suggestIa(): void {
     if (this.aiLoading()) return;
     this.aiLoading.set(true);
     this.aideMaisonApi
       .assistantIa(this.eleveId, {
         objectif: 'resume_enseignant',
-        question: TONE_QUESTIONS[this.aiTone()],
+        question: this.promptAvecLangue(TONE_QUESTIONS[this.aiTone()]),
       })
       .subscribe({
         next: (res) => {
@@ -213,7 +228,9 @@ export class AppreciationEditorComponent implements OnChanges, OnInit, OnDestroy
   }
 
   toneLabelFor(key: AiTone): string {
-    return this.tones.find((t) => t.key === key)?.label ?? key;
+    const k = `appreciationEditor.tons.${key}`;
+    const label = this.ts.t(k);
+    return label === k ? key : label;
   }
 
   // ── Save ───────────────────────────────────────────────────────────
@@ -234,7 +251,7 @@ export class AppreciationEditorComponent implements OnChanges, OnInit, OnDestroy
         },
         error: () => {
           this.saving.set(false);
-          this.saveError.set("Erreur lors de l'enregistrement.");
+          this.saveError.set(this.ts.t('appreciationEditor.erreurEnregistrement'));
         },
       });
   }

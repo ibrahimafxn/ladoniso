@@ -15,6 +15,7 @@ import { PresencesApiService, PresenceStats } from '../../core/services/presence
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
+import { TranslationService } from '../../core/services/translation.service';
 
 interface BulletinData {
   eleve: Eleve;
@@ -38,6 +39,7 @@ interface DomaineBlock {
   styleUrl: './bulletins-section.component.scss',
 })
 export class BulletinsSectionComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private auth = inject(AuthService);
   private sectionsApi = inject(SectionsApiService);
   private elevesApi = inject(ElevesApiService);
@@ -71,11 +73,15 @@ export class BulletinsSectionComponent implements OnInit {
   /** Trimestre APC sélectionné (bulletin trimestriel ivoirien). */
   trimestre = signal<'T1' | 'T2' | 'T3'>('T1');
 
-  readonly trimestres: ReadonlyArray<{ key: 'T1' | 'T2' | 'T3'; label: string }> = [
-    { key: 'T1', label: '1er trimestre' },
-    { key: 'T2', label: '2e trimestre' },
-    { key: 'T3', label: '3e trimestre' },
+  readonly trimestres: ReadonlyArray<{ key: 'T1' | 'T2' | 'T3' }> = [
+    { key: 'T1' },
+    { key: 'T2' },
+    { key: 'T3' },
   ];
+
+  trimestreLabel(key: 'T1' | 'T2' | 'T3'): string {
+    return this.ts.t(`trimestres.${key}`);
+  }
 
   /** Période « acquis » (semestre technique) dérivée de l'année + du trimestre. */
   readonly trimestrePeriode = computed(() => {
@@ -89,9 +95,7 @@ export class BulletinsSectionComponent implements OnInit {
     return map[this.trimestre()];
   });
 
-  readonly trimestreLabel = computed(
-    () => this.trimestres.find((t) => t.key === this.trimestre())?.label ?? '',
-  );
+  readonly trimestreCourantLabel = computed(() => this.trimestreLabel(this.trimestre()));
 
   /** Bornes calendaires du trimestre (assiduité). */
   private trimestreBornes(): { debut: string; fin: string } {
@@ -177,7 +181,7 @@ export class BulletinsSectionComponent implements OnInit {
         });
       },
       error: () => {
-        this.error.set('Erreur lors du chargement des élèves.');
+        this.error.set(this.ts.t('bulletinsSection.erreurChargement'));
         this.loading.set(false);
       },
     });
@@ -186,7 +190,7 @@ export class BulletinsSectionComponent implements OnInit {
   parDomaine(acquis: Acquis[]): DomaineBlock[] {
     const map = new Map<string, Acquis[]>();
     for (const a of acquis) {
-      const d = a.domaine ?? 'Général';
+      const d = a.domaine ?? this.ts.t('bulletin.domaineGeneral');
       if (!map.has(d)) map.set(d, []);
       map.get(d)!.push(a);
     }
@@ -220,7 +224,7 @@ export class BulletinsSectionComponent implements OnInit {
   decision(b: BulletinData): { texte: string; favorable: boolean; evaluable: boolean } {
     if (b.acquis.length === 0) {
       return {
-        texte: 'Décision différée — évaluations à compléter',
+        texte: this.ts.t('bulletinsSection.decisionDifferee'),
         favorable: false,
         evaluable: false,
       };
@@ -228,8 +232,8 @@ export class BulletinsSectionComponent implements OnInit {
     const favorable = this.pct(b) >= 50;
     return {
       texte: favorable
-        ? 'Admis(e) en classe supérieure'
-        : 'Maintenu(e) dans la classe (redoublement)',
+        ? this.ts.t('bulletinsSection.admis')
+        : this.ts.t('bulletinsSection.maintenu'),
       favorable,
       evaluable: true,
     };

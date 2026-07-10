@@ -1,9 +1,10 @@
 <div class="page evaluations">
   <header class="page-header premium-page-header" data-page-icon="📝">
-    <h1>Évaluations &amp; Notes</h1>
+    <h1>{{ ts.t('evaluations.titre') }}</h1>
     <p class="hint">
-      Saisie des notes pour le primaire et le secondaire (système ivoirien /20). Pour la maternelle,
-      utilisez l'onglet <a routerLink="/acquis">Acquis</a>.
+      {{ ts.t('evaluations.hint1') }}
+      <a routerLink="/acquis">{{ ts.t('nav.acquis') }}</a
+      >{{ ts.t('evaluations.hint2') }}
     </p>
   </header>
 
@@ -17,9 +18,9 @@
   <!-- Sélecteurs -->
   <section class="filters card">
     <label>
-      Section
+      {{ ts.t('evaluations.section') }}
       <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
-        <option value="">— choisir —</option>
+        <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
         @for (s of visibleSections(); track s._id) {
           <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
         }
@@ -27,16 +28,16 @@
     </label>
 
     <label>
-      Trimestre
+      {{ ts.t('bulletinTrimestre.trimestre') }}
       <select [value]="selectedTrimestre()" (change)="onTrimestreChange($any($event.target).value)">
         @for (t of trimestres; track t) {
-          <option [value]="t">{{ trimestreLabels[t] }}</option>
+          <option [value]="t">{{ trimestreLabel(t) }}</option>
         }
       </select>
     </label>
 
     <label>
-      Année scolaire
+      {{ ts.t('bulletin.anneeScolaireLabel') }}
       <input
         type="text"
         [value]="anneeScol()"
@@ -51,12 +52,12 @@
     <section class="card eleves-card">
       <div class="eleves-card__header">
         <div>
-          <span class="eyebrow">Classe sélectionnée</span>
-          <h2>Élèves de la classe ({{ elevesSection().length }})</h2>
+          <span class="eyebrow">{{ ts.t('evaluations.classeSelectionnee') }}</span>
+          <h2>{{ ts.t('evaluations.elevesClasse') }} ({{ elevesSection().length }})</h2>
         </div>
-        <div class="genre-legend" aria-label="Légende genre">
-          <span><i class="dot dot--fille"></i> Fille</span>
-          <span><i class="dot dot--garcon"></i> Garçon</span>
+        <div class="genre-legend" [attr.aria-label]="ts.t('evaluations.legendeGenre')">
+          <span><i class="dot dot--fille"></i> {{ ts.t('eleveDetail.genres.fille') }}</span>
+          <span><i class="dot dot--garcon"></i> {{ ts.t('eleveDetail.genres.garcon') }}</span>
         </div>
       </div>
       <div class="eleve-grid">
@@ -72,10 +73,10 @@
             <span class="eleve-avatar" aria-hidden="true">{{ eleveInitiales(e) }}</span>
             <span class="eleve-copy">
               <span class="eleve-name">{{ e.prenom }} {{ e.nom }}</span>
-              <span class="eleve-meta">{{ e.genre }}</span>
+              <span class="eleve-meta">{{ genreLabel(e) }}</span>
               @if (isHomonyme(e)) {
                 <span class="homonyme-line">
-                  <span class="homonyme-badge">Homonyme</span>
+                  <span class="homonyme-badge">{{ ts.t('evaluations.homonyme') }}</span>
                   <span>{{ homonymeDetail(e) }}</span>
                 </span>
               }
@@ -91,19 +92,21 @@
     <section class="card">
       <div class="card-header">
         <h2>
-          {{ eleveLabel(selectedEleve()) }} — {{ trimestreLabels[selectedTrimestre()] }} ({{
+          {{ eleveLabel(selectedEleve()) }} — {{ trimestreLabel(selectedTrimestre()) }} ({{
             anneeScol()
           }})
         </h2>
         @if (canEdit()) {
-          <button class="btn btn-primary" (click)="openForm()">+ Saisir une note</button>
+          <button class="btn btn-primary" (click)="openForm()">
+            + {{ ts.t('evaluations.saisirNote') }}
+          </button>
         }
       </div>
 
       @if (loading()) {
-        <p class="muted">Chargement…</p>
+        <p class="muted">{{ ts.t('common.loading') }}</p>
       } @else if (evaluations().length === 0) {
-        <p class="muted">Aucune note saisie pour ce trimestre.</p>
+        <p class="muted">{{ ts.t('evaluations.aucuneNote') }}</p>
       } @else {
         <div class="matiere-list">
           @for (group of parMatiere(); track group.matiere) {
@@ -124,14 +127,16 @@
                   </colgroup>
                   <thead>
                     <tr>
-                      <th>Date</th>
-                      <th>Type</th>
-                      <th class="num">Note</th>
-                      <th class="num">Barème</th>
-                      <th class="num">Coef.</th>
+                      <th>{{ ts.t('presences.colDate') }}</th>
+                      <th>{{ ts.t('evaluations.type') }}</th>
+                      <th class="num">{{ ts.t('evaluations.note') }}</th>
+                      <th class="num">{{ ts.t('evaluations.bareme') }}</th>
+                      <th class="num">{{ ts.t('bulletinTrimestre.coef') }}</th>
                       <th class="num">/20</th>
                       @if (canEdit()) {
-                        <th class="action-col"><span class="sr-only">Actions</span></th>
+                        <th class="action-col">
+                          <span class="sr-only">{{ ts.t('frais.colActions') }}</span>
+                        </th>
                       }
                     </tr>
                   </thead>
@@ -140,7 +145,7 @@
                       <tr>
                         <td class="date-cell">{{ ev.dateEval | date: 'shortDate' }}</td>
                         <td>
-                          <span class="type-badge">{{ typeLabels[ev.type] }}</span>
+                          <span class="type-badge">{{ typeLabel(ev.type) }}</span>
                         </td>
                         <td class="num">
                           <strong class="note-value">{{ ev.note | number: '1.0-2' }}</strong>
@@ -155,8 +160,8 @@
                             <button
                               class="btn btn-danger btn-sm icon-btn"
                               (click)="deleteEvaluation(ev)"
-                              title="Supprimer"
-                              aria-label="Supprimer la note"
+                              [title]="ts.t('common.delete')"
+                              [attr.aria-label]="ts.t('evaluations.supprimerNote')"
                             >
                               🗑
                             </button>
@@ -178,25 +183,29 @@
   @if (showForm()) {
     <div class="modal-backdrop" (click)="closeForm()">
       <div class="modal" (click)="$event.stopPropagation()">
-        <h2>Nouvelle note — {{ eleveLabel(form().eleveId) }}</h2>
+        <h2>{{ ts.t('evaluations.nouvelleNote') }} — {{ eleveLabel(form().eleveId) }}</h2>
 
         <div class="form-grid">
           <label>
-            Matière
+            {{ ts.t('bulletinTrimestre.matiere') }}
             @if (matieresDisponibles().length > 0) {
               <select
                 [value]="form().matiere"
                 (change)="onMatiereChange($any($event.target).value)"
               >
-                <option value="">— choisir une matière —</option>
+                <option value="">{{ ts.t('evaluations.choisirMatiere') }}</option>
                 @for (m of matieresDisponibles(); track m.code) {
-                  <option [value]="m.code">{{ m.libelle }} (coef. {{ m.coefficient }})</option>
+                  <option [value]="m.code">
+                    {{ m.libelle }} ({{ ts.t('bulletinTrimestre.coef') | lowercase }}
+                    {{ m.coefficient }})
+                  </option>
                 }
               </select>
               @if (sourceMatieres() === 'catalogue') {
                 <small class="hint-source"
-                  >Programme officiel MENA-CI — pensez à
-                  <a routerLink="/config-ecole">personnaliser</a>.</small
+                  >{{ ts.t('evaluations.programmeOfficiel') }}
+                  <a routerLink="/config-ecole">{{ ts.t('evaluations.personnaliser') }}</a
+                  >.</small
                 >
               }
             } @else {
@@ -204,26 +213,26 @@
                 type="text"
                 [value]="form().matiere"
                 (input)="form.update(f => ({ ...f, matiere: $any($event.target).value }))"
-                placeholder="ex: Mathématiques, Français…"
+                [placeholder]="ts.t('evaluations.matierePlaceholder')"
               />
-              <small class="hint-source">Aucun programme — saisie libre.</small>
+              <small class="hint-source">{{ ts.t('evaluations.aucunProgramme') }}</small>
             }
           </label>
 
           <label>
-            Type
+            {{ ts.t('evaluations.type') }}
             <select
               [value]="form().type"
               (change)="form.update(f => ({ ...f, type: $any($event.target).value }))"
             >
               @for (t of types; track t) {
-                <option [value]="t">{{ typeLabels[t] }}</option>
+                <option [value]="t">{{ typeLabel(t) }}</option>
               }
             </select>
           </label>
 
           <label>
-            Note
+            {{ ts.t('evaluations.note') }}
             <input
               type="number"
               min="0"
@@ -235,7 +244,7 @@
           </label>
 
           <label>
-            Barème
+            {{ ts.t('evaluations.bareme') }}
             <input
               type="number"
               min="1"
@@ -245,7 +254,7 @@
           </label>
 
           <label>
-            Coefficient
+            {{ ts.t('evaluations.coefficient') }}
             <input
               type="number"
               min="0"
@@ -256,7 +265,7 @@
           </label>
 
           <label class="full">
-            Commentaire (optionnel)
+            {{ ts.t('evaluations.commentaire') }}
             <textarea
               rows="2"
               [value]="form().commentaire"
@@ -266,9 +275,11 @@
         </div>
 
         <div class="form-actions">
-          <button class="btn" (click)="closeForm()" [disabled]="saving()">Annuler</button>
+          <button class="btn" (click)="closeForm()" [disabled]="saving()">
+            {{ ts.t('common.cancel') }}
+          </button>
           <button class="btn btn-primary" (click)="saveEvaluation()" [disabled]="saving()">
-            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+            {{ saving() ? ts.t('eleves.enregistrement') : ts.t('common.save') }}
           </button>
         </div>
       </div>

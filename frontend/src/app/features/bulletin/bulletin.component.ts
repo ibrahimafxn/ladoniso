@@ -79,7 +79,7 @@ export class BulletinComponent implements OnInit {
   parDomaine = computed((): DomaineBlock[] => {
     const map = new Map<string, Acquis[]>();
     for (const a of this.acquisList()) {
-      const d = a.domaine ?? 'Général';
+      const d = a.domaine ?? this.ts.t('bulletin.domaineGeneral');
       if (!map.has(d)) map.set(d, []);
       map.get(d)!.push(a);
     }
@@ -127,23 +127,20 @@ export class BulletinComponent implements OnInit {
 
   /** Mention synthétique dérivée du taux d'acquis (indicatif, APC). */
   mention = computed(() => {
-    if (this.totalItems() === 0) return 'Non évalué';
+    if (this.totalItems() === 0) return this.ts.t('bulletin.mentions.nonEvalue');
     const p = this.pct();
-    if (p >= 90) return 'Excellent';
-    if (p >= 75) return 'Très bien';
-    if (p >= 60) return 'Bien';
-    if (p >= 50) return 'Assez bien';
-    if (p >= 35) return 'En progrès';
-    return 'À consolider';
+    if (p >= 90) return this.ts.t('bulletin.mentions.excellent');
+    if (p >= 75) return this.ts.t('bulletin.mentions.tresBien');
+    if (p >= 60) return this.ts.t('bulletin.mentions.bien');
+    if (p >= 50) return this.ts.t('bulletin.mentions.assezBien');
+    if (p >= 35) return this.ts.t('bulletin.mentions.enProgres');
+    return this.ts.t('bulletin.mentions.aConsolider');
   });
 
   niveauLabel(n: string): string {
-    const m: Record<string, string> = {
-      acquis: 'Acquis',
-      en_cours: "En cours d'acquisition",
-      non_evalue: 'Non évalué',
-    };
-    return m[n] ?? n;
+    const key = `bulletin.niveaux.${n}`;
+    const label = this.ts.t(key);
+    return label === key ? n : label;
   }
 
   niveauClass(n: string): string {
@@ -198,7 +195,7 @@ export class BulletinComponent implements OnInit {
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Impossible de charger les données du bulletin.');
+        this.error.set(this.ts.t('bulletin.erreurChargement'));
         this.loading.set(false);
       },
     });

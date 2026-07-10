@@ -1,16 +1,18 @@
 <div class="bs-page">
   <header class="np-appbar no-print">
     <div class="np-appbar__row">
-      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">Retour</a>
-      <h1 class="np-appbar__title">Bulletins</h1>
+      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">{{
+        ts.t('common.back')
+      }}</a>
+      <h1 class="np-appbar__title">{{ ts.t('bulletinsSection.bulletins') }}</h1>
       <span class="np-appbar__spacer" aria-hidden="true"></span>
     </div>
   </header>
 
   <!-- ── Hero ── -->
   <div class="bs-hero no-print">
-    <h1 class="bs-title">📋 Bulletins par section</h1>
-    <p class="bs-subtitle">Générez et imprimez les bulletins de compétences de votre classe</p>
+    <h1 class="bs-title">📋 {{ ts.t('bulletinsSection.titre') }}</h1>
+    <p class="bs-subtitle">{{ ts.t('bulletinsSection.sousTitre') }}</p>
   </div>
 
   <!-- ── Toolbar no-print ── -->
@@ -21,7 +23,11 @@
         <option value="2025-2026">2025-2026</option>
         <option value="2026-2027">2026-2027</option>
       </select>
-      <div class="bs-trimestres" role="group" aria-label="Trimestre">
+      <div
+        class="bs-trimestres"
+        role="group"
+        [attr.aria-label]="ts.t('bulletinsSection.trimestre')"
+      >
         @for (t of trimestres; track t.key) {
           <button
             class="bs-trim-btn"
@@ -66,7 +72,7 @@
       }
     </div>
   } @else if (bulletins().length === 0 && selectedSectionId()) {
-    <p class="bs-empty no-print">Aucun élève dans cette section.</p>
+    <p class="bs-empty no-print">{{ ts.t('bulletinsSection.aucunEleve') }}</p>
   } @else {
     <!-- ── Zone imprimable ── -->
     <div class="bs-print-area">
@@ -74,9 +80,9 @@
         <div class="bs-bulletin">
           <!-- État civil réglementaire -->
           <div class="bulletin-nation">
-            <span>RÉPUBLIQUE DE CÔTE D'IVOIRE</span>
-            <span class="bulletin-devise">Union — Discipline — Travail</span>
-            <span>Ministère de l'Éducation Nationale et de l'Alphabétisation</span>
+            <span>{{ ts.t('entete.republique') | uppercase }}</span>
+            <span class="bulletin-devise">{{ ts.t('entete.devise') }}</span>
+            <span>{{ ts.t('entete.ministere') }}</span>
           </div>
 
           <!-- En-tête -->
@@ -90,12 +96,13 @@
               >
             </div>
             <div class="bulletin-title">
-              <h1>Bulletin de compétences</h1>
+              <h1>{{ ts.t('bulletin.bulletinCompetences') }}</h1>
               <span class="bulletin-periode"
-                >{{ trimestreLabel() }} · Année scolaire {{ periode() }}</span
+                >{{ trimestreCourantLabel() }} · {{ ts.t('bulletin.anneeScolaireLabel') }}
+                {{ periode() }}</span
               >
             </div>
-            <div class="bulletin-date">Édité le {{ today }}</div>
+            <div class="bulletin-date">{{ ts.t('bulletin.edite') }} {{ today }}</div>
           </header>
 
           <hr class="bulletin-hr" />
@@ -103,13 +110,13 @@
           <!-- Identité -->
           <section class="bulletin-identity">
             <div class="bulletin-identity-row">
-              <span class="bulletin-label">Élève</span>
+              <span class="bulletin-label">{{ ts.t('bulletin.eleve') }}</span>
               <span class="bulletin-value bulletin-name"
                 >{{ b.eleve.prenom }} {{ b.eleve.nom }}</span
               >
             </div>
             <div class="bulletin-identity-row">
-              <span class="bulletin-label">Né(e) le</span>
+              <span class="bulletin-label">{{ ts.t('bulletin.naissance') }}</span>
               <span class="bulletin-value">{{ b.eleve.dateNaissance | date: 'dd/MM/yyyy' }}</span>
             </div>
           </section>
@@ -119,19 +126,21 @@
           <!-- Assiduité -->
           @if (b.stats) {
             <section class="bulletin-section">
-              <h2 class="bulletin-section-title">Assiduité ({{ trimestreLabel() }})</h2>
+              <h2 class="bulletin-section-title">
+                {{ ts.t('bulletin.assiduite') }} ({{ trimestreCourantLabel() }})
+              </h2>
               <div class="bulletin-presences">
                 <div class="bulletin-pres-item bulletin-pres--present">
                   <span class="bulletin-pres-nb">{{ b.stats.present }}</span>
-                  <span class="bulletin-pres-lbl">Présents</span>
+                  <span class="bulletin-pres-lbl">{{ ts.t('presences.presents') }}</span>
                 </div>
                 <div class="bulletin-pres-item bulletin-pres--absent">
                   <span class="bulletin-pres-nb">{{ b.stats.absent }}</span>
-                  <span class="bulletin-pres-lbl">Absents</span>
+                  <span class="bulletin-pres-lbl">{{ ts.t('presences.absents') }}</span>
                 </div>
                 <div class="bulletin-pres-item bulletin-pres--justifie">
                   <span class="bulletin-pres-nb">{{ b.stats.justifie }}</span>
-                  <span class="bulletin-pres-lbl">Justifiés</span>
+                  <span class="bulletin-pres-lbl">{{ ts.t('presences.justifies') }}</span>
                 </div>
               </div>
             </section>
@@ -140,19 +149,19 @@
           <!-- Acquis par domaine -->
           <section class="bulletin-section">
             <h2 class="bulletin-section-title">
-              Compétences ({{ trimestreLabel() }}) —
-              {{ b.acquis.filter(a => a.niveau === 'acquis').length }}/{{
-                b.acquis.length
-              }}
-              acquises ({{ pct(b) }}%)
+              {{ ts.t('bulletin.competences') }} ({{ trimestreCourantLabel() }}) —
+              {{ b.acquis.filter(a => a.niveau === 'acquis').length }}/{{ b.acquis.length }}
+              {{ ts.t('bulletin.acquises') }} ({{ pct(b) }}%)
             </h2>
             <p class="bulletin-echelle">
-              Échelle APC : <strong>A</strong> = Acquis · <strong>EC</strong> = En cours
-              d'acquisition · <strong>NE</strong> = Non évalué
+              {{ ts.t('bulletinsSection.echelleApc') }} : <strong>A</strong> =
+              {{ ts.t('bulletin.niveaux.acquis') }} · <strong>EC</strong> =
+              {{ ts.t('bulletin.niveaux.en_cours') }} · <strong>NE</strong> =
+              {{ ts.t('bulletin.niveaux.non_evalue') }}
             </p>
             @if (b.acquis.length === 0) {
               <p style="color: #999; font-style: italic; font-size: 0.875rem">
-                Aucune évaluation enregistrée pour ce trimestre.
+                {{ ts.t('bulletinsSection.aucuneEvaluation') }}
               </p>
             }
             @for (bloc of parDomaine(b.acquis); track bloc.domaine) {
@@ -183,7 +192,9 @@
 
           <!-- Appréciation -->
           <section class="bulletin-section">
-            <h2 class="bulletin-section-title">Appréciation de l'enseignant(e)</h2>
+            <h2 class="bulletin-section-title">
+              {{ ts.t('bulletinsSection.appreciationEnseignant') }}
+            </h2>
             <app-appreciation-editor
               [eleveId]="b.eleve._id"
               [ecoleId]="ecoleId()"
@@ -196,7 +207,9 @@
           <!-- Décision de fin d'année (3e trimestre) -->
           @if (estFinAnnee()) {
             <section class="bulletin-section bulletin-decision">
-              <h2 class="bulletin-section-title">Décision de fin d'année</h2>
+              <h2 class="bulletin-section-title">
+                {{ ts.t('bulletinsSection.decisionFinAnnee') }}
+              </h2>
               @let d = decision(b);
               <div
                 class="bulletin-decision-box"
@@ -205,8 +218,8 @@
               >
                 <span class="bulletin-decision-texte">{{ d.texte }}</span>
                 <span class="bulletin-decision-note"
-                  >Proposition fondée sur {{ pct(b) }} % de compétences acquises — à valider par le
-                  conseil des maîtres.</span
+                  >{{ ts.t('bulletinsSection.propositionFondee') }} {{ pct(b) }}
+                  {{ ts.t('bulletinsSection.propositionSuite') }}</span
                 >
               </div>
             </section>
@@ -215,9 +228,15 @@
           <!-- Signatures -->
           <footer class="bulletin-footer">
             <div class="bulletin-signature">
-              <div class="bulletin-sig-box"><span>L'Enseignant(e)</span></div>
-              <div class="bulletin-sig-box"><span>Le Directeur / La Directrice</span></div>
-              <div class="bulletin-sig-box"><span>Les Parents</span></div>
+              <div class="bulletin-sig-box">
+                <span>{{ ts.t('bulletin.lEnseignant') }}</span>
+              </div>
+              <div class="bulletin-sig-box">
+                <span>{{ ts.t('bulletinsSection.leDirecteur') }}</span>
+              </div>
+              <div class="bulletin-sig-box">
+                <span>{{ ts.t('bulletin.lesParents') }}</span>
+              </div>
             </div>
           </footer>
         </div>

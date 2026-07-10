@@ -1,6 +1,8 @@
 <header class="np-appbar no-print">
   <div class="np-appbar__row">
-    <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+    <button type="button" class="np-appbar__back" (click)="goBack()">
+      {{ ts.t('common.back') }}
+    </button>
     <h1 class="np-appbar__title">{{ ts.t('bulletin.title') }}</h1>
     <button
       type="button"
@@ -14,10 +16,10 @@
 </header>
 
 <section class="np-section no-print bulletin-toolbar-native">
-  <div class="np-section__header">Année scolaire</div>
+  <div class="np-section__header">{{ ts.t('bulletin.anneeScolaireLabel') }}</div>
   <div class="np-list">
     <label class="np-field">
-      <span class="np-field__label">Période</span>
+      <span class="np-field__label">{{ ts.t('bulletin.periode') }}</span>
       <select [value]="periode()" (change)="periode.set($any($event.target).value); load()">
         <option value="2024-2025">2024-2025</option>
         <option value="2025-2026">2025-2026</option>
@@ -77,9 +79,9 @@
     <!-- Bandeau officiel -->
     <header class="blt-official">
       <div class="blt-official__state">
-        <p class="blt-rep">République de Côte d'Ivoire</p>
-        <p class="blt-devise">Union — Discipline — Travail</p>
-        <p class="blt-min">Ministère de l'Éducation Nationale et de l'Alphabétisation</p>
+        <p class="blt-rep">{{ ts.t('entete.republique') }}</p>
+        <p class="blt-devise">{{ ts.t('entete.devise') }}</p>
+        <p class="blt-min">{{ ts.t('entete.ministere') }}</p>
         @if (ecole()?.regionDrena) {
           <p class="blt-drena">DRENA {{ ecole()!.regionDrena }}</p>
         }
@@ -92,15 +94,17 @@
           <p class="blt-school-sub">{{ ecoleLieu() }}</p>
         }
         @if (ecole()?.numeroAgrement) {
-          <p class="blt-school-agr">Agrément {{ ecole()!.numeroAgrement }}</p>
+          <p class="blt-school-agr">
+            {{ ts.t('bulletin.agrement') }} {{ ecole()!.numeroAgrement }}
+          </p>
         }
       </div>
 
       <div class="blt-official__meta">
-        <p class="blt-doc">Bulletin de compétences</p>
-        <p class="blt-apc">Approche par compétences (APC)</p>
-        <p class="blt-year">Année scolaire {{ periode() }}</p>
-        <p class="blt-edit">Édité le {{ today }}</p>
+        <p class="blt-doc">{{ ts.t('bulletin.bulletinCompetences') }}</p>
+        <p class="blt-apc">{{ ts.t('bulletin.apc') }}</p>
+        <p class="blt-year">{{ ts.t('bulletin.anneeScolaireLabel') }} {{ periode() }}</p>
+        <p class="blt-edit">{{ ts.t('bulletin.edite') }} {{ today }}</p>
       </div>
     </header>
 
@@ -127,26 +131,28 @@
           class="blt-ring"
           [style.--pct]="pct()"
           role="img"
-          [attr.aria-label]="pct() + '% de compétences acquises'"
+          [attr.aria-label]="pct() + '% ' + ts.t('bulletin.competencesAcquises')"
         >
           <div class="blt-ring__inner">
             <span class="blt-ring__pct">{{ pct() }}<i>%</i></span>
-            <span class="blt-ring__lbl">acquis</span>
+            <span class="blt-ring__lbl">{{ ts.t('bulletin.acquis') }}</span>
           </div>
         </div>
         <div class="blt-scorebreak">
           <p class="blt-mention">{{ mention() }}</p>
-          <p class="blt-scoresub">{{ totalAcquis() }} / {{ totalItems() }} compétences acquises</p>
+          <p class="blt-scoresub">
+            {{ totalAcquis() }} / {{ totalItems() }} {{ ts.t('bulletin.competencesAcquises') }}
+          </p>
         </div>
       </div>
     </section>
 
     <!-- Compétences par domaine -->
     <section class="blt-block">
-      <h2 class="blt-block__title">Compétences par domaine</h2>
+      <h2 class="blt-block__title">{{ ts.t('bulletin.competencesParDomaine') }}</h2>
 
       @if (totalItems() === 0) {
-        <p class="blt-empty">Aucune compétence évaluée pour cette période.</p>
+        <p class="blt-empty">{{ ts.t('bulletin.aucuneCompetenceEvaluee') }}</p>
       }
 
       @for (bloc of parDomaine(); track bloc.domaine) {
@@ -179,34 +185,34 @@
 
     <!-- Assiduité -->
     <section class="blt-block">
-      <h2 class="blt-block__title">Assiduité</h2>
+      <h2 class="blt-block__title">{{ ts.t('bulletin.assiduite') }}</h2>
       @if (stats(); as s) {
         <div class="blt-attend">
           <div class="blt-attend__item blt-attend--present">
             <span class="blt-attend__nb">{{ s.present }}</span>
-            <span class="blt-attend__lbl">Présences</span>
+            <span class="blt-attend__lbl">{{ ts.t('bulletin.presences') }}</span>
           </div>
           <div class="blt-attend__item blt-attend--absent">
             <span class="blt-attend__nb">{{ s.absent }}</span>
-            <span class="blt-attend__lbl">Absences</span>
+            <span class="blt-attend__lbl">{{ ts.t('bulletin.absences') }}</span>
           </div>
           <div class="blt-attend__item blt-attend--just">
             <span class="blt-attend__nb">{{ s.justifie }}</span>
-            <span class="blt-attend__lbl">Justifiées</span>
+            <span class="blt-attend__lbl">{{ ts.t('bulletin.justifiees') }}</span>
           </div>
           <div class="blt-attend__item blt-attend--cant">
             <span class="blt-attend__nb">{{ s.cantine }}</span>
-            <span class="blt-attend__lbl">Cantine</span>
+            <span class="blt-attend__lbl">{{ ts.t('bulletin.cantineLabel') }}</span>
           </div>
         </div>
       } @else {
-        <p class="blt-empty">Aucune donnée d'assiduité.</p>
+        <p class="blt-empty">{{ ts.t('bulletin.aucuneAssiduite') }}</p>
       }
     </section>
 
     <!-- Appréciation -->
     <section class="blt-block">
-      <h2 class="blt-block__title">Appréciation générale</h2>
+      <h2 class="blt-block__title">{{ ts.t('bulletin.appreciationGenerale') }}</h2>
       @if (canEdit) {
         <div class="blt-apprec-edit no-print">
           <textarea
@@ -228,28 +234,26 @@
       @if (appreciation()?.texte) {
         <p class="blt-apprec">{{ appreciation()!.texte }}</p>
       } @else if (!canEdit) {
-        <p class="blt-empty">Aucune appréciation saisie pour cette période.</p>
+        <p class="blt-empty">{{ ts.t('bulletin.aucuneAppreciationPeriode') }}</p>
       }
     </section>
 
     <!-- Signatures -->
     <footer class="blt-signs">
       <div class="blt-sign">
-        <span class="blt-sign__role">La Directrice</span>
+        <span class="blt-sign__role">{{ ts.t('bulletin.laDirection') }}</span>
         @if (ecole()?.directeurNom) {
           <span class="blt-sign__name">{{ ecole()!.directeurNom }}</span>
         }
       </div>
       <div class="blt-sign">
-        <span class="blt-sign__role">L'enseignant(e)</span>
+        <span class="blt-sign__role">{{ ts.t('bulletin.lEnseignant') }}</span>
       </div>
       <div class="blt-sign">
-        <span class="blt-sign__role">Les parents</span>
+        <span class="blt-sign__role">{{ ts.t('bulletin.lesParents') }}</span>
       </div>
     </footer>
 
-    <p class="blt-genfoot">
-      Bulletin généré via Doniso ENT — {{ ecole()?.nom }} · {{ periode() }}
-    </p>
+    <p class="blt-genfoot">Bulletin généré via Doniso ENT — {{ ecole()?.nom }} · {{ periode() }}</p>
   </div>
 }

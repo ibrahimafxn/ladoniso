@@ -1,21 +1,21 @@
 <div class="ae-wrap">
-
   <!-- ══ Mode lecture ═══════════════════════════════════════════════════════════ -->
   @if (!editing()) {
     <div class="ae-read">
       @if (existingApprec?.texte) {
         <p class="ae-text">{{ existingApprec!.texte }}</p>
       } @else {
-        <p class="ae-empty">— Non renseignée —</p>
+        <p class="ae-empty">{{ ts.t('appreciationEditor.nonRenseignee') }}</p>
       }
-      <button class="ae-edit-btn no-print" (click)="startEdit()">✏️ Modifier</button>
+      <button class="ae-edit-btn no-print" (click)="startEdit()">
+        ✏️ {{ ts.t('common.edit') }}
+      </button>
     </div>
   }
 
   <!-- ══ Mode édition (no-print) ════════════════════════════════════════════════ -->
   @if (editing()) {
     <div class="ae-edit no-print">
-
       <!-- Textarea + compteur caractères -->
       <div class="ae-textarea-wrap">
         <textarea
@@ -23,11 +23,11 @@
           [class.ae-textarea--recording]="recording()"
           [value]="draft()"
           (input)="updateDraft($any($event.target).value)"
-          placeholder="Rédigez ou dictez votre appréciation…"
+          [placeholder]="ts.t('appreciationEditor.placeholder')"
           rows="4"
         ></textarea>
         <span class="ae-char-count" [class.ae-char-count--warn]="draft().length > 400">
-          {{ draft().length }} car.
+          {{ draft().length }} {{ ts.t('appreciationEditor.car') }}
         </span>
       </div>
 
@@ -35,7 +35,7 @@
       @if (recording()) {
         <div class="ae-voice-indicator">
           <span class="ae-voice-dot"></span>
-          <span>Dictée en cours — parlez maintenant…</span>
+          <span>{{ ts.t('appreciationEditor.dicteeEnCours') }}</span>
           @if (interimText()) {
             <span class="ae-interim">{{ interimText() }}</span>
           }
@@ -44,7 +44,6 @@
 
       <!-- ── Barre d'outils principale ──────────────────────────────────────── -->
       <div class="ae-toolbar">
-
         <!-- Dictée vocale -->
         @if (voiceSupported()) {
           <button
@@ -52,28 +51,36 @@
             [class.ae-btn--voice-active]="recording()"
             (click)="toggleVoice()"
             [disabled]="saving()"
-            [title]="recording() ? 'Arrêter la dictée' : 'Dicter l\'appréciation à la voix'"
+            [title]="
+              recording()
+                ? ts.t('appreciationEditor.arreterDictee')
+                : ts.t('appreciationEditor.dicterVoix')
+            "
           >
             @if (recording()) {
-              <span class="ae-pulse-ring"></span>⏹ Arrêter
+              <span class="ae-pulse-ring"></span>⏹ {{ ts.t('appreciationEditor.arreter') }}
             } @else {
-              🎙️ Dicter
+              🎙️ {{ ts.t('appreciationEditor.dicter') }}
             }
           </button>
         }
 
         <!-- Sélecteur de ton + bouton IA -->
         <div class="ae-ia-group">
-          <div class="ae-tone-chips" role="group" aria-label="Ton de la suggestion">
+          <div
+            class="ae-tone-chips"
+            role="group"
+            [attr.aria-label]="ts.t('appreciationEditor.tonSuggestion')"
+          >
             @for (t of tones; track t.key) {
               <button
                 class="ae-tone-chip"
                 [class.ae-tone-chip--active]="aiTone() === t.key"
                 (click)="aiTone.set(t.key)"
                 [disabled]="aiLoading() || saving()"
-                [title]="t.label"
+                [title]="toneLabelFor(t.key)"
               >
-                {{ t.emoji }} {{ t.label }}
+                {{ t.emoji }} {{ toneLabelFor(t.key) }}
               </button>
             }
           </div>
@@ -84,11 +91,11 @@
             [disabled]="aiLoading() || saving() || recording()"
           >
             @if (aiLoading()) {
-              <span class="ae-spinner"></span>Génération…
+              <span class="ae-spinner"></span>{{ ts.t('appreciationEditor.generation') }}
             } @else if (aiSuggestion()) {
-              ↺ Reformuler
+              ↺ {{ ts.t('appreciationEditor.reformuler') }}
             } @else {
-              ✨ Suggérer l'IA
+              ✨ {{ ts.t('appreciationEditor.suggererIa') }}
             }
           </button>
         </div>
@@ -96,7 +103,7 @@
         <!-- Annuler + Enregistrer -->
         <div class="ae-toolbar-right">
           <button class="ae-btn ae-btn--cancel" (click)="cancel()" [disabled]="saving()">
-            Annuler
+            {{ ts.t('common.cancel') }}
           </button>
           <button
             class="ae-btn ae-btn--save"
@@ -104,9 +111,10 @@
             [disabled]="saving() || recording() || !draft().trim()"
           >
             @if (saving()) {
-              <span class="ae-spinner ae-spinner--white"></span>Enregistrement…
+              <span class="ae-spinner ae-spinner--white"></span
+              >{{ ts.t('appreciationEditor.enregistrement') }}
             } @else {
-              💾 Enregistrer
+              💾 {{ ts.t('common.save') }}
             }
           </button>
         </div>
@@ -117,16 +125,24 @@
         <div class="ae-suggestion">
           <div class="ae-suggestion-header">
             <span class="ae-suggestion-label">
-              ✨ Suggestion IA — {{ toneLabelFor(aiTone()) }}
+              ✨ {{ ts.t('appreciationEditor.suggestionIa') }} — {{ toneLabelFor(aiTone()) }}
             </span>
-            <button class="ae-suggestion-close" (click)="dismissSuggestion()" title="Fermer">✕</button>
+            <button
+              class="ae-suggestion-close"
+              (click)="dismissSuggestion()"
+              [title]="ts.t('common.close')"
+            >
+              ✕
+            </button>
           </div>
 
           <p class="ae-suggestion-text">{{ aiSuggestion() }}</p>
 
           @if (aiForces().length > 0) {
             <div class="ae-suggestion-section">
-              <span class="ae-suggestion-section-label">💪 Points forts détectés</span>
+              <span class="ae-suggestion-section-label"
+                >💪 {{ ts.t('appreciationEditor.pointsForts') }}</span
+              >
               <div class="ae-tags">
                 @for (f of aiForces(); track f) {
                   <span class="ae-tag ae-tag--green">{{ f }}</span>
@@ -137,7 +153,9 @@
 
           @if (aiPoints().length > 0) {
             <div class="ae-suggestion-section">
-              <span class="ae-suggestion-section-label">🎯 À travailler</span>
+              <span class="ae-suggestion-section-label"
+                >🎯 {{ ts.t('appreciationEditor.aTravailler') }}</span
+              >
               <div class="ae-tags">
                 @for (p of aiPoints(); track p) {
                   <span class="ae-tag ae-tag--amber">{{ p }}</span>
@@ -148,16 +166,18 @@
 
           <div class="ae-suggestion-actions">
             <button class="ae-btn ae-btn--accept" (click)="acceptSuggestion()">
-              ✓ Utiliser ce texte
+              ✓ {{ ts.t('appreciationEditor.utiliserTexte') }}
             </button>
             <button class="ae-btn ae-btn--ia" (click)="suggestIa()" [disabled]="aiLoading()">
               @if (aiLoading()) {
                 <span class="ae-spinner"></span>
               } @else {
-                ↺ Reformuler
+                ↺ {{ ts.t('appreciationEditor.reformuler') }}
               }
             </button>
-            <button class="ae-btn ae-btn--dismiss" (click)="dismissSuggestion()">Ignorer</button>
+            <button class="ae-btn ae-btn--dismiss" (click)="dismissSuggestion()">
+              {{ ts.t('appreciationEditor.ignorer') }}
+            </button>
           </div>
         </div>
       }
@@ -165,8 +185,6 @@
       @if (saveError()) {
         <p class="ae-error">{{ saveError() }}</p>
       }
-
     </div>
   }
-
 </div>
