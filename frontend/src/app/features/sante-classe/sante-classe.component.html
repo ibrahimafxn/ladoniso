@@ -1,15 +1,17 @@
 <div class="sc-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">Retour</a>
-      <h1 class="np-appbar__title">Santé de la classe</h1>
+      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">{{
+        ts.t('common.back')
+      }}</a>
+      <h1 class="np-appbar__title">{{ ts.t('santeClasse.titre') }}</h1>
       <span class="np-appbar__spacer" aria-hidden="true"></span>
     </div>
   </header>
 
   <div class="sc-header">
-    <h2 class="sc-title">⚕️ Santé de la classe</h2>
-    <p class="sc-subtitle">Informations de santé à connaître pour chaque élève</p>
+    <h2 class="sc-title">⚕️ {{ ts.t('santeClasse.titre') }}</h2>
+    <p class="sc-subtitle">{{ ts.t('santeClasse.sousTitre') }}</p>
   </div>
 
   @if (error()) {
@@ -20,10 +22,10 @@
   @if (sections().length > 0) {
     <div class="sc-classpicker">
       <div class="sc-classpicker__head">
-        <span class="sc-classpicker__label">Classes</span>
+        <span class="sc-classpicker__label">{{ ts.t('nav.sections') }}</span>
         <span class="sc-classpicker__count">{{ sections().length }}</span>
       </div>
-      <div class="sc-tabs" role="tablist" aria-label="Sélection de la classe">
+      <div class="sc-tabs" role="tablist" [attr.aria-label]="ts.t('santeClasse.selectionClasse')">
         @for (s of sections(); track s._id) {
           <button
             type="button"
@@ -44,11 +46,10 @@
     <div class="sc-alerte-banner" [class.sc-alerte-banner--ok]="nbAlertesSection === 0">
       @if (nbAlertesSection > 0) {
         <span>
-          ⚠️ <strong>{{ nbAlertesSection }}</strong> élève{{ nbAlertesSection > 1 ? 's' : '' }} avec
-          des informations de santé à prendre en compte
+          ⚠️ <strong>{{ nbAlertesSection }}</strong> {{ ts.t('santeClasse.elevesAvecInfos') }}
         </span>
       } @else {
-        <span>✅ Aucune alerte de santé enregistrée dans cette classe</span>
+        <span>✅ {{ ts.t('santeClasse.aucuneAlerteClasse') }}</span>
       }
     </div>
   }
@@ -60,7 +61,7 @@
       }
     </div>
   } @else if (eleves().length === 0 && selectedSectionId()) {
-    <p class="sc-empty">Aucun élève dans cette section.</p>
+    <p class="sc-empty">{{ ts.t('bulletinsSection.aucunEleve') }}</p>
   } @else {
     <div class="sc-list">
       @for (e of eleves(); track e._id) {
@@ -78,20 +79,26 @@
             <!-- Badges alertes -->
             <div class="sc-badges">
               @if (e.sante?.allergies) {
-                <span class="sc-badge sc-badge--allergie" title="Allergie déclarée"
-                  >🚨 Allergie</span
+                <span
+                  class="sc-badge sc-badge--allergie"
+                  [title]="ts.t('santeClasse.allergieDeclaree')"
+                  >🚨 {{ ts.t('santeClasse.allergie') }}</span
                 >
               }
               @if (e.sante?.traitements) {
-                <span class="sc-badge sc-badge--traitement" title="Traitement en cours"
-                  >💊 Traitement en cours</span
+                <span
+                  class="sc-badge sc-badge--traitement"
+                  [title]="ts.t('santeClasse.traitementEnCours')"
+                  >💊 {{ ts.t('santeClasse.traitementEnCours') }}</span
                 >
               }
               @if (e.sante?.pathologies) {
-                <span class="sc-badge sc-badge--pathologie" title="Pathologie">🏥 Pathologie</span>
+                <span class="sc-badge sc-badge--pathologie" [title]="ts.t('santeClasse.pathologie')"
+                  >🏥 {{ ts.t('santeClasse.pathologie') }}</span
+                >
               }
               @if (!hasAlert(e)) {
-                <span class="sc-badge sc-badge--ok">✅ Aucune alerte</span>
+                <span class="sc-badge sc-badge--ok">✅ {{ ts.t('santeClasse.aucuneAlerte') }}</span>
               }
             </div>
 
@@ -103,13 +110,13 @@
           <!-- Détails (accordéon) -->
           @if (expandedId() === e._id) {
             <div class="sc-detail">
-              <h3 class="sc-detail-title">Informations de santé de l’élève</h3>
+              <h3 class="sc-detail-title">{{ ts.t('santeClasse.infosEleve') }}</h3>
               @if (e.sante) {
                 @if (e.sante.allergies) {
                   <div class="sc-detail-row sc-detail-row--allergie">
                     <span class="sc-detail-icon">🚨</span>
                     <div>
-                      <strong>Allergies</strong>
+                      <strong>{{ ts.t('sante.allergies') }}</strong>
                       <p>{{ e.sante.allergies }}</p>
                     </div>
                   </div>
@@ -118,7 +125,7 @@
                   <div class="sc-detail-row sc-detail-row--traitement">
                     <span class="sc-detail-icon">💊</span>
                     <div>
-                      <strong>Traitements en cours</strong>
+                      <strong>{{ ts.t('santeClasse.traitementsEnCours') }}</strong>
                       <p>{{ e.sante.traitements }}</p>
                     </div>
                   </div>
@@ -127,7 +134,7 @@
                   <div class="sc-detail-row sc-detail-row--pathologie">
                     <span class="sc-detail-icon">🏥</span>
                     <div>
-                      <strong>Pathologies</strong>
+                      <strong>{{ ts.t('sante.pathologies') }}</strong>
                       <p>{{ e.sante.pathologies }}</p>
                     </div>
                   </div>
@@ -136,16 +143,16 @@
                   <div class="sc-detail-row">
                     <span class="sc-detail-icon">👨‍⚕️</span>
                     <div>
-                      <strong>Médecin référent</strong>
+                      <strong>{{ ts.t('santeClasse.medecinReferent') }}</strong>
                       <p>{{ e.sante.medecinContact }}</p>
                     </div>
                   </div>
                 }
               } @else {
-                <p class="sc-no-data">Aucune information de santé enregistrée.</p>
+                <p class="sc-no-data">{{ ts.t('santeClasse.aucuneInfo') }}</p>
               }
               <a [routerLink]="['/eleves', e._id]" class="sc-detail-link">
-                Voir le dossier complet →
+                {{ ts.t('santeClasse.voirDossier') }}
               </a>
             </div>
           }

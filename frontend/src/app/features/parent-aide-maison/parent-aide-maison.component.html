@@ -1,10 +1,20 @@
 <main class="pam-page">
   <header class="pam-hero">
-    <button type="button" class="pam-back" (click)="goBack()" aria-label="Retour">‹</button>
+    <button
+      type="button"
+      class="pam-back"
+      (click)="goBack()"
+      [attr.aria-label]="ts.t('common.back')"
+    >
+      ‹
+    </button>
     <div>
-      <span class="pam-kicker">Aide maison</span>
-      <h1>Accompagner {{ selectedChild()?.prenom || 'mon enfant' }}</h1>
-      <p>Des activités courtes validées par l’école pour pratiquer à la maison.</p>
+      <span class="pam-kicker">{{ ts.t('parentAideMaison.kicker') }}</span>
+      <h1>
+        {{ ts.t('parentAideMaison.accompagner') }}
+        {{ selectedChild()?.prenom || ts.t('parentAideMaison.monEnfant') }}
+      </h1>
+      <p>{{ ts.t('parentAideMaison.sousTitre') }}</p>
     </div>
   </header>
 
@@ -18,7 +28,7 @@
 
     @if (enfants().length > 1) {
       <label class="pam-child-select">
-        <span>Enfant</span>
+        <span>{{ ts.t('parentAideMaison.enfant') }}</span>
         <select [ngModel]="selectedChildId()" (ngModelChange)="onChildChange($event)">
           @for (enfant of enfants(); track enfant._id) {
             <option [value]="enfant._id">{{ enfant.prenom }} {{ enfant.nom }}</option>
@@ -27,32 +37,32 @@
       </label>
     }
 
-    <div class="pam-stats" aria-label="Résumé aide maison">
+    <div class="pam-stats" [attr.aria-label]="ts.t('parentAideMaison.resume')">
       <article>
         <strong>{{ stats().total }}</strong>
-        <span>Guide(s)</span>
+        <span>{{ ts.t('parentAideMaison.guides') }}</span>
       </article>
       <article>
         <strong>{{ stats().done }}</strong>
-        <span>Activité(s) faite(s)</span>
+        <span>{{ ts.t('parentAideMaison.activitesFaites') }}</span>
       </article>
       <article>
         <strong>{{ stats().minutes }}</strong>
-        <span>Minutes proposées</span>
+        <span>{{ ts.t('parentAideMaison.minutesProposees') }}</span>
       </article>
     </div>
 
     @if (loading()) {
-      <div class="pam-empty">Chargement des guides...</div>
+      <div class="pam-empty">{{ ts.t('parentAideMaison.chargementGuides') }}</div>
     } @else if (recommandations().length === 0) {
       <div class="pam-empty">
-        <strong>Aucun guide publié pour le moment</strong>
-        <span>L’école publiera ici les activités adaptées aux besoins de votre enfant.</span>
-        <a routerLink="/parent/dashboard">Retour à l’accueil</a>
+        <strong>{{ ts.t('parentAideMaison.aucunGuide') }}</strong>
+        <span>{{ ts.t('parentAideMaison.aucunGuideTexte') }}</span>
+        <a routerLink="/parent/dashboard">{{ ts.t('parentAideMaison.retourAccueil') }}</a>
       </div>
     } @else {
       @if (syncLoading()) {
-        <div class="pam-sync">Mise à jour en arrière-plan...</div>
+        <div class="pam-sync">{{ ts.t('parentAideMaison.miseAJour') }}</div>
       }
       <div class="pam-list">
         @for (reco of recommandations(); track reco._id) {
@@ -70,29 +80,29 @@
                 <p class="pam-motif">{{ reco.motifParent }}</p>
                 <dl class="pam-meta">
                   <div>
-                    <dt>Durée</dt>
-                    <dd>{{ reco.guide.dureeMinutes }} min</dd>
+                    <dt>{{ ts.t('parentAideMaison.duree') }}</dt>
+                    <dd>{{ reco.guide.dureeMinutes }} {{ ts.t('parentAideMaison.min') }}</dd>
                   </div>
                   <div>
-                    <dt>Publié</dt>
+                    <dt>{{ ts.t('parentAideMaison.publie') }}</dt>
                     <dd>{{ formatDate(reco.publieLe) }}</dd>
                   </div>
                 </dl>
 
                 @if (reco.guide.materiel.length > 0) {
                   <section class="pam-material">
-                    <h2>Matériel</h2>
+                    <h2>{{ ts.t('parentAideMaison.materiel') }}</h2>
                     <p>{{ reco.guide.materiel.join(', ') }}</p>
                   </section>
                 }
 
                 <section class="pam-activities">
-                  <h2>Activités</h2>
+                  <h2>{{ ts.t('parentAideMaison.activites') }}</h2>
                   @for (activite of reco.guide.activites; track activite.titre) {
                     <div class="pam-activity">
                       <strong>{{ activite.titre }}</strong>
                       <p>{{ activite.consigne }}</p>
-                      <span>{{ activite.dureeMinutes }} min</span>
+                      <span>{{ activite.dureeMinutes }} {{ ts.t('parentAideMaison.min') }}</span>
                     </div>
                   }
                 </section>
@@ -104,21 +114,21 @@
                     (click)="mark(reco, 'termine')"
                     [disabled]="pendingFeedbackId() === reco._id"
                   >
-                    Activité faite
+                    {{ ts.t('parentAideMaison.feedbacks.termine') }}
                   </button>
                   <button
                     type="button"
                     (click)="mark(reco, 'utile')"
                     [disabled]="pendingFeedbackId() === reco._id"
                   >
-                    Utile
+                    {{ ts.t('parentAideMaison.feedbacks.utile') }}
                   </button>
                   <button
                     type="button"
                     (click)="mark(reco, 'difficile')"
                     [disabled]="pendingFeedbackId() === reco._id"
                   >
-                    Difficile
+                    {{ ts.t('parentAideMaison.feedbacks.difficile') }}
                   </button>
                 </div>
               </div>

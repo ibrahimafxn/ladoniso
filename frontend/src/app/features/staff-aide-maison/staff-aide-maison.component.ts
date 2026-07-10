@@ -15,6 +15,7 @@ import {
   StatutRecommandationParentale,
 } from '../../core/services/aide-maison-api.service';
 import { Eleve, ElevesApiService } from '../../core/services/eleves-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 type StaffAideTab = 'assistant' | 'diagnostics' | 'recommandations' | 'guides' | 'impact';
 
@@ -38,6 +39,7 @@ const EMPTY_GUIDE: GuidePedagogiquePayload = {
   styleUrls: ['./staff-aide-maison.component.scss'],
 })
 export class StaffAideMaisonComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private readonly auth = inject(AuthService);
   private readonly elevesApi = inject(ElevesApiService);
   private readonly aideMaisonApi = inject(AideMaisonApiService);
@@ -90,34 +92,15 @@ export class StaffAideMaisonComponent implements OnInit {
     return statut ? this.guides().filter((g) => g.statut === statut) : this.guides();
   });
 
+  /** Questions proposées à l'enseignant ; elles sont aussi envoyées telles quelles à l'IA. */
   readonly aiQuestionTemplates = computed(() => {
     const objectif = this.aiObjectif();
-    if (objectif === 'priorites_direction') {
-      return [
-        'Quelles recommandations valider en priorité et lesquelles corriger ?',
-        'Quels signaux doivent être remontés à la direction cette semaine ?',
-        'Quel message court peut être publié aux parents après validation ?',
-      ];
-    }
-    if (objectif === 'resume_enseignant') {
-      return [
-        'Résume les difficultés observables et propose une remédiation de classe.',
-        'Quelle activité maison courte puis-je proposer sans surcharger la famille ?',
-        'Quels progrès vérifier dans 7 jours ?',
-      ];
-    }
-    if (objectif === 'analyse_bulletin') {
-      return [
-        'Explique les résultats avec des mots simples pour préparer un échange parent.',
-        'Quelles matières reprendre en priorité à la maison ?',
-        'Quels points positifs dois-je valoriser avant de parler des difficultés ?',
-      ];
-    }
-    return [
-      'Construis un plan réaliste de 7 jours avec des séances courtes.',
-      'Propose une routine de vacances réalisable avec un smartphone.',
-      'Donne une progression jour par jour et un critère de réussite simple.',
-    ];
+    const groupe = ['priorites_direction', 'resume_enseignant', 'analyse_bulletin'].includes(
+      objectif,
+    )
+      ? objectif
+      : 'plan_etude';
+    return [1, 2, 3].map((n) => this.ts.t(`staffAideMaison.questions.${groupe}.q${n}`));
   });
 
   ngOnInit(): void {
@@ -170,11 +153,11 @@ export class StaffAideMaisonComponent implements OnInit {
       .pipe(finalize(() => this.actionLoading.set(null)))
       .subscribe({
         next: (res) => {
-          this.success.set(`${res.total} recommandation(s) générée(s) pour validation.`);
+          this.success.set(`${res.total} ${this.ts.t('staffAideMaison.succesDiagnostic')}`);
           this.recommandations.update((list) => this.mergeRecommendations(list, res.candidates));
           this.activeTab.set('recommandations');
         },
-        error: () => this.error.set('Diagnostic impossible pour cet élève.'),
+        error: () => this.error.set(this.ts.t('staffAideMaison.erreurDiagnostic')),
       });
   }
 
@@ -193,7 +176,7 @@ export class StaffAideMaisonComponent implements OnInit {
       .pipe(finalize(() => this.actionLoading.set(null)))
       .subscribe({
         next: (response) => this.aiResponse.set(this.normalizeAi(response)),
-        error: () => this.error.set("L'assistant IA n'a pas pu répondre pour le moment."),
+        error: () => this.error.set(this.ts.t('staffAideMaison.erreurAssistant')),
       });
   }
 
@@ -201,7 +184,7 @@ export class StaffAideMaisonComponent implements OnInit {
     if (!this.canManage()) return;
     const payload = this.buildGuidePayload();
     if (!payload.titre || !payload.objectifParent || payload.activites.length === 0) {
-      this.error.set('Titre, objectif parent et au moins une activité sont obligatoires.');
+      this.error.set(this.ts.t('staffAideMaison.errGuideObligatoire'));
       return;
     }
 
@@ -213,9 +196,9 @@ export class StaffAideMaisonComponent implements OnInit {
         next: (guide) => {
           this.guides.update((list) => [guide, ...list]);
           this.resetGuideDraft();
-          this.success.set('Guide créé en brouillon.');
+          this.success.set(this.ts.t('staffAideMaison.succesGuideCree'));
         },
-        error: () => this.error.set('Création du guide impossible.'),
+        error: () => this.error.set(this.ts.t('staffAideMaison.erreurGuideCreation')),
       });
   }
 
@@ -228,9 +211,9 @@ export class StaffAideMaisonComponent implements OnInit {
       .subscribe({
         next: (updated) => {
           this.guides.update((list) => list.map((g) => (g._id === updated._id ? updated : g)));
-          this.success.set('Guide validé.');
+          this.success.set(this.ts.t('staffAideMaison.succesGuideValide'));
         },
-        error: () => this.error.set('Validation du guide impossible.'),
+        error: () => this.error.set(this.ts.t('staffAideMaison.erreurGuideValidation')),
       });
   }
 
@@ -268,13 +251,13 @@ export class StaffAideMaisonComponent implements OnInit {
     const draft = ai.reponse.brouillonGuide;
     const firstAdvice = ai.reponse.conseilsParent[0];
     if (!draft && !firstAdvice) {
-      this.error.set('Aucune proposition IA exploitable pour créer un guide.');
+      this.error.set(this.ts.t('staffAideMaison.errAucuneProposition'));
       return;
     }
 
     const pedagogicalContext = this.bestRecommendationForSelectedStudent();
     this.guideDraft = {
-      titre: draft?.titre || firstAdvice?.titre || 'Guide maison Doniso',
+      titre: draft?.titre || firstAdvice?.titre || this.ts.t('staffAideMaison.guideMaisonDefaut'),
       domaine: pedagogicalContext?.domaine || '',
       matiere: pedagogicalContext?.matiere || '',
       competence: pedagogicalContext?.competence || '',
@@ -284,59 +267,51 @@ export class StaffAideMaisonComponent implements OnInit {
       objectifParent:
         draft?.objectifParent ||
         firstAdvice?.action ||
-        'Aider l’enfant avec une activité courte et réalisable à la maison.',
+        this.ts.t('staffAideMaison.objectifParentDefaut'),
       activites:
         (draft?.activites?.length ?? 0) > 0
           ? (draft?.activites ?? []).map((activite) => ({ ...activite }))
           : [
               {
-                titre: firstAdvice?.titre || 'Activité maison',
-                consigne: firstAdvice?.action || 'Faire une activité courte avec l’enfant.',
+                titre: firstAdvice?.titre || this.ts.t('staffAideMaison.activiteMaisonDefaut'),
+                consigne: firstAdvice?.action || this.ts.t('staffAideMaison.consigneDefaut'),
                 dureeMinutes: firstAdvice?.dureeMinutes || 15,
               },
             ],
     };
     this.materielText = (this.guideDraft.materiel ?? []).join(', ');
     this.activeTab.set('guides');
-    this.success.set('Brouillon de guide prérempli depuis la réponse IA.');
+    this.success.set(this.ts.t('staffAideMaison.succesPreremplissage'));
   }
 
   eleveLabel(eleveId: string): string {
     const e = this.eleves().find((item) => item._id === eleveId);
-    return e ? `${e.prenom} ${e.nom}` : 'Élève';
+    return e ? `${e.prenom} ${e.nom}` : this.ts.t('bulletin.eleve');
   }
 
   guideLabel(guide: GuidePedagogique | string | null): string {
-    if (!guide) return 'Guide à associer';
+    if (!guide) return this.ts.t('staffAideMaison.guideAAssocier');
     if (typeof guide === 'string') {
-      return this.guides().find((g) => g._id === guide)?.titre ?? 'Guide associé';
+      return (
+        this.guides().find((g) => g._id === guide)?.titre ??
+        this.ts.t('staffAideMaison.guideAssocie')
+      );
     }
     return guide.titre;
   }
 
   statutRecoLabel(statut: StatutRecommandationParentale): string {
-    return (
-      {
-        candidate: 'À valider',
-        validee: 'Validée',
-        publiee: 'Publiée',
-        refusee: 'Refusée',
-      } satisfies Record<StatutRecommandationParentale, string>
-    )[statut];
+    return this.ts.t(`staffAideMaison.statutsReco.${statut}`);
   }
 
   statutGuideLabel(statut: StatutGuidePedagogique): string {
-    return (
-      {
-        brouillon: 'Brouillon',
-        valide: 'Validé',
-        archive: 'Archivé',
-      } satisfies Record<StatutGuidePedagogique, string>
-    )[statut];
+    return this.ts.t(`staffAideMaison.statutsGuide.${statut}`);
   }
 
   aiModeLabel(response: AssistantIaResponse): string {
-    return response.externalCall ? 'IA externe active' : 'Mode sécurisé Doniso';
+    return response.externalCall
+      ? this.ts.t('staffAideMaison.iaExterne')
+      : this.ts.t('staffAideMaison.modeSecurise');
   }
 
   private updateRecommendation(
@@ -354,10 +329,10 @@ export class StaffAideMaisonComponent implements OnInit {
           this.recommandations.update((list) =>
             list.map((r) => (r._id === updated._id ? updated : r)),
           );
-          this.success.set('Recommandation mise à jour.');
+          this.success.set(this.ts.t('staffAideMaison.succesRecoMaj'));
           this.refusMotif = '';
         },
-        error: () => this.error.set('Mise à jour de la recommandation impossible.'),
+        error: () => this.error.set(this.ts.t('staffAideMaison.erreurRecoMaj')),
       });
   }
 
@@ -412,7 +387,7 @@ export class StaffAideMaisonComponent implements OnInit {
     return {
       ...response,
       reponse: {
-        resume: response.reponse?.resume ?? 'Synthèse Doniso prête.',
+        resume: response.reponse?.resume ?? this.ts.t('staffAideMaison.syntheseDefaut'),
         forces: Array.isArray(response.reponse?.forces) ? response.reponse.forces : [],
         pointsAttention: Array.isArray(response.reponse?.pointsAttention)
           ? response.reponse.pointsAttention
@@ -437,10 +412,10 @@ export class StaffAideMaisonComponent implements OnInit {
         brouillonGuide:
           normalizedGuide && Array.isArray(normalizedGuide.activites)
             ? {
-                titre: normalizedGuide.titre ?? 'Guide maison Doniso',
+                titre: normalizedGuide.titre ?? this.ts.t('staffAideMaison.guideMaisonDefaut'),
                 objectifParent:
                   normalizedGuide.objectifParent ??
-                  'Aider l’enfant avec une activité courte et réalisable.',
+                  this.ts.t('staffAideMaison.objectifParentDefautCourt'),
                 dureeMinutes: normalizedGuide.dureeMinutes ?? 15,
                 materiel: Array.isArray(normalizedGuide.materiel) ? normalizedGuide.materiel : [],
                 activites: normalizedGuide.activites,

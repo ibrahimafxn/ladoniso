@@ -227,11 +227,11 @@ export class SanteComponent implements OnInit {
               });
               this.rows.set(rows);
             },
-            error: () => this.error.set('Impossible de charger les informations de santé.'),
+            error: () => this.error.set(this.ts.t('sante.erreurInfos')),
           });
       },
       error: () => {
-        this.error.set('Impossible de charger la liste des élèves.');
+        this.error.set(this.ts.t('presences.erreurEleves'));
         this.loading.set(false);
       },
     });
@@ -309,8 +309,8 @@ export class SanteComponent implements OnInit {
     const eleveId = this.selectedEleveId();
     if (!eleveId) return;
     const ok = await this.confirmSvc.confirm({
-      title: 'Sauvegarder la santé',
-      message: 'Sauvegarder les informations de santé de cet élève ?',
+      title: this.ts.t('sante.confirmTitre'),
+      message: this.ts.t('sante.confirmMessage'),
     });
     if (!ok) return;
 
@@ -362,10 +362,10 @@ export class SanteComponent implements OnInit {
               };
             }),
           );
-          this.success.set('Informations de santé sauvegardées.');
+          this.success.set(this.ts.t('sante.succesSauvegarde'));
           this.editMode.set(false);
         },
-        error: () => this.error.set('Impossible de sauvegarder les informations de santé.'),
+        error: () => this.error.set(this.ts.t('sante.erreurSauvegarde')),
       });
   }
 }

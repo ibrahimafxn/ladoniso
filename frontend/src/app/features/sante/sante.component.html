@@ -3,15 +3,17 @@
   @if (view() === 'liste') {
     <header class="np-appbar">
       <div class="np-appbar__row">
-        <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+        <button type="button" class="np-appbar__back" (click)="goBack()">
+          {{ ts.t('common.back') }}
+        </button>
         <h1 class="np-appbar__title">{{ ts.t('sante.title') }}</h1>
         <span class="np-appbar__action"></span>
       </div>
     </header>
 
     <div class="np-large-title premium-page-header" data-page-icon="🩺">
-      <h1>Santé des élèves</h1>
-      <p>Allergies, pathologies, traitements et contact médecin</p>
+      <h1>{{ ts.t('sante.heroTitre') }}</h1>
+      <p>{{ ts.t('sante.heroSousTitre') }}</p>
     </div>
 
     @if (error()) {
@@ -21,7 +23,7 @@
     }
 
     @if (loading()) {
-      <p class="np-loading">Chargement des dossiers santé…</p>
+      <p class="np-loading">{{ ts.t('sante.chargementDossiers') }}</p>
     }
 
     @if (!loading()) {
@@ -30,19 +32,19 @@
         <div class="sante-stats">
           <div class="sante-stat">
             <span class="sante-stat__val">{{ stats().total }}</span>
-            <span class="sante-stat__lbl">élèves</span>
+            <span class="sante-stat__lbl">{{ ts.t('sante.elevesMot') }}</span>
           </div>
           <div class="sante-stat sante-stat--red">
             <span class="sante-stat__val">{{ stats().avecAllergies }}</span>
-            <span class="sante-stat__lbl">avec allergies</span>
+            <span class="sante-stat__lbl">{{ ts.t('sante.avecAllergies') }}</span>
           </div>
           <div class="sante-stat sante-stat--orange">
             <span class="sante-stat__val">{{ stats().avecPathologies }}</span>
-            <span class="sante-stat__lbl">avec pathologies</span>
+            <span class="sante-stat__lbl">{{ ts.t('sante.avecPathologies') }}</span>
           </div>
           <div class="sante-stat sante-stat--blue">
             <span class="sante-stat__val">{{ stats().avecTraitements }}</span>
-            <span class="sante-stat__lbl">sous traitement</span>
+            <span class="sante-stat__lbl">{{ ts.t('sante.sousTraitement') }}</span>
           </div>
         </div>
       </section>
@@ -52,7 +54,7 @@
         <div class="np-search">
           <input
             type="search"
-            placeholder="Nom, allergie, pathologie, médicament…"
+            [placeholder]="ts.t('sante.recherchePlaceholder')"
             [value]="search()"
             (input)="search.set($any($event.target).value)"
           />
@@ -61,7 +63,7 @@
 
       <!-- Filtres avancés -->
       <section class="np-section">
-        <div class="np-section__header">Filtres médicaux</div>
+        <div class="np-section__header">{{ ts.t('sante.filtresMedicaux') }}</div>
         <div class="sante-chips-wrap">
           <div class="sante-chips">
             <button
@@ -71,7 +73,7 @@
               (click)="filterAllergies.set(cycleTristate(filterAllergies()))"
             >
               {{ filterAllergies() === 'without' ? '✕' : filterAllergies() === 'with' ? '✓' : '•' }}
-              Allergies
+              {{ ts.t('sante.allergies') }}
             </button>
             <button
               class="sante-chip"
@@ -82,7 +84,7 @@
               {{
                 filterPathologies() === 'without' ? '✕' : filterPathologies() === 'with' ? '✓' : '•'
               }}
-              Pathologies
+              {{ ts.t('sante.pathologies') }}
             </button>
             <button
               class="sante-chip"
@@ -93,7 +95,7 @@
               {{
                 filterTraitements() === 'without' ? '✕' : filterTraitements() === 'with' ? '✓' : '•'
               }}
-              Traitements
+              {{ ts.t('sante.traitements') }}
             </button>
             <button
               class="sante-chip"
@@ -102,12 +104,14 @@
               (click)="filterMedecin.set(cycleTristate(filterMedecin()))"
             >
               {{ filterMedecin() === 'without' ? '✕' : filterMedecin() === 'with' ? '✓' : '•' }}
-              Médecin
+              {{ ts.t('sante.medecin') }}
             </button>
           </div>
         </div>
         <div class="np-section__footer">
-          Astuce : tape pour basculer entre <em>tous</em> → <em>avec</em> → <em>sans</em>.
+          {{ ts.t('sante.astuce') }} <em>{{ ts.t('sante.tous') }}</em> →
+          <em>{{ ts.t('sante.avec') }}</em> → <em>{{ ts.t('sante.sans') }}</em
+          >.
         </div>
       </section>
 
@@ -115,40 +119,42 @@
       <section class="np-section">
         <div class="np-list">
           <label class="np-field">
-            <span class="np-field__label">Classe</span>
+            <span class="np-field__label">{{ ts.t('bulletin.section') }}</span>
             <select
               [value]="filterSection()"
               (change)="filterSection.set($any($event.target).value)"
             >
-              <option value="">Toutes les classes</option>
+              <option value="">{{ ts.t('sante.toutesClasses') }}</option>
               @for (s of sections(); track s._id) {
                 <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
               }
             </select>
           </label>
           <div class="np-field">
-            <span class="np-field__label">Trier par</span>
+            <span class="np-field__label">{{ ts.t('sante.trierPar') }}</span>
             <div class="sante-sort">
               <button
                 class="sante-sort-btn"
                 [class.is-active]="sortField() === 'nom'"
                 (click)="toggleSort('nom')"
               >
-                Nom {{ sortField() === 'nom' ? (sortAsc() ? '↑' : '↓') : '' }}
+                {{ ts.t('eleves.nom') }} {{ sortField() === 'nom' ? (sortAsc() ? '↑' : '↓') : '' }}
               </button>
               <button
                 class="sante-sort-btn"
                 [class.is-active]="sortField() === 'section'"
                 (click)="toggleSort('section')"
               >
-                Classe {{ sortField() === 'section' ? (sortAsc() ? '↑' : '↓') : '' }}
+                {{ ts.t('bulletin.section') }}
+                {{ sortField() === 'section' ? (sortAsc() ? '↑' : '↓') : '' }}
               </button>
               <button
                 class="sante-sort-btn"
                 [class.is-active]="sortField() === 'risques'"
                 (click)="toggleSort('risques')"
               >
-                Risques {{ sortField() === 'risques' ? (sortAsc() ? '↑' : '↓') : '' }}
+                {{ ts.t('sante.risques') }}
+                {{ sortField() === 'risques' ? (sortAsc() ? '↑' : '↓') : '' }}
               </button>
             </div>
           </div>
@@ -156,7 +162,7 @@
         @if (hasActiveFilters()) {
           <div class="np-body sante-reset-row">
             <button class="np-btn np-btn--ghost sante-reset-btn" (click)="resetFilters()">
-              Réinitialiser les filtres
+              {{ ts.t('sante.reinitialiserFiltres') }}
             </button>
           </div>
         }
@@ -164,14 +170,12 @@
 
       <!-- Résultats -->
       <section class="np-section">
-        <div class="np-section__header">
-          {{ filtered().length }} résultat{{ filtered().length > 1 ? 's' : '' }}
-        </div>
+        <div class="np-section__header">{{ filtered().length }} {{ ts.t('sante.resultats') }}</div>
 
         @if (filtered().length === 0) {
           <div class="np-empty">
             <div class="np-empty__icon">🔍</div>
-            <p>Aucun élève ne correspond aux filtres.</p>
+            <p>{{ ts.t('sante.aucunResultatFiltres') }}</p>
           </div>
         } @else {
           <div class="np-list">
@@ -186,26 +190,36 @@
                 <div class="np-row__body">
                   <span class="np-row__title">{{ row.eleve.prenom }} {{ row.eleve.nom }}</span>
                   <span class="np-row__subtitle">
-                    {{ row.section ? row.section.nom + ' · ' + row.section.niveau : 'Sans classe' }}
+                    {{
+                      row.section
+                        ? row.section.nom + ' · ' + row.section.niveau
+                        : ts.t('sante.sansClasse')
+                    }}
                   </span>
                   @if (row.risques > 0 || row.hasMedecin) {
                     <div class="sante-mini-badges">
                       @if (row.hasAllergies) {
-                        <span class="sante-mini sante-mini--red">Allergies</span>
+                        <span class="sante-mini sante-mini--red">{{
+                          ts.t('sante.allergies')
+                        }}</span>
                       }
                       @if (row.hasPathologies) {
-                        <span class="sante-mini sante-mini--orange">Pathologies</span>
+                        <span class="sante-mini sante-mini--orange">{{
+                          ts.t('sante.pathologies')
+                        }}</span>
                       }
                       @if (row.hasTraitements) {
-                        <span class="sante-mini sante-mini--blue">Traitement</span>
+                        <span class="sante-mini sante-mini--blue">{{
+                          ts.t('sante.traitement')
+                        }}</span>
                       }
                       @if (row.hasMedecin) {
-                        <span class="sante-mini sante-mini--gray">Médecin</span>
+                        <span class="sante-mini sante-mini--gray">{{ ts.t('sante.medecin') }}</span>
                       }
                     </div>
                   } @else {
                     <div class="sante-mini-badges">
-                      <span class="sante-mini sante-mini--green">RAS</span>
+                      <span class="sante-mini sante-mini--green">{{ ts.t('sante.ras') }}</span>
                     </div>
                   }
                 </div>
@@ -222,15 +236,17 @@
   @if (view() === 'fiche') {
     <header class="np-appbar">
       <div class="np-appbar__row">
-        <button type="button" class="np-appbar__back" (click)="backToList()">Liste</button>
-        <h1 class="np-appbar__title">Dossier santé</h1>
+        <button type="button" class="np-appbar__back" (click)="backToList()">
+          {{ ts.t('sante.liste') }}
+        </button>
+        <h1 class="np-appbar__title">{{ ts.t('sante.dossierSante') }}</h1>
         @if (selectedRow() && !editMode()) {
           <button
             type="button"
             class="np-appbar__action np-appbar__action--bold"
             (click)="enableEdit()"
           >
-            Modifier
+            {{ ts.t('common.edit') }}
           </button>
         } @else {
           <span class="np-appbar__action"></span>
@@ -262,104 +278,110 @@
 
       @if (!editMode()) {
         <section class="np-section">
-          <div class="np-section__header">Allergies</div>
+          <div class="np-section__header">{{ ts.t('sante.allergies') }}</div>
           <div class="np-list">
             <div class="np-row sante-row-static">
               <span class="np-row__icon np-row__icon--red">!</span>
               <div class="np-row__body">
-                <span class="np-row__title">{{ row.sante.allergies || 'Aucune' }}</span>
+                <span class="np-row__title">{{ row.sante.allergies || ts.t('sante.aucune') }}</span>
               </div>
             </div>
           </div>
         </section>
 
         <section class="np-section">
-          <div class="np-section__header">Pathologies</div>
+          <div class="np-section__header">{{ ts.t('sante.pathologies') }}</div>
           <div class="np-list">
             <div class="np-row sante-row-static">
               <span class="np-row__icon np-row__icon--orange">+</span>
               <div class="np-row__body">
-                <span class="np-row__title">{{ row.sante.pathologies || 'Aucune' }}</span>
+                <span class="np-row__title">{{
+                  row.sante.pathologies || ts.t('sante.aucune')
+                }}</span>
               </div>
             </div>
           </div>
         </section>
 
         <section class="np-section">
-          <div class="np-section__header">Traitements</div>
+          <div class="np-section__header">{{ ts.t('sante.traitements') }}</div>
           <div class="np-list">
             <div class="np-row sante-row-static">
               <span class="np-row__icon np-row__icon--blue">℞</span>
               <div class="np-row__body">
-                <span class="np-row__title">{{ row.sante.traitements || 'Aucun' }}</span>
+                <span class="np-row__title">{{
+                  row.sante.traitements || ts.t('sante.aucun')
+                }}</span>
               </div>
             </div>
           </div>
         </section>
 
         <section class="np-section">
-          <div class="np-section__header">Contact médecin</div>
+          <div class="np-section__header">{{ ts.t('sante.medecinContact') }}</div>
           <div class="np-list">
             <div class="np-row sante-row-static">
               <span class="np-row__icon np-row__icon--gray">☎</span>
               <div class="np-row__body">
-                <span class="np-row__title">{{ row.sante.medecinContact || 'Non renseigné' }}</span>
+                <span class="np-row__title">{{
+                  row.sante.medecinContact || ts.t('sante.nonRenseigne')
+                }}</span>
               </div>
             </div>
           </div>
         </section>
       } @else {
         <section class="np-section">
-          <div class="np-section__header">Allergies</div>
+          <div class="np-section__header">{{ ts.t('sante.allergies') }}</div>
           <div class="np-list">
             <div class="np-field sante-field-textarea">
               <textarea
                 rows="3"
                 [value]="allergies()"
                 (input)="allergies.set($any($event.target).value)"
-                placeholder="Ex : arachide, lait, œuf — préciser sévérité"
+                [placeholder]="ts.t('sante.placeholderAllergies')"
               ></textarea>
             </div>
           </div>
         </section>
 
         <section class="np-section">
-          <div class="np-section__header">Pathologies</div>
+          <div class="np-section__header">{{ ts.t('sante.pathologies') }}</div>
           <div class="np-list">
             <div class="np-field sante-field-textarea">
               <textarea
                 rows="3"
                 [value]="pathologies()"
                 (input)="pathologies.set($any($event.target).value)"
-                placeholder="Ex : asthme, diabète, épilepsie — préciser conduite à tenir"
+                [placeholder]="ts.t('sante.placeholderPathologies')"
               ></textarea>
             </div>
           </div>
         </section>
 
         <section class="np-section">
-          <div class="np-section__header">Traitements</div>
+          <div class="np-section__header">{{ ts.t('sante.traitements') }}</div>
           <div class="np-list">
             <div class="np-field sante-field-textarea">
               <textarea
                 rows="3"
                 [value]="traitements()"
                 (input)="traitements.set($any($event.target).value)"
-                placeholder="Ex : Ventoline à la demande, antihistaminique le matin"
+                [placeholder]="ts.t('sante.placeholderTraitements')"
               ></textarea>
             </div>
           </div>
         </section>
 
         <section class="np-section">
-          <div class="np-section__header">Contact médecin</div>
+          <div class="np-section__header">{{ ts.t('sante.medecinContact') }}</div>
           <div class="np-list">
             <div class="np-field">
               <input
                 type="text"
                 [value]="medecinContact()"
                 (input)="medecinContact.set($any($event.target).value)"
-                placeholder="Dr Nom — téléphone"
+                [placeholder]="ts.t('sante.placeholderMedecin')"
               />
             </div>
           </div>
@@ -368,16 +390,16 @@
         <section class="np-section">
           <div class="np-body sante-form-actions">
             <button class="np-btn np-btn--primary" (click)="saveSante()" [disabled]="saving()">
-              {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+              {{ saving() ? ts.t('eleves.enregistrement') : ts.t('common.save') }}
             </button>
             <button class="np-btn np-btn--gray" (click)="editMode.set(false)" [disabled]="saving()">
-              Annuler
+              {{ ts.t('common.cancel') }}
             </button>
           </div>
         </section>
       }
     } @else {
-      <p class="np-loading">Sélection invalide.</p>
+      <p class="np-loading">{{ ts.t('sante.selectionInvalide') }}</p>
     }
   }
 </div>

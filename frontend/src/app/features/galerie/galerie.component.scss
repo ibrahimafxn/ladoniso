@@ -604,6 +604,154 @@
   justify-content: flex-end;
 }
 
+/* HILLS View — contraste dédié pour la galerie école.
+   Les composants np-* globaux héritent parfois de surfaces sombres du shell ;
+   on force ici une mise en page claire et lisible, scoped à l'école HILLS. */
+:host-context(.app-body--hills-view) {
+  .page-container.np-page {
+    padding: clamp(0.85rem, 2vw, 1.2rem);
+    background:
+      radial-gradient(circle at 8% 8%, rgba(220, 60, 60, 0.1), transparent 18rem),
+      radial-gradient(circle at 92% 12%, rgba(31, 58, 117, 0.12), transparent 22rem),
+      #f6f8fd;
+  }
+
+  .np-appbar,
+  .np-section,
+  .search-row {
+    border: 1px solid rgba(31, 58, 117, 0.14);
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 1rem 2.4rem rgba(20, 39, 87, 0.08);
+  }
+
+  .np-appbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    border-radius: 1.25rem;
+    margin-bottom: 0.85rem;
+    backdrop-filter: blur(16px);
+  }
+
+  .np-appbar__row {
+    min-height: 3.25rem;
+    padding: 0.35rem 0.65rem;
+  }
+
+  .np-appbar__back,
+  .np-appbar__action {
+    min-width: 3rem;
+    min-height: 2.7rem;
+    border: 1px solid rgba(31, 58, 117, 0.18);
+    background: #fff;
+    color: #1f3a75;
+    box-shadow: 0 0.45rem 1.1rem rgba(20, 39, 87, 0.12);
+  }
+
+  .np-appbar__back {
+    padding-inline: 0.85rem;
+    font-weight: 900;
+  }
+
+  .np-appbar__title {
+    color: #1f3a75;
+    font-weight: 900;
+  }
+
+  .np-large-title.premium-page-header {
+    min-height: auto;
+    border: 1px solid rgba(31, 58, 117, 0.16);
+    border-radius: 1.5rem;
+    margin-bottom: 1rem;
+    padding: clamp(1.15rem, 3vw, 1.65rem);
+    background:
+      linear-gradient(135deg, rgba(31, 58, 117, 0.96), rgba(53, 81, 156, 0.94) 60%, rgba(220, 60, 60, 0.9)),
+      #1f3a75;
+    color: #fff;
+    box-shadow: 0 1.2rem 3rem rgba(20, 39, 87, 0.18);
+  }
+
+  .np-large-title.premium-page-header h1 {
+    color: #fff;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+  }
+
+  .np-section {
+    border-radius: 1.15rem;
+    margin-bottom: 1rem;
+    padding: 0.65rem;
+  }
+
+  .gal-segwrap {
+    padding: 0;
+  }
+
+  .np-segmented.gal-view-seg {
+    width: 100%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+  }
+
+  .np-segmented.gal-view-seg button {
+    min-height: 2.9rem;
+    border: 1px solid rgba(31, 58, 117, 0.16);
+    border-radius: 0.95rem;
+    background: #f8faff;
+    color: #1f3a75;
+    font-weight: 900;
+    box-shadow: none;
+  }
+
+  .np-segmented.gal-view-seg button.is-active {
+    border-color: #1f3a75;
+    background: linear-gradient(135deg, #1f3a75, #35519c);
+    color: #fff;
+    box-shadow: 0 0.75rem 1.5rem rgba(31, 58, 117, 0.18);
+  }
+
+  .search-row {
+    align-items: stretch;
+    border-radius: 1.15rem;
+    padding: 0.65rem;
+  }
+
+  .galerie-filter-select,
+  .tab-btn {
+    min-height: 2.9rem;
+    border-color: rgba(31, 58, 117, 0.2);
+    background: #fff;
+    color: #1f3a75;
+    box-shadow: 0 0.35rem 0.9rem rgba(20, 39, 87, 0.08);
+  }
+
+  .tab-btn.active {
+    border-color: #0f766e;
+    background: #0f766e;
+    color: #fff;
+  }
+
+  .loading,
+  .empty {
+    border: 1px dashed rgba(31, 58, 117, 0.24);
+    border-radius: 1.15rem;
+    background: rgba(255, 255, 255, 0.88);
+    color: #52607e;
+  }
+
+  .galerie-level-section,
+  .form-card {
+    border-color: rgba(31, 58, 117, 0.14);
+    background: #fff;
+    box-shadow: 0 1rem 2.4rem rgba(20, 39, 87, 0.08);
+  }
+}
+
 // ── Vue Blog ──────────────────────────────────────────────────────────────────
 
 .blog-hero {

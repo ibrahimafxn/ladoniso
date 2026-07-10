@@ -8,6 +8,7 @@ import { SectionsApiService } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { translationStub } from '../../../testing/translation-stub';
 
 const ELEVES: Eleve[] = [
   {
@@ -66,7 +67,7 @@ describe('SanteComponent', () => {
         { provide: SectionsApiService, useValue: sectionsApi },
         { provide: AuthService, useValue: authService },
         { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
-        { provide: TranslationService, useValue: { t: (k: string) => k } },
+        { provide: TranslationService, useValue: translationStub() },
       ],
     }).compileComponents();
   });

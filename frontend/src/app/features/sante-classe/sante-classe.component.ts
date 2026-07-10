@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { SanteApiService, SanteDto } from '../../core/services/sante-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 interface EleveAvecSante extends Eleve {
   sante: SanteDto | null;
@@ -19,6 +20,7 @@ interface EleveAvecSante extends Eleve {
   styleUrl: './sante-classe.component.scss',
 })
 export class SanteClasseComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
   private santeApi = inject(SanteApiService);

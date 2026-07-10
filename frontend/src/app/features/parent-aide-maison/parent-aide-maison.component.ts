@@ -10,6 +10,7 @@ import {
   StatutFeedbackAideMaison,
 } from '../../core/services/aide-maison-api.service';
 import { Eleve, ElevesApiService } from '../../core/services/eleves-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-parent-aide-maison',
@@ -19,6 +20,7 @@ import { Eleve, ElevesApiService } from '../../core/services/eleves-api.service'
   styleUrls: ['./parent-aide-maison.component.scss'],
 })
 export class ParentAideMaisonComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private readonly auth = inject(AuthService);
   private readonly elevesApi = inject(ElevesApiService);
   private readonly aideMaisonApi = inject(AideMaisonApiService);
@@ -83,29 +85,22 @@ export class ParentAideMaisonComponent implements OnInit {
           this.success.set(this.feedbackMessage(statut));
         },
         error: () => {
-          this.error.set("Impossible d'enregistrer le retour pour le moment.");
+          this.error.set(this.ts.t('parentAideMaison.erreurRetour'));
         },
       });
   }
 
   feedbackLabel(statut: string | null | undefined): string {
-    switch (statut) {
-      case 'termine':
-        return 'Activité faite';
-      case 'utile':
-        return 'Utile';
-      case 'difficile':
-        return 'Difficile';
-      case 'vu':
-        return 'Vu';
-      default:
-        return 'À faire';
-    }
+    const slug = statut ?? 'aFaire';
+    const key = `parentAideMaison.feedbacks.${slug}`;
+    const label = this.ts.t(key);
+    return label === key ? this.ts.t('parentAideMaison.feedbacks.aFaire') : label;
   }
 
   formatDate(value: string | null): string {
-    if (!value) return 'Date non renseignée';
-    return new Date(value).toLocaleDateString('fr-FR', {
+    if (!value) return this.ts.t('parentAideMaison.dateNonRenseignee');
+    const locale = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
+    return new Date(value).toLocaleDateString(locale, {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -124,7 +119,7 @@ export class ParentAideMaisonComponent implements OnInit {
         else this.loading.set(false);
       },
       error: () => {
-        this.error.set('Impossible de charger les enfants rattaches a ce compte.');
+        this.error.set(this.ts.t('parentAideMaison.erreurEnfants'));
         this.loading.set(false);
       },
     });
@@ -149,7 +144,7 @@ export class ParentAideMaisonComponent implements OnInit {
       .pipe(
         catchError(() => {
           if (showLoading) {
-            this.error.set("Impossible de charger l'aide maison.");
+            this.error.set(this.ts.t('parentAideMaison.erreurChargement'));
           }
           return of<RecommandationParent[]>([]);
         }),
@@ -168,10 +163,7 @@ export class ParentAideMaisonComponent implements OnInit {
   }
 
   private feedbackMessage(statut: StatutFeedbackAideMaison): string {
-    if (statut === 'termine') return 'Activité enregistrée.';
-    if (statut === 'utile') return 'Retour utile enregistré.';
-    if (statut === 'difficile') return 'Retour transmis à l’école.';
-    return 'Guide marqué comme vu.';
+    return this.ts.t(`parentAideMaison.messages.${statut}`);
   }
 
   private cacheKey(childId: string): string {
