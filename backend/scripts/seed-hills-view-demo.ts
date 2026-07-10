@@ -129,6 +129,8 @@ const CANTINE_FEE_PLAN = [
   { libelle: 'Lunch programme - Term 2', type: 'CANTINE', montantDu: 95000, dateEcheance: '2027-01-10' },
   { libelle: 'Lunch programme - Term 3', type: 'CANTINE', montantDu: 95000, dateEcheance: '2027-04-10' },
 ];
+const AUTHORIZED_RELATIONS = ['aunt', 'uncle', 'grandmother', 'grandfather', 'driver', 'nanny'];
+const AUTHORIZED_FIRSTNAMES = ['Mariam', 'Rebecca', 'Nadia', 'Akissi', 'Joseph', 'Patrick', 'Emmanuel', 'Serge'];
 
 function slugify(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '.').toLowerCase().replace(/^\.|\.$/g, '');
@@ -184,6 +186,10 @@ function paymentRate(eleveIndex: number, feeIndex: number): number {
   if (pattern <= 7) return 0.5;
   if (pattern === 8) return 0.25;
   return 0;
+}
+
+function phone(): string {
+  return `+225 07 ${10 + Math.floor(rand() * 89)} ${10 + Math.floor(rand() * 89)} ${1000 + Math.floor(rand() * 8999)}`;
 }
 
 async function insertChunks(model: mongoose.Model<any>, docs: any[]): Promise<void> {
@@ -293,6 +299,15 @@ async function main(): Promise<void> {
       const eleveId = new Types.ObjectId();
       const parentId = new Types.ObjectId();
       const parentPrenom = pick(rand() > 0.5 ? PRENOMS_F : PRENOMS_G);
+      const authorizedCount = 2 + (rand() > 0.65 ? 1 : 0);
+      const personnesAutorisees = Array.from({ length: authorizedCount }, () => ({
+        _id: new Types.ObjectId(),
+        prenom: pick(AUTHORIZED_FIRSTNAMES),
+        nom: rand() > 0.35 ? nom : pick(NOMS),
+        telephone: phone(),
+        lienAvecEnfant: pick(AUTHORIZED_RELATIONS),
+        photoMinioPath: null,
+      }));
       parentDocs.push({
         _id: parentId,
         email: `parent.${slugify(prenom)}.${slugify(nom)}.${String(eleveId).slice(-5)}@hills-view.demo`,
@@ -321,9 +336,10 @@ async function main(): Promise<void> {
           lien: rand() > 0.5 ? 'mere' : 'pere',
           nom,
           prenom: parentPrenom,
-          telephone: `+225 07 ${10 + Math.floor(rand() * 89)} ${10 + Math.floor(rand() * 89)} ${1000 + Math.floor(rand() * 8999)}`,
+          telephone: phone(),
           estContactPrincipal: true,
         }],
+        personnesAutorisees,
         sante: (() => {
           const index = eleveDocs.length;
           if (index % 7 !== 0) return null;
@@ -422,20 +438,85 @@ async function main(): Promise<void> {
   const expireAt = new Date(Date.now() + 365 * 24 * 3600 * 1000);
   const adminId = teacherIds[0];
   let cryptoWarned = false;
-  for (const el of eleveDocs.slice(0, 40)) {
-    const parentId = el.parentIds[0];
-    const corps = encrypt(pick([
-      'Dear family, your child made strong progress in English reading this week.',
-      'Reminder: Cambridge pathway information meeting starts Saturday at 9:00.',
-      'Please confirm participation for the next school activity.',
-    ]));
-    if (!corps) { cryptoWarned = true; break; }
+  const pushMessage = (
+    expediteurId: Types.ObjectId,
+    destinataireId: Types.ObjectId,
+    sujet: string,
+    corpsClair: string,
+    createdAt: Date,
+  ) => {
+    const corps = encrypt(corpsClair);
+    if (!corps) {
+      cryptoWarned = true;
+      return;
+    }
     msgDocs.push({
-      _id: new Types.ObjectId(), ecoleId: ecoleObjId, expediteurId: adminId, destinataireId: parentId,
-      sujet: pick(['Weekly progress', 'School activity', 'Parent meeting']), corps,
-      type: 'texte', lu: true, createdAt: atHour(pick(days), 9 + Math.floor(rand() * 7)), expireAt, sourceDemo: MARKER,
+      _id: new Types.ObjectId(),
+      ecoleId: ecoleObjId,
+      expediteurId,
+      destinataireId,
+      sujet,
+      corps,
+      type: 'texte',
+      audioMinioPath: null,
+      audioMimeType: null,
+      audioDurationSeconds: null,
+      audioSizeBytes: null,
+      lu: true,
+      expireAt,
+      createdAt,
+      sourceDemo: MARKER,
     });
+  };
+
+  for (const [index, el] of eleveDocs.slice(0, 36).entries()) {
+    const parentId = el.parentIds[0];
+    const section = sectionById.get(String(el.sectionId));
+    const teacher = section?.enseignantId ?? teacherId(index);
+    const day = days[Math.floor((index / 36) * Math.max(0, days.length - 1))] ?? iso(new Date());
+    pushMessage(
+      teacher,
+      parentId,
+      pick(['Weekly progress', 'Reading follow-up', 'Class participation']),
+      `Dear family, ${el.prenom} is progressing well in ${section?.nom ?? 'class'} and participated actively this week.`,
+      atHour(day, 9),
+    );
+    pushMessage(
+      parentId,
+      teacher,
+      pick(['Re: Weekly progress', 'Home follow-up', 'Thank you']),
+      `Thank you for the update. We will continue supporting ${el.prenom} with the reading routine at home.`,
+      atHour(day, 17),
+    );
+    if (index % 3 === 0) {
+      pushMessage(
+        adminId,
+        parentId,
+        'School activity confirmation',
+        `Please confirm whether ${el.prenom} will attend the next HVIS school activity. Authorized pickup contacts are recorded in Doniso.`,
+        atHour(day, 11),
+      );
+    }
+    if (index % 5 === 0) {
+      pushMessage(
+        parentId,
+        adminId,
+        'Authorized pickup update',
+        `Hello, the authorized pickup list for ${el.prenom} is correct. Please keep the driver contact active for Fridays.`,
+        atHour(day, 18),
+      );
+    }
   }
+
+  TEACHERS.slice(1).forEach((_, index) => {
+    pushMessage(
+      adminId,
+      teacherIds[index + 1],
+      'Weekly leadership note',
+      `Please review attendance, PAI watch points and canteen observations for your HVIS class before Friday.`,
+      atHour(days[Math.max(0, days.length - 2)] ?? iso(new Date()), 8 + index),
+    );
+  });
   if (cryptoWarned) console.warn('ENCRYPTION_KEY absente/invalide : messages ignores.');
 
   const facilityDocs = [
@@ -544,6 +625,7 @@ async function main(): Promise<void> {
   console.log(`  Enseignant    : primary@hills-view.demo / ${DEMO_PASSWORD}`);
   console.log(`  Parent exemple: ${parentDocs[0]?.email} / ${DEMO_PASSWORD}`);
   console.log(`  Eleves        : ${eleveDocs.length}`);
+  console.log(`  Autorises     : ${eleveDocs.reduce((sum, el) => sum + (el.personnesAutorisees?.length ?? 0), 0)}`);
   console.log(`  Sante/PAI     : ${healthCount}`);
   console.log(`  Presences     : ${presenceOps.length}`);
   console.log(`  Menus cantine : ${menuDocs.length}`);
