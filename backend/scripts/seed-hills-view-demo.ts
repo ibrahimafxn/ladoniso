@@ -343,7 +343,7 @@ async function main(): Promise<void> {
     msgDocs.push({
       _id: new Types.ObjectId(), ecoleId: ecoleObjId, expediteurId: adminId, destinataireId: parentId,
       sujet: pick(['Weekly progress', 'School activity', 'Parent meeting']), corps,
-      type: 'texte', lu: rand() > 0.5, createdAt: atHour(pick(days), 9 + Math.floor(rand() * 7)), expireAt, sourceDemo: MARKER,
+      type: 'texte', lu: true, createdAt: atHour(pick(days), 9 + Math.floor(rand() * 7)), expireAt, sourceDemo: MARKER,
     });
   }
   if (cryptoWarned) console.warn('ENCRYPTION_KEY absente/invalide : messages ignores.');
