@@ -2377,5 +2377,56 @@
         "q3": "Give a day-by-day progression and a simple success criterion."
       }
     }
+  },
+  "meteoEcole": {
+    "presences": {
+      "label": "Attendance",
+      "aujourdhui": "today",
+      "presents": "present",
+      "absents": "absent"
+    },
+    "messagerie": {
+      "label": "Messages",
+      "aJour": "Inbox up to date",
+      "nonLusSingulier": "unread message",
+      "nonLusPluriel": "unread messages"
+    },
+    "securite": {
+      "label": "Pick-up safety",
+      "tousAutorises": "Every student has an authorised person",
+      "sansAutorisationSingulier": "student without a pick-up authorisation",
+      "sansAutorisationPluriel": "students without a pick-up authorisation"
+    },
+    "tendance": {
+      "label": "7-day trend",
+      "moyenne": "Average attendance:"
+    },
+    "absencesRepetees": {
+      "label": "Repeated absences",
+      "detailSingulier": "student with repeated absences this month",
+      "detailPluriel": "students with repeated absences this month"
+    },
+    "temps": {
+      "soleil": {
+        "titre": "Sunny",
+        "soustitre": "The school is doing very well today."
+      },
+      "beau": {
+        "titre": "Fair",
+        "soustitre": "Good day — a few things to keep an eye on."
+      },
+      "nuageux": {
+        "titre": "Cloudy",
+        "soustitre": "Several indicators need attention."
+      },
+      "pluie": {
+        "titre": "Rainy",
+        "soustitre": "Several negative signals — action advised."
+      },
+      "orage": {
+        "titre": "Stormy",
+        "soustitre": "Critical situation — urgent action required."
+      }
+    }
   }
 }

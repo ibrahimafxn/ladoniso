@@ -2377,5 +2377,56 @@
         "q3": "Donne une progression jour par jour et un critère de réussite simple."
       }
     }
+  },
+  "meteoEcole": {
+    "presences": {
+      "label": "Présences",
+      "aujourdhui": "aujourd'hui",
+      "presents": "présents",
+      "absents": "absents"
+    },
+    "messagerie": {
+      "label": "Messagerie",
+      "aJour": "Boîte à jour",
+      "nonLusSingulier": "message non lu",
+      "nonLusPluriel": "messages non lus"
+    },
+    "securite": {
+      "label": "Sécurité sorties",
+      "tousAutorises": "Tous les élèves ont une personne autorisée",
+      "sansAutorisationSingulier": "élève sans autorisation de sortie",
+      "sansAutorisationPluriel": "élèves sans autorisation de sortie"
+    },
+    "tendance": {
+      "label": "Tendance 7 j.",
+      "moyenne": "Moyenne présences :"
+    },
+    "absencesRepetees": {
+      "label": "Absences répétées",
+      "detailSingulier": "élève avec absences répétées ce mois",
+      "detailPluriel": "élèves avec absences répétées ce mois"
+    },
+    "temps": {
+      "soleil": {
+        "titre": "Ensoleillé",
+        "soustitre": "L'école se porte très bien aujourd'hui."
+      },
+      "beau": {
+        "titre": "Beau temps",
+        "soustitre": "Bonne journée — quelques points à surveiller."
+      },
+      "nuageux": {
+        "titre": "Nuageux",
+        "soustitre": "Vigilance requise sur plusieurs indicateurs."
+      },
+      "pluie": {
+        "titre": "Pluvieux",
+        "soustitre": "Plusieurs signaux négatifs — action conseillée."
+      },
+      "orage": {
+        "titre": "Orageux",
+        "soustitre": "Situation critique — intervention urgente requise."
+      }
+    }
   }
 }

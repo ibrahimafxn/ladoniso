@@ -1,6 +1,7 @@
-import { Component, Input, computed, signal } from '@angular/core';
+import { Component, Input, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { VueEnsemble } from '../../core/services/dashboard-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 export type Temps = 'soleil' | 'beau' | 'nuageux' | 'pluie' | 'orage';
 
@@ -34,7 +35,13 @@ function round1(n: number) {
   styleUrls: ['./meteo-ecole.component.scss'],
 })
 export class MeteoEcoleComponent {
+  private readonly ts = inject(TranslationService);
   private _data = signal<VueEnsemble | null>(null);
+
+  /** Raccourci : `meteo()` est un computed, `t()` lit le signal des traductions. */
+  private t(key: string): string {
+    return this.ts.t(`meteoEcole.${key}`);
+  }
   private _alerteCount = signal(0);
 
   @Input() set data(v: VueEnsemble | null) {
@@ -75,39 +82,39 @@ export class MeteoEcoleComponent {
     // ── Indicateurs détaillés ──────────────────────────────────────────────
     const indicateurs: Indicateur[] = [
       {
-        label: 'Présences',
+        label: this.t('presences.label'),
         ok: scorePres >= 0.75,
-        detail: `${d.presencesAujourdhui.tauxPresence} % aujourd'hui (${d.presencesAujourdhui.present} présents · ${d.presencesAujourdhui.absent} absents)`,
+        detail: `${d.presencesAujourdhui.tauxPresence} % ${this.t('presences.aujourdhui')} (${d.presencesAujourdhui.present} ${this.t('presences.presents')} · ${d.presencesAujourdhui.absent} ${this.t('presences.absents')})`,
       },
       {
-        label: 'Messagerie',
+        label: this.t('messagerie.label'),
         ok: msgs === 0,
         detail:
           msgs === 0
-            ? 'Boîte à jour'
-            : `${msgs} message${msgs > 1 ? 's' : ''} non lu${msgs > 1 ? 's' : ''}`,
+            ? this.t('messagerie.aJour')
+            : `${msgs} ${this.t(msgs > 1 ? 'messagerie.nonLusPluriel' : 'messagerie.nonLusSingulier')}`,
       },
       {
-        label: 'Sécurité sorties',
+        label: this.t('securite.label'),
         ok: sansAutorisation === 0,
         detail:
           sansAutorisation === 0
-            ? 'Tous les élèves ont une personne autorisée'
-            : `${sansAutorisation} élève${sansAutorisation > 1 ? 's' : ''} sans autorisation de sortie`,
+            ? this.t('securite.tousAutorises')
+            : `${sansAutorisation} ${this.t(sansAutorisation > 1 ? 'securite.sansAutorisationPluriel' : 'securite.sansAutorisationSingulier')}`,
       },
       {
-        label: 'Tendance 7 j.',
+        label: this.t('tendance.label'),
         ok: scoreTendance >= 0.75,
-        detail: `Moyenne présences : ${round1(avg7j)} %`,
+        detail: `${this.t('tendance.moyenne')} ${round1(avg7j)} %`,
       },
     ];
 
     if (this._alerteCount() > 0) {
       const n = this._alerteCount();
       indicateurs.push({
-        label: 'Absences répétées',
+        label: this.t('absencesRepetees.label'),
         ok: false,
-        detail: `${n} élève${n > 1 ? 's' : ''} avec absences répétées ce mois`,
+        detail: `${n} ${this.t(n > 1 ? 'absencesRepetees.detailPluriel' : 'absencesRepetees.detailSingulier')}`,
       });
     }
 
@@ -122,39 +129,31 @@ export class MeteoEcoleComponent {
     if (score >= 80) {
       temps = 'soleil';
       emoji = '☀️';
-      titre = 'Ensoleillé';
-      soustitre = "L'école se porte très bien aujourd'hui.";
       couleur = '#059669';
       couleurBg = '#ecfdf5';
     } else if (score >= 60) {
       temps = 'beau';
       emoji = '🌤️';
-      titre = 'Beau temps';
-      soustitre = 'Bonne journée — quelques points à surveiller.';
       couleur = '#0891b2';
       couleurBg = '#ecfeff';
     } else if (score >= 40) {
       temps = 'nuageux';
       emoji = '⛅';
-      titre = 'Nuageux';
-      soustitre = 'Vigilance requise sur plusieurs indicateurs.';
       couleur = '#d97706';
       couleurBg = '#fffbeb';
     } else if (score >= 20) {
       temps = 'pluie';
       emoji = '🌧️';
-      titre = 'Pluvieux';
-      soustitre = 'Plusieurs signaux négatifs — action conseillée.';
       couleur = '#ea580c';
       couleurBg = '#fff7ed';
     } else {
       temps = 'orage';
       emoji = '⛈️';
-      titre = 'Orageux';
-      soustitre = 'Situation critique — intervention urgente requise.';
       couleur = '#dc2626';
       couleurBg = '#fef2f2';
     }
+    titre = this.t(`temps.${temps}.titre`);
+    soustitre = this.t(`temps.${temps}.soustitre`);
 
     return { temps, emoji, titre, soustitre, score, indicateurs, couleur, couleurBg };
   });

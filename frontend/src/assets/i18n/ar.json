@@ -2377,5 +2377,56 @@
         "q3": "قدّم تدرجًا يومًا بيوم ومعيار نجاح بسيطًا."
       }
     }
+  },
+  "meteoEcole": {
+    "presences": {
+      "label": "الحضور",
+      "aujourdhui": "اليوم",
+      "presents": "حاضرون",
+      "absents": "غائبون"
+    },
+    "messagerie": {
+      "label": "المراسلة",
+      "aJour": "صندوق الوارد محدَّث",
+      "nonLusSingulier": "رسالة غير مقروءة",
+      "nonLusPluriel": "رسائل غير مقروءة"
+    },
+    "securite": {
+      "label": "أمان الاصطحاب",
+      "tousAutorises": "لكل تلميذ شخص مرخص له بالاصطحاب",
+      "sansAutorisationSingulier": "تلميذ بدون ترخيص بالاصطحاب",
+      "sansAutorisationPluriel": "تلاميذ بدون ترخيص بالاصطحاب"
+    },
+    "tendance": {
+      "label": "اتجاه 7 أيام",
+      "moyenne": "متوسط الحضور:"
+    },
+    "absencesRepetees": {
+      "label": "غيابات متكررة",
+      "detailSingulier": "تلميذ لديه غيابات متكررة هذا الشهر",
+      "detailPluriel": "تلاميذ لديهم غيابات متكررة هذا الشهر"
+    },
+    "temps": {
+      "soleil": {
+        "titre": "مشمس",
+        "soustitre": "المدرسة بحال ممتازة اليوم."
+      },
+      "beau": {
+        "titre": "طقس جميل",
+        "soustitre": "يوم جيد — بعض النقاط تستدعي المتابعة."
+      },
+      "nuageux": {
+        "titre": "غائم",
+        "soustitre": "يلزم الانتباه لعدة مؤشرات."
+      },
+      "pluie": {
+        "titre": "ممطر",
+        "soustitre": "عدة مؤشرات سلبية — يُنصح باتخاذ إجراء."
+      },
+      "orage": {
+        "titre": "عاصف",
+        "soustitre": "وضع حرج — يتطلب تدخلًا عاجلًا."
+      }
+    }
   }
 }
