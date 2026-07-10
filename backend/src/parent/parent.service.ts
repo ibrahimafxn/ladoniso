@@ -197,11 +197,8 @@ export class ParentService {
     const in30 = new Date();
     in30.setDate(in30.getDate() + 30);
 
-    const annee = debut.getFullYear();
-    const mois = debut.getMonth() + 1;
-
-    const [presencesMois, allAcquis, photos, events] = await Promise.all([
-      this.presencesService.findByEleveMonth(eleveId, annee, mois, parentId),
+    const [presencesSemaine, allAcquis, photos, events] = await Promise.all([
+      this.presencesService.findByEleveRange(eleveId, debut, fin, parentId),
       this.acquisService.findByEleve(eleveId, ecoleId, {
         userId: parentId,
         roles: [Role.PARENT],
@@ -222,11 +219,6 @@ export class ParentService {
       ),
     ]);
 
-    // Présences filtrées sur la semaine
-    const presencesSemaine = presencesMois.filter((p) => {
-      const d = new Date(p.date);
-      return d >= debut && d <= fin;
-    });
     const present = presencesSemaine.filter(
       (p) => p.statut === 'present' || p.statut === 'cantine',
     ).length;

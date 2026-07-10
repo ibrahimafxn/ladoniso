@@ -127,16 +127,9 @@ export class CarnetNumeriqueComponent implements OnInit {
   }
 
   niveauLabel(niveau: NiveauMaitrise | string): string {
-    switch (niveau) {
-      case 'acquis':
-        return 'Acquis';
-      case 'en_cours':
-        return 'En cours';
-      case 'non_evalue':
-        return 'À évaluer';
-      default:
-        return niveau;
-    }
+    const key = `carnetNumerique.niveaux.${niveau}`;
+    const label = this.ts.t(key);
+    return label === key ? niveau : label;
   }
 
   rangLabel(rang: number | null, effectif: number | null): string {

@@ -167,7 +167,7 @@ export class ParentTimelineComponent implements OnInit {
         this.loadTimeline(enfants, refMap);
       },
       error: () => {
-        this.error.set('Impossible de charger les données.');
+        this.error.set(this.ts.t('acquis.erreurDonnees'));
         this.loading.set(false);
       },
     });

@@ -1,17 +1,24 @@
 <div class="page-container np-page j-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">Journal de vie</h1>
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('parentTimeline.titre') }}</h1>
       <span class="np-appbar__action"></span>
     </div>
   </header>
 
   <div class="np-large-title premium-page-header" data-page-icon="📖">
-    <h1>Journal de vie</h1>
+    <h1>{{ ts.t('parentTimeline.titre') }}</h1>
     <p>
-      L'histoire scolaire de {{ enfants().length > 1 ? 'vos enfants' : 'votre enfant' }} —
-      {{ periode }}
+      {{ ts.t('parentTimeline.histoireScolaire') }}
+      {{
+        enfants().length > 1
+          ? ts.t('parentTimeline.vosEnfants')
+          : ts.t('parentTimeline.votreEnfant')
+      }}
+      — {{ periode }}
     </p>
   </div>
 
@@ -20,20 +27,20 @@
       <div class="j-stats">
         <div class="j-stat">
           <span class="j-stat__val">{{ countByType('acquis') }}</span>
-          <span class="j-stat__lbl">compétences</span>
+          <span class="j-stat__lbl">{{ ts.t('bulletin.competences') | lowercase }}</span>
         </div>
         <div class="j-stat">
           <span class="j-stat__val">{{ countByType('vie') }}</span>
-          <span class="j-stat__lbl">journées</span>
+          <span class="j-stat__lbl">{{ ts.t('parentTimeline.journees') }}</span>
         </div>
         <div class="j-stat">
           <span class="j-stat__val">{{ countByType('post') }}</span>
-          <span class="j-stat__lbl">photos</span>
+          <span class="j-stat__lbl">{{ ts.t('parentTimeline.photos') }}</span>
         </div>
         @if (countByType('appreciation') > 0) {
           <div class="j-stat">
             <span class="j-stat__val">{{ countByType('appreciation') }}</span>
-            <span class="j-stat__lbl">appréciations</span>
+            <span class="j-stat__lbl">{{ ts.t('parentTimeline.appreciations') }}</span>
           </div>
         }
       </div>
@@ -46,7 +53,7 @@
     }
 
     @if (loading()) {
-      <p class="np-loading">Chargement du journal…</p>
+      <p class="np-loading">{{ ts.t('parentTimeline.chargement') }}</p>
     }
 
     <!-- ══ FILTRES ══════════════════════════════════════════════════════════════ -->
@@ -54,13 +61,13 @@
       <div class="j-filters">
         @if (enfants().length > 1) {
           <div class="j-filter-row">
-            <span class="j-filter-row__label">Enfant</span>
+            <span class="j-filter-row__label">{{ ts.t('parentAideMaison.enfant') }}</span>
             <button
               class="j-pill"
               [class.j-pill--active]="filterEnfant() === 'all'"
               (click)="filterEnfant.set('all')"
             >
-              Tous
+              {{ ts.t('frais.filtreTous') }}
             </button>
             @for (e of enfants(); track e._id) {
               <button
@@ -75,41 +82,41 @@
         }
 
         <div class="j-filter-row">
-          <span class="j-filter-row__label">Type</span>
+          <span class="j-filter-row__label">{{ ts.t('evaluations.type') }}</span>
           <button
             class="j-pill"
             [class.j-pill--active]="filterType() === 'all'"
             (click)="filterType.set('all')"
           >
-            Tout
+            {{ ts.t('parentTimeline.tout') }}
           </button>
           <button
             class="j-pill j-pill--vie"
             [class.j-pill--active]="filterType() === 'vie'"
             (click)="filterType.set('vie')"
           >
-            😊 Ma journée
+            😊 {{ ts.t('parentTimeline.maJournee') }}
           </button>
           <button
             class="j-pill j-pill--acquis"
             [class.j-pill--active]="filterType() === 'acquis'"
             (click)="filterType.set('acquis')"
           >
-            🎯 Compétences
+            🎯 {{ ts.t('bulletin.competences') }}
           </button>
           <button
             class="j-pill j-pill--appreciation"
             [class.j-pill--active]="filterType() === 'appreciation'"
             (click)="filterType.set('appreciation')"
           >
-            📝 Appréciations
+            📝 {{ ts.t('parentTimeline.appreciationsMaj') }}
           </button>
           <button
             class="j-pill j-pill--post"
             [class.j-pill--active]="filterType() === 'post'"
             (click)="filterType.set('post')"
           >
-            📸 Photos
+            📸 {{ ts.t('parentTimeline.photosMaj') }}
           </button>
         </div>
       </div>
@@ -196,7 +203,9 @@
                         <span class="j-vq-chip j-vq-chip--activite">🎨 {{ act }}</span>
                       }
                       @if (item.vq.medicamentAdministre) {
-                        <span class="j-vq-chip j-vq-chip--medic">💊 Médicament administré</span>
+                        <span class="j-vq-chip j-vq-chip--medic"
+                          >💊 {{ ts.t('parentTimeline.medicamentAdministre') }}</span
+                        >
                       }
                     </div>
                     @if (item.vq.commentaire) {
@@ -228,7 +237,7 @@
                             <img
                               [src]="photoUrlsMap()[p]"
                               class="j-photo-thumb"
-                              alt="Photo activité"
+                              [alt]="ts.t('parentTimeline.photoActivite')"
                               loading="lazy"
                               (click)="lightboxUrl.set(photoUrlsMap()[p])"
                             />
@@ -264,7 +273,7 @@
       [src]="lightboxUrl()!"
       class="j-lightbox-img"
       (click)="$event.stopPropagation()"
-      alt="Photo"
+      [alt]="ts.t('parentTimeline.photosMaj')"
     />
   </div>
 }

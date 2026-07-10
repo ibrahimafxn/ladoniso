@@ -15,11 +15,12 @@ import {
   AppreciationsApiService,
   Appreciation,
 } from '../../core/services/appreciations-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 const PERIODS = [
-  { key: '2025-S1', label: 'Trimestre 1', range: 'sep. – nov. 2025' },
-  { key: '2025-S2', label: 'Trimestre 2', range: 'déc. 2025 – fév. 2026' },
-  { key: '2026-S1', label: 'Trimestre 3', range: 'mars – mai 2026' },
+  { key: '2025-S1', i18n: 'T1', range: 'sep. – nov. 2025' },
+  { key: '2025-S2', i18n: 'T2', range: 'déc. 2025 – fév. 2026' },
+  { key: '2026-S1', i18n: 'T3', range: 'mars – mai 2026' },
 ] as const;
 
 export interface PasseportPeriodStats {
@@ -53,6 +54,7 @@ export class PasseportEleveComponent implements OnInit {
   @Input() dateNaissance: string = '';
   @Output() closed = new EventEmitter<void>();
 
+  readonly ts = inject(TranslationService);
   private acquisApi = inject(AcquisApiService);
   private apprecApi = inject(AppreciationsApiService);
 
@@ -65,11 +67,24 @@ export class PasseportEleveComponent implements OnInit {
 
   readonly periods = PERIODS;
 
-  readonly today = new Date().toLocaleDateString('fr-FR', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+  private locale(): string {
+    return { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
+  }
+
+  /** Getter : la locale dépend de la langue, qui peut changer après l'init. */
+  get today(): string {
+    return new Date().toLocaleDateString(this.locale(), {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+  }
+
+  /** Libellé de trimestre traduit (T1/T2/T3). */
+  periodLabel(key: string): string {
+    const period = PERIODS.find((p) => p.key === key);
+    return period ? this.ts.t(`trimestres.${period.i18n}`) : key;
+  }
 
   readonly anneeLabel = '2025 – 2026';
 
@@ -79,7 +94,7 @@ export class PasseportEleveComponent implements OnInit {
       const list = all.filter((a) => a.periode === p.key);
       return {
         key: p.key,
-        label: p.label,
+        label: this.periodLabel(p.key),
         range: p.range,
         total: list.length,
         acquis: list.filter((a) => a.niveau === 'acquis').length,
@@ -105,7 +120,7 @@ export class PasseportEleveComponent implements OnInit {
     for (const a of all) {
       if (a.niveau !== 'acquis' || seen.has(a._id)) continue;
       seen.add(a._id);
-      const d = a.domaine ?? 'Général';
+      const d = a.domaine ?? this.ts.t('bulletin.domaineGeneral');
       if (!map.has(d)) map.set(d, []);
       map.get(d)!.push(a);
     }

@@ -16,8 +16,8 @@
       <p class="sa-kicker">Acces plateforme</p>
       <h1 id="sa-title">Console super-admin</h1>
       <p>
-        Espace reserve au pilotage des etablissements, a l'incarnation controlee
-        et aux operations sensibles auditees.
+        Espace reserve au pilotage des etablissements, a l'incarnation controlee et aux operations
+        sensibles auditees.
       </p>
     </div>
 
@@ -73,7 +73,9 @@
           <button
             type="button"
             (click)="showPassword.set(!showPassword())"
-            [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+            [attr.aria-label]="
+              showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+            "
           >
             {{ showPassword() ? 'Masquer' : 'Voir' }}
           </button>

@@ -83,7 +83,9 @@
         </a>
       </div>
     } @else if (loading()) {
-      <p style="color: rgba(255, 255, 255, 0.5); font-size: 0.85rem">{{ ts.t('common.loading') }}</p>
+      <p style="color: rgba(255, 255, 255, 0.5); font-size: 0.85rem">
+        {{ ts.t('common.loading') }}
+      </p>
     }
   </header>
 
@@ -344,7 +346,7 @@
               @for (jour of presences7joursOuvres(); track jour.date) {
                 <div class="d-bars__col">
                   <div class="d-bars__bar-wrap">
-                    <div class="d-bars__bar" [style.height.%]="barHeight(jour.present)"></div>
+                    <div class="d-bars__bar" [style.height.%]="barHeight(jour)"></div>
                   </div>
                   <span class="d-bars__label">{{ dayLabel(jour.date) }}</span>
                 </div>

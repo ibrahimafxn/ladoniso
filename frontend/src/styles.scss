@@ -10913,7 +10913,12 @@ html.dark .blog-album-card {
 }
 
 /* ── Footer ──────────────────────────────────────────────────────────── */
+/* Fond + couleur de texte explicites (pas de simple héritage) : le footer
+   reste lisible même si un overlay sombre (rewind, panneaux, mode contraste…)
+   s'affiche au-dessus du contenu de la page. */
 .app-footer {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -10921,6 +10926,7 @@ html.dark .blog-album-card {
   margin-top: 3rem;
   font-size: 0.78rem;
   color: var(--color-text-light);
+  background: var(--color-bg);
   border-top: 1px solid var(--color-border);
 }
 
@@ -10946,10 +10952,10 @@ html.dark .blog-album-card {
 .footer-logo {
   font-weight: 800;
   font-style: italic;
-  background: linear-gradient(90deg, #1565c0, #7b2fbe);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  /* Couleur pleine plutôt qu'un dégradé texte-transparent (background-clip:
+     text) : cette technique casse silencieusement (texte invisible) sous
+     certains modes de rendu forcé (dark mode navigateur, WebView Android). */
+  color: var(--color-primary-dark, #1565c0);
 }
 
 .footer-sep {

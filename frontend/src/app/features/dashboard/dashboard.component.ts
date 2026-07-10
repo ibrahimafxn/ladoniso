@@ -48,13 +48,17 @@ export class DashboardComponent implements OnInit {
     (this.data()?.presences7jours ?? []).filter((d) => !DashboardComponent.isWeekend(d.date)),
   );
 
-  presenceMax = computed(() => {
-    const days = this.presences7joursOuvres();
-    return Math.max(...days.map((d) => d.total), 1);
-  });
-
-  barHeight(val: number): number {
-    return Math.round((val / this.presenceMax()) * 100);
+  /**
+   * Hauteur de barre = taux de présence du jour (déjà normalisé 0-100 par le
+   * backend). Bug corrigé : la hauteur était auparavant calculée comme
+   * `present / total` où `total` compte TOUS les statuts (présent + absent +
+   * justifié + cantine, ≈ effectif total, quasi constant d'un jour à
+   * l'autre) — les barres restaient donc toutes autour de 20-25%, écrasant
+   * la vraie variation du taux de présence (ex. 88 % → 98 %) et rendant la
+   * tendance illisible.
+   */
+  barHeight(jour: { tauxPresence: number }): number {
+    return Math.max(0, Math.min(100, jour.tauxPresence));
   }
 
   // Donut SVG acquis

@@ -6,6 +6,7 @@ import { schoolOnlyGuard } from './core/guards/school-only.guard';
 import { schoolContextGuard } from './core/guards/school-context.guard';
 import { legacyRedirectGuard } from './core/guards/legacy-redirect.guard';
 import { ministereIndexGuard } from './core/guards/ministere-index.guard';
+import { redirectIfAuthenticatedGuard } from './core/guards/redirect-if-authenticated.guard';
 
 function flattenRoutes(items: Routes): Route[] {
   return items.flatMap((route) => [
@@ -225,5 +226,17 @@ describe('app routes access rules', () => {
     expect(last.path).toBe('**');
     expect(last.canActivate).toContain(legacyRedirectGuard);
     expect(last.redirectTo).toBeUndefined();
+  });
+
+  it("empêche un utilisateur déjà connecté de voir l'écran de connexion d'un autre portail", () => {
+    for (const path of [
+      'login',
+      'login/ministere',
+      'super-admin/login',
+      'login/ecole/:schoolId',
+      'login/:slug',
+    ]) {
+      expect(guardList(path)).toContain(redirectIfAuthenticatedGuard);
+    }
   });
 });

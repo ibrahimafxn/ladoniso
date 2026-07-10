@@ -98,8 +98,12 @@ export class AuthService {
     this.disconnectNotificationsSocketSafely();
     this.tokenStorage.clearTokens();
     this._currentUser.set(null);
+    if (currentUser?.roles.includes('SUPER_ADMIN')) {
+      void this.router.navigate(['/super-admin/login'], { replaceUrl: true });
+      return;
+    }
     const schoolId = currentUser?.ecoleId || this.pwaBranding.preferredSchoolId();
-    if (currentUser?.roles.includes('SUPER_ADMIN') || !schoolId) {
+    if (!schoolId) {
       void this.router.navigate(['/login/ministere'], { replaceUrl: true });
       return;
     }

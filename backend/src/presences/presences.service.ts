@@ -512,6 +512,18 @@ export class PresencesService {
     mois: number,
     parentId?: string,
   ) {
+    const debut = new Date(annee, mois - 1, 1);
+    const fin = new Date(annee, mois, 0, 23, 59, 59);
+    return this.findByEleveRange(eleveId, debut, fin, parentId);
+  }
+
+  /** GET présences d'un enfant sur une période exacte — accès PARENT uniquement pour ses enfants */
+  async findByEleveRange(
+    eleveId: string,
+    dateDebut: Date,
+    dateFin: Date,
+    parentId?: string,
+  ) {
     if (parentId) {
       const eleve = await this.eleveModel
         .findOne({
@@ -523,12 +535,10 @@ export class PresencesService {
         .exec();
       if (!eleve) throw new ForbiddenException('Accès refusé à cet élève');
     }
-    const debut = new Date(annee, mois - 1, 1);
-    const fin = new Date(annee, mois, 0, 23, 59, 59);
     return this.presenceModel
       .find({
         eleveId: new Types.ObjectId(eleveId),
-        date: { $gte: debut, $lte: fin },
+        date: { $gte: dateDebut, $lte: dateFin },
       })
       .select('date session statut note')
       .sort({ date: 1, session: 1 })

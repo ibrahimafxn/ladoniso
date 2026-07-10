@@ -72,7 +72,10 @@ export class App implements OnInit {
   // depuis ngOnInit (qui n'est pas un contexte d'injection — cf. NG0203).
   private destroyRef = inject(DestroyRef);
   private currentUrl = signal(this.router.url);
-  readonly isLoginRoute = computed(() => this.currentUrl().startsWith('/login'));
+  readonly isLoginRoute = computed(() => {
+    const url = this.currentUrl();
+    return url.startsWith('/login') || url.startsWith('/super-admin/login');
+  });
   readonly showAuthenticatedChrome = computed(
     () => this.auth.isAuthenticated() && !this.isLoginRoute(),
   );

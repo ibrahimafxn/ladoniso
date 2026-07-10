@@ -35,7 +35,9 @@
   cursor: pointer;
   transition: background 0.15s;
 
-  &:hover { background: #f5f3ff; }
+  &:hover {
+    background: #f5f3ff;
+  }
 }
 
 /* ── Mode édition ───────────────────────────────────────────── */
@@ -62,7 +64,9 @@
   line-height: 1.55;
   color: var(--surface-fg, #1a1a1a);
   outline: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
   display: block;
 
   &:focus {
@@ -84,7 +88,10 @@
   color: #9ca3af;
   pointer-events: none;
 
-  &--warn { color: #dc2626; font-weight: 600; }
+  &--warn {
+    color: #dc2626;
+    font-weight: 600;
+  }
 }
 
 /* ── Indicateur dictée ──────────────────────────────────────── */
@@ -103,7 +110,8 @@
 }
 
 .ae-voice-dot {
-  width: 10px; height: 10px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: #ef4444;
   flex-shrink: 0;
@@ -111,8 +119,13 @@
 }
 
 @keyframes ae-blink {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.3; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
 }
 
 .ae-interim {
@@ -171,7 +184,10 @@
     font-weight: 600;
   }
 
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 }
 
 .ae-toolbar-right {
@@ -192,10 +208,15 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  transition: opacity 0.15s, background 0.15s;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
   white-space: nowrap;
 
-  &:disabled { opacity: 0.55; cursor: not-allowed; }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
 
   &--voice {
     background: #fee2e2;
@@ -204,7 +225,9 @@
     position: relative;
     overflow: visible;
 
-    &:hover:not(:disabled) { background: #fecaca; }
+    &:hover:not(:disabled) {
+      background: #fecaca;
+    }
 
     &.ae-btn--voice-active {
       background: #ef4444;
@@ -218,45 +241,64 @@
     color: #5b21b6;
     border: 1px solid #ddd6fe;
 
-    &:hover:not(:disabled) { background: #ddd6fe; }
+    &:hover:not(:disabled) {
+      background: #ddd6fe;
+    }
   }
 
   &--accept {
     background: #7c3aed;
     color: #fff;
 
-    &:hover:not(:disabled) { background: #6d28d9; }
+    &:hover:not(:disabled) {
+      background: #6d28d9;
+    }
   }
 
-  &--dismiss, &--cancel {
+  &--dismiss,
+  &--cancel {
     background: #f3f4f6;
     color: #6b7280;
 
-    &:hover:not(:disabled) { background: #e5e7eb; }
+    &:hover:not(:disabled) {
+      background: #e5e7eb;
+    }
   }
 
   &--save {
     background: #4f46e5;
     color: #fff;
 
-    &:hover:not(:disabled) { background: #4338ca; }
+    &:hover:not(:disabled) {
+      background: #4338ca;
+    }
   }
 }
 
 /* Anneau pulsant autour du bouton stop */
 .ae-pulse-ring {
   display: inline-block;
-  width: 8px; height: 8px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: rgba(255,255,255,0.9);
+  background: rgba(255, 255, 255, 0.9);
   animation: ae-pulse 1.2s ease-out infinite;
   flex-shrink: 0;
 }
 
 @keyframes ae-pulse {
-  0%   { transform: scale(1);   opacity: 1; }
-  70%  { transform: scale(2);   opacity: 0; }
-  100% { transform: scale(2.4); opacity: 0; }
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  70% {
+    transform: scale(2);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
 }
 
 /* ── Carte suggestion IA ────────────────────────────────────── */
@@ -294,7 +336,9 @@
   line-height: 1;
   flex-shrink: 0;
 
-  &:hover { color: #374151; }
+  &:hover {
+    color: #374151;
+  }
 }
 
 .ae-suggestion-text {
@@ -332,8 +376,14 @@
   font-size: 0.7rem;
   font-weight: 500;
 
-  &--green { background: #d1fae5; color: #065f46; }
-  &--amber { background: #fef3c7; color: #92400e; }
+  &--green {
+    background: #d1fae5;
+    color: #065f46;
+  }
+  &--amber {
+    background: #fef3c7;
+    color: #92400e;
+  }
 }
 
 .ae-suggestion-actions {
@@ -346,7 +396,8 @@
 /* ── Spinner ────────────────────────────────────────────────── */
 .ae-spinner {
   display: inline-block;
-  width: 12px; height: 12px;
+  width: 12px;
+  height: 12px;
   border: 2px solid rgba(0, 0, 0, 0.12);
   border-top-color: #7c3aed;
   border-radius: 50%;
@@ -358,7 +409,11 @@
   }
 }
 
-@keyframes ae-spin { to { transform: rotate(360deg); } }
+@keyframes ae-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 
 .ae-error {
   font-size: 0.78rem;
@@ -368,8 +423,19 @@
 
 /* ── Responsive ─────────────────────────────────────────────── */
 @media (max-width: 520px) {
-  .ae-toolbar { flex-direction: column; align-items: stretch; }
-  .ae-ia-group { flex-direction: column; align-items: flex-start; }
-  .ae-toolbar-right { margin-left: 0; justify-content: flex-end; }
-  .ae-btn { justify-content: center; }
+  .ae-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ae-ia-group {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .ae-toolbar-right {
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+  .ae-btn {
+    justify-content: center;
+  }
 }

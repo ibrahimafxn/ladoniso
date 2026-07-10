@@ -3,36 +3,35 @@
   <div class="bs-head">
     <span class="bs-head__icon">📋</span>
     <div>
-      <div class="bs-head__title">Bilan de la semaine</div>
+      <div class="bs-head__title">{{ ts.t('bilanSemaine.titre') }}</div>
       <div class="bs-head__sub">{{ formattedWeek() }}</div>
     </div>
   </div>
 
   @if (loading()) {
-    <div class="bs-loading"><span class="bs-spinner"></span>Génération du bilan…</div>
+    <div class="bs-loading">
+      <span class="bs-spinner"></span>{{ ts.t('bilanSemaine.generation') }}
+    </div>
   }
 
   @if (!loading() && error()) {
-    <div class="bs-error">Impossible de charger le bilan.</div>
+    <div class="bs-error">{{ ts.t('bilanSemaine.erreur') }}</div>
   }
 
   @if (!loading() && !error() && data(); as d) {
     <div class="bs-grid">
       <!-- ══ Présences ════════════════════════════════════════════════════════ -->
       <div class="bs-card bs-card--presences">
-        <div class="bs-card__label">✅ Présences</div>
+        <div class="bs-card__label">✅ {{ ts.t('bulletin.presences') }}</div>
         <div class="bs-card__big" [style.color]="presenceColor()">
           {{ d.presences.present
           }}<span class="bs-card__denom"> / {{ d.presences.total || 5 }}</span>
         </div>
-        <div class="bs-card__sub">jours cette semaine</div>
+        <div class="bs-card__sub">{{ ts.t('bilanSemaine.joursCetteSemaine') }}</div>
         <!-- Pastilles jours -->
         <div class="bs-dots">
           @for (ok of presenceDots(); track $index) {
             <span class="bs-dot" [class.bs-dot--ok]="ok" [class.bs-dot--ko]="!ok"></span>
-          }
-          @for (_ of [].constructor(5 - presenceDots().length); track $index) {
-            <span class="bs-dot bs-dot--nd"></span>
           }
         </div>
         <div class="bs-bar">
@@ -46,15 +45,13 @@
 
       <!-- ══ Acquis nouveaux ════════════════════════════════════════════════ -->
       <div class="bs-card bs-card--acquis">
-        <div class="bs-card__label">🎯 Nouvelles compétences</div>
+        <div class="bs-card__label">🎯 {{ ts.t('bilanSemaine.nouvellesCompetences') }}</div>
         @if (d.acquisNouveaux.length === 0) {
           <div class="bs-card__big bs-card__big--muted">—</div>
-          <div class="bs-card__sub">aucune cette semaine</div>
+          <div class="bs-card__sub">{{ ts.t('bilanSemaine.aucuneCetteSemaine') }}</div>
         } @else {
           <div class="bs-card__big" style="color: #7c3aed">{{ d.acquisNouveaux.length }}</div>
-          <div class="bs-card__sub">
-            acquise{{ d.acquisNouveaux.length > 1 ? 's' : '' }} cette semaine
-          </div>
+          <div class="bs-card__sub">{{ ts.t('bilanSemaine.acquisesCetteSemaine') }}</div>
           <ul class="bs-acquis-list">
             @for (a of d.acquisNouveaux.slice(0, 3); track a.competence) {
               <li class="bs-acquis-item">
@@ -66,9 +63,7 @@
             }
             @if (d.acquisNouveaux.length > 3) {
               <li class="bs-acquis-more">
-                + {{ d.acquisNouveaux.length - 3 }} autre{{
-                  d.acquisNouveaux.length - 3 > 1 ? 's' : ''
-                }}
+                + {{ d.acquisNouveaux.length - 3 }} {{ ts.t('bilanSemaine.autres') }}
               </li>
             }
           </ul>
@@ -77,27 +72,27 @@
 
       <!-- ══ Photos ════════════════════════════════════════════════════════════ -->
       <div class="bs-card bs-card--photos">
-        <div class="bs-card__label">📸 Photos publiées</div>
+        <div class="bs-card__label">📸 {{ ts.t('bilanSemaine.photosPubliees') }}</div>
         @if (d.photosCount === 0) {
           <div class="bs-card__big bs-card__big--muted">—</div>
-          <div class="bs-card__sub">aucune cette semaine</div>
+          <div class="bs-card__sub">{{ ts.t('bilanSemaine.aucuneCetteSemaine') }}</div>
         } @else {
           <div class="bs-card__big" style="color: #0891b2">{{ d.photosCount }}</div>
-          <div class="bs-card__sub">photo{{ d.photosCount > 1 ? 's' : '' }} dans la galerie</div>
+          <div class="bs-card__sub">{{ ts.t('bilanSemaine.photosGalerie') }}</div>
         }
-        <a class="bs-link" [href]="'/galerie'">Voir la galerie →</a>
+        <a class="bs-link" [href]="galleryHref()">{{ ts.t('bilanSemaine.voirGalerie') }}</a>
       </div>
 
       <!-- ══ Prochain événement ══════════════════════════════════════════════ -->
       <div class="bs-card bs-card--event">
-        <div class="bs-card__label">📅 Prochain événement</div>
+        <div class="bs-card__label">📅 {{ ts.t('bilanSemaine.prochainEvenement') }}</div>
         @if (nextEventLabel(); as ev) {
           <div class="bs-event-type">{{ ev.type }}</div>
           <div class="bs-event-titre">{{ ev.titre }}</div>
           <div class="bs-event-date">{{ ev.date }}</div>
         } @else {
           <div class="bs-card__big bs-card__big--muted">—</div>
-          <div class="bs-card__sub">agenda à jour</div>
+          <div class="bs-card__sub">{{ ts.t('bilanSemaine.agendaAJour') }}</div>
         }
       </div>
     </div>

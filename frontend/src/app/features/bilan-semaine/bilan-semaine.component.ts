@@ -10,17 +10,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { ParentApiService, BilanSemaineData } from '../../core/services/parent-api.service';
 import { currentWeekDates } from '../../shared/utils/school-year';
-
-const TYPE_LABELS: Record<string, string> = {
-  SORTIE: 'Sortie',
-  REUNION: 'Réunion',
-  CONGE: 'Congé',
-  ACTIVITE: 'Activité',
-  RAPPEL: 'Rappel',
-  INTERVENANT: 'Intervenant',
-  RYTHME: 'Rythme',
-  AUTRE: 'Événement',
-};
+import { TranslationService } from '../../core/services/translation.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-bilan-semaine',
@@ -32,6 +23,10 @@ const TYPE_LABELS: Record<string, string> = {
 export class BilanSemaineComponent implements OnChanges {
   @Input({ required: true }) eleveId!: string;
 
+  private static readonly WEEK_DOTS = 5;
+
+  readonly ts = inject(TranslationService);
+  private auth = inject(AuthService);
   private parentApi = inject(ParentApiService);
 
   readonly week = currentWeekDates();
@@ -40,12 +35,14 @@ export class BilanSemaineComponent implements OnChanges {
   loading = signal(false);
   error = signal(false);
 
-  // Barre de présences : nb de points (une pastille par jour enregistré)
+  // Barre de présences : 5 points max, remplis selon le ratio de présence.
   presenceDots = computed(() => {
     const d = this.data();
     if (!d) return [];
-    const total = Math.max(d.presences.total, 5); // 5 jours max
-    return Array.from({ length: total }, (_, i) => i < d.presences.present);
+    const total = d.presences.total;
+    const presentDots =
+      total > 0 ? Math.round((d.presences.present / total) * BilanSemaineComponent.WEEK_DOTS) : 0;
+    return Array.from({ length: BilanSemaineComponent.WEEK_DOTS }, (_, i) => i < presentDots);
   });
 
   presencePct = computed(() => {
@@ -61,21 +58,32 @@ export class BilanSemaineComponent implements OnChanges {
     return '#dc2626';
   });
 
+  galleryHref = computed(() => {
+    const slug = this.auth.currentUser()?.ecoleSlug;
+    return slug ? `/${slug}/logiciel/galerie` : '/galerie';
+  });
+
+  private locale(): string {
+    return { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
+  }
+
   formattedWeek = computed(() => {
     const fmt = (s: string) =>
-      new Date(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+      new Date(s).toLocaleDateString(this.locale(), { day: 'numeric', month: 'long' });
     return `${fmt(this.week.dateDebut)} – ${fmt(this.week.dateFin)}`;
   });
 
   nextEventLabel = computed(() => {
     const ev = this.data()?.nextEvent;
     if (!ev) return null;
-    const date = new Date(ev.dateDebut).toLocaleDateString('fr-FR', {
+    const date = new Date(ev.dateDebut).toLocaleDateString(this.locale(), {
       weekday: 'short',
       day: 'numeric',
       month: 'short',
     });
-    const type = TYPE_LABELS[ev.type] ?? 'Événement';
+    const key = `eventTypes.${ev.type}`;
+    const label = this.ts.t(key);
+    const type = label === key ? this.ts.t('bilanSemaine.evenement') : label;
     return { titre: ev.titre, date, type };
   });
 

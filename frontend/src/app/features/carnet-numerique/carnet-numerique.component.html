@@ -1,15 +1,17 @@
 <div class="page-container np-page cn-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">Carnet numérique</h1>
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('carnetNumerique.titre') }}</h1>
       <span class="np-appbar__action"></span>
     </div>
   </header>
 
   <div class="np-large-title premium-page-header" data-page-icon="📘">
-    <h1>Carnet numérique</h1>
-    <p>Parcours, compétences et notes de votre enfant.</p>
+    <h1>{{ ts.t('carnetNumerique.titre') }}</h1>
+    <p>{{ ts.t('carnetNumerique.sousTitre') }}</p>
   </div>
 
   @if (loadingEnfants()) {
@@ -19,7 +21,7 @@
   @if (!loadingEnfants() && enfants().length === 0) {
     <div class="np-empty">
       <div class="np-empty__icon">📘</div>
-      <p>Aucun enfant rattaché à votre compte.</p>
+      <p>{{ ts.t('carnetNumerique.aucunEnfant') }}</p>
     </div>
   }
 
@@ -39,7 +41,7 @@
   @if (errorDossier()) {
     <div class="np-empty">
       <div class="np-empty__icon">⚠️</div>
-      <p>Impossible de charger le carnet. Réessayez plus tard.</p>
+      <p>{{ ts.t('carnetNumerique.erreurChargement') }}</p>
     </div>
   }
 
@@ -50,14 +52,16 @@
         <div class="cn-head__id">
           <strong class="cn-head__name">{{ d.eleve.prenom }} {{ d.eleve.nom }}</strong>
           @if (cycleActuel()) {
-            <span class="cn-head__cycle">Cycle : {{ cycleActuel() }}</span>
+            <span class="cn-head__cycle"
+              >{{ ts.t('carnetNumerique.cycle') }} : {{ cycleActuel() }}</span
+            >
           }
         </div>
         <button class="np-btn np-btn--ghost cn-pdf" (click)="exportPdf()" [disabled]="exporting()">
           @if (exporting()) {
             ⏳ PDF
           } @else {
-            ⬇ PDF officiel
+            ⬇ {{ ts.t('carnetNumerique.pdfOfficiel') }}
           }
         </button>
       </article>
@@ -66,7 +70,7 @@
     <!-- Parcours -->
     @if (d.parcours.length > 0) {
       <section class="np-section">
-        <div class="np-section__header">Parcours</div>
+        <div class="np-section__header">{{ ts.t('carnetNumerique.parcours') }}</div>
         <article class="np-card cn-parcours">
           @for (p of d.parcours; track p.sectionId) {
             <div class="cn-parcours__row">
@@ -89,14 +93,14 @@
           [class.is-active]="registre() === 'competences'"
           (click)="setRegistre('competences')"
         >
-          Compétences
+          {{ ts.t('bulletin.competences') }}
         </button>
         <button
           type="button"
           [class.is-active]="registre() === 'notes'"
           (click)="setRegistre('notes')"
         >
-          Notes
+          {{ ts.t('carnetNumerique.notes') }}
         </button>
       </div>
 
@@ -104,7 +108,7 @@
       @if (registre() === 'competences') {
         @if (!aCompetences()) {
           <div class="np-empty cn-empty-inline">
-            <p>Aucune compétence évaluée pour le moment.</p>
+            <p>{{ ts.t('carnetNumerique.aucuneCompetence') }}</p>
           </div>
         } @else {
           @for (per of d.registreCompetences.periodes; track per.periode) {
@@ -139,7 +143,7 @@
       @if (registre() === 'notes') {
         @if (!aNotes()) {
           <div class="np-empty cn-empty-inline">
-            <p>Aucun bulletin disponible pour le moment.</p>
+            <p>{{ ts.t('carnetNumerique.aucunBulletin') }}</p>
           </div>
         } @else {
           <article class="np-card cn-notes">
@@ -153,7 +157,10 @@
                   <span class="cn-moyenne"
                     >{{ b.moyenneGenerale.toFixed(2) }}<small>/20</small></span
                   >
-                  <span class="cn-rang">Rang {{ rangLabel(b.rang, b.effectifClasse) }}</span>
+                  <span class="cn-rang"
+                    >{{ ts.t('bulletinTrimestre.rang') }}
+                    {{ rangLabel(b.rang, b.effectifClasse) }}</span
+                  >
                 </div>
               </div>
             }
@@ -165,7 +172,7 @@
     <!-- Observations validées -->
     @if (d.observations.length > 0) {
       <section class="np-section">
-        <div class="np-section__header">Observations des enseignants</div>
+        <div class="np-section__header">{{ ts.t('carnetNumerique.observations') }}</div>
         @for (o of d.observations; track o.id) {
           <article class="np-card cn-obs">
             <div class="cn-obs__meta">

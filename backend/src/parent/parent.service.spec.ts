@@ -31,6 +31,11 @@ function makeService(overrides: Partial<Record<string, unknown>> = {}) {
       { date: new Date(), statut: 'present', session: 'matin' },
       { date: new Date('2026-05-02'), statut: 'absent', session: 'matin' },
     ]),
+    findByEleveRange: jest.fn().mockResolvedValue([
+      { date: new Date('2026-06-29'), statut: 'present', session: 'matin' },
+      { date: new Date('2026-07-01'), statut: 'cantine', session: 'matin' },
+      { date: new Date('2026-07-02'), statut: 'absent', session: 'matin' },
+    ]),
   };
   const agendaService = {
     findByEcole: jest.fn().mockResolvedValue([
@@ -215,5 +220,35 @@ describe('ParentService', () => {
       total: 4,
       tauxPresent: 50,
     });
+  });
+
+  it('calcule le bilan semaine sur une plage exacte même à cheval sur deux mois', async () => {
+    const { service, deps } = makeService({
+      presencesService: {
+        findByEleveMonth: jest.fn(),
+        findByEleveRange: jest.fn().mockResolvedValue([
+          { date: new Date('2026-06-29'), statut: 'present', session: 'matin' },
+          { date: new Date('2026-07-01'), statut: 'cantine', session: 'matin' },
+          { date: new Date('2026-07-02'), statut: 'absent', session: 'matin' },
+        ]),
+      },
+    });
+
+    const result = await service.getBilanSemaine(
+      ELEVE_ID,
+      PARENT_ID,
+      ECOLE_ID,
+      '2026-06-29',
+      '2026-07-03',
+    );
+
+    expect(deps.presencesService.findByEleveRange).toHaveBeenCalledWith(
+      ELEVE_ID,
+      new Date('2026-06-29'),
+      new Date('2026-07-03T23:59:59'),
+      PARENT_ID,
+    );
+    expect(deps.presencesService.findByEleveMonth).not.toHaveBeenCalled();
+    expect(result.presences).toEqual({ present: 2, absent: 1, total: 3 });
   });
 });

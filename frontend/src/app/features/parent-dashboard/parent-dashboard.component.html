@@ -338,7 +338,9 @@
                 >
                   {{ nAcquis }}
                 </span>
-                <span class="p-month-stats__lbl">{{ ts.t('parentDashboard.competencesAcquises') }}</span>
+                <span class="p-month-stats__lbl">{{
+                  ts.t('parentDashboard.competencesAcquises')
+                }}</span>
               </div>
             </div>
           } @else {
@@ -479,8 +481,12 @@
       @if (evenements().length > 0) {
         <div class="p-section">
           <div class="p-section__header">
-            <span class="p-section__title">📅 {{ ts.t('parentDashboard.prochainsEvenements') }}</span>
-            <a routerLink="/agenda" class="p-section__link">{{ ts.t('parentDashboard.voirTout') }} →</a>
+            <span class="p-section__title"
+              >📅 {{ ts.t('parentDashboard.prochainsEvenements') }}</span
+            >
+            <a routerLink="/agenda" class="p-section__link"
+              >{{ ts.t('parentDashboard.voirTout') }} →</a
+            >
           </div>
           <div class="p-agenda">
             @for (evt of evenements(); track evt._id) {
@@ -505,7 +511,9 @@
         <div class="p-section">
           <div class="p-section__head">
             <span class="p-section__title">🎬 {{ ts.t('parentDashboard.animationsEcole') }}</span>
-            <a routerLink="/animations" class="p-section__link">{{ ts.t('parentDashboard.voirTout') }} →</a>
+            <a routerLink="/animations" class="p-section__link"
+              >{{ ts.t('parentDashboard.voirTout') }} →</a
+            >
           </div>
           <div class="p-anim-grid">
             @for (anim of dernieresAnimations(); track anim._id) {
@@ -578,7 +586,9 @@
     <div class="p-lightbox" (click)="radarLightboxId.set(null)">
       <div class="p-lightbox-card" (click)="$event.stopPropagation()">
         <button class="p-lightbox-close" (click)="radarLightboxId.set(null)">✕</button>
-        <div class="p-lightbox-title">🕸️ {{ ts.t('parentDashboard.competences') }} — {{ lbEnfant.prenom }}</div>
+        <div class="p-lightbox-title">
+          🕸️ {{ ts.t('parentDashboard.competences') }} — {{ lbEnfant.prenom }}
+        </div>
 
         <svg [attr.viewBox]="'-60 0 460 330'" class="radar-lightbox-svg" aria-hidden="true">
           @for (level of GRID_LEVELS; track level) {

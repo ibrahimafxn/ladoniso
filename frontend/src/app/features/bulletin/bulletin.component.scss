@@ -284,11 +284,10 @@
   width: 84px;
   height: 84px;
   border-radius: 50%;
-  background:
-    conic-gradient(
-      var(--bl-teal) calc(var(--pct) * 1%),
-      var(--bl-slate-200) calc(var(--pct) * 1%)
-    );
+  background: conic-gradient(
+    var(--bl-teal) calc(var(--pct) * 1%),
+    var(--bl-slate-200) calc(var(--pct) * 1%)
+  );
   display: flex;
   align-items: center;
   justify-content: center;

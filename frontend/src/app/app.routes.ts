@@ -5,6 +5,7 @@ import { schoolOnlyGuard } from './core/guards/school-only.guard';
 import { schoolContextGuard } from './core/guards/school-context.guard';
 import { legacyRedirectGuard } from './core/guards/legacy-redirect.guard';
 import { ministereIndexGuard } from './core/guards/ministere-index.guard';
+import { redirectIfAuthenticatedGuard } from './core/guards/redirect-if-authenticated.guard';
 import { INSTITUTION_ROLES } from './core/services/user-journey.service';
 
 // ── Module de redirection multi-tenant ──────────────────────────────────────
@@ -21,8 +22,14 @@ export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
 
   // ── Authentification (public) ────────────────────────────────────────────
+  // redirectIfAuthenticatedGuard sur chaque route : un utilisateur déjà
+  // connecté ne doit jamais pouvoir afficher l'écran de connexion d'un
+  // AUTRE portail (ex. un DIRECTEUR d'école qui tape /super-admin/login
+  // dans la barre d'adresse pendant sa session) — il est immédiatement
+  // renvoyé vers son propre atterrissage canonique.
   {
     path: 'login',
+    canActivate: [redirectIfAuthenticatedGuard],
     loadComponent: () =>
       import('./features/auth/access-portal/access-portal.component').then(
         (m) => m.AccessPortalComponent,
@@ -30,11 +37,13 @@ export const routes: Routes = [
   },
   {
     path: 'login/ministere',
+    canActivate: [redirectIfAuthenticatedGuard],
     loadComponent: () =>
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
     path: 'super-admin/login',
+    canActivate: [redirectIfAuthenticatedGuard],
     loadComponent: () =>
       import('./features/auth/super-admin-login/super-admin-login.component').then(
         (m) => m.SuperAdminLoginComponent,
@@ -42,6 +51,7 @@ export const routes: Routes = [
   },
   {
     path: 'login/ecole/:schoolId',
+    canActivate: [redirectIfAuthenticatedGuard],
     loadComponent: () =>
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
@@ -50,6 +60,7 @@ export const routes: Routes = [
     // (ex. /login/epv-les-collinettes). Déclaré après les routes login
     // statiques (ministere) pour ne pas les masquer.
     path: 'login/:slug',
+    canActivate: [redirectIfAuthenticatedGuard],
     loadComponent: () =>
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },

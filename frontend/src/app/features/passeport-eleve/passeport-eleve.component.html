@@ -2,7 +2,9 @@
   <div class="pe-modal">
     <!-- ── Barre d'outils (no-print) ──────────────────────────────── -->
     <div class="pe-toolbar">
-      <span class="pe-toolbar__title">📖 Passeport de {{ prenom }}</span>
+      <span class="pe-toolbar__title"
+        >📖 {{ ts.t('passeportEleve.passeportDe') }} {{ prenom }}</span
+      >
       <div class="pe-toolbar__actions">
         <button
           class="pe-toolbar__btn pe-toolbar__btn--print"
@@ -10,23 +12,23 @@
           [disabled]="printing() || loading()"
         >
           @if (printing()) {
-            ⏳ Génération…
+            ⏳ {{ ts.t('appreciationEditor.generation') }}
           } @else {
-            🖨️ Imprimer / PDF
+            🖨️ {{ ts.t('bulletin.imprimer') }}
           }
         </button>
         <button class="pe-toolbar__btn pe-toolbar__btn--close" (click)="closed.emit()">
-          ✕ Fermer
+          ✕ {{ ts.t('common.close') }}
         </button>
       </div>
     </div>
 
     @if (loading()) {
       <div class="pe-state pe-state--loading">
-        <span class="pe-spinner"></span> Chargement du passeport…
+        <span class="pe-spinner"></span> {{ ts.t('passeportEleve.chargement') }}
       </div>
     } @else if (error()) {
-      <div class="pe-state pe-state--error">Impossible de générer le passeport.</div>
+      <div class="pe-state pe-state--error">{{ ts.t('passeportEleve.erreur') }}</div>
     } @else {
       <div class="pe-book">
         <!-- ══════════════════════════════════════════════════════════
@@ -59,39 +61,51 @@
               <p class="pe-cover-section">{{ sectionNom }}</p>
             }
             @if (age() !== null) {
-              <p class="pe-cover-age">{{ age() }} ans</p>
+              <p class="pe-cover-age">{{ age() }} {{ ts.t('passeportEleve.ans') }}</p>
             }
 
-            <p class="pe-cover-tagline">"Cette année, j'ai grandi."</p>
+            <p class="pe-cover-tagline">{{ ts.t('passeportEleve.tagline') }}</p>
           </div>
 
-          <p class="pe-cover-footer">Édité le {{ today }}</p>
+          <p class="pe-cover-footer">{{ ts.t('bulletin.edite') }} {{ today }}</p>
         </div>
 
         <!-- ══════════════════════════════════════════════════════════
              PAGE 2 — Mon année en chiffres + Parcours trimestriel
         ══════════════════════════════════════════════════════════════ -->
         <div class="pe-page pe-page--timeline">
-          <h2 class="pe-section-title pe-section-title--primary">📊 Mon année {{ anneeLabel }}</h2>
+          <h2 class="pe-section-title pe-section-title--primary">
+            📊 {{ ts.t('passeportEleve.monAnnee') }} {{ anneeLabel }}
+          </h2>
 
           <!-- Chiffres clés -->
           <div class="pe-kpi-row">
             <div class="pe-kpi pe-kpi--purple">
               <span class="pe-kpi__val">{{ acquisTotal() }}</span>
-              <span class="pe-kpi__lbl">compétences<br />acquises</span>
+              <span class="pe-kpi__lbl"
+                >{{ ts.t('bulletin.competences') }}<br />{{ ts.t('bulletin.acquises') }}</span
+              >
             </div>
             <div class="pe-kpi pe-kpi--blue">
               <span class="pe-kpi__val">{{ byDomaine().length }}</span>
-              <span class="pe-kpi__lbl">domaines<br />explorés</span>
+              <span class="pe-kpi__lbl"
+                >{{ ts.t('passeportEleve.domaines') }}<br />{{
+                  ts.t('passeportEleve.explores')
+                }}</span
+              >
             </div>
             <div class="pe-kpi pe-kpi--green">
               <span class="pe-kpi__val">3</span>
-              <span class="pe-kpi__lbl">trimestres<br />évalués</span>
+              <span class="pe-kpi__lbl"
+                >{{ ts.t('passeportEleve.trimestres') }}<br />{{
+                  ts.t('passeportEleve.evalues')
+                }}</span
+              >
             </div>
           </div>
 
           <!-- Parcours trimestriel -->
-          <h3 class="pe-subsection-title">Progression trimestre par trimestre</h3>
+          <h3 class="pe-subsection-title">{{ ts.t('passeportEleve.progressionTrimestre') }}</h3>
 
           <div class="pe-timeline">
             @for (stats of periodStats(); track stats.key; let last = $last) {
@@ -108,20 +122,24 @@
                   <span class="pe-tl-card__range">{{ stats.range }}</span>
                 </div>
                 @if (stats.total === 0) {
-                  <p class="pe-tl-card__empty">Pas encore évalué</p>
+                  <p class="pe-tl-card__empty">{{ ts.t('passeportEleve.pasEncoreEvalue') }}</p>
                 } @else {
                   <div class="pe-tl-card__stats">
-                    <span class="pe-tl-stat pe-tl-stat--acquis">{{ stats.acquis }} acquises</span>
+                    <span class="pe-tl-stat pe-tl-stat--acquis"
+                      >{{ stats.acquis }} {{ ts.t('bulletin.acquises') }}</span
+                    >
                     @if (stats.enCours > 0) {
                       <span class="pe-tl-stat pe-tl-stat--encours"
-                        >{{ stats.enCours }} en cours</span
+                        >{{ stats.enCours }} {{ ts.t('passeportEleve.enCours') }}</span
                       >
                     }
                   </div>
                   <div class="pe-tl-bar">
                     <div class="pe-tl-bar__fill" [style.width.%]="pctFor(stats)"></div>
                   </div>
-                  <span class="pe-tl-pct">{{ pctFor(stats) }}% de réussite</span>
+                  <span class="pe-tl-pct"
+                    >{{ pctFor(stats) }}% {{ ts.t('passeportEleve.deReussite') }}</span
+                  >
                 }
               </div>
 
@@ -137,10 +155,12 @@
              PAGE 3 — Compétences acquises par domaine
         ══════════════════════════════════════════════════════════════ -->
         <div class="pe-page pe-page--competences">
-          <h2 class="pe-section-title pe-section-title--green">🎯 Ce que j'ai appris</h2>
+          <h2 class="pe-section-title pe-section-title--green">
+            🎯 {{ ts.t('passeportEleve.ceQueJaiAppris') }}
+          </h2>
 
           @if (byDomaine().length === 0) {
-            <p class="pe-empty">Aucune compétence acquise enregistrée pour cette année.</p>
+            <p class="pe-empty">{{ ts.t('passeportEleve.aucuneCompetence') }}</p>
           } @else {
             <div class="pe-domains">
               @for (d of byDomaine(); track d.domaine) {
@@ -168,19 +188,19 @@
         ══════════════════════════════════════════════════════════════ -->
         <div class="pe-page pe-page--appreciations">
           <h2 class="pe-section-title pe-section-title--amber">
-            💬 Ce que mes enseignant(e)s ont dit
+            💬 {{ ts.t('passeportEleve.ceQueMesEnseignants') }}
           </h2>
 
           @let hasAny = appreciations().length > 0;
 
           @if (!hasAny) {
-            <p class="pe-empty">Aucune appréciation enregistrée pour cette année.</p>
+            <p class="pe-empty">{{ ts.t('passeportEleve.aucuneAppreciation') }}</p>
           } @else {
             <div class="pe-appreciations">
               @for (p of periods; track p.key) {
                 @if (apprecForPeriod(p.key); as apprec) {
                   <div class="pe-apprec-block">
-                    <div class="pe-apprec-period">{{ p.label }} · {{ p.range }}</div>
+                    <div class="pe-apprec-period">{{ periodLabel(p.key) }} · {{ p.range }}</div>
                     <blockquote class="pe-apprec-quote">
                       <span class="pe-apprec-guillemet">«</span>
                       {{ apprec.texte }}
@@ -196,12 +216,17 @@
           <div class="pe-closing">
             <div class="pe-closing__stars" aria-hidden="true">✦ ✦ ✦</div>
             <p class="pe-closing__message">
-              Bravo {{ prenom }} pour cette belle année !<br />
-              <span>Toute l'équipe de LadoniSô est fière de toi.</span>
+              {{ ts.t('passeportEleve.bravo') }} {{ prenom }} {{ ts.t('passeportEleve.belleAnnee')
+              }}<br />
+              <span>{{ ts.t('passeportEleve.equipeFiere') }}</span>
             </p>
             <div class="pe-closing__sig-row">
-              <div class="pe-sig-box"><span>Signature du directeur</span></div>
-              <div class="pe-sig-box"><span>Signature des parents</span></div>
+              <div class="pe-sig-box">
+                <span>{{ ts.t('passeportEleve.signatureDirecteur') }}</span>
+              </div>
+              <div class="pe-sig-box">
+                <span>{{ ts.t('bulletin.signatureParents') }}</span>
+              </div>
             </div>
           </div>
         </div>

@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 import { TokenStorageService } from './token-storage.service';
 import { ChatSocketService } from '../services/chat-socket.service';
@@ -43,6 +43,8 @@ describe('AuthService', () => {
         provideRouter([
           { path: 'login', component: StubComponent },
           { path: 'login/ministere', component: StubComponent },
+          { path: 'login/ecole/:schoolId', component: StubComponent },
+          { path: 'super-admin/login', component: StubComponent },
           { path: 'eleves', component: StubComponent },
           { path: 'dashboard', component: StubComponent },
           { path: 'supervision', component: StubComponent },
@@ -117,6 +119,58 @@ describe('AuthService', () => {
 
       expect(tokenStorage.getAccessToken()).toBeNull();
       expect(service.isAuthenticated()).toBe(false);
+    });
+
+    it('renvoie un SUPER_ADMIN vers /super-admin/login (pas /login/ministere)', () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigate');
+      const superAdminJwt =
+        'eyJhbGciOiJIUzI1NiJ9.' +
+        btoa(
+          JSON.stringify({
+            sub: 'uid-sa',
+            email: 'sa@test.com',
+            realm_access: { roles: ['SUPER_ADMIN'] },
+          }),
+        ).replace(/=/g, '') +
+        '.signature';
+      tokenStorage.setTokens(superAdminJwt, 'ref-token');
+      service['_currentUser'].set(service['decodeUser'](superAdminJwt));
+
+      service.logout();
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
+      req.flush({});
+
+      expect(navigateSpy).toHaveBeenCalledWith(['/super-admin/login'], { replaceUrl: true });
+    });
+
+    it('renvoie un compte école vers /login/ecole/:schoolId', () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigate');
+      const ecoleJwt =
+        'eyJhbGciOiJIUzI1NiJ9.' +
+        btoa(
+          JSON.stringify({
+            sub: 'uid-dir',
+            email: 'dir@test.com',
+            realm_access: { roles: ['DIRECTEUR'] },
+            ecole_id: 'ecole-abc',
+          }),
+        ).replace(/=/g, '') +
+        '.signature';
+      tokenStorage.setTokens(ecoleJwt, 'ref-token');
+      service['_currentUser'].set(service['decodeUser'](ecoleJwt));
+
+      service.logout();
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
+      req.flush({});
+
+      expect(navigateSpy).toHaveBeenCalledWith(
+        ['/login/ecole', 'ecole-abc'],
+        expect.objectContaining({ replaceUrl: true }),
+      );
     });
   });
 

@@ -48,7 +48,7 @@ export class SuperAdminLoginComponent {
 
   private errorMessage(err: unknown): string {
     if (err instanceof HttpErrorResponse) {
-      if (err.status === 0) return "Impossible de joindre le backend.";
+      if (err.status === 0) return 'Impossible de joindre le backend.';
       if (err.status === 401) return 'Identifiants super-admin invalides.';
       if (err.status === 403) return 'Ce compte ne peut pas utiliser le portail super-admin.';
       const message = this.backendMessage(err);

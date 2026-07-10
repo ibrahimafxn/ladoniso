@@ -16,6 +16,13 @@
   min-height: 100vh;
   min-height: 100dvh;
   min-width: 0;
+  /* Repeint le fond au niveau de .app-body (et non plus seulement :host) :
+     c'est ICI que vivent les surcharges par école (--app-body--jin-school,
+     --app-body--hills-view). Sans cette ligne, ces surcharges de
+     --color-bg ne s'appliquaient qu'aux variables, jamais au fond
+     réellement peint — qui restait celui hérité de :host (thème global /
+     mode sombre), d'où les bandes noires visibles autour du contenu. */
+  background: var(--color-bg);
 }
 
 /* ============================================================

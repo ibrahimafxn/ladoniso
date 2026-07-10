@@ -55,7 +55,11 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
         { provide: getModelToken(User.name), useValue: userModel },
         {
           provide: getModelToken(School.name),
-          useValue: { findById: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }) },
+          useValue: {
+            findById: jest
+              .fn()
+              .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+          },
         },
         { provide: JwtService, useValue: jwtService },
         {
@@ -151,12 +155,14 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
     expect(blocklist.revokeAllForUser).toHaveBeenCalledWith('user-42');
   });
 
-  it('revokeAllForUser : un ADMIN peut révoquer un compte de sa propre école', async () => {
-    await svc.revokeAllForUser('user-1', {
-      roles: ['ADMIN'],
-      ecoleId: 'ecole-1',
-    });
-    expect(blocklist.revokeAllForUser).toHaveBeenCalledWith('user-1');
+  it('revokeAllForUser SEC-FIX : un ADMIN ne peut pas révoquer globalement les sessions', async () => {
+    await expect(
+      svc.revokeAllForUser('user-1', {
+        roles: ['ADMIN'],
+        ecoleId: 'ecole-1',
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(blocklist.revokeAllForUser).not.toHaveBeenCalled();
   });
 
   it("revokeAllForUser SEC-FIX : un ADMIN ne peut pas révoquer un compte d'une autre école", async () => {
