@@ -1,8 +1,10 @@
 <div class="page-container np-page profil-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">Profil</h1>
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('profil.titre') }}</h1>
       <button
         type="button"
         class="np-appbar__action np-appbar__action--bold"
@@ -15,8 +17,8 @@
   </header>
 
   <div class="np-large-title premium-page-header" data-page-icon="👤">
-    <h1>Mon profil</h1>
-    <p>Informations personnelles et préférences de notification</p>
+    <h1>{{ ts.t('profil.monProfil') }}</h1>
+    <p>{{ ts.t('profil.sousTitre') }}</p>
   </div>
 
   @if (user(); as u) {
@@ -26,7 +28,7 @@
       <h2 class="np-hero__title">
         {{ u.prenom ?? '' }} {{ u.nom ?? '' }}
         @if (!u.prenom && !u.nom) {
-          <em>Nom non renseigné</em>
+          <em>{{ ts.t('profil.nomNonRenseigne') }}</em>
         }
       </h2>
       <p class="np-hero__subtitle">{{ u.email }}</p>
@@ -35,11 +37,11 @@
 
     <!-- SMS -->
     <section class="np-section">
-      <div class="np-section__header">Notifications SMS</div>
+      <div class="np-section__header">{{ ts.t('smsSettings.title') }}</div>
       <div class="np-list">
         <div class="np-row">
           <div class="np-row__body">
-            <span class="np-row__title">Numéro de téléphone</span>
+            <span class="np-row__title">{{ ts.t('profil.numeroTelephone') }}</span>
           </div>
           <input
             type="tel"
@@ -53,8 +55,8 @@
 
         <label class="np-row">
           <div class="np-row__body">
-            <span class="np-row__title">Recevoir les alertes SMS</span>
-            <span class="np-row__subtitle">Absences, bulletins, messages importants</span>
+            <span class="np-row__title">{{ ts.t('profil.recevoirAlertes') }}</span>
+            <span class="np-row__subtitle">{{ ts.t('profil.recevoirAlertesSous') }}</span>
           </div>
           <span class="np-toggle">
             <input type="checkbox" [checked]="smsOptIn()" (change)="smsOptIn.set(!smsOptIn())" />
@@ -62,54 +64,54 @@
           </span>
         </label>
       </div>
-      <div class="np-section__footer">Format international recommandé : +225 07 XX XX XX XX</div>
+      <div class="np-section__footer">{{ ts.t('profil.formatInternational') }}</div>
 
       @if (!telephone() && smsOptIn()) {
         <div class="np-section__footer profil-warning">
-          Ajoutez un numéro de téléphone pour recevoir les SMS.
+          {{ ts.t('profil.ajoutezNumero') }}
         </div>
       }
     </section>
 
     <!-- Sécurité -->
     <section class="np-section">
-      <div class="np-section__header">Sécurité</div>
+      <div class="np-section__header">{{ ts.t('securiteMfa.title') }}</div>
       <div class="np-list">
         <div class="np-row">
           <span class="np-row__icon np-row__icon--gray">🔐</span>
           <div class="np-row__body">
-            <span class="np-row__title">Mot de passe</span>
-            <span class="np-row__subtitle">Géré par votre direction d'école</span>
+            <span class="np-row__title">{{ ts.t('profil.motDePasse') }}</span>
+            <span class="np-row__subtitle">{{ ts.t('profil.gereParDirection') }}</span>
           </div>
         </div>
         <a class="np-row" routerLink="/securite/mfa">
           <span class="np-row__icon np-row__icon--green">🛡</span>
           <div class="np-row__body">
-            <span class="np-row__title">Double authentification</span>
+            <span class="np-row__title">{{ ts.t('securiteMfa.heroTitle') }}</span>
           </div>
           <span class="np-row__chevron"></span>
         </a>
       </div>
       <div class="np-section__footer">
-        Pour changer votre mot de passe, contactez votre directeur d'école.
+        {{ ts.t('profil.changerMotDePasse') }}
       </div>
     </section>
 
     <!-- Confidentialité -->
     <section class="np-section">
-      <div class="np-section__header">Confidentialité</div>
+      <div class="np-section__header">{{ ts.t('profil.confidentialite') }}</div>
       <div class="np-list">
         <a class="np-row" routerLink="/consentements">
           <span class="np-row__icon np-row__icon--blue">📄</span>
           <div class="np-row__body">
-            <span class="np-row__title">Consentements et données</span>
+            <span class="np-row__title">{{ ts.t('nav.consentements') }}</span>
           </div>
           <span class="np-row__chevron"></span>
         </a>
         <a class="np-row" routerLink="/notifications/preferences">
           <span class="np-row__icon np-row__icon--orange">🔔</span>
           <div class="np-row__body">
-            <span class="np-row__title">Préférences de notification</span>
+            <span class="np-row__title">{{ ts.t('profil.preferencesNotif') }}</span>
           </div>
           <span class="np-row__chevron"></span>
         </a>

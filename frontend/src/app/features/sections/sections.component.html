@@ -40,8 +40,8 @@
             [value]="niveau()"
             (change)="niveau.set($any($event.target).value); serie.set('')"
           >
-            @for (group of visibleNiveauFilterGroups(); track group.label) {
-              <optgroup [label]="group.label">
+            @for (group of visibleNiveauFilterGroups(); track group.cycle) {
+              <optgroup [label]="groupLabel(group.cycle)">
                 @for (n of group.niveaux; track n) {
                   <option [value]="n">{{ n }}</option>
                 }
@@ -51,9 +51,9 @@
         </div>
         @if (isLyceeNiveau(niveau())) {
           <div class="form-group">
-            <label>Série</label>
+            <label>{{ ts.t('sectionsPage.serie') }}</label>
             <select [value]="serie()" (change)="serie.set($any($event.target).value)">
-              <option value="">Sans série</option>
+              <option value="">{{ ts.t('sectionsPage.sansSerie') }}</option>
               @for (s of serieOptions; track s) {
                 <option [value]="s">{{ s }}</option>
               }
@@ -116,8 +116,8 @@
       >
         {{ ts.t('sections.toutes') }}
       </button>
-      @for (group of visibleNiveauFilterGroups(); track group.label) {
-        <span class="niveau-pill-group">{{ group.label }}</span>
+      @for (group of visibleNiveauFilterGroups(); track group.cycle) {
+        <span class="niveau-pill-group">{{ groupLabel(group.cycle) }}</span>
         @for (n of group.niveaux; track n) {
           <button
             class="niveau-pill niveau-pill--{{ n | lowercase }}"
@@ -382,12 +382,10 @@
                         >{{ cycleLabel(section) }} : suivi par cours, évaluations et
                         bulletins.</strong
                       >
-                      <span
-                        >Les compétences détaillées sont réservées au référentiel maternelle.</span
-                      >
+                      <span>{{ ts.t('sectionsPage.competencesMaternelle') }}</span>
                       <div class="secondary-note-actions">
-                        <a routerLink="/evaluations">Évaluations</a>
-                        <a routerLink="/emploi-du-temps">Emploi du temps</a>
+                        <a routerLink="/evaluations">{{ ts.t('evaluations.titre') }}</a>
+                        <a routerLink="/emploi-du-temps">{{ ts.t('nav.emploiDuTemps') }}</a>
                       </div>
                     </div>
                   } @else if (detailCompetences().length > 0) {

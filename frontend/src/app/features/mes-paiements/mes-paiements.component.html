@@ -1,15 +1,17 @@
 <div class="page-container np-page mes-paiements">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">Paiements</h1>
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('mesPaiements.titre') }}</h1>
       <span class="np-appbar__action"></span>
     </div>
   </header>
 
   <div class="np-large-title premium-page-header" data-page-icon="💳">
-    <h1>Mes paiements</h1>
-    <p>Frais de scolarité — Orange Money · MTN · Wave · Moov via CinetPay</p>
+    <h1>{{ ts.t('mesPaiements.mesPaiements') }}</h1>
+    <p>{{ ts.t('mesPaiements.sousTitre') }}</p>
   </div>
 
   @if (error()) {
@@ -21,7 +23,7 @@
   <!-- Enfants -->
   @if (eleves().length > 1) {
     <section class="np-section">
-      <div class="np-section__header">Mes enfants</div>
+      <div class="np-section__header">{{ ts.t('mesPaiements.mesEnfants') }}</div>
       <div class="pay-chips-wrap">
         <div class="pay-chips">
           @for (e of eleves(); track e._id) {
@@ -40,14 +42,16 @@
 
   @if (selectedEleve()) {
     <section class="np-section">
-      <div class="np-section__header">Frais à régler — {{ eleveLabel(selectedEleve()) }}</div>
+      <div class="np-section__header">
+        {{ ts.t('mesPaiements.fraisARegler') }} — {{ eleveLabel(selectedEleve()) }}
+      </div>
 
       @if (loading()) {
-        <p class="np-loading">Chargement…</p>
+        <p class="np-loading">{{ ts.t('common.loading') }}</p>
       } @else if (fraisAPayer().length === 0) {
         <div class="np-empty">
           <div class="np-empty__icon">✓</div>
-          <p>Aucun frais en attente.</p>
+          <p>{{ ts.t('mesPaiements.aucunFrais') }}</p>
         </div>
       } @else {
         <div class="np-list">
@@ -62,7 +66,7 @@
               <div class="np-row__body">
                 <span class="np-row__title">{{ f.libelle }}</span>
                 <span class="np-row__subtitle">
-                  {{ f.type }} · Restant
+                  {{ typeLabel(f.type) }} · {{ ts.t('frais.restant') }}
                   <strong>{{ f.montantDu - f.montantPaye | number: '1.0-0' }} FCFA</strong>
                 </span>
               </div>
@@ -71,7 +75,7 @@
                 [class.np-badge--red]="f.statut === 'IMPAYE'"
                 [class.np-badge--orange]="f.statut === 'PARTIEL'"
               >
-                {{ f.statut }}
+                {{ statutFraisLabel(f.statut) }}
               </span>
             </label>
           }
@@ -81,10 +85,10 @@
 
     @if (fraisAPayer().length > 0) {
       <section class="np-section">
-        <div class="np-section__header">Paiement Mobile Money</div>
+        <div class="np-section__header">{{ ts.t('mesPaiements.paiementMobile') }}</div>
         <div class="np-list">
           <div class="np-field">
-            <span class="np-field__label">Téléphone</span>
+            <span class="np-field__label">{{ ts.t('importEnseignants.colTelephone') }}</span>
             <input
               type="tel"
               inputmode="tel"
@@ -95,7 +99,7 @@
           </div>
           <div class="np-row pay-total">
             <div class="np-row__body">
-              <span class="np-row__title">Total à payer</span>
+              <span class="np-row__title">{{ ts.t('mesPaiements.totalAPayer') }}</span>
             </div>
             <span class="pay-total__value">{{ totalSelectionne() | number: '1.0-0' }} FCFA</span>
           </div>
@@ -107,7 +111,11 @@
             [disabled]="initLoading() || totalSelectionne() === 0"
             (click)="payerMobile()"
           >
-            {{ initLoading() ? 'Redirection…' : '📱 Payer en Mobile Money' }}
+            {{
+              initLoading()
+                ? ts.t('abonnement.redirection')
+                : '📱 ' + ts.t('mesPaiements.payerMobile')
+            }}
           </button>
         </div>
       </section>
@@ -116,11 +124,11 @@
 
   <!-- Historique -->
   <section class="np-section">
-    <div class="np-section__header">Mes transactions</div>
+    <div class="np-section__header">{{ ts.t('mesPaiements.mesTransactions') }}</div>
     @if (historique().length === 0) {
       <div class="np-empty">
         <div class="np-empty__icon">💸</div>
-        <p>Aucune transaction pour le moment.</p>
+        <p>{{ ts.t('mesPaiements.aucuneTransaction') }}</p>
       </div>
     } @else {
       <div class="np-list">
@@ -132,7 +140,7 @@
               <span class="pay-ref">{{ h.transactionId }}</span>
             </div>
             <span class="np-badge" [class]="statutBadge(h.statut)">
-              {{ statutLabel[h.statut] }}
+              {{ statutTxLabel(h.statut) }}
             </span>
           </div>
         }

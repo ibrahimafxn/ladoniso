@@ -7,7 +7,9 @@
           ⬇ {{ ts.t('eleves.exportCsv') }}
         </button>
         @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
-          <a class="btn-secondary" routerLink="/import-eleves">⬆ Importer (Excel)</a>
+          <a class="btn-secondary" routerLink="/import-eleves"
+            >⬆ {{ ts.t('elevesListe.importerExcel') }}</a
+          >
           <button class="btn-primary" (click)="openForm()">
             + {{ ts.t('eleves.nouvelEleve') }}
           </button>
@@ -56,12 +58,12 @@
         <label>{{ ts.t('eleves.genre') }}</label>
         <select [value]="genre()" (change)="genre.set($any($event.target).value)">
           @for (g of genreOptions; track g) {
-            <option [value]="g">{{ g }}</option>
+            <option [value]="g">{{ genreLabel(g) }}</option>
           }
         </select>
       </div>
       <div class="form-group">
-        <label>Nationalité</label>
+        <label>{{ ts.t('elevesListe.nationalite') }}</label>
         <select [value]="nationalite()" (change)="nationalite.set($any($event.target).value)">
           @for (n of nationaliteOptions; track n.code) {
             <option [value]="n.code">{{ n.label }}</option>
@@ -73,7 +75,7 @@
             style="margin-top: 0.5rem"
             [value]="nationaliteAutre()"
             (input)="nationaliteAutre.set($any($event.target).value)"
-            placeholder="Précisez la nationalité"
+            [placeholder]="ts.t('elevesListe.preciserNationalite')"
           />
         }
       </div>
@@ -96,27 +98,33 @@
   @if (isEnseignant()) {
     <div class="section-filter-toggle">
       <button class="btn-secondary btn-sm" (click)="voirTousEleves.set(!voirTousEleves())">
-        {{ voirTousEleves() ? '👁️ Ma classe uniquement' : '👁️ Voir tous les élèves' }}
+        {{
+          voirTousEleves()
+            ? '👁️ ' + ts.t('elevesListe.maClasseUniquement')
+            : '👁️ ' + ts.t('elevesListe.voirTous')
+        }}
       </button>
       @if (!voirTousEleves()) {
-        <span class="filter-label">Affichage : ma classe</span>
+        <span class="filter-label">{{ ts.t('elevesListe.affichageMaClasse') }}</span>
       }
     </div>
   }
 
   <div class="filter-panel">
     <div class="filter-panel-header">
-      <h3>Filtre professionnel</h3>
-      <button class="btn-tertiary btn-sm" (click)="resetAdvancedFilters()">Effacer</button>
+      <h3>{{ ts.t('elevesListe.filtreProfessionnel') }}</h3>
+      <button class="btn-tertiary btn-sm" (click)="resetAdvancedFilters()">
+        {{ ts.t('elevesListe.effacer') }}
+      </button>
     </div>
     <div class="filter-grid">
       <div class="form-group">
-        <label>Nationalité</label>
+        <label>{{ ts.t('elevesListe.nationalite') }}</label>
         <select
           [value]="filterNationalite()"
           (change)="filterNationalite.set($any($event.target).value); page.set(1)"
         >
-          <option value="">Toutes</option>
+          <option value="">{{ ts.t('elevesListe.toutes') }}</option>
           @for (n of nationaliteOptions; track n.code) {
             <option [value]="n.code">{{ n.label }}</option>
           }
@@ -124,20 +132,20 @@
       </div>
 
       <div class="form-group">
-        <label>Genre</label>
+        <label>{{ ts.t('eleves.genre') }}</label>
         <select
           [value]="filterGenre()"
           (change)="filterGenre.set($any($event.target).value); page.set(1)"
         >
-          <option value="">Tous</option>
+          <option value="">{{ ts.t('frais.filtreTous') }}</option>
           @for (g of genreOptions; track g) {
-            <option [value]="g">{{ g }}</option>
+            <option [value]="g">{{ genreLabel(g) }}</option>
           }
         </select>
       </div>
 
       <div class="form-group">
-        <label>Date de naissance (de)</label>
+        <label>{{ ts.t('elevesListe.dateNaissanceDe') }}</label>
         <input
           type="date"
           [value]="filterDateNaissanceFrom()"
@@ -146,7 +154,7 @@
       </div>
 
       <div class="form-group">
-        <label>Date de naissance (à)</label>
+        <label>{{ ts.t('elevesListe.dateNaissanceA') }}</label>
         <input
           type="date"
           [value]="filterDateNaissanceTo()"
@@ -241,7 +249,7 @@
       <app-section-accordion
         [groups]="sectionAccordionGroups()"
         storageKey="eleves.sections.open"
-        controlsLabel="Sections élèves"
+        [controlsLabel]="ts.t('elevesListe.sectionsEleves')"
         [contentTemplate]="elevesSectionTpl"
       />
 

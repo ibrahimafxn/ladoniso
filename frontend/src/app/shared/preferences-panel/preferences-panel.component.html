@@ -102,8 +102,8 @@
       @if (showBulletinSettings()) {
         <section class="preferences-section">
           <div class="preferences-section__head">
-            <h3>Bulletins &amp; évaluation</h3>
-            <p>Réglages du bulletin de compétences (APC).</p>
+            <h3>{{ ts.t('preferencesPanel.bulletinsTitre') }}</h3>
+            <p>{{ ts.t('preferencesPanel.bulletinsSousTitre') }}</p>
           </div>
 
           <label class="preferences-toggle">
@@ -113,12 +113,11 @@
               (change)="setBulletinDecision($any($event.target).checked)"
             />
             <span></span>
-            <strong>Proposer une décision de fin d'année</strong>
+            <strong>{{ ts.t('preferencesPanel.proposerDecision') }}</strong>
           </label>
           <p class="preferences-hint">
-            Affiche au 3<sup>e</sup> trimestre une proposition « Admis / Maintenu » calculée sur les
-            compétences acquises. Reste une proposition — la décision appartient au conseil des
-            maîtres.
+            {{ ts.t('preferencesPanel.decisionHint1') }} 3<sup>e</sup>
+            {{ ts.t('preferencesPanel.decisionHint2') }}
           </p>
         </section>
       }

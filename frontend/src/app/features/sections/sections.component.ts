@@ -55,11 +55,15 @@ export class SectionsComponent implements OnInit {
   filterNiveau = signal<string>('');
   readonly niveauxParCycle = NIVEAUX_PAR_CYCLE;
   readonly niveauFilterGroups = [
-    { label: 'Maternelle', niveaux: NIVEAUX_PAR_CYCLE.maternelle },
-    { label: 'Primaire', niveaux: NIVEAUX_PAR_CYCLE.primaire },
-    { label: 'Collège', niveaux: NIVEAUX_PAR_CYCLE.college },
-    { label: 'Lycée', niveaux: NIVEAUX_PAR_CYCLE.lycee },
+    { cycle: 'maternelle' as const, niveaux: NIVEAUX_PAR_CYCLE.maternelle },
+    { cycle: 'primaire' as const, niveaux: NIVEAUX_PAR_CYCLE.primaire },
+    { cycle: 'college' as const, niveaux: NIVEAUX_PAR_CYCLE.college },
+    { cycle: 'lycee' as const, niveaux: NIVEAUX_PAR_CYCLE.lycee },
   ];
+
+  groupLabel(cycle: string): string {
+    return this.ts.t(`parametresEcole.types.${cycle}`);
+  }
   readonly allowedCycles = computed(() => {
     const type = this.ecole()?.typeEtablissement;
     if (type === 'prescolaire' || type === 'maternelle') return ['maternelle'] as const;
@@ -71,9 +75,7 @@ export class SectionsComponent implements OnInit {
   });
   readonly visibleNiveauFilterGroups = computed(() => {
     const cycles = this.allowedCycles() as readonly string[];
-    return this.niveauFilterGroups.filter((group) =>
-      cycles.includes(this.cycleForGroup(group.label)),
-    );
+    return this.niveauFilterGroups.filter((group) => cycles.includes(group.cycle));
   });
   readonly niveauFilterOptions: NiveauSection[] = [
     ...NIVEAUX_PAR_CYCLE.maternelle,
@@ -151,11 +153,7 @@ export class SectionsComponent implements OnInit {
   }
 
   cycleLabel(section: Section): string {
-    const cycle = NIVEAU_TO_CYCLE[section.niveau];
-    if (cycle === 'lycee') return 'Lycée';
-    if (cycle === 'college') return 'Collège';
-    if (cycle === 'primaire') return 'Primaire';
-    return 'Maternelle';
+    return this.ts.t(`parametresEcole.types.${NIVEAU_TO_CYCLE[section.niveau]}`);
   }
 
   ngOnInit(): void {
@@ -185,18 +183,8 @@ export class SectionsComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (data) => this.sections.set(data),
-        error: () => this.error.set('Impossible de charger les sections.'),
+        error: () => this.error.set(this.ts.t('sectionsPage.erreurChargement')),
       });
-  }
-
-  cycleForGroup(label: string) {
-    return label === 'Maternelle'
-      ? 'maternelle'
-      : label === 'Primaire'
-        ? 'primaire'
-        : label === 'Collège'
-          ? 'college'
-          : 'lycee';
   }
 
   allowedNiveaux(): NiveauSection[] {
@@ -282,12 +270,12 @@ export class SectionsComponent implements OnInit {
   async createSection(): Promise<void> {
     if (!this.nom()) return;
     if (!this.isNiveauAllowed(this.niveau())) {
-      this.error.set("Ce niveau n'est pas compatible avec le type de l'établissement.");
+      this.error.set(this.ts.t('sectionsPage.errNiveauIncompatible'));
       return;
     }
     const ok = await this.confirmSvc.confirm({
-      title: 'Créer une section',
-      message: `Créer la section "${this.nom()}" (${this.niveau()}) ?`,
+      title: this.ts.t('sectionsPage.creerSection'),
+      message: `${this.ts.t('sectionsPage.confirmCreer')} "${this.nom()}" (${this.niveau()}) ?`,
     });
     if (!ok) return;
 
@@ -307,14 +295,14 @@ export class SectionsComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
-          this.success.set('Section créée.');
+          this.success.set(this.ts.t('sectionsPage.succesCreee'));
           this.nom.set('');
           this.serie.set('');
           this.ensureValidSectionLevel();
           this.showForm.set(false);
           this.loadSections();
         },
-        error: () => this.error.set('Impossible de créer la section.'),
+        error: () => this.error.set(this.ts.t('sectionsPage.erreurCreer')),
       });
   }
 
@@ -322,17 +310,17 @@ export class SectionsComponent implements OnInit {
     this.sectionsApi.update(section._id, { enseignantId: enseignantId || undefined }).subscribe({
       next: (updated) => {
         this.sections.update((list) => list.map((s) => (s._id === updated._id ? updated : s)));
-        this.success.set('Enseignant affecté.');
+        this.success.set(this.ts.t('sectionsPage.succesAffecte'));
       },
-      error: () => this.error.set("Impossible d'affecter l'enseignant."),
+      error: () => this.error.set(this.ts.t('sectionsPage.erreurAffecter')),
     });
   }
 
   async removeSection(id: string): Promise<void> {
     const ok = await this.confirmSvc.confirm({
-      title: 'Supprimer la section',
-      message: 'Supprimer définitivement cette section ?',
-      confirmLabel: 'Supprimer',
+      title: this.ts.t('sectionsPage.supprimerSection'),
+      message: this.ts.t('sectionsPage.confirmSupprimer'),
+      confirmLabel: this.ts.t('common.delete'),
       type: 'danger',
     });
     if (!ok) return;

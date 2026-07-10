@@ -3,9 +3,9 @@
     <div class="agenda-hero__identity">
       <div class="agenda-hero__icon" aria-hidden="true">📅</div>
       <div class="agenda-hero__copy">
-        <span class="agenda-hero__eyebrow">Vie de l’établissement</span>
+        <span class="agenda-hero__eyebrow">{{ ts.t('agendaPage.vieEtablissement') }}</span>
         <h1>{{ ts.t('agenda.title') }}</h1>
-        <p>Retrouvez les rendez-vous, activités et informations importantes de l’école.</p>
+        <p>{{ ts.t('agendaPage.sousTitre') }}</p>
       </div>
     </div>
     <div class="agenda-hero__actions">
@@ -37,7 +37,7 @@
     <section class="evenement-form">
       <div class="agenda-form-heading">
         <div>
-          <span class="agenda-form-heading__eyebrow">Publication</span>
+          <span class="agenda-form-heading__eyebrow">{{ ts.t('agendaPage.publication') }}</span>
           <h2>
             {{ editingId() ? ts.t('agenda.modifierEvenement') : ts.t('agenda.nouvelEvenement') }}
           </h2>
@@ -46,7 +46,7 @@
           class="agenda-form-close"
           type="button"
           (click)="showForm.set(false)"
-          aria-label="Fermer le formulaire"
+          [attr.aria-label]="ts.t('agendaPage.fermerFormulaire')"
         >
           ×
         </button>
@@ -54,10 +54,9 @@
 
       <div class="agenda-creator-intro">
         <div class="agenda-creator-intro__copy">
-          <strong>Publiez un événement comme une vraie annonce école-famille</strong>
+          <strong>{{ ts.t('agendaPage.publiezEvenement') }}</strong>
           <p>
-            Rédigez avec des repères visuels, des émojis utiles et un aperçu mobile avant
-            publication.
+            {{ ts.t('agendaPage.redigezAvec') }}
           </p>
         </div>
       </div>
@@ -160,7 +159,7 @@
       </div>
 
       <div class="form-group">
-        <label>Image liée à l’événement</label>
+        <label>{{ ts.t('agendaPage.imageLiee') }}</label>
         <div class="agenda-cover-upload">
           <label class="agenda-cover-upload__picker">
             <input
@@ -168,18 +167,20 @@
               accept="image/jpeg,image/png,image/webp"
               (change)="onCoverSelected($event)"
             />
-            <span>{{ coverUploading() ? 'Envoi…' : 'Choisir une image' }}</span>
+            <span>{{
+              coverUploading() ? ts.t('agendaPage.envoi') : ts.t('agendaPage.choisirImage')
+            }}</span>
           </label>
           @if (coverPreviewUrl()) {
             <div class="agenda-cover-upload__preview">
               <img [src]="coverPreviewUrl()!" [alt]="previewTitle()" />
               <button type="button" class="btn-secondary" (click)="removeCover()">
-                Retirer l’image
+                {{ ts.t('agendaPage.retirerImage') }}
               </button>
             </div>
           } @else {
             <p class="agenda-cover-upload__hint">
-              Une belle couverture améliore fortement la lecture du post dans l’agenda parent.
+              {{ ts.t('agendaPage.couvertureHint') }}
             </p>
           }
         </div>
@@ -226,7 +227,7 @@
             }
           } @else {
             <p class="agenda-preview-card__placeholder">
-              L’aperçu de votre publication apparaîtra ici au fur et à mesure de la saisie.
+              {{ ts.t('agendaPage.apercuPlaceholder') }}
             </p>
           }
         </div>
@@ -255,7 +256,7 @@
   }
 
   <!-- Barre de recherche + filtre type -->
-  <section class="agenda-toolbar" aria-label="Recherche et filtres">
+  <section class="agenda-toolbar" [attr.aria-label]="ts.t('agendaPage.rechercheFiltres')">
     <label class="search-bar">
       <span class="search-bar__icon" aria-hidden="true"></span>
       <input
@@ -375,7 +376,7 @@
                 : ts.t('agenda.aucunEvenement')
             }}
           </strong>
-          <p>Les prochains rendez-vous apparaîtront ici.</p>
+          <p>{{ ts.t('agendaPage.prochainsRdv') }}</p>
         </div>
       }
     }

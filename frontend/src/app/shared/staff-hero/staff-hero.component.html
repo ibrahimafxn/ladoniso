@@ -60,7 +60,7 @@
           @if (schoolLogoUrl(); as logoUrl) {
             <img [src]="logoUrl" [alt]="schoolName()" />
           }
-          <span>Direction</span>
+          <span>{{ ts.t('staffHero.direction') }}</span>
         </div>
       } @else {
         <div class="sh-mascot sh-mascot--left">{{ mascotLeft }}</div>
@@ -96,9 +96,9 @@
           <span></span><span></span><span></span><span></span>
         </div>
       } @else if (isSchoolAdmin) {
-        <div class="sh-admin-trust" aria-label="Connexion sécurisée">
-          <span><i></i> École connectée</span>
-          <small>Pilotage sécurisé</small>
+        <div class="sh-admin-trust" [attr.aria-label]="ts.t('login.formKicker')">
+          <span><i></i> {{ ts.t('staffHero.ecoleConnectee') }}</span>
+          <small>{{ ts.t('staffHero.pilotageSecurise') }}</small>
         </div>
       } @else {
         <div class="sh-mascot sh-mascot--right">{{ mascotRight }}</div>

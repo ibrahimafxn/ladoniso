@@ -10,14 +10,7 @@ import {
 } from '../../core/services/paiements-mobile-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
-
-const STATUT_LABEL: Record<string, string> = {
-  pending: 'En attente',
-  success: 'Succès',
-  failed: 'Échec',
-  cancelled: 'Annulé',
-  expired: 'Expiré',
-};
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-mes-paiements',
@@ -27,6 +20,7 @@ const STATUT_LABEL: Record<string, string> = {
   styleUrls: ['./mes-paiements.component.scss'],
 })
 export class MesPaiementsComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private fraisApi = inject(FraisApiService);
   private elevesApi = inject(ElevesApiService);
   private paiementsMobile = inject(PaiementsMobileApiService);
@@ -38,7 +32,26 @@ export class MesPaiementsComponent implements OnInit {
   }
   private confirm = inject(ConfirmService);
 
-  readonly statutLabel = STATUT_LABEL;
+  private locale(): string {
+    return { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
+  }
+
+  typeLabel(t: string): string {
+    return this.tOr(`frais.types.${t}`, t);
+  }
+
+  statutFraisLabel(s: string): string {
+    return this.tOr(`frais.statuts.${s}`, s);
+  }
+
+  statutTxLabel(s: string): string {
+    return this.tOr(`mesPaiements.statutsTx.${s}`, s);
+  }
+
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
+  }
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly userId = this.auth.currentUser()?.userId ?? '';
 
@@ -98,7 +111,7 @@ export class MesPaiementsComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ({ frais }) => this.fraisList.set(frais),
-        error: () => this.error.set('Impossible de charger les frais.'),
+        error: () => this.error.set(this.ts.t('mesPaiements.erreurChargement')),
       });
   }
 
@@ -121,21 +134,21 @@ export class MesPaiementsComponent implements OnInit {
   async payerMobile(): Promise<void> {
     const set = this.selectedFraisIds();
     if (set.size === 0) {
-      this.error.set('Sélectionnez au moins un frais à régler.');
+      this.error.set(this.ts.t('mesPaiements.errSelection'));
       return;
     }
     const tel = this.telephone().trim();
     if (!tel || tel.length < 8) {
-      this.error.set('Numéro Mobile Money invalide.');
+      this.error.set(this.ts.t('mesPaiements.errNumero'));
       return;
     }
 
     const ok = await this.confirm.confirm({
-      title: 'Confirmer le paiement Mobile Money',
+      title: this.ts.t('mesPaiements.confirmTitre'),
       message:
-        `Vous allez être redirigé vers CinetPay pour régler ${this.totalSelectionne().toLocaleString('fr-FR')} FCFA. ` +
-        `Mobile Money depuis le numéro ${tel}.`,
-      confirmLabel: 'Payer',
+        `${this.ts.t('mesPaiements.confirmMsg1')} ${this.totalSelectionne().toLocaleString(this.locale())} FCFA. ` +
+        `${this.ts.t('mesPaiements.confirmMsg2')} ${tel}.`,
+      confirmLabel: this.ts.t('mesPaiements.payer'),
     });
     if (!ok) return;
 
@@ -154,7 +167,7 @@ export class MesPaiementsComponent implements OnInit {
           window.location.assign(res.paymentUrl);
         },
         error: (err) => {
-          const msg = err?.error?.message ?? "Échec de l'initiation Mobile Money.";
+          const msg = err?.error?.message ?? this.ts.t('mesPaiements.erreurInitiation');
           this.error.set(msg);
         },
       });

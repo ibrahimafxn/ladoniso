@@ -40,7 +40,8 @@
     "indisponible": "Indisponible",
     "modeSombreDesactive": "Mode sombre désactivé",
     "sousTitreTutelle": "Autorité de tutelle",
-    "systemeEducatif": "Système éducatif ivoirien"
+    "systemeEducatif": "Système éducatif ivoirien",
+    "cabinetMinisteriel": "Cabinet Ministériel MENA-CI"
   },
   "menu": {
     "accueil": "Accueil",
@@ -2647,5 +2648,120 @@
     "belleAnnee": "pour cette belle année !",
     "equipeFiere": "Toute l'équipe de LadoniSô est fière de toi.",
     "signatureDirecteur": "Signature du directeur"
+  },
+  "sectionAccordion": {
+    "controles": "Contrôles des sections",
+    "toutDeplier": "Tout déplier",
+    "toutPlier": "Tout plier"
+  },
+  "staffHero": {
+    "direction": "Direction",
+    "ecoleConnectee": "École connectée",
+    "pilotageSecurise": "Pilotage sécurisé"
+  },
+  "preferencesPanel": {
+    "bulletinsTitre": "Bulletins & évaluation",
+    "bulletinsSousTitre": "Réglages du bulletin de compétences (APC).",
+    "proposerDecision": "Proposer une décision de fin d'année",
+    "decisionHint1": "Affiche au",
+    "decisionHint2": "trimestre une proposition « Admis / Maintenu » calculée sur les compétences acquises. Reste une proposition — la décision appartient au conseil des maîtres."
+  },
+  "profil": {
+    "titre": "Profil",
+    "monProfil": "Mon profil",
+    "sousTitre": "Informations personnelles et préférences de notification",
+    "nomNonRenseigne": "Nom non renseigné",
+    "numeroTelephone": "Numéro de téléphone",
+    "recevoirAlertes": "Recevoir les alertes SMS",
+    "recevoirAlertesSous": "Absences, bulletins, messages importants",
+    "formatInternational": "Format international recommandé : +225 07 XX XX XX XX",
+    "ajoutezNumero": "Ajoutez un numéro de téléphone pour recevoir les SMS.",
+    "motDePasse": "Mot de passe",
+    "gereParDirection": "Géré par votre direction d'école",
+    "changerMotDePasse": "Pour changer votre mot de passe, contactez votre directeur d'école.",
+    "confidentialite": "Confidentialité",
+    "preferencesNotif": "Préférences de notification",
+    "toastMaj": "Profil mis à jour.",
+    "toastErreur": "Erreur lors de la mise à jour.",
+    "roles": {
+      "PARENT": "Parent",
+      "ENSEIGNANT": "Enseignant",
+      "ATSEM": "ATSEM",
+      "DIRECTEUR": "Directeur",
+      "ADMIN": "Admin"
+    }
+  },
+  "mesPaiements": {
+    "titre": "Paiements",
+    "mesPaiements": "Mes paiements",
+    "sousTitre": "Frais de scolarité — Orange Money · MTN · Wave · Moov via CinetPay",
+    "mesEnfants": "Mes enfants",
+    "fraisARegler": "Frais à régler",
+    "aucunFrais": "Aucun frais en attente.",
+    "paiementMobile": "Paiement Mobile Money",
+    "totalAPayer": "Total à payer",
+    "payerMobile": "Payer en Mobile Money",
+    "mesTransactions": "Mes transactions",
+    "aucuneTransaction": "Aucune transaction pour le moment.",
+    "erreurChargement": "Impossible de charger les frais.",
+    "errSelection": "Sélectionnez au moins un frais à régler.",
+    "errNumero": "Numéro Mobile Money invalide.",
+    "confirmTitre": "Confirmer le paiement Mobile Money",
+    "confirmMsg1": "Vous allez être redirigé vers CinetPay pour régler",
+    "confirmMsg2": "Mobile Money depuis le numéro",
+    "payer": "Payer",
+    "erreurInitiation": "Échec de l'initiation Mobile Money.",
+    "statutsTx": {
+      "pending": "En attente",
+      "success": "Succès",
+      "failed": "Échec",
+      "cancelled": "Annulé",
+      "expired": "Expiré"
+    }
+  },
+  "sectionsPage": {
+    "serie": "Série",
+    "sansSerie": "Sans série",
+    "competencesMaternelle": "Les compétences détaillées sont réservées au référentiel maternelle.",
+    "erreurChargement": "Impossible de charger les sections.",
+    "errNiveauIncompatible": "Ce niveau n'est pas compatible avec le type de l'établissement.",
+    "creerSection": "Créer une section",
+    "confirmCreer": "Créer la section",
+    "succesCreee": "Section créée.",
+    "erreurCreer": "Impossible de créer la section.",
+    "succesAffecte": "Enseignant affecté.",
+    "erreurAffecter": "Impossible d'affecter l'enseignant.",
+    "supprimerSection": "Supprimer la section",
+    "confirmSupprimer": "Supprimer définitivement cette section ?"
+  },
+  "elevesListe": {
+    "importerExcel": "Importer (Excel)",
+    "nationalite": "Nationalité",
+    "preciserNationalite": "Précisez la nationalité",
+    "affichageMaClasse": "Affichage : ma classe",
+    "maClasseUniquement": "Ma classe uniquement",
+    "voirTous": "Voir tous les élèves",
+    "filtreProfessionnel": "Filtre professionnel",
+    "effacer": "Effacer",
+    "toutes": "Toutes",
+    "dateNaissanceDe": "Date de naissance (de)",
+    "dateNaissanceA": "Date de naissance (à)",
+    "sectionsEleves": "Sections élèves"
+  },
+  "agendaPage": {
+    "vieEtablissement": "Vie de l'établissement",
+    "sousTitre": "Retrouvez les rendez-vous, activités et informations importantes de l'école.",
+    "publication": "Publication",
+    "fermerFormulaire": "Fermer le formulaire",
+    "publiezEvenement": "Publiez un événement comme une vraie annonce école-famille",
+    "redigezAvec": "Rédigez avec des repères visuels, des émojis utiles et un aperçu mobile avant publication.",
+    "imageLiee": "Image liée à l'événement",
+    "envoi": "Envoi…",
+    "choisirImage": "Choisir une image",
+    "retirerImage": "Retirer l'image",
+    "couvertureHint": "Une belle couverture améliore fortement la lecture du post dans l'agenda parent.",
+    "apercuPlaceholder": "L'aperçu de votre publication apparaîtra ici au fur et à mesure de la saisie.",
+    "rechercheFiltres": "Recherche et filtres",
+    "prochainsRdv": "Les prochains rendez-vous apparaîtront ici."
   }
 }

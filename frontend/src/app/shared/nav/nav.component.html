@@ -35,7 +35,7 @@
       <div class="nav-brand-text">
         <span class="nav-school-name">{{ schoolBranding()?.nom || 'Donisô' }}</span>
         @if (isMena()) {
-          <span class="nav-school-sub">🇨🇮 Cabinet Ministériel MENA-CI</span>
+          <span class="nav-school-sub">🇨🇮 {{ ts.t('nav.cabinetMinisteriel') }}</span>
         } @else if (isSuperviseur()) {
           <span class="nav-school-sub">🛰️ {{ ts.t('nav.sousTitreTutelle') }}</span>
         } @else {

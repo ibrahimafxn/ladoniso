@@ -40,7 +40,8 @@
     "indisponible": "Unavailable",
     "modeSombreDesactive": "Dark mode disabled",
     "sousTitreTutelle": "Supervisory authority",
-    "systemeEducatif": "Ivorian education system"
+    "systemeEducatif": "Ivorian education system",
+    "cabinetMinisteriel": "MENA-CI Ministerial Office"
   },
   "menu": {
     "accueil": "Home",
@@ -2647,5 +2648,120 @@
     "belleAnnee": "for this great year!",
     "equipeFiere": "The whole LadoniSô team is proud of you.",
     "signatureDirecteur": "Principal's signature"
+  },
+  "sectionAccordion": {
+    "controles": "Section controls",
+    "toutDeplier": "Expand all",
+    "toutPlier": "Collapse all"
+  },
+  "staffHero": {
+    "direction": "Leadership",
+    "ecoleConnectee": "School connected",
+    "pilotageSecurise": "Secure steering"
+  },
+  "preferencesPanel": {
+    "bulletinsTitre": "Report cards & assessment",
+    "bulletinsSousTitre": "Skills report card (CBA) settings.",
+    "proposerDecision": "Propose an end-of-year decision",
+    "decisionHint1": "Shows, in the",
+    "decisionHint2": "term, a “Moves up / Repeats” proposal computed from the acquired skills. It remains a proposal — the decision belongs to the teachers' board."
+  },
+  "profil": {
+    "titre": "Profile",
+    "monProfil": "My profile",
+    "sousTitre": "Personal information and notification preferences",
+    "nomNonRenseigne": "Name not provided",
+    "numeroTelephone": "Phone number",
+    "recevoirAlertes": "Receive SMS alerts",
+    "recevoirAlertesSous": "Absences, report cards, important messages",
+    "formatInternational": "Recommended international format: +225 07 XX XX XX XX",
+    "ajoutezNumero": "Add a phone number to receive SMS.",
+    "motDePasse": "Password",
+    "gereParDirection": "Managed by your school leadership",
+    "changerMotDePasse": "To change your password, contact your head teacher.",
+    "confidentialite": "Privacy",
+    "preferencesNotif": "Notification preferences",
+    "toastMaj": "Profile updated.",
+    "toastErreur": "Something went wrong while updating.",
+    "roles": {
+      "PARENT": "Parent",
+      "ENSEIGNANT": "Teacher",
+      "ATSEM": "Teaching assistant",
+      "DIRECTEUR": "Head teacher",
+      "ADMIN": "Admin"
+    }
+  },
+  "mesPaiements": {
+    "titre": "Payments",
+    "mesPaiements": "My payments",
+    "sousTitre": "School fees — Orange Money · MTN · Wave · Moov via CinetPay",
+    "mesEnfants": "My children",
+    "fraisARegler": "Fees to pay",
+    "aucunFrais": "No pending fees.",
+    "paiementMobile": "Mobile Money payment",
+    "totalAPayer": "Total to pay",
+    "payerMobile": "Pay with Mobile Money",
+    "mesTransactions": "My transactions",
+    "aucuneTransaction": "No transaction yet.",
+    "erreurChargement": "Unable to load the fees.",
+    "errSelection": "Select at least one fee to pay.",
+    "errNumero": "Invalid Mobile Money number.",
+    "confirmTitre": "Confirm the Mobile Money payment",
+    "confirmMsg1": "You will be redirected to CinetPay to pay",
+    "confirmMsg2": "Mobile Money from the number",
+    "payer": "Pay",
+    "erreurInitiation": "Mobile Money could not be started.",
+    "statutsTx": {
+      "pending": "Pending",
+      "success": "Successful",
+      "failed": "Failed",
+      "cancelled": "Cancelled",
+      "expired": "Expired"
+    }
+  },
+  "sectionsPage": {
+    "serie": "Stream",
+    "sansSerie": "No stream",
+    "competencesMaternelle": "Detailed skills are reserved for the kindergarten curriculum.",
+    "erreurChargement": "Unable to load the classes.",
+    "errNiveauIncompatible": "This level is not compatible with the school type.",
+    "creerSection": "Create a class",
+    "confirmCreer": "Create the class",
+    "succesCreee": "Class created.",
+    "erreurCreer": "Unable to create the class.",
+    "succesAffecte": "Teacher assigned.",
+    "erreurAffecter": "Unable to assign the teacher.",
+    "supprimerSection": "Delete the class",
+    "confirmSupprimer": "Permanently delete this class?"
+  },
+  "elevesListe": {
+    "importerExcel": "Import (Excel)",
+    "nationalite": "Nationality",
+    "preciserNationalite": "Specify the nationality",
+    "affichageMaClasse": "Showing: my class",
+    "maClasseUniquement": "My class only",
+    "voirTous": "See all students",
+    "filtreProfessionnel": "Advanced filter",
+    "effacer": "Clear",
+    "toutes": "All",
+    "dateNaissanceDe": "Date of birth (from)",
+    "dateNaissanceA": "Date of birth (to)",
+    "sectionsEleves": "Student classes"
+  },
+  "agendaPage": {
+    "vieEtablissement": "School life",
+    "sousTitre": "Find the school's appointments, activities and important information.",
+    "publication": "Publishing",
+    "fermerFormulaire": "Close the form",
+    "publiezEvenement": "Publish an event like a real school-to-family announcement",
+    "redigezAvec": "Write with visual cues, helpful emojis and a mobile preview before publishing.",
+    "imageLiee": "Image linked to the event",
+    "envoi": "Uploading…",
+    "choisirImage": "Choose an image",
+    "retirerImage": "Remove the image",
+    "couvertureHint": "A nice cover greatly improves how the post reads in the parent agenda.",
+    "apercuPlaceholder": "Your post's preview will appear here as you type.",
+    "rechercheFiltres": "Search and filters",
+    "prochainsRdv": "Upcoming events will appear here."
   }
 }

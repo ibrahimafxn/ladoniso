@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, OnChanges, TemplateRef, signal } from '@angular/core';
+import { Component, Input, OnChanges, TemplateRef, signal, inject } from '@angular/core';
+import { TranslationService } from '../../core/services/translation.service';
 
 export interface SectionAccordionBadge {
   label: string;
@@ -23,11 +24,16 @@ export interface SectionAccordionGroup<T = unknown> {
   styleUrl: './section-accordion.component.scss',
 })
 export class SectionAccordionComponent<T = unknown> implements OnChanges {
+  readonly ts = inject(TranslationService);
   @Input({ required: true }) groups: SectionAccordionGroup<T>[] = [];
   @Input({ required: true }) contentTemplate!: TemplateRef<{ $implicit: SectionAccordionGroup<T> }>;
   @Input() storageKey = 'section-accordion-open';
   @Input() initiallyOpenFirst = true;
-  @Input() controlsLabel = 'Sections';
+  @Input() controlsLabel = '';
+
+  get resolvedControlsLabel(): string {
+    return this.controlsLabel || this.ts.t('nav.sections');
+  }
 
   readonly openIds = signal<Set<string>>(new Set());
 

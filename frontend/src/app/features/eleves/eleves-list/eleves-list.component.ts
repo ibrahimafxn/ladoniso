@@ -40,6 +40,11 @@ export class ElevesListComponent implements OnInit {
   private confirmSvc = inject(ConfirmService);
   readonly ts = inject(TranslationService);
 
+  genreLabel(g: string): string {
+    const slug = g === 'Fille' ? 'fille' : 'garcon';
+    return this.ts.t(`eleveDetail.genres.${slug}`);
+  }
+
   eleves = signal<Eleve[]>([]);
   sections = signal<Section[]>([]);
   loading = signal(false);

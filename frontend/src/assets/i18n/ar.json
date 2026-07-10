@@ -40,7 +40,8 @@
     "indisponible": "غير متاح",
     "modeSombreDesactive": "الوضع الداكن معطل",
     "sousTitreTutelle": "سلطة الوصاية",
-    "systemeEducatif": "النظام التعليمي الإيفواري"
+    "systemeEducatif": "النظام التعليمي الإيفواري",
+    "cabinetMinisteriel": "المكتب الوزاري MENA-CI"
   },
   "menu": {
     "accueil": "الرئيسية",
@@ -2647,5 +2648,120 @@
     "belleAnnee": "على هذا العام الجميل!",
     "equipeFiere": "كل فريق LadoniSô فخور بك.",
     "signatureDirecteur": "توقيع المدير"
+  },
+  "sectionAccordion": {
+    "controles": "عناصر التحكم في الأقسام",
+    "toutDeplier": "توسيع الكل",
+    "toutPlier": "طي الكل"
+  },
+  "staffHero": {
+    "direction": "الإدارة",
+    "ecoleConnectee": "مدرسة متصلة",
+    "pilotageSecurise": "قيادة آمنة"
+  },
+  "preferencesPanel": {
+    "bulletinsTitre": "كشوف الدرجات والتقييم",
+    "bulletinsSousTitre": "إعدادات كشف الكفاءات (APC).",
+    "proposerDecision": "اقتراح قرار نهاية السنة",
+    "decisionHint1": "يعرض في الفصل",
+    "decisionHint2": "اقتراحًا «ينتقل / يعيد» محسوبًا على الكفاءات المكتسبة. يبقى اقتراحًا — القرار يعود لمجلس المعلمين."
+  },
+  "profil": {
+    "titre": "الملف الشخصي",
+    "monProfil": "ملفي الشخصي",
+    "sousTitre": "المعلومات الشخصية وتفضيلات الإشعارات",
+    "nomNonRenseigne": "الاسم غير محدد",
+    "numeroTelephone": "رقم الهاتف",
+    "recevoirAlertes": "استقبال تنبيهات SMS",
+    "recevoirAlertesSous": "الغيابات، كشوف الدرجات، الرسائل المهمة",
+    "formatInternational": "الصيغة الدولية الموصى بها: +225 07 XX XX XX XX",
+    "ajoutezNumero": "أضف رقم هاتف لاستقبال الرسائل.",
+    "motDePasse": "كلمة المرور",
+    "gereParDirection": "تُدار من قبل إدارة مدرستك",
+    "changerMotDePasse": "لتغيير كلمة المرور، تواصل مع مدير مدرستك.",
+    "confidentialite": "الخصوصية",
+    "preferencesNotif": "تفضيلات الإشعارات",
+    "toastMaj": "تم تحديث الملف.",
+    "toastErreur": "حدث خطأ أثناء التحديث.",
+    "roles": {
+      "PARENT": "ولي أمر",
+      "ENSEIGNANT": "معلم",
+      "ATSEM": "مساعد تربوي",
+      "DIRECTEUR": "مدير",
+      "ADMIN": "مسؤول"
+    }
+  },
+  "mesPaiements": {
+    "titre": "المدفوعات",
+    "mesPaiements": "مدفوعاتي",
+    "sousTitre": "الرسوم المدرسية — Orange Money · MTN · Wave · Moov عبر CinetPay",
+    "mesEnfants": "أطفالي",
+    "fraisARegler": "الرسوم المستحقة",
+    "aucunFrais": "لا توجد رسوم معلقة.",
+    "paiementMobile": "الدفع عبر المحفظة الإلكترونية",
+    "totalAPayer": "المجموع المستحق",
+    "payerMobile": "الدفع عبر المحفظة الإلكترونية",
+    "mesTransactions": "معاملاتي",
+    "aucuneTransaction": "لا توجد معاملة حتى الآن.",
+    "erreurChargement": "تعذر تحميل الرسوم.",
+    "errSelection": "اختر رسمًا واحدًا على الأقل للدفع.",
+    "errNumero": "رقم المحفظة الإلكترونية غير صالح.",
+    "confirmTitre": "تأكيد الدفع عبر المحفظة الإلكترونية",
+    "confirmMsg1": "ستتم إعادة توجيهك إلى CinetPay لدفع",
+    "confirmMsg2": "عبر المحفظة الإلكترونية من الرقم",
+    "payer": "ادفع",
+    "erreurInitiation": "تعذر بدء الدفع عبر المحفظة الإلكترونية.",
+    "statutsTx": {
+      "pending": "قيد الانتظار",
+      "success": "ناجح",
+      "failed": "فشل",
+      "cancelled": "ملغى",
+      "expired": "منتهٍ"
+    }
+  },
+  "sectionsPage": {
+    "serie": "الشعبة",
+    "sansSerie": "بدون شعبة",
+    "competencesMaternelle": "الكفاءات المفصلة مخصصة لمنهج الروضة.",
+    "erreurChargement": "تعذر تحميل الأقسام.",
+    "errNiveauIncompatible": "هذا المستوى غير متوافق مع نوع المؤسسة.",
+    "creerSection": "إنشاء قسم",
+    "confirmCreer": "إنشاء القسم",
+    "succesCreee": "تم إنشاء القسم.",
+    "erreurCreer": "تعذر إنشاء القسم.",
+    "succesAffecte": "تم إسناد المعلم.",
+    "erreurAffecter": "تعذر إسناد المعلم.",
+    "supprimerSection": "حذف القسم",
+    "confirmSupprimer": "حذف هذا القسم نهائيًا؟"
+  },
+  "elevesListe": {
+    "importerExcel": "استيراد (Excel)",
+    "nationalite": "الجنسية",
+    "preciserNationalite": "حدّد الجنسية",
+    "affichageMaClasse": "العرض: قسمي",
+    "maClasseUniquement": "قسمي فقط",
+    "voirTous": "عرض جميع التلاميذ",
+    "filtreProfessionnel": "تصفية متقدمة",
+    "effacer": "مسح",
+    "toutes": "الكل",
+    "dateNaissanceDe": "تاريخ الميلاد (من)",
+    "dateNaissanceA": "تاريخ الميلاد (إلى)",
+    "sectionsEleves": "أقسام التلاميذ"
+  },
+  "agendaPage": {
+    "vieEtablissement": "حياة المؤسسة",
+    "sousTitre": "اطّلع على المواعيد والأنشطة والمعلومات المهمة للمدرسة.",
+    "publication": "النشر",
+    "fermerFormulaire": "إغلاق النموذج",
+    "publiezEvenement": "انشر حدثًا كإعلان حقيقي بين المدرسة والأسرة",
+    "redigezAvec": "اكتب بعلامات بصرية ورموز مفيدة ومعاينة على الهاتف قبل النشر.",
+    "imageLiee": "صورة مرتبطة بالحدث",
+    "envoi": "جارٍ الرفع…",
+    "choisirImage": "اختيار صورة",
+    "retirerImage": "إزالة الصورة",
+    "couvertureHint": "غلاف جميل يحسّن كثيرًا قراءة المنشور في مفكرة ولي الأمر.",
+    "apercuPlaceholder": "ستظهر معاينة منشورك هنا أثناء الكتابة.",
+    "rechercheFiltres": "البحث والمرشحات",
+    "prochainsRdv": "ستظهر المواعيد القادمة هنا."
   }
 }

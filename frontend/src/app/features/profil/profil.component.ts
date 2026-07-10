@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { environment } from '../../../environments/environment';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-profil',
@@ -15,6 +16,7 @@ import { environment } from '../../../environments/environment';
   styleUrl: './profil.component.scss',
 })
 export class ProfilComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private http = inject(HttpClient);
   private toast = inject(ToastService);
   private auth = inject(AuthService);
@@ -47,11 +49,11 @@ export class ProfilComponent implements OnInit {
       .subscribe({
         next: () => {
           this.saving.set(false);
-          this.toast.show('Profil mis à jour.', 'success');
+          this.toast.show(this.ts.t('profil.toastMaj'), 'success');
         },
         error: () => {
           this.saving.set(false);
-          this.toast.show('Erreur lors de la mise à jour.', 'error');
+          this.toast.show(this.ts.t('profil.toastErreur'), 'error');
         },
       });
   }
@@ -65,13 +67,12 @@ export class ProfilComponent implements OnInit {
   }
 
   roleLabel(roles: string[]): string {
-    const map: Record<string, string> = {
-      PARENT: 'Parent',
-      ENSEIGNANT: 'Enseignant',
-      ATSEM: 'ATSEM',
-      DIRECTEUR: 'Directeur',
-      ADMIN: 'Admin',
-    };
-    return roles.map((r) => map[r] ?? r).join(', ');
+    return roles
+      .map((r) => {
+        const key = `profil.roles.${r}`;
+        const label = this.ts.t(key);
+        return label === key ? r : label;
+      })
+      .join(', ');
   }
 }

@@ -10,6 +10,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { translationStub } from '../../../testing/translation-stub';
 
 const SECTIONS: Section[] = [
   {
@@ -82,7 +83,7 @@ describe('SectionsComponent', () => {
         { provide: UtilisateursApiService, useValue: utilisateursApi },
         { provide: AuthService, useValue: authService },
         { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
-        { provide: TranslationService, useValue: { t: (k: string) => k } },
+        { provide: TranslationService, useValue: translationStub() },
       ],
     }).compileComponents();
   });

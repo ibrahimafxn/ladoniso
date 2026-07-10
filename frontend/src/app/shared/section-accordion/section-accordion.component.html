@@ -1,9 +1,13 @@
 <section class="section-accordion">
-  <div class="accordion-toolbar" aria-label="Contrôles des sections">
-    <span class="toolbar-label">{{ controlsLabel }}</span>
+  <div class="accordion-toolbar" [attr.aria-label]="ts.t('sectionAccordion.controles')">
+    <span class="toolbar-label">{{ resolvedControlsLabel }}</span>
     <div class="toolbar-actions">
-      <button type="button" class="toolbar-btn" (click)="expandAll()">Tout déplier</button>
-      <button type="button" class="toolbar-btn" (click)="collapseAll()">Tout plier</button>
+      <button type="button" class="toolbar-btn" (click)="expandAll()">
+        {{ ts.t('sectionAccordion.toutDeplier') }}
+      </button>
+      <button type="button" class="toolbar-btn" (click)="collapseAll()">
+        {{ ts.t('sectionAccordion.toutPlier') }}
+      </button>
     </div>
   </div>
 
