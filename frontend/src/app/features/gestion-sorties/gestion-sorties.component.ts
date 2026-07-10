@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve, PersonneAutorisee } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 interface EleveAvecPersonnes extends Eleve {
   personnesAutorisees: PersonneAutorisee[];
@@ -19,6 +20,7 @@ interface EleveAvecPersonnes extends Eleve {
   styleUrl: './gestion-sorties.component.scss',
 })
 export class GestionSortiesComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
@@ -63,7 +65,7 @@ export class GestionSortiesComponent implements OnInit {
         this.loadAllPersonnes(sectionEleves);
       },
       error: () => {
-        this.error.set('Impossible de charger les élèves.');
+        this.error.set(this.ts.t('presences.erreurEleves'));
         this.loading.set(false);
       },
     });

@@ -5,6 +5,8 @@ import { PointageComponent } from './pointage.component';
 import { PointageApiService } from '../../core/services/pointage-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { TranslationService } from '../../core/services/translation.service';
+import { translationStub } from '../../../testing/translation-stub';
 
 const SECTIONS: Section[] = [
   {
@@ -50,6 +52,7 @@ describe('PointageComponent', () => {
         { provide: PointageApiService, useValue: pointageApi },
         { provide: SectionsApiService, useValue: sectionsApi },
         { provide: AuthService, useValue: authService },
+        { provide: TranslationService, useValue: translationStub() },
       ],
     }).compileComponents();
   });

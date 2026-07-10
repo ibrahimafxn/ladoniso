@@ -1,8 +1,10 @@
 <div class="pt-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">Retour</a>
-      <h1 class="np-appbar__title">Pointage</h1>
+      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">{{
+        ts.t('common.back')
+      }}</a>
+      <h1 class="np-appbar__title">{{ ts.t('pointage.titre') }}</h1>
       <span class="np-appbar__spacer" aria-hidden="true"></span>
     </div>
   </header>
@@ -11,7 +13,7 @@
   <div class="pt-header">
     <div class="pt-header-main">
       <div>
-        <h2 class="pt-title">🕐 Pointage des arrivées</h2>
+        <h2 class="pt-title">🕐 {{ ts.t('pointage.pointageArrivees') }}</h2>
         <p class="pt-date">{{ today() }}</p>
       </div>
       <div class="pt-clock">{{ clock() }}</div>
@@ -29,14 +31,14 @@
       [class.pt-mode-tab--active]="activeTab() === 'pointage'"
       (click)="activeTab.set('pointage')"
     >
-      🕐 Pointage du jour
+      🕐 {{ ts.t('pointage.pointageDuJour') }}
     </button>
     <button
       class="pt-mode-tab"
       [class.pt-mode-tab--active]="activeTab() === 'historique'"
       (click)="activeTab.set('historique')"
     >
-      📋 Historique
+      📋 {{ ts.t('presences.tabHistorique') }}
     </button>
   </div>
 
@@ -76,20 +78,22 @@
             (click)="loadHistorique()"
             [disabled]="hLoading()"
           >
-            Charger
+            {{ ts.t('presences.charger') }}
           </button>
           @if (hRecords().length > 0) {
             <button class="pt-histo-btn" (click)="exportHistorique()">📥 CSV</button>
           }
         </div>
-        <span class="pt-histo-count">{{ hRecords().length }} enregistrement(s)</span>
+        <span class="pt-histo-count"
+          >{{ hRecords().length }} {{ ts.t('presences.enregistrements') }}</span
+        >
       </div>
 
       @if (hError()) {
         <div class="pt-histo-error">{{ hError() }}</div>
       }
       @if (hLoading()) {
-        <div class="pt-histo-loading">Chargement…</div>
+        <div class="pt-histo-loading">{{ ts.t('common.loading') }}</div>
       }
 
       @if (!hLoading() && hRecords().length > 0) {
@@ -97,11 +101,11 @@
           <table class="pt-histo-table">
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Élève</th>
-                <th>Arrivée</th>
-                <th>Départ</th>
-                <th>Durée</th>
+                <th>{{ ts.t('presences.colDate') }}</th>
+                <th>{{ ts.t('presences.eleve') }}</th>
+                <th>{{ ts.t('pointage.arrivee') }}</th>
+                <th>{{ ts.t('pointage.depart') }}</th>
+                <th>{{ ts.t('parentAideMaison.duree') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -132,7 +136,7 @@
           </table>
         </div>
       } @else if (!hLoading() && hRecords().length === 0) {
-        <p class="pt-empty">Sélectionnez une plage de dates et cliquez sur Charger.</p>
+        <p class="pt-empty">{{ ts.t('pointage.selectionnerPlage') }}</p>
       }
     </div>
   }
@@ -144,15 +148,15 @@
       <div class="pt-stats">
         <div class="pt-stat pt-stat--present">
           <span class="pt-stat-val">{{ nbPresents }}</span>
-          <span class="pt-stat-label">Présents</span>
+          <span class="pt-stat-label">{{ ts.t('presences.presents') }}</span>
         </div>
         <div class="pt-stat pt-stat--parti">
           <span class="pt-stat-val">{{ nbPartis }}</span>
-          <span class="pt-stat-label">Repartis</span>
+          <span class="pt-stat-label">{{ ts.t('pointage.repartis') }}</span>
         </div>
         <div class="pt-stat pt-stat--absent">
           <span class="pt-stat-val">{{ nbAbsents }}</span>
-          <span class="pt-stat-label">Non pointés</span>
+          <span class="pt-stat-label">{{ ts.t('pointage.nonPointes') }}</span>
         </div>
       </div>
     }
@@ -165,7 +169,7 @@
         }
       </div>
     } @else if (entries().length === 0) {
-      <p class="pt-empty">Aucun élève dans cette section.</p>
+      <p class="pt-empty">{{ ts.t('bulletinsSection.aucunEleve') }}</p>
     } @else {
       <div class="pt-list">
         @for (e of entries(); track e.eleveId) {
@@ -211,7 +215,7 @@
                   (click)="pointerArrivee(e.eleveId)"
                   [disabled]="isSaving(e.eleveId, 'A')"
                 >
-                  ✅ Arrivée
+                  ✅ {{ ts.t('pointage.arrivee') }}
                 </button>
               } @else if (!e.heureDepart) {
                 <button
@@ -219,13 +223,17 @@
                   (click)="pointerDepart(e.eleveId)"
                   [disabled]="isSaving(e.eleveId, 'D')"
                 >
-                  🚪 Départ
+                  🚪 {{ ts.t('pointage.depart') }}
                 </button>
               } @else {
-                <span class="pt-done">✓ Reparti</span>
+                <span class="pt-done">✓ {{ ts.t('pointage.reparti') }}</span>
               }
               @if (canReset && (e.heureArrivee || e.heureDepart)) {
-                <button class="pt-btn-reset" (click)="reset(e.eleveId)" title="Réinitialiser">
+                <button
+                  class="pt-btn-reset"
+                  (click)="reset(e.eleveId)"
+                  [title]="ts.t('configEcole.reinitialiser')"
+                >
                   ↺
                 </button>
               }

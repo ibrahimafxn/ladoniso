@@ -9,6 +9,7 @@ import {
   PointageHistoriqueEntry,
 } from '../../core/services/pointage-api.service';
 import { exportCsv } from '../../shared/utils/export-csv';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-pointage',
@@ -18,6 +19,7 @@ import { exportCsv } from '../../shared/utils/export-csv';
   styleUrl: './pointage.component.scss',
 })
 export class PointageComponent implements OnInit, OnDestroy {
+  readonly ts = inject(TranslationService);
   private auth = inject(AuthService);
   private sectionsApi = inject(SectionsApiService);
   private pointageApi = inject(PointageApiService);
@@ -77,7 +79,7 @@ export class PointageComponent implements OnInit, OnDestroy {
         this.loading.set(false);
       },
       error: () => {
-        this.error.set('Impossible de charger le pointage.');
+        this.error.set(this.ts.t('pointage.erreurChargement'));
         this.loading.set(false);
       },
     });
@@ -160,7 +162,7 @@ export class PointageComponent implements OnInit, OnDestroy {
           this.hLoading.set(false);
         },
         error: () => {
-          this.hError.set("Impossible de charger l'historique.");
+          this.hError.set(this.ts.t('pointage.erreurHistorique'));
           this.hLoading.set(false);
         },
       });
@@ -176,13 +178,14 @@ export class PointageComponent implements OnInit, OnDestroy {
   }
 
   exportHistorique(): void {
+    const t = (k: string) => this.ts.t(k);
     const rows = this.hRecords().map((r) => ({
-      Date: r.date,
-      Prénom: r.prenom,
-      Nom: r.nom,
-      'Heure arrivée': r.heureArrivee ?? '',
-      'Heure départ': r.heureDepart ?? '',
-      Durée: this.duree(r),
+      [t('presences.colDate')]: r.date,
+      [t('presences.csvPrenom')]: r.prenom,
+      [t('presences.csvNom')]: r.nom,
+      [t('pointage.heureArrivee')]: r.heureArrivee ?? '',
+      [t('pointage.heureDepart')]: r.heureDepart ?? '',
+      [t('parentAideMaison.duree')]: this.duree(r),
     }));
     exportCsv(`pointage_${this.hDateDebut()}_${this.hDateFin()}.csv`, rows);
   }

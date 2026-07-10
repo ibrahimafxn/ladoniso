@@ -15,6 +15,7 @@ import {
 } from '../../core/services/vie-quotidienne-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { exportCsv } from '../../shared/utils/export-csv';
+import { TranslationService } from '../../core/services/translation.service';
 
 interface RowState {
   repas: Repas | null;
@@ -66,6 +67,7 @@ function emptyRow(): RowState {
   styleUrls: ['./suivi-journalier.component.scss'],
 })
 export class SuiviJournalierComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
@@ -74,11 +76,17 @@ export class SuiviJournalierComponent implements OnInit {
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly today = new Date().toISOString().slice(0, 10);
-  readonly todayLabel = new Date().toLocaleDateString('fr-CI', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
+  private locale(): string {
+    return { fr: 'fr-CI', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
+  }
+
+  get todayLabel(): string {
+    return new Date().toLocaleDateString(this.locale(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+    });
+  }
 
   readonly REPAS_OPTS = REPAS_OPTS;
   readonly SIESTE_OPTS = SIESTE_OPTS;
@@ -161,7 +169,7 @@ export class SuiviJournalierComponent implements OnInit {
           });
           this.rows.set(initial);
         },
-        error: () => this.toast.error('Impossible de charger les données.'),
+        error: () => this.toast.error(this.ts.t('acquis.erreurDonnees')),
       });
   }
 
@@ -203,21 +211,24 @@ export class SuiviJournalierComponent implements OnInit {
   exportHistory(): void {
     const entries = this.historyEntries();
     if (entries.length === 0) {
-      this.toast.error('Aucun historique à exporter.');
+      this.toast.error(this.ts.t('suiviJournalier.erreurExportVide'));
       return;
     }
 
+    const t = (k: string) => this.ts.t(k);
     const rows = entries.map((entry) => ({
-      Date: new Date(entry.date).toLocaleDateString('fr-FR'),
-      Prénom: entry.elevePrenom,
-      Nom: entry.eleveNom,
-      Section: this.sectionName(entry.sectionId),
-      Repas: this.repasLabel(entry.repas),
-      Sieste: this.siesteLabel(entry.sieste),
-      Humeur: this.humeurLabel(entry.humeur),
-      Médicament: entry.medicamentAdministre ? 'Oui' : 'Non',
-      'Note du jour': entry.commentaire ?? '',
-      'Note médicament': entry.noteMedicament ?? '',
+      [t('presences.colDate')]: new Date(entry.date).toLocaleDateString(this.locale()),
+      [t('presences.csvPrenom')]: entry.elevePrenom,
+      [t('presences.csvNom')]: entry.eleveNom,
+      [t('evaluations.section')]: this.sectionName(entry.sectionId),
+      [t('vieQuotidienne.repas')]: this.repasLabel(entry.repas),
+      [t('vieQuotidienne.sieste')]: this.siesteLabel(entry.sieste),
+      [t('vieQuotidienne.humeur')]: this.humeurLabel(entry.humeur),
+      [t('suiviJournalier.medicament')]: entry.medicamentAdministre
+        ? t('suiviJournalier.oui')
+        : t('suiviJournalier.non'),
+      [t('suiviJournalier.noteDuJour')]: entry.commentaire ?? '',
+      [t('suiviJournalier.noteMedicament')]: entry.noteMedicament ?? '',
     }));
 
     const start = this.historyDateDebut() || 'debut';
@@ -274,7 +285,7 @@ export class SuiviJournalierComponent implements OnInit {
     const toSave = eleves.filter((e) => rowsSnap[e._id]?.dirty);
 
     if (toSave.length === 0) {
-      this.toast.success('Aucune modification à enregistrer.');
+      this.toast.success(this.ts.t('suiviJournalier.aucuneModification'));
       return;
     }
 
@@ -306,10 +317,14 @@ export class SuiviJournalierComponent implements OnInit {
             return cleared;
           });
           this.toast.success(
-            `${toSave.length} enregistrement${toSave.length > 1 ? 's' : ''} sauvegardé${toSave.length > 1 ? 's' : ''}.`,
+            `${toSave.length} ${this.ts.t(
+              toSave.length > 1
+                ? 'suiviJournalier.sauvegardesPluriel'
+                : 'suiviJournalier.sauvegardeSingulier',
+            )}`,
           );
         },
-        error: () => this.toast.error("Erreur lors de l'enregistrement."),
+        error: () => this.toast.error(this.ts.t('vieQuotidienne.erreur')),
       });
   }
 
@@ -318,19 +333,30 @@ export class SuiviJournalierComponent implements OnInit {
   }
 
   sectionName(sectionId: string | null | undefined): string {
-    if (!sectionId) return 'Section non renseignée';
-    return this.sections().find((section) => section._id === sectionId)?.nom ?? 'Section inconnue';
+    if (!sectionId) return this.ts.t('suiviJournalier.sectionNonRenseignee');
+    return (
+      this.sections().find((section) => section._id === sectionId)?.nom ??
+      this.ts.t('suiviJournalier.sectionInconnue')
+    );
+  }
+
+  /** Libellés courts des pastilles ; fallback sur la constante si clé absente. */
+  private optLabel(groupe: string, value: string | null): string {
+    if (!value) return this.ts.t('suiviJournalier.nonRenseigne');
+    const key = `suiviJournalier.${groupe}.${value}`;
+    const label = this.ts.t(key);
+    return label === key ? value : label;
   }
 
   repasLabel(value: Repas | null): string {
-    return REPAS_OPTS.find((opt) => opt.value === value)?.label ?? 'Non renseigné';
+    return this.optLabel('repasOptions', value);
   }
 
   siesteLabel(value: Sieste | null): string {
-    return SIESTE_OPTS.find((opt) => opt.value === value)?.label ?? 'Non renseigné';
+    return this.optLabel('siesteOptions', value);
   }
 
   humeurLabel(value: Humeur | null): string {
-    return HUMEUR_OPTS.find((opt) => opt.value === value)?.label ?? 'Non renseigné';
+    return this.optLabel('humeurOptions', value);
   }
 }

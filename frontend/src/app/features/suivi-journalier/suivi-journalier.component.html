@@ -2,7 +2,7 @@
   <!-- En-tête ─────────────────────────────────────────────────────────── -->
   <div class="sj-header premium-page-header" data-page-icon="📋">
     <div class="sj-header-left">
-      <h1 class="sj-title">Suivi journalier</h1>
+      <h1 class="sj-title">{{ ts.t('suiviJournalier.titre') }}</h1>
       <span class="sj-date">{{ todayLabel }}</span>
     </div>
 
@@ -31,9 +31,9 @@
     <section class="sj-history-panel">
       <div class="sj-history-panel__header">
         <div>
-          <h2 class="sj-history-panel__title">Historique complet du suivi journalier</h2>
+          <h2 class="sj-history-panel__title">{{ ts.t('suiviJournalier.historiqueTitre') }}</h2>
           <p class="sj-history-panel__sub">
-            Consultez les comptes rendus enregistrés par période et par section.
+            {{ ts.t('suiviJournalier.historiqueSousTitre') }}
           </p>
         </div>
         <button
@@ -42,13 +42,13 @@
           (click)="exportHistory()"
           [disabled]="historyLoading() || historyEntries().length === 0"
         >
-          📥 Export CSV
+          📥 {{ ts.t('presences.exportCsv') }}
         </button>
       </div>
 
       <div class="sj-history-filters">
         <label class="sj-history-filter">
-          <span>Du</span>
+          <span>{{ ts.t('presences.dateDebut') }}</span>
           <input
             type="date"
             class="sj-history-input"
@@ -58,7 +58,7 @@
         </label>
 
         <label class="sj-history-filter">
-          <span>Au</span>
+          <span>{{ ts.t('presences.dateFin') }}</span>
           <input
             type="date"
             class="sj-history-input"
@@ -69,13 +69,13 @@
 
         @if (sections().length > 1) {
           <label class="sj-history-filter">
-            <span>Section</span>
+            <span>{{ ts.t('evaluations.section') }}</span>
             <select
               class="sj-history-input"
               [value]="historySectionId()"
               (change)="historySectionId.set($any($event.target).value)"
             >
-              <option value="">Toutes les sections</option>
+              <option value="">{{ ts.t('suiviJournalier.toutesSections') }}</option>
               @for (section of sections(); track section._id) {
                 <option [value]="section._id">{{ section.nom }}</option>
               }
@@ -85,25 +85,25 @@
 
         <div class="sj-history-actions">
           <button class="btn-secondary sj-history-action" type="button" (click)="loadHistory()">
-            Actualiser
+            {{ ts.t('staffAideMaison.actualiser') }}
           </button>
           <button
             class="btn-secondary sj-history-action"
             type="button"
             (click)="resetHistoryFilters()"
           >
-            Réinitialiser
+            {{ ts.t('configEcole.reinitialiser') }}
           </button>
         </div>
       </div>
 
       @if (historyLoading()) {
-        <div class="sj-history-loading">Chargement de l’historique…</div>
+        <div class="sj-history-loading">{{ ts.t('cantine.chargementHistorique') }}</div>
       } @else if (historyError()) {
         <div class="sj-history-error">{{ historyError() }}</div>
       } @else if (historyEntries().length === 0) {
         <div class="sj-history-empty">
-          Aucun historique disponible pour les filtres sélectionnés.
+          {{ ts.t('suiviJournalier.aucunHistorique') }}
         </div>
       } @else {
         <div class="sj-history-list">
@@ -124,26 +124,38 @@
 
               <div class="sj-history-card__grid">
                 <div class="sj-history-card__item">
-                  <span class="sj-history-card__label">Repas</span>
+                  <span class="sj-history-card__label">{{ ts.t('vieQuotidienne.repas') }}</span>
                   <strong>{{ repasLabel(entry.repas) }}</strong>
                 </div>
                 <div class="sj-history-card__item">
-                  <span class="sj-history-card__label">Sieste</span>
+                  <span class="sj-history-card__label">{{ ts.t('vieQuotidienne.sieste') }}</span>
                   <strong>{{ siesteLabel(entry.sieste) }}</strong>
                 </div>
                 <div class="sj-history-card__item">
-                  <span class="sj-history-card__label">Médicament</span>
-                  <strong>{{ entry.medicamentAdministre ? 'Administré' : 'Non' }}</strong>
+                  <span class="sj-history-card__label">{{
+                    ts.t('suiviJournalier.medicament')
+                  }}</span>
+                  <strong>{{
+                    entry.medicamentAdministre
+                      ? ts.t('suiviJournalier.administre')
+                      : ts.t('suiviJournalier.non')
+                  }}</strong>
                 </div>
               </div>
 
               @if (entry.commentaire || entry.noteMedicament) {
                 <div class="sj-history-card__notes">
                   @if (entry.commentaire) {
-                    <p><span>Note du jour :</span> {{ entry.commentaire }}</p>
+                    <p>
+                      <span>{{ ts.t('suiviJournalier.noteDuJour') }} :</span>
+                      {{ entry.commentaire }}
+                    </p>
                   }
                   @if (entry.noteMedicament) {
-                    <p><span>Médicament :</span> {{ entry.noteMedicament }}</p>
+                    <p>
+                      <span>{{ ts.t('suiviJournalier.medicament') }} :</span>
+                      {{ entry.noteMedicament }}
+                    </p>
                   }
                 </div>
               }
@@ -179,17 +191,19 @@
   <!-- Boutons de remplissage rapide ───────────────────────────────────── -->
   @if (!loading() && elevesDeSection().length > 0) {
     <div class="sj-quick-fill">
-      <span class="sj-quick-label">Remplissage rapide :</span>
+      <span class="sj-quick-label">{{ ts.t('suiviJournalier.remplissageRapide') }} :</span>
       <button class="sj-quick-btn" (click)="quickFill('repas', 'tout')">
-        😄 Tous ont tout mangé
+        😄 {{ ts.t('suiviJournalier.quickTousTout') }}
       </button>
       <button class="sj-quick-btn" (click)="quickFill('repas', 'bien')">
-        😊 Tous ont bien mangé
+        😊 {{ ts.t('suiviJournalier.quickTousBien') }}
       </button>
       <button class="sj-quick-btn" (click)="quickFill('sieste', 'normale')">
-        😌 Sieste normale pour tous
+        😌 {{ ts.t('suiviJournalier.quickSiesteNormale') }}
       </button>
-      <button class="sj-quick-btn" (click)="quickFill('sieste', 'aucune')">😵 Pas de sieste</button>
+      <button class="sj-quick-btn" (click)="quickFill('sieste', 'aucune')">
+        😵 {{ ts.t('suiviJournalier.quickPasDeSieste') }}
+      </button>
     </div>
   }
 
@@ -206,8 +220,8 @@
   @else if (elevesDeSection().length === 0) {
     <div class="empty-state">
       <div class="empty-state-icon">👶</div>
-      <p class="empty-state-title">Aucun élève dans cette classe</p>
-      <p class="empty-state-sub">Les élèves apparaissent ici une fois assignés à cette section.</p>
+      <p class="empty-state-title">{{ ts.t('suiviJournalier.aucunEleve') }}</p>
+      <p class="empty-state-sub">{{ ts.t('suiviJournalier.aucunEleveTexte') }}</p>
     </div>
   }
 
@@ -217,12 +231,12 @@
       <table class="sj-table">
         <thead>
           <tr>
-            <th class="sj-th sj-th--enfant">Enfant</th>
-            <th class="sj-th">🍽️ Repas</th>
-            <th class="sj-th">😴 Sieste</th>
-            <th class="sj-th">😊 Humeur</th>
-            <th class="sj-th sj-th--med">💊 Médicament</th>
-            <th class="sj-th sj-th--note">Note</th>
+            <th class="sj-th sj-th--enfant">{{ ts.t('parentAideMaison.enfant') }}</th>
+            <th class="sj-th">🍽️ {{ ts.t('vieQuotidienne.repas') }}</th>
+            <th class="sj-th">😴 {{ ts.t('vieQuotidienne.sieste') }}</th>
+            <th class="sj-th">😊 {{ ts.t('vieQuotidienne.humeur') }}</th>
+            <th class="sj-th sj-th--med">💊 {{ ts.t('suiviJournalier.medicament') }}</th>
+            <th class="sj-th sj-th--note">{{ ts.t('presences.note') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -244,7 +258,7 @@
                     <button
                       class="sj-pill"
                       [class.sj-pill--active]="row?.repas === opt.value"
-                      [title]="opt.label"
+                      [title]="repasLabel(opt.value)"
                       (click)="setRepas(eleve._id, opt.value)"
                       type="button"
                     >
@@ -261,7 +275,7 @@
                     <button
                       class="sj-pill"
                       [class.sj-pill--active]="row?.sieste === opt.value"
-                      [title]="opt.label"
+                      [title]="siesteLabel(opt.value)"
                       (click)="setSieste(eleve._id, opt.value)"
                       type="button"
                     >
@@ -278,7 +292,7 @@
                     <button
                       class="sj-pill"
                       [class.sj-pill--active]="row?.humeur === opt.value"
-                      [title]="opt.label"
+                      [title]="humeurLabel(opt.value)"
                       (click)="setHumeur(eleve._id, opt.value)"
                       type="button"
                     >
@@ -309,7 +323,7 @@
                     type="text"
                     [value]="row?.commentaire ?? ''"
                     (input)="setCommentaire(eleve._id, $any($event.target).value)"
-                    placeholder="Note du jour…"
+                    [placeholder]="ts.t('suiviJournalier.noteDuJourPlaceholder')"
                   />
                   @if (row?.medicamentAdministre) {
                     <input
@@ -317,7 +331,7 @@
                       type="text"
                       [value]="row?.noteMedicament ?? ''"
                       (input)="setNoteMed(eleve._id, $any($event.target).value)"
-                      placeholder="Médicament administré…"
+                      [placeholder]="ts.t('suiviJournalier.medicamentPlaceholder')"
                     />
                   }
                 </div>

@@ -1,15 +1,17 @@
 <div class="gs-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">Retour</a>
-      <h1 class="np-appbar__title">Sorties</h1>
+      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">{{
+        ts.t('common.back')
+      }}</a>
+      <h1 class="np-appbar__title">{{ ts.t('gestionSorties.sorties') }}</h1>
       <span class="np-appbar__spacer" aria-hidden="true"></span>
     </div>
   </header>
 
   <div class="gs-header">
-    <h2 class="gs-title">🚪 Gestion des sorties</h2>
-    <p class="gs-subtitle">Personnes autorisées à récupérer chaque enfant</p>
+    <h2 class="gs-title">🚪 {{ ts.t('gestionSorties.titre') }}</h2>
+    <p class="gs-subtitle">{{ ts.t('gestionSorties.sousTitre') }}</p>
   </div>
 
   @if (error()) {
@@ -39,7 +41,7 @@
       }
     </div>
   } @else if (eleves().length === 0 && selectedSectionId()) {
-    <p class="gs-empty">Aucun élève dans cette section.</p>
+    <p class="gs-empty">{{ ts.t('bulletinsSection.aucunEleve') }}</p>
   } @else {
     <div class="gs-grid">
       @for (e of eleves(); track e._id) {
@@ -55,7 +57,10 @@
               <strong>{{ e.prenom }} {{ e.nom }}</strong>
               <span class="gs-eleve-genre">{{ e.genre === 'Fille' ? '👧' : '👦' }}</span>
             </div>
-            <a [routerLink]="['/eleves', e._id]" class="gs-detail-link" title="Voir le dossier"
+            <a
+              [routerLink]="['/eleves', e._id]"
+              class="gs-detail-link"
+              [title]="ts.t('gestionSorties.voirDossier')"
               >→</a
             >
           </div>
@@ -65,7 +70,7 @@
             @if (e.loadingPersonnes) {
               <div class="gs-personne-skeleton"></div>
             } @else if (e.personnesAutorisees.length === 0) {
-              <p class="gs-no-personne">⚠️ Aucune personne enregistrée</p>
+              <p class="gs-no-personne">⚠️ {{ ts.t('gestionSorties.aucunePersonne') }}</p>
             } @else {
               @for (p of e.personnesAutorisees; track p._id) {
                 <div class="gs-personne-badge">

@@ -14,6 +14,7 @@ import {
 } from '../../core/services/cantine-api.service';
 import { currentSchoolYear, schoolYearBounds } from '../../shared/utils/school-year';
 import { smartFilter } from '../../shared/utils/smart-filter';
+import { TranslationService } from '../../core/services/translation.service';
 
 type ViewTab = 'list' | 'editor' | 'history';
 
@@ -42,6 +43,9 @@ const STATUS_LABELS: Record<StatutCantineMenu, string> = {
   archive: 'Archivé',
 };
 
+/** Options du select statut ; '' = tous. */
+const STATUS_FILTER_VALUES = ['', 'brouillon', 'publie', 'archive'] as const;
+
 const STATUS_TONES: Record<StatutCantineMenu, string> = {
   brouillon: 'draft',
   publie: 'published',
@@ -65,6 +69,7 @@ const ACTION_LABELS: Record<ActionHistoriqueCantine, string> = {
   styleUrls: ['./cantine.component.scss'],
 })
 export class CantineComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private readonly api = inject(CantineApiService);
   private readonly auth = inject(AuthService);
   private readonly confirmSvc = inject(ConfirmService);
@@ -91,12 +96,19 @@ export class CantineComponent implements OnInit {
   readonly editingId = signal<string | null>(null);
   readonly draft = signal<CantineDraft>(this.emptyDraft());
 
-  readonly statusOptions = [
-    { value: '', label: 'Tous les statuts' },
-    { value: 'brouillon', label: STATUS_LABELS.brouillon },
-    { value: 'publie', label: STATUS_LABELS.publie },
-    { value: 'archive', label: STATUS_LABELS.archive },
-  ] as const;
+  readonly statusOptions = STATUS_FILTER_VALUES.map((value) => ({ value }));
+
+  /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
+  }
+
+  statusOptionLabel(value: string): string {
+    return value === ''
+      ? this.ts.t('cantine.tousStatuts')
+      : this.statusLabel(value as StatutCantineMenu);
+  }
 
   readonly filteredMenus = computed(() => {
     const source = this.filterStatut()
@@ -154,7 +166,7 @@ export class CantineComponent implements OnInit {
       .pipe(finalize(() => this.loadingMenus.set(false)))
       .subscribe({
         next: (items) => this.menus.set(items),
-        error: () => this.error.set('Impossible de charger la cantine.'),
+        error: () => this.error.set(this.ts.t('cantine.erreurChargement')),
       });
   }
 
@@ -165,7 +177,7 @@ export class CantineComponent implements OnInit {
       .pipe(finalize(() => this.loadingHistory.set(false)))
       .subscribe({
         next: (items) => this.history.set(items),
-        error: () => this.error.set("Impossible de charger l'historique cantine."),
+        error: () => this.error.set(this.ts.t('cantine.erreurHistorique')),
       });
   }
 
@@ -246,7 +258,7 @@ export class CantineComponent implements OnInit {
     if (this.saving()) return;
     const draft = this.draft();
     if (!draft.date || !draft.titre.trim()) {
-      this.error.set('La date et le titre sont obligatoires.');
+      this.error.set(this.ts.t('cantine.errDateTitre'));
       return;
     }
     const isEdit = this.editingId() !== null;
@@ -276,7 +288,7 @@ export class CantineComponent implements OnInit {
 
     request.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
-        this.success.set(isEdit ? 'Menu mis à jour.' : 'Menu créé.');
+        this.success.set(isEdit ? this.ts.t('cantine.succesMaj') : this.ts.t('cantine.succesCree'));
         this.activeTab.set('list');
         this.editingId.set(null);
         this.draft.set(this.emptyDraft());
@@ -284,27 +296,27 @@ export class CantineComponent implements OnInit {
         this.loadHistory();
       },
       error: (err) => {
-        this.error.set(err?.error?.message ?? 'Impossible d’enregistrer le menu.');
+        this.error.set(err?.error?.message ?? this.ts.t('cantine.erreurEnregistrer'));
       },
     });
   }
 
   async remove(menu: CantineMenu): Promise<void> {
     const ok = await this.confirmSvc.confirm({
-      title: 'Archiver le menu',
-      message: `Archiver le menu "${menu.titre}" du ${this.formatIsoDate(menu.date)} ?`,
-      confirmLabel: 'Archiver',
+      title: this.ts.t('cantine.confirmArchiverTitre'),
+      message: `${this.ts.t('cantine.confirmArchiver1')} "${menu.titre}" ${this.ts.t('cantine.confirmArchiver2')} ${this.formatIsoDate(menu.date)} ?`,
+      confirmLabel: this.ts.t('eleves.archiver'),
       type: 'danger',
     });
     if (!ok) return;
 
     this.api.remove(menu._id).subscribe({
       next: () => {
-        this.success.set('Menu archivé.');
+        this.success.set(this.ts.t('cantine.succesArchive'));
         this.loadMenus();
         this.loadHistory();
       },
-      error: () => this.error.set('Impossible d’archiver le menu.'),
+      error: () => this.error.set(this.ts.t('cantine.erreurArchiver')),
     });
   }
 
@@ -315,12 +327,12 @@ export class CantineComponent implements OnInit {
         this.loadMenus();
         this.loadHistory();
       },
-      error: () => this.error.set('Impossible de modifier le statut.'),
+      error: () => this.error.set(this.ts.t('cantine.erreurStatut')),
     });
   }
 
   statusLabel(value: StatutCantineMenu): string {
-    return STATUS_LABELS[value] ?? value;
+    return this.tOr(`cantine.statuts.${value}`, STATUS_LABELS[value] ?? value);
   }
 
   statusTone(value: StatutCantineMenu): string {
@@ -328,7 +340,7 @@ export class CantineComponent implements OnInit {
   }
 
   actionLabel(value: ActionHistoriqueCantine): string {
-    return ACTION_LABELS[value] ?? value;
+    return this.tOr(`cantine.actions.${value}`, ACTION_LABELS[value] ?? value);
   }
 
   menuSummary(menu: CantineMenu): string {
@@ -338,11 +350,15 @@ export class CantineComponent implements OnInit {
         : ([menu.platPrincipal, menu.accompagnement, menu.dessert, menu.boisson].filter(
             Boolean,
           ) as string[]);
-    return items.length ? items.join(' • ') : 'Menu non renseigné';
+    return items.length ? items.join(' • ') : this.ts.t('cantine.menuNonRenseigne');
+  }
+
+  private locale(): string {
+    return { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
   }
 
   formatIsoDate(value: string): string {
-    return new Date(`${value}T12:00:00`).toLocaleDateString('fr-FR', {
+    return new Date(`${value}T12:00:00`).toLocaleDateString(this.locale(), {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -351,7 +367,7 @@ export class CantineComponent implements OnInit {
   }
 
   formatDateTime(value: string): string {
-    return new Date(value).toLocaleString('fr-FR', {
+    return new Date(value).toLocaleString(this.locale(), {
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',
