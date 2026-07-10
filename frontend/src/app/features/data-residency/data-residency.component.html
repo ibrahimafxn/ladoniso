@@ -1,10 +1,9 @@
 <div class="page data-residency">
   <header class="hero premium-page-header" data-page-icon="🛡️">
-    <span class="eyebrow">CONFORMITÉ — SOUVERAINETÉ DES DONNÉES</span>
-    <h1>Résidence des données</h1>
+    <span class="eyebrow">{{ ts.t('dataResidency.eyebrow') }}</span>
+    <h1>{{ ts.t('dataResidency.titre') }}</h1>
     <p class="sous-titre">
-      Localisation de chaque composant traitant des données personnelles. Preuve d'un hébergement
-      souverain CEDEAO, sans transfert hors-zone — exigence ARTCI sur les données d'enfants.
+      {{ ts.t('dataResidency.sousTitre') }}
     </p>
   </header>
 
@@ -15,46 +14,53 @@
   @if (tableau(); as t) {
     <div class="bandeau" [class.ok]="t.synthese.conforme" [class.ko]="!t.synthese.conforme">
       <div class="statut">
-        {{ t.synthese.conforme ? '✓ Conforme' : '✗ Non conforme' }}
+        {{
+          t.synthese.conforme
+            ? '✓ ' + ts.t('dataResidency.conforme')
+            : '✗ ' + ts.t('dataResidency.nonConforme')
+        }}
       </div>
       <div class="detail">
-        {{ t.synthese.nbConformes }}/{{ t.synthese.nbComposants }} composants dans l'espace CEDEAO
+        {{ t.synthese.nbConformes }}/{{ t.synthese.nbComposants }}
+        {{ ts.t('dataResidency.composantsCedeao') }}
         @if (t.synthese.nbNonConformes > 0) {
-          · {{ t.synthese.nbNonConformes }} à corriger
+          · {{ t.synthese.nbNonConformes }} {{ ts.t('dataResidency.aCorriger') }}
         }
         @if (t.synthese.nbNonDeclares > 0) {
-          · {{ t.synthese.nbNonDeclares }} zone(s) non déclarée(s)
+          · {{ t.synthese.nbNonDeclares }} {{ ts.t('dataResidency.zonesNonDeclarees') }}
         }
       </div>
-      <button class="print" (click)="imprimer()">🖨️ Attestation</button>
+      <button class="print" (click)="imprimer()">🖨️ {{ ts.t('dataResidency.attestation') }}</button>
     </div>
 
     <div class="table-scroll">
       <table>
         <thead>
           <tr>
-            <th>Composant</th>
-            <th>Type</th>
-            <th>Données</th>
-            <th>Endpoint détecté</th>
-            <th>Zone déclarée</th>
-            <th>Chiffrement</th>
-            <th>Conformité</th>
+            <th>{{ ts.t('dataResidency.composant') }}</th>
+            <th>{{ ts.t('evaluations.type') }}</th>
+            <th>{{ ts.t('dataResidency.donnees') }}</th>
+            <th>{{ ts.t('dataResidency.endpointDetecte') }}</th>
+            <th>{{ ts.t('dataResidency.zoneDeclaree') }}</th>
+            <th>{{ ts.t('dataResidency.chiffrement') }}</th>
+            <th>{{ ts.t('dataResidency.conformite') }}</th>
           </tr>
         </thead>
         <tbody>
           @for (c of t.composants; track c.id) {
             <tr [class.row-ko]="!c.conforme">
               <td>{{ c.nom }}</td>
-              <td>{{ categorieLabel[c.categorie] }}</td>
+              <td>{{ categorieLabel(c.categorie) }}</td>
               <td class="muted">{{ c.donnees }}</td>
               <td class="mono">{{ c.endpoint }}</td>
               <td>
                 <span class="zone" [class.zone-ok]="c.conforme" [class.zone-ko]="!c.conforme">
-                  {{ zoneLabel[c.zone] }}
+                  {{ zoneLabel(c.zone) }}
                 </span>
                 @if (!c.zoneDeclaree) {
-                  <span class="non-declare" title="Zone non déclarée par l'exploitant">⚠</span>
+                  <span class="non-declare" [title]="ts.t('dataResidency.zoneNonDeclareeTitle')"
+                    >⚠</span
+                  >
                 }
               </td>
               <td class="muted">{{ c.chiffrement }}</td>
@@ -69,6 +75,6 @@
       {{ t.meta.cadre }}<br /><small>{{ t.meta.note }}</small>
     </footer>
   } @else if (loading()) {
-    <div class="empty">Chargement…</div>
+    <div class="empty">{{ ts.t('common.loading') }}</div>
   }
 </div>

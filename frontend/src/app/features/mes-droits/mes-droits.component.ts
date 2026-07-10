@@ -5,6 +5,7 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { RgpdApiService, RectificationReponse } from '../../core/services/rgpd-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 /**
  * Portail des droits des personnes (US-SEC-04) — espace self-service parent.
@@ -19,6 +20,7 @@ import { RgpdApiService, RectificationReponse } from '../../core/services/rgpd-a
   styleUrls: ['./mes-droits.component.scss'],
 })
 export class MesDroitsComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
   private rgpd = inject(RgpdApiService);
@@ -43,6 +45,10 @@ export class MesDroitsComponent implements OnInit {
   motifOpposition = signal('');
 
   readonly modules = ['presences', 'sante', 'famille', 'galerie', 'messages'];
+
+  moduleLabel(m: string): string {
+    return this.ts.t(`mesDroits.modules.${m}`);
+  }
 
   ngOnInit(): void {
     if (!this.ecoleId) return;
@@ -80,9 +86,9 @@ export class MesDroitsComponent implements OnInit {
             }),
             `mes-donnees-${id}.json`,
           );
-          this.message.set('Export JSON généré.');
+          this.message.set(this.ts.t('mesDroits.msgJson'));
         },
-        error: () => this.error.set('Export JSON impossible.'),
+        error: () => this.error.set(this.ts.t('mesDroits.errJson')),
       });
   }
 
@@ -97,16 +103,16 @@ export class MesDroitsComponent implements OnInit {
       .subscribe({
         next: (blob) => {
           this.telecharger(blob, `mes-donnees-${id}.pdf`);
-          this.message.set('Export PDF généré.');
+          this.message.set(this.ts.t('mesDroits.msgPdf'));
         },
-        error: () => this.error.set('Export PDF impossible.'),
+        error: () => this.error.set(this.ts.t('mesDroits.errPdf')),
       });
   }
 
   soumettreRectification(): void {
     const id = this.enfantId();
     if (!id || !this.champ() || !this.valeurSouhaitee() || !this.motifRectif()) {
-      this.error.set('Renseignez le champ, la valeur souhaitée et le motif.');
+      this.error.set(this.ts.t('mesDroits.errChamps'));
       return;
     }
     this.reset();
@@ -161,6 +167,7 @@ export class MesDroitsComponent implements OnInit {
   }
 
   formatEcheance(iso: string): string {
-    return new Date(iso).toLocaleDateString('fr-FR', { dateStyle: 'long' });
+    const locale = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
+    return new Date(iso).toLocaleDateString(locale, { dateStyle: 'long' });
   }
 }

@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { RegistreIaApiService, RegistreIa } from '../../core/services/registre-ia-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 /**
  * Registre IA & transparence algorithmique (US-SEC-05).
@@ -16,6 +17,7 @@ import { RegistreIaApiService, RegistreIa } from '../../core/services/registre-i
   styleUrls: ['./registre-ia.component.scss'],
 })
 export class RegistreIaComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private api = inject(RegistreIaApiService);
 
   registre = signal<RegistreIa | null>(null);
@@ -29,7 +31,7 @@ export class RegistreIaComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (r) => this.registre.set(r),
-        error: () => this.error.set('Registre IA indisponible.'),
+        error: () => this.error.set(this.ts.t('registreIa.erreur')),
       });
   }
 }

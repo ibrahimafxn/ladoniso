@@ -2,145 +2,92 @@
   <div class="pp-container">
     <header class="pp-header">
       <div class="pp-logo">🏫</div>
-      <h1>Politique de confidentialité</h1>
-      <p class="pp-app">Application Doniso</p>
-      <p class="pp-date">Dernière mise à jour : {{ updated }}</p>
+      <h1>{{ ts.t('politiqueConfidentialite.titre') }}</h1>
+      <p class="pp-app">{{ ts.t('politiqueConfidentialite.app') }}</p>
+      <p class="pp-date">{{ ts.t('politiqueConfidentialite.derniereMaj') }} {{ updated }}</p>
     </header>
 
     <section class="pp-section">
-      <h2>1. Qui sommes-nous ?</h2>
-      <p>
-        Doniso est une application de gestion scolaire destinée aux établissements préscolaires,
-        primaires et secondaires en Côte d'Ivoire. Éditeur : <strong>ADAMA SYSTEMS</strong>,
-        Abidjan, Côte d'Ivoire. Contact :
-        <a href="mailto:contact@doniso.ci">contact&#64;doniso.ci</a>
-      </p>
+      <h2>{{ ts.t('politiqueConfidentialite.s1Titre') }}</h2>
+      <p [innerHTML]="ts.t('politiqueConfidentialite.s1Texte')"></p>
     </section>
 
     <section class="pp-section">
-      <h2>2. Données collectées</h2>
-      <p>Nous collectons uniquement les données nécessaires au fonctionnement du service :</p>
+      <h2>{{ ts.t('politiqueConfidentialite.s2Titre') }}</h2>
+      <p>{{ ts.t('politiqueConfidentialite.s2Intro') }}</p>
       <ul>
-        <li>
-          <strong>Identité</strong> — nom, prénom, adresse email des comptes utilisateurs (parents,
-          enseignants, directeurs)
-        </li>
-        <li>
-          <strong>Données enfants</strong> — nom, prénom, date de naissance, classe, absences, notes
-          de vie quotidienne, photos (avec consentement écrit)
-        </li>
-        <li>
-          <strong>Données de paiement</strong> — montants de frais scolaires, mode de paiement
-          (aucune donnée bancaire complète n'est stockée)
-        </li>
-        <li>
-          <strong>Données de communication</strong> — numéro de téléphone (optionnel, pour les SMS),
-          messages internes à l'école
-        </li>
-        <li>
-          <strong>Données techniques</strong> — adresse IP, token de session, journaux d'accès et
-          d'audit nécessaires à la sécurité du service
-        </li>
+        <li [innerHTML]="ts.t('politiqueConfidentialite.s2Identite')"></li>
+        <li [innerHTML]="ts.t('politiqueConfidentialite.s2Enfants')"></li>
+        <li [innerHTML]="ts.t('politiqueConfidentialite.s2Paiement')"></li>
+        <li [innerHTML]="ts.t('politiqueConfidentialite.s2Communication')"></li>
+        <li [innerHTML]="ts.t('politiqueConfidentialite.s2Techniques')"></li>
       </ul>
     </section>
 
     <section class="pp-section">
-      <h2>3. Finalités du traitement</h2>
+      <h2>{{ ts.t('politiqueConfidentialite.s3Titre') }}</h2>
       <ul>
-        <li>Gestion des présences et du suivi pédagogique</li>
-        <li>Communication école-famille (messages, notifications push, SMS)</li>
-        <li>Gestion administrative des frais scolaires</li>
-        <li>Génération des bulletins et portfolios</li>
-        <li>Sécurité et prévention des abus</li>
+        <li>{{ ts.t('politiqueConfidentialite.s3Presences') }}</li>
+        <li>{{ ts.t('politiqueConfidentialite.s3Communication') }}</li>
+        <li>{{ ts.t('politiqueConfidentialite.s3Frais') }}</li>
+        <li>{{ ts.t('politiqueConfidentialite.s3Bulletins') }}</li>
+        <li>{{ ts.t('politiqueConfidentialite.s3Securite') }}</li>
       </ul>
-      <p>
-        Nous ne vendons, ne louons et ne partageons pas vos données avec des tiers à des fins
-        commerciales.
-      </p>
+      <p>{{ ts.t('politiqueConfidentialite.s3Note') }}</p>
     </section>
 
     <section class="pp-section">
-      <h2>4. Base légale</h2>
-      <p>
-        Le traitement des données repose sur le cadre contractuel ou conventionnel établi avec
-        l'établissement, ainsi que sur le consentement explicite des parents lorsque celui-ci est
-        nécessaire, notamment pour les photos et certaines données sensibles.
-      </p>
+      <h2>{{ ts.t('politiqueConfidentialite.s4Titre') }}</h2>
+      <p>{{ ts.t('politiqueConfidentialite.s4Texte') }}</p>
     </section>
 
     <section class="pp-section">
-      <h2>5. Partage des données</h2>
-      <p>Vos données peuvent être transmises uniquement à :</p>
+      <h2>{{ ts.t('politiqueConfidentialite.s5Titre') }}</h2>
+      <p>{{ ts.t('politiqueConfidentialite.s5Intro') }}</p>
       <ul>
-        <li>
-          <strong>Africa's Talking</strong> — pour l'envoi de SMS (numéro de téléphone uniquement)
-        </li>
-        <li>
-          <strong>Firebase / FCM</strong> — uniquement si les notifications push sont activées pour
-          l'établissement
-        </li>
-        <li>
-          <strong>Infrastructure MongoDB sécurisée</strong> — pour la base de données applicative
-        </li>
-        <li>
-          <strong>Stockage objet compatible S3 / MinIO</strong> — pour les photos et documents
-          pédagogiques
-        </li>
+        <li [innerHTML]="ts.t('politiqueConfidentialite.s5AfricasTalking')"></li>
+        <li [innerHTML]="ts.t('politiqueConfidentialite.s5Firebase')"></li>
+        <li [innerHTML]="ts.t('politiqueConfidentialite.s5Mongo')"></li>
+        <li [innerHTML]="ts.t('politiqueConfidentialite.s5Stockage')"></li>
       </ul>
     </section>
 
     <section class="pp-section">
-      <h2>6. Durée de conservation</h2>
+      <h2>{{ ts.t('politiqueConfidentialite.s6Titre') }}</h2>
       <ul>
-        <li>Données de compte : pendant la durée d'utilisation du service + 1 an après clôture</li>
-        <li>Données enfants : jusqu'à la demande de suppression par l'école ou le parent</li>
-        <li>Logs SMS : 90 jours (suppression automatique)</li>
-        <li>Journaux d'accès et d'audit : 12 mois</li>
+        <li>{{ ts.t('politiqueConfidentialite.s6Compte') }}</li>
+        <li>{{ ts.t('politiqueConfidentialite.s6Enfants') }}</li>
+        <li>{{ ts.t('politiqueConfidentialite.s6Sms') }}</li>
+        <li>{{ ts.t('politiqueConfidentialite.s6Logs') }}</li>
       </ul>
     </section>
 
     <section class="pp-section">
-      <h2>7. Vos droits</h2>
-      <p>
-        Conformément aux lois applicables sur la protection des données, vous disposez des droits
-        suivants :
-      </p>
+      <h2>{{ ts.t('politiqueConfidentialite.s7Titre') }}</h2>
+      <p>{{ ts.t('politiqueConfidentialite.s7Intro') }}</p>
       <ul>
-        <li>Droit d'accès à vos données</li>
-        <li>Droit de rectification</li>
-        <li>Droit à l'effacement ("droit à l'oubli")</li>
-        <li>Droit d'opposition au traitement</li>
-        <li>Droit à la portabilité des données</li>
+        <li>{{ ts.t('politiqueConfidentialite.s7Acces') }}</li>
+        <li>{{ ts.t('politiqueConfidentialite.s7Rectification') }}</li>
+        <li>{{ ts.t('politiqueConfidentialite.s7Effacement') }}</li>
+        <li>{{ ts.t('politiqueConfidentialite.s7Opposition') }}</li>
+        <li>{{ ts.t('politiqueConfidentialite.s7Portabilite') }}</li>
       </ul>
-      <p>Pour exercer ces droits : <a href="mailto:contact@doniso.ci">contact&#64;doniso.ci</a></p>
+      <p [innerHTML]="ts.t('politiqueConfidentialite.s7Exercer')"></p>
     </section>
 
     <section class="pp-section">
-      <h2>8. Sécurité</h2>
-      <p>
-        Les données sont chiffrées en transit (TLS 1.3) et au repos. L'accès est protégé par
-        authentification JWT, authentification multi-facteurs optionnelle, et contrôle d'accès basé
-        sur les rôles. Des mécanismes de journalisation, de purge et de sauvegarde sont prévus pour
-        sécuriser l'exploitation du service.
-      </p>
+      <h2>{{ ts.t('politiqueConfidentialite.s8Titre') }}</h2>
+      <p>{{ ts.t('politiqueConfidentialite.s8Texte') }}</p>
     </section>
 
     <section class="pp-section">
-      <h2>9. Cookies et stockage local</h2>
-      <p>
-        L'application utilise le stockage local du navigateur (localStorage, IndexedDB) uniquement
-        pour le fonctionnement offline et la session utilisateur. Aucun cookie publicitaire n'est
-        utilisé.
-      </p>
+      <h2>{{ ts.t('politiqueConfidentialite.s9Titre') }}</h2>
+      <p>{{ ts.t('politiqueConfidentialite.s9Texte') }}</p>
     </section>
 
     <section class="pp-section">
-      <h2>10. Modifications</h2>
-      <p>
-        Toute modification de cette politique sera notifiée aux utilisateurs via l'application. La
-        version en vigueur est toujours disponible à l'adresse
-        <strong>doniso.ci/confidentialite</strong>.
-      </p>
+      <h2>{{ ts.t('politiqueConfidentialite.s10Titre') }}</h2>
+      <p [innerHTML]="ts.t('politiqueConfidentialite.s10Texte')"></p>
     </section>
 
     <footer class="pp-footer">

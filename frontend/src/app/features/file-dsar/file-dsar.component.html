@@ -1,10 +1,9 @@
 <div class="page file-dsar">
   <header class="hero premium-page-header" data-page-icon="🗂️">
-    <span class="eyebrow">CONFORMITÉ — DROITS DES PERSONNES</span>
-    <h1>File de traitement DPO</h1>
+    <span class="eyebrow">{{ ts.t('fileDsar.eyebrow') }}</span>
+    <h1>{{ ts.t('fileDsar.titre') }}</h1>
     <p class="sous-titre">
-      Demandes d'exercice de droits (rectification, opposition…) à instruire dans le délai légal de
-      30 jours (loi n°2013-450). Les demandes en retard ou urgentes sont signalées.
+      {{ ts.t('fileDsar.sousTitre') }}
     </p>
   </header>
 
@@ -16,53 +15,55 @@
     <section class="tiles">
       <div class="tile">
         <span class="val">{{ f.synthese.total }}</span
-        ><span class="lib">Total</span>
+        ><span class="lib">{{ ts.t('common.total') }}</span>
       </div>
       <div class="tile attente">
         <span class="val">{{ f.synthese.enAttente }}</span
-        ><span class="lib">En attente</span>
+        ><span class="lib">{{ ts.t('fileDsar.enAttente') }}</span>
       </div>
       <div class="tile urgent">
         <span class="val">{{ f.synthese.urgents }}</span
-        ><span class="lib">Urgentes (≤ 7 j)</span>
+        ><span class="lib">{{ ts.t('fileDsar.urgentes') }}</span>
       </div>
       <div class="tile retard">
         <span class="val">{{ f.synthese.enRetard }}</span
-        ><span class="lib">En retard</span>
+        ><span class="lib">{{ ts.t('fileDsar.enRetard') }}</span>
       </div>
     </section>
 
     @if (f.demandes.length === 0) {
-      <div class="empty">Aucune demande à traiter.</div>
+      <div class="empty">{{ ts.t('fileDsar.aucuneDemande') }}</div>
     } @else {
       @for (d of f.demandes; track d.id) {
         <article class="carte" [class.clos]="d.statut !== 'EN_ATTENTE'">
           <div class="entete">
             <div class="meta">
-              <span class="type">{{ typeLabel[d.type] }}</span>
+              <span class="type">{{ typeLabel(d.type) }}</span>
               <span class="echeance" [ngClass]="echeanceClasse(d)">{{ echeanceTexte(d) }}</span>
               @if (d.statut !== 'EN_ATTENTE') {
-                <span class="statut">{{ d.statut === 'TRAITEE' ? 'Traitée' : 'Refusée' }}</span>
+                <span class="statut">{{
+                  d.statut === 'TRAITEE' ? ts.t('fileDsar.traitee') : ts.t('fileDsar.refusee')
+                }}</span>
               }
             </div>
           </div>
           <dl class="detail">
             <div>
-              <dt>Objet</dt>
+              <dt>{{ ts.t('fileDsar.objet') }}</dt>
               <dd>{{ d.objet || '—' }}</dd>
             </div>
             @if (d.detail) {
               <div>
-                <dt>Valeur souhaitée</dt>
+                <dt>{{ ts.t('fileDsar.valeurSouhaitee') }}</dt>
                 <dd>{{ d.detail }}</dd>
               </div>
             }
             <div>
-              <dt>Motif</dt>
+              <dt>{{ ts.t('fileDsar.motif') }}</dt>
               <dd>{{ d.motif || '—' }}</dd>
             </div>
             <div>
-              <dt>Élève (réf.)</dt>
+              <dt>{{ ts.t('fileDsar.eleveRef') }}</dt>
               <dd>{{ d.eleveId }}</dd>
             </div>
           </dl>
@@ -72,30 +73,30 @@
               <input
                 [ngModel]="reponses[d.id]"
                 (ngModelChange)="reponses[d.id] = $event"
-                placeholder="Réponse / décision (optionnel)"
+                [placeholder]="ts.t('fileDsar.reponsePlaceholder')"
               />
               <button
                 class="ok"
                 (click)="traiter(d, 'TRAITEE')"
                 [disabled]="traitementId() === d.id"
               >
-                ✓ Clôturer
+                ✓ {{ ts.t('fileDsar.cloturer') }}
               </button>
               <button
                 class="ko"
                 (click)="traiter(d, 'REFUSEE')"
                 [disabled]="traitementId() === d.id"
               >
-                ✗ Refuser
+                ✗ {{ ts.t('fileDsar.refuser') }}
               </button>
             </div>
           } @else if (d.reponse) {
-            <p class="reponse">Réponse : {{ d.reponse }}</p>
+            <p class="reponse">{{ ts.t('fileDsar.reponse') }} : {{ d.reponse }}</p>
           }
         </article>
       }
     }
   } @else if (loading()) {
-    <div class="empty">Chargement…</div>
+    <div class="empty">{{ ts.t('common.loading') }}</div>
   }
 </div>

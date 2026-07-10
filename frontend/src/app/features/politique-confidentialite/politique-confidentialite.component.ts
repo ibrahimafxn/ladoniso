@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-politique-confidentialite',
@@ -9,5 +10,6 @@ import { CommonModule } from '@angular/common';
   styleUrl: './politique-confidentialite.component.scss',
 })
 export class PolitiqueConfidentialiteComponent {
+  readonly ts = inject(TranslationService);
   readonly updated = '11 mai 2026';
 }

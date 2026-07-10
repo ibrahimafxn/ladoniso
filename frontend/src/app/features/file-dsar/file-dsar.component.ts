@@ -8,6 +8,7 @@ import {
   DemandeDsar,
   TypeDemandeDsar,
 } from '../../core/services/dsar-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 /**
  * File de traitement DPO des demandes de droits (DSAR) — US-SEC-04.
@@ -22,6 +23,7 @@ import {
   styleUrls: ['./file-dsar.component.scss'],
 })
 export class FileDsarComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private api = inject(DsarApiService);
 
   file = signal<FileDsar | null>(null);
@@ -30,12 +32,9 @@ export class FileDsarComponent implements OnInit {
   traitementId = signal<string | null>(null);
   reponses: Record<string, string> = {};
 
-  readonly typeLabel: Record<TypeDemandeDsar, string> = {
-    RECTIFICATION: 'Rectification',
-    OPPOSITION: 'Opposition',
-    EFFACEMENT: 'Effacement',
-    ACCES: 'Accès',
-  };
+  typeLabel(t: TypeDemandeDsar): string {
+    return this.ts.t(`fileDsar.types.${t}`);
+  }
 
   ngOnInit(): void {
     this.charger();
@@ -49,7 +48,7 @@ export class FileDsarComponent implements OnInit {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (f) => this.file.set(f),
-        error: () => this.error.set('File de traitement indisponible.'),
+        error: () => this.error.set(this.ts.t('fileDsar.errFile')),
       });
   }
 
@@ -61,7 +60,7 @@ export class FileDsarComponent implements OnInit {
       .pipe(finalize(() => this.traitementId.set(null)))
       .subscribe({
         next: () => this.charger(),
-        error: () => this.error.set('Traitement impossible.'),
+        error: () => this.error.set(this.ts.t('fileDsar.errTraitement')),
       });
   }
 
@@ -75,7 +74,8 @@ export class FileDsarComponent implements OnInit {
 
   echeanceTexte(d: DemandeDsar): string {
     if (d.statut !== 'EN_ATTENTE') return '—';
-    if (d.enRetard) return `En retard de ${Math.abs(d.joursRestants)} j`;
-    return `${d.joursRestants} j restants`;
+    if (d.enRetard)
+      return `${this.ts.t('fileDsar.enRetardDe')} ${Math.abs(d.joursRestants)} ${this.ts.t('fileDsar.jours')}`;
+    return `${d.joursRestants} ${this.ts.t('fileDsar.joursRestants')}`;
   }
 }
