@@ -84,11 +84,50 @@ const COMPETENCES = [
   { domaine: 'Confidence', c: 'Presents work clearly to the class' },
 ];
 const MENUS = [
-  { plat: 'Jollof rice', acc: 'Grilled chicken', dessert: 'Pineapple', score: 84 },
-  { plat: 'Attieke', acc: 'Tuna and vegetables', dessert: 'Orange', score: 80 },
-  { plat: 'Vegetable pasta', acc: 'Fruit yogurt', dessert: 'Banana', score: 78 },
-  { plat: 'Rice and peanut sauce', acc: 'Boiled egg', dessert: 'Papaya', score: 82 },
-  { plat: 'Chicken sandwich', acc: 'Carrot salad', dessert: 'Apple', score: 76 },
+  { plat: 'Jollof rice', acc: 'Grilled chicken', dessert: 'Pineapple', score: 84, allergenes: [] },
+  { plat: 'Attieke', acc: 'Tuna and vegetables', dessert: 'Orange', score: 80, allergenes: ['fish'] },
+  { plat: 'Vegetable pasta', acc: 'Fruit yogurt', dessert: 'Banana', score: 78, allergenes: ['gluten', 'milk'] },
+  { plat: 'Rice and peanut sauce', acc: 'Boiled egg', dessert: 'Papaya', score: 82, allergenes: ['peanut', 'egg'] },
+  { plat: 'Chicken sandwich', acc: 'Carrot salad', dessert: 'Apple', score: 76, allergenes: ['gluten'] },
+];
+const HEALTH_CASES = [
+  {
+    allergies: 'Peanut allergy - avoid peanut sauce and nut snacks',
+    pathologies: 'Asthma, intermittent symptoms during sport',
+    traitements: 'Inhaler available at school office; call parents if symptoms persist',
+    medecinContact: 'Dr Mensah, Cocody Clinic, +225 07 22 33 44 55',
+  },
+  {
+    allergies: 'Milk intolerance - avoid dairy dessert',
+    pathologies: 'Lactose intolerance',
+    traitements: 'Dairy-free meal option and hydration monitoring',
+    medecinContact: 'Dr Kone, Palmeraie Medical Center, +225 05 44 55 66 77',
+  },
+  {
+    allergies: 'Dust and pollen sensitivity',
+    pathologies: 'Allergic rhinitis',
+    traitements: 'Notify family if repeated sneezing or breathing discomfort',
+    medecinContact: 'Dr Brown, International Medical Office, +225 07 66 77 88 99',
+  },
+  {
+    allergies: 'Egg allergy - avoid egg-based snacks',
+    pathologies: 'Food allergy with PAI protocol',
+    traitements: 'No medication without family validation; emergency contact in file',
+    medecinContact: 'Dr Traore, Riviera Clinic, +225 01 23 45 67 89',
+  },
+];
+const FEE_PLAN = [
+  { libelle: 'Annual registration', type: 'INSCRIPTION', montantDu: 180000, dateEcheance: '2026-09-15' },
+  { libelle: 'Tuition - Term 1', type: 'MENSUALITE', montantDu: 420000, dateEcheance: '2026-10-05' },
+  { libelle: 'Tuition - Term 2', type: 'MENSUALITE', montantDu: 420000, dateEcheance: '2027-01-05' },
+  { libelle: 'Tuition - Term 3', type: 'MENSUALITE', montantDu: 420000, dateEcheance: '2027-04-05' },
+  { libelle: 'Books and Cambridge resources', type: 'MATERIEL', montantDu: 95000, dateEcheance: '2026-09-30' },
+  { libelle: 'School trip and activities', type: 'SORTIE', montantDu: 45000, dateEcheance: '2027-02-15' },
+];
+const CANTINE_FEE_PLAN = [
+  { libelle: 'Lunch programme - Term 1', type: 'CANTINE', montantDu: 95000, dateEcheance: '2026-10-10' },
+  { libelle: 'Lunch programme - Term 2', type: 'CANTINE', montantDu: 95000, dateEcheance: '2027-01-10' },
+  { libelle: 'Lunch programme - Term 3', type: 'CANTINE', montantDu: 95000, dateEcheance: '2027-04-10' },
 ];
 
 function slugify(s: string): string {
@@ -127,6 +166,26 @@ function encrypt(value: string): string | null {
   return [iv.toString('hex'), cipher.getAuthTag().toString('hex'), enc.toString('hex')].join(':');
 }
 
+function encryptedHealth(caseIndex: number): Record<string, unknown> | null {
+  const health = HEALTH_CASES[caseIndex % HEALTH_CASES.length];
+  const encrypted = {
+    allergies: encrypt(health.allergies),
+    pathologies: encrypt(health.pathologies),
+    traitements: encrypt(health.traitements),
+    medecinContact: encrypt(health.medecinContact),
+    updatedAt: new Date(),
+  };
+  return Object.values(encrypted).some((value) => value === null) ? null : encrypted;
+}
+
+function paymentRate(eleveIndex: number, feeIndex: number): number {
+  const pattern = (eleveIndex + feeIndex) % 10;
+  if (pattern <= 5) return 1;
+  if (pattern <= 7) return 0.5;
+  if (pattern === 8) return 0.25;
+  return 0;
+}
+
 async function insertChunks(model: mongoose.Model<any>, docs: any[]): Promise<void> {
   for (let i = 0; i < docs.length; i += 500) {
     await model.insertMany(docs.slice(i, i + 500), { ordered: false });
@@ -154,9 +213,13 @@ async function main(): Promise<void> {
   const Message = loose('HillsMessage', 'messages');
   const Facility = loose('HillsFacility', 'facilities');
   const Event = loose('HillsEvent', 'evenements');
+  const Frais = loose('HillsFrais', 'frais');
+  const Paiement = loose('HillsPaiement', 'paiements');
 
   const passwordHash = await hash(DEMO_PASSWORD, 10);
   const teacherIds = TEACHERS.map(() => new Types.ObjectId());
+  let healthWarned = false;
+  let healthCount = 0;
 
   const schoolDoc = {
     _id: ecoleObjId,
@@ -261,10 +324,34 @@ async function main(): Promise<void> {
           telephone: `+225 07 ${10 + Math.floor(rand() * 89)} ${10 + Math.floor(rand() * 89)} ${1000 + Math.floor(rand() * 8999)}`,
           estContactPrincipal: true,
         }],
+        sante: (() => {
+          const index = eleveDocs.length;
+          if (index % 7 !== 0) return null;
+          const sante = encryptedHealth(index);
+          if (!sante) {
+            healthWarned = true;
+            return null;
+          }
+          healthCount += 1;
+          return sante;
+        })(),
+        vulnerabilite: {
+          situationHandicap: false,
+          typeHandicap: null,
+          amenagementRequis: eleveDocs.length % 7 === 0,
+          orphelin: 'non',
+          deplaceInterne: false,
+          enfantRefugie: false,
+          risqueDecrochage: eleveDocs.length % 11 === 0 ? 'surveille' : 'aucun',
+          priseEnChargeSociale: eleveDocs.length % 13 === 0,
+          observations: eleveDocs.length % 7 === 0 ? 'PAI monitored by school nurse and class teacher.' : null,
+          miseAJour: new Date(),
+        },
         sourceDemo: MARKER,
       });
     }
   }
+  if (healthWarned) console.warn('ENCRYPTION_KEY absente/invalide : fiches Santé/PAI ignorees.');
 
   const days = schoolDays();
   const sectionById = new Map(sectionDocs.map((s) => [String(s._id), s]));
@@ -275,7 +362,10 @@ async function main(): Promise<void> {
     return {
       ecoleId: ecoleObjId, date: day, titre: `HVIS lunch - ${day}`, statut: 'publie',
       menuCantine: [m.plat, m.acc, m.dessert], platPrincipal: m.plat, accompagnement: m.acc,
-      dessert: m.dessert, boisson: 'Water', nutritionScore: m.score, actif: true, sourceDemo: MARKER,
+      dessert: m.dessert, boisson: 'Water', allergenes: m.allergenes, nutritionScore: m.score,
+      portions: eleveDocs.filter((el) => el.inscritCantine).length,
+      notes: m.allergenes.length ? `Allergen watch: ${m.allergenes.join(', ')}` : 'Balanced HVIS lunch menu',
+      actif: true, sourceDemo: MARKER,
     };
   });
 
@@ -297,7 +387,7 @@ async function main(): Promise<void> {
         vqOps.push({
           updateOne: {
             filter: { eleveId: el._id, date: day },
-            update: { $set: { ecoleId: ecoleObjId, eleveId: el._id, date: day, repas: pick(['bien', 'tout', 'peu']), humeur: pick(['heureux', 'heureux', 'concentre', 'fatigue']), menuCantine: [m.plat, m.acc, m.dessert], platPrincipal: m.plat, auteurId: String(teacherId(ei)), sourceDemo: MARKER, updatedAt: atHour(day, 13) }, $setOnInsert: { createdAt: atHour(day, 13) } },
+            update: { $set: { ecoleId: ecoleObjId, eleveId: el._id, date: day, repas: pick(['bien', 'tout', 'peu']), humeur: pick(['heureux', 'heureux', 'concentre', 'fatigue']), menuCantine: [m.plat, m.acc, m.dessert], platPrincipal: m.plat, accompagnement: m.acc, dessert: m.dessert, boisson: 'Water', commentaire: m.allergenes.length ? `Menu checked for allergens: ${m.allergenes.join(', ')}` : 'Lunch completed normally.', medicamentAdministre: false, noteMedicament: null, auteurId: String(teacherId(ei)), sourceDemo: MARKER, updatedAt: atHour(day, 13) }, $setOnInsert: { createdAt: atHour(day, 13) } },
             upsert: true,
           },
         });
@@ -369,6 +459,51 @@ async function main(): Promise<void> {
     type: 'ecole', publicCible: ['parents', 'enseignants'], sourceDemo: MARKER,
   }));
 
+  const fraisDocs: LeanDoc[] = [];
+  const paiementDocs: LeanDoc[] = [];
+  let receipt = 1;
+  eleveDocs.forEach((el, eleveIndex) => {
+    const plan = [...FEE_PLAN, ...(el.inscritCantine ? CANTINE_FEE_PLAN : [])];
+    plan.forEach((fee, feeIndex) => {
+      const fraisId = new Types.ObjectId();
+      const rate = paymentRate(eleveIndex, feeIndex);
+      const montantPaye = Math.round(fee.montantDu * rate);
+      const statut = montantPaye === 0 ? 'IMPAYE' : montantPaye < fee.montantDu ? 'PARTIEL' : 'SOLDE';
+      fraisDocs.push({
+        _id: fraisId,
+        ecoleId: ecoleObjId,
+        eleveId: el._id,
+        libelle: fee.libelle,
+        type: fee.type,
+        montantDu: fee.montantDu,
+        montantPaye,
+        statut,
+        anneeScol: ANNEE_SCOL,
+        dateEcheance: atMidnight(fee.dateEcheance),
+        sourceDemo: MARKER,
+        createdAt: atHour(fee.dateEcheance, 8),
+        updatedAt: atHour(fee.dateEcheance, 8),
+      });
+      if (montantPaye > 0) {
+        const modePaiement = feeIndex % 3 === 0 ? 'MOBILE_MONEY' : feeIndex % 3 === 1 ? 'VIREMENT' : 'ESPECES';
+        paiementDocs.push({
+          _id: new Types.ObjectId(),
+          ecoleId: ecoleObjId,
+          fraisId,
+          eleveId: el._id,
+          montant: montantPaye,
+          modePaiement,
+          reference: `${modePaiement === 'MOBILE_MONEY' ? 'MM' : modePaiement === 'VIREMENT' ? 'BANK' : 'CASH'}-HVIS-${String(receipt).padStart(5, '0')}`,
+          saisiPar: String(adminId),
+          numeroRecu: `REC-HVIS-${String(receipt).padStart(6, '0')}`,
+          date: atHour(fee.dateEcheance, 10),
+          sourceDemo: MARKER,
+        });
+        receipt += 1;
+      }
+    });
+  });
+
   if (!dryRun) {
     await Promise.all([
       School.deleteOne({ _id: ecoleObjId }),
@@ -383,6 +518,8 @@ async function main(): Promise<void> {
       Message.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
       Facility.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
       Event.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
+      Frais.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
+      Paiement.deleteMany({ ecoleId: ecoleObjId, sourceDemo: MARKER }),
     ]);
     await School.create(schoolDoc);
     await insertChunks(Section, sectionDocs);
@@ -396,6 +533,8 @@ async function main(): Promise<void> {
     await insertChunks(Message, msgDocs);
     await insertChunks(Facility, facilityDocs);
     await insertChunks(Event, eventDocs);
+    await insertChunks(Frais, fraisDocs);
+    await insertChunks(Paiement, paiementDocs);
   }
 
   console.log(`Seed HVIS ${dryRun ? '(dry-run) ' : ''}pret pour: ${schoolDoc.nom}`);
@@ -405,7 +544,12 @@ async function main(): Promise<void> {
   console.log(`  Enseignant    : primary@hills-view.demo / ${DEMO_PASSWORD}`);
   console.log(`  Parent exemple: ${parentDocs[0]?.email} / ${DEMO_PASSWORD}`);
   console.log(`  Eleves        : ${eleveDocs.length}`);
+  console.log(`  Sante/PAI     : ${healthCount}`);
   console.log(`  Presences     : ${presenceOps.length}`);
+  console.log(`  Menus cantine : ${menuDocs.length}`);
+  console.log(`  Repas cantine : ${vqOps.length}`);
+  console.log(`  Frais         : ${fraisDocs.length}`);
+  console.log(`  Paiements     : ${paiementDocs.length}`);
   console.log(`  Evaluations   : ${evalDocs.length}`);
   console.log(`  Acquis        : ${acquisDocs.length}`);
   console.log(`  Messages      : ${msgDocs.length}`);
