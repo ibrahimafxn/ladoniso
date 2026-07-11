@@ -8941,6 +8941,102 @@ html.dark .blog-album-card {
     }
   }
 
+  .app-body--ladoniso-school &.staff-hero--admin {
+    min-height: 154px;
+    border-radius: 22px;
+    background:
+      radial-gradient(circle at 88% 18%, rgba(255, 214, 0, 0.34), transparent 17rem),
+      radial-gradient(circle at 14% 82%, rgba(227, 6, 19, 0.13), transparent 15rem),
+      linear-gradient(135deg, #06110d 0%, #06341f 36%, #007a48 74%, #d7ac00 100%);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+      0 26px 70px rgba(0, 107, 63, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 4.5rem),
+        linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 4.5rem);
+      pointer-events: none;
+    }
+
+    &::after {
+      right: -4.5rem;
+      bottom: -7rem;
+      width: 18rem;
+      border-color: rgba(255, 214, 0, 0.12);
+      box-shadow: 0 0 0 2.5rem rgba(255, 255, 255, 0.04);
+    }
+
+    .sh-content {
+      position: relative;
+      z-index: 1;
+      grid-template-columns: minmax(5.5rem, 0.85fr) minmax(0, 40rem) minmax(8rem, 0.9fr);
+      padding: 1.35rem clamp(1.1rem, 4vw, 2.7rem);
+    }
+
+    .sh-admin-brand {
+      color: rgba(255, 255, 255, 0.86);
+      letter-spacing: 0.18em;
+    }
+
+    .sh-admin-brand img {
+      width: 5.15rem;
+      height: 5.15rem;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.68);
+      background: linear-gradient(145deg, #ffffff 0%, #fffdf1 100%);
+      box-shadow:
+        0 18px 42px rgba(4, 23, 14, 0.28),
+        inset 0 0 0 1px rgba(255, 214, 0, 0.18);
+    }
+
+    .sh-badge {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.32);
+      color: #fff8ce;
+      letter-spacing: 0.18em;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 10px 24px rgba(4, 23, 14, 0.12);
+    }
+
+    .sh-hello {
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .sh-name {
+      color: #ffffff;
+      letter-spacing: 0;
+      text-shadow: 0 10px 28px rgba(4, 23, 14, 0.28);
+    }
+
+    .sh-sub {
+      color: rgba(255, 255, 255, 0.84);
+
+      strong {
+        color: #fff8ce;
+      }
+    }
+
+    .sh-admin-trust {
+      background: rgba(4, 23, 14, 0.24);
+      border-color: rgba(255, 255, 255, 0.22);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        0 16px 36px rgba(4, 23, 14, 0.12);
+    }
+
+    .sh-admin-trust i {
+      background: #00f28a;
+      box-shadow: 0 0 0 4px rgba(0, 242, 138, 0.16);
+    }
+  }
+
   /* ── Variante ENSEIGNANT / ATSEM — jardin printanier 🌻 ── */
   &.staff-hero--enseignant {
     background: linear-gradient(135deg, #ffedd5 0%, #f59e0b 28%, #fef3c7 52%, #16603f 100%);

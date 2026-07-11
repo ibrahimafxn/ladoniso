@@ -1,5 +1,10 @@
 // ── Design tokens ────────────────────────────────────────────────────────────
 :host {
+  --d-ladoniso-black: #111111;
+  --d-ladoniso-green-dark: #06341f;
+  --d-ladoniso-green: #00a651;
+  --d-ladoniso-yellow: #ffd600;
+  --d-ladoniso-red: #e30613;
   --d-indigo: #4f46e5;
   --d-indigo-dk: #3730a3;
   --d-emerald: #10b981;
@@ -22,6 +27,13 @@
   background-color: var(--d-slate-100);
   min-height: 100vh;
   padding: 0 0 4rem;
+
+  :host-context(.app-body--ladoniso-school) & {
+    background:
+      radial-gradient(circle at 12% 6%, rgba(0, 166, 81, 0.1), transparent 22rem),
+      radial-gradient(circle at 92% 2%, rgba(255, 214, 0, 0.15), transparent 20rem),
+      linear-gradient(180deg, #f8fff6 0%, #fffdf1 48%, #f4fff7 100%);
+  }
 }
 
 // ── Hero ─────────────────────────────────────────────────────────────────────
@@ -47,13 +59,22 @@
 
   // Thème Ladonisô Bamako : vert, jaune, rouge, noir et blanc du logo.
   :host-context(.app-body--ladoniso-school) & {
-    background-color: #006b3f;
+    background-color: var(--d-ladoniso-green-dark);
     background-image:
-      radial-gradient(circle at 88% 16%, rgba(255, 214, 0, 0.34) 0 8rem, transparent 14rem),
-      radial-gradient(circle at 18% 86%, rgba(227, 6, 19, 0.18), transparent 12rem),
-      linear-gradient(135deg, #111111 0%, #006b3f 28%, #00a651 58%, #ffd600 100%);
-    border: 1px solid rgba(0, 166, 81, 0.28);
-    box-shadow: 0 24px 60px rgba(0, 107, 63, 0.22);
+      radial-gradient(circle at 86% 10%, rgba(255, 214, 0, 0.42) 0 7rem, transparent 15rem),
+      radial-gradient(circle at 8% 88%, rgba(227, 6, 19, 0.18), transparent 14rem),
+      linear-gradient(
+        135deg,
+        #07110d 0%,
+        var(--d-ladoniso-green-dark) 34%,
+        #007a48 70%,
+        #d6ad00 100%
+      );
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 22px;
+    box-shadow:
+      0 26px 80px rgba(0, 107, 63, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
 
   &::before {
@@ -68,10 +89,23 @@
 
   :host-context(.app-body--ladoniso-school) &::before {
     background:
-      linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 4rem),
-      linear-gradient(0deg, rgba(255, 255, 255, 0.1) 0 1px, transparent 1px 4rem),
-      radial-gradient(circle at 74% 72%, rgba(227, 6, 19, 0.18), transparent 13rem);
-    opacity: 0.55;
+      linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 4rem),
+      linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 4rem),
+      radial-gradient(circle at 86% 82%, rgba(17, 17, 17, 0.16), transparent 16rem);
+    opacity: 0.72;
+  }
+
+  :host-context(.app-body--ladoniso-school) &::after {
+    content: '';
+    position: absolute;
+    right: -7rem;
+    bottom: -8rem;
+    width: 22rem;
+    aspect-ratio: 1;
+    border: 2rem solid rgba(255, 214, 0, 0.1);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2.7rem rgba(255, 255, 255, 0.035);
+    pointer-events: none;
   }
 
   &__top {
@@ -108,6 +142,13 @@
       font-size: 0.94rem;
       letter-spacing: 0.02em;
     }
+  }
+
+  :host-context(.app-body--ladoniso-school) &__year,
+  :host-context(.app-body--ladoniso-school) &__date {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(255, 255, 255, 0.24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
 
   &__year-label {
@@ -176,6 +217,23 @@
     }
   }
 
+  :host-context(.app-body--ladoniso-school) &__stat {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.08)),
+      rgba(6, 52, 31, 0.22);
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.16),
+      0 18px 42px rgba(4, 23, 14, 0.12);
+
+    &:hover {
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.1)),
+        rgba(6, 52, 31, 0.24);
+      border-color: rgba(255, 214, 0, 0.34);
+    }
+  }
+
   &__stat-icon {
     width: 2rem;
     height: 2rem;
@@ -189,6 +247,12 @@
     font-weight: 900;
   }
 
+  :host-context(.app-body--ladoniso-school) &__stat-icon {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff8ce;
+    box-shadow: inset 0 0 0 1px rgba(255, 214, 0, 0.16);
+  }
+
   &__stat-value {
     font-size: clamp(2rem, 4vw, 3rem);
     font-weight: 900;
@@ -196,13 +260,13 @@
     letter-spacing: -0.04em;
 
     &--green {
-      color: #6ee7b7;
+      color: #7ef7b0;
     }
     &--amber {
-      color: #fcd34d;
+      color: #ffe260;
     }
     &--red {
-      color: #fca5a5;
+      color: #ff8c92;
     }
     &--white {
       color: #fff;
@@ -245,6 +309,17 @@
   box-shadow: 0 16px 40px rgba(4, 47, 46, 0.18);
   backdrop-filter: blur(14px);
 
+  :host-context(.app-body--ladoniso-school) & {
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08)),
+      radial-gradient(circle at 92% 18%, rgba(255, 214, 0, 0.18), transparent 18rem),
+      rgba(6, 52, 31, 0.28);
+    border-color: rgba(255, 255, 255, 0.24);
+    box-shadow:
+      0 22px 54px rgba(4, 23, 14, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
   &__main {
     display: grid;
     gap: 0.25rem;
@@ -275,6 +350,12 @@
     color: #d1fae5;
     font-size: 0.74rem;
     font-weight: 900;
+  }
+
+  :host-context(.app-body--ladoniso-school) &__status {
+    background: rgba(0, 166, 81, 0.28);
+    border-color: rgba(126, 247, 176, 0.34);
+    color: #eaffef;
   }
 
   &__actions {
@@ -313,6 +394,12 @@
       cursor: not-allowed;
       opacity: 0.58;
     }
+  }
+
+  :host-context(.app-body--ladoniso-school) &__close {
+    background: linear-gradient(135deg, #ffffff 0%, #fff8d6 100%);
+    color: #05351f;
+    box-shadow: 0 16px 36px rgba(4, 23, 14, 0.22);
   }
 
   &__error {
@@ -395,6 +482,10 @@
   margin: -1.5rem auto 0;
   padding: 0 1.5rem;
   position: relative;
+
+  :host-context(.app-body--ladoniso-school) & {
+    margin-top: 1.25rem;
+  }
 }
 
 @media (max-width: 720px) {

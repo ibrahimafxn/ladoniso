@@ -13,14 +13,16 @@
       </div>
       <div class="sh-ministry-map" aria-hidden="true"></div>
     } @else {
-      <!-- Éléments décoratifs flottants -->
-      <span class="sh-deco d1">⭐</span>
-      <span class="sh-deco d2">🌸</span>
-      <span class="sh-deco d3">🎈</span>
-      <span class="sh-deco d4">✨</span>
-      <span class="sh-deco d5">🌟</span>
-      <span class="sh-deco d6">🌼</span>
-      <span class="sh-deco d7">💫</span>
+      @if (!isSchoolAdmin) {
+        <!-- Éléments décoratifs flottants -->
+        <span class="sh-deco d1">⭐</span>
+        <span class="sh-deco d2">🌸</span>
+        <span class="sh-deco d3">🎈</span>
+        <span class="sh-deco d4">✨</span>
+        <span class="sh-deco d5">🌟</span>
+        <span class="sh-deco d6">🌼</span>
+        <span class="sh-deco d7">💫</span>
+      }
 
       <!-- Nuages SVG flottants -->
       <svg
