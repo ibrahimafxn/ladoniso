@@ -9561,6 +9561,37 @@ html.dark .blog-album-card {
         display: none;
       }
     }
+
+    .app-body--ladoniso-school &.staff-hero--admin {
+      margin: 0.75rem 0.75rem 0;
+      border-radius: 18px;
+
+      .sh-content {
+        grid-template-columns: 1fr;
+        gap: 0.7rem;
+        padding: 1rem 0.95rem 1.05rem;
+      }
+
+      .sh-admin-brand,
+      .sh-admin-trust {
+        justify-self: center;
+      }
+
+      .sh-badge {
+        font-size: 0.58rem;
+        letter-spacing: 0.14em;
+      }
+
+      .sh-name {
+        font-size: clamp(1.45rem, 9vw, 1.85rem);
+        line-height: 1.06;
+      }
+
+      .sh-sub {
+        max-width: 18rem;
+        margin-inline: auto;
+      }
+    }
   }
 }
 

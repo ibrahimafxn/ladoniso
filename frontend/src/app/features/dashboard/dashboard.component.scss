@@ -127,6 +127,10 @@
     flex-wrap: wrap;
   }
 
+  :host-context(.app-body--ladoniso-school) &__meta {
+    display: none;
+  }
+
   &__year {
     display: inline-flex;
     align-items: baseline;

@@ -24,29 +24,31 @@
         <span class="sh-deco d7">💫</span>
       }
 
-      <!-- Nuages SVG flottants -->
-      <svg
-        class="sh-cloud sh-cloud--1"
-        viewBox="0 0 120 60"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <ellipse cx="60" cy="42" rx="55" ry="22" fill="white" opacity="0.75" />
-        <ellipse cx="32" cy="38" rx="30" ry="22" fill="white" opacity="0.75" />
-        <ellipse cx="86" cy="38" rx="28" ry="20" fill="white" opacity="0.75" />
-        <ellipse cx="60" cy="26" rx="35" ry="22" fill="white" opacity="0.75" />
-      </svg>
-      <svg
-        class="sh-cloud sh-cloud--2"
-        viewBox="0 0 90 50"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
-        <ellipse cx="45" cy="35" rx="40" ry="20" fill="white" opacity="0.6" />
-        <ellipse cx="24" cy="32" rx="22" ry="18" fill="white" opacity="0.6" />
-        <ellipse cx="66" cy="31" rx="20" ry="16" fill="white" opacity="0.6" />
-        <ellipse cx="45" cy="21" rx="28" ry="18" fill="white" opacity="0.6" />
-      </svg>
+      @if (!isSchoolAdmin) {
+        <!-- Nuages SVG flottants -->
+        <svg
+          class="sh-cloud sh-cloud--1"
+          viewBox="0 0 120 60"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <ellipse cx="60" cy="42" rx="55" ry="22" fill="white" opacity="0.75" />
+          <ellipse cx="32" cy="38" rx="30" ry="22" fill="white" opacity="0.75" />
+          <ellipse cx="86" cy="38" rx="28" ry="20" fill="white" opacity="0.75" />
+          <ellipse cx="60" cy="26" rx="35" ry="22" fill="white" opacity="0.75" />
+        </svg>
+        <svg
+          class="sh-cloud sh-cloud--2"
+          viewBox="0 0 90 50"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <ellipse cx="45" cy="35" rx="40" ry="20" fill="white" opacity="0.6" />
+          <ellipse cx="24" cy="32" rx="22" ry="18" fill="white" opacity="0.6" />
+          <ellipse cx="66" cy="31" rx="20" ry="16" fill="white" opacity="0.6" />
+          <ellipse cx="45" cy="21" rx="28" ry="18" fill="white" opacity="0.6" />
+        </svg>
+      }
     }
 
     <!-- Contenu -->
@@ -108,7 +110,7 @@
     </div>
 
     <!-- Collines décoratives bas -->
-    @if (!isMinistry) {
+    @if (!isMinistry && !isSchoolAdmin) {
       <svg
         class="sh-hills"
         viewBox="0 0 1200 42"
