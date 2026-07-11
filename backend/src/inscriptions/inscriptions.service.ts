@@ -345,8 +345,9 @@ export class InscriptionsService {
    *  - le dossier, l'élève et la section doivent appartenir à l'école du JWT ;
    *  - la section doit être active, de l'année du dossier, du niveau demandé,
    *    et disposer d'une place (contrôle de capacité identique à `inscrire`).
-   * L'élève est résolu par correspondance de nom (dossier ↔ fiches élèves) ;
-   * en cas d'ambiguïté (homonymes) ou d'absence, l'admin précise `eleveId`.
+   * L'élève est résolu par correspondance de nom (dossier ↔ fiches élèves).
+   * En cas d'homonymes, l'admin précise `eleveId`. Si aucune fiche n'existe,
+   * elle est créée depuis le dossier validé, puis affectée à la classe cible.
    */
   async validerReinscription(
     ecoleIdStr: string,
@@ -362,7 +363,7 @@ export class InscriptionsService {
     }
 
     const ecoleId = new Types.ObjectId(ecoleIdStr);
-    const eleve = await this.resolveEleveDuDossier(
+    let eleve = await this.resolveEleveDuDossier(
       ecoleId,
       reinscription,
       dto.eleveId,
@@ -377,9 +378,9 @@ export class InscriptionsService {
     const enrolled = await this.eleveModel
       .countDocuments({ ecoleId, sectionId: section._id, actif: true })
       .exec();
-    // Si l'élève est déjà dans cette section, il ne consomme pas de place en plus.
+    // Si l'élève existe déjà dans cette section, il ne consomme pas de place en plus.
     const dejaDansSection =
-      eleve.sectionId?.toString() === section._id.toString();
+      eleve?.sectionId?.toString() === section._id.toString();
     if (!dejaDansSection && enrolled >= section.capacite) {
       throw new BadRequestException(
         `La classe "${section.nom}" est complète (${section.capacite} élèves max). ` +
@@ -387,10 +388,20 @@ export class InscriptionsService {
       );
     }
 
-    // Affectation automatique de l'élève à sa classe.
-    await this.eleveModel
-      .findByIdAndUpdate(eleve._id, { sectionId: section._id, actif: true })
-      .exec();
+    if (eleve) {
+      // Affectation automatique de l'élève existant à sa classe.
+      await this.eleveModel
+        .findByIdAndUpdate(eleve._id, { sectionId: section._id, actif: true })
+        .exec();
+    } else {
+      // Aucun élève existant : la validation direction crée la fiche élève
+      // depuis le dossier public, puis l'affecte directement à la classe.
+      eleve = await this.creerEleveDepuisReinscription(
+        ecoleId,
+        reinscription,
+        section,
+      );
+    }
 
     // Traçabilité de la décision sur le dossier.
     await this.reinscriptionModel
@@ -480,8 +491,9 @@ export class InscriptionsService {
    *  - `eleveIdExplicite` fourni → vérification stricte d'appartenance à l'école ;
    *  - sinon, correspondance de nom normalisé (accents/casse/espaces ignorés,
    *    « Prénom Nom » et « Nom Prénom » acceptés) parmi les élèves de l'école.
-   * Une correspondance multiple (homonymes) ou nulle demande une résolution
-   * manuelle explicite plutôt qu'un choix arbitraire.
+   * Une correspondance multiple (homonymes) demande une résolution manuelle
+   * explicite plutôt qu'un choix arbitraire. Une absence de correspondance
+   * retourne `null` : la validation créera alors la fiche depuis le dossier.
    */
   private async resolveEleveDuDossier(
     ecoleId: Types.ObjectId,
@@ -520,10 +532,65 @@ export class InscriptionsService {
           `Sélectionnez l'élève concerné puis validez à nouveau.`,
       );
     }
-    throw new BadRequestException(
-      `Aucun élève actif ne correspond à « ${reinscription.enfantNomComplet} ». ` +
-        `Sélectionnez l'élève concerné (ou créez sa fiche) puis validez à nouveau.`,
+    return null;
+  }
+
+  private async creerEleveDepuisReinscription(
+    ecoleId: Types.ObjectId,
+    reinscription: {
+      enfantNomComplet: string;
+      donneesChiffrees: string;
+    },
+    section: { _id: Types.ObjectId },
+  ) {
+    const payload = this.lirePayloadReinscription(reinscription);
+    const enfant = payload?.enfant;
+    if (!payload || !enfant?.dateNaissance || !enfant.genre) {
+      throw new BadRequestException(
+        `Aucune fiche élève ne correspond à « ${reinscription.enfantNomComplet} » ` +
+          `et le dossier ne contient pas assez d'informations pour la créer.`,
+      );
+    }
+
+    const { prenom, nom } = this.decouperNomComplet(
+      enfant.nomComplet || reinscription.enfantNomComplet,
     );
+    return this.eleveModel.create({
+      ecoleId,
+      prenom,
+      nom,
+      dateNaissance: new Date(`${enfant.dateNaissance}T00:00:00.000Z`),
+      genre: enfant.genre,
+      sectionId: section._id,
+      actif: true,
+      inscritCantine: payload.formuleHoraire === 'journee_complete_cantine',
+      nationalite: enfant.nationalite || 'Malienne',
+    });
+  }
+
+  private lirePayloadReinscription(reinscription: {
+    donneesChiffrees: string;
+  }): CreateReinscriptionDto | null {
+    try {
+      return JSON.parse(
+        this.crypto.decrypt(reinscription.donneesChiffrees),
+      ) as CreateReinscriptionDto;
+    } catch {
+      return null;
+    }
+  }
+
+  private decouperNomComplet(nomComplet: string) {
+    const parts = nomComplet.trim().split(/\s+/).filter(Boolean);
+    if (parts.length < 2) {
+      throw new BadRequestException(
+        `Le nom complet « ${nomComplet} » ne permet pas de créer automatiquement la fiche élève.`,
+      );
+    }
+    return {
+      prenom: parts.slice(0, -1).join(' '),
+      nom: parts[parts.length - 1],
+    };
   }
 
   /**

@@ -53,6 +53,7 @@ function makeSchoolsService(
 
 function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
+    create: jest.fn().mockResolvedValue(baseEleve),
     findById: jest.fn().mockReturnValue({
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(null),
@@ -471,6 +472,82 @@ describe('InscriptionsService', () => {
           'directeur@ladoniso.ci',
         ),
       ).rejects.toThrow(BadRequestException);
+    });
+
+    it("valider — crée et affecte l'élève si aucune fiche existante ne correspond", async () => {
+      cryptoService.decrypt.mockReturnValueOnce(
+        JSON.stringify({
+          parcours: 'maternelle-elementaire',
+          niveauDemande: 'PS',
+          formuleHoraire: 'journee_complete_cantine',
+          enfant: {
+            nomComplet: 'Ibrahima Coulibaly',
+            dateNaissance: '2023-04-12',
+            genre: 'Garçon',
+            lieuNaissance: 'Bamako',
+            nationalite: 'Malienne',
+          },
+        }),
+      );
+      const nouvelEleveId = new Types.ObjectId();
+      const reinscriptionModel = makeReinscriptionModelAvecDossier({
+        ...baseReinscription,
+        enfantNomComplet: 'Ibrahima Coulibaly',
+      });
+      const eleveModel = makeEleveModel({
+        create: jest.fn().mockResolvedValue({
+          _id: nouvelEleveId,
+          prenom: 'Ibrahima',
+          nom: 'Coulibaly',
+          sectionId: SECTION_ID,
+        }),
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([]),
+        }),
+        countDocuments: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(3) }),
+      });
+      const sectionModel = makeSectionModel({
+        find: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([sectionCible]),
+        }),
+      });
+      const service = makeService({
+        reinscriptionModel,
+        eleveModel,
+        sectionModel,
+      });
+
+      const result = await service.validerReinscription(
+        ECOLE_ID.toHexString(),
+        REINSCRIPTION_ID.toHexString(),
+        'directeur@ladoniso.ci',
+      );
+
+      expect(eleveModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ecoleId: ECOLE_ID,
+          prenom: 'Ibrahima',
+          nom: 'Coulibaly',
+          sectionId: SECTION_ID,
+          actif: true,
+          inscritCantine: true,
+          nationalite: 'Malienne',
+        }),
+      );
+      expect(reinscriptionModel.findByIdAndUpdate).toHaveBeenCalledWith(
+        REINSCRIPTION_ID,
+        expect.objectContaining({
+          statut: 'validee',
+          eleveId: nouvelEleveId,
+          sectionAffecteeId: SECTION_ID,
+        }),
+      );
+      expect(result.eleveId).toBe(nouvelEleveId.toString());
     });
 
     it('valider — refuse une classe complète et suggère un choix manuel', async () => {
