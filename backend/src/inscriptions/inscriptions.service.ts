@@ -373,6 +373,7 @@ export class InscriptionsService {
       reinscription,
       dto.sectionId,
     );
+    const payload = this.lirePayloadReinscription(reinscription);
 
     // Contrôle de capacité — même règle que l'inscription manuelle.
     const enrolled = await this.eleveModel
@@ -391,7 +392,14 @@ export class InscriptionsService {
     if (eleve) {
       // Affectation automatique de l'élève existant à sa classe.
       await this.eleveModel
-        .findByIdAndUpdate(eleve._id, { sectionId: section._id, actif: true })
+        .findByIdAndUpdate(
+          eleve._id,
+          this.buildElevePatchDepuisReinscription(
+            payload,
+            section._id,
+            reinscription.enfantNomComplet,
+          ),
+        )
         .exec();
     } else {
       // Aucun élève existant : la validation direction crée la fiche élève
@@ -400,6 +408,7 @@ export class InscriptionsService {
         ecoleId,
         reinscription,
         section,
+        payload,
       );
     }
 
@@ -542,8 +551,8 @@ export class InscriptionsService {
       donneesChiffrees: string;
     },
     section: { _id: Types.ObjectId },
+    payload: CreateReinscriptionDto | null,
   ) {
-    const payload = this.lirePayloadReinscription(reinscription);
     const enfant = payload?.enfant;
     if (!payload || !enfant?.dateNaissance || !enfant.genre) {
       throw new BadRequestException(
@@ -556,16 +565,136 @@ export class InscriptionsService {
       enfant.nomComplet || reinscription.enfantNomComplet,
     );
     return this.eleveModel.create({
+      ...this.buildElevePatchDepuisReinscription(
+        payload,
+        section._id,
+        reinscription.enfantNomComplet,
+      ),
       ecoleId,
       prenom,
       nom,
-      dateNaissance: new Date(`${enfant.dateNaissance}T00:00:00.000Z`),
-      genre: enfant.genre,
-      sectionId: section._id,
-      actif: true,
-      inscritCantine: payload.formuleHoraire === 'journee_complete_cantine',
-      nationalite: enfant.nationalite || 'Malienne',
     });
+  }
+
+  private buildElevePatchDepuisReinscription(
+    payload: CreateReinscriptionDto | null,
+    sectionId: Types.ObjectId,
+    fallbackNomComplet: string,
+  ): Record<string, unknown> {
+    const patch: Record<string, unknown> = {
+      sectionId,
+      actif: true,
+    };
+    if (!payload?.enfant) return patch;
+
+    const enfant = payload.enfant;
+    patch.dateNaissance = new Date(`${enfant.dateNaissance}T00:00:00.000Z`);
+    patch.genre = enfant.genre;
+    patch.nationalite = enfant.nationalite || 'Malienne';
+    patch.inscritCantine =
+      payload.formuleHoraire === 'journee_complete_cantine';
+
+    const responsables = [
+      this.buildResponsableLegal('pere', payload.parents?.pere),
+      this.buildResponsableLegal('mere', payload.parents?.mere),
+    ].filter((r): r is NonNullable<typeof r> => Boolean(r));
+    if (responsables.length > 0) patch.responsablesLegaux = responsables;
+
+    const personnesAutorisees = (payload.personnesAutorisees ?? [])
+      .map((p) => this.buildPersonneAutorisee(p))
+      .filter((p): p is NonNullable<typeof p> => Boolean(p));
+    if (personnesAutorisees.length > 0)
+      patch.personnesAutorisees = personnesAutorisees;
+
+    if (payload.medical) patch.sante = this.buildSante(payload);
+    if (payload.autorisations) {
+      patch.consentementImage = {
+        accord: payload.autorisations.droitImage,
+        dateSignature: new Date(),
+        dateRetrait: payload.autorisations.droitImage ? null : new Date(),
+      };
+    }
+
+    // La validation direction rend le dossier de réinscription prioritaire :
+    // l'identité affichée dans la fiche élève reflète le formulaire validé.
+    if (fallbackNomComplet) {
+      const identite = this.decouperNomComplet(
+        enfant.nomComplet || fallbackNomComplet,
+      );
+      patch.prenom = identite.prenom;
+      patch.nom = identite.nom;
+    }
+
+    return patch;
+  }
+
+  private buildResponsableLegal(
+    type: 'pere' | 'mere',
+    personne?: { nomComplet?: string; telephone?: string; email?: string },
+  ) {
+    const identite = this.decouperNomCompletOptionnel(personne?.nomComplet);
+    if (!identite) return null;
+    return {
+      type,
+      prenom: identite.prenom,
+      nom: identite.nom,
+      telephone: personne?.telephone || null,
+      email: personne?.email || null,
+      adresse: null,
+      situationFamiliale: null,
+      autoriteParentale: true,
+    };
+  }
+
+  private buildPersonneAutorisee(personne?: {
+    nomComplet?: string;
+    lien?: string;
+    telephone?: string;
+  }) {
+    const identite = this.decouperNomCompletOptionnel(personne?.nomComplet);
+    const lien = personne?.lien?.trim();
+    if (!identite || !lien) return null;
+    return {
+      prenom: identite.prenom,
+      nom: identite.nom,
+      lienAvecEnfant: lien,
+      telephone: personne?.telephone || null,
+      photoMinioPath: null,
+    };
+  }
+
+  private buildSante(payload: CreateReinscriptionDto) {
+    const medical = payload.medical;
+    const pathologies = [
+      medical.asthme ? 'Asthme' : null,
+      medical.eczema ? 'Eczéma' : null,
+      medical.autresProblemes,
+      medical.antecedentsMedicaux,
+    ]
+      .map((v) => v?.trim())
+      .filter(Boolean)
+      .join(' ; ');
+    const medecinContact = [
+      medical.medecinTraitant?.nomComplet,
+      medical.medecinTraitant?.telephone,
+      medical.medecinTraitant?.email,
+      medical.adresseMedecin,
+    ]
+      .map((v) => v?.trim())
+      .filter(Boolean)
+      .join(' · ');
+
+    return {
+      allergies: this.crypto.encryptIfPresent(
+        medical.allergies?.trim() || null,
+      ),
+      pathologies: this.crypto.encryptIfPresent(pathologies || null),
+      traitements: this.crypto.encryptIfPresent(
+        medical.traitementsEnCours?.trim() || null,
+      ),
+      medecinContact: this.crypto.encryptIfPresent(medecinContact || null),
+      updatedAt: new Date(),
+    };
   }
 
   private lirePayloadReinscription(reinscription: {
@@ -586,6 +715,18 @@ export class InscriptionsService {
       throw new BadRequestException(
         `Le nom complet « ${nomComplet} » ne permet pas de créer automatiquement la fiche élève.`,
       );
+    }
+    return {
+      prenom: parts.slice(0, -1).join(' '),
+      nom: parts[parts.length - 1],
+    };
+  }
+
+  private decouperNomCompletOptionnel(nomComplet?: string | null) {
+    const parts = nomComplet?.trim().split(/\s+/).filter(Boolean) ?? [];
+    if (parts.length === 0) return null;
+    if (parts.length === 1) {
+      return { prenom: parts[0], nom: 'Non renseigné' };
     }
     return {
       prenom: parts.slice(0, -1).join(' '),

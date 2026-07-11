@@ -32,6 +32,9 @@ const baseSchool = {
 
 const cryptoService = {
   encrypt: jest.fn().mockReturnValue('ciphertext'),
+  encryptIfPresent: jest.fn((value?: string | null) =>
+    value ? `enc:${value}` : null,
+  ),
   decrypt: jest.fn().mockReturnValue('{}'),
 };
 
@@ -487,6 +490,44 @@ describe('InscriptionsService', () => {
             lieuNaissance: 'Bamako',
             nationalite: 'Malienne',
           },
+          parents: {
+            pere: {
+              nomComplet: 'Adama Coulibaly',
+              telephone: '+22370000001',
+              email: 'pere@example.com',
+            },
+            mere: {
+              nomComplet: 'Mariam Traoré',
+              telephone: '+22370000002',
+              email: 'mere@example.com',
+            },
+          },
+          personnesAutorisees: [
+            {
+              nomComplet: 'Aminata Diarra',
+              lien: 'Tante',
+              telephone: '+22370000003',
+            },
+          ],
+          medical: {
+            allergies: 'Arachide',
+            asthme: true,
+            eczema: false,
+            traitementsEnCours: 'Ventoline',
+            medecinTraitant: {
+              nomComplet: 'Dr Konaté',
+              telephone: '+22370000004',
+            },
+            vaccinationsAJour: true,
+            autorisationUrgenceDoliprane: true,
+          },
+          autorisations: {
+            droitImage: true,
+            initiationIslamique: false,
+            activitesSorties: true,
+            retraitParPersonnesAutorisees: true,
+            reglementInterieurAccepte: true,
+          },
         }),
       );
       const nouvelEleveId = new Types.ObjectId();
@@ -537,6 +578,38 @@ describe('InscriptionsService', () => {
           actif: true,
           inscritCantine: true,
           nationalite: 'Malienne',
+          responsablesLegaux: [
+            expect.objectContaining({
+              type: 'pere',
+              prenom: 'Adama',
+              nom: 'Coulibaly',
+              telephone: '+22370000001',
+            }),
+            expect.objectContaining({
+              type: 'mere',
+              prenom: 'Mariam',
+              nom: 'Traoré',
+              telephone: '+22370000002',
+            }),
+          ],
+          personnesAutorisees: [
+            expect.objectContaining({
+              prenom: 'Aminata',
+              nom: 'Diarra',
+              lienAvecEnfant: 'Tante',
+              telephone: '+22370000003',
+            }),
+          ],
+          sante: expect.objectContaining({
+            allergies: 'enc:Arachide',
+            pathologies: 'enc:Asthme',
+            traitements: 'enc:Ventoline',
+            medecinContact: 'enc:Dr Konaté · +22370000004',
+          }),
+          consentementImage: expect.objectContaining({
+            accord: true,
+            dateRetrait: null,
+          }),
         }),
       );
       expect(reinscriptionModel.findByIdAndUpdate).toHaveBeenCalledWith(
