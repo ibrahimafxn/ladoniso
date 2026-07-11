@@ -26,7 +26,7 @@ const baseSection = {
 
 const baseSchool = {
   _id: ECOLE_ID,
-  slug: 'ladoniso-bamako',
+  slug: 'ladoniso',
   nom: 'Ladonisô Bamako',
 };
 
@@ -530,7 +530,7 @@ describe('InscriptionsService', () => {
       const service = makeService();
 
       await expect(
-        service.deposerReinscription('ladoniso-bamako', {
+        service.deposerReinscription('ladoniso', {
           parcours: 'creche',
           niveauDemande: 'NIDO',
           formuleHoraire: 'journee_complete_sans_cantine_bebe',
@@ -565,7 +565,7 @@ describe('InscriptionsService', () => {
       const reinscriptionModel = makeReinscriptionModel();
       const service = makeService({ reinscriptionModel });
 
-      const result = await service.deposerReinscription('ladoniso-bamako', {
+      const result = await service.deposerReinscription('ladoniso', {
         parcours: 'creche',
         niveauDemande: 'TPS',
         formuleHoraire: 'journee_complete_sans_cantine_bebe',
@@ -601,11 +601,59 @@ describe('InscriptionsService', () => {
       expect(result.statut).toBe('soumise');
     });
 
+    it('résout le formulaire public avec le slug unique ladoniso', async () => {
+      const schoolModel = makeSchoolModel({
+        findOne: jest.fn().mockReturnValue({
+          exec: jest
+            .fn()
+            .mockResolvedValue({ ...baseSchool, slug: 'ladoniso' }),
+        }),
+      });
+      const reinscriptionModel = makeReinscriptionModel();
+      const service = makeService({ schoolModel, reinscriptionModel });
+
+      await service.deposerReinscription('ladoniso', {
+        parcours: 'creche',
+        niveauDemande: 'TPS',
+        formuleHoraire: 'journee_complete_sans_cantine_bebe',
+        enfant: {
+          nomComplet: 'Moussa Traoré',
+          dateNaissance: '2024-03-20',
+          genre: 'Garçon',
+          lieuNaissance: 'Bamako',
+          nationalite: 'Malienne',
+        },
+        parents: {
+          pere: { nomComplet: 'Issa Traoré', telephone: '0700000000' },
+          mere: { nomComplet: 'Awa Traoré', telephone: '0700000001' },
+        },
+        urgences: [],
+        personnesAutorisees: [],
+        medical: {
+          vaccinationsAJour: true,
+          autorisationUrgenceDoliprane: true,
+        },
+        autorisations: {
+          reglementInterieurAccepte: true,
+        },
+        financier: {
+          responsableNom: 'Awa Traoré',
+          modePaiement: 'mensuel',
+          engagementAccepte: true,
+        },
+      } as never);
+
+      expect(schoolModel.findOne).toHaveBeenCalledWith({
+        slug: 'ladoniso',
+      });
+      expect(reinscriptionModel.create).toHaveBeenCalled();
+    });
+
     it('accepte un dossier crèche redoublant avec une marge sur la date de naissance', async () => {
       const reinscriptionModel = makeReinscriptionModel();
       const service = makeService({ reinscriptionModel });
 
-      const result = await service.deposerReinscription('ladoniso-bamako', {
+      const result = await service.deposerReinscription('ladoniso', {
         parcours: 'creche',
         redoublant: true,
         niveauDemande: 'TPS',

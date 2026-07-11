@@ -546,7 +546,9 @@ export class InscriptionsService {
 
     if (sectionIdExplicite) {
       if (!Types.ObjectId.isValid(sectionIdExplicite)) {
-        throw new NotFoundException('Classe introuvable dans cet établissement');
+        throw new NotFoundException(
+          'Classe introuvable dans cet établissement',
+        );
       }
       const section = await this.sectionModel
         .findOne({ _id: new Types.ObjectId(sectionIdExplicite), ecoleId })
@@ -585,7 +587,7 @@ export class InscriptionsService {
       .exec();
     if (sections.length === 0) {
       throw new BadRequestException(
-          `Aucune classe active de niveau ${reinscription.niveauDemande} pour ${reinscription.anneeScol}. ` +
+        `Aucune classe active de niveau ${reinscription.niveauDemande} pour ${reinscription.anneeScol}. ` +
           `Créez d'abord la classe de l'année courante avant de valider.`,
       );
     }

@@ -29,14 +29,8 @@
             <h2>Réinscription en ligne</h2>
             <p>Choisissez le dossier correspondant au niveau de votre enfant.</p>
             <div>
-              <a [routerLink]="['/reinscription', slug || 'ladoniso-bamako', 'creche']"> Crèche </a>
-              <a
-                [routerLink]="[
-                  '/reinscription',
-                  slug || 'ladoniso-bamako',
-                  'maternelle-elementaire',
-                ]"
-              >
+              <a [routerLink]="['/reinscription', slug || 'ladoniso', 'creche']"> Crèche </a>
+              <a [routerLink]="['/reinscription', slug || 'ladoniso', 'maternelle-elementaire']">
                 Maternelle & Élémentaire
               </a>
             </div>

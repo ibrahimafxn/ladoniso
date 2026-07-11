@@ -27,7 +27,7 @@ export class ReinscriptionLadonisoComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ReinscriptionsApiService);
 
-  readonly slug = this.route.snapshot.paramMap.get('slug') ?? 'ladoniso-bamako';
+  readonly slug = this.route.snapshot.paramMap.get('slug') ?? 'ladoniso';
   readonly parcours = signal<ReinscriptionParcours>(
     this.route.snapshot.paramMap.get('parcours') === 'creche' ? 'creche' : 'maternelle-elementaire',
   );

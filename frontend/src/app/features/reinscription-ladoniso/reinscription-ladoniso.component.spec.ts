@@ -9,7 +9,7 @@ describe('ReinscriptionLadonisoComponent', () => {
     snapshot: {
       paramMap: {
         get: jest.fn((key: string) => {
-          if (key === 'slug') return 'ladoniso-bamako';
+          if (key === 'slug') return 'ladoniso';
           if (key === 'parcours') return 'creche';
           return null;
         }),
@@ -87,7 +87,7 @@ describe('ReinscriptionLadonisoComponent', () => {
 
   it('désactive le bouton de validation tant que le formulaire est incomplet', () => {
     activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) => {
-      if (key === 'slug') return 'ladoniso-bamako';
+      if (key === 'slug') return 'ladoniso';
       if (key === 'parcours') return 'maternelle-elementaire';
       return null;
     });
@@ -101,7 +101,7 @@ describe('ReinscriptionLadonisoComponent', () => {
 
   it('active la validation maternelle/élémentaire quand tous les prérequis sont remplis', () => {
     activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) => {
-      if (key === 'slug') return 'ladoniso-bamako';
+      if (key === 'slug') return 'ladoniso';
       if (key === 'parcours') return 'maternelle-elementaire';
       return null;
     });
@@ -128,7 +128,7 @@ describe('ReinscriptionLadonisoComponent', () => {
 
   it('bloque la validation si le niveau maternelle/élémentaire ne correspond pas à la naissance', () => {
     activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) => {
-      if (key === 'slug') return 'ladoniso-bamako';
+      if (key === 'slug') return 'ladoniso';
       if (key === 'parcours') return 'maternelle-elementaire';
       return null;
     });

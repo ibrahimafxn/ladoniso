@@ -41,7 +41,7 @@ export class LoginComponent {
     /ladoni-?s[oô]|ladoniso/i.test(this.slug ?? '')
       ? {
           _id: '',
-          slug: 'ladoniso-bamako',
+          slug: 'ladoniso',
           nom: 'LadoniSô',
           ville: 'Bamako',
           typeEtablissement: 'mixte',
