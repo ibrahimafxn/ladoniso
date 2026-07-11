@@ -109,6 +109,10 @@
   line-height: 1.35;
 }
 
+.re-help--danger {
+  color: #a80f30;
+}
+
 .re-check {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -198,6 +202,24 @@
 
   &:disabled {
     opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.re-submit-hint {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid rgba(138, 109, 0, 0.22);
+  border-radius: 16px;
+  background: rgba(255, 248, 214, 0.9);
+  color: #6f5700;
+  padding: 0.85rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.45;
+
+  strong {
+    color: #26312a;
   }
 }
 

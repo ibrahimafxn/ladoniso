@@ -8,7 +8,11 @@ import {
   ReinscriptionParcours,
   ReinscriptionsApiService,
 } from '../../core/services/reinscriptions-api.service';
-import { crecheNiveauxAutorises } from './reinscription-ladoniso.rules';
+import {
+  MATERNELLE_ELEMENTAIRE_ANNEES_NAISSANCE,
+  crecheNiveauxAutorises,
+  niveauMaternelleElementaireValide as isNiveauMaternelleElementaireValide,
+} from './reinscription-ladoniso.rules';
 
 type FormModel = CreateReinscriptionPayload;
 
@@ -37,8 +41,21 @@ export class ReinscriptionLadonisoComponent {
   );
   readonly crecheNiveauxAutorises = computed<ReinscriptionNiveau[]>(() => {
     if (!this.isCreche()) return [];
-    return crecheNiveauxAutorises(this.form().enfant.dateNaissance, this.form().redoublant === true);
+    return crecheNiveauxAutorises(
+      this.form().enfant.dateNaissance,
+      this.form().redoublant === true,
+    );
   });
+  readonly niveauMaternelleElementaireValide = computed(() => {
+    if (this.isCreche()) return true;
+    return isNiveauMaternelleElementaireValide(
+      this.form().enfant.dateNaissance,
+      this.form().niveauDemande,
+    );
+  });
+  readonly anneeNaissanceAttendue = computed(
+    () => MATERNELLE_ELEMENTAIRE_ANNEES_NAISSANCE[this.form().niveauDemande] ?? null,
+  );
   readonly niveaux = computed<Array<{ value: ReinscriptionNiveau; label: string }>>(() =>
     this.isCreche()
       ? this.crecheNiveauxAutorises().map((value) => ({
@@ -63,6 +80,10 @@ export class ReinscriptionLadonisoComponent {
   );
 
   readonly form = signal<FormModel>(this.emptyForm());
+  readonly champsObligatoiresManquants = computed(() =>
+    this.getChampsObligatoiresManquants(this.form()),
+  );
+  readonly formValide = computed(() => this.isValid(this.form()));
 
   update(path: string, value: unknown): void {
     const next = this.cloneForm(this.form()) as unknown as Record<string, unknown>;
@@ -76,7 +97,10 @@ export class ReinscriptionLadonisoComponent {
 
     if (this.isCreche() && path === 'enfant.dateNaissance') {
       const allowed = this.crecheNiveauxAutorises();
-      if (allowed.length > 0 && !allowed.includes(this.form().niveauDemande as ReinscriptionNiveau)) {
+      if (
+        allowed.length > 0 &&
+        !allowed.includes(this.form().niveauDemande as ReinscriptionNiveau)
+      ) {
         this.form.update((current) => ({
           ...current,
           niveauDemande: allowed[0] as ReinscriptionNiveau,
@@ -87,7 +111,7 @@ export class ReinscriptionLadonisoComponent {
 
   submit(): void {
     const payload = this.form();
-    if (!this.isValid(payload)) {
+    if (!this.formValide()) {
       this.error.set('Merci de remplir les champs obligatoires et d’accepter les engagements.');
       return;
     }
@@ -181,23 +205,40 @@ export class ReinscriptionLadonisoComponent {
   }
 
   private isValid(payload: FormModel): boolean {
-    return Boolean(
-      payload.enfant.nomComplet &&
-      payload.enfant.dateNaissance &&
-      (!this.isCreche() || this.crecheNiveauxAutorises().includes(payload.niveauDemande)) &&
-      payload.enfant.lieuNaissance &&
-      payload.parents.mere.nomComplet &&
-      payload.parents.mere.telephone &&
-      payload.financier.responsableNom &&
-      payload.medical.vaccinationsAJour &&
-      payload.medical.autorisationUrgenceDoliprane &&
-      payload.autorisations.reglementInterieurAccepte &&
-      payload.financier.engagementAccepte,
-    );
+    return this.getChampsObligatoiresManquants(payload).length === 0;
   }
 
   niveauCrecheVide(): boolean {
     return this.isCreche() && this.crecheNiveauxAutorises().length === 0;
+  }
+
+  private getChampsObligatoiresManquants(payload: FormModel): string[] {
+    const missing: string[] = [];
+    const hasText = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+
+    if (!hasText(payload.enfant.nomComplet)) missing.push("nom et prénom de l'enfant");
+    if (!hasText(payload.enfant.dateNaissance)) {
+      missing.push('date de naissance');
+    } else if (this.isCreche() && !this.crecheNiveauxAutorises().includes(payload.niveauDemande)) {
+      missing.push('niveau crèche compatible avec la date de naissance');
+    } else if (!this.isCreche() && !this.niveauMaternelleElementaireValide()) {
+      missing.push('niveau demandé compatible avec l’année de naissance');
+    }
+    if (!hasText(payload.enfant.lieuNaissance)) missing.push('lieu de naissance');
+    if (!hasText(payload.enfant.nationalite)) missing.push('nationalité');
+    if (!hasText(payload.parents.mere.nomComplet)) missing.push('nom de la mère');
+    if (!hasText(payload.parents.mere.telephone)) missing.push('téléphone de la mère');
+    if (!hasText(payload.financier.responsableNom)) missing.push('responsable financier');
+    if (!payload.medical.vaccinationsAJour) missing.push('vaccinations obligatoires à jour');
+    if (!payload.medical.autorisationUrgenceDoliprane) {
+      missing.push('autorisation soins d’urgence / Doliprane');
+    }
+    if (!payload.autorisations.reglementInterieurAccepte) {
+      missing.push('acceptation du règlement intérieur');
+    }
+    if (!payload.financier.engagementAccepte) missing.push('engagement de paiement');
+
+    return missing;
   }
 
   private cloneForm<T>(value: T): T {

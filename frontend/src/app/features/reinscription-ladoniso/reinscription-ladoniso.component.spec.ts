@@ -84,4 +84,72 @@ describe('ReinscriptionLadonisoComponent', () => {
 
     expect(comp.crecheNiveauxAutorises()).toContain('TPS');
   });
+
+  it('désactive le bouton de validation tant que le formulaire est incomplet', () => {
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) => {
+      if (key === 'slug') return 'ladoniso-bamako';
+      if (key === 'parcours') return 'maternelle-elementaire';
+      return null;
+    });
+    const fixture = TestBed.createComponent(ReinscriptionLadonisoComponent);
+    fixture.detectChanges();
+
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.re-submit');
+    expect(fixture.componentInstance.formValide()).toBe(false);
+    expect(button.disabled).toBe(true);
+  });
+
+  it('active la validation maternelle/élémentaire quand tous les prérequis sont remplis', () => {
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) => {
+      if (key === 'slug') return 'ladoniso-bamako';
+      if (key === 'parcours') return 'maternelle-elementaire';
+      return null;
+    });
+    const fixture = TestBed.createComponent(ReinscriptionLadonisoComponent);
+    const comp = fixture.componentInstance;
+
+    comp.update('niveauDemande', 'CP');
+    comp.update('enfant.nomComplet', 'Awa Coulibaly');
+    comp.update('enfant.dateNaissance', '2020-04-12');
+    comp.update('enfant.lieuNaissance', 'Bamako');
+    comp.update('parents.mere.nomComplet', 'Mariam Coulibaly');
+    comp.update('parents.mere.telephone', '+22370000000');
+    comp.update('financier.responsableNom', 'Mariam Coulibaly');
+    comp.update('medical.vaccinationsAJour', true);
+    comp.update('medical.autorisationUrgenceDoliprane', true);
+    comp.update('autorisations.reglementInterieurAccepte', true);
+    comp.update('financier.engagementAccepte', true);
+    fixture.detectChanges();
+
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('.re-submit');
+    expect(comp.formValide()).toBe(true);
+    expect(button.disabled).toBe(false);
+  });
+
+  it('bloque la validation si le niveau maternelle/élémentaire ne correspond pas à la naissance', () => {
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) => {
+      if (key === 'slug') return 'ladoniso-bamako';
+      if (key === 'parcours') return 'maternelle-elementaire';
+      return null;
+    });
+    const fixture = TestBed.createComponent(ReinscriptionLadonisoComponent);
+    const comp = fixture.componentInstance;
+
+    comp.update('niveauDemande', 'CP');
+    comp.update('enfant.nomComplet', 'Awa Coulibaly');
+    comp.update('enfant.dateNaissance', '2021-04-12');
+    comp.update('enfant.lieuNaissance', 'Bamako');
+    comp.update('parents.mere.nomComplet', 'Mariam Coulibaly');
+    comp.update('parents.mere.telephone', '+22370000000');
+    comp.update('financier.responsableNom', 'Mariam Coulibaly');
+    comp.update('medical.vaccinationsAJour', true);
+    comp.update('medical.autorisationUrgenceDoliprane', true);
+    comp.update('autorisations.reglementInterieurAccepte', true);
+    comp.update('financier.engagementAccepte', true);
+
+    expect(comp.formValide()).toBe(false);
+    expect(comp.champsObligatoiresManquants()).toContain(
+      'niveau demandé compatible avec l’année de naissance',
+    );
+  });
 });

@@ -2,6 +2,17 @@ import type { ReinscriptionNiveau } from '../../core/services/reinscriptions-api
 
 export const LADONISO_REINSCRIPTION_REF_DATE = new Date('2026-09-01T00:00:00.000Z');
 export const REDOUBLEMENT_MARGE_MOIS = 12;
+export const MATERNELLE_ELEMENTAIRE_ANNEES_NAISSANCE: Partial<Record<ReinscriptionNiveau, number>> =
+  {
+    PS: 2023,
+    MS: 2022,
+    GS: 2021,
+    CP: 2020,
+    CE1: 2019,
+    CE2: 2018,
+    CM1: 2017,
+    CM2: 2016,
+  };
 
 export function parseDate(dateValue: string): Date | null {
   if (!dateValue) return null;
@@ -9,7 +20,10 @@ export function parseDate(dateValue: string): Date | null {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
-export function ageMonthsFromDate(dateValue: string, referenceDate = LADONISO_REINSCRIPTION_REF_DATE): number | null {
+export function ageMonthsFromDate(
+  dateValue: string,
+  referenceDate = LADONISO_REINSCRIPTION_REF_DATE,
+): number | null {
   const parsed = parseDate(dateValue);
   if (!parsed) return null;
   let months =
@@ -23,7 +37,10 @@ export function birthYear(dateValue: string): number | null {
   return parseDate(dateValue)?.getUTCFullYear() ?? null;
 }
 
-export function crecheNiveauxAutorises(dateValue: string, redoublant = false): ReinscriptionNiveau[] {
+export function crecheNiveauxAutorises(
+  dateValue: string,
+  redoublant = false,
+): ReinscriptionNiveau[] {
   const ageMonths = ageMonthsFromDate(dateValue);
   if (ageMonths === null) return [];
 
@@ -35,4 +52,13 @@ export function crecheNiveauxAutorises(dateValue: string, redoublant = false): R
   if (year === 2024) return ['TPS'];
   if (redoublant && year === 2023) return ['TPS'];
   return [];
+}
+
+export function niveauMaternelleElementaireValide(
+  dateValue: string,
+  niveau: ReinscriptionNiveau,
+): boolean {
+  const expectedYear = MATERNELLE_ELEMENTAIRE_ANNEES_NAISSANCE[niveau];
+  if (!expectedYear) return false;
+  return birthYear(dateValue) === expectedYear;
 }

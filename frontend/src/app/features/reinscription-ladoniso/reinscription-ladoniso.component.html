@@ -53,6 +53,12 @@
             <small class="re-help">
               Renseignez d'abord la date de naissance pour filtrer les niveaux possibles.
             </small>
+          } @else if (
+            !isCreche() && form().enfant.dateNaissance && !niveauMaternelleElementaireValide()
+          ) {
+            <small class="re-help re-help--danger">
+              Le niveau sélectionné attend une naissance en {{ anneeNaissanceAttendue() }}.
+            </small>
           }
         </label>
         <label>
@@ -478,7 +484,14 @@
         </label>
       </section>
 
-      <button class="re-submit" type="submit" [disabled]="loading()">
+      @if (!formValide()) {
+        <div class="re-submit-hint" role="status" aria-live="polite">
+          <strong>Pour activer la validation :</strong>
+          <span>{{ champsObligatoiresManquants().join(', ') }}.</span>
+        </div>
+      }
+
+      <button class="re-submit" type="submit" [disabled]="loading() || !formValide()">
         {{ loading() ? 'Envoi en cours...' : 'Valider et transmettre le dossier' }}
       </button>
     </form>
