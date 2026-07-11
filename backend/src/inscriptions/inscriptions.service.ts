@@ -501,7 +501,9 @@ export class InscriptionsService {
 
     const cible = this.normaliserNom(reinscription.enfantNomComplet);
     const eleves = await this.eleveModel
-      .find({ ecoleId, actif: true })
+      // Les anciens élèves peuvent avoir été archivés lors du nettoyage de
+      // rentrée. La validation les réactive ensuite explicitement.
+      .find({ ecoleId })
       .select('prenom nom sectionId actif')
       .lean()
       .exec();
