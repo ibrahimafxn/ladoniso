@@ -43,6 +43,14 @@ function makeUserModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([]),
     }),
+    // Par défaut, considère tous les destinataires comme membres de l'école
+    // (le nombre demandé == le nombre "trouvé") ; les tests de cloisonnement
+    // écrasent ce mock pour simuler un destinataire hors périmètre.
+    countDocuments: jest
+      .fn()
+      .mockImplementation((query: { _id?: { $in: unknown[] } }) =>
+        Promise.resolve(query?._id?.$in?.length ?? 0),
+      ),
     ...overrides,
   };
 }
@@ -185,7 +193,11 @@ describe('MessagesService', () => {
     it('lève NotFoundException si message inexistant', async () => {
       const service = makeService();
       await expect(
-        service.findById('nonexistent', USER_A.toHexString()),
+        service.findById(
+          'nonexistent',
+          USER_A.toHexString(),
+          ECOLE_ID.toHexString(),
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -199,7 +211,32 @@ describe('MessagesService', () => {
       });
       const service = makeService(model);
       await expect(
-        service.findById(msg._id.toHexString(), OTHER.toHexString()),
+        service.findById(
+          msg._id.toHexString(),
+          OTHER.toHexString(),
+          ECOLE_ID.toHexString(),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it("lève ForbiddenException si le message appartient à une autre école (cloisonnement)", async () => {
+      // Un destinataire légitime du message, mais dont la requête porte
+      // l'ecoleId d'une AUTRE école (ex. JWT désynchronisé, ou tentative
+      // d'accès via un id de message deviné) — doit être refusé.
+      const msg = makeMsg();
+      const model = makeModel({
+        findById: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(msg),
+        }),
+      });
+      const service = makeService(model);
+      await expect(
+        service.findById(
+          msg._id.toHexString(),
+          USER_B.toHexString(),
+          new Types.ObjectId().toHexString(),
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -219,6 +256,7 @@ describe('MessagesService', () => {
       const result = await service.findById(
         msg._id.toHexString(),
         USER_B.toHexString(),
+        ECOLE_ID.toHexString(),
       );
       expect(result.corps).toBe('Message confidentiel');
     });
@@ -244,6 +282,41 @@ describe('MessagesService', () => {
       expect(createArg.corps).not.toBe('Bonjour, réunion vendredi.');
       // Le résultat renvoyé doit être déchiffré
       expect(result.corps).toBe('Bonjour');
+    });
+
+    it("refuse qu'un membre du personnel (non-parent) envoie à un destinataire d'une AUTRE école", async () => {
+      // Bug de cloisonnement corrigé : seuls les parents étaient vérifiés
+      // (assertParentCanSendTo). Un ENSEIGNANT/ATSEM/DIRECTEUR/ADMIN pouvait
+      // envoyer un message — et déclencher la notification + le push temps
+      // réel — vers n'importe quel destinataireId fourni par le client,
+      // sans aucune vérification qu'il appartient à la même école.
+      const userModel = makeUserModel({
+        countDocuments: jest.fn().mockResolvedValue(0), // destinataire introuvable dans cette école
+      });
+      const service = makeService(makeModel(), makeCrypto(), { userModel });
+
+      await expect(
+        service.send(
+          {
+            ecoleId: ECOLE_ID.toHexString(),
+            destinataireId: OTHER.toHexString(), // utilisateur d'une autre école
+            sujet: 'Test',
+            corps: 'Bonjour',
+          },
+          {
+            userId: USER_A.toHexString(),
+            roles: ['ENSEIGNANT'],
+            email: 'ens@test.ci',
+            prenom: 'Aminata',
+            nom: 'Kone',
+            ecoleId: ECOLE_ID.toHexString(),
+            mfaVerified: true,
+          },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(userModel.countDocuments).toHaveBeenCalledWith(
+        expect.objectContaining({ ecoleId: ECOLE_ID.toHexString() }),
+      );
     });
 
     it('refuse qu un parent envoie a un destinataire hors de son perimetre', async () => {

@@ -1,0 +1,238 @@
+.re-page {
+  min-height: 100vh;
+  padding: 1rem;
+  background:
+    radial-gradient(circle at 8% 0%, rgba(47, 179, 111, 0.18), transparent 18rem),
+    radial-gradient(circle at 95% 6%, rgba(255, 210, 31, 0.22), transparent 16rem),
+    linear-gradient(145deg, #f4fff8 0%, #fffdf0 55%, #fff5f7 100%);
+  color: #26312a;
+}
+
+.re-hero,
+.re-form,
+.re-success {
+  width: min(100%, 58rem);
+  margin: 0 auto;
+}
+
+.re-hero {
+  display: grid;
+  gap: 0.65rem;
+  padding: 1.2rem 0 1rem;
+
+  span {
+    width: fit-content;
+    padding: 0.32rem 0.7rem;
+    border-radius: 999px;
+    background: #fff;
+    color: #168451;
+    font-size: 0.74rem;
+    font-weight: 950;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 0;
+    color: #d4143f;
+    font-size: clamp(2.15rem, 10vw, 4.8rem);
+    line-height: 0.92;
+    letter-spacing: -0.06em;
+  }
+
+  p {
+    max-width: 42rem;
+    margin: 0;
+    color: #536159;
+    font-weight: 750;
+    line-height: 1.55;
+  }
+}
+
+.re-back,
+.re-success a {
+  width: fit-content;
+  min-height: 2.6rem;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: #26312a;
+  color: #fff;
+  padding: 0 1rem;
+  text-decoration: none;
+  font-weight: 900;
+}
+
+.re-form {
+  display: grid;
+  gap: 0.9rem;
+  padding-bottom: 2rem;
+}
+
+.re-card,
+.re-success,
+.re-error {
+  border: 1px solid rgba(22, 132, 81, 0.16);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 1rem 2.4rem rgba(38, 49, 42, 0.08);
+}
+
+.re-card {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+
+  h2 {
+    margin: 0;
+    color: #168451;
+    font-size: 1.12rem;
+  }
+}
+
+.re-grid {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.re-card label {
+  display: grid;
+  gap: 0.38rem;
+  color: #334139;
+  font-size: 0.82rem;
+  font-weight: 900;
+}
+
+.re-help {
+  color: #8a6d00;
+  font-size: 0.74rem;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.re-check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.65rem;
+  align-items: start;
+  border: 1px solid #e3eee8;
+  border-radius: 14px;
+  background: #fbfffd;
+  padding: 0.72rem;
+  line-height: 1.35;
+  font-size: 0.9rem;
+  font-weight: 850;
+
+  input {
+    width: 1.05rem;
+    min-height: 1.05rem;
+    margin-top: 0.12rem;
+    accent-color: #168451;
+  }
+}
+
+.re-card input,
+.re-card select,
+.re-card textarea {
+  width: 100%;
+  min-height: 2.85rem;
+  border: 1px solid #d9e7dd;
+  border-radius: 14px;
+  background: #fff;
+  color: #26312a;
+  padding: 0.72rem 0.8rem;
+  font: inherit;
+  font-weight: 750;
+  box-sizing: border-box;
+}
+
+.re-card textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.re-checks {
+  display: grid;
+  gap: 0.62rem;
+
+  label {
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    border: 1px solid #e3eee8;
+    border-radius: 14px;
+    background: #fbfffd;
+    padding: 0.72rem;
+    line-height: 1.35;
+  }
+
+  input {
+    width: 1.05rem;
+    min-height: 1.05rem;
+    margin-top: 0.1rem;
+    accent-color: #168451;
+  }
+}
+
+.re-final-check {
+  grid-template-columns: auto 1fr !important;
+  align-items: start;
+  border-radius: 16px;
+  background: #fff8d6;
+  padding: 0.85rem;
+
+  input {
+    width: 1.08rem;
+    min-height: 1.08rem;
+    accent-color: #d4143f;
+  }
+}
+
+.re-submit {
+  min-height: 3.35rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #2fb36f, #168451);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 950;
+  box-shadow: 0 1rem 2rem rgba(22, 132, 81, 0.22);
+
+  &:disabled {
+    opacity: 0.65;
+  }
+}
+
+.re-error {
+  padding: 0.85rem 1rem;
+  background: #fff1f3;
+  color: #a80f30;
+  font-weight: 900;
+}
+
+.re-success {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1.2rem;
+
+  h2 {
+    margin: 0;
+    color: #168451;
+  }
+}
+
+@media (min-width: 720px) {
+  .re-page {
+    padding: 1.5rem;
+  }
+
+  .re-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .re-grid--three {
+    grid-template-columns: 1.2fr 0.8fr 0.8fr;
+  }
+
+  .re-card {
+    padding: 1.25rem;
+  }
+}

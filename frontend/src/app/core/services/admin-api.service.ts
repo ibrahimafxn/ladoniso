@@ -102,9 +102,14 @@ export class AdminApiService {
     });
   }
 
-  /** Incarne l'administrateur réel d'une école — aucun mot de passe à ressaisir. */
-  impersonateSchool(ecoleId: string) {
-    return this.http.post<ImpersonationResponse>(`${this.authBase}/impersonate/${ecoleId}`, {});
+  /**
+   * Incarne l'admin réel d'une école. Le motif est obligatoire côté serveur
+   * et journalisé dans l'audit append-only.
+   */
+  impersonateSchool(ecoleId: string, motif: string) {
+    return this.http.post<ImpersonationResponse>(`${this.authBase}/impersonate/${ecoleId}`, {
+      motif,
+    });
   }
 
   getDashboard() {

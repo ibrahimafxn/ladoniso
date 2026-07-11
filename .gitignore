@@ -1,34 +1,42 @@
-# Build artifacts
-backend/dist/
-frontend/dist/
-ladoniso/
+# Repository scope
+# Ignore everything at the repository root except the application source trees.
+/*
+!/.gitignore
+!/backend/
+!/frontend/
 
 # Dependencies
 node_modules/
 backend/node_modules/
 frontend/node_modules/
 
-# Environment
+# Build artifacts
+backend/dist/
+frontend/dist/
+backend/coverage/
+frontend/coverage/
+
+# Environment and local secrets
 .env
 .env.local
 .env.*.local
-docs/ladoniso.txt
+backend/.env
+backend/.env.local
+backend/.env.*.local
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
 
-# Local tooling / generated reports
-.codex
-.vercel/
+# Local generated data
 backend/backups/
-backend/coverage/
 
 # Logs
 *.log
 npm-debug.log*
 
-# OS
+# OS / IDE files that may appear inside allowed trees
 .DS_Store
 Thumbs.db
-
-# IDE
 .idea/
 .vscode/
 *.swp

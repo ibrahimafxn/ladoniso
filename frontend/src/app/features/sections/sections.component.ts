@@ -24,7 +24,7 @@ import {
 } from '../../core/services/utilisateurs-api.service';
 import { SchoolsApiService, SchoolProfile } from '../../core/services/schools-api.service';
 import { smartFilter } from '../../shared/utils/smart-filter';
-import { currentSchoolYear } from '../../shared/utils/school-year';
+import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
@@ -115,7 +115,7 @@ export class SectionsComponent implements OnInit {
   nom = signal('');
   niveau = signal<NiveauSection>('PS');
   serie = signal<SerieLycee | ''>('');
-  anneeScol = signal(currentSchoolYear());
+  anneeScol = signal(currentSchoolYearForContext(this.auth.currentUser()));
   capacite = signal(25);
 
   loading = signal(false);
@@ -160,6 +160,9 @@ export class SectionsComponent implements OnInit {
     this.schoolsApi.getMonEcole().subscribe({
       next: (school) => {
         this.ecole.set(school);
+        if (school.anneeScolaireActive) {
+          this.anneeScol.set(school.anneeScolaireActive);
+        }
         this.ensureValidSectionLevel();
       },
       error: () => {},
@@ -285,7 +288,6 @@ export class SectionsComponent implements OnInit {
 
     this.sectionsApi
       .create({
-        ecoleId: this.ecoleId,
         nom: this.nom(),
         niveau: this.niveau(),
         serie: this.isLyceeNiveau(this.niveau()) ? this.serie() || null : null,

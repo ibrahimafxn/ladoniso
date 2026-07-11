@@ -32,7 +32,7 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
-import { currentSchoolYear } from '../../shared/utils/school-year';
+import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 
 type AcquisPeriod = '2025-S1' | '2025-S2' | '2026-S1';
 
@@ -188,7 +188,7 @@ export class AcquisComponent implements OnInit {
   synthSecondaire = signal<SyntheseSecondaire | null>(null);
   synthSectionId = signal('');
   synthAcquisPeriode = signal<AcquisPeriod>('2026-S1');
-  synthAnneeScol = signal(currentSchoolYear());
+  synthAnneeScol = signal(currentSchoolYearForContext(this.auth.currentUser()));
   synthTrimestre = signal<Trimestre>('T1');
   synthLoading = signal(false);
   synthSortField = signal<keyof SyntheseEleveRow>('nom');

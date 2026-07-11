@@ -10,6 +10,8 @@ export class PwaBrandingService {
   private readonly defaultIcon = 'assets/icons/doniso-symbol.svg';
   private readonly schoolStorageKey = 'doniso-pwa-school-id';
   private readonly collinettesLogo = 'assets/images/les-collinettes-logo.jpg';
+  private readonly ladonisoLogo = 'assets/icons/ladoniso-logo.jpg';
+  private readonly ladonisoLoginVisual = 'assets/images/ladoniso_rentree_wide.png';
   private readonly jinLogo = 'assets/images/jin-a-school-logo.png';
   private readonly jinLoginVisual = 'assets/images/jin-a-school-login.jpg';
   private readonly hillsLogo = 'assets/images/hills-view-logo.svg';
@@ -66,6 +68,9 @@ export class PwaBrandingService {
     if (branding?.nom && /collinettes/i.test(branding.nom)) {
       return this.collinettesLogo;
     }
+    if (this.isLadonisoSchool(branding)) {
+      return this.ladonisoLogo;
+    }
     if (this.isJinSchool(branding)) {
       return this.jinLogo;
     }
@@ -76,6 +81,9 @@ export class PwaBrandingService {
   }
 
   loginVisualUrlFor(branding?: SchoolLoginBranding | null): string | null {
+    if (this.isLadonisoSchool(branding)) {
+      return this.ladonisoLoginVisual;
+    }
     if (this.isJinSchool(branding)) {
       return this.jinLoginVisual;
     }
@@ -83,6 +91,11 @@ export class PwaBrandingService {
       return this.hillsLoginVisual;
     }
     return branding?.loginMarketingUrl ?? null;
+  }
+
+  isLadonisoSchool(branding?: SchoolLoginBranding | null): boolean {
+    const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
+    return /ladoni\s*-?\s*s[oô]/i.test(identity) || /ladoniso/i.test(identity);
   }
 
   isJinSchool(branding?: SchoolLoginBranding | null): boolean {
@@ -144,6 +157,7 @@ export class PwaBrandingService {
   }
 
   private themeColorFor(branding?: SchoolLoginBranding | null): string {
+    if (this.isLadonisoSchool(branding)) return '#00a651';
     if (this.isJinSchool(branding)) return '#1eaaf1';
     if (this.isHillsViewSchool(branding)) return '#1f3a75';
     return '#0f766e';

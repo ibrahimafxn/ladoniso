@@ -4,10 +4,13 @@ import { environment } from '../../../environments/environment';
 
 /** Niveaux scolaires du système éducatif ivoirien — préscolaire → terminale. */
 export type NiveauSection =
+  | 'NIDO'
+  | 'NIDO+'
   | 'TPS'
   | 'PS'
   | 'MS'
   | 'GS' // Maternelle
+  | 'CP'
   | 'CP1'
   | 'CP2'
   | 'CE1'
@@ -25,10 +28,13 @@ export type NiveauSection =
 export type CycleScolaire = 'maternelle' | 'primaire' | 'college' | 'lycee';
 
 export const NIVEAU_TO_CYCLE: Record<NiveauSection, CycleScolaire> = {
+  NIDO: 'maternelle',
+  'NIDO+': 'maternelle',
   TPS: 'maternelle',
   PS: 'maternelle',
   MS: 'maternelle',
   GS: 'maternelle',
+  CP: 'primaire',
   CP1: 'primaire',
   CP2: 'primaire',
   CE1: 'primaire',
@@ -45,8 +51,8 @@ export const NIVEAU_TO_CYCLE: Record<NiveauSection, CycleScolaire> = {
 };
 
 export const NIVEAUX_PAR_CYCLE: Record<CycleScolaire, NiveauSection[]> = {
-  maternelle: ['TPS', 'PS', 'MS', 'GS'],
-  primaire: ['CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'],
+  maternelle: ['NIDO', 'NIDO+', 'TPS', 'PS', 'MS', 'GS'],
+  primaire: ['CP', 'CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'],
   college: ['6e', '5e', '4e', '3e'],
   lycee: ['2nde', '1ere', 'Tle'],
 };
@@ -77,7 +83,7 @@ export interface Section {
 }
 
 export interface CreateSectionDto {
-  ecoleId: string;
+  ecoleId?: string;
   nom: string;
   niveau: NiveauSection;
   serie?: SerieLycee | null;
@@ -91,9 +97,10 @@ export class SectionsApiService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/sections`;
 
-  getByEcole(ecoleId: string) {
+  getByEcole(ecoleId: string, anneeScol?: string) {
     const params = new HttpParams().set('ecoleId', ecoleId);
-    return this.http.get<Section[]>(this.base, { params });
+    const scopedParams = anneeScol ? params.set('anneeScol', anneeScol) : params;
+    return this.http.get<Section[]>(this.base, { params: scopedParams });
   }
 
   create(dto: CreateSectionDto) {

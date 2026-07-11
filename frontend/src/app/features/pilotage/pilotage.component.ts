@@ -12,7 +12,9 @@ import {
   StatmenPreview,
   StatmenLigneLocal,
 } from '../../core/services/statmen-api.service';
-import { currentSchoolYear } from '../../shared/utils/school-year';
+import { AuthService } from '../../core/auth/auth.service';
+import { currentSchoolYearForContext } from '../../shared/utils/school-year';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-pilotage',
@@ -22,10 +24,12 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
   styleUrls: ['./pilotage.component.scss'],
 })
 export class PilotageComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private schoolsApi = inject(SchoolsApiService);
   private statmenApi = inject(StatmenApiService);
+  private auth = inject(AuthService);
 
-  readonly anneeScol = signal(currentSchoolYear());
+  readonly anneeScol = signal(currentSchoolYearForContext(this.auth.currentUser()));
 
   readonly school = signal<SchoolProfile | null>(null);
   readonly statmen = signal<StatmenPreview | null>(null);
@@ -73,7 +77,7 @@ export class PilotageComponent implements OnInit {
         done();
       },
       error: () => {
-        this.error.set('Impossible de charger la fiche établissement.');
+        this.error.set(this.ts.t('schoolDetail.errChargement'));
         done();
       },
     });
@@ -91,7 +95,7 @@ export class PilotageComponent implements OnInit {
   }
 
   reloadWithCurrentYear(): void {
-    this.anneeScol.set(currentSchoolYear());
+    this.anneeScol.set(currentSchoolYearForContext(this.auth.currentUser()));
     this.loadConsole();
   }
 
@@ -127,7 +131,7 @@ export class PilotageComponent implements OnInit {
           a.download = `STATMEN_${this.anneeScol()}.xlsx`;
           a.click();
           URL.revokeObjectURL(url);
-          this.exportSuccess.set('Export STATMEN généré.');
+          this.exportSuccess.set(this.ts.t('pilotage.exportStatmenOk'));
         },
         error: () => this.exportError.set("Impossible d'exporter le fichier STATMEN."),
       });
@@ -149,45 +153,33 @@ export class PilotageComponent implements OnInit {
           a.download = `SIGE_Locaux_Infrastructures_${this.anneeScol()}.xlsx`;
           a.click();
           URL.revokeObjectURL(url);
-          this.exportSuccess.set('Export SIGE Locaux & Infrastructures généré.');
+          this.exportSuccess.set(this.ts.t('pilotage.exportSigeOk'));
         },
         error: () =>
           this.exportError.set("Impossible d'exporter le fichier SIGE Locaux & Infrastructures."),
       });
   }
 
+  /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
+  }
+
   schoolTypeLabel(type?: TypeEtablissement | string): string {
-    const labels: Record<string, string> = {
-      prescolaire: 'Préscolaire',
-      maternelle: 'Maternelle',
-      maternelle_primaire: 'Maternelle + primaire',
-      primaire: 'Primaire',
-      college: 'Collège',
-      lycee: 'Lycée',
-      mixte: 'Établissement mixte',
-    };
-    return type ? (labels[type] ?? type) : 'Non renseigné';
+    return type ? this.tOr(`parametresEcole.types.${type}`, type) : this.ts.t('sante.nonRenseigne');
   }
 
   managementTypeLabel(type?: string | null): string {
-    const labels: Record<string, string> = {
-      prive_laic: 'Privé laïc',
-      prive_catholique: 'Privé catholique',
-      prive_protestant: 'Privé protestant',
-      prive_musulman: 'Privé musulman',
-      public: 'Public',
-      communautaire: 'Communautaire',
-    };
-    return type ? (labels[type] ?? type) : 'Non renseigné';
+    return type
+      ? this.tOr(`parametresEcole.gestions.${type}`, type)
+      : this.ts.t('sante.nonRenseigne');
   }
 
   schoolStatusLabel(status?: string): string {
-    const labels: Record<string, string> = {
-      trial: 'Prévalidation',
-      active: 'Actif',
-      suspended: 'Suspendu',
-    };
-    return status ? (labels[status] ?? status) : 'Non renseigné';
+    return status
+      ? this.tOr(`parametresEcole.statuts.${status}`, status)
+      : this.ts.t('sante.nonRenseigne');
   }
 
   schoolStatusClass(status?: string): string {
@@ -200,28 +192,11 @@ export class PilotageComponent implements OnInit {
   }
 
   localTypeLabel(type: string): string {
-    const labels: Record<string, string> = {
-      salle_classe: 'Salle de classe',
-      bureau: 'Bureau',
-      cantine: 'Cantine',
-      infirmerie: 'Infirmerie',
-      salle_repos: 'Salle de repos',
-      bloc_sanitaire: 'Bloc sanitaire',
-      cour: 'Cour',
-      bibliotheque: 'Bibliothèque',
-      salle_sport: 'Salle de sport',
-      autre: 'Autre',
-    };
-    return labels[type] ?? type;
+    return this.tOr(`locaux.types.${type}`, type);
   }
 
   localStateLabel(state: string): string {
-    const labels: Record<string, string> = {
-      bon: 'Bon',
-      acceptable: 'Acceptable',
-      degrade: 'Dégradé',
-    };
-    return labels[state] ?? state;
+    return this.tOr(`locaux.etats.${state}`, state);
   }
 
   localStateClass(state: string): string {

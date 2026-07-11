@@ -8,6 +8,7 @@ import {
   pickNomGroupe,
   pickPrenomGroupe,
 } from './lib/noms-ivoiriens';
+import { requireSeedPassword } from './lib/seed-credentials';
 
 /**
  * Seed additif pour La Coccinelle Montessori.
@@ -19,17 +20,30 @@ import {
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
 const ANNEE_SCOL = '2025-2026';
 const DEFAULT_SELECTOR = 'coccinelle montessori';
-const DEMO_PASSWORD = 'Doniso2026!';
+// SEC-FIX : mot de passe lu depuis l'environnement (jamais versionné).
+const DEMO_PASSWORD = requireSeedPassword('DEMO_SEED_PASSWORD');
 const MARKER = 'coccinelle-classes-b-2025-2026';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const selector = args.find((arg) => !arg.startsWith('--')) ?? DEFAULT_SELECTOR;
 
-const School = mongoose.model('CocciBSeedSchool', new mongoose.Schema({}, { collection: 'schools', strict: false }));
-const User = mongoose.model('CocciBSeedUser', new mongoose.Schema({}, { collection: 'users', strict: false }));
-const Section = mongoose.model('CocciBSeedSection', new mongoose.Schema({}, { collection: 'sections', strict: false }));
-const Eleve = mongoose.model('CocciBSeedEleve', new mongoose.Schema({}, { collection: 'eleves', strict: false }));
+const School = mongoose.model(
+  'CocciBSeedSchool',
+  new mongoose.Schema({}, { collection: 'schools', strict: false }),
+);
+const User = mongoose.model(
+  'CocciBSeedUser',
+  new mongoose.Schema({}, { collection: 'users', strict: false }),
+);
+const Section = mongoose.model(
+  'CocciBSeedSection',
+  new mongoose.Schema({}, { collection: 'sections', strict: false }),
+);
+const Eleve = mongoose.model(
+  'CocciBSeedEleve',
+  new mongoose.Schema({}, { collection: 'eleves', strict: false }),
+);
 const TeacherProfile = mongoose.model(
   'CocciBSeedTeacherProfile',
   new mongoose.Schema({}, { collection: 'teacher_profiles', strict: false }),
@@ -38,7 +52,10 @@ const EmploiDuTemps = mongoose.model(
   'CocciBSeedEmploiDuTemps',
   new mongoose.Schema({}, { collection: 'emploi_du_temps', strict: false }),
 );
-const Presence = mongoose.model('CocciBSeedPresence', new mongoose.Schema({}, { collection: 'presences', strict: false }));
+const Presence = mongoose.model(
+  'CocciBSeedPresence',
+  new mongoose.Schema({}, { collection: 'presences', strict: false }),
+);
 
 type LooseDoc = Record<string, any>;
 type LeanDoc = LooseDoc & { _id: Types.ObjectId };
@@ -126,7 +143,9 @@ function birthDateForNiveau(niveau: string): Date {
     CM1: 2015,
     CM2: 2014,
   };
-  return new Date(Date.UTC(yearByLevel[niveau] ?? 2018, range(0, 11), range(1, 27)));
+  return new Date(
+    Date.UTC(yearByLevel[niveau] ?? 2018, range(0, 11), range(1, 27)),
+  );
 }
 
 function telephone(): string {
@@ -134,7 +153,10 @@ function telephone(): string {
 }
 
 function slug(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 }
 
 function atIso(isoDate: string): Date {
@@ -149,11 +171,20 @@ function schoolQueryFromSelector(value: string): Record<string, unknown> {
   return { nom: new RegExp(escapeRegex(value), 'i') };
 }
 
-function subjectsFor(niveau: string): Array<{ matiere: string; couleur: string }> {
-  return cycleForNiveau(niveau) === 'maternelle' ? SUBJECTS_MATERNELLE : SUBJECTS_PRIMAIRE;
+function subjectsFor(
+  niveau: string,
+): Array<{ matiere: string; couleur: string }> {
+  return cycleForNiveau(niveau) === 'maternelle'
+    ? SUBJECTS_MATERNELLE
+    : SUBJECTS_PRIMAIRE;
 }
 
-function buildTimetable(sectionId: Types.ObjectId, ecoleId: Types.ObjectId, enseignantId: Types.ObjectId, niveau: string) {
+function buildTimetable(
+  sectionId: Types.ObjectId,
+  ecoleId: Types.ObjectId,
+  enseignantId: Types.ObjectId,
+  niveau: string,
+) {
   const subjects = subjectsFor(niveau);
   const docs: LooseDoc[] = [];
 
@@ -197,7 +228,9 @@ function lastSchoolDays(count: number): string[] {
 }
 
 async function resolveSchool(): Promise<LeanDoc> {
-  const school = await School.findOne(schoolQueryFromSelector(selector)).lean<LeanDoc>().exec();
+  const school = await School.findOne(schoolQueryFromSelector(selector))
+    .lean<LeanDoc>()
+    .exec();
   if (!school) {
     throw new Error(`Etablissement introuvable: ${selector}`);
   }
@@ -210,7 +243,9 @@ async function ensureTeacherProfile(
   niveau: string,
   write: boolean,
 ): Promise<boolean> {
-  const existing = await TeacherProfile.findOne({ ecoleId, enseignantId }).lean().exec();
+  const existing = await TeacherProfile.findOne({ ecoleId, enseignantId })
+    .lean()
+    .exec();
   if (existing) {
     return false;
   }
@@ -223,14 +258,25 @@ async function ensureTeacherProfile(
       diplomes: [
         {
           niveau: pick(['CAP', 'CEAP', 'licence', 'master']),
-          institution: cycleForNiveau(niveau) === 'maternelle' ? 'Centre Montessori Abidjan' : 'CAFOP / ENS Abidjan',
+          institution:
+            cycleForNiveau(niveau) === 'maternelle'
+              ? 'Centre Montessori Abidjan'
+              : 'CAFOP / ENS Abidjan',
           anneeObtention: range(2011, 2023),
-          intitule: cycleForNiveau(niveau) === 'maternelle' ? 'Pedagogie prescolaire' : 'Sciences de l education',
+          intitule:
+            cycleForNiveau(niveau) === 'maternelle'
+              ? 'Pedagogie prescolaire'
+              : 'Sciences de l education',
         },
       ],
-      specialisation: cycleForNiveau(niveau) === 'maternelle' ? 'Prescolaire et Montessori' : 'Primaire',
+      specialisation:
+        cycleForNiveau(niveau) === 'maternelle'
+          ? 'Prescolaire et Montessori'
+          : 'Primaire',
       anneeExperience: range(4, 18),
-      dateEmbauche: new Date(Date.UTC(range(2012, 2023), range(0, 8), range(1, 27))),
+      dateEmbauche: new Date(
+        Date.UTC(range(2012, 2023), range(0, 8), range(1, 27)),
+      ),
       diplomePrincipal: pick(['CAP', 'CEAP', 'licence', 'master']),
       sourceDemo: MARKER,
     });
@@ -239,8 +285,13 @@ async function ensureTeacherProfile(
   return true;
 }
 
-async function teacherLoad(ecoleId: Types.ObjectId): Promise<Map<string, number>> {
-  const sections = await Section.find({ ecoleId, active: true, enseignantId: { $ne: null } }, { enseignantId: 1 })
+async function teacherLoad(
+  ecoleId: Types.ObjectId,
+): Promise<Map<string, number>> {
+  const sections = await Section.find(
+    { ecoleId, active: true, enseignantId: { $ne: null } },
+    { enseignantId: 1 },
+  )
     .lean<LeanDoc[]>()
     .exec();
   const load = new Map<string, number>();
@@ -261,21 +312,45 @@ async function selectOrCreateTeacher(params: {
   usedTeacherIds: Set<string>;
   loadByTeacher: Map<string, number>;
   write: boolean;
-}): Promise<{ teacherId: Types.ObjectId; createdUser: boolean; createdProfile: boolean; label: string }> {
-  const { ecoleId, ecoleIdStr, niveau, passwordHash, usedTeacherIds, loadByTeacher, write } = params;
+}): Promise<{
+  teacherId: Types.ObjectId;
+  createdUser: boolean;
+  createdProfile: boolean;
+  label: string;
+}> {
+  const {
+    ecoleId,
+    ecoleIdStr,
+    niveau,
+    passwordHash,
+    usedTeacherIds,
+    loadByTeacher,
+    write,
+  } = params;
   const cycle = cycleForNiveau(niveau);
-  const profiles = await TeacherProfile.find({ ecoleId }).lean<LeanDoc[]>().exec();
-  const profileByTeacher = new Map(profiles.map((profile) => [String(profile.enseignantId), profile]));
-  const teachers = await User.find({ ecoleId: ecoleIdStr, roles: 'ENSEIGNANT' }).lean<LeanDoc[]>().exec();
+  const profiles = await TeacherProfile.find({ ecoleId })
+    .lean<LeanDoc[]>()
+    .exec();
+  const profileByTeacher = new Map(
+    profiles.map((profile) => [String(profile.enseignantId), profile]),
+  );
+  const teachers = await User.find({ ecoleId: ecoleIdStr, roles: 'ENSEIGNANT' })
+    .lean<LeanDoc[]>()
+    .exec();
 
   const candidates = teachers
     .filter((teacher) => !usedTeacherIds.has(String(teacher._id)))
     .map((teacher) => {
       const profile = profileByTeacher.get(String(teacher._id));
-      const specialisation = String(profile?.specialisation ?? '').toLowerCase();
+      const specialisation = String(
+        profile?.specialisation ?? '',
+      ).toLowerCase();
       const cycleScore =
         cycle === 'maternelle'
-          ? Number(specialisation.includes('prescolaire') || specialisation.includes('montessori'))
+          ? Number(
+              specialisation.includes('prescolaire') ||
+                specialisation.includes('montessori'),
+            )
           : Number(specialisation.includes('primaire'));
 
       return {
@@ -284,20 +359,34 @@ async function selectOrCreateTeacher(params: {
         load: loadByTeacher.get(String(teacher._id)) ?? 0,
       };
     })
-    .sort((a, b) => b.cycleScore - a.cycleScore || a.load - b.load || String(a.teacher.email).localeCompare(String(b.teacher.email)));
+    .sort(
+      (a, b) =>
+        b.cycleScore - a.cycleScore ||
+        a.load - b.load ||
+        String(a.teacher.email).localeCompare(String(b.teacher.email)),
+    );
 
-  const freeCandidate = candidates.find((candidate) => candidate.load === 0 && candidate.cycleScore > 0);
+  const freeCandidate = candidates.find(
+    (candidate) => candidate.load === 0 && candidate.cycleScore > 0,
+  );
   if (freeCandidate) {
     const teacherId = freeCandidate.teacher._id;
     usedTeacherIds.add(String(teacherId));
     loadByTeacher.set(String(teacherId), 1);
-    const createdProfile = await ensureTeacherProfile(ecoleId, teacherId, niveau, write);
+    const createdProfile = await ensureTeacherProfile(
+      ecoleId,
+      teacherId,
+      niveau,
+      write,
+    );
 
     return {
       teacherId,
       createdUser: false,
       createdProfile,
-      label: `${freeCandidate.teacher.prenom ?? ''} ${freeCandidate.teacher.nom ?? ''}`.trim() || String(freeCandidate.teacher.email),
+      label:
+        `${freeCandidate.teacher.prenom ?? ''} ${freeCandidate.teacher.nom ?? ''}`.trim() ||
+        String(freeCandidate.teacher.email),
     };
   }
 
@@ -323,7 +412,12 @@ async function selectOrCreateTeacher(params: {
 
   usedTeacherIds.add(String(teacherId));
   loadByTeacher.set(String(teacherId), 1);
-  const createdProfile = await ensureTeacherProfile(ecoleId, teacherId, niveau, write);
+  const createdProfile = await ensureTeacherProfile(
+    ecoleId,
+    teacherId,
+    niveau,
+    write,
+  );
 
   return {
     teacherId,
@@ -341,14 +435,21 @@ function buildStudentAndParent(params: {
   index: number;
   passwordHash: string;
 }): { eleve: LeanDoc; parent: LeanDoc } {
-  const { ecoleId, ecoleIdStr, sectionId, niveau, index, passwordHash } = params;
+  const { ecoleId, ecoleIdStr, sectionId, niveau, index, passwordHash } =
+    params;
   const isGirl = random() < 0.5;
   const eleveId = new Types.ObjectId();
   const parentId = new Types.ObjectId();
   const studentIdentity = pickIdentite(isGirl ? 'F' : 'M');
   const parentSexe: 'F' | 'M' = random() < 0.55 ? 'F' : 'M';
-  const parentPrenom = pickPrenomGroupe(studentIdentity.groupe as GroupeEthnique, parentSexe);
-  const parentNom = random() < 0.78 ? studentIdentity.nom : pickNomGroupe(pick(GROUPES_ETHNIQUES));
+  const parentPrenom = pickPrenomGroupe(
+    studentIdentity.groupe as GroupeEthnique,
+    parentSexe,
+  );
+  const parentNom =
+    random() < 0.78
+      ? studentIdentity.nom
+      : pickNomGroupe(pick(GROUPES_ETHNIQUES));
   const parentType = parentSexe === 'F' ? 'mere' : 'pere';
   const email = `parent.${slug(niveau)}b.${String(index + 1).padStart(2, '0')}.${ecoleIdStr.slice(-6)}@demo-doniso.ci`;
   const phone = telephone();
@@ -434,7 +535,13 @@ function buildPresenceDocs(params: {
           eleveId: eleve._id,
           date: atIso(day),
           session,
-          statut: absent ? (random() < 0.65 ? 'justifie' : 'absent') : eleve.inscritCantine && session === 'matin' && random() < 0.18 ? 'cantine' : 'present',
+          statut: absent
+            ? random() < 0.65
+              ? 'justifie'
+              : 'absent'
+            : eleve.inscritCantine && session === 'matin' && random() < 0.18
+              ? 'cantine'
+              : 'present',
           note: absent ? 'Saisie demo classe B' : null,
           saisiPar: String(params.enseignantId),
           sourceDemo: MARKER,
@@ -448,7 +555,9 @@ function buildPresenceDocs(params: {
 
 async function seed(): Promise<void> {
   if (process.env.NODE_ENV === 'production' && !dryRun) {
-    throw new Error('Refus de seed en NODE_ENV=production. Relancer avec --dry-run pour auditer.');
+    throw new Error(
+      'Refus de seed en NODE_ENV=production. Relancer avec --dry-run pour auditer.',
+    );
   }
 
   await mongoose.connect(MONGO_URI);
@@ -470,16 +579,32 @@ async function seed(): Promise<void> {
     presencesCreated: 0,
   };
 
-  console.log(`${dryRun ? '[dry-run] ' : ''}Etablissement: ${school.nom ?? ecoleIdStr} (${ecoleIdStr})`);
+  console.log(
+    `${dryRun ? '[dry-run] ' : ''}Etablissement: ${school.nom ?? ecoleIdStr} (${ecoleIdStr})`,
+  );
 
   for (const plan of SECTION_PLAN) {
     const sectionName = `${plan.niveau} B`;
-    let section = await Section.findOne({ ecoleId, nom: sectionName, anneeScol: ANNEE_SCOL }).lean<LeanDoc>().exec();
-    const existingStudents = section ? await Eleve.countDocuments({ ecoleId, sectionId: section._id, actif: true }) : 0;
+    let section = await Section.findOne({
+      ecoleId,
+      nom: sectionName,
+      anneeScol: ANNEE_SCOL,
+    })
+      .lean<LeanDoc>()
+      .exec();
+    const existingStudents = section
+      ? await Eleve.countDocuments({
+          ecoleId,
+          sectionId: section._id,
+          actif: true,
+        })
+      : 0;
 
     if (section && existingStudents > 0) {
       summary.sectionsExisting += 1;
-      console.log(`- ${sectionName}: deja presente (${existingStudents} eleves), aucune duplication`);
+      console.log(
+        `- ${sectionName}: deja presente (${existingStudents} eleves), aucune duplication`,
+      );
       continue;
     }
 
@@ -519,7 +644,10 @@ async function seed(): Promise<void> {
       }
       summary.sectionsCreated += 1;
     } else if (!section.enseignantId && !dryRun) {
-      await Section.updateOne({ _id: section._id }, { $set: { enseignantId: assignment.teacherId, active: true } });
+      await Section.updateOne(
+        { _id: section._id },
+        { $set: { enseignantId: assignment.teacherId, active: true } },
+      );
       section.enseignantId = assignment.teacherId;
     }
 
@@ -540,8 +668,17 @@ async function seed(): Promise<void> {
       eleveDocs.push(docs.eleve);
     }
 
-    const timetableDocs = buildTimetable(section._id, ecoleId, assignment.teacherId, plan.niveau);
-    const presenceDocs = buildPresenceDocs({ ecoleId, eleves: eleveDocs, enseignantId: assignment.teacherId });
+    const timetableDocs = buildTimetable(
+      section._id,
+      ecoleId,
+      assignment.teacherId,
+      plan.niveau,
+    );
+    const presenceDocs = buildPresenceDocs({
+      ecoleId,
+      eleves: eleveDocs,
+      enseignantId: assignment.teacherId,
+    });
 
     if (!dryRun) {
       if (parentDocs.length > 0) {
@@ -550,7 +687,11 @@ async function seed(): Promise<void> {
       if (eleveDocs.length > 0) {
         await Eleve.insertMany(eleveDocs, { ordered: false });
       }
-      await EmploiDuTemps.deleteMany({ ecoleId, sectionId: section._id, sourceDemo: MARKER });
+      await EmploiDuTemps.deleteMany({
+        ecoleId,
+        sectionId: section._id,
+        sourceDemo: MARKER,
+      });
       await EmploiDuTemps.insertMany(timetableDocs);
       await Presence.insertMany(presenceDocs, { ordered: false });
     }

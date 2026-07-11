@@ -1,19 +1,16 @@
 <div class="carte-shell">
   <header class="carte-header">
     <div class="carte-header__copy">
-      <span class="eyebrow"><span class="live-dot"></span> Observatoire territorial</span>
-      <h2>Carte scolaire de Côte d'Ivoire</h2>
-      <p>
-        Localisez les établissements, identifiez les zones prioritaires et analysez les indicateurs
-        DRENA depuis une vue nationale unifiée.
-      </p>
+      <span class="eyebrow"><span class="live-dot"></span>{{ ts.t('carteScolaire.observatoireTerritorial') }}</span>
+      <h2>{{ ts.t('carteScolaire.carteScolaireDeCote') }}</h2>
+      <p>{{ ts.t('carteScolaire.localisezLesEtablissementsIdentifiez') }}</p>
       @if (cartographie(); as geo) {
-        <span class="updated-at">Données consolidées le {{ formatDateTime(geo.generatedAt) }}</span>
+        <span class="updated-at">{{ ts.t('carteScolaire.donneesConsolideesLe') }} {{ formatDateTime(geo.generatedAt) }}</span>
       }
     </div>
 
     <div class="annee-pick">
-      <label for="annee-carte">Année scolaire</label>
+      <label for="annee-carte">{{ ts.t('carteScolaire.anneeScolaire') }}</label>
       <div class="annee-pick__row">
         <input
           id="annee-carte"
@@ -32,12 +29,12 @@
   </header>
 
   @if (carte(); as c) {
-    <section class="metric-strip" aria-label="Indicateurs cartographiques">
+    <section class="metric-strip" [attr.aria-label]="ts.t('carteScolaire.indicateursCartographiques')">
       <article class="metric metric--primary">
         <span class="metric__icon">⌖</span>
         <div>
           <strong>{{ c.totaux.nbEcoles }}</strong>
-          <span>Écoles cartographiées</span>
+          <span>{{ ts.t('carteScolaire.ecolesCartographiees') }}</span>
         </div>
       </article>
       @if (cartographie(); as geo) {
@@ -47,7 +44,7 @@
             <strong
               >{{ geo.totaux.geolocalisees }}<small>/{{ geo.totaux.ecoles }}</small></strong
             >
-            <span>Points GPS disponibles</span>
+            <span>{{ ts.t('carteScolaire.pointsGpsDisponibles') }}</span>
           </div>
         </article>
       }
@@ -55,14 +52,14 @@
         <span class="metric__icon">É</span>
         <div>
           <strong>{{ formatCompact(c.totaux.nbEleves) }}</strong>
-          <span>Élèves suivis</span>
+          <span>{{ ts.t('carteScolaire.elevesSuivis') }}</span>
         </div>
       </article>
       <article class="metric metric--warning" [class.metric--clear]="c.totaux.nbAlertes === 0">
         <span class="metric__icon">!</span>
         <div>
           <strong>{{ c.totaux.nbAlertes }}</strong>
-          <span>Alertes territoriales</span>
+          <span>{{ ts.t('carteScolaire.alertesTerritoriales') }}</span>
         </div>
       </article>
     </section>
@@ -70,42 +67,38 @@
     <div class="map-layout">
       <section class="map-workspace">
         <header class="map-toolbar">
-          <nav class="view-switch" role="tablist" aria-label="Niveau de lecture de la carte">
+          <nav class="view-switch" role="tablist" [attr.aria-label]="ts.t('carteScolaire.niveauDeLectureDe')">
             <button
               role="tab"
               [attr.aria-selected]="vue() === 'ecoles'"
               [class.active]="vue() === 'ecoles'"
               (click)="changerVue('ecoles')"
             >
-              <span class="tab-icon">⌖</span>
-              Établissements
-            </button>
+              <span class="tab-icon">⌖</span>{{ ts.t('carteScolaire.etablissements') }}</button>
             <button
               role="tab"
               [attr.aria-selected]="vue() === 'regions'"
               [class.active]="vue() === 'regions'"
               (click)="changerVue('regions')"
             >
-              <span class="tab-icon">◉</span>
-              Vue DRENA
-            </button>
+              <span class="tab-icon">◉</span>{{ ts.t('carteScolaire.vueDrena') }}</button>
           </nav>
 
           @if (vue() === 'ecoles') {
             <label class="search-box">
               <span class="search-icon">⌕</span>
-              <span class="sr-only">Rechercher une école</span>
+              <span class="sr-only">{{ ts.t('carteScolaire.rechercherUneEcole') }}</span>
               <input
                 type="search"
                 [ngModel]="recherche()"
                 (ngModelChange)="recherche.set($event)"
-                placeholder="École, ville, DRENA ou IEPP"
+                [placeholder]="ts.t('carteScolaire.ecoleVilleDrenaOu')"
               />
               @if (recherche()) {
                 <button
                   type="button"
                   class="search-clear"
-                  aria-label="Effacer la recherche"
+                  [attr.aria-label]="ts.t('carteScolaire.effacerLaRecherche')"
                   (click)="recherche.set('')"
                 >
                   ×
@@ -116,31 +109,21 @@
         </header>
 
         @if (vue() === 'regions') {
-          <nav class="indicator-scroller" aria-label="Indicateur territorial">
+          <nav class="indicator-scroller" [attr.aria-label]="ts.t('carteScolaire.indicateurTerritorial')">
             <button
               [class.active]="indicateur() === 'effectifs'"
               (click)="indicateur.set('effectifs')"
-            >
-              Effectifs
-            </button>
+            >{{ ts.t('carteScolaire.effectifs') }}</button>
             <button
               [class.active]="indicateur() === 'performance'"
               (click)="indicateur.set('performance')"
-            >
-              Performance
-            </button>
-            <button [class.active]="indicateur() === 'ratio'" (click)="indicateur.set('ratio')">
-              Ratio élèves/maître
-            </button>
+            >{{ ts.t('carteScolaire.performance') }}</button>
+            <button [class.active]="indicateur() === 'ratio'" (click)="indicateur.set('ratio')">{{ ts.t('carteScolaire.ratioElevesMaitre') }}</button>
             <button
               [class.active]="indicateur() === 'recouvrement'"
               (click)="indicateur.set('recouvrement')"
-            >
-              Recouvrement
-            </button>
-            <button [class.active]="indicateur() === 'alertes'" (click)="indicateur.set('alertes')">
-              Alertes
-            </button>
+            >{{ ts.t('carteScolaire.recouvrement') }}</button>
+            <button [class.active]="indicateur() === 'alertes'" (click)="indicateur.set('alertes')">{{ ts.t('carteScolaire.alertes') }}</button>
           </nav>
         }
 
@@ -148,16 +131,16 @@
           <div class="map-card__topline">
             <span class="map-caption">
               @if (vue() === 'ecoles') {
-                {{ ecolesAffichees().length }} établissement(s) affiché(s)
+                {{ ecolesAffichees().length }} {{ ts.t('carteScolaire.etabsAffiches') }}
               } @else {
-                {{ c.regions.length }} DRENA consolidée(s)
+                {{ c.regions.length }} {{ ts.t('carteScolaire.drenaConsolidees') }}
               }
             </span>
             <span class="map-help"
-              >Survolez une région ou sélectionnez un point pour afficher sa fiche</span
+              >{{ ts.t('carteScolaire.survolezUneRegionOu') }}</span
             >
             <span class="administrative-badge">
-              {{ administrativeRegions().length || 33 }} territoires administratifs réels
+              {{ administrativeRegions().length || 33 }} {{ ts.t('carteScolaire.territoiresReels') }}
             </span>
           </div>
 
@@ -169,12 +152,12 @@
               <i></i>
             </div>
             <div class="territory-signature" aria-hidden="true">
-              <span>Terres d'éducation</span>
-              <strong>Savanes · Forêts · Lagunes</strong>
+              <span>{{ ts.t('carteScolaire.terresDEducation') }}</span>
+              <strong>{{ ts.t('carteScolaire.savanesForetsLagunes') }}</strong>
             </div>
             <div class="country-label" aria-hidden="true">
-              <strong>CÔTE D'IVOIRE</strong>
-              <span>République de Côte d'Ivoire</span>
+              <strong>{{ ts.t('carteScolaire.coteDIvoire') }}</strong>
+              <span>{{ ts.t('carteScolaire.republiqueDeCoteD') }}</span>
             </div>
 
             <svg [attr.viewBox]="viewBox" class="carte-svg" preserveAspectRatio="xMidYMid meet">
@@ -345,7 +328,7 @@
               @if (administrativeRegions().length > 0) {
                 <g
                   class="administrative-regions"
-                  aria-label="Limites administratives des régions ivoiriennes"
+                  [attr.aria-label]="ts.t('carteScolaire.limitesAdministrativesDesRegions')"
                 >
                   @for (region of administrativeRegions(); track region.id) {
                     <path
@@ -361,7 +344,7 @@
                       "
                       role="button"
                       tabindex="0"
-                      [attr.aria-label]="'Afficher la synthèse de la région ' + region.name"
+                      [attr.aria-label]="ts.t('carteScolaire.afficherSyntheseRegion') + ' ' + region.name"
                       (mouseenter)="survolerRegionAdministrative(region.id)"
                       (mouseleave)="survolerRegionAdministrative(null)"
                       (focus)="survolerRegionAdministrative(region.id)"
@@ -379,11 +362,11 @@
               }
 
               <g class="terrain-labels" aria-hidden="true">
-                <text x="425" y="214">SAVANES DU NORD</text>
-                <text x="455" y="518">FORÊTS &amp; PLANTATIONS</text>
-                <text x="96" y="552">MONTS DE MAN</text>
-                <text x="545" y="782">LAGUNES</text>
-                <text class="ocean-label" x="415" y="858">GOLFE DE GUINÉE</text>
+                <text x="425" y="214">{{ ts.t('carteScolaire.savanesDuNord') }}</text>
+                <text x="455" y="518">{{ ts.t('carteScolaire.foretsAmpPlantations') }}</text>
+                <text x="96" y="552">{{ ts.t('carteScolaire.montsDeMan') }}</text>
+                <text x="545" y="782">{{ ts.t('carteScolaire.lagunes') }}</text>
+                <text class="ocean-label" x="415" y="858">{{ ts.t('carteScolaire.golfeDeGuinee') }}</text>
               </g>
 
               @if (administrativeRegions().length > 0) {
@@ -404,22 +387,22 @@
               <g
                 class="map-scale"
                 transform="translate(56 844)"
-                aria-label="Échelle cartographique : 100 kilomètres"
+                [attr.aria-label]="ts.t('carteScolaire.echelleCartographique100Kilometres')"
               >
                 <path
                   [attr.d]="'M0,0 V-8 M0,-4 H' + scaleBarWidth + ' M' + scaleBarWidth + ',0 V-8'"
                 />
-                <text [attr.x]="scaleBarWidth / 2" y="-13" text-anchor="middle">100 km</text>
+                <text [attr.x]="scaleBarWidth / 2" y="-13" text-anchor="middle">{{ ts.t('carteScolaire.100Km') }}</text>
               </g>
 
               @if (vue() === 'regions') {
-                <g class="drena-reference-points" aria-label="Sièges des 41 DRENA officielles">
+                <g class="drena-reference-points" [attr.aria-label]="ts.t('carteScolaire.siegesDes41Drena')">
                   @for (drena of drenaReferencePoints(); track drena.code) {
                     <g [class.drena-reference-point--connected]="drena.raccordee">
                       <circle [attr.cx]="drena.cx" [attr.cy]="drena.cy" r="4" />
                       <title>
                         DRENA {{ drena.nom }} · {{ drena.territoireAdministratif }} ·
-                        {{ drena.raccordee ? 'données Donisô raccordées' : 'référentiel national' }}
+                        {{ drena.raccordee ? ts.t('carteScolaire.donneesRaccordees') : ts.t('carteScolaire.referentielNational') }}
                       </title>
                     </g>
                   }
@@ -518,71 +501,71 @@
                 [style.left.%]="region.tooltipLeft"
                 [style.top.%]="region.tooltipTop"
               >
-                <span>{{ region.autonomous ? 'District autonome' : 'Région administrative' }}</span>
+                <span>{{
+                  region.autonomous
+                    ? ts.t('carteScolaire.districtAutonome')
+                    : ts.t('carteScolaire.regionAdministrative')
+                }}</span>
                 <strong>{{ region.name }}</strong>
                 <div>
-                  <b>{{ region.stats.nbEcoles }}</b> école(s) GPS ·
-                  <b>{{ formatCompact(region.stats.nbEleves) }}</b> élèves
-                </div>
-                <small>Cliquez pour ouvrir la synthèse régionale</small>
+                  <b>{{ region.stats.nbEcoles }}</b> {{ ts.t('carteScolaire.ecoleSGps') }}<b>{{ formatCompact(region.stats.nbEleves) }}</b> {{ ts.t('carteScolaire.eleves') }}</div>
+                <small>{{ ts.t('carteScolaire.cliquezPourOuvrirLa') }}</small>
               </article>
             }
           </div>
 
           <footer class="map-legend">
             <span class="legend-note"
-              >Survolez une région administrative, puis cliquez pour ouvrir sa synthèse.</span
+              >{{ ts.t('carteScolaire.survolezUneRegionAdministrative') }}</span
             >
             @if (administrativeRegions().length > 0) {
-              <span class="legend-note">Couverture scolaire :</span>
-              <span><i style="--dot: rgba(255, 252, 229, 0.5)"></i> Désert</span>
-              <span><i style="--dot: #fde047"></i> Faible</span>
-              <span><i style="--dot: #fb923c"></i> Moyenne</span>
-              <span><i style="--dot: #c2410c"></i> Forte</span>
+              <span class="legend-note">{{ ts.t('carteScolaire.couvertureScolaire') }}</span>
+              <span><i style="--dot: rgba(255, 252, 229, 0.5)"></i>{{ ts.t('carteScolaire.desert') }}</span>
+              <span><i style="--dot: #fde047"></i>{{ ts.t('carteScolaire.faible') }}</span>
+              <span><i style="--dot: #fb923c"></i>{{ ts.t('carteScolaire.moyenne') }}</span>
+              <span><i style="--dot: #c2410c"></i>{{ ts.t('carteScolaire.forte') }}</span>
             }
             @if (vue() === 'regions') {
-              <span><i style="--dot: #f4b94c"></i> 41 sièges DRENA officiels</span>
+              <span><i style="--dot: #f4b94c"></i>{{ ts.t('carteScolaire.41SiegesDrenaOfficiels') }}</span>
               @switch (indicateur()) {
                 @case ('effectifs') {
                   <span class="legend-note"
-                    >La taille des cercles représente le nombre d'élèves.</span
+                    >{{ ts.t('carteScolaire.laTailleDesCercles') }}</span
                   >
                 }
                 @case ('performance') {
-                  <span><i style="--dot: #dc2626"></i> &lt; 8/20</span>
-                  <span><i style="--dot: #f59e0b"></i> Intermédiaire</span>
+                  <span><i style="--dot: #dc2626"></i>&{{ ts.t('carteScolaire.lt820') }}</span>
+                  <span><i style="--dot: #f59e0b"></i>{{ ts.t('carteScolaire.intermediaire') }}</span>
                   <span><i style="--dot: #16a34a"></i> ≥ 16/20</span>
                 }
                 @case ('ratio') {
                   <span><i style="--dot: #16a34a"></i> ≤ 30</span>
-                  <span><i style="--dot: #f59e0b"></i> Intermédiaire</span>
-                  <span><i style="--dot: #dc2626"></i> ≥ 60 élèves/maître</span>
+                  <span><i style="--dot: #f59e0b"></i>{{ ts.t('carteScolaire.intermediaire2') }}</span>
+                  <span><i style="--dot: #dc2626"></i>≥ {{ ts.t('carteScolaire.60ElevesMaitre') }}</span>
                 }
                 @case ('recouvrement') {
-                  <span><i style="--dot: #dc2626"></i> &lt; 30 %</span>
-                  <span><i style="--dot: #f59e0b"></i> Intermédiaire</span>
+                  <span><i style="--dot: #dc2626"></i>&{{ ts.t('carteScolaire.lt30') }}</span>
+                  <span><i style="--dot: #f59e0b"></i>{{ ts.t('carteScolaire.intermediaire3') }}</span>
                   <span><i style="--dot: #16a34a"></i> ≥ 90 %</span>
                 }
                 @case ('alertes') {
-                  <span><i style="--dot: #16a34a"></i> Aucune</span>
-                  <span><i style="--dot: #f59e0b"></i> 1 alerte</span>
-                  <span><i style="--dot: #dc2626"></i> 2 alertes ou plus</span>
+                  <span><i style="--dot: #16a34a"></i>{{ ts.t('carteScolaire.aucune') }}</span>
+                  <span><i style="--dot: #f59e0b"></i>{{ ts.t('carteScolaire.1Alerte') }}</span>
+                  <span><i style="--dot: #dc2626"></i>{{ ts.t('carteScolaire.2AlertesOuPlus') }}</span>
                 }
               }
             } @else {
-              <span><i style="--dot: #166534"></i> Validée</span>
-              <span><i style="--dot: #d97706"></i> À vérifier</span>
-              <span><i style="--dot: #f59e0b"></i> Vigilance</span>
-              <span><i style="--dot: #dc2626"></i> Priorité forte</span>
+              <span><i style="--dot: #166534"></i>{{ ts.t('carteScolaire.validee') }}</span>
+              <span><i style="--dot: #d97706"></i>{{ ts.t('carteScolaire.aVerifier') }}</span>
+              <span><i style="--dot: #f59e0b"></i>{{ ts.t('carteScolaire.vigilance') }}</span>
+              <span><i style="--dot: #dc2626"></i>{{ ts.t('carteScolaire.prioriteForte') }}</span>
             }
             <a
               class="map-source"
               [href]="administrativeSourceUrl"
               target="_blank"
               rel="noopener noreferrer"
-            >
-              Limites administratives : World Bank 2016 via geoBoundaries · CC BY 4.0
-            </a>
+            >{{ ts.t('carteScolaire.limitesAdministrativesWorldBank') }}</a>
           </footer>
         </div>
       </section>
@@ -592,14 +575,14 @@
           <section class="selection-card">
             <header class="selection-card__header">
               <div>
-                <span class="selection-kicker">Fiche établissement</span>
+                <span class="selection-kicker">{{ ts.t('carteScolaire.ficheEtablissement') }}</span>
                 <h3>{{ ecole.nom }}</h3>
-                <p>{{ ecole.ville }} · {{ ecole.regionDrena ?? 'DRENA non renseignée' }}</p>
+                <p>{{ ecole.ville }} · {{ ecole.regionDrena ?? ts.t('carteScolaire.drenaNonRenseignee') }}</p>
               </div>
               <button
                 class="close-button"
                 (click)="selectionnerEcole(null)"
-                aria-label="Fermer la fiche"
+                [attr.aria-label]="ts.t('carteScolaire.fermerLaFiche')"
               >
                 ×
               </button>
@@ -614,45 +597,45 @@
 
             <dl class="stats-grid">
               <div>
-                <dt>Élèves</dt>
+                <dt>{{ ts.t('carteScolaire.eleves2') }}</dt>
                 <dd>{{ formatCompact(ecole.indicateurs.nbEleves) }}</dd>
               </div>
               <div>
-                <dt>Enseignants</dt>
+                <dt>{{ ts.t('carteScolaire.enseignants') }}</dt>
                 <dd>{{ ecole.indicateurs.nbEnseignants }}</dd>
               </div>
               <div>
-                <dt>Ratio E/M</dt>
+                <dt>{{ ts.t('carteScolaire.ratioEM') }}</dt>
                 <dd>{{ ecole.indicateurs.ratioElevesEnseignant ?? '—' }}</dd>
               </div>
               <div>
-                <dt>Locaux</dt>
+                <dt>{{ ts.t('carteScolaire.locaux') }}</dt>
                 <dd>{{ ecole.indicateurs.totalLocaux }}</dd>
               </div>
               <div>
-                <dt>Dégradés</dt>
+                <dt>{{ ts.t('carteScolaire.degrades') }}</dt>
                 <dd>{{ ecole.indicateurs.locauxDegrades }}</dd>
               </div>
               <div>
-                <dt>Urgents</dt>
+                <dt>{{ ts.t('carteScolaire.urgents') }}</dt>
                 <dd>{{ ecole.indicateurs.besoinsUrgents }}</dd>
               </div>
             </dl>
 
             <div class="location-box">
-              <span>Coordonnées GPS</span>
+              <span>{{ ts.t('carteScolaire.coordonneesGps') }}</span>
               <strong>
                 @if (hasCoords(ecole)) {
                   {{ ecole.localisation.latitude }}, {{ ecole.localisation.longitude }}
                 } @else {
-                  Non renseignées
+                  {{ ts.t('carteScolaire.nonRenseignees') }}
                 }
               </strong>
             </div>
 
             @if (ecole.alertes.length > 0) {
               <section class="alerts-card">
-                <h4>Points d'attention</h4>
+                <h4>{{ ts.t('carteScolaire.pointsDAttention') }}</h4>
                 <ul>
                   @for (a of ecole.alertes; track a) {
                     <li>
@@ -668,67 +651,66 @@
             <header class="selection-card__header">
               <div>
                 <span class="selection-kicker">{{
-                  region.autonomous ? 'District autonome' : 'Région administrative'
+                  region.autonomous
+                    ? ts.t('carteScolaire.districtAutonome')
+                    : ts.t('carteScolaire.regionAdministrative')
                 }}</span>
                 <h3>{{ region.name }}</h3>
-                <p>
-                  Données scolaires calculées à partir des établissements géolocalisés dans ce
-                  périmètre.
-                </p>
+                <p>{{ ts.t('carteScolaire.donneesScolairesCalculeesA') }}</p>
               </div>
               <button
                 class="close-button"
                 (click)="selectionnerRegionAdministrative(null)"
-                aria-label="Fermer la fiche régionale"
+                [attr.aria-label]="ts.t('carteScolaire.fermerLaFicheRegionale')"
               >
                 ×
               </button>
             </header>
 
             <div class="territorial-status">
-              <span>{{ region.stats.drenas.length }} DRENA officiellement rattachée(s)</span>
-              <span>{{ region.stats.nbEcoles }} école(s) GPS analysée(s)</span>
-              <span>{{ region.stats.gpsValides }} position(s) validée(s)</span>
+              <span>{{ region.stats.drenas.length }} {{ ts.t('carteScolaire.drenaRattachees') }}</span>
+              <span>{{ region.stats.nbEcoles }} {{ ts.t('carteScolaire.ecolesGpsAnalysees') }}</span>
+              <span>{{ region.stats.gpsValides }} {{ ts.t('carteScolaire.positionsValidees') }}</span>
             </div>
 
             <dl class="stats-grid">
               <div>
-                <dt>Écoles GPS</dt>
+                <dt>{{ ts.t('carteScolaire.ecolesGps') }}</dt>
                 <dd>{{ region.stats.nbEcoles }}</dd>
               </div>
               <div>
-                <dt>Élèves</dt>
+                <dt>{{ ts.t('carteScolaire.eleves3') }}</dt>
                 <dd>{{ formatCompact(region.stats.nbEleves) }}</dd>
               </div>
               <div>
-                <dt>Enseignants</dt>
+                <dt>{{ ts.t('carteScolaire.enseignants2') }}</dt>
                 <dd>{{ region.stats.nbEnseignants }}</dd>
               </div>
               <div>
-                <dt>Ratio E/M</dt>
+                <dt>{{ ts.t('carteScolaire.ratioEM2') }}</dt>
                 <dd>{{ region.stats.ratioElevesEnseignant ?? '—' }}</dd>
               </div>
               <div>
-                <dt>Locaux</dt>
+                <dt>{{ ts.t('carteScolaire.locaux2') }}</dt>
                 <dd>{{ region.stats.totalLocaux }}</dd>
               </div>
               <div>
-                <dt>Dégradés</dt>
+                <dt>{{ ts.t('carteScolaire.degrades2') }}</dt>
                 <dd>{{ region.stats.locauxDegrades }}</dd>
               </div>
               <div>
-                <dt>Besoins urgents</dt>
+                <dt>{{ ts.t('carteScolaire.besoinsUrgents') }}</dt>
                 <dd>{{ region.stats.besoinsUrgents }}</dd>
               </div>
               <div>
-                <dt>Écoles en alerte</dt>
+                <dt>{{ ts.t('carteScolaire.ecolesEnAlerte') }}</dt>
                 <dd>{{ region.stats.nbAlertes }}</dd>
               </div>
             </dl>
 
             @if (region.stats.drenas.length > 0) {
               <section class="tags-card">
-                <h4>DRENA officiellement rattachées au périmètre</h4>
+                <h4>{{ ts.t('carteScolaire.drenaOfficiellementRattacheesAu') }}</h4>
                 <div>
                   @for (drena of region.stats.drenas; track drena) {
                     <span>{{ drena }}</span>
@@ -739,7 +721,7 @@
 
             @if (region.stats.drenasRaccordees.length > 0) {
               <section class="tags-card tags-card--connected">
-                <h4>DRENA déjà raccordées aux écoles Donisô</h4>
+                <h4>{{ ts.t('carteScolaire.drenaDejaRaccordeesAux') }}</h4>
                 <div>
                   @for (drena of region.stats.drenasRaccordees; track drena) {
                     <span>{{ drena }}</span>
@@ -747,23 +729,21 @@
                 </div>
               </section>
             } @else {
-              <p class="territorial-empty">
-                Aucun établissement géolocalisé n'est encore rattaché à ce périmètre.
-              </p>
+              <p class="territorial-empty">{{ ts.t('carteScolaire.aucunEtablissementGeolocaliseN') }}</p>
             }
           </section>
         } @else if (selection(); as region) {
           <section class="selection-card">
             <header class="selection-card__header">
               <div>
-                <span class="selection-kicker">Synthèse territoriale</span>
+                <span class="selection-kicker">{{ ts.t('carteScolaire.syntheseTerritoriale') }}</span>
                 <h3>DRENA {{ region.region }}</h3>
-                <p>{{ region.nbEcoles }} établissement(s) raccordé(s)</p>
+                <p>{{ region.nbEcoles }} {{ ts.t('carteScolaire.etabsRaccordes') }}</p>
               </div>
               <button
                 class="close-button"
                 (click)="selectionner(null)"
-                aria-label="Fermer la fiche"
+                [attr.aria-label]="ts.t('carteScolaire.fermerLaFiche2')"
               >
                 ×
               </button>
@@ -771,31 +751,31 @@
 
             <dl class="stats-grid">
               <div>
-                <dt>Écoles</dt>
+                <dt>{{ ts.t('carteScolaire.ecoles') }}</dt>
                 <dd>{{ region.nbEcoles }}</dd>
               </div>
               <div>
-                <dt>Élèves</dt>
+                <dt>{{ ts.t('carteScolaire.eleves4') }}</dt>
                 <dd>{{ formatCompact(region.nbEleves) }}</dd>
               </div>
               <div>
-                <dt>Filles</dt>
+                <dt>{{ ts.t('carteScolaire.filles') }}</dt>
                 <dd>{{ region.tauxFilles !== null ? region.tauxFilles + ' %' : '—' }}</dd>
               </div>
               <div>
-                <dt>Enseignants</dt>
+                <dt>{{ ts.t('carteScolaire.enseignants3') }}</dt>
                 <dd>{{ region.nbEnseignants }}</dd>
               </div>
               <div>
-                <dt>Ratio E/M</dt>
+                <dt>{{ ts.t('carteScolaire.ratioEM3') }}</dt>
                 <dd>{{ region.ratioElevesEnseignant ?? '—' }}</dd>
               </div>
               <div>
-                <dt>Moyenne</dt>
+                <dt>{{ ts.t('carteScolaire.moyenne2') }}</dt>
                 <dd>{{ region.moyenneAcademique ?? '—' }}<small>/20</small></dd>
               </div>
               <div>
-                <dt>Recouvrement</dt>
+                <dt>{{ ts.t('carteScolaire.recouvrement2') }}</dt>
                 <dd>
                   {{ region.tauxRecouvrement !== null ? region.tauxRecouvrement + ' %' : '—' }}
                 </dd>
@@ -804,7 +784,7 @@
 
             @if (region.alertes.length > 0) {
               <section class="alerts-card">
-                <h4>Alertes territoriales</h4>
+                <h4>{{ ts.t('carteScolaire.alertesTerritoriales2') }}</h4>
                 <ul>
                   @for (a of region.alertes; track a) {
                     <li><i [style.background]="alerteCouleur(a)"></i>{{ alerteLibelle(a) }}</li>
@@ -814,7 +794,7 @@
             }
 
             <section class="tags-card">
-              <h4>Types d'établissement</h4>
+              <h4>{{ ts.t('carteScolaire.typesDEtablissement') }}</h4>
               <div>
                 @for (type of region.types; track type) {
                   <span>{{ type }}</span>
@@ -824,33 +804,30 @@
           </section>
         } @else {
           <section class="overview-card">
-            <span class="selection-kicker">Lecture rapide</span>
+            <span class="selection-kicker">{{ ts.t('carteScolaire.lectureRapide') }}</span>
             <h3>{{ vue() === 'ecoles' ? 'Couverture GPS nationale' : 'Analyse par DRENA' }}</h3>
             @if (vue() === 'ecoles') {
-              <p>
-                Sélectionnez un établissement sur la carte ou dans la liste pour consulter sa fiche
-                détaillée.
-              </p>
+              <p>{{ ts.t('carteScolaire.selectionnezUnEtablissementSur') }}</p>
               <div class="overview-grid">
                 <div>
                   <strong>{{ ecolesGeolocalisees().length }}</strong
-                  ><span>Points GPS</span>
+                  ><span>{{ ts.t('carteScolaire.pointsGps') }}</span>
                 </div>
                 <div>
                   <strong>{{ ecolesAValider().length }}</strong
-                  ><span>À vérifier</span>
+                  ><span>{{ ts.t('carteScolaire.aVerifier2') }}</span>
                 </div>
               </div>
             } @else {
-              <p>Sélectionnez une bulle régionale pour analyser ses indicateurs consolidés.</p>
+              <p>{{ ts.t('carteScolaire.selectionnezUneBulleRegionale') }}</p>
               <div class="overview-grid">
                 <div>
                   <strong>{{ c.regions.length }}</strong
-                  ><span>DRENA</span>
+                  ><span>{{ ts.t('carteScolaire.drena') }}</span>
                 </div>
                 <div>
                   <strong>{{ c.totaux.nbAlertes }}</strong
-                  ><span>Alertes</span>
+                  ><span>{{ ts.t('carteScolaire.alertes2') }}</span>
                 </div>
               </div>
             }
@@ -860,8 +837,12 @@
         <section class="explorer-card">
           <header>
             <div>
-              <span class="selection-kicker">Explorateur</span>
-              <h4>{{ vue() === 'ecoles' ? 'Établissements' : 'Territoires DRENA' }}</h4>
+              <span class="selection-kicker">{{ ts.t('carteScolaire.explorateur') }}</span>
+              <h4>{{
+                vue() === 'ecoles'
+                  ? ts.t('carteScolaire.etablissementsMot')
+                  : ts.t('carteScolaire.territoiresDrena')
+              }}</h4>
             </div>
             <span class="count-badge">{{
               vue() === 'ecoles' ? ecolesAffichees().length : c.regions.length
@@ -877,8 +858,9 @@
                     <span class="list-copy">
                       <strong>{{ region.region }}</strong>
                       <small
-                        >{{ region.nbEcoles }} écoles ·
-                        {{ formatCompact(region.nbEleves) }} élèves</small
+                        >{{ region.nbEcoles }} {{ ts.t('carteScolaire.ecolesMot') }} ·
+                        {{ formatCompact(region.nbEleves) }}
+                        {{ ts.t('carteScolaire.elevesMot') }}</small
                       >
                     </span>
                     @if (region.alertes.length > 0) {
@@ -889,7 +871,7 @@
               }
               @if (regionsExplorerRestantes() > 0) {
                 <li class="list-summary">
-                  + {{ regionsExplorerRestantes() }} territoire(s) à consulter via la carte ou la
+                  + {{ regionsExplorerRestantes() }} {{ ts.t('carteScolaire.territoiresAConsulter') }}
                   recherche.
                 </li>
               }
@@ -902,7 +884,8 @@
                       <strong>{{ ecole.nom }}</strong>
                       <small
                         >{{ ecole.ville }} ·
-                        {{ formatCompact(ecole.indicateurs.nbEleves) }} élèves</small
+                        {{ formatCompact(ecole.indicateurs.nbEleves) }}
+                        {{ ts.t('carteScolaire.elevesMot') }}</small
                       >
                     </span>
                     @if (ecole.alertes.length > 0) {
@@ -911,11 +894,11 @@
                   </button>
                 </li>
               } @empty {
-                <li class="no-result">Aucun établissement ne correspond à votre recherche.</li>
+                <li class="no-result">{{ ts.t('carteScolaire.aucunEtablissementNeCorrespond') }}</li>
               }
               @if (ecolesExplorerRestantes() > 0) {
                 <li class="list-summary">
-                  + {{ ecolesExplorerRestantes() }} établissement(s) visibles sur la carte. Affinez
+                  + {{ ecolesExplorerRestantes() }} {{ ts.t('carteScolaire.etabsVisiblesAffinez') }}
                   la recherche pour les isoler.
                 </li>
               }
@@ -925,8 +908,8 @@
 
         @if (vue() === 'ecoles' && ecolesSansCoordonnees().length > 0) {
           <section class="pending-card">
-            <strong>{{ ecolesSansCoordonnees().length }} école(s) sans coordonnées</strong>
-            <span>Complétez leur fiche pour les afficher sur la carte.</span>
+            <strong>{{ ecolesSansCoordonnees().length }} {{ ts.t('carteScolaire.ecolesSansCoordonnees') }}</strong>
+            <span>{{ ts.t('carteScolaire.completezLeurFichePour') }}</span>
           </section>
         }
       </aside>
@@ -934,6 +917,6 @@
   } @else if (error()) {
     <div class="state-card state-card--error">{{ error() }}</div>
   } @else if (loading()) {
-    <div class="state-card">Chargement de la carte scolaire…</div>
+    <div class="state-card">{{ ts.t('carteScolaire.chargementDeLaCarte') }}</div>
   }
 </div>

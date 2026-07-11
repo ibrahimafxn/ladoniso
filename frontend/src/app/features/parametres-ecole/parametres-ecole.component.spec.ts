@@ -14,6 +14,7 @@ describe('ParametresEcoleComponent', () => {
   let schoolsApi: {
     getMonEcole: jest.Mock;
     updateMonEcole: jest.Mock;
+    updateAnneesScolaires: jest.Mock;
     uploadMonEcoleLogo: jest.Mock;
     uploadMonEcoleLoginVisual: jest.Mock;
   };
@@ -39,9 +40,21 @@ describe('ParametresEcoleComponent', () => {
           telephone: null,
           adresse: null,
           typeGestion: 'public',
+          anneeScolaireActive: '2025-2026',
+          anneesScolaires: [
+            {
+              code: '2025-2026',
+              statut: 'active',
+              dateDebut: '2025-09-01',
+              dateFin: '2026-07-31',
+              verrouillee: false,
+              periodes: [],
+            },
+          ],
         }),
       ),
       updateMonEcole: jest.fn(),
+      updateAnneesScolaires: jest.fn(),
       uploadMonEcoleLogo: jest.fn(),
       uploadMonEcoleLoginVisual: jest.fn(),
     };
@@ -91,6 +104,7 @@ describe('ParametresEcoleComponent', () => {
     expect(component.complianceStatus()).toBe('Non conforme');
     expect(component.missingMenaFields()).toContain('Code IEPP');
     expect(component.status()).toBe('Valeurs enregistrées chargées depuis la fiche établissement.');
+    expect(component.anneeScolaireActive()).toBe('2025-2026');
   });
 
   it('normalise les valeurs enregistrées du régime et de la zone pour synchroniser les selects', async () => {
@@ -289,5 +303,38 @@ describe('ParametresEcoleComponent', () => {
     expect(schoolsApi.updateMonEcole).not.toHaveBeenCalled();
     expect(component.status()).toBe('Enregistrement annulé.');
     expect(toastService.info).toHaveBeenCalledWith('Enregistrement annulé.');
+  });
+
+  it("prépare et enregistre l'année scolaire suivante", () => {
+    schoolsApi.updateAnneesScolaires.mockReturnValue(
+      of({
+        anneeScolaireActive: '2026-2027',
+        anneesScolaires: [
+          {
+            code: '2026-2027',
+            statut: 'active',
+            dateDebut: '2026-09-01',
+            dateFin: '2027-07-31',
+            verrouillee: false,
+            periodes: [],
+          },
+        ],
+      }),
+    );
+
+    component.newSchoolYear.set('2026-2027');
+    component.addSchoolYear();
+    component.setActiveSchoolYear('2026-2027');
+    component.saveSchoolYears();
+
+    expect(schoolsApi.updateAnneesScolaires).toHaveBeenCalledWith(
+      expect.objectContaining({
+        anneeScolaireActive: '2026-2027',
+      }),
+    );
+    expect(component.anneeScolaireActive()).toBe('2026-2027');
+    expect(toastService.success).toHaveBeenCalledWith(
+      'Configuration des années scolaires enregistrée.',
+    );
   });
 });

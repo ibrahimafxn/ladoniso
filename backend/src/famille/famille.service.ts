@@ -169,7 +169,7 @@ export class FamilleService {
    *
    *  - SUPER_ADMIN   : multi-tenant complet (ecoleId facultatif).
    *  - ADMIN/DIRECTEUR : tous les utilisateurs de leur école.
-   *  - ENSEIGNANT/ATSEM : staff complet (DIR, ADMIN, ENS, ATSEM)
+   *  - ENSEIGNANT/ATSEM : staff complet (DIR, ADMIN, ENS, ATSEM, SURVEILLANT)
    *    + uniquement les PARENTS rattachés aux élèves de leurs sections.
    *  - PARENT        : uniquement les ENSEIGNANT/ATSEM des sections où
    *    sont scolarisés ses propres enfants, plus la DIRECTION (DIRECTEUR/ADMIN).
@@ -226,7 +226,13 @@ export class FamilleService {
         filter.$or = [
           {
             roles: {
-              $in: [Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM],
+              $in: [
+                Role.DIRECTEUR,
+                Role.ADMIN,
+                Role.ENSEIGNANT,
+                Role.ATSEM,
+                Role.SURVEILLANT,
+              ],
             },
           },
           {

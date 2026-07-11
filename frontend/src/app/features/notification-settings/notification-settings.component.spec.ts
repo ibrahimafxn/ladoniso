@@ -20,6 +20,11 @@ const SETTINGS: NotificationSettings = {
   message: true,
   evenement: true,
   devoir: true,
+  bulletin: true,
+  paiement: true,
+  securite: true,
+  administratif: true,
+  institutionnel: true,
 };
 
 describe('NotificationSettingsComponent', () => {
@@ -64,9 +69,9 @@ describe('NotificationSettingsComponent', () => {
     fixture.detectChanges();
   });
 
-  it('affiche les six préférences', () => {
+  it('affiche les préférences métier', () => {
     const rows = fixture.debugElement.queryAll(By.css('.pref-row'));
-    expect(rows).toHaveLength(6);
+    expect(rows).toHaveLength(11);
     expect(fixture.nativeElement.textContent).toContain('Photos');
   });
 

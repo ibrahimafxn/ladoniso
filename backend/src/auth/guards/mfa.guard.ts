@@ -12,7 +12,7 @@ import { Role } from '../../common/enums/roles.enum';
  *   - SUPER_ADMIN : concepteur SaaS (peut tout suspendre, exporter SIGE…)
  *   - ADMIN       : administrateur d'école (peut créer/supprimer des comptes)
  *   - DIRECTEUR   : chef d'établissement (signe les bulletins, valide les notes)
- *   - ENSEIGNANT/ATSEM : accès quotidien aux données sensibles enfants
+ *   - ENSEIGNANT/ATSEM/SURVEILLANT : accès quotidien aux données enfants
  */
 export const MFA_REQUIRED_ROLES: string[] = [
   Role.SUPER_ADMIN,
@@ -38,6 +38,7 @@ export const MFA_REQUIRED_ROLES: string[] = [
   Role.DIRECTEUR,
   Role.ENSEIGNANT,
   Role.ATSEM,
+  Role.SURVEILLANT,
 ];
 
 @Injectable()

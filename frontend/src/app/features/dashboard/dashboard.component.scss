@@ -45,6 +45,17 @@
     background-image: linear-gradient(135deg, #101c3a 0%, #1f3a75 55%, #dc3c3c 100%);
   }
 
+  // Thème Ladonisô Bamako : vert, jaune, rouge, noir et blanc du logo.
+  :host-context(.app-body--ladoniso-school) & {
+    background-color: #006b3f;
+    background-image:
+      radial-gradient(circle at 88% 16%, rgba(255, 214, 0, 0.34) 0 8rem, transparent 14rem),
+      radial-gradient(circle at 18% 86%, rgba(227, 6, 19, 0.18), transparent 12rem),
+      linear-gradient(135deg, #111111 0%, #006b3f 28%, #00a651 58%, #ffd600 100%);
+    border: 1px solid rgba(0, 166, 81, 0.28);
+    box-shadow: 0 24px 60px rgba(0, 107, 63, 0.22);
+  }
+
   &::before {
     content: '';
     position: absolute;
@@ -53,6 +64,14 @@
       radial-gradient(circle at 20% 50%, rgba(99, 102, 241, 0.3) 0%, transparent 60%),
       radial-gradient(circle at 80% 20%, rgba(167, 139, 250, 0.2) 0%, transparent 50%);
     pointer-events: none;
+  }
+
+  :host-context(.app-body--ladoniso-school) &::before {
+    background:
+      linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0 1px, transparent 1px 4rem),
+      linear-gradient(0deg, rgba(255, 255, 255, 0.1) 0 1px, transparent 1px 4rem),
+      radial-gradient(circle at 74% 72%, rgba(227, 6, 19, 0.18), transparent 13rem);
+    opacity: 0.55;
   }
 
   &__top {
@@ -64,6 +83,39 @@
     margin-bottom: 1.75rem;
     position: relative;
     z-index: 1;
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  &__year {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    color: #fff;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    padding: 0.35rem 0.75rem;
+    border-radius: 999px;
+    backdrop-filter: blur(8px);
+
+    strong {
+      font-size: 0.94rem;
+      letter-spacing: 0.02em;
+    }
+  }
+
+  &__year-label {
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.68);
   }
 
   &__greeting {
@@ -177,6 +229,166 @@
   }
 }
 
+.d-school-year {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+  margin: -0.35rem 0 1.4rem;
+  padding: 1rem;
+  border-radius: 18px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.07)),
+    radial-gradient(circle at 12% 15%, rgba(255, 255, 255, 0.24), transparent 34%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 16px 40px rgba(4, 47, 46, 0.18);
+  backdrop-filter: blur(14px);
+
+  &__main {
+    display: grid;
+    gap: 0.25rem;
+
+    strong {
+      font-size: clamp(2rem, 8vw, 3.25rem);
+      line-height: 0.96;
+      letter-spacing: -0.06em;
+      color: #fff;
+      text-shadow: 0 6px 22px rgba(0, 0, 0, 0.18);
+    }
+  }
+
+  &__eyebrow {
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  &__status {
+    width: fit-content;
+    padding: 0.28rem 0.62rem;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid rgba(167, 243, 208, 0.3);
+    color: #d1fae5;
+    font-size: 0.74rem;
+    font-weight: 900;
+  }
+
+  &__actions {
+    display: grid;
+    gap: 0.65rem;
+    align-content: center;
+  }
+
+  &__next {
+    color: rgba(255, 255, 255, 0.74);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  &__close {
+    width: 100%;
+    border: 0;
+    border-radius: 14px;
+    padding: 0.86rem 1rem;
+    background: #fff;
+    color: #065f46;
+    font-weight: 900;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
+    cursor: pointer;
+    transition:
+      transform 0.16s ease,
+      box-shadow 0.16s ease,
+      opacity 0.16s ease;
+
+    &:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 18px 38px rgba(15, 23, 42, 0.22);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.58;
+    }
+  }
+
+  &__error {
+    position: relative;
+    z-index: 1;
+    margin: -0.75rem 0 1.1rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 14px;
+    background: rgba(254, 226, 226, 0.94);
+    color: #991b1b;
+    font-weight: 800;
+    font-size: 0.8rem;
+  }
+}
+
+/* Rappel de rentrée : réinscriptions à instruire, élèves à affecter. */
+.d-rentree-alerte {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0 0 1.1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 14px;
+  background: rgba(255, 251, 235, 0.96);
+  border: 1.5px solid #fcd34d;
+  color: #92400e;
+  font-size: 0.85rem;
+  text-decoration: none;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px rgba(180, 83, 9, 0.18);
+  }
+
+  &__icon {
+    font-size: 1.1rem;
+  }
+
+  &__text {
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      font-weight: 900;
+    }
+  }
+
+  &__cta {
+    flex-shrink: 0;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 760px) {
+  .d-school-year {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+
+    &__actions {
+      justify-items: end;
+      min-width: 17rem;
+    }
+
+    &__close {
+      width: auto;
+      min-width: 15rem;
+    }
+  }
+}
+
 // ── Content wrapper ───────────────────────────────────────────────────────────
 .d-body {
   max-width: 1200px;
@@ -199,6 +411,23 @@
       display: grid;
       gap: 0.75rem;
       margin-bottom: 1rem;
+    }
+
+    &__meta {
+      justify-content: flex-start;
+      gap: 0.45rem;
+    }
+
+    &__year {
+      padding: 0.32rem 0.62rem;
+
+      strong {
+        font-size: 0.84rem;
+      }
+    }
+
+    &__year-label {
+      font-size: 0.6rem;
     }
 
     &__greeting {
@@ -254,6 +483,16 @@
   .d-body {
     margin-top: 0.85rem;
     padding: 0 0.9rem;
+  }
+
+  .d-school-year {
+    margin: 0 0 1rem;
+    padding: 0.9rem;
+    border-radius: 16px;
+
+    &__main strong {
+      font-size: 2.35rem;
+    }
   }
 
   .d-kpi {

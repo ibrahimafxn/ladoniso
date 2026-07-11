@@ -5,9 +5,38 @@ export function currentSchoolYear(): string {
   return now.getMonth() >= 8 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
 }
 
+export const LADONISO_RENTREE_SCHOOL_YEAR = '2026-2027';
+
+export interface SchoolYearContext {
+  ecoleSlug?: string | null;
+  email?: string | null;
+  nom?: string | null;
+}
+
+export function isLadonisoContext(context?: SchoolYearContext | null): boolean {
+  const identity = [context?.ecoleSlug, context?.email, context?.nom]
+    .filter(Boolean)
+    .join(' ')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  const compactIdentity = identity.replace(/[^a-z0-9]/g, '');
+
+  return compactIdentity.includes('ladoniso');
+}
+
+export function currentSchoolYearForContext(context?: SchoolYearContext | null): string {
+  return isLadonisoContext(context) ? LADONISO_RENTREE_SCHOOL_YEAR : currentSchoolYear();
+}
+
 /** Returns [prev, current, next] school years for selector dropdowns. */
 export function schoolYearOptions(): string[] {
   const [start] = currentSchoolYear().split('-').map(Number);
+  return [`${start - 1}-${start}`, `${start}-${start + 1}`, `${start + 1}-${start + 2}`];
+}
+
+export function schoolYearOptionsForContext(context?: SchoolYearContext | null): string[] {
+  const [start] = currentSchoolYearForContext(context).split('-').map(Number);
   return [`${start - 1}-${start}`, `${start}-${start + 1}`, `${start + 1}-${start + 2}`];
 }
 

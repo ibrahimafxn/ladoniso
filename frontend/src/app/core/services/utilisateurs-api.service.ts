@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
-export type RoleStaff = 'ENSEIGNANT' | 'ATSEM' | 'DIRECTEUR' | 'ADMIN';
+export type RoleStaff = 'ENSEIGNANT' | 'ATSEM' | 'SURVEILLANT' | 'DIRECTEUR' | 'ADMIN';
 
 export interface UtilisateurStaff {
   _id: string;

@@ -23,7 +23,7 @@ import {
 } from '../../core/services/referentiel-ci-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
-import { currentSchoolYear } from '../../shared/utils/school-year';
+import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
 
 /**
@@ -72,7 +72,7 @@ export class EvaluationsComponent implements OnInit {
   // Filtres
   selectedSection = signal('');
   selectedTrimestre = signal<Trimestre>('T1');
-  anneeScol = signal(currentSchoolYear());
+  anneeScol = signal(currentSchoolYearForContext(this.auth.currentUser()));
 
   // Données
   evaluations = signal<Evaluation[]>([]);

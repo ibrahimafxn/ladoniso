@@ -1,11 +1,8 @@
 <div class="inclusion-wrap">
   <header class="entete">
     <div>
-      <h2>Inclusion &amp; vulnérabilité</h2>
-      <p class="sous-titre">
-        Suivi national des élèves en situation de handicap, orphelins, déplacés et à risque de
-        décrochage — indicateurs agrégés et anonymes (engagements Côte d'Ivoire / UNESCO).
-      </p>
+      <h2>{{ ts.t('inclusionNational.inclusionAmpVulnerabilite') }}</h2>
+      <p class="sous-titre">{{ ts.t('inclusionNational.suiviNationalDesEleves') }}</p>
     </div>
     <button class="btn-recharger" (click)="charger()" [disabled]="loading()">
       {{ loading() ? 'Chargement…' : '↻ Actualiser' }}
@@ -19,28 +16,33 @@
     <div class="kpi-grid">
       <div class="kpi kpi-handicap">
         <span class="kpi-val">{{ formatCompact(d.handicap.total) }}</span>
-        <span class="kpi-lab">En situation de handicap</span>
-        <span class="kpi-sub">{{ d.handicap.taux }} % des élèves</span>
+        <span class="kpi-lab">{{ ts.t('inclusionNational.enSituationDeHandicap') }}</span>
+        <span class="kpi-sub"
+          >{{ d.handicap.taux }} % {{ ts.t('inclusionNational.desEleves') }}</span
+        >
       </div>
       <div class="kpi kpi-orphelin">
         <span class="kpi-val">{{ formatCompact(d.orphelins.partiel + d.orphelins.total) }}</span>
-        <span class="kpi-lab">Orphelins</span>
+        <span class="kpi-lab">{{ ts.t('inclusionNational.orphelins') }}</span>
         <span class="kpi-sub">{{ d.orphelins.taux }} % — dont {{ d.orphelins.total }} total</span>
       </div>
       <div class="kpi kpi-deplace">
         <span class="kpi-val">{{
           formatCompact(d.deplacement.deplacesInternes + d.deplacement.refugies)
         }}</span>
-        <span class="kpi-lab">Déplacés / réfugiés</span>
-        <span class="kpi-sub">{{ d.deplacement.taux }} % des élèves</span>
+        <span class="kpi-lab">{{ ts.t('inclusionNational.deplacesRefugies') }}</span>
+        <span class="kpi-sub"
+          >{{ d.deplacement.taux }} % {{ ts.t('inclusionNational.desEleves') }}</span
+        >
       </div>
       <div class="kpi kpi-decrochage">
         <span class="kpi-val">{{
           formatCompact(d.decrochage.surveille + d.decrochage.eleve)
         }}</span>
-        <span class="kpi-lab">Risque de décrochage</span>
+        <span class="kpi-lab">{{ ts.t('inclusionNational.risqueDeDecrochage') }}</span>
         <span class="kpi-sub"
-          >{{ d.decrochage.eleve }} élevé · {{ d.decrochage.surveille }} à surveiller</span
+          >{{ d.decrochage.eleve }} {{ ts.t('inclusionNational.eleve') }} ·
+          {{ d.decrochage.surveille }} {{ ts.t('inclusionNational.aSurveiller') }}</span
         >
       </div>
     </div>
@@ -48,12 +50,12 @@
     <div class="grid-2">
       <!-- Handicap par type -->
       <article class="card">
-        <h3>Handicap par type</h3>
+        <h3>{{ ts.t('inclusionNational.handicapParType') }}</h3>
         @if (d.handicap.parType.length > 0) {
           <div class="barres">
             @for (t of d.handicap.parType; track t.type) {
               <div class="barre-row">
-                <span class="barre-label">{{ typeHandicapLabel[t.type] ?? t.type }}</span>
+                <span class="barre-label">{{ typeHandicapLabel(t.type) }}</span>
                 <div class="barre-track">
                   <div
                     class="barre-fill"
@@ -65,21 +67,24 @@
             }
           </div>
           <p class="note">
-            {{ d.handicap.amenagementRequis }} élève(s) nécessitent des aménagements pédagogiques
+            {{ d.handicap.amenagementRequis }}
+            {{ ts.t('inclusionNational.necessitentAmenagements') }}
             particuliers (PAI).
           </p>
         } @else {
-          <p class="empty">Aucun élève en situation de handicap renseigné.</p>
+          <p class="empty">{{ ts.t('inclusionNational.aucunEleveEnSituation') }}</p>
         }
       </article>
 
       <!-- Prise en charge -->
       <article class="card">
-        <h3>Prise en charge sociale</h3>
+        <h3>{{ ts.t('inclusionNational.priseEnChargeSociale') }}</h3>
         <div class="big-stat">
           <span class="big-val">{{ formatCompact(d.priseEnChargeSociale) }}</span>
           <span class="big-lab"
-            >élève(s) bénéficient d'une aide<br />(bourse, cantine gratuite, kit scolaire)</span
+            >{{ ts.t('inclusionNational.eleveSBeneficientD') }}<br />({{
+              ts.t('inclusionNational.bourseCantineGratuiteKit')
+            }}</span
           >
         </div>
         <div class="repartition">
@@ -93,7 +98,8 @@
           </div>
           <div class="rep-item">
             <span class="rep-dot dot-deplace"></span>
-            Déplacés : {{ d.deplacement.deplacesInternes }} · Réfugiés :
+            {{ ts.t('inclusionNational.deplaces') }} : {{ d.deplacement.deplacesInternes }} ·
+            {{ ts.t('inclusionNational.refugies') }} :
             {{ d.deplacement.refugies }}
           </div>
         </div>
@@ -102,8 +108,8 @@
 
     <!-- Élèves vulnérables par DRENA -->
     <article class="card">
-      <h3>Élèves vulnérables par DRENA</h3>
-      <p class="card-hint">Élèves cumulant au moins un marqueur de vulnérabilité.</p>
+      <h3>{{ ts.t('inclusionNational.elevesVulnerablesParDrena') }}</h3>
+      <p class="card-hint">{{ ts.t('inclusionNational.elevesCumulantAuMoins') }}</p>
       @if (d.parRegion.length > 0) {
         <div class="barres">
           @for (r of d.parRegion; track r.region) {
@@ -120,10 +126,10 @@
           }
         </div>
       } @else {
-        <p class="empty">Aucune donnée régionale disponible.</p>
+        <p class="empty">{{ ts.t('inclusionNational.aucuneDonneeRegionaleDisponible') }}</p>
       }
     </article>
   } @else if (loading()) {
-    <div class="loading">Chargement des indicateurs d'inclusion…</div>
+    <div class="loading">{{ ts.t('inclusionNational.chargementDesIndicateursD') }}</div>
   }
 </div>

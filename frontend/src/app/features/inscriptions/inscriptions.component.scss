@@ -47,6 +47,221 @@
   margin-bottom: 1rem;
 }
 
+/* ── Réinscriptions : validation direction ── */
+.reinsc {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.reinsc-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.15rem;
+}
+
+.reinsc-badge-attente {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.4rem;
+  background: #f59e0b;
+  color: #fff;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.reinsc-sub {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin: 0 0 1rem;
+}
+
+.reinsc-filtres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+}
+
+.reinsc-filtre {
+  padding: 0.4rem 0.8rem;
+  background: #f9fafb;
+  border: 1.5px solid var(--border);
+  border-radius: 99px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #374151;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+
+  &--actif {
+    background: var(--brand-light);
+    border-color: var(--brand);
+    color: var(--brand);
+  }
+}
+
+.reinsc-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.reinsc-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  transition: border-color 0.15s;
+
+  &--ouverte {
+    border-color: var(--brand);
+  }
+}
+
+.reinsc-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  background: #fff;
+  border: none;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover {
+    background: #f9fafb;
+  }
+}
+
+.reinsc-card-id {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+
+  strong {
+    font-size: 0.92rem;
+    color: #111827;
+  }
+}
+
+.reinsc-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.reinsc-statut {
+  flex-shrink: 0;
+  padding: 0.25rem 0.65rem;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+
+  &[data-statut='soumise'] {
+    background: #fffbeb;
+    color: #b45309;
+    border: 1px solid #fcd34d;
+  }
+  &[data-statut='validee'] {
+    background: #f0fdf4;
+    color: #166534;
+    border: 1px solid #86efac;
+  }
+  &[data-statut='rejetee'] {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fca5a5;
+  }
+}
+
+.reinsc-detail {
+  padding: 0.9rem 1rem 1.1rem;
+  border-top: 1px dashed var(--border);
+  background: #fcfcfd;
+}
+
+.reinsc-dossier {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.5rem 1rem;
+  margin: 0 0 1rem;
+}
+
+.reinsc-dossier-row {
+  dt {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  dd {
+    margin: 0.1rem 0 0;
+    font-size: 0.85rem;
+    color: #111827;
+  }
+}
+
+.reinsc-decision {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.reinsc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
+
+.btn-valider {
+  background: var(--success);
+}
+
+.btn-rejeter {
+  padding: 0.6rem 1.5rem;
+  background: #fff;
+  color: #b91c1c;
+  border: 1.5px solid #fca5a5;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  &:hover:not(:disabled) {
+    background: #fef2f2;
+  }
+}
+
+.reinsc-trace {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0;
+}
+
 /* ── Récapitulatif ───────────────────────── */
 .inscription-recap {
   display: grid;
@@ -203,6 +418,28 @@
 
   .btn-primary {
     width: 100%;
+  }
+
+  .reinsc {
+    padding: 1rem;
+  }
+
+  .reinsc-card-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+  }
+
+  .reinsc-dossier {
+    grid-template-columns: 1fr;
+  }
+
+  .reinsc-actions {
+    flex-direction: column;
+
+    .btn-rejeter {
+      width: 100%;
+    }
   }
 }
 

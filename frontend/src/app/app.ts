@@ -59,6 +59,9 @@ export class App implements OnInit {
   private schoolsApi = inject(SchoolsApiService);
   private pwaBranding = inject(PwaBrandingService);
   readonly schoolLogoBackground = this.pwaBranding.schoolLogoBackground;
+  readonly isLadonisoSchool = computed(() =>
+    this.pwaBranding.isLadonisoSchool(this.pwaBranding.currentBranding()),
+  );
   readonly isJinSchool = computed(() =>
     this.pwaBranding.isJinSchool(this.pwaBranding.currentBranding()),
   );

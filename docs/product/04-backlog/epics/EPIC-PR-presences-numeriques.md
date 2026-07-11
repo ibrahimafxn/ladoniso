@@ -6,8 +6,8 @@ statut: En cours
 owner: PO Doniso
 date_creation: 2026-05-27
 date_cible: 2026-12-31
-stories_count: 3
-points_total: 26
+stories_count: 4
+points_total: 31
 ---
 
 # 🟧 [EPIC-PR] Présences numériques
@@ -44,6 +44,7 @@ Modernisation de l'appel scolaire en remplaçant les cahiers papier par un appel
 | [US-PR-01](../user-stories/US-PR-01-appel-qr-code.md) | Appel QR Code | 🔴 Haute | 8 | En cours |
 | [US-PR-02](../user-stories/US-PR-02-appel-manuel.md) | Appel manuel | 🔴 Haute | 5 | ✅ Fait (Sprint 3) |
 | [US-PR-03](../user-stories/US-PR-03-alertes-parents.md) | Alertes parents | 🔴 Critique | 13 | En cours |
+| [US-PR-04](../user-stories/US-PR-04-surveillant-pointage-entree.md) | Surveillant entrée : pointage rapide | 🔴 Haute | 5 | En cours |
 
 ## Dépendances
 

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
@@ -16,6 +16,11 @@ import { Message, MessageDocument } from '../messages/message.schema';
 import { Section, SectionDocument } from '../sections/section.schema';
 import { Evenement, EvenementDocument } from '../agenda/evenement.schema';
 import { Pointage, PointageDocument } from '../pointage/pointage.schema';
+import {
+  Reinscription,
+  ReinscriptionDocument,
+} from '../inscriptions/reinscription.schema';
+import { School, SchoolDocument } from '../schools/school.schema';
 import { CryptoService } from '../crypto/crypto.service';
 
 @Injectable()
@@ -29,15 +34,30 @@ export class DashboardService {
     @InjectModel(Evenement.name)
     private evenementModel: Model<EvenementDocument>,
     @InjectModel(Pointage.name) private pointageModel: Model<PointageDocument>,
+    @InjectModel(Reinscription.name)
+    private reinscriptionModel: Model<ReinscriptionDocument>,
     private crypto: CryptoService,
+    @Optional()
+    @InjectModel(School.name)
+    private schoolModel?: Model<SchoolDocument>,
   ) {}
 
   /** Compteurs généraux de l'école */
-  async getCompteurs(ecoleId: string) {
+  async getCompteurs(ecoleId: string, userId: string) {
     const id = new Types.ObjectId(ecoleId);
     const [elevesActifs, messagesNonLus] = await Promise.all([
       this.eleveModel.countDocuments({ ecoleId: id, actif: true }).exec(),
-      this.messageModel.countDocuments({ ecoleId: id, lu: false }).exec(),
+      // Bug corrigé : comptait tous les messages non lus de TOUTE l'école
+      // (tous destinataires confondus) au lieu de ceux adressés à
+      // l'utilisateur courant — un directeur sans message personnel voyait
+      // le total des non-lus de tous les parents/enseignants de l'école.
+      this.messageModel
+        .countDocuments({
+          ecoleId: id,
+          destinataireId: new Types.ObjectId(userId),
+          lu: false,
+        })
+        .exec(),
     ]);
     return { elevesActifs, messagesNonLus };
   }
@@ -96,6 +116,52 @@ export class DashboardService {
       days.push(p);
     }
     return days;
+  }
+
+  /**
+   * Résout la période acquis (format semestre, ex. "2025-S1") réellement
+   * utilisée sur `Acquis.periode`. `getVueEnsemble` reçoit de l'appelant une
+   * année scolaire (ex. "2025-2026", pour `getElevesParSection`) — un format
+   * différent qui ne correspond jamais à `Acquis.periode` et faisait échouer
+   * silencieusement `getSyntheseAcquis` (0 résultat, widget toujours vide).
+   * On résout donc ici la période la plus récente réellement présente en
+   * base pour cette école, indépendamment du paramètre reçu.
+   */
+  private async resolveActiveAcquisPeriode(
+    ecoleId: string,
+    fallback: string,
+  ): Promise<string> {
+    const id = new Types.ObjectId(ecoleId);
+    const latest = await this.acquisModel
+      .findOne({ ecoleId: id })
+      .sort({ periode: -1 })
+      .select('periode')
+      .lean()
+      .exec();
+    return latest?.periode ?? fallback;
+  }
+
+  private async resolveActiveSchoolYear(
+    ecoleId: string,
+    requested?: string,
+  ): Promise<string> {
+    if (requested) return requested;
+    const school = this.schoolModel
+      ? await this.schoolModel
+          .findById(ecoleId)
+          .select('anneeScolaireActive anneesScolaires')
+          .lean()
+          .exec()
+      : null;
+    const active =
+      school?.anneeScolaireActive ??
+      school?.anneesScolaires?.find((annee) => annee.statut === 'active')
+        ?.code;
+    if (active) return active;
+
+    const now = new Date();
+    const year = now.getFullYear();
+    return now.getMonth() >= 8 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
   }
 
   /** Synthèse des acquis par niveau pour une école et une période */
@@ -215,9 +281,20 @@ export class DashboardService {
   }
 
   /** Vue d'ensemble pour le directeur */
-  async getVueEnsemble(ecoleId: string, periode: string) {
+  async getVueEnsemble(
+    ecoleId: string,
+    periode: string | undefined,
+    userId: string,
+  ) {
     const today = new Date().toISOString().slice(0, 10);
     const id = new Types.ObjectId(ecoleId);
+    const anneeScolaire = await this.resolveActiveSchoolYear(ecoleId, periode);
+    // `periode` reçu ici est l'année scolaire (ex. "2025-2026", pour
+    // `getElevesParSection`) — pas le format semestre de `Acquis.periode`.
+    const acquisPeriode = await this.resolveActiveAcquisPeriode(
+      ecoleId,
+      anneeScolaire,
+    );
     const [
       compteurs,
       presencesAujourdhui,
@@ -229,12 +306,14 @@ export class DashboardService {
       inscriptionsRecentes,
       pointageJour,
       alertesSecurite,
+      elevesSansClasse,
+      reinscriptionsEnAttente,
     ] = await Promise.all([
-      this.getCompteurs(ecoleId),
+      this.getCompteurs(ecoleId, userId),
       this.getPresencesJour(ecoleId, today),
-      this.getSyntheseAcquis(ecoleId, periode),
+      this.getSyntheseAcquis(ecoleId, acquisPeriode),
       this.getPresences7Jours(ecoleId),
-      this.getElevesParSection(ecoleId, periode),
+      this.getElevesParSection(ecoleId, anneeScolaire),
       this.eleveModel.countDocuments({ ecoleId: id, actif: false }).exec(),
       this.evenementModel
         .find({ ecoleId: id, dateDebut: { $gte: new Date() } })
@@ -252,6 +331,23 @@ export class DashboardService {
         .exec(),
       this.getPointageJour(ecoleId),
       this.getAlertesSecurite(ecoleId),
+      // Élèves actifs non affectés à une classe — typiquement juste après
+      // une clôture d'année, en attente de validation de réinscription.
+      this.eleveModel
+        .countDocuments({
+          ecoleId: id,
+          actif: true,
+          $or: [{ sectionId: { $exists: false } }, { sectionId: null }],
+        })
+        .exec(),
+      // Dossiers de réinscription en attente de décision de la direction.
+      this.reinscriptionModel
+        .countDocuments({
+          ecoleId: id,
+          anneeScol: anneeScolaire,
+          statut: 'soumise',
+        })
+        .exec(),
     ]);
     return {
       compteurs,
@@ -264,6 +360,8 @@ export class DashboardService {
       inscriptionsRecentes,
       pointageJour,
       alertesSecurite,
+      elevesSansClasse,
+      reinscriptionsEnAttente,
     };
   }
 }

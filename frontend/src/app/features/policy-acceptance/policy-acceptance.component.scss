@@ -1,0 +1,252 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(0, 174, 142, 0.18), transparent 34rem),
+    radial-gradient(circle at 85% 4%, rgba(255, 122, 0, 0.16), transparent 30rem),
+    linear-gradient(135deg, #f7fbf7 0%, #eef6f2 52%, #fff8ed 100%);
+  color: #062417;
+}
+
+.policy-page {
+  width: min(980px, 100%);
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.policy-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(6, 36, 23, 0.08);
+  border-radius: 28px;
+  padding: 1.25rem;
+  background: rgba(255, 255, 255, 0.76);
+  box-shadow: 0 22px 70px rgba(6, 36, 23, 0.12);
+  backdrop-filter: blur(18px);
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: -4rem;
+    top: -4rem;
+    width: 12rem;
+    height: 12rem;
+    border-radius: 50%;
+    border: 2rem solid rgba(0, 126, 86, 0.08);
+  }
+
+  h1 {
+    margin: 0.7rem 0 0.45rem;
+    max-width: 13ch;
+    font-size: clamp(2.1rem, 10vw, 4.8rem);
+    line-height: 0.9;
+    letter-spacing: -0.07em;
+  }
+
+  p {
+    margin: 0;
+    max-width: 42rem;
+    color: #496255;
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+}
+
+.policy-hero__badge {
+  display: inline-flex;
+  border-radius: 999px;
+  padding: 0.48rem 0.78rem;
+  background: #063d2b;
+  color: #fff8ed;
+  font-size: 0.74rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.policy-progress {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 1.4rem;
+
+  span {
+    font-weight: 900;
+    color: #007e56;
+  }
+
+  div {
+    height: 0.7rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(6, 36, 23, 0.08);
+  }
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #00ae8e, #ff7a00);
+    transition: width 180ms ease;
+  }
+}
+
+.policy-stack {
+  display: grid;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.policy-card,
+.policy-confirm,
+.policy-state,
+.policy-error {
+  border: 1px solid rgba(6, 36, 23, 0.08);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 14px 44px rgba(6, 36, 23, 0.08);
+}
+
+.policy-card {
+  padding: 0.9rem;
+}
+
+.policy-card__head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.75rem;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.policy-card__index {
+  display: grid;
+  width: 2.4rem;
+  height: 2.4rem;
+  place-items: center;
+  border-radius: 16px;
+  background: #063d2b;
+  color: white;
+  font-weight: 900;
+}
+
+.policy-card__title {
+  display: grid;
+  gap: 0.18rem;
+
+  strong {
+    font-size: 1rem;
+  }
+
+  small {
+    color: #65766d;
+    font-weight: 700;
+  }
+}
+
+.policy-card__status {
+  align-self: start;
+  border-radius: 999px;
+  padding: 0.38rem 0.65rem;
+  background: rgba(0, 174, 142, 0.12);
+  color: #007e56;
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+
+.policy-card__summary,
+.policy-card__content {
+  color: #43584c;
+  line-height: 1.55;
+}
+
+.policy-card__summary {
+  margin: 0.85rem 0 0;
+}
+
+.policy-card__content {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(6, 36, 23, 0.09);
+}
+
+.policy-card__checksum {
+  margin-top: 0.8rem;
+  color: #7b8d83;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.policy-confirm {
+  position: sticky;
+  bottom: 0.7rem;
+  display: grid;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 1rem;
+}
+
+.policy-check {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  color: #32483b;
+  line-height: 1.45;
+
+  input {
+    width: 1.2rem;
+    height: 1.2rem;
+    margin-top: 0.1rem;
+    accent-color: #007e56;
+  }
+}
+
+.policy-submit {
+  min-height: 3.25rem;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #063d2b, #007e56);
+  color: white;
+  font-weight: 950;
+  box-shadow: 0 16px 32px rgba(0, 126, 86, 0.28);
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+    box-shadow: none;
+  }
+}
+
+.policy-state,
+.policy-error {
+  margin-top: 1rem;
+  padding: 1rem;
+  font-weight: 800;
+}
+
+.policy-error {
+  color: #9f1239;
+  background: #fff1f2;
+}
+
+@media (min-width: 760px) {
+  .policy-page {
+    padding: 2rem;
+  }
+
+  .policy-hero {
+    padding: 2rem;
+  }
+
+  .policy-confirm {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .policy-submit {
+    min-width: 18rem;
+  }
+}

@@ -15,6 +15,7 @@
 import 'dotenv/config';
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
+import { requireSeedPassword } from './lib/seed-credentials';
 
 if (process.env.NODE_ENV === 'production') {
   console.error('⛔  Refus : NODE_ENV=production.');
@@ -25,11 +26,14 @@ const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
 const ECOLE_ID = '3910186be57d405a3ee757b3';
 const ANNEE_SCOL = '2026-2027';
 const MARKER = 'jin-a-presentation';
-const DEMO_PASSWORD = 'JinA2026!';
+// SEC-FIX : mot de passe lu depuis l'environnement (jamais versionné).
+const DEMO_PASSWORD = requireSeedPassword('DEMO_SEED_PASSWORD');
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
-const parClasse = Number(args.find((a) => a.startsWith('--par-classe='))?.split('=')[1] ?? 14);
+const parClasse = Number(
+  args.find((a) => a.startsWith('--par-classe='))?.split('=')[1] ?? 14,
+);
 
 const loose = (name: string, collection: string) =>
   mongoose.model(name, new mongoose.Schema({}, { collection, strict: false }));
@@ -46,17 +50,103 @@ function pick<T>(arr: T[]): T {
   return arr[Math.floor(rand() * arr.length)];
 }
 
-const PRENOMS_G = ['Adama', 'Kouassi', 'Yao', 'Ismaël', 'Mohamed', 'Junior', 'Aboubacar', 'Kevin', 'Serge', 'Christ', 'Ibrahim', 'Cédric', 'Franck', 'Aristide', 'Éric', 'Boubacar', 'Landry', 'Olivier', 'Prince', 'Sékou'];
-const PRENOMS_F = ['Awa', 'Aya', 'Mariam', 'Grace', 'Aïcha', 'Fatou', 'Christelle', 'Rebecca', 'Emmanuella', 'Sarah', 'Nadège', 'Ange', 'Prisca', 'Ruth', 'Kadidja', 'Estelle', 'Josiane', 'Léa', 'Divine', 'Salimata'];
-const NOMS = ['Koné', 'Traoré', 'Kouamé', 'Yao', 'Bamba', 'Diomandé', 'Ouattara', 'Koffi', 'Gnahoré', 'Assamoi', 'Touré', 'Cissé', 'Diarra', 'N\'Guessan', 'Aka', 'Brou', 'Konan', 'Silué', 'Doumbia', 'Zadi'];
+const PRENOMS_G = [
+  'Adama',
+  'Kouassi',
+  'Yao',
+  'Ismaël',
+  'Mohamed',
+  'Junior',
+  'Aboubacar',
+  'Kevin',
+  'Serge',
+  'Christ',
+  'Ibrahim',
+  'Cédric',
+  'Franck',
+  'Aristide',
+  'Éric',
+  'Boubacar',
+  'Landry',
+  'Olivier',
+  'Prince',
+  'Sékou',
+];
+const PRENOMS_F = [
+  'Awa',
+  'Aya',
+  'Mariam',
+  'Grace',
+  'Aïcha',
+  'Fatou',
+  'Christelle',
+  'Rebecca',
+  'Emmanuella',
+  'Sarah',
+  'Nadège',
+  'Ange',
+  'Prisca',
+  'Ruth',
+  'Kadidja',
+  'Estelle',
+  'Josiane',
+  'Léa',
+  'Divine',
+  'Salimata',
+];
+const NOMS = [
+  'Koné',
+  'Traoré',
+  'Kouamé',
+  'Yao',
+  'Bamba',
+  'Diomandé',
+  'Ouattara',
+  'Koffi',
+  'Gnahoré',
+  'Assamoi',
+  'Touré',
+  'Cissé',
+  'Diarra',
+  "N'Guessan",
+  'Aka',
+  'Brou',
+  'Konan',
+  'Silué',
+  'Doumbia',
+  'Zadi',
+];
 
 /** Âge cible (années) au 1ᵉʳ septembre selon le niveau. */
 const AGE_PAR_NIVEAU: Record<string, number> = {
-  TPS: 3, PS: 4, MS: 5, GS: 6, CP1: 7, CP2: 8, CE1: 9, CE2: 10,
-  CM1: 11, CM2: 12, '6e': 13, '5e': 14, '4e': 15, '3e': 16, '2nde': 17, Tle: 18,
+  TPS: 3,
+  PS: 4,
+  MS: 5,
+  GS: 6,
+  CP1: 7,
+  CP2: 8,
+  CE1: 9,
+  CE2: 10,
+  CM1: 11,
+  CM2: 12,
+  '6e': 13,
+  '5e': 14,
+  '4e': 15,
+  '3e': 16,
+  '2nde': 17,
+  Tle: 18,
 };
 
-const MATIERES_POOL = ['Français', 'Mathématiques', 'Sciences', 'Anglais', 'Histoire-Géo', 'EPS', 'Éveil', 'Arts'];
+const MATIERES_POOL = [
+  'Français',
+  'Mathématiques',
+  'Sciences',
+  'Anglais',
+  'Histoire-Géo',
+  'EPS',
+  'Éveil',
+  'Arts',
+];
 
 function birthDate(niveau: string): Date {
   const age = AGE_PAR_NIVEAU[niveau] ?? 8;
@@ -67,7 +157,12 @@ function birthDate(niveau: string): Date {
 }
 
 function slugify(s: string): string {
-  return s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/gi, '.').toLowerCase().replace(/^\.|\.$/g, '');
+  return s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/gi, '.')
+    .toLowerCase()
+    .replace(/^\.|\.$/g, '');
 }
 
 async function main(): Promise<void> {
@@ -81,9 +176,12 @@ async function main(): Promise<void> {
   const school = await School.findById(ecoleObjId).lean<LeanDoc>();
   if (!school) throw new Error('École JIN-A introuvable.');
 
-  const sections = await Section.find({ ecoleId: ecoleObjId, active: { $ne: false } })
-    .lean<LeanDoc[]>();
-  if (sections.length === 0) throw new Error('Aucune section active pour JIN-A.');
+  const sections = await Section.find({
+    ecoleId: ecoleObjId,
+    active: { $ne: false },
+  }).lean<LeanDoc[]>();
+  if (sections.length === 0)
+    throw new Error('Aucune section active pour JIN-A.');
 
   const passwordHash = await hash(DEMO_PASSWORD, 10);
 
@@ -178,14 +276,18 @@ async function main(): Promise<void> {
   console.log(`  Sections          : ${sections.length}`);
   console.log(`  Enseignants créés : ${teacherDocs.length}`);
   console.log(`  Parents créés     : ${parentDocs.length}`);
-  console.log(`  Élèves créés      : ${eleveDocs.length} (${parClasse}/classe)${dryRun ? '  (dry-run)' : ''}`);
-  console.log(`  Mot de passe démo : ${DEMO_PASSWORD}`);
+  console.log(
+    `  Élèves créés      : ${eleveDocs.length} (${parClasse}/classe)${dryRun ? '  (dry-run)' : ''}`,
+  );
+  console.log('  Mot de passe démo : défini via DEMO_SEED_PASSWORD');
 
   await mongoose.disconnect();
 }
 
 main().catch(async (e) => {
   console.error('Seed JIN-A fondation — échec :', e);
-  try { await mongoose.disconnect(); } catch {}
+  try {
+    await mongoose.disconnect();
+  } catch {}
   process.exit(1);
 });

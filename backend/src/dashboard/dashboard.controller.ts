@@ -1,4 +1,4 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Query, Request, UseGuards } from '@nestjs/common';
 import { DashboardService } from './dashboard.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -6,17 +6,18 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller(['api/v1/dashboard', 'api/v2/dashboard'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class DashboardController {
   constructor(private readonly dashboardService: DashboardService) {}
 
-  /** GET /compteurs — élèves actifs, messages non lus */
+  /** GET /compteurs — élèves actifs, messages non lus (de l'utilisateur courant) */
   @Get('compteurs')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
-  getCompteurs(@CurrentEcole() ecoleId: string) {
-    return this.dashboardService.getCompteurs(ecoleId);
+  getCompteurs(@CurrentEcole() ecoleId: string, @Request() req: AuthRequest) {
+    return this.dashboardService.getCompteurs(ecoleId, req.user.userId);
   }
 
   /** GET /presences — taux de présence pour une date */
@@ -45,7 +46,12 @@ export class DashboardController {
   getVueEnsemble(
     @CurrentEcole() ecoleId: string,
     @Query('periode') periode: string,
+    @Request() req: AuthRequest,
   ) {
-    return this.dashboardService.getVueEnsemble(ecoleId, periode);
+    return this.dashboardService.getVueEnsemble(
+      ecoleId,
+      periode,
+      req.user.userId,
+    );
   }
 }

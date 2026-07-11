@@ -8,10 +8,13 @@ import { environment } from '../../../environments/environment';
  * Aligné sur `NiveauSection` de sections-api.service.ts.
  */
 export type NiveauSection =
+  | 'NIDO'
+  | 'NIDO+'
   | 'TPS'
   | 'PS'
   | 'MS'
   | 'GS' // Maternelle
+  | 'CP'
   | 'CP1'
   | 'CP2'
   | 'CE1'

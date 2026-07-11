@@ -1,7 +1,7 @@
 ---
 id: BACKLOG-INDEX-GENERATED
 titre: Index automatique du backlog Donisô
-date_génération: 2026-07-07
+date_génération: 2026-07-11
 généré_par: scripts/docs/sync-backlog.ts
 note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 ---
@@ -16,12 +16,12 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | Indicateur | Valeur |
 |------------|--------|
 | Épics totaux | **16** |
-| User stories | **89** |
-| Points totaux | **683 pts** |
+| User stories | **92** |
+| Points totaux | **704 pts** |
 | Points livrés | **21 pts** (3%) |
 | Points faits partiels | **13 pts** |
 | Points en recette | **118 pts** |
-| Points en cours | **317 pts** |
+| Points en cours | **338 pts** |
 | Issues détectées | 0 (0 erreurs / 0 warnings) |
 
 ## Épics
@@ -38,9 +38,9 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [EPIC-MOB](epics/EPIC-MOB-mobile.md) | Mobile | 🟠 Haute | 🟡 En cours | 3 | 34 |
 | [EPIC-MVOC](epics/EPIC-MVOC-messagerie-vocale-inclusive.md) | Messagerie vocale inclusive parents | 🟠 Haute | 🟡 En cours | 6 | 34 |
 | [EPIC-PAR](epics/EPIC-PAR-parcours-utilisateur-parfait.md) | Parcours utilisateur parfait Doniso | 🟠 Haute | 🟡 En cours | 8 | 71 |
-| [EPIC-PR](epics/EPIC-PR-presences-numeriques.md) | Présences numériques | 🔴 Critique | 🟡 En cours | 3 | 26 |
-| [EPIC-PUSH](epics/EPIC-PUSH-notifications-pwa.md) | Notifications push PWA | 🟠 Haute | 🟡 En cours | 6 | 42 |
-| [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | Sécurité & ARTCI | 🔴 Critique | 🟡 En cours | 6 | 47 |
+| [EPIC-PR](epics/EPIC-PR-presences-numeriques.md) | Présences numériques | 🔴 Critique | 🟡 En cours | 4 | 31 |
+| [EPIC-PUSH](epics/EPIC-PUSH-notifications-pwa.md) | Notifications push PWA | 🟠 Haute | 🟡 En cours | 7 | 50 |
+| [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | Sécurité & ARTCI | 🔴 Critique | 🟡 En cours | 7 | 55 |
 | [EPIC-SIGE](epics/EPIC-SIGE-interoperabilite.md) | Interopérabilité SIGE | 🔴 Critique | 🟡 En cours | 8 | 50 |
 | [EPIC-TB](epics/EPIC-TB-tableau-bord-national.md) | Tableau de bord national (Ministère) | 🟠 Haute | 🟡 En cours | 3 | 26 |
 | [EPIC-UX](epics/EPIC-UX-design-system-ergonomie.md) | Design System & Ergonomie unifiée | 🟠 Haute | 🟡 En cours | 8 | 76 |
@@ -159,6 +159,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-PR-01](user-stories/US-PR-01-appel-qr-code.md) | Appel par QR Code | 🟠 Haute | 8 | 🟡 En cours | PERSONA-02 |
 | [US-PR-02](user-stories/US-PR-02-appel-manuel.md) | Appel manuel | 🟠 Haute | 5 | ✅ Fait | PERSONA-02 |
 | [US-PR-03](user-stories/US-PR-03-alertes-parents.md) | Alertes parents (absences) | 🔴 Critique | 13 | 🟡 En cours | PERSONA-01 |
+| [US-PR-04](user-stories/US-PR-04-surveillant-pointage-entree.md) | Surveillant entrée : pointage rapide | 🟠 Haute | 5 | 🟡 En cours | PERSONA-04 |
 
 ### EPIC-PUSH — Notifications push PWA
 
@@ -170,6 +171,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-PUSH-04](user-stories/US-PUSH-04-routage-comportement-telephone.md) | Routage et comportement téléphone | 🟠 Haute | 8 | 🟡 En cours | PERSONA-01 |
 | [US-PUSH-05](user-stories/US-PUSH-05-preferences-heures-calmes.md) | Préférences et heures calmes | 🟡 Moyenne | 5 | 🟡 En cours | PERSONA-01 |
 | [US-PUSH-06](user-stories/US-PUSH-06-observabilite-fallback.md) | Observabilité et fallback multicanal | 🟠 Haute | 8 | 🟡 En cours | PERSONA-08 |
+| [US-PUSH-07](user-stories/US-PUSH-07-regles-metier-notifications.md) | Règles métier et périmètres de notification | 🟠 Haute | 8 | 🟡 En cours | PERSONA-01 |
 
 ### EPIC-SEC — Sécurité & ARTCI
 
@@ -181,6 +183,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-SEC-04](user-stories/US-SEC-04-portail-droits-personnes.md) | Portail des droits des personnes (DSAR — loi n°2013-450) | 🔴 Critique | 8 | 🧪 En recette | PERSONA-01 |
 | [US-SEC-05](user-stories/US-SEC-05-registre-ia-transparence.md) | Registre IA & transparence algorithmique | 🟠 Haute | 5 | 🧪 En recette | PERSONA-07 |
 | [US-SEC-06](user-stories/US-SEC-06-residence-souverainete-donnees.md) | Tableau de bord résidence & souveraineté des données | 🟠 Haute | 5 | 🧪 En recette | PERSONA-08 |
+| [US-SEC-07](user-stories/US-SEC-07-acceptation-politiques-premiere-connexion.md) | Acceptation des politiques à la première connexion | 🔴 Critique | 8 | 🟡 En cours | PERSONA-01 |
 
 ### EPIC-SIGE — Interopérabilité SIGE
 

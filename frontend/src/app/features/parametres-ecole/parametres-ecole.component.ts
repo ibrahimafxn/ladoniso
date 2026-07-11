@@ -3,9 +3,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize, switchMap } from 'rxjs';
 import {
+  AnneeScolaireConfig,
   SchoolsApiService,
   RegimeEtablissement,
   SchoolProfile,
+  StatutAnneeScolaire,
   TypeEtablissement,
   UpdateMonEcoleDto,
   ZoneImplantation,
@@ -15,6 +17,8 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 import { TranslationService } from '../../core/services/translation.service';
+import { currentSchoolYear } from '../../shared/utils/school-year';
+import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 
 const TYPES: TypeEtablissement[] = [
   'prescolaire',
@@ -74,6 +78,7 @@ export class ParametresEcoleComponent implements OnInit {
   private toast = inject(ToastService);
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
+  private branding = inject(PwaBrandingService);
 
   typeLabel(v: TypeEtablissement): string {
     return this.ts.t(`parametresEcole.types.${v}`);
@@ -103,6 +108,9 @@ export class ParametresEcoleComponent implements OnInit {
   readonly zones = ZONES;
 
   ecole = signal<SchoolProfile | null>(null);
+  anneesScolaires = signal<AnneeScolaireConfig[]>([]);
+  anneeScolaireActive = signal(currentSchoolYear());
+  newSchoolYear = signal(this.nextSchoolYear(currentSchoolYear()));
 
   // Modèle formulaire — pré-rempli depuis l'API au chargement.
   form = signal<UpdateMonEcoleDto>({});
@@ -111,6 +119,7 @@ export class ParametresEcoleComponent implements OnInit {
   saving = signal(false);
   logoUploading = signal(false);
   visualUploading = signal(false);
+  schoolYearsSaving = signal(false);
   geoLocating = signal(false);
   geoMessage = signal<string | null>(null);
   error = signal<string | null>(null);
@@ -136,6 +145,11 @@ export class ParametresEcoleComponent implements OnInit {
     if (score >= 50) return this.ts.t('parametresEcole.conformite.aCompleter');
     return this.ts.t('parametresEcole.conformite.nonConforme');
   });
+  readonly isMenaContext = computed(() => {
+    const school = this.ecole();
+    if (this.branding.isLadonisoSchool(this.branding.currentBranding())) return false;
+    return (school?.pays ?? 'CI').toUpperCase() === 'CI';
+  });
 
   ngOnInit(): void {
     this.charger();
@@ -156,6 +170,10 @@ export class ParametresEcoleComponent implements OnInit {
         next: (data) => {
           this.ecole.set(data);
           this.syncForm(data);
+          this.syncSchoolYears({
+            anneeScolaireActive: data.anneeScolaireActive ?? currentSchoolYear(),
+            anneesScolaires: data.anneesScolaires ?? [],
+          });
           this.status.set(this.ts.t('parametresEcole.statusCharge'));
         },
         error: () => {
@@ -216,6 +234,84 @@ export class ParametresEcoleComponent implements OnInit {
         : status === 'a_verifier'
           ? this.ts.t('parametresEcole.statutsGeo.a_verifier')
           : this.ts.t('parametresEcole.statutsGeo.non_renseignee');
+  }
+
+  statutAnneeLabel(statut: StatutAnneeScolaire): string {
+    return this.ts.t(`parametresEcole.annees.statuts.${statut}`);
+  }
+
+  addSchoolYear(): void {
+    const code = this.newSchoolYear().trim();
+    if (!/^\d{4}-\d{4}$/.test(code)) {
+      this.error.set(this.ts.t('parametresEcole.annees.errFormat'));
+      return;
+    }
+    if (this.anneesScolaires().some((annee) => annee.code === code)) {
+      this.error.set(this.ts.t('parametresEcole.annees.errExiste'));
+      return;
+    }
+    this.anneesScolaires.update((annees) =>
+      [this.defaultSchoolYearConfig(code, 'preparation'), ...annees].sort((a, b) =>
+        b.code.localeCompare(a.code),
+      ),
+    );
+    this.newSchoolYear.set(this.nextSchoolYear(code));
+  }
+
+  setActiveSchoolYear(code: string): void {
+    this.anneeScolaireActive.set(code);
+    this.anneesScolaires.update((annees) =>
+      annees.map((annee) => ({
+        ...annee,
+        statut:
+          annee.code === code ? 'active' : annee.statut === 'active' ? 'preparation' : annee.statut,
+        verrouillee: annee.code === code ? false : annee.verrouillee,
+      })),
+    );
+  }
+
+  setSchoolYearStatus(code: string, statut: StatutAnneeScolaire): void {
+    if (statut === 'active') {
+      this.setActiveSchoolYear(code);
+      return;
+    }
+    this.anneesScolaires.update((annees) =>
+      annees.map((annee) =>
+        annee.code === code
+          ? {
+              ...annee,
+              statut,
+              verrouillee:
+                statut === 'cloturee' || statut === 'archivee' ? true : annee.verrouillee,
+            }
+          : annee,
+      ),
+    );
+  }
+
+  saveSchoolYears(): void {
+    this.schoolYearsSaving.set(true);
+    this.error.set(null);
+    this.success.set(null);
+    this.api
+      .updateAnneesScolaires({
+        anneeScolaireActive: this.anneeScolaireActive(),
+        anneesScolaires: this.anneesScolaires(),
+      })
+      .pipe(finalize(() => this.schoolYearsSaving.set(false)))
+      .subscribe({
+        next: (config) => {
+          this.syncSchoolYears(config);
+          this.success.set(this.ts.t('parametresEcole.annees.succes'));
+          this.toast.success(this.ts.t('parametresEcole.annees.succes'));
+        },
+        error: (err) => {
+          const msg = err?.error?.message ?? this.ts.t('parametresEcole.annees.erreur');
+          const message = Array.isArray(msg) ? msg.join(' • ') : msg;
+          this.error.set(message);
+          this.toast.error(message);
+        },
+      });
   }
 
   menaRequirementValid(requirement: MenaRequirement): boolean {
@@ -426,6 +522,68 @@ export class ParametresEcoleComponent implements OnInit {
       directeurTelephone: data.directeurTelephone ?? '',
       directeurEmail: data.directeurEmail ?? '',
     });
+  }
+
+  private syncSchoolYears(config: {
+    anneeScolaireActive: string;
+    anneesScolaires: AnneeScolaireConfig[];
+  }): void {
+    const active = config.anneeScolaireActive || currentSchoolYear();
+    const annees =
+      config.anneesScolaires.length > 0
+        ? config.anneesScolaires
+        : [
+            this.defaultSchoolYearConfig(this.nextSchoolYear(active), 'preparation'),
+            this.defaultSchoolYearConfig(active, 'active'),
+            this.defaultSchoolYearConfig(this.previousSchoolYear(active), 'archivee'),
+          ];
+    this.anneeScolaireActive.set(active);
+    this.anneesScolaires.set([...annees].sort((a, b) => b.code.localeCompare(a.code)));
+    this.newSchoolYear.set(this.nextSchoolYear(active));
+  }
+
+  private defaultSchoolYearConfig(code: string, statut: StatutAnneeScolaire): AnneeScolaireConfig {
+    const [start, end] = code.split('-').map(Number);
+    return {
+      code,
+      statut,
+      dateDebut: `${start}-09-01`,
+      dateFin: `${end}-07-31`,
+      verrouillee: statut === 'cloturee' || statut === 'archivee',
+      periodes: [
+        {
+          code: 'T1',
+          libelle: 'Trimestre 1',
+          dateDebut: `${start}-09-01`,
+          dateFin: `${start}-12-31`,
+        },
+        {
+          code: 'T2',
+          libelle: 'Trimestre 2',
+          dateDebut: `${end}-01-01`,
+          dateFin: `${end}-03-31`,
+        },
+        {
+          code: 'T3',
+          libelle: 'Trimestre 3',
+          dateDebut: `${end}-04-01`,
+          dateFin: `${end}-07-31`,
+        },
+      ],
+    };
+  }
+
+  private nextSchoolYear(code: string): string {
+    return this.shiftSchoolYear(code, 1);
+  }
+
+  private previousSchoolYear(code: string): string {
+    return this.shiftSchoolYear(code, -1);
+  }
+
+  private shiftSchoolYear(code: string, delta: number): string {
+    const [start, end] = code.split('-').map(Number);
+    return `${start + delta}-${end + delta}`;
   }
 
   private isValidOptionalEmail(value: string | undefined): boolean {

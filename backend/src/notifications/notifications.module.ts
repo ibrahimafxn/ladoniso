@@ -3,6 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { NotificationsService } from './notifications.service';
+import { NotificationRulesService } from './notification-rules.service';
 import { NotificationsController } from './notifications.controller';
 import { Notification, NotificationSchema } from './notification.schema';
 import {
@@ -30,7 +31,11 @@ import { PushModule } from '../push/push.module';
     PushModule,
   ],
   controllers: [NotificationsController],
-  providers: [NotificationsService, NotificationsGateway],
-  exports: [NotificationsService],
+  providers: [
+    NotificationsService,
+    NotificationRulesService,
+    NotificationsGateway,
+  ],
+  exports: [NotificationsService, NotificationRulesService],
 })
 export class NotificationsModule {}

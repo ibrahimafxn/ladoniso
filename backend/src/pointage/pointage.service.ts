@@ -20,14 +20,25 @@ export class PointageService {
     ecoleId: string,
     sectionId: string | undefined,
     date: string,
+    allowedSectionIds?: string[] | null,
   ) {
-    if (!sectionId) return [];
+    if (allowedSectionIds !== undefined && allowedSectionIds !== null && allowedSectionIds.length === 0) {
+      return [];
+    }
+
+    const filter: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      actif: true,
+    };
+    if (sectionId) {
+      filter.sectionId = new Types.ObjectId(sectionId);
+    } else if (allowedSectionIds !== undefined && allowedSectionIds !== null) {
+      filter.sectionId = { $in: allowedSectionIds.map((id) => new Types.ObjectId(id)) };
+    }
+
     const eleves = await this.eleveModel
-      .find({
-        ecoleId: new Types.ObjectId(ecoleId),
-        sectionId: new Types.ObjectId(sectionId),
-        actif: true,
-      })
+      .find(filter)
+      .sort({ nom: 1, prenom: 1 })
       .lean()
       .exec();
 
@@ -50,7 +61,14 @@ export class PointageService {
   }
 
   async pointerArrivee(ecoleId: string, eleveId: string, date: string) {
-    const eleve = await this.eleveModel.findById(eleveId).lean().exec();
+    const eleve = await this.eleveModel
+      .findOne({
+        _id: new Types.ObjectId(eleveId),
+        ecoleId: new Types.ObjectId(ecoleId),
+        actif: true,
+      })
+      .lean()
+      .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
     return this.pointageModel
@@ -69,7 +87,14 @@ export class PointageService {
   }
 
   async pointerDepart(ecoleId: string, eleveId: string, date: string) {
-    const eleve = await this.eleveModel.findById(eleveId).lean().exec();
+    const eleve = await this.eleveModel
+      .findOne({
+        _id: new Types.ObjectId(eleveId),
+        ecoleId: new Types.ObjectId(ecoleId),
+        actif: true,
+      })
+      .lean()
+      .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
     return this.pointageModel

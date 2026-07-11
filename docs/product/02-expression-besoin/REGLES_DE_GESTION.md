@@ -17,15 +17,20 @@ statut: REVIEW
 |----|------|--------|
 | RG-EDU-01 | Année scolaire = "YYYY-YYYY+1" (ex: "2025-2026") | MENET-FP |
 | RG-EDU-02 | Année scolaire CI commence en septembre, finit en juillet | MENET-FP arrêté annuel |
-| RG-EDU-03 | Cycles : Préscolaire, Primaire (6 ans), Collège (4 ans), Lycée (3 ans) | Loi orientation 2015-635 |
-| RG-EDU-04 | Niveaux Préscolaire : TPS, PS, MS, GS | MENA-CI |
-| RG-EDU-05 | Niveaux Primaire : CP1, CP2, CE1, CE2, CM1, CM2 | MENA-CI |
-| RG-EDU-06 | Niveaux Collège : 6ème, 5ème, 4ème, 3ème | MENA-CI |
-| RG-EDU-07 | Niveaux Lycée : 2nde, 1ère, Tle | MENA-CI |
-| RG-EDU-08 | Notes scolaires : barème /20 (sauf maternelle) | MENA-CI |
-| RG-EDU-09 | Bulletins trimestriels (3 trimestres / an) | DECO |
-| RG-EDU-10 | Examens : CEPE (CM2), BEPC (3ème), BAC (Terminale) | DECO |
-| RG-EDU-11 | Calendrier vacances : Toussaint, Noël, Pâques + grandes vacances | MENET-FP |
+| RG-EDU-03 | Chaque école possède une année scolaire active configurée (`anneeScolaireActive`) qui sert de valeur par défaut applicative | Produit |
+| RG-EDU-04 | Une année scolaire peut être en statut `preparation`, `active`, `cloturee` ou `archivee` | Produit |
+| RG-EDU-05 | Une seule année scolaire peut être `active` par école | Produit |
+| RG-EDU-06 | Les années `cloturee` et `archivee` restent consultables mais sont verrouillées en écriture hors action direction/admin explicitement auditée | Produit + conformité |
+| RG-EDU-07 | Les modules métier conservent `anneeScol` comme clé de filtrage et d'historique | Architecture Donisô |
+| RG-EDU-08 | Cycles : Préscolaire, Primaire (6 ans), Collège (4 ans), Lycée (3 ans) | Loi orientation 2015-635 |
+| RG-EDU-09 | Niveaux Préscolaire : TPS, PS, MS, GS | MENA-CI |
+| RG-EDU-10 | Niveaux Primaire : CP1, CP2, CE1, CE2, CM1, CM2 | MENA-CI |
+| RG-EDU-11 | Niveaux Collège : 6ème, 5ème, 4ème, 3ème | MENA-CI |
+| RG-EDU-12 | Niveaux Lycée : 2nde, 1ère, Tle | MENA-CI |
+| RG-EDU-13 | Notes scolaires : barème /20 (sauf maternelle) | MENA-CI |
+| RG-EDU-14 | Bulletins trimestriels (3 trimestres / an) | DECO |
+| RG-EDU-15 | Examens : CEPE (CM2), BEPC (3ème), BAC (Terminale) | DECO |
+| RG-EDU-16 | Calendrier vacances : Toussaint, Noël, Pâques + grandes vacances | MENET-FP |
 
 ## RG-ELV — Règles élèves
 

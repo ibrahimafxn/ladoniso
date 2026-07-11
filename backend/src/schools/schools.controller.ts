@@ -21,6 +21,7 @@ import { CreateSchoolDto } from './dto/create-school.dto';
 import { RegisterSchoolDto } from './dto/register-school.dto';
 import { SetupSchoolDto } from './dto/setup-school.dto';
 import { UpdateMonEcoleDto } from './dto/update-mon-ecole.dto';
+import { UpdateAnneesScolairesDto } from './dto/update-annees-scolaires.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -167,6 +168,22 @@ export class SchoolsController {
     @Body() dto: UpdateMonEcoleDto,
   ) {
     return this.schoolsService.updateMonEcole(ecoleId, dto);
+  }
+
+  @Get('mon-ecole/annees-scolaires')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  getAnneesScolaires(@CurrentEcole() ecoleId: string) {
+    return this.schoolsService.getAnneesScolaires(ecoleId);
+  }
+
+  @Patch('mon-ecole/annees-scolaires')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  updateAnneesScolaires(
+    @CurrentEcole() ecoleId: string,
+    @Body() dto: UpdateAnneesScolairesDto,
+  ) {
+    return this.schoolsService.updateAnneesScolaires(ecoleId, dto);
   }
 
   @Post('mon-ecole/logo')

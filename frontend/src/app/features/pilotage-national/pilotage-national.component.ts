@@ -14,6 +14,7 @@ import {
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { CarteScolaireComponent } from './carte-scolaire/carte-scolaire.component';
 import { InclusionNationalComponent } from './inclusion-national/inclusion-national.component';
+import { TranslationService } from '../../core/services/translation.service';
 
 // Les Records sont typés `string | undefined` parce que les clés (mode de
 // paiement, type d'établissement, etc.) viennent de données dynamiques :
@@ -151,16 +152,38 @@ const SECTIONS = [
   styleUrls: ['./pilotage-national.component.scss'],
 })
 export class PilotageNationalComponent implements OnInit, OnDestroy {
+  readonly ts = inject(TranslationService);
   private api = inject(PilotageNationalApiService);
   readonly auth = inject(AuthService);
 
   /** Scroll-spy : surligne la section visible dans la nav collante. */
   private scrollSpy?: IntersectionObserver;
 
-  readonly cycleLabel = CYCLE_LABEL;
-  readonly statutLabel = STATUT_LABEL;
-  readonly modeLabel = MODE_LABEL;
-  readonly typeLabel = TYPE_LABEL;
+  /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
+  }
+
+  cycleLabel(c: string): string {
+    return this.tOr(`cycles.${c}`, CYCLE_LABEL[c] ?? c);
+  }
+
+  statutLabel(s: string): string {
+    return this.tOr(`pilotageNational.statuts.${s}`, STATUT_LABEL[s] ?? s);
+  }
+
+  modeLabel(m: string): string {
+    return this.tOr(`frais.modes.${m}`, MODE_LABEL[m] ?? m);
+  }
+
+  typeLabel(t: string): string {
+    return this.tOr(`pilotageNational.types.${t}`, TYPE_LABEL[t] ?? t);
+  }
+
+  alerteLabel(a: string): string {
+    return this.tOr(`pilotageNational.alertes.${a}`, ALERTE_META[a as AlerteCarte]?.label ?? a);
+  }
   readonly sections = SECTIONS;
 
   anneeScol = signal(currentSchoolYear());
@@ -338,7 +361,7 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
     const items = this.alertes();
     return ALERTE_ORDER.map((type) => ({
       type,
-      label: ALERTE_META[type].label,
+      label: this.alerteLabel(type),
       severite: ALERTE_META[type].severite,
       count: items.filter((i) => i.type === type).length,
     })).filter((x) => x.count > 0);
@@ -483,7 +506,7 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (blob) =>
           this.telechargerBlob(blob, `Bilan_national_${this.periode()}_${this.anneeScol()}.xlsx`),
-        error: () => this.error.set('Export du bilan impossible. Réessayez plus tard.'),
+        error: () => this.error.set(this.ts.t('pilotageNational.errExportBilan')),
       });
   }
 
@@ -537,13 +560,14 @@ export class PilotageNationalComponent implements OnInit, OnDestroy {
   exporterCsv(): void {
     const regions = this.regions();
     if (regions.length === 0) return;
+    const t = (k: string) => this.ts.t(`pilotageNational.${k}`);
     const entete = [
-      'Région DRENA',
-      'Écoles',
-      'Élèves',
-      'Filles (%)',
-      'Enseignants',
-      'Ratio élèves/maître',
+      t('csvRegion'),
+      t('csvEcoles'),
+      t('csvEleves'),
+      t('csvFilles'),
+      t('csvEnseignants'),
+      t('csvRatio'),
       'Moyenne /20',
       'Recouvrement (%)',
       'Alertes',

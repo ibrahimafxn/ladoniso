@@ -102,11 +102,14 @@ export class MessagesService {
     };
   }
 
-  async findById(id: string, userId: string) {
+  async findById(id: string, userId: string, ecoleId: string) {
     const msg = await this.messageModel.findById(id).lean().exec();
     if (!msg) throw new NotFoundException('Message introuvable');
     const uid = new Types.ObjectId(userId);
-    if (!msg.destinataireId.equals(uid) && !msg.expediteurId.equals(uid)) {
+    if (
+      !msg.ecoleId.equals(new Types.ObjectId(ecoleId)) ||
+      (!msg.destinataireId.equals(uid) && !msg.expediteurId.equals(uid))
+    ) {
       throw new ForbiddenException('Accès refusé');
     }
     return this.decrypt(msg);
@@ -161,6 +164,8 @@ export class MessagesService {
         requester.userId,
         destinataireIds,
       );
+    } else {
+      await this.assertDestinatairesInEcole(dto.ecoleId, destinataireIds);
     }
 
     const corpsChiffre = this.crypto.encrypt(dto.corps);
@@ -217,6 +222,8 @@ export class MessagesService {
         expediteur.userId,
         destinataireIds,
       );
+    } else {
+      await this.assertDestinatairesInEcole(dto.ecoleId, destinataireIds);
     }
 
     const audioPath = await this.uploadVoiceFile(
@@ -391,6 +398,31 @@ export class MessagesService {
     if (normalized.includes('wav')) return 'wav';
     if (normalized.includes('webm')) return 'webm';
     return 'audio';
+  }
+
+  /**
+   * Vérifie que TOUS les destinataires appartiennent bien à l'école de
+   * l'expéditeur. Sans ce contrôle, `destinataireId`/`destinataireIds`
+   * (fournis par le client) n'étaient jamais confrontés à `dto.ecoleId` pour
+   * un expéditeur non-parent (ENSEIGNANT/ATSEM/DIRECTEUR/ADMIN) : un compte
+   * de n'importe quelle école pouvait créer un message — et déclencher la
+   * notification + le push temps réel associés — vers un utilisateur d'une
+   * AUTRE école, en dehors de toute liste de contacts affichée côté client.
+   */
+  private async assertDestinatairesInEcole(
+    ecoleId: string,
+    destinataireIds: string[],
+  ): Promise<void> {
+    if (destinataireIds.length === 0) return;
+    const count = await this.userModel.countDocuments({
+      _id: { $in: destinataireIds.map((id) => new Types.ObjectId(id)) },
+      ecoleId,
+    });
+    if (count !== destinataireIds.length) {
+      throw new ForbiddenException(
+        'Destinataire(s) hors du périmètre de cette école',
+      );
+    }
   }
 
   private async assertParentCanSendTo(

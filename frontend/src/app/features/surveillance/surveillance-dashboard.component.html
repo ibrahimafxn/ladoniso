@@ -1,0 +1,80 @@
+<main class="surv-page">
+  <section class="surv-hero">
+    <span class="surv-kicker">Poste entrée école</span>
+    <h1>Pointage des entrées</h1>
+    <p>
+      {{ userName() }}, suivez les arrivées du jour et ouvrez le pointage rapide quand les familles
+      arrivent.
+    </p>
+    <a routerLink="/pointage" class="surv-primary">Ouvrir le pointage</a>
+  </section>
+
+  @if (error()) {
+    <div class="surv-alert">{{ error() }}</div>
+  }
+
+  <section class="surv-stats" aria-label="Résumé du pointage">
+    <article class="surv-kpi surv-kpi--reference">
+      <strong>{{ entries().length }}</strong>
+      <span>Élèves actifs</span>
+    </article>
+    <article class="surv-kpi surv-kpi--pending">
+      <strong>{{ pendingCount() }}</strong>
+      <span>À pointer</span>
+    </article>
+    <article class="surv-kpi surv-kpi--arrived">
+      <strong>{{ arrivedCount() }}</strong>
+      <span>Arrivés</span>
+    </article>
+    <article class="surv-kpi surv-kpi--present">
+      <strong>{{ presentCount() }}</strong>
+      <span>Dans l'école</span>
+    </article>
+    <article class="surv-kpi surv-kpi--departed">
+      <strong>{{ departedCount() }}</strong>
+      <span>Sortis</span>
+    </article>
+  </section>
+
+  <section class="surv-panel">
+    <div class="surv-panel__head">
+      <div>
+        <span>Vue terrain</span>
+        <h2>Prochains enfants à pointer</h2>
+      </div>
+      <button type="button" (click)="load()" [disabled]="loading()">Actualiser</button>
+    </div>
+
+    @if (loading()) {
+      <p class="surv-empty">Chargement des élèves...</p>
+    } @else if (nextStudents().length === 0) {
+      <p class="surv-empty">Tous les élèves visibles sont déjà pointés en arrivée.</p>
+    } @else {
+      <div class="surv-list">
+        @for (student of nextStudents(); track student.eleveId) {
+          <div class="surv-row">
+            <div class="surv-row__identity">
+              <span>{{ initiales(student) }}</span>
+              <div>
+                <strong>{{ student.prenom }} {{ student.nom }}</strong>
+                <small>{{ student.genre }}</small>
+              </div>
+            </div>
+            <button
+              type="button"
+              (click)="pointerArrivee(student.eleveId)"
+              [disabled]="isSaving(student.eleveId)"
+            >
+              {{ isSaving(student.eleveId) ? 'Pointage...' : 'Pointer arrivée' }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="surv-actions">
+    <a routerLink="/pointage">Pointer les arrivées et sorties</a>
+    <span>{{ sectionsCount() }} classe(s) active(s) chargée(s)</span>
+  </section>
+</main>

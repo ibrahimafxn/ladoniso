@@ -170,10 +170,17 @@ describe('AdminService', () => {
   });
 
   describe('verifyConsolePassword', () => {
-    it('accepte le mot de passe de secours quand rien n’est configuré', () => {
+    it('refuse tout déverrouillage quand rien n’est configuré (fail-closed)', () => {
       config.get.mockReturnValue(undefined);
-      expect(service.verifyConsolePassword('dady')).toBe(true);
-      expect(service.verifyConsolePassword('mauvais')).toBe(false);
+      expect(service.verifyConsolePassword('dady')).toBe(false);
+      expect(service.verifyConsolePassword('')).toBe(false);
+      expect(service.verifyConsolePassword('nimporte-quoi')).toBe(false);
+    });
+
+    it('refuse également une configuration vide ou blanche', () => {
+      config.get.mockReturnValue('   ');
+      expect(service.verifyConsolePassword('   ')).toBe(false);
+      expect(service.verifyConsolePassword('')).toBe(false);
     });
 
     it('utilise le mot de passe configuré via SUPERVISION_CONSOLE_PASSWORD', () => {

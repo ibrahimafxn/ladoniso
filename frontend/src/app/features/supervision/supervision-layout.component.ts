@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AdminApiService } from '../../core/services/admin-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 const UNLOCK_KEY = 'doniso-console-unlocked';
 
@@ -33,6 +34,7 @@ function readUnlocked(): boolean {
   styleUrls: ['./supervision-layout.component.scss'],
 })
 export class SupervisionLayoutComponent {
+  readonly ts = inject(TranslationService);
   private adminApi = inject(AdminApiService);
 
   readonly unlocked = signal(readUnlocked());

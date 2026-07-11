@@ -51,6 +51,9 @@
   --color-nav-bg: #173b2e;
   --color-nav-bg-strong: #0f2b22;
   --color-nav-text: #f7f1e8;
+  --color-nav-text-muted: rgba(247, 241, 232, 0.72);
+  --color-nav-text-subtle: rgba(247, 241, 232, 0.56);
+  --color-nav-active-text: #fff7ed;
   --color-ivory: #fff8ec;
   --color-forest: #1a462f;
   --color-sun: #f2a93f;
@@ -595,13 +598,13 @@ main.app-main--login {
 .nav-school-name {
   font-size: 1.05rem;
   font-weight: 800;
-  color: #fff;
+  color: var(--color-nav-text, #fff);
   letter-spacing: 0.01em;
 }
 
 .nav-school-sub {
   font-size: 0.62rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--color-nav-text-subtle, rgba(255, 255, 255, 0.5));
   text-transform: uppercase;
   letter-spacing: 0.07em;
   margin-top: 1px;
@@ -664,7 +667,7 @@ main.app-main--login {
 
 .nav-user-email {
   font-size: 0.76rem;
-  color: #fff;
+  color: var(--color-nav-text, #fff);
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -673,7 +676,7 @@ main.app-main--login {
 
 .nav-user-role {
   font-size: 0.66rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--color-nav-text-subtle, rgba(255, 255, 255, 0.5));
   margin-top: 1px;
   white-space: nowrap;
   overflow: hidden;
@@ -689,14 +692,14 @@ main.app-main--login {
 .nav-clock-time {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--color-nav-text, #fff);
   letter-spacing: 0.05em;
   font-variant-numeric: tabular-nums;
 }
 
 .nav-clock-date {
   font-size: 0.66rem;
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--color-nav-text-subtle, rgba(255, 255, 255, 0.5));
   margin-top: 1px;
   text-transform: capitalize;
 }
@@ -763,7 +766,7 @@ main.app-main--login {
     gap: 0.65rem;
     padding: 0.62rem 0.75rem;
     margin-bottom: 0.2rem;
-    color: rgba(255, 255, 255, 0.74);
+    color: var(--color-nav-text-muted, rgba(255, 255, 255, 0.74));
     font-size: 0.84rem;
     font-weight: 500;
     border-radius: 12px;
@@ -776,14 +779,14 @@ main.app-main--login {
 
     &:hover {
       background: rgba(255, 255, 255, 0.12);
-      color: #fff;
+      color: var(--color-nav-text, #fff);
       text-decoration: none;
       transform: translateX(2px);
     }
 
     &.active {
       background: rgba(245, 158, 11, 0.16);
-      color: #fff7ed;
+      color: var(--color-nav-active-text, #fff7ed);
       font-weight: 700;
 
       &::before {
@@ -816,7 +819,7 @@ main.app-main--login {
   a {
     background: rgba(255, 255, 255, 0.06);
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.95);
+    color: var(--color-nav-text, rgba(255, 255, 255, 0.95));
 
     &.active {
       background: rgba(245, 158, 11, 0.18);
@@ -844,7 +847,7 @@ main.app-main--login {
   border: none;
   border-radius: 9px;
   cursor: pointer;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--color-nav-text-muted, rgba(255, 255, 255, 0.72));
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -855,10 +858,10 @@ main.app-main--login {
 
   &:hover {
     background: rgba(255, 255, 255, 0.06);
-    color: rgba(255, 255, 255, 0.82);
+    color: var(--color-nav-text, rgba(255, 255, 255, 0.82));
   }
   &.is-active {
-    color: rgba(255, 255, 255, 0.92);
+    color: var(--color-nav-text, rgba(255, 255, 255, 0.92));
   }
 }
 

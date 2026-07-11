@@ -21,12 +21,7 @@ import { Role } from '../common/enums/roles.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
-
-interface AuthRequest {
-  user: { userId: string; email?: string; ecoleId?: string; roles: string[] };
-  ip: string;
-  headers: Record<string, string>;
-}
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller(['api/v1/consentements', 'api/v2/consentements'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
@@ -61,6 +56,11 @@ export class ConsentsController {
         ecoleId: req.user.ecoleId ?? 'unknown',
         ipAddress: req.ip,
         userAgent: req.headers['user-agent'],
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
       })
       .catch(() => {
         /* non-bloquant */
@@ -90,6 +90,11 @@ export class ConsentsController {
         ecoleId: req.user.ecoleId ?? 'unknown',
         ipAddress: req.ip,
         userAgent: req.headers['user-agent'],
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
       })
       .catch(() => {
         /* non-bloquant */
@@ -123,6 +128,11 @@ export class ConsentsController {
         ecoleId: req.user.ecoleId ?? 'unknown',
         ipAddress: req.ip,
         userAgent: req.headers['user-agent'],
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
       })
       .catch(() => {
         /* non-bloquant */

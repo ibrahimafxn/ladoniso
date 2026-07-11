@@ -28,12 +28,15 @@ export enum SerieLycee {
  */
 export enum NiveauSection {
   // ── Préscolaire / Maternelle ───────────────────────────────────────────
+  NIDO = 'NIDO', // Crèche, 2-18 mois
+  NIDO_PLUS = 'NIDO+', // Crèche, 18-24 mois
   TPS = 'TPS', // Toute Petite Section (2-3 ans)
   PS = 'PS', // Petite Section (3-4 ans)
   MS = 'MS', // Moyenne Section (4-5 ans)
   GS = 'GS', // Grande Section (5-6 ans)
 
   // ── Primaire (6 niveaux — CP1→CM2) ─────────────────────────────────────
+  CP = 'CP', // Cours Préparatoire (écoles hors découpage CP1/CP2)
   CP1 = 'CP1', // Cours Préparatoire 1 (6-7 ans)
   CP2 = 'CP2', // Cours Préparatoire 2 (7-8 ans)
   CE1 = 'CE1', // Cours Élémentaire 1 (8-9 ans)
@@ -63,10 +66,13 @@ export enum CycleScolaire {
 
 /** Mapping niveau → cycle. Source unique de vérité pour la classification. */
 export const NIVEAU_TO_CYCLE: Record<NiveauSection, CycleScolaire> = {
+  [NiveauSection.NIDO]: CycleScolaire.MATERNELLE,
+  [NiveauSection.NIDO_PLUS]: CycleScolaire.MATERNELLE,
   [NiveauSection.TPS]: CycleScolaire.MATERNELLE,
   [NiveauSection.PS]: CycleScolaire.MATERNELLE,
   [NiveauSection.MS]: CycleScolaire.MATERNELLE,
   [NiveauSection.GS]: CycleScolaire.MATERNELLE,
+  [NiveauSection.CP]: CycleScolaire.PRIMAIRE,
   [NiveauSection.CP1]: CycleScolaire.PRIMAIRE,
   [NiveauSection.CP2]: CycleScolaire.PRIMAIRE,
   [NiveauSection.CE1]: CycleScolaire.PRIMAIRE,

@@ -182,7 +182,8 @@ describe('AuthController', () => {
       const result = {
         access_token: 'acc',
         refresh_token: 'ref',
-        expires_in: 7200,
+        expires_in: 3600,
+        impersonationSessionId: 'imp-session-1',
         ecole: { id: 'ecole-123', nom: 'École A' },
         adminUser: {
           id: 'u1',
@@ -202,17 +203,32 @@ describe('AuthController', () => {
         headers: {},
       };
 
-      const response = await controller.impersonate('ecole-123', req as never);
+      const response = await controller.impersonate(
+        'ecole-123',
+        { motif: 'Ticket #42 — assistance saisie présences' },
+        req as never,
+      );
 
       expect(response).toEqual(result);
       expect(mockAuthService.impersonateEcoleAdmin).toHaveBeenCalledWith(
         'ecole-123',
+        {
+          userId: 'super-1',
+          email: 'super@doniso.ci',
+          roles: ['SUPER_ADMIN'],
+        },
       );
       expect(mockAuditService.log).toHaveBeenCalledWith(
         expect.objectContaining({
           action: 'SCHOOL.IMPERSONATE',
           targetId: 'ecole-123',
           targetLabel: 'École A',
+          metadata: expect.objectContaining({
+            adminEmail: 'admin@ecole-a.ci',
+            adminUserId: 'u1',
+            impersonationSessionId: 'imp-session-1',
+            motif: 'Ticket #42 — assistance saisie présences',
+          }),
         }),
       );
     });

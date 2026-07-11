@@ -40,6 +40,11 @@ export class AuditInterceptor implements NestInterceptor {
             resourceId: resourceId ?? undefined,
             ipAddress: ip ?? undefined,
             userAgent: headers['user-agent'] ?? undefined,
+            impersonated: user.impersonated ?? false,
+            impersonationSessionId: user.impersonationSessionId ?? null,
+            impersonatedByUserId: user.impersonatedByUserId ?? null,
+            impersonatedByEmail: user.impersonatedByEmail ?? null,
+            impersonatedByRoles: user.impersonatedByRoles ?? [],
           })
           .catch(() => {
             /* ne pas bloquer la réponse */

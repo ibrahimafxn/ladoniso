@@ -101,13 +101,26 @@ export class MessagesController {
   /** GET /:id — détail */
   @Get(':id')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  async findById(@Param('id') id: string, @Request() req: AuthRequest) {
-    const msg = await this.messagesService.findById(id, req.user.userId);
+  async findById(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    const msg = await this.messagesService.findById(
+      id,
+      req.user.userId,
+      ecoleId,
+    );
     this.logsService
       .log(ActionLog.ACCESS_MESSAGE, `message:${id}`, {
         userId: req.user.userId,
         userEmail: req.user.email,
         ecoleId: req.user.ecoleId ?? '',
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
       })
       .catch(() => {});
     return msg;

@@ -12,7 +12,7 @@ import {
   CantineMenu,
   StatutCantineMenu,
 } from '../../core/services/cantine-api.service';
-import { currentSchoolYear, schoolYearBounds } from '../../shared/utils/school-year';
+import { currentSchoolYearForContext, schoolYearBounds } from '../../shared/utils/school-year';
 import { smartFilter } from '../../shared/utils/smart-filter';
 import { TranslationService } from '../../core/services/translation.service';
 
@@ -76,7 +76,7 @@ export class CantineComponent implements OnInit {
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly today = new Date().toISOString().slice(0, 10);
-  readonly schoolYear = currentSchoolYear();
+  readonly schoolYear = currentSchoolYearForContext(this.auth.currentUser());
   readonly bounds = schoolYearBounds(this.schoolYear);
 
   readonly activeTab = signal<ViewTab>('list');

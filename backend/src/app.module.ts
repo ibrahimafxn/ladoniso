@@ -64,6 +64,7 @@ import { DataResidencyModule } from './data-residency/data-residency.module';
 import { DsarModule } from './dsar/dsar.module';
 import { InstitutionnelModule } from './institutionnel/institutionnel.module';
 import { PushModule } from './push/push.module';
+import { PoliciesModule } from './policies/policies.module';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 import { resolve } from 'node:path';
@@ -175,6 +176,7 @@ import { resolve } from 'node:path';
     DsarModule,
     InstitutionnelModule,
     PushModule,
+    PoliciesModule,
   ],
   controllers: [AppController],
   providers: [

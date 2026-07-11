@@ -23,10 +23,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
-
-interface AuthRequest {
-  user: { userId: string; email?: string; ecoleId?: string; roles: string[] };
-}
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller(['api/v1/rgpd', 'api/v2/rgpd'])
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
@@ -53,6 +50,11 @@ export class RgpdController {
         userId: req.user.userId,
         userEmail: req.user.email,
         ecoleId: req.user.ecoleId ?? '',
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
       })
       .catch(() => {});
     return data;
@@ -78,6 +80,11 @@ export class RgpdController {
         userId: req.user.userId,
         userEmail: req.user.email,
         ecoleId: req.user.ecoleId ?? '',
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
       })
       .catch(() => {});
     res.set({
@@ -105,6 +112,11 @@ export class RgpdController {
         userId: req.user.userId,
         userEmail: req.user.email,
         ecoleId: req.user.ecoleId ?? '',
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
       })
       .catch(() => {});
     return result;
@@ -149,6 +161,11 @@ export class RgpdController {
         userId: req.user.userId,
         userEmail: req.user.email,
         ecoleId: req.user.ecoleId ?? '',
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
       })
       .catch(() => {});
     if (req.user.ecoleId) {

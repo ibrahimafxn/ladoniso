@@ -14,6 +14,7 @@ import {
   PlanAbonnement,
 } from '../../core/services/admin-subscriptions-api.service';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 type SupervisionTab = 'multi-ecoles' | 'inspection' | 'drena' | 'abonnements';
 type SchoolFilter = 'all' | 'active' | 'trial' | 'suspended';
@@ -47,6 +48,7 @@ interface ZoneAggregate {
   styleUrls: ['./supervision.component.scss'],
 })
 export class SupervisionComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private adminApi = inject(AdminApiService);
   private schoolsApi = inject(SchoolsApiService);
   private subscriptionsApi = inject(AdminSubscriptionsApiService);
@@ -90,7 +92,7 @@ export class SupervisionComponent implements OnInit {
     const map = new Map<string, ZoneAggregate>();
 
     for (const school of this.filteredSchools()) {
-      const key = school.ville?.trim() || 'Zone non renseignée';
+      const key = school.ville?.trim() || this.ts.t('supervision.zoneNonRenseignee');
       const current = map.get(key) ?? {
         zone: key,
         ecoles: 0,
@@ -226,7 +228,7 @@ export class SupervisionComponent implements OnInit {
   submitGrant(ecoleId: string, nom: string): void {
     const form = this.grantForm();
     if (!form.dureeJours || form.dureeJours < 1) {
-      this.error.set('Durée invalide.');
+      this.error.set(this.ts.t('supervision.dureeInvalide'));
       return;
     }
 
@@ -277,13 +279,9 @@ export class SupervisionComponent implements OnInit {
   }
 
   subscriptionStatusLabel(statut: string): string {
-    const labels: Record<string, string> = {
-      pending: 'En attente',
-      active: 'Actif',
-      expired: 'Expiré',
-      cancelled: 'Annulé',
-    };
-    return labels[statut] ?? statut;
+    const key = `supervision.statutsAbonnement.${statut}`;
+    const label = this.ts.t(key);
+    return label === key ? statut : label;
   }
 
   subscriptionStatusClass(statut: string): string {
@@ -421,12 +419,9 @@ export class SupervisionComponent implements OnInit {
   }
 
   schoolStatusLabel(status: string): string {
-    const labels: Record<string, string> = {
-      active: 'Actif',
-      trial: 'Prévalidation',
-      suspended: 'Suspendu',
-    };
-    return labels[status] ?? status;
+    const key = `parametresEcole.statuts.${status}`;
+    const label = this.ts.t(key);
+    return label === key ? status : label;
   }
 
   schoolStatusClass(status: string): string {
@@ -439,16 +434,9 @@ export class SupervisionComponent implements OnInit {
   }
 
   typeLabel(type: string): string {
-    const labels: Record<string, string> = {
-      prescolaire: 'Préscolaire',
-      maternelle: 'Maternelle',
-      maternelle_primaire: 'Maternelle + primaire',
-      primaire: 'Primaire',
-      college: 'Collège',
-      lycee: 'Lycée',
-      mixte: 'Mixte',
-    };
-    return labels[type] ?? type;
+    const key = `parametresEcole.types.${type}`;
+    const label = this.ts.t(key);
+    return label === key ? type : label;
   }
 
   qualityTone(score: number): string {

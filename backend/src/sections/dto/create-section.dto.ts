@@ -11,8 +11,9 @@ import {
 import { NiveauSection, SerieLycee } from '../section.schema';
 
 export class CreateSectionDto {
+  @IsOptional()
   @IsMongoId()
-  ecoleId: string;
+  ecoleId?: string;
 
   @IsString()
   @IsNotEmpty()

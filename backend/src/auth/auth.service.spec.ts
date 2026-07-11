@@ -240,7 +240,9 @@ describe('AuthService', () => {
       const save = jest.fn();
       schoolModel.findById.mockReturnValue({
         lean: jest.fn().mockReturnThis(),
-        exec: jest.fn().mockResolvedValue({ slug: 'ecole-existante', nom: 'École', save }),
+        exec: jest
+          .fn()
+          .mockResolvedValue({ slug: 'ecole-existante', nom: 'École', save }),
       });
 
       await service.login({ email: 'test@test.com', password: 'pass' });
@@ -507,17 +509,29 @@ describe('AuthService', () => {
         roles: [Role.DIRECTEUR],
       });
 
-      const result = await service.impersonateEcoleAdmin('ecole-123');
+      const result = await service.impersonateEcoleAdmin('ecole-123', {
+        userId: 'super-1',
+        email: 'super@doniso.ci',
+        roles: [Role.SUPER_ADMIN],
+      });
 
       expect(result.access_token).toBe('mock-token');
       expect(result.refresh_token).toBe('mock-token');
-      expect(result.expires_in).toBe(2 * 60 * 60);
+      expect(result.expires_in).toBe(60 * 60);
+      expect(result.impersonationSessionId).toEqual(expect.any(String));
       expect(result.ecole).toEqual({ id: 'ecole-123', nom: 'École A' });
       expect(result.adminUser.email).toBe(mockUser.email);
       expect(jwtService.sign).toHaveBeenNthCalledWith(
         1,
-        expect.objectContaining({ sub: USER_ID, impersonated: true }),
-        { expiresIn: '2h' },
+        expect.objectContaining({
+          sub: USER_ID,
+          impersonated: true,
+          impersonated_by_user_id: 'super-1',
+          impersonated_by_email: 'super@doniso.ci',
+          impersonated_by_roles: [Role.SUPER_ADMIN],
+          impersonation_session_id: result.impersonationSessionId,
+        }),
+        { expiresIn: '1h' },
       );
     });
 

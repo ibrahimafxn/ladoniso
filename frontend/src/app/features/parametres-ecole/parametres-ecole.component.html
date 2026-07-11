@@ -40,7 +40,9 @@
         </div>
         <div>
           <span class="info-label">{{ ts.t('parametresEcole.pays') }}</span>
-          <span class="info-value">🇨🇮 {{ ts.t('parametresEcole.paysValeur') }}</span>
+          <span class="info-value">
+            {{ e.pays === 'ML' ? '🇲🇱 Mali' : '🇨🇮 ' + ts.t('parametresEcole.paysValeur') }}
+          </span>
         </div>
         <div>
           <span class="info-label">{{ ts.t('parametresEcole.devise') }}</span>
@@ -50,28 +52,107 @@
       <p class="muted-small">{{ ts.t('parametresEcole.supportNote') }}</p>
     </section>
 
-    <form class="settings-form" (ngSubmit)="sauvegarder()">
-      <section class="card completion-card">
+    <section class="card school-years-card">
+      <div class="school-years-card__header">
         <div>
-          <h2>{{ ts.t('parametresEcole.conformiteTitle') }}</h2>
-          <p class="hint">{{ ts.t('parametresEcole.conformiteHint') }}</p>
+          <h2>{{ ts.t('parametresEcole.annees.title') }}</h2>
+          <p class="hint">{{ ts.t('parametresEcole.annees.hint') }}</p>
         </div>
-        <div class="completion-meter" [attr.aria-label]="ts.t('parametresEcole.completudeAria')">
-          <small>{{ complianceStatus() }}</small>
-          <span>{{ completion() }}%</span>
-          <div><i [style.width.%]="completion()"></i></div>
-        </div>
-        @if (missingMenaFields().length > 0) {
-          <div class="missing-fields">
-            <strong>{{ ts.t('parametresEcole.champsManquants') }}</strong>
-            <ul>
-              @for (field of missingMenaFields(); track field) {
-                <li>{{ field }}</li>
-              }
-            </ul>
-          </div>
+        <span class="active-year">
+          {{ ts.t('parametresEcole.annees.active') }}
+          <strong>{{ anneeScolaireActive() }}</strong>
+        </span>
+      </div>
+
+      <div class="school-year-create">
+        <label>
+          {{ ts.t('parametresEcole.annees.nouvelle') }}
+          <input
+            type="text"
+            [value]="newSchoolYear()"
+            (input)="newSchoolYear.set($any($event.target).value)"
+            placeholder="2026-2027"
+          />
+        </label>
+        <button type="button" class="btn btn-secondary" (click)="addSchoolYear()">
+          {{ ts.t('parametresEcole.annees.ajouter') }}
+        </button>
+      </div>
+
+      <div class="school-year-list">
+        @for (annee of anneesScolaires(); track annee.code) {
+          <article class="school-year-row" [class.is-active]="annee.code === anneeScolaireActive()">
+            <div>
+              <strong>{{ annee.code }}</strong>
+              <span>{{ annee.dateDebut }} → {{ annee.dateFin }}</span>
+            </div>
+            <select
+              [value]="annee.statut"
+              (change)="setSchoolYearStatus(annee.code, $any($event.target).value)"
+            >
+              <option value="preparation">{{ statutAnneeLabel('preparation') }}</option>
+              <option value="active">{{ statutAnneeLabel('active') }}</option>
+              <option value="cloturee">{{ statutAnneeLabel('cloturee') }}</option>
+              <option value="archivee">{{ statutAnneeLabel('archivee') }}</option>
+            </select>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="setActiveSchoolYear(annee.code)"
+              [disabled]="annee.code === anneeScolaireActive()"
+            >
+              {{ ts.t('parametresEcole.annees.activer') }}
+            </button>
+          </article>
         }
-      </section>
+      </div>
+
+      <div class="form-actions">
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="saveSchoolYears()"
+          [disabled]="schoolYearsSaving()"
+        >
+          {{
+            schoolYearsSaving()
+              ? ts.t('parametresEcole.enregistrement')
+              : ts.t('parametresEcole.annees.enregistrer')
+          }}
+        </button>
+      </div>
+    </section>
+
+    <form class="settings-form" [class.settings-form--no-mena]="!isMenaContext()" (ngSubmit)="sauvegarder()">
+      @if (isMenaContext()) {
+        <section class="card completion-card">
+          <div>
+            <h2>{{ ts.t('parametresEcole.conformiteTitle') }}</h2>
+            <p class="hint">{{ ts.t('parametresEcole.conformiteHint') }}</p>
+          </div>
+          <div class="completion-meter" [attr.aria-label]="ts.t('parametresEcole.completudeAria')">
+            <small>{{ complianceStatus() }}</small>
+            <span>{{ completion() }}%</span>
+            <div><i [style.width.%]="completion()"></i></div>
+          </div>
+          @if (missingMenaFields().length > 0) {
+            <div class="missing-fields">
+              <strong>{{ ts.t('parametresEcole.champsManquants') }}</strong>
+              <ul>
+                @for (field of missingMenaFields(); track field) {
+                  <li>{{ field }}</li>
+                }
+              </ul>
+            </div>
+          }
+        </section>
+      } @else {
+        <section class="card mali-context-card">
+          <span>🇲🇱 Contexte Bamako</span>
+          <strong>Ladonisô n’est pas rattachée au périmètre MENA Côte d’Ivoire.</strong>
+          <p>Les contrôles STATMEN, DRENA, IEPP et conformité MENA sont masqués pour éviter des champs non applicables.</p>
+        </section>
+      }
 
       <!-- Formulaire édition -->
       <section class="card">
@@ -209,7 +290,7 @@
             </span>
             <select
               name="regime"
-              required
+              [required]="isMenaContext()"
               [ngModel]="form().regime ?? ''"
               (ngModelChange)="setNullableSelectField('regime', $event)"
             >
@@ -222,9 +303,10 @@
         </div>
       </section>
 
-      <section class="card">
-        <h2>{{ ts.t('parametresEcole.referencesTitle') }}</h2>
-        <div class="form-grid">
+      @if (isMenaContext()) {
+        <section class="card">
+          <h2>{{ ts.t('parametresEcole.referencesTitle') }}</h2>
+          <div class="form-grid">
           <label>
             <span class="field-title">
               {{ ts.t('parametresEcole.codeMinistere') }}
@@ -316,8 +398,9 @@
               [placeholder]="ts.t('parametresEcole.drenaPlaceholder')"
             />
           </label>
-        </div>
-      </section>
+          </div>
+        </section>
+      }
 
       <section class="card">
         <h2>{{ ts.t('parametresEcole.territorialTitle') }}</h2>
@@ -381,7 +464,7 @@
             </span>
             <select
               name="zoneImplantation"
-              required
+              [required]="isMenaContext()"
               [ngModel]="form().zoneImplantation ?? ''"
               (ngModelChange)="setNullableSelectField('zoneImplantation', $event)"
             >
@@ -466,7 +549,7 @@
               </span>
               <input
                 type="number"
-                required
+                [required]="isMenaContext()"
                 min="-90"
                 max="90"
                 step="0.000001"
@@ -484,7 +567,7 @@
               </span>
               <input
                 type="number"
-                required
+                [required]="isMenaContext()"
                 min="-180"
                 max="180"
                 step="0.000001"

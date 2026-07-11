@@ -151,6 +151,26 @@ export class JournalAcces {
   @Prop({ type: String, default: null })
   userAgent: string | null;
 
+  /**
+   * Traçabilité des sessions d'incarnation : l'action métier reste portée
+   * par le compte école incarné (`userId`) mais conserve le SUPER_ADMIN
+   * qui a ouvert la session.
+   */
+  @Prop({ type: Boolean, default: false, index: true })
+  impersonated: boolean;
+
+  @Prop({ type: String, default: null, index: true })
+  impersonationSessionId: string | null;
+
+  @Prop({ type: String, default: null, index: true })
+  impersonatedByUserId: string | null;
+
+  @Prop({ type: String, default: null })
+  impersonatedByEmail: string | null;
+
+  @Prop({ type: [String], default: [] })
+  impersonatedByRoles: string[];
+
   @Prop({ default: () => new Date() })
   timestamp: Date;
 

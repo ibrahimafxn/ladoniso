@@ -10,6 +10,7 @@ import {
 import { LogsApiService } from '../../core/services/logs-api.service';
 import { TokenStorageService } from '../../core/auth/token-storage.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
+import { TranslationService } from '../../core/services/translation.service';
 
 /**
  * Connecteur SIGE — page concepteur permettant de prévisualiser puis
@@ -27,6 +28,7 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
   styleUrls: ['./connecteur-sige.component.scss'],
 })
 export class ConnecteurSigeComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private api = inject(ConnecteurSigeApiService);
   private logsApi = inject(LogsApiService);
   private tokens = inject(TokenStorageService);
@@ -102,7 +104,7 @@ export class ConnecteurSigeComponent implements OnInit {
   async telecharger(format: 'csv' | 'xml' | 'json'): Promise<void> {
     const token = this.tokens.getAccessToken();
     if (!token) {
-      this.error.set('Session expirée — reconnectez-vous.');
+      this.error.set(this.ts.t('importEleves.erreurSession'));
       return;
     }
     this.exporting.set(format);
@@ -123,7 +125,7 @@ export class ConnecteurSigeComponent implements OnInit {
   async telechargerAuditDisi(format: 'csv' | 'json'): Promise<void> {
     const token = this.tokens.getAccessToken();
     if (!token) {
-      this.error.set('Session expirée — reconnectez-vous.');
+      this.error.set(this.ts.t('importEleves.erreurSession'));
       return;
     }
     this.auditExporting.set(format);

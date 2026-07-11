@@ -5,6 +5,7 @@ import {
   InclusionNationale,
   PilotageNationalApiService,
 } from '../../../core/services/pilotage-national-api.service';
+import { TranslationService } from '../../../core/services/translation.service';
 
 const TYPE_HANDICAP_LABEL: Record<string, string | undefined> = {
   moteur: 'Moteur',
@@ -29,9 +30,14 @@ const TYPE_HANDICAP_LABEL: Record<string, string | undefined> = {
   styleUrls: ['./inclusion-national.component.scss'],
 })
 export class InclusionNationalComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private api = inject(PilotageNationalApiService);
 
-  readonly typeHandicapLabel = TYPE_HANDICAP_LABEL;
+  typeHandicapLabel(h: string): string {
+    const key = `inclusionNational.handicaps.${h}`;
+    const label = this.ts.t(key);
+    return label === key ? (TYPE_HANDICAP_LABEL[h] ?? h) : label;
+  }
 
   data = signal<InclusionNationale | null>(null);
   loading = signal(false);

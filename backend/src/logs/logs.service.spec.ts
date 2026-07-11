@@ -118,6 +118,32 @@ describe('LogsService', () => {
         }),
       );
     });
+
+    it("conserve le super-admin à l'origine d'une action incarnée", async () => {
+      const model = makeModel();
+      const service = new LogsService(model as never, {} as never);
+      await service.logAudit(ActionLog.UPDATE_ELEVE, 'eleve:1', {
+        userId: 'admin-ecole-1',
+        userEmail: 'direction@ecole.test',
+        ecoleId: ECOLE_ID,
+        impersonated: true,
+        impersonationSessionId: 'imp-session-1',
+        impersonatedByUserId: 'super-1',
+        impersonatedByEmail: 'super@doniso.test',
+        impersonatedByRoles: ['SUPER_ADMIN'],
+      });
+
+      expect(model.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          userId: 'admin-ecole-1',
+          impersonated: true,
+          impersonationSessionId: 'imp-session-1',
+          impersonatedByUserId: 'super-1',
+          impersonatedByEmail: 'super@doniso.test',
+          impersonatedByRoles: ['SUPER_ADMIN'],
+        }),
+      );
+    });
   });
 
   describe('findAll', () => {

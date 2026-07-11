@@ -6,8 +6,8 @@ statut: En cours
 owner: RSSI + DPO
 date_creation: 2026-05-27
 date_cible: 2026-09-30
-stories_count: 6
-points_total: 47
+stories_count: 7
+points_total: 55
 ---
 
 # 🟪 [EPIC-SEC] Sécurité & ARTCI
@@ -31,24 +31,25 @@ Mise en conformité réglementaire (ARTCI loi 2013-450 + RGPD) et durcissement s
 
 ## Critères de succès (KPI)
 
-| KPI | Cible | Mesure |
-|-----|-------|--------|
-| Conformité ARTCI | ✅ Validée | Récépissé ARTCI |
-| Vulnérabilités critiques en prod | 0 | Pentest annuel |
-| Couverture chiffrement données sensibles | 100% | Audit RSSI |
-| Taux consentement image recueilli | 100% sur publications | Audit DPO |
-| Temps de réponse à demande RGPD | < 30j | Logs RGPD module |
+| KPI                                      | Cible                 | Mesure           |
+| ---------------------------------------- | --------------------- | ---------------- |
+| Conformité ARTCI                         | ✅ Validée            | Récépissé ARTCI  |
+| Vulnérabilités critiques en prod         | 0                     | Pentest annuel   |
+| Couverture chiffrement données sensibles | 100%                  | Audit RSSI       |
+| Taux consentement image recueilli        | 100% sur publications | Audit DPO        |
+| Temps de réponse à demande RGPD          | < 30j                 | Logs RGPD module |
 
 ## Stories
 
-| ID | Titre | Priorité | Points | Statut |
-|----|-------|----------|--------|--------|
-| [US-SEC-01](../user-stories/US-SEC-01-consentement-image.md) | Consentement image | 🔴 Critique | 8 | En recette |
-| [US-SEC-02](../user-stories/US-SEC-02-gestion-roles.md) | Gestion des rôles | 🔴 Haute | 8 | En recette |
-| [US-SEC-03](../user-stories/US-SEC-03-chiffrement-donnees.md) | Chiffrement données | 🔴 Critique | 13 | ✅ Fait partiel (Santé AES-256) |
-| [US-SEC-04](../user-stories/US-SEC-04-portail-droits-personnes.md) | Portail des droits des personnes (DSAR) | 🔴 Critique | 8 | En recette |
-| [US-SEC-05](../user-stories/US-SEC-05-registre-ia-transparence.md) | Registre IA & transparence algorithmique | 🔴 Haute | 5 | En recette |
-| [US-SEC-06](../user-stories/US-SEC-06-residence-souverainete-donnees.md) | Résidence & souveraineté des données | 🔴 Haute | 5 | En recette |
+| ID                                                                                  | Titre                                              | Priorité    | Points | Statut                          |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------- | ----------- | ------ | ------------------------------- |
+| [US-SEC-01](../user-stories/US-SEC-01-consentement-image.md)                        | Consentement image                                 | 🔴 Critique | 8      | En recette                      |
+| [US-SEC-02](../user-stories/US-SEC-02-gestion-roles.md)                             | Gestion des rôles                                  | 🔴 Haute    | 8      | En recette                      |
+| [US-SEC-03](../user-stories/US-SEC-03-chiffrement-donnees.md)                       | Chiffrement données                                | 🔴 Critique | 13     | ✅ Fait partiel (Santé AES-256) |
+| [US-SEC-04](../user-stories/US-SEC-04-portail-droits-personnes.md)                  | Portail des droits des personnes (DSAR)            | 🔴 Critique | 8      | En recette                      |
+| [US-SEC-05](../user-stories/US-SEC-05-registre-ia-transparence.md)                  | Registre IA & transparence algorithmique           | 🔴 Haute    | 5      | En recette                      |
+| [US-SEC-06](../user-stories/US-SEC-06-residence-souverainete-donnees.md)            | Résidence & souveraineté des données               | 🔴 Haute    | 5      | En recette                      |
+| [US-SEC-07](../user-stories/US-SEC-07-acceptation-politiques-premiere-connexion.md) | Acceptation des politiques à la première connexion | 🔴 Critique | 8      | En cours                        |
 
 ## Dépendances
 

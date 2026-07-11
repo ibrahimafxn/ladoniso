@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Ladonisô rentrée 2026-2027</title>
+  <desc id="desc">Hero de rentrée original pour le login Ladonisô.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0%" stop-color="#fbf5e4"/>
+      <stop offset="45%" stop-color="#fffdf7"/>
+      <stop offset="100%" stop-color="#eefbf2"/>
+    </linearGradient>
+    <linearGradient id="green" x1="0" x2="1">
+      <stop offset="0%" stop-color="#0f7a41"/>
+      <stop offset="100%" stop-color="#18a257"/>
+    </linearGradient>
+    <linearGradient id="yellow" x1="0" x2="1">
+      <stop offset="0%" stop-color="#f8cf31"/>
+      <stop offset="100%" stop-color="#f5b61c"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0" x2="1">
+      <stop offset="0%" stop-color="#c9153d"/>
+      <stop offset="100%" stop-color="#e24c5e"/>
+    </linearGradient>
+    <filter id="shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="12" stdDeviation="22" flood-color="#163626" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+
+  <path d="M0 0 H220 L120 120 H0 Z" fill="url(#green)"/>
+  <path d="M1400 0 H1600 V160 L1480 66 Z" fill="url(#green)"/>
+  <path d="M0 780 L118 900 H0 Z" fill="url(#red)"/>
+  <path d="M1472 800 L1600 900 H1460 Z" fill="url(#yellow)"/>
+
+  <circle cx="116" cy="132" r="50" fill="#f4bf28" opacity="0.18"/>
+  <circle cx="1386" cy="116" r="94" fill="#0f7a41" opacity="0.1"/>
+  <circle cx="115" cy="760" r="92" fill="#c9153d" opacity="0.08"/>
+  <circle cx="1388" cy="762" r="96" fill="#0f7a41" opacity="0.08"/>
+
+  <g opacity="0.22" fill="none" stroke="#c9d7cc" stroke-width="2">
+    <path d="M84 250 l30 -8 l-8 30 z"/>
+    <path d="M1470 210 l30 -8 l-8 30 z"/>
+    <path d="M180 690 l30 0 l0 30"/>
+    <path d="M1310 688 l30 0 l0 30"/>
+  </g>
+
+  <g transform="translate(88 86)">
+    <text x="0" y="8" fill="#c9153d" font-size="76" font-weight="900" font-family="Arial, Helvetica, sans-serif" transform="rotate(-9)">LAD</text>
+    <text x="104" y="-2" fill="#18a257" font-size="86" font-weight="900" font-family="Arial, Helvetica, sans-serif" transform="rotate(6)">ONI</text>
+    <text x="214" y="6" fill="#1a1a1a" font-size="74" font-weight="900" font-family="Arial, Helvetica, sans-serif" transform="rotate(8)">SÔ</text>
+
+    <g transform="translate(118 72)" filter="url(#shadow)">
+      <path d="M80 0 L0 74 V206 H160 V74 Z" fill="#fff"/>
+      <path d="M80 0 L16 56 V194 H144 V56 Z" fill="none" stroke="#18a257" stroke-width="10" stroke-linejoin="round"/>
+      <path d="M16 56 L80 0 L144 56" fill="none" stroke="#c9153d" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="60" y="90" width="40" height="54" rx="10" fill="#f8cf31"/>
+      <circle cx="80" cy="84" r="15" fill="#f5b61c"/>
+      <path d="M38 130 H122" stroke="#18a257" stroke-width="8" stroke-linecap="round"/>
+      <path d="M46 178 H114" stroke="#c9153d" stroke-width="8" stroke-linecap="round"/>
+      <path d="M24 156 H136" stroke="#2d7edb" stroke-width="8" stroke-linecap="round"/>
+    </g>
+    <image href="../icons/ladoniso-logo.jpg" x="112" y="58" width="176" height="176" preserveAspectRatio="xMidYMid meet"/>
+    <text x="18" y="314" fill="#18a257" font-size="38" font-weight="800" font-family="Brush Script MT, Segoe Script, cursive">Grandir avec amour</text>
+  </g>
+
+  <g transform="translate(438 116)">
+    <circle cx="30" cy="30" r="28" fill="#7bbf3b"/>
+    <circle cx="30" cy="98" r="28" fill="#f4bf28"/>
+    <circle cx="30" cy="166" r="28" fill="#ef7f2d"/>
+    <circle cx="30" cy="234" r="28" fill="#2d7edb"/>
+    <circle cx="30" cy="302" r="28" fill="#ef7f2d"/>
+    <g fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700">
+      <text x="72" y="37">Encadrement bienveillant</text>
+      <text x="72" y="63" font-size="20" opacity="0.92">et qualifié</text>
+      <text x="72" y="105">Enseignement de qualité</text>
+      <text x="72" y="173">Activités ludiques et éducatives</text>
+      <text x="72" y="241">Environnement sûr et stimulant</text>
+      <text x="72" y="309">Valeurs d’amour et d’excellence</text>
+    </g>
+  </g>
+
+  <g transform="translate(670 110)" font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <text x="0" y="0" fill="#0f7a41" font-size="88" font-weight="900">RENTRÉE</text>
+    <text x="-20" y="104" fill="#0f7a41" font-size="126" font-weight="900">2026-</text>
+    <text x="366" y="104" fill="#c9153d" font-size="126" font-weight="900">2027</text>
+    <rect x="-8" y="138" width="408" height="92" rx="18" fill="url(#yellow)"/>
+    <text x="196" y="201" fill="#173c28" font-size="58" font-weight="900">RÉINSCRIPTION</text>
+    <text x="0" y="282" fill="#0f7a41" font-size="58" font-weight="900">EN LIGNE</text>
+    <text x="0" y="338" fill="#355244" font-size="26" font-weight="700">Une rentrée claire, simple et sécurisée.</text>
+  </g>
+
+  <g transform="translate(1180 112)" filter="url(#shadow)">
+    <rect x="0" y="0" width="322" height="260" rx="28" fill="#fffdf7"/>
+    <rect x="22" y="22" width="132" height="216" rx="20" fill="#18a257"/>
+    <rect x="168" y="22" width="132" height="216" rx="20" fill="#f4bf28"/>
+    <circle cx="88" cy="70" r="22" fill="#ffd8bb"/>
+    <circle cx="234" cy="70" r="22" fill="#ffd8bb"/>
+    <path d="M48 150 C58 112 118 112 128 150" fill="#fff"/>
+    <path d="M194 150 C204 112 264 112 274 150" fill="#fff"/>
+    <path d="M44 188 H132" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+    <path d="M190 188 H278" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="88" cy="40" r="15" fill="#1f3a75"/>
+    <circle cx="234" cy="40" r="15" fill="#1f3a75"/>
+    <rect x="65" y="100" width="46" height="54" rx="12" fill="#fff"/>
+    <rect x="211" y="100" width="46" height="54" rx="12" fill="#fff"/>
+    <text x="161" y="244" text-anchor="middle" fill="#567" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700">Bamako - Faladié</text>
+  </g>
+</svg>

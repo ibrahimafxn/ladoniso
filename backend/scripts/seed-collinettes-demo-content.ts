@@ -16,11 +16,13 @@ import 'dotenv/config';
 import * as crypto from 'crypto';
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
+import { requireSeedPassword } from './lib/seed-credentials';
 
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
 const ECOLE_ID = new Types.ObjectId('6a484582a1ff489a698f1e1b');
 const ANNEE_SCOL = '2025-2026';
-const DEMO_PASSWORD = 'Collinettes2026!';
+// SEC-FIX : mot de passe lu depuis l'environnement (jamais versionné).
+const DEMO_PASSWORD = requireSeedPassword('DEMO_SEED_PASSWORD');
 const SOURCE_DEMO = 'collinettes-demo-content-2025-2026';
 const TTL_AN = 365 * 24 * 3600 * 1000;
 const TTL_90J = 90 * 24 * 3600 * 1000;
@@ -55,14 +57,22 @@ const looseSchema = new mongoose.Schema(
   { strict: false, timestamps: false },
 );
 
-const School = mongoose.model('CollinettesDemoContentSchool', looseSchema, 'schools');
+const School = mongoose.model(
+  'CollinettesDemoContentSchool',
+  looseSchema,
+  'schools',
+);
 const User = mongoose.model('CollinettesDemoContentUser', looseSchema, 'users');
 const Section = mongoose.model(
   'CollinettesDemoContentSection',
   looseSchema,
   'sections',
 );
-const Eleve = mongoose.model('CollinettesDemoContentEleve', looseSchema, 'eleves');
+const Eleve = mongoose.model(
+  'CollinettesDemoContentEleve',
+  looseSchema,
+  'eleves',
+);
 const Message = mongoose.model(
   'CollinettesDemoContentMessage',
   looseSchema,
@@ -78,7 +88,11 @@ const Evenement = mongoose.model(
   looseSchema,
   'evenements',
 );
-const SmsLog = mongoose.model('CollinettesDemoContentSmsLog', looseSchema, 'sms_logs');
+const SmsLog = mongoose.model(
+  'CollinettesDemoContentSmsLog',
+  looseSchema,
+  'sms_logs',
+);
 
 function stableObjectId(seed: string): Types.ObjectId {
   return new Types.ObjectId(
@@ -156,7 +170,9 @@ async function ensureUser(input: {
     { upsert: true },
   );
 
-  const user = await User.findOne({ email: input.email }).lean<UserDoc>().exec();
+  const user = await User.findOne({ email: input.email })
+    .lean<UserDoc>()
+    .exec();
   if (!user) {
     throw new Error(`Compte introuvable après upsert : ${input.email}`);
   }
@@ -541,8 +557,7 @@ async function main(): Promise<void> {
       ecoleId: ECOLE_ID,
       destinataireId: parentNoah._id,
       telephone: parentNoah.telephone ?? '+2250504030201',
-      message:
-        'EPV Les Collinettes : rappel réunion parents vendredi à 16h30.',
+      message: 'EPV Les Collinettes : rappel réunion parents vendredi à 16h30.',
       trigger: 'AGENDA_J1',
       status: 'delivered',
       providerMessageId: 'demo-collinettes-agenda-001',
@@ -569,7 +584,9 @@ async function main(): Promise<void> {
   ]);
 
   console.log('✅ Contenus démo EPV Les Collinettes insérés.');
-  console.log(`   Comptes démo : 4 (${DEMO_PASSWORD})`);
+  console.log(
+    '   Comptes démo : 4 (mot de passe défini via DEMO_SEED_PASSWORD)',
+  );
   console.log(`   Classes liées aux enseignants : 2`);
   console.log(`   Élèves liés aux parents : ${studentLinks.length}`);
   console.log(`   Messages : ${insertedMessages.length}`);

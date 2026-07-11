@@ -3,18 +3,14 @@
   <header class="hero premium-page-header" data-page-icon="🔄">
     <div class="hero-bande"></div>
     <div class="hero-content">
-      <span class="eyebrow">INTEROPÉRABILITÉ — MENA-CI / DSPS</span>
-      <h1>Connecteur SIGE</h1>
-      <p class="sous-titre">
-        Préparation et export automatique des données nationales au format attendu par le
-        <strong>Système d'Information de Gestion de l'Éducation</strong>
-        (SIGE) du Ministère. Exports CSV, XML ou JSON — anonymisés par construction (loi 2013-450).
-      </p>
+      <span class="eyebrow">{{ ts.t('connecteurSige.interoperabiliteMenaCiDsps') }}</span>
+      <h1>{{ ts.t('connecteurSige.connecteurSige') }}</h1>
+      <p class="sous-titre" [innerHTML]="ts.t('connecteurSige.sousTitre')"></p>
     </div>
     <div class="hero-controls">
-      <label>
-        Année scolaire
-        <input
+      <label
+        >{{ ts.t('connecteurSige.anneeScolaire')
+        }}<input
           type="text"
           [ngModel]="anneeScol()"
           (ngModelChange)="anneeScol.set($event)"
@@ -22,7 +18,7 @@
         />
       </label>
       <button (click)="charger()" [disabled]="loading()">
-        {{ loading() ? 'Chargement…' : '↻ Rafraîchir' }}
+        {{ loading() ? ts.t('common.loading') : '↻ ' + ts.t('staffAideMaison.actualiser') }}
       </button>
     </div>
   </header>
@@ -38,30 +34,30 @@
   @if (qualite(); as q) {
     <section class="meta-card qualite">
       <div class="qualite-head">
-        <h2>Qualité de la donnée remontée</h2>
+        <h2>{{ ts.t('connecteurSige.qualiteDeLaDonnee') }}</h2>
         <p class="hint">
-          Indice mesuré sur {{ q.meta.nbEtablissements }} établissement(s) — complétude, fraîcheur
-          et cohérence. Un flux dont la cohérence est &lt; {{ q.meta.seuilBloquantCoherence }} est
-          marqué « à corriger » et n'est pas transmis au SIGE.
+          {{ ts.t('connecteurSige.indiceMesure1') }} {{ q.meta.nbEtablissements }}
+          {{ ts.t('connecteurSige.indiceMesure2') }} {{ q.meta.seuilBloquantCoherence }}
+          {{ ts.t('connecteurSige.indiceMesure3') }}
         </p>
       </div>
 
       <div class="score-grid">
         <div class="score-cell" [ngClass]="scoreClasse(q.global.scoreGlobal)">
           <span class="score-val">{{ q.global.scoreGlobal }}</span>
-          <span class="score-lib">Score global /100</span>
+          <span class="score-lib">{{ ts.t('connecteurSige.scoreGlobal100') }}</span>
         </div>
         <div class="score-cell" [ngClass]="scoreClasse(q.global.completude)">
           <span class="score-val">{{ q.global.completude }}</span>
-          <span class="score-lib">Complétude</span>
+          <span class="score-lib">{{ ts.t('connecteurSige.completude') }}</span>
         </div>
         <div class="score-cell" [ngClass]="scoreClasse(q.global.fraicheur)">
           <span class="score-val">{{ q.global.fraicheur }}</span>
-          <span class="score-lib">Fraîcheur</span>
+          <span class="score-lib">{{ ts.t('connecteurSige.fraicheur') }}</span>
         </div>
         <div class="score-cell" [ngClass]="scoreClasse(q.global.coherence)">
           <span class="score-val">{{ q.global.coherence }}</span>
-          <span class="score-lib">Cohérence</span>
+          <span class="score-lib">{{ ts.t('connecteurSige.coherence') }}</span>
         </div>
         <div
           class="score-cell"
@@ -69,23 +65,23 @@
           [class.score-good]="q.global.nbBloquants === 0"
         >
           <span class="score-val">{{ q.global.nbBloquants }}</span>
-          <span class="score-lib">À corriger (bloquants)</span>
+          <span class="score-lib">{{ ts.t('connecteurSige.aCorrigerBloquants') }}</span>
         </div>
       </div>
 
       @if (q.parRegion.length > 1) {
-        <h3>Par DRENA</h3>
+        <h3>{{ ts.t('connecteurSige.parDrena') }}</h3>
         <div class="table-scroll">
           <table>
             <thead>
               <tr>
-                <th>DRENA</th>
-                <th>Écoles</th>
-                <th>Global</th>
-                <th>Complétude</th>
-                <th>Fraîcheur</th>
-                <th>Cohérence</th>
-                <th>À corriger</th>
+                <th>{{ ts.t('connecteurSige.drena') }}</th>
+                <th>{{ ts.t('connecteurSige.ecoles') }}</th>
+                <th>{{ ts.t('connecteurSige.global') }}</th>
+                <th>{{ ts.t('connecteurSige.completude2') }}</th>
+                <th>{{ ts.t('connecteurSige.fraicheur2') }}</th>
+                <th>{{ ts.t('connecteurSige.coherence2') }}</th>
+                <th>{{ ts.t('connecteurSige.aCorriger') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -109,17 +105,17 @@
         </div>
       }
 
-      <h3>Établissements à relancer en priorité</h3>
+      <h3>{{ ts.t('connecteurSige.etablissementsARelancerEn') }}</h3>
       <div class="table-scroll">
         <table>
           <thead>
             <tr>
-              <th>Établissement</th>
-              <th>DRENA</th>
-              <th>Global</th>
-              <th>Champs manquants</th>
-              <th>Anomalies</th>
-              <th>Dernière MAJ</th>
+              <th>{{ ts.t('connecteurSige.etablissement') }}</th>
+              <th>{{ ts.t('connecteurSige.drena2') }}</th>
+              <th>{{ ts.t('connecteurSige.global2') }}</th>
+              <th>{{ ts.t('connecteurSige.champsManquants') }}</th>
+              <th>{{ ts.t('connecteurSige.anomalies') }}</th>
+              <th>{{ ts.t('connecteurSige.derniereMaj') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -128,7 +124,7 @@
                 <td>
                   {{ e.nom }}
                   @if (e.bloquant) {
-                    <span class="tag-bloquant">à corriger</span>
+                    <span class="tag-bloquant">{{ ts.t('connecteurSige.aCorriger2') }}</span>
                   }
                 </td>
                 <td>{{ e.region ?? '—' }}</td>
@@ -153,109 +149,114 @@
       </div>
     </section>
   } @else if (qualiteLoading()) {
-    <div class="empty">Calcul de l'indice qualité…</div>
+    <div class="empty">{{ ts.t('connecteurSige.calculDeLIndice') }}</div>
   }
 
   @if (apercu(); as a) {
     <!-- Métadonnées -->
     <section class="meta-card">
-      <h2>Métadonnées d'export</h2>
+      <h2>{{ ts.t('connecteurSige.metadonneesDExport') }}</h2>
       <dl class="meta-grid">
         <div>
-          <dt>Format</dt>
+          <dt>{{ ts.t('connecteurSige.format') }}</dt>
           <dd>{{ a.meta.format }}</dd>
         </div>
         <div>
-          <dt>Année scolaire</dt>
+          <dt>{{ ts.t('connecteurSige.anneeScolaire2') }}</dt>
           <dd>{{ a.meta.anneeScol }}</dd>
         </div>
         <div>
-          <dt>Date de génération</dt>
+          <dt>{{ ts.t('connecteurSige.dateDeGeneration') }}</dt>
           <dd>{{ formatDate(a.meta.dateGeneration) }}</dd>
         </div>
         <div>
-          <dt>Émetteur</dt>
+          <dt>{{ ts.t('connecteurSige.emetteur') }}</dt>
           <dd>{{ a.meta.emetteur }}</dd>
         </div>
         <div>
-          <dt>Destinataire</dt>
+          <dt>{{ ts.t('connecteurSige.destinataire') }}</dt>
           <dd>{{ a.meta.cible }}</dd>
         </div>
       </dl>
       <div class="totaux">
         <div class="total">
           <span class="val">{{ formatNumber(a.meta.nbEtablissements) }}</span
-          ><span class="lab">Établissements</span>
+          ><span class="lab">{{ ts.t('connecteurSige.etablissements') }}</span>
         </div>
         <div class="total">
           <span class="val">{{ formatNumber(a.meta.nbEleves) }}</span
-          ><span class="lab">Élèves agrégés</span>
+          ><span class="lab">{{ ts.t('connecteurSige.elevesAgreges') }}</span>
         </div>
         <div class="total">
           <span class="val">{{ formatNumber(a.meta.nbEnseignants) }}</span
-          ><span class="lab">Enseignants</span>
+          ><span class="lab">{{ ts.t('connecteurSige.enseignants') }}</span>
         </div>
       </div>
     </section>
 
     <!-- Boutons d'export -->
     <section class="exports">
-      <h2>Téléchargement</h2>
-      <p class="hint">
-        Le téléchargement est tracé dans le journal d'audit (action <code>SIGE.EXPORT</code>),
-        consultable depuis la console concepteur.
-      </p>
+      <h2>{{ ts.t('connecteurSige.telechargement') }}</h2>
+      <p class="hint" [innerHTML]="ts.t('connecteurSige.telechargementTrace')"></p>
       <div class="export-buttons">
         <button
           class="btn-export csv"
           (click)="telecharger('csv')"
           [disabled]="exporting() !== null"
         >
-          {{ exporting() === 'csv' ? '⏳ Génération…' : '⬇  CSV (UTF-8, FR)' }}
+          {{
+            exporting() === 'csv' ? '⏳ ' + ts.t('connecteurSige.generation') : '⬇  CSV (UTF-8, FR)'
+          }}
         </button>
         <button
           class="btn-export xml"
           (click)="telecharger('xml')"
           [disabled]="exporting() !== null"
         >
-          {{ exporting() === 'xml' ? '⏳ Génération…' : '⬇  XML SIGE' }}
+          {{ exporting() === 'xml' ? '⏳ ' + ts.t('connecteurSige.generation') : '⬇  XML SIGE' }}
         </button>
         <button
           class="btn-export json"
           (click)="telecharger('json')"
           [disabled]="exporting() !== null"
         >
-          {{ exporting() === 'json' ? '⏳ Génération…' : '⬇  JSON brut' }}
+          {{ exporting() === 'json' ? '⏳ ' + ts.t('connecteurSige.generation') : '⬇  JSON brut' }}
         </button>
       </div>
     </section>
 
     <section class="exports">
-      <h2>Journal d'audit DISI</h2>
-      <p class="hint">
-        Export transversal des connexions, actions sensibles et modifications de données.
-      </p>
+      <h2>{{ ts.t('connecteurSige.journalDAuditDisi') }}</h2>
+      <p class="hint">{{ ts.t('connecteurSige.exportTransversalDesConnexions') }}</p>
       <div class="export-buttons">
         <button
           class="btn-export csv"
           (click)="telechargerAuditDisi('csv')"
           [disabled]="auditExporting() !== null"
         >
-          {{ auditExporting() === 'csv' ? '⏳ Génération…' : '⬇  Audit CSV DISI' }}
+          {{
+            auditExporting() === 'csv'
+              ? '⏳ ' + ts.t('connecteurSige.generation')
+              : '⬇  Audit CSV DISI'
+          }}
         </button>
         <button
           class="btn-export json"
           (click)="telechargerAuditDisi('json')"
           [disabled]="auditExporting() !== null"
         >
-          {{ auditExporting() === 'json' ? '⏳ Génération…' : '⬇  Audit JSON DISI' }}
+          {{
+            auditExporting() === 'json'
+              ? '⏳ ' + ts.t('connecteurSige.generation')
+              : '⬇  Audit JSON DISI'
+          }}
         </button>
       </div>
     </section>
 
     <!-- Prévisualisation -->
     <section class="apercu">
-      <h2>Aperçu — 10 premières lignes sur {{ formatNumber(a.meta.nbEtablissements) }}</h2>
+      <h2>{{ ts.t('connecteurSige.apercuLignes') }} {{ formatNumber(a.meta.nbEtablissements) }}</h2>
       <div class="table-wrap">
         <table class="table-sige">
           <thead>
@@ -280,16 +281,16 @@
 
     <!-- Bandeau conformité -->
     <footer class="conformite">
-      <h3>🛡️ Garanties de conformité</h3>
+      <h3>🛡️ {{ ts.t('connecteurSige.garantiesDeConformite') }}</h3>
       <ul>
-        <li>Aucune donnée nominative (nom/prénom/téléphone élève) n'est exportée.</li>
-        <li>Agrégats par établissement uniquement — anonymisation par construction.</li>
-        <li>Loi ivoirienne <strong>2013-450</strong> sur la protection des données (ARTCI).</li>
-        <li>Trace d'export consignée dans le journal d'audit (acteur, IP, horodatage).</li>
-        <li>Compatible RGPD article 5 (limitation des finalités, minimisation).</li>
+        <li>{{ ts.t('connecteurSige.aucuneDonneeNominativeNom') }}</li>
+        <li>{{ ts.t('connecteurSige.agregatsParEtablissementUniquement') }}</li>
+        <li [innerHTML]="ts.t('connecteurSige.garantieLoi')"></li>
+        <li>{{ ts.t('connecteurSige.traceDExportConsignee') }}</li>
+        <li>{{ ts.t('connecteurSige.compatibleRgpdArticle5') }}</li>
       </ul>
     </footer>
   } @else if (!loading() && !error()) {
-    <div class="empty">Aucun aperçu chargé.</div>
+    <div class="empty">{{ ts.t('connecteurSige.aucunApercuCharge') }}</div>
   }
 </div>

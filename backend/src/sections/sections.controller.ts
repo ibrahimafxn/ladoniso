@@ -30,7 +30,14 @@ export class SectionsController {
 
   /** GET / — liste par école (filtrée par enseignant pour ENSEIGNANT/ATSEM) */
   @Get()
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(
+    Role.PARENT,
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SURVEILLANT,
+    Role.DIRECTEUR,
+    Role.ADMIN,
+  )
   findByEcole(
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
@@ -72,8 +79,8 @@ export class SectionsController {
   @Post()
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() dto: CreateSectionDto) {
-    return this.sectionsService.create(dto);
+  create(@Body() dto: CreateSectionDto, @CurrentEcole() ecoleId: string) {
+    return this.sectionsService.create(dto, ecoleId);
   }
 
   /** PUT /:id — modifier */
@@ -92,7 +99,7 @@ export class SectionsController {
   @Delete(':id')
   @Roles(Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id') id: string) {
-    return this.sectionsService.remove(id);
+  remove(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+    return this.sectionsService.remove(id, ecoleId);
   }
 }

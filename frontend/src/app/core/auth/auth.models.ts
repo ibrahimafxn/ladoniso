@@ -2,6 +2,7 @@ export type Role =
   | 'PARENT'
   | 'ENSEIGNANT'
   | 'ATSEM'
+  | 'SURVEILLANT'
   | 'DIRECTEUR'
   | 'ADMIN'
   | 'SUPER_ADMIN'

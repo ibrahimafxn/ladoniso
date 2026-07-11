@@ -1,9 +1,11 @@
 <div class="pt-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <a routerLink="/tableau-de-bord-enseignant" class="np-appbar__back">{{
-        ts.t('common.back')
-      }}</a>
+      @if (!isGateAgent) {
+        <a [routerLink]="backRoute" class="np-appbar__back">{{ ts.t('common.back') }}</a>
+      } @else {
+        <span class="np-appbar__spacer" aria-hidden="true"></span>
+      }
       <h1 class="np-appbar__title">{{ ts.t('pointage.titre') }}</h1>
       <span class="np-appbar__spacer" aria-hidden="true"></span>
     </div>
@@ -25,25 +27,36 @@
   }
 
   <!-- ── Mode tabs ── -->
-  <div class="pt-mode-tabs">
-    <button
-      class="pt-mode-tab"
-      [class.pt-mode-tab--active]="activeTab() === 'pointage'"
-      (click)="activeTab.set('pointage')"
-    >
-      🕐 {{ ts.t('pointage.pointageDuJour') }}
-    </button>
-    <button
-      class="pt-mode-tab"
-      [class.pt-mode-tab--active]="activeTab() === 'historique'"
-      (click)="activeTab.set('historique')"
-    >
-      📋 {{ ts.t('presences.tabHistorique') }}
-    </button>
-  </div>
+  @if (canViewHistory) {
+    <div class="pt-mode-tabs">
+      <button
+        class="pt-mode-tab"
+        [class.pt-mode-tab--active]="activeTab() === 'pointage'"
+        (click)="activeTab.set('pointage')"
+      >
+        🕐 {{ ts.t('pointage.pointageDuJour') }}
+      </button>
+      <button
+        class="pt-mode-tab"
+        [class.pt-mode-tab--active]="activeTab() === 'historique'"
+        (click)="activeTab.set('historique')"
+      >
+        📋 {{ ts.t('presences.tabHistorique') }}
+      </button>
+    </div>
+  }
 
   <!-- ── Onglets sections ── -->
   <div class="pt-tabs">
+    @if (isGateAgent) {
+      <button
+        class="pt-tab"
+        [class.pt-tab--active]="selectedSectionId() === null"
+        (click)="selectSection(null)"
+      >
+        Tous les élèves
+      </button>
+    }
     @for (s of sections(); track s._id) {
       <button
         class="pt-tab"
@@ -161,6 +174,20 @@
       </div>
     }
 
+    <div class="pt-search">
+      <input
+        type="search"
+        class="pt-search-input"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+        placeholder="Rechercher un enfant à pointer"
+        autocomplete="off"
+      />
+      @if (search()) {
+        <button class="pt-search-clear" type="button" (click)="search.set('')">×</button>
+      }
+    </div>
+
     <!-- ── Liste ── -->
     @if (loading()) {
       <div class="pt-skeleton-list">
@@ -168,11 +195,11 @@
           <div class="pt-skeleton-row"></div>
         }
       </div>
-    } @else if (entries().length === 0) {
+    } @else if (filteredEntries().length === 0) {
       <p class="pt-empty">{{ ts.t('bulletinsSection.aucunEleve') }}</p>
     } @else {
       <div class="pt-list">
-        @for (e of entries(); track e.eleveId) {
+        @for (e of filteredEntries(); track e.eleveId) {
           <div
             class="pt-row"
             [class.pt-row--present]="statut(e) === 'present'"

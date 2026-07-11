@@ -18,6 +18,7 @@ import * as crypto from 'crypto';
 import { spawnSync } from 'child_process';
 import path from 'path';
 import { PRENOMS_F, PRENOMS_M, NOMS } from './lib/noms-ivoiriens';
+import { requireSeedPassword } from './lib/seed-credentials';
 
 if (process.env.NODE_ENV === 'production') {
   console.error('Refus d execution: NODE_ENV=production.');
@@ -29,7 +30,8 @@ const ANNEE_SCOL = '2025-2026';
 const MARKER = 'coccinelle-presentation-2025-2026';
 const START_ISO = '2025-09-08';
 const DEFAULT_TO_ISO = new Date().toISOString().slice(0, 10);
-const DEMO_PASSWORD = 'Doniso2026!';
+// SEC-FIX : mot de passe lu depuis l'environnement (jamais versionné).
+const DEMO_PASSWORD = requireSeedPassword('DEMO_SEED_PASSWORD');
 
 const args = process.argv.slice(2);
 const selectorArg = args.find((arg) => !arg.startsWith('--'));

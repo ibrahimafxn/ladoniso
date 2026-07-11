@@ -12,25 +12,26 @@ function leanExec(value: unknown) {
 }
 
 describe('PointageService.getBySection', () => {
-  it('retourne [] sans sectionId', async () => {
+  it('retourne [] si le périmètre de sections autorisées est vide', async () => {
     const svc = new PointageService({} as never, {} as never);
-    expect(await svc.getBySection(ECOLE_ID, undefined, '2026-06-03')).toEqual(
-      [],
-    );
+    expect(await svc.getBySection(ECOLE_ID, undefined, '2026-06-03', [])).toEqual([]);
   });
 
   it('fusionne élèves et pointages du jour', async () => {
     const eleveModel = {
       find: jest.fn().mockReturnValue(
-        leanExec([
-          {
-            _id: ELEVE_OID,
-            prenom: 'Aya',
-            nom: 'Kouamé',
-            genre: 'Fille',
-            photoMinioPath: null,
-          },
-        ]),
+        {
+          sort: () =>
+            leanExec([
+              {
+                _id: ELEVE_OID,
+                prenom: 'Aya',
+                nom: 'Kouamé',
+                genre: 'Fille',
+                photoMinioPath: null,
+              },
+            ]),
+        },
       ),
     };
     const pointageModel = {
@@ -55,11 +56,26 @@ describe('PointageService.getBySection', () => {
       heureArrivee: '08:05',
     });
   });
+
+  it("liste tous les élèves actifs de l'école sans sectionId pour un rôle non restreint", async () => {
+    const eleveModel = {
+      find: jest.fn().mockReturnValue({ sort: () => leanExec([]) }),
+    };
+    const pointageModel = { find: jest.fn().mockReturnValue(leanExec([])) };
+    const svc = new PointageService(pointageModel as never, eleveModel as never);
+
+    await svc.getBySection(ECOLE_ID, undefined, '2026-06-03', null);
+
+    expect(eleveModel.find).toHaveBeenCalledWith({
+      ecoleId: new Types.ObjectId(ECOLE_ID),
+      actif: true,
+    });
+  });
 });
 
 describe('PointageService.pointerArrivee / pointerDepart', () => {
   it('lève NotFound si élève introuvable', async () => {
-    const eleveModel = { findById: jest.fn().mockReturnValue(leanExec(null)) };
+    const eleveModel = { findOne: jest.fn().mockReturnValue(leanExec(null)) };
     const svc = new PointageService({} as never, eleveModel as never);
     await expect(
       svc.pointerArrivee(ECOLE_ID, ELEVE_ID, '2026-06-03'),
@@ -68,7 +84,7 @@ describe('PointageService.pointerArrivee / pointerDepart', () => {
 
   it("upsert l'heure d'arrivée", async () => {
     const eleveModel = {
-      findById: jest
+      findOne: jest
         .fn()
         .mockReturnValue(leanExec({ sectionId: new Types.ObjectId() })),
     };
@@ -83,6 +99,11 @@ describe('PointageService.pointerArrivee / pointerDepart', () => {
     );
 
     await svc.pointerArrivee(ECOLE_ID, ELEVE_ID, '2026-06-03');
+    expect(eleveModel.findOne).toHaveBeenCalledWith({
+      _id: ELEVE_OID,
+      ecoleId: new Types.ObjectId(ECOLE_ID),
+      actif: true,
+    });
     const [, update, opts] = pointageModel.findOneAndUpdate.mock.calls[0];
     expect(update.$set.heureArrivee).toMatch(/^\d{2}:\d{2}$/);
     expect(opts).toMatchObject({ upsert: true, returnDocument: 'after' });
@@ -90,7 +111,7 @@ describe('PointageService.pointerArrivee / pointerDepart', () => {
 
   it("upsert l'heure de départ", async () => {
     const eleveModel = {
-      findById: jest.fn().mockReturnValue(leanExec({ sectionId: null })),
+      findOne: jest.fn().mockReturnValue(leanExec({ sectionId: null })),
     };
     const pointageModel = {
       findOneAndUpdate: jest

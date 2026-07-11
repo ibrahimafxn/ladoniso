@@ -15,47 +15,69 @@
 import 'dotenv/config';
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
+import { requireSeedPassword } from './lib/seed-credentials';
 
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
 const REGION = 'Bouaké 1';
 const EMAIL_MARKER = '@bke1-demo.ci'; // empreinte des enseignants créés ici
 const ANNEE_SCOL = '2025-2026';
 const DREN_EMAIL = 'dren-bouake@drena.ci';
-const DREN_PASSWORD = 'MENA-CI-2026!';
+// SEC-FIX : mot de passe lu depuis l'environnement (jamais versionné).
+const DREN_PASSWORD = requireSeedPassword('DEMO_SEED_PASSWORD');
 const BOUAKE_CENTER = { lat: 7.6906, lng: -5.0306 };
 
 if (process.env.NODE_ENV === 'production') {
-  console.error('⛔  Refus : NODE_ENV=production. Données fictives interdites.');
+  console.error(
+    '⛔  Refus : NODE_ENV=production. Données fictives interdites.',
+  );
   process.exit(1);
 }
 
 // ── Schémas (loose, alignés sur seed-demo-mena.ts) ─────────────────────────
 const SchoolSchema = new mongoose.Schema(
   {
-    nom: String, ville: String, pays: { type: String, default: 'CI' },
-    typeEtablissement: String, adminEmail: String,
+    nom: String,
+    ville: String,
+    pays: { type: String, default: 'CI' },
+    typeEtablissement: String,
+    adminEmail: String,
     statut: { type: String, default: 'active' },
-    devise: { type: String, default: 'XOF' }, telephone: String, adresse: String,
-    latitude: Number, longitude: Number,
-    statutGeolocalisation: String, sourceGeolocalisation: String,
-    typeGestion: String, numeroAgrement: String, codeIepp: String, regionDrena: String,
+    devise: { type: String, default: 'XOF' },
+    telephone: String,
+    adresse: String,
+    latitude: Number,
+    longitude: Number,
+    statutGeolocalisation: String,
+    sourceGeolocalisation: String,
+    typeGestion: String,
+    numeroAgrement: String,
+    codeIepp: String,
+    regionDrena: String,
     adminCompteActif: { type: Boolean, default: true },
   },
   { timestamps: true, collection: 'schools' },
 );
 const SectionSchema = new mongoose.Schema(
   {
-    ecoleId: mongoose.Schema.Types.ObjectId, nom: String, niveau: String,
-    enseignantId: mongoose.Schema.Types.ObjectId, capacite: Number, anneeScol: String,
+    ecoleId: mongoose.Schema.Types.ObjectId,
+    nom: String,
+    niveau: String,
+    enseignantId: mongoose.Schema.Types.ObjectId,
+    capacite: Number,
+    anneeScol: String,
     active: { type: Boolean, default: true },
   },
   { timestamps: true, collection: 'sections' },
 );
 const EleveSchema = new mongoose.Schema(
   {
-    ecoleId: mongoose.Schema.Types.ObjectId, sectionId: mongoose.Schema.Types.ObjectId,
+    ecoleId: mongoose.Schema.Types.ObjectId,
+    sectionId: mongoose.Schema.Types.ObjectId,
     parentIds: { type: Array, default: [] },
-    nom: String, prenom: String, dateNaissance: Date, genre: String,
+    nom: String,
+    prenom: String,
+    dateNaissance: Date,
+    genre: String,
     actif: { type: Boolean, default: true },
     responsablesLegaux: { type: Array, default: [] },
     consentementImage: { type: Object, default: { accord: false } },
@@ -64,11 +86,17 @@ const EleveSchema = new mongoose.Schema(
 );
 const UserSchema = new mongoose.Schema(
   {
-    email: { type: String, unique: true }, passwordHash: String,
-    roles: [String], ecoleId: String, nom: String, prenom: String,
-    mfaSecret: { type: String, default: null }, telephone: String,
+    email: { type: String, unique: true },
+    passwordHash: String,
+    roles: [String],
+    ecoleId: String,
+    nom: String,
+    prenom: String,
+    mfaSecret: { type: String, default: null },
+    telephone: String,
     smsOptIn: { type: Boolean, default: true },
-    scopeIepp: { type: String, default: null }, scopeRegion: { type: String, default: null },
+    scopeIepp: { type: String, default: null },
+    scopeRegion: { type: String, default: null },
   },
   { timestamps: true, collection: 'users' },
 );
@@ -79,11 +107,41 @@ const Eleve = mongoose.model('EleveBke1', EleveSchema);
 const User = mongoose.model('UserBke1', UserSchema);
 
 // ── Référentiels minimaux ──────────────────────────────────────────────────
-const IEPP_CODES = ['IEPP-BKE1-01', 'IEPP-BKE1-02', 'IEPP-BKE1-03', 'IEPP-BKE1-04'];
+const IEPP_CODES = [
+  'IEPP-BKE1-01',
+  'IEPP-BKE1-02',
+  'IEPP-BKE1-03',
+  'IEPP-BKE1-04',
+];
 const VILLES = ['Bouaké', 'Sakassou', 'Béoumi', 'Botro'];
-const PRENOMS_F = ['Aïcha', 'Mariam', 'Awa', 'Fatou', 'Adjoua', 'Akissi', 'Rokia'];
-const PRENOMS_M = ['Kouadio', 'Yao', 'Ibrahim', 'Konan', 'Adama', 'Moussa', 'Koffi'];
-const NOMS = ['Koné', 'Traoré', 'Diabaté', 'Yao', 'Kouassi', 'Ouattara', 'Bamba', 'Touré'];
+const PRENOMS_F = [
+  'Aïcha',
+  'Mariam',
+  'Awa',
+  'Fatou',
+  'Adjoua',
+  'Akissi',
+  'Rokia',
+];
+const PRENOMS_M = [
+  'Kouadio',
+  'Yao',
+  'Ibrahim',
+  'Konan',
+  'Adama',
+  'Moussa',
+  'Koffi',
+];
+const NOMS = [
+  'Koné',
+  'Traoré',
+  'Diabaté',
+  'Yao',
+  'Kouassi',
+  'Ouattara',
+  'Bamba',
+  'Touré',
+];
 
 const NIVEAUX: Record<string, string[]> = {
   maternelle: ['PS', 'MS', 'GS'],
@@ -92,7 +150,8 @@ const NIVEAUX: Record<string, string[]> = {
   lycee: ['2nde', '1ere', 'Tle'],
 };
 
-const r = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+const r = (min: number, max: number) =>
+  Math.floor(Math.random() * (max - min + 1)) + min;
 const pick = <T>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
 
 /** anomalie : 0 sans enseignant · 1 sans GPS · 2 suréffectif · 3 sans élève. */
@@ -114,35 +173,63 @@ const PLAN: PlanEcole[] = [
 
 function nomEcole(type: string, ville: string, i: number): string {
   const prefixe =
-    type === 'lycee' ? 'Lycée Moderne' : type === 'college' ? 'Collège Moderne'
-    : type === 'maternelle' ? 'École Maternelle' : 'EPP';
+    type === 'lycee'
+      ? 'Lycée Moderne'
+      : type === 'college'
+        ? 'Collège Moderne'
+        : type === 'maternelle'
+          ? 'École Maternelle'
+          : 'EPP';
   return `${prefixe} ${ville} ${i + 1}`;
 }
 
 function dateNaissance(niveau: string): Date {
   const ageBase: Record<string, number> = {
-    PS: 4, MS: 5, GS: 6, CP1: 7, CP2: 8, CE1: 9, CE2: 10, CM1: 11, CM2: 12,
-    '6e': 13, '5e': 14, '4e': 15, '3e': 16, '2nde': 17, '1ere': 18, Tle: 19,
+    PS: 4,
+    MS: 5,
+    GS: 6,
+    CP1: 7,
+    CP2: 8,
+    CE1: 9,
+    CE2: 10,
+    CM1: 11,
+    CM2: 12,
+    '6e': 13,
+    '5e': 14,
+    '4e': 15,
+    '3e': 16,
+    '2nde': 17,
+    '1ere': 18,
+    Tle: 19,
   };
   const age = ageBase[niveau] ?? 10;
   return new Date(2026 - age, r(0, 11), r(1, 28));
 }
 
 async function main(): Promise<void> {
-  const hostLog = MONGO_URI.replace(/\/\/[^@/]+@/, '//***@').replace(/\?.*$/, '');
+  const hostLog = MONGO_URI.replace(/\/\/[^@/]+@/, '//***@').replace(
+    /\?.*$/,
+    '',
+  );
   console.log(`▸ Connexion : ${hostLog}`);
   await mongoose.connect(MONGO_URI);
 
   // 1) Nettoyage ciblé du périmètre « Bouaké 1 » (idempotence, sans toucher au reste)
-  const anciennes = await School.find({ regionDrena: REGION }).select('_id').lean();
+  const anciennes = await School.find({ regionDrena: REGION })
+    .select('_id')
+    .lean();
   const anciensIds = anciennes.map((s) => s._id);
   if (anciensIds.length) {
     await Section.deleteMany({ ecoleId: { $in: anciensIds } });
     await Eleve.deleteMany({ ecoleId: { $in: anciensIds } });
   }
-  await User.deleteMany({ email: new RegExp(`${EMAIL_MARKER.replace('.', '\\.')}$`) });
+  await User.deleteMany({
+    email: new RegExp(`${EMAIL_MARKER.replace('.', '\\.')}$`),
+  });
   await School.deleteMany({ regionDrena: REGION });
-  console.log(`▸ Nettoyage : ${anciensIds.length} ancienne(s) école(s) « ${REGION} » retirée(s).`);
+  console.log(
+    `▸ Nettoyage : ${anciensIds.length} ancienne(s) école(s) « ${REGION} » retirée(s).`,
+  );
 
   const pwd = await hash(DREN_PASSWORD, 10);
   const compteur = { ecoles: 0, sections: 0, enseignants: 0, eleves: 0 };
@@ -155,10 +242,19 @@ async function main(): Promise<void> {
 
     const geo =
       anomalie === 1
-        ? { latitude: null, longitude: null, statutGeolocalisation: 'non_renseignee', sourceGeolocalisation: null }
+        ? {
+            latitude: null,
+            longitude: null,
+            statutGeolocalisation: 'non_renseignee',
+            sourceGeolocalisation: null,
+          }
         : {
-            latitude: Number((BOUAKE_CENTER.lat + (Math.random() - 0.5) * 0.18).toFixed(6)),
-            longitude: Number((BOUAKE_CENTER.lng + (Math.random() - 0.5) * 0.18).toFixed(6)),
+            latitude: Number(
+              (BOUAKE_CENTER.lat + (Math.random() - 0.5) * 0.18).toFixed(6),
+            ),
+            longitude: Number(
+              (BOUAKE_CENTER.lng + (Math.random() - 0.5) * 0.18).toFixed(6),
+            ),
             statutGeolocalisation: geoAValider ? 'a_verifier' : 'validee',
             sourceGeolocalisation: 'seed_bouake1_demo',
           };
@@ -190,15 +286,21 @@ async function main(): Promise<void> {
         const sectionId = new Types.ObjectId();
         sections.push({ _id: sectionId, niveau });
         await Section.create({
-          _id: sectionId, ecoleId, nom: `${niveau}-${String.fromCharCode(65 + c)}`,
-          niveau, capacite: r(30, 45), anneeScol: ANNEE_SCOL, active: true,
+          _id: sectionId,
+          ecoleId,
+          nom: `${niveau}-${String.fromCharCode(65 + c)}`,
+          niveau,
+          capacite: r(30, 45),
+          anneeScol: ANNEE_SCOL,
+          active: true,
         });
         compteur.sections++;
       }
     }
 
     // Enseignants — 0 si anomalie 0, 1 si suréffectif (anomalie 2), sinon ~1/section
-    const nbEns = anomalie === 0 ? 0 : anomalie === 2 ? 1 : sections.length + r(1, 2);
+    const nbEns =
+      anomalie === 0 ? 0 : anomalie === 2 ? 1 : sections.length + r(1, 2);
     const ensIds: Types.ObjectId[] = [];
     for (let i = 0; i < nbEns; i++) {
       const ensId = new Types.ObjectId();
@@ -206,9 +308,14 @@ async function main(): Promise<void> {
       await User.create({
         _id: ensId,
         email: `ens.bke1.${e}.${i}${EMAIL_MARKER}`,
-        passwordHash: pwd, roles: ['ENSEIGNANT'], ecoleId: ecoleId.toString(),
-        prenom: pick([...PRENOMS_F, ...PRENOMS_M]), nom: pick(NOMS),
-        smsOptIn: false, scopeIepp: null, scopeRegion: null,
+        passwordHash: pwd,
+        roles: ['ENSEIGNANT'],
+        ecoleId: ecoleId.toString(),
+        prenom: pick([...PRENOMS_F, ...PRENOMS_M]),
+        nom: pick(NOMS),
+        smsOptIn: false,
+        scopeIepp: null,
+        scopeRegion: null,
       });
       compteur.enseignants++;
     }
@@ -227,10 +334,15 @@ async function main(): Promise<void> {
       const batch = Array.from({ length: effectif }, () => {
         const fille = Math.random() < 0.49;
         return {
-          _id: new Types.ObjectId(), ecoleId, sectionId: section._id, parentIds: [],
-          nom: pick(NOMS), prenom: fille ? pick(PRENOMS_F) : pick(PRENOMS_M),
+          _id: new Types.ObjectId(),
+          ecoleId,
+          sectionId: section._id,
+          parentIds: [],
+          nom: pick(NOMS),
+          prenom: fille ? pick(PRENOMS_F) : pick(PRENOMS_M),
           dateNaissance: dateNaissance(section.niveau),
-          genre: fille ? 'Fille' : 'Garçon', actif: true,
+          genre: fille ? 'Fille' : 'Garçon',
+          actif: true,
         };
       });
       await Eleve.insertMany(batch);
@@ -243,17 +355,28 @@ async function main(): Promise<void> {
     { email: DREN_EMAIL },
     {
       $set: {
-        email: DREN_EMAIL, passwordHash: pwd, roles: ['SUPERVISEUR_DRENA'],
-        ecoleId: 'drena-bouake-1', prenom: 'Direction', nom: 'Régionale',
-        scopeRegion: REGION, scopeIepp: null, smsOptIn: false, mfaSecret: null,
+        email: DREN_EMAIL,
+        passwordHash: pwd,
+        roles: ['SUPERVISEUR_DRENA'],
+        ecoleId: 'drena-bouake-1',
+        prenom: 'Direction',
+        nom: 'Régionale',
+        scopeRegion: REGION,
+        scopeIepp: null,
+        smsOptIn: false,
+        mfaSecret: null,
       },
     },
     { upsert: true },
   );
 
   console.log('✅  Seed « Bouaké 1 » terminé :', JSON.stringify(compteur));
-  console.log(`   IEPP distinctes : ${IEPP_CODES.length} · anomalies : sans-enseignant, sans-GPS, suréffectif, sans-élève`);
-  console.log(`   Compte : ${DREN_EMAIL} / ${DREN_PASSWORD} → scopeRegion « ${REGION} »`);
+  console.log(
+    `   IEPP distinctes : ${IEPP_CODES.length} · anomalies : sans-enseignant, sans-GPS, suréffectif, sans-élève`,
+  );
+  console.log(
+    `   Compte : ${DREN_EMAIL} / défini via DEMO_SEED_PASSWORD → scopeRegion « ${REGION} »`,
+  );
   await mongoose.disconnect();
 }
 

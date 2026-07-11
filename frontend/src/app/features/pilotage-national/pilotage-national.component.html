@@ -3,39 +3,43 @@
     <div class="tricolor-line" aria-hidden="true"><span></span><span></span><span></span></div>
 
     <div class="gov-utility">
-      <span>République de Côte d'Ivoire</span>
-      <span class="gov-utility__motto">Union · Discipline · Travail</span>
+      <span>{{ ts.t('pilotageNational.republiqueDeCoteD') }}</span>
+      <span class="gov-utility__motto">{{ ts.t('pilotageNational.unionDisciplineTravail') }}</span>
     </div>
 
     <div class="gov-header__main">
       <div class="gov-identity">
-        <div class="gov-monogram" aria-hidden="true"><span>CI</span></div>
+        <div class="gov-monogram" aria-hidden="true">
+          <span>{{ ts.t('pilotageNational.ci') }}</span>
+        </div>
         <div>
-          <p class="gov-kicker">Ministère de l'Éducation Nationale et de l'Alphabétisation</p>
-          <h1>Tableau de bord national de l'éducation</h1>
+          <p class="gov-kicker">{{ ts.t('pilotageNational.ministereDeLEducation') }}</p>
+          <h1>{{ ts.t('pilotageNational.tableauDeBordNational') }}</h1>
           <p class="gov-subtitle">
-            Pilotage consolidé des établissements connectés au système d'information Doniso.
+            {{ ts.t('pilotageNational.pilotageConsolideDesEtablissements') }}
           </p>
         </div>
       </div>
 
       <div class="gov-actions">
         <label class="ctrl ctrl--region">
-          <span>Périmètre</span>
+          <span>{{ ts.t('pilotageNational.perimetre') }}</span>
           <select
             [ngModel]="regionFilter()"
             (ngModelChange)="filtrerRegion($event || null)"
             [disabled]="loading() || regions().length === 0"
           >
-            <option [ngValue]="null">🇨🇮 National (toutes DRENA)</option>
+            <option [ngValue]="null">🇨🇮 {{ ts.t('pilotageNational.nationalToutesDrena') }}</option>
             @for (r of regions(); track r.region) {
-              <option [ngValue]="r.region">{{ r.region }} — {{ r.nbEcoles }} écoles</option>
+              <option [ngValue]="r.region">
+                {{ r.region }} — {{ r.nbEcoles }} {{ ts.t('pilotageNational.ecolesMot') }}
+              </option>
             }
           </select>
         </label>
 
         <label class="ctrl">
-          <span>Année</span>
+          <span>{{ ts.t('pilotageNational.annee') }}</span>
           <input
             type="text"
             [value]="anneeScol()"
@@ -51,81 +55,69 @@
           class="btn btn--ghost"
           type="button"
           (click)="exporterCsv()"
-          title="Export Excel/CSV"
+          [title]="ts.t('pilotageNational.exportExcelCsv')"
         >
-          <span aria-hidden="true">⤓</span> Excel
+          <span aria-hidden="true">⤓</span>{{ ts.t('pilotageNational.excel') }}
         </button>
         <button
           class="btn btn--solid"
           type="button"
           (click)="exporterPdf()"
-          title="Export PDF (impression)"
+          [title]="ts.t('pilotageNational.exportPdfImpression')"
         >
-          <span aria-hidden="true">🖨</span> PDF
+          <span aria-hidden="true">🖨</span>{{ ts.t('pilotageNational.pdf') }}
         </button>
       </div>
     </div>
 
     <div class="gov-header__footer">
-      <span class="status-chip"><i></i> Mode ministère</span>
+      <span class="status-chip"><i></i>{{ ts.t('pilotageNational.modeMinistere') }}</span>
       @if (regionFilter(); as f) {
-        <span class="scope-chip">
-          Périmètre : <strong>{{ f }}</strong>
+        <span class="scope-chip"
+          >{{ ts.t('pilotageNational.perimetre2') }}<strong>{{ f }}</strong>
           <button
             type="button"
             class="scope-chip__clear"
             (click)="filtrerRegion(null)"
-            aria-label="Revenir au national"
+            [attr.aria-label]="ts.t('pilotageNational.revenirAuNational')"
           >
             ✕
           </button>
         </span>
       } @else {
-        <span>Données nationales agrégées</span>
+        <span>{{ ts.t('pilotageNational.donneesNationalesAgregees') }}</span>
       }
     </div>
   </header>
 
-  <nav class="section-nav" aria-label="Navigation du tableau de bord">
+  <nav class="section-nav" [attr.aria-label]="ts.t('pilotageNational.navigationDuTableauDe')">
     @for (sec of sections; track sec) {
       <button
         type="button"
         [class.is-active]="activeSection() === sec"
         (click)="scrollToSection(sec)"
       >
-        {{
-          {
-            situation: 'Situation',
-            alertes: 'Alertes',
-            carte: 'Carte scolaire',
-            inclusion: 'Inclusion',
-            conformite: 'ARTCI',
-            couverture: 'Couverture',
-            demographie: 'Démographie',
-            resultats: 'Résultats',
-            finances: 'Finances',
-          }[sec]
-        }}
+        {{ ts.t('pilotageNational.onglets.' + sec) }}
       </button>
     }
   </nav>
 
-  <nav class="bilan-toolbar no-print" aria-label="Bilan sectoriel">
+  <nav class="bilan-toolbar no-print" [attr.aria-label]="ts.t('pilotageNational.bilanSectoriel')">
     <div class="bilan-switch">
       <button type="button" [class.is-active]="vue() === 'dashboard'" (click)="ouvrirDashboard()">
-        🛰️ Tableau de bord
+        🛰️ {{ ts.t('pilotageNational.tableauDeBord') }}
       </button>
       <button type="button" [class.is-active]="vue() === 'bilan'" (click)="ouvrirBilan()">
-        📄 Bilan sectoriel
+        📄 {{ ts.t('pilotageNational.bilanSectoriel2') }}
       </button>
     </div>
     <div class="bilan-actions">
-      <label>
-        Période
-        <select [value]="periode()" (change)="periode.set($any($event.target).value)">
-          <option value="annuel">Annuel</option>
-          <option value="semestre_1">Semestre 1</option>
-          <option value="semestre_2">Semestre 2</option>
+      <label
+        >{{ ts.t('pilotageNational.periode')
+        }}<select [value]="periode()" (change)="periode.set($any($event.target).value)">
+          <option value="annuel">{{ ts.t('pilotageNational.annuel') }}</option>
+          <option value="semestre_1">{{ ts.t('pilotageNational.semestre1') }}</option>
+          <option value="semestre_2">{{ ts.t('pilotageNational.semestre2') }}</option>
         </select>
       </label>
       <button
@@ -136,7 +128,9 @@
       >
         {{ exportEnCours() ? 'Export…' : '⬇️ Excel' }}
       </button>
-      <button type="button" class="btn-print" (click)="imprimerBilan()">🖨️ Imprimer / PDF</button>
+      <button type="button" class="btn-print" (click)="imprimerBilan()">
+        🖨️ {{ ts.t('pilotageNational.imprimerPdf') }}
+      </button>
     </div>
   </nav>
 
@@ -154,13 +148,12 @@
             </div>
             <div class="bilan-entete__top">
               <div>
-                <p class="bilan-republique">
-                  République de Côte d’Ivoire — Ministère de l’Éducation Nationale et de
-                  l’Alphabétisation
-                </p>
-                <h1>{{ periodeLabel() }} — Année scolaire {{ anneeScol() }}</h1>
+                <p class="bilan-republique">{{ ts.t('pilotageNational.republiqueDeCoteD2') }}</p>
+                <h1>
+                  {{ periodeLabel() }} — {{ ts.t('bulletin.anneeScolaireLabel') }} {{ anneeScol() }}
+                </h1>
                 <p class="bilan-meta">
-                  Volets sectoriels PND / PIP — synthèse DESPS · Édité le
+                  {{ ts.t('pilotageNational.voletsSectoriels') }}
                   {{ bilanGenereLe() | date: 'longDate' }}
                 </p>
               </div>
@@ -168,60 +161,64 @@
           </header>
 
           <section class="bilan-bloc">
-            <h2>1. Synthèse sectorielle</h2>
+            <h2>{{ ts.t('pilotageNational.1SyntheseSectorielle') }}</h2>
             <div class="bilan-kpis">
               <div>
-                <span>Établissements</span
+                <span>{{ ts.t('pilotageNational.etablissements') }}</span
                 ><strong>{{ s.couverture.totalEcoles | number: '1.0-0' }}</strong>
               </div>
               <div>
-                <span>Régions couvertes</span><strong>{{ s.couverture.parRegion.length }}</strong>
+                <span>{{ ts.t('pilotageNational.regionsCouvertes') }}</span
+                ><strong>{{ s.couverture.parRegion.length }}</strong>
               </div>
               <div>
-                <span>Élèves</span
+                <span>{{ ts.t('pilotageNational.eleves') }}</span
                 ><strong>{{ s.demographie.totalEleves | number: '1.0-0' }}</strong>
               </div>
               <div>
-                <span>Filles</span><strong>{{ s.demographie.tauxFilles }} %</strong>
+                <span>{{ ts.t('pilotageNational.filles') }}</span
+                ><strong>{{ s.demographie.tauxFilles }} %</strong>
               </div>
               <div>
-                <span>Enseignants</span
+                <span>{{ ts.t('pilotageNational.enseignants') }}</span
                 ><strong>{{ s.demographie.totalEnseignants | number: '1.0-0' }}</strong>
                 @if (s.demographie.enseignantsNonRattaches > 0) {
                   <span class="kpi-note"
-                    >dont {{ s.demographie.enseignantsNonRattaches | number: '1.0-0' }} non
-                    rattachés à une école</span
+                    >{{ ts.t('pilotageNational.dont') }}
+                    {{ s.demographie.enseignantsNonRattaches | number: '1.0-0' }}
+                    {{ ts.t('pilotageNational.nonRattaches') }}</span
                   >
                 }
               </div>
               <div>
-                <span>Ratio élèves / ens.</span
+                <span>{{ ts.t('pilotageNational.ratioElevesEns') }}</span
                 ><strong>{{ s.demographie.ratioGlobal ?? '—' }}</strong>
               </div>
               <div>
-                <span>Recouvrement</span><strong>{{ s.financier.tauxRecouvrement }} %</strong>
+                <span>{{ ts.t('pilotageNational.recouvrement') }}</span
+                ><strong>{{ s.financier.tauxRecouvrement }} %</strong>
               </div>
             </div>
           </section>
 
           <section class="bilan-bloc">
-            <h2>2. Démographie &amp; équité par cycle</h2>
+            <h2>{{ ts.t('pilotageNational.2DemographieAmpEquite') }}</h2>
             <div class="bilan-table-wrap">
               <table class="bilan-table">
                 <thead>
                   <tr>
-                    <th>Cycle</th>
-                    <th>Élèves</th>
-                    <th>Part</th>
-                    <th title="Ratio élèves / enseignant titulaire (approché au collège/lycée)">
-                      Ratio él./ens.
+                    <th>{{ ts.t('pilotageNational.cycle') }}</th>
+                    <th>{{ ts.t('pilotageNational.eleves2') }}</th>
+                    <th>{{ ts.t('pilotageNational.part') }}</th>
+                    <th [title]="ts.t('pilotageNational.ratioElevesEnseignantTitulaire')">
+                      {{ ts.t('pilotageNational.ratioElEns') }}
                     </th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (c of s.demographie.parCycle; track c.cycle) {
                     <tr>
-                      <td>{{ cycleLabel[c.cycle] ?? c.cycle }}</td>
+                      <td>{{ cycleLabel(c.cycle) }}</td>
                       <td>{{ c.nbEleves | number: '1.0-0' }}</td>
                       <td>
                         {{
@@ -239,7 +236,7 @@
                 </tbody>
                 <tfoot>
                   <tr>
-                    <td>Total — parité filles</td>
+                    <td>{{ ts.t('pilotageNational.totalPariteFilles') }}</td>
                     <td>{{ s.demographie.totalEleves | number: '1.0-0' }}</td>
                     <td>{{ s.demographie.tauxFilles }} % F</td>
                     <td>{{ s.demographie.ratioGlobal ?? '—' }}</td>
@@ -250,19 +247,19 @@
           </section>
 
           <section class="bilan-bloc">
-            <h2>3. Couverture du réseau (par type)</h2>
+            <h2>{{ ts.t('pilotageNational.3CouvertureDuReseau') }}</h2>
             <div class="bilan-table-wrap">
               <table class="bilan-table">
                 <thead>
                   <tr>
-                    <th>Type d’établissement</th>
-                    <th>Nombre</th>
+                    <th>{{ ts.t('pilotageNational.typeDEtablissement') }}</th>
+                    <th>{{ ts.t('pilotageNational.nombre') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (t of s.couverture.parType; track t.type) {
                     <tr>
-                      <td>{{ typeLabel[t.type] ?? t.type }}</td>
+                      <td>{{ typeLabel(t.type) }}</td>
                       <td>{{ t.count | number: '1.0-0' }}</td>
                     </tr>
                   }
@@ -272,15 +269,15 @@
           </section>
 
           <section class="bilan-bloc">
-            <h2>4. Résultats académiques</h2>
+            <h2>{{ ts.t('pilotageNational.4ResultatsAcademiques') }}</h2>
             @if (s.resultats.parMatiere.length > 0) {
               <div class="bilan-table-wrap">
                 <table class="bilan-table">
                   <thead>
                     <tr>
-                      <th>Matière</th>
-                      <th>Moyenne /20</th>
-                      <th>Notes</th>
+                      <th>{{ ts.t('pilotageNational.matiere') }}</th>
+                      <th>{{ ts.t('pilotageNational.moyenne20') }}</th>
+                      <th>{{ ts.t('pilotageNational.notes') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -295,31 +292,34 @@
                 </table>
               </div>
             } @else {
-              <p>Aucune donnée de résultats disponible pour {{ anneeScol() }}.</p>
+              <p>{{ ts.t('pilotageNational.aucuneDonneeResultats') }} {{ anneeScol() }}.</p>
             }
           </section>
 
           <section class="bilan-bloc">
-            <h2>5. Flux financiers (recouvrement)</h2>
+            <h2>{{ ts.t('pilotageNational.5FluxFinanciersRecouvrement') }}</h2>
             <ul class="bilan-liste">
               <li>
-                Total dû : <strong>{{ formatFcfa(s.financier.totalDu) }}</strong>
+                {{ ts.t('pilotageNational.totalDu')
+                }}<strong>{{ formatFcfa(s.financier.totalDu) }}</strong>
               </li>
               <li>
-                Total encaissé : <strong>{{ formatFcfa(s.financier.totalEncaisse) }}</strong>
+                {{ ts.t('pilotageNational.totalEncaisse')
+                }}<strong>{{ formatFcfa(s.financier.totalEncaisse) }}</strong>
               </li>
               <li>
-                Taux de recouvrement : <strong>{{ s.financier.tauxRecouvrement }} %</strong>
+                {{ ts.t('pilotageNational.tauxDeRecouvrement')
+                }}<strong>{{ s.financier.tauxRecouvrement }} %</strong>
               </li>
             </ul>
           </section>
 
           <footer class="bilan-signature">
             <div>
-              <span>Pour la DESPS</span
-              ><em>Directeur des Stratégies, de la Planification et des Statistiques</em>
+              <span>{{ ts.t('pilotageNational.pourLaDesps') }}</span
+              ><em>{{ ts.t('pilotageNational.directeurDesStrategiesDe') }}</em>
             </div>
-            <div class="bilan-cachet">Signature &amp; cachet</div>
+            <div class="bilan-cachet">{{ ts.t('pilotageNational.signatureAmpCachet') }}</div>
           </footer>
         </article>
       } @else {
@@ -334,20 +334,21 @@
                 <span class="exec-pulse__verdict">
                   {{
                     p.tone === 'critique'
-                      ? 'Intervention requise'
+                      ? ts.t('pilotageNational.interventionRequise')
                       : p.tone === 'vigilance'
-                        ? 'Sous surveillance'
-                        : 'Réseau conforme'
+                        ? ts.t('pilotageNational.sousSurveillance')
+                        : ts.t('pilotageNational.reseauConforme')
                   }}
                 </span>
               </div>
               <div class="exec-pulse__stats">
                 <span class="pulse-stat">
-                  <strong>{{ p.nbRegions }}</strong> DRENA
-                </span>
+                  <strong>{{ p.nbRegions }}</strong> {{ ts.t('pilotageNational.drena') }}</span
+                >
                 <span class="pulse-stat" [class.is-alert]="p.nbRegionsEnAlerte > 0">
-                  <strong>{{ p.nbRegionsEnAlerte }}</strong> sous alerte
-                </span>
+                  <strong>{{ p.nbRegionsEnAlerte }}</strong>
+                  {{ ts.t('pilotageNational.sousAlerte') }}</span
+                >
                 <span class="pulse-stat" [class.is-critical]="p.nbAlertesCritiques > 0">
                   <strong>{{ p.nbAlertesCritiques }}</strong> critique{{
                     p.nbAlertesCritiques > 1 ? 's' : ''
@@ -355,30 +356,34 @@
                 </span>
                 @if (p.tauxRecouvrement !== null) {
                   <span class="pulse-stat">
-                    <strong>{{ p.tauxRecouvrement }} %</strong> recouvrement
-                  </span>
+                    <strong>{{ p.tauxRecouvrement }} %</strong>
+                    {{ ts.t('pilotageNational.recouvrement2') }}</span
+                  >
                 }
                 <span class="pulse-stat" [class.is-warn]="p.nbSousParite > 0">
-                  <strong>{{ p.nbSousParite }}</strong> sous seuil parité
-                </span>
+                  <strong>{{ p.nbSousParite }}</strong>
+                  {{ ts.t('pilotageNational.sousSeuilParite') }}</span
+                >
               </div>
             </div>
           }
           <div>
-            <p class="section-eyebrow">Situation nationale consolidée</p>
-            <h2>Vue exécutive du réseau éducatif</h2>
-            <p>
-              Les indicateurs présentés ci-dessous facilitent le suivi territorial, pédagogique et
-              financier pour l'année scolaire {{ anneeScol() }}.
+            <p class="section-eyebrow">
+              {{ ts.t('pilotageNational.situationNationaleConsolidee') }}
             </p>
+            <h2>{{ ts.t('pilotageNational.vueExecutiveDuReseau') }}</h2>
+            <p>{{ ts.t('pilotageNational.lesIndicateursFacilitent') }} {{ anneeScol() }}.</p>
           </div>
 
           @if (kpis(); as k) {
-            <section class="kpi-strip" aria-label="Indicateurs prioritaires">
+            <section
+              class="kpi-strip"
+              [attr.aria-label]="ts.t('pilotageNational.indicateursPrioritaires')"
+            >
               <article class="kpi">
-                <span class="kpi-code">ETB</span>
+                <span class="kpi-code">{{ ts.t('pilotageNational.etb') }}</span>
                 <div>
-                  <span class="kpi-label">Établissements</span
+                  <span class="kpi-label">{{ ts.t('pilotageNational.etablissements2') }}</span
                   ><strong>{{ formatCompact(k.nbEcoles) }}</strong>
                   @if (kpiContexte(); as ctx) {
                     <span class="kpi-delta kpi-delta--share"
@@ -388,9 +393,9 @@
                 </div>
               </article>
               <article class="kpi">
-                <span class="kpi-code">ELV</span>
+                <span class="kpi-code">{{ ts.t('pilotageNational.elv') }}</span>
                 <div>
-                  <span class="kpi-label">Élèves</span
+                  <span class="kpi-label">{{ ts.t('pilotageNational.eleves3') }}</span
                   ><strong>{{ formatCompact(k.nbEleves) }}</strong>
                   @if (kpiContexte(); as ctx) {
                     <span class="kpi-delta kpi-delta--share"
@@ -400,9 +405,9 @@
                 </div>
               </article>
               <article class="kpi">
-                <span class="kpi-code">ENS</span>
+                <span class="kpi-code">{{ ts.t('pilotageNational.ens') }}</span>
                 <div>
-                  <span class="kpi-label">Enseignants</span
+                  <span class="kpi-label">{{ ts.t('pilotageNational.enseignants2') }}</span
                   ><strong>{{ formatCompact(k.nbEnseignants) }}</strong>
                   @if (kpiContexte(); as ctx) {
                     <span class="kpi-delta kpi-delta--share"
@@ -412,42 +417,45 @@
                 </div>
               </article>
               <article class="kpi">
-                <span class="kpi-code">RAT</span>
+                <span class="kpi-code">{{ ts.t('pilotageNational.rat') }}</span>
                 <div>
-                  <span class="kpi-label">Ratio élèves/maître</span
+                  <span class="kpi-label">{{ ts.t('pilotageNational.ratioElevesMaitre') }}</span
                   ><strong>{{ k.ratio ?? '—' }}</strong>
                   @if (kpiContexte(); as ctx) {
                     @if (ctx.ratioDelta !== null) {
                       <span class="kpi-delta" [attr.data-sens]="sensEcart(ctx.ratioDelta, true)"
-                        >{{ signe(ctx.ratioDelta) }} <small>vs nat.</small></span
+                        >{{ signe(ctx.ratioDelta) }}
+                        <small>{{ ts.t('pilotageNational.vsNat') }}</small></span
                       >
                     }
                   }
                 </div>
               </article>
               <article class="kpi">
-                <span class="kpi-code">PAR</span>
+                <span class="kpi-code">{{ ts.t('pilotageNational.par') }}</span>
                 <div>
-                  <span class="kpi-label">Parité filles</span
+                  <span class="kpi-label">{{ ts.t('pilotageNational.pariteFilles') }}</span
                   ><strong>{{ k.tauxFilles ?? '—' }}<small>%</small></strong>
                   @if (kpiContexte(); as ctx) {
                     @if (ctx.fillesDelta !== null) {
                       <span class="kpi-delta" [attr.data-sens]="sensEcart(ctx.fillesDelta)"
-                        >{{ signe(ctx.fillesDelta) }} <small>vs nat.</small></span
+                        >{{ signe(ctx.fillesDelta) }}
+                        <small>{{ ts.t('pilotageNational.vsNat2') }}</small></span
                       >
                     }
                   }
                 </div>
               </article>
               <article class="kpi">
-                <span class="kpi-code">REC</span>
+                <span class="kpi-code">{{ ts.t('pilotageNational.rec') }}</span>
                 <div>
-                  <span class="kpi-label">Recouvrement</span
+                  <span class="kpi-label">{{ ts.t('pilotageNational.recouvrement3') }}</span
                   ><strong>{{ k.tauxRecouvrement ?? '—' }}<small>%</small></strong>
                   @if (kpiContexte(); as ctx) {
                     @if (ctx.recouvrementDelta !== null) {
                       <span class="kpi-delta" [attr.data-sens]="sensEcart(ctx.recouvrementDelta)"
-                        >{{ signe(ctx.recouvrementDelta) }} <small>vs nat.</small></span
+                        >{{ signe(ctx.recouvrementDelta) }}
+                        <small>{{ ts.t('pilotageNational.vsNat3') }}</small></span
                       >
                     }
                   }
@@ -455,9 +463,10 @@
               </article>
               @if (k.moyenne !== null) {
                 <article class="kpi">
-                  <span class="kpi-code">MOY</span>
+                  <span class="kpi-code">{{ ts.t('pilotageNational.moy') }}</span>
                   <div>
-                    <span class="kpi-label">Moyenne /20</span><strong>{{ k.moyenne }}</strong>
+                    <span class="kpi-label">{{ ts.t('pilotageNational.moyenne202') }}</span
+                    ><strong>{{ k.moyenne }}</strong>
                   </div>
                 </article>
               }
@@ -470,15 +479,15 @@
           <header class="section-heading">
             <span class="section-number">!</span>
             <div>
-              <p class="section-eyebrow">Pilotage par exception</p>
-              <h2>Alertes &amp; priorités d'action</h2>
-              <p>Circonscriptions nécessitant une intervention, classées par criticité.</p>
+              <p class="section-eyebrow">{{ ts.t('pilotageNational.pilotageParException') }}</p>
+              <h2>{{ ts.t('pilotageNational.alertesAmpPrioritesD') }}</h2>
+              <p>{{ ts.t('pilotageNational.circonscriptionsNecessitantUneIntervention') }}</p>
             </div>
           </header>
 
           @if (alerteStats().length === 0) {
             <div class="empty-good">
-              <span aria-hidden="true">✓</span> Aucune alerte sur le périmètre sélectionné.
+              <span aria-hidden="true">✓</span>{{ ts.t('pilotageNational.aucuneAlerteSurLe') }}
             </div>
           } @else {
             <div class="alerte-tiles">
@@ -494,10 +503,10 @@
               <table class="data-table data-table--dense">
                 <thead>
                   <tr>
-                    <th>Sév.</th>
-                    <th>DRENA</th>
-                    <th>Alerte</th>
-                    <th class="num">Action</th>
+                    <th>{{ ts.t('pilotageNational.sev') }}</th>
+                    <th>{{ ts.t('pilotageNational.drena2') }}</th>
+                    <th>{{ ts.t('pilotageNational.alerte') }}</th>
+                    <th class="num">{{ ts.t('pilotageNational.action') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -514,7 +523,7 @@
                           class="btn btn--mini"
                           (click)="explorerRegion(item.region)"
                         >
-                          Explorer →
+                          {{ ts.t('pilotageNational.explorer') }}
                         </button>
                       </td>
                     </tr>
@@ -530,9 +539,9 @@
           <header class="section-heading">
             <span class="section-number">▢</span>
             <div>
-              <p class="section-eyebrow">Accès rapide territorial</p>
-              <h2>Circonscriptions régionales (DRENA)</h2>
-              <p>Sélectionnez une région pour re-scoper le tableau, ou explorez-la sur la carte.</p>
+              <p class="section-eyebrow">{{ ts.t('pilotageNational.accesRapideTerritorial') }}</p>
+              <h2>{{ ts.t('pilotageNational.circonscriptionsRegionalesDrena') }}</h2>
+              <p>{{ ts.t('pilotageNational.selectionnezUneRegionPour') }}</p>
             </div>
           </header>
           <div class="region-grid">
@@ -545,8 +554,13 @@
               >
                 <span class="region-card__name">{{ r.region }}</span>
                 <span class="region-card__metrics">
-                  <span>{{ r.nbEcoles }} <small>écoles</small></span>
-                  <span>{{ formatCompact(r.nbEleves) }} <small>élèves</small></span>
+                  <span
+                    >{{ r.nbEcoles }} <small>{{ ts.t('pilotageNational.ecoles') }}</small></span
+                  >
+                  <span
+                    >{{ formatCompact(r.nbEleves) }}
+                    <small>{{ ts.t('pilotageNational.eleves4') }}</small></span
+                  >
                 </span>
                 @if (r.alertes.length > 0) {
                   <span class="region-card__alert">{{ r.alertes.length }} ⚠</span>
@@ -556,39 +570,44 @@
           </div>
 
           <div class="ranking-head">
-            <h3>Classement comparatif des DRENA</h3>
-            <p>
-              Cliquez un en-tête pour trier · une ligne pour re-scoper le tableau. Cellules colorées
-              par seuil (vert = conforme, orange = vigilance, rouge = critique).
-            </p>
+            <h3>{{ ts.t('pilotageNational.classementComparatifDesDrena') }}</h3>
+            <p>{{ ts.t('pilotageNational.cliquezUnEnTete') }}</p>
           </div>
           <div class="table-scroll">
             <table class="data-table data-table--rank">
               <thead>
                 <tr>
                   <th class="sortable" (click)="trier('region')">
-                    DRENA <span class="sort-ind">{{ triIndicateur('region') }}</span>
+                    {{ ts.t('pilotageNational.drena3')
+                    }}<span class="sort-ind">{{ triIndicateur('region') }}</span>
                   </th>
                   <th class="num sortable" (click)="trier('nbEcoles')">
-                    Écoles <span class="sort-ind">{{ triIndicateur('nbEcoles') }}</span>
+                    {{ ts.t('pilotageNational.ecoles2')
+                    }}<span class="sort-ind">{{ triIndicateur('nbEcoles') }}</span>
                   </th>
                   <th class="num sortable" (click)="trier('nbEleves')">
-                    Élèves <span class="sort-ind">{{ triIndicateur('nbEleves') }}</span>
+                    {{ ts.t('pilotageNational.eleves5')
+                    }}<span class="sort-ind">{{ triIndicateur('nbEleves') }}</span>
                   </th>
                   <th class="num sortable" (click)="trier('tauxFilles')">
-                    Filles <span class="sort-ind">{{ triIndicateur('tauxFilles') }}</span>
+                    {{ ts.t('pilotageNational.filles2')
+                    }}<span class="sort-ind">{{ triIndicateur('tauxFilles') }}</span>
                   </th>
                   <th class="num sortable" (click)="trier('ratioElevesEnseignant')">
-                    Ratio <span class="sort-ind">{{ triIndicateur('ratioElevesEnseignant') }}</span>
+                    {{ ts.t('pilotageNational.ratio')
+                    }}<span class="sort-ind">{{ triIndicateur('ratioElevesEnseignant') }}</span>
                   </th>
                   <th class="num sortable" (click)="trier('moyenneAcademique')">
-                    Moy./20 <span class="sort-ind">{{ triIndicateur('moyenneAcademique') }}</span>
+                    {{ ts.t('pilotageNational.moy20')
+                    }}<span class="sort-ind">{{ triIndicateur('moyenneAcademique') }}</span>
                   </th>
                   <th class="num sortable" (click)="trier('tauxRecouvrement')">
-                    Recouvr. <span class="sort-ind">{{ triIndicateur('tauxRecouvrement') }}</span>
+                    {{ ts.t('pilotageNational.recouvr')
+                    }}<span class="sort-ind">{{ triIndicateur('tauxRecouvrement') }}</span>
                   </th>
                   <th class="num sortable" (click)="trier('alertes')">
-                    Alertes <span class="sort-ind">{{ triIndicateur('alertes') }}</span>
+                    {{ ts.t('pilotageNational.alertes')
+                    }}<span class="sort-ind">{{ triIndicateur('alertes') }}</span>
                   </th>
                 </tr>
               </thead>
@@ -633,9 +652,9 @@
           <header class="section-heading">
             <span class="section-number">01</span>
             <div>
-              <p class="section-eyebrow">Maillage territorial</p>
-              <h2>Carte scolaire nationale</h2>
-              <p>Localisation, couverture et contrôle des établissements sur le territoire.</p>
+              <p class="section-eyebrow">{{ ts.t('pilotageNational.maillageTerritorial') }}</p>
+              <h2>{{ ts.t('pilotageNational.carteScolaireNationale') }}</h2>
+              <p>{{ ts.t('pilotageNational.localisationCouvertureEtControle') }}</p>
             </div>
           </header>
           <app-carte-scolaire />
@@ -646,9 +665,9 @@
           <header class="section-heading">
             <span class="section-number">02</span>
             <div>
-              <p class="section-eyebrow">Équité et protection</p>
-              <h2>Inclusion et vulnérabilité</h2>
-              <p>Suivi agrégé des élèves nécessitant un accompagnement spécifique.</p>
+              <p class="section-eyebrow">{{ ts.t('pilotageNational.equiteEtProtection') }}</p>
+              <h2>{{ ts.t('pilotageNational.inclusionEtVulnerabilite') }}</h2>
+              <p>{{ ts.t('pilotageNational.suiviAgregeDesEleves') }}</p>
             </div>
           </header>
           <app-inclusion-national />
@@ -660,9 +679,11 @@
             <header class="section-heading">
               <span class="section-number">03</span>
               <div>
-                <p class="section-eyebrow">Protection des données des mineurs</p>
-                <h2>Pré-audit conformité ARTCI</h2>
-                <p>Indicateurs agrégés non nominatifs pour cadrer le pilote Doniso avec l'ARTCI.</p>
+                <p class="section-eyebrow">
+                  {{ ts.t('pilotageNational.protectionDesDonneesDes') }}
+                </p>
+                <h2>{{ ts.t('pilotageNational.preAuditConformiteArtci') }}</h2>
+                <p>{{ ts.t('pilotageNational.indicateursAgregesNonNominatifs') }}</p>
               </div>
             </header>
 
@@ -672,17 +693,19 @@
                 <strong>{{ c.statut.regime }}</strong>
                 <p>Certification : {{ c.statut.certification }}</p>
               </div>
-              <div class="artci-status__stamp">ARTCI</div>
+              <div class="artci-status__stamp">{{ ts.t('pilotageNational.artci') }}</div>
             </div>
 
             <div class="artci-grid">
               <article class="artci-card artci-card--primary">
-                <span class="artci-card__code">CONS</span>
-                <h3>Consentements image</h3>
+                <span class="artci-card__code">{{ ts.t('pilotageNational.cons') }}</span>
+                <h3>{{ ts.t('pilotageNational.consentementsImage') }}</h3>
                 <strong>{{ c.consentements.tauxDocumentation }}<small>%</small></strong>
                 <p>
-                  {{ c.consentements.documentes | number: '1.0-0' }} dossiers documentés sur
-                  {{ c.consentements.totalEleves | number: '1.0-0' }} élèves actifs.
+                  {{ c.consentements.documentes | number: '1.0-0' }}
+                  {{ ts.t('pilotageNational.dossiersDocumentesSur') }}
+                  {{ c.consentements.totalEleves | number: '1.0-0' }}
+                  {{ ts.t('pilotageNational.elevesActifs') }}.
                 </p>
                 <div class="artci-meter" aria-hidden="true">
                   <span [style.width.%]="c.consentements.tauxDocumentation"></span>
@@ -690,41 +713,46 @@
               </article>
 
               <article class="artci-card">
-                <span class="artci-card__code">DROITS</span>
-                <h3>Droits des personnes</h3>
+                <span class="artci-card__code">{{ ts.t('pilotageNational.droits') }}</span>
+                <h3>{{ ts.t('pilotageNational.droitsDesPersonnes') }}</h3>
                 <ul>
                   <li>
-                    <strong>{{ c.droitsPersonnes.exports30j }}</strong> exports / portabilité
+                    <strong>{{ c.droitsPersonnes.exports30j }}</strong>
+                    {{ ts.t('pilotageNational.exportsPortabilite') }}
                   </li>
                   <li>
-                    <strong>{{ c.droitsPersonnes.effacements30j }}</strong> effacements tracés
+                    <strong>{{ c.droitsPersonnes.effacements30j }}</strong>
+                    {{ ts.t('pilotageNational.effacementsTraces') }}
                   </li>
                   <li>
-                    <strong>{{ c.droitsPersonnes.operationsConsentement30j }}</strong> opérations
-                    consentement
+                    <strong>{{ c.droitsPersonnes.operationsConsentement30j }}</strong>
+                    {{ ts.t('pilotageNational.operationsConsentement') }}
                   </li>
                 </ul>
               </article>
 
               <article class="artci-card">
-                <span class="artci-card__code">AUDIT</span>
-                <h3>Journal DISI</h3>
+                <span class="artci-card__code">{{ ts.t('pilotageNational.audit') }}</span>
+                <h3>{{ ts.t('pilotageNational.journalDisi') }}</h3>
                 <ul>
                   <li>
-                    <strong>{{ c.audit.total30j }}</strong> événements en 30 jours
+                    <strong>{{ c.audit.total30j }}</strong>
+                    {{ ts.t('pilotageNational.evenementsEn30Jours') }}
                   </li>
                   <li>
-                    <strong>{{ c.audit.disi30j }}</strong> actions sensibles DISI
+                    <strong>{{ c.audit.disi30j }}</strong>
+                    {{ ts.t('pilotageNational.actionsSensiblesDisi') }}
                   </li>
                   <li>
-                    <strong>{{ c.audit.accesSante30j }}</strong> accès santé tracés
+                    <strong>{{ c.audit.accesSante30j }}</strong>
+                    {{ ts.t('pilotageNational.accesSanteTraces') }}
                   </li>
                 </ul>
               </article>
 
               <article class="artci-card">
-                <span class="artci-card__code">MFA</span>
-                <h3>Accès privilégiés</h3>
+                <span class="artci-card__code">{{ ts.t('pilotageNational.mfa') }}</span>
+                <h3>{{ ts.t('pilotageNational.accesPrivilegies') }}</h3>
                 <strong>{{ c.accesPrivilegies.tauxMfa }}<small>%</small></strong>
                 <p>
                   {{ c.accesPrivilegies.mfaActif }}/{{ c.accesPrivilegies.comptes }} comptes
@@ -733,22 +761,22 @@
               </article>
 
               <article class="artci-card">
-                <span class="artci-card__code">SANTÉ</span>
-                <h3>Données sensibles</h3>
+                <span class="artci-card__code">{{ ts.t('pilotageNational.sante') }}</span>
+                <h3>{{ ts.t('pilotageNational.donneesSensibles') }}</h3>
                 <strong>{{ c.donneesSensibles.elevesAvecSante | number: '1.0-0' }}</strong>
                 <p>{{ c.donneesSensibles.mesure }}</p>
               </article>
 
               <article class="artci-card">
-                <span class="artci-card__code">DATA</span>
-                <h3>Résidence des données</h3>
+                <span class="artci-card__code">{{ ts.t('pilotageNational.data') }}</span>
+                <h3>{{ ts.t('pilotageNational.residenceDesDonnees') }}</h3>
                 <strong>{{ c.residenceDonnees.statut }}</strong>
                 <p>{{ c.residenceDonnees.engagement }}</p>
               </article>
             </div>
 
             <div class="artci-followup">
-              <h3>Points de cadrage à valider avec l'ARTCI</h3>
+              <h3>{{ ts.t('pilotageNational.pointsDeCadrageA') }}</h3>
               <ol>
                 @for (point of c.pointsCadrage; track point) {
                   <li>{{ point }}</li>
@@ -763,15 +791,15 @@
           <header class="section-heading">
             <span class="section-number">04</span>
             <div>
-              <p class="section-eyebrow">Déploiement Doniso</p>
-              <h2>Couverture nationale et raccordement</h2>
-              <p>État de connexion des établissements et progression de l'adoption numérique.</p>
+              <p class="section-eyebrow">{{ ts.t('pilotageNational.deploiementDoniso') }}</p>
+              <h2>{{ ts.t('pilotageNational.couvertureNationaleEtRaccordement') }}</h2>
+              <p>{{ ts.t('pilotageNational.etatDeConnexionDes') }}</p>
             </div>
           </header>
 
           <div class="grid-2">
             <article class="card">
-              <h3>Statut des établissements</h3>
+              <h3>{{ ts.t('pilotageNational.statutDesEtablissements') }}</h3>
               <div class="legend-row">
                 @for (st of ['active', 'trial', 'suspended']; track st) {
                   <div
@@ -781,24 +809,24 @@
                     [class.legend-pill--suspended]="st === 'suspended'"
                   >
                     <span class="legend-dot"></span>
-                    {{ statutLabel[st] }} : <strong>{{ s.couverture.parStatut[st] ?? 0 }}</strong>
+                    {{ statutLabel(st) }} : <strong>{{ s.couverture.parStatut[st] ?? 0 }}</strong>
                   </div>
                 }
               </div>
 
-              <h4 class="sub">Répartition par type d'établissement</h4>
+              <h4 class="sub">{{ ts.t('pilotageNational.repartitionParTypeD') }}</h4>
               <div class="table-scroll">
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th>Type</th>
-                      <th class="num">Nombre</th>
+                      <th>{{ ts.t('pilotageNational.type') }}</th>
+                      <th class="num">{{ ts.t('pilotageNational.nombre2') }}</th>
                     </tr>
                   </thead>
                   <tbody>
                     @for (t of s.couverture.parType; track t.type) {
                       <tr>
-                        <td>{{ typeLabel[t.type] ?? t.type }}</td>
+                        <td>{{ typeLabel(t.type) }}</td>
                         <td class="num">{{ t.count }}</td>
                       </tr>
                     }
@@ -808,7 +836,7 @@
             </article>
 
             <article class="card">
-              <h3>Répartition par région DRENA</h3>
+              <h3>{{ ts.t('pilotageNational.repartitionParRegionDrena') }}</h3>
               <div class="bar-list">
                 @for (r of s.couverture.parRegion; track r.region) {
                   <button
@@ -832,9 +860,9 @@
           </div>
 
           <article class="card">
-            <h3>Raccordement mensuel des établissements</h3>
+            <h3>{{ ts.t('pilotageNational.raccordementMensuelDesEtablissements') }}</h3>
             @if (s.couverture.adoption.length === 0) {
-              <p class="muted">Aucune donnée de raccordement disponible.</p>
+              <p class="muted">{{ ts.t('pilotageNational.aucuneDonneeDeRaccordement') }}</p>
             } @else {
               <div class="adoption-chart">
                 @for (a of s.couverture.adoption; track a.mois) {
@@ -842,7 +870,7 @@
                     <div
                       class="adoption-fill"
                       [style.height.%]="(a.count / maxAdoption()) * 100"
-                      [attr.title]="a.count + ' écoles'"
+                      [attr.title]="a.count + ' ' + ts.t('pilotageNational.ecolesMot')"
                     ></div>
                     <span class="adoption-label">{{ formatMois(a.mois) }}</span>
                     <strong class="adoption-value">{{ a.count }}</strong>
@@ -858,27 +886,27 @@
           <header class="section-heading">
             <span class="section-number">05</span>
             <div>
-              <p class="section-eyebrow">Effectifs et parité</p>
-              <h2>Démographie scolaire</h2>
-              <p>
-                Lecture nationale des effectifs par cycle et suivi de l'équilibre filles-garçons.
-              </p>
+              <p class="section-eyebrow">{{ ts.t('pilotageNational.effectifsEtParite') }}</p>
+              <h2>{{ ts.t('pilotageNational.demographieScolaire') }}</h2>
+              <p>{{ ts.t('pilotageNational.lectureNationaleDesEffectifs') }}</p>
             </div>
           </header>
 
           <article class="card">
-            <h3>Effectifs par cycle d'enseignement</h3>
+            <h3>{{ ts.t('pilotageNational.effectifsParCycleD') }}</h3>
             @if (s.demographie.totalEleves > 0) {
-              <div class="cycle-stack" role="img" aria-label="Répartition des effectifs par cycle">
+              <div
+                class="cycle-stack"
+                role="img"
+                [attr.aria-label]="ts.t('pilotageNational.repartitionDesEffectifsPar')"
+              >
                 @for (c of s.demographie.parCycle; track c.cycle) {
                   @if (c.nbEleves > 0) {
                     <div
                       class="cycle-seg"
                       [style.flex]="c.nbEleves"
                       [style.background]="cycleColor(c.cycle)"
-                      [attr.title]="
-                        (cycleLabel[c.cycle] ?? c.cycle) + ' — ' + formatCompact(c.nbEleves)
-                      "
+                      [attr.title]="cycleLabel(c.cycle) + ' — ' + formatCompact(c.nbEleves)"
                     >
                       <span
                         >{{ ((c.nbEleves / s.demographie.totalEleves) * 100).toFixed(0) }}%</span
@@ -890,8 +918,7 @@
               <div class="cycle-legend">
                 @for (c of s.demographie.parCycle; track c.cycle) {
                   <span class="cycle-legend__item">
-                    <i [style.background]="cycleColor(c.cycle)"></i
-                    >{{ cycleLabel[c.cycle] ?? c.cycle }}
+                    <i [style.background]="cycleColor(c.cycle)"></i>{{ cycleLabel(c.cycle) }}
                   </span>
                 }
               </div>
@@ -900,15 +927,15 @@
               <table class="data-table">
                 <thead>
                   <tr>
-                    <th>Cycle</th>
-                    <th class="num">Effectif</th>
-                    <th class="num">% du total</th>
+                    <th>{{ ts.t('pilotageNational.cycle2') }}</th>
+                    <th class="num">{{ ts.t('pilotageNational.effectif') }}</th>
+                    <th class="num">% {{ ts.t('pilotageNational.duTotal') }}</th>
                   </tr>
                 </thead>
                 <tbody>
                   @for (c of s.demographie.parCycle; track c.cycle) {
                     <tr>
-                      <td>{{ cycleLabel[c.cycle] }}</td>
+                      <td>{{ cycleLabel(c.cycle) }}</td>
                       <td class="num">
                         <strong>{{ formatCompact(c.nbEleves) }}</strong>
                       </td>
@@ -935,7 +962,9 @@
                     </tr>
                   }
                   <tr class="row-total">
-                    <td><strong>Total national</strong></td>
+                    <td>
+                      <strong>{{ ts.t('pilotageNational.totalNational') }}</strong>
+                    </td>
                     <td class="num">
                       <strong>{{ formatCompact(s.demographie.totalEleves) }}</strong>
                     </td>
@@ -947,24 +976,24 @@
           </article>
 
           <article class="card">
-            <h3>Indicateur de parité filles / garçons</h3>
+            <h3>{{ ts.t('pilotageNational.indicateurDePariteFilles') }}</h3>
             <div class="parite-bar">
               <div class="parite-filles" [style.flex]="s.demographie.totalFilles">
                 <span
-                  >{{ formatCompact(s.demographie.totalFilles) }} filles ({{
-                    s.demographie.tauxFilles
-                  }}%)</span
+                  >{{ formatCompact(s.demographie.totalFilles) }}
+                  {{ ts.t('pilotageNational.fillesMot') }} ({{ s.demographie.tauxFilles }}%)</span
                 >
               </div>
               <div class="parite-garcons" [style.flex]="s.demographie.totalGarcons">
                 <span
-                  >{{ formatCompact(s.demographie.totalGarcons) }} garçons ({{
+                  >{{ formatCompact(s.demographie.totalGarcons) }}
+                  {{ ts.t('pilotageNational.garconsMot') }} ({{
                     (100 - s.demographie.tauxFilles).toFixed(1)
                   }}%)</span
                 >
               </div>
             </div>
-            <p class="hint">ODD 4 — La parité visée par le MENA est de 50 % ±2 points.</p>
+            <p class="hint">{{ ts.t('pilotageNational.odd4LaParite') }}</p>
           </article>
         </section>
 
@@ -973,17 +1002,19 @@
           <header class="section-heading">
             <span class="section-number">06</span>
             <div>
-              <p class="section-eyebrow">Performance pédagogique</p>
-              <h2>Résultats académiques nationaux</h2>
-              <p>Analyse consolidée des évaluations et établissements de référence.</p>
+              <p class="section-eyebrow">{{ ts.t('pilotageNational.performancePedagogique') }}</p>
+              <h2>{{ ts.t('pilotageNational.resultatsAcademiquesNationaux') }}</h2>
+              <p>{{ ts.t('pilotageNational.analyseConsolideeDesEvaluations') }}</p>
             </div>
           </header>
 
           <div class="grid-2">
             <article class="card">
-              <h3>Moyenne nationale par matière /20</h3>
+              <h3>{{ ts.t('pilotageNational.moyenneNationaleParMatiere') }}</h3>
               @if (s.resultats.parMatiere.length === 0) {
-                <p class="muted">Aucune évaluation enregistrée pour {{ s.resultats.anneeScol }}.</p>
+                <p class="muted">
+                  {{ ts.t('pilotageNational.aucuneEvaluationPour') }} {{ s.resultats.anneeScol }}.
+                </p>
               } @else {
                 <div class="bar-list">
                   @for (m of s.resultats.parMatiere; track m.matiere) {
@@ -1005,9 +1036,9 @@
             </article>
 
             <article class="card">
-              <h3>Distribution des mentions</h3>
+              <h3>{{ ts.t('pilotageNational.distributionDesMentions') }}</h3>
               @if (s.resultats.distribution.length === 0) {
-                <p class="muted">Aucune note saisie.</p>
+                <p class="muted">{{ ts.t('pilotageNational.aucuneNoteSaisie') }}</p>
               } @else {
                 @for (d of s.resultats.distribution; track d.mention) {
                   <div class="mention-row">
@@ -1030,26 +1061,24 @@
 
           <article class="card">
             <h3>
-              Top établissements par moyenne agrégée
+              {{ ts.t('pilotageNational.topEtablissements') }}
               @if (regionFilter()) {
                 <span class="card-scope">· {{ regionFilter() }}</span>
               }
             </h3>
             @if (topEcolesScopees().length === 0) {
-              <p class="muted">
-                Données insuffisantes pour établir un classement sur ce périmètre.
-              </p>
+              <p class="muted">{{ ts.t('pilotageNational.donneesInsuffisantesPourEtablir') }}</p>
             } @else {
               <div class="table-scroll">
                 <table class="data-table data-table--ranking">
                   <thead>
                     <tr>
-                      <th class="rang">Rang</th>
-                      <th>Établissement</th>
-                      <th>Ville</th>
-                      <th>DRENA</th>
-                      <th class="num">Moyenne /20</th>
-                      <th class="num">Nb notes</th>
+                      <th class="rang">{{ ts.t('pilotageNational.rang') }}</th>
+                      <th>{{ ts.t('pilotageNational.etablissement') }}</th>
+                      <th>{{ ts.t('pilotageNational.ville') }}</th>
+                      <th>{{ ts.t('pilotageNational.drena4') }}</th>
+                      <th class="num">{{ ts.t('pilotageNational.moyenne203') }}</th>
+                      <th class="num">{{ ts.t('pilotageNational.nbNotes') }}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1079,46 +1108,46 @@
           <header class="section-heading">
             <span class="section-number">07</span>
             <div>
-              <p class="section-eyebrow">Suivi budgétaire</p>
-              <h2>Flux financiers nationaux</h2>
-              <p>Montants dus, encaissements et adoption des paiements numériques.</p>
+              <p class="section-eyebrow">{{ ts.t('pilotageNational.suiviBudgetaire') }}</p>
+              <h2>{{ ts.t('pilotageNational.fluxFinanciersNationaux') }}</h2>
+              <p>{{ ts.t('pilotageNational.montantsDusEncaissementsEt') }}</p>
             </div>
           </header>
 
           <div class="finance-strip">
             <article class="finance-card">
-              <span class="finance-label">Montant total dû</span>
+              <span class="finance-label">{{ ts.t('pilotageNational.montantTotalDu') }}</span>
               <strong class="finance-value">{{ formatFcfa(s.financier.totalDu) }}</strong>
             </article>
             <article class="finance-card finance-card--encaisse">
-              <span class="finance-label">Montant encaissé</span>
+              <span class="finance-label">{{ ts.t('pilotageNational.montantEncaisse') }}</span>
               <strong class="finance-value">{{ formatFcfa(s.financier.totalEncaisse) }}</strong>
             </article>
             <article class="finance-card finance-card--taux">
-              <span class="finance-label">Taux de recouvrement</span>
+              <span class="finance-label">{{ ts.t('pilotageNational.tauxDeRecouvrement2') }}</span>
               <strong class="finance-value">{{ s.financier.tauxRecouvrement }}%</strong>
             </article>
           </div>
 
           <div class="grid-2">
             <article class="card">
-              <h3>Ventilation par mode de paiement</h3>
+              <h3>{{ ts.t('pilotageNational.ventilationParModeDe') }}</h3>
               @if (s.financier.parMode.length === 0) {
-                <p class="muted">Aucun paiement enregistré.</p>
+                <p class="muted">{{ ts.t('pilotageNational.aucunPaiementEnregistre') }}</p>
               } @else {
                 <div class="table-scroll">
                   <table class="data-table">
                     <thead>
                       <tr>
-                        <th>Mode</th>
-                        <th class="num">Transactions</th>
-                        <th class="num">Volume</th>
+                        <th>{{ ts.t('pilotageNational.mode') }}</th>
+                        <th class="num">{{ ts.t('pilotageNational.transactions') }}</th>
+                        <th class="num">{{ ts.t('pilotageNational.volume') }}</th>
                       </tr>
                     </thead>
                     <tbody>
                       @for (p of s.financier.parMode; track p.mode) {
                         <tr>
-                          <td>{{ modeLabel[p.mode] ?? p.mode }}</td>
+                          <td>{{ modeLabel(p.mode) }}</td>
                           <td class="num">{{ p.count }}</td>
                           <td class="num">{{ formatFcfa(p.total) }}</td>
                         </tr>
@@ -1130,9 +1159,9 @@
             </article>
 
             <article class="card">
-              <h3>Adoption Mobile Money sur 6 mois</h3>
+              <h3>{{ ts.t('pilotageNational.adoptionMobileMoneySur') }}</h3>
               @if (s.financier.volumeMobileMoney.length === 0) {
-                <p class="muted">Pas encore de transactions Mobile Money.</p>
+                <p class="muted">{{ ts.t('pilotageNational.pasEncoreDeTransactions') }}</p>
               } @else {
                 <div class="adoption-chart">
                   @for (v of s.financier.volumeMobileMoney; track v.mois) {
@@ -1157,7 +1186,7 @@
     } @else if (loading()) {
       <div class="loading-state">
         <span class="loading-state__spinner"></span>
-        <p>Chargement des indicateurs nationaux…</p>
+        <p>{{ ts.t('pilotageNational.chargementDesIndicateursNationaux') }}</p>
       </div>
     }
   </main>
@@ -1166,13 +1195,13 @@
     type="button"
     class="back-to-top"
     (click)="scrollToSection('situation')"
-    aria-label="Haut de page"
+    [attr.aria-label]="ts.t('pilotageNational.hautDePage')"
   >
     ↑
   </button>
 
   <footer class="gov-footer">
-    <span>Doniso · Système d'information éducatif</span>
-    <span>République de Côte d'Ivoire</span>
+    <span>{{ ts.t('pilotageNational.donisoSystemeDInformation') }}</span>
+    <span>{{ ts.t('pilotageNational.republiqueDeCoteD3') }}</span>
   </footer>
 </div>

@@ -2,6 +2,7 @@
 <div
   class="app-body"
   [ngClass]="roleUi.profile().shellClass"
+  [class.app-body--ladoniso-school]="isLadonisoSchool()"
   [class.app-body--jin-school]="isJinSchool()"
   [class.app-body--hills-view]="isHillsViewSchool()"
   [attr.data-viewport]="viewport.mode()"

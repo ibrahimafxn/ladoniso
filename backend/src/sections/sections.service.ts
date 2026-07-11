@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ConflictException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -32,10 +33,12 @@ export class SectionsService {
     anneeScol?: string,
     enseignantId?: string,
   ) {
+    const activeYear =
+      anneeScol ?? (await this.resolveActiveSchoolYear(ecoleId));
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
+      anneeScol: anneeScol ?? activeYear,
     };
-    if (anneeScol) filter.anneeScol = anneeScol;
     if (enseignantId) filter.enseignantId = new Types.ObjectId(enseignantId);
     return this.sectionModel
       .find(filter)
@@ -61,11 +64,24 @@ export class SectionsService {
     return section;
   }
 
-  async create(dto: CreateSectionDto) {
-    await this.assertSectionAllowedForSchool(dto.ecoleId, dto.niveau);
+  async create(dto: CreateSectionDto, ecoleIdFromJwt?: string) {
+    const ecoleId = ecoleIdFromJwt ?? dto.ecoleId;
+    if (!ecoleId) {
+      throw new BadRequestException(
+        'Établissement requis pour créer une classe.',
+      );
+    }
+    const activeYear = await this.resolveActiveSchoolYear(ecoleId);
+    if (dto.anneeScol !== activeYear) {
+      throw new BadRequestException(
+        `Une classe ne peut être créée que pour l'année scolaire active (${activeYear}).`,
+      );
+    }
+
+    await this.assertSectionAllowedForSchool(ecoleId, dto.niveau);
     const exists = await this.sectionModel
       .findOne({
-        ecoleId: new Types.ObjectId(dto.ecoleId),
+        ecoleId: new Types.ObjectId(ecoleId),
         nom: dto.nom,
         anneeScol: dto.anneeScol,
       })
@@ -77,7 +93,7 @@ export class SectionsService {
       );
 
     return this.sectionModel.create({
-      ecoleId: new Types.ObjectId(dto.ecoleId),
+      ecoleId: new Types.ObjectId(ecoleId),
       nom: dto.nom,
       niveau: dto.niveau,
       serie: dto.serie ?? null,
@@ -119,14 +135,28 @@ export class SectionsService {
     return section;
   }
 
-  async remove(id: string) {
-    const section = await this.sectionModel.findByIdAndDelete(id).lean().exec();
+  async remove(id: string, ecoleId?: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Section introuvable');
+    }
+    const section = ecoleId
+      ? await this.sectionModel
+          .findOneAndDelete({
+            _id: new Types.ObjectId(id),
+            ecoleId: new Types.ObjectId(ecoleId),
+          })
+          .lean()
+          .exec()
+      : await this.sectionModel.findByIdAndDelete(id).lean().exec();
     if (!section) throw new NotFoundException('Section introuvable');
     // Désaffecter les élèves
-    await this.eleveModel.updateMany(
-      { sectionId: new Types.ObjectId(id) },
-      { $unset: { sectionId: '' } },
-    );
+    const eleveFilter: Record<string, unknown> = {
+      sectionId: new Types.ObjectId(id),
+    };
+    if (ecoleId) eleveFilter.ecoleId = new Types.ObjectId(ecoleId);
+    await this.eleveModel.updateMany(eleveFilter, {
+      $unset: { sectionId: '' },
+    });
     return { message: 'Section supprimée' };
   }
 
@@ -169,6 +199,23 @@ export class SectionsService {
     }
   }
 
+  private async resolveActiveSchoolYear(ecoleId: string): Promise<string> {
+    const school = await this.schoolModel
+      .findById(ecoleId)
+      .select('anneeScolaireActive anneesScolaires')
+      .lean()
+      .exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    const configuredActive =
+      school.anneeScolaireActive ??
+      school.anneesScolaires?.find((annee) => annee.statut === 'active')?.code;
+    if (configuredActive) return configuredActive;
+
+    const now = new Date();
+    const year = now.getFullYear();
+    return now.getMonth() >= 8 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
+  }
+
   private allowedCyclesForSchoolType(
     type?: string,
   ): Array<'maternelle' | 'primaire' | 'college' | 'lycee'> {
@@ -183,8 +230,9 @@ export class SectionsService {
   private cycleForNiveau(
     niveau: string,
   ): 'maternelle' | 'primaire' | 'college' | 'lycee' {
-    if (['TPS', 'PS', 'MS', 'GS'].includes(niveau)) return 'maternelle';
-    if (['CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'].includes(niveau))
+    if (['NIDO', 'NIDO+', 'TPS', 'PS', 'MS', 'GS'].includes(niveau))
+      return 'maternelle';
+    if (['CP', 'CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'].includes(niveau))
       return 'primaire';
     if (['6e', '5e', '4e', '3e'].includes(niveau)) return 'college';
     return 'lycee';

@@ -44,6 +44,19 @@ describe('UserJourneyService', () => {
     expect(routes).not.toContain('/frais');
   });
 
+  it('oriente SURVEILLANT vers le pointage, les élèves, alertes et messages', () => {
+    expect(service.homeRouteFor(['SURVEILLANT'])).toBe('/surveillance');
+    expect(service.soloLinksFor(['SURVEILLANT']).map((link) => link.route)).toEqual([
+      '/surveillance',
+    ]);
+
+    const routes = service
+      .menuGroupsFor(['SURVEILLANT'])
+      .flatMap((group) => group.links.map((link) => link.route));
+
+    expect(routes).toEqual(['/pointage', '/eleves', '/notifications', '/messages']);
+  });
+
   it('donne au directeur les entrées de pilotage, base école et finances', () => {
     expect(service.homeRouteFor(['DIRECTEUR'])).toBe('/dashboard');
 

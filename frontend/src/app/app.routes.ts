@@ -6,6 +6,7 @@ import { schoolContextGuard } from './core/guards/school-context.guard';
 import { legacyRedirectGuard } from './core/guards/legacy-redirect.guard';
 import { ministereIndexGuard } from './core/guards/ministere-index.guard';
 import { redirectIfAuthenticatedGuard } from './core/guards/redirect-if-authenticated.guard';
+import { policiesGuard } from './core/guards/policies.guard';
 import { INSTITUTION_ROLES } from './core/services/user-journey.service';
 
 // ── Module de redirection multi-tenant ──────────────────────────────────────
@@ -82,6 +83,14 @@ export const routes: Routes = [
         (m) => m.PolitiqueConfidentialiteComponent,
       ),
   },
+  {
+    path: 'reinscription/:slug/:parcours',
+    // Route publique — dépôt de dossier famille avant connexion
+    loadComponent: () =>
+      import('./features/reinscription-ladoniso/reinscription-ladoniso.component').then(
+        (m) => m.ReinscriptionLadonisoComponent,
+      ),
+  },
 
   // ── Utilitaires transverses (hors périmètre école/ministère/super-admin) ─
   // Comptes personnels ou pages mélangeant école + super-admin/tutelle :
@@ -108,15 +117,23 @@ export const routes: Routes = [
       import('./features/profil/profil.component').then((m) => m.ProfilComponent),
   },
   {
+    path: 'politiques/validation',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/policy-acceptance/policy-acceptance.component').then(
+        (m) => m.PolicyAcceptanceComponent,
+      ),
+  },
+  {
     path: 'registre-ia',
-    canActivate: [authGuard, rolesGuard],
+    canActivate: [authGuard, rolesGuard, policiesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN', 'SUPERVISEUR_MENA'] },
     loadComponent: () =>
       import('./features/registre-ia/registre-ia.component').then((m) => m.RegistreIaComponent),
   },
   {
     path: 'residence-donnees',
-    canActivate: [authGuard, rolesGuard],
+    canActivate: [authGuard, rolesGuard, policiesGuard],
     data: { roles: ['ADMIN', 'SUPER_ADMIN', 'DISI', 'SUPERVISEUR_MENA'] },
     loadComponent: () =>
       import('./features/data-residency/data-residency.component').then(
@@ -125,7 +142,7 @@ export const routes: Routes = [
   },
   {
     path: 'utilisateurs',
-    canActivate: [authGuard, rolesGuard],
+    canActivate: [authGuard, rolesGuard, policiesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN'] },
     loadComponent: () =>
       import('./features/utilisateurs/utilisateurs.component').then((m) => m.UtilisateursComponent),
@@ -286,7 +303,7 @@ export const routes: Routes = [
   // ── Espace établissement — ladoniso.ci/:schoolSlug/logiciel/** ──────────
   {
     path: ':schoolSlug/logiciel',
-    canActivate: [authGuard, schoolContextGuard],
+    canActivate: [authGuard, schoolContextGuard, policiesGuard],
     children: [
       {
         path: 'parent/dashboard',
@@ -505,7 +522,7 @@ export const routes: Routes = [
             // parent pour SON enfant — le backend cloisonne l'accès aux données.
             path: '',
             canActivate: [rolesGuard],
-            data: { roles: ['DIRECTEUR', 'ADMIN', 'ENSEIGNANT', 'ATSEM'] },
+            data: { roles: ['DIRECTEUR', 'ADMIN', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT'] },
             loadComponent: () =>
               import('./features/eleves/eleves-list/eleves-list.component').then(
                 (m) => m.ElevesListComponent,
@@ -672,9 +689,18 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'surveillance',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['SURVEILLANT'] },
+        loadComponent: () =>
+          import('./features/surveillance/surveillance-dashboard.component').then(
+            (m) => m.SurveillanceDashboardComponent,
+          ),
+      },
+      {
         path: 'pointage',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-        data: { roles: ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
+        data: { roles: ['ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/pointage/pointage.component').then((m) => m.PointageComponent),
       },

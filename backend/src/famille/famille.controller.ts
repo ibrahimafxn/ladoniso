@@ -31,6 +31,7 @@ import { Role } from '../common/enums/roles.enum';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
 import { photoFileFilter } from '../upload/upload.controller';
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/parents')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
@@ -191,12 +192,6 @@ export class UsersListController {
   }
 }
 
-interface AuthRequest {
-  user: { userId: string; email?: string; ecoleId?: string; roles: string[] };
-  ip: string;
-  headers: Record<string, string>;
-}
-
 @Controller('api/v1/eleves/:id/famille')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class FamilleController {
@@ -219,6 +214,11 @@ export class FamilleController {
         ecoleId: req.user.ecoleId ?? 'unknown',
         ipAddress: req.ip,
         userAgent: req.headers['user-agent'],
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
       })
       .catch(() => {
         /* non-bloquant */
@@ -245,6 +245,11 @@ export class FamilleController {
         ecoleId: req.user.ecoleId ?? 'unknown',
         ipAddress: req.ip,
         userAgent: req.headers['user-agent'],
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
       })
       .catch(() => {
         /* non-bloquant */

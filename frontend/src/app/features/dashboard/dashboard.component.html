@@ -6,10 +6,60 @@
         <p class="d-hero__greeting">{{ ts.t('dashboard.bienvenue') }}</p>
         <h1 class="d-hero__title">{{ ts.t('dashboard.titreDirecteur') }}</h1>
       </div>
-      <span class="d-hero__date">{{ today }}</span>
+      <div class="d-hero__meta">
+        <span class="d-hero__year">
+          <span class="d-hero__year-label">Année scolaire</span>
+          <strong>{{ anneeScolaireActive() }}</strong>
+        </span>
+        <span class="d-hero__date">{{ today }}</span>
+      </div>
     </div>
 
+    @if (canManageSchoolYear()) {
+      <section class="d-school-year" aria-label="Année scolaire active">
+        <div class="d-school-year__main">
+          <span class="d-school-year__eyebrow">Pilotage annuel</span>
+          <strong>{{ anneeScolaireActive() }}</strong>
+          <span class="d-school-year__status">{{ activeSchoolYearStatus() }}</span>
+        </div>
+        <div class="d-school-year__actions">
+          <span class="d-school-year__next">Prochaine année : {{ nextSchoolYear() }}</span>
+          <button
+            type="button"
+            class="d-school-year__close"
+            [disabled]="!canCloseActiveSchoolYear()"
+            (click)="cloturerAnneeCourante()"
+          >
+            {{ schoolYearsSaving() ? 'Clôture en cours…' : 'Clôturer l’année courante' }}
+          </button>
+        </div>
+      </section>
+      @if (schoolYearError()) {
+        <p class="d-school-year__error">{{ schoolYearError() }}</p>
+      }
+    }
+
     @if (data(); as d) {
+      <!-- Rappel de rentrée : dossiers à instruire / élèves à affecter -->
+      @if (canManageSchoolYear() && (d.reinscriptionsEnAttente > 0 || d.elevesSansClasse > 0)) {
+        <a class="d-rentree-alerte" routerLink="/inscriptions">
+          <span class="d-rentree-alerte__icon">✍️</span>
+          <span class="d-rentree-alerte__text">
+            @if (d.reinscriptionsEnAttente > 0) {
+              <strong>{{ d.reinscriptionsEnAttente }}</strong> réinscription(s) en attente de
+              validation
+            }
+            @if (d.reinscriptionsEnAttente > 0 && d.elevesSansClasse > 0) {
+              ·
+            }
+            @if (d.elevesSansClasse > 0) {
+              <strong>{{ d.elevesSansClasse }}</strong> élève(s) sans classe
+            }
+          </span>
+          <span class="d-rentree-alerte__cta">Traiter →</span>
+        </a>
+      }
+
       <div class="d-hero__stats">
         <!-- Taux présence — métrique phare -->
         <a class="d-hero__stat d-hero__stat--presence" routerLink="/presences">

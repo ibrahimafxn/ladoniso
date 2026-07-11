@@ -29,8 +29,24 @@ if (!ecoleIdArg || !mongoose.Types.ObjectId.isValid(ecoleIdArg)) {
   process.exit(1);
 }
 const ECOLE_ID = new mongoose.Types.ObjectId(ecoleIdArg);
-const DEMO_PASSWORD = 'Doniso2026!';
-const DEMO_MARKER = 'danane-presentation';
+// Suffixe court dérivé de l'ecoleId — évite les collisions d'email global
+// (index unique `users.email`) quand ce script tourne pour plusieurs écoles :
+// des adresses fixes comme 'orientation@demo-doniso.ci' entraient sinon en
+// conflit dès la deuxième école seedée (E11000 duplicate key).
+const ECOLE_EMAIL_SUFFIX = ecoleIdArg.slice(-6);
+// SEC-FIX : mot de passe lu depuis l'environnement (jamais versionné).
+const DEMO_PASSWORD = (process.env.DEMO_SEED_PASSWORD || '').trim();
+if (DEMO_PASSWORD.length < 12) {
+  console.error('[seed] DEMO_SEED_PASSWORD absente ou trop courte (min 12 caractères).');
+  process.exit(1);
+}
+// Marqueur générique (école-agnostique) — historiquement 'danane-presentation',
+// renommé pour un script devenu réutilisable pour n'importe quelle école.
+const DEMO_MARKER = 'demo-presentation';
+// Renseigné dès la récupération de l'école dans main() ; utilisé par les
+// documents générés (consentements, documents école) au lieu du nom d'un
+// établissement en dur.
+let SCHOOL_NAME = 'l’établissement';
 
 const DEMO_ENRICHMENTS = [
   { id: 'profile_photos', label: 'Photos profils élèves / enseignants / parents' },
@@ -286,18 +302,18 @@ async function enrichAnnuaire(users) {
   await User.deleteMany({
     ecoleId: ecoleIdArg,
     email: { $in: [
-      'vie-scolaire@demo-doniso.ci',
-      'infirmerie@demo-doniso.ci',
-      'comptabilite@demo-doniso.ci',
-      'orientation@demo-doniso.ci',
+      `vie-scolaire.${ECOLE_EMAIL_SUFFIX}@demo-doniso.ci`,
+      `infirmerie.${ECOLE_EMAIL_SUFFIX}@demo-doniso.ci`,
+      `comptabilite.${ECOLE_EMAIL_SUFFIX}@demo-doniso.ci`,
+      `orientation.${ECOLE_EMAIL_SUFFIX}@demo-doniso.ci`,
     ] },
   });
   const passwordHash = hashSync(DEMO_PASSWORD, 10);
   const staff = [
-    { email: 'vie-scolaire@demo-doniso.ci', roles: ['ATSEM'], prenom: 'Mariam', nom: 'Soro', telephone: '+225 07 41 20 11 08' },
-    { email: 'infirmerie@demo-doniso.ci', roles: ['ATSEM'], prenom: 'Aïcha', nom: 'Bamba', telephone: '+225 05 32 18 44 90' },
-    { email: 'comptabilite@demo-doniso.ci', roles: ['ADMIN'], prenom: 'Karim', nom: 'Kouadio', telephone: '+225 01 23 70 64 18' },
-    { email: 'orientation@demo-doniso.ci', roles: ['ENSEIGNANT'], prenom: 'Estelle', nom: 'Guei', telephone: '+225 07 55 63 29 14' },
+    { email: `vie-scolaire.${ECOLE_EMAIL_SUFFIX}@demo-doniso.ci`, roles: ['ATSEM'], prenom: 'Mariam', nom: 'Soro', telephone: '+225 07 41 20 11 08' },
+    { email: `infirmerie.${ECOLE_EMAIL_SUFFIX}@demo-doniso.ci`, roles: ['ATSEM'], prenom: 'Aïcha', nom: 'Bamba', telephone: '+225 05 32 18 44 90' },
+    { email: `comptabilite.${ECOLE_EMAIL_SUFFIX}@demo-doniso.ci`, roles: ['ADMIN'], prenom: 'Karim', nom: 'Kouadio', telephone: '+225 01 23 70 64 18' },
+    { email: `orientation.${ECOLE_EMAIL_SUFFIX}@demo-doniso.ci`, roles: ['ENSEIGNANT'], prenom: 'Estelle', nom: 'Guei', telephone: '+225 07 55 63 29 14' },
   ].map((u) => ({
     ...u,
     passwordHash,
@@ -329,7 +345,7 @@ async function enrichInscriptions(sections) {
     const affecte = i < 2;
     parentDocs.push({
       _id: parentId,
-      email: `parent.inscription.${i + 1}@demo-doniso.ci`,
+      email: `parent.inscription.${ECOLE_EMAIL_SUFFIX}.${i + 1}@demo-doniso.ci`,
       passwordHash,
       roles: ['PARENT'],
       ecoleId: ecoleIdArg,
@@ -391,7 +407,7 @@ async function enrichConsentementsImage(eleves) {
     let fichierSigneUrl = null;
     if (i < 30) {
       const pdf = simplePdf(`Consentement image - ${eleve.prenom} ${eleve.nom}`, [
-        `Établissement: Lycée moderne Zingbe Mathias Danané`,
+        `Établissement: ${SCHOOL_NAME}`,
         `Responsable légal: ${eleve.responsablesLegaux?.[0]?.prenom ?? 'Parent'} ${eleve.nom}`,
         `Décision: ${state === 'accord' ? 'Accord' : state === 'refus' ? 'Refus' : 'Retrait'}`,
         `Usage: galerie, communication école-famille, activités pédagogiques.`,
@@ -540,7 +556,7 @@ async function enrichJustificatifsAbsence(sections, directeur) {
 
 async function enrichOrientationLycee(eleves, sections, users, directeur) {
   await Orientation.deleteMany({ ecoleId: ECOLE_ID, sourceDemo: DEMO_MARKER });
-  const orientationUser = users.find((u) => u.email === 'orientation@demo-doniso.ci') || directeur;
+  const orientationUser = users.find((u) => u.email === `orientation.${ECOLE_EMAIL_SUFFIX}@demo-doniso.ci`) || directeur;
   const docs = [];
   const messages = [];
   const terminales = eleves.filter((e) => ['Tle', '1ere'].includes(sectionFor(e, sections)?.niveau)).slice(0, 70);
@@ -646,7 +662,7 @@ async function enrichDocumentsEcole(directeur) {
     const pdf = simplePdf(titre, [
       resume,
       'Public: familles, enseignants et direction.',
-      'Établissement: Lycée moderne Zingbe Mathias Danané.',
+      `Établissement: ${SCHOOL_NAME}.`,
       'Document généré pour la démonstration Doniso.',
     ]);
     await uploadBuffer(path, pdf, 'application/pdf');
@@ -670,7 +686,7 @@ async function enrichDocumentsEcole(directeur) {
 
 async function enrichVieScolaireSecondaire(eleves, sections, users, directeur) {
   await VieScolaire.deleteMany({ ecoleId: ECOLE_ID, sourceDemo: DEMO_MARKER });
-  const vieScolaireUser = users.find((u) => u.email === 'vie-scolaire@demo-doniso.ci') || directeur;
+  const vieScolaireUser = users.find((u) => u.email === `vie-scolaire.${ECOLE_EMAIL_SUFFIX}@demo-doniso.ci`) || directeur;
   const docs = [];
   const notifs = [];
   const candidates = eleves.filter((e) => e.sectionId).slice(0, 65);
@@ -721,6 +737,7 @@ async function main() {
   await mongoose.connect(MONGO_URI);
   const school = await School.findById(ECOLE_ID).lean();
   if (!school) throw new Error('École introuvable : ' + ecoleIdArg);
+  SCHOOL_NAME = school.nom || SCHOOL_NAME;
 
   const sections = await Section.find({ ecoleId: ECOLE_ID }).lean();
   let eleves     = await Eleve.find({ ecoleId: ECOLE_ID }).lean();

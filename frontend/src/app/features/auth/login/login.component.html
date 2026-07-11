@@ -2,14 +2,16 @@
   <div
     class="school-login-page"
     [class.school-login-page--family]="audienceIsFamily()"
+    [class.school-login-page--ladoniso]="isLadonisoSchool()"
     [class.school-login-page--jin]="isJinSchool()"
     [class.school-login-page--hills]="isHillsViewSchool()"
     [style.--school-logo-bg]="schoolLogoBackground()"
+    [style.--school-login-visual-bg]="visualBackgroundStyle()"
   >
     <img class="school-login-watermark" [src]="logoUrl()" alt="" aria-hidden="true" />
     <main class="school-login-shell" aria-labelledby="school-login-title">
       <section class="school-login-card">
-        @if (isJinSchool()) {
+        @if (isLadonisoSchool() || isJinSchool()) {
           <figure class="school-login-visual">
             <img [src]="visualImageUrl()" [alt]="displayName()" />
           </figure>
@@ -20,6 +22,26 @@
           <h1 id="school-login-title">{{ displayName() }}</h1>
           <span>{{ displaySubtext() }}</span>
         </div>
+
+        @if (isLadonisoSchool()) {
+          <section class="ladoniso-reinscription" aria-label="Réinscriptions 2026-2027">
+            <span>Rentrée 2026-2027</span>
+            <h2>Réinscription en ligne</h2>
+            <p>Choisissez le dossier correspondant au niveau de votre enfant.</p>
+            <div>
+              <a [routerLink]="['/reinscription', slug || 'ladoniso-bamako', 'creche']"> Crèche </a>
+              <a
+                [routerLink]="[
+                  '/reinscription',
+                  slug || 'ladoniso-bamako',
+                  'maternelle-elementaire',
+                ]"
+              >
+                Maternelle & Élémentaire
+              </a>
+            </div>
+          </section>
+        }
 
         <div
           class="school-login-audience"

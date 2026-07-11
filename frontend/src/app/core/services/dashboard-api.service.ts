@@ -50,6 +50,10 @@ export interface VueEnsemble {
   inscriptionsRecentes: EleveResume[];
   pointageJour: { nbPointes: number; nbPresents: number; nbPartis: number };
   alertesSecurite: { avecAllergie: number; avecTraitement: number; sansSortieAutorisee: number };
+  /** Élèves actifs sans classe — typiquement en attente après une clôture d'année. */
+  elevesSansClasse: number;
+  /** Dossiers de réinscription en attente de décision de la direction. */
+  reinscriptionsEnAttente: number;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -1,17 +1,24 @@
 export interface RequestUser {
   userId: string;
-  email: string;
-  prenom: string | null;
-  nom: string | null;
+  email?: string;
+  prenom?: string | null;
+  nom?: string | null;
   roles: string[];
-  mfaVerified: boolean;
-  ecoleId: string;
+  mfaVerified?: boolean;
+  ecoleId?: string;
   scopeIepp?: string | null;
   scopeRegion?: string | null;
   institutionalProfileCode?: string | null;
   isDemo?: boolean;
+  impersonated?: boolean;
+  impersonationSessionId?: string | null;
+  impersonatedByUserId?: string | null;
+  impersonatedByEmail?: string | null;
+  impersonatedByRoles?: string[];
 }
 
 export interface AuthRequest {
   user: RequestUser;
+  ip?: string;
+  headers: Record<string, string | undefined>;
 }

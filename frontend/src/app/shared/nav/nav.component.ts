@@ -37,6 +37,8 @@ const ROLE_I18N_KEYS: Record<string, string> = {
   ADMIN: 'roles.admin',
   DIRECTEUR: 'roles.directeur',
   ENSEIGNANT: 'roles.enseignant',
+  ATSEM: 'roles.atsem',
+  SURVEILLANT: 'roles.surveillant',
   PARENT: 'roles.parent',
 };
 
@@ -163,7 +165,7 @@ export class NavComponent implements OnInit, OnDestroy {
     ]) {
       if (roles.includes(r as never)) return ROLE_TUTELLE_LABELS[r];
     }
-    for (const r of ['ADMIN', 'DIRECTEUR', 'ENSEIGNANT', 'PARENT']) {
+    for (const r of ['ADMIN', 'DIRECTEUR', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'PARENT']) {
       if (roles.includes(r as never)) return this.ts.t(ROLE_I18N_KEYS[r]);
     }
     return '';

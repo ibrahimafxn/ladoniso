@@ -19,14 +19,7 @@ import { CryptoService } from '../crypto/crypto.service';
 import { LogsService } from '../logs/logs.service';
 import { ActionLog } from '../logs/journal-acces.schema';
 import { Role } from '../common/enums/roles.enum';
-
-interface RequestUser {
-  userId: string;
-  email?: string;
-  prenom?: string | null;
-  nom?: string | null;
-  roles: string[];
-}
+import type { RequestUser } from '../auth/interfaces/auth-request.interface';
 
 @Injectable()
 export class ObservationsService {
@@ -134,6 +127,11 @@ export class ObservationsService {
           ecoleId,
           resourceId: dto.eleveId,
           details: `cycle=${cycle};periode=${dto.periode}`,
+          impersonated: user.impersonated ?? false,
+          impersonationSessionId: user.impersonationSessionId ?? null,
+          impersonatedByUserId: user.impersonatedByUserId ?? null,
+          impersonatedByEmail: user.impersonatedByEmail ?? null,
+          impersonatedByRoles: user.impersonatedByRoles ?? [],
         },
       )
       .catch(() => {});
@@ -162,6 +160,11 @@ export class ObservationsService {
         userEmail: user.email,
         ecoleId,
         resourceId: obs.eleveId.toString(),
+        impersonated: user.impersonated ?? false,
+        impersonationSessionId: user.impersonationSessionId ?? null,
+        impersonatedByUserId: user.impersonatedByUserId ?? null,
+        impersonatedByEmail: user.impersonatedByEmail ?? null,
+        impersonatedByRoles: user.impersonatedByRoles ?? [],
       })
       .catch(() => {});
 
@@ -206,6 +209,11 @@ export class ObservationsService {
         userEmail: user.email,
         ecoleId,
         resourceId: obs.eleveId.toString(),
+        impersonated: user.impersonated ?? false,
+        impersonationSessionId: user.impersonationSessionId ?? null,
+        impersonatedByUserId: user.impersonatedByUserId ?? null,
+        impersonatedByEmail: user.impersonatedByEmail ?? null,
+        impersonatedByRoles: user.impersonatedByRoles ?? [],
       })
       .catch(() => {});
 

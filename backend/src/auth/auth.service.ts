@@ -29,8 +29,10 @@ const REFRESH_EXPIRES = '7d';
 const REFRESH_EXPIRES_SECONDS = 7 * 24 * 60 * 60;
 // Durée volontairement courte : un token d'incarnation donne les droits
 // ADMIN d'une école à un SUPER_ADMIN sans ressaisie de mot de passe.
-const IMPERSONATION_EXPIRES = '2h';
-const IMPERSONATION_EXPIRES_SECONDS = 2 * 60 * 60;
+// SEC-FIX : TTL d'incarnation réduit de 2 h à 1 h — fenêtre d'accès limitée
+// au strict nécessaire pour une intervention de support.
+const IMPERSONATION_EXPIRES = '1h';
+const IMPERSONATION_EXPIRES_SECONDS = 60 * 60;
 const INSTITUTIONAL_ROLES = [
   Role.SUPER_ADMIN,
   Role.SUPERVISEUR_MENA,
@@ -57,6 +59,7 @@ const SCHOOL_STAFF_ROLES = [
   Role.ADMIN,
   Role.ENSEIGNANT,
   Role.ATSEM,
+  Role.SURVEILLANT,
 ];
 
 // SEC-FIX : rôles qu'un compte école (ADMIN/DIRECTEUR) a le droit
@@ -68,6 +71,7 @@ const SCHOOL_ASSIGNABLE_ROLES = [
   Role.PARENT,
   Role.ENSEIGNANT,
   Role.ATSEM,
+  Role.SURVEILLANT,
   Role.DIRECTEUR,
   Role.ADMIN,
 ];
@@ -75,6 +79,12 @@ const SCHOOL_ASSIGNABLE_ROLES = [
 export interface RegisterCaller {
   roles: string[];
   ecoleId?: string | null;
+}
+
+export interface ImpersonationCaller {
+  userId: string;
+  email: string;
+  roles: string[];
 }
 
 @Injectable()
@@ -167,10 +177,14 @@ export class AuthService {
    * inchangée pour les modules métier) et volontairement court (2h).
    * L'appelant (AuthController) journalise chaque incarnation.
    */
-  async impersonateEcoleAdmin(ecoleId: string): Promise<{
+  async impersonateEcoleAdmin(
+    ecoleId: string,
+    caller?: ImpersonationCaller,
+  ): Promise<{
     access_token: string;
     refresh_token: string;
     expires_in: number;
+    impersonationSessionId: string;
     ecole: { id: string; nom: string };
     adminUser: {
       id: string;
@@ -202,6 +216,7 @@ export class AuthService {
     }
 
     const userId = adminUser._id.toString();
+    const impersonationSessionId = randomUUID();
     const accessPayload = {
       sub: userId,
       email: adminUser.email,
@@ -219,6 +234,10 @@ export class AuthService {
       institutional_profile: null,
       is_demo: adminUser.isDemo ?? false,
       impersonated: true,
+      impersonation_session_id: impersonationSessionId,
+      impersonated_by_user_id: caller?.userId ?? null,
+      impersonated_by_email: caller?.email ?? null,
+      impersonated_by_roles: caller?.roles ?? [],
     };
 
     const refreshPayload = {
@@ -226,6 +245,9 @@ export class AuthService {
       type: 'refresh',
       jti: randomUUID(),
       impersonated: true,
+      impersonation_session_id: impersonationSessionId,
+      impersonated_by_user_id: caller?.userId ?? null,
+      impersonated_by_email: caller?.email ?? null,
     };
 
     const access_token = this.jwtService.sign(accessPayload, {
@@ -240,6 +262,7 @@ export class AuthService {
       access_token,
       refresh_token,
       expires_in: IMPERSONATION_EXPIRES_SECONDS,
+      impersonationSessionId,
       ecole: { id: ecoleIdStr, nom: school.nom },
       adminUser: {
         id: userId,
@@ -257,6 +280,10 @@ export class AuthService {
       sub: string;
       type?: string;
       jti?: string;
+      impersonated?: boolean;
+      impersonation_session_id?: string | null;
+      impersonated_by_user_id?: string | null;
+      impersonated_by_email?: string | null;
       iat?: number;
       exp?: number;
     };
@@ -291,6 +318,14 @@ export class AuthService {
     if (payload.jti && payload.exp) {
       const ttl = Math.max(0, payload.exp - Math.floor(Date.now() / 1000));
       await this.blocklist.revoke(payload.jti, ttl);
+    }
+
+    if (payload.impersonated) {
+      return this.issueImpersonationTokens(user, {
+        sessionId: payload.impersonation_session_id ?? randomUUID(),
+        impersonatedByUserId: payload.impersonated_by_user_id ?? null,
+        impersonatedByEmail: payload.impersonated_by_email ?? null,
+      });
     }
 
     return this.issueTokens(user);
@@ -404,7 +439,9 @@ export class AuthService {
    * cas des écoles créées avant l'introduction du module de redirection
    * multi-tenant (`ladoniso.ci/:slug/logiciel/**`).
    */
-  private async resolveEcoleSlug(ecoleId: string | null): Promise<string | null> {
+  private async resolveEcoleSlug(
+    ecoleId: string | null,
+  ): Promise<string | null> {
     if (!ecoleId) return null;
     const school = await this.schoolModel.findById(ecoleId).exec();
     if (!school) return null;
@@ -463,6 +500,58 @@ export class AuthService {
     });
 
     return { access_token, refresh_token, expires_in: 28_800 }; // 8h en secondes
+  }
+
+  private async issueImpersonationTokens(
+    adminUser: UserDocument,
+    ctx: {
+      sessionId: string;
+      impersonatedByUserId: string | null;
+      impersonatedByEmail: string | null;
+      impersonatedByRoles?: string[];
+    },
+  ) {
+    const userId = adminUser._id.toString();
+    const ecoleSlug = await this.resolveEcoleSlug(adminUser.ecoleId);
+    const accessPayload = {
+      sub: userId,
+      email: adminUser.email,
+      prenom: adminUser.prenom ?? null,
+      nom: adminUser.nom ?? null,
+      realm_access: { roles: adminUser.roles },
+      mfa_verified: true,
+      mfa_setup_required: false,
+      ecole_id: adminUser.ecoleId,
+      ecole_slug: ecoleSlug,
+      scope_iepp: null,
+      scope_region: null,
+      institutional_profile: null,
+      is_demo: adminUser.isDemo ?? false,
+      impersonated: true,
+      impersonation_session_id: ctx.sessionId,
+      impersonated_by_user_id: ctx.impersonatedByUserId,
+      impersonated_by_email: ctx.impersonatedByEmail,
+      impersonated_by_roles: ctx.impersonatedByRoles ?? [],
+    };
+    const refreshPayload = {
+      sub: userId,
+      type: 'refresh',
+      jti: randomUUID(),
+      impersonated: true,
+      impersonation_session_id: ctx.sessionId,
+      impersonated_by_user_id: ctx.impersonatedByUserId,
+      impersonated_by_email: ctx.impersonatedByEmail,
+    };
+    return {
+      access_token: this.jwtService.sign(accessPayload, {
+        expiresIn: IMPERSONATION_EXPIRES,
+      }),
+      refresh_token: this.jwtService.sign(refreshPayload, {
+        secret: this.jwtSecret,
+        expiresIn: IMPERSONATION_EXPIRES,
+      }),
+      expires_in: IMPERSONATION_EXPIRES_SECONDS,
+    };
   }
 
   private assertLoginPortal(user: UserDocument, dto: LoginDto): void {

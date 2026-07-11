@@ -17,6 +17,11 @@ export interface AuditContext {
   ecoleId: string;
   ipAddress?: string | null;
   userAgent?: string | null;
+  impersonated?: boolean;
+  impersonationSessionId?: string | null;
+  impersonatedByUserId?: string | null;
+  impersonatedByEmail?: string | null;
+  impersonatedByRoles?: string[];
 }
 
 export interface AuditContextFull {
@@ -27,6 +32,11 @@ export interface AuditContextFull {
   details?: string;
   ipAddress?: string;
   userAgent?: string;
+  impersonated?: boolean;
+  impersonationSessionId?: string | null;
+  impersonatedByUserId?: string | null;
+  impersonatedByEmail?: string | null;
+  impersonatedByRoles?: string[];
 }
 
 @Injectable()
@@ -60,6 +70,9 @@ export class LogsService {
       timestamp,
       resourceId: null,
       details: null,
+      impersonationSessionId: ctx.impersonationSessionId ?? null,
+      impersonatedByUserId: ctx.impersonatedByUserId ?? null,
+      impersonatedByEmail: ctx.impersonatedByEmail ?? null,
     });
     await this.journalModel.create({
       ecoleId: ecoleObjectId,
@@ -69,6 +82,11 @@ export class LogsService {
       ressource,
       ipAddress: ctx.ipAddress ?? null,
       userAgent: ctx.userAgent ?? null,
+      impersonated: ctx.impersonated ?? false,
+      impersonationSessionId: ctx.impersonationSessionId ?? null,
+      impersonatedByUserId: ctx.impersonatedByUserId ?? null,
+      impersonatedByEmail: ctx.impersonatedByEmail ?? null,
+      impersonatedByRoles: ctx.impersonatedByRoles ?? [],
       alerteGeneree: false,
       timestamp,
       categorie,
@@ -99,6 +117,9 @@ export class LogsService {
       timestamp,
       resourceId: ctx.resourceId ?? null,
       details: ctx.details ?? null,
+      impersonationSessionId: ctx.impersonationSessionId ?? null,
+      impersonatedByUserId: ctx.impersonatedByUserId ?? null,
+      impersonatedByEmail: ctx.impersonatedByEmail ?? null,
     });
     await this.journalModel.create({
       ecoleId: ecoleObjectId,
@@ -110,6 +131,11 @@ export class LogsService {
       details: ctx.details ?? null,
       ipAddress: ctx.ipAddress ?? null,
       userAgent: ctx.userAgent ?? null,
+      impersonated: ctx.impersonated ?? false,
+      impersonationSessionId: ctx.impersonationSessionId ?? null,
+      impersonatedByUserId: ctx.impersonatedByUserId ?? null,
+      impersonatedByEmail: ctx.impersonatedByEmail ?? null,
+      impersonatedByRoles: ctx.impersonatedByRoles ?? [],
       alerteGeneree: false,
       timestamp,
       categorie,
@@ -159,9 +185,12 @@ export class LogsService {
       timestamp: Date;
       resourceId?: string | null;
       details?: string | null;
+      impersonationSessionId?: string | null;
+      impersonatedByUserId?: string | null;
+      impersonatedByEmail?: string | null;
     },
   ): string {
-    const payload = [
+    const basePayload = [
       prevHash,
       entry.action,
       entry.ressource,
@@ -170,6 +199,21 @@ export class LogsService {
       entry.timestamp.toISOString(),
       entry.resourceId ?? '',
       entry.details ?? '',
+    ];
+    const hasImpersonation = Boolean(
+      entry.impersonationSessionId ||
+      entry.impersonatedByUserId ||
+      entry.impersonatedByEmail,
+    );
+    const payload = [
+      ...basePayload,
+      ...(hasImpersonation
+        ? [
+            entry.impersonationSessionId ?? '',
+            entry.impersonatedByUserId ?? '',
+            entry.impersonatedByEmail ?? '',
+          ]
+        : []),
     ].join('|');
     return createHash('sha256').update(payload).digest('hex');
   }
@@ -220,6 +264,9 @@ export class LogsService {
           timestamp: Date;
           resourceId?: string | null;
           details?: string | null;
+          impersonationSessionId?: string | null;
+          impersonatedByUserId?: string | null;
+          impersonatedByEmail?: string | null;
           prevHash?: string | null;
           currentHash?: string | null;
         }>
@@ -256,6 +303,9 @@ export class LogsService {
         timestamp: e.timestamp,
         resourceId: e.resourceId ?? null,
         details: e.details ?? null,
+        impersonationSessionId: e.impersonationSessionId ?? null,
+        impersonatedByUserId: e.impersonatedByUserId ?? null,
+        impersonatedByEmail: e.impersonatedByEmail ?? null,
       });
       if (recomputed !== e.currentHash) {
         broken.push({

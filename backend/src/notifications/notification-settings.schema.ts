@@ -11,6 +11,11 @@ export const NOTIFICATION_SETTING_KEYS = [
   'message',
   'evenement',
   'devoir',
+  'bulletin',
+  'paiement',
+  'securite',
+  'administratif',
+  'institutionnel',
 ] as const;
 
 export type NotificationSettingKey = (typeof NOTIFICATION_SETTING_KEYS)[number];
@@ -40,6 +45,21 @@ export class NotificationSettings {
 
   @Prop({ type: Boolean, default: true })
   devoir: boolean;
+
+  @Prop({ type: Boolean, default: true })
+  bulletin: boolean;
+
+  @Prop({ type: Boolean, default: true })
+  paiement: boolean;
+
+  @Prop({ type: Boolean, default: true })
+  securite: boolean;
+
+  @Prop({ type: Boolean, default: true })
+  administratif: boolean;
+
+  @Prop({ type: Boolean, default: true })
+  institutionnel: boolean;
 }
 
 export const NotificationSettingsSchema =

@@ -27,7 +27,12 @@ export type NotificationSettingKey =
   | 'photo'
   | 'message'
   | 'evenement'
-  | 'devoir';
+  | 'devoir'
+  | 'bulletin'
+  | 'paiement'
+  | 'securite'
+  | 'administratif'
+  | 'institutionnel';
 
 export type NotificationSettings = Record<NotificationSettingKey, boolean>;
 

@@ -417,9 +417,9 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-07-09._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-07-11._
 
-**Synthèse** : 92 endpoints répartis sur 18 controllers.
+**Synthèse** : 94 endpoints répartis sur 20 controllers.
 
 ### AdminController
 
@@ -517,6 +517,12 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 |--------|--------|---------|-------|---------|
 | `GET` | `/api/health/liveness` | `liveness` | — | — |
 
+### InscriptionsController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `GET` | `/api/v1/inscriptions/:slug/ping` | `ping` | — | — |
+
 ### InstitutionnelController
 
 | Méthode | Chemin | Handler | Roles | Summary |
@@ -558,6 +564,12 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `GET` | `/api/v2/pilotage-national/inclusion` | `getInclusion` | — | — |
 | `GET` | `/api/v2/pilotage-national/resultats` | `getResultats` | — | — |
 | `GET` | `/api/v2/pilotage-national/synthese` | `getSynthese` | — | — |
+
+### PoliciesController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `GET` | `/api/v1/policies/required/me` | `requiredForMe` | — | — |
 
 ### PushController
 

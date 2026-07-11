@@ -106,6 +106,7 @@ erDiagram
 ### 2.1 Champs systématiques
 
 Tout document métier comporte :
+
 - `_id: ObjectId` — clé primaire
 - `ecoleId: ObjectId` — clé d'isolation multi-tenant (indexée)
 - `createdAt: Date` — auto
@@ -125,184 +126,317 @@ Tout document métier comporte :
 ### 2.3 Validation Mongoose
 
 ```typescript
-const eleveSchema = new Schema({
-  ecoleId: { type: Schema.Types.ObjectId, ref: 'Ecole', required: true, index: true },
-  classeId: { type: Schema.Types.ObjectId, ref: 'Classe', required: true, index: true },
-  matriculeNational: { type: String, required: true, unique: true, match: /^CI-\d{10}$/ },
-  // ...
-}, { timestamps: true });
+const eleveSchema = new Schema(
+  {
+    ecoleId: {
+      type: Schema.Types.ObjectId,
+      ref: "Ecole",
+      required: true,
+      index: true,
+    },
+    classeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Classe",
+      required: true,
+      index: true,
+    },
+    matriculeNational: {
+      type: String,
+      required: true,
+      unique: true,
+      match: /^CI-\d{10}$/,
+    },
+    // ...
+  },
+  { timestamps: true },
+);
 ```
 
 ## 3. Collections détaillées
 
 ### 3.1 `ecoles`
-| Champ | Type | Notes |
-|-------|------|------|
-| _id | ObjectId | |
-| codeMENET | string | unique, format officiel |
-| nom | string | |
-| typeEtablissement | enum | prescolaire, maternelle, primaire, college, lycee, mixte |
-| DREN, IEPP | string | référentiels |
-| adresse | { commune, region, lat?, lng? } | |
-| logoUrl | string | MinIO |
-| settings | object | feature flags école |
+
+| Champ             | Type                            | Notes                                                    |
+| ----------------- | ------------------------------- | -------------------------------------------------------- |
+| \_id              | ObjectId                        |                                                          |
+| codeMENET         | string                          | unique, format officiel                                  |
+| nom               | string                          |                                                          |
+| typeEtablissement | enum                            | prescolaire, maternelle, primaire, college, lycee, mixte |
+| DREN, IEPP        | string                          | référentiels                                             |
+| adresse           | { commune, region, lat?, lng? } |                                                          |
+| logoUrl           | string                          | MinIO                                                    |
+| settings          | object                          | feature flags école                                      |
+| anneeScolaireActive | string                        | année par défaut, ex. `2026-2027`                       |
+| anneesScolaires   | array                           | configuration locale des années scolaires                |
+
+#### `ecoles.anneesScolaires[]`
+
+| Champ       | Type   | Notes |
+|-------------|--------|-------|
+| code        | string | format `YYYY-YYYY+1`, unique par école |
+| statut      | enum   | `preparation`, `active`, `cloturee`, `archivee` |
+| dateDebut   | string | ISO date, par défaut `YYYY-09-01` |
+| dateFin     | string | ISO date, par défaut `YYYY+1-07-31` |
+| verrouillee | bool   | true pour clôturée/archivée, bloque les écritures courantes |
+| periodes    | array  | trimestres/semestres configurables |
+
+#### `ecoles.anneesScolaires[].periodes[]`
+
+| Champ     | Type   | Notes |
+|-----------|--------|-------|
+| code      | string | `T1`, `T2`, `T3`, `S1`, `S2` |
+| libelle   | string | libellé affichable |
+| dateDebut | string | ISO date |
+| dateFin   | string | ISO date |
+
+`anneeScol` demeure présent dans les collections métier pour l'historique et
+les exports. L'école ne duplique pas les données historiques : elle porte
+uniquement le référentiel des années et la valeur active par défaut.
 
 ### 3.2 `users`
-| Champ | Type | Notes |
-|-------|------|------|
-| ecoleId | ObjectId | |
-| email | string | unique |
-| phone | string | unique partiel |
-| passwordHash | string | bcrypt cost 12 |
-| roles | enum[] | ADMIN, DIRECTEUR, ENSEIGNANT, ATSEM, PARENT, ELEVE, DREN, DGPE, DPS, DISI, MINISTRE |
-| mfaEnabled | boolean | |
-| mfaSecret | string | chiffré AES |
-| profilePicture | string | MinIO |
-| optIns | { sms, push, email } | préférences canal |
-| actif | boolean | |
+
+| Champ          | Type                 | Notes                                                                               |
+| -------------- | -------------------- | ----------------------------------------------------------------------------------- |
+| ecoleId        | ObjectId             |                                                                                     |
+| email          | string               | unique                                                                              |
+| phone          | string               | unique partiel                                                                      |
+| passwordHash   | string               | bcrypt cost 12                                                                      |
+| roles          | enum[]               | ADMIN, DIRECTEUR, ENSEIGNANT, ATSEM, SURVEILLANT, PARENT, ELEVE, DREN, DGPE, DPS, DISI, MINISTRE |
+| mfaEnabled     | boolean              |                                                                                     |
+| mfaSecret      | string               | chiffré AES                                                                         |
+| profilePicture | string               | MinIO                                                                               |
+| optIns         | { sms, push, email } | préférences canal                                                                   |
+| actif          | boolean              |                                                                                     |
 
 ### 3.3 `classes`
-| Champ | Type | Notes |
-|-------|------|------|
-| ecoleId | ObjectId | |
-| sectionId | ObjectId? | si organisée en sections |
-| niveau | enum NiveauSection | CP1, CE1, ..., Tle |
-| libelle | string | "CM1 A" |
-| enseignantPrincipalId | ObjectId | User |
-| anneeScol | string | "2025-2026" |
-| effectifMax | number | |
+
+| Champ                 | Type               | Notes                    |
+| --------------------- | ------------------ | ------------------------ |
+| ecoleId               | ObjectId           |                          |
+| sectionId             | ObjectId?          | si organisée en sections |
+| niveau                | enum NiveauSection | CP1, CE1, ..., Tle       |
+| libelle               | string             | "CM1 A"                  |
+| enseignantPrincipalId | ObjectId           | User                     |
+| anneeScol             | string             | "2025-2026"              |
+| effectifMax           | number             |                          |
 
 ### 3.4 `eleves`
-| Champ | Type | Notes |
-|-------|------|------|
-| ecoleId | ObjectId | |
-| classeId | ObjectId | |
-| matriculeNational | string | unique national |
-| nom, prenom | string | |
-| sexe | enum M/F | |
-| dateNaissance | Date | |
-| lieuNaissance | string | |
-| parentsIds | ObjectId[] | User PARENT |
-| anneeScol | string | |
-| qrCode | { code: string, generatedAt: Date, validUntil: Date } | rotation 24h |
-| paiInfo | encrypted | si applicable, donnée santé |
+
+| Champ             | Type                                                  | Notes                       |
+| ----------------- | ----------------------------------------------------- | --------------------------- |
+| ecoleId           | ObjectId                                              |                             |
+| classeId          | ObjectId                                              |                             |
+| matriculeNational | string                                                | unique national             |
+| nom, prenom       | string                                                |                             |
+| sexe              | enum M/F                                              |                             |
+| dateNaissance     | Date                                                  |                             |
+| lieuNaissance     | string                                                |                             |
+| parentsIds        | ObjectId[]                                            | User PARENT                 |
+| anneeScol         | string                                                |                             |
+| qrCode            | { code: string, generatedAt: Date, validUntil: Date } | rotation 24h                |
+| paiInfo           | encrypted                                             | si applicable, donnée santé |
 
 ### 3.5 `presences`
-| Champ | Type | Notes |
-|-------|------|------|
-| ecoleId | ObjectId | |
-| eleveId | ObjectId | |
-| classeId | ObjectId | |
-| date | Date | journée |
-| demiJournee | enum M/AM | |
-| statut | enum | P, A, R, J |
-| source | enum | QR, MANUEL, JUSTIFIE_PARENT |
-| enseignantId | ObjectId? | si manuel |
-| commentaire | string? | |
+
+| Champ        | Type      | Notes                       |
+| ------------ | --------- | --------------------------- |
+| ecoleId      | ObjectId  |                             |
+| eleveId      | ObjectId  |                             |
+| classeId     | ObjectId  |                             |
+| date         | Date      | journée                     |
+
+### 3.6 `notifications`
+
+| Champ          | Type      | Notes |
+|----------------|-----------|-------|
+| ecoleId        | ObjectId  | isolation école, index obligatoire |
+| destinataireId | ObjectId  | utilisateur destinataire |
+| type           | enum      | catégorie métier (`ABSENCE_ENREGISTREE`, `BULLETIN_PUBLIE`, `INCIDENT_SECURITE`, etc.) |
+| priorite       | enum      | `NORMALE`, `IMPORTANTE`, `URGENTE` |
+| titre          | string    | titre court, non sensible |
+| corps          | string    | texte utile, minimisé pour téléphone partagé |
+| ressourceId    | ObjectId? | entité liée : élève, message, bulletin, export... |
+| dedupeKey      | string?   | idempotence par événement et destinataire |
+| lue            | boolean   | état centre de notifications |
+| expireAt       | Date      | TTL 90 jours |
+
+Les événements métier ne sont pas stockés comme collection dédiée à ce stade :
+`NotificationRulesService` reçoit un `NotificationBusinessEvent`, applique les
+règles de ciblage, puis délègue à `NotificationsService`. Si l'audit livraison
+SMS/push devient facturable, une collection séparée `notificationDeliveries`
+sera ajoutée pour tracer chaque canal et chaque tentative.
+
+### 3.6 `reinscriptions`
+
+Demandes publiques de réinscription déposées par les familles avant validation administrative.
+Les informations complètes du dossier papier Ladonisô sont chiffrées AES-256-GCM dans
+`donneesChiffrees`; seuls les champs de suivi minimum restent en clair.
+
+| Champ                  | Type     | Notes                                             |
+| ---------------------- | -------- | ------------------------------------------------- |
+| ecoleId                | ObjectId | isolation tenant                                  |
+| anneeScol              | string   | ex. `2026-2027`                                   |
+| parcours               | enum     | `creche`, `maternelle-elementaire`                |
+| niveauDemande          | string   | NIDO, NIDO+, TPS, PS, MS, GS, CP, CE1, CE2, CM1… |
+| enfantNomComplet       | string   | résumé administratif                              |
+| parentContactNom       | string   | résumé administratif                              |
+| parentContactTelephone | string   | résumé administratif                              |
+| parentContactEmail     | string   | résumé administratif                              |
+| donneesChiffrees       | string   | payload complet chiffré                           |
+| statut                 | enum     | `soumise`, `validee`, `rejetee`                   |
+| valideeAt              | Date     | date de validation administrative                 |
+| valideePar             | string   | identifiant utilisateur validateur                |
+| demiJournee  | enum M/AM |                             |
+| statut       | enum      | P, A, R, J                  |
+| source       | enum      | QR, MANUEL, JUSTIFIE_PARENT |
+| enseignantId | ObjectId? | si manuel                   |
+| commentaire  | string?   |                             |
 
 ### 3.6 `journauxVie`
-| Champ | Type | Notes |
-|-------|------|------|
-| ecoleId | ObjectId | |
-| classeId | ObjectId | |
-| enseignantId | ObjectId | |
-| texte | string | |
-| photoIds | ObjectId[] | MediaPiece |
-| statut | enum | DRAFT, PENDING_DIRECTION, PUBLISHED, REJECTED |
-| validePar | ObjectId? | directeur |
-| publishedAt | Date? | |
+
+| Champ        | Type       | Notes                                         |
+| ------------ | ---------- | --------------------------------------------- |
+| ecoleId      | ObjectId   |                                               |
+| classeId     | ObjectId   |                                               |
+| enseignantId | ObjectId   |                                               |
+| texte        | string     |                                               |
+| photoIds     | ObjectId[] | MediaPiece                                    |
+| statut       | enum       | DRAFT, PENDING_DIRECTION, PUBLISHED, REJECTED |
+| validePar    | ObjectId?  | directeur                                     |
+| publishedAt  | Date?      |                                               |
 
 ### 3.7 `messages`
-| Champ | Type | Notes |
-|-------|------|------|
-| ecoleId | ObjectId | |
-| from | ObjectId | User |
-| to | ObjectId[] | User(s) |
-| classeId | ObjectId? | si message classe |
-| sujet | string | |
-| corps | string | |
-| audioUrl | string? | message vocal |
-| attachments | ObjectId[] | MediaPiece |
-| lu | Map<userId, Date> | |
+
+| Champ       | Type              | Notes             |
+| ----------- | ----------------- | ----------------- |
+| ecoleId     | ObjectId          |                   |
+| from        | ObjectId          | User              |
+| to          | ObjectId[]        | User(s)           |
+| classeId    | ObjectId?         | si message classe |
+| sujet       | string            |                   |
+| corps       | string            |                   |
+| audioUrl    | string?           | message vocal     |
+| attachments | ObjectId[]        | MediaPiece        |
+| lu          | Map<userId, Date> |                   |
 
 ### 3.8 `bulletins`
-| Champ | Type | Notes |
-|-------|------|------|
-| ecoleId | ObjectId | |
-| eleveId | ObjectId | |
-| trimestre | number 1-3 | |
-| anneeScol | string | |
-| notes | [{ matiere, note, coef, appreciation, profId }] | |
-| moyenneGenerale | number | |
-| rang | number | |
-| decisionConseil | string | |
-| pdfUrl | string | MinIO |
-| qrAuthCode | string | vérif authenticité |
-| statut | enum | DRAFT, VALIDE, PUBLIE |
+
+| Champ           | Type                                            | Notes                 |
+| --------------- | ----------------------------------------------- | --------------------- |
+| ecoleId         | ObjectId                                        |                       |
+| eleveId         | ObjectId                                        |                       |
+| trimestre       | number 1-3                                      |                       |
+| anneeScol       | string                                          |                       |
+| notes           | [{ matiere, note, coef, appreciation, profId }] |                       |
+| moyenneGenerale | number                                          |                       |
+| rang            | number                                          |                       |
+| decisionConseil | string                                          |                       |
+| pdfUrl          | string                                          | MinIO                 |
+| qrAuthCode      | string                                          | vérif authenticité    |
+| statut          | enum                                            | DRAFT, VALIDE, PUBLIE |
 
 ### 3.9 `competences`
-| Champ | Type | Notes |
-|-------|------|------|
-| ecoleId | ObjectId | |
-| eleveId | ObjectId | |
-| referentiel | enum | PEC, PRIMAIRE, ... |
-| domaine | string | |
-| competence | string | |
-| statut | enum | ATTEINT, EN_COURS, NON_ATTEINT |
-| evaluePar | ObjectId | enseignant |
-| date | Date | |
+
+| Champ       | Type     | Notes                          |
+| ----------- | -------- | ------------------------------ |
+| ecoleId     | ObjectId |                                |
+| eleveId     | ObjectId |                                |
+| referentiel | enum     | PEC, PRIMAIRE, ...             |
+| domaine     | string   |                                |
+| competence  | string   |                                |
+| statut      | enum     | ATTEINT, EN_COURS, NON_ATTEINT |
+| evaluePar   | ObjectId | enseignant                     |
+| date        | Date     |                                |
 
 ### 3.10 `consentements`
-| Champ | Type | Notes |
-|-------|------|------|
-| ecoleId | ObjectId | |
-| eleveId | ObjectId | concerné |
-| donneParUserId | ObjectId | responsable légal |
-| type | enum | IMAGE_PUBLIQUE, IMAGE_INTERNE_CLASSE, NOTIF_SMS, NOTIF_PUSH, SANTE_PAI |
-| valeur | boolean | |
-| date | Date | signature |
-| revokedAt | Date? | |
-| ipSignature | string | trace consentement |
+
+| Champ          | Type     | Notes                                                                  |
+| -------------- | -------- | ---------------------------------------------------------------------- |
+| ecoleId        | ObjectId |                                                                        |
+| eleveId        | ObjectId | concerné                                                               |
+| donneParUserId | ObjectId | responsable légal                                                      |
+| type           | enum     | IMAGE_PUBLIQUE, IMAGE_INTERNE_CLASSE, NOTIF_SMS, NOTIF_PUSH, SANTE_PAI |
+| valeur         | boolean  |                                                                        |
+| date           | Date     | signature                                                              |
+| revokedAt      | Date?    |                                                                        |
+| ipSignature    | string   | trace consentement                                                     |
 
 ### 3.11 `auditLogs`
-| Champ | Type | Notes |
-|-------|------|------|
-| ecoleId | ObjectId? | nullable pour actions globales |
-| userId | ObjectId | acteur |
-| action | string | code, ex: "ELEVE_UPDATE" |
-| target | string | type entité |
-| targetId | ObjectId? | |
-| diff | object | avant/après |
-| ip | string | |
-| userAgent | string | |
-| date | Date | |
+
+| Champ     | Type      | Notes                          |
+| --------- | --------- | ------------------------------ |
+| ecoleId   | ObjectId? | nullable pour actions globales |
+| userId    | ObjectId  | acteur                         |
+| action    | string    | code, ex: "ELEVE_UPDATE"       |
+| target    | string    | type entité                    |
+| targetId  | ObjectId? |                                |
+| diff      | object    | avant/après                    |
+| ip        | string    |                                |
+| userAgent | string    |                                |
+| date      | Date      |                                |
 
 ### 3.12 `notifications`
-| Champ | Type | Notes |
-|-------|------|------|
-| ecoleId | ObjectId | |
-| recipientId | ObjectId | User |
-| canal | enum | PUSH, SMS, EMAIL |
-| sujet | string | |
-| corps | string | |
-| status | enum | QUEUED, SENT, DELIVERED, FAILED |
-| sentAt | Date? | |
-| deliveredAt | Date? | |
-| metadata | object | |
+
+| Champ       | Type     | Notes                           |
+| ----------- | -------- | ------------------------------- |
+| ecoleId     | ObjectId |                                 |
+| recipientId | ObjectId | User                            |
+| canal       | enum     | PUSH, SMS, EMAIL                |
+| sujet       | string   |                                 |
+| corps       | string   |                                 |
+| status      | enum     | QUEUED, SENT, DELIVERED, FAILED |
+| sentAt      | Date?    |                                 |
+| deliveredAt | Date?    |                                 |
+| metadata    | object   |                                 |
+
+### 3.13 `policy_documents`
+
+| Champ           | Type     | Notes                                          |
+| --------------- | -------- | ---------------------------------------------- |
+| type            | enum     | privacy, security, rights, terms, role_charter |
+| version         | string   | version fonctionnelle publiée                  |
+| title           | string   | titre utilisateur                              |
+| summary         | string   | résumé court affiché dans le parcours          |
+| contentMarkdown | string   | texte complet versionné                        |
+| applicableRoles | string[] | vide = tous les rôles                          |
+| required        | boolean  | bloque l'accès si non accepté                  |
+| active          | boolean  | version actuellement applicable                |
+| effectiveAt     | Date     | date d'entrée en vigueur                       |
+| checksum        | string   | SHA-256 du contenu                             |
+| createdBy       | string   | system ou userId éditeur                       |
+
+### 3.14 `policy_acceptances`
+
+| Champ             | Type      | Notes                                     |
+| ----------------- | --------- | ----------------------------------------- |
+| userId            | ObjectId  | utilisateur acceptant                     |
+| ecoleId           | ObjectId? | nullable pour comptes transversaux        |
+| policyId          | ObjectId  | référence `policy_documents`              |
+| policyType        | enum      | copie du type accepté                     |
+| version           | string    | version acceptée                          |
+| acceptedAt        | Date      | horodatage juridique                      |
+| rolesAtAcceptance | string[]  | rôles du token au moment de l'acceptation |
+| ipAddress         | string?   | trace technique                           |
+| userAgent         | string?   | trace technique                           |
+| checksum          | string    | checksum accepté                          |
+| locale            | string    | langue du parcours                        |
+| source            | string    | web, mobile                               |
 
 ## 4. Stratégie multi-tenant — patterns
 
 ### 4.1 Lecture
+
 ```typescript
 // JAMAIS de .find({}) sans ecoleId
 const presences = await Presence.find({
   ecoleId: req.user.ecoleId,
   classeId: req.user.classesAccessibles, // RBAC enseignant
-  date: { $gte: aujourdhui, $lt: demain }
+  date: { $gte: aujourdhui, $lt: demain },
 });
 ```
 
 ### 4.2 Écriture
+
 ```typescript
 // ecoleId vient du token, jamais du body
 const presence = await Presence.create({
@@ -312,21 +446,22 @@ const presence = await Presence.create({
 ```
 
 ### 4.3 Suppression
+
 - Soft delete (`deletedAt: Date`) sauf demande RGPD effacement.
 - Effacement RGPD : hard delete + ligne `auditLogs` traçant l'effacement.
 
 ## 5. Volumétrie attendue (cible R2.0 et au-delà)
 
-| Collection | Volume R1.0 | Volume R3.0 (national) |
-|-----------|-------------|-----------------------|
-| ecoles | 1 | 16 000 |
-| users | 500 | ~5 millions |
-| eleves | 400 | ~4 millions |
-| classes | 20 | ~150 000 |
-| presences | ~80 000 / an | ~800 millions / an |
-| journauxVie | ~500 / an | ~3 millions / an |
-| messages | ~5 000 / an | ~50 millions / an |
-| auditLogs | ~50 000 / an | ~500 millions / an |
+| Collection  | Volume R1.0  | Volume R3.0 (national) |
+| ----------- | ------------ | ---------------------- |
+| ecoles      | 1            | 16 000                 |
+| users       | 500          | ~5 millions            |
+| eleves      | 400          | ~4 millions            |
+| classes     | 20           | ~150 000               |
+| presences   | ~80 000 / an | ~800 millions / an     |
+| journauxVie | ~500 / an    | ~3 millions / an       |
+| messages    | ~5 000 / an  | ~50 millions / an      |
+| auditLogs   | ~50 000 / an | ~500 millions / an     |
 
 > Sharding préparé sur `ecoleId` dès que > 50 GB ou > 1 000 écoles.
 

@@ -533,6 +533,113 @@ describe('SchoolsService', () => {
     });
   });
 
+  describe('annees scolaires', () => {
+    it("renvoie une configuration par défaut si l'école n'a pas encore de paramétrage", async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(mockSchoolDoc()),
+        }),
+      });
+
+      const result = await service.getAnneesScolaires('school-id-1');
+
+      expect(result.anneeScolaireActive).toMatch(/^\d{4}-\d{4}$/);
+      expect(result.anneesScolaires.length).toBeGreaterThanOrEqual(3);
+      expect(result.anneesScolaires.some((a) => a.statut === 'active')).toBe(
+        true,
+      );
+    });
+
+    it('normalise la liste et force une seule année active', async () => {
+      schoolModel.findByIdAndUpdate.mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(
+            mockSchoolDoc({
+              anneeScolaireActive: '2026-2027',
+              anneesScolaires: [
+                {
+                  code: '2026-2027',
+                  statut: 'active',
+                  dateDebut: '2026-09-01',
+                  dateFin: '2027-07-31',
+                  verrouillee: false,
+                  periodes: [],
+                },
+                {
+                  code: '2025-2026',
+                  statut: 'archivee',
+                  dateDebut: '2025-09-01',
+                  dateFin: '2026-07-31',
+                  verrouillee: true,
+                  periodes: [],
+                },
+              ],
+            }),
+          ),
+        }),
+      });
+
+      const result = await service.updateAnneesScolaires('school-id-1', {
+        anneeScolaireActive: '2026-2027',
+        anneesScolaires: [
+          {
+            code: '2025-2026',
+            statut: 'active',
+            dateDebut: '2025-09-01',
+            dateFin: '2026-07-31',
+            verrouillee: false,
+            periodes: [],
+          },
+          {
+            code: '2026-2027',
+            statut: 'preparation',
+            dateDebut: '2026-09-01',
+            dateFin: '2027-07-31',
+            verrouillee: false,
+            periodes: [],
+          },
+        ],
+      });
+
+      const update = schoolModel.findByIdAndUpdate.mock.calls[0][1] as {
+        $set: {
+          anneeScolaireActive: string;
+          anneesScolaires: Array<{
+            code: string;
+            statut: string;
+            verrouillee: boolean;
+          }>;
+        };
+      };
+      expect(update.$set.anneeScolaireActive).toBe('2026-2027');
+      expect(
+        update.$set.anneesScolaires.find((a) => a.code === '2026-2027')?.statut,
+      ).toBe('active');
+      expect(
+        update.$set.anneesScolaires.find((a) => a.code === '2025-2026')?.statut,
+      ).toBe('preparation');
+      expect(result.anneeScolaireActive).toBe('2026-2027');
+    });
+
+    it('rejette une année qui ne suit pas le format YYYY-YYYY+1', async () => {
+      await expect(
+        service.updateAnneesScolaires('school-id-1', {
+          anneeScolaireActive: '2026-2028',
+          anneesScolaires: [
+            {
+              code: '2026-2028',
+              statut: 'active',
+              dateDebut: '2026-09-01',
+              dateFin: '2028-07-31',
+              verrouillee: false,
+              periodes: [],
+            },
+          ],
+        }),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
+
   // ── create() ─────────────────────────────────────────────────────────────
   describe('create()', () => {
     it('persiste explicitement typeEtablissement et typeGestion', async () => {

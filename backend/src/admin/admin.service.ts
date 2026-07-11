@@ -13,8 +13,9 @@ import {
 import { Frais, FraisDocument } from '../frais/frais.schema';
 import { Role } from '../common/enums/roles.enum';
 
-/** Mot de passe de secours si `SUPERVISION_CONSOLE_PASSWORD` n'est pas configuré (dev/démo). */
-const DEFAULT_CONSOLE_PASSWORD = 'dady';
+// SEC-FIX (2026-07) : l'ancien mot de passe de repli codé en dur a été
+// supprimé. Politique fail-closed : si `SUPERVISION_CONSOLE_PASSWORD` n'est
+// pas configurée, la console est verrouillée pour tout le monde.
 
 function currentSchoolYear(): string {
   const now = new Date();
@@ -44,13 +45,17 @@ export class AdminService {
     const configured = this.config
       .get<string>('SUPERVISION_CONSOLE_PASSWORD')
       ?.trim();
-    const expected =
-      configured && configured.length > 0
-        ? configured
-        : DEFAULT_CONSOLE_PASSWORD;
+
+    if (!configured) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        '[admin] SUPERVISION_CONSOLE_PASSWORD non configurée — console supervision verrouillée (fail-closed).',
+      );
+      return false;
+    }
 
     const a = Buffer.from(password);
-    const b = Buffer.from(expected);
+    const b = Buffer.from(configured);
     if (a.length !== b.length) return false;
     return timingSafeEqual(a, b);
   }

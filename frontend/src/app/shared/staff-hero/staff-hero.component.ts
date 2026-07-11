@@ -35,11 +35,22 @@ export class StaffHeroComponent {
   readonly auth = inject(AuthService);
   private readonly schoolsApi = inject(SchoolsApiService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly pwaBranding = inject(PwaBrandingService);
   readonly ts = inject(TranslationService);
-  readonly schoolLogoUrl = inject(PwaBrandingService).schoolLogoUrl;
+  readonly schoolLogoUrl = this.pwaBranding.schoolLogoUrl;
   readonly schoolName = signal<string>('');
   readonly directeurNom = signal<string>('');
-  readonly isCoccinelleSchool = computed(() => /coccinelle/i.test(this.schoolName()));
+  readonly displaySchoolName = computed(() => {
+    const fromSchool = this.schoolName().trim();
+    if (fromSchool) return fromSchool;
+
+    const branding = this.pwaBranding.currentBranding();
+    const fromBranding = branding?.nom?.trim();
+    if (fromBranding) return fromBranding;
+
+    return 'Ladonisô';
+  });
+  readonly isCoccinelleSchool = computed(() => /coccinelle/i.test(this.displaySchoolName()));
 
   constructor() {
     if (!this.auth.isAuthenticated() || this.auth.hasRole('PARENT')) return;
@@ -100,10 +111,7 @@ export class StaffHeroComponent {
     const isPilotage = this.auth.hasRole('ADMIN') || this.auth.hasRole('DIRECTEUR');
     const key = isPilotage ? 'hero.soustitrePilotage' : 'hero.soustritreEnseignant';
 
-    // Pour la direction, on affiche le nom du directeur/de la directrice à la
-    // place du nom de l'école ; repli sur le nom de l'école sinon.
-    const directeur = this.directeurNom().trim();
-    const cible = isPilotage && directeur ? directeur : this.schoolName() || 'votre école';
+    const cible = this.displaySchoolName();
     return `${this.ts.t(key)} <strong>${cible}</strong>`;
   }
 

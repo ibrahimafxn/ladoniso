@@ -28,8 +28,9 @@ export class PointageApiService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/pointage`;
 
-  getBySection(sectionId: string, date: string) {
-    const params = new HttpParams().set('sectionId', sectionId).set('date', date);
+  getBySection(sectionId: string | null, date: string) {
+    let params = new HttpParams().set('date', date);
+    if (sectionId) params = params.set('sectionId', sectionId);
     return this.http.get<PointageEntry[]>(this.base, { params });
   }
 

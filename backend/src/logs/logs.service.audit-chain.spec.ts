@@ -143,6 +143,25 @@ describe('LogsService.computeHash', () => {
     expect(new Set([h1, h2, h3, h4]).size).toBe(4);
   });
 
+  it("préserve l'ancien format hors incarnation et inclut l'incarnation si présente", () => {
+    const hNormal = LogsService.computeHash(GENESIS_HASH, base);
+    const hNormalExplicitNulls = LogsService.computeHash(GENESIS_HASH, {
+      ...base,
+      impersonationSessionId: null,
+      impersonatedByUserId: null,
+      impersonatedByEmail: null,
+    });
+    const hImpersonated = LogsService.computeHash(GENESIS_HASH, {
+      ...base,
+      impersonationSessionId: 'imp-session-1',
+      impersonatedByUserId: 'super-1',
+      impersonatedByEmail: 'super@doniso.test',
+    });
+
+    expect(hNormalExplicitNulls).toBe(hNormal);
+    expect(hImpersonated).not.toBe(hNormal);
+  });
+
   it('change si le prevHash change (chaînage)', () => {
     const h1 = LogsService.computeHash(GENESIS_HASH, base);
     const h2 = LogsService.computeHash('a'.repeat(64), base);

@@ -939,9 +939,25 @@ export class PilotageNationalService {
           },
         },
         {
+          // Harmonisé avec getCarteScolaire : `ecoleId` n'est pas garanti
+          // ObjectId selon l'origine des documents élève ; sans conversion
+          // défensive, un lookup direct pourrait échouer silencieusement et
+          // faire disparaître ces élèves du $unwind (sous-comptage régional).
+          $addFields: {
+            ecoleObjectId: {
+              $convert: {
+                input: '$ecoleId',
+                to: 'objectId',
+                onError: null,
+                onNull: null,
+              },
+            },
+          },
+        },
+        {
           $lookup: {
             from: 'schools',
-            localField: 'ecoleId',
+            localField: 'ecoleObjectId',
             foreignField: '_id',
             as: 'ec',
           },

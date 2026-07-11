@@ -6,25 +6,94 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
-import { Section, SectionDocument } from '../sections/section.schema';
+import {
+  NiveauSection,
+  Section,
+  SectionDocument,
+} from '../sections/section.schema';
+import { School, SchoolDocument } from '../schools/school.schema';
+import { SchoolsService } from '../schools/schools.service';
+import {
+  Reinscription,
+  ReinscriptionDocument,
+  ReinscriptionStatut,
+} from './reinscription.schema';
 import { InscrireEleveDto } from './dto/inscrire-eleve.dto';
 import { ClotureAnneeDto } from './dto/cloture-annee.dto';
+import { CreateReinscriptionDto } from './dto/create-reinscription.dto';
+import { ValiderReinscriptionDto } from './dto/valider-reinscription.dto';
+import { CryptoService } from '../crypto/crypto.service';
+import {
+  LADONISO_ANNEE_2026_2027,
+  assertCrecheCoherence,
+} from './reinscription-creche.rules';
+
+/**
+ * Mapping niveau demandé (formulaire public) → NiveauSection.
+ * Seul NIDO_PLUS diverge (la valeur métier est « NIDO+ »).
+ */
+const NIVEAU_DEMANDE_TO_SECTION: Record<string, NiveauSection> = {
+  NIDO: NiveauSection.NIDO,
+  NIDO_PLUS: NiveauSection.NIDO_PLUS,
+  TPS: NiveauSection.TPS,
+  PS: NiveauSection.PS,
+  MS: NiveauSection.MS,
+  GS: NiveauSection.GS,
+  CP: NiveauSection.CP,
+  CE1: NiveauSection.CE1,
+  CE2: NiveauSection.CE2,
+  CM1: NiveauSection.CM1,
+  CM2: NiveauSection.CM2,
+};
 
 @Injectable()
 export class InscriptionsService {
   constructor(
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
+    @InjectModel(Reinscription.name)
+    private reinscriptionModel: Model<ReinscriptionDocument>,
+    private crypto: CryptoService,
+    private schoolsService: SchoolsService,
   ) {}
 
-  /** Affecter un élève à une section pour l'année scolaire */
-  async inscrire(dto: InscrireEleveDto) {
+  /** Affecter un élève à une section pour l'année scolaire courante de l'école. */
+  async inscrire(
+    ecoleIdStr: string,
+    dto: InscrireEleveDto,
+  ): Promise<{ message: string; sectionId: string }>;
+  async inscrire(
+    dto: InscrireEleveDto,
+  ): Promise<{ message: string; sectionId: string }>;
+  async inscrire(
+    ecoleIdOrDto: string | InscrireEleveDto,
+    dtoMaybe?: InscrireEleveDto,
+  ) {
+    const dto = typeof ecoleIdOrDto === 'string' ? dtoMaybe : ecoleIdOrDto;
+    const ecoleIdStr = typeof ecoleIdOrDto === 'string' ? ecoleIdOrDto : null;
+    if (!dto) throw new BadRequestException('Données d’inscription manquantes');
+    this.assertValidObjectId(dto.eleveId, 'Élève introuvable');
+    this.assertValidObjectId(dto.sectionId, 'Section introuvable');
+
+    const ecoleId = ecoleIdStr ? new Types.ObjectId(ecoleIdStr) : null;
+    const eleveQuery = ecoleId
+      ? { _id: new Types.ObjectId(dto.eleveId), ecoleId }
+      : { _id: new Types.ObjectId(dto.eleveId) };
+    const sectionQuery = ecoleId
+      ? { _id: new Types.ObjectId(dto.sectionId), ecoleId }
+      : { _id: new Types.ObjectId(dto.sectionId) };
     const [eleve, section] = await Promise.all([
-      this.eleveModel.findById(dto.eleveId).lean().exec(),
-      this.sectionModel.findById(dto.sectionId).lean().exec(),
+      this.findEleveLean(eleveQuery),
+      this.findSectionLean(sectionQuery),
     ]);
     if (!eleve) throw new NotFoundException('Élève introuvable');
     if (!section) throw new NotFoundException('Section introuvable');
+    if (!section.active) {
+      throw new BadRequestException(
+        `La section "${section.nom}" est archivée ou inactive.`,
+      );
+    }
     if (section.anneeScol !== dto.anneeScol) {
       throw new BadRequestException(
         `La section "${section.nom}" n'appartient pas à l'année ${dto.anneeScol}`,
@@ -32,11 +101,13 @@ export class InscriptionsService {
     }
 
     // Vérifier la capacité
+    const capacityFilter: Record<string, unknown> = {
+      sectionId: new Types.ObjectId(dto.sectionId),
+      actif: true,
+    };
+    if (ecoleId) capacityFilter.ecoleId = ecoleId;
     const enrolled = await this.eleveModel
-      .countDocuments({
-        sectionId: new Types.ObjectId(dto.sectionId),
-        actif: true,
-      })
+      .countDocuments(capacityFilter)
       .exec();
     if (enrolled >= section.capacite) {
       throw new BadRequestException(
@@ -58,13 +129,45 @@ export class InscriptionsService {
   }
 
   /** Changer un élève de section */
-  async changerSection(eleveId: string, sectionId: string) {
+  async changerSection(
+    ecoleIdStr: string,
+    eleveId: string,
+    sectionId: string,
+  ): Promise<{ message: string; sectionId: string }>;
+  async changerSection(
+    eleveId: string,
+    sectionId: string,
+  ): Promise<{ message: string; sectionId: string }>;
+  async changerSection(
+    ecoleIdOrEleveId: string,
+    eleveIdOrSectionId: string,
+    sectionIdMaybe?: string,
+  ) {
+    const hasEcoleScope = !!sectionIdMaybe;
+    const ecoleIdStr = hasEcoleScope ? ecoleIdOrEleveId : null;
+    const eleveId = hasEcoleScope ? eleveIdOrSectionId : ecoleIdOrEleveId;
+    const sectionId = hasEcoleScope ? sectionIdMaybe : eleveIdOrSectionId;
+    this.assertValidObjectId(eleveId, 'Élève introuvable');
+    this.assertValidObjectId(sectionId, 'Section introuvable');
+
+    const ecoleId = ecoleIdStr ? new Types.ObjectId(ecoleIdStr) : null;
+    const eleveQuery = ecoleId
+      ? { _id: new Types.ObjectId(eleveId), ecoleId }
+      : { _id: new Types.ObjectId(eleveId) };
+    const sectionQuery = ecoleId
+      ? { _id: new Types.ObjectId(sectionId), ecoleId }
+      : { _id: new Types.ObjectId(sectionId) };
     const [eleve, section] = await Promise.all([
-      this.eleveModel.findById(eleveId).lean().exec(),
-      this.sectionModel.findById(sectionId).lean().exec(),
+      this.findEleveLean(eleveQuery),
+      this.findSectionLean(sectionQuery),
     ]);
     if (!eleve) throw new NotFoundException('Élève introuvable');
     if (!section) throw new NotFoundException('Section introuvable');
+    if (!section.active) {
+      throw new BadRequestException(
+        `La section "${section.nom}" est archivée ou inactive.`,
+      );
+    }
 
     await this.eleveModel
       .findByIdAndUpdate(eleveId, {
@@ -76,46 +179,504 @@ export class InscriptionsService {
   }
 
   /**
-   * Clôture d'année scolaire :
-   * - Désaffecter tous les élèves de leurs sections
-   * - Archiver les sections de l'année clôturée (active = false)
+   * Protocole complet de clôture d'année scolaire (RG-EDU-03 → RG-EDU-06).
+   *
+   * Ordre volontairement défensif :
+   *  1. VALIDATION (lecture seule) — l'année demandée doit être l'année
+   *     active de l'école et ne pas être déjà clôturée/archivée. Aucun
+   *     effet de bord tant que cette étape n'a pas réussi.
+   *  2. CLÔTURE DES DONNÉES — les sections de l'année sont archivées
+   *     (active = false, elles restent consultables en historique) et les
+   *     élèves sont désaffectés de leurs classes (ils restent actifs :
+   *     ils seront réaffectés via la validation des réinscriptions).
+   *  3. BASCULE DE CONFIGURATION — statuts d'années (cloturee → archivee,
+   *     active → cloturee, suivante → active) et `anneeScolaireActive`.
+   *
+   * Le dashboard et tous les écrans filtrés par `anneeScol` basculent alors
+   * naturellement sur les données de la nouvelle période courante.
    */
-  async clotureAnnee(dto: ClotureAnneeDto) {
-    const ecoleId = new Types.ObjectId(dto.ecoleId);
+  async clotureAnnee(ecoleIdStr: string, dto: ClotureAnneeDto) {
+    // 1. Validation de la configuration avant toute écriture.
+    await this.schoolsService.assertAnneeCloturable(ecoleIdStr, dto.anneeScol);
 
-    // Récupérer toutes les sections de l'année
+    const ecoleId = new Types.ObjectId(ecoleIdStr);
+
+    // 2. Clôture des données métier de l'année.
     const sections = await this.sectionModel
-      .find({
-        ecoleId,
-        anneeScol: dto.anneeScol,
-      })
+      .find({ ecoleId, anneeScol: dto.anneeScol })
       .lean()
       .exec();
-
-    if (sections.length === 0) {
-      throw new NotFoundException(
-        `Aucune section pour l'année ${dto.anneeScol}`,
-      );
-    }
-
     const sectionIds = sections.map((s) => s._id);
 
-    // Désaffecter les élèves
-    const updateResult = await this.eleveModel.updateMany(
-      { sectionId: { $in: sectionIds } },
-      { $unset: { sectionId: '' } },
-    );
+    // Désaffecter les élèves de l'école encore rattachés à ces sections.
+    const updateResult =
+      sectionIds.length > 0
+        ? await this.eleveModel.updateMany(
+            { ecoleId, sectionId: { $in: sectionIds } },
+            { $unset: { sectionId: '' } },
+          )
+        : { modifiedCount: 0 };
 
-    // Archiver les sections
+    // Archiver les sections de l'année clôturée.
     await this.sectionModel.updateMany(
       { ecoleId, anneeScol: dto.anneeScol },
       { active: false },
     );
 
+    // 3. Bascule de configuration (statuts + année active suivante).
+    const config = await this.schoolsService.basculerApresCloture(
+      ecoleIdStr,
+      dto.anneeScol,
+    );
+
     return {
-      message: `Clôture ${dto.anneeScol} effectuée`,
+      message: `Clôture ${dto.anneeScol} effectuée — ${config.anneeActivee} est maintenant l'année active`,
+      anneeCloturee: dto.anneeScol,
+      anneeActivee: config.anneeActivee,
       sectionsArchivees: sections.length,
       elevesDesaffectes: updateResult.modifiedCount,
+      anneesScolaires: config.anneesScolaires,
+      anneeScolaireActive: config.anneeScolaireActive,
     };
+  }
+
+  async deposerReinscription(slug: string, dto: CreateReinscriptionDto) {
+    this.assertParcoursCoherent(dto);
+    assertCrecheCoherence(dto);
+    const school = await this.findSchoolBySlug(slug);
+    const payload = {
+      ...dto,
+      anneeScol: LADONISO_ANNEE_2026_2027,
+      source: 'formulaire-public-ladoniso',
+      submittedAt: new Date().toISOString(),
+    };
+    const parentContact = dto.parents.mere?.telephone
+      ? dto.parents.mere
+      : dto.parents.pere;
+    const created = await this.reinscriptionModel.create({
+      ecoleId: new Types.ObjectId(school._id.toString()),
+      anneeScol: LADONISO_ANNEE_2026_2027,
+      parcours: dto.parcours,
+      niveauDemande: dto.niveauDemande,
+      enfantNomComplet: dto.enfant.nomComplet,
+      parentContactNom: parentContact?.nomComplet ?? null,
+      parentContactTelephone: parentContact?.telephone ?? null,
+      parentContactEmail: parentContact?.email ?? null,
+      donneesChiffrees: this.crypto.encrypt(JSON.stringify(payload)),
+      statut: 'soumise',
+    });
+    return {
+      id: created._id.toString(),
+      anneeScol: LADONISO_ANNEE_2026_2027,
+      statut: created.statut,
+      message: 'Votre dossier de réinscription a bien été soumis.',
+    };
+  }
+
+  // ── Gestion administrative des réinscriptions (admin/directeur) ──────────
+
+  /**
+   * Liste les dossiers de réinscription de l'école (cloisonnement : l'école
+   * provient TOUJOURS du JWT via @CurrentEcole, jamais du client).
+   * Les données chiffrées ne sont pas renvoyées ici — uniquement le résumé
+   * administratif + les compteurs par statut pour l'entête de l'écran.
+   */
+  async listerReinscriptions(
+    ecoleIdStr: string,
+    filtres: { statut?: ReinscriptionStatut; anneeScol?: string } = {},
+  ) {
+    const ecoleId = new Types.ObjectId(ecoleIdStr);
+    const anneeScol =
+      filtres.anneeScol ??
+      (await this.schoolsService.getAnneesScolaires(ecoleIdStr))
+        .anneeScolaireActive;
+    const query: Record<string, unknown> = { ecoleId, anneeScol };
+    if (filtres.statut) query.statut = filtres.statut;
+
+    const [items, parStatut] = await Promise.all([
+      this.reinscriptionModel
+        .find(query)
+        .select('-donneesChiffrees')
+        .sort({ createdAt: -1 })
+        .lean()
+        .exec(),
+      this.reinscriptionModel
+        .aggregate<{
+          _id: ReinscriptionStatut;
+          count: number;
+        }>([
+          { $match: { ecoleId, anneeScol } },
+          { $group: { _id: '$statut', count: { $sum: 1 } } },
+        ])
+        .exec(),
+    ]);
+
+    const compteurs = { soumise: 0, validee: 0, rejetee: 0 };
+    for (const s of parStatut) {
+      if (s._id in compteurs) compteurs[s._id] = s.count;
+    }
+
+    return {
+      total: items.length,
+      compteurs,
+      items: items.map((r) => this.toReinscriptionSummary(r)),
+    };
+  }
+
+  /**
+   * Détail d'un dossier : résumé + dossier complet déchiffré pour instruction
+   * par la direction. Un échec de déchiffrement ne bloque pas la consultation
+   * (dossier = null, l'écran affiche le résumé administratif).
+   */
+  async detailReinscription(ecoleIdStr: string, id: string) {
+    const reinscription = await this.findReinscriptionForEcole(ecoleIdStr, id);
+    let dossier: unknown = null;
+    try {
+      dossier = JSON.parse(this.crypto.decrypt(reinscription.donneesChiffrees));
+    } catch {
+      dossier = null;
+    }
+    return { ...this.toReinscriptionSummary(reinscription), dossier };
+  }
+
+  /**
+   * Valide un dossier de réinscription puis affecte AUTOMATIQUEMENT l'élève
+   * à sa classe, en respectant le cloisonnement multi-tenant à chaque étape :
+   *  - le dossier, l'élève et la section doivent appartenir à l'école du JWT ;
+   *  - la section doit être active, de l'année du dossier, du niveau demandé,
+   *    et disposer d'une place (contrôle de capacité identique à `inscrire`).
+   * L'élève est résolu par correspondance de nom (dossier ↔ fiches élèves) ;
+   * en cas d'ambiguïté (homonymes) ou d'absence, l'admin précise `eleveId`.
+   */
+  async validerReinscription(
+    ecoleIdStr: string,
+    id: string,
+    validateur: string,
+    dto: ValiderReinscriptionDto = {},
+  ) {
+    const reinscription = await this.findReinscriptionForEcole(ecoleIdStr, id);
+    if (reinscription.statut !== 'soumise') {
+      throw new BadRequestException(
+        `Ce dossier a déjà été ${reinscription.statut === 'validee' ? 'validé' : 'rejeté'}.`,
+      );
+    }
+
+    const ecoleId = new Types.ObjectId(ecoleIdStr);
+    const eleve = await this.resolveEleveDuDossier(
+      ecoleId,
+      reinscription,
+      dto.eleveId,
+    );
+    const section = await this.resolveSectionCible(
+      ecoleId,
+      reinscription,
+      dto.sectionId,
+    );
+
+    // Contrôle de capacité — même règle que l'inscription manuelle.
+    const enrolled = await this.eleveModel
+      .countDocuments({ ecoleId, sectionId: section._id, actif: true })
+      .exec();
+    // Si l'élève est déjà dans cette section, il ne consomme pas de place en plus.
+    const dejaDansSection =
+      eleve.sectionId?.toString() === section._id.toString();
+    if (!dejaDansSection && enrolled >= section.capacite) {
+      throw new BadRequestException(
+        `La classe "${section.nom}" est complète (${section.capacite} élèves max). ` +
+          `Choisissez une autre classe via le champ « classe cible ».`,
+      );
+    }
+
+    // Affectation automatique de l'élève à sa classe.
+    await this.eleveModel
+      .findByIdAndUpdate(eleve._id, { sectionId: section._id, actif: true })
+      .exec();
+
+    // Traçabilité de la décision sur le dossier.
+    await this.reinscriptionModel
+      .findByIdAndUpdate(reinscription._id, {
+        statut: 'validee',
+        valideeAt: new Date(),
+        valideePar: validateur,
+        eleveId: eleve._id,
+        sectionAffecteeId: section._id,
+        motifRejet: null,
+      })
+      .exec();
+
+    return {
+      message: `Dossier validé — ${eleve.prenom} ${eleve.nom} affecté(e) en ${section.nom} (${reinscription.anneeScol})`,
+      eleveId: eleve._id.toString(),
+      sectionId: section._id.toString(),
+      sectionNom: section.nom,
+    };
+  }
+
+  /** Rejette un dossier de réinscription avec un motif facultatif. */
+  async rejeterReinscription(
+    ecoleIdStr: string,
+    id: string,
+    validateur: string,
+    motif?: string,
+  ) {
+    const reinscription = await this.findReinscriptionForEcole(ecoleIdStr, id);
+    if (reinscription.statut !== 'soumise') {
+      throw new BadRequestException(
+        `Ce dossier a déjà été ${reinscription.statut === 'validee' ? 'validé' : 'rejeté'}.`,
+      );
+    }
+    await this.reinscriptionModel
+      .findByIdAndUpdate(reinscription._id, {
+        statut: 'rejetee',
+        valideeAt: new Date(),
+        valideePar: validateur,
+        motifRejet: motif?.trim() || null,
+      })
+      .exec();
+    return { message: 'Dossier rejeté.' };
+  }
+
+  /** Transforme les identifiants invalides en erreur métier contrôlée. */
+  private assertValidObjectId(value: string, message: string): void {
+    if (!Types.ObjectId.isValid(value)) {
+      throw new NotFoundException(message);
+    }
+  }
+
+  private findEleveLean(query: Record<string, unknown>) {
+    if ('findOne' in this.eleveModel && this.eleveModel.findOne) {
+      return this.eleveModel.findOne(query).lean().exec();
+    }
+    return this.eleveModel.findById(query._id).lean().exec();
+  }
+
+  private findSectionLean(query: Record<string, unknown>) {
+    if ('findOne' in this.sectionModel && this.sectionModel.findOne) {
+      return this.sectionModel.findOne(query).lean().exec();
+    }
+    return this.sectionModel.findById(query._id).lean().exec();
+  }
+
+  /** Charge un dossier en vérifiant qu'il appartient bien à l'école du JWT. */
+  private async findReinscriptionForEcole(ecoleIdStr: string, id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Dossier de réinscription introuvable');
+    }
+    const reinscription = await this.reinscriptionModel
+      .findOne({
+        _id: new Types.ObjectId(id),
+        ecoleId: new Types.ObjectId(ecoleIdStr),
+      })
+      .lean()
+      .exec();
+    if (!reinscription) {
+      throw new NotFoundException('Dossier de réinscription introuvable');
+    }
+    return reinscription;
+  }
+
+  /**
+   * Résout l'élève concerné par le dossier :
+   *  - `eleveIdExplicite` fourni → vérification stricte d'appartenance à l'école ;
+   *  - sinon, correspondance de nom normalisé (accents/casse/espaces ignorés,
+   *    « Prénom Nom » et « Nom Prénom » acceptés) parmi les élèves de l'école.
+   * Une correspondance multiple (homonymes) ou nulle demande une résolution
+   * manuelle explicite plutôt qu'un choix arbitraire.
+   */
+  private async resolveEleveDuDossier(
+    ecoleId: Types.ObjectId,
+    reinscription: { enfantNomComplet: string },
+    eleveIdExplicite?: string,
+  ) {
+    if (eleveIdExplicite) {
+      const eleve = await this.eleveModel
+        .findOne({ _id: new Types.ObjectId(eleveIdExplicite), ecoleId })
+        .lean()
+        .exec();
+      if (!eleve) {
+        throw new NotFoundException('Élève introuvable dans cet établissement');
+      }
+      return eleve;
+    }
+
+    const cible = this.normaliserNom(reinscription.enfantNomComplet);
+    const eleves = await this.eleveModel
+      .find({ ecoleId, actif: true })
+      .select('prenom nom sectionId actif')
+      .lean()
+      .exec();
+    const correspondances = eleves.filter((e) => {
+      const prenomNom = this.normaliserNom(`${e.prenom} ${e.nom}`);
+      const nomPrenom = this.normaliserNom(`${e.nom} ${e.prenom}`);
+      return prenomNom === cible || nomPrenom === cible;
+    });
+
+    if (correspondances.length === 1) return correspondances[0];
+    if (correspondances.length > 1) {
+      throw new BadRequestException(
+        `Plusieurs élèves correspondent à « ${reinscription.enfantNomComplet} ». ` +
+          `Sélectionnez l'élève concerné puis validez à nouveau.`,
+      );
+    }
+    throw new BadRequestException(
+      `Aucun élève actif ne correspond à « ${reinscription.enfantNomComplet} ». ` +
+        `Sélectionnez l'élève concerné (ou créez sa fiche) puis validez à nouveau.`,
+    );
+  }
+
+  /**
+   * Résout la classe cible de l'affectation :
+   *  - `sectionIdExplicite` fournie → vérification école + année du dossier ;
+   *  - sinon, première section ACTIVE du niveau demandé (année du dossier)
+   *    disposant d'une place libre.
+   */
+  private async resolveSectionCible(
+    ecoleId: Types.ObjectId,
+    reinscription: { anneeScol: string; niveauDemande: string },
+    sectionIdExplicite?: string,
+  ) {
+    const niveau = NIVEAU_DEMANDE_TO_SECTION[reinscription.niveauDemande];
+    if (!niveau) {
+      throw new BadRequestException(
+        `Niveau demandé inconnu : ${reinscription.niveauDemande}. Sélectionnez la classe cible manuellement.`,
+      );
+    }
+
+    if (sectionIdExplicite) {
+      if (!Types.ObjectId.isValid(sectionIdExplicite)) {
+        throw new NotFoundException('Classe introuvable dans cet établissement');
+      }
+      const section = await this.sectionModel
+        .findOne({ _id: new Types.ObjectId(sectionIdExplicite), ecoleId })
+        .lean()
+        .exec();
+      if (!section) {
+        throw new NotFoundException(
+          'Classe introuvable dans cet établissement',
+        );
+      }
+      if (section.anneeScol !== reinscription.anneeScol) {
+        throw new BadRequestException(
+          `La classe "${section.nom}" n'appartient pas à l'année ${reinscription.anneeScol}`,
+        );
+      }
+      if (!section.active) {
+        throw new BadRequestException(
+          `La classe "${section.nom}" est archivée ou inactive.`,
+        );
+      }
+      if (section.niveau !== niveau) {
+        throw new BadRequestException(
+          `La classe "${section.nom}" ne correspond pas au niveau demandé (${reinscription.niveauDemande}).`,
+        );
+      }
+      return section;
+    }
+    const sections = await this.sectionModel
+      .find({
+        ecoleId,
+        anneeScol: reinscription.anneeScol,
+        niveau,
+        active: true,
+      })
+      .lean()
+      .exec();
+    if (sections.length === 0) {
+      throw new BadRequestException(
+          `Aucune classe active de niveau ${reinscription.niveauDemande} pour ${reinscription.anneeScol}. ` +
+          `Créez d'abord la classe de l'année courante avant de valider.`,
+      );
+    }
+    for (const section of sections) {
+      const enrolled = await this.eleveModel
+        .countDocuments({ ecoleId, sectionId: section._id, actif: true })
+        .exec();
+      if (enrolled < section.capacite) return section;
+    }
+    throw new BadRequestException(
+      `Toutes les classes de niveau ${reinscription.niveauDemande} (${reinscription.anneeScol}) sont complètes.`,
+    );
+  }
+
+  /** Comparaison de noms robuste : accents, casse et espaces multiples ignorés. */
+  private normaliserNom(nom: string): string {
+    return nom
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim();
+  }
+
+  /** Projection « résumé administratif » d'un dossier (sans données chiffrées). */
+  private toReinscriptionSummary(r: {
+    _id: Types.ObjectId;
+    anneeScol: string;
+    parcours: string;
+    niveauDemande: string;
+    enfantNomComplet: string;
+    parentContactNom: string | null;
+    parentContactTelephone: string | null;
+    parentContactEmail: string | null;
+    statut: string;
+    valideeAt: Date | null;
+    valideePar: string | null;
+    motifRejet?: string | null;
+    eleveId?: Types.ObjectId | null;
+    sectionAffecteeId?: Types.ObjectId | null;
+    createdAt?: Date;
+  }) {
+    return {
+      _id: r._id.toString(),
+      anneeScol: r.anneeScol,
+      parcours: r.parcours,
+      niveauDemande: r.niveauDemande,
+      enfantNomComplet: r.enfantNomComplet,
+      parentContactNom: r.parentContactNom,
+      parentContactTelephone: r.parentContactTelephone,
+      parentContactEmail: r.parentContactEmail,
+      statut: r.statut,
+      valideeAt: r.valideeAt,
+      valideePar: r.valideePar,
+      motifRejet: r.motifRejet ?? null,
+      eleveId: r.eleveId?.toString() ?? null,
+      sectionAffecteeId: r.sectionAffecteeId?.toString() ?? null,
+      createdAt: r.createdAt ?? null,
+    };
+  }
+
+  private async findSchoolBySlug(slug: string) {
+    const school = await this.schoolModel
+      .findOne({ slug: slug.toLowerCase() })
+      .exec();
+    if (!school) throw new NotFoundException('École introuvable');
+    return school;
+  }
+
+  private assertParcoursCoherent(dto: CreateReinscriptionDto) {
+    const creche = ['NIDO', 'NIDO_PLUS', 'TPS'];
+    const maternelleElementaire = [
+      'PS',
+      'MS',
+      'GS',
+      'CP',
+      'CE1',
+      'CE2',
+      'CM1',
+      'CM2',
+    ];
+    if (dto.parcours === 'creche' && !creche.includes(dto.niveauDemande)) {
+      throw new BadRequestException(
+        'Niveau incompatible avec le formulaire crèche',
+      );
+    }
+    if (
+      dto.parcours === 'maternelle-elementaire' &&
+      !maternelleElementaire.includes(dto.niveauDemande)
+    ) {
+      throw new BadRequestException(
+        'Niveau incompatible avec le formulaire maternelle-élémentaire',
+      );
+    }
   }
 }

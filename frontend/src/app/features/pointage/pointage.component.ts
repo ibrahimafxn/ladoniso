@@ -1,4 +1,4 @@
-import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
+import { Component, computed, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
@@ -27,6 +27,7 @@ export class PointageComponent implements OnInit, OnDestroy {
   sections = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
   entries = signal<PointageEntry[]>([]);
+  search = signal('');
   loading = signal(false);
   error = signal<string | null>(null);
 
@@ -36,9 +37,7 @@ export class PointageComponent implements OnInit, OnDestroy {
   activeTab = signal<'pointage' | 'historique'>('pointage');
 
   // ── Historique ────────────────────────────────────────────────────────────
-  hDateDebut = signal(
-    new Date(new Date().setDate(new Date().getDate() - 6)).toISOString().slice(0, 10),
-  );
+  hDateDebut = signal(this.dateStr(this.addDays(new Date(), -6)));
   hDateFin = signal(this.todayStr());
   hRecords = signal<PointageHistoriqueEntry[]>([]);
   hLoading = signal(false);
@@ -47,6 +46,14 @@ export class PointageComponent implements OnInit, OnDestroy {
   private clockTimer?: ReturnType<typeof setInterval>;
   private saving = new Set<string>();
 
+  filteredEntries = computed(() => {
+    const query = this.normalize(this.search());
+    if (!query) return this.entries();
+    return this.entries().filter((entry) =>
+      this.normalize(`${entry.prenom} ${entry.nom}`).includes(query),
+    );
+  });
+
   ngOnInit(): void {
     this.clockTimer = setInterval(() => this.clock.set(this.currentTime()), 30_000);
     const ecoleId = this.auth.currentUser()?.ecoleId;
@@ -54,7 +61,11 @@ export class PointageComponent implements OnInit, OnDestroy {
     this.sectionsApi.getByEcole(ecoleId).subscribe({
       next: (list) => {
         this.sections.set(list.filter((s) => s.active));
-        if (list.length > 0) this.selectSection(list[0]._id);
+        if (this.isGateAgent) {
+          this.selectSection(null);
+        } else if (list.length > 0) {
+          this.selectSection(list[0]._id);
+        }
       },
     });
   }
@@ -63,14 +74,14 @@ export class PointageComponent implements OnInit, OnDestroy {
     clearInterval(this.clockTimer);
   }
 
-  selectSection(sectionId: string): void {
+  selectSection(sectionId: string | null): void {
     this.selectedSectionId.set(sectionId);
     this.load();
   }
 
   load(): void {
     const sectionId = this.selectedSectionId();
-    if (!sectionId) return;
+    if (!sectionId && !this.isGateAgent) return;
     this.loading.set(true);
     this.error.set(null);
     this.pointageApi.getBySection(sectionId, this.today()).subscribe({
@@ -118,7 +129,7 @@ export class PointageComponent implements OnInit, OnDestroy {
   }
 
   initiales(e: PointageEntry): string {
-    return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
+    return `${e.prenom?.[0] ?? ''}${e.nom?.[0] ?? ''}`.toUpperCase();
   }
 
   statut(e: PointageEntry): 'absent' | 'present' | 'parti' {
@@ -128,7 +139,20 @@ export class PointageComponent implements OnInit, OnDestroy {
   }
 
   private todayStr(): string {
-    return new Date().toISOString().slice(0, 10);
+    return this.dateStr(new Date());
+  }
+
+  private dateStr(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  private addDays(date: Date, days: number): Date {
+    const next = new Date(date);
+    next.setDate(next.getDate() + days);
+    return next;
   }
 
   private currentTime(): string {
@@ -138,6 +162,18 @@ export class PointageComponent implements OnInit, OnDestroy {
 
   get canReset(): boolean {
     return this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN');
+  }
+
+  get isGateAgent(): boolean {
+    return this.auth.hasRole('SURVEILLANT');
+  }
+
+  get canViewHistory(): boolean {
+    return !this.isGateAgent;
+  }
+
+  get backRoute(): string {
+    return this.isGateAgent ? '/surveillance' : '/tableau-de-bord-enseignant';
   }
 
   // Stats
@@ -188,5 +224,13 @@ export class PointageComponent implements OnInit, OnDestroy {
       [t('parentAideMaison.duree')]: this.duree(r),
     }));
     exportCsv(`pointage_${this.hDateDebut()}_${this.hDateFin()}.csv`, rows);
+  }
+
+  private normalize(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
   }
 }

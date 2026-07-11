@@ -9,6 +9,11 @@ import { Message, MessageSchema } from '../messages/message.schema';
 import { Section, SectionSchema } from '../sections/section.schema';
 import { Evenement, EvenementSchema } from '../agenda/evenement.schema';
 import { Pointage, PointageSchema } from '../pointage/pointage.schema';
+import {
+  Reinscription,
+  ReinscriptionSchema,
+} from '../inscriptions/reinscription.schema';
+import { School, SchoolSchema } from '../schools/school.schema';
 import { CryptoModule } from '../crypto/crypto.module';
 
 @Module({
@@ -22,6 +27,8 @@ import { CryptoModule } from '../crypto/crypto.module';
       { name: Section.name, schema: SectionSchema },
       { name: Evenement.name, schema: EvenementSchema },
       { name: Pointage.name, schema: PointageSchema },
+      { name: Reinscription.name, schema: ReinscriptionSchema },
+      { name: School.name, schema: SchoolSchema },
     ]),
   ],
   controllers: [DashboardController],

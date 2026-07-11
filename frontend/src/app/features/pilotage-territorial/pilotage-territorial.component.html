@@ -1,15 +1,15 @@
 <div class="page pilotage-territorial" [class.is-drena]="modeScope() === 'drena'">
   <header class="territory-hero">
     <div class="hero-copy">
-      <span class="eyebrow">PILOTAGE SCOLAIRE TERRITORIAL</span>
+      <span class="eyebrow">{{ ts.t('pilotageTerritorial.pilotageScolaireTerritorial') }}</span>
       <h1>{{ interfaceTitle() }}</h1>
       <p>{{ interfaceSubtitle() }}</p>
     </div>
 
-    <aside class="hero-profile" aria-label="Profil connecté">
-      <span>Connecté</span>
+    <aside class="hero-profile" [attr.aria-label]="ts.t('pilotageTerritorial.profilConnecte')">
+      <span>{{ ts.t('pilotageTerritorial.connecte') }}</span>
       <strong>{{ userDisplayName() }}</strong>
-      <small>{{ scopeLabel() }} : {{ saisie() || 'non renseigné' }}</small>
+      <small>{{ scopeLabel() }} : {{ saisie() || ts.t('sante.nonRenseigne') }}</small>
     </aside>
   </header>
 
@@ -20,28 +20,32 @@
   <section class="scope-card">
     <div class="scope-intro">
       <span class="scope-chip">
-        {{ perimetreVerrouille() ? 'Périmètre verrouillé' : 'Mode supervision' }}
+        {{
+          perimetreVerrouille()
+            ? ts.t('pilotageTerritorial.perimetreVerrouille')
+            : ts.t('pilotageTerritorial.modeSupervision')
+        }}
       </span>
       <h2>{{ scopeLabel() }}</h2>
       <p>
         @if (perimetreVerrouille()) {
-          Le périmètre vient du compte utilisateur et ne peut pas être modifié depuis l'interface.
+          {{ ts.t('pilotageTerritorial.perimetreCompte') }}
         } @else {
-          Sélectionnez un périmètre pour contrôler la consolidation territoriale.
+          {{ ts.t('pilotageTerritorial.selectionnezPerimetre') }}
         }
       </p>
     </div>
 
     <div class="scope-form">
-      <label>
-        Niveau d'agrégation
-        <select
+      <label
+        >{{ ts.t('pilotageTerritorial.niveauDAgregation')
+        }}<select
           [value]="modeScope()"
           (change)="changerMode($any($event.target).value)"
           [disabled]="!isAdmin()"
         >
-          <option value="iepp">IEPP — Inspection locale</option>
-          <option value="drena">DRENA — Direction régionale</option>
+          <option value="iepp">{{ ts.t('pilotageTerritorial.ieppInspectionLocale') }}</option>
+          <option value="drena">{{ ts.t('pilotageTerritorial.drenaDirectionRegionale') }}</option>
         </select>
       </label>
 
@@ -49,14 +53,14 @@
         {{ scopeLabel() }}
         @if (isAdmin() && modeScope() === 'iepp' && iepps().length > 0) {
           <select [value]="saisie()" (change)="saisie.set($any($event.target).value)">
-            <option value="">— choisir —</option>
+            <option value="">— {{ ts.t('pilotageTerritorial.choisir') }}</option>
             @for (c of iepps(); track c) {
               <option [value]="c">{{ c }}</option>
             }
           </select>
         } @else if (isAdmin() && modeScope() === 'drena' && regions().length > 0) {
           <select [value]="saisie()" (change)="saisie.set($any($event.target).value)">
-            <option value="">— choisir —</option>
+            <option value="">— {{ ts.t('pilotageTerritorial.choisir2') }}</option>
             @for (r of regions(); track r) {
               <option [value]="r">{{ r }}</option>
             }
@@ -68,7 +72,9 @@
             (input)="saisie.set($any($event.target).value)"
             [readonly]="perimetreVerrouille()"
             [placeholder]="
-              modeScope() === 'iepp' ? 'ex: IEPP-ABJ-1-ADJAME-220-LOGEMENTS' : 'ex: Bouaké 1'
+              modeScope() === 'iepp'
+                ? ts.t('pilotageTerritorial.phIepp')
+                : ts.t('pilotageTerritorial.phDrena')
             "
           />
         }
@@ -83,30 +89,33 @@
   @if (loading() && !consolidation()) {
     <section class="loading-card">
       <span class="loader"></span>
-      <p>Consolidation du périmètre en cours…</p>
+      <p>{{ ts.t('pilotageTerritorial.consolidationDuPerimetreEn') }}</p>
     </section>
   }
 
   @if (consolidation(); as c) {
-    <section class="kpi-grid" aria-label="Indicateurs du périmètre">
+    <section
+      class="kpi-grid"
+      [attr.aria-label]="ts.t('pilotageTerritorial.indicateursDuPerimetre')"
+    >
       <article class="kpi kpi-main">
-        <span>Établissements</span>
+        <span>{{ ts.t('pilotageTerritorial.etablissements') }}</span>
         <strong>{{ c.nbEcoles | number: '1.0-0' }}</strong>
         <small>{{ villesCouvertes() }} ville(s) couverte(s)</small>
       </article>
       <article class="kpi">
-        <span>Élèves inscrits</span>
+        <span>{{ ts.t('pilotageTerritorial.elevesInscrits') }}</span>
         <strong>{{ c.totalEleves | number: '1.0-0' }}</strong>
         <small>{{ pctFilles() }}% filles</small>
       </article>
       <article class="kpi">
-        <span>Enseignants</span>
+        <span>{{ ts.t('pilotageTerritorial.enseignants') }}</span>
         <strong>{{ c.totalEnseignants | number: '1.0-0' }}</strong>
         <small>
           @if (ratioElevesParEnseignant() !== null) {
-            {{ ratioElevesParEnseignant() }} élèves / enseignant
+            {{ ratioElevesParEnseignant() }} {{ ts.t('pilotageTerritorial.elevesParEnseignant') }}
           } @else {
-            ratio indisponible
+            {{ ts.t('pilotageTerritorial.ratioIndisponible') }}
           }
         </small>
       </article>
@@ -117,20 +126,23 @@
       </article>
     </section>
 
-    <nav class="vue-switch no-print" aria-label="Basculer la vue">
+    <nav class="vue-switch no-print" [attr.aria-label]="ts.t('pilotageTerritorial.basculerLaVue')">
       <button type="button" [class.is-active]="vue() === 'console'" (click)="allerVers('console')">
-        🛰️ Console de pilotage
+        🛰️ {{ ts.t('pilotageTerritorial.consoleDePilotage') }}
       </button>
       <button type="button" [class.is-active]="vue() === 'rapport'" (click)="ouvrirRapport()">
-        📄 Rapport régional
+        📄 {{ ts.t('pilotageTerritorial.rapportRegional') }}
       </button>
     </nav>
 
-    <section class="action-hub no-print" aria-label="Centre d'action du directeur régional">
+    <section
+      class="action-hub no-print"
+      [attr.aria-label]="ts.t('pilotageTerritorial.centreDActionDu')"
+    >
       <div class="action-hub-head">
-        <span class="eyebrow">CENTRE D’ACTION DREN</span>
-        <h2>Piloter, suivre et rendre compte</h2>
-        <p>Accédez à votre système d’information et produisez un rapport régional structuré.</p>
+        <span class="eyebrow">{{ ts.t('pilotageTerritorial.centreDActionDren') }}</span>
+        <h2>{{ ts.t('pilotageTerritorial.piloterSuivreEtRendre') }}</h2>
+        <p>{{ ts.t('pilotageTerritorial.accedezAVotreSysteme') }}</p>
       </div>
 
       <div class="action-groups">
@@ -160,7 +172,7 @@
                     <span class="action-badge">{{ action.badge }}</span>
                   }
                   @if (action.bientot) {
-                    <span class="action-soon">Bientôt</span>
+                    <span class="action-soon">{{ ts.t('pilotageTerritorial.bientot') }}</span>
                   }
                 </button>
               }
@@ -174,23 +186,26 @@
       <section id="carte" class="card regional-map-card">
         <div class="regional-map-head">
           <div>
-            <span class="eyebrow">CARTE RÉGIONALE</span>
+            <span class="eyebrow">{{ ts.t('pilotageTerritorial.carteRegionale') }}</span>
             <h2>{{ c.scope.value }}</h2>
-            <p>
-              Fond administratif réel, zoom automatique sur les zones couvertes et établissements
-              géolocalisés du périmètre.
-            </p>
+            <p>{{ ts.t('pilotageTerritorial.fondAdministratifReelZoom') }}</p>
           </div>
 
-          <div class="map-stat-strip" aria-label="Qualité de géolocalisation">
+          <div
+            class="map-stat-strip"
+            [attr.aria-label]="ts.t('pilotageTerritorial.qualiteDeGeolocalisation')"
+          >
             <span
-              ><strong>{{ carteStats().geolocalisees }}</strong> GPS</span
+              ><strong>{{ carteStats().geolocalisees }}</strong>
+              {{ ts.t('pilotageTerritorial.gps') }}</span
             >
             <span
-              ><strong>{{ carteStats().aValider }}</strong> à valider</span
+              ><strong>{{ carteStats().aValider }}</strong>
+              {{ ts.t('pilotageTerritorial.aValider') }}</span
             >
             <span
-              ><strong>{{ carteStats().alertes }}</strong> alertes</span
+              ><strong>{{ carteStats().alertes }}</strong>
+              {{ ts.t('pilotageTerritorial.alertes') }}</span
             >
           </div>
         </div>
@@ -202,7 +217,7 @@
                 class="regional-map-svg"
                 [attr.viewBox]="carteRegionaleViewBox()"
                 role="img"
-                [attr.aria-label]="'Carte scolaire régionale ' + c.scope.value"
+                [attr.aria-label]="ts.t('pilotageTerritorial.carteAria') + ' ' + c.scope.value"
               >
                 <defs>
                   <filter id="regional-map-shadow" x="-20%" y="-20%" width="140%" height="140%">
@@ -235,8 +250,9 @@
                       (mouseleave)="survolerRegionAdministrative(null)"
                     >
                       <title>
-                        {{ region.name }} — {{ region.stats.nbEcoles }} école(s),
-                        {{ region.stats.nbEleves }} élève(s)
+                        {{ region.name }} — {{ region.stats.nbEcoles }}
+                        {{ ts.t('pilotageTerritorial.ecoleS') }}, {{ region.stats.nbEleves }}
+                        {{ ts.t('pilotageTerritorial.eleveS') }}
                       </title>
                     </path>
                   }
@@ -281,30 +297,28 @@
               </svg>
             } @else {
               <div class="map-empty">
-                <strong>Fond cartographique indisponible</strong>
-                <span
-                  >La consolidation reste disponible, mais le fond régional n'a pas pu être
-                  chargé.</span
-                >
+                <strong>{{ ts.t('pilotageTerritorial.fondCartographiqueIndisponible') }}</strong>
+                <span>{{ ts.t('pilotageTerritorial.laConsolidationResteDisponible') }}</span>
               </div>
             }
 
             <div class="regional-map-legend">
-              <span><i class="legend-ok"></i> GPS validé</span>
-              <span><i class="legend-warning"></i> à vérifier</span>
-              <span><i class="legend-danger"></i> priorité</span>
+              <span><i class="legend-ok"></i>{{ ts.t('pilotageTerritorial.gpsValide') }}</span>
+              <span><i class="legend-warning"></i>{{ ts.t('pilotageTerritorial.aVerifier') }}</span>
+              <span><i class="legend-danger"></i>{{ ts.t('pilotageTerritorial.priorite') }}</span>
             </div>
           </div>
 
           <aside class="regional-map-side">
             @if (regionSurvolee(); as region) {
               <div class="hover-card">
-                <span>Région administrative</span>
+                <span>{{ ts.t('pilotageTerritorial.regionAdministrative') }}</span>
                 <strong>{{ region.name }}</strong>
                 <small>
-                  {{ region.stats.nbEcoles }} école(s) ·
-                  {{ region.stats.nbEleves | number: '1.0-0' }} élèves ·
-                  {{ region.stats.nbAlertes }} alerte(s)
+                  {{ region.stats.nbEcoles }} {{ ts.t('pilotageTerritorial.ecoleS') }} ·
+                  {{ region.stats.nbEleves | number: '1.0-0' }}
+                  {{ ts.t('pilotageTerritorial.eleves') }} · {{ region.stats.nbAlertes }}
+                  {{ ts.t('pilotageTerritorial.alerteS') }}
                 </small>
               </div>
             }
@@ -315,17 +329,23 @@
                   typeEtablissementLabel(ecole.typeEtablissement)
                 }}</span>
                 <h3>{{ ecole.nom }}</h3>
-                <p>{{ ecole.ville }} · {{ ecole.codeIepp || 'IEPP non renseignée' }}</p>
+                <p>
+                  {{ ecole.ville }} ·
+                  {{ ecole.codeIepp || ts.t('pilotageTerritorial.ieppNonRenseignee') }}
+                </p>
 
                 <div class="map-school-metrics">
                   <span
-                    ><strong>{{ ecole.nbEleves | number: '1.0-0' }}</strong> élèves</span
+                    ><strong>{{ ecole.nbEleves | number: '1.0-0' }}</strong>
+                    {{ ts.t('pilotageTerritorial.eleves') }}</span
                   >
                   <span
-                    ><strong>{{ ecole.nbEnseignants | number: '1.0-0' }}</strong> enseignants</span
+                    ><strong>{{ ecole.nbEnseignants | number: '1.0-0' }}</strong>
+                    {{ ts.t('pilotageTerritorial.enseignants2') }}</span
                   >
                   <span
-                    ><strong>{{ ecole.nbSections | number: '1.0-0' }}</strong> sections</span
+                    ><strong>{{ ecole.nbSections | number: '1.0-0' }}</strong>
+                    {{ ts.t('pilotageTerritorial.sections') }}</span
                   >
                 </div>
 
@@ -337,7 +357,7 @@
                       {{ ecole.localisation.longitude | number: '1.4-4' }}
                     </span>
                   } @else {
-                    <span>Coordonnées non renseignées</span>
+                    <span>{{ ts.t('pilotageTerritorial.coordonneesNonRenseignees') }}</span>
                   }
                   <small>{{ sourceLabel(ecole) }}</small>
                 </div>
@@ -352,11 +372,14 @@
               </article>
             } @else {
               <div class="map-summary-card">
-                <strong>{{ carteStats().geolocalisees }} école(s) géolocalisée(s)</strong>
-                <span
-                  >{{ carteStats().sansGps }} établissement(s) restent sans coordonnées GPS.</span
+                <strong
+                  >{{ carteStats().geolocalisees }}
+                  {{ ts.t('pilotageTerritorial.ecolesGeolocalisees') }}</strong
                 >
-                <small>Cliquez sur un point de la carte pour ouvrir la fiche établissement.</small>
+                <span
+                  >{{ carteStats().sansGps }} {{ ts.t('pilotageTerritorial.etabsSansGps') }}</span
+                >
+                <small>{{ ts.t('pilotageTerritorial.cliquezSurUnPoint') }}</small>
               </div>
             }
           </aside>
@@ -366,16 +389,19 @@
       <section class="dashboard-grid">
         <article id="cycles" class="card cycles-card">
           <div class="card-head">
-            <span class="eyebrow">STRUCTURE SCOLAIRE</span>
-            <h2>Répartition par cycle</h2>
+            <span class="eyebrow">{{ ts.t('pilotageTerritorial.structureScolaire') }}</span>
+            <h2>{{ ts.t('pilotageTerritorial.repartitionParCycle') }}</h2>
           </div>
 
           <div class="cycle-list">
             @for (s of c.parCycle; track s.cycle) {
               <div class="cycle-row">
                 <div>
-                  <strong>{{ cycleLabel[s.cycle] }}</strong>
-                  <span>{{ s.nbEleves | number: '1.0-0' }} élève(s)</span>
+                  <strong>{{ cycleLabel(s.cycle) }}</strong>
+                  <span
+                    >{{ s.nbEleves | number: '1.0-0' }}
+                    {{ ts.t('pilotageTerritorial.eleveS') }}</span
+                  >
                 </div>
                 <div class="cycle-meta">
                   <span>{{ s.filles | number: '1.0-0' }} F</span>
@@ -393,8 +419,8 @@
 
         <article id="priorites" class="card priority-card">
           <div class="card-head">
-            <span class="eyebrow">DÉCISION RÉGIONALE</span>
-            <h2>Points d'attention</h2>
+            <span class="eyebrow">{{ ts.t('pilotageTerritorial.decisionRegionale') }}</span>
+            <h2>{{ ts.t('pilotageTerritorial.pointsDAttention') }}</h2>
           </div>
 
           @if (priorites().length > 0) {
@@ -405,7 +431,8 @@
                   <div>
                     <strong>{{ p.ecole.nom }}</strong>
                     <small
-                      >{{ p.ecole.ville }} · {{ p.ecole.codeIepp || 'IEPP non renseignée' }}</small
+                      >{{ p.ecole.ville }} ·
+                      {{ p.ecole.codeIepp || ts.t('pilotageTerritorial.ieppNonRenseignee') }}</small
                     >
                   </div>
                   <em>{{ p.libelle }}</em>
@@ -415,8 +442,8 @@
             </ul>
           } @else {
             <div class="empty-state">
-              <strong>Aucun point critique détecté</strong>
-              <span>Les ratios élémentaires du périmètre sont sous contrôle.</span>
+              <strong>{{ ts.t('pilotageTerritorial.aucunPointCritiqueDetecte') }}</strong>
+              <span>{{ ts.t('pilotageTerritorial.lesRatiosElementairesDu') }}</span>
             </div>
           }
         </article>
@@ -425,9 +452,12 @@
       <section id="etablissements" class="card schools-card">
         <div class="schools-head">
           <div>
-            <span class="eyebrow">ÉTABLISSEMENTS DU PÉRIMÈTRE</span>
+            <span class="eyebrow">{{ ts.t('pilotageTerritorial.etablissementsDuPerimetre') }}</span>
             <h2>{{ c.scope.value }}</h2>
-            <p>{{ ecolesFiltrees().length }} école(s) affichée(s) sur {{ c.ecoles.length }}</p>
+            <p>
+              {{ ecolesFiltrees().length }} {{ ts.t('pilotageTerritorial.ecolesAffichees') }}
+              {{ c.ecoles.length }}
+            </p>
             @if (filtreEcole() !== 'tous') {
               <button type="button" class="filtre-chip" (click)="filtreEcole.set('tous')">
                 {{ filtreEcole() === 'alertes' ? 'Filtre : alertes actives' : 'Filtre : sans GPS' }}
@@ -435,13 +465,13 @@
               </button>
             }
           </div>
-          <label class="search-field">
-            Rechercher
-            <input
+          <label class="search-field"
+            >{{ ts.t('pilotageTerritorial.rechercher')
+            }}<input
               type="search"
               [value]="rechercheEcole()"
               (input)="rechercheEcole.set($any($event.target).value)"
-              placeholder="École, ville, IEPP…"
+              [placeholder]="ts.t('pilotageTerritorial.ecoleVilleIepp')"
             />
           </label>
         </div>
@@ -452,24 +482,29 @@
               <div class="school-title">
                 <span>{{ typeEtablissementLabel(e.typeEtablissement) }}</span>
                 <h3>{{ e.nom }}</h3>
-                <p>{{ e.ville }} · {{ e.codeIepp || 'IEPP non renseignée' }}</p>
+                <p>
+                  {{ e.ville }} · {{ e.codeIepp || ts.t('pilotageTerritorial.ieppNonRenseignee') }}
+                </p>
               </div>
               <div class="school-metrics">
                 <span
-                  ><strong>{{ e.nbEleves | number: '1.0-0' }}</strong> élèves</span
+                  ><strong>{{ e.nbEleves | number: '1.0-0' }}</strong>
+                  {{ ts.t('pilotageTerritorial.eleves2') }}</span
                 >
                 <span
-                  ><strong>{{ e.nbSections | number: '1.0-0' }}</strong> sections</span
+                  ><strong>{{ e.nbSections | number: '1.0-0' }}</strong>
+                  {{ ts.t('pilotageTerritorial.sections2') }}</span
                 >
                 <span
-                  ><strong>{{ e.nbEnseignants | number: '1.0-0' }}</strong> enseignants</span
+                  ><strong>{{ e.nbEnseignants | number: '1.0-0' }}</strong>
+                  {{ ts.t('pilotageTerritorial.enseignants3') }}</span
                 >
               </div>
             </article>
           } @empty {
             <div class="empty-state">
-              <strong>Aucun établissement trouvé</strong>
-              <span>Modifiez votre recherche pour revoir la liste du périmètre.</span>
+              <strong>{{ ts.t('pilotageTerritorial.aucunEtablissementTrouve') }}</strong>
+              <span>{{ ts.t('pilotageTerritorial.modifiezVotreRecherchePour') }}</span>
             </div>
           }
         </div>
@@ -477,20 +512,23 @@
     }
 
     @if (vue() === 'rapport') {
-      <section class="rapport-doc" aria-label="Rapport régional structuré">
+      <section
+        class="rapport-doc"
+        [attr.aria-label]="ts.t('pilotageTerritorial.rapportRegionalStructure')"
+      >
         <div class="rapport-toolbar no-print">
           <button type="button" class="btn btn-ghost" (click)="allerVers('console')">
-            ← Retour à la console
+            ← {{ ts.t('pilotageTerritorial.retourALaConsole') }}
           </button>
           @if (peutFiltrerIepp()) {
-            <label class="rapport-filtre">
-              Filtrer par IEPP
-              <select
+            <label class="rapport-filtre"
+              >{{ ts.t('pilotageTerritorial.filtrerParIepp')
+              }}<select
                 [value]="filtreIepp()"
                 (change)="changerFiltreIepp($any($event.target).value)"
                 [disabled]="loading()"
               >
-                <option value="">Toutes les IEPP de la région</option>
+                <option value="">{{ ts.t('pilotageTerritorial.toutesLesIeppDe') }}</option>
                 @for (code of ieppsRegion(); track code) {
                   <option [value]="code">{{ code }}</option>
                 }
@@ -507,71 +545,77 @@
               {{ exportEnCours() ? 'Export…' : '⬇️ Excel' }}
             </button>
             <button type="button" class="btn btn-primary" (click)="imprimerRapport()">
-              🖨️ Imprimer / PDF
+              🖨️ {{ ts.t('pilotageTerritorial.imprimerPdf') }}
             </button>
           </div>
         </div>
 
         <article class="rapport-sheet">
           <header class="rapport-entete">
-            <p class="rapport-republique">
-              République de Côte d’Ivoire — Ministère de l’Éducation Nationale et de
-              l’Alphabétisation
-            </p>
+            <p class="rapport-republique">{{ ts.t('pilotageTerritorial.republiqueDeCoteD') }}</p>
             <h1>
-              Rapport régional — {{ modeScope() === 'drena' ? 'DRENA' : 'IEPP' }}
+              {{ ts.t('pilotageTerritorial.rapportRegionalTitre') }} —
+              {{ modeScope() === 'drena' ? 'DRENA' : 'IEPP' }}
               {{ c.scope.value }}
               @if (c.filtreIepp) {
                 <span class="rapport-sous-titre">· IEPP {{ c.filtreIepp }}</span>
               }
             </h1>
             <p class="rapport-meta">
-              Périmètre : {{ scopeLabel() }} · Édité le {{ rapportGenereLe() | date: 'longDate' }} ·
-              Responsable : {{ userDisplayName() }}
+              {{ ts.t('pilotageTerritorial.rapportPerimetre') }} : {{ scopeLabel() }} ·
+              {{ ts.t('pilotageTerritorial.rapportEditeLe') }}
+              {{ rapportGenereLe() | date: 'longDate' }} ·
+              {{ ts.t('pilotageTerritorial.rapportResponsable') }} :
+              {{ userDisplayName() }}
             </p>
           </header>
 
           <section class="rapport-bloc">
-            <h2>1. Synthèse régionale</h2>
+            <h2>{{ ts.t('pilotageTerritorial.1SyntheseRegionale') }}</h2>
             <div class="rapport-kpis">
               <div>
-                <span>Établissements</span><strong>{{ c.nbEcoles | number: '1.0-0' }}</strong>
+                <span>{{ ts.t('pilotageTerritorial.etablissements2') }}</span
+                ><strong>{{ c.nbEcoles | number: '1.0-0' }}</strong>
               </div>
               <div>
-                <span>Villes couvertes</span><strong>{{ villesCouvertes() }}</strong>
+                <span>{{ ts.t('pilotageTerritorial.villesCouvertes') }}</span
+                ><strong>{{ villesCouvertes() }}</strong>
               </div>
               <div>
-                <span>Élèves inscrits</span><strong>{{ c.totalEleves | number: '1.0-0' }}</strong>
+                <span>{{ ts.t('pilotageTerritorial.elevesInscrits2') }}</span
+                ><strong>{{ c.totalEleves | number: '1.0-0' }}</strong>
               </div>
               <div>
-                <span>Filles</span><strong>{{ pctFilles() }} %</strong>
+                <span>{{ ts.t('pilotageTerritorial.filles') }}</span
+                ><strong>{{ pctFilles() }} %</strong>
               </div>
               <div>
-                <span>Enseignants</span><strong>{{ c.totalEnseignants | number: '1.0-0' }}</strong>
+                <span>{{ ts.t('pilotageTerritorial.enseignants4') }}</span
+                ><strong>{{ c.totalEnseignants | number: '1.0-0' }}</strong>
               </div>
               <div>
-                <span>Ratio élèves / enseignant</span>
+                <span>{{ ts.t('pilotageTerritorial.ratioElevesEnseignant') }}</span>
                 <strong>{{ ratioElevesParEnseignant() ?? '—' }}</strong>
               </div>
             </div>
           </section>
 
           <section class="rapport-bloc">
-            <h2>2. Effectifs &amp; scolarisation par cycle</h2>
+            <h2>{{ ts.t('pilotageTerritorial.2EffectifsAmpScolarisation') }}</h2>
             <table class="rapport-table">
               <thead>
                 <tr>
-                  <th>Cycle</th>
-                  <th>Élèves</th>
-                  <th>Filles</th>
-                  <th>Garçons</th>
-                  <th>% Filles</th>
+                  <th>{{ ts.t('pilotageTerritorial.cycle') }}</th>
+                  <th>{{ ts.t('pilotageTerritorial.eleves3') }}</th>
+                  <th>{{ ts.t('pilotageTerritorial.filles2') }}</th>
+                  <th>{{ ts.t('pilotageTerritorial.garcons') }}</th>
+                  <th>% {{ ts.t('pilotageTerritorial.filles3') }}</th>
                 </tr>
               </thead>
               <tbody>
                 @for (s of c.parCycle; track s.cycle) {
                   <tr>
-                    <td>{{ cycleLabel[s.cycle] }}</td>
+                    <td>{{ cycleLabel(s.cycle) }}</td>
                     <td>{{ s.nbEleves | number: '1.0-0' }}</td>
                     <td>{{ s.filles | number: '1.0-0' }}</td>
                     <td>{{ s.garcons | number: '1.0-0' }}</td>
@@ -583,7 +627,7 @@
               </tbody>
               <tfoot>
                 <tr>
-                  <td>Total</td>
+                  <td>{{ ts.t('pilotageTerritorial.total') }}</td>
                   <td>{{ c.totalEleves | number: '1.0-0' }}</td>
                   <td>{{ c.totalFilles | number: '1.0-0' }}</td>
                   <td>{{ c.totalGarcons | number: '1.0-0' }}</td>
@@ -594,11 +638,15 @@
           </section>
 
           <section class="rapport-bloc">
-            <h2>3. Carte scolaire &amp; couverture</h2>
+            <h2>{{ ts.t('pilotageTerritorial.3CarteScolaireAmp') }}</h2>
             <ul class="rapport-liste">
-              <li>{{ carteStats().geolocalisees }} établissement(s) géolocalisé(s).</li>
-              <li>{{ carteStats().aValider }} géolocalisation(s) à valider.</li>
-              <li>{{ carteStats().sansGps }} établissement(s) sans coordonnées GPS.</li>
+              <li>
+                {{ carteStats().geolocalisees }} {{ ts.t('pilotageTerritorial.etabsGeolocalises') }}
+              </li>
+              <li>{{ carteStats().aValider }} {{ ts.t('pilotageTerritorial.geolocAValider') }}</li>
+              <li>
+                {{ carteStats().sansGps }} {{ ts.t('pilotageTerritorial.etabsSansGpsCourt') }}
+              </li>
               <li>
                 {{
                   modeScope() === 'drena'
@@ -610,15 +658,15 @@
           </section>
 
           <section class="rapport-bloc">
-            <h2>4. Points critiques &amp; dysfonctionnements</h2>
+            <h2>{{ ts.t('pilotageTerritorial.4PointsCritiquesAmp') }}</h2>
             @if (priorites().length > 0) {
               <table class="rapport-table">
                 <thead>
                   <tr>
-                    <th>Établissement</th>
-                    <th>Localité</th>
-                    <th>Point d’attention</th>
-                    <th>Valeur</th>
+                    <th>{{ ts.t('pilotageTerritorial.etablissement') }}</th>
+                    <th>{{ ts.t('pilotageTerritorial.localite') }}</th>
+                    <th>{{ ts.t('pilotageTerritorial.pointDAttention') }}</th>
+                    <th>{{ ts.t('pilotageTerritorial.valeur') }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -633,12 +681,12 @@
                 </tbody>
               </table>
             } @else {
-              <p>Aucun point critique détecté sur le périmètre.</p>
+              <p>{{ ts.t('pilotageTerritorial.aucunPointCritiqueDetecte2') }}</p>
             }
           </section>
 
           <section class="rapport-bloc">
-            <h2>5. Recommandations &amp; décisions</h2>
+            <h2>{{ ts.t('pilotageTerritorial.5RecommandationsAmpDecisions') }}</h2>
             <ul class="rapport-recos">
               @for (reco of recommandations(); track reco.texte) {
                 <li [class]="'reco reco-' + reco.niveau">{{ reco.texte }}</li>
@@ -648,10 +696,10 @@
 
           <footer class="rapport-signature">
             <div>
-              <span>Le Directeur Régional</span>
+              <span>{{ ts.t('pilotageTerritorial.leDirecteurRegional') }}</span>
               <em>{{ userDisplayName() }}</em>
             </div>
-            <div class="rapport-cachet">Signature &amp; cachet</div>
+            <div class="rapport-cachet">{{ ts.t('pilotageTerritorial.signatureAmpCachet') }}</div>
           </footer>
         </article>
       </section>

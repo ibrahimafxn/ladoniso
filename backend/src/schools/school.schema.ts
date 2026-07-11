@@ -24,6 +24,27 @@ export type RegimeEtablissement =
   | 'demi_pension'
   | 'internat'
   | 'mixte';
+export type StatutAnneeScolaire =
+  | 'preparation'
+  | 'active'
+  | 'cloturee'
+  | 'archivee';
+
+export interface PeriodeScolaireConfig {
+  code: string;
+  libelle: string;
+  dateDebut: string;
+  dateFin: string;
+}
+
+export interface AnneeScolaireConfig {
+  code: string;
+  statut: StatutAnneeScolaire;
+  dateDebut: string;
+  dateFin: string;
+  verrouillee: boolean;
+  periodes: PeriodeScolaireConfig[];
+}
 
 @Schema({ timestamps: true, collection: 'schools' })
 export class School {
@@ -198,6 +219,38 @@ export class School {
 
   @Prop({ type: String, default: null })
   loginMarketingMinioPath: string | null;
+
+  @Prop({ type: String, default: null, index: true })
+  anneeScolaireActive: string | null;
+
+  @Prop({
+    type: [
+      {
+        code: { type: String, required: true },
+        statut: {
+          type: String,
+          enum: ['preparation', 'active', 'cloturee', 'archivee'],
+          required: true,
+        },
+        dateDebut: { type: String, required: true },
+        dateFin: { type: String, required: true },
+        verrouillee: { type: Boolean, default: false },
+        periodes: {
+          type: [
+            {
+              code: { type: String, required: true },
+              libelle: { type: String, required: true },
+              dateDebut: { type: String, required: true },
+              dateFin: { type: String, required: true },
+            },
+          ],
+          default: [],
+        },
+      },
+    ],
+    default: [],
+  })
+  anneesScolaires: AnneeScolaireConfig[];
 
   createdAt?: Date;
   updatedAt?: Date;

@@ -17,6 +17,7 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import { hash } from 'bcryptjs';
+import { requireSeedPassword } from './lib/seed-credentials';
 
 const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
 // _id STABLE de l'école : garantit l'idempotence. Sans cela, chaque exécution
@@ -25,7 +26,8 @@ const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
 const ECOLE_ID = '6a484582a1ff489a698f1e1b';
 const SLUG = 'epv-les-collinettes';
 const ADMIN_EMAIL = 'direction@epvlescollinettes.ci'; // À CONFIRMER
-const ADMIN_PASSWORD = 'Collinettes2026!'; // identifiant de démonstration
+// SEC-FIX : mot de passe lu depuis l'environnement (jamais versionné).
+const ADMIN_PASSWORD = requireSeedPassword('DEMO_SEED_PASSWORD');
 const ANNEE_SCOL = '2025-2026';
 
 if (process.env.NODE_ENV === 'production') {
@@ -184,9 +186,11 @@ async function main() {
 
   console.log('✅ EPV Les Collinettes seedée (idempotent, _id stable).');
   console.log(`   école _id : ${ECOLE_ID}`);
-  console.log(`   sections  : ${nbSections === 0 ? 6 : nbSections} (préservées)`);
+  console.log(
+    `   sections  : ${nbSections === 0 ? 6 : nbSections} (préservées)`,
+  );
   console.log(`   portail   : /login/${SLUG}`);
-  console.log(`   direction : ${ADMIN_EMAIL} / ${ADMIN_PASSWORD}`);
+  console.log(`   direction : ${ADMIN_EMAIL} / défini via DEMO_SEED_PASSWORD`);
 
   await mongoose.disconnect();
 }

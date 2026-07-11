@@ -88,7 +88,7 @@ const ROLE_PRIORITY: Array<{ roles: Role[]; profile: RoleUiProfile }> = [
     },
   },
   {
-    roles: ['ENSEIGNANT', 'ATSEM'],
+    roles: ['ENSEIGNANT', 'ATSEM', 'SURVEILLANT'],
     profile: {
       audience: 'teacher',
       accent: 'teacher',

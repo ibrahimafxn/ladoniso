@@ -16,6 +16,7 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
+import { ImpersonateDto } from './dto/impersonate.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { MfaGuard } from './guards/mfa.guard';
@@ -93,7 +94,7 @@ export class AuthController {
   /**
    * POST /impersonate/:ecoleId — un SUPER_ADMIN entre dans un établissement
    * avec les droits de son administrateur réel, sans ressaisir de mot de
-   * passe. Token court (2h), journalisé (SCHOOL.IMPERSONATE).
+   * passe. Token court (1h), journalisé (SCHOOL.IMPERSONATE).
    */
   @Post('impersonate/:ecoleId')
   @UseGuards(JwtAuthGuard, MfaGuard, RolesGuard)
@@ -101,15 +102,36 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async impersonate(
     @Param('ecoleId') ecoleId: string,
+    @Body() dto: ImpersonateDto,
     @Request() req: ExpressRequest,
   ) {
-    const result = await this.authService.impersonateEcoleAdmin(ecoleId);
+    const user = (
+      req as ExpressRequest & {
+        user?: {
+          sub?: string;
+          userId?: string;
+          email?: string;
+          roles?: string[];
+          realm_access?: { roles?: string[] };
+        };
+      }
+    ).user;
+    const result = await this.authService.impersonateEcoleAdmin(ecoleId, {
+      userId: user?.sub ?? user?.userId ?? 'unknown',
+      email: user?.email ?? 'anonyme@inconnu',
+      roles: user?.realm_access?.roles ?? user?.roles ?? [],
+    });
     await this.audit.log({
       ...auditContext(req),
       action: 'SCHOOL.IMPERSONATE',
       targetId: ecoleId,
       targetLabel: result.ecole.nom,
-      metadata: { adminEmail: result.adminUser.email },
+      metadata: {
+        adminEmail: result.adminUser.email,
+        adminUserId: result.adminUser.id,
+        impersonationSessionId: result.impersonationSessionId,
+        motif: dto.motif,
+      },
     });
     return result;
   }

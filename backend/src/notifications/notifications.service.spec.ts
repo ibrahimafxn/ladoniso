@@ -62,6 +62,11 @@ function makeSettingsModel(
           message: true,
           evenement: true,
           devoir: true,
+          bulletin: true,
+          paiement: true,
+          securite: true,
+          administratif: true,
+          institutionnel: true,
         },
       ),
     }),
@@ -278,6 +283,11 @@ describe('NotificationsService', () => {
         message: true,
         evenement: true,
         devoir: true,
+        bulletin: true,
+        paiement: true,
+        securite: true,
+        administratif: true,
+        institutionnel: true,
       });
     });
 

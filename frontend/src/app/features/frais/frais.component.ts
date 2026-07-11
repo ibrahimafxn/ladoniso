@@ -15,7 +15,10 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
-import { schoolYearOptions, currentSchoolYear } from '../../shared/utils/school-year';
+import {
+  schoolYearOptionsForContext,
+  currentSchoolYearForContext,
+} from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
 
 type Tab = 'dashboard' | 'frais' | 'impayes';
@@ -35,7 +38,7 @@ export class FraisComponent implements OnInit {
   private confirm = inject(ConfirmService);
   readonly ts = inject(TranslationService);
 
-  readonly ANNEES = schoolYearOptions();
+  readonly ANNEES = schoolYearOptionsForContext(this.auth.currentUser());
   readonly TYPES: TypeFrais[] = [
     'INSCRIPTION',
     'MENSUALITE',
@@ -51,7 +54,7 @@ export class FraisComponent implements OnInit {
   activeTab = signal<Tab>('dashboard');
   /* Année par défaut : l'année scolaire COURANTE, pas la précédente.
      `schoolYearOptions()` retourne [prev, current, next] dans cet ordre. */
-  anneeScol = signal(currentSchoolYear());
+  anneeScol = signal(currentSchoolYearForContext(this.auth.currentUser()));
   filterStatut = signal('');
 
   dashboard = signal<DashboardFrais | null>(null);

@@ -6,8 +6,8 @@ statut: En cours
 owner: PO Doniso + Lead Front + Lead Backend
 date_creation: 2026-06-07
 date_cible: 2026-10-31
-stories_count: 6
-points_total: 42
+stories_count: 7
+points_total: 50
 ---
 
 # [EPIC-PUSH] Notifications push PWA
@@ -52,6 +52,23 @@ Mettre en place des notifications push professionnelles pour la PWA Doniso afin 
 - Rendre les alertes fiables, mesurables et auditables pour les écoles et partenaires.
 - Préparer une migration éventuelle vers Capacitor/FCM/APNs sans jeter le socle PWA.
 
+## Matrice métier de déclenchement
+
+Une notification Donisô est envoyée uniquement si elle permet une action utile,
+un suivi nécessaire ou une preuve réglementaire. Le socle technique existant
+(`NotificationsService`, préférences, centre de notifications, FCM/Web Push)
+est conservé ; une couche `NotificationRulesService` décide les destinataires,
+la priorité, le type, la déduplication et le canal selon le contexte métier.
+
+| Périmètre | Déclencheurs prioritaires | Priorité par défaut | Règle anti-bruit |
+|-----------|---------------------------|---------------------|------------------|
+| Parents | absence, retard important, sortie enregistrée, justification demandée, message école, bulletin publié, échéance paiement, incident santé/sécurité de l'enfant, consentement à renouveler | Urgente si sécurité/absence, Importante sinon | max 10 notifications/jour/parent, digest pour acquis et petites évolutions pédagogiques |
+| Enseignants / ATSEM | justification parent, appel non fait, présence incohérente, élève ajouté/retiré de classe, événement classe, publication journal validée/refusée, alerte décrochage classe | Importante | pas de notifications financières ni hors classe |
+| Surveillants | élève attendu non pointé, sortie sans autorisation claire, demande de vérification, incident QR, consigne direction liée au poste d'entrée | Urgente ou Importante | périmètre limité au pointage et à la sécurité d'entrée/sortie |
+| Direction / Admin école | taux d'absence anormal, appel enseignant manquant, validation journal/bulletin, import terminé/échoué, compte à valider, consentement critique manquant, accès sensible, export disponible, alerte décrochage | Importante | synthèse quotidienne pour les signaux non critiques |
+| Admin plateforme | incident push/SMS, file bloquée, synchronisation SIGE échouée, impersonation, export sensible, violation potentielle, quota dépassé | Urgente pour sécurité/exploitation | notifications techniques groupées par incident |
+| Ministère / DREN / DGPE / DISI | absentéisme anormal agrégé, école silencieuse, qualité donnée SIGE dégradée, indicateur MENET-FP critique, rapport disponible, violation confirmée | Importante ou Urgente | jamais de micro-événement élève ; uniquement agrégats territoriaux/réglementaires |
+
 ## Critères de succès (KPI)
 
 | KPI | Cible | Mesure |
@@ -73,6 +90,7 @@ Mettre en place des notifications push professionnelles pour la PWA Doniso afin 
 | [US-PUSH-04](../user-stories/US-PUSH-04-routage-comportement-telephone.md) | Routage et comportement téléphone | Haute | 8 | En cours |
 | [US-PUSH-05](../user-stories/US-PUSH-05-preferences-heures-calmes.md) | Préférences et heures calmes | Moyenne | 5 | En cours |
 | [US-PUSH-06](../user-stories/US-PUSH-06-observabilite-fallback.md) | Observabilité et fallback multicanal | Haute | 8 | En cours |
+| [US-PUSH-07](../user-stories/US-PUSH-07-regles-metier-notifications.md) | Règles métier et périmètres de notification | Haute | 8 | En cours |
 
 ## Dépendances
 

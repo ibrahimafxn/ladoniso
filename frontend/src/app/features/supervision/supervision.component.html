@@ -1,32 +1,33 @@
 <div class="supervision-page">
   <header class="supervision-hero">
     <div>
-      <p class="supervision-kicker">Supervision institutionnelle</p>
-      <h1>Vue multi-écoles, inspection et DRENA</h1>
+      <p class="supervision-kicker">{{ ts.t('supervision.kicker') }}</p>
+      <h1>{{ ts.t('supervision.titre') }}</h1>
       <p class="supervision-subtitle">
-        Lecture transverse des établissements, qualité administrative des fiches école, signaux
-        d'activation et agrégation par zone.
+        {{ ts.t('supervision.sousTitre') }}
       </p>
-      <a routerLink="/nouvelle-ecole" class="btn-nouvelle-ecole">🏫 Créer une nouvelle école</a>
+      <a routerLink="/nouvelle-ecole" class="btn-nouvelle-ecole"
+        >🏫 {{ ts.t('supervision.creerEcole') }}</a
+      >
     </div>
 
     @if (dashboard(); as dash) {
       <div class="hero-kpis">
         <div>
           <strong>{{ dash.ecoles.total }}</strong
-          ><span>écoles</span>
+          ><span>{{ ts.t('supervision.ecoles') }}</span>
         </div>
         <div>
           <strong>{{ dash.eleves.total }}</strong
-          ><span>élèves</span>
+          ><span>{{ ts.t('supervision.eleves') }}</span>
         </div>
         <div>
           <strong>{{ dash.utilisateurs.total }}</strong
-          ><span>utilisateurs</span>
+          ><span>{{ ts.t('supervision.utilisateurs') }}</span>
         </div>
         <div>
           <strong>{{ dash.ecoles.trialsExpirantBientot }}</strong
-          ><span>activations à suivre</span>
+          ><span>{{ ts.t('supervision.activationsASuivre') }}</span>
         </div>
       </div>
     }
@@ -44,7 +45,7 @@
       <!-- Alertes plateforme actionnables -->
       <article class="cockpit-card cockpit-card--alertes">
         <header class="cockpit-card__head">
-          <h2>Alertes plateforme</h2>
+          <h2>{{ ts.t('supervision.alertesPlateforme') }}</h2>
           <span class="cockpit-badge">{{ alertes().length }}</span>
         </header>
         @if (alertes().length > 0) {
@@ -57,17 +58,19 @@
             }
           </ul>
         } @else {
-          <p class="cockpit-empty">✅ Aucune alerte — la plateforme est au vert.</p>
+          <p class="cockpit-empty">✅ {{ ts.t('supervision.aucuneAlerte') }}</p>
         }
       </article>
 
       <!-- Tendance création d'écoles (8 semaines) -->
       <article class="cockpit-card cockpit-card--tendance">
         <header class="cockpit-card__head">
-          <h2>Écoles créées</h2>
-          <span class="cockpit-subtle">{{ tendanceTotal() }} sur 8 semaines</span>
+          <h2>{{ ts.t('supervision.ecolesCreees') }}</h2>
+          <span class="cockpit-subtle"
+            >{{ tendanceTotal() }} {{ ts.t('supervision.sur8Semaines') }}</span
+          >
         </header>
-        <div class="spark" role="img" aria-label="Tendance de création d'écoles sur 8 semaines">
+        <div class="spark" role="img" [attr.aria-label]="ts.t('supervision.tendanceAria')">
           @for (point of tendance(); track point.semaine) {
             <div class="spark__col" [title]="point.semaine + ' · ' + point.count">
               <div class="spark__bar" [style.height.%]="sparkHeight(point.count)"></div>
@@ -80,19 +83,19 @@
       <article class="cockpit-card cockpit-card--kpis">
         <div class="mini-kpi">
           <strong>{{ dash.ecoles.actives }}</strong
-          ><span>actives</span>
+          ><span>{{ ts.t('supervision.actives') }}</span>
         </div>
         <div class="mini-kpi">
           <strong>{{ dash.ecoles.trial }}</strong
-          ><span>en essai</span>
+          ><span>{{ ts.t('supervision.enEssai') }}</span>
         </div>
         <div class="mini-kpi mini-kpi--warn">
           <strong>{{ dash.ecoles.suspendues }}</strong
-          ><span>suspendues</span>
+          ><span>{{ ts.t('supervision.suspendues') }}</span>
         </div>
         <div class="mini-kpi mini-kpi--info">
           <strong>{{ dash.ecoles.adminInactifs }}</strong
-          ><span>direction inactive</span>
+          ><span>{{ ts.t('supervision.directionInactive') }}</span>
         </div>
       </article>
     </section>
@@ -106,7 +109,7 @@
         [class.active]="activeTab() === 'multi-ecoles'"
         (click)="setTab('multi-ecoles')"
       >
-        Multi-écoles
+        {{ ts.t('supervision.tabMultiEcoles') }}
       </button>
       <button
         type="button"
@@ -114,7 +117,7 @@
         [class.active]="activeTab() === 'inspection'"
         (click)="setTab('inspection')"
       >
-        Inspection
+        {{ ts.t('supervision.tabInspection') }}
       </button>
       <button
         type="button"
@@ -122,7 +125,7 @@
         [class.active]="activeTab() === 'drena'"
         (click)="setTab('drena')"
       >
-        DRENA
+        {{ ts.t('supervision.tabDrena') }}
       </button>
       <button
         type="button"
@@ -130,7 +133,7 @@
         [class.active]="activeTab() === 'abonnements'"
         (click)="setTab('abonnements')"
       >
-        Abonnements
+        {{ ts.t('supervision.tabAbonnements') }}
       </button>
     </div>
 
@@ -140,24 +143,24 @@
         class="search-input"
         [value]="search()"
         (input)="setSearch($any($event.target).value)"
-        placeholder="Rechercher une école, une ville, un email, un code IEPP…"
+        [placeholder]="ts.t('supervision.recherchePlaceholder')"
       />
       <select
         class="status-select"
         [value]="schoolFilter()"
         (change)="setFilter($any($event.target).value)"
       >
-        <option value="all">Tous statuts</option>
-        <option value="active">Actives</option>
-        <option value="trial">Prévalidation</option>
-        <option value="suspended">Suspendues</option>
+        <option value="all">{{ ts.t('supervision.tousStatuts') }}</option>
+        <option value="active">{{ ts.t('supervision.actives') }}</option>
+        <option value="trial">{{ ts.t('supervision.prevalidation') }}</option>
+        <option value="suspended">{{ ts.t('supervision.suspendues') }}</option>
       </select>
     </div>
   </section>
 
   @if (loading()) {
     <section class="supervision-card">
-      <p class="empty-state">Chargement de la vue de supervision…</p>
+      <p class="empty-state">{{ ts.t('supervision.chargement') }}</p>
     </section>
   }
 
@@ -166,25 +169,25 @@
       <article class="supervision-card">
         <div class="card-header">
           <div>
-            <p class="card-label">Portefeuille</p>
-            <h2>{{ totalSchoolsFiltered() }} établissement(s)</h2>
+            <p class="card-label">{{ ts.t('supervision.portefeuille') }}</p>
+            <h2>{{ totalSchoolsFiltered() }} {{ ts.t('supervision.etablissements') }}</h2>
           </div>
-          <span class="sub-chip">{{ totalZones() }} zone(s)</span>
+          <span class="sub-chip">{{ totalZones() }} {{ ts.t('supervision.zones') }}</span>
         </div>
 
         <div class="table-wrap">
           <table class="supervision-table">
             <thead>
               <tr>
-                <th>École</th>
-                <th>Ville</th>
-                <th>Type</th>
-                <th>Élèves</th>
-                <th>Utilisateurs</th>
-                <th>Statut</th>
-                <th>Fiche</th>
-                <th>Login école</th>
-                <th>Action</th>
+                <th>{{ ts.t('supervision.colEcole') }}</th>
+                <th>{{ ts.t('nouvelleEcole.ville') }}</th>
+                <th>{{ ts.t('evaluations.type') }}</th>
+                <th>{{ ts.t('supervision.eleves') }}</th>
+                <th>{{ ts.t('supervision.utilisateurs') }}</th>
+                <th>{{ ts.t('frais.colStatut') }}</th>
+                <th>{{ ts.t('supervision.colFiche') }}</th>
+                <th>{{ ts.t('supervision.colLoginEcole') }}</th>
+                <th>{{ ts.t('journal.action') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -204,10 +207,14 @@
                     </span>
                   </td>
                   <td>
-                    <a class="school-detail-link" [routerLink]="['/supervision/ecoles', school._id]"
-                      >Ouvrir</a
+                    <a
+                      class="school-detail-link"
+                      [routerLink]="['/supervision/ecoles', school._id]"
+                      >{{ ts.t('supervision.ouvrir') }}</a
                     >
-                    <small>Agrément: {{ school.numeroAgrement || '—' }}</small>
+                    <small
+                      >{{ ts.t('bulletin.agrement') }}: {{ school.numeroAgrement || '—' }}</small
+                    >
                     <small>IEPP: {{ school.codeIepp || '—' }}</small>
                   </td>
                   <td>
@@ -215,18 +222,20 @@
                       @if (school.logoUrl) {
                         <img [src]="school.logoUrl" [alt]="school.nom" />
                       } @else {
-                        <span class="logo-empty">Logo</span>
+                        <span class="logo-empty">{{ ts.t('supervision.logo') }}</span>
                       }
-                      <a class="school-login-link" [routerLink]="['/login/ecole', school._id]"
-                        >Ouvrir</a
-                      >
+                      <a class="school-login-link" [routerLink]="['/login/ecole', school._id]">{{
+                        ts.t('supervision.ouvrir')
+                      }}</a>
                       <label class="mini-upload">
                         <input
                           type="file"
                           accept="image/jpeg,image/png,image/webp"
                           (change)="uploadSchoolLogo(school, $event)"
                         />
-                        <span>{{ isBrandingBusy(school._id, 'logo') ? '…' : 'Logo' }}</span>
+                        <span>{{
+                          isBrandingBusy(school._id, 'logo') ? '…' : ts.t('supervision.logo')
+                        }}</span>
                       </label>
                       <label class="mini-upload">
                         <input
@@ -235,7 +244,9 @@
                           (change)="uploadSchoolLoginVisual(school, $event)"
                         />
                         <span>{{
-                          isBrandingBusy(school._id, 'login-visual') ? '…' : 'Visuel'
+                          isBrandingBusy(school._id, 'login-visual')
+                            ? '…'
+                            : ts.t('supervision.visuel')
                         }}</span>
                       </label>
                     </div>
@@ -248,7 +259,7 @@
                         (click)="activateSchool(school)"
                         [disabled]="isBusy(school._id)"
                       >
-                        {{ isBusy(school._id) ? '…' : 'Activer' }}
+                        {{ isBusy(school._id) ? '…' : ts.t('supervision.activer') }}
                       </button>
                     }
                     @if (school.statut !== 'suspended') {
@@ -258,7 +269,7 @@
                         (click)="suspendSchool(school)"
                         [disabled]="isBusy(school._id)"
                       >
-                        {{ isBusy(school._id) ? '…' : 'Suspendre' }}
+                        {{ isBusy(school._id) ? '…' : ts.t('supervision.suspendre') }}
                       </button>
                     }
                   </td>
@@ -276,10 +287,10 @@
       <article class="supervision-card">
         <div class="card-header">
           <div>
-            <p class="card-label">Vue inspection</p>
-            <h2>{{ inspectionAlerts().length }} zone(s) à surveiller</h2>
+            <p class="card-label">{{ ts.t('supervision.vueInspection') }}</p>
+            <h2>{{ inspectionAlerts().length }} {{ ts.t('supervision.zonesASurveiller') }}</h2>
           </div>
-          <span class="sub-chip">Lecture opérationnelle</span>
+          <span class="sub-chip">{{ ts.t('supervision.lectureOperationnelle') }}</span>
         </div>
 
         @if (inspectionAlerts().length > 0) {
@@ -301,8 +312,8 @@
                     <div>
                       <strong>{{ school.nom }}</strong>
                       <small
-                        >{{ school.numeroAgrement || 'Agrément manquant' }} ·
-                        {{ school.codeIepp || 'IEPP manquant' }}</small
+                        >{{ school.numeroAgrement || ts.t('supervision.agrementManquant') }} ·
+                        {{ school.codeIepp || ts.t('supervision.ieppManquant') }}</small
                       >
                     </div>
                   }
@@ -311,7 +322,7 @@
             }
           </div>
         } @else {
-          <p class="empty-state">Aucune alerte inspection sur le filtre courant.</p>
+          <p class="empty-state">{{ ts.t('supervision.aucuneAlerteInspection') }}</p>
         }
       </article>
     </section>
@@ -322,23 +333,23 @@
       <article class="supervision-card">
         <div class="card-header">
           <div>
-            <p class="card-label">Agrégation DRENA</p>
-            <h2>{{ drenaRanking().length }} zone(s) agrégées</h2>
+            <p class="card-label">{{ ts.t('supervision.agregationDrena') }}</p>
+            <h2>{{ drenaRanking().length }} {{ ts.t('supervision.zonesAgregees') }}</h2>
           </div>
-          <span class="sub-chip">Pré-lecture territoriale</span>
+          <span class="sub-chip">{{ ts.t('supervision.preLecture') }}</span>
         </div>
 
         <div class="table-wrap">
           <table class="supervision-table">
             <thead>
               <tr>
-                <th>Zone</th>
-                <th>Écoles</th>
-                <th>Élèves</th>
-                <th>Actives</th>
-                <th>Prévalidation</th>
-                <th>Suspendues</th>
-                <th>Qualité</th>
+                <th>{{ ts.t('supervision.zone') }}</th>
+                <th>{{ ts.t('supervision.ecoles') }}</th>
+                <th>{{ ts.t('supervision.eleves') }}</th>
+                <th>{{ ts.t('supervision.actives') }}</th>
+                <th>{{ ts.t('supervision.prevalidation') }}</th>
+                <th>{{ ts.t('supervision.suspendues') }}</th>
+                <th>{{ ts.t('supervision.qualite') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -372,32 +383,32 @@
       <article class="cockpit-card cockpit-card--kpis">
         <div class="mini-kpi">
           <strong>{{ overview.stats.abonnementsActifs }}</strong
-          ><span>abonnements actifs</span>
+          ><span>{{ ts.t('supervision.abonnementsActifs') }}</span>
         </div>
         <div class="mini-kpi mini-kpi--info">
           <strong>{{ overview.stats.sansAbonnement }}</strong
-          ><span>sans abonnement</span>
+          ><span>{{ ts.t('supervision.sansAbonnement') }}</span>
         </div>
         <div class="mini-kpi mini-kpi--warn">
           <strong>{{ overview.stats.expirentSousSeptJours }}</strong
-          ><span>expirent sous 7 jours</span>
+          ><span>{{ ts.t('supervision.expirent7j') }}</span>
         </div>
         <div class="mini-kpi">
           <strong>{{ formatFcfa(overview.stats.mrrEstime) }}</strong
-          ><span>MRR estimé</span>
+          ><span>{{ ts.t('supervision.mrrEstime') }}</span>
         </div>
       </article>
       <article class="cockpit-card">
         <header class="cockpit-card__head">
-          <h2>Répartition par plan</h2>
+          <h2>{{ ts.t('supervision.repartitionPlan') }}</h2>
         </header>
         <div class="mini-kpi">
           <strong>{{ overview.stats.parPlan.standard }}</strong
-          ><span>Standard</span>
+          ><span>{{ ts.t('supervision.planStandard') }}</span>
         </div>
         <div class="mini-kpi">
           <strong>{{ overview.stats.parPlan.premium }}</strong
-          ><span>Premium</span>
+          ><span>{{ ts.t('supervision.planPremium') }}</span>
         </div>
       </article>
     </section>
@@ -406,21 +417,21 @@
       <article class="supervision-card">
         <div class="card-header">
           <div>
-            <p class="card-label">Pilotage abonnements</p>
+            <p class="card-label">{{ ts.t('supervision.pilotageAbonnements') }}</p>
             <h2>{{ overview.ecoles.length }} établissement(s)</h2>
           </div>
-          <span class="sub-chip">Octroi manuel hors CinetPay</span>
+          <span class="sub-chip">{{ ts.t('supervision.octroiManuel') }}</span>
         </div>
 
         <div class="table-wrap">
           <table class="supervision-table">
             <thead>
               <tr>
-                <th>École</th>
-                <th>Plan</th>
-                <th>Statut abonnement</th>
-                <th>Échéance</th>
-                <th>Action</th>
+                <th>{{ ts.t('supervision.colEcole') }}</th>
+                <th>{{ ts.t('supervision.plan') }}</th>
+                <th>{{ ts.t('supervision.statutAbonnement') }}</th>
+                <th>{{ ts.t('supervision.echeance') }}</th>
+                <th>{{ ts.t('journal.action') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -440,7 +451,7 @@
                         {{ subscriptionStatusLabel(row.abonnement.statut) }}
                       </span>
                     } @else {
-                      <span class="status-chip">Aucun</span>
+                      <span class="status-chip">{{ ts.t('supervision.aucun') }}</span>
                     }
                   </td>
                   <td>
@@ -471,17 +482,17 @@
                     @if (grantFormOpenId() === row.ecoleId) {
                       <div class="grant-form">
                         <label>
-                          <span>Plan</span>
+                          <span>{{ ts.t('supervision.plan') }}</span>
                           <select
                             [ngModel]="grantForm().plan"
                             (ngModelChange)="updateGrantForm('plan', $event)"
                           >
-                            <option value="standard">Standard</option>
-                            <option value="premium">Premium</option>
+                            <option value="standard">{{ ts.t('supervision.planStandard') }}</option>
+                            <option value="premium">{{ ts.t('supervision.planPremium') }}</option>
                           </select>
                         </label>
                         <label>
-                          <span>Durée (jours)</span>
+                          <span>{{ ts.t('supervision.dureeJours') }}</span>
                           <input
                             type="number"
                             min="1"
@@ -491,7 +502,7 @@
                           />
                         </label>
                         <label>
-                          <span>Montant (FCFA, optionnel)</span>
+                          <span>{{ ts.t('supervision.montantOptionnel') }}</span>
                           <input
                             type="number"
                             min="0"

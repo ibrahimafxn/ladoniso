@@ -1,0 +1,79 @@
+<main class="policy-page">
+  <section class="policy-hero">
+    <div class="policy-hero__badge">{{ ts.t('policyAcceptance.badge') }}</div>
+    <h1>{{ ts.t('policyAcceptance.titre') }}</h1>
+    <p>
+      {{ ts.t('policyAcceptance.sousTitre') }}
+    </p>
+    <div class="policy-progress" [attr.aria-label]="ts.t('policyAcceptance.progressionLecture')">
+      <span>{{ progressPct() }}%</span>
+      <div><i [style.width.%]="progressPct()"></i></div>
+    </div>
+  </section>
+
+  @if (loading()) {
+    <section class="policy-state">{{ ts.t('policyAcceptance.chargement') }}</section>
+  } @else {
+    @if (error()) {
+      <section class="policy-error">{{ error() }}</section>
+    }
+
+    <section class="policy-stack">
+      @for (policy of pendingPolicies(); track policy.id; let index = $index) {
+        <article class="policy-card" [class.is-open]="openedId() === policy.id">
+          <button type="button" class="policy-card__head" (click)="togglePolicy(policy)">
+            <span class="policy-card__index">{{ index + 1 }}</span>
+            <span class="policy-card__title">
+              <strong>{{ policy.title }}</strong>
+              <small
+                >{{ ts.t('policyAcceptance.version') }} {{ policy.version }} ·
+                {{ ts.t('policyAcceptance.obligatoire') }}</small
+              >
+            </span>
+            <span class="policy-card__status">
+              {{
+                readIds().has(policy.id)
+                  ? ts.t('policyAcceptance.lu')
+                  : ts.t('policyAcceptance.lire')
+              }}
+            </span>
+          </button>
+
+          <p class="policy-card__summary">{{ policy.summary }}</p>
+
+          @if (openedId() === policy.id) {
+            <div class="policy-card__content">
+              @for (paragraph of policy.contentMarkdown.split('\n\n'); track $index) {
+                <p>{{ paragraph }}</p>
+              }
+              <div class="policy-card__checksum">
+                {{ ts.t('policyAcceptance.empreinte') }}: {{ policy.checksum.slice(0, 12) }}
+              </div>
+            </div>
+          }
+        </article>
+      }
+    </section>
+
+    <section class="policy-confirm">
+      <label class="policy-check">
+        <input
+          type="checkbox"
+          [checked]="confirmation()"
+          (change)="confirmation.set($any($event.target).checked)"
+        />
+        <span>
+          {{ ts.t('policyAcceptance.confirmation') }}
+        </span>
+      </label>
+
+      <button class="policy-submit" type="button" [disabled]="!canSubmit()" (click)="acceptAll()">
+        @if (submitting()) {
+          {{ ts.t('securiteMfa.validation') }}
+        } @else {
+          {{ ts.t('policyAcceptance.validerAcceder') }}
+        }
+      </button>
+    </section>
+  }
+</main>

@@ -18,11 +18,10 @@ import { User, UserDocument } from '../auth/user.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { BulkPresenceDto } from './dto/bulk-presence.dto';
 import { UpdatePresenceDto } from './dto/update-presence.dto';
-import { NotificationsService } from '../notifications/notifications.service';
 import {
-  PrioriteNotification,
-  TypeNotification,
-} from '../notifications/notification.schema';
+  NotificationBusinessEventType,
+  NotificationRulesService,
+} from '../notifications/notification-rules.service';
 import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
 import { SmsService } from '../sms/sms.service';
@@ -34,7 +33,7 @@ export class PresencesService {
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private sectionAccess: SectionAccessService,
-    private notifService: NotificationsService,
+    private notificationRules: NotificationRulesService,
     private smsService: SmsService,
     private config?: ConfigService,
   ) {}
@@ -193,19 +192,24 @@ export class PresencesService {
       for (const p of absents) {
         const eleve = eleveMap.get(p.eleveId);
         if (!eleve?.parentIds?.length) continue;
+        this.notificationRules
+          .dispatch({
+            ecoleId: dto.ecoleId,
+            eventId: `absence:${p.eleveId}:${dto.date}:${p.session ?? session}`,
+            type: NotificationBusinessEventType.ABSENCE_ENREGISTREE,
+            recipients: {
+              parents: eleve.parentIds.map((parentId) => parentId.toString()),
+            },
+            subject: {
+              eleveId: p.eleveId,
+              elevePrenom: eleve.prenom,
+              eleveNom: eleve.nom,
+            },
+            ressourceId: p.eleveId,
+            occurredAt: dto.date,
+          })
+          .catch(() => {});
         for (const parentId of eleve.parentIds) {
-          this.notifService
-            .create({
-              ecoleId: dto.ecoleId,
-              destinataireId: parentId.toString(),
-              type: TypeNotification.ABSENCE_ENREGISTREE,
-              priorite: PrioriteNotification.IMPORTANTE,
-              titre: `Absence enregistrée — ${eleve.prenom} ${eleve.nom}`,
-              corps: `Une absence a été enregistrée pour ${eleve.prenom} le ${dateStr}.`,
-              ressourceId: p.eleveId,
-              dedupeKey: `absence:${p.eleveId}:${dto.date}:${p.session ?? session}`,
-            })
-            .catch(() => {});
           this.smsService
             .triggerAbsence(
               dto.ecoleId,

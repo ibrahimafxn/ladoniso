@@ -58,7 +58,7 @@
       } @else if (isSchoolAdmin) {
         <div class="sh-admin-brand">
           @if (schoolLogoUrl(); as logoUrl) {
-            <img [src]="logoUrl" [alt]="schoolName()" />
+            <img [src]="logoUrl" [alt]="displaySchoolName()" />
           }
           <span>{{ ts.t('staffHero.direction') }}</span>
         </div>

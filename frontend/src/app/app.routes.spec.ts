@@ -60,6 +60,7 @@ describe('app routes access rules', () => {
       'login/:slug',
       'partage-album/:token',
       'confidentialite',
+      'reinscription/:slug/:parcours',
       '**',
     ]);
 
@@ -129,7 +130,8 @@ describe('app routes access rules', () => {
       ['sante', ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN']],
       ['suivi-journalier', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
       ['gestion-sorties', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
-      ['pointage', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
+      ['surveillance', ['SURVEILLANT']],
+      ['pointage', ['ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN']],
       ['sante-classe', ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN']],
       ['bulletins-section', ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN']],
     ];

@@ -28,4 +28,24 @@ describe('PwaBrandingService', () => {
     expect(service.logoUrlFor(hills)).toBe('assets/images/hills-view-logo.svg');
     expect(service.loginVisualUrlFor(hills)).toBe('assets/images/hills-view-login.svg');
   });
+
+  it('applique les assets Ladonisô sans modifier les autres écoles', () => {
+    const ladoniso = {
+      _id: 'school-ladoniso',
+      slug: 'ladoniso-bamako',
+      nom: 'LadoniSô',
+      ville: 'Bamako',
+      typeEtablissement: 'mixte',
+      logoUrl: null,
+      loginMarketingUrl: null,
+    } as const;
+
+    expect(service.isLadonisoSchool(ladoniso)).toBe(true);
+    expect(service.isJinSchool(ladoniso)).toBe(false);
+    expect(service.isHillsViewSchool(ladoniso)).toBe(false);
+    expect(service.logoUrlFor(ladoniso)).toBe('assets/icons/ladoniso-logo.jpg');
+    expect(service.loginVisualUrlFor(ladoniso)).toBe(
+      'assets/images/ladoniso_rentree_wide.png',
+    );
+  });
 });

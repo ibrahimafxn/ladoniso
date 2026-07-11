@@ -11,6 +11,181 @@
     <p class="success">{{ success() }}</p>
   }
 
+  <!-- ── Réinscriptions : validation par la direction ─────────────────── -->
+  <section class="reinsc" aria-labelledby="reinsc-title">
+    <div class="reinsc-head">
+      <h2 id="reinsc-title">
+        {{ ts.t('inscriptions.reinscTitle') }}
+        @if (reinscriptionCompteurs().soumise > 0) {
+          <span class="reinsc-badge-attente">{{ reinscriptionCompteurs().soumise }}</span>
+        }
+      </h2>
+      <p class="reinsc-sub">{{ ts.t('inscriptions.reinscSubtitle') }}</p>
+    </div>
+
+    <!-- Filtres par statut -->
+    <div class="reinsc-filtres" role="tablist">
+      <button
+        type="button"
+        class="reinsc-filtre"
+        [class.reinsc-filtre--actif]="reinscriptionFiltre() === 'soumise'"
+        (click)="setReinscriptionFiltre('soumise')"
+      >
+        {{ ts.t('inscriptions.reinscEnAttente') }} ({{ reinscriptionCompteurs().soumise }})
+      </button>
+      <button
+        type="button"
+        class="reinsc-filtre"
+        [class.reinsc-filtre--actif]="reinscriptionFiltre() === 'validee'"
+        (click)="setReinscriptionFiltre('validee')"
+      >
+        {{ ts.t('inscriptions.reinscValidees') }} ({{ reinscriptionCompteurs().validee }})
+      </button>
+      <button
+        type="button"
+        class="reinsc-filtre"
+        [class.reinsc-filtre--actif]="reinscriptionFiltre() === 'rejetee'"
+        (click)="setReinscriptionFiltre('rejetee')"
+      >
+        {{ ts.t('inscriptions.reinscRejetees') }} ({{ reinscriptionCompteurs().rejetee }})
+      </button>
+      <button
+        type="button"
+        class="reinsc-filtre"
+        [class.reinsc-filtre--actif]="reinscriptionFiltre() === 'toutes'"
+        (click)="setReinscriptionFiltre('toutes')"
+      >
+        {{ ts.t('inscriptions.reinscToutes') }}
+      </button>
+    </div>
+
+    @if (reinscriptionsLoading()) {
+      <p class="empty">{{ ts.t('inscriptions.reinscChargement') }}</p>
+    } @else if (reinscriptionsFiltrees().length === 0) {
+      <p class="empty">{{ ts.t('inscriptions.reinscAucune') }}</p>
+    } @else {
+      <ul class="reinsc-list">
+        @for (r of reinscriptionsFiltrees(); track r._id) {
+          <li class="reinsc-card" [class.reinsc-card--ouverte]="dossierOuvertId() === r._id">
+            <button type="button" class="reinsc-card-head" (click)="toggleDossier(r)">
+              <div class="reinsc-card-id">
+                <strong>{{ r.enfantNomComplet }}</strong>
+                <span class="reinsc-meta">
+                  <span class="section-niveau">{{ r.niveauDemande }}</span>
+                  {{ r.anneeScol }}
+                  @if (r.createdAt) {
+                    · {{ ts.t('inscriptions.reinscDeposeLe') }} {{ r.createdAt | date: 'dd/MM/yyyy' }}
+                  }
+                </span>
+                @if (r.parentContactNom) {
+                  <span class="reinsc-meta">
+                    👤 {{ r.parentContactNom }}
+                    @if (r.parentContactTelephone) {
+                      · {{ r.parentContactTelephone }}
+                    }
+                  </span>
+                }
+              </div>
+              <span class="reinsc-statut" [attr.data-statut]="r.statut">
+                {{ statutLabel(r.statut) }}
+              </span>
+            </button>
+
+            @if (dossierOuvertId() === r._id) {
+              <div class="reinsc-detail">
+                @if (reinscriptionDetailLoading() || !reinscriptionOuverte()) {
+                  <p class="empty">{{ ts.t('inscriptions.reinscChargement') }}</p>
+                } @else {
+                  @if (reinscriptionOuverte()!.dossier) {
+                    <dl class="reinsc-dossier">
+                      @for (row of dossierResume(reinscriptionOuverte()!); track row.label) {
+                        <div class="reinsc-dossier-row">
+                          <dt>{{ row.label }}</dt>
+                          <dd>{{ row.value }}</dd>
+                        </div>
+                      }
+                    </dl>
+                  } @else {
+                    <p class="empty">{{ ts.t('inscriptions.reinscDossierIndisponible') }}</p>
+                  }
+
+                  @if (r.statut === 'soumise') {
+                    <!-- Décision : surcharges facultatives puis valider/rejeter -->
+                    <div class="reinsc-decision">
+                      <div class="form-group">
+                        <label>{{ ts.t('inscriptions.reinscEleveCible') }}</label>
+                        <select
+                          [value]="decisionEleveId()"
+                          (change)="decisionEleveId.set($any($event.target).value)"
+                        >
+                          <option value="">{{ ts.t('inscriptions.reinscEleveAuto') }}</option>
+                          @for (eleve of eleves(); track eleve._id) {
+                            <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
+                          }
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label>{{ ts.t('inscriptions.reinscClasseCible') }}</label>
+                        <select
+                          [value]="decisionSectionId()"
+                          (change)="decisionSectionId.set($any($event.target).value)"
+                        >
+                          <option value="">{{ ts.t('inscriptions.reinscClasseAuto') }}</option>
+                          @for (section of sectionsPourDecision(); track section._id) {
+                            <option [value]="section._id">
+                              {{ section.nom }} ({{ section.niveau }})
+                            </option>
+                          }
+                        </select>
+                      </div>
+                      <div class="form-group">
+                        <label>{{ ts.t('inscriptions.reinscMotifRejet') }}</label>
+                        <input
+                          type="text"
+                          [value]="motifRejet()"
+                          (input)="motifRejet.set($any($event.target).value)"
+                          [placeholder]="ts.t('inscriptions.reinscMotifPlaceholder')"
+                        />
+                      </div>
+                      <div class="reinsc-actions">
+                        <button
+                          type="button"
+                          class="btn-primary btn-valider"
+                          (click)="valider(r)"
+                          [disabled]="decisionEnCours() === r._id"
+                        >
+                          ✓ {{ ts.t('inscriptions.reinscValider') }}
+                        </button>
+                        <button
+                          type="button"
+                          class="btn-rejeter"
+                          (click)="rejeter(r)"
+                          [disabled]="decisionEnCours() === r._id"
+                        >
+                          ✕ {{ ts.t('inscriptions.reinscRejeter') }}
+                        </button>
+                      </div>
+                    </div>
+                  } @else {
+                    <p class="reinsc-trace">
+                      {{ ts.t('inscriptions.reinscTraitePar') }} {{ r.valideePar }}
+                      @if (r.valideeAt) {
+                        · {{ r.valideeAt | date: 'dd/MM/yyyy HH:mm' }}
+                      }
+                      @if (r.motifRejet) {
+                        · {{ ts.t('inscriptions.reinscMotifRejet') }} : {{ r.motifRejet }}
+                      }
+                    </p>
+                  }
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
   <!-- Récapitulatif par section -->
   <div class="inscription-recap">
     @for (entry of elevesBySection(); track entry.section._id) {

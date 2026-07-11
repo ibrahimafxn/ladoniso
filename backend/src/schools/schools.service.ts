@@ -16,12 +16,15 @@ import { CreateSchoolDto } from './dto/create-school.dto';
 import { RegisterSchoolDto } from './dto/register-school.dto';
 import { SetupSchoolDto } from './dto/setup-school.dto';
 import { UpdateMonEcoleDto } from './dto/update-mon-ecole.dto';
+import { UpdateAnneesScolairesDto } from './dto/update-annees-scolaires.dto';
+import type { AnneeScolaireConfig } from './school.schema';
 import { ReferentielTerritorialService } from '../referentiel-territorial/referentiel-territorial.service';
 import { UploadService } from '../upload/upload.service';
 import { genererSlugUniqueUtil } from './slug.util';
 
 const SETUP_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const SALT_ROUNDS = 12;
+const ANNEE_SCOLAIRE_RE = /^(\d{4})-(\d{4})$/;
 
 @Injectable()
 export class SchoolsService {
@@ -235,6 +238,98 @@ export class SchoolsService {
 
   async findByEcoleId(ecoleId: string): Promise<SchoolDocument> {
     return this.findById(ecoleId);
+  }
+
+  async getAnneesScolaires(ecoleId: string) {
+    const school = await this.schoolModel.findById(ecoleId).lean().exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    return this.resolveAnneesScolaires(school);
+  }
+
+  async updateAnneesScolaires(ecoleId: string, dto: UpdateAnneesScolairesDto) {
+    const normalized = this.normalizeAnneesScolaires(
+      dto.anneesScolaires,
+      dto.anneeScolaireActive,
+    );
+    const school = await this.schoolModel
+      .findByIdAndUpdate(
+        ecoleId,
+        {
+          $set: {
+            anneeScolaireActive: normalized.anneeScolaireActive,
+            anneesScolaires: normalized.anneesScolaires,
+          },
+        },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    return this.resolveAnneesScolaires(school);
+  }
+
+  // ── Protocole de clôture d'année scolaire (RG-EDU-03 → RG-EDU-06) ────────
+  /**
+   * Vérifie qu'une année scolaire peut être clôturée SANS rien modifier.
+   * Appelée par l'orchestrateur de clôture AVANT de toucher aux données
+   * métier (sections, élèves) : si la configuration est invalide, on échoue
+   * proprement avant toute écriture — pas d'état intermédiaire incohérent.
+   */
+  async assertAnneeCloturable(
+    ecoleId: string,
+    anneeScol: string,
+  ): Promise<void> {
+    this.assertSchoolYearCode(anneeScol);
+    const config = await this.getAnneesScolaires(ecoleId);
+    if (config.anneeScolaireActive !== anneeScol) {
+      throw new BadRequestException(
+        `Seule l'année scolaire active (${config.anneeScolaireActive}) peut être clôturée.`,
+      );
+    }
+    const annee = config.anneesScolaires.find((a) => a.code === anneeScol);
+    if (annee && (annee.statut === 'cloturee' || annee.statut === 'archivee')) {
+      throw new BadRequestException(
+        `L'année ${anneeScol} est déjà ${annee.statut === 'cloturee' ? 'clôturée' : 'archivée'}.`,
+      );
+    }
+  }
+
+  /**
+   * Bascule de configuration après clôture des données métier :
+   *  1. les années précédemment `cloturee` passent en `archivee` (une seule
+   *     année reste consultable en statut clôturé — protocole d'archivage) ;
+   *  2. l'année clôturée passe en `cloturee` + verrouillée (RG-EDU-06) ;
+   *  3. l'année suivante (créée avec le calendrier par défaut si absente)
+   *     devient `active` et déverrouillée (RG-EDU-05 : une seule active) ;
+   *  4. `anneeScolaireActive` pointe sur la nouvelle année (RG-EDU-03).
+   * Retourne la configuration normalisée + le code de la nouvelle année.
+   */
+  async basculerApresCloture(ecoleId: string, anneeCloturee: string) {
+    await this.assertAnneeCloturable(ecoleId, anneeCloturee);
+
+    const config = await this.getAnneesScolaires(ecoleId);
+    const suivante = this.shiftSchoolYear(anneeCloturee, 1);
+    const byCode = new Map(config.anneesScolaires.map((a) => [a.code, a]));
+
+    for (const annee of byCode.values()) {
+      if (annee.statut === 'cloturee') annee.statut = 'archivee';
+    }
+    const courante = byCode.get(anneeCloturee);
+    if (courante) {
+      courante.statut = 'cloturee';
+      courante.verrouillee = true;
+    }
+    const prochaine =
+      byCode.get(suivante) ?? this.defaultAnneeScolaire(suivante, 'active');
+    prochaine.statut = 'active';
+    prochaine.verrouillee = false;
+    byCode.set(suivante, prochaine);
+
+    const updated = await this.updateAnneesScolaires(ecoleId, {
+      anneeScolaireActive: suivante,
+      anneesScolaires: [...byCode.values()],
+    });
+    return { ...updated, anneeCloturee, anneeActivee: suivante };
   }
 
   async getPublicLoginBranding(id: string) {
@@ -470,6 +565,170 @@ export class SchoolsService {
     };
   }
 
+  private resolveAnneesScolaires<T extends Record<string, any>>(
+    school: T,
+  ): {
+    anneeScolaireActive: string;
+    anneesScolaires: AnneeScolaireConfig[];
+  } {
+    const configured = Array.isArray(school['anneesScolaires'])
+      ? (school['anneesScolaires'] as AnneeScolaireConfig[])
+      : [];
+    if (configured.length > 0) {
+      return this.normalizeAnneesScolaires(
+        configured,
+        (school['anneeScolaireActive'] as string | null) ?? undefined,
+      );
+    }
+    const active = this.currentSchoolYear();
+    return {
+      anneeScolaireActive: active,
+      anneesScolaires: [
+        this.defaultAnneeScolaire(active, 'active'),
+        this.defaultAnneeScolaire(
+          this.shiftSchoolYear(active, 1),
+          'preparation',
+        ),
+        this.defaultAnneeScolaire(this.shiftSchoolYear(active, -1), 'archivee'),
+      ].sort((a, b) => b.code.localeCompare(a.code)),
+    };
+  }
+
+  private normalizeAnneesScolaires(
+    input: AnneeScolaireConfig[],
+    requestedActive?: string,
+  ): { anneeScolaireActive: string; anneesScolaires: AnneeScolaireConfig[] } {
+    const byCode = new Map<string, AnneeScolaireConfig>();
+    for (const item of input) {
+      this.assertSchoolYearCode(item.code);
+      this.assertDateOrder(item.dateDebut, item.dateFin, item.code);
+      const normalized: AnneeScolaireConfig = {
+        code: item.code,
+        statut: item.statut,
+        dateDebut: item.dateDebut,
+        dateFin: item.dateFin,
+        verrouillee:
+          item.statut === 'cloturee' || item.statut === 'archivee'
+            ? true
+            : !!item.verrouillee,
+        periodes: (item.periodes ?? []).map((periode) => {
+          this.assertDateOrder(periode.dateDebut, periode.dateFin, item.code);
+          return {
+            code: periode.code.trim(),
+            libelle: periode.libelle.trim(),
+            dateDebut: periode.dateDebut,
+            dateFin: periode.dateFin,
+          };
+        }),
+      };
+      byCode.set(normalized.code, normalized);
+    }
+    if (byCode.size === 0) {
+      throw new BadRequestException('Au moins une année scolaire est requise.');
+    }
+
+    const activeCode =
+      requestedActive ??
+      [...byCode.values()].find((a) => a.statut === 'active')?.code;
+    if (!activeCode) {
+      throw new BadRequestException('Une année scolaire active est requise.');
+    }
+    if (!byCode.has(activeCode)) {
+      throw new BadRequestException(
+        "L'année scolaire active doit exister dans la liste.",
+      );
+    }
+
+    const anneesScolaires = [...byCode.values()]
+      .map((annee): AnneeScolaireConfig => {
+        const statut: AnneeScolaireConfig['statut'] =
+          annee.code === activeCode
+            ? 'active'
+            : annee.statut === 'active'
+              ? 'preparation'
+              : annee.statut;
+        return {
+          ...annee,
+          statut,
+          verrouillee:
+            annee.code === activeCode
+              ? false
+              : annee.statut === 'cloturee' || annee.statut === 'archivee'
+                ? true
+                : annee.verrouillee,
+        };
+      })
+      .sort((a, b) => b.code.localeCompare(a.code));
+
+    return { anneeScolaireActive: activeCode, anneesScolaires };
+  }
+
+  private defaultAnneeScolaire(
+    code: string,
+    statut: AnneeScolaireConfig['statut'],
+  ): AnneeScolaireConfig {
+    const [start, end] = code.split('-').map(Number);
+    return {
+      code,
+      statut,
+      dateDebut: `${start}-09-01`,
+      dateFin: `${end}-07-31`,
+      verrouillee: statut === 'cloturee' || statut === 'archivee',
+      periodes: [
+        {
+          code: 'T1',
+          libelle: 'Trimestre 1',
+          dateDebut: `${start}-09-01`,
+          dateFin: `${start}-12-31`,
+        },
+        {
+          code: 'T2',
+          libelle: 'Trimestre 2',
+          dateDebut: `${end}-01-01`,
+          dateFin: `${end}-03-31`,
+        },
+        {
+          code: 'T3',
+          libelle: 'Trimestre 3',
+          dateDebut: `${end}-04-01`,
+          dateFin: `${end}-07-31`,
+        },
+      ],
+    };
+  }
+
+  private currentSchoolYear(): string {
+    const now = new Date();
+    const year = now.getFullYear();
+    return now.getMonth() >= 8 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
+  }
+
+  private shiftSchoolYear(code: string, delta: number): string {
+    const [start, end] = code.split('-').map(Number);
+    return `${start + delta}-${end + delta}`;
+  }
+
+  private assertSchoolYearCode(code: string): void {
+    const match = ANNEE_SCOLAIRE_RE.exec(code);
+    if (!match || Number(match[2]) !== Number(match[1]) + 1) {
+      throw new BadRequestException(
+        `Année scolaire invalide "${code}". Format attendu : 2026-2027.`,
+      );
+    }
+  }
+
+  private assertDateOrder(
+    dateDebut: string,
+    dateFin: string,
+    label: string,
+  ): void {
+    if (new Date(dateDebut).getTime() > new Date(dateFin).getTime()) {
+      throw new BadRequestException(
+        `Dates incohérentes pour ${label} : début après fin.`,
+      );
+    }
+  }
+
   async uploadBrandingAsset(
     ecoleId: string,
     kind: 'logo' | 'login-marketing',
@@ -574,6 +833,7 @@ export class SchoolsService {
     ]);
     return {
       ...school,
+      ...this.resolveAnneesScolaires(school),
       logoUrl,
       loginMarketingUrl,
     };

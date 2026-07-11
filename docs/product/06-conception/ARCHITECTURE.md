@@ -145,15 +145,77 @@ C4Component
 
 ## 5. Patterns appliqués
 
-| Pattern | Application | Justification |
-|---------|------------|--------------|
-| **Repository** | Mongoose abstrait via repos NestJS | Testabilité, swap possible |
-| **Guard/Decorator** | TenantGuard, RbacGuard | Sécurité transverse uniforme |
-| **Strategy** | Notifications (push vs SMS vs email) | Canal pluggable |
-| **Saga** | Workflows multi-étapes (consentement → publication) | Compensation possible |
-| **CQRS light** | Read models pour dashboards (denormalized) | Perf tableau de bord national |
-| **Event-driven** | Bull queues pour async (notifs, exports) | Résilience |
-| **Idempotency keys** | Imports CSV, paiements | Pas de double traitement |
+| Pattern              | Application                                         | Justification                 |
+| -------------------- | --------------------------------------------------- | ----------------------------- |
+| **Repository**       | Mongoose abstrait via repos NestJS                  | Testabilité, swap possible    |
+| **Guard/Decorator**  | TenantGuard, RbacGuard                              | Sécurité transverse uniforme  |
+| **Strategy**         | Notifications (push vs SMS vs email)                | Canal pluggable               |
+| **Saga**             | Workflows multi-étapes (consentement → publication) | Compensation possible         |
+| **CQRS light**       | Read models pour dashboards (denormalized)          | Perf tableau de bord national |
+| **Event-driven**     | Bull queues pour async (notifs, exports)            | Résilience                    |
+| **Idempotency keys** | Imports CSV, paiements                              | Pas de double traitement      |
+
+## 5.1 Orchestration des notifications
+
+Le module `notifications` est conservé comme socle d'envoi : stockage in-app,
+préférences, temps réel WebSocket, FCM/Web Push et déduplication technique.
+La logique métier de déclenchement est isolée dans `NotificationRulesService`.
+
+```mermaid
+flowchart LR
+    M[Module métier<br/>présences, messages, bulletins, paiement] --> E[NotificationBusinessEvent]
+    E --> R[NotificationRulesService]
+    R --> D[Résolution destinataires<br/>parent, enseignant, surveillant, direction, admin, institution]
+    D --> N[NotificationsService.create]
+    N --> I[Centre in-app]
+    N --> P[FCM / Web Push]
+    N --> W[WebSocket badge]
+```
+
+Responsabilités :
+
+- Les modules métier publient un événement normalisé, sans connaître le détail
+  des destinataires finaux.
+- `NotificationRulesService` décide le type, la priorité, le titre, le corps,
+  la ressource liée et la clé de déduplication.
+- `NotificationsService` reste responsable de la persistance, des préférences
+  utilisateur, du push et du temps réel.
+- Les profils institutionnels ne reçoivent que des notifications agrégées ou
+  réglementaires, jamais des micro-événements individuels d'élève.
+
+Règle de conception : toute nouvelle notification doit passer par une règle
+nommée, testable et documentée avant d'être branchée dans un module métier.
+
+## 5.2 Année scolaire active et historique
+
+`anneeScol` reste la clé métier transversale des collections existantes
+(`sections`, `eleves`, `presences`, `frais`, `bulletins`, exports SIGE/STATMEN).
+Pour éviter que chaque écran calcule sa propre période par défaut, l'école
+porte une configuration centrale :
+
+- `anneeScolaireActive` : année utilisée par défaut pour les nouvelles saisies.
+- `anneesScolaires[]` : référentiel local des années préparées, actives,
+  clôturées ou archivées.
+
+```mermaid
+flowchart LR
+    U[Utilisateur école] --> UI[Sélecteur année scolaire]
+    UI --> CFG[SchoolsService<br/>configuration école]
+    CFG --> A[anneeScolaireActive]
+    A --> M[Modules métier<br/>sections, inscriptions, frais, bulletins]
+    UI --> H[Années clôturées/archivées<br/>lecture historique]
+```
+
+Règles d'architecture :
+
+- Le calcul local `currentSchoolYear()` reste un fallback technique et une aide
+  UI, mais n'est plus la source de vérité métier quand une école est chargée.
+- Toute création métier sans `anneeScol` explicite doit résoudre l'année active
+  depuis l'école.
+- Les années clôturées sont consultables via filtre `anneeScol`, mais les
+  mutations doivent être refusées ou explicitement auditées.
+- La préparation de l'année suivante ne modifie pas l'année active tant que la
+  direction n'a pas déclenché l'activation.
 
 ## 6. Multi-tenant — détail
 
@@ -184,39 +246,53 @@ class PresenceService {
 
 - **JWT** : access token 1h, refresh token 7j (rotation).
 - **MFA** : TOTP (RFC 6238) pour rôles sensibles.
-- **RBAC** : 11 rôles + permissions granulaires.
+- **RBAC** : rôles métier + permissions granulaires. Le rôle école `SURVEILLANT` est volontairement limité au pointage d'entrée : lecture des classes actives de son école, pointage arrivée/départ, aucune gestion administrative.
+- **Incarnation support** : un `SUPER_ADMIN` peut entrer dans une école via un token court 1h, avec motif obligatoire et audit `SCHOOL.IMPERSONATE` enrichi (`adminUserId`, session d'incarnation, motif).
 - **Audit log** : table dédiée pour actions sensibles.
 
 Détail : voir [POLITIQUE_SECURITE](../10-conformite/POLITIQUE_SECURITE.md).
 
+## 7.1 Cadrage SNPE
+
+Le cadrage SNPE est suivi dans
+[SNPE_ETAT_ET_ROADMAP](../04-backlog/SNPE_ETAT_ET_ROADMAP.md). Cette note
+relie la vision nationale en 9 phases au code réellement présent :
+pilotage national et territorial, interopérabilité SIGE/STATMEN, EWS,
+gouvernance des données et ouvertures restantes. Toute évolution de modules
+de pilotage national doit maintenir cette note à jour avec les choix
+d'architecture et les limites réglementaires associées.
+
 ## 8. Stockage
 
 ### 8.1 MongoDB
+
 - Collections principales : `ecoles`, `users`, `eleves`, `classes`, `presences`, `journalsVie`, `messages`, `bulletins`, `consentements`, `auditLogs`.
 - Index composés : `{ecoleId: 1, ...autres}` partout.
 - Replica set 3 nœuds (haute dispo).
 - Sharding préparé sur `ecoleId` (post-1000 écoles).
 
 ### 8.2 MinIO (S3-like)
+
 - Buckets : `photos-jv`, `bulletins-pdf`, `documents`, `backups`.
 - Chiffrement SSE-S3 / KMS.
 - Lifecycle : archivage 5 ans puis suppression.
 
 ### 8.3 Redis
+
 - Sessions JWT (refresh tokens).
 - Cache lectures dashboards.
 - Queues Bull (notifications, exports).
 
 ## 9. Observabilité
 
-| Catégorie | Outil | Cible |
-|----------|-------|------|
-| Metrics | Prometheus | tous services |
-| Logs | Loki | tous services (structurés JSON) |
-| Traces | Tempo / Jaeger | endpoints publics |
-| Dashboards | Grafana | SLO + business |
-| Alerting | Grafana Alerting | seuils critiques |
-| Uptime ext. | UptimeRobot | endpoints publics |
+| Catégorie   | Outil            | Cible                           |
+| ----------- | ---------------- | ------------------------------- |
+| Metrics     | Prometheus       | tous services                   |
+| Logs        | Loki             | tous services (structurés JSON) |
+| Traces      | Tempo / Jaeger   | endpoints publics               |
+| Dashboards  | Grafana          | SLO + business                  |
+| Alerting    | Grafana Alerting | seuils critiques                |
+| Uptime ext. | UptimeRobot      | endpoints publics               |
 
 ## 10. CI/CD
 
@@ -246,24 +322,42 @@ git push → GitHub Actions
 - Sanitization inputs
 - Audit code (Sonar)
 
+### 11.1 Acceptation des politiques à la première connexion
+
+Le module transversal `policies` impose la lecture et la validation des
+politiques actives avant l'accès aux espaces applicatifs protégés.
+
+- Backend : `PoliciesModule` expose `GET /api/v1/policies/required/me` et
+  `POST /api/v1/policies/accept`.
+- Données : `policy_documents` versionne les textes actifs ; `policy_acceptances`
+  journalise l'acceptation par utilisateur, école, rôles, version, checksum,
+  IP et user-agent.
+- Frontend : `policiesGuard` est appliqué après `authGuard` et les guards de
+  rôle/contexte sur les racines `supervision`, `ministere` et
+  `:schoolSlug/logiciel`.
+- UX : `/politiques/validation` affiche un parcours mobile-first de lecture
+  progressive, confirmation explicite et retour vers l'URL demandée.
+- Boucles évitées : la route de validation reste protégée par `authGuard` mais
+  n'applique jamais `policiesGuard`.
+
 ## 12. Évolutivité
 
-| Phase | Volume cible | Stratégie |
-|-------|--------------|----------|
-| **R1.0** | 1 école pilote, 500 utilisateurs | Single replica set |
-| **R1.5** | 10 écoles, 5 000 utilisateurs | + Redis cluster |
-| **R2.0** | 100 écoles, 50 000 utilisateurs | + cluster API multi-instances |
-| **R3.0+** | 16 000 écoles, ~5M utilisateurs | + sharding MongoDB par `ecoleId` |
+| Phase     | Volume cible                     | Stratégie                        |
+| --------- | -------------------------------- | -------------------------------- |
+| **R1.0**  | 1 école pilote, 500 utilisateurs | Single replica set               |
+| **R1.5**  | 10 écoles, 5 000 utilisateurs    | + Redis cluster                  |
+| **R2.0**  | 100 écoles, 50 000 utilisateurs  | + cluster API multi-instances    |
+| **R3.0+** | 16 000 écoles, ~5M utilisateurs  | + sharding MongoDB par `ecoleId` |
 
 ## 13. Risques architecturaux & mitigations
 
-| Risque | Mitigation |
-|--------|-----------|
-| Cross-tenant leak | TenantGuard 100% + matrice E2E + revue obligatoire |
-| Perf dashboards nationaux | Read models denormalized + cache Redis |
-| Saturation file SMS | Bull priority + circuit breaker |
-| Indisponibilité MongoDB | Replica set + backup + restore testé |
-| Coût stockage photos | Compression + archivage cold + politique consentement |
+| Risque                    | Mitigation                                            |
+| ------------------------- | ----------------------------------------------------- |
+| Cross-tenant leak         | TenantGuard 100% + matrice E2E + revue obligatoire    |
+| Perf dashboards nationaux | Read models denormalized + cache Redis                |
+| Saturation file SMS       | Bull priority + circuit breaker                       |
+| Indisponibilité MongoDB   | Replica set + backup + restore testé                  |
+| Coût stockage photos      | Compression + archivage cold + politique consentement |
 
 ## 14. ADRs
 

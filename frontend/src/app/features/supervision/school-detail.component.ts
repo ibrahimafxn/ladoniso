@@ -17,6 +17,7 @@ import {
 import { ToastService } from '../../core/services/toast.service';
 import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 import { currentSchoolYear, schoolYearOptions } from '../../shared/utils/school-year';
+import { TranslationService } from '../../core/services/translation.service';
 
 type LogAction = string;
 
@@ -44,6 +45,7 @@ interface SchoolDraft extends UpdateMonEcoleDto {
   styleUrls: ['./school-detail.component.scss'],
 })
 export class SchoolDetailComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private route = inject(ActivatedRoute);
   private adminApi = inject(AdminApiService);
   private schoolsApi = inject(SchoolsApiService);
@@ -92,7 +94,7 @@ export class SchoolDetailComponent implements OnInit {
   loadAll(): void {
     const id = this.schoolId();
     if (!id) {
-      this.error.set('Établissement introuvable.');
+      this.error.set(this.ts.t('schoolDetail.introuvable'));
       return;
     }
 
@@ -114,7 +116,7 @@ export class SchoolDetailComponent implements OnInit {
           this.syncDraft(school);
         },
         error: () => {
-          this.error.set('Impossible de charger la fiche établissement.');
+          this.error.set(this.ts.t('schoolDetail.errChargement'));
           this.school.set(null);
           this.kpis.set(null);
           this.logs.set(null);
@@ -206,9 +208,7 @@ export class SchoolDetailComponent implements OnInit {
         `Position détectée à ${position.accuracy} m près. Vérifiez puis enregistrez.`,
       );
     } catch (error) {
-      this.error.set(
-        error instanceof Error ? error.message : 'Impossible de récupérer la position GPS.',
-      );
+      this.error.set(error instanceof Error ? error.message : this.ts.t('nouvelleEcole.erreurGps'));
     } finally {
       this.geoLocating.set(false);
     }
@@ -257,8 +257,8 @@ export class SchoolDetailComponent implements OnInit {
         next: (updated) => {
           this.school.set(updated);
           this.syncDraft(updated);
-          this.success.set('Établissement mis à jour.');
-          this.toast.success('Établissement mis à jour.');
+          this.success.set(this.ts.t('schoolDetail.misAJour'));
+          this.toast.success(this.ts.t('schoolDetail.misAJour'));
         },
         error: () => {
           this.error.set("Impossible d'enregistrer les modifications.");
@@ -276,11 +276,23 @@ export class SchoolDetailComponent implements OnInit {
     const school = this.school();
     if (!school) return;
 
+    const motif = window
+      .prompt(
+        `Motif de l'accès à « ${school.nom} » (min. 10 caractères) :\n` +
+          'Ex. « Ticket #42 — assistance saisie présences »',
+      )
+      ?.trim();
+    if (!motif) return;
+    if (motif.length < 10) {
+      this.toast.error('Motif trop court : 10 caractères minimum.');
+      return;
+    }
+
     this.impersonating.set(true);
     this.error.set(null);
 
     this.adminApi
-      .impersonateSchool(school._id)
+      .impersonateSchool(school._id, motif)
       .pipe(finalize(() => this.impersonating.set(false)))
       .subscribe({
         next: (res) => {
@@ -305,9 +317,9 @@ export class SchoolDetailComponent implements OnInit {
     const school = this.school();
     if (!school) return;
     const ok = await this.confirm.confirm({
-      title: 'Activer l’établissement',
-      message: `Activer ${school.nom} ?`,
-      confirmLabel: 'Activer',
+      title: this.ts.t('schoolDetail.confirmActiverTitre'),
+      message: `${this.ts.t('supervision.activer')} ${school.nom} ?`,
+      confirmLabel: this.ts.t('supervision.activer'),
     });
     if (!ok) return;
     this.toggleSchoolStatus('activate');
@@ -317,9 +329,9 @@ export class SchoolDetailComponent implements OnInit {
     const school = this.school();
     if (!school) return;
     const ok = await this.confirm.confirm({
-      title: 'Suspendre l’établissement',
-      message: `Suspendre ${school.nom} ?`,
-      confirmLabel: 'Suspendre',
+      title: this.ts.t('schoolDetail.confirmSuspendreTitre'),
+      message: `${this.ts.t('supervision.suspendre')} ${school.nom} ?`,
+      confirmLabel: this.ts.t('supervision.suspendre'),
       type: 'danger',
     });
     if (!ok) return;
@@ -341,10 +353,12 @@ export class SchoolDetailComponent implements OnInit {
         this.school.set({ ...school, ...updated });
         this.syncDraft({ ...school, ...updated });
         this.success.set(
-          action === 'activate' ? 'Établissement activé.' : 'Établissement suspendu.',
+          action === 'activate'
+            ? this.ts.t('schoolDetail.active')
+            : this.ts.t('schoolDetail.suspendu'),
         );
       },
-      error: () => this.toast.error('Impossible de changer le statut.'),
+      error: () => this.toast.error(this.ts.t('schoolDetail.errStatut')),
     });
   }
 
@@ -356,38 +370,26 @@ export class SchoolDetailComponent implements OnInit {
     return value === null ? '—' : `${value}%`;
   }
 
+  /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
+  }
+
   typeLabel(type: TypeEtablissement | string): string {
-    const labels: Record<string, string> = {
-      prescolaire: 'Préscolaire',
-      maternelle: 'Maternelle',
-      maternelle_primaire: 'Maternelle + primaire',
-      primaire: 'Primaire',
-      college: 'Collège',
-      lycee: 'Lycée',
-      mixte: 'Mixte',
-    };
-    return labels[type] ?? type;
+    return this.tOr(`parametresEcole.types.${type}`, type);
   }
 
   managementLabel(type?: string | null): string {
-    const labels: Record<string, string> = {
-      prive_laic: 'Privé laïc',
-      prive_catholique: 'Privé catholique',
-      prive_protestant: 'Privé protestant',
-      prive_musulman: 'Privé musulman',
-      public: 'Public',
-      communautaire: 'Communautaire',
-    };
-    return type ? (labels[type] ?? type) : 'Non renseigné';
+    return type
+      ? this.tOr(`parametresEcole.gestions.${type}`, type)
+      : this.ts.t('sante.nonRenseigne');
   }
 
   statusLabel(status?: string): string {
-    const labels: Record<string, string> = {
-      active: 'Actif',
-      trial: 'Prévalidation',
-      suspended: 'Suspendu',
-    };
-    return status ? (labels[status] ?? status) : 'Non renseigné';
+    return status
+      ? this.tOr(`parametresEcole.statuts.${status}`, status)
+      : this.ts.t('sante.nonRenseigne');
   }
 
   statusClass(status?: string): string {
@@ -400,47 +402,11 @@ export class SchoolDetailComponent implements OnInit {
   }
 
   geolocationLabel(status?: StatutGeolocalisation): string {
-    const labels: Record<StatutGeolocalisation, string> = {
-      non_renseignee: 'Non renseignée',
-      a_verifier: 'À vérifier',
-      a_valider: 'À valider',
-      validee: 'Validée',
-    };
-    return status ? labels[status] : labels.non_renseignee;
+    return this.ts.t(`parametresEcole.statutsGeo.${status ?? 'non_renseignee'}`);
   }
 
   actionLabel(action: LogAction): string {
-    const labels: Record<string, string> = {
-      CREATE_ELEVE: 'Création élève',
-      UPDATE_ELEVE: 'Modification élève',
-      DELETE_ELEVE: 'Suppression élève',
-      CREATE_SECTION: 'Création section',
-      UPDATE_SECTION: 'Modification section',
-      DELETE_SECTION: 'Suppression section',
-      CREATE_PRESENCE: 'Création présence',
-      UPDATE_PRESENCE: 'Modification présence',
-      DELETE_PRESENCE: 'Suppression présence',
-      CREATE_UTILISATEUR: 'Création utilisateur',
-      UPDATE_UTILISATEUR: 'Modification utilisateur',
-      DELETE_UTILISATEUR: 'Suppression utilisateur',
-      CREATE_INSCRIPTION: 'Création inscription',
-      DELETE_INSCRIPTION: 'Suppression inscription',
-      CREATE_MESSAGE: 'Création message',
-      DELETE_MESSAGE: 'Suppression message',
-      CREATE_AGENDA: 'Création agenda',
-      UPDATE_AGENDA: 'Modification agenda',
-      DELETE_AGENDA: 'Suppression agenda',
-      CREATE_ACQUIS: 'Création acquis',
-      UPDATE_ACQUIS: 'Modification acquis',
-      CREATE_PORTFOLIO: 'Création portfolio',
-      DELETE_PORTFOLIO: 'Suppression portfolio',
-      CREATE_GALERIE: 'Création galerie',
-      DELETE_GALERIE: 'Suppression galerie',
-      CREATE_EMPLOI_DU_TEMPS: 'Création emploi du temps',
-      UPDATE_EMPLOI_DU_TEMPS: 'Modification emploi du temps',
-      DELETE_EMPLOI_DU_TEMPS: 'Suppression emploi du temps',
-    };
-    return labels[action] ?? action;
+    return this.tOr(`logActions.${action}`, action);
   }
 
   schoolLogo(): string | null {

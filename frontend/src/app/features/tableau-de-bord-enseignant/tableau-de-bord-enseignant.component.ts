@@ -18,7 +18,7 @@ import { ReferentielApiService, CompetenceRef } from '../../core/services/refere
 import { TranslationService } from '../../core/services/translation.service';
 import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import { ConfirmService } from '../../core/services/confirm.service';
-import { currentSchoolYear } from '../../shared/utils/school-year';
+import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 import { RadarClasseComponent } from '../radar-classe/radar-classe.component';
 import { AlertesPedagogiquesComponent } from '../alertes-pedagogiques/alertes-pedagogiques.component';
 
@@ -63,7 +63,7 @@ export class TableauDeBordEnseignantComponent implements OnInit {
   quickEleveId = signal('');
   quickCompId = signal('');
   quickNiveau = signal<NiveauMaitrise>('acquis');
-  quickPeriode = signal(currentSchoolYear());
+  quickPeriode = signal(currentSchoolYearForContext(this.auth.currentUser()));
   quickSaving = signal(false);
   quickSuccess = signal<string | null>(null);
   quickError = signal<string | null>(null);

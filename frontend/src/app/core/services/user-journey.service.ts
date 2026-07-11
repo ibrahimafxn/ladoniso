@@ -70,6 +70,7 @@ export class UserJourneyService {
     if (this.hasAny(roles, TERRITORY_ROLES)) return '/pilotage-territorial';
     if (this.hasAny(roles, DIRECTION_CENTRALE_ROLES)) return '/institutionnel';
     if (this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])) return '/dashboard';
+    if (this.has(roles, 'SURVEILLANT')) return '/surveillance';
     if (this.hasAny(roles, ['ENSEIGNANT', 'ATSEM'])) return '/tableau-de-bord-enseignant';
     if (this.has(roles, 'PARENT')) return '/parent/dashboard';
     return '/login';
@@ -98,6 +99,10 @@ export class UserJourneyService {
       return [{ route: '/dashboard', icon: '📊', labelKey: 'nav.dashboard' }];
     }
 
+    if (this.has(roles, 'SURVEILLANT')) {
+      return [{ route: '/surveillance', icon: '🚪', label: 'Accueil surveillance' }];
+    }
+
     if (this.hasAny(roles, ['ENSEIGNANT', 'ATSEM'])) {
       return [{ route: '/tableau-de-bord-enseignant', icon: '📊', labelKey: 'menu.accueil' }];
     }
@@ -108,6 +113,9 @@ export class UserJourneyService {
   menuGroupsFor(roles: readonly Role[], options: JourneyMenuOptions = {}): JourneyNavGroup[] {
     if (this.hasAny(roles, INSTITUTION_ROLES)) return [];
     if (this.has(roles, 'PARENT')) return this.parentGroups(options);
+    if (this.has(roles, 'SURVEILLANT') && !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])) {
+      return this.gateAgentGroups();
+    }
     if (
       this.hasAny(roles, ['ENSEIGNANT', 'ATSEM']) &&
       !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])
@@ -224,6 +232,22 @@ export class UserJourneyService {
     ];
   }
 
+  private gateAgentGroups(): JourneyNavGroup[] {
+    return [
+      {
+        id: 'surveillance-entree',
+        labelKey: 'menu.vieScolaire',
+        icon: '🚪',
+        links: [
+          { route: '/pointage', icon: '🕐', labelKey: 'menu.pointage' },
+          { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
+          { route: '/notifications', icon: '🚨', label: 'Alertes', badge: 'notifications' },
+          { route: '/messages', icon: '✉️', labelKey: 'nav.messages' },
+        ],
+      },
+    ];
+  }
+
   private schoolAdminGroups(): JourneyNavGroup[] {
     return [
       {
@@ -233,6 +257,7 @@ export class UserJourneyService {
         links: [
           { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
           { route: '/sections', icon: '🏛️', labelKey: 'nav.sections' },
+          { route: '/inscriptions', icon: '✍️', labelKey: 'nav.inscriptions' },
           { route: '/utilisateurs', icon: '👥', labelKey: 'menu.enseignantsParents' },
           { route: '/import-eleves', icon: '⬆️', labelKey: 'menu.importEleves' },
           { route: '/import-enseignants', icon: '⬆️', labelKey: 'menu.importEnseignants' },

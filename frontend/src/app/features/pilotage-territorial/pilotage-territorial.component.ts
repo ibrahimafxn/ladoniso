@@ -14,6 +14,7 @@ import {
   PilotageNationalApiService,
 } from '../../core/services/pilotage-national-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 const CYCLE_LABEL: Record<string, string> = {
   maternelle: 'Préscolaire / Maternelle',
@@ -108,24 +109,26 @@ interface Recommandation {
   styleUrls: ['./pilotage-territorial.component.scss'],
 })
 export class PilotageTerritorialComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private api = inject(PilotageTerritorialApiService);
   private mapApi = inject(PilotageNationalApiService);
   readonly auth = inject(AuthService);
 
-  readonly cycleLabel = CYCLE_LABEL;
   readonly mapViewBox = `0 0 ${VIEW_W} ${VIEW_H}`;
 
+  /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
+  }
+
   typeEtablissementLabel(type: string): string {
-    const labels: Record<string, string> = {
-      prescolaire: 'Préscolaire',
-      maternelle: 'Maternelle',
-      maternelle_primaire: 'Maternelle + primaire',
-      primaire: 'Primaire',
-      college: 'Collège',
-      lycee: 'Lycée',
-      mixte: 'Mixte',
-    };
-    return labels[type] ?? type;
+    return this.tOr(`parametresEcole.types.${type}`, type);
+  }
+
+  /** Libellé de cycle traduit ; retombe sur la constante FR. */
+  cycleLabel(c: string): string {
+    return this.tOr(`cycles.${c}`, CYCLE_LABEL[c] ?? c);
   }
 
   readonly isAdmin = computed(() => this.auth.hasRole('ADMIN') || this.auth.hasRole('SUPER_ADMIN'));
@@ -138,18 +141,26 @@ export class PilotageTerritorialComponent implements OnInit {
   );
   readonly userDisplayName = computed(() => {
     const user = this.auth.currentUser();
-    return [user?.prenom, user?.nom].filter(Boolean).join(' ') || user?.email || 'Utilisateur';
+    return (
+      [user?.prenom, user?.nom].filter(Boolean).join(' ') ||
+      user?.email ||
+      this.ts.t('schoolDetail.utilisateur')
+    );
   });
   readonly interfaceTitle = computed(() =>
-    this.modeScope() === 'drena' ? 'Console régionale DRENA' : 'Console territoriale IEPP',
+    this.modeScope() === 'drena'
+      ? this.ts.t('pilotageTerritorial.consoleDrena')
+      : this.ts.t('pilotageTerritorial.consoleIepp'),
   );
   readonly interfaceSubtitle = computed(() =>
     this.modeScope() === 'drena'
-      ? 'Vue régionale consolidée pour suivre les établissements, les effectifs et les priorités de pilotage.'
-      : 'Vue locale consolidée pour suivre les écoles rattachées à une inspection.',
+      ? this.ts.t('pilotageTerritorial.sousTitreDrena')
+      : this.ts.t('pilotageTerritorial.sousTitreIepp'),
   );
   readonly scopeLabel = computed(() =>
-    this.modeScope() === 'drena' ? 'Périmètre DRENA' : 'Périmètre IEPP',
+    this.modeScope() === 'drena'
+      ? this.ts.t('pilotageTerritorial.perimetreDrena')
+      : this.ts.t('pilotageTerritorial.perimetreIepp'),
   );
 
   /** Pour ADMIN : choix libre. Pour superviseur : verrouillé sur son scope. */
@@ -328,8 +339,8 @@ export class PilotageTerritorialComponent implements OnInit {
         priorites.push({
           ecole,
           niveau: 'critique',
-          libelle: 'Aucun enseignant rattaché',
-          valeur: `${ecole.nbEleves} élèves`,
+          libelle: this.ts.t('pilotageTerritorial.prioAucunEnseignant'),
+          valeur: `${ecole.nbEleves} ${this.ts.t('pilotageTerritorial.eleves')}`,
         });
         continue;
       }
@@ -340,15 +351,15 @@ export class PilotageTerritorialComponent implements OnInit {
         priorites.push({
           ecole,
           niveau: 'attention',
-          libelle: 'Encadrement sous tension',
-          valeur: `${ratio} élèves / enseignant`,
+          libelle: this.ts.t('pilotageTerritorial.prioEncadrement'),
+          valeur: `${ratio} ${this.ts.t('pilotageTerritorial.elevesParEnseignant')}`,
         });
       } else if (ecole.nbEleves === 0) {
         priorites.push({
           ecole,
           niveau: 'suivi',
-          libelle: 'Effectif à confirmer',
-          valeur: '0 élève actif',
+          libelle: this.ts.t('pilotageTerritorial.prioEffectif'),
+          valeur: this.ts.t('pilotageTerritorial.zeroEleveActif'),
         });
       }
     }
@@ -373,71 +384,71 @@ export class PilotageTerritorialComponent implements OnInit {
     const prio = this.priorites().length;
     return [
       {
-        eyebrow: 'CARTE SCOLAIRE & RÉSEAU',
-        titre: 'Carte scolaire',
+        eyebrow: this.ts.t('pilotageTerritorial.cardCarteEyebrow'),
+        titre: this.ts.t('pilotageTerritorial.cardCarteTitre'),
         actions: [
           {
             icon: '🗺️',
-            label: 'Carte régionale',
-            hint: 'Zoom sur les zones couvertes',
+            label: this.ts.t('pilotageTerritorial.actCarteRegionale'),
+            hint: this.ts.t('pilotageTerritorial.actCarteRegionaleHint'),
             run: () => this.allerVers('console', 'carte'),
           },
           {
             icon: '📍',
-            label: 'Établissements sans GPS',
-            hint: 'Compléter la géolocalisation',
+            label: this.ts.t('pilotageTerritorial.actSansGps'),
+            hint: this.ts.t('pilotageTerritorial.actSansGpsHint'),
             badge: stats.sansGps > 0 ? `${stats.sansGps}` : undefined,
             ton: stats.sansGps > 0 ? 'alerte' : 'neutre',
             run: () => this.filtrerEtablissements('sans_gps'),
           },
           {
             icon: '🏫',
-            label: 'Créations / extensions',
-            hint: 'Demandes de carte scolaire',
+            label: this.ts.t('pilotageTerritorial.actCreations'),
+            hint: this.ts.t('pilotageTerritorial.actCreationsHint'),
             bientot: true,
           },
         ],
       },
       {
-        eyebrow: 'SUIVI DES ÉTABLISSEMENTS',
-        titre: 'Fonctionnement',
+        eyebrow: this.ts.t('pilotageTerritorial.cardSuiviEyebrow'),
+        titre: this.ts.t('pilotageTerritorial.cardSuiviTitre'),
         actions: [
           {
             icon: '📋',
-            label: 'Tous les établissements',
-            hint: 'Liste consolidée du périmètre',
+            label: this.ts.t('pilotageTerritorial.actTousEtabs'),
+            hint: this.ts.t('pilotageTerritorial.actTousEtabsHint'),
             run: () => this.filtrerEtablissements('tous'),
           },
           {
             icon: '⚠️',
-            label: 'Points d’attention',
-            hint: 'Dysfonctionnements à corriger',
+            label: this.ts.t('pilotageTerritorial.actPointsAttention'),
+            hint: this.ts.t('pilotageTerritorial.actPointsAttentionHint'),
             badge: prio > 0 ? `${prio}` : undefined,
             ton: prio > 0 ? 'alerte' : 'neutre',
             run: () => this.allerVers('console', 'priorites'),
           },
           {
             icon: '👥',
-            label: 'Établissements à risque',
-            hint: 'Filtre sur les alertes actives',
+            label: this.ts.t('pilotageTerritorial.actEtabsRisque'),
+            hint: this.ts.t('pilotageTerritorial.actEtabsRisqueHint'),
             run: () => this.filtrerEtablissements('alertes'),
           },
         ],
       },
       {
-        eyebrow: 'ÉQUITÉ & ENCADREMENT',
-        titre: 'Genre & personnel',
+        eyebrow: this.ts.t('pilotageTerritorial.cardEquiteEyebrow'),
+        titre: this.ts.t('pilotageTerritorial.cardEquiteTitre'),
         actions: [
           {
             icon: '👧',
-            label: 'Parité filles / garçons',
+            label: this.ts.t('pilotageTerritorial.actParite'),
             hint: `${this.pctFilles()} % de filles`,
             ton: 'info',
             run: () => this.allerVers('console', 'cycles'),
           },
           {
             icon: '🎓',
-            label: 'Encadrement (RH)',
+            label: this.ts.t('pilotageTerritorial.actEncadrement'),
             hint:
               this.ratioElevesParEnseignant() !== null
                 ? `${this.ratioElevesParEnseignant()} élèves / enseignant`
@@ -448,33 +459,33 @@ export class PilotageTerritorialComponent implements OnInit {
           },
           {
             icon: '🍽️',
-            label: 'Cantines & vie scolaire',
-            hint: 'Suivi DMOSS',
+            label: this.ts.t('pilotageTerritorial.actCantines'),
+            hint: this.ts.t('pilotageTerritorial.actCantinesHint'),
             bientot: true,
           },
         ],
       },
       {
-        eyebrow: 'STATISTIQUES & RAPPORT',
-        titre: 'Synthèse régionale',
+        eyebrow: this.ts.t('pilotageTerritorial.cardStatsEyebrow'),
+        titre: this.ts.t('pilotageTerritorial.cardStatsTitre'),
         actions: [
           {
             icon: '📄',
-            label: 'Rapport régional',
-            hint: 'Document de synthèse structuré',
+            label: this.ts.t('pilotageTerritorial.actRapport'),
+            hint: this.ts.t('pilotageTerritorial.actRapportHint'),
             ton: 'info',
             run: () => this.ouvrirRapport(),
           },
           {
             icon: '⬇️',
-            label: 'Exporter (Excel)',
-            hint: 'Classeur STATMEN régional',
+            label: this.ts.t('pilotageTerritorial.actExcel'),
+            hint: this.ts.t('pilotageTerritorial.actExcelHint'),
             run: () => this.exporterXlsx(),
           },
           {
             icon: '🖨️',
-            label: 'Imprimer / PDF',
-            hint: 'Version imprimable du rapport',
+            label: this.ts.t('pilotageTerritorial.actImprimer'),
+            hint: this.ts.t('pilotageTerritorial.actImprimerHint'),
             run: () => this.imprimerRapport(),
           },
         ],
@@ -524,8 +535,7 @@ export class PilotageTerritorialComponent implements OnInit {
     if (recos.length === 0) {
       recos.push({
         niveau: 'info',
-        texte:
-          'Aucun dysfonctionnement majeur détecté : maintenir le suivi de routine du périmètre.',
+        texte: this.ts.t('pilotageTerritorial.aucunDysfonctionnement'),
       });
     }
     return recos;
@@ -584,7 +594,7 @@ export class PilotageTerritorialComponent implements OnInit {
       .subscribe({
         next: (blob) =>
           this.telechargerBlob(blob, `Rapport_${this.modeScope()}_${value}${suffixe}.xlsx`),
-        error: () => this.error.set('Export du rapport impossible. Réessayez plus tard.'),
+        error: () => this.error.set(this.ts.t('pilotageTerritorial.errExportRapport')),
       });
   }
 
@@ -633,8 +643,8 @@ export class PilotageTerritorialComponent implements OnInit {
     if (!val) {
       this.error.set(
         this.modeScope() === 'drena'
-          ? 'Veuillez préciser la région DRENA.'
-          : 'Veuillez préciser le code IEPP.',
+          ? this.ts.t('pilotageTerritorial.errPreciserDrena')
+          : this.ts.t('pilotageTerritorial.errPreciserIepp'),
       );
       return;
     }
@@ -662,7 +672,7 @@ export class PilotageTerritorialComponent implements OnInit {
         );
       },
       error: (err) => {
-        const msg = err?.error?.message ?? 'Impossible de charger la vue consolidée.';
+        const msg = err?.error?.message ?? this.ts.t('pilotageTerritorial.errVueConsolidee');
         this.error.set(msg);
         this.consolidation.set(null);
         this.selectionEcoleCarte.set(null);
@@ -682,32 +692,29 @@ export class PilotageTerritorialComponent implements OnInit {
     return (
       (
         {
-          GEOLOCALISATION_A_VALIDER: 'Géolocalisation à valider',
-          ENSEIGNANT_MANQUANT: 'Aucun enseignant rattaché',
-          SUREFFECTIF: 'Encadrement sous tension',
-          EFFECTIF_A_CONFIRMER: 'Effectif à confirmer',
+          GEOLOCALISATION_A_VALIDER: this.ts.t('pilotageTerritorial.alGeoAValider'),
+          ENSEIGNANT_MANQUANT: this.ts.t('pilotageTerritorial.prioAucunEnseignant'),
+          SUREFFECTIF: this.ts.t('pilotageTerritorial.prioEncadrement'),
+          EFFECTIF_A_CONFIRMER: this.ts.t('pilotageTerritorial.prioEffectif'),
         } as Record<string, string>
       )[alerte] ?? alerte.replaceAll('_', ' ').toLowerCase()
     );
   }
 
   localisationLabel(ecole: EcoleAggregee): string {
-    return ecole.localisation.statut === 'validee'
-      ? 'GPS validé'
-      : ecole.localisation.statut === 'a_valider'
-        ? 'GPS à valider'
-        : ecole.localisation.statut === 'a_verifier'
-          ? 'GPS à vérifier'
-          : 'GPS non renseigné';
+    return this.ts.t(
+      `pilotageTerritorial.gpsStatuts.${ecole.localisation.statut ?? 'non_renseignee'}`,
+    );
   }
 
   sourceLabel(ecole: EcoleAggregee): string {
     const source = ecole.localisation.source;
-    if (!source) return 'Source non renseignée';
-    if (source.startsWith('demo_estimee')) return 'Position estimée pour démonstration';
-    if (source === 'gps_navigateur') return 'Relevé GPS école';
-    if (source === 'gps_navigateur_supervision') return 'Relevé GPS supervision';
-    if (source === 'seed_demo_mena') return 'Donnée de démonstration';
+    if (!source) return this.ts.t('pilotageTerritorial.srcNonRenseignee');
+    if (source.startsWith('demo_estimee')) return this.ts.t('pilotageTerritorial.srcDemoEstimee');
+    if (source === 'gps_navigateur') return this.ts.t('pilotageTerritorial.srcGpsEcole');
+    if (source === 'gps_navigateur_supervision')
+      return this.ts.t('pilotageTerritorial.srcGpsSupervision');
+    if (source === 'seed_demo_mena') return this.ts.t('pilotageTerritorial.srcDemo');
     return source.replaceAll('_', ' ');
   }
 
@@ -897,8 +904,8 @@ export class PilotageTerritorialComponent implements OnInit {
 
     this.error.set(
       this.modeScope() === 'drena'
-        ? 'Aucun périmètre DRENA n’est associé à ce compte. Vérifiez le champ scopeRegion de l’utilisateur.'
-        : 'Aucun périmètre IEPP n’est associé à ce compte. Vérifiez le champ scopeIepp de l’utilisateur.',
+        ? this.ts.t('pilotageTerritorial.errScopeDrena')
+        : this.ts.t('pilotageTerritorial.errScopeIepp'),
     );
   }
 

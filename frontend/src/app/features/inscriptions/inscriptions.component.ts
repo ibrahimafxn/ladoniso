@@ -1,18 +1,28 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { finalize } from 'rxjs';
-import { InscriptionsApiService } from '../../core/services/inscriptions-api.service';
+import {
+  InscriptionsApiService,
+  ReinscriptionStatut,
+  ReinscriptionSummary,
+  ReinscriptionDetail,
+} from '../../core/services/inscriptions-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../core/services/translation.service';
-import { currentSchoolYear } from '../../shared/utils/school-year';
+import { currentSchoolYearForContext } from '../../shared/utils/school-year';
+
+/** Filtre d'affichage de la liste des dossiers de réinscription. */
+type ReinscriptionFiltre = 'toutes' | ReinscriptionStatut;
+
 @Component({
   selector: 'app-inscriptions',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, DatePipe],
   templateUrl: './inscriptions.component.html',
   styleUrl: './inscriptions.component.scss',
 })
@@ -20,6 +30,7 @@ export class InscriptionsComponent implements OnInit {
   private inscriptionsApi = inject(InscriptionsApiService);
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
+  private toast = inject(ToastService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
   readonly ts = inject(TranslationService);
@@ -46,7 +57,7 @@ export class InscriptionsComponent implements OnInit {
 
   eleveId = signal('');
   sectionId = signal('');
-  anneeScol = signal(currentSchoolYear());
+  anneeScol = signal(currentSchoolYearForContext(this.auth.currentUser()));
 
   changerEleveId = signal('');
   nouvelleSectionId = signal('');
@@ -55,9 +66,40 @@ export class InscriptionsComponent implements OnInit {
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
+  // ── Réinscriptions : instruction administrative ─────────────────────────
+  reinscriptions = signal<ReinscriptionSummary[]>([]);
+  reinscriptionCompteurs = signal({ soumise: 0, validee: 0, rejetee: 0 });
+  reinscriptionsLoading = signal(false);
+  reinscriptionFiltre = signal<ReinscriptionFiltre>('soumise');
+  /** Id du dossier déplié — le détail s'affiche dès le clic (état chargement). */
+  dossierOuvertId = signal<string | null>(null);
+  /** Dossier actuellement déplié (détail déchiffré, chargé à la demande). */
+  reinscriptionOuverte = signal<ReinscriptionDetail | null>(null);
+  reinscriptionDetailLoading = signal(false);
+  /** Décision en cours d'envoi (id du dossier) — désactive les boutons. */
+  decisionEnCours = signal<string | null>(null);
+  /** Surcharges manuelles de la décision (homonymes / classe pleine). */
+  decisionEleveId = signal('');
+  decisionSectionId = signal('');
+  motifRejet = signal('');
+
+  readonly reinscriptionsFiltrees = computed(() => {
+    const filtre = this.reinscriptionFiltre();
+    const items = this.reinscriptions();
+    return filtre === 'toutes' ? items : items.filter((r) => r.statut === filtre);
+  });
+
+  /** Classes proposées pour la décision : celles de l'année du dossier ouvert. */
+  readonly sectionsPourDecision = computed(() => {
+    const dossier = this.reinscriptionOuverte();
+    if (!dossier) return [];
+    return this.sections().filter((s) => s.anneeScol === dossier.anneeScol && s.active);
+  });
+
   ngOnInit(): void {
     this.loadEleves();
     this.loadSections();
+    this.loadReinscriptions();
   }
 
   loadEleves(): void {
@@ -72,6 +114,169 @@ export class InscriptionsComponent implements OnInit {
       next: (data) => this.sections.set(data),
       error: () => this.error.set('Impossible de charger les sections.'),
     });
+  }
+
+  // ── Réinscriptions ──────────────────────────────────────────────────────
+  loadReinscriptions(): void {
+    this.reinscriptionsLoading.set(true);
+    this.inscriptionsApi
+      .getReinscriptions()
+      .pipe(finalize(() => this.reinscriptionsLoading.set(false)))
+      .subscribe({
+        next: (res) => {
+          this.reinscriptions.set(res.items);
+          this.reinscriptionCompteurs.set(res.compteurs);
+        },
+        error: () => this.error.set('Impossible de charger les réinscriptions.'),
+      });
+  }
+
+  setReinscriptionFiltre(filtre: ReinscriptionFiltre): void {
+    this.reinscriptionFiltre.set(filtre);
+  }
+
+  /** Déplie/replie un dossier ; le détail (déchiffré) est chargé à la demande. */
+  toggleDossier(reinscription: ReinscriptionSummary): void {
+    if (this.dossierOuvertId() === reinscription._id) {
+      this.fermerDossier();
+      return;
+    }
+    this.fermerDossier();
+    this.dossierOuvertId.set(reinscription._id);
+    this.reinscriptionDetailLoading.set(true);
+    this.inscriptionsApi
+      .getReinscriptionDetail(reinscription._id)
+      .pipe(finalize(() => this.reinscriptionDetailLoading.set(false)))
+      .subscribe({
+        next: (detail) => {
+          // Le dossier peut avoir été refermé pendant le chargement.
+          if (this.dossierOuvertId() === detail._id) {
+            this.reinscriptionOuverte.set(detail);
+          }
+        },
+        error: () => {
+          this.fermerDossier(); // évite une carte figée sur « Chargement… »
+          this.error.set('Impossible de charger le dossier.');
+        },
+      });
+  }
+
+  fermerDossier(): void {
+    this.dossierOuvertId.set(null);
+    this.reinscriptionOuverte.set(null);
+    this.decisionEleveId.set('');
+    this.decisionSectionId.set('');
+    this.motifRejet.set('');
+  }
+
+  async valider(reinscription: ReinscriptionSummary): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: 'Valider la réinscription',
+      message:
+        `Valider le dossier de ${reinscription.enfantNomComplet} ` +
+        `(${reinscription.niveauDemande} — ${reinscription.anneeScol}) ? ` +
+        `L'élève sera automatiquement affecté à sa classe.`,
+    });
+    if (!ok) return;
+
+    this.decisionEnCours.set(reinscription._id);
+    this.error.set(null);
+    this.inscriptionsApi
+      .validerReinscription(reinscription._id, {
+        eleveId: this.decisionEleveId() || undefined,
+        sectionId: this.decisionSectionId() || undefined,
+      })
+      .pipe(finalize(() => this.decisionEnCours.set(null)))
+      .subscribe({
+        next: (res) => {
+          this.toast.success(res.message);
+          this.fermerDossier();
+          this.loadReinscriptions();
+          this.loadEleves(); // reflète l'affectation dans le récapitulatif
+        },
+        error: (err) => this.error.set(this.messageErreur(err)),
+      });
+  }
+
+  async rejeter(reinscription: ReinscriptionSummary): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: 'Rejeter la réinscription',
+      message: `Rejeter le dossier de ${reinscription.enfantNomComplet} ?`,
+      type: 'danger',
+    });
+    if (!ok) return;
+
+    this.decisionEnCours.set(reinscription._id);
+    this.error.set(null);
+    this.inscriptionsApi
+      .rejeterReinscription(reinscription._id, this.motifRejet() || undefined)
+      .pipe(finalize(() => this.decisionEnCours.set(null)))
+      .subscribe({
+        next: () => {
+          this.toast.success('Dossier rejeté.');
+          this.fermerDossier();
+          this.loadReinscriptions();
+        },
+        error: (err) => this.error.set(this.messageErreur(err)),
+      });
+  }
+
+  statutLabel(statut: ReinscriptionStatut): string {
+    if (statut === 'validee') return this.ts.t('inscriptions.reinscStatutValidee');
+    if (statut === 'rejetee') return this.ts.t('inscriptions.reinscStatutRejetee');
+    return this.ts.t('inscriptions.reinscStatutSoumise');
+  }
+
+  /**
+   * Champs lisibles du dossier déchiffré pour l'instruction (le payload
+   * complet est celui du formulaire public de réinscription).
+   */
+  dossierResume(detail: ReinscriptionDetail): { label: string; value: string }[] {
+    const d = detail.dossier as {
+      enfant?: { dateNaissance?: string; lieuNaissance?: string; nationalite?: string };
+      parents?: {
+        pere?: { nomComplet?: string; telephone?: string };
+        mere?: { nomComplet?: string; telephone?: string };
+      };
+      formuleHoraire?: string;
+      financier?: { responsableNom?: string; modePaiement?: string };
+      medical?: { allergies?: string; vaccinationsAJour?: boolean };
+    } | null;
+    if (!d) return [];
+    const rows: { label: string; value: string }[] = [];
+    const push = (label: string, value?: string | null) => {
+      if (value) rows.push({ label, value });
+    };
+    push('Naissance', d.enfant?.dateNaissance);
+    push('Lieu de naissance', d.enfant?.lieuNaissance);
+    push('Nationalité', d.enfant?.nationalite);
+    push(
+      'Père',
+      d.parents?.pere?.nomComplet &&
+        `${d.parents.pere.nomComplet}${d.parents.pere.telephone ? ' · ' + d.parents.pere.telephone : ''}`,
+    );
+    push(
+      'Mère',
+      d.parents?.mere?.nomComplet &&
+        `${d.parents.mere.nomComplet}${d.parents.mere.telephone ? ' · ' + d.parents.mere.telephone : ''}`,
+    );
+    push('Formule horaire', d.formuleHoraire?.replaceAll('_', ' '));
+    push('Responsable financier', d.financier?.responsableNom);
+    push('Mode de paiement', d.financier?.modePaiement);
+    push('Allergies', d.medical?.allergies);
+    if (d.medical?.vaccinationsAJour !== undefined) {
+      rows.push({
+        label: 'Vaccinations à jour',
+        value: d.medical.vaccinationsAJour ? 'Oui' : 'Non',
+      });
+    }
+    return rows;
+  }
+
+  private messageErreur(err: unknown): string {
+    const msg = (err as { error?: { message?: string | string[] } })?.error?.message;
+    if (Array.isArray(msg)) return msg.join(' • ');
+    return msg ?? 'Une erreur est survenue. Réessayez.';
   }
 
   async inscrire(): Promise<void> {

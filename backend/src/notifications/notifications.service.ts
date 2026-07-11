@@ -25,6 +25,11 @@ const DEFAULT_SETTINGS: NotificationSettingsResponse = {
   message: true,
   evenement: true,
   devoir: true,
+  bulletin: true,
+  paiement: true,
+  securite: true,
+  administratif: true,
+  institutionnel: true,
 };
 
 export interface CreateNotifDto {
@@ -244,6 +249,9 @@ export class NotificationsService {
       case TypeNotification.PRESENCE_ENREGISTREE:
         return 'presence';
       case TypeNotification.ABSENCE_ENREGISTREE:
+      case TypeNotification.RETARD_ENREGISTRE:
+      case TypeNotification.SORTIE_ENREGISTREE:
+      case TypeNotification.JUSTIFICATION_DEMANDEE:
         return 'absence';
       case TypeNotification.PHOTO_AJOUTEE:
         return 'photo';
@@ -252,7 +260,28 @@ export class NotificationsService {
       case TypeNotification.EVENEMENT_AJOUTE:
         return 'evenement';
       case TypeNotification.DEVOIR_AJOUTE:
+      case TypeNotification.NOUVEAU_ACQUIS:
         return 'devoir';
+      case TypeNotification.BULLETIN_PUBLIE:
+        return 'bulletin';
+      case TypeNotification.PAIEMENT_ECHEANCE:
+      case TypeNotification.PAIEMENT_CONFIRME:
+        return 'paiement';
+      case TypeNotification.INCIDENT_SECURITE:
+      case TypeNotification.ACCES_SENSIBLE:
+      case TypeNotification.ALERTE_ACCES:
+        return 'securite';
+      case TypeNotification.APPEL_NON_FAIT:
+      case TypeNotification.VALIDATION_REQUISE:
+      case TypeNotification.CONSENTEMENT_EXPIRE:
+      case TypeNotification.EXPORT_DISPONIBLE:
+        return 'administratif';
+      case TypeNotification.ALERTE_DECROCHAGE:
+      case TypeNotification.INCIDENT_TECHNIQUE:
+      case TypeNotification.SIGE_SYNC_ECHEC:
+      case TypeNotification.ECOLE_SILENCIEUSE:
+      case TypeNotification.RAPPORT_DISPONIBLE:
+        return 'institutionnel';
       default:
         return null;
     }

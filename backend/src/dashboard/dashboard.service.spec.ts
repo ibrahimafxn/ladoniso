@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { Types } from 'mongoose';
 
 const ECOLE_ID = new Types.ObjectId();
+const USER_ID = new Types.ObjectId();
 const VALID_KEY = 'a'.repeat(64);
 
 const chainedFind = (docs: unknown[] = []) =>
@@ -15,6 +16,15 @@ const chainedFind = (docs: unknown[] = []) =>
     select: jest.fn().mockReturnThis(),
     lean: jest.fn().mockReturnThis(),
     exec: jest.fn().mockResolvedValue(docs),
+  });
+
+const chainedFindOne = (doc: unknown = null) =>
+  jest.fn().mockReturnValue({
+    sort: jest.fn().mockReturnThis(),
+    limit: jest.fn().mockReturnThis(),
+    select: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockReturnThis(),
+    exec: jest.fn().mockResolvedValue(doc),
   });
 
 function makeCrypto(): CryptoService {
@@ -47,9 +57,10 @@ function makePresenceModel(docs: unknown[] = []) {
   };
 }
 
-function makeAcquisModel(docs: unknown[] = []) {
+function makeAcquisModel(docs: unknown[] = [], latestPeriode: unknown = null) {
   return {
     find: chainedFind(docs),
+    findOne: chainedFindOne(latestPeriode),
   };
 }
 
@@ -88,13 +99,23 @@ function makePointageModel() {
   };
 }
 
+function makeReinscriptionModel(enAttente = 0) {
+  return {
+    countDocuments: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(enAttente) }),
+  };
+}
+
 function makeService(
   overrides: {
     eleveCount?: number;
     presences?: unknown[];
     acquis?: unknown[];
+    acquisLatestPeriode?: unknown;
     messagesNonLus?: number;
     elevesSante?: unknown[];
+    reinscriptionsEnAttente?: number;
   } = {},
 ) {
   return new DashboardService(
@@ -103,11 +124,15 @@ function makeService(
       overrides.elevesSante ?? [],
     ) as never,
     makePresenceModel(overrides.presences ?? []) as never,
-    makeAcquisModel(overrides.acquis ?? []) as never,
+    makeAcquisModel(
+      overrides.acquis ?? [],
+      overrides.acquisLatestPeriode ?? null,
+    ) as never,
     makeMessageModel(overrides.messagesNonLus ?? 0) as never,
     makeSectionModel() as never,
     makeEvenementModel() as never,
     makePointageModel() as never,
+    makeReinscriptionModel(overrides.reinscriptionsEnAttente ?? 0) as never,
     makeCrypto(),
   );
 }
@@ -116,9 +141,41 @@ describe('DashboardService', () => {
   describe('getCompteurs', () => {
     it("retourne le nombre d'élèves actifs et messages non lus", async () => {
       const service = makeService({ eleveCount: 42, messagesNonLus: 3 });
-      const result = await service.getCompteurs(ECOLE_ID.toHexString());
+      const result = await service.getCompteurs(
+        ECOLE_ID.toHexString(),
+        USER_ID.toHexString(),
+      );
       expect(result.elevesActifs).toBe(42);
       expect(result.messagesNonLus).toBe(3);
+    });
+
+    it("scope les messages non lus au destinataire courant (pas toute l'école)", async () => {
+      // Bug corrigé : le compteur remontait le nombre de messages non lus
+      // de TOUTE l'école (tous destinataires confondus) — un directeur sans
+      // message personnel voyait le total des non-lus de tous les
+      // parents/enseignants de l'école (ex. 45 messages non lus à tort).
+      const countDocuments = jest
+        .fn()
+        .mockReturnValue({ exec: jest.fn().mockResolvedValue(3) });
+      const service = new DashboardService(
+        makeEleveModel(10, []) as never,
+        makePresenceModel([]) as never,
+        makeAcquisModel([]) as never,
+        { countDocuments } as never,
+        makeSectionModel() as never,
+        makeEvenementModel() as never,
+        makePointageModel() as never,
+        makeCrypto(),
+      );
+
+      await service.getCompteurs(ECOLE_ID.toHexString(), USER_ID.toHexString());
+
+      const query = countDocuments.mock.calls[0][0];
+      expect(query.destinataireId).toBeInstanceOf(Types.ObjectId);
+      expect((query.destinataireId as Types.ObjectId).toHexString()).toBe(
+        USER_ID.toHexString(),
+      );
+      expect(query.lu).toBe(false);
     });
   });
 
@@ -202,10 +259,34 @@ describe('DashboardService', () => {
       const result = await service.getVueEnsemble(
         ECOLE_ID.toHexString(),
         '2026-S1',
+        USER_ID.toHexString(),
       );
       expect(result).toHaveProperty('compteurs');
       expect(result).toHaveProperty('presencesAujourdhui');
       expect(result).toHaveProperty('acquis');
+    });
+
+    it("résout la période acquis réelle plutôt que l'année scolaire reçue", async () => {
+      // Le frontend transmet l'année scolaire ("2025-2026", utile pour
+      // getElevesParSection) — jamais le format semestre de Acquis.periode.
+      // getVueEnsemble doit ignorer ce mismatch et utiliser la période
+      // réellement présente en base pour la synthèse acquis.
+      const acquis = [
+        { niveau: NiveauMaitrise.ACQUIS },
+        { niveau: NiveauMaitrise.EN_COURS },
+      ];
+      const service = makeService({
+        acquis,
+        acquisLatestPeriode: { periode: '2025-S1' },
+      });
+      const result = await service.getVueEnsemble(
+        ECOLE_ID.toHexString(),
+        '2025-2026',
+        USER_ID.toHexString(),
+      );
+      expect(result.acquis.periode).toBe('2025-S1');
+      expect(result.acquis.total).toBe(2);
+      expect(result.acquis.tauxAcquis).toBe(50);
     });
   });
 

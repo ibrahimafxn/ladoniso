@@ -94,13 +94,27 @@ export class ElevesController {
   }
 
   @Get()
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(
+    Role.PARENT,
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SURVEILLANT,
+    Role.DIRECTEUR,
+    Role.ADMIN,
+  )
   findAll(@Request() req: AuthRequest, @CurrentEcole() ecoleId: string) {
     return this.elevesService.findAll(req.user, ecoleId);
   }
 
   @Get(':id')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(
+    Role.PARENT,
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SURVEILLANT,
+    Role.DIRECTEUR,
+    Role.ADMIN,
+  )
   findOne(
     @Param('id', ParseObjectIdPipe) id: string,
     @Request() req: AuthRequest,

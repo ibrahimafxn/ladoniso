@@ -1,8 +1,14 @@
-import { IsMongoId, IsString, IsNotEmpty } from 'class-validator';
+import { IsMongoId, IsString, IsNotEmpty, IsOptional } from 'class-validator';
 
 export class ClotureAnneeDto {
+  /**
+   * Conservé pour compatibilité avec les anciens clients : l'école effective
+   * est TOUJOURS celle du JWT (@CurrentEcole). S'il est fourni, le
+   * TenantGuard vérifie qu'il correspond à l'école de l'utilisateur.
+   */
+  @IsOptional()
   @IsMongoId()
-  ecoleId: string;
+  ecoleId?: string;
 
   @IsString()
   @IsNotEmpty()

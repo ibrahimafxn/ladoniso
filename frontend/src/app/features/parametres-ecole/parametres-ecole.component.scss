@@ -76,11 +76,121 @@
   .settings-form {
     display: grid;
     gap: 0.75rem;
+
+    &--no-mena {
+      .required-legend,
+      .field-title em {
+        display: none;
+      }
+    }
+  }
+
+  .mali-context-card {
+    display: grid;
+    gap: 0.4rem;
+    border: 1px solid rgba(47, 179, 111, 0.28);
+    background:
+      linear-gradient(135deg, rgba(47, 179, 111, 0.12), rgba(255, 210, 31, 0.13)),
+      #fff;
+
+    span {
+      width: fit-content;
+      padding: 0.28rem 0.62rem;
+      border-radius: 999px;
+      background: #063d2c;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    strong {
+      color: #111;
+      font-size: 1rem;
+    }
+
+    p {
+      margin: 0;
+      color: #526055;
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
   }
 
   .completion-card {
     display: grid;
     gap: 0.85rem;
+  }
+
+  .school-years-card {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .school-years-card__header {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .active-year {
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.65rem;
+    border-radius: 999px;
+    background: #e8f5e9;
+    color: #1b5e20;
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .school-year-create {
+    display: grid;
+    gap: 0.75rem;
+
+    label {
+      display: grid;
+      gap: 0.35rem;
+      color: #555;
+      font-size: 0.85rem;
+    }
+  }
+
+  .school-year-list {
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .school-year-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+    padding: 0.75rem;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fafafa;
+
+    &.is-active {
+      border-color: #2e7d32;
+      background: #f0fdf4;
+    }
+
+    div {
+      display: grid;
+      gap: 0.2rem;
+    }
+
+    strong {
+      color: #123;
+      font-size: 1rem;
+    }
+
+    span {
+      color: #64748b;
+      font-size: 0.78rem;
+    }
   }
 
   .completion-meter {
@@ -435,6 +545,17 @@
 
     .completion-card {
       grid-template-columns: 1fr minmax(11rem, 14rem);
+      align-items: center;
+    }
+
+    .school-years-card__header,
+    .school-year-create {
+      grid-template-columns: 1fr auto;
+      align-items: center;
+    }
+
+    .school-year-row {
+      grid-template-columns: 1fr 180px auto;
       align-items: center;
     }
 

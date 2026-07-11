@@ -53,24 +53,24 @@ export class PointageController {
   }
 
   @Get()
-  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.SURVEILLANT, Role.DIRECTEUR, Role.ADMIN)
   async getBySection(
     @CurrentEcole() ecoleId: string,
-    @Query('sectionId') sectionId: string,
+    @Query('sectionId') sectionId: string | undefined,
     @Query('date') date: string,
     @Request() req: AuthRequest,
   ) {
-    await this.sectionAccess.assertSectionAllowed(
+    const allowedSectionIds = await this.sectionAccess.resolveAllowedSections(
       req.user.userId,
       req.user.roles,
       ecoleId,
       sectionId,
     );
-    return this.pointageService.getBySection(ecoleId, sectionId, date);
+    return this.pointageService.getBySection(ecoleId, sectionId, date, allowedSectionIds);
   }
 
   @Patch(':eleveId/arrivee')
-  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.SURVEILLANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   pointerArrivee(
     @CurrentEcole() ecoleId: string,
@@ -81,7 +81,7 @@ export class PointageController {
   }
 
   @Patch(':eleveId/depart')
-  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.SURVEILLANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   pointerDepart(
     @CurrentEcole() ecoleId: string,

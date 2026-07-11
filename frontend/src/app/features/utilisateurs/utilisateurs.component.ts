@@ -118,6 +118,7 @@ export class UtilisateursComponent implements OnInit {
   readonly roleOptions: { value: RoleStaff; label: string }[] = [
     { value: 'ENSEIGNANT', label: 'Enseignant(e)' },
     { value: 'ATSEM', label: 'ATSEM' },
+    { value: 'SURVEILLANT', label: 'Surveillant entrée' },
     { value: 'DIRECTEUR', label: 'Directeur / Directrice' },
     { value: 'ADMIN', label: 'Administrateur' },
   ];
@@ -126,6 +127,7 @@ export class UtilisateursComponent implements OnInit {
     { value: '', label: 'Tous le staff' },
     { value: 'ENSEIGNANT', label: 'Enseignants' },
     { value: 'ATSEM', label: 'ATSEM' },
+    { value: 'SURVEILLANT', label: 'Surveillants' },
     { value: 'DIRECTEUR', label: 'Directeurs' },
     { value: 'ADMIN', label: 'Admins' },
     { value: 'PARENT', label: 'Parents' },
@@ -137,6 +139,7 @@ export class UtilisateursComponent implements OnInit {
       DIRECTEUR: 'Directeur',
       ENSEIGNANT: 'Enseignant',
       ATSEM: 'ATSEM',
+      SURVEILLANT: 'Surveillant',
       PARENT: 'Parent',
     };
     return roles.map((r) => map[r] ?? r).join(', ');
@@ -147,6 +150,7 @@ export class UtilisateursComponent implements OnInit {
     if (roles.includes('DIRECTEUR')) return '#1565c0';
     if (roles.includes('ENSEIGNANT')) return '#2e7d32';
     if (roles.includes('ATSEM')) return '#6a1b9a';
+    if (roles.includes('SURVEILLANT')) return '#0f766e';
     return '#546e7a';
   }
 
@@ -177,7 +181,7 @@ export class UtilisateursComponent implements OnInit {
     this.formEmail.set(u.email);
     this.formPassword.set('');
     const staffRole = u.roles.find((r): r is RoleStaff =>
-      ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'].includes(r),
+      ['ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'].includes(r),
     );
     this.formRole.set(staffRole ?? 'ENSEIGNANT');
     this.showForm.set(false);

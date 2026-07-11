@@ -14,6 +14,7 @@ import {
 } from '../../../core/services/pilotage-national-api.service';
 import { DRENA_OFFICIELLES, DrenaOfficielle } from '../../../core/constants/drena-officielles';
 import { currentSchoolYear } from '../../../shared/utils/school-year';
+import { TranslationService } from '../../../core/services/translation.service';
 
 /**
  * Centres des sièges des 41 DRENA officielles. L'alias Bouaké conserve la
@@ -187,6 +188,7 @@ interface DrenaReferencePoint extends DrenaOfficielle {
   styleUrls: ['./carte-scolaire.component.scss'],
 })
 export class CarteScolaireComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private api = inject(PilotageNationalApiService);
 
   readonly viewBox = `0 0 ${VIEW_W} ${VIEW_H}`;
@@ -655,18 +657,14 @@ export class CarteScolaireComponent implements OnInit {
   }
 
   // ── Helpers UI ─────────────────────────────────────────────────────────────
+  /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
+  }
+
   alerteLibelle(a: string): string {
-    return (
-      (
-        {
-          SUREFFECTIF: 'Sureffectif (> 50 élèves/maître)',
-          PERFORMANCE_FAIBLE: 'Performance académique faible',
-          RECOUVREMENT_FAIBLE: 'Recouvrement < 50 %',
-          PARITE_FAIBLE: 'Parité filles < 40 %',
-          DESERT_SCOLAIRE: 'Désert scolaire (< 2 écoles)',
-        } as Record<string, string>
-      )[a] ?? a
-    );
+    return this.tOr(`carteScolaire.alertes.${a}`, a);
   }
 
   alerteCouleur(a: string): string {
@@ -682,27 +680,13 @@ export class CarteScolaireComponent implements OnInit {
   }
 
   alerteEcoleLibelle(a: string): string {
-    return (
-      (
-        {
-          GEOLOCALISATION_A_VALIDER: 'Géolocalisation à valider',
-          CLASSES_SATUREES: 'Classes saturées',
-          BATIMENTS_DEGRADES: 'Bâtiments dégradés',
-          BESOINS_URGENTS: 'Besoins urgents',
-          SUREFFECTIF: 'Sureffectif',
-        } as Record<string, string>
-      )[a] ?? a
-    );
+    return this.tOr(`carteScolaire.alertesEcole.${a}`, a);
   }
 
   localisationLabel(ecole: CartographieEcole): string {
-    return ecole.localisation.statut === 'validee'
-      ? 'Validée'
-      : ecole.localisation.statut === 'a_valider'
-        ? 'À valider'
-        : ecole.localisation.statut === 'a_verifier'
-          ? 'À vérifier'
-          : 'Non renseignée';
+    return this.ts.t(
+      `parametresEcole.statutsGeo.${ecole.localisation.statut ?? 'non_renseignee'}`,
+    );
   }
 
   hasCoords(ecole: CartographieEcole): boolean {
@@ -719,11 +703,12 @@ export class CarteScolaireComponent implements OnInit {
 
   sourceLabel(ecole: CartographieEcole): string {
     const source = ecole.localisation.source;
-    if (!source) return 'Source non renseignée';
-    if (source.startsWith('demo_estimee')) return 'Position estimée pour démonstration';
-    if (source === 'gps_navigateur') return 'Relevé GPS école';
-    if (source === 'gps_navigateur_supervision') return 'Relevé GPS supervision';
-    if (source === 'seed_demo_mena') return 'Donnée de démonstration';
+    if (!source) return this.ts.t('pilotageTerritorial.srcNonRenseignee');
+    if (source.startsWith('demo_estimee')) return this.ts.t('pilotageTerritorial.srcDemoEstimee');
+    if (source === 'gps_navigateur') return this.ts.t('pilotageTerritorial.srcGpsEcole');
+    if (source === 'gps_navigateur_supervision')
+      return this.ts.t('pilotageTerritorial.srcGpsSupervision');
+    if (source === 'seed_demo_mena') return this.ts.t('pilotageTerritorial.srcDemo');
     return source.replaceAll('_', ' ');
   }
 

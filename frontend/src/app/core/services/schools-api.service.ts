@@ -16,6 +16,7 @@ export type TypeEtablissement =
   | 'mixte';
 
 export type StatutEcole = 'trial' | 'active' | 'suspended';
+export type StatutAnneeScolaire = 'preparation' | 'active' | 'cloturee' | 'archivee';
 export type StatutGeolocalisation = 'non_renseignee' | 'a_verifier' | 'a_valider' | 'validee';
 export type ZoneImplantation = 'urbaine' | 'periurbaine' | 'rurale';
 export type RegimeEtablissement = 'externat' | 'demi_pension' | 'internat' | 'mixte';
@@ -58,9 +59,32 @@ export interface SchoolProfile {
   logoUrl?: string | null;
   loginMarketingUrl?: string | null;
   adminCompteActif?: boolean;
+  anneeScolaireActive?: string | null;
+  anneesScolaires?: AnneeScolaireConfig[];
   trialEndsAt?: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface PeriodeScolaireConfig {
+  code: string;
+  libelle: string;
+  dateDebut: string;
+  dateFin: string;
+}
+
+export interface AnneeScolaireConfig {
+  code: string;
+  statut: StatutAnneeScolaire;
+  dateDebut: string;
+  dateFin: string;
+  verrouillee: boolean;
+  periodes: PeriodeScolaireConfig[];
+}
+
+export interface AnneesScolairesResponse {
+  anneeScolaireActive: string;
+  anneesScolaires: AnneeScolaireConfig[];
 }
 
 export interface SchoolLoginBranding {
@@ -128,6 +152,17 @@ export class SchoolsApiService {
 
   updateMonEcole(dto: UpdateMonEcoleDto) {
     return this.http.patch<SchoolProfile>(`${this.base}/mon-ecole`, dto);
+  }
+
+  getAnneesScolaires() {
+    return this.http.get<AnneesScolairesResponse>(`${this.base}/mon-ecole/annees-scolaires`);
+  }
+
+  updateAnneesScolaires(payload: AnneesScolairesResponse) {
+    return this.http.patch<AnneesScolairesResponse>(
+      `${this.base}/mon-ecole/annees-scolaires`,
+      payload,
+    );
   }
 
   updateSchool(id: string, dto: UpdateMonEcoleDto) {

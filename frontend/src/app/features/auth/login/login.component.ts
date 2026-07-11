@@ -38,33 +38,46 @@ export class LoginComponent {
   /** Slug lisible du portail (`/login/:slug`), le cas échéant. */
   readonly slug = this.route.snapshot.paramMap.get('slug');
   private readonly slugBranding = computed<SchoolLoginBranding | null>(() =>
-    /jin-a-school/i.test(this.slug ?? '')
+    /ladoni-?s[oô]|ladoniso/i.test(this.slug ?? '')
       ? {
           _id: '',
-          slug: 'jin-a-school',
-          nom: 'ECOLE JIN-A SCHOOL',
-          ville: 'Abidjan',
+          slug: 'ladoniso-bamako',
+          nom: 'LadoniSô',
+          ville: 'Bamako',
           typeEtablissement: 'mixte',
           logoUrl: null,
           loginMarketingUrl: null,
         }
-      : /hills-view|hvis/i.test(this.slug ?? '')
+      : /jin-a-school/i.test(this.slug ?? '')
         ? {
             _id: '',
-            slug: 'hills-view-international-school',
-            nom: 'Hills View International School',
-            ville: 'Abidjan - Palmeraie',
+            slug: 'jin-a-school',
+            nom: 'ECOLE JIN-A SCHOOL',
+            ville: 'Abidjan',
             typeEtablissement: 'mixte',
             logoUrl: null,
             loginMarketingUrl: null,
           }
-        : null,
+        : /hills-view|hvis/i.test(this.slug ?? '')
+          ? {
+              _id: '',
+              slug: 'hills-view-international-school',
+              nom: 'Hills View International School',
+              ville: 'Abidjan - Palmeraie',
+              typeEtablissement: 'mixte',
+              logoUrl: null,
+              loginMarketingUrl: null,
+            }
+          : null,
   );
   readonly effectiveSchoolBranding = computed(() => this.schoolBranding() ?? this.slugBranding());
   /** Id d'école : issu du param `:schoolId` ou résolu depuis le branding par slug. */
   private schoolId = signal<string | null>(this.route.snapshot.paramMap.get('schoolId'));
   readonly isSchoolLogin = computed(
     () => !!this.schoolBranding() || !!this.schoolId() || !!this.slug,
+  );
+  readonly isLadonisoSchool = computed(() =>
+    this.pwaBranding.isLadonisoSchool(this.effectiveSchoolBranding()),
   );
   readonly isJinSchool = computed(() =>
     this.pwaBranding.isJinSchool(this.effectiveSchoolBranding()),
@@ -132,6 +145,11 @@ export class LoginComponent {
       this.pwaBranding.loginVisualUrlFor(this.slugBranding()) ??
       'assets/images/login-school-marketing.jpg'
     );
+  }
+
+  visualBackgroundStyle(): string {
+    const visual = this.pwaBranding.loginVisualUrlFor(this.effectiveSchoolBranding());
+    return visual ? `url("${visual}")` : 'none';
   }
 
   logoUrl(): string {

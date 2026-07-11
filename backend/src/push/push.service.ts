@@ -279,6 +279,9 @@ export class PushService implements OnModuleInit {
     if (payload.type === TypeNotification.ABSENCE_ENREGISTREE) {
       return 'Une information de présence est disponible dans Doniso.';
     }
+    if (payload.type === TypeNotification.INCIDENT_SECURITE) {
+      return 'Une information urgente est disponible dans Doniso.';
+    }
     if (payload.type === TypeNotification.NOUVEAU_MESSAGE) {
       return 'Vous avez reçu un nouveau message école.';
     }
@@ -291,6 +294,9 @@ export class PushService implements OnModuleInit {
         return '/messages';
       case TypeNotification.PRESENCE_ENREGISTREE:
       case TypeNotification.ABSENCE_ENREGISTREE:
+      case TypeNotification.RETARD_ENREGISTRE:
+      case TypeNotification.SORTIE_ENREGISTREE:
+      case TypeNotification.JUSTIFICATION_DEMANDEE:
         return '/parent/dashboard';
       case TypeNotification.PHOTO_AJOUTEE:
         return '/journal-de-vie';
@@ -299,6 +305,21 @@ export class PushService implements OnModuleInit {
       case TypeNotification.DEVOIR_AJOUTE:
       case TypeNotification.NOUVEAU_ACQUIS:
         return '/parent/aide-maison';
+      case TypeNotification.BULLETIN_PUBLIE:
+        return '/bulletins';
+      case TypeNotification.PAIEMENT_ECHEANCE:
+      case TypeNotification.PAIEMENT_CONFIRME:
+        return '/mes-paiements';
+      case TypeNotification.APPEL_NON_FAIT:
+        return '/presences';
+      case TypeNotification.VALIDATION_REQUISE:
+        return '/dashboard';
+      case TypeNotification.ALERTE_DECROCHAGE:
+        return '/alerte-decrochage';
+      case TypeNotification.SIGE_SYNC_ECHEC:
+        return '/connecteur-sige';
+      case TypeNotification.RAPPORT_DISPONIBLE:
+        return '/pilotage-national';
       default:
         return '/notifications';
     }

@@ -1,15 +1,15 @@
 <div class="school-detail-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <a routerLink="/supervision" class="np-appbar__back">Retour</a>
-      <h1 class="np-appbar__title">Établissement</h1>
+      <a routerLink="/supervision" class="np-appbar__back">{{ ts.t('common.back') }}</a>
+      <h1 class="np-appbar__title">{{ ts.t('schoolDetail.etablissement') }}</h1>
       <span class="np-appbar__spacer" aria-hidden="true"></span>
     </div>
   </header>
 
   <header class="detail-hero">
     <div class="detail-hero__main">
-      <p class="kicker">Fiche établissement</p>
+      <p class="kicker">{{ ts.t('schoolDetail.ficheEtablissement') }}</p>
       @if (school(); as school) {
         <div class="hero-brand">
           @if (school.logoUrl) {
@@ -27,14 +27,13 @@
         </div>
       }
       <p class="hero-subtitle">
-        Modification des informations administratives, consultation des KPI pédagogiques et
-        financiers, puis lecture du journal CRUD de l'établissement.
+        {{ ts.t('schoolDetail.sousTitre') }}
       </p>
     </div>
 
     <div class="detail-hero__side">
       <div class="school-year">
-        <span>Année scolaire</span>
+        <span>{{ ts.t('bulletin.anneeScolaireLabel') }}</span>
         <select [value]="anneeScol()" (change)="onSchoolYearChange($any($event.target).value)">
           @for (year of schoolYears; track year) {
             <option [value]="year">{{ year }}</option>
@@ -61,7 +60,7 @@
           (click)="activateSchool()"
           [disabled]="actionLoading() || !school()"
         >
-          Activer
+          {{ ts.t('supervision.activer') }}
         </button>
         <button
           type="button"
@@ -69,7 +68,7 @@
           (click)="suspendSchool()"
           [disabled]="actionLoading() || !school()"
         >
-          Suspendre
+          {{ ts.t('supervision.suspendre') }}
         </button>
       </div>
     </div>
@@ -84,7 +83,7 @@
 
   @if (loading()) {
     <section class="panel">
-      <p class="empty">Chargement de la fiche établissement…</p>
+      <p class="empty">{{ ts.t('schoolDetail.chargement') }}</p>
     </section>
   }
 
@@ -93,42 +92,42 @@
       <article class="panel">
         <div class="panel-header">
           <div>
-            <p class="panel-label">Identité</p>
-            <h2>Informations de base</h2>
+            <p class="panel-label">{{ ts.t('schoolDetail.identite') }}</p>
+            <h2>{{ ts.t('schoolDetail.infosBase') }}</h2>
           </div>
         </div>
 
         <div class="identity-grid">
           <div>
-            <span>Statut</span>
+            <span>{{ ts.t('frais.colStatut') }}</span>
             <strong>{{ statusLabel(school.statut) }}</strong>
           </div>
           <div>
-            <span>Email admin</span>
+            <span>{{ ts.t('schoolDetail.emailAdmin') }}</span>
             <strong>{{ school.adminEmail }}</strong>
           </div>
           <div>
-            <span>Téléphone</span>
-            <strong>{{ school.telephone || 'Non renseigné' }}</strong>
+            <span>{{ ts.t('nouvelleEcole.telephone') }}</span>
+            <strong>{{ school.telephone || ts.t('sante.nonRenseigne') }}</strong>
           </div>
           <div>
-            <span>Ville</span>
+            <span>{{ ts.t('nouvelleEcole.ville') }}</span>
             <strong>{{ school.ville }}</strong>
           </div>
           <div>
-            <span>Agrément</span>
-            <strong>{{ school.numeroAgrement || 'Non renseigné' }}</strong>
+            <span>{{ ts.t('bulletin.agrement') }}</span>
+            <strong>{{ school.numeroAgrement || ts.t('sante.nonRenseigne') }}</strong>
           </div>
           <div>
-            <span>Code IEPP</span>
-            <strong>{{ school.codeIepp || 'Non renseigné' }}</strong>
+            <span>{{ ts.t('parametresEcole.codeIepp') }}</span>
+            <strong>{{ school.codeIepp || ts.t('sante.nonRenseigne') }}</strong>
           </div>
           <div>
-            <span>Géolocalisation</span>
+            <span>{{ ts.t('schoolDetail.geolocalisation') }}</span>
             <strong>{{ geolocationLabel(school.statutGeolocalisation) }}</strong>
           </div>
           <div>
-            <span>Coordonnées GPS</span>
+            <span>{{ ts.t('schoolDetail.coordonneesGps') }}</span>
             <strong>
               {{
                 school.latitude !== null && school.latitude !== undefined ? school.latitude : '—'
@@ -141,8 +140,8 @@
         </div>
 
         <div class="address-box">
-          <span>Adresse</span>
-          <p>{{ school.adresse || 'Adresse non renseignée' }}</p>
+          <span>{{ ts.t('nouvelleEcole.adresse') }}</span>
+          <p>{{ school.adresse || ts.t('schoolDetail.adresseNonRenseignee') }}</p>
         </div>
       </article>
 
@@ -150,7 +149,7 @@
         <div class="panel-header">
           <div>
             <p class="panel-label">KPI</p>
-            <h2>Performance et solvabilité</h2>
+            <h2>{{ ts.t('schoolDetail.performanceSolvabilite') }}</h2>
           </div>
           @if (kpis(); as kpis) {
             <span class="sub-chip">{{ kpis.anneeScol }}</span>
@@ -165,44 +164,44 @@
                   ? '—'
                   : kpis.performance.moyenneAcademique.toFixed(2)
               }}</span>
-              <span class="kpi-label">Moyenne académique</span>
+              <span class="kpi-label">{{ ts.t('schoolDetail.moyenneAcademique') }}</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-value">{{ formatPercentage(kpis.performance.tauxReussite) }}</span>
-              <span class="kpi-label">Taux de réussite</span>
+              <span class="kpi-label">{{ ts.t('schoolDetail.tauxReussite') }}</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-value">{{
                 formatPercentage(kpis.solvabilite.tauxRecouvrement)
               }}</span>
-              <span class="kpi-label">Taux de recouvrement</span>
+              <span class="kpi-label">{{ ts.t('frais.kpiTauxRecouvrement') }}</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-value">{{ formatFcfa(kpis.solvabilite.resteDu) }}</span>
-              <span class="kpi-label">Reste dû</span>
+              <span class="kpi-label">{{ ts.t('schoolDetail.resteDu') }}</span>
             </div>
           </div>
 
           <div class="finance-grid">
             <div>
-              <span>Total dû</span>
+              <span>{{ ts.t('schoolDetail.totalDu') }}</span>
               <strong>{{ formatFcfa(kpis.solvabilite.totalDu) }}</strong>
             </div>
             <div>
-              <span>Total encaissé</span>
+              <span>{{ ts.t('schoolDetail.totalEncaisse') }}</span>
               <strong>{{ formatFcfa(kpis.solvabilite.totalEncaisse) }}</strong>
             </div>
             <div>
-              <span>Impayés</span>
+              <span>{{ ts.t('frais.statutsPluriel.IMPAYE') }}</span>
               <strong>{{ kpis.solvabilite.impayes }}</strong>
             </div>
             <div>
-              <span>Partiels</span>
+              <span>{{ ts.t('frais.statutsPluriel.PARTIEL') }}</span>
               <strong>{{ kpis.solvabilite.partiels }}</strong>
             </div>
           </div>
         } @else {
-          <p class="empty">Aucun KPI disponible pour la période sélectionnée.</p>
+          <p class="empty">{{ ts.t('schoolDetail.aucunKpi') }}</p>
         }
       </article>
     </section>
@@ -211,8 +210,8 @@
       <article class="panel">
         <div class="panel-header">
           <div>
-            <p class="panel-label">Édition</p>
-            <h2>Modifier l’établissement</h2>
+            <p class="panel-label">{{ ts.t('schoolDetail.edition') }}</p>
+            <h2>{{ ts.t('schoolDetail.modifierEtablissement') }}</h2>
           </div>
           <button type="button" class="btn-primary" (click)="saveSchool()" [disabled]="saving()">
             {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
@@ -221,7 +220,7 @@
 
         <form class="edit-form" (ngSubmit)="saveSchool()">
           <label>
-            <span>Nom</span>
+            <span>{{ ts.t('eleves.nom') }}</span>
             <input
               type="text"
               name="nom"
@@ -230,7 +229,7 @@
             />
           </label>
           <label>
-            <span>Ville</span>
+            <span>{{ ts.t('nouvelleEcole.ville') }}</span>
             <input
               type="text"
               name="ville"
@@ -239,7 +238,7 @@
             />
           </label>
           <label>
-            <span>Téléphone</span>
+            <span>{{ ts.t('nouvelleEcole.telephone') }}</span>
             <input
               type="text"
               name="telephone"
@@ -248,7 +247,7 @@
             />
           </label>
           <label>
-            <span>Adresse</span>
+            <span>{{ ts.t('nouvelleEcole.adresse') }}</span>
             <input
               type="text"
               name="adresse"
@@ -257,38 +256,48 @@
             />
           </label>
           <label>
-            <span>Type d’établissement</span>
+            <span>{{ ts.t('parametresEcole.typeEtablissement') }}</span>
             <select
               name="typeEtablissement"
               [ngModel]="draft().typeEtablissement"
               (ngModelChange)="updateDraft('typeEtablissement', $event)"
             >
-              <option value="prescolaire">Préscolaire</option>
-              <option value="maternelle">Maternelle</option>
-              <option value="maternelle_primaire">Maternelle + primaire</option>
-              <option value="primaire">Primaire</option>
-              <option value="college">Collège</option>
-              <option value="lycee">Lycée</option>
-              <option value="mixte">Mixte</option>
+              <option value="prescolaire">{{ ts.t('parametresEcole.types.prescolaire') }}</option>
+              <option value="maternelle">{{ ts.t('parametresEcole.types.maternelle') }}</option>
+              <option value="maternelle_primaire">
+                {{ ts.t('parametresEcole.types.maternelle_primaire') }}
+              </option>
+              <option value="primaire">{{ ts.t('parametresEcole.types.primaire') }}</option>
+              <option value="college">{{ ts.t('parametresEcole.types.college') }}</option>
+              <option value="lycee">{{ ts.t('parametresEcole.types.lycee') }}</option>
+              <option value="mixte">{{ ts.t('parametresEcole.types.mixte') }}</option>
             </select>
           </label>
           <label>
-            <span>Type de gestion</span>
+            <span>{{ ts.t('parametresEcole.typeGestion') }}</span>
             <select
               name="typeGestion"
               [ngModel]="draft().typeGestion"
               (ngModelChange)="updateDraft('typeGestion', $event)"
             >
-              <option value="prive_laic">Privé laïc</option>
-              <option value="prive_catholique">Privé catholique</option>
-              <option value="prive_protestant">Privé protestant</option>
-              <option value="prive_musulman">Privé musulman</option>
-              <option value="public">Public</option>
-              <option value="communautaire">Communautaire</option>
+              <option value="prive_laic">{{ ts.t('parametresEcole.gestions.prive_laic') }}</option>
+              <option value="prive_catholique">
+                {{ ts.t('parametresEcole.gestions.prive_catholique') }}
+              </option>
+              <option value="prive_protestant">
+                {{ ts.t('parametresEcole.gestions.prive_protestant') }}
+              </option>
+              <option value="prive_musulman">
+                {{ ts.t('parametresEcole.gestions.prive_musulman') }}
+              </option>
+              <option value="public">{{ ts.t('parametresEcole.gestions.public') }}</option>
+              <option value="communautaire">
+                {{ ts.t('parametresEcole.gestions.communautaire') }}
+              </option>
             </select>
           </label>
           <label>
-            <span>Numéro d’agrément</span>
+            <span>{{ ts.t('parametresEcole.numeroAgrement') }}</span>
             <input
               type="text"
               name="numeroAgrement"
@@ -297,7 +306,7 @@
             />
           </label>
           <label>
-            <span>Code IEPP</span>
+            <span>{{ ts.t('parametresEcole.codeIepp') }}</span>
             <input
               type="text"
               name="codeIepp"
@@ -306,7 +315,7 @@
             />
           </label>
           <label>
-            <span>Région DRENA</span>
+            <span>{{ ts.t('parametresEcole.drena') }}</span>
             <input
               type="text"
               name="regionDrena"
@@ -315,7 +324,7 @@
             />
           </label>
           <label>
-            <span>Latitude GPS</span>
+            <span>{{ ts.t('nouvelleEcole.latitude') }}</span>
             <input
               type="number"
               name="latitude"
@@ -327,7 +336,7 @@
             />
           </label>
           <label>
-            <span>Longitude GPS</span>
+            <span>{{ ts.t('nouvelleEcole.longitude') }}</span>
             <input
               type="number"
               name="longitude"
@@ -339,26 +348,30 @@
             />
           </label>
           <label>
-            <span>Validation GPS</span>
+            <span>{{ ts.t('schoolDetail.validationGps') }}</span>
             <select
               name="statutGeolocalisation"
               [ngModel]="draft().statutGeolocalisation"
               (ngModelChange)="updateDraft('statutGeolocalisation', $event)"
             >
-              <option value="non_renseignee">Non renseignée</option>
-              <option value="a_verifier">À vérifier</option>
-              <option value="a_valider">À valider</option>
-              <option value="validee">Validée</option>
+              <option value="non_renseignee">
+                {{ ts.t('parametresEcole.statutsGeo.non_renseignee') }}
+              </option>
+              <option value="a_verifier">
+                {{ ts.t('parametresEcole.statutsGeo.a_verifier') }}
+              </option>
+              <option value="a_valider">{{ ts.t('parametresEcole.statutsGeo.a_valider') }}</option>
+              <option value="validee">{{ ts.t('parametresEcole.statutsGeo.validee') }}</option>
             </select>
           </label>
           <label>
-            <span>Source GPS</span>
+            <span>{{ ts.t('schoolDetail.sourceGps') }}</span>
             <input
               type="text"
               name="sourceGeolocalisation"
               [ngModel]="draft().sourceGeolocalisation"
               (ngModelChange)="updateDraft('sourceGeolocalisation', $event)"
-              placeholder="ex: relevé terrain"
+              [placeholder]="ts.t('schoolDetail.sourceGpsPlaceholder')"
             />
           </label>
         </form>
@@ -381,8 +394,8 @@
       <article class="panel">
         <div class="panel-header">
           <div>
-            <p class="panel-label">Exploitation</p>
-            <h2>Effectifs &amp; utilisateurs</h2>
+            <p class="panel-label">{{ ts.t('schoolDetail.exploitation') }}</p>
+            <h2>{{ ts.t('schoolDetail.effectifsUtilisateurs') }}</h2>
           </div>
         </div>
 
@@ -390,22 +403,26 @@
           <div class="kpi-grid kpi-grid--three">
             <div class="kpi-box">
               <span class="kpi-value">{{ kpis.effectifs.elevesActifs }}</span>
-              <span class="kpi-label">Élèves actifs</span>
+              <span class="kpi-label">{{ ts.t('schoolDetail.elevesActifs') }}</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-value">{{ kpis.effectifs.enseignants }}</span>
-              <span class="kpi-label">Enseignants</span>
+              <span class="kpi-label">{{ ts.t('utilisateurs.enseignants') }}</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-value">{{ kpis.effectifs.utilisateurs }}</span>
-              <span class="kpi-label">Utilisateurs</span>
+              <span class="kpi-label">{{ ts.t('supervision.utilisateurs') }}</span>
             </div>
           </div>
         }
 
         <div class="status-box">
-          <span>Compte admin</span>
-          <strong>{{ school.adminCompteActif ? 'Actif' : 'Inactif' }}</strong>
+          <span>{{ ts.t('schoolDetail.compteAdmin') }}</span>
+          <strong>{{
+            school.adminCompteActif
+              ? ts.t('parametresEcole.statuts.active')
+              : ts.t('schoolDetail.inactif')
+          }}</strong>
         </div>
       </article>
     </section>
@@ -413,8 +430,8 @@
     <section class="panel panel--logs">
       <div class="panel-header">
         <div>
-          <p class="panel-label">Journal CRUD</p>
-          <h2>Dernières opérations de l’établissement</h2>
+          <p class="panel-label">{{ ts.t('schoolDetail.journalCrud') }}</p>
+          <h2>{{ ts.t('schoolDetail.dernieresOperations') }}</h2>
         </div>
         <div class="log-nav">
           <button
@@ -438,19 +455,19 @@
       </div>
 
       @if (logLoading()) {
-        <p class="empty">Chargement des journaux…</p>
+        <p class="empty">{{ ts.t('schoolDetail.chargementJournaux') }}</p>
       } @else if (logRows().length === 0) {
-        <p class="empty">Aucun journal trouvé pour cet établissement.</p>
+        <p class="empty">{{ ts.t('schoolDetail.aucunJournal') }}</p>
       } @else {
         <div class="table-wrap">
           <table class="logs-table">
             <thead>
               <tr>
-                <th>Date</th>
-                <th>Action</th>
-                <th>Ressource</th>
-                <th>Utilisateur</th>
-                <th>Détails</th>
+                <th>{{ ts.t('presences.colDate') }}</th>
+                <th>{{ ts.t('journal.action') }}</th>
+                <th>{{ ts.t('schoolDetail.ressource') }}</th>
+                <th>{{ ts.t('schoolDetail.utilisateur') }}</th>
+                <th>{{ ts.t('schoolDetail.details') }}</th>
               </tr>
             </thead>
             <tbody>

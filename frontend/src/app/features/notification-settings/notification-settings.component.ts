@@ -58,6 +58,31 @@ const ITEMS: PreferenceItem[] = [
     icon: '✎',
     color: 'purple',
   },
+  {
+    key: 'bulletin',
+    icon: '▣',
+    color: 'indigo',
+  },
+  {
+    key: 'paiement',
+    icon: '₣',
+    color: 'teal',
+  },
+  {
+    key: 'securite',
+    icon: '!',
+    color: 'red',
+  },
+  {
+    key: 'administratif',
+    icon: '⌂',
+    color: 'gray',
+  },
+  {
+    key: 'institutionnel',
+    icon: '◆',
+    color: 'yellow',
+  },
 ];
 
 const DEFAULT_SETTINGS: NotificationSettings = {
@@ -67,6 +92,11 @@ const DEFAULT_SETTINGS: NotificationSettings = {
   message: true,
   evenement: true,
   devoir: true,
+  bulletin: true,
+  paiement: true,
+  securite: true,
+  administratif: true,
+  institutionnel: true,
 };
 
 @Component({

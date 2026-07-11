@@ -1,14 +1,11 @@
 <div class="pilotage-page">
   <header class="pilotage-hero">
     <div class="hero-copy">
-      <p class="pilotage-kicker">Pilotage de l'établissement</p>
-      <h1>Tableau de bord de pilotage opérationnel</h1>
-      <p class="pilotage-subtitle">
-        Synthèse pour la direction : qualité des données, effectifs, personnels, locaux et export
-        STATMEN sur un écran unique.
-      </p>
+      <p class="pilotage-kicker">{{ ts.t('pilotage.pilotageDeLEtablissement') }}</p>
+      <h1>{{ ts.t('pilotage.tableauDeBordDe') }}</h1>
+      <p class="pilotage-subtitle">{{ ts.t('pilotage.synthesePourLaDirection') }}</p>
       <div class="hero-pillrow">
-        <span class="hero-pill">Rôle : Directeur / Admin</span>
+        <span class="hero-pill">{{ ts.t('pilotage.roleDirecteurAdmin') }}</span>
       </div>
     </div>
 
@@ -19,7 +16,7 @@
         <button type="button" class="btn-icon" (click)="nextSchoolYear()">→</button>
       </div>
       <button type="button" class="btn-secondary" (click)="reloadWithCurrentYear()">
-        Année courante
+        {{ ts.t('pilotage.anneeCourante') }}
       </button>
       <button type="button" class="btn-primary" (click)="exportStatmen()" [disabled]="exporting()">
         {{ exporting() ? 'Export en cours…' : 'Exporter STATMEN' }}
@@ -32,7 +29,7 @@
       >
         {{ exportingSigeLocaux() ? 'Export en cours…' : 'Exporter SIGE locaux' }}
       </button>
-      <a routerLink="/cantine" class="btn-outline">Cantine</a>
+      <a routerLink="/cantine" class="btn-outline">{{ ts.t('pilotage.cantine') }}</a>
     </div>
   </header>
 
@@ -48,7 +45,7 @@
 
   @if (loading()) {
     <section class="pilotage-card pilotage-card--loader">
-      <p class="pilotage-empty">Chargement de la console direction…</p>
+      <p class="pilotage-empty">{{ ts.t('pilotage.chargementDeLaConsole') }}</p>
     </section>
   }
 
@@ -57,7 +54,7 @@
       <article class="pilotage-card pilotage-card--summary">
         <div class="card-header">
           <div>
-            <p class="card-label">Établissement</p>
+            <p class="card-label">{{ ts.t('pilotage.etablissement') }}</p>
             <h2>{{ school.nom }}</h2>
           </div>
           <span class="status-chip" [class]="schoolStatusClass(school.statut)">
@@ -67,26 +64,26 @@
 
         <div class="summary-list">
           <div>
-            <span class="summary-label">Type</span>
+            <span class="summary-label">{{ ts.t('pilotage.type') }}</span>
             <strong>{{ schoolTypeLabel(school.typeEtablissement) }}</strong>
           </div>
           <div>
-            <span class="summary-label">Gestion</span>
+            <span class="summary-label">{{ ts.t('pilotage.gestion') }}</span>
             <strong>{{ managementTypeLabel(school.typeGestion) }}</strong>
           </div>
           <div>
-            <span class="summary-label">Localisation</span>
+            <span class="summary-label">{{ ts.t('pilotage.localisation') }}</span>
             <strong>{{ school.ville }}, {{ school.pays }}</strong>
           </div>
         </div>
 
         <div class="summary-footnote">
           <div>
-            <span class="meta-label">Contact</span>
-            <p>{{ school.telephone || 'Non renseigné' }} · {{ school.adminEmail }}</p>
+            <span class="meta-label">{{ ts.t('pilotage.contact') }}</span>
+            <p>{{ school.telephone || ts.t('sante.nonRenseigne') }} · {{ school.adminEmail }}</p>
           </div>
           <div>
-            <span class="meta-label">Références</span>
+            <span class="meta-label">{{ ts.t('pilotage.references') }}</span>
             <p>{{ school.numeroAgrement || 'NR' }} · {{ school.codeIepp || 'NR' }}</p>
           </div>
         </div>
@@ -96,16 +93,16 @@
         <article class="pilotage-card pilotage-card--status">
           <div class="card-header">
             <div>
-              <p class="card-label">Qualité des données</p>
+              <p class="card-label">{{ ts.t('pilotage.qualiteDesDonnees') }}</p>
               <h2>{{ statmen.completionRate.score }}%</h2>
             </div>
             <span class="score-pill" [class]="'score-pill--' + scoreTone()">
               {{
                 scoreTone() === 'good'
-                  ? 'Prêt'
+                  ? ts.t('pilotage.scorePret')
                   : scoreTone() === 'warn'
-                    ? 'À compléter'
-                    : 'Critique'
+                    ? ts.t('pilotage.scoreACompleter')
+                    : ts.t('pilotage.scoreCritique')
               }}
             </span>
           </div>
@@ -121,20 +118,20 @@
           <div class="kpi-grid">
             <div class="kpi-box">
               <span class="kpi-value">{{ effectifTotal() }}</span>
-              <span class="kpi-label">Élèves</span>
+              <span class="kpi-label">{{ ts.t('pilotage.eleves') }}</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-value">{{ personnelTotal() }}</span>
-              <span class="kpi-label">Enseignants</span>
+              <span class="kpi-label">{{ ts.t('pilotage.enseignants') }}</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-value">{{ locauxTotal() }}</span>
-              <span class="kpi-label">Locaux</span>
+              <span class="kpi-label">{{ ts.t('pilotage.locaux') }}</span>
             </div>
           </div>
 
           <div class="missing-box">
-            <span class="meta-label">Points bloquants</span>
+            <span class="meta-label">{{ ts.t('pilotage.pointsBloquants') }}</span>
             @if (statmen.completionRate.manquants.length > 0) {
               <ul class="missing-list">
                 @for (item of statmen.completionRate.manquants; track item) {
@@ -142,7 +139,7 @@
                 }
               </ul>
             } @else {
-              <p class="pilotage-empty">Aucun point bloquant détecté pour l'export.</p>
+              <p class="pilotage-empty">{{ ts.t('pilotage.aucunPointBloquantDetecte') }}</p>
             }
           </div>
         </article>
@@ -151,32 +148,32 @@
       <article class="pilotage-card pilotage-card--actions">
         <div class="card-header">
           <div>
-            <p class="card-label">Exigences de pilotage</p>
-            <h2>Actions rapides</h2>
+            <p class="card-label">{{ ts.t('pilotage.exigencesDePilotage') }}</p>
+            <h2>{{ ts.t('pilotage.actionsRapides') }}</h2>
           </div>
         </div>
 
         <ul class="action-list action-list--compact">
           <li>
-            <strong>Renforcer la conformité</strong>
-            <span>Sécuriser les exportations et la traçabilité des données.</span>
+            <strong>{{ ts.t('pilotage.renforcerLaConformite') }}</strong>
+            <span>{{ ts.t('pilotage.securiserLesExportationsEt') }}</span>
           </li>
           <li>
-            <strong>Actualiser les effectifs</strong>
-            <span>Vérifier les sexes, les nationalités et le taux de remplissage.</span>
+            <strong>{{ ts.t('pilotage.actualiserLesEffectifs') }}</strong>
+            <span>{{ ts.t('pilotage.verifierLesSexesLes') }}</span>
           </li>
           <li>
-            <strong>Valider les locaux</strong>
-            <span>Identifier les locaux dégradés avant le passage SIGE.</span>
+            <strong>{{ ts.t('pilotage.validerLesLocaux') }}</strong>
+            <span>{{ ts.t('pilotage.identifierLesLocauxDegrades') }}</span>
           </li>
         </ul>
 
         <div class="quick-links">
-          <a routerLink="/dashboard" class="quick-link">Retour dashboard</a>
-          <a routerLink="/locaux-infrastructures" class="quick-link"
-            >Locaux &amp; infrastructures</a
-          >
-          <a routerLink="/sections" class="quick-link">Sections</a>
+          <a routerLink="/dashboard" class="quick-link">{{ ts.t('pilotage.retourDashboard') }}</a>
+          <a routerLink="/locaux-infrastructures" class="quick-link">{{
+            ts.t('pilotage.locauxAmpInfrastructures')
+          }}</a>
+          <a routerLink="/sections" class="quick-link">{{ ts.t('pilotage.sections') }}</a>
         </div>
       </article>
     </section>
@@ -187,8 +184,8 @@
       <article class="pilotage-card pilotage-card--wide">
         <div class="card-header">
           <div>
-            <p class="card-label">Effectifs</p>
-            <h2>{{ statmen.effectifs.totalEleves }} élèves</h2>
+            <p class="card-label">{{ ts.t('pilotage.effectifs') }}</p>
+            <h2>{{ statmen.effectifs.totalEleves }} {{ ts.t('pilotage.eleves') }}</h2>
           </div>
           <span class="sub-chip">{{ statmen.fiche.anneeScol }}</span>
         </div>
@@ -196,19 +193,19 @@
         <div class="totals-row">
           <div>
             <strong>{{ statmen.effectifs.totalGarcons }}</strong
-            ><span>Garçons</span>
+            ><span>{{ ts.t('pilotage.garcons') }}</span>
           </div>
           <div>
             <strong>{{ statmen.effectifs.totalFilles }}</strong
-            ><span>Filles</span>
+            ><span>{{ ts.t('pilotage.filles') }}</span>
           </div>
           <div>
             <strong>{{ statmen.effectifs.totalIvoiriens }}</strong
-            ><span>Ivoiriens</span>
+            ><span>{{ ts.t('pilotage.ivoiriens') }}</span>
           </div>
           <div>
             <strong>{{ statmen.effectifs.totalEtrangers }}</strong
-            ><span>Étrangers</span>
+            ><span>{{ ts.t('pilotage.etrangers') }}</span>
           </div>
         </div>
 
@@ -216,25 +213,27 @@
           <table class="pilotage-table">
             <thead>
               <tr>
-                <th>Section</th>
-                <th>Niveau</th>
-                <th>Total</th>
-                <th>CI</th>
-                <th>Étrangers</th>
-                <th>Capacité</th>
-                <th>Remplissage</th>
+                <th>{{ ts.t('pilotage.section') }}</th>
+                <th>{{ ts.t('pilotage.niveau') }}</th>
+                <th>{{ ts.t('pilotage.total') }}</th>
+                <th>{{ ts.t('pilotage.ci') }}</th>
+                <th>{{ ts.t('pilotage.etrangers2') }}</th>
+                <th>{{ ts.t('pilotage.capacite') }}</th>
+                <th>{{ ts.t('pilotage.remplissage') }}</th>
               </tr>
             </thead>
             <tbody>
               @for (row of statmen.effectifs.lignes; track row.sectionNom) {
                 <tr>
-                  <td data-label="Section">{{ row.sectionNom }}</td>
-                  <td data-label="Niveau">{{ row.niveau }}</td>
-                  <td data-label="Total">{{ row.total }}</td>
-                  <td data-label="CI">{{ row.ivoiriens }}</td>
-                  <td data-label="Étrangers">{{ row.etrangers }}</td>
-                  <td data-label="Capacité">{{ row.capacite }}</td>
-                  <td data-label="Remplissage">{{ row.tauxRemplissage }}%</td>
+                  <td [attr.data-label]="ts.t('pilotage.section')">{{ row.sectionNom }}</td>
+                  <td [attr.data-label]="ts.t('pilotage.niveau')">{{ row.niveau }}</td>
+                  <td [attr.data-label]="ts.t('pilotage.total')">{{ row.total }}</td>
+                  <td [attr.data-label]="ts.t('pilotage.ci')">{{ row.ivoiriens }}</td>
+                  <td [attr.data-label]="ts.t('pilotage.etrangers2')">{{ row.etrangers }}</td>
+                  <td [attr.data-label]="ts.t('pilotage.capacite2')">{{ row.capacite }}</td>
+                  <td [attr.data-label]="ts.t('pilotage.remplissage')">
+                    {{ row.tauxRemplissage }}%
+                  </td>
                 </tr>
               }
             </tbody>
@@ -245,24 +244,26 @@
       <article class="pilotage-card pilotage-card--wide">
         <div class="card-header">
           <div>
-            <p class="card-label">Personnel enseignant</p>
+            <p class="card-label">{{ ts.t('pilotage.personnelEnseignant') }}</p>
             <h2>{{ statmen.personnel.totalEnseignants }} enseignants</h2>
           </div>
-          <span class="sub-chip">{{ statmen.personnel.avecProfil }} profilés</span>
+          <span class="sub-chip"
+            >{{ statmen.personnel.avecProfil }} {{ ts.t('pilotage.profiles') }}</span
+          >
         </div>
 
         <div class="totals-row totals-row--three">
           <div>
             <strong>{{ statmen.personnel.totalEnseignants }}</strong
-            ><span>Total</span>
+            ><span>{{ ts.t('pilotage.total2') }}</span>
           </div>
           <div>
             <strong>{{ statmen.personnel.avecProfil }}</strong
-            ><span>Avec profil</span>
+            ><span>{{ ts.t('pilotage.avecProfil') }}</span>
           </div>
           <div>
             <strong>{{ statmen.personnel.sansProfil }}</strong
-            ><span>Sans profil</span>
+            ><span>{{ ts.t('pilotage.sansProfil') }}</span>
           </div>
         </div>
 
@@ -270,21 +271,25 @@
           <table class="pilotage-table">
             <thead>
               <tr>
-                <th>Enseignant</th>
-                <th>Classes</th>
-                <th>Statut</th>
-                <th>Diplôme</th>
+                <th>{{ ts.t('pilotage.enseignant') }}</th>
+                <th>{{ ts.t('pilotage.classes') }}</th>
+                <th>{{ ts.t('pilotage.statut') }}</th>
+                <th>{{ ts.t('pilotage.diplome') }}</th>
               </tr>
             </thead>
             <tbody>
               @for (row of statmen.personnel.lignes; track row.email) {
                 <tr>
-                  <td data-label="Enseignant">{{ row.prenom }} {{ row.nom }}</td>
-                  <td data-label="Classes">
+                  <td [attr.data-label]="ts.t('pilotage.enseignant')">
+                    {{ row.prenom }} {{ row.nom }}
+                  </td>
+                  <td [attr.data-label]="ts.t('pilotage.classes')">
                     {{ row.classesAssignees.length ? row.classesAssignees.join(', ') : '—' }}
                   </td>
-                  <td data-label="Statut">{{ row.statutEmploi }}</td>
-                  <td data-label="Diplôme">{{ row.diplomePrincipal || 'Non renseigné' }}</td>
+                  <td [attr.data-label]="ts.t('pilotage.statut')">{{ row.statutEmploi }}</td>
+                  <td [attr.data-label]="ts.t('pilotage.diplome')">
+                    {{ row.diplomePrincipal || ts.t('sante.nonRenseigne') }}
+                  </td>
                 </tr>
               }
             </tbody>
@@ -297,7 +302,7 @@
       <article class="pilotage-card">
         <div class="card-header">
           <div>
-            <p class="card-label">Locaux déclarés</p>
+            <p class="card-label">{{ ts.t('pilotage.locauxDeclares') }}</p>
             <h2>{{ statmen.locaux.totalLocaux }} local(aux)</h2>
           </div>
           <span class="sub-chip">{{ statmen.locaux.sallesClasse }} salles de classe</span>
@@ -306,15 +311,15 @@
         <div class="totals-row totals-row--three">
           <div>
             <strong>{{ statmen.locaux.sallesClasse }}</strong
-            ><span>Salles</span>
+            ><span>{{ ts.t('pilotage.salles') }}</span>
           </div>
           <div>
             <strong>{{ statmen.locaux.autresLocaux }}</strong
-            ><span>Autres locaux</span>
+            ><span>{{ ts.t('pilotage.autresLocaux') }}</span>
           </div>
           <div>
             <strong>{{ degradedLocaux().length }}</strong
-            ><span>Dégradés</span>
+            ><span>{{ ts.t('pilotage.degrades') }}</span>
           </div>
         </div>
 
@@ -322,24 +327,28 @@
           <table class="pilotage-table">
             <thead>
               <tr>
-                <th>Local</th>
-                <th>Type</th>
-                <th>Capacité</th>
-                <th>État</th>
+                <th>{{ ts.t('pilotage.local') }}</th>
+                <th>{{ ts.t('pilotage.type2') }}</th>
+                <th>{{ ts.t('pilotage.capacite2') }}</th>
+                <th>{{ ts.t('pilotage.etat') }}</th>
               </tr>
             </thead>
             <tbody>
               @for (local of statmen.locaux.lignes; track local.nom) {
                 <tr>
-                  <td data-label="Local">
+                  <td [attr.data-label]="ts.t('pilotage.local')">
                     <strong>{{ local.nom }}</strong>
                     @if (hasEquipment(local)) {
                       <small>{{ local.equipements.join(', ') }}</small>
                     }
                   </td>
-                  <td data-label="Type">{{ localTypeLabel(local.type) }}</td>
-                  <td data-label="Capacité">{{ local.capacite ?? '—' }}</td>
-                  <td data-label="État">
+                  <td [attr.data-label]="ts.t('pilotage.type2')">
+                    {{ localTypeLabel(local.type) }}
+                  </td>
+                  <td [attr.data-label]="ts.t('pilotage.capacite2')">
+                    {{ local.capacite ?? '—' }}
+                  </td>
+                  <td [attr.data-label]="ts.t('pilotage.etat')">
                     <span class="state-chip" [class]="localStateClass(local.etat)">
                       {{ localStateLabel(local.etat) }}
                     </span>
@@ -354,40 +363,40 @@
       <article class="pilotage-card pilotage-card--action-panel">
         <div class="card-header">
           <div>
-            <p class="card-label">Actions de direction</p>
-            <h2>Suite recommandée</h2>
+            <p class="card-label">{{ ts.t('pilotage.actionsDeDirection') }}</p>
+            <h2>{{ ts.t('pilotage.suiteRecommandee') }}</h2>
           </div>
         </div>
 
         <ul class="action-list">
           <li>
-            <strong>Compléter la fiche école</strong>
-            <span>Vérifier l'agrément, le code IEPP, l'adresse et le téléphone.</span>
+            <strong>{{ ts.t('pilotage.completerLaFicheEcole') }}</strong>
+            <span>{{ ts.t('pilotage.verifierLAgrementLe') }}</span>
           </li>
           <li>
-            <strong>Finaliser les profils enseignants</strong>
-            <span>Compléter le statut d'emploi, les diplômes et l'expérience avant export.</span>
+            <strong>{{ ts.t('pilotage.finaliserLesProfilsEnseignants') }}</strong>
+            <span>{{ ts.t('pilotage.completerLeStatutD') }}</span>
           </li>
           <li>
-            <strong>Documenter les locaux</strong>
-            <span>Déclarer chaque salle et signaler les infrastructures dégradées.</span>
+            <strong>{{ ts.t('pilotage.documenterLesLocaux') }}</strong>
+            <span>{{ ts.t('pilotage.declarerChaqueSalleEt') }}</span>
           </li>
           <li>
-            <strong>Préparer la soutenance</strong>
-            <span
-              >Montrer cette console comme preuve de qualité de données et d'exportabilité.</span
-            >
+            <strong>{{ ts.t('pilotage.preparerLaSoutenance') }}</strong>
+            <span>{{ ts.t('pilotage.montrerCetteConsoleComme') }}</span>
           </li>
         </ul>
 
         <div class="quick-links">
-          <a routerLink="/dashboard" class="quick-link">Retour dashboard</a>
-          <a routerLink="/config-ecole" class="quick-link">Programmes &amp; cycles</a>
-          <a routerLink="/locaux-infrastructures" class="quick-link"
-            >Locaux &amp; infrastructures</a
-          >
-          <a routerLink="/sections" class="quick-link">Sections</a>
-          <a routerLink="/utilisateurs" class="quick-link">Utilisateurs</a>
+          <a routerLink="/dashboard" class="quick-link">{{ ts.t('pilotage.retourDashboard2') }}</a>
+          <a routerLink="/config-ecole" class="quick-link">{{
+            ts.t('pilotage.programmesAmpCycles')
+          }}</a>
+          <a routerLink="/locaux-infrastructures" class="quick-link">{{
+            ts.t('pilotage.locauxAmpInfrastructures2')
+          }}</a>
+          <a routerLink="/sections" class="quick-link">{{ ts.t('pilotage.sections2') }}</a>
+          <a routerLink="/utilisateurs" class="quick-link">{{ ts.t('pilotage.utilisateurs') }}</a>
         </div>
       </article>
     </section>
