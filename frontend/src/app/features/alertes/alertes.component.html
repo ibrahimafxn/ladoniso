@@ -1,17 +1,15 @@
 <div class="page alertes">
   <header class="hero premium-page-header" data-page-icon="🚨">
     <div>
-      <span class="eyebrow">CENTRE DE VEILLE — DÉTECTION D'ANOMALIES</span>
-      <h1>Alertes du réseau</h1>
+      <span class="eyebrow">{{ ts.t('alertesReseau.eyebrow') }}</span>
+      <h1>{{ ts.t('alertesReseau.titre') }}</h1>
       <p class="sous-titre">
-        Détection automatique des situations à risque sur l'ensemble des établissements connectés :
-        essais expirés, onboarding bloqué, sureffectifs, performance faible, recouvrement
-        insuffisant.
+        {{ ts.t('alertesReseau.sousTitre') }}
       </p>
     </div>
     <div class="hero-controls">
       <label>
-        Année scolaire
+        {{ ts.t('bulletin.anneeScolaireLabel') }}
         <input
           type="text"
           [ngModel]="anneeScol()"
@@ -38,7 +36,7 @@
         (click)="selectionnerSeverite('critique')"
       >
         <span class="sev-nb">{{ r.parSeverite.critique }}</span>
-        <span class="sev-lab">🔴 Critiques</span>
+        <span class="sev-lab">🔴 {{ ts.t('alertesReseau.critiques') }}</span>
       </button>
       <button
         class="sev-card sev-avert"
@@ -46,7 +44,7 @@
         (click)="selectionnerSeverite('avertissement')"
       >
         <span class="sev-nb">{{ r.parSeverite.avertissement }}</span>
-        <span class="sev-lab">🟠 Avertissements</span>
+        <span class="sev-lab">🟠 {{ ts.t('alertesReseau.avertissements') }}</span>
       </button>
       <button
         class="sev-card sev-info"
@@ -54,7 +52,7 @@
         (click)="selectionnerSeverite('info')"
       >
         <span class="sev-nb">{{ r.parSeverite.info }}</span>
-        <span class="sev-lab">🔵 Informations</span>
+        <span class="sev-lab">🔵 {{ ts.t('alertesReseau.informations') }}</span>
       </button>
       <button
         class="sev-card sev-total"
@@ -62,7 +60,7 @@
         (click)="reinitialiserFiltres()"
       >
         <span class="sev-nb">{{ r.total }}</span>
-        <span class="sev-lab">Total anomalies</span>
+        <span class="sev-lab">{{ ts.t('alertesReseau.totalAnomalies') }}</span>
       </button>
     </div>
 
@@ -74,7 +72,7 @@
         [class.actif]="filtreStatut() === 'active'"
         (click)="selectionnerStatut('active')"
       >
-        {{ r.parStatut.actives }} active(s)
+        {{ r.parStatut.actives }} {{ ts.t('alertesReseau.actives') }}
       </button>
       <button
         type="button"
@@ -82,7 +80,7 @@
         [class.actif]="filtreStatut() === 'acquittee'"
         (click)="selectionnerStatut('acquittee')"
       >
-        {{ r.parStatut.acquittees }} acquittée(s)
+        {{ r.parStatut.acquittees }} {{ ts.t('alertesReseau.acquittees') }}
       </button>
       <button
         type="button"
@@ -90,7 +88,7 @@
         [class.actif]="filtreStatut() === 'resolue'"
         (click)="selectionnerStatut('resolue')"
       >
-        {{ r.parStatut.resolues }} résolue(s)
+        {{ r.parStatut.resolues }} {{ ts.t('alertesReseau.resolues') }}
       </button>
       <button
         type="button"
@@ -98,7 +96,7 @@
         [class.actif]="filtreStatut() === 'ignoree'"
         (click)="selectionnerStatut('ignoree')"
       >
-        {{ r.parStatut.ignorees }} ignorée(s)
+        {{ r.parStatut.ignorees }} {{ ts.t('alertesReseau.ignorees') }}
       </button>
       <label class="toggle-traitees">
         <input
@@ -106,42 +104,47 @@
           [checked]="masquerTraitees()"
           (change)="masquerTraitees.set(!masquerTraitees())"
         />
-        Masquer les résolues / ignorées
+        {{ ts.t('alertesReseau.masquerTraitees') }}
       </label>
     </div>
 
     <!-- Filtre par catégorie -->
     <nav class="cat-filtres">
       <button [class.actif]="filtreCategorie() === 'tous'" (click)="selectionnerCategorie('tous')">
-        Toutes catégories
+        {{ ts.t('alertesReseau.toutesCategories') }}
       </button>
       <button [class.actif]="filtreCategorie() === 'saas'" (click)="selectionnerCategorie('saas')">
-        Cycle de vie ({{ r.parCategorie.saas }})
+        {{ ts.t('alertesReseau.categories.saas') }} ({{ r.parCategorie.saas }})
       </button>
       <button
         [class.actif]="filtreCategorie() === 'pedagogique'"
         (click)="selectionnerCategorie('pedagogique')"
       >
-        Pédagogie ({{ r.parCategorie.pedagogique }})
+        {{ ts.t('alertesReseau.categories.pedagogique') }} ({{ r.parCategorie.pedagogique }})
       </button>
       <button
         [class.actif]="filtreCategorie() === 'couverture'"
         (click)="selectionnerCategorie('couverture')"
       >
-        Couverture ({{ r.parCategorie.couverture }})
+        {{ ts.t('alertesReseau.categories.couverture') }} ({{ r.parCategorie.couverture }})
       </button>
       <button
         [class.actif]="filtreCategorie() === 'financier'"
         (click)="selectionnerCategorie('financier')"
       >
-        Financier ({{ r.parCategorie.financier }})
+        {{ ts.t('alertesReseau.categories.financier') }} ({{ r.parCategorie.financier }})
       </button>
     </nav>
 
     @if (resumeFiltres(); as resume) {
       <div class="filtre-resume">
-        <span>{{ anomaliesFiltrees().length }} anomalie(s) affichée(s) — {{ resume }}</span>
-        <button type="button" (click)="reinitialiserFiltres()">Tout afficher</button>
+        <span
+          >{{ anomaliesFiltrees().length }} {{ ts.t('alertesReseau.anomaliesAffichees') }} —
+          {{ resume }}</span
+        >
+        <button type="button" (click)="reinitialiserFiltres()">
+          {{ ts.t('alertesReseau.toutAfficher') }}
+        </button>
       </div>
     }
 
@@ -160,7 +163,7 @@
             <div class="anomalie-corps">
               <div class="anomalie-tete">
                 <strong>{{ a.titre }}</strong>
-                <span class="anomalie-cat">{{ categorieLabel[a.categorie] }}</span>
+                <span class="anomalie-cat">{{ categorieLabel(a.categorie) }}</span>
                 @if (a.traitement) {
                   <span
                     class="statut-tag"
@@ -201,21 +204,21 @@
                     (click)="traiter(a, 'acquittee')"
                     [disabled]="busyId() === a.id"
                   >
-                    Acquitter
+                    {{ ts.t('alertesReseau.acquitter') }}
                   </button>
                   <button
                     class="act act-res"
                     (click)="traiter(a, 'resolue')"
                     [disabled]="busyId() === a.id"
                   >
-                    Résoudre
+                    {{ ts.t('alertesReseau.resoudre') }}
                   </button>
                   <button
                     class="act act-ign"
                     (click)="traiter(a, 'ignoree')"
                     [disabled]="busyId() === a.id"
                   >
-                    Ignorer
+                    {{ ts.t('appreciationEditor.ignorer') }}
                   </button>
                 } @else {
                   @if (a.traitement.statut === 'acquittee') {
@@ -224,7 +227,7 @@
                       (click)="traiter(a, 'resolue')"
                       [disabled]="busyId() === a.id"
                     >
-                      Marquer résolue
+                      {{ ts.t('alertesReseau.marquerResolue') }}
                     </button>
                   }
                   <button
@@ -232,7 +235,7 @@
                     (click)="reouvrir(a)"
                     [disabled]="busyId() === a.id"
                   >
-                    Rouvrir
+                    {{ ts.t('alertesReseau.rouvrir') }}
                   </button>
                 }
               </div>
@@ -251,8 +254,8 @@
       </div>
     }
 
-    <p class="genere">Analyse générée le {{ formatDate(r.genereLe) }}.</p>
+    <p class="genere">{{ ts.t('alertesReseau.analyseGeneree') }} {{ formatDate(r.genereLe) }}.</p>
   } @else if (loading()) {
-    <div class="loading">Analyse du réseau en cours…</div>
+    <div class="loading">{{ ts.t('alertesReseau.analyseEnCours') }}</div>
   }
 </div>

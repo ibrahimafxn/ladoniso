@@ -30,18 +30,13 @@ type RecipientOption = {
 
 type ParentRecipientGroup = {
   key: string;
-  title: string;
-  description: string;
   emoji: string;
   items: RecipientOption[];
 };
 
 type VoiceCategory = {
   key: string;
-  label: string;
   icon: string;
-  subject: string;
-  fallback: string;
 };
 
 @Component({
@@ -92,41 +87,42 @@ export class MessagesComponent implements OnInit, OnDestroy {
   private mediaStream: MediaStream | null = null;
   private voiceChunks: Blob[] = [];
   private voiceStartedAt = 0;
+  voiceCategoryLabel(key: string): string {
+    return this.ts.t(`messages.voiceCategories.${key}.label`);
+  }
+
+  voiceCategorySubject(key: string): string {
+    return this.ts.t(`messages.voiceCategories.${key}.subject`);
+  }
+
+  groupTitle(key: string): string {
+    return this.ts.t(`messages.groupes.${key}.title`);
+  }
+
+  groupDescription(key: string): string {
+    return this.ts.t(`messages.groupes.${key}.description`);
+  }
+
   readonly voiceCategories: VoiceCategory[] = [
     {
       key: 'absence',
-      label: 'Absence',
       icon: '!',
-      subject: 'Absence',
-      fallback: "Message vocal au sujet d'une absence.",
     },
     {
       key: 'devoir',
-      label: 'Devoir',
       icon: 'D',
-      subject: 'Devoirs',
-      fallback: 'Message vocal au sujet des devoirs.',
     },
     {
       key: 'reunion',
-      label: 'Réunion',
       icon: 'R',
-      subject: 'Réunion',
-      fallback: "Message vocal au sujet d'une réunion.",
     },
     {
       key: 'cantine',
-      label: 'Cantine',
       icon: 'C',
-      subject: 'Cantine',
-      fallback: 'Message vocal au sujet de la cantine.',
     },
     {
       key: 'urgence',
-      label: 'Urgence',
       icon: 'U',
-      subject: 'Urgence',
-      fallback: 'Message vocal urgent de l’école.',
     },
   ];
 
@@ -136,11 +132,15 @@ export class MessagesComponent implements OnInit, OnDestroy {
   usersList = signal<RecipientOption[]>([]);
   usersLoading = signal(false);
 
-  readonly destModeOptions: { value: DestMode; label: string }[] = [
-    { value: 'PARENT', label: 'Parents' },
-    { value: 'ENSEIGNANT', label: 'Enseignants' },
-    { value: 'tous', label: 'Tous les utilisateurs' },
+  readonly destModeOptions: { value: DestMode }[] = [
+    { value: 'PARENT' },
+    { value: 'ENSEIGNANT' },
+    { value: 'tous' },
   ];
+
+  destModeLabel(v: DestMode): string {
+    return this.ts.t(`messages.destModes.${v}`);
+  }
 
   filteredUsers = computed(() => {
     const q = this.destSearch().toLowerCase();
@@ -159,20 +159,14 @@ export class MessagesComponent implements OnInit, OnDestroy {
     const groups: Array<Omit<ParentRecipientGroup, 'items'>> = [
       {
         key: 'enseignant',
-        title: 'Enseignant',
-        description: 'Pour le suivi de classe, les devoirs et les absences.',
         emoji: '🧑‍🏫',
       },
       {
         key: 'direction',
-        title: 'Direction',
-        description: 'Pour les demandes administratives ou les situations sensibles.',
         emoji: '🏫',
       },
       {
         key: 'vie_scolaire',
-        title: 'Vie scolaire',
-        description: 'Pour le suivi quotidien, l’assiduité et l’organisation.',
         emoji: '📋',
       },
     ];
@@ -209,7 +203,9 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   composeTitle(): string {
-    return this.isParentOnly() ? 'Contacter l’école' : this.ts.t('messages.composerTitre');
+    return this.isParentOnly()
+      ? this.ts.t('messages.contacterEcole')
+      : this.ts.t('messages.composerTitre');
   }
 
   loading = signal(false);
@@ -361,9 +357,9 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   applyVoiceCategory(category: VoiceCategory): void {
-    this.newSujet.set(category.subject);
+    this.newSujet.set(this.ts.t(`messages.voiceCategories.${category.key}.subject`));
     if (!this.newCorps().trim() || this.newCorps() === 'Message vocal Doniso') {
-      this.newCorps.set(category.fallback);
+      this.newCorps.set(this.ts.t(`messages.voiceCategories.${category.key}.fallback`));
     }
   }
 
@@ -374,14 +370,16 @@ export class MessagesComponent implements OnInit, OnDestroy {
   voiceIcon(message: Message): string {
     const subject = message.sujet.toLowerCase();
     return (
-      this.voiceCategories.find((category) => subject.includes(category.subject.toLowerCase()))
-        ?.icon ?? '▶'
+      this.voiceCategories.find((category) =>
+        subject.includes(this.voiceCategorySubject(category.key).toLowerCase()),
+      )?.icon ?? '▶'
     );
   }
 
   voiceStatusLabel(message: Message): string {
-    if (!this.isParentOnly()) return message.lu ? 'Vocal écouté' : 'Message vocal';
-    return message.lu ? 'Vocal écouté' : 'À écouter';
+    if (!this.isParentOnly())
+      return message.lu ? this.ts.t('messages.vocalEcoute') : this.ts.t('messages.messageVocal');
+    return message.lu ? this.ts.t('messages.vocalEcoute') : this.ts.t('messages.aEcouter');
   }
 
   loadUsers(mode: DestMode, selectUserId?: string): void {
@@ -416,7 +414,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (data) => this.inbox.set(data),
-        error: () => this.error.set('Impossible de charger la boîte de réception.'),
+        error: () => this.error.set(this.ts.t('messages.errBoite')),
       });
   }
 
@@ -429,7 +427,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (data) => this.sent.set(data),
-        error: () => this.error.set('Impossible de charger les messages envoyés.'),
+        error: () => this.error.set(this.ts.t('messages.errEnvoyes')),
       });
   }
 
@@ -457,7 +455,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
       return;
     }
     const ok = await this.confirmSvc.confirm({
-      title: hasVoice ? 'Envoyer le vocal' : 'Envoyer le message',
+      title: hasVoice ? this.ts.t('messages.envoyerVocal') : this.ts.t('messages.envoyerMessage'),
       message: `Envoyer "${this.newSujet()}" à ${destinataireIds.length} destinataire(s) ?`,
     });
     if (!ok) return;
@@ -479,7 +477,9 @@ export class MessagesComponent implements OnInit, OnDestroy {
 
     request.pipe(finalize(() => this.loading.set(false))).subscribe({
       next: () => {
-        this.success.set(hasVoice ? 'Message vocal envoyé.' : 'Message envoyé.');
+        this.success.set(
+          hasVoice ? this.ts.t('messages.succesVocal') : this.ts.t('messages.succesEnvoye'),
+        );
         this.showCompose.set(false);
         this.newSujet.set('');
         this.newCorps.set('');
@@ -542,7 +542,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
     const type = this.mediaRecorder?.mimeType || 'audio/webm';
     const blob = new Blob(this.voiceChunks, { type });
     if (blob.size === 0) {
-      this.voiceError.set('Aucun son enregistré.');
+      this.voiceError.set(this.ts.t('messages.errAucunSon'));
       return;
     }
     this.voiceBlob.set(blob);
@@ -578,8 +578,8 @@ export class MessagesComponent implements OnInit, OnDestroy {
 
   async deleteMsg(id: string): Promise<void> {
     const ok = await this.confirmSvc.confirm({
-      title: 'Supprimer le message',
-      message: 'Supprimer définitivement ce message ?',
+      title: this.ts.t('messages.supprimerMessage'),
+      message: this.ts.t('messages.confirmSupprimer'),
       confirmLabel: 'Supprimer',
       type: 'danger',
     });

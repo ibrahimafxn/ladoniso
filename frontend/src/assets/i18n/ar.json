@@ -469,6 +469,7 @@
   "roles": {
     "enseignant": "المعلم/ة",
     "atsem": "ATSEM",
+    "surveillant": "مشرف البوابة",
     "directeur": "المدير/ة",
     "admin": "المسؤول",
     "parent": "ولي الأمر",
@@ -499,7 +500,16 @@
     "ecrireA": "مراسلة",
     "changerPhoto": "تغيير الصورة",
     "photoTropGrande": "الصورة كبيرة جدًا (5 ميغابايت بحد أقصى)",
-    "photoErreur": "فشل رفع الصورة"
+    "photoErreur": "فشل رفع الصورة",
+    "communaute": "المجتمع المدرسي",
+    "roles": {
+      "all": "كل الملفات",
+      "ELEVE": "التلاميذ",
+      "PARENT": "أولياء الأمور",
+      "ENSEIGNANT": "المعلمون",
+      "DIRECTEUR": "المديرون",
+      "ATSEM": "المساعدون التربويون"
+    }
   },
   "dashboard": {
     "title": "لوحة القيادة",
@@ -876,7 +886,71 @@
     "aucunUtilisateur": "لم يُعثر على مستخدمين",
     "parents": "الأولياء",
     "enseignants": "المعلمون",
-    "tousUtilisateurs": "جميع المستخدمين"
+    "tousUtilisateurs": "جميع المستخدمين",
+    "messagesEcole": "رسائل المدرسة",
+    "contactsAutorises": "جهات اتصال المدرسة المصرَّح بها",
+    "contactsRegle": "لا يمكنك المراسلة إلا مع جهات الاتصال المرتبطة بمتابعة طفلك المدرسية. لا إرسال حر إلى أولياء أمور أو تلاميذ أو حسابات إدارية عامة أخرى.",
+    "effacer": "مسح",
+    "messageVocal": "رسالة صوتية",
+    "enregistrer": "تسجيل",
+    "contacterEcole": "التواصل مع المدرسة",
+    "vocalEcoute": "تم الاستماع للرسالة",
+    "aEcouter": "للاستماع",
+    "errBoite": "تعذر تحميل صندوق الوارد.",
+    "errEnvoyes": "تعذر تحميل الرسائل المرسلة.",
+    "succesVocal": "تم إرسال الرسالة الصوتية.",
+    "succesEnvoye": "تم إرسال الرسالة.",
+    "errAucunSon": "لم يُسجَّل أي صوت.",
+    "confirmSupprimer": "حذف هذه الرسالة نهائيًا؟",
+    "envoyerVocal": "إرسال الرسالة الصوتية",
+    "envoyerMessage": "إرسال الرسالة",
+    "supprimerMessage": "حذف الرسالة",
+    "destModes": {
+      "PARENT": "أولياء الأمور",
+      "ENSEIGNANT": "المعلمون",
+      "tous": "كل المستخدمين"
+    },
+    "voiceCategories": {
+      "absence": {
+        "label": "غياب",
+        "subject": "غياب",
+        "fallback": "رسالة صوتية بخصوص غياب."
+      },
+      "devoir": {
+        "label": "واجب",
+        "subject": "الواجبات",
+        "fallback": "رسالة صوتية بخصوص الواجبات."
+      },
+      "reunion": {
+        "label": "اجتماع",
+        "subject": "اجتماع",
+        "fallback": "رسالة صوتية بخصوص اجتماع."
+      },
+      "cantine": {
+        "label": "المطعم",
+        "subject": "المطعم",
+        "fallback": "رسالة صوتية بخصوص المطعم."
+      },
+      "urgence": {
+        "label": "عاجل",
+        "subject": "عاجل",
+        "fallback": "رسالة صوتية عاجلة من المدرسة."
+      }
+    },
+    "groupes": {
+      "enseignant": {
+        "title": "المعلم",
+        "description": "لمتابعة القسم والواجبات والغيابات."
+      },
+      "direction": {
+        "title": "الإدارة",
+        "description": "للطلبات الإدارية أو الحالات الحساسة."
+      },
+      "vie_scolaire": {
+        "title": "الحياة المدرسية",
+        "description": "للمتابعة اليومية والمواظبة والتنظيم."
+      }
+    }
   },
   "agenda": {
     "title": "الجدول",
@@ -2687,6 +2761,7 @@
       "PARENT": "ولي أمر",
       "ENSEIGNANT": "معلم",
       "ATSEM": "مساعد تربوي",
+      "SURVEILLANT": "مشرف البوابة",
       "DIRECTEUR": "مدير",
       "ADMIN": "مسؤول"
     }
@@ -2945,6 +3020,322 @@
     "categories": {
       "stockage": "التخزين",
       "sous_traitant": "المعالج الفرعي"
+    }
+  },
+  "alertesPedagogiques": {
+    "analyse": "جارٍ التحليل…",
+    "aucunSignal": "لم يُكتشف أي مؤشر صعوبة في هذه الفترة.",
+    "voir": "عرض",
+    "legendeAttention": "انتباه · مؤشر واحد",
+    "legendeVigilance": "يقظة · مؤشران",
+    "legendeUrgence": "عاجل · 3 مؤشرات فأكثر",
+    "signaux": {
+      "non_evalue": "غير مُقيَّم",
+      "acquis_faibles": "مكتسبات < 40%",
+      "absences": "≥ 3 غيابات / شهر",
+      "decrochage": "تسرب مُبلَّغ عنه"
+    }
+  },
+  "radarClasse": {
+    "chargement": "جارٍ تحميل الرادار…",
+    "pasAssezDomaines": "لا توجد مجالات مُقيَّمة كافية لعرض الرادار.",
+    "ajoutezAcquis": "أضف مكتسبات بمجالات لتصوّر تقدم القسم.",
+    "moyenneClasse": "معدل القسم",
+    "moyClasse": "معدل القسم",
+    "aria": "رادار كفاءات القسم",
+    "enCours": "قيد الاكتساب",
+    "aRenforcer": "يحتاج تعزيزًا"
+  },
+  "parentAi": {
+    "aidePour": "مساعدة لـ",
+    "objectifAria": "هدف مساعد الذكاء الاصطناعي",
+    "maison": "المنزل",
+    "septJours": "7 أيام",
+    "demanderConseil": "طلب نصيحة",
+    "aSurveiller": "للمتابعة",
+    "erreur": "تعذر إنشاء النصيحة. حاول مرة أخرى بعد قليل.",
+    "iaActive": "مساعدة الذكاء الاصطناعي مفعّلة",
+    "conseilPret": "نصيحة Doniso جاهزة."
+  },
+  "abonnementConfirmation": {
+    "verification": "جارٍ التحقق من الدفع…",
+    "confirme": "تم تأكيد الدفع!",
+    "actifJusquau": "اشتراكك نشط حتى",
+    "emailEnvoye": "تم إرسال بريد تأكيد مع فاتورتك.",
+    "allerDashboard": "الذهاب إلى لوحة القيادة",
+    "enCours": "الدفع قيد المعالجة",
+    "enCoursTexte": "دفعتك قيد التحقق. قد يستغرق ذلك بضع دقائق.",
+    "emailActivation": "ستتلقى بريدًا بمجرد تفعيل اشتراكك.",
+    "retourDashboard": "العودة إلى لوحة القيادة",
+    "erreurVerif": "تعذر التحقق من حالة دفعتك.",
+    "retourAbonnement": "العودة إلى الاشتراك"
+  },
+  "institutionnel": {
+    "portail": "البوابة المؤسسية",
+    "directionDefaut": "مديرية MENET-FP",
+    "chargementProfil": "جارٍ تحميل الملف المؤسسي...",
+    "compteDemo": "حساب تجريبي",
+    "chargementIndicateurs": "جارٍ تحميل المؤشرات...",
+    "perimetre": "النطاق",
+    "nationalAgrege": "المجموع الوطني",
+    "indicateursAria": "مؤشرات الأداء",
+    "priorites": "الأولويات",
+    "decisions": "القرارات",
+    "rapports": "التقارير",
+    "gardeFous": "الضمانات",
+    "institution": "المؤسسة"
+  },
+  "postDuJour": {
+    "titre": "صورة اليوم",
+    "publiee": "منشورة",
+    "aPublier": "للنشر",
+    "remplacer": "استبدال",
+    "confirmer": "تأكيد؟",
+    "cliquezAjouter": "انقر لإضافة صورة اليوم",
+    "formats": "JPEG، PNG، WebP — 10 م.ب كحد أقصى",
+    "previsualisation": "معاينة",
+    "legendePlaceholder": "تعليق (مثال: ورشة رسم 🎨)",
+    "publication": "جارٍ النشر…",
+    "aucunePhoto": "لم تُنشر أي صورة اليوم.",
+    "succesPublie": "تم نشر صورة اليوم!",
+    "erreurPublier": "تعذر نشر المنشور.",
+    "succesSupprime": "تم حذف المنشور.",
+    "erreurSupprimer": "تعذر حذف المنشور."
+  },
+  "notificationSettings": {
+    "sousTitre": "اختر ما يُطلق الإشعارات",
+    "pushAria": "الإشعارات الفورية على هذا الهاتف",
+    "ceTelephone": "هذا الهاتف",
+    "pushTexte": "استقبل الغيابات والرسائل والرسائل الصوتية والدعم المنزلي حتى عندما لا يكون Doniso مفتوحًا.",
+    "activation": "جارٍ التفعيل...",
+    "activerTelephone": "التفعيل على هذا الهاتف",
+    "desactiverAppareil": "تعطيل هذا الجهاز",
+    "categoriesAria": "تفضيلات الإشعارات",
+    "categories": "الفئات",
+    "autoSave": "تُحفظ التغييرات تلقائيًا.",
+    "errPrefs": "التفضيلات غير متوفرة.",
+    "errModif": "لم يُحفظ التغيير.",
+    "pushDesactivees": "تم تعطيل الإشعارات على هذا الجهاز.",
+    "errDesactivation": "تعذر التعطيل حاليًا.",
+    "pushStatuts": {
+      "granted": "مفعّلة على هذا الجهاز",
+      "denied": "محجوبة من الهاتف",
+      "default": "غير مفعّلة",
+      "unsupported": "غير مدعومة على هذا الجهاز"
+    },
+    "items": {
+      "presence": {
+        "label": "الحضور",
+        "detail": "الوصول والمغادرة وتسجيل اليوم"
+      },
+      "absence": {
+        "label": "الغيابات",
+        "detail": "غياب أو تأخر تُبلغ عنه المدرسة"
+      },
+      "photo": {
+        "label": "الصور",
+        "detail": "صورة أو فيديو جديد"
+      },
+      "message": {
+        "label": "الرسائل",
+        "detail": "رسالة واردة من المدرسة"
+      },
+      "evenement": {
+        "label": "الأحداث",
+        "detail": "تذكير أو إضافة إلى المفكرة"
+      },
+      "devoir": {
+        "label": "الواجبات",
+        "detail": "نشاط يُنجز في المنزل"
+      }
+    }
+  },
+  "ews": {
+    "eyebrow": "النجاح المدرسي — إنذار مبكر",
+    "titre": "التسرب: إنذار مبكر",
+    "sousTitre1": "رصد التلاميذ المعرضين لخطر التسرب، من التعليم ما قبل المدرسي إلى الثانوي، انطلاقًا من المؤشرات اليومية (الغيابات، النتائج، الرسوم غير المسددة، الهشاشة). كل تنبيه",
+    "explicable": "قابل للتفسير",
+    "sousTitre2": " ويبقى أداة دعم للقرار — الإدارة تصادق على المرافقة.",
+    "sansAlerte": "بدون تنبيه",
+    "risque": "الخطر",
+    "eleve": "مرتفع",
+    "cycle": "الطور",
+    "dobTitle": "إبلاغ ثانوي مجهول الهوية لـ DOB Connect",
+    "exportDob": "تصدير إلى DOB Connect",
+    "aucunEleveFiltre": "لا يوجد تلميذ يطابق هذا المرشح.",
+    "noteIa": "نموذج قابل للتفسير وحتمي — موثَّق في سجل الذكاء الاصطناعي (US-SEC-05). يغطي جميع الأطوار، بينما يغطي DOB Connect الثانوي فقط. لا يوجد قرار آلي: الإدارة هي صاحبة القرار.",
+    "aucuneDonnee": "لا توجد بيانات للعرض.",
+    "erreur": "تعذر تحميل بيانات الإنذار المبكر.",
+    "erreurExport": "فشل التصدير إلى DOB Connect.",
+    "risques": {
+      "eleve": "خطر مرتفع",
+      "surveille": "للمتابعة",
+      "aucun": "لا شيء"
+    }
+  },
+  "alertesReseau": {
+    "eyebrow": "مركز الرصد — كشف الشذوذات",
+    "titre": "تنبيهات الشبكة",
+    "sousTitre": "كشف تلقائي للحالات الحرجة عبر جميع المؤسسات المتصلة: فترات تجريبية منتهية، إعداد متوقف، اكتظاظ، أداء ضعيف، تحصيل غير كافٍ.",
+    "critiques": "حرجة",
+    "avertissements": "تحذيرات",
+    "informations": "معلومات",
+    "totalAnomalies": "مجموع الشذوذات",
+    "actives": "نشطة",
+    "acquittees": "مُقرّ بها",
+    "resolues": "محلولة",
+    "ignorees": "متجاهَلة",
+    "masquerTraitees": "إخفاء المحلولة / المتجاهَلة",
+    "toutesCategories": "كل الفئات",
+    "anomaliesAffichees": "شذوذ معروض",
+    "toutAfficher": "عرض الكل",
+    "acquitter": "الإقرار",
+    "resoudre": "حل",
+    "marquerResolue": "وضع علامة محلولة",
+    "rouvrir": "إعادة الفتح",
+    "analyseGeneree": "تم إنشاء التحليل في",
+    "analyseEnCours": "جارٍ تحليل الشبكة…",
+    "categorie": "الفئة",
+    "severite": "الخطورة",
+    "active": "نشط",
+    "traiteesMasquees": "المحلولة / المتجاهَلة مخفية",
+    "promptNote": "ملاحظة الحل (اختياري):",
+    "errAction": "تعذر تنفيذ الإجراء.",
+    "errReouverture": "تعذرت إعادة الفتح.",
+    "categories": {
+      "saas": "دورة الحياة",
+      "pedagogique": "البيداغوجيا",
+      "couverture": "التغطية",
+      "financier": "المالية",
+      "absenteisme": "التغيب"
+    },
+    "severites": {
+      "critique": "حرج",
+      "avertissement": "تحذير",
+      "info": "معلومة"
+    },
+    "statuts": {
+      "acquittee": "مُقرّ بها",
+      "resolue": "محلولة",
+      "ignoree": "متجاهَلة"
+    }
+  },
+  "referentielTerritorial": {
+    "eyebrow": "واجهة المصمم — المرجع الترابي",
+    "sousTitre": "التسلسل الإداري MENA ← DRENA ← IEPP ← المدرسة. كل IEPP مرتبط بـ DRENA — هذا الرابط هو ما يضمن اتساق ارتباط المؤسسات.",
+    "nouvelleDrena": "DRENA جديدة",
+    "phDrenaCode": "مثال: DRENA-ABJ-1",
+    "phDrenaNom": "مثال: أبيدجان 1",
+    "villeSiege": "مدينة المقر",
+    "phVille": "مثال: بلاتو",
+    "regionDistrict": "الجهة أو المقاطعة الإدارية",
+    "phTerritoire": "مثال: مقاطعة أبيدجان المستقلة",
+    "creerDrena": "إنشاء DRENA",
+    "chargement": "جارٍ تحميل المرجع…",
+    "aucuneDrena": "لا توجد DRENA. أنشئ واحدة، أو نفّذ",
+    "territoireNonRenseigne": "الإقليم غير محدد",
+    "delcOfficiel": "DELC رسمي",
+    "aucunIepp": "لا يوجد IEPP مرتبط بهذه DRENA.",
+    "phIeppCode": "الرمز (مثال: IEPP-ABJ-1-ADJAME-220-LOGEMENTS)",
+    "phIeppNom": "اسم IEPP",
+    "ajouterIepp": "إضافة IEPP",
+    "errChargement": "تعذر تحميل المرجع.",
+    "errDrenaObligatoire": "رمز واسم DRENA إلزاميان.",
+    "drenaCreee1": "DRENA",
+    "drenaCreee2": "أُنشئت.",
+    "errCreationDrena": "تعذر إنشاء DRENA.",
+    "confirmSupprDrena": "حذف DRENA",
+    "drenaSupprimee": "تم حذف DRENA.",
+    "errIeppObligatoire": "رمز واسم IEPP إلزاميان.",
+    "ieppCree": "أُنشئ.",
+    "errCreationIepp": "تعذر إنشاء IEPP.",
+    "confirmSupprIepp": "حذف IEPP",
+    "ieppSupprime": "تم حذف IEPP.",
+    "errSuppression": "تعذر الحذف."
+  },
+  "locaux": {
+    "kicker": "إدخال بيانات المؤسسة",
+    "titre": "المرافق والبنى التحتية",
+    "sousTitre": "سجّل كل مرفق ومعداته وحالته العامة. يمكن للملء المسبق إنشاء القاعات انطلاقًا من الأقسام المفتوحة.",
+    "preremplir": "ملء القاعات مسبقًا",
+    "preremplirCourt": "ملء مسبق",
+    "nouveauLocal": "مرفق جديد",
+    "locaux": "المرافق",
+    "sallesClasse": "قاعات الدرس",
+    "sanitaires": "المرافق الصحية",
+    "degrades": "متدهورة",
+    "besoinsUrgents": "احتياجات عاجلة",
+    "recherchePlaceholder": "ابحث عن مرفق أو موقع أو تعليق",
+    "tousTypes": "كل الأنواع",
+    "tousEtats": "كل الحالات",
+    "nomLocal": "اسم المرفق",
+    "sousType": "النوع الفرعي",
+    "usage": "الاستعمال",
+    "capacite": "السعة",
+    "superficie": "المساحة م²",
+    "niveauUrgence": "مستوى الاستعجال",
+    "besoinUrgentRemonter": "حاجة عاجلة للتصعيد",
+    "site": "الموقع",
+    "photos": "صور داعمة",
+    "photosPlaceholder": "رابط أو مرجع صورة في كل سطر",
+    "commentaires": "التعليقات",
+    "equipements": "المعدات",
+    "listeParLocal": "القائمة حسب المرفق",
+    "ajouterEquipement": "إضافة معدات",
+    "qte": "الكمية",
+    "chargement": "جارٍ تحميل المرافق…",
+    "aucunLocal": "لم يُعثر على أي مرفق.",
+    "creerPremier": "إنشاء أول مرفق",
+    "besoinSignale": "حاجة عاجلة مُبلَّغ عنها إلى DREN / جهة الوصاية.",
+    "aucunEquipement": "لا توجد معدات مصرَّح بها.",
+    "retourPilotage": "العودة إلى القيادة",
+    "modifierLocal": "تعديل المرفق",
+    "creerLocal": "إنشاء المرفق",
+    "confirmModifier": "حفظ تعديلات",
+    "confirmCreer": "إنشاء المرفق",
+    "valider": "تأكيد",
+    "succesModifie": "تم تعديل المرفق.",
+    "succesCree": "تم إنشاء المرفق.",
+    "errEnregistrement": "تعذر الحفظ.",
+    "succesSupprime": "تم حذف المرفق.",
+    "errSuppression": "تعذر الحذف.",
+    "confirmPreremplir": "إنشاء قاعات الدرس الناقصة تلقائيًا انطلاقًا من الأقسام الموجودة؟",
+    "sallesPreremplies": "قاعة درس تم ملؤها مسبقًا من الأقسام.",
+    "sallesExistent": "جميع قاعات الدرس موجودة بالفعل.",
+    "errPreremplissage": "تعذر الملء المسبق.",
+    "types": {
+      "salle_classe": "قاعة درس",
+      "bureau": "مكتب",
+      "cantine": "مطعم",
+      "infirmerie": "عيادة",
+      "salle_repos": "قاعة راحة",
+      "bloc_sanitaire": "مرافق صحية",
+      "cour": "ساحة",
+      "bibliotheque": "مكتبة",
+      "salle_sport": "قاعة رياضة",
+      "autre": "أخرى"
+    },
+    "sousTypes": {
+      "dur": "صلب",
+      "semi_dur": "شبه صلب",
+      "prefabrique": "جاهز"
+    },
+    "usages": {
+      "pedagogique": "تربوي",
+      "administratif": "إداري",
+      "sanitaire": "صحي",
+      "autre": "أخرى"
+    },
+    "etats": {
+      "bon": "جيد",
+      "acceptable": "متوسط",
+      "degrade": "سيئ"
+    },
+    "urgences": {
+      "normal": "عادي",
+      "a_surveiller": "للمتابعة",
+      "urgent": "عاجل",
+      "critique": "حرج"
     }
   }
 }

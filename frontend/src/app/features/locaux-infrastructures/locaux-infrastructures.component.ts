@@ -15,6 +15,7 @@ import {
 } from '../../core/services/facilities-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { smartFilter } from '../../shared/utils/smart-filter';
+import { TranslationService } from '../../core/services/translation.service';
 
 interface EquipementDraft {
   nom: string;
@@ -102,6 +103,7 @@ const URGENCE_OPTIONS: Array<{ value: NiveauUrgenceInfrastructure; label: string
   styleUrls: ['./locaux-infrastructures.component.scss'],
 })
 export class LocauxInfrastructuresComponent {
+  readonly ts = inject(TranslationService);
   private auth = inject(AuthService);
   private facilitiesApi = inject(FacilitiesApiService);
   private sectionsApi = inject(SectionsApiService);
@@ -180,26 +182,33 @@ export class LocauxInfrastructuresComponent {
       });
   }
 
+  /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
+  }
+
   typeLabel(type: TypeLocal): string {
-    return TYPE_LABELS[type] ?? type;
+    return this.tOr(`locaux.types.${type}`, TYPE_LABELS[type] ?? type);
   }
 
   sousTypeLabel(value?: SousTypeLocal | null): string {
-    if (!value) return 'Dur';
-    return SOUS_TYPE_LABELS[value] ?? value;
+    const v = value ?? 'dur';
+    return this.tOr(`locaux.sousTypes.${v}`, SOUS_TYPE_LABELS[v] ?? v);
   }
 
   usageLabel(value?: UsageLocal | null): string {
-    if (!value) return 'Autre';
-    return USAGE_LABELS[value] ?? value;
+    const v = value ?? 'autre';
+    return this.tOr(`locaux.usages.${v}`, USAGE_LABELS[v] ?? v);
   }
 
   etatLabel(value: EtatLocal): string {
-    return ETAT_LABELS[value] ?? value;
+    return this.tOr(`locaux.etats.${value}`, ETAT_LABELS[value] ?? value);
   }
 
   urgenceLabel(value?: NiveauUrgenceInfrastructure | null): string {
-    return value ? (URGENCE_LABELS[value] ?? value) : URGENCE_LABELS.normal;
+    const v = value ?? 'normal';
+    return this.tOr(`locaux.urgences.${v}`, URGENCE_LABELS[v] ?? v);
   }
 
   openCreate(type: TypeLocal = 'salle_classe'): void {
@@ -313,14 +322,16 @@ export class LocauxInfrastructuresComponent {
       equipementsDetails: equipements,
     };
 
-    const title = this.editingId() ? 'Modifier le local' : 'Créer le local';
+    const title = this.editingId()
+      ? this.ts.t('locaux.modifierLocal')
+      : this.ts.t('locaux.creerLocal');
     const message = this.editingId()
-      ? `Enregistrer les modifications de ${payload.nom} ?`
-      : `Créer le local ${payload.nom} ?`;
+      ? `${this.ts.t('locaux.confirmModifier')} ${payload.nom} ?`
+      : `${this.ts.t('locaux.confirmCreer')} ${payload.nom} ?`;
     const ok = await this.confirmSvc.confirm({
       title,
       message,
-      confirmLabel: 'Valider',
+      confirmLabel: this.ts.t('locaux.valider'),
     });
     if (!ok) return;
 
@@ -334,14 +345,18 @@ export class LocauxInfrastructuresComponent {
 
     request.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {
-        this.success.set(this.editingId() ? 'Local modifié.' : 'Local créé.');
+        this.success.set(
+          this.editingId() ? this.ts.t('locaux.succesModifie') : this.ts.t('locaux.succesCree'),
+        );
         this.cancelForm();
         this.loadAll();
       },
       error: (err) => {
         const message = err?.error?.message;
         this.error.set(
-          Array.isArray(message) ? message.join(' · ') : (message ?? 'Enregistrement impossible.'),
+          Array.isArray(message)
+            ? message.join(' · ')
+            : (message ?? this.ts.t('locaux.errEnregistrement')),
         );
       },
     });
@@ -364,20 +379,19 @@ export class LocauxInfrastructuresComponent {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
-          this.success.set('Local supprimé.');
+          this.success.set(this.ts.t('locaux.succesSupprime'));
           if (this.editingId() === item._id) this.cancelForm();
           this.loadAll();
         },
-        error: () => this.error.set('Suppression impossible.'),
+        error: () => this.error.set(this.ts.t('locaux.errSuppression')),
       });
   }
 
   async prefillFromSections(): Promise<void> {
     const ok = await this.confirmSvc.confirm({
-      title: 'Préremplir les classes',
-      message:
-        'Créer automatiquement les salles de classe manquantes à partir des sections existantes ?',
-      confirmLabel: 'Préremplir',
+      title: this.ts.t('locaux.preremplir'),
+      message: this.ts.t('locaux.confirmPreremplir'),
+      confirmLabel: this.ts.t('locaux.preremplirCourt'),
     });
     if (!ok) return;
 
@@ -425,12 +439,12 @@ export class LocauxInfrastructuresComponent {
 
       this.success.set(
         toCreate.length > 0
-          ? `${toCreate.length} salle(s) de classe préremplie(s) depuis les sections.`
-          : 'Toutes les salles de classe existent déjà.',
+          ? `${toCreate.length} ${this.ts.t('locaux.sallesPreremplies')}`
+          : this.ts.t('locaux.sallesExistent'),
       );
       this.loadAll();
     } catch {
-      this.error.set('Préremplissage impossible.');
+      this.error.set(this.ts.t('locaux.errPreremplissage'));
     } finally {
       this.saving.set(false);
     }

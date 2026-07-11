@@ -1,18 +1,16 @@
 <div class="page ews">
   <header class="hero premium-page-header" data-page-icon="⚠️">
     <div class="hero-content">
-      <span class="eyebrow">RÉUSSITE SCOLAIRE — ALERTE PRÉCOCE</span>
-      <h1>Décrochage : alerte précoce</h1>
+      <span class="eyebrow">{{ ts.t('ews.eyebrow') }}</span>
+      <h1>{{ ts.t('ews.titre') }}</h1>
       <p class="sous-titre">
-        Repérage des élèves à risque de décrochage, du préscolaire au lycée, à partir des signaux
-        quotidiens (absences, résultats, impayés, vulnérabilités). Chaque alerte est
-        <strong>explicable</strong> et reste une aide à la décision — la direction valide
-        l'accompagnement.
+        {{ ts.t('ews.sousTitre1') }} <strong>{{ ts.t('ews.explicable') }}</strong
+        >{{ ts.t('ews.sousTitre2') }}
       </p>
     </div>
     <div class="hero-controls">
       <label>
-        Année scolaire
+        {{ ts.t('bulletin.anneeScolaireLabel') }}
         <input
           type="text"
           [ngModel]="anneeScol()"
@@ -34,40 +32,40 @@
     <section class="tiles">
       <div class="tile risk-eleve">
         <span class="val">{{ d.resume.eleve }}</span>
-        <span class="lib">Risque élevé</span>
+        <span class="lib">{{ ts.t('ews.risques.eleve') }}</span>
       </div>
       <div class="tile risk-surveille">
         <span class="val">{{ d.resume.surveille }}</span>
-        <span class="lib">À surveiller</span>
+        <span class="lib">{{ ts.t('ews.risques.surveille') }}</span>
       </div>
       <div class="tile risk-aucun">
         <span class="val">{{ d.resume.aucun }}</span>
-        <span class="lib">Sans alerte</span>
+        <span class="lib">{{ ts.t('ews.sansAlerte') }}</span>
       </div>
       <div class="tile neutre">
         <span class="val">{{ d.meta.nbEleves }}</span>
-        <span class="lib">Élèves évalués</span>
+        <span class="lib">{{ ts.t('acquis.elevesEvalues') }}</span>
       </div>
     </section>
 
     <section class="filtres">
       <div class="seg">
-        <span class="seg-lbl">Risque</span>
+        <span class="seg-lbl">{{ ts.t('ews.risque') }}</span>
         <button [class.on]="filtreRisque() === 'tous'" (click)="filtreRisque.set('tous')">
-          Tous
+          {{ ts.t('frais.filtreTous') }}
         </button>
         <button [class.on]="filtreRisque() === 'eleve'" (click)="filtreRisque.set('eleve')">
-          Élevé
+          {{ ts.t('ews.eleve') }}
         </button>
         <button [class.on]="filtreRisque() === 'surveille'" (click)="filtreRisque.set('surveille')">
-          À surveiller
+          {{ ts.t('ews.risques.surveille') }}
         </button>
       </div>
       @if (cyclesDisponibles().length > 1) {
         <div class="seg">
-          <span class="seg-lbl">Cycle</span>
+          <span class="seg-lbl">{{ ts.t('ews.cycle') }}</span>
           <button [class.on]="filtreCycle() === 'tous'" (click)="filtreCycle.set('tous')">
-            Tous
+            {{ ts.t('frais.filtreTous') }}
           </button>
           @for (c of cyclesDisponibles(); track c) {
             <button [class.on]="filtreCycle() === c" (click)="filtreCycle.set(c)">
@@ -80,15 +78,15 @@
         class="dob"
         (click)="exporterDobConnect()"
         [disabled]="exporting()"
-        title="Signalement secondaire pseudonymisé pour DOB Connect"
+        [title]="ts.t('ews.dobTitle')"
       >
-        {{ exporting() ? 'Export…' : '↗ Export DOB Connect' }}
+        {{ exporting() ? ts.t('mesDroits.exportEnCours') : '↗ ' + ts.t('ews.exportDob') }}
       </button>
     </section>
 
     <section class="liste">
       @if (elevesFiltres().length === 0) {
-        <div class="empty">Aucun élève ne correspond à ce filtre.</div>
+        <div class="empty">{{ ts.t('ews.aucunEleveFiltre') }}</div>
       } @else {
         @for (e of elevesFiltres(); track e.eleveId) {
           <article class="carte" [ngClass]="risqueClasse(e.niveauRisque)">
@@ -98,7 +96,7 @@
                 <span class="cycle">{{ cycleNom(e.cycle) }}</span>
               </div>
               <div class="score-bloc">
-                <span class="badge">{{ risqueLabel[e.niveauRisque] }}</span>
+                <span class="badge">{{ risqueLabel(e.niveauRisque) }}</span>
                 <span class="score">{{ e.score }}<small>/100</small></span>
               </div>
             </div>
@@ -118,12 +116,8 @@
       }
     </section>
 
-    <footer class="note-ia">
-      🛡️ Modèle explicable, déterministe — documenté au registre IA (US-SEC-05). Couvre tous les
-      cycles, là où DOB Connect ne couvre que le secondaire. Aucune décision automatisée : la
-      direction reste décisionnaire.
-    </footer>
+    <footer class="note-ia">🛡️ {{ ts.t('ews.noteIa') }}</footer>
   } @else if (!loading() && !error()) {
-    <div class="empty">Aucune donnée à afficher.</div>
+    <div class="empty">{{ ts.t('ews.aucuneDonnee') }}</div>
   }
 </div>

@@ -1,11 +1,11 @@
 <div class="pdj-widget">
   <!-- En-tête ─────────────────────────────────────────────────────────── -->
   <div class="pdj-header">
-    <span class="pdj-title">📸 Photo du jour</span>
+    <span class="pdj-title">📸 {{ ts.t('postDuJour.titre') }}</span>
     @if (postDuJour()) {
-      <span class="pdj-badge pdj-badge--ok">✓ Publiée</span>
+      <span class="pdj-badge pdj-badge--ok">✓ {{ ts.t('postDuJour.publiee') }}</span>
     } @else if (!readonly) {
-      <span class="pdj-badge pdj-badge--empty">À publier</span>
+      <span class="pdj-badge pdj-badge--empty">{{ ts.t('postDuJour.aPublier') }}</span>
     }
   </div>
 
@@ -27,7 +27,9 @@
 
       @if (!readonly) {
         <div class="pdj-actions">
-          <label class="pdj-btn pdj-btn--secondary" for="pdj-file-replace"> 🔄 Remplacer </label>
+          <label class="pdj-btn pdj-btn--secondary" for="pdj-file-replace">
+            🔄 {{ ts.t('postDuJour.remplacer') }}
+          </label>
           <input
             id="pdj-file-replace"
             type="file"
@@ -42,17 +44,19 @@
               (click)="confirmDel.set(true)"
               type="button"
             >
-              🗑️ Supprimer
+              🗑️ {{ ts.t('common.delete') }}
             </button>
           } @else {
-            <span class="pdj-confirm-text">Confirmer ?</span>
-            <button class="pdj-btn pdj-btn--danger" (click)="supprimer()" type="button">Oui</button>
+            <span class="pdj-confirm-text">{{ ts.t('postDuJour.confirmer') }}</span>
+            <button class="pdj-btn pdj-btn--danger" (click)="supprimer()" type="button">
+              {{ ts.t('suiviJournalier.oui') }}
+            </button>
             <button
               class="pdj-btn pdj-btn--secondary"
               (click)="confirmDel.set(false)"
               type="button"
             >
-              Non
+              {{ ts.t('suiviJournalier.non') }}
             </button>
           }
         </div>
@@ -63,8 +67,8 @@
     @if (!postDuJour() && !preview() && !readonly) {
       <label class="pdj-dropzone" for="pdj-file-new">
         <div class="pdj-dropzone-icon">📷</div>
-        <div class="pdj-dropzone-text">Cliquez pour ajouter la photo du jour</div>
-        <div class="pdj-dropzone-sub">JPEG, PNG, WebP — max 10 Mo</div>
+        <div class="pdj-dropzone-text">{{ ts.t('postDuJour.cliquezAjouter') }}</div>
+        <div class="pdj-dropzone-sub">{{ ts.t('postDuJour.formats') }}</div>
       </label>
       <input
         id="pdj-file-new"
@@ -78,14 +82,18 @@
     <!-- Prévisualisation avant envoi ─────────────────────────────────── -->
     @if (preview()) {
       <div class="pdj-preview-wrap">
-        <img [src]="preview()!" alt="Prévisualisation" class="pdj-photo pdj-photo--preview" />
+        <img
+          [src]="preview()!"
+          [alt]="ts.t('postDuJour.previsualisation')"
+          class="pdj-photo pdj-photo--preview"
+        />
         <div class="pdj-legend-row">
           <input
             class="pdj-legend-input"
             type="text"
             [value]="legende()"
             (input)="legende.set($any($event.target).value)"
-            placeholder="Légende (ex : Atelier peinture 🎨)"
+            [placeholder]="ts.t('postDuJour.legendePlaceholder')"
           />
         </div>
         <div class="pdj-actions">
@@ -95,7 +103,9 @@
             [disabled]="uploading()"
             type="button"
           >
-            {{ uploading() ? '⏳ Publication…' : '📤 Publier' }}
+            {{
+              uploading() ? '⏳ ' + ts.t('postDuJour.publication') : '📤 ' + ts.t('cantine.publier')
+            }}
           </button>
           <button
             class="pdj-btn pdj-btn--secondary"
@@ -103,7 +113,7 @@
             [disabled]="uploading()"
             type="button"
           >
-            Annuler
+            {{ ts.t('common.cancel') }}
           </button>
         </div>
       </div>
@@ -112,7 +122,7 @@
     <!-- Mode lecture seule, pas de post aujourd'hui ──────────────────── -->
     @if (readonly && !postDuJour() && !loading()) {
       <div class="pdj-empty-readonly">
-        <span>Aucune photo publiée aujourd'hui.</span>
+        <span>{{ ts.t('postDuJour.aucunePhoto') }}</span>
       </div>
     }
   }

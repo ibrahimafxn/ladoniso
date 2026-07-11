@@ -10,6 +10,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { AcquisApiService, RadarSectionData } from '../../core/services/acquis-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
+import { TranslationService } from '../../core/services/translation.service';
 
 interface AxisConfig {
   domaine: string;
@@ -49,6 +50,7 @@ const LABEL_PADDING = 26;
   styleUrls: ['./radar-classe.component.scss'],
 })
 export class RadarClasseComponent implements OnChanges {
+  readonly ts = inject(TranslationService);
   @Input() sectionId?: string;
   @Input() periode: string = currentSchoolYear();
 

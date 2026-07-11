@@ -15,6 +15,7 @@ import { AcquisApiService, SyntheseSection } from '../../core/services/acquis-ap
 import { PresencesApiService } from '../../core/services/presences-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
+import { TranslationService } from '../../core/services/translation.service';
 
 export type NiveauAlerte = 'attention' | 'vigilance' | 'urgence';
 
@@ -54,6 +55,7 @@ function toNiveau(count: number): NiveauAlerte {
   styleUrls: ['./alertes-pedagogiques.component.scss'],
 })
 export class AlertesPedagogiquesComponent implements OnChanges {
+  readonly ts = inject(TranslationService);
   @Input() sectionId?: string;
   @Input() periode: string = currentSchoolYear();
 
@@ -97,7 +99,11 @@ export class AlertesPedagogiquesComponent implements OnChanges {
       .sort((a, b) => b.signaux.length - a.signaux.length || a.pct - b.pct);
   });
 
-  readonly signalLabels = SIGNAL_LABELS;
+  signalLabel(code: SignalCode): string {
+    const key = `alertesPedagogiques.signaux.${code}`;
+    const label = this.ts.t(key);
+    return label === key ? SIGNAL_LABELS[code] : label;
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['sectionId'] || changes['periode']) {

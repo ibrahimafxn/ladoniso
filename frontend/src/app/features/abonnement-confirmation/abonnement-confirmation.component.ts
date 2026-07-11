@@ -2,6 +2,7 @@ import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { SubscriptionsApiService } from '../../core/services/subscriptions-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 const POLL_INTERVAL_MS = 2_500;
 const POLL_MAX_ATTEMPTS = 6;
@@ -14,6 +15,7 @@ const POLL_MAX_ATTEMPTS = 6;
   styleUrls: ['./abonnement-confirmation.component.scss'],
 })
 export class AbonnementConfirmationComponent implements OnInit, OnDestroy {
+  readonly ts = inject(TranslationService);
   private readonly router = inject(Router);
   private readonly api = inject(SubscriptionsApiService);
 
@@ -62,7 +64,8 @@ export class AbonnementConfirmationComponent implements OnInit, OnDestroy {
 
   formatDate(d: string | null): string {
     if (!d) return '—';
-    return new Date(d).toLocaleDateString('fr-FR', {
+    const locale = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
+    return new Date(d).toLocaleDateString(locale, {
       day: '2-digit',
       month: 'long',
       year: 'numeric',

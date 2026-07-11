@@ -10,6 +10,8 @@ import {
 import { NotificationsRealtimeService } from '../../core/services/notifications-realtime.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { PushNotificationsService } from '../../core/services/push-notifications.service';
+import { TranslationService } from '../../core/services/translation.service';
+import { translationStub } from '../../../testing/translation-stub';
 
 const SETTINGS: NotificationSettings = {
   presence: true,
@@ -46,6 +48,7 @@ describe('NotificationSettingsComponent', () => {
     await TestBed.configureTestingModule({
       imports: [NotificationSettingsComponent],
       providers: [
+        { provide: TranslationService, useValue: translationStub() },
         { provide: NotificationsApiService, useValue: api },
         {
           provide: NotificationsRealtimeService,

@@ -1,16 +1,16 @@
 <main class="inst-page">
   <header class="inst-hero">
-    <span class="inst-kicker">Portail institutionnel</span>
-    <h1>{{ home()?.profile?.nom || 'Direction MENET-FP' }}</h1>
-    <p>{{ home()?.profile?.missionSynthese || 'Chargement du profil institutionnel...' }}</p>
+    <span class="inst-kicker">{{ ts.t('institutionnel.portail') }}</span>
+    <h1>{{ home()?.profile?.nom || ts.t('institutionnel.directionDefaut') }}</h1>
+    <p>{{ home()?.profile?.missionSynthese || ts.t('institutionnel.chargementProfil') }}</p>
     @if (auth.currentUser()?.isDemo) {
-      <strong class="inst-demo">Compte de démonstration</strong>
+      <strong class="inst-demo">{{ ts.t('institutionnel.compteDemo') }}</strong>
     }
   </header>
 
   <section class="inst-content">
     @if (loading()) {
-      <div class="inst-empty">Chargement des indicateurs...</div>
+      <div class="inst-empty">{{ ts.t('institutionnel.chargementIndicateurs') }}</div>
     } @else if (error()) {
       <div class="inst-error">{{ error() }}</div>
     } @else if (home(); as data) {
@@ -21,15 +21,17 @@
           <p>{{ data.workspace.sousTitre }}</p>
         </div>
         <div class="inst-scope">
-          <span>Périmètre</span>
+          <span>{{ ts.t('institutionnel.perimetre') }}</span>
           <strong>{{
             data.scope.region ||
-              (data.scope.type === 'central' ? 'National agrégé' : data.scope.type)
+              (data.scope.type === 'central'
+                ? ts.t('institutionnel.nationalAgrege')
+                : data.scope.type)
           }}</strong>
         </div>
       </section>
 
-      <section class="inst-kpis" aria-label="Indicateurs métier">
+      <section class="inst-kpis" [attr.aria-label]="ts.t('institutionnel.indicateursAria')">
         @for (kpi of data.kpis; track kpi.key) {
           <article [class]="'tone-' + kpi.tone">
             <span>{{ kpi.label }}</span>
@@ -41,7 +43,7 @@
 
       <section class="inst-director-grid">
         <article>
-          <h2>Priorités</h2>
+          <h2>{{ ts.t('institutionnel.priorites') }}</h2>
           <ul>
             @for (item of data.workspace.priorites; track item) {
               <li>{{ item }}</li>
@@ -49,7 +51,7 @@
           </ul>
         </article>
         <article>
-          <h2>Décisions</h2>
+          <h2>{{ ts.t('institutionnel.decisions') }}</h2>
           <ul>
             @for (item of data.workspace.decisions; track item) {
               <li>{{ item }}</li>
@@ -57,7 +59,7 @@
           </ul>
         </article>
         <article>
-          <h2>Rapports</h2>
+          <h2>{{ ts.t('institutionnel.rapports') }}</h2>
           <ul>
             @for (item of data.workspace.rapports; track item) {
               <li>{{ item }}</li>
@@ -85,7 +87,7 @@
       </section>
 
       <section class="inst-guardrails">
-        <h2>Garde-fous</h2>
+        <h2>{{ ts.t('institutionnel.gardeFous') }}</h2>
         <ul>
           @for (item of data.gardeFous; track item) {
             <li>{{ item }}</li>

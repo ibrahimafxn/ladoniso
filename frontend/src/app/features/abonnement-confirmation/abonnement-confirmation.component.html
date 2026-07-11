@@ -2,31 +2,34 @@
   @if (statut() === 'loading') {
     <div class="confirm-card">
       <div class="confirm-spinner"></div>
-      <p>Vérification du paiement…</p>
+      <p>{{ ts.t('abonnementConfirmation.verification') }}</p>
     </div>
   }
 
   @if (statut() === 'active') {
     <div class="confirm-card confirm-card--success">
       <div class="confirm-icon">🎉</div>
-      <h1>Paiement confirmé !</h1>
+      <h1>{{ ts.t('abonnementConfirmation.confirme') }}</h1>
       <p>
-        Votre abonnement est actif jusqu'au <strong>{{ formatDate(dateFin()) }}</strong
+        {{ ts.t('abonnementConfirmation.actifJusquau') }}
+        <strong>{{ formatDate(dateFin()) }}</strong
         >.
       </p>
-      <p class="confirm-note">Un email de confirmation avec votre facture vous a été envoyé.</p>
-      <button class="confirm-btn" (click)="allerTableauDeBord()">Aller au tableau de bord</button>
+      <p class="confirm-note">{{ ts.t('abonnementConfirmation.emailEnvoye') }}</p>
+      <button class="confirm-btn" (click)="allerTableauDeBord()">
+        {{ ts.t('abonnementConfirmation.allerDashboard') }}
+      </button>
     </div>
   }
 
   @if (statut() === 'pending') {
     <div class="confirm-card confirm-card--pending">
       <div class="confirm-icon">⏳</div>
-      <h1>Paiement en cours de traitement</h1>
-      <p>Votre paiement est en cours de validation. Cela peut prendre quelques minutes.</p>
-      <p class="confirm-note">Vous recevrez un email dès que votre abonnement sera activé.</p>
+      <h1>{{ ts.t('abonnementConfirmation.enCours') }}</h1>
+      <p>{{ ts.t('abonnementConfirmation.enCoursTexte') }}</p>
+      <p class="confirm-note">{{ ts.t('abonnementConfirmation.emailActivation') }}</p>
       <button class="confirm-btn confirm-btn--secondary" (click)="allerTableauDeBord()">
-        Retour au tableau de bord
+        {{ ts.t('abonnementConfirmation.retourDashboard') }}
       </button>
     </div>
   }
@@ -34,10 +37,10 @@
   @if (statut() === 'error') {
     <div class="confirm-card confirm-card--error">
       <div class="confirm-icon">❌</div>
-      <h1>Une erreur est survenue</h1>
-      <p>Impossible de vérifier le statut de votre paiement.</p>
+      <h1>{{ ts.t('common.error') }}</h1>
+      <p>{{ ts.t('abonnementConfirmation.erreurVerif') }}</p>
       <button class="confirm-btn confirm-btn--secondary" (click)="allerAbonnement()">
-        Retour à l'abonnement
+        {{ ts.t('abonnementConfirmation.retourAbonnement') }}
       </button>
     </div>
   }

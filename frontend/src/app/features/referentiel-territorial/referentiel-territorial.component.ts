@@ -8,6 +8,7 @@ import {
   Iepp,
   ReferentielTerritorialApiService,
 } from '../../core/services/referentiel-territorial-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 /**
  * Gestion du référentiel territorial MENA → DRENA → IEPP.
@@ -21,6 +22,7 @@ import {
   styleUrls: ['./referentiel-territorial.component.scss'],
 })
 export class ReferentielTerritorialComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private api = inject(ReferentielTerritorialApiService);
 
   arborescence = signal<DrenaAvecIepps[]>([]);
@@ -60,7 +62,7 @@ export class ReferentielTerritorialComponent implements OnInit {
       .subscribe({
         next: (a) => this.arborescence.set(a),
         error: (err) =>
-          this.error.set(err?.error?.message ?? 'Chargement du référentiel impossible.'),
+          this.error.set(err?.error?.message ?? this.ts.t('referentielTerritorial.errChargement')),
       });
   }
 
@@ -73,7 +75,7 @@ export class ReferentielTerritorialComponent implements OnInit {
     const code = this.drenaCode().trim();
     const nom = this.drenaNom().trim();
     if (!code || !nom) {
-      this.error.set('Code et nom de la DRENA obligatoires.');
+      this.error.set(this.ts.t('referentielTerritorial.errDrenaObligatoire'));
       return;
     }
     this.saving.set(true);
@@ -88,7 +90,9 @@ export class ReferentielTerritorialComponent implements OnInit {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
-          this.success.set(`DRENA « ${nom} » créée.`);
+          this.success.set(
+            `${this.ts.t('referentielTerritorial.drenaCreee1')} « ${nom} » ${this.ts.t('referentielTerritorial.drenaCreee2')}`,
+          );
           this.drenaCode.set('');
           this.drenaNom.set('');
           this.drenaVille.set('');
@@ -96,18 +100,22 @@ export class ReferentielTerritorialComponent implements OnInit {
           this.showDrenaForm.set(false);
           this.charger();
         },
-        error: (err) => this.error.set(err?.error?.message ?? 'Création de la DRENA impossible.'),
+        error: (err) =>
+          this.error.set(
+            err?.error?.message ?? this.ts.t('referentielTerritorial.errCreationDrena'),
+          ),
       });
   }
 
   supprimerDrena(d: Drena): void {
-    if (!confirm(`Supprimer la DRENA « ${d.nom} » ?`)) return;
+    if (!confirm(`${this.ts.t('referentielTerritorial.confirmSupprDrena')} « ${d.nom} » ?`)) return;
     this.api.deleteDrena(d._id).subscribe({
       next: () => {
-        this.success.set('DRENA supprimée.');
+        this.success.set(this.ts.t('referentielTerritorial.drenaSupprimee'));
         this.charger();
       },
-      error: (err) => this.error.set(err?.error?.message ?? 'Suppression impossible.'),
+      error: (err) =>
+        this.error.set(err?.error?.message ?? this.ts.t('referentielTerritorial.errSuppression')),
     });
   }
 
@@ -122,7 +130,7 @@ export class ReferentielTerritorialComponent implements OnInit {
     const code = this.ieppCode().trim();
     const nom = this.ieppNom().trim();
     if (!code || !nom) {
-      this.error.set("Code et nom de l'IEPP obligatoires.");
+      this.error.set(this.ts.t('referentielTerritorial.errIeppObligatoire'));
       return;
     }
     this.saving.set(true);
@@ -132,22 +140,26 @@ export class ReferentielTerritorialComponent implements OnInit {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: () => {
-          this.success.set(`IEPP « ${nom} » créé.`);
+          this.success.set(`IEPP « ${nom} » ${this.ts.t('referentielTerritorial.ieppCree')}`);
           this.showIeppForm.set(null);
           this.charger();
         },
-        error: (err) => this.error.set(err?.error?.message ?? "Création de l'IEPP impossible."),
+        error: (err) =>
+          this.error.set(
+            err?.error?.message ?? this.ts.t('referentielTerritorial.errCreationIepp'),
+          ),
       });
   }
 
   supprimerIepp(i: Iepp): void {
-    if (!confirm(`Supprimer l'IEPP « ${i.nom} » ?`)) return;
+    if (!confirm(`${this.ts.t('referentielTerritorial.confirmSupprIepp')} « ${i.nom} » ?`)) return;
     this.api.deleteIepp(i._id).subscribe({
       next: () => {
-        this.success.set('IEPP supprimé.');
+        this.success.set(this.ts.t('referentielTerritorial.ieppSupprime'));
         this.charger();
       },
-      error: (err) => this.error.set(err?.error?.message ?? 'Suppression impossible.'),
+      error: (err) =>
+        this.error.set(err?.error?.message ?? this.ts.t('referentielTerritorial.errSuppression')),
     });
   }
 }

@@ -8,6 +8,7 @@ import {
   AssistantIaResponse,
   ParentApiService,
 } from '../../core/services/parent-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-parent-ai-assistant',
@@ -17,6 +18,7 @@ import {
   styleUrls: ['./parent-ai-assistant.component.scss'],
 })
 export class ParentAiAssistantComponent {
+  readonly ts = inject(TranslationService);
   private parentApi = inject(ParentApiService);
 
   @Input({ required: true }) enfant!: Eleve;
@@ -44,20 +46,21 @@ export class ParentAiAssistantComponent {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (response) => this.response.set(this.normalize(response)),
-        error: () =>
-          this.error.set("Le conseil n'a pas pu être généré. Réessayez dans un instant."),
+        error: () => this.error.set(this.ts.t('parentAi.erreur')),
       });
   }
 
   modeLabel(response: AssistantIaResponse): string {
-    return response.externalCall ? 'Assistance IA active' : 'Mode sécurisé Doniso';
+    return response.externalCall
+      ? this.ts.t('parentAi.iaActive')
+      : this.ts.t('staffAideMaison.modeSecurise');
   }
 
   private normalize(response: AssistantIaResponse): AssistantIaResponse {
     return {
       ...response,
       reponse: {
-        resume: response.reponse?.resume ?? 'Conseil Doniso prêt.',
+        resume: response.reponse?.resume ?? this.ts.t('parentAi.conseilPret'),
         forces: Array.isArray(response.reponse?.forces) ? response.reponse.forces : [],
         pointsAttention: Array.isArray(response.reponse?.pointsAttention)
           ? response.reponse.pointsAttention

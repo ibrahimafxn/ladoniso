@@ -6,6 +6,7 @@ import {
   InstitutionnelApiService,
   InstitutionnelHome,
 } from '../../core/services/institutionnel-api.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-institutionnel',
@@ -15,6 +16,7 @@ import {
   styleUrls: ['./institutionnel.component.scss'],
 })
 export class InstitutionnelComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   readonly auth = inject(AuthService);
   private api = inject(InstitutionnelApiService);
 
@@ -36,7 +38,11 @@ export class InstitutionnelComponent implements OnInit {
   }
 
   roleLabel(): string {
-    return this.home()?.profile?.code ?? this.auth.currentUser()?.roles[0] ?? 'Institution';
+    return (
+      this.home()?.profile?.code ??
+      this.auth.currentUser()?.roles[0] ??
+      this.ts.t('institutionnel.institution')
+    );
   }
 
   canOpenNational(data: InstitutionnelHome): boolean {

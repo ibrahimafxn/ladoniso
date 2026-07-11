@@ -10,6 +10,7 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 import { ChatSocketService } from '../../core/services/chat-socket.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { translationStub } from '../../../testing/translation-stub';
 
 const INBOX: Message[] = [
   {
@@ -78,7 +79,7 @@ describe('MessagesComponent', () => {
           provide: ChatSocketService,
           useValue: { newMessage$: new Subject(), messageRead$: new Subject() },
         },
-        { provide: TranslationService, useValue: { t: (k: string) => k } },
+        { provide: TranslationService, useValue: translationStub() },
       ],
     }).compileComponents();
   });

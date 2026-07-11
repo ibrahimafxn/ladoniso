@@ -1,11 +1,10 @@
 <div class="locaux-page">
   <header class="locaux-hero premium-page-header" data-page-icon="🏫">
     <div>
-      <p class="locaux-kicker">Saisie établissement</p>
-      <h1>Locaux &amp; infrastructures</h1>
+      <p class="locaux-kicker">{{ ts.t('locaux.kicker') }}</p>
+      <h1>{{ ts.t('locaux.titre') }}</h1>
       <p class="locaux-subtitle">
-        Saisissez chaque local, ses équipements et l’état général. Le préremplissage peut créer les
-        salles de classe à partir des sections déjà ouvertes.
+        {{ ts.t('locaux.sousTitre') }}
       </p>
     </div>
 
@@ -16,9 +15,11 @@
         (click)="prefillFromSections()"
         [disabled]="saving()"
       >
-        Préremplir les classes
+        {{ ts.t('locaux.preremplir') }}
       </button>
-      <button type="button" class="btn-primary" (click)="openCreate()">+ Nouveau local</button>
+      <button type="button" class="btn-primary" (click)="openCreate()">
+        + {{ ts.t('locaux.nouveauLocal') }}
+      </button>
     </div>
   </header>
 
@@ -32,23 +33,23 @@
   <section class="locaux-stats">
     <article class="stat-card">
       <span class="stat-value">{{ stats().total }}</span>
-      <span class="stat-label">Locaux</span>
+      <span class="stat-label">{{ ts.t('locaux.locaux') }}</span>
     </article>
     <article class="stat-card">
       <span class="stat-value">{{ stats().classes }}</span>
-      <span class="stat-label">Salles de classe</span>
+      <span class="stat-label">{{ ts.t('locaux.sallesClasse') }}</span>
     </article>
     <article class="stat-card">
       <span class="stat-value">{{ stats().sanitaires }}</span>
-      <span class="stat-label">Sanitaires</span>
+      <span class="stat-label">{{ ts.t('locaux.sanitaires') }}</span>
     </article>
     <article class="stat-card">
       <span class="stat-value">{{ stats().degrade }}</span>
-      <span class="stat-label">Dégradés</span>
+      <span class="stat-label">{{ ts.t('locaux.degrades') }}</span>
     </article>
     <article class="stat-card stat-card--urgent">
       <span class="stat-value">{{ stats().urgents }}</span>
-      <span class="stat-label">Besoins urgents</span>
+      <span class="stat-label">{{ ts.t('locaux.besoinsUrgents') }}</span>
     </article>
   </section>
 
@@ -59,7 +60,7 @@
         type="search"
         [value]="search()"
         (input)="search.set($any($event.target).value)"
-        placeholder="Rechercher un local, un site, un commentaire"
+        [placeholder]="ts.t('locaux.recherchePlaceholder')"
       />
     </div>
     <div class="chips">
@@ -69,7 +70,7 @@
         [class.active]="filterType() === 'all'"
         (click)="filterType.set('all')"
       >
-        Tous les types
+        {{ ts.t('locaux.tousTypes') }}
       </button>
       @for (opt of typeOptions; track opt.value) {
         <button
@@ -78,7 +79,7 @@
           [class.active]="filterType() === opt.value"
           (click)="filterType.set(opt.value)"
         >
-          {{ opt.label }}
+          {{ typeLabel(opt.value) }}
         </button>
       }
     </div>
@@ -89,7 +90,7 @@
         [class.active]="filterEtat() === 'all'"
         (click)="filterEtat.set('all')"
       >
-        Tous les états
+        {{ ts.t('locaux.tousEtats') }}
       </button>
       @for (opt of etatOptions; track opt.value) {
         <button
@@ -98,7 +99,7 @@
           [class.active]="filterEtat() === opt.value"
           (click)="filterEtat.set(opt.value)"
         >
-          {{ opt.label }}
+          {{ etatLabel(opt.value) }}
         </button>
       }
     </div>
@@ -111,12 +112,19 @@
           <p class="section-label">{{ editingId() ? 'Modification' : 'Création' }}</p>
           <h2>{{ editingId() ? 'Modifier le local' : 'Créer un local' }}</h2>
         </div>
-        <button type="button" class="icon-btn" (click)="cancelForm()" aria-label="Fermer">✕</button>
+        <button
+          type="button"
+          class="icon-btn"
+          (click)="cancelForm()"
+          [attr.aria-label]="ts.t('common.close')"
+        >
+          ✕
+        </button>
       </div>
 
       <div class="form-grid">
         <label>
-          <span>Nom du local</span>
+          <span>{{ ts.t('locaux.nomLocal') }}</span>
           <input
             type="text"
             [value]="draft().nom"
@@ -124,37 +132,37 @@
           />
         </label>
         <label>
-          <span>Type</span>
+          <span>{{ ts.t('evaluations.type') }}</span>
           <select [value]="draft().type" (change)="setType($any($event.target).value)">
             @for (opt of typeOptions; track opt.value) {
-              <option [value]="opt.value">{{ opt.label }}</option>
+              <option [value]="opt.value">{{ typeLabel(opt.value) }}</option>
             }
           </select>
         </label>
         <label>
-          <span>Sous-type</span>
+          <span>{{ ts.t('locaux.sousType') }}</span>
           <select
             [value]="draft().sousType"
             (change)="draft.update((d) => ({ ...d, sousType: $any($event.target).value }))"
           >
             @for (opt of sousTypeOptions; track opt.value) {
-              <option [value]="opt.value">{{ opt.label }}</option>
+              <option [value]="opt.value">{{ sousTypeLabel(opt.value) }}</option>
             }
           </select>
         </label>
         <label>
-          <span>Usage</span>
+          <span>{{ ts.t('locaux.usage') }}</span>
           <select
             [value]="draft().usage"
             (change)="draft.update((d) => ({ ...d, usage: $any($event.target).value }))"
           >
             @for (opt of usageOptions; track opt.value) {
-              <option [value]="opt.value">{{ opt.label }}</option>
+              <option [value]="opt.value">{{ usageLabel(opt.value) }}</option>
             }
           </select>
         </label>
         <label>
-          <span>Capacité</span>
+          <span>{{ ts.t('locaux.capacite') }}</span>
           <input
             type="number"
             min="1"
@@ -163,7 +171,7 @@
           />
         </label>
         <label>
-          <span>Superficie m²</span>
+          <span>{{ ts.t('locaux.superficie') }}</span>
           <input
             type="number"
             min="0"
@@ -172,24 +180,24 @@
           />
         </label>
         <label>
-          <span>État</span>
+          <span>{{ ts.t('configEcole.colEtat') }}</span>
           <select
             [value]="draft().etat"
             (change)="draft.update((d) => ({ ...d, etat: $any($event.target).value }))"
           >
             @for (opt of etatOptions; track opt.value) {
-              <option [value]="opt.value">{{ opt.label }}</option>
+              <option [value]="opt.value">{{ etatLabel(opt.value) }}</option>
             }
           </select>
         </label>
         <label>
-          <span>Niveau d'urgence</span>
+          <span>{{ ts.t('locaux.niveauUrgence') }}</span>
           <select
             [value]="draft().niveauUrgence"
             (change)="draft.update((d) => ({ ...d, niveauUrgence: $any($event.target).value }))"
           >
             @for (opt of urgenceOptions; track opt.value) {
-              <option [value]="opt.value">{{ opt.label }}</option>
+              <option [value]="opt.value">{{ urgenceLabel(opt.value) }}</option>
             }
           </select>
         </label>
@@ -199,10 +207,10 @@
             [checked]="draft().besoinUrgent"
             (change)="draft.update((d) => ({ ...d, besoinUrgent: $any($event.target).checked }))"
           />
-          <span>Besoin urgent à remonter</span>
+          <span>{{ ts.t('locaux.besoinUrgentRemonter') }}</span>
         </label>
         <label>
-          <span>Site</span>
+          <span>{{ ts.t('locaux.site') }}</span>
           <input
             type="text"
             [value]="draft().site"
@@ -210,16 +218,16 @@
           />
         </label>
         <label class="field-wide">
-          <span>Photos justificatives</span>
+          <span>{{ ts.t('locaux.photos') }}</span>
           <textarea
             rows="2"
             [value]="draft().photosJustificatives"
             (input)="draft.update((d) => ({ ...d, photosJustificatives: $any($event.target).value }))"
-            placeholder="Une URL ou référence photo par ligne"
+            [placeholder]="ts.t('locaux.photosPlaceholder')"
           ></textarea>
         </label>
         <label class="field-wide">
-          <span>Commentaires</span>
+          <span>{{ ts.t('locaux.commentaires') }}</span>
           <textarea
             rows="3"
             [value]="draft().commentaires"
@@ -230,11 +238,11 @@
 
       <div class="equipements-head">
         <div>
-          <p class="section-label">Équipements</p>
-          <h3>Liste par local</h3>
+          <p class="section-label">{{ ts.t('locaux.equipements') }}</p>
+          <h3>{{ ts.t('locaux.listeParLocal') }}</h3>
         </div>
         <button type="button" class="btn-secondary" (click)="addEquipement()">
-          + Ajouter un équipement
+          + {{ ts.t('locaux.ajouterEquipement') }}
         </button>
       </div>
 
@@ -245,28 +253,28 @@
               type="text"
               [value]="item.nom"
               (input)="setEquipement($index, 'nom', $any($event.target).value)"
-              placeholder="Nom"
+              [placeholder]="ts.t('eleves.nom')"
             />
             <input
               type="number"
               min="1"
               [value]="item.quantite"
               (input)="setEquipement($index, 'quantite', $any($event.target).value)"
-              placeholder="Qté"
+              [placeholder]="ts.t('locaux.qte')"
             />
             <select
               [value]="item.etat"
               (change)="setEquipement($index, 'etat', $any($event.target).value)"
             >
               @for (opt of etatOptions; track opt.value) {
-                <option [value]="opt.value">{{ opt.label }}</option>
+                <option [value]="opt.value">{{ etatLabel(opt.value) }}</option>
               }
             </select>
             <button
               type="button"
               class="icon-btn icon-btn--danger"
               (click)="removeEquipement($index)"
-              aria-label="Supprimer"
+              [attr.aria-label]="ts.t('common.delete')"
             >
               ✕
             </button>
@@ -275,7 +283,9 @@
       </div>
 
       <div class="editor-actions">
-        <button type="button" class="btn-secondary" (click)="cancelForm()">Annuler</button>
+        <button type="button" class="btn-secondary" (click)="cancelForm()">
+          {{ ts.t('common.cancel') }}
+        </button>
         <button type="button" class="btn-primary" (click)="saveFacility()" [disabled]="saving()">
           {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
         </button>
@@ -285,12 +295,12 @@
 
   <section class="locaux-list">
     @if (loading()) {
-      <p class="loading">Chargement des locaux…</p>
+      <p class="loading">{{ ts.t('locaux.chargement') }}</p>
     } @else if (filteredFacilities().length === 0) {
       <div class="empty-state">
-        <p>Aucun local trouvé.</p>
+        <p>{{ ts.t('locaux.aucunLocal') }}</p>
         <button type="button" class="btn-primary" (click)="openCreate()">
-          Créer le premier local
+          {{ ts.t('locaux.creerPremier') }}
         </button>
       </div>
     } @else {
@@ -318,7 +328,7 @@
             item.niveauUrgence === 'urgent' ||
             item.niveauUrgence === 'critique'
           ) {
-            <p class="local-alert">Besoin urgent signalé à la DREN / tutelle.</p>
+            <p class="local-alert">{{ ts.t('locaux.besoinSignale') }}</p>
           }
 
           @if (item.commentaires) {
@@ -342,16 +352,16 @@
                 </div>
               }
             } @else {
-              <p class="muted">Aucun équipement déclaré.</p>
+              <p class="muted">{{ ts.t('locaux.aucunEquipement') }}</p>
             }
           </div>
 
           <footer class="local-actions">
             <button type="button" class="btn-secondary" (click)="editFacility(item)">
-              Modifier
+              {{ ts.t('common.edit') }}
             </button>
             <button type="button" class="btn-danger" (click)="deleteFacility(item)">
-              Supprimer
+              {{ ts.t('common.delete') }}
             </button>
           </footer>
         </article>
@@ -360,6 +370,6 @@
   </section>
 
   <footer class="page-footer">
-    <a routerLink="/pilotage" class="footer-link">Retour au pilotage</a>
+    <a routerLink="/pilotage" class="footer-link">{{ ts.t('locaux.retourPilotage') }}</a>
   </footer>
 </div>

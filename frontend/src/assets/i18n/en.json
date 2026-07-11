@@ -469,6 +469,7 @@
   "roles": {
     "enseignant": "Teacher",
     "atsem": "Teaching Assistant",
+    "surveillant": "Gate supervisor",
     "directeur": "Principal",
     "admin": "Administrator",
     "parent": "Parent",
@@ -499,7 +500,16 @@
     "ecrireA": "Write to",
     "changerPhoto": "Change photo",
     "photoTropGrande": "Image too large (5 MB max)",
-    "photoErreur": "Photo upload failed"
+    "photoErreur": "Photo upload failed",
+    "communaute": "School community",
+    "roles": {
+      "all": "All profiles",
+      "ELEVE": "Students",
+      "PARENT": "Parents",
+      "ENSEIGNANT": "Teachers",
+      "DIRECTEUR": "Head teachers",
+      "ATSEM": "Teaching assistants"
+    }
   },
   "dashboard": {
     "title": "Dashboard",
@@ -876,7 +886,71 @@
     "aucunUtilisateur": "No users found",
     "parents": "Parents",
     "enseignants": "Teachers",
-    "tousUtilisateurs": "All users"
+    "tousUtilisateurs": "All users",
+    "messagesEcole": "Messages from the school",
+    "contactsAutorises": "Authorised school contacts",
+    "contactsRegle": "You may only write to contacts linked to your child's schooling. No free messaging to other parents, students or general administration accounts.",
+    "effacer": "Clear",
+    "messageVocal": "Voice message",
+    "enregistrer": "Record",
+    "contacterEcole": "Contact the school",
+    "vocalEcoute": "Voice note played",
+    "aEcouter": "To listen",
+    "errBoite": "Unable to load the inbox.",
+    "errEnvoyes": "Unable to load the sent messages.",
+    "succesVocal": "Voice message sent.",
+    "succesEnvoye": "Message sent.",
+    "errAucunSon": "No sound recorded.",
+    "confirmSupprimer": "Permanently delete this message?",
+    "envoyerVocal": "Send the voice message",
+    "envoyerMessage": "Send the message",
+    "supprimerMessage": "Delete the message",
+    "destModes": {
+      "PARENT": "Parents",
+      "ENSEIGNANT": "Teachers",
+      "tous": "All users"
+    },
+    "voiceCategories": {
+      "absence": {
+        "label": "Absence",
+        "subject": "Absence",
+        "fallback": "Voice message about an absence."
+      },
+      "devoir": {
+        "label": "Homework",
+        "subject": "Homework",
+        "fallback": "Voice message about homework."
+      },
+      "reunion": {
+        "label": "Meeting",
+        "subject": "Meeting",
+        "fallback": "Voice message about a meeting."
+      },
+      "cantine": {
+        "label": "Canteen",
+        "subject": "Canteen",
+        "fallback": "Voice message about the canteen."
+      },
+      "urgence": {
+        "label": "Urgent",
+        "subject": "Urgent",
+        "fallback": "Urgent voice message from the school."
+      }
+    },
+    "groupes": {
+      "enseignant": {
+        "title": "Teacher",
+        "description": "For class follow-up, homework and absences."
+      },
+      "direction": {
+        "title": "Leadership",
+        "description": "For administrative requests or sensitive situations."
+      },
+      "vie_scolaire": {
+        "title": "School life",
+        "description": "For daily follow-up, attendance and organisation."
+      }
+    }
   },
   "agenda": {
     "title": "Agenda",
@@ -2687,6 +2761,7 @@
       "PARENT": "Parent",
       "ENSEIGNANT": "Teacher",
       "ATSEM": "Teaching assistant",
+      "SURVEILLANT": "Gate supervisor",
       "DIRECTEUR": "Head teacher",
       "ADMIN": "Admin"
     }
@@ -2945,6 +3020,322 @@
     "categories": {
       "stockage": "Storage",
       "sous_traitant": "Sub-processor"
+    }
+  },
+  "alertesPedagogiques": {
+    "analyse": "Analysing…",
+    "aucunSignal": "No difficulty signal detected for this period.",
+    "voir": "View",
+    "legendeAttention": "Attention · 1 signal",
+    "legendeVigilance": "Watch · 2 signals",
+    "legendeUrgence": "Urgent · 3+ signals",
+    "signaux": {
+      "non_evalue": "Not assessed",
+      "acquis_faibles": "Skills < 40%",
+      "absences": "≥ 3 absences / month",
+      "decrochage": "Dropout flagged"
+    }
+  },
+  "radarClasse": {
+    "chargement": "Loading the radar…",
+    "pasAssezDomaines": "Not enough assessed areas to display the radar.",
+    "ajoutezAcquis": "Add skills with areas to visualise the class's progress.",
+    "moyenneClasse": "class average",
+    "moyClasse": "class avg.",
+    "aria": "Class skills radar",
+    "enCours": "In progress",
+    "aRenforcer": "Needs work"
+  },
+  "parentAi": {
+    "aidePour": "Help for",
+    "objectifAria": "AI assistant objective",
+    "maison": "Home",
+    "septJours": "7 days",
+    "demanderConseil": "Ask for advice",
+    "aSurveiller": "To watch",
+    "erreur": "The advice could not be generated. Please try again shortly.",
+    "iaActive": "AI assistance active",
+    "conseilPret": "Doniso advice ready."
+  },
+  "abonnementConfirmation": {
+    "verification": "Checking the payment…",
+    "confirme": "Payment confirmed!",
+    "actifJusquau": "Your subscription is active until",
+    "emailEnvoye": "A confirmation email with your invoice has been sent to you.",
+    "allerDashboard": "Go to the dashboard",
+    "enCours": "Payment being processed",
+    "enCoursTexte": "Your payment is being validated. This may take a few minutes.",
+    "emailActivation": "You will receive an email as soon as your subscription is activated.",
+    "retourDashboard": "Back to the dashboard",
+    "erreurVerif": "Unable to check the status of your payment.",
+    "retourAbonnement": "Back to the subscription"
+  },
+  "institutionnel": {
+    "portail": "Institutional portal",
+    "directionDefaut": "MENET-FP Directorate",
+    "chargementProfil": "Loading the institutional profile...",
+    "compteDemo": "Demo account",
+    "chargementIndicateurs": "Loading the indicators...",
+    "perimetre": "Scope",
+    "nationalAgrege": "National aggregate",
+    "indicateursAria": "Business indicators",
+    "priorites": "Priorities",
+    "decisions": "Decisions",
+    "rapports": "Reports",
+    "gardeFous": "Safeguards",
+    "institution": "Institution"
+  },
+  "postDuJour": {
+    "titre": "Photo of the day",
+    "publiee": "Published",
+    "aPublier": "To publish",
+    "remplacer": "Replace",
+    "confirmer": "Confirm?",
+    "cliquezAjouter": "Click to add the photo of the day",
+    "formats": "JPEG, PNG, WebP — max 10 MB",
+    "previsualisation": "Preview",
+    "legendePlaceholder": "Caption (e.g. Painting workshop 🎨)",
+    "publication": "Publishing…",
+    "aucunePhoto": "No photo published today.",
+    "succesPublie": "Photo of the day published!",
+    "erreurPublier": "Unable to publish the post.",
+    "succesSupprime": "Post deleted.",
+    "erreurSupprimer": "Unable to delete the post."
+  },
+  "notificationSettings": {
+    "sousTitre": "Choose what triggers a notification",
+    "pushAria": "Push notifications on this phone",
+    "ceTelephone": "This phone",
+    "pushTexte": "Receive absences, messages, voice notes and home support even when Doniso is not open.",
+    "activation": "Activating...",
+    "activerTelephone": "Enable on this phone",
+    "desactiverAppareil": "Disable this device",
+    "categoriesAria": "Notification preferences",
+    "categories": "Categories",
+    "autoSave": "Changes are saved automatically.",
+    "errPrefs": "Preferences unavailable.",
+    "errModif": "Change not saved.",
+    "pushDesactivees": "Notifications disabled on this device.",
+    "errDesactivation": "Unable to disable right now.",
+    "pushStatuts": {
+      "granted": "Enabled on this device",
+      "denied": "Blocked by the phone",
+      "default": "Not enabled",
+      "unsupported": "Not supported on this device"
+    },
+    "items": {
+      "presence": {
+        "label": "Attendance",
+        "detail": "Arrival, departure and check-in of the day"
+      },
+      "absence": {
+        "label": "Absences",
+        "detail": "Absence or lateness reported by the school"
+      },
+      "photo": {
+        "label": "Photos",
+        "detail": "New photo or video added"
+      },
+      "message": {
+        "label": "Messages",
+        "detail": "Message received from the school"
+      },
+      "evenement": {
+        "label": "Events",
+        "detail": "Reminder or calendar addition"
+      },
+      "devoir": {
+        "label": "Homework",
+        "detail": "Activity to do at home"
+      }
+    }
+  },
+  "ews": {
+    "eyebrow": "SCHOOL SUCCESS — EARLY WARNING",
+    "titre": "Dropout: early warning",
+    "sousTitre1": "Identifies students at risk of dropping out, from pre-school to high school, from daily signals (absences, results, unpaid fees, vulnerabilities). Every alert is",
+    "explicable": "explainable",
+    "sousTitre2": " and remains a decision-support tool — the school leadership approves the follow-up.",
+    "sansAlerte": "No alert",
+    "risque": "Risk",
+    "eleve": "High",
+    "cycle": "Level",
+    "dobTitle": "Pseudonymised secondary reporting for DOB Connect",
+    "exportDob": "Export to DOB Connect",
+    "aucunEleveFiltre": "No student matches this filter.",
+    "noteIa": "Explainable, deterministic model — documented in the AI register (US-SEC-05). Covers every level, where DOB Connect only covers secondary. No automated decision: the school leadership decides.",
+    "aucuneDonnee": "No data to display.",
+    "erreur": "Unable to load the early warning data.",
+    "erreurExport": "DOB Connect export failed.",
+    "risques": {
+      "eleve": "High risk",
+      "surveille": "To watch",
+      "aucun": "None"
+    }
+  },
+  "alertesReseau": {
+    "eyebrow": "MONITORING CENTRE — ANOMALY DETECTION",
+    "titre": "Network alerts",
+    "sousTitre": "Automatic detection of at-risk situations across all connected schools: expired trials, blocked onboarding, over-capacity classes, low performance, insufficient fee collection.",
+    "critiques": "Critical",
+    "avertissements": "Warnings",
+    "informations": "Information",
+    "totalAnomalies": "Total anomalies",
+    "actives": "active",
+    "acquittees": "acknowledged",
+    "resolues": "resolved",
+    "ignorees": "ignored",
+    "masquerTraitees": "Hide resolved / ignored",
+    "toutesCategories": "All categories",
+    "anomaliesAffichees": "anomaly(ies) shown",
+    "toutAfficher": "Show all",
+    "acquitter": "Acknowledge",
+    "resoudre": "Resolve",
+    "marquerResolue": "Mark as resolved",
+    "rouvrir": "Reopen",
+    "analyseGeneree": "Analysis generated on",
+    "analyseEnCours": "Analysing the network…",
+    "categorie": "Category",
+    "severite": "Severity",
+    "active": "Active",
+    "traiteesMasquees": "Resolved / ignored hidden",
+    "promptNote": "Resolution note (optional):",
+    "errAction": "Action failed.",
+    "errReouverture": "Reopening failed.",
+    "categories": {
+      "saas": "Lifecycle",
+      "pedagogique": "Teaching",
+      "couverture": "Coverage",
+      "financier": "Financial",
+      "absenteisme": "Absenteeism"
+    },
+    "severites": {
+      "critique": "Critical",
+      "avertissement": "Warning",
+      "info": "Information"
+    },
+    "statuts": {
+      "acquittee": "Acknowledged",
+      "resolue": "Resolved",
+      "ignoree": "Ignored"
+    }
+  },
+  "referentielTerritorial": {
+    "eyebrow": "DESIGNER CONSOLE — TERRITORIAL REFERENCE",
+    "sousTitre": "Administrative hierarchy MENA → DRENA → IEPP → School. Each IEPP is attached to a DRENA — that link is what guarantees consistent school attachment.",
+    "nouvelleDrena": "New DRENA",
+    "phDrenaCode": "e.g. DRENA-ABJ-1",
+    "phDrenaNom": "e.g. Abidjan 1",
+    "villeSiege": "Head-office city",
+    "phVille": "e.g. Plateau",
+    "regionDistrict": "Administrative region or district",
+    "phTerritoire": "e.g. Autonomous District of Abidjan",
+    "creerDrena": "Create the DRENA",
+    "chargement": "Loading the reference data…",
+    "aucuneDrena": "No DRENA. Create one, or run",
+    "territoireNonRenseigne": "Territory not provided",
+    "delcOfficiel": "Official DELC",
+    "aucunIepp": "No IEPP attached to this DRENA.",
+    "phIeppCode": "Code (e.g. IEPP-ABJ-1-ADJAME-220-LOGEMENTS)",
+    "phIeppNom": "IEPP name",
+    "ajouterIepp": "Add an IEPP",
+    "errChargement": "Unable to load the reference data.",
+    "errDrenaObligatoire": "DRENA code and name are required.",
+    "drenaCreee1": "DRENA",
+    "drenaCreee2": "created.",
+    "errCreationDrena": "Unable to create the DRENA.",
+    "confirmSupprDrena": "Delete the DRENA",
+    "drenaSupprimee": "DRENA deleted.",
+    "errIeppObligatoire": "IEPP code and name are required.",
+    "ieppCree": "created.",
+    "errCreationIepp": "Unable to create the IEPP.",
+    "confirmSupprIepp": "Delete the IEPP",
+    "ieppSupprime": "IEPP deleted.",
+    "errSuppression": "Deletion failed."
+  },
+  "locaux": {
+    "kicker": "School data entry",
+    "titre": "Premises & infrastructure",
+    "sousTitre": "Record each room, its equipment and its overall condition. Pre-filling can create the classrooms from the classes already opened.",
+    "preremplir": "Pre-fill the classrooms",
+    "preremplirCourt": "Pre-fill",
+    "nouveauLocal": "New room",
+    "locaux": "Rooms",
+    "sallesClasse": "Classrooms",
+    "sanitaires": "Toilets",
+    "degrades": "In poor condition",
+    "besoinsUrgents": "Urgent needs",
+    "recherchePlaceholder": "Search a room, a site, a comment",
+    "tousTypes": "All types",
+    "tousEtats": "All conditions",
+    "nomLocal": "Room name",
+    "sousType": "Sub-type",
+    "usage": "Use",
+    "capacite": "Capacity",
+    "superficie": "Area m²",
+    "niveauUrgence": "Urgency level",
+    "besoinUrgentRemonter": "Urgent need to escalate",
+    "site": "Site",
+    "photos": "Supporting photos",
+    "photosPlaceholder": "One URL or photo reference per line",
+    "commentaires": "Comments",
+    "equipements": "Equipment",
+    "listeParLocal": "List by room",
+    "ajouterEquipement": "Add equipment",
+    "qte": "Qty",
+    "chargement": "Loading the rooms…",
+    "aucunLocal": "No room found.",
+    "creerPremier": "Create the first room",
+    "besoinSignale": "Urgent need reported to the DREN / supervising authority.",
+    "aucunEquipement": "No equipment declared.",
+    "retourPilotage": "Back to steering",
+    "modifierLocal": "Edit the room",
+    "creerLocal": "Create the room",
+    "confirmModifier": "Save the changes to",
+    "confirmCreer": "Create the room",
+    "valider": "Confirm",
+    "succesModifie": "Room updated.",
+    "succesCree": "Room created.",
+    "errEnregistrement": "Unable to save.",
+    "succesSupprime": "Room deleted.",
+    "errSuppression": "Deletion failed.",
+    "confirmPreremplir": "Automatically create the missing classrooms from the existing classes?",
+    "sallesPreremplies": "classroom(s) pre-filled from the classes.",
+    "sallesExistent": "All the classrooms already exist.",
+    "errPreremplissage": "Pre-filling failed.",
+    "types": {
+      "salle_classe": "Classroom",
+      "bureau": "Office",
+      "cantine": "Canteen",
+      "infirmerie": "Sick bay",
+      "salle_repos": "Rest room",
+      "bloc_sanitaire": "Toilets",
+      "cour": "Playground",
+      "bibliotheque": "Library",
+      "salle_sport": "Sports hall",
+      "autre": "Other"
+    },
+    "sousTypes": {
+      "dur": "Permanent",
+      "semi_dur": "Semi-permanent",
+      "prefabrique": "Prefabricated"
+    },
+    "usages": {
+      "pedagogique": "Teaching",
+      "administratif": "Administrative",
+      "sanitaire": "Sanitary",
+      "autre": "Other"
+    },
+    "etats": {
+      "bon": "Good",
+      "acceptable": "Fair",
+      "degrade": "Poor"
+    },
+    "urgences": {
+      "normal": "Normal",
+      "a_surveiller": "To watch",
+      "urgent": "Urgent",
+      "critique": "Critical"
     }
   }
 }

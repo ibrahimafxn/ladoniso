@@ -10,6 +10,7 @@ import {
   CycleEleve,
 } from '../../core/services/ews-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
+import { TranslationService } from '../../core/services/translation.service';
 
 /**
  * Système d'alerte précoce du décrochage (EWS — US-IA-11).
@@ -27,6 +28,7 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
   styleUrls: ['./ews.component.scss'],
 })
 export class EwsComponent implements OnInit {
+  readonly ts = inject(TranslationService);
   private api = inject(EwsApiService);
 
   anneeScol = signal(currentSchoolYear());
@@ -39,17 +41,13 @@ export class EwsComponent implements OnInit {
   filtreRisque = signal<NiveauRisque | 'tous'>('tous');
   filtreCycle = signal<CycleEleve | 'tous'>('tous');
 
-  readonly cycleLabel: Record<string, string> = {
-    maternelle: 'Préscolaire',
-    primaire: 'Primaire',
-    college: 'Collège',
-    lycee: 'Lycée',
-  };
-  readonly risqueLabel: Record<NiveauRisque, string> = {
-    eleve: 'Risque élevé',
-    surveille: 'À surveiller',
-    aucun: 'Aucun',
-  };
+  cycleLabel(c: string): string {
+    return this.ts.t(`parametresEcole.types.${c === 'maternelle' ? 'prescolaire' : c}`);
+  }
+
+  risqueLabel(r: NiveauRisque): string {
+    return this.ts.t(`ews.risques.${r}`);
+  }
 
   /** Cycles présents dans les données (pour le filtre). */
   cyclesDisponibles = computed<CycleEleve[]>(() =>
@@ -80,7 +78,7 @@ export class EwsComponent implements OnInit {
         next: (d) => this.data.set(d),
         error: (err: { error?: { message?: string } }) => {
           this.data.set(null);
-          this.error.set(err?.error?.message ?? "Impossible de charger l'alerte précoce.");
+          this.error.set(err?.error?.message ?? this.ts.t('ews.erreur'));
         },
       });
   }
@@ -93,7 +91,7 @@ export class EwsComponent implements OnInit {
       .pipe(finalize(() => this.exporting.set(false)))
       .subscribe({
         next: (payload) => this.telecharger(payload),
-        error: () => this.error.set('Export DOB Connect impossible.'),
+        error: () => this.error.set(this.ts.t('ews.erreurExport')),
       });
   }
 
@@ -110,7 +108,7 @@ export class EwsComponent implements OnInit {
   }
 
   cycleNom(c: CycleEleve): string {
-    return c ? (this.cycleLabel[c] ?? c) : '—';
+    return c ? this.cycleLabel(c) : '—';
   }
 
   /** Classe CSS du badge de risque. */

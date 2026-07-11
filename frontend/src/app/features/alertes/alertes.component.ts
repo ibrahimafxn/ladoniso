@@ -11,6 +11,7 @@ import {
   StatutTraitement,
 } from '../../core/services/alerting-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
+import { TranslationService } from '../../core/services/translation.service';
 
 const CATEGORIE_LABEL: Record<CategorieAnomalie, string> = {
   saas: 'Cycle de vie & onboarding',
@@ -35,9 +36,12 @@ type FiltreStatut = 'tous' | 'active' | StatutTraitement;
   styleUrls: ['./alertes.component.scss'],
 })
 export class AlertesComponent implements OnInit {
-  private api = inject(AlertingApiService);
+  readonly ts = inject(TranslationService);
 
-  readonly categorieLabel = CATEGORIE_LABEL;
+  private locale(): string {
+    return { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
+  }
+  private api = inject(AlertingApiService);
 
   anneeScol = signal(currentSchoolYear());
   rapport = signal<RapportAnomalies | null>(null);
@@ -87,10 +91,14 @@ export class AlertesComponent implements OnInit {
     const sev = this.filtreSeverite();
     const cat = this.filtreCategorie();
     const statut = this.filtreStatut();
-    if (sev !== 'tous') pieces.push(`Sévérité : ${this.severiteLabel(sev)}`);
-    if (cat !== 'tous') pieces.push(`Catégorie : ${this.categorieLabel[cat]}`);
-    if (statut !== 'tous') pieces.push(`Statut : ${this.statutFiltreLabel(statut)}`);
-    if (this.masquerTraitees() && statut === 'tous') pieces.push('Résolues / ignorées masquées');
+    if (sev !== 'tous')
+      pieces.push(`${this.ts.t('alertesReseau.severite')} : ${this.severiteLabel(sev)}`);
+    if (cat !== 'tous')
+      pieces.push(`${this.ts.t('alertesReseau.categorie')} : ${this.categorieLabel(cat)}`);
+    if (statut !== 'tous')
+      pieces.push(`${this.ts.t('frais.colStatut')} : ${this.statutFiltreLabel(statut)}`);
+    if (this.masquerTraitees() && statut === 'tous')
+      pieces.push(this.ts.t('alertesReseau.traiteesMasquees'));
     return pieces.length > 0 ? pieces.join(' · ') : null;
   });
 
@@ -117,7 +125,7 @@ export class AlertesComponent implements OnInit {
   traiter(a: Anomalie, statut: StatutTraitement): void {
     let note: string | undefined;
     if (statut === 'resolue') {
-      note = window.prompt('Note de résolution (facultatif) :') ?? undefined;
+      note = window.prompt(this.ts.t('alertesReseau.promptNote')) ?? undefined;
     }
     this.busyId.set(a.id);
     this.api
@@ -125,7 +133,7 @@ export class AlertesComponent implements OnInit {
       .pipe(finalize(() => this.busyId.set(null)))
       .subscribe({
         next: () => this.charger(),
-        error: (err) => this.error.set(err?.error?.message ?? 'Action impossible.'),
+        error: (err) => this.error.set(err?.error?.message ?? this.ts.t('alertesReseau.errAction')),
       });
   }
 
@@ -136,7 +144,8 @@ export class AlertesComponent implements OnInit {
       .pipe(finalize(() => this.busyId.set(null)))
       .subscribe({
         next: () => this.charger(),
-        error: (err) => this.error.set(err?.error?.message ?? 'Réouverture impossible.'),
+        error: (err) =>
+          this.error.set(err?.error?.message ?? this.ts.t('alertesReseau.errReouverture')),
       });
   }
 
@@ -175,26 +184,32 @@ export class AlertesComponent implements OnInit {
     return s === 'critique' ? '🔴' : s === 'avertissement' ? '🟠' : '🔵';
   }
 
+  categorieLabel(c: CategorieAnomalie): string {
+    const key = `alertesReseau.categories.${c}`;
+    const label = this.ts.t(key);
+    return label === key ? CATEGORIE_LABEL[c] : label;
+  }
+
   severiteLabel(s: Severite): string {
-    return s === 'critique' ? 'Critique' : s === 'avertissement' ? 'Avertissement' : 'Information';
+    return this.ts.t(`alertesReseau.severites.${s}`);
   }
 
   statutLabel(s: StatutTraitement): string {
-    return s === 'acquittee' ? 'Acquittée' : s === 'resolue' ? 'Résolue' : 'Ignorée';
+    return this.ts.t(`alertesReseau.statuts.${s}`);
   }
 
   statutFiltreLabel(s: FiltreStatut): string {
-    if (s === 'tous') return 'Tous';
-    if (s === 'active') return 'Active';
+    if (s === 'tous') return this.ts.t('frais.filtreTous');
+    if (s === 'active') return this.ts.t('alertesReseau.active');
     return this.statutLabel(s);
   }
 
   formatDate(iso: string): string {
-    return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' });
+    return new Date(iso).toLocaleString(this.locale(), { dateStyle: 'long', timeStyle: 'short' });
   }
 
   formatDateCourte(iso: string): string {
-    return new Date(iso).toLocaleDateString('fr-FR', {
+    return new Date(iso).toLocaleDateString(this.locale(), {
       day: 'numeric',
       month: 'short',
       year: 'numeric',

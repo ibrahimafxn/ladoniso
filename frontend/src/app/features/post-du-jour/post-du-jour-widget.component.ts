@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../core/auth/auth.service';
 import { PostsDuJourApiService, PostDuJour } from '../../core/services/posts-du-jour-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 @Component({
   selector: 'app-post-du-jour-widget',
@@ -13,6 +14,7 @@ import { ToastService } from '../../core/services/toast.service';
   styleUrls: ['./post-du-jour-widget.component.scss'],
 })
 export class PostDuJourWidgetComponent implements OnInit, OnChanges {
+  readonly ts = inject(TranslationService);
   @Input() sectionId!: string;
   @Input() readonly = false; // true = mode parent (lecture seule)
 
@@ -80,11 +82,11 @@ export class PostDuJourWidgetComponent implements OnInit, OnChanges {
         this.selectedFile.set(null);
         this.preview.set(null);
         this.uploading.set(false);
-        this.toast.success('Post du jour publié !');
+        this.toast.success(this.ts.t('postDuJour.succesPublie'));
       },
       error: () => {
         this.uploading.set(false);
-        this.toast.error('Impossible de publier le post.');
+        this.toast.error(this.ts.t('postDuJour.erreurPublier'));
       },
     });
   }
@@ -97,9 +99,9 @@ export class PostDuJourWidgetComponent implements OnInit, OnChanges {
         this.postDuJour.set(null);
         this.legende.set('');
         this.confirmDel.set(false);
-        this.toast.success('Post supprimé.');
+        this.toast.success(this.ts.t('postDuJour.succesSupprime'));
       },
-      error: () => this.toast.error('Impossible de supprimer le post.'),
+      error: () => this.toast.error(this.ts.t('postDuJour.erreurSupprimer')),
     });
   }
 

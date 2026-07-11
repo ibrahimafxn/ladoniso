@@ -60,10 +60,13 @@ export class AnnuaireComponent implements OnInit {
   private utilisateursApi = inject(UtilisateursApiService);
   private sectionsApi = inject(SectionsApiService);
 
-  private roleLabel(role: string): string {
+  roleLabel(role: string): string {
+    if (role === 'all') return this.ts.t('annuaire.tous');
+
     const map: Record<string, string> = {
       ENSEIGNANT: this.ts.t('roles.enseignant'),
       ATSEM: this.ts.t('roles.atsem'),
+      SURVEILLANT: this.ts.t('roles.surveillant'),
       DIRECTEUR: this.ts.t('roles.directeur'),
       ADMIN: this.ts.t('roles.admin'),
       PARENT: this.ts.t('roles.parent'),
@@ -81,12 +84,13 @@ export class AnnuaireComponent implements OnInit {
   private allCards = signal<AnnuaireCard[]>([]);
 
   readonly roleOptions = [
-    { value: 'all', label: 'Tous les profils' },
-    { value: 'ELEVE', label: 'Élèves' },
-    { value: 'PARENT', label: 'Parents' },
-    { value: 'ENSEIGNANT', label: 'Enseignants' },
-    { value: 'DIRECTEUR', label: 'Directeurs' },
-    { value: 'ATSEM', label: 'ATSEM' },
+    { value: 'all' },
+    { value: 'ELEVE' },
+    { value: 'PARENT' },
+    { value: 'ENSEIGNANT' },
+    { value: 'SURVEILLANT' },
+    { value: 'DIRECTEUR' },
+    { value: 'ATSEM' },
   ];
 
   filtered = computed(() => {
@@ -228,6 +232,7 @@ export class AnnuaireComponent implements OnInit {
     if (role === 'ENSEIGNANT') return 'badge-enseignant';
     if (role === 'DIRECTEUR') return 'badge-directeur';
     if (role === 'ATSEM') return 'badge-atsem';
+    if (role === 'SURVEILLANT') return 'badge-atsem';
     return 'badge-default';
   }
 

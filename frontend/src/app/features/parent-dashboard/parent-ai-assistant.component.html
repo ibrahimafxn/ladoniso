@@ -1,35 +1,35 @@
 <section class="pai-panel">
   <div class="pai-head">
     <div>
-      <span>Assistant IA</span>
-      <strong>Aide pour {{ enfant.prenom }}</strong>
+      <span>{{ ts.t('staffAideMaison.tabAssistant') }}</span>
+      <strong>{{ ts.t('parentAi.aidePour') }} {{ enfant.prenom }}</strong>
     </div>
     @if (response(); as ai) {
       <em [class.pai-mode--external]="ai.externalCall">{{ modeLabel(ai) }}</em>
     }
   </div>
 
-  <div class="pai-tabs" role="group" aria-label="Objectif de l'assistant IA">
+  <div class="pai-tabs" role="group" [attr.aria-label]="ts.t('parentAi.objectifAria')">
     <button
       type="button"
       [class.active]="objectif() === 'aide_parent'"
       (click)="setObjectif('aide_parent')"
     >
-      Maison
+      {{ ts.t('parentAi.maison') }}
     </button>
     <button
       type="button"
       [class.active]="objectif() === 'analyse_bulletin'"
       (click)="setObjectif('analyse_bulletin')"
     >
-      Bulletin
+      {{ ts.t('nav.bulletin') }}
     </button>
     <button
       type="button"
       [class.active]="objectif() === 'plan_etude'"
       (click)="setObjectif('plan_etude')"
     >
-      7 jours
+      {{ ts.t('parentAi.septJours') }}
     </button>
   </div>
 
@@ -38,11 +38,11 @@
     maxlength="500"
     [ngModel]="question()"
     (ngModelChange)="question.set($event)"
-    placeholder="Question optionnelle"
+    [placeholder]="ts.t('staffAideMaison.questionOptionnelle')"
   ></textarea>
 
   <button type="button" class="pai-submit" (click)="ask()" [disabled]="loading()">
-    {{ loading() ? 'Génération...' : 'Demander un conseil' }}
+    {{ loading() ? ts.t('staffAideMaison.generation') : ts.t('parentAi.demanderConseil') }}
   </button>
 
   @if (error()) {
@@ -55,7 +55,7 @@
 
       @if (ai.reponse.pointsAttention.length > 0) {
         <div class="pai-list">
-          <span>À surveiller</span>
+          <span>{{ ts.t('parentAi.aSurveiller') }}</span>
           <ul>
             @for (point of ai.reponse.pointsAttention.slice(0, 3); track point) {
               <li>{{ point }}</li>
@@ -70,7 +70,10 @@
             <article class="pai-advice">
               <div>
                 <strong>{{ conseil.titre }}</strong>
-                <span>{{ conseil.dureeMinutes }} min · {{ conseil.frequence }}</span>
+                <span
+                  >{{ conseil.dureeMinutes }} {{ ts.t('parentAideMaison.min') }} ·
+                  {{ conseil.frequence }}</span
+                >
               </div>
               <p>{{ conseil.action }}</p>
             </article>
@@ -80,7 +83,7 @@
 
       @if (ai.reponse.planEtude7Jours.length > 0) {
         <details class="pai-plan">
-          <summary>Plan 7 jours</summary>
+          <summary>{{ ts.t('staffAideMaison.objectifs.plan_etude') }}</summary>
           <div>
             @for (jour of ai.reponse.planEtude7Jours; track jour.jour) {
               <p>

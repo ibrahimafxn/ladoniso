@@ -1,11 +1,10 @@
 <div class="page referentiel">
   <header class="hero premium-page-header" data-page-icon="🗺️">
     <div>
-      <span class="eyebrow">CONSOLE CONCEPTEUR — RÉFÉRENTIEL TERRITORIAL</span>
+      <span class="eyebrow">{{ ts.t('referentielTerritorial.eyebrow') }}</span>
       <h1>DRENA &amp; IEPP</h1>
       <p class="sous-titre">
-        Hiérarchie administrative MENA → DRENA → IEPP → École. Chaque IEPP est rattaché à une DRENA
-        — c'est ce lien qui garantit la cohérence du rattachement des établissements.
+        {{ ts.t('referentielTerritorial.sousTitre') }}
       </p>
     </div>
     <div class="hero-stats">
@@ -29,62 +28,66 @@
 
   <div class="barre-actions">
     <button class="btn-primary" (click)="showDrenaForm.set(!showDrenaForm())">
-      {{ showDrenaForm() ? 'Annuler' : '+ Nouvelle DRENA' }}
+      {{
+        showDrenaForm()
+          ? ts.t('common.cancel')
+          : '+ ' + ts.t('referentielTerritorial.nouvelleDrena')
+      }}
     </button>
   </div>
 
   @if (showDrenaForm()) {
     <div class="form-card">
-      <h3>Nouvelle DRENA</h3>
+      <h3>{{ ts.t('referentielTerritorial.nouvelleDrena') }}</h3>
       <div class="form-row">
         <label>
-          Code
+          {{ ts.t('configEcole.colCode') }}
           <input
             type="text"
             [ngModel]="drenaCode()"
             (ngModelChange)="drenaCode.set($event)"
-            placeholder="Ex : DRENA-ABJ-1"
+            [placeholder]="ts.t('referentielTerritorial.phDrenaCode')"
           />
         </label>
         <label>
-          Nom
+          {{ ts.t('eleves.nom') }}
           <input
             type="text"
             [ngModel]="drenaNom()"
             (ngModelChange)="drenaNom.set($event)"
-            placeholder="Ex : Abidjan 1"
+            [placeholder]="ts.t('referentielTerritorial.phDrenaNom')"
           />
         </label>
         <label>
-          Ville siège
+          {{ ts.t('referentielTerritorial.villeSiege') }}
           <input
             type="text"
             [ngModel]="drenaVille()"
             (ngModelChange)="drenaVille.set($event)"
-            placeholder="Ex : Plateau"
+            [placeholder]="ts.t('referentielTerritorial.phVille')"
           />
         </label>
         <label>
-          Région ou district administratif
+          {{ ts.t('referentielTerritorial.regionDistrict') }}
           <input
             type="text"
             [ngModel]="drenaTerritoire()"
             (ngModelChange)="drenaTerritoire.set($event)"
-            placeholder="Ex : District autonome d'Abidjan"
+            [placeholder]="ts.t('referentielTerritorial.phTerritoire')"
           />
         </label>
       </div>
       <button class="btn-primary" (click)="creerDrena()" [disabled]="saving()">
-        {{ saving() ? 'Création…' : 'Créer la DRENA' }}
+        {{ saving() ? ts.t('frais.creationEnCours') : ts.t('referentielTerritorial.creerDrena') }}
       </button>
     </div>
   }
 
   @if (loading()) {
-    <div class="loading">Chargement du référentiel…</div>
+    <div class="loading">{{ ts.t('referentielTerritorial.chargement') }}</div>
   } @else if (arborescence().length === 0) {
     <div class="empty">
-      Aucune DRENA. Créez-en une, ou lancez <code>npm run seed:referentiel</code>.
+      {{ ts.t('referentielTerritorial.aucuneDrena') }} <code>npm run seed:referentiel</code>.
     </div>
   } @else {
     <ul class="drena-liste">
@@ -95,11 +98,11 @@
             <span class="drena-nom">{{ d.nom }}</span>
             <span class="drena-code">{{ d.code }}</span>
             <span class="drena-territoire">{{
-              d.territoireAdministratif ?? 'Territoire non renseigné'
+              d.territoireAdministratif ?? ts.t('referentielTerritorial.territoireNonRenseigne')
             }}</span>
             <span class="drena-compte">{{ d.iepps.length }} IEPP</span>
             <button class="btn-suppr" (click)="$event.stopPropagation(); supprimerDrena(d)">
-              Supprimer
+              {{ ts.t('common.delete') }}
             </button>
           </div>
 
@@ -113,7 +116,9 @@
                         <span class="iepp-nom">{{ i.nom }}</span>
                         <span class="iepp-code">{{ i.code }}</span>
                         @if (i.niveauValidation === 'officiel_public') {
-                          <span class="iepp-source">DELC officiel</span>
+                          <span class="iepp-source">{{
+                            ts.t('referentielTerritorial.delcOfficiel')
+                          }}</span>
                         }
                         @if (i.email) {
                           <a class="iepp-email" [href]="'mailto:' + i.email">{{ i.email }}</a>
@@ -124,7 +129,7 @@
                   }
                 </ul>
               } @else {
-                <p class="iepp-vide">Aucun IEPP rattaché à cette DRENA.</p>
+                <p class="iepp-vide">{{ ts.t('referentielTerritorial.aucunIepp') }}</p>
               }
 
               @if (showIeppForm() === d._id) {
@@ -133,26 +138,28 @@
                     type="text"
                     [ngModel]="ieppCode()"
                     (ngModelChange)="ieppCode.set($event)"
-                    placeholder="Code (ex : IEPP-ABJ-1-ADJAME-220-LOGEMENTS)"
+                    [placeholder]="ts.t('referentielTerritorial.phIeppCode')"
                   />
                   <input
                     type="text"
                     [ngModel]="ieppNom()"
                     (ngModelChange)="ieppNom.set($event)"
-                    placeholder="Nom de l'IEPP"
+                    [placeholder]="ts.t('referentielTerritorial.phIeppNom')"
                   />
                   <button
                     class="btn-primary btn-sm"
                     (click)="creerIepp(d._id)"
                     [disabled]="saving()"
                   >
-                    {{ saving() ? '…' : 'Ajouter' }}
+                    {{ saving() ? '…' : ts.t('common.add') }}
                   </button>
-                  <button class="btn-ghost btn-sm" (click)="showIeppForm.set(null)">Annuler</button>
+                  <button class="btn-ghost btn-sm" (click)="showIeppForm.set(null)">
+                    {{ ts.t('common.cancel') }}
+                  </button>
                 </div>
               } @else {
                 <button class="btn-ghost btn-sm" (click)="ouvrirIeppForm(d._id)">
-                  + Ajouter un IEPP
+                  + {{ ts.t('referentielTerritorial.ajouterIepp') }}
                 </button>
               }
             </div>

@@ -23,7 +23,7 @@
         <strong
           >{{ unreadVoiceCount() }} vocal{{ unreadVoiceCount() > 1 ? 's' : '' }} à écouter</strong
         >
-        <span>Messages de l’école</span>
+        <span>{{ ts.t('messages.messagesEcole') }}</span>
       </div>
     </div>
   }
@@ -34,11 +34,8 @@
 
       @if (isParentOnly()) {
         <div class="parent-compose-rules">
-          <strong>Contacts école autorisés</strong>
-          <span
-            >Vous ne pouvez écrire qu’aux contacts liés au suivi scolaire de votre enfant. Aucun
-            envoi libre vers d’autres parents, élèves ou comptes d’administration générale.</span
-          >
+          <strong>{{ ts.t('messages.contactsAutorises') }}</strong>
+          <span>{{ ts.t('messages.contactsRegle') }}</span>
         </div>
       } @else {
         <!-- Sélection du groupe -->
@@ -51,7 +48,7 @@
                 [class.active]="destMode() === opt.value"
                 (click)="setDestMode(opt.value)"
               >
-                {{ opt.label }}
+                {{ destModeLabel(opt.value) }}
               </button>
             }
           </div>
@@ -78,8 +75,8 @@
                 <div class="parent-group-card__head">
                   <div class="parent-group-card__icon">{{ group.emoji }}</div>
                   <div>
-                    <strong>{{ group.title }}</strong>
-                    <p>{{ group.description }}</p>
+                    <strong>{{ groupTitle(group.key) }}</strong>
+                    <p>{{ groupDescription(group.key) }}</p>
                   </div>
                 </div>
 
@@ -128,7 +125,7 @@
                   class="bulk-recipient-actions__btn bulk-recipient-actions__btn--ghost"
                   (click)="clearSelectedUsers()"
                 >
-                  Effacer
+                  {{ ts.t('messages.effacer') }}
                 </button>
               }
             </div>
@@ -186,11 +183,11 @@
             <button
               type="button"
               class="voice-category"
-              [class.voice-category--active]="newSujet() === category.subject"
+              [class.voice-category--active]="newSujet() === voiceCategorySubject(category.key)"
               (click)="applyVoiceCategory(category)"
             >
               <span>{{ category.icon }}</span>
-              {{ category.label }}
+              {{ voiceCategoryLabel(category.key) }}
             </button>
           }
         </div>
@@ -212,7 +209,7 @@
 
       <div class="voice-compose">
         <div class="voice-compose__head">
-          <span class="voice-compose__title">Message vocal</span>
+          <span class="voice-compose__title">{{ ts.t('messages.messageVocal') }}</span>
           @if (voiceDurationSeconds()) {
             <span class="voice-compose__duration">{{ voiceDurationSeconds() }} s</span>
           }
@@ -239,16 +236,16 @@
               (click)="startVoiceRecording()"
               [disabled]="loading() || !canUseRecorder()"
             >
-              🎙️ Enregistrer
+              🎙️ {{ ts.t('messages.enregistrer') }}
             </button>
           } @else {
             <button type="button" class="voice-btn voice-btn--stop" (click)="stopVoiceRecording()">
-              ■ Arrêter
+              ■ {{ ts.t('appreciationEditor.arreter') }}
             </button>
           }
           @if (voiceBlob()) {
             <button type="button" class="voice-btn voice-btn--clear" (click)="clearVoice()">
-              Retirer
+              {{ ts.t('staffAideMaison.retirer') }}
             </button>
           }
         </div>

@@ -1,24 +1,26 @@
 <div class="page-container np-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">Notifications</h1>
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('nav.notifications') }}</h1>
       <span class="np-appbar__action"></span>
     </div>
   </header>
 
   <div class="np-large-title premium-page-header" data-page-icon="⚙️">
-    <h1>Préférences</h1>
-    <p>Choisissez ce qui déclenche une notification</p>
+    <h1>{{ ts.t('nav.preferences') }}</h1>
+    <p>{{ ts.t('notificationSettings.sousTitre') }}</p>
   </div>
 
-  <section class="np-section push-device" aria-label="Notifications push sur ce téléphone">
-    <div class="np-section__header">Ce téléphone</div>
+  <section class="np-section push-device" [attr.aria-label]="ts.t('notificationSettings.pushAria')">
+    <div class="np-section__header">{{ ts.t('notificationSettings.ceTelephone') }}</div>
     <div class="push-device__card">
       <div>
         <span class="push-device__status">{{ pushStatusLabel() }}</span>
         <p>
-          Recevez les absences, messages, vocaux et aides maison même quand Doniso n'est pas ouvert.
+          {{ ts.t('notificationSettings.pushTexte') }}
         </p>
       </div>
       <div class="push-device__actions">
@@ -28,7 +30,11 @@
           (click)="activatePush()"
           [disabled]="pushLoading() || !canActivatePush()"
         >
-          {{ pushLoading() ? 'Activation...' : 'Activer sur ce téléphone' }}
+          {{
+            pushLoading()
+              ? ts.t('notificationSettings.activation')
+              : ts.t('notificationSettings.activerTelephone')
+          }}
         </button>
         @if (pushPermission() === 'granted') {
           <button
@@ -37,7 +43,7 @@
             (click)="deactivatePush()"
             [disabled]="pushLoading()"
           >
-            Désactiver cet appareil
+            {{ ts.t('notificationSettings.desactiverAppareil') }}
           </button>
         }
       </div>
@@ -48,10 +54,10 @@
   </section>
 
   @if (loading()) {
-    <p class="np-loading">Chargement…</p>
+    <p class="np-loading">{{ ts.t('common.loading') }}</p>
   } @else {
-    <section class="np-section" aria-label="Préférences de notifications">
-      <div class="np-section__header">Catégories</div>
+    <section class="np-section" [attr.aria-label]="ts.t('notificationSettings.categoriesAria')">
+      <div class="np-section__header">{{ ts.t('notificationSettings.categories') }}</div>
       <div class="np-list">
         @for (item of items; track item.key) {
           <label class="np-row pref-row">
@@ -59,8 +65,8 @@
               item.icon
             }}</span>
             <div class="np-row__body">
-              <span class="np-row__title">{{ item.label }}</span>
-              <span class="np-row__subtitle">{{ item.detail }}</span>
+              <span class="np-row__title">{{ itemLabel(item.key) }}</span>
+              <span class="np-row__subtitle">{{ itemDetail(item.key) }}</span>
             </div>
             <span class="np-toggle">
               <input
@@ -75,7 +81,7 @@
           </label>
         }
       </div>
-      <div class="np-section__footer">Les changements sont enregistrés automatiquement.</div>
+      <div class="np-section__footer">{{ ts.t('notificationSettings.autoSave') }}</div>
     </section>
   }
 

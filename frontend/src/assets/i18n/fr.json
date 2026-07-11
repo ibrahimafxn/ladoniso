@@ -469,6 +469,7 @@
   "roles": {
     "enseignant": "Enseignant(e)",
     "atsem": "ATSEM",
+    "surveillant": "Surveillant entrée",
     "directeur": "Directeur(rice)",
     "admin": "Administrateur",
     "parent": "Parent",
@@ -499,7 +500,16 @@
     "ecrireA": "Écrire à",
     "changerPhoto": "Changer la photo",
     "photoTropGrande": "Image trop grande (5 Mo max)",
-    "photoErreur": "Échec du téléversement de la photo"
+    "photoErreur": "Échec du téléversement de la photo",
+    "communaute": "Communauté scolaire",
+    "roles": {
+      "all": "Tous les profils",
+      "ELEVE": "Élèves",
+      "PARENT": "Parents",
+      "ENSEIGNANT": "Enseignants",
+      "DIRECTEUR": "Directeurs",
+      "ATSEM": "ATSEM"
+    }
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -876,7 +886,71 @@
     "aucunUtilisateur": "Aucun utilisateur trouvé",
     "parents": "Parents",
     "enseignants": "Enseignants",
-    "tousUtilisateurs": "Tous les utilisateurs"
+    "tousUtilisateurs": "Tous les utilisateurs",
+    "messagesEcole": "Messages de l'école",
+    "contactsAutorises": "Contacts école autorisés",
+    "contactsRegle": "Vous ne pouvez écrire qu'aux contacts liés au suivi scolaire de votre enfant. Aucun envoi libre vers d'autres parents, élèves ou comptes d'administration générale.",
+    "effacer": "Effacer",
+    "messageVocal": "Message vocal",
+    "enregistrer": "Enregistrer",
+    "contacterEcole": "Contacter l'école",
+    "vocalEcoute": "Vocal écouté",
+    "aEcouter": "À écouter",
+    "errBoite": "Impossible de charger la boîte de réception.",
+    "errEnvoyes": "Impossible de charger les messages envoyés.",
+    "succesVocal": "Message vocal envoyé.",
+    "succesEnvoye": "Message envoyé.",
+    "errAucunSon": "Aucun son enregistré.",
+    "confirmSupprimer": "Supprimer définitivement ce message ?",
+    "envoyerVocal": "Envoyer le vocal",
+    "envoyerMessage": "Envoyer le message",
+    "supprimerMessage": "Supprimer le message",
+    "destModes": {
+      "PARENT": "Parents",
+      "ENSEIGNANT": "Enseignants",
+      "tous": "Tous les utilisateurs"
+    },
+    "voiceCategories": {
+      "absence": {
+        "label": "Absence",
+        "subject": "Absence",
+        "fallback": "Message vocal au sujet d'une absence."
+      },
+      "devoir": {
+        "label": "Devoir",
+        "subject": "Devoirs",
+        "fallback": "Message vocal au sujet des devoirs."
+      },
+      "reunion": {
+        "label": "Réunion",
+        "subject": "Réunion",
+        "fallback": "Message vocal au sujet d'une réunion."
+      },
+      "cantine": {
+        "label": "Cantine",
+        "subject": "Cantine",
+        "fallback": "Message vocal au sujet de la cantine."
+      },
+      "urgence": {
+        "label": "Urgence",
+        "subject": "Urgence",
+        "fallback": "Message vocal urgent de l'école."
+      }
+    },
+    "groupes": {
+      "enseignant": {
+        "title": "Enseignant",
+        "description": "Pour le suivi de classe, les devoirs et les absences."
+      },
+      "direction": {
+        "title": "Direction",
+        "description": "Pour les demandes administratives ou les situations sensibles."
+      },
+      "vie_scolaire": {
+        "title": "Vie scolaire",
+        "description": "Pour le suivi quotidien, l'assiduité et l'organisation."
+      }
+    }
   },
   "agenda": {
     "title": "Agenda",
@@ -2687,6 +2761,7 @@
       "PARENT": "Parent",
       "ENSEIGNANT": "Enseignant",
       "ATSEM": "ATSEM",
+      "SURVEILLANT": "Surveillant",
       "DIRECTEUR": "Directeur",
       "ADMIN": "Admin"
     }
@@ -2945,6 +3020,322 @@
     "categories": {
       "stockage": "Stockage",
       "sous_traitant": "Sous-traitant"
+    }
+  },
+  "alertesPedagogiques": {
+    "analyse": "Analyse en cours…",
+    "aucunSignal": "Aucun signal de difficulté détecté pour cette période.",
+    "voir": "Voir",
+    "legendeAttention": "Attention · 1 signal",
+    "legendeVigilance": "Vigilance · 2 signaux",
+    "legendeUrgence": "Urgence · 3+ signaux",
+    "signaux": {
+      "non_evalue": "Non évalué",
+      "acquis_faibles": "Acquis < 40%",
+      "absences": "≥ 3 absences / mois",
+      "decrochage": "Décrochage signalé"
+    }
+  },
+  "radarClasse": {
+    "chargement": "Chargement du radar…",
+    "pasAssezDomaines": "Pas assez de domaines évalués pour afficher le radar.",
+    "ajoutezAcquis": "Ajoutez des acquis avec des domaines pour visualiser la progression de la classe.",
+    "moyenneClasse": "moyenne classe",
+    "moyClasse": "moy. classe",
+    "aria": "Radar des compétences de la classe",
+    "enCours": "En cours",
+    "aRenforcer": "À renforcer"
+  },
+  "parentAi": {
+    "aidePour": "Aide pour",
+    "objectifAria": "Objectif de l'assistant IA",
+    "maison": "Maison",
+    "septJours": "7 jours",
+    "demanderConseil": "Demander un conseil",
+    "aSurveiller": "À surveiller",
+    "erreur": "Le conseil n'a pas pu être généré. Réessayez dans un instant.",
+    "iaActive": "Assistance IA active",
+    "conseilPret": "Conseil Doniso prêt."
+  },
+  "abonnementConfirmation": {
+    "verification": "Vérification du paiement…",
+    "confirme": "Paiement confirmé !",
+    "actifJusquau": "Votre abonnement est actif jusqu'au",
+    "emailEnvoye": "Un email de confirmation avec votre facture vous a été envoyé.",
+    "allerDashboard": "Aller au tableau de bord",
+    "enCours": "Paiement en cours de traitement",
+    "enCoursTexte": "Votre paiement est en cours de validation. Cela peut prendre quelques minutes.",
+    "emailActivation": "Vous recevrez un email dès que votre abonnement sera activé.",
+    "retourDashboard": "Retour au tableau de bord",
+    "erreurVerif": "Impossible de vérifier le statut de votre paiement.",
+    "retourAbonnement": "Retour à l'abonnement"
+  },
+  "institutionnel": {
+    "portail": "Portail institutionnel",
+    "directionDefaut": "Direction MENET-FP",
+    "chargementProfil": "Chargement du profil institutionnel...",
+    "compteDemo": "Compte de démonstration",
+    "chargementIndicateurs": "Chargement des indicateurs...",
+    "perimetre": "Périmètre",
+    "nationalAgrege": "National agrégé",
+    "indicateursAria": "Indicateurs métier",
+    "priorites": "Priorités",
+    "decisions": "Décisions",
+    "rapports": "Rapports",
+    "gardeFous": "Garde-fous",
+    "institution": "Institution"
+  },
+  "postDuJour": {
+    "titre": "Photo du jour",
+    "publiee": "Publiée",
+    "aPublier": "À publier",
+    "remplacer": "Remplacer",
+    "confirmer": "Confirmer ?",
+    "cliquezAjouter": "Cliquez pour ajouter la photo du jour",
+    "formats": "JPEG, PNG, WebP — max 10 Mo",
+    "previsualisation": "Prévisualisation",
+    "legendePlaceholder": "Légende (ex : Atelier peinture 🎨)",
+    "publication": "Publication…",
+    "aucunePhoto": "Aucune photo publiée aujourd'hui.",
+    "succesPublie": "Post du jour publié !",
+    "erreurPublier": "Impossible de publier le post.",
+    "succesSupprime": "Post supprimé.",
+    "erreurSupprimer": "Impossible de supprimer le post."
+  },
+  "notificationSettings": {
+    "sousTitre": "Choisissez ce qui déclenche une notification",
+    "pushAria": "Notifications push sur ce téléphone",
+    "ceTelephone": "Ce téléphone",
+    "pushTexte": "Recevez les absences, messages, vocaux et aides maison même quand Doniso n'est pas ouvert.",
+    "activation": "Activation...",
+    "activerTelephone": "Activer sur ce téléphone",
+    "desactiverAppareil": "Désactiver cet appareil",
+    "categoriesAria": "Préférences de notifications",
+    "categories": "Catégories",
+    "autoSave": "Les changements sont enregistrés automatiquement.",
+    "errPrefs": "Préférences indisponibles.",
+    "errModif": "Modification non enregistrée.",
+    "pushDesactivees": "Notifications désactivées sur cet appareil.",
+    "errDesactivation": "Désactivation impossible pour le moment.",
+    "pushStatuts": {
+      "granted": "Activées sur cet appareil",
+      "denied": "Bloquées par le téléphone",
+      "default": "Non activées",
+      "unsupported": "Non supportées sur cet appareil"
+    },
+    "items": {
+      "presence": {
+        "label": "Présences",
+        "detail": "Arrivée, sortie et pointage du jour"
+      },
+      "absence": {
+        "label": "Absences",
+        "detail": "Absence ou retard signalé par l'école"
+      },
+      "photo": {
+        "label": "Photos",
+        "detail": "Nouvelle photo ou vidéo ajoutée"
+      },
+      "message": {
+        "label": "Messages",
+        "detail": "Message reçu depuis l'école"
+      },
+      "evenement": {
+        "label": "Événements",
+        "detail": "Rappel ou ajout au calendrier"
+      },
+      "devoir": {
+        "label": "Devoirs",
+        "detail": "Activité à faire à la maison"
+      }
+    }
+  },
+  "ews": {
+    "eyebrow": "RÉUSSITE SCOLAIRE — ALERTE PRÉCOCE",
+    "titre": "Décrochage : alerte précoce",
+    "sousTitre1": "Repérage des élèves à risque de décrochage, du préscolaire au lycée, à partir des signaux quotidiens (absences, résultats, impayés, vulnérabilités). Chaque alerte est",
+    "explicable": "explicable",
+    "sousTitre2": " et reste une aide à la décision — la direction valide l'accompagnement.",
+    "sansAlerte": "Sans alerte",
+    "risque": "Risque",
+    "eleve": "Élevé",
+    "cycle": "Cycle",
+    "dobTitle": "Signalement secondaire pseudonymisé pour DOB Connect",
+    "exportDob": "Export DOB Connect",
+    "aucunEleveFiltre": "Aucun élève ne correspond à ce filtre.",
+    "noteIa": "Modèle explicable, déterministe — documenté au registre IA (US-SEC-05). Couvre tous les cycles, là où DOB Connect ne couvre que le secondaire. Aucune décision automatisée : la direction reste décisionnaire.",
+    "aucuneDonnee": "Aucune donnée à afficher.",
+    "erreur": "Impossible de charger l'alerte précoce.",
+    "erreurExport": "Export DOB Connect impossible.",
+    "risques": {
+      "eleve": "Risque élevé",
+      "surveille": "À surveiller",
+      "aucun": "Aucun"
+    }
+  },
+  "alertesReseau": {
+    "eyebrow": "CENTRE DE VEILLE — DÉTECTION D'ANOMALIES",
+    "titre": "Alertes du réseau",
+    "sousTitre": "Détection automatique des situations à risque sur l'ensemble des établissements connectés : essais expirés, onboarding bloqué, sureffectifs, performance faible, recouvrement insuffisant.",
+    "critiques": "Critiques",
+    "avertissements": "Avertissements",
+    "informations": "Informations",
+    "totalAnomalies": "Total anomalies",
+    "actives": "active(s)",
+    "acquittees": "acquittée(s)",
+    "resolues": "résolue(s)",
+    "ignorees": "ignorée(s)",
+    "masquerTraitees": "Masquer les résolues / ignorées",
+    "toutesCategories": "Toutes catégories",
+    "anomaliesAffichees": "anomalie(s) affichée(s)",
+    "toutAfficher": "Tout afficher",
+    "acquitter": "Acquitter",
+    "resoudre": "Résoudre",
+    "marquerResolue": "Marquer résolue",
+    "rouvrir": "Rouvrir",
+    "analyseGeneree": "Analyse générée le",
+    "analyseEnCours": "Analyse du réseau en cours…",
+    "categorie": "Catégorie",
+    "severite": "Sévérité",
+    "active": "Active",
+    "traiteesMasquees": "Résolues / ignorées masquées",
+    "promptNote": "Note de résolution (facultatif) :",
+    "errAction": "Action impossible.",
+    "errReouverture": "Réouverture impossible.",
+    "categories": {
+      "saas": "Cycle de vie",
+      "pedagogique": "Pédagogie",
+      "couverture": "Couverture",
+      "financier": "Financier",
+      "absenteisme": "Absentéisme"
+    },
+    "severites": {
+      "critique": "Critique",
+      "avertissement": "Avertissement",
+      "info": "Information"
+    },
+    "statuts": {
+      "acquittee": "Acquittée",
+      "resolue": "Résolue",
+      "ignoree": "Ignorée"
+    }
+  },
+  "referentielTerritorial": {
+    "eyebrow": "CONSOLE CONCEPTEUR — RÉFÉRENTIEL TERRITORIAL",
+    "sousTitre": "Hiérarchie administrative MENA → DRENA → IEPP → École. Chaque IEPP est rattaché à une DRENA — c'est ce lien qui garantit la cohérence du rattachement des établissements.",
+    "nouvelleDrena": "Nouvelle DRENA",
+    "phDrenaCode": "Ex : DRENA-ABJ-1",
+    "phDrenaNom": "Ex : Abidjan 1",
+    "villeSiege": "Ville siège",
+    "phVille": "Ex : Plateau",
+    "regionDistrict": "Région ou district administratif",
+    "phTerritoire": "Ex : District autonome d'Abidjan",
+    "creerDrena": "Créer la DRENA",
+    "chargement": "Chargement du référentiel…",
+    "aucuneDrena": "Aucune DRENA. Créez-en une, ou lancez",
+    "territoireNonRenseigne": "Territoire non renseigné",
+    "delcOfficiel": "DELC officiel",
+    "aucunIepp": "Aucun IEPP rattaché à cette DRENA.",
+    "phIeppCode": "Code (ex : IEPP-ABJ-1-ADJAME-220-LOGEMENTS)",
+    "phIeppNom": "Nom de l'IEPP",
+    "ajouterIepp": "Ajouter un IEPP",
+    "errChargement": "Chargement du référentiel impossible.",
+    "errDrenaObligatoire": "Code et nom de la DRENA obligatoires.",
+    "drenaCreee1": "DRENA",
+    "drenaCreee2": "créée.",
+    "errCreationDrena": "Création de la DRENA impossible.",
+    "confirmSupprDrena": "Supprimer la DRENA",
+    "drenaSupprimee": "DRENA supprimée.",
+    "errIeppObligatoire": "Code et nom de l'IEPP obligatoires.",
+    "ieppCree": "créé.",
+    "errCreationIepp": "Création de l'IEPP impossible.",
+    "confirmSupprIepp": "Supprimer l'IEPP",
+    "ieppSupprime": "IEPP supprimé.",
+    "errSuppression": "Suppression impossible."
+  },
+  "locaux": {
+    "kicker": "Saisie établissement",
+    "titre": "Locaux & infrastructures",
+    "sousTitre": "Saisissez chaque local, ses équipements et l'état général. Le préremplissage peut créer les salles de classe à partir des sections déjà ouvertes.",
+    "preremplir": "Préremplir les classes",
+    "preremplirCourt": "Préremplir",
+    "nouveauLocal": "Nouveau local",
+    "locaux": "Locaux",
+    "sallesClasse": "Salles de classe",
+    "sanitaires": "Sanitaires",
+    "degrades": "Dégradés",
+    "besoinsUrgents": "Besoins urgents",
+    "recherchePlaceholder": "Rechercher un local, un site, un commentaire",
+    "tousTypes": "Tous les types",
+    "tousEtats": "Tous les états",
+    "nomLocal": "Nom du local",
+    "sousType": "Sous-type",
+    "usage": "Usage",
+    "capacite": "Capacité",
+    "superficie": "Superficie m²",
+    "niveauUrgence": "Niveau d'urgence",
+    "besoinUrgentRemonter": "Besoin urgent à remonter",
+    "site": "Site",
+    "photos": "Photos justificatives",
+    "photosPlaceholder": "Une URL ou référence photo par ligne",
+    "commentaires": "Commentaires",
+    "equipements": "Équipements",
+    "listeParLocal": "Liste par local",
+    "ajouterEquipement": "Ajouter un équipement",
+    "qte": "Qté",
+    "chargement": "Chargement des locaux…",
+    "aucunLocal": "Aucun local trouvé.",
+    "creerPremier": "Créer le premier local",
+    "besoinSignale": "Besoin urgent signalé à la DREN / tutelle.",
+    "aucunEquipement": "Aucun équipement déclaré.",
+    "retourPilotage": "Retour au pilotage",
+    "modifierLocal": "Modifier le local",
+    "creerLocal": "Créer le local",
+    "confirmModifier": "Enregistrer les modifications de",
+    "confirmCreer": "Créer le local",
+    "valider": "Valider",
+    "succesModifie": "Local modifié.",
+    "succesCree": "Local créé.",
+    "errEnregistrement": "Enregistrement impossible.",
+    "succesSupprime": "Local supprimé.",
+    "errSuppression": "Suppression impossible.",
+    "confirmPreremplir": "Créer automatiquement les salles de classe manquantes à partir des sections existantes ?",
+    "sallesPreremplies": "salle(s) de classe préremplie(s) depuis les sections.",
+    "sallesExistent": "Toutes les salles de classe existent déjà.",
+    "errPreremplissage": "Préremplissage impossible.",
+    "types": {
+      "salle_classe": "Classe",
+      "bureau": "Bureau",
+      "cantine": "Cantine",
+      "infirmerie": "Infirmerie",
+      "salle_repos": "Salle de repos",
+      "bloc_sanitaire": "Sanitaire",
+      "cour": "Cour",
+      "bibliotheque": "Bibliothèque",
+      "salle_sport": "Salle de sport",
+      "autre": "Autre"
+    },
+    "sousTypes": {
+      "dur": "Dur",
+      "semi_dur": "Semi-dur",
+      "prefabrique": "Préfabriqué"
+    },
+    "usages": {
+      "pedagogique": "Pédagogique",
+      "administratif": "Administratif",
+      "sanitaire": "Sanitaire",
+      "autre": "Autre"
+    },
+    "etats": {
+      "bon": "Bon",
+      "acceptable": "Moyen",
+      "degrade": "Mauvais"
+    },
+    "urgences": {
+      "normal": "Normal",
+      "a_surveiller": "À surveiller",
+      "urgent": "Urgent",
+      "critique": "Critique"
     }
   }
 }

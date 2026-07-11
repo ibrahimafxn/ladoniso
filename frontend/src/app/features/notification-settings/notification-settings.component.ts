@@ -9,11 +9,10 @@ import {
 import { NotificationsRealtimeService } from '../../core/services/notifications-realtime.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { PushNotificationsService } from '../../core/services/push-notifications.service';
+import { TranslationService } from '../../core/services/translation.service';
 
 interface PreferenceItem {
   key: NotificationSettingKey;
-  label: string;
-  detail: string;
   icon: string;
   color:
     | 'blue'
@@ -31,43 +30,31 @@ interface PreferenceItem {
 const ITEMS: PreferenceItem[] = [
   {
     key: 'presence',
-    label: 'Présences',
-    detail: 'Arrivée, sortie et pointage du jour',
     icon: '✓',
     color: 'green',
   },
   {
     key: 'absence',
-    label: 'Absences',
-    detail: 'Absence ou retard signalé par l’école',
     icon: '!',
     color: 'red',
   },
   {
     key: 'photo',
-    label: 'Photos',
-    detail: 'Nouvelle photo ou vidéo ajoutée',
     icon: '◧',
     color: 'pink',
   },
   {
     key: 'message',
-    label: 'Messages',
-    detail: 'Message reçu depuis l’école',
     icon: '✉',
     color: 'blue',
   },
   {
     key: 'evenement',
-    label: 'Événements',
-    detail: 'Rappel ou ajout au calendrier',
     icon: '◐',
     color: 'orange',
   },
   {
     key: 'devoir',
-    label: 'Devoirs',
-    detail: 'Activité à faire à la maison',
     icon: '✎',
     color: 'purple',
   },
@@ -90,6 +77,15 @@ const DEFAULT_SETTINGS: NotificationSettings = {
   styleUrl: './notification-settings.component.scss',
 })
 export class NotificationSettingsComponent implements OnInit, OnDestroy {
+  readonly ts = inject(TranslationService);
+
+  itemLabel(key: string): string {
+    return this.ts.t(`notificationSettings.items.${key}.label`);
+  }
+
+  itemDetail(key: string): string {
+    return this.ts.t(`notificationSettings.items.${key}.detail`);
+  }
   private notifApi = inject(NotificationsApiService);
   private realtime = inject(NotificationsRealtimeService);
   private auth = inject(AuthService);
@@ -132,7 +128,7 @@ export class NotificationSettingsComponent implements OnInit, OnDestroy {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (settings) => this.settings.set(settings),
-        error: () => this.error.set('Préférences indisponibles.'),
+        error: () => this.error.set(this.ts.t('notificationSettings.errPrefs')),
       });
   }
 
@@ -150,7 +146,7 @@ export class NotificationSettingsComponent implements OnInit, OnDestroy {
         next: (settings) => this.settings.set(settings),
         error: () => {
           this.settings.set(previous);
-          this.error.set('Modification non enregistrée.');
+          this.error.set(this.ts.t('notificationSettings.errModif'));
         },
       });
   }
@@ -179,19 +175,19 @@ export class NotificationSettingsComponent implements OnInit, OnDestroy {
     this.push
       .deactivateWebPush()
       .then(() => {
-        this.pushMessage.set('Notifications désactivées sur cet appareil.');
+        this.pushMessage.set(this.ts.t('notificationSettings.pushDesactivees'));
         this.refreshPushPermission();
       })
-      .catch(() => this.error.set('Désactivation impossible pour le moment.'))
+      .catch(() => this.error.set(this.ts.t('notificationSettings.errDesactivation')))
       .finally(() => this.pushLoading.set(false));
   }
 
   pushStatusLabel(): string {
     const permission = this.pushPermission();
-    if (permission === 'granted') return 'Activées sur cet appareil';
-    if (permission === 'denied') return 'Bloquées par le téléphone';
-    if (permission === 'default') return 'Non activées';
-    return 'Non supportées sur cet appareil';
+    if (permission === 'granted') return this.ts.t('notificationSettings.pushStatuts.granted');
+    if (permission === 'denied') return this.ts.t('notificationSettings.pushStatuts.denied');
+    if (permission === 'default') return this.ts.t('notificationSettings.pushStatuts.default');
+    return this.ts.t('notificationSettings.pushStatuts.unsupported');
   }
 
   canActivatePush(): boolean {

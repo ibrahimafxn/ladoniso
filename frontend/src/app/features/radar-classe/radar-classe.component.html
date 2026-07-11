@@ -2,20 +2,18 @@
   @if (loading()) {
     <div class="rc-state rc-state--loading">
       <span class="rc-spinner"></span>
-      Chargement du radar…
+      {{ ts.t('radarClasse.chargement') }}
     </div>
   }
 
   @if (!loading() && error()) {
-    <div class="rc-state rc-state--error">Impossible de charger les données.</div>
+    <div class="rc-state rc-state--error">{{ ts.t('acquis.erreurDonnees') }}</div>
   }
 
   @if (!loading() && !error() && radarData() && radarData()!.domaines.length < 3) {
     <div class="rc-state rc-state--empty">
-      Pas assez de domaines évalués pour afficher le radar.<br />
-      <small
-        >Ajoutez des acquis avec des domaines pour visualiser la progression de la classe.</small
-      >
+      {{ ts.t('radarClasse.pasAssezDomaines') }}<br />
+      <small>{{ ts.t('radarClasse.ajoutezAcquis') }}</small>
     </div>
   }
 
@@ -26,11 +24,11 @@
     <div class="rc-header">
       <div class="rc-kpi">
         <span class="rc-kpi__val" [style.color]="cfg.fillColor">{{ cfg.avgPct }}%</span>
-        <span class="rc-kpi__lbl">moyenne classe</span>
+        <span class="rc-kpi__lbl">{{ ts.t('radarClasse.moyenneClasse') }}</span>
       </div>
       <div class="rc-meta">
         <span class="rc-meta__item"
-          >📚 {{ data.nbEleves }} élève{{ data.nbEleves > 1 ? 's' : '' }}</span
+          >📚 {{ data.nbEleves }} {{ ts.t('presences.elevesSuffixe') }}</span
         >
         <span class="rc-meta__item">📅 {{ data.periode }}</span>
       </div>
@@ -41,7 +39,7 @@
       class="rc-svg"
       viewBox="0 0 320 320"
       xmlns="http://www.w3.org/2000/svg"
-      aria-label="Radar des compétences de la classe"
+      [attr.aria-label]="ts.t('radarClasse.aria')"
       role="img"
     >
       <!-- Grilles de fond -->
@@ -104,7 +102,9 @@
 
       <!-- Libellé % moyen au centre -->
       <text class="rc-center-pct" x="160" y="155" text-anchor="middle">{{ cfg.avgPct }}%</text>
-      <text class="rc-center-lbl" x="160" y="170" text-anchor="middle">moy. classe</text>
+      <text class="rc-center-lbl" x="160" y="170" text-anchor="middle">
+        {{ ts.t('radarClasse.moyClasse') }}
+      </text>
     </svg>
 
     <!-- ══ LÉGENDE ══ -->
@@ -127,9 +127,11 @@
 
     <!-- ══ SEUILS ══ -->
     <div class="rc-thresholds">
-      <span class="rc-threshold rc-threshold--ok">≥ 70% Acquis</span>
-      <span class="rc-threshold rc-threshold--mid">40–69% En cours</span>
-      <span class="rc-threshold rc-threshold--low">&lt; 40% À renforcer</span>
+      <span class="rc-threshold rc-threshold--ok">≥ 70% {{ ts.t('bulletin.niveaux.acquis') }}</span>
+      <span class="rc-threshold rc-threshold--mid">40–69% {{ ts.t('radarClasse.enCours') }}</span>
+      <span class="rc-threshold rc-threshold--low"
+        >&lt; 40% {{ ts.t('radarClasse.aRenforcer') }}</span
+      >
     </div>
   }
 </div>
