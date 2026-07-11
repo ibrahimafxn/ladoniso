@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ElevesApiService, Eleve, PersonneAutorisee } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 
 interface EleveAvecPersonnes extends Eleve {
   personnesAutorisees: PersonneAutorisee[];
@@ -38,10 +39,30 @@ export class GestionSortiesComponent implements OnInit {
   ngOnInit(): void {
     const ecoleId = this.auth.currentUser()?.ecoleId;
     if (!ecoleId) return;
-    this.sectionsApi.getByEcole(ecoleId).subscribe({
+    this.loadSections(ecoleId);
+  }
+
+  /**
+   * Charge les classes de l'année courante.
+   * 1er appel sans année : le backend renvoie l'année scolaire ACTIVE
+   * configurée pour l'école (protocole de clôture/bascule d'année).
+   * Si la liste est vide (ex. classes déjà créées pour la nouvelle année
+   * alors que la bascule de configuration n'a pas encore eu lieu), on
+   * retente avec l'année du contexte école (ex. 2026-2027 pour Ladonisô).
+   */
+  private loadSections(ecoleId: string, anneeExplicite?: string): void {
+    this.sectionsApi.getByEcole(ecoleId, anneeExplicite).subscribe({
       next: (list) => {
-        this.sections.set(list.filter((s) => s.active));
-        if (list.length > 0) this.selectSection(list[0]._id);
+        const actives = list.filter((s) => s.active);
+        const anneeContexte = currentSchoolYearForContext(this.auth.currentUser());
+        if (actives.length === 0 && !anneeExplicite) {
+          this.loadSections(ecoleId, anneeContexte);
+          return;
+        }
+        this.sections.set(actives);
+        // Sélection initiale sur la liste réellement affichée (les classes
+        // actives), pas sur la réponse brute qui peut contenir des archivées.
+        if (actives.length > 0) this.selectSection(actives[0]._id);
       },
       error: () => this.error.set('Impossible de charger les sections.'),
     });
