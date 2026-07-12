@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, finalize } from 'rxjs';
 import { PostDuJourWidgetComponent } from '../post-du-jour/post-du-jour-widget.component';
@@ -68,6 +68,12 @@ function emptyRow(): RowState {
 })
 export class SuiviJournalierComponent implements OnInit {
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  /** Retour navigation (appbar mobile-first). */
+  goBack(): void {
+    this.location.back();
+  }
   private auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);

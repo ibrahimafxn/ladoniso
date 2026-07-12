@@ -1,6 +1,6 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   ElevesApiService,
@@ -39,6 +39,12 @@ export class ElevesListComponent implements OnInit {
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  /** Retour navigation (appbar mobile-first). */
+  goBack(): void {
+    this.location.back();
+  }
 
   genreLabel(g: string): string {
     const slug = g === 'Fille' ? 'fille' : 'garcon';

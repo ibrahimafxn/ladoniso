@@ -7,7 +7,7 @@ import {
   OnDestroy,
   HostListener,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { firstValueFrom, finalize } from 'rxjs';
 import {
   AnimationsApiService,
@@ -42,6 +42,12 @@ export class AnimationsComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  /** Retour navigation (appbar mobile-first). */
+  goBack(): void {
+    this.location.back();
+  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

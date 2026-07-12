@@ -98,7 +98,8 @@ cadre est porté par le global `.page-container.np-page`).
   conservés), annuaire, messages, referentiel, import-eleves,
   import-enseignants, parametres-ecole, sms-settings, emploi-du-temps,
   evaluations, journal, recherche, staff-aide-maison (appbar seule,
-  héro interne conservé). (sante était déjà au shell.)
+  héro interne conservé), eleves-list, suivi-journalier, animations,
+  mes-droits. (sante était déjà au shell.)
 - 🚫 Hors périmètre école (identité institutionnelle) : alertes réseau,
   supervision, pilotage national/territorial.
 - ⏳ Reste à recenser : pages secondaires listées par
