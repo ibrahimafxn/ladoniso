@@ -142,6 +142,14 @@ export class BulletinsSectionComponent implements OnInit {
             nom: e?.nom,
           }),
         );
+        // Année courante = année scolaire ACTIVE configurée pour l'école
+        // (celle que bascule le protocole de clôture) ; le contexte n'est
+        // qu'une valeur initiale. On recharge si une classe est déjà affichée.
+        const anneeActive = e?.anneeScolaireActive;
+        if (anneeActive && anneeActive !== this.periode()) {
+          this.periode.set(anneeActive);
+          if (this.selectedSectionId()) this.load();
+        }
       },
       error: () => this.ecoleNom.set(''),
     });

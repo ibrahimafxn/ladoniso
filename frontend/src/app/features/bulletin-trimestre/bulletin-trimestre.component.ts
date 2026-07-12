@@ -16,7 +16,7 @@ import {
   NIVEAU_TO_CYCLE,
 } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { currentSchoolYear } from '../../shared/utils/school-year';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { enteteOfficiellePourEcole } from '../../shared/utils/entete-officielle';
 import { TranslationService } from '../../core/services/translation.service';
 
@@ -37,6 +37,7 @@ export class BulletinTrimestreComponent implements OnInit {
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
   readonly auth = inject(AuthService);
+  private anneeActive = inject(AnneeScolaireActiveService);
   private location = inject(Location);
 
   goBack(): void {
@@ -53,7 +54,12 @@ export class BulletinTrimestreComponent implements OnInit {
   selectedSection = signal('');
   selectedEleve = signal('');
   selectedTrimestre = signal<Trimestre>('T1');
-  anneeScol = signal(currentSchoolYear());
+  /**
+   * Année scolaire courante — initialisée sur le contexte école puis
+   * affinée avec l'année ACTIVE configurée (résolue au ngOnInit). C'est
+   * cette valeur qui est affichée sur le bulletin ET envoyée à l'API.
+   */
+  anneeScol = signal(this.anneeActive.fallback());
   /**
    * En-tête officiel selon le contexte école (ex. Ladonisô → Mali) ;
    * `null` = en-tête par défaut de l'application (i18n, Côte d'Ivoire).
@@ -118,6 +124,22 @@ export class BulletinTrimestreComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    // Résoudre d'abord l'année scolaire ACTIVE de l'école : élèves, classes
+    // et bulletin sont ensuite chargés sur la bonne période (l'API bulletin
+    // est interrogée avec `anneeScol`). En cas d'échec (ex. rôle PARENT sans
+    // accès au profil école), le repli contexte est conservé.
+    this.anneeActive.resolve().subscribe((annee) => {
+      this.anneeScol.set(annee);
+      this.loadReferentiels();
+    });
+  }
+
+  /** Changement manuel d'année : recharge classes/élèves de cette année. */
+  onAnneeChange(annee: string): void {
+    const normalisee = annee.trim();
+    if (!normalisee || normalisee === this.anneeScol()) return;
+    this.anneeScol.set(normalisee);
+    this.bulletin.set(null);
     this.loadReferentiels();
   }
 
@@ -125,7 +147,10 @@ export class BulletinTrimestreComponent implements OnInit {
     this.loading.set(true);
     forkJoin({
       eleves: this.elevesApi.getEleves(this.ecoleId).pipe(catchError(() => of<Eleve[]>([]))),
-      sections: this.sectionsApi.getByEcole(this.ecoleId).pipe(catchError(() => of<Section[]>([]))),
+      // Classes de l'année affichée sur le bulletin (année active résolue).
+      sections: this.sectionsApi
+        .getByEcole(this.ecoleId, this.anneeScol())
+        .pipe(catchError(() => of<Section[]>([]))),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({

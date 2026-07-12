@@ -61,8 +61,8 @@
         <input
           type="text"
           [value]="anneeScol()"
-          (change)="anneeScol.set($any($event.target).value)"
-          placeholder="2025-2026"
+          (change)="onAnneeChange($any($event.target).value)"
+          placeholder="2026-2027"
         />
       </label>
     </div>

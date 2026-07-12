@@ -15,7 +15,8 @@ import {
 } from '../../core/services/appreciations-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
-import { currentSchoolYear, schoolYearBounds } from '../../shared/utils/school-year';
+import { schoolYearBounds } from '../../shared/utils/school-year';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { enteteOfficiellePourEcole } from '../../shared/utils/entete-officielle';
 
 interface DomaineBlock {
@@ -42,6 +43,7 @@ export class BulletinComponent implements OnInit {
   private presencesApi = inject(PresencesApiService);
   private appreciationsApi = inject(AppreciationsApiService);
   readonly auth = inject(AuthService);
+  private anneeActive = inject(AnneeScolaireActiveService);
   readonly ts = inject(TranslationService);
   private location = inject(Location);
 
@@ -57,7 +59,7 @@ export class BulletinComponent implements OnInit {
   });
 
   eleveId = signal('');
-  periode = signal(currentSchoolYear());
+  periode = signal(this.anneeActive.fallback());
 
   eleve = signal<Eleve | null>(null);
   section = signal<Section | null>(null);
@@ -166,10 +168,20 @@ export class BulletinComponent implements OnInit {
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('eleveId') ?? '';
-    const p = this.route.snapshot.queryParamMap.get('periode') ?? currentSchoolYear();
     this.eleveId.set(id);
-    this.periode.set(p);
-    this.load();
+    // Le paramètre d'URL (navigation depuis une liste) garde la priorité ;
+    // sinon on résout l'année scolaire ACTIVE configurée pour l'école —
+    // c'est l'année courante affichée et utilisée pour assiduité/appréciations.
+    const periodeParam = this.route.snapshot.queryParamMap.get('periode');
+    if (periodeParam) {
+      this.periode.set(periodeParam);
+      this.load();
+      return;
+    }
+    this.anneeActive.resolve().subscribe((annee) => {
+      this.periode.set(annee);
+      this.load();
+    });
   }
 
   load(): void {
