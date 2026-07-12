@@ -1,10 +1,23 @@
-<div class="ann-page">
-  <header class="ann-page-header premium-page-header" data-page-icon="👥">
+<div class="page-container np-page">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('annuaire.title') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
+<header class="np-large-title premium-page-header ann-page-header no-print" data-page-icon="👥">
     <div>
       <span class="eyebrow">{{ ts.t('annuaire.communaute') }}</span>
       <h1>{{ ts.t('annuaire.title') }}</h1>
     </div>
   </header>
+
+  <div class="ann-page">
+  
 
   <!-- ── Sidebar gauche ── -->
   <aside class="ann-sidebar">
@@ -255,4 +268,5 @@
       </div>
     }
   </main>
+</div>
 </div>

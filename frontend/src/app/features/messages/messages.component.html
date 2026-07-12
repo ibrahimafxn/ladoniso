@@ -1,5 +1,15 @@
-<div class="messages">
-  <div class="messages-header premium-page-header" data-page-icon="💬">
+<div class="page-container np-page">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('messages.title') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
+<div class="np-large-title premium-page-header messages-header no-print" data-page-icon="💬">
     <h1>
       {{ ts.t('messages.title') }} <span class="badge">{{ unreadCount() }}</span>
     </h1>
@@ -7,6 +17,9 @@
       {{ showCompose() ? ts.t('messages.annuler') : ts.t('messages.nouveauMessage') }}
     </button>
   </div>
+
+  <div class="messages">
+  
 
   @if (error()) {
     <p class="error">{{ error() }}</p>
@@ -414,4 +427,5 @@
       (pageChange)="sentPage.set($event)"
     />
   }
+</div>
 </div>

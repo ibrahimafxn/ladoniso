@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
@@ -55,6 +55,12 @@ export class MessagesComponent implements OnInit, OnDestroy {
   private chatSocket = inject(ChatSocketService);
   private route = inject(ActivatedRoute);
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  /** Retour navigation (appbar mobile-first). */
+  goBack(): void {
+    this.location.back();
+  }
 
   private socketSubs: Subscription[] = [];
 
