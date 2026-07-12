@@ -11,6 +11,7 @@ import {
   EvaluationDocument,
 } from '../evaluations/evaluation.schema';
 import { Frais, FraisDocument } from '../frais/frais.schema';
+import { AdminAudit, AdminAuditDocument } from './admin-audit.schema';
 import { Role } from '../common/enums/roles.enum';
 
 // SEC-FIX (2026-07) : l'ancien mot de passe de repli codé en dur a été
@@ -32,6 +33,8 @@ export class AdminService {
     @InjectModel(Evaluation.name)
     private evaluationModel: Model<EvaluationDocument>,
     @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
+    @InjectModel(AdminAudit.name)
+    private adminAuditModel: Model<AdminAuditDocument>,
     private readonly config: ConfigService,
   ) {}
 
@@ -222,6 +225,198 @@ export class AdminService {
         return { ...ecole, nbEleves, nbUtilisateurs };
       }),
     );
+  }
+
+  /**
+   * Préfiguration SNPE pour la console plateforme.
+   * Agrège uniquement des compteurs par établissement : aucune donnée santé
+   * nominative ni contenu médical chiffré ne sort de ce service.
+   */
+  async getSnpeReadiness() {
+    const [schools, consentements, operations] = await Promise.all([
+      this.schoolModel
+        .find()
+        .sort({ nom: 1 })
+        .select('nom ville statut typeEtablissement')
+        .lean()
+        .exec(),
+      this.eleveModel
+        .aggregate<{
+          _id: unknown;
+          elevesActifs: number;
+          consentementsImageAccordes: number;
+          dossiersPai: number;
+          dossiersSante: number;
+        }>([
+          { $match: { actif: true } },
+          {
+            $group: {
+              _id: '$ecoleId',
+              elevesActifs: { $sum: 1 },
+              consentementsImageAccordes: {
+                $sum: {
+                  $cond: [
+                    {
+                      $and: [
+                        { $eq: ['$consentementImage.accord', true] },
+                        {
+                          $eq: [
+                            {
+                              $ifNull: ['$consentementImage.dateRetrait', null],
+                            },
+                            null,
+                          ],
+                        },
+                      ],
+                    },
+                    1,
+                    0,
+                  ],
+                },
+              },
+              dossiersPai: {
+                $sum: {
+                  $cond: [
+                    {
+                      $or: [
+                        { $eq: ['$vulnerabilite.amenagementRequis', true] },
+                        { $ne: ['$sante', null] },
+                      ],
+                    },
+                    1,
+                    0,
+                  ],
+                },
+              },
+              dossiersSante: {
+                $sum: { $cond: [{ $ne: ['$sante', null] }, 1, 0] },
+              },
+            },
+          },
+        ])
+        .exec(),
+      this.getOperationalReadiness(),
+    ]);
+
+    const statsBySchool = new Map(
+      consentements.map((row) => [String(row._id), row]),
+    );
+
+    const ecoles = schools.map((school) => {
+      const stats = statsBySchool.get(String(school._id));
+      const elevesActifs = stats?.elevesActifs ?? 0;
+      const consentementsImageAccordes = stats?.consentementsImageAccordes ?? 0;
+      return {
+        ecoleId: String(school._id),
+        nom: school.nom,
+        ville: school.ville,
+        statut: school.statut,
+        typeEtablissement: school.typeEtablissement,
+        elevesActifs,
+        consentementsImageAccordes,
+        tauxConsentementImage:
+          elevesActifs > 0
+            ? Math.round((consentementsImageAccordes / elevesActifs) * 100)
+            : 0,
+        dossiersPai: stats?.dossiersPai ?? 0,
+        dossiersSante: stats?.dossiersSante ?? 0,
+      };
+    });
+
+    const totalEleves = ecoles.reduce(
+      (sum, ecole) => sum + ecole.elevesActifs,
+      0,
+    );
+    const totalConsentements = ecoles.reduce(
+      (sum, ecole) => sum + ecole.consentementsImageAccordes,
+      0,
+    );
+
+    return {
+      synthese: {
+        ecoles: ecoles.length,
+        elevesActifs: totalEleves,
+        tauxConsentementImage:
+          totalEleves > 0
+            ? Math.round((totalConsentements / totalEleves) * 100)
+            : 0,
+        dossiersPai: ecoles.reduce((sum, ecole) => sum + ecole.dossiersPai, 0),
+        dossiersSante: ecoles.reduce(
+          (sum, ecole) => sum + ecole.dossiersSante,
+          0,
+        ),
+      },
+      ecoles,
+      operations,
+    };
+  }
+
+  private async getOperationalReadiness() {
+    const [purgePai, isolationTenant, backup, restore] = await Promise.all([
+      this.findLatestAudit(['PAI.PURGE_ANNUELLE', 'HEALTH.PAI_PURGE']),
+      this.findLatestAudit([
+        'SECURITY.TENANT_ISOLATION_TEST',
+        'TENANT.ISOLATION_TEST',
+      ]),
+      this.findLatestAudit(['BACKUP.SUCCESS', 'BACKUP.DAILY_SUCCESS']),
+      this.findLatestAudit(['RESTORE.TEST_SUCCESS', 'BACKUP.RESTORE_TEST']),
+    ]);
+
+    return {
+      purgePaiAnnuelle: this.operationStatus(
+        purgePai,
+        'PAI_LAST_ANNUAL_PURGE_AT',
+        'À exécuter',
+      ),
+      isolationMultiTenant: this.operationStatus(
+        isolationTenant,
+        'TENANT_ISOLATION_LAST_TEST_AT',
+        'À tester',
+      ),
+      sauvegardes: this.operationStatus(
+        backup,
+        'BACKUP_LAST_SUCCESS_AT',
+        'À connecter',
+      ),
+      restauration: this.operationStatus(
+        restore,
+        'RESTORE_LAST_TEST_AT',
+        'À tester',
+      ),
+    };
+  }
+
+  private async findLatestAudit(actions: string[]) {
+    return this.adminAuditModel
+      .findOne({ action: { $in: actions } })
+      .sort({ createdAt: -1 })
+      .select('action createdAt metadata')
+      .lean()
+      .exec();
+  }
+
+  private operationStatus(
+    audit: {
+      action: string;
+      createdAt?: Date;
+      metadata?: Record<string, unknown>;
+    } | null,
+    envKey: string,
+    missingLabel: string,
+  ) {
+    const envDate = this.config.get<string>(envKey);
+    const date = audit?.createdAt ?? (envDate ? new Date(envDate) : null);
+    const isValidDate = date instanceof Date && !Number.isNaN(date.getTime());
+    return {
+      statut: isValidDate ? 'ok' : 'missing',
+      label: isValidDate ? 'OK' : missingLabel,
+      date: isValidDate ? date.toISOString() : null,
+      source: audit ? audit.action : envDate ? envKey : null,
+      details:
+        typeof audit?.metadata?.details === 'string'
+          ? audit.metadata.details
+          : null,
+    };
   }
 
   /**

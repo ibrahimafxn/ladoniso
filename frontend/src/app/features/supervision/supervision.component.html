@@ -135,6 +135,22 @@
       >
         {{ ts.t('supervision.tabAbonnements') }}
       </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'conformite'"
+        (click)="setTab('conformite')"
+      >
+        Conformité
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'sante-technique'"
+        (click)="setTab('sante-technique')"
+      >
+        Santé technique
+      </button>
     </div>
 
     <div class="supervision-filters">
@@ -373,6 +389,169 @@
               }
             </tbody>
           </table>
+        </div>
+      </article>
+    </section>
+  }
+
+  @if (!loading() && activeTab() === 'conformite' && snpeReadiness(); as snpe) {
+    <section class="supervision-cockpit supervision-cockpit--snpe">
+      <article class="cockpit-card cockpit-card--kpis">
+        <div class="mini-kpi">
+          <strong>{{ snpe.synthese.tauxConsentementImage }}%</strong>
+          <span>Droit à l'image national</span>
+        </div>
+        <div class="mini-kpi mini-kpi--info">
+          <strong>{{ snpe.synthese.dossiersPai }}</strong>
+          <span>Dossiers PAI à suivre</span>
+        </div>
+        <div class="mini-kpi">
+          <strong>{{ snpe.synthese.ecoles }}</strong>
+          <span>Écoles consolidées</span>
+        </div>
+        <div class="mini-kpi">
+          <strong>{{ snpe.synthese.elevesActifs }}</strong>
+          <span>Élèves actifs</span>
+        </div>
+      </article>
+      <article class="cockpit-card cockpit-card--span">
+        <header class="cockpit-card__head">
+          <h2>Préfiguration SNPE</h2>
+          <span class="sub-chip">MENA-ready</span>
+        </header>
+        <p class="cockpit-note">
+          Lecture consolidée non nominative : consentement image, couverture PAI et dossiers santé
+          agrégés par école. Les données médicales restent cloisonnées dans chaque tenant.
+        </p>
+      </article>
+    </section>
+
+    <section class="supervision-grid">
+      <article class="supervision-card">
+        <div class="card-header">
+          <div>
+            <p class="card-label">Conformité par école</p>
+            <h2>Droit à l'image et PAI</h2>
+          </div>
+          <span class="sub-chip">{{ snpe.ecoles.length }} école(s)</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="supervision-table">
+            <thead>
+              <tr>
+                <th>École</th>
+                <th>Élèves actifs</th>
+                <th>Consentements image</th>
+                <th>Taux</th>
+                <th>PAI</th>
+                <th>Dossiers santé</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (school of snpe.ecoles; track school.ecoleId) {
+                <tr>
+                  <td>
+                    <strong>{{ school.nom }}</strong>
+                    <small>{{ school.ville }} · {{ typeLabel(school.typeEtablissement) }}</small>
+                  </td>
+                  <td>{{ school.elevesActifs }}</td>
+                  <td>{{ school.consentementsImageAccordes }}</td>
+                  <td>
+                    <span
+                      class="quality-pill"
+                      [class]="consentementTone(school.tauxConsentementImage)"
+                    >
+                      {{ school.tauxConsentementImage }}%
+                    </span>
+                  </td>
+                  <td>{{ school.dossiersPai }}</td>
+                  <td>{{ school.dossiersSante }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  }
+
+  @if (!loading() && activeTab() === 'sante-technique' && snpeReadiness(); as snpe) {
+    <section class="supervision-cockpit supervision-cockpit--ops">
+      <article class="cockpit-card ops-card">
+        <header class="cockpit-card__head">
+          <h2>Purges annuelles PAI</h2>
+          <span class="quality-pill" [class]="operationTone(snpe.operations.purgePaiAnnuelle)">
+            {{ snpe.operations.purgePaiAnnuelle.label }}
+          </span>
+        </header>
+        <p class="ops-date">{{ operationDate(snpe.operations.purgePaiAnnuelle) }}</p>
+        <small>{{ snpe.operations.purgePaiAnnuelle.source || 'Aucune trace audit/env' }}</small>
+      </article>
+
+      <article class="cockpit-card ops-card">
+        <header class="cockpit-card__head">
+          <h2>Isolation multi-tenant</h2>
+          <span class="quality-pill" [class]="operationTone(snpe.operations.isolationMultiTenant)">
+            {{ snpe.operations.isolationMultiTenant.label }}
+          </span>
+        </header>
+        <p class="ops-date">{{ operationDate(snpe.operations.isolationMultiTenant) }}</p>
+        <small>{{ snpe.operations.isolationMultiTenant.source || 'Aucune trace audit/env' }}</small>
+      </article>
+
+      <article class="cockpit-card ops-card">
+        <header class="cockpit-card__head">
+          <h2>Sauvegardes</h2>
+          <span class="quality-pill" [class]="operationTone(snpe.operations.sauvegardes)">
+            {{ snpe.operations.sauvegardes.label }}
+          </span>
+        </header>
+        <p class="ops-date">{{ operationDate(snpe.operations.sauvegardes) }}</p>
+        <small>{{ snpe.operations.sauvegardes.source || 'Aucune trace audit/env' }}</small>
+      </article>
+
+      <article class="cockpit-card ops-card">
+        <header class="cockpit-card__head">
+          <h2>Test de restauration</h2>
+          <span class="quality-pill" [class]="operationTone(snpe.operations.restauration)">
+            {{ snpe.operations.restauration.label }}
+          </span>
+        </header>
+        <p class="ops-date">{{ operationDate(snpe.operations.restauration) }}</p>
+        <small>{{ snpe.operations.restauration.source || 'Aucune trace audit/env' }}</small>
+      </article>
+    </section>
+
+    <section class="supervision-grid">
+      <article class="supervision-card">
+        <div class="card-header">
+          <div>
+            <p class="card-label">Exploitation SNPE</p>
+            <h2>Points techniques à prouver avant démonstration MENA</h2>
+          </div>
+          <span class="sub-chip">audit + runbook</span>
+        </div>
+        <div class="ops-checklist">
+          <div>
+            <strong>Backups</strong>
+            <span>Renseigner `BACKUP_LAST_SUCCESS_AT` ou journaliser `BACKUP.SUCCESS`.</span>
+          </div>
+          <div>
+            <strong>Restauration</strong>
+            <span>Renseigner `RESTORE_LAST_TEST_AT` après un test réel de restauration.</span>
+          </div>
+          <div>
+            <strong>Isolation tenant</strong>
+            <span
+              >Journaliser `SECURITY.TENANT_ISOLATION_TEST` après le scénario de
+              non-régression.</span
+            >
+          </div>
+          <div>
+            <strong>Purges PAI</strong>
+            <span>Journaliser `PAI.PURGE_ANNUELLE` après purge annuelle contrôlée.</span>
+          </div>
         </div>
       </article>
     </section>

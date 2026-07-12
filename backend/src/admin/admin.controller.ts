@@ -41,6 +41,15 @@ export class AdminController {
   }
 
   /**
+   * GET /admin/snpe-readiness — préfiguration SNPE : conformité par école et
+   * santé technique plateforme, sans aucune donnée nominative.
+   */
+  @Get('snpe-readiness')
+  getSnpeReadiness() {
+    return this.adminService.getSnpeReadiness();
+  }
+
+  /**
    * GET /admin/ecoles?statut= — liste des écoles avec indicateurs.
    * @param statut filtre optionnel : 'trial' | 'active' | 'suspended'
    */

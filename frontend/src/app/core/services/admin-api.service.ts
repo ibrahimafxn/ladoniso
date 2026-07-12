@@ -88,6 +88,44 @@ export interface SchoolKpis {
   };
 }
 
+export interface SnpeOperationStatus {
+  statut: 'ok' | 'missing';
+  label: string;
+  date: string | null;
+  source: string | null;
+  details: string | null;
+}
+
+export interface SnpeReadinessSchool {
+  ecoleId: string;
+  nom: string;
+  ville: string;
+  statut: StatutEcole;
+  typeEtablissement: TypeEtablissement;
+  elevesActifs: number;
+  consentementsImageAccordes: number;
+  tauxConsentementImage: number;
+  dossiersPai: number;
+  dossiersSante: number;
+}
+
+export interface SnpeReadiness {
+  synthese: {
+    ecoles: number;
+    elevesActifs: number;
+    tauxConsentementImage: number;
+    dossiersPai: number;
+    dossiersSante: number;
+  };
+  ecoles: SnpeReadinessSchool[];
+  operations: {
+    purgePaiAnnuelle: SnpeOperationStatus;
+    isolationMultiTenant: SnpeOperationStatus;
+    sauvegardes: SnpeOperationStatus;
+    restauration: SnpeOperationStatus;
+  };
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
   private http = inject(HttpClient);
@@ -114,6 +152,10 @@ export class AdminApiService {
 
   getDashboard() {
     return this.http.get<AdminDashboard>(`${this.base}/dashboard`);
+  }
+
+  getSnpeReadiness() {
+    return this.http.get<SnpeReadiness>(`${this.base}/snpe-readiness`);
   }
 
   getEcoles(statut?: StatutEcole) {

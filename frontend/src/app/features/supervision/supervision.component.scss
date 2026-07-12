@@ -643,6 +643,71 @@
   align-content: center;
 }
 
+.supervision-cockpit--snpe {
+  grid-template-columns: 1fr 1.2fr;
+}
+
+.supervision-cockpit--ops {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cockpit-card--span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.cockpit-note {
+  margin: 0;
+  color: var(--sv-slate);
+  line-height: 1.55;
+}
+
+.ops-card {
+  min-height: 8rem;
+
+  small {
+    display: block;
+    color: var(--sv-slate);
+    overflow-wrap: anywhere;
+  }
+}
+
+.ops-date {
+  margin: 0.4rem 0 0.25rem;
+  color: var(--sv-blue);
+  font-size: 1.45rem;
+  font-weight: 800;
+}
+
+.ops-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+
+  div {
+    padding: 0.9rem;
+    border: 1px solid var(--sv-line);
+    border-radius: 12px;
+    background: #f7fafd;
+  }
+
+  strong,
+  span {
+    display: block;
+  }
+
+  strong {
+    margin-bottom: 0.25rem;
+    color: var(--sv-ink);
+  }
+
+  span {
+    color: var(--sv-slate);
+    line-height: 1.45;
+  }
+}
+
 .mini-kpi {
   display: flex;
   flex-direction: column;
@@ -671,7 +736,10 @@
 }
 
 @media (max-width: 900px) {
-  .supervision-cockpit {
+  .supervision-cockpit,
+  .supervision-cockpit--snpe,
+  .supervision-cockpit--ops,
+  .ops-checklist {
     grid-template-columns: 1fr;
   }
 }

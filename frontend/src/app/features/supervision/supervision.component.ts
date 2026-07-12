@@ -6,6 +6,8 @@ import { finalize, forkJoin } from 'rxjs';
 import {
   AdminApiService,
   AdminDashboard,
+  SnpeOperationStatus,
+  SnpeReadiness,
   SupervisionSchool,
 } from '../../core/services/admin-api.service';
 import {
@@ -16,7 +18,13 @@ import {
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 
-type SupervisionTab = 'multi-ecoles' | 'inspection' | 'drena' | 'abonnements';
+type SupervisionTab =
+  | 'multi-ecoles'
+  | 'inspection'
+  | 'drena'
+  | 'abonnements'
+  | 'conformite'
+  | 'sante-technique';
 type SchoolFilter = 'all' | 'active' | 'trial' | 'suspended';
 
 interface GrantForm {
@@ -59,6 +67,7 @@ export class SupervisionComponent implements OnInit {
 
   readonly dashboard = signal<AdminDashboard | null>(null);
   readonly schools = signal<SupervisionSchool[]>([]);
+  readonly snpeReadiness = signal<SnpeReadiness | null>(null);
   readonly loading = signal(false);
   readonly actionLoadingId = signal<string | null>(null);
   readonly brandingLoadingId = signal<string | null>(null);
@@ -187,13 +196,15 @@ export class SupervisionComponent implements OnInit {
       dashboard: this.adminApi.getDashboard(),
       schools: this.adminApi.getEcoles(),
       subscriptions: this.subscriptionsApi.getOverview(),
+      snpe: this.adminApi.getSnpeReadiness(),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ dashboard, schools, subscriptions }) => {
+        next: ({ dashboard, schools, subscriptions, snpe }) => {
           this.dashboard.set(dashboard);
           this.schools.set(schools);
           this.subscriptionsOverview.set(subscriptions);
+          this.snpeReadiness.set(snpe);
         },
         error: () => this.error.set('Impossible de charger la supervision institutionnelle.'),
       });
@@ -296,6 +307,20 @@ export class SupervisionComponent implements OnInit {
 
   formatFcfa(value: number): string {
     return `${value.toLocaleString('fr-FR')} FCFA`;
+  }
+
+  operationTone(operation: SnpeOperationStatus): string {
+    return operation.statut === 'ok' ? 'quality-good' : 'quality-risk';
+  }
+
+  operationDate(operation: SnpeOperationStatus): string {
+    return operation.date ? new Date(operation.date).toLocaleDateString('fr-FR') : '—';
+  }
+
+  consentementTone(taux: number): string {
+    if (taux >= 90) return 'quality-good';
+    if (taux >= 70) return 'quality-warn';
+    return 'quality-risk';
   }
 
   setFilter(filter: SchoolFilter): void {
