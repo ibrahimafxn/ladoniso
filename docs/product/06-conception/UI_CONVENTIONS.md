@@ -87,9 +87,10 @@ cadre est porté par le global `.page-container.np-page`).
 ### État d'avancement
 
 - ✅ Déjà au shell : 23 pages (présences, pointage, sorties, bulletins, galerie, profil…).
-- ✅ Migrées juillet 2026 : inscriptions, sections, utilisateurs.
-- ⏳ À migrer (prochains lots) : frais (racine avec @if terminaux — attention),
-  agenda, acquis, cantine, annuaire, messages, referentiel, sante,
+- ✅ Migrées juillet 2026 : inscriptions, sections, utilisateurs, frais,
+  agenda, cantine, acquis (appbar seul — en-têtes internes par audience
+  conservés).
+- ⏳ À migrer (prochains lots) : annuaire, messages, referentiel, sante,
   import-eleves, import-enseignants, parametres-ecole, sms-settings,
   emploi-du-temps, evaluations, journal, aide-maison, recherche, alertes,
   et les pages restantes listées par

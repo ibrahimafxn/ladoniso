@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, DecimalPipe } from '@angular/common';
+import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
@@ -101,6 +101,12 @@ export class AcquisComponent implements OnInit {
   private evaluationsApi = inject(EvaluationsApiService);
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  /** Retour navigation (appbar mobile-first). */
+  goBack(): void {
+    this.location.back();
+  }
   private confirmSvc = inject(ConfirmService);
   private elevesApi = inject(ElevesApiService);
   private referentielApi = inject(ReferentielApiService);

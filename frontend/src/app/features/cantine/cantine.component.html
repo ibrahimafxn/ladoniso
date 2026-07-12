@@ -1,5 +1,15 @@
-<div class="cantine-page">
-  <header class="cantine-hero premium-page-header" data-page-icon="🍽️">
+<div class="page-container np-page">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('cantine.titre') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
+<header class="cantine-hero premium-page-header" data-page-icon="🍽️">
     <div>
       <p class="cantine-kicker">{{ ts.t('cantine.kicker') }}</p>
       <h1>{{ ts.t('cantine.titre') }}</h1>
@@ -17,6 +27,9 @@
       </button>
     </div>
   </header>
+
+  <div class="cantine-page">
+  
 
   @if (error()) {
     <div class="banner banner--error">{{ error() }}</div>
@@ -434,4 +447,5 @@
       </section>
     }
   }
+</div>
 </div>

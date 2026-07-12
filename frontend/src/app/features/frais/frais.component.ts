@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   FraisApiService,
@@ -37,6 +37,12 @@ export class FraisComponent implements OnInit {
   private toast = inject(ToastService);
   private confirm = inject(ConfirmService);
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  /** Retour navigation (appbar mobile-first). */
+  goBack(): void {
+    this.location.back();
+  }
 
   readonly ANNEES = schoolYearOptionsForContext(this.auth.currentUser());
   readonly TYPES: TypeFrais[] = [
