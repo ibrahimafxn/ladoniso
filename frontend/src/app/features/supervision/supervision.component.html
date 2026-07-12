@@ -506,6 +506,29 @@
 
   @if (!loading() && activeTab() === 'sante-technique' && snpeReadiness(); as snpe) {
     <section class="supervision-cockpit supervision-cockpit--ops">
+      <article class="cockpit-card ops-card ops-card--score">
+        <header class="cockpit-card__head">
+          <h2>Santé applicative SNPE</h2>
+          <span
+            class="quality-pill"
+            [class]="applicationHealthTone(snpe.santeApplication.statut)"
+          >
+            {{ snpe.santeApplication.score }}%
+          </span>
+        </header>
+        <p class="ops-date">Fenêtre : {{ snpe.santeApplication.periodeJours }} jours</p>
+        <small>Dernier audit : {{ formatDateTime(snpe.santeApplication.audit.latestAdminAuditAt) }}</small>
+        <small>Dernier journal : {{ formatDateTime(snpe.santeApplication.audit.latestJournalAt) }}</small>
+        <div class="ops-actions">
+          <button type="button" class="btn-secondary" (click)="exportSnpeHealthCsv()">
+            Exporter CSV
+          </button>
+          <button type="button" class="btn-primary" (click)="printSnpeHealth()">
+            Imprimer / PDF
+          </button>
+        </div>
+      </article>
+
       <article class="cockpit-card ops-card">
         <header class="cockpit-card__head">
           <h2>Purges annuelles PAI</h2>
@@ -516,6 +539,14 @@
         <p class="ops-date">{{ operationDate(snpe.operations.purgePaiAnnuelle) }}</p>
         <small>{{ operationSourceLabel(snpe.operations.purgePaiAnnuelle) }}</small>
         <small>{{ operationFreshnessLabel(snpe.operations.purgePaiAnnuelle) }}</small>
+        <button
+          type="button"
+          class="mini-btn mini-btn--success ops-proof-btn"
+          [disabled]="snpeOperationLoading() === 'pai_purge'"
+          (click)="recordSnpeOperation('pai_purge', 'Purge annuelle PAI')"
+        >
+          {{ snpeOperationLoading() === 'pai_purge' ? 'Enregistrement...' : 'Marquer exécutée' }}
+        </button>
       </article>
 
       <article class="cockpit-card ops-card">
@@ -528,6 +559,14 @@
         <p class="ops-date">{{ operationDate(snpe.operations.isolationMultiTenant) }}</p>
         <small>{{ operationSourceLabel(snpe.operations.isolationMultiTenant) }}</small>
         <small>{{ operationFreshnessLabel(snpe.operations.isolationMultiTenant) }}</small>
+        <button
+          type="button"
+          class="mini-btn mini-btn--success ops-proof-btn"
+          [disabled]="snpeOperationLoading() === 'tenant_isolation'"
+          (click)="recordSnpeOperation('tenant_isolation', 'Test isolation multi-tenant')"
+        >
+          {{ snpeOperationLoading() === 'tenant_isolation' ? 'Enregistrement...' : 'Marquer testé' }}
+        </button>
       </article>
 
       <article class="cockpit-card ops-card">
@@ -540,6 +579,14 @@
         <p class="ops-date">{{ operationDate(snpe.operations.sauvegardes) }}</p>
         <small>{{ operationSourceLabel(snpe.operations.sauvegardes) }}</small>
         <small>{{ operationFreshnessLabel(snpe.operations.sauvegardes) }}</small>
+        <button
+          type="button"
+          class="mini-btn mini-btn--success ops-proof-btn"
+          [disabled]="snpeOperationLoading() === 'backup'"
+          (click)="recordSnpeOperation('backup', 'Sauvegarde')"
+        >
+          {{ snpeOperationLoading() === 'backup' ? 'Enregistrement...' : 'Marquer sauvegardée' }}
+        </button>
       </article>
 
       <article class="cockpit-card ops-card">
@@ -552,6 +599,14 @@
         <p class="ops-date">{{ operationDate(snpe.operations.restauration) }}</p>
         <small>{{ operationSourceLabel(snpe.operations.restauration) }}</small>
         <small>{{ operationFreshnessLabel(snpe.operations.restauration) }}</small>
+        <button
+          type="button"
+          class="mini-btn mini-btn--success ops-proof-btn"
+          [disabled]="snpeOperationLoading() === 'restore'"
+          (click)="recordSnpeOperation('restore', 'Test de restauration')"
+        >
+          {{ snpeOperationLoading() === 'restore' ? 'Enregistrement...' : 'Marquer testé' }}
+        </button>
       </article>
     </section>
 
@@ -565,6 +620,17 @@
           <span class="sub-chip">audit + runbook</span>
         </div>
         <div class="ops-checklist">
+          @for (control of snpe.santeApplication.controles; track control.code) {
+            <div>
+              <strong>{{ control.label }}</strong>
+              <span>
+                <span class="quality-pill" [class]="applicationHealthTone(control.statut)">
+                  {{ control.statut === 'ok' ? 'OK' : control.statut === 'stale' ? 'À surveiller' : 'Absent' }}
+                </span>
+                {{ control.details }}
+              </span>
+            </div>
+          }
           <div>
             <strong>Backups</strong>
             <span>Dernière sauvegarde réussie attendue sous 48 heures.</span>
@@ -581,6 +647,74 @@
             <strong>Purges PAI</strong>
             <span>Purge annuelle contrôlée attendue dans l'année scolaire.</span>
           </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="supervision-grid">
+      <article class="supervision-card">
+        <div class="card-header">
+          <div>
+            <p class="card-label">Journalisation & audit</p>
+            <h2>Preuves SNPE sur les 30 derniers jours</h2>
+          </div>
+          <span class="sub-chip">DISI / MENA</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="supervision-table">
+            <thead>
+              <tr>
+                <th>Preuve</th>
+                <th>Total</th>
+                <th>Chaînées</th>
+                <th>Legacy</th>
+                <th>Dernière trace</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <strong>Audit plateforme</strong>
+                  <small>Actions super-admin, écoles, abonnements, référentiels</small>
+                </td>
+                <td>{{ snpe.santeApplication.audit.adminAuditTotal30j }}</td>
+                <td>{{ snpe.santeApplication.audit.adminAuditChained30j }}</td>
+                <td>—</td>
+                <td>{{ formatDateTime(snpe.santeApplication.audit.latestAdminAuditAt) }}</td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Journal d'accès tenant</strong>
+                  <small>Actions école, santé, consentements, exports, impersonation</small>
+                </td>
+                <td>{{ snpe.santeApplication.audit.journalAccesTotal30j }}</td>
+                <td>{{ snpe.santeApplication.audit.journalAccesChained30j }}</td>
+                <td>{{ snpe.santeApplication.audit.journalAccesLegacy30j }}</td>
+                <td>{{ formatDateTime(snpe.santeApplication.audit.latestJournalAt) }}</td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Actions DISI sensibles</strong>
+                  <small>Rétention longue, données personnelles et santé</small>
+                </td>
+                <td>{{ snpe.santeApplication.audit.journalDisi30j }}</td>
+                <td>—</td>
+                <td>—</td>
+                <td>{{ formatDateTime(snpe.santeApplication.audit.latestJournalAt) }}</td>
+              </tr>
+              <tr>
+                <td>
+                  <strong>Incarnations super-admin</strong>
+                  <small>Traçabilité des accès support aux écoles</small>
+                </td>
+                <td>{{ snpe.santeApplication.audit.journalImpersonations30j }}</td>
+                <td>—</td>
+                <td>—</td>
+                <td>{{ formatDateTime(snpe.santeApplication.audit.latestJournalAt) }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </article>
     </section>

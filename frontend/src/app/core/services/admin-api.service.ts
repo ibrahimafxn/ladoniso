@@ -98,6 +98,15 @@ export interface SnpeOperationStatus {
   details: string | null;
 }
 
+export type SnpeOperationCode = 'pai_purge' | 'tenant_isolation' | 'backup' | 'restore';
+
+export interface SnpeOperationProofPayload {
+  operation: SnpeOperationCode;
+  note?: string;
+  executedAt?: string;
+  count?: number;
+}
+
 export interface SnpeReadinessSchool {
   ecoleId: string;
   nom: string;
@@ -115,6 +124,33 @@ export interface SnpeReadinessSchool {
   dossiersSante: number;
 }
 
+export interface SnpeApplicationHealthControl {
+  code: string;
+  label: string;
+  statut: 'ok' | 'stale' | 'missing';
+  score: number;
+  details: string;
+}
+
+export interface SnpeApplicationHealth {
+  generatedAt: string;
+  periodeJours: number;
+  score: number;
+  statut: 'ok' | 'stale' | 'missing';
+  controles: SnpeApplicationHealthControl[];
+  audit: {
+    adminAuditTotal30j: number;
+    adminAuditChained30j: number;
+    latestAdminAuditAt: string | null;
+    journalAccesTotal30j: number;
+    journalAccesChained30j: number;
+    journalAccesLegacy30j: number;
+    journalDisi30j: number;
+    journalImpersonations30j: number;
+    latestJournalAt: string | null;
+  };
+}
+
 export interface SnpeReadiness {
   synthese: {
     ecoles: number;
@@ -125,6 +161,7 @@ export interface SnpeReadiness {
     dossiersSante: number;
   };
   ecoles: SnpeReadinessSchool[];
+  santeApplication: SnpeApplicationHealth;
   operations: {
     purgePaiAnnuelle: SnpeOperationStatus;
     isolationMultiTenant: SnpeOperationStatus;
@@ -163,6 +200,10 @@ export class AdminApiService {
 
   getSnpeReadiness() {
     return this.http.get<SnpeReadiness>(`${this.base}/snpe-readiness`);
+  }
+
+  recordSnpeOperation(payload: SnpeOperationProofPayload) {
+    return this.http.post<SnpeReadiness>(`${this.base}/snpe-readiness/operations`, payload);
   }
 
   getEcoles(statut?: StatutEcole) {

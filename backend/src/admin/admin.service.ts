@@ -13,6 +13,31 @@ import {
 import { Frais, FraisDocument } from '../frais/frais.schema';
 import { AdminAudit, AdminAuditDocument } from './admin-audit.schema';
 import { Role } from '../common/enums/roles.enum';
+import {
+  AuditCategorie,
+  JournalAcces,
+  JournalAccesDocument,
+} from '../logs/journal-acces.schema';
+
+export type SnpeOperationCode =
+  | 'pai_purge'
+  | 'tenant_isolation'
+  | 'backup'
+  | 'restore';
+
+export const SNPE_OPERATION_ACTIONS: Record<SnpeOperationCode, string> = {
+  pai_purge: 'PAI.PURGE_ANNUELLE',
+  tenant_isolation: 'SECURITY.TENANT_ISOLATION_TEST',
+  backup: 'BACKUP.SUCCESS',
+  restore: 'RESTORE.TEST_SUCCESS',
+};
+
+export const SNPE_OPERATION_LABELS: Record<SnpeOperationCode, string> = {
+  pai_purge: 'Purge annuelle PAI',
+  tenant_isolation: 'Test isolation multi-tenant',
+  backup: 'Sauvegarde',
+  restore: 'Test de restauration',
+};
 
 // SEC-FIX (2026-07) : l'ancien mot de passe de repli codé en dur a été
 // supprimé. Politique fail-closed : si `SUPERVISION_CONSOLE_PASSWORD` n'est
@@ -37,6 +62,8 @@ export class AdminService {
     @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
     @InjectModel(AdminAudit.name)
     private adminAuditModel: Model<AdminAuditDocument>,
+    @InjectModel(JournalAcces.name)
+    private journalAccesModel: Model<JournalAccesDocument>,
     private readonly config: ConfigService,
   ) {}
 
@@ -256,117 +283,125 @@ export class AdminService {
    * nominative ni contenu médical chiffré ne sort de ce service.
    */
   async getSnpeReadiness() {
-    const [schools, consentements, operations] = await Promise.all([
-      this.schoolModel
-        .find()
-        .sort({ nom: 1 })
-        .select('nom ville statut typeEtablissement')
-        .lean()
-        .exec(),
-      this.eleveModel
-        .aggregate<{
-          _id: unknown;
-          elevesActifs: number;
-          consentementsImageAccordes: number;
-          consentementsImageRefuses: number;
-          consentementsImageRetires: number;
-          dossiersPai: number;
-          dossiersSante: number;
-        }>([
-          { $match: { actif: true } },
-          {
-            $group: {
-              _id: '$ecoleId',
-              elevesActifs: { $sum: 1 },
-              consentementsImageAccordes: {
-                $sum: {
-                  $cond: [
-                    {
-                      $and: [
-                        { $eq: ['$consentementImage.accord', true] },
-                        {
-                          $eq: [
-                            {
-                              $ifNull: ['$consentementImage.dateRetrait', null],
-                            },
-                            null,
-                          ],
-                        },
-                      ],
-                    },
-                    1,
-                    0,
-                  ],
+    const [schools, consentements, operations, santeApplication] =
+      await Promise.all([
+        this.schoolModel
+          .find()
+          .sort({ nom: 1 })
+          .select('nom ville statut typeEtablissement')
+          .lean()
+          .exec(),
+        this.eleveModel
+          .aggregate<{
+            _id: unknown;
+            elevesActifs: number;
+            consentementsImageAccordes: number;
+            consentementsImageRefuses: number;
+            consentementsImageRetires: number;
+            dossiersPai: number;
+            dossiersSante: number;
+          }>([
+            { $match: { actif: true } },
+            {
+              $group: {
+                _id: '$ecoleId',
+                elevesActifs: { $sum: 1 },
+                consentementsImageAccordes: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $and: [
+                          { $eq: ['$consentementImage.accord', true] },
+                          {
+                            $eq: [
+                              {
+                                $ifNull: [
+                                  '$consentementImage.dateRetrait',
+                                  null,
+                                ],
+                              },
+                              null,
+                            ],
+                          },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
                 },
-              },
-              consentementsImageRefuses: {
-                $sum: {
-                  $cond: [
-                    {
-                      $and: [
-                        { $eq: ['$consentementImage.accord', false] },
-                        {
-                          $eq: [
-                            {
-                              $ifNull: ['$consentementImage.dateRetrait', null],
-                            },
-                            null,
-                          ],
-                        },
-                      ],
-                    },
-                    1,
-                    0,
-                  ],
+                consentementsImageRefuses: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $and: [
+                          { $eq: ['$consentementImage.accord', false] },
+                          {
+                            $eq: [
+                              {
+                                $ifNull: [
+                                  '$consentementImage.dateRetrait',
+                                  null,
+                                ],
+                              },
+                              null,
+                            ],
+                          },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
                 },
-              },
-              consentementsImageRetires: {
-                $sum: {
-                  $cond: [
-                    {
-                      $ne: [
-                        {
-                          $ifNull: ['$consentementImage.dateRetrait', null],
-                        },
-                        null,
-                      ],
-                    },
-                    1,
-                    0,
-                  ],
+                consentementsImageRetires: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $ne: [
+                          {
+                            $ifNull: ['$consentementImage.dateRetrait', null],
+                          },
+                          null,
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
                 },
-              },
-              dossiersPai: {
-                $sum: {
-                  $cond: [
-                    { $eq: ['$vulnerabilite.amenagementRequis', true] },
-                    1,
-                    0,
-                  ],
+                dossiersPai: {
+                  $sum: {
+                    $cond: [
+                      { $eq: ['$vulnerabilite.amenagementRequis', true] },
+                      1,
+                      0,
+                    ],
+                  },
                 },
-              },
-              dossiersSante: {
-                $sum: {
-                  $cond: [
-                    {
-                      $or: [
-                        { $ne: ['$sante.allergies', null] },
-                        { $ne: ['$sante.pathologies', null] },
-                        { $ne: ['$sante.traitements', null] },
-                        { $ne: ['$sante.medecinContact', null] },
-                      ],
-                    },
-                    1,
-                    0,
-                  ],
+                dossiersSante: {
+                  $sum: {
+                    $cond: [
+                      {
+                        $or: [
+                          { $ne: ['$sante.allergies', null] },
+                          { $ne: ['$sante.pathologies', null] },
+                          { $ne: ['$sante.traitements', null] },
+                          { $ne: ['$sante.medecinContact', null] },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
                 },
               },
             },
-          },
-        ])
-        .exec(),
-      this.getOperationalReadiness(),
-    ]);
+          ])
+          .exec(),
+        this.getOperationalReadiness(),
+        this.getApplicationHealthReadiness(),
+      ]);
 
     const statsBySchool = new Map(
       consentements.map((row) => [String(row._id), row]),
@@ -425,7 +460,6 @@ export class AdminService {
         ecole.consentementsImageRetires,
       0,
     );
-
     return {
       synthese: {
         ecoles: ecoles.length,
@@ -446,7 +480,140 @@ export class AdminService {
       },
       ecoles,
       operations,
+      santeApplication,
     };
+  }
+
+  private async getApplicationHealthReadiness() {
+    const since = new Date(Date.now() - 30 * DAY_MS);
+    const [
+      adminAuditTotal30j,
+      adminAuditChained30j,
+      latestAdminAudit,
+      journalTotal30j,
+      journalChained30j,
+      journalLegacy30j,
+      journalDisi30j,
+      journalImpersonations30j,
+      latestJournal,
+    ] = await Promise.all([
+      this.adminAuditModel.countDocuments({ createdAt: { $gte: since } }),
+      this.adminAuditModel.countDocuments({
+        createdAt: { $gte: since },
+        currentHash: { $type: 'string', $ne: '' },
+      }),
+      this.adminAuditModel
+        .findOne()
+        .sort({ createdAt: -1 })
+        .select('createdAt currentHash action')
+        .lean()
+        .exec(),
+      this.journalAccesModel.countDocuments({ timestamp: { $gte: since } }),
+      this.journalAccesModel.countDocuments({
+        timestamp: { $gte: since },
+        currentHash: { $type: 'string', $ne: '' },
+      }),
+      this.journalAccesModel.countDocuments({
+        timestamp: { $gte: since },
+        $or: [{ currentHash: null }, { currentHash: { $exists: false } }],
+      }),
+      this.journalAccesModel.countDocuments({
+        timestamp: { $gte: since },
+        categorie: AuditCategorie.DISI,
+      }),
+      this.journalAccesModel.countDocuments({
+        timestamp: { $gte: since },
+        impersonated: true,
+      }),
+      this.journalAccesModel
+        .findOne()
+        .sort({ timestamp: -1 })
+        .select('timestamp currentHash action categorie')
+        .lean()
+        .exec(),
+    ]);
+
+    const latestAdminAt = this.extractDate(latestAdminAudit, 'createdAt');
+    const latestJournalAt = this.extractDate(latestJournal, 'timestamp');
+    const controls = [
+      this.applicationControl(
+        'ADMIN_AUDIT',
+        'Audit plateforme append-only',
+        adminAuditTotal30j > 0 && adminAuditChained30j === adminAuditTotal30j,
+        adminAuditTotal30j > 0,
+        `${adminAuditChained30j}/${adminAuditTotal30j} entrée(s) chaînée(s) sur 30 jours`,
+      ),
+      this.applicationControl(
+        'JOURNAL_ACCES',
+        'Journalisation tenant',
+        journalTotal30j > 0 && journalLegacy30j === 0,
+        journalTotal30j > 0,
+        `${journalChained30j}/${journalTotal30j} entrée(s) chaînée(s), ${journalLegacy30j} legacy`,
+      ),
+      this.applicationControl(
+        'JOURNAL_DISI',
+        'Rétention DISI des actions sensibles',
+        journalDisi30j > 0,
+        journalTotal30j > 0,
+        `${journalDisi30j} entrée(s) DISI sur 30 jours`,
+      ),
+      this.applicationControl(
+        'IMPERSONATION_AUDIT',
+        'Traçabilité des incarnations super-admin',
+        journalImpersonations30j > 0,
+        true,
+        `${journalImpersonations30j} action(s) incarnée(s) tracée(s) sur 30 jours`,
+      ),
+    ];
+    const score = Math.round(
+      (controls.reduce((sum, control) => sum + control.score, 0) /
+        Math.max(1, controls.length * 100)) *
+        100,
+    );
+
+    return {
+      generatedAt: new Date().toISOString(),
+      periodeJours: 30,
+      score,
+      statut: score >= 85 ? 'ok' : score >= 65 ? 'stale' : 'missing',
+      controles: controls,
+      audit: {
+        adminAuditTotal30j,
+        adminAuditChained30j,
+        latestAdminAuditAt: latestAdminAt?.toISOString() ?? null,
+        journalAccesTotal30j: journalTotal30j,
+        journalAccesChained30j: journalChained30j,
+        journalAccesLegacy30j: journalLegacy30j,
+        journalDisi30j,
+        journalImpersonations30j,
+        latestJournalAt: latestJournalAt?.toISOString() ?? null,
+      },
+    };
+  }
+
+  private applicationControl(
+    code: string,
+    label: string,
+    ok: boolean,
+    present: boolean,
+    details: string,
+  ) {
+    return {
+      code,
+      label,
+      statut: ok ? 'ok' : present ? 'stale' : 'missing',
+      score: ok ? 100 : present ? 60 : 0,
+      details,
+    };
+  }
+
+  private extractDate(value: unknown, key: string): Date | null {
+    const raw =
+      value && typeof value === 'object'
+        ? (value as Record<string, unknown>)[key]
+        : null;
+    const date = raw ? new Date(raw as string | Date) : null;
+    return date && !Number.isNaN(date.getTime()) ? date : null;
   }
 
   private async getOperationalReadiness() {
@@ -508,7 +675,7 @@ export class AdminService {
     maxAgeDays: number,
   ) {
     const envDate = this.config.get<string>(envKey);
-    const auditDate = audit?.createdAt ? new Date(audit.createdAt) : null;
+    const auditDate = this.extractOperationDate(audit);
     const parsedEnvDate = envDate ? new Date(envDate) : null;
     const isAuditValid =
       auditDate instanceof Date && !Number.isNaN(auditDate.getTime());
@@ -557,8 +724,23 @@ export class AdminService {
       details:
         typeof audit?.metadata?.details === 'string'
           ? audit.metadata.details
+          : typeof audit?.metadata?.note === 'string'
+            ? audit.metadata.note
           : null,
     };
+  }
+
+  private extractOperationDate(audit: {
+    createdAt?: Date;
+    metadata?: Record<string, unknown>;
+  } | null): Date | null {
+    const executedAt = audit?.metadata?.executedAt;
+    const date = executedAt
+      ? new Date(executedAt as string | Date)
+      : audit?.createdAt
+        ? new Date(audit.createdAt)
+        : null;
+    return date && !Number.isNaN(date.getTime()) ? date : null;
   }
 
   /**

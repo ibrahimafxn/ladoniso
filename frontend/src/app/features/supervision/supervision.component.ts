@@ -6,6 +6,7 @@ import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   AdminApiService,
   AdminDashboard,
+  SnpeOperationCode,
   SnpeOperationStatus,
   SnpeReadiness,
   SupervisionSchool,
@@ -71,6 +72,7 @@ export class SupervisionComponent implements OnInit {
   readonly loading = signal(false);
   readonly actionLoadingId = signal<string | null>(null);
   readonly brandingLoadingId = signal<string | null>(null);
+  readonly snpeOperationLoading = signal<SnpeOperationCode | null>(null);
   readonly error = signal<string | null>(null);
   readonly success = signal<string | null>(null);
 
@@ -319,6 +321,16 @@ export class SupervisionComponent implements OnInit {
     return operation.date ? new Date(operation.date).toLocaleDateString('fr-FR') : '—';
   }
 
+  applicationHealthTone(statut: 'ok' | 'stale' | 'missing'): string {
+    if (statut === 'ok') return 'quality-good';
+    if (statut === 'stale') return 'quality-warn';
+    return 'quality-risk';
+  }
+
+  formatDateTime(iso: string | null): string {
+    return iso ? new Date(iso).toLocaleString('fr-FR') : '—';
+  }
+
   consentementTone(taux: number): string {
     if (taux >= 90) return 'quality-good';
     if (taux >= 70) return 'quality-warn';
@@ -339,6 +351,145 @@ export class SupervisionComponent implements OnInit {
   operationFreshnessLabel(operation: SnpeOperationStatus): string {
     if (operation.ageDays === null) return `Attendu sous ${operation.maxAgeDays} jours`;
     return `${operation.ageDays} j / seuil ${operation.maxAgeDays} j`;
+  }
+
+  recordSnpeOperation(operation: SnpeOperationCode, label: string): void {
+    if (this.snpeOperationLoading()) return;
+    const note = window.prompt(`Note de preuve pour ${label} :`, '');
+    if (note === null) return;
+
+    this.snpeOperationLoading.set(operation);
+    this.error.set(null);
+    this.success.set(null);
+    this.adminApi
+      .recordSnpeOperation({
+        operation,
+        note: note.trim() || undefined,
+        executedAt: new Date().toISOString(),
+      })
+      .pipe(finalize(() => this.snpeOperationLoading.set(null)))
+      .subscribe({
+        next: (snpe) => {
+          this.snpeReadiness.set(snpe);
+          this.success.set(`Preuve SNPE enregistrée : ${label}.`);
+        },
+        error: () => this.error.set(`Impossible d'enregistrer la preuve SNPE : ${label}.`),
+      });
+  }
+
+  exportSnpeHealthCsv(): void {
+    const snpe = this.snpeReadiness();
+    if (!snpe) {
+      this.error.set("Impossible d'exporter la santé SNPE : données indisponibles.");
+      return;
+    }
+
+    const audit = snpe.santeApplication.audit;
+    const operationRows = [
+      ['Purge annuelle PAI', snpe.operations.purgePaiAnnuelle],
+      ['Isolation multi-tenant', snpe.operations.isolationMultiTenant],
+      ['Sauvegardes', snpe.operations.sauvegardes],
+      ['Test de restauration', snpe.operations.restauration],
+    ] as const;
+    const rows: string[][] = [
+      ['Section', 'Indicateur', 'Statut', 'Score ou total', 'Details', 'Derniere trace'],
+      [
+        'Synthese',
+        'Sante applicative SNPE',
+        snpe.santeApplication.statut,
+        `${snpe.santeApplication.score}%`,
+        `Fenetre ${snpe.santeApplication.periodeJours} jours`,
+        this.formatDateTime(snpe.santeApplication.generatedAt),
+      ],
+      ...snpe.santeApplication.controles.map((control) => [
+        'Controle applicatif',
+        control.label,
+        control.statut,
+        `${control.score}%`,
+        control.details,
+        '',
+      ]),
+      [
+        'Audit',
+        'Audit plateforme',
+        '',
+        String(audit.adminAuditTotal30j),
+        `${audit.adminAuditChained30j} entree(s) chainee(s)`,
+        this.formatDateTime(audit.latestAdminAuditAt),
+      ],
+      [
+        'Audit',
+        "Journal d'acces tenant",
+        '',
+        String(audit.journalAccesTotal30j),
+        `${audit.journalAccesChained30j} entree(s) chainee(s), ${audit.journalAccesLegacy30j} legacy`,
+        this.formatDateTime(audit.latestJournalAt),
+      ],
+      [
+        'Audit',
+        'Actions DISI sensibles',
+        '',
+        String(audit.journalDisi30j),
+        'Retention longue des actions sensibles',
+        this.formatDateTime(audit.latestJournalAt),
+      ],
+      [
+        'Audit',
+        'Incarnations super-admin',
+        '',
+        String(audit.journalImpersonations30j),
+        'Tracabilite des acces support',
+        this.formatDateTime(audit.latestJournalAt),
+      ],
+      ...operationRows.map(([label, operation]) => [
+        'Exploitation',
+        label,
+        operation.statut,
+        operation.ageDays === null ? '' : `${operation.ageDays} j`,
+        `${this.operationSourceLabel(operation)} - ${this.operationFreshnessLabel(operation)}`,
+        this.formatDateTime(operation.date),
+      ]),
+    ];
+
+    const csv = rows.map((row) => row.map((cell) => this.csvCell(cell)).join(';')).join('\n');
+    this.downloadText(
+      `sante-applicative-snpe-${this.exportDateStamp()}.csv`,
+      `\uFEFF${csv}`,
+      'text/csv;charset=utf-8;',
+    );
+    this.success.set('Export CSV santé SNPE généré.');
+  }
+
+  printSnpeHealth(): void {
+    if (!this.snpeReadiness()) {
+      this.error.set("Impossible d'imprimer la santé SNPE : données indisponibles.");
+      return;
+    }
+
+    this.activeTab.set('sante-technique');
+    setTimeout(() => window.print(), 100);
+  }
+
+  private csvCell(value: string | number | null | undefined): string {
+    const normalized = String(value ?? '').replace(/\r?\n|\r/g, ' ').trim();
+    return `"${normalized.replace(/"/g, '""')}"`;
+  }
+
+  private downloadText(filename: string, content: string, type: string): void {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  private exportDateStamp(): string {
+    return new Date().toISOString().slice(0, 10);
   }
 
   setFilter(filter: SchoolFilter): void {

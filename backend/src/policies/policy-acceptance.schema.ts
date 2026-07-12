@@ -15,7 +15,12 @@ export class PolicyAcceptance {
   @Prop({ type: Types.ObjectId, required: true, index: true })
   policyId: Types.ObjectId;
 
-  @Prop({ required: true, enum: Object.values(PolicyType), index: true })
+  @Prop({
+    type: String,
+    required: true,
+    enum: Object.values(PolicyType),
+    index: true,
+  })
   policyType: PolicyType;
 
   @Prop({ required: true })

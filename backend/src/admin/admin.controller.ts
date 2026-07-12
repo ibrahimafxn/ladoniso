@@ -9,10 +9,19 @@ import {
   HttpCode,
   HttpStatus,
   UnauthorizedException,
+  BadRequestException,
+  Req,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
-import { AdminService } from './admin.service';
+import {
+  AdminService,
+  SNPE_OPERATION_ACTIONS,
+  SNPE_OPERATION_LABELS,
+  SnpeOperationCode,
+} from './admin.service';
 import { AdminAuditService } from './admin-audit.service';
+import { auditContext } from './audit-context';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { MfaGuard } from '../auth/guards/mfa.guard';
@@ -46,6 +55,48 @@ export class AdminController {
    */
   @Get('snpe-readiness')
   getSnpeReadiness() {
+    return this.adminService.getSnpeReadiness();
+  }
+
+  /**
+   * POST /admin/snpe-readiness/operations — ajoute une preuve d'exploitation
+   * SNPE dans l'audit append-only. Utilisé quand une opération externe
+   * (backup, restauration, purge PAI, test tenant) vient d'être exécutée.
+   */
+  @Post('snpe-readiness/operations')
+  @HttpCode(HttpStatus.CREATED)
+  async recordSnpeOperation(
+    @Req() req: Request,
+    @Body()
+    body: {
+      operation?: SnpeOperationCode;
+      note?: string;
+      executedAt?: string;
+      count?: number;
+    },
+  ) {
+    const operation = body.operation;
+    if (!operation || !(operation in SNPE_OPERATION_ACTIONS)) {
+      throw new BadRequestException('Opération SNPE inconnue.');
+    }
+
+    const executedAt = body.executedAt ? new Date(body.executedAt) : new Date();
+    if (Number.isNaN(executedAt.getTime())) {
+      throw new BadRequestException("Date d'exécution invalide.");
+    }
+
+    await this.auditService.log({
+      ...auditContext(req),
+      action: SNPE_OPERATION_ACTIONS[operation],
+      targetLabel: SNPE_OPERATION_LABELS[operation],
+      metadata: {
+        source: 'supervision.sante_technique',
+        note: body.note?.trim() || null,
+        executedAt: executedAt.toISOString(),
+        count: typeof body.count === 'number' ? body.count : null,
+      },
+    });
+
     return this.adminService.getSnpeReadiness();
   }
 

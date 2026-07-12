@@ -13,7 +13,12 @@ export enum PolicyType {
 
 @Schema({ timestamps: true, collection: 'policy_documents' })
 export class PolicyDocument {
-  @Prop({ required: true, enum: Object.values(PolicyType), index: true })
+  @Prop({
+    type: String,
+    required: true,
+    enum: Object.values(PolicyType),
+    index: true,
+  })
   type: PolicyType;
 
   @Prop({ required: true })

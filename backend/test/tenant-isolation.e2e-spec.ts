@@ -16,6 +16,7 @@ import { UploadService } from './../src/upload/upload.service';
 import { Eleve, EleveDocument } from './../src/eleves/eleve.schema';
 import { Section, SectionDocument } from './../src/sections/section.schema';
 import { NiveauSection } from './../src/sections/section.schema';
+import { School, SchoolDocument } from './../src/schools/school.schema';
 
 // ── Env ──────────────────────────────────────────────────────────────────────
 const JWT_SECRET = 'ci-test-secret-256-bits-minimum-length-here';
@@ -70,6 +71,7 @@ describe('Isolation multi-tenant (e2e)', () => {
   let jwtService: JwtService;
   let eleveModel: Model<EleveDocument>;
   let sectionModel: Model<SectionDocument>;
+  let schoolModel: Model<SchoolDocument>;
 
   // Deux écoles distinctes
   const ecoleA = new Types.ObjectId();
@@ -102,10 +104,57 @@ describe('Isolation multi-tenant (e2e)', () => {
     sectionModel = moduleFixture.get<Model<SectionDocument>>(
       getModelToken(Section.name),
     );
+    schoolModel = moduleFixture.get<Model<SchoolDocument>>(
+      getModelToken(School.name),
+    );
 
     // Seed : 1 élève dans ecoleA, 1 dans ecoleB
     await eleveModel.deleteMany({});
     await sectionModel.deleteMany({});
+    await schoolModel.deleteMany({ adminEmail: /@tenant-e2e\.test$/ });
+
+    await schoolModel.create([
+      {
+        _id: ecoleA,
+        nom: 'Tenant E2E A',
+        ville: 'Abidjan',
+        pays: 'CI',
+        typeEtablissement: 'prescolaire',
+        adminEmail: 'a@tenant-e2e.test',
+        statut: 'active',
+        anneeScolaireActive: '2025-2026',
+        anneesScolaires: [
+          {
+            code: '2025-2026',
+            statut: 'active',
+            dateDebut: '2025-09-01',
+            dateFin: '2026-07-31',
+            verrouillee: false,
+            periodes: [],
+          },
+        ],
+      },
+      {
+        _id: ecoleB,
+        nom: 'Tenant E2E B',
+        ville: 'Bouake',
+        pays: 'CI',
+        typeEtablissement: 'prescolaire',
+        adminEmail: 'b@tenant-e2e.test',
+        statut: 'active',
+        anneeScolaireActive: '2025-2026',
+        anneesScolaires: [
+          {
+            code: '2025-2026',
+            statut: 'active',
+            dateDebut: '2025-09-01',
+            dateFin: '2026-07-31',
+            verrouillee: false,
+            periodes: [],
+          },
+        ],
+      },
+    ]);
 
     await eleveModel.create({
       nom: 'Diallo',
@@ -135,6 +184,7 @@ describe('Isolation multi-tenant (e2e)', () => {
   afterAll(async () => {
     await eleveModel.deleteMany({});
     await sectionModel.deleteMany({});
+    await schoolModel.deleteMany({ adminEmail: /@tenant-e2e\.test$/ });
     await app.close();
   });
 

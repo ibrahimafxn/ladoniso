@@ -9,6 +9,7 @@ import { Eleve } from '../eleves/eleve.schema';
 import { Evaluation } from '../evaluations/evaluation.schema';
 import { Frais } from '../frais/frais.schema';
 import { AdminAudit } from './admin-audit.schema';
+import { AuditCategorie, JournalAcces } from '../logs/journal-acces.schema';
 
 const makeExecQuery = (result: unknown) => ({
   sort: jest.fn().mockReturnThis(),
@@ -38,6 +39,7 @@ describe('AdminService', () => {
   let evaluationModel: ReturnType<typeof makeModel>;
   let fraisModel: ReturnType<typeof makeModel>;
   let adminAuditModel: ReturnType<typeof makeModel>;
+  let journalAccesModel: ReturnType<typeof makeModel>;
   let config: { get: jest.Mock };
 
   beforeEach(async () => {
@@ -47,6 +49,7 @@ describe('AdminService', () => {
     evaluationModel = makeModel();
     fraisModel = makeModel();
     adminAuditModel = makeModel({ findOne: jest.fn() });
+    journalAccesModel = makeModel({ findOne: jest.fn() });
     config = { get: jest.fn().mockReturnValue(undefined) };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -58,6 +61,7 @@ describe('AdminService', () => {
         { provide: getModelToken(Evaluation.name), useValue: evaluationModel },
         { provide: getModelToken(Frais.name), useValue: fraisModel },
         { provide: getModelToken(AdminAudit.name), useValue: adminAuditModel },
+        { provide: getModelToken(JournalAcces.name), useValue: journalAccesModel },
         { provide: ConfigService, useValue: config },
       ],
     }).compile();
@@ -212,7 +216,35 @@ describe('AdminService', () => {
           },
         ]),
       });
-      adminAuditModel.findOne.mockReturnValue(makeExecQuery(null));
+      adminAuditModel.findOne
+        .mockReturnValueOnce(makeExecQuery(null))
+        .mockReturnValueOnce(makeExecQuery(null))
+        .mockReturnValueOnce(makeExecQuery(null))
+        .mockReturnValueOnce(makeExecQuery(null))
+        .mockReturnValueOnce(
+          makeExecQuery({
+            action: 'SCHOOL.CREATE',
+            createdAt: new Date('2026-07-12T11:00:00.000Z'),
+            currentHash: 'a'.repeat(64),
+          }),
+        );
+      adminAuditModel.countDocuments
+        .mockResolvedValueOnce(4)
+        .mockResolvedValueOnce(4);
+      journalAccesModel.findOne.mockReturnValue(
+        makeExecQuery({
+          action: 'ACCESS_SANTE',
+          timestamp: new Date('2026-07-12T11:30:00.000Z'),
+          currentHash: 'b'.repeat(64),
+          categorie: AuditCategorie.DISI,
+        }),
+      );
+      journalAccesModel.countDocuments
+        .mockResolvedValueOnce(12)
+        .mockResolvedValueOnce(12)
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(3)
+        .mockResolvedValueOnce(1);
 
       const result = await service.getSnpeReadiness();
 
@@ -260,6 +292,16 @@ describe('AdminService', () => {
         consentementsImageNonRenseignes: 3,
         tauxCompletudeConsentementImage: 70,
       });
+      expect(result.santeApplication.audit).toMatchObject({
+        adminAuditTotal30j: 4,
+        adminAuditChained30j: 4,
+        journalAccesTotal30j: 12,
+        journalAccesChained30j: 12,
+        journalAccesLegacy30j: 0,
+        journalDisi30j: 3,
+        journalImpersonations30j: 1,
+      });
+      expect(result.santeApplication.score).toBe(100);
     });
 
     it('utilise la preuve opérationnelle la plus récente et signale les dates futures', async () => {
@@ -277,7 +319,18 @@ describe('AdminService', () => {
         )
         .mockReturnValueOnce(makeExecQuery(null))
         .mockReturnValueOnce(makeExecQuery(null))
+        .mockReturnValueOnce(makeExecQuery(null))
         .mockReturnValueOnce(makeExecQuery(null));
+      adminAuditModel.countDocuments
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0);
+      journalAccesModel.findOne.mockReturnValue(makeExecQuery(null));
+      journalAccesModel.countDocuments
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(0);
       config.get.mockImplementation((key: string) => {
         if (key === 'PAI_LAST_ANNUAL_PURGE_AT') {
           return '2026-07-01T00:00:00.000Z';

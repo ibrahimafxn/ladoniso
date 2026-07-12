@@ -656,7 +656,7 @@
 }
 
 .supervision-cockpit--ops {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
 }
 
 .cockpit-card--span {
@@ -679,6 +679,26 @@
     color: var(--sv-slate);
     overflow-wrap: anywhere;
   }
+}
+
+.ops-card--score {
+  border-color: rgba(18, 165, 148, 0.35);
+  background: linear-gradient(180deg, #ffffff 0%, #f1fbf8 100%);
+}
+
+.ops-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 0.85rem;
+
+  button {
+    min-height: 2.4rem;
+  }
+}
+
+.ops-proof-btn {
+  margin-top: 0.85rem;
 }
 
 .ops-date {
@@ -713,6 +733,31 @@
   span {
     color: var(--sv-slate);
     line-height: 1.45;
+
+    .quality-pill {
+      margin: 0 0.35rem 0.25rem 0;
+      vertical-align: middle;
+    }
+  }
+}
+
+@media print {
+  .supervision-hero,
+  .supervision-toolbar,
+  .supervision-banner,
+  .ops-actions {
+    display: none !important;
+  }
+
+  .supervision-page {
+    padding: 0;
+    background: #fff;
+  }
+
+  .supervision-card,
+  .cockpit-card {
+    box-shadow: none;
+    break-inside: avoid;
   }
 }
 
