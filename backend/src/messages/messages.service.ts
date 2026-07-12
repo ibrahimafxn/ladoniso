@@ -414,14 +414,57 @@ export class MessagesService {
     destinataireIds: string[],
   ): Promise<void> {
     if (destinataireIds.length === 0) return;
-    const count = await this.userModel.countDocuments({
-      _id: { $in: destinataireIds.map((id) => new Types.ObjectId(id)) },
-      ecoleId,
-    });
-    if (count !== destinataireIds.length) {
+    const targetIds = destinataireIds.map((id) => new Types.ObjectId(id));
+    const inTenantUsers = await this.userModel
+      .find({
+        _id: { $in: targetIds },
+        ecoleId,
+      })
+      .select('_id')
+      .lean()
+      .exec();
+    const accepted = new Set(inTenantUsers.map((user) => user._id.toString()));
+    const remainingIds = destinataireIds.filter((id) => !accepted.has(id));
+
+    if (remainingIds.length > 0) {
+      await this.acceptParentsLinkedByStudent(ecoleId, remainingIds, accepted);
+    }
+
+    if (accepted.size !== destinataireIds.length) {
       throw new ForbiddenException(
         'Destinataire(s) hors du périmètre de cette école',
       );
+    }
+  }
+
+  /**
+   * Certains comptes parent existent sur plusieurs écoles ou ont été créés
+   * avant la généralisation de `User.ecoleId`. Pour un directeur/admin, ils
+   * restent contactables uniquement si un élève actif de l'école courante les
+   * référence dans `parentIds`; cela garde le cloisonnement par année/école.
+   */
+  private async acceptParentsLinkedByStudent(
+    ecoleId: string,
+    candidateIds: string[],
+    accepted: Set<string>,
+  ): Promise<void> {
+    const users = await this.userModel
+      .find({
+        _id: { $in: candidateIds.map((id) => new Types.ObjectId(id)) },
+        roles: Role.PARENT,
+      })
+      .select('_id roles')
+      .lean()
+      .exec();
+
+    for (const user of users) {
+      const parentId = user._id.toString();
+      const linkedStudents = await this.eleveModel.countDocuments({
+        ecoleId: new Types.ObjectId(ecoleId),
+        parentIds: new Types.ObjectId(parentId),
+        actif: true,
+      });
+      if (linkedStudents > 0) accepted.add(parentId);
     }
   }
 

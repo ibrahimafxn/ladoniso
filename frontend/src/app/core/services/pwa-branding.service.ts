@@ -64,6 +64,16 @@ export class PwaBrandingService {
     }
   }
 
+  reset(): void {
+    try {
+      this.document.defaultView?.localStorage.removeItem(this.schoolStorageKey);
+    } catch {
+      // Storage can be unavailable in private browsing.
+    }
+    this.useDefaultBranding();
+    this.document.title = 'Doniso';
+  }
+
   logoUrlFor(branding?: SchoolLoginBranding | null): string | null {
     if (branding?.nom && /collinettes/i.test(branding.nom)) {
       return this.collinettesLogo;
@@ -157,7 +167,7 @@ export class PwaBrandingService {
   }
 
   private themeColorFor(branding?: SchoolLoginBranding | null): string {
-    if (this.isLadonisoSchool(branding)) return '#00a651';
+    if (this.isLadonisoSchool(branding)) return '#111111';
     if (this.isJinSchool(branding)) return '#1eaaf1';
     if (this.isHillsViewSchool(branding)) return '#1f3a75';
     return '#0f766e';

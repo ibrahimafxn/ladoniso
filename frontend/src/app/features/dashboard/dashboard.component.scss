@@ -30,9 +30,10 @@
 
   :host-context(.app-body--ladoniso-school) & {
     background:
-      radial-gradient(circle at 12% 6%, rgba(0, 166, 81, 0.1), transparent 22rem),
-      radial-gradient(circle at 92% 2%, rgba(255, 214, 0, 0.15), transparent 20rem),
-      linear-gradient(180deg, #f8fff6 0%, #fffdf1 48%, #f4fff7 100%);
+      radial-gradient(circle at 12% 6%, rgba(255, 214, 0, 0.14), transparent 22rem),
+      radial-gradient(circle at 92% 2%, rgba(227, 6, 19, 0.07), transparent 20rem),
+      radial-gradient(circle at 88% 86%, rgba(0, 166, 81, 0.05), transparent 18rem),
+      linear-gradient(180deg, #fffaf0 0%, #fffdf7 48%, #fff5d4 100%);
   }
 }
 
@@ -59,21 +60,22 @@
 
   // Thème Ladonisô Bamako : vert, jaune, rouge, noir et blanc du logo.
   :host-context(.app-body--ladoniso-school) & {
-    background-color: var(--d-ladoniso-green-dark);
+    background-color: var(--d-ladoniso-black);
     background-image:
-      radial-gradient(circle at 86% 10%, rgba(255, 214, 0, 0.42) 0 7rem, transparent 15rem),
-      radial-gradient(circle at 8% 88%, rgba(227, 6, 19, 0.18), transparent 14rem),
+      radial-gradient(circle at 86% 10%, rgba(255, 214, 0, 0.34) 0 7rem, transparent 15rem),
+      radial-gradient(circle at 8% 88%, rgba(227, 6, 19, 0.2), transparent 14rem),
+      radial-gradient(circle at 62% 18%, rgba(0, 166, 81, 0.12), transparent 13rem),
       linear-gradient(
         135deg,
-        #07110d 0%,
-        var(--d-ladoniso-green-dark) 34%,
-        #007a48 70%,
+        #050505 0%,
+        #171717 48%,
+        #8e0d12 76%,
         #d6ad00 100%
       );
     border: 1px solid rgba(255, 255, 255, 0.28);
     border-radius: 22px;
     box-shadow:
-      0 26px 80px rgba(0, 107, 63, 0.22),
+      0 26px 80px rgba(17, 17, 17, 0.22),
       inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
 
@@ -91,7 +93,7 @@
     background:
       linear-gradient(90deg, rgba(255, 255, 255, 0.08) 0 1px, transparent 1px 4rem),
       linear-gradient(0deg, rgba(255, 255, 255, 0.06) 0 1px, transparent 1px 4rem),
-      radial-gradient(circle at 86% 82%, rgba(17, 17, 17, 0.16), transparent 16rem);
+      radial-gradient(circle at 86% 82%, rgba(255, 214, 0, 0.08), transparent 16rem);
     opacity: 0.72;
   }
 

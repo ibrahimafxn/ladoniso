@@ -33,6 +33,18 @@
   }
 }
 
+:host-context(.app-body--ladoniso-school) {
+  --ag-teal: #141414;
+  --ag-indigo: #e30613;
+}
+:host-context(.app-body--ladoniso-school) .btn-primary {
+  background: linear-gradient(135deg, #141414, #e30613);
+  color: #fff7cc;
+  &:hover:not(:disabled) {
+    background: linear-gradient(135deg, #050505, #b5000a);
+  }
+}
+
 :host {
   --ag-teal: #0d9488;
   --ag-indigo: #4f46e5;
@@ -103,6 +115,19 @@
     font-weight: 900;
     letter-spacing: -0.035em;
   }
+}
+
+:host-context(.app-body--ladoniso-school) .agenda-hero {
+  background:
+    radial-gradient(circle at 86% 12%, rgba(255, 214, 0, 0.34), transparent 30%),
+    radial-gradient(circle at 12% 86%, rgba(227, 6, 19, 0.16), transparent 34%),
+    radial-gradient(circle at 58% 16%, rgba(0, 166, 81, 0.1), transparent 28%),
+    linear-gradient(135deg, #050505 0%, #171717 50%, #8e0d12 78%, #d6ad00 100%);
+  box-shadow: 0 24px 50px rgba(17, 17, 17, 0.16);
+}
+
+:host-context(.app-body--ladoniso-school) .agenda-hero__eyebrow {
+  color: #fff6b0;
 }
 
 .agenda-hero__identity {

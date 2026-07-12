@@ -134,7 +134,7 @@ export const routes: Routes = [
   {
     path: 'residence-donnees',
     canActivate: [authGuard, rolesGuard, policiesGuard],
-    data: { roles: ['ADMIN', 'SUPER_ADMIN', 'DISI', 'SUPERVISEUR_MENA'] },
+    data: { roles: ['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN', 'DISI', 'SUPERVISEUR_MENA'] },
     loadComponent: () =>
       import('./features/data-residency/data-residency.component').then(
         (m) => m.DataResidencyComponent,
@@ -404,6 +404,15 @@ export const routes: Routes = [
         data: { roles: ['DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/file-dsar/file-dsar.component').then((m) => m.FileDsarComponent),
+      },
+      {
+        path: 'residence-donnees',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/data-residency/data-residency.component').then(
+            (m) => m.DataResidencyComponent,
+          ),
       },
       {
         path: 'tableau-de-bord-enseignant',

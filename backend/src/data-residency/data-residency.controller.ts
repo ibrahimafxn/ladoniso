@@ -12,7 +12,13 @@ import { DataResidencyService } from './data-residency.service';
  */
 @Controller(['api/v1/data-residency', 'api/v2/data-residency'])
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.ADMIN, Role.SUPER_ADMIN, Role.DISI, Role.SUPERVISEUR_MENA)
+@Roles(
+  Role.DIRECTEUR,
+  Role.ADMIN,
+  Role.SUPER_ADMIN,
+  Role.DISI,
+  Role.SUPERVISEUR_MENA,
+)
 export class DataResidencyController {
   constructor(private readonly service: DataResidencyService) {}
 

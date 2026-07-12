@@ -29,6 +29,7 @@ import { SchoolsApiService } from './core/services/schools-api.service';
 import { PwaBrandingService } from './core/services/pwa-branding.service';
 import { ViewportService } from './core/services/viewport.service';
 import { RoleUiService } from './core/services/role-ui.service';
+import { AppBadgeService } from './core/services/app-badge.service';
 
 @Component({
   selector: 'app-root',
@@ -58,6 +59,7 @@ export class App implements OnInit {
   private router = inject(Router);
   private schoolsApi = inject(SchoolsApiService);
   private pwaBranding = inject(PwaBrandingService);
+  private appBadge = inject(AppBadgeService);
   readonly schoolLogoBackground = this.pwaBranding.schoolLogoBackground;
   readonly isLadonisoSchool = computed(() =>
     this.pwaBranding.isLadonisoSchool(this.pwaBranding.currentBranding()),
@@ -92,6 +94,11 @@ export class App implements OnInit {
         next: (branding) => this.pwaBranding.applySchoolBranding(schoolId, branding),
         error: () => this.pwaBranding.applySchoolBranding(schoolId),
       });
+    });
+
+    effect(() => {
+      const schoolId = this.auth.currentUser()?.ecoleId ?? '';
+      queueMicrotask(() => this.appBadge.refresh(schoolId));
     });
   }
 

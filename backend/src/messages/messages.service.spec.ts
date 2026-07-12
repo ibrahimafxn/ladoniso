@@ -38,11 +38,18 @@ function makeUserModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(null),
     }),
-    find: jest.fn().mockReturnValue({
+    find: jest.fn().mockImplementation((query?: { _id?: { $in?: Types.ObjectId[] } }) => ({
       select: jest.fn().mockReturnThis(),
+      sort: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
-      exec: jest.fn().mockResolvedValue([]),
-    }),
+      exec: jest.fn().mockResolvedValue(
+        (query?._id?.$in ?? []).map((id) => ({
+          _id: id,
+          email: `${id.toString()}@test.ci`,
+          roles: ['PARENT'],
+        })),
+      ),
+    })),
     // Par défaut, considère tous les destinataires comme membres de l'école
     // (le nombre demandé == le nombre "trouvé") ; les tests de cloisonnement
     // écrasent ce mock pour simuler un destinataire hors périmètre.
@@ -62,6 +69,7 @@ function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([]),
     }),
+    countDocuments: jest.fn().mockResolvedValue(0),
     ...overrides,
   };
 }
@@ -291,7 +299,11 @@ describe('MessagesService', () => {
       // réel — vers n'importe quel destinataireId fourni par le client,
       // sans aucune vérification qu'il appartient à la même école.
       const userModel = makeUserModel({
-        countDocuments: jest.fn().mockResolvedValue(0), // destinataire introuvable dans cette école
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([]), // destinataire introuvable dans cette école
+        }),
       });
       const service = makeService(makeModel(), makeCrypto(), { userModel });
 
@@ -314,8 +326,59 @@ describe('MessagesService', () => {
           },
         ),
       ).rejects.toThrow(ForbiddenException);
-      expect(userModel.countDocuments).toHaveBeenCalledWith(
+      expect(userModel.find).toHaveBeenCalledWith(
         expect.objectContaining({ ecoleId: ECOLE_ID.toHexString() }),
+      );
+    });
+
+    it("autorise un directeur à écrire à un parent lié par un élève actif de l'école", async () => {
+      const userModel = makeUserModel({
+        find: jest
+          .fn()
+          .mockReturnValueOnce({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue([]), // User.ecoleId absent ou différent
+          })
+          .mockReturnValueOnce({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue([{ _id: USER_B, roles: ['PARENT'] }]),
+          }),
+      });
+      const eleveModel = makeEleveModel({
+        countDocuments: jest.fn().mockResolvedValue(1),
+      });
+      const service = makeService(makeModel(), makeCrypto(), {
+        userModel,
+        eleveModel,
+      });
+
+      await expect(
+        service.send(
+          {
+            ecoleId: ECOLE_ID.toHexString(),
+            destinataireId: USER_B.toHexString(),
+            sujet: 'Réunion',
+            corps: 'Bonjour',
+          },
+          {
+            userId: USER_A.toHexString(),
+            roles: ['DIRECTEUR'],
+            email: 'dir@test.ci',
+            prenom: 'Fatoumata',
+            nom: 'Kaba',
+            ecoleId: ECOLE_ID.toHexString(),
+            mfaVerified: true,
+          },
+        ),
+      ).resolves.toMatchObject({ sujet: 'Test' });
+      expect(eleveModel.countDocuments).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ecoleId: expect.any(Types.ObjectId),
+          parentIds: expect.any(Types.ObjectId),
+          actif: true,
+        }),
       );
     });
 

@@ -53,6 +53,17 @@
   }
 }
 
+:host-context(.app-body--ladoniso-school) .gs-header {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(255, 214, 0, 0.28), transparent 16rem),
+    radial-gradient(circle at 12% 92%, rgba(227, 6, 19, 0.16), transparent 14rem),
+    linear-gradient(135deg, #050505 0%, #171717 50%, #8e0d12 78%, #d6ad00 100%);
+}
+
+:host-context(.app-body--ladoniso-school) .gs-subtitle {
+  color: rgba(255, 253, 244, 0.78);
+}
+
 .gs-title {
   font-size: 1.5rem;
   font-weight: 900;
@@ -84,30 +95,52 @@
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.5rem 1.1rem;
+  min-height: 2.55rem;
+  padding: 0.55rem 1.1rem;
   border-radius: 999px;
-  border: 1.5px solid rgba(255, 255, 255, 0.3);
-  background: rgba(255, 255, 255, 0.15);
-  color: #fff;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.92);
+  color: #064e3b;
   font-size: 0.82rem;
-  font-weight: 700;
+  font-weight: 900;
   cursor: pointer;
   transition: all 0.15s;
-  backdrop-filter: blur(6px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
 
   &--active {
-    background: #fff;
-    border-color: #fff;
-    color: var(--op-teal);
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #047857;
+    box-shadow: 0 12px 28px rgba(4, 120, 87, 0.22);
   }
   &:not(.gs-tab--active):hover {
-    background: rgba(255, 255, 255, 0.25);
+    background: #ffffff;
+    color: #065f46;
   }
+}
+
+:host-context(.app-body--ladoniso-school) .gs-tab {
+  border-color: rgba(255, 214, 0, 0.34);
+  background: rgba(255, 253, 244, 0.96);
+  color: #171717;
+}
+
+:host-context(.app-body--ladoniso-school) .gs-tab--active {
+  border-color: #ffd600;
+  background: #ffd600;
+  color: #111111;
+  box-shadow: 0 12px 28px rgba(17, 17, 17, 0.18);
+}
+
+:host-context(.app-body--ladoniso-school) .gs-tab-niveau {
+  color: #b5000a;
 }
 
 .gs-tab-niveau {
   font-size: 0.68rem;
-  opacity: 0.75;
+  color: #0f766e;
+  font-weight: 900;
+  opacity: 1;
 }
 
 // ── Grille cartes ─────────────────────────────────────────────────────────────

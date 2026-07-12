@@ -121,6 +121,17 @@ describe('app routes access rules', () => {
     }
   });
 
+  it('autorise Résidence des données depuis le menu école et les profils conformité', () => {
+    expectGuards('residence-donnees', [authGuard, rolesGuard]);
+    expect(roles('residence-donnees')).toEqual([
+      'DIRECTEUR',
+      'ADMIN',
+      'SUPER_ADMIN',
+      'DISI',
+      'SUPERVISEUR_MENA',
+    ]);
+  });
+
   it('réserve les pages opérationnelles classe au personnel autorisé', () => {
     const staffRoutes: Array<[string, string[]]> = [
       ['tableau-de-bord-enseignant', ['ENSEIGNANT', 'ATSEM']],

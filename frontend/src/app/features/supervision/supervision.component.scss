@@ -698,7 +698,28 @@
 }
 
 .ops-proof-btn {
+  display: inline-flex;
+  width: 100%;
+  min-height: 2.65rem;
+  align-items: center;
+  justify-content: center;
   margin-top: 0.85rem;
+  border: 1px solid #0f766e;
+  border-radius: 10px;
+  background: #0f766e;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 900;
+  box-shadow: 0 8px 18px rgba(15, 118, 110, 0.18);
+
+  &:hover:not(:disabled) {
+    background: #0b5f59;
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.72;
+  }
 }
 
 .ops-date {

@@ -8947,11 +8947,12 @@ html.dark .blog-album-card {
     border-radius: 22px;
     background:
       radial-gradient(circle at 88% 18%, rgba(255, 214, 0, 0.34), transparent 17rem),
-      radial-gradient(circle at 14% 82%, rgba(227, 6, 19, 0.13), transparent 15rem),
-      linear-gradient(135deg, #06110d 0%, #06341f 36%, #007a48 74%, #d7ac00 100%);
+      radial-gradient(circle at 14% 82%, rgba(227, 6, 19, 0.2), transparent 15rem),
+      radial-gradient(circle at 58% 12%, rgba(0, 166, 81, 0.1), transparent 12rem),
+      linear-gradient(135deg, #050505 0%, #171717 48%, #8e0d12 76%, #d7ac00 100%);
     border: 1px solid rgba(255, 255, 255, 0.28);
     box-shadow:
-      0 26px 70px rgba(0, 107, 63, 0.2),
+      0 26px 70px rgba(17, 17, 17, 0.22),
       inset 0 1px 0 rgba(255, 255, 255, 0.2);
 
     &::before {
@@ -9025,11 +9026,11 @@ html.dark .blog-album-card {
     }
 
     .sh-admin-trust {
-      background: rgba(4, 23, 14, 0.24);
+      background: rgba(5, 5, 5, 0.28);
       border-color: rgba(255, 255, 255, 0.22);
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.14),
-        0 16px 36px rgba(4, 23, 14, 0.12);
+        0 16px 36px rgba(17, 17, 17, 0.18);
     }
 
     .sh-admin-trust i {
@@ -14130,6 +14131,65 @@ html[dir='rtl'] {
   /* Un tableau ne dépasse jamais son conteneur */
   table {
     max-width: 100%;
+  }
+}
+
+/* ============================================================
+   LADONISÔ — surcharge des surfaces partagées pour réduire le
+   vert dominant et reprendre les couleurs du logo : noir, rouge,
+   jaune, avec le vert seulement en rappel discret.
+   ============================================================ */
+.app-body--ladoniso-school {
+  .app-route-frame--authenticated .premium-page-header.premium-page-header {
+    border-color: rgba(255, 214, 0, 0.3);
+    background:
+      radial-gradient(circle at 86% 10%, rgba(255, 214, 0, 0.3), transparent 28%),
+      radial-gradient(circle at 20% 100%, rgba(0, 166, 81, 0.16), transparent 30%),
+      linear-gradient(135deg, #050505 0%, #171717 52%, #7f060c 78%, #e30613 100%);
+    box-shadow:
+      0 22px 48px rgba(20, 20, 20, 0.2),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .app-route-frame--authenticated .premium-page-header.premium-page-header::after {
+    border-color: rgba(255, 214, 0, 0.12);
+  }
+
+  .app-route-frame--authenticated .premium-page-header :where(.eyebrow, label) {
+    color: #fff7cc !important;
+  }
+
+  .app-route-frame--authenticated .premium-page-header :where(button, .btn-primary) {
+    border-color: rgba(255, 214, 0, 0.88) !important;
+    background: linear-gradient(135deg, #ffd600 0%, #f0ad00 100%) !important;
+    color: #111111 !important;
+    box-shadow: 0 12px 26px rgba(255, 214, 0, 0.24);
+  }
+
+  .app-route-frame--authenticated .premium-page-header :where(.btn-secondary) {
+    border-color: rgba(255, 255, 255, 0.52) !important;
+    background: rgba(255, 255, 255, 0.96) !important;
+    color: #111111 !important;
+    box-shadow: 0 10px 24px rgba(20, 20, 20, 0.18);
+  }
+
+  .app-route-frame--authenticated
+    .premium-page-header
+    :where(button, .btn-primary, .btn-secondary):hover:not(:disabled) {
+    border-color: #ffd600 !important;
+    background: #fff7cc !important;
+    color: #111111 !important;
+  }
+
+  .app-route-frame--authenticated .premium-page-header[data-page-icon]::before,
+  .app-route-frame--authenticated .import-page-hero__icon {
+    border-color: rgba(255, 214, 0, 0.36);
+    background:
+      linear-gradient(135deg, rgba(5, 5, 5, 0.92), rgba(31, 31, 31, 0.82)),
+      radial-gradient(circle at 80% 18%, rgba(255, 214, 0, 0.2), transparent 42%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      0 12px 26px rgba(0, 0, 0, 0.22);
   }
 }
 

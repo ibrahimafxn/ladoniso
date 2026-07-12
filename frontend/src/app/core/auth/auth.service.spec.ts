@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { TokenStorageService } from './token-storage.service';
 import { ChatSocketService } from '../services/chat-socket.service';
 import { NotificationsRealtimeService } from '../services/notifications-realtime.service';
+import { AppBadgeService } from '../services/app-badge.service';
 
 @Component({ template: '', standalone: true })
 class StubComponent {}
@@ -53,6 +54,7 @@ describe('AuthService', () => {
         TokenStorageService,
         { provide: ChatSocketService, useValue: chatSocket },
         { provide: NotificationsRealtimeService, useValue: notificationsSocket },
+        { provide: AppBadgeService, useValue: { clear: jest.fn(), refresh: jest.fn() } },
       ],
     });
 
@@ -121,9 +123,9 @@ describe('AuthService', () => {
       expect(service.isAuthenticated()).toBe(false);
     });
 
-    it('renvoie un SUPER_ADMIN vers /super-admin/login (pas /login/ministere)', () => {
+    it('force un SUPER_ADMIN vers /login', () => {
       const router = TestBed.inject(Router);
-      const navigateSpy = jest.spyOn(router, 'navigate');
+      const navigateSpy = jest.spyOn(router, 'navigateByUrl');
       const superAdminJwt =
         'eyJhbGciOiJIUzI1NiJ9.' +
         btoa(
@@ -142,12 +144,12 @@ describe('AuthService', () => {
       const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
       req.flush({});
 
-      expect(navigateSpy).toHaveBeenCalledWith(['/super-admin/login'], { replaceUrl: true });
+      expect(navigateSpy).toHaveBeenCalledWith('/login', { replaceUrl: true });
     });
 
-    it('renvoie un compte école vers /login/ecole/:schoolId', () => {
+    it('force un compte école vers /login', () => {
       const router = TestBed.inject(Router);
-      const navigateSpy = jest.spyOn(router, 'navigate');
+      const navigateSpy = jest.spyOn(router, 'navigateByUrl');
       const ecoleJwt =
         'eyJhbGciOiJIUzI1NiJ9.' +
         btoa(
@@ -167,10 +169,7 @@ describe('AuthService', () => {
       const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
       req.flush({});
 
-      expect(navigateSpy).toHaveBeenCalledWith(
-        ['/login/ecole', 'ecole-abc'],
-        expect.objectContaining({ replaceUrl: true }),
-      );
+      expect(navigateSpy).toHaveBeenCalledWith('/login', { replaceUrl: true });
     });
   });
 
