@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { CommonModule, DatePipe, Location } from '@angular/common';
 import { finalize } from 'rxjs';
 import {
   InscriptionsApiService,
@@ -34,6 +34,12 @@ export class InscriptionsComponent implements OnInit {
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  /** Retour navigation (appbar mobile-first). */
+  goBack(): void {
+    this.location.back();
+  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

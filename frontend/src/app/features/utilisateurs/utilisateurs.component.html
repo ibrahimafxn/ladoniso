@@ -1,5 +1,15 @@
-<div class="page-container">
-  <div class="page-header premium-page-header" data-page-icon="👤">
+<div class="page-container np-page">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('utilisateurs.title') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
+  <div class="np-large-title premium-page-header page-header no-print" data-page-icon="👤">
     <h1>{{ ts.t('utilisateurs.title') }}</h1>
     <div class="page-header-actions">
       @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
@@ -11,6 +21,7 @@
     </div>
   </div>
 
+  <div class="u-content">
   @if (error()) {
     <div class="error-message" role="alert">{{ error() }}</div>
   }
@@ -245,3 +256,4 @@
     (pageChange)="page.set($event)"
   />
 </div>
+  </div>

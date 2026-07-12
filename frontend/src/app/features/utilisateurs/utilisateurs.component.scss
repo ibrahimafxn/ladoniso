@@ -5,10 +5,11 @@
   --muted: var(--color-text-light);
 }
 
-.page-container {
+/* Contenu de page (le cadre est porté par .page-container.np-page global). */
+.u-content {
   max-width: var(--page-max-width);
   margin: 0 auto;
-  padding: 1.5rem 1rem 5rem;
+  padding: 0 1rem 5rem;
 }
 
 /* ── Header ──────────────────────────────── */

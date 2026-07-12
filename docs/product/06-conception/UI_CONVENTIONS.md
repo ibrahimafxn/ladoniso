@@ -46,13 +46,54 @@ statuts présence cantine/bleu…) restent des couleurs dédiées.
 - Pages larges (tableaux, dashboards) : `max-width: var(--page-max-width)` (1180 px).
 - Jamais de largeur en dur (900px, 720px…). Les modales/médias gardent leurs contraintes propres.
 
-## 3. En-têtes de page — deux conventions reconnues
+## 3. En-têtes de page — convergence vers le shell mobile-first
 
-1. `premium-page-header` (+ `data-page-icon="…"`) — pages de gestion.
-2. Shell mobile-first `np-appbar` + héro (`np-large-title premium-page-header`) — parcours quotidiens (présences, pointage, sorties, bulletins…).
+Cible : le shell `np-appbar` + héro (`np-large-title premium-page-header`),
+défini dans `src/native.scss`. Ne pas inventer d'autre motif.
 
-Ne pas inventer de troisième motif. Cible long terme : convergence vers le
-shell mobile-first (utilisateurs majoritairement sur téléphone).
+### Recette de migration (validée sur bulletin-trimestre, inscriptions, sections, utilisateurs)
+
+```html
+<div class="page-container np-page">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('xxx.title') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
+  <!-- Héro : garder `page-header` si l'en-tête portait des actions -->
+  <div class="np-large-title premium-page-header no-print" data-page-icon="…">
+    <h1>{{ ts.t('xxx.title') }}</h1>
+    <!-- <p>sous-titre</p> / actions éventuelles -->
+  </div>
+
+  <div class="xxx-contenu"><!-- ancien conteneur (garde ses paddings/largeur) -->
+    … contenu existant inchangé …
+  </div>
+</div>
+```
+
+Côté TS : `private location = inject(Location);` (+ import `@angular/common`)
+et `goBack(): void { this.location.back(); }`.
+
+Points de vigilance : équilibrer les `</div>` après ajout du wrapper ; si le
+composant stylait `.page-container` localement, renommer ce sélecteur (le
+cadre est porté par le global `.page-container.np-page`).
+
+### État d'avancement
+
+- ✅ Déjà au shell : 23 pages (présences, pointage, sorties, bulletins, galerie, profil…).
+- ✅ Migrées juillet 2026 : inscriptions, sections, utilisateurs.
+- ⏳ À migrer (prochains lots) : frais (racine avec @if terminaux — attention),
+  agenda, acquis, cantine, annuaire, messages, referentiel, sante,
+  import-eleves, import-enseignants, parametres-ecole, sms-settings,
+  emploi-du-temps, evaluations, journal, aide-maison, recherche, alertes,
+  et les pages restantes listées par
+  `grep -rL "np-appbar" src/app/features/**/*.component.html | xargs grep -l premium-page-header`.
 
 ## 4. Composants récurrents
 
