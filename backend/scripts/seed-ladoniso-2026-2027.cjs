@@ -70,6 +70,25 @@ async function main() {
     throw new Error('École Ladonisô introuvable.');
   }
 
+  // Fiche établissement : Ladonisô est implantée à Bamako (Mali). Le schéma
+  // School a `pays: 'CI'` par défaut ; on corrige ici de façon idempotente.
+  // Ce champ pilote notamment l'en-tête officiel des bulletins (République
+  // du Mali) et le masquage des volets MENA-CI (STATMEN, conformité).
+  const fichePays = {};
+  if ((school.pays || '').toUpperCase() !== 'ML') fichePays.pays = 'ML';
+  if (!school.ville) fichePays.ville = 'Bamako';
+  if (Object.keys(fichePays).length > 0) {
+    await School.updateOne(
+      { _id: school._id },
+      { $set: { ...fichePays, updatedAt: new Date() } },
+    );
+    console.log(
+      `Fiche école mise à jour: ${JSON.stringify(fichePays)} (avant: pays=${school.pays ?? 'n/a'}, ville=${school.ville ?? 'n/a'}).`,
+    );
+  } else {
+    console.log('Fiche école déjà conforme (pays=ML).');
+  }
+
   let created = 0;
   let existing = 0;
   for (const section of sections) {
