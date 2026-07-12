@@ -76,18 +76,20 @@
 
 // ── Design tokens ─────────────────────────────────────────────────────────────
 :host {
+  /* Palette alignée sur le thème de l'école (tokens globaux) —
+     les accents différenciants (violet/rose/bleu/indigo) sont conservés. */
   --p-violet: #7c3aed;
   --p-violet-l: #a78bfa;
   --p-pink: #ec4899;
-  --p-emerald: #10b981;
-  --p-amber: #f59e0b;
-  --p-red: #ef4444;
-  --p-slate-50: #f8fafc;
-  --p-slate-100: #f1f5f9;
-  --p-slate-200: #e2e8f0;
-  --p-slate-400: #94a3b8;
-  --p-slate-600: #475569;
-  --p-slate-900: #0f172a;
+  --p-emerald: var(--color-success);
+  --p-amber: var(--color-warning);
+  --p-red: var(--color-danger);
+  --p-slate-50: var(--color-surface-alt);
+  --p-slate-100: var(--color-bg);
+  --p-slate-200: var(--color-border);
+  --p-slate-400: var(--color-text-light);
+  --p-slate-600: color-mix(in srgb, var(--color-text) 72%, var(--color-text-light));
+  --p-slate-900: var(--color-text);
   --p-radius: 16px;
   --p-shadow: 0 1px 4px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.07);
   --p-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1), 0 12px 32px rgba(15, 23, 42, 0.08);

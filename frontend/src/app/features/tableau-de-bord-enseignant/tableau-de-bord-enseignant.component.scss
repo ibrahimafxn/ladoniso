@@ -1,20 +1,22 @@
 // ── Design tokens ──────────────────────────────────────────────────────────────
 :host {
-  --t-teal: #0d9488;
-  --t-teal-l: #5eead4;
-  --t-teal-bg: #f0fdfa;
+  /* Palette alignée sur le thème de l'école (tokens globaux) —
+     les accents différenciants (violet/rose/bleu/indigo) sont conservés. */
+  --t-teal: var(--color-primary);
+  --t-teal-l: color-mix(in srgb, var(--color-primary) 45%, white);
+  --t-teal-bg: var(--color-primary-light);
   --t-indigo: #4f46e5;
   --t-indigo-l: #a5b4fc;
   --t-violet: #7c3aed;
-  --t-amber: #f97316;
-  --t-red: #ef4444;
-  --t-emerald: #10b981;
-  --t-slate-50: #f8fafc;
-  --t-slate-100: #f1f5f9;
-  --t-slate-200: #e2e8f0;
-  --t-slate-400: #94a3b8;
-  --t-slate-600: #475569;
-  --t-slate-900: #0f172a;
+  --t-amber: var(--color-warning);
+  --t-red: var(--color-danger);
+  --t-emerald: var(--color-success);
+  --t-slate-50: var(--color-surface-alt);
+  --t-slate-100: var(--color-bg);
+  --t-slate-200: var(--color-border);
+  --t-slate-400: var(--color-text-light);
+  --t-slate-600: color-mix(in srgb, var(--color-text) 72%, var(--color-text-light));
+  --t-slate-900: var(--color-text);
   --t-radius: 14px;
   --t-shadow: 0 1px 4px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.08);
 }

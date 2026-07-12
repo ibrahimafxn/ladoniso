@@ -1,7 +1,9 @@
 :host {
-  --sc-teal: #0d9488;
+  /* Palette alignée sur le thème de l'école (tokens globaux) —
+     les accents différenciants (violet/rose/bleu/indigo) sont conservés. */
+  --sc-teal: var(--color-primary);
   --sc-indigo: #4f46e5;
-  --sc-green: #16a34a;
+  --sc-green: var(--color-success);
 }
 
 /* Thème JIN-A : palette locale de la page Classes → bleu premium */

@@ -1,12 +1,14 @@
 :host {
-  --bs-teal: #0d9488;
+  /* Palette alignée sur le thème de l'école (tokens globaux) —
+     les accents différenciants (violet/rose/bleu/indigo) sont conservés. */
+  --bs-teal: var(--color-primary);
   --bs-indigo: #4f46e5;
-  --bs-slate-50: #f8fafc;
-  --bs-slate-100: #f1f5f9;
-  --bs-slate-200: #e2e8f0;
-  --bs-slate-400: #94a3b8;
-  --bs-slate-600: #475569;
-  --bs-slate-900: #0f172a;
+  --bs-slate-50: var(--color-surface-alt);
+  --bs-slate-100: var(--color-bg);
+  --bs-slate-200: var(--color-border);
+  --bs-slate-400: var(--color-text-light);
+  --bs-slate-600: color-mix(in srgb, var(--color-text) 72%, var(--color-text-light));
+  --bs-slate-900: var(--color-text);
   --bs-radius: 12px;
   --bs-shadow: 0 1px 4px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.08);
 }

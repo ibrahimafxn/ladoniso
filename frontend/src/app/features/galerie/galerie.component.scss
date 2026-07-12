@@ -34,14 +34,16 @@
 // styles live in styles.scss; we only add galerie-specific refinements here.
 
 :host {
-  --gl-teal: #0d9488;
-  --gl-amber: #f59e0b;
+  /* Palette alignée sur le thème de l'école (tokens globaux) —
+     les accents différenciants (violet/rose/bleu/indigo) sont conservés. */
+  --gl-teal: var(--color-primary);
+  --gl-amber: var(--color-warning);
   --gl-violet: #7c3aed;
-  --gl-slate-50: #f8fafc;
-  --gl-slate-100: #f1f5f9;
-  --gl-slate-200: #e2e8f0;
-  --gl-slate-400: #94a3b8;
-  --gl-slate-900: #0f172a;
+  --gl-slate-50: var(--color-surface-alt);
+  --gl-slate-100: var(--color-bg);
+  --gl-slate-200: var(--color-border);
+  --gl-slate-400: var(--color-text-light);
+  --gl-slate-900: var(--color-text);
   --gl-radius: 12px;
   --gl-shadow: 0 1px 4px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.08);
 }

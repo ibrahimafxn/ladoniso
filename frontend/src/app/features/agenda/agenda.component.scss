@@ -1,10 +1,12 @@
 :host {
-  --ag-teal: #0d9488;
+  /* Palette alignée sur le thème de l'école (tokens globaux) —
+     les accents différenciants (violet/rose/bleu/indigo) sont conservés. */
+  --ag-teal: var(--color-primary);
   --ag-indigo: #4f46e5;
-  --ag-red: #dc2626;
-  --ag-amber: #d97706;
+  --ag-red: var(--color-danger);
+  --ag-amber: var(--color-warning);
   --ag-blue: #2563eb;
-  --ag-green: #16a34a;
+  --ag-green: var(--color-success);
 }
 
 /* Thème JIN-A : teal de marque de l'agenda → bleu premium */
