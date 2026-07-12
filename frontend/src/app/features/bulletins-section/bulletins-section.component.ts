@@ -14,7 +14,11 @@ import { AppreciationEditorComponent } from '../appreciation-editor/appreciation
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { PreferencesService } from '../../core/services/preferences.service';
-import { currentSchoolYear } from '../../shared/utils/school-year';
+import { currentSchoolYearForContext } from '../../shared/utils/school-year';
+import {
+  EnteteOfficielle,
+  enteteOfficiellePourEcole,
+} from '../../shared/utils/entete-officielle';
 import { TranslationService } from '../../core/services/translation.service';
 
 interface BulletinData {
@@ -51,9 +55,18 @@ export class BulletinsSectionComponent implements OnInit {
 
   /** Nom réel de l'établissement (en-tête du bulletin). */
   ecoleNom = signal<string>('');
+  /**
+   * En-tête officiel selon le pays de l'école (ex. Ladonisô → Mali) ;
+   * `null` = en-tête par défaut de l'application (i18n, Côte d'Ivoire).
+   * Initialisé depuis le contexte utilisateur, affiné une fois le profil
+   * établissement chargé (champ `pays`).
+   */
+  entete = signal<EnteteOfficielle | null>(
+    enteteOfficiellePourEcole(this.auth.currentUser()),
+  );
   sections = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
-  periode = signal(currentSchoolYear());
+  periode = signal(currentSchoolYearForContext(this.auth.currentUser()));
   bulletins = signal<BulletinData[]>([]);
   loading = signal(false);
   printing = signal(false);
@@ -118,7 +131,18 @@ export class BulletinsSectionComponent implements OnInit {
     const ecoleId = this.ecoleId();
     if (!ecoleId) return;
     this.schoolsApi.getMonEcole().subscribe({
-      next: (e) => this.ecoleNom.set(e?.nom ?? ''),
+      next: (e) => {
+        this.ecoleNom.set(e?.nom ?? '');
+        // Le profil établissement fait autorité pour l'en-tête officiel
+        // (champ `pays`) — ex. Ladonisô (Mali) ≠ en-tête ivoirien par défaut.
+        this.entete.set(
+          enteteOfficiellePourEcole({
+            ...this.auth.currentUser(),
+            pays: e?.pays,
+            nom: e?.nom,
+          }),
+        );
+      },
       error: () => this.ecoleNom.set(''),
     });
     this.sectionsApi.getByEcole(ecoleId).subscribe({

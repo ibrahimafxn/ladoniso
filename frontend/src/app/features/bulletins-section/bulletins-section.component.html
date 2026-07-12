@@ -78,11 +78,12 @@
     <div class="bs-print-area">
       @for (b of bulletins(); track b.eleve._id) {
         <div class="bs-bulletin">
-          <!-- État civil réglementaire -->
+          <!-- État civil réglementaire — en-tête officiel du pays de l'école
+               (ex. Ladonisô → Mali) ; repli i18n : Côte d'Ivoire. -->
           <div class="bulletin-nation">
-            <span>{{ ts.t('entete.republique') | uppercase }}</span>
-            <span class="bulletin-devise">{{ ts.t('entete.devise') }}</span>
-            <span>{{ ts.t('entete.ministere') }}</span>
+            <span>{{ (entete()?.republique ?? ts.t('entete.republique')) | uppercase }}</span>
+            <span class="bulletin-devise">{{ entete()?.devise ?? ts.t('entete.devise') }}</span>
+            <span>{{ entete()?.ministere ?? ts.t('entete.ministere') }}</span>
           </div>
 
           <!-- En-tête -->

@@ -16,6 +16,7 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { currentSchoolYear, schoolYearBounds } from '../../shared/utils/school-year';
+import { enteteOfficiellePourEcole } from '../../shared/utils/entete-officielle';
 
 interface DomaineBlock {
   domaine: string;
@@ -61,6 +62,17 @@ export class BulletinComponent implements OnInit {
   eleve = signal<Eleve | null>(null);
   section = signal<Section | null>(null);
   ecole = signal<SchoolProfile | null>(null);
+  /**
+   * En-tête officiel selon le pays de l'école (ex. Ladonisô → Mali) ;
+   * `null` = en-tête par défaut de l'application (i18n, Côte d'Ivoire).
+   */
+  readonly entete = computed(() =>
+    enteteOfficiellePourEcole({
+      ...this.auth.currentUser(),
+      pays: this.ecole()?.pays,
+      nom: this.ecole()?.nom,
+    }),
+  );
   acquisList = signal<Acquis[]>([]);
   stats = signal<PresenceStats | null>(null);
   appreciation = signal<Appreciation | null>(null);

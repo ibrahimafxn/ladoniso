@@ -79,9 +79,10 @@
     <!-- Bandeau officiel -->
     <header class="blt-official">
       <div class="blt-official__state">
-        <p class="blt-rep">{{ ts.t('entete.republique') }}</p>
-        <p class="blt-devise">{{ ts.t('entete.devise') }}</p>
-        <p class="blt-min">{{ ts.t('entete.ministere') }}</p>
+        <!-- En-tête officiel du pays de l'école (repli i18n : Côte d'Ivoire) -->
+        <p class="blt-rep">{{ entete()?.republique ?? ts.t('entete.republique') }}</p>
+        <p class="blt-devise">{{ entete()?.devise ?? ts.t('entete.devise') }}</p>
+        <p class="blt-min">{{ entete()?.ministere ?? ts.t('entete.ministere') }}</p>
         @if (ecole()?.regionDrena) {
           <p class="blt-drena">DRENA {{ ecole()!.regionDrena }}</p>
         }

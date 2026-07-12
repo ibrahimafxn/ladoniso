@@ -17,6 +17,7 @@ import {
 } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
+import { enteteOfficiellePourEcole } from '../../shared/utils/entete-officielle';
 import { TranslationService } from '../../core/services/translation.service';
 
 /**
@@ -53,6 +54,11 @@ export class BulletinTrimestreComponent implements OnInit {
   selectedEleve = signal('');
   selectedTrimestre = signal<Trimestre>('T1');
   anneeScol = signal(currentSchoolYear());
+  /**
+   * En-tête officiel selon le contexte école (ex. Ladonisô → Mali) ;
+   * `null` = en-tête par défaut de l'application (i18n, Côte d'Ivoire).
+   */
+  readonly entete = computed(() => enteteOfficiellePourEcole(this.auth.currentUser()));
 
   // Bulletin chargé
   bulletin = signal<BulletinTrimestriel | null>(null);
