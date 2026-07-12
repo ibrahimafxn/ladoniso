@@ -110,7 +110,12 @@ export class BulletinTrimestreComponent implements OnInit {
         .filter((id): id is string => Boolean(id)),
     );
     const borned = this.isParent() ? scoped.filter((s) => sectionIdsAutorises.has(s._id)) : scoped;
-    return borned.filter((s) => this.isBulletinSection(s));
+    // Règle CI : le bulletin à notes /20 concerne primaire/collège/lycée.
+    // Repli : une école purement crèche/maternelle (ex. Ladonisô) n'aurait
+    // AUCUNE classe listée — on affiche alors toutes ses classes plutôt
+    // qu'un sélecteur vide.
+    const cyclesNotes = borned.filter((s) => this.isBulletinSection(s));
+    return cyclesNotes.length > 0 ? cyclesNotes : borned;
   });
 
   elevesSection = computed(() => {

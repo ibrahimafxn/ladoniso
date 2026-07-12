@@ -32,11 +32,12 @@ if (!MONGO_URI) {
 const ANNEE_SCOL = '2026-2027';
 
 /**
- * Structure de classes canonique Ladonisô — même liste blanche que
- * `clean-ladoniso-current-year.cjs` : ces classes doivent exister pour
- * l'année active afin d'être proposées dans les écrans (bulletins,
- * inscriptions, sorties) ; les ÉLÈVES, eux, n'y entrent que par la
- * validation d'une réinscription.
+ * Structure de classes canonique Ladonisô (établissement `prescolaire` :
+ * crèche + maternelle UNIQUEMENT — la fiche de réinscription de l'école ne
+ * propose que ces classes, l'école n'affiche pas de classes qu'elle n'a
+ * pas). Ces classes doivent exister pour l'année active afin d'être
+ * proposées dans les écrans (bulletins, inscriptions, sorties) ; les
+ * ÉLÈVES, eux, n'y entrent que par la validation d'une réinscription.
  */
 const SECTIONS_CANONIQUES = [
   { nom: 'NIDO', niveau: 'NIDO', capacite: 12 },
@@ -45,11 +46,6 @@ const SECTIONS_CANONIQUES = [
   { nom: 'Petite Section', niveau: 'PS', capacite: 24 },
   { nom: 'Moyenne Section', niveau: 'MS', capacite: 24 },
   { nom: 'Grande Section', niveau: 'GS', capacite: 24 },
-  { nom: 'CP', niveau: 'CP', capacite: 28 },
-  { nom: 'CE1', niveau: 'CE1', capacite: 30 },
-  { nom: 'CE2', niveau: 'CE2', capacite: 30 },
-  { nom: 'CM1', niveau: 'CM1', capacite: 30 },
-  { nom: 'CM2', niveau: 'CM2', capacite: 30 },
 ];
 
 const schoolSchema = new mongoose.Schema(
@@ -123,9 +119,38 @@ async function main() {
     else existantes++;
   }
 
+  // Retire les classes hors structure canonique (ex. élémentaire CP→CM2
+  // créées par erreur) — UNIQUEMENT si elles sont vides : une classe avec
+  // des élèves actifs n'est jamais supprimée automatiquement.
+  const Eleve = mongoose.model(
+    'EleveSeed20262027',
+    new mongoose.Schema({}, { collection: 'eleves', strict: false }),
+  );
+  const nomsCanoniques = SECTIONS_CANONIQUES.map((s) => s.nom);
+  const horsStructure = await Section.find({
+    ecoleId: school._id,
+    anneeScol: ANNEE_SCOL,
+    nom: { $nin: nomsCanoniques },
+  }).lean();
+  let supprimees = 0;
+  for (const section of horsStructure) {
+    const occupants = await Eleve.countDocuments({
+      sectionId: section._id,
+      actif: true,
+    });
+    if (occupants === 0) {
+      await Section.deleteOne({ _id: section._id });
+      supprimees++;
+    } else {
+      console.log(
+        `⚠ Classe hors structure conservée (non vide) : ${section.nom} (${occupants} élève(s)).`,
+      );
+    }
+  }
+
   console.log(
     `Année ${ANNEE_SCOL} contrôlée pour ${school.nom} (${school._id}). ` +
-      `Classes créées: ${creees}, existantes: ${existantes}. ` +
+      `Classes créées: ${creees}, existantes: ${existantes}, hors structure supprimées: ${supprimees}. ` +
       `Les élèves n'y sont affectés que via la validation des réinscriptions.`,
   );
 }
