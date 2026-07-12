@@ -187,27 +187,12 @@ async function main() {
       },
     );
 
-    for (const section of allowedSections) {
-      await Section.updateOne(
-        { ecoleId, anneeScol: CURRENT_YEAR, nom: section.nom },
-        {
-          $set: {
-            niveau: section.niveau,
-            capacite: section.capacite,
-            active: true,
-            updatedAt: new Date(),
-          },
-          $setOnInsert: {
-            ecoleId,
-            anneeScol: CURRENT_YEAR,
-            nom: section.nom,
-            enseignantId: null,
-            createdAt: new Date(),
-          },
-        },
-        { upsert: true },
-      );
-    }
+    // Ne jamais créer de classes pendant le nettoyage : l'école doit les créer
+    // explicitement dans l'année courante avant qu'elles apparaissent ailleurs.
+    await Section.updateMany(
+      { ecoleId, anneeScol: CURRENT_YEAR, nom: { $in: allowedNames } },
+      { $set: { updatedAt: new Date() } },
+    );
   }
 
   const currentSectionsAfter = APPLY

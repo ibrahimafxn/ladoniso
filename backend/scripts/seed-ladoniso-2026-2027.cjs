@@ -30,33 +30,14 @@ if (!MONGO_URI) {
 }
 
 const ANNEE_SCOL = '2026-2027';
-const sections = [
-  { nom: 'NIDO', niveau: 'NIDO', capacite: 12 },
-  { nom: 'NIDO+', niveau: 'NIDO+', capacite: 14 },
-  { nom: 'TPS', niveau: 'TPS', capacite: 18 },
-  { nom: 'Petite Section', niveau: 'PS', capacite: 24 },
-  { nom: 'Moyenne Section', niveau: 'MS', capacite: 24 },
-  { nom: 'Grande Section', niveau: 'GS', capacite: 24 },
-  { nom: 'CP', niveau: 'CP', capacite: 28 },
-  { nom: 'CE1', niveau: 'CE1', capacite: 30 },
-  { nom: 'CE2', niveau: 'CE2', capacite: 30 },
-  { nom: 'CM1', niveau: 'CM1', capacite: 30 },
-  { nom: 'CM2', niveau: 'CM2', capacite: 30 },
-];
-
 const schoolSchema = new mongoose.Schema(
   {},
   { collection: 'schools', strict: false },
-);
-const sectionSchema = new mongoose.Schema(
-  {},
-  { collection: 'sections', strict: false },
 );
 
 async function main() {
   await mongoose.connect(MONGO_URI);
   const School = mongoose.model('SchoolSeed20262027', schoolSchema);
-  const Section = mongoose.model('SectionSeed20262027', sectionSchema);
 
   const school = await School.findOne({
     $or: [
@@ -89,32 +70,8 @@ async function main() {
     console.log('Fiche école déjà conforme (pays=ML).');
   }
 
-  let created = 0;
-  let existing = 0;
-  for (const section of sections) {
-    const res = await Section.updateOne(
-      { ecoleId: school._id, anneeScol: ANNEE_SCOL, nom: section.nom },
-      {
-        $setOnInsert: {
-          ecoleId: school._id,
-          anneeScol: ANNEE_SCOL,
-          nom: section.nom,
-          niveau: section.niveau,
-          capacite: section.capacite,
-          active: true,
-          enseignantId: null,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-      },
-      { upsert: true },
-    );
-    if (res.upsertedCount > 0) created++;
-    else existing++;
-  }
-
   console.log(
-    `Année ${ANNEE_SCOL} initialisée pour ${school.nom} (${school._id}). Sections créées: ${created}, existantes: ${existing}.`,
+    `Année ${ANNEE_SCOL} contrôlée pour ${school.nom} (${school._id}). Aucune classe n'est créée automatiquement.`,
   );
 }
 
