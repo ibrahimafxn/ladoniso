@@ -90,6 +90,11 @@ export class StaffHeroComponent {
   }
 
   get prenom(): string {
+    // Le compte direction est salué avec le nom du directeur déclaré dans les
+    // paramètres de l'école (source de vérité), pas avec l'identité du JWT.
+    const nomDirecteur = this.directeurNom().trim();
+    if (this.isSchoolAdmin && nomDirecteur) return nomDirecteur;
+
     const u = this.auth.currentUser();
     return u?.prenom ?? u?.nom ?? (this.isMinistry ? 'cabinet' : u?.email?.split('@')[0]) ?? '';
   }
