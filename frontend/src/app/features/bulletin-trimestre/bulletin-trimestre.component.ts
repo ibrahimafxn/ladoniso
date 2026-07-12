@@ -66,6 +66,18 @@ export class BulletinTrimestreComponent implements OnInit {
    */
   readonly entete = computed(() => enteteOfficiellePourEcole(this.auth.currentUser()));
 
+  /**
+   * Sous-titre de la page : le système éducatif affiché suit le pays de
+   * l'école (ex. « Système éducatif malien ») ; repli i18n : sous-titre
+   * ivoirien historique.
+   */
+  readonly sousTitre = computed(() => {
+    const entete = this.entete();
+    return entete
+      ? `${entete.systemeEducatif} — ${this.ts.t('bulletinTrimestre.sousTitreNotes')}`
+      : this.ts.t('bulletinTrimestre.sousTitre');
+  });
+
   // Bulletin chargé
   bulletin = signal<BulletinTrimestriel | null>(null);
 

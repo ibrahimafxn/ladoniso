@@ -2237,7 +2237,8 @@
     "visaParents": "توقيع الوالدين",
     "telechargerPdf": "تنزيل PDF الرسمي",
     "erreurReferences": "تعذر تحميل المراجع.",
-    "erreurPdf": "تعذر إنشاء ملف PDF الرسمي."
+    "erreurPdf": "تعذر إنشاء ملف PDF الرسمي.",
+    "sousTitreNotes": "علامات من 20 لكل فصل"
   },
   "typesEval": {
     "interrogation": "استجواب",

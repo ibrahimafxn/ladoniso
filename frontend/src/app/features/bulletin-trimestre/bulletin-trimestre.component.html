@@ -11,7 +11,7 @@
 
   <div class="np-large-title premium-page-header no-print" data-page-icon="📊">
     <h1>{{ ts.t('bulletinTrimestre.titre') }}</h1>
-    <p>{{ ts.t('bulletinTrimestre.sousTitre') }}</p>
+    <p>{{ sousTitre() }}</p>
   </div>
 
   @if (error()) {
@@ -20,12 +20,17 @@
     </section>
   }
 
-  <!-- Sélecteurs -->
-  <section class="np-section no-print">
-    <div class="np-section__header">{{ ts.t('bulletinTrimestre.selection') }}</div>
-    <div class="np-list">
-      <label class="np-field">
-        <span class="np-field__label">{{ ts.t('bulletin.section') }}</span>
+  <!-- Sélecteurs — carte claire, lisible, aux couleurs de l'école -->
+  <section class="bt-select no-print" aria-labelledby="bt-select-titre">
+    <div class="bt-select__head">
+      <h2 id="bt-select-titre">{{ ts.t('bulletinTrimestre.selection') }}</h2>
+      <!-- Année courante résolue (année active de l'école) -->
+      <span class="bt-select__annee">📅 {{ anneeScol() }}</span>
+    </div>
+
+    <div class="bt-select__grid">
+      <label class="bt-field">
+        <span class="bt-field__label">{{ ts.t('bulletin.section') }}</span>
         <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
           <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
           @for (s of visibleSections(); track s._id) {
@@ -34,18 +39,18 @@
         </select>
       </label>
 
-      <label class="np-field">
-        <span class="np-field__label">{{ ts.t('bulletin.eleve') }}</span>
+      <label class="bt-field">
+        <span class="bt-field__label">{{ ts.t('bulletin.eleve') }}</span>
         <select [value]="selectedEleve()" (change)="selectEleve($any($event.target).value)">
-          <option value="">— choisir —</option>
+          <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
           @for (e of elevesSection(); track e._id) {
             <option [value]="e._id">{{ e.prenom }} {{ e.nom }} — {{ sectionLabel(e._id) }}</option>
           }
         </select>
       </label>
 
-      <label class="np-field">
-        <span class="np-field__label">{{ ts.t('bulletinTrimestre.trimestre') }}</span>
+      <label class="bt-field">
+        <span class="bt-field__label">{{ ts.t('bulletinTrimestre.trimestre') }}</span>
         <select
           [value]="selectedTrimestre()"
           (change)="onTrimestreChange($any($event.target).value)"
@@ -56,8 +61,8 @@
         </select>
       </label>
 
-      <label class="np-field">
-        <span class="np-field__label">{{ ts.t('bulletin.annee') }}</span>
+      <label class="bt-field">
+        <span class="bt-field__label">{{ ts.t('bulletin.annee') }}</span>
         <input
           type="text"
           [value]="anneeScol()"
@@ -67,15 +72,14 @@
       </label>
     </div>
 
-    <div class="np-body">
-      <button
-        class="np-btn np-btn--primary"
-        [disabled]="!selectedEleve() || loading()"
-        (click)="loadBulletin()"
-      >
-        {{ loading() ? 'Chargement…' : 'Charger le bulletin' }}
-      </button>
-    </div>
+    <button
+      type="button"
+      class="bt-select__submit"
+      [disabled]="!selectedEleve() || loading()"
+      (click)="loadBulletin()"
+    >
+      {{ loading() ? 'Chargement…' : 'Charger le bulletin' }}
+    </button>
   </section>
 
   @if (loading()) {

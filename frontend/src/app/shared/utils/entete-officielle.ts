@@ -15,12 +15,15 @@ export interface EnteteOfficielle {
   republique: string;
   devise: string;
   ministere: string;
+  /** Libellé du système éducatif national (sous-titres, mentions d'écran). */
+  systemeEducatif: string;
 }
 
 const ENTETE_MALI: EnteteOfficielle = {
   republique: 'République du Mali',
   devise: 'Un Peuple — Un But — Une Foi',
   ministere: "Ministère de l'Éducation Nationale",
+  systemeEducatif: 'Système éducatif malien',
 };
 
 /** Codes/libellés acceptés pour le champ `School.pays`. */

@@ -2237,7 +2237,8 @@
     "visaParents": "Visa des parents",
     "telechargerPdf": "Télécharger PDF officiel",
     "erreurReferences": "Impossible de charger les références.",
-    "erreurPdf": "Impossible de générer le PDF officiel."
+    "erreurPdf": "Impossible de générer le PDF officiel.",
+    "sousTitreNotes": "notes /20 par trimestre"
   },
   "typesEval": {
     "interrogation": "Interrogation",

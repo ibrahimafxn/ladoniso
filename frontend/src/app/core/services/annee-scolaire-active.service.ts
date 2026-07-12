@@ -32,7 +32,12 @@ export class AnneeScolaireActiveService {
   resolve(): Observable<string> {
     const fallback = this.fallback();
     return this.schoolsApi.getMonEcole().pipe(
-      map((ecole) => ecole?.anneeScolaireActive || fallback),
+      // Une valeur configurée malformée ne doit jamais atteindre les écrans
+      // ni les requêtes API : on ne l'accepte qu'au format « 2026-2027 ».
+      map((ecole) => {
+        const configuree = ecole?.anneeScolaireActive?.trim();
+        return configuree && /^\d{4}-\d{4}$/.test(configuree) ? configuree : fallback;
+      }),
       catchError(() => of(fallback)),
     );
   }

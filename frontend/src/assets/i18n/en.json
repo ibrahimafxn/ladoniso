@@ -2237,7 +2237,8 @@
     "visaParents": "Parents' signature",
     "telechargerPdf": "Download official PDF",
     "erreurReferences": "Unable to load the reference data.",
-    "erreurPdf": "Unable to generate the official PDF."
+    "erreurPdf": "Unable to generate the official PDF.",
+    "sousTitreNotes": "grades /20 per term"
   },
   "typesEval": {
     "interrogation": "Quiz",

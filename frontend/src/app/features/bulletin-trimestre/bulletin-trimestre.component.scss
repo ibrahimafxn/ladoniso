@@ -414,6 +414,130 @@
   }
 }
 
+/* ─── Panneau de sélection (carte claire, thémée par l'école) ───────────
+   Remplace l'ancien habillage np-* sombre : labels lisibles, champs à fort
+   contraste, grille responsive 1→2 colonnes, action pleine largeur. */
+.bt-select {
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: 18px;
+  padding: 1.15rem 1.25rem 1.25rem;
+  margin-bottom: 1.5rem;
+  box-shadow: var(--shadow-md, 0 10px 26px rgb(15 23 42 / 0.08));
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+
+    h2 {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--color-text, #111827);
+    }
+  }
+
+  /* Année scolaire courante — pastille informative aux couleurs de l'école */
+  &__annee {
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background: var(--color-primary-light, #ecfdf5);
+    color: var(--color-primary-dark, #065f46);
+    border: 1px solid color-mix(in srgb, var(--color-primary, #059669) 35%, transparent);
+    font-weight: 800;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 0.85rem 1rem;
+    margin-bottom: 1.1rem;
+  }
+
+  &__submit {
+    width: 100%;
+    padding: 0.85rem 1.25rem;
+    border: 0;
+    border-radius: 12px;
+    background: var(--color-primary, #059669);
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition:
+      background 0.16s ease,
+      transform 0.16s ease,
+      box-shadow 0.16s ease;
+
+    &:hover:not(:disabled) {
+      background: var(--color-primary-dark, #047857);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 26px color-mix(in srgb, var(--color-primary, #059669) 32%, transparent);
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.bt-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+
+  &__label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-text-light, #6b7280);
+  }
+
+  select,
+  input {
+    width: 100%;
+    padding: 0.65rem 0.8rem;
+    border: 1.5px solid var(--color-border, #e5e7eb);
+    border-radius: 11px;
+    background: var(--color-surface, #fff);
+    color: var(--color-text, #111827);
+    font-size: 0.92rem;
+    font-weight: 600;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
+
+    &:hover {
+      border-color: color-mix(in srgb, var(--color-primary, #059669) 45%, var(--color-border, #e5e7eb));
+    }
+
+    &:focus {
+      outline: none;
+      border-color: var(--color-primary, #059669);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary, #059669) 18%, transparent);
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .bt-select {
+    padding: 1rem 0.9rem 1.1rem;
+
+    &__grid {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
 /* ─── Mode impression ───────────────────── */
 @media print {
   body {
