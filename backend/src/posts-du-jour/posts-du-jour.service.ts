@@ -63,7 +63,7 @@ export class PostsDuJourService {
             auteurId: opts.auteurId,
           },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: 'after' },
       )
       .lean()
       .exec()) as unknown as Record<string, unknown>;

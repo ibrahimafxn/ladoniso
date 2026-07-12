@@ -111,7 +111,7 @@ export class PushService implements OnModuleInit {
             disabledReason: null,
           },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: 'after' },
       )
       .lean()
       .exec();

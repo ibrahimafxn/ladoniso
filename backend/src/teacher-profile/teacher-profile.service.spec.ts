@@ -102,7 +102,7 @@ describe('TeacherProfileService.upsert', () => {
     expect(update.$set.diplomePrincipal).toBe(NiveauDiplome.MASTER);
     expect(profileModel.findOneAndUpdate.mock.calls[0][2]).toMatchObject({
       upsert: true,
-      new: true,
+      returnDocument: 'after',
     });
   });
 

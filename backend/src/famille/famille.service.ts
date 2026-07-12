@@ -130,7 +130,7 @@ export class FamilleService {
     // dans `password` laissait le hash inopérant (réinitialisation sans effet).
     const passwordHash = await hash(newPassword, 12);
     const updated = await this.userModel
-      .findByIdAndUpdate(userId, { $set: { passwordHash } }, { new: true })
+      .findByIdAndUpdate(userId, { $set: { passwordHash } }, { returnDocument: 'after' })
       .lean()
       .exec();
     if (!updated) throw new NotFoundException('Utilisateur introuvable');
@@ -147,7 +147,7 @@ export class FamilleService {
     if (dto.email !== undefined) update.email = dto.email;
     if (dto.roles !== undefined) update.roles = dto.roles;
     const updated = await this.userModel
-      .findByIdAndUpdate(userId, { $set: update }, { new: true })
+      .findByIdAndUpdate(userId, { $set: update }, { returnDocument: 'after' })
       .select('_id email nom prenom roles createdAt')
       .lean()
       .exec();

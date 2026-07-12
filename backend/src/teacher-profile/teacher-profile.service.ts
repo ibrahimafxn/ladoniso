@@ -87,7 +87,7 @@ export class TeacherProfileService {
             diplomePrincipal: this.computeDiplomePrincipal(diplomes),
           },
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: 'after' },
       )
       .exec();
     return profile as TeacherProfileDocument;

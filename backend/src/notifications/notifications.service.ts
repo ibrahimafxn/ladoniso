@@ -176,7 +176,7 @@ export class NotificationsService {
           destinataireId: new Types.ObjectId(userId),
         },
         { lue: true },
-        { new: true },
+        { returnDocument: 'after' },
       )
       .lean()
       .exec();
@@ -233,7 +233,7 @@ export class NotificationsService {
           },
           $set,
         },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: 'after' },
       )
       .lean()
       .exec();

@@ -25,7 +25,10 @@ import {
   Appreciation,
 } from '../../../core/services/appreciations-api.service';
 import { TranslationService } from '../../../core/services/translation.service';
-import { currentSchoolYear } from '../../../shared/utils/school-year';
+import {
+  currentSchoolYearForContext,
+  schoolYearOptionsForContext,
+} from '../../../shared/utils/school-year';
 import { ConsentsApiService, Consentement } from '../../../core/services/consentements-api.service';
 
 @Component({
@@ -493,7 +496,8 @@ export class EleveDetailComponent implements OnInit {
 
   // Appréciations
   appreciations = signal<Appreciation[]>([]);
-  appreciationPeriode = signal(currentSchoolYear());
+  appreciationPeriode = signal(currentSchoolYearForContext(this.auth.currentUser()));
+  readonly appreciationAnnees = schoolYearOptionsForContext(this.auth.currentUser());
   appreciationTexte = signal('');
   appreciationSaving = signal(false);
   showAppreciationForm = signal(false);

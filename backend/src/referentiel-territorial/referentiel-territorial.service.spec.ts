@@ -97,7 +97,7 @@ describe('ReferentielTerritorialService', () => {
       expect(drenaModel.findByIdAndUpdate).toHaveBeenCalledWith(
         'd1',
         { $set: { nom: 'Korhogo', actif: false } },
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
   });

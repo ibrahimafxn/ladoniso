@@ -626,7 +626,7 @@ export class AuthService {
       allowed.telephone = patch.telephone || null;
     if (patch.smsOptIn !== undefined) allowed.smsOptIn = patch.smsOptIn;
     return this.userModel
-      .findByIdAndUpdate(userId, { $set: allowed }, { new: true })
+      .findByIdAndUpdate(userId, { $set: allowed }, { returnDocument: 'after' })
       .select('email telephone smsOptIn nom prenom roles')
       .lean();
   }

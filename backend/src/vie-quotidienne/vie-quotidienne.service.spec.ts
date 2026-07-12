@@ -126,7 +126,7 @@ describe('VieQuotidienneService', () => {
     );
 
     const [, update, options] = model.findOneAndUpdate.mock.calls[0];
-    expect(options).toEqual({ upsert: true, new: true });
+    expect(options).toEqual({ upsert: true, returnDocument: 'after' });
     expect(update.$set).toMatchObject({
       humeur: 'joyeux',
       repas: null,

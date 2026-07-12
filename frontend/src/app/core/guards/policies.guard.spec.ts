@@ -1,19 +1,37 @@
 import { TestBed } from '@angular/core/testing';
 import { Router, RouterStateSnapshot, provideRouter } from '@angular/router';
 import { firstValueFrom, of, throwError } from 'rxjs';
+import { AuthService } from '../auth/auth.service';
 import { PoliciesApiService } from '../services/policies-api.service';
 import { policiesGuard } from './policies.guard';
 
 describe('policiesGuard', () => {
   let policiesApi: { requiredForMe: jest.Mock };
+  let auth: { hasRole: jest.Mock };
   let router: Router;
 
   beforeEach(() => {
     policiesApi = { requiredForMe: jest.fn() };
+    auth = { hasRole: jest.fn().mockReturnValue(false) };
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: PoliciesApiService, useValue: policiesApi }],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: auth },
+        { provide: PoliciesApiService, useValue: policiesApi },
+      ],
     });
     router = TestBed.inject(Router);
+  });
+
+  it('ne bloque pas la console plateforme pour le super-admin', () => {
+    auth.hasRole.mockReturnValue(true);
+
+    const result = TestBed.runInInjectionContext(() =>
+      policiesGuard({} as never, { url: '/utilisateurs' } as RouterStateSnapshot),
+    );
+
+    expect(result).toBe(true);
+    expect(policiesApi.requiredForMe).not.toHaveBeenCalled();
   });
 
   it('autorise la navigation quand toutes les politiques requises sont acceptées', async () => {

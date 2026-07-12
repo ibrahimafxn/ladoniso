@@ -213,9 +213,11 @@
             (change)="appreciationPeriode.set($any($event.target).value); loadAppreciations()"
             class="ed-select"
           >
-            <option value="2024-2025">2024-2025</option>
-            <option value="2025-2026">2025-2026</option>
-            <option value="2026-2027">2026-2027</option>
+            @for (annee of appreciationAnnees; track annee) {
+              <option [value]="annee" [selected]="annee === appreciationPeriode()">
+                {{ annee }}
+              </option>
+            }
           </select>
           @if (!auth.hasRole('PARENT')) {
             <button

@@ -97,8 +97,8 @@ describe('UserJourneyService', () => {
       expect.arrayContaining([
         '/supervision',
         '/nouvelle-ecole',
-        '/utilisateurs',
-        '/alertes',
+        '/supervision/utilisateurs',
+        '/supervision/alertes',
         '/referentiel-territorial',
       ]),
     );

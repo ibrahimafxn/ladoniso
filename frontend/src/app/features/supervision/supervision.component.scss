@@ -90,6 +90,14 @@
     font-size: 0.82rem;
     color: rgba(255, 255, 255, 0.85);
   }
+
+  small {
+    display: block;
+    margin-top: 0.2rem;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
 }
 
 .supervision-banner {

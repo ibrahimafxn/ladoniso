@@ -73,6 +73,13 @@ export class AdminService {
     const NB_SEMAINES = 8;
     const debutTendance = new Date(now);
     debutTendance.setDate(debutTendance.getDate() - NB_SEMAINES * 7);
+    const schoolIds = await this.schoolModel.find().select('_id').lean().exec();
+    // ecoleId est stocké tantôt en string, tantôt en ObjectId selon les seeds ;
+    // on interroge les deux représentations (le schéma User le type en string).
+    const schoolIdValues = schoolIds.flatMap((school) => [
+      school._id,
+      school._id.toString(),
+    ]) as string[];
 
     const [
       totalEcoles,
@@ -82,6 +89,8 @@ export class AdminService {
       ecolesTrialExpirantSoon,
       adminInactifs,
       totalUsers,
+      utilisateursEcoles,
+      utilisateursPlateforme,
       totalEleves,
       ecolesRecentes,
       ecolesPourTendance,
@@ -102,6 +111,14 @@ export class AdminService {
         .countDocuments({ adminCompteActif: { $ne: true } })
         .exec(),
       this.userModel.countDocuments().exec(),
+      // Sépare les comptes métier rattachés aux écoles conservées des comptes
+      // plateforme (SUPER_ADMIN, supervision) pour éviter un total ambigu.
+      this.userModel.countDocuments({ ecoleId: { $in: schoolIdValues } }).exec(),
+      this.userModel
+        .countDocuments({
+          $or: [{ ecoleId: null }, { ecoleId: { $exists: false } }],
+        })
+        .exec(),
       this.eleveModel.countDocuments({ actif: true }).exec(),
       this.schoolModel
         .find()
@@ -150,7 +167,11 @@ export class AdminService {
         trialsExpirantBientot: ecolesTrialExpirantSoon,
         adminInactifs,
       },
-      utilisateurs: { total: totalUsers },
+      utilisateurs: {
+        total: totalUsers,
+        ecoles: utilisateursEcoles,
+        plateforme: utilisateursPlateforme,
+      },
       eleves: { total: totalEleves },
       ecolesRecentes,
       alertes,

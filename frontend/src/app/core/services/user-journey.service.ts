@@ -87,8 +87,8 @@ export class UserJourneyService {
       return [
         { route: '/supervision', icon: '🛰️', label: 'Supervision' },
         { route: '/nouvelle-ecole', icon: '➕', label: 'Nouvelle école' },
-        { route: '/utilisateurs', icon: '👥', label: 'Utilisateurs' },
-        { route: '/alertes', icon: '🚨', label: 'Alertes' },
+        { route: '/supervision/utilisateurs', icon: '👥', label: 'Utilisateurs' },
+        { route: '/supervision/alertes', icon: '🚨', label: 'Alertes' },
         { route: '/referentiel-territorial', icon: '🗂️', label: 'Référentiel territorial' },
       ];
     }

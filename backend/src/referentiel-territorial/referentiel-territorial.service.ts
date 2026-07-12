@@ -60,7 +60,7 @@ export class ReferentielTerritorialService {
       set.territoireAdministratif = patch.territoireAdministratif;
     if (patch.actif !== undefined) set.actif = patch.actif;
     return this.drenaModel
-      .findByIdAndUpdate(id, { $set: set }, { new: true })
+      .findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after' })
       .lean()
       .exec();
   }
@@ -117,7 +117,7 @@ export class ReferentielTerritorialService {
       set.drenaId = new Types.ObjectId(patch.drenaId);
     }
     return this.ieppModel
-      .findByIdAndUpdate(id, { $set: set }, { new: true })
+      .findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after' })
       .lean()
       .exec();
   }

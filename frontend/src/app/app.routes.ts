@@ -165,6 +165,18 @@ export const routes: Routes = [
       ),
     children: [
       {
+        path: 'supervision/alertes',
+        loadComponent: () =>
+          import('./features/alertes/alertes.component').then((m) => m.AlertesComponent),
+      },
+      {
+        path: 'supervision/utilisateurs',
+        loadComponent: () =>
+          import('./features/utilisateurs/utilisateurs.component').then(
+            (m) => m.UtilisateursComponent,
+          ),
+      },
+      {
         path: 'supervision/ecoles/:id',
         loadComponent: () =>
           import('./features/supervision/school-detail.component').then(

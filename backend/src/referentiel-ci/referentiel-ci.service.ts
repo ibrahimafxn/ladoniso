@@ -77,7 +77,7 @@ export class ReferentielCiService {
     };
     return this.model
       .findOneAndUpdate(filter, update, {
-        new: true,
+        returnDocument: 'after',
         upsert: true,
         setDefaultsOnInsert: true,
       })

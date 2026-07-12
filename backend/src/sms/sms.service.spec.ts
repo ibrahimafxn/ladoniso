@@ -249,6 +249,6 @@ describe('SmsService', () => {
     const [filter, update, opts] = settingsModel.findOneAndUpdate.mock.calls[0];
     expect(filter).toHaveProperty('ecoleId');
     expect(update).toEqual({ $set: { absenceEnabled: false } });
-    expect(opts).toMatchObject({ upsert: true, new: true });
+    expect(opts).toMatchObject({ upsert: true, returnDocument: 'after' });
   });
 });

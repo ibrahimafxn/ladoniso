@@ -74,7 +74,10 @@ describe('AdminService', () => {
         .mockReturnValueOnce(makeCountQuery(2)) // suspendues
         .mockReturnValueOnce(makeCountQuery(2)) // trials expirant < 7j
         .mockReturnValueOnce(makeCountQuery(3)); // admin direction inactif
-      userModel.countDocuments.mockReturnValue(makeCountQuery(100));
+      userModel.countDocuments
+        .mockReturnValueOnce(makeCountQuery(100))
+        .mockReturnValueOnce(makeCountQuery(97))
+        .mockReturnValueOnce(makeCountQuery(3));
       eleveModel.countDocuments.mockReturnValue(makeCountQuery(500));
       schoolModel.find.mockReturnValue(
         makeExecQuery([
@@ -87,6 +90,8 @@ describe('AdminService', () => {
 
       expect(result.ecoles.total).toBe(20);
       expect(result.utilisateurs.total).toBe(100);
+      expect(result.utilisateurs.ecoles).toBe(97);
+      expect(result.utilisateurs.plateforme).toBe(3);
       expect(result.eleves.total).toBe(500);
       expect(result.ecoles.trial).toBe(5);
       expect(result.ecoles.trialsExpirantBientot).toBe(2);

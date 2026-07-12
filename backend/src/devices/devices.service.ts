@@ -17,7 +17,7 @@ export class DevicesService {
     await this.tokenModel.findOneAndUpdate(
       { userId: new Types.ObjectId(userId), fcmToken },
       { platform, lastSeenAt: new Date() },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     );
   }
 

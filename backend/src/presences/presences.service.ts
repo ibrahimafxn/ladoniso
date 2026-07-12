@@ -336,7 +336,7 @@ export class PresencesService {
             saisiPar: user.userId,
           },
         },
-        { upsert: true, new: true, returnDocument: 'after' },
+        { upsert: true, returnDocument: 'after' },
       )
       .lean()
       .exec();

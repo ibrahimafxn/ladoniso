@@ -78,7 +78,7 @@ export class FacilityService {
     const doc = await this.facilityModel.findOneAndUpdate(
       { _id: new Types.ObjectId(id), ecoleId: new Types.ObjectId(ecoleId) },
       { $set: patch },
-      { returnDocument: 'after', new: true },
+      { returnDocument: 'after' },
     );
     if (!doc) throw new NotFoundException('Local introuvable');
     return doc;

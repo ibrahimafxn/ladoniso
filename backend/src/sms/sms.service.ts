@@ -201,7 +201,7 @@ export class SmsService {
     return this.settingsModel.findOneAndUpdate(
       { ecoleId: new Types.ObjectId(ecoleId) },
       { $set: patch },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     );
   }
 

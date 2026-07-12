@@ -19,7 +19,7 @@ export interface AdminDashboard {
     trialsExpirantBientot: number;
     adminInactifs: number;
   };
-  utilisateurs: { total: number };
+  utilisateurs: { total: number; ecoles: number; plateforme: number };
   eleves: { total: number };
   ecolesRecentes: Array<{
     _id: string;

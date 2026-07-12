@@ -23,7 +23,7 @@ describe('DevicesService', () => {
     expect(model.findOneAndUpdate).toHaveBeenCalledWith(
       { userId: expect.any(Object), fcmToken: 'token-1' },
       { platform: 'android', lastSeenAt: expect.any(Date) },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     );
   });
 
