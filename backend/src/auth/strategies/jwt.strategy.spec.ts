@@ -36,6 +36,13 @@ describe('JwtStrategy', () => {
         scopeRegion: null,
         institutionalProfileCode: null,
         isDemo: false,
+        // Champs d'impersonation (support « se connecter en tant que ») :
+        // absents du JWT standard, ils sont normalisés à leur valeur neutre.
+        impersonated: false,
+        impersonationSessionId: null,
+        impersonatedByUserId: null,
+        impersonatedByEmail: null,
+        impersonatedByRoles: [],
       });
     });
 
