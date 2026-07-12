@@ -1,7 +1,8 @@
 :host {
-  --brand: #6c47ff;
-  --muted: #6b7280;
-  --border: #e5e7eb;
+  /* Palette alignée sur le thème de l'école (tokens globaux). */
+  --brand: var(--color-primary);
+  --muted: var(--color-text-light);
+  --border: var(--color-border);
   --radius: 14px;
 }
 

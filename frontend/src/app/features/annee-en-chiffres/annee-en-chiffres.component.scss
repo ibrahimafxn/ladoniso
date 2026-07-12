@@ -1,13 +1,14 @@
 :host {
-  --brand: #6c47ff;
-  --brand-light: #ede9ff;
-  --muted: #6b7280;
-  --border: #e5e7eb;
+  /* Palette alignée sur le thème de l'école (tokens globaux). */
+  --brand: var(--color-primary);
+  --brand-light: var(--color-primary-light);
+  --muted: var(--color-text-light);
+  --border: var(--color-border);
   --radius: 16px;
 }
 
 .ac-page {
-  max-width: 720px;
+  max-width: var(--page-max-width-narrow);
   margin: 0 auto;
   padding: 1.5rem 1rem 5rem;
 }

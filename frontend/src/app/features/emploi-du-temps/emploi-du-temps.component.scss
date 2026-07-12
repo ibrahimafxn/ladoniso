@@ -1,8 +1,9 @@
 :host {
-  --brand: #6c47ff;
-  --brand-light: #ede9ff;
-  --muted: #6b7280;
-  --border: #e5e7eb;
+  /* Palette alignée sur le thème de l'école (tokens globaux). */
+  --brand: var(--color-primary);
+  --brand-light: var(--color-primary-light);
+  --muted: var(--color-text-light);
+  --border: var(--color-border);
   --radius: 14px;
 }
 
@@ -1064,7 +1065,7 @@
  * ══════════════════════════════════════════ */
 @media (min-width: 768px) {
   .page-container {
-    max-width: 1100px;
+    max-width: var(--page-max-width);
     padding: 1.5rem 1rem 5rem;
   }
 

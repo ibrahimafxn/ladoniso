@@ -1,14 +1,17 @@
 :host {
-  --op-teal: #0d9488;
-  --op-teal-bg: #f0fdfa;
-  --op-amber: #f97316;
-  --op-red: #ef4444;
-  --op-slate-50: #f8fafc;
-  --op-slate-100: #f1f5f9;
-  --op-slate-200: #e2e8f0;
-  --op-slate-400: #94a3b8;
-  --op-slate-600: #475569;
-  --op-slate-900: #0f172a;
+  /* Palette alignée sur le thème de l'école (tokens globaux) : la page
+     suit désormais l'identité de l'établissement (ex. vert Ladonisô)
+     au lieu d'une gamme teal/slate figée. */
+  --op-teal: var(--color-primary);
+  --op-teal-bg: var(--color-primary-light);
+  --op-amber: var(--color-warning);
+  --op-red: var(--color-danger);
+  --op-slate-50: var(--color-surface-alt);
+  --op-slate-100: var(--color-bg);
+  --op-slate-200: var(--color-border);
+  --op-slate-400: var(--color-text-light);
+  --op-slate-600: color-mix(in srgb, var(--color-text) 72%, var(--color-text-light));
+  --op-slate-900: var(--color-text);
   --op-radius: 12px;
   --op-shadow: 0 1px 4px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.08);
 }
@@ -71,7 +74,7 @@
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
-  max-width: 900px;
+  max-width: var(--page-max-width-narrow);
   margin: -1.25rem auto 1.25rem;
   padding: 0 1.5rem;
   position: relative;
@@ -112,7 +115,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 1rem;
-  max-width: 900px;
+  max-width: var(--page-max-width-narrow);
   margin: 0 auto;
   padding: 0 1.5rem;
 }
@@ -274,7 +277,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 1rem;
-  max-width: 900px;
+  max-width: var(--page-max-width-narrow);
   margin: 0 auto;
   padding: 0 1.5rem;
 }
@@ -309,12 +312,12 @@
   text-align: center;
   color: var(--op-slate-400);
   font-size: 0.88rem;
-  max-width: 900px;
+  max-width: var(--page-max-width-narrow);
   margin: 0 auto;
 }
 
 .error-message {
-  max-width: 900px;
+  max-width: var(--page-max-width-narrow);
   margin: 0.75rem auto;
   padding: 0.75rem 1rem;
   background: #fee2e2;
