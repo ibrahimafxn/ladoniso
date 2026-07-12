@@ -76,7 +76,8 @@
     "fraisScolaires": "School fees",
     "abonnement": "Subscription",
     "residenceDonnees": "Data residency",
-    "demandesRgpd": "GDPR requests"
+    "demandesRgpd": "GDPR requests",
+    "bulletinsCompetences": "Competency reports"
   },
   "common": {
     "loading": "Loading…",

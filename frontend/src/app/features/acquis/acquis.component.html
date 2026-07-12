@@ -441,8 +441,8 @@
                     [value]="acquisPeriode()"
                     (change)="acquisPeriode.set($any($event.target).value); loadAcquis()"
                   >
-                    @for (p of acquisPeriodOptions; track p) {
-                      <option [value]="p">{{ acquisPeriodLabels[p] }}</option>
+                    @for (p of acquisPeriodesOptions(); track p.value) {
+                      <option [value]="p.value">{{ p.label }}</option>
                     }
                   </select>
                 </div>
@@ -512,15 +512,15 @@
                 type="text"
                 [value]="synthAnneeScol()"
                 (input)="synthAnneeScol.set($any($event.target).value)"
-                placeholder="2025-2026"
+                placeholder="2026-2027"
               />
             } @else {
               <select
                 [value]="synthAcquisPeriode()"
                 (change)="synthAcquisPeriode.set($any($event.target).value)"
               >
-                @for (p of acquisPeriodOptions; track p) {
-                  <option [value]="p">{{ acquisPeriodLabels[p] }}</option>
+                @for (p of acquisPeriodesOptions(); track p.value) {
+                  <option [value]="p.value">{{ p.label }}</option>
                 }
               </select>
             }

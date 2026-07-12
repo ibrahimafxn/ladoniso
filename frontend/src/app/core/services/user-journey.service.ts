@@ -21,6 +21,12 @@ export interface JourneyNavGroup {
 
 export interface JourneyMenuOptions {
   parentSecondaryOnly?: boolean;
+  /**
+   * École purement préscolaire (crèche/maternelle, ex. Ladonisô) : le menu
+   * pédagogie oriente vers le bulletin de compétences (bulletins-section)
+   * plutôt que le bulletin trimestriel à notes /20, sans objet à cet âge.
+   */
+  preschoolOnly?: boolean;
 }
 
 export const DIRECTION_CENTRALE_ROLES: Role[] = [
@@ -122,7 +128,7 @@ export class UserJourneyService {
     ) {
       return this.teacherGroups();
     }
-    return this.schoolAdminGroups();
+    return this.schoolAdminGroups(options);
   }
 
   private institutionLinksFor(roles: readonly Role[]): JourneyNavLink[] {
@@ -248,7 +254,11 @@ export class UserJourneyService {
     ];
   }
 
-  private schoolAdminGroups(): JourneyNavGroup[] {
+  private schoolAdminGroups(options: JourneyMenuOptions = {}): JourneyNavGroup[] {
+    // Préscolaire : évaluation par compétences/acquis, pas de notes /20.
+    const bulletinLink: JourneyNavLink = options.preschoolOnly
+      ? { route: '/bulletins-section', icon: '📄', labelKey: 'menu.bulletinsCompetences' }
+      : { route: '/bulletin-trimestre', icon: '📄', labelKey: 'menu.bulletins' };
     return [
       {
         id: 'direction-base-ecole',
@@ -286,7 +296,7 @@ export class UserJourneyService {
           { route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' },
           { route: '/aide-maison', icon: '🏠', labelKey: 'menu.aideMaison' },
           { route: '/evaluations', icon: '📝', labelKey: 'menu.evaluations' },
-          { route: '/bulletin-trimestre', icon: '📄', labelKey: 'menu.bulletins' },
+          bulletinLink,
           { route: '/referentiel', icon: '📚', labelKey: 'nav.referentiel' },
         ],
       },

@@ -217,11 +217,22 @@ export class NavComponent implements OnInit, OnDestroy {
     return this.journey.soloLinksFor(roles);
   });
 
+  /**
+   * École purement préscolaire (crèche/maternelle) : le menu pédagogie
+   * oriente vers le bulletin de compétences plutôt que le bulletin /20.
+   * Dérivé du branding école déjà chargé (typeEtablissement).
+   */
+  private readonly preschoolOnly = computed(() => {
+    const type = this.schoolBranding()?.typeEtablissement;
+    return type === 'prescolaire' || type === 'maternelle';
+  });
+
   /** Groupes repliables — vide pour les autorités de tutelle. */
   readonly menuGroups = computed<JourneyNavGroup[]>(() => {
     const roles = this.auth.currentUser()?.roles ?? [];
     return this.journey.menuGroupsFor(roles, {
       parentSecondaryOnly: this.parentSecondaryOnly(),
+      preschoolOnly: this.preschoolOnly(),
     });
   });
 

@@ -32,16 +32,29 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
-import { currentSchoolYearForContext } from '../../shared/utils/school-year';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 
-type AcquisPeriod = '2025-S1' | '2025-S2' | '2026-S1';
+/**
+ * Périodes « acquis » (format technique YYYY-S1/S2 de `Acquis.periode`)
+ * dérivées de l'année scolaire COURANTE — plus de valeurs codées en dur
+ * qui affichaient les trimestres de l'année précédente après la clôture.
+ * Convention identique à bulletins-section : T1→{y0}-S1, T2→{y0}-S2,
+ * T3→{y1}-S1.
+ */
+function acquisPeriodesPourAnnee(annee: string): { value: string; label: string }[] {
+  const [y0, y1raw] = annee.split('-');
+  const y1 = y1raw ?? String(+y0 + 1);
+  return [
+    { value: `${y0}-S1`, label: `T1 ${annee} - septembre à novembre` },
+    { value: `${y0}-S2`, label: `T2 ${annee} - décembre à février` },
+    { value: `${y1}-S1`, label: `T3 ${annee} - mars à mai` },
+  ];
+}
 
-const ACQUIS_PERIOD_OPTIONS: AcquisPeriod[] = ['2025-S1', '2025-S2', '2026-S1'];
-const ACQUIS_PERIOD_LABELS: Record<AcquisPeriod, string> = {
-  '2025-S1': 'T1 2025-2026 - septembre à novembre',
-  '2025-S2': 'T2 2025-2026 - décembre à février',
-  '2026-S1': 'T3 2025-2026 - mars à mai',
-};
+/** T1 de l'année donnée — période proposée par défaut. */
+function premierePeriodeAcquis(annee: string): string {
+  return `${annee.split('-')[0]}-S1`;
+}
 
 export interface ChildCard {
   eleve: Eleve;
@@ -93,7 +106,13 @@ export class AcquisComponent implements OnInit {
   private referentielApi = inject(ReferentielApiService);
   private sectionsApi = inject(SectionsApiService);
 
+  private anneeActive = inject(AnneeScolaireActiveService);
+
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+  /** Année scolaire courante (config école, repli contexte) — pilote les périodes. */
+  readonly anneeScolaire = signal(this.anneeActive.fallback());
+  /** Options de période recalculées quand l'année courante est résolue. */
+  readonly acquisPeriodesOptions = computed(() => acquisPeriodesPourAnnee(this.anneeScolaire()));
   readonly currentUserId = this.auth.currentUser()?.userId ?? '';
   readonly isParent = computed(
     () =>
@@ -148,7 +167,7 @@ export class AcquisComponent implements OnInit {
   photoUrls = signal<Record<string, string>>({});
   lightboxUrl = signal<string | null>(null);
 
-  acquisPeriode = signal<AcquisPeriod>('2026-S1');
+  acquisPeriode = signal<string>(premierePeriodeAcquis(this.anneeActive.fallback()));
   loading = signal(false);
   exportingPdf = signal(false);
   exportingPdfId = signal<string | null>(null);
@@ -187,8 +206,8 @@ export class AcquisComponent implements OnInit {
   synthSection = signal<SyntheseSection | null>(null);
   synthSecondaire = signal<SyntheseSecondaire | null>(null);
   synthSectionId = signal('');
-  synthAcquisPeriode = signal<AcquisPeriod>('2026-S1');
-  synthAnneeScol = signal(currentSchoolYearForContext(this.auth.currentUser()));
+  synthAcquisPeriode = signal<string>(premierePeriodeAcquis(this.anneeActive.fallback()));
+  synthAnneeScol = signal(this.anneeActive.fallback());
   synthTrimestre = signal<Trimestre>('T1');
   synthLoading = signal(false);
   synthSortField = signal<keyof SyntheseEleveRow>('nom');
@@ -246,12 +265,20 @@ export class AcquisComponent implements OnInit {
   niveauLabel(n: NiveauMaitrise): string {
     return this.ts.t(`bulletin.niveaux.${n}`);
   }
-  readonly acquisPeriodOptions = ACQUIS_PERIOD_OPTIONS;
-  readonly acquisPeriodLabels = ACQUIS_PERIOD_LABELS;
 
   readonly AVATAR_COLORS = ['#1565c0', '#2e7d32', '#6a1b9a', '#e65100', '#00838f', '#c62828'];
 
   ngOnInit(): void {
+    // L'année ACTIVE configurée fait foi (ex. 2026-2027 après clôture) :
+    // les sélecteurs de période sont recalés dessus avant tout usage.
+    this.anneeActive.resolve().subscribe((annee) => {
+      if (annee !== this.anneeScolaire()) {
+        this.anneeScolaire.set(annee);
+        this.acquisPeriode.set(premierePeriodeAcquis(annee));
+        this.synthAcquisPeriode.set(premierePeriodeAcquis(annee));
+        this.synthAnneeScol.set(annee);
+      }
+    });
     this.loadEleves();
   }
 
