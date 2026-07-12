@@ -1,5 +1,15 @@
-<div class="page evaluations">
-  <header class="page-header premium-page-header" data-page-icon="📝">
+<div class="page-container np-page">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('evaluations.titre') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
+<header class="np-large-title premium-page-header page-header no-print" data-page-icon="📝">
     <h1>{{ ts.t('evaluations.titre') }}</h1>
     <p class="hint">
       {{ ts.t('evaluations.hint1') }}
@@ -7,6 +17,9 @@
       >{{ ts.t('evaluations.hint2') }}
     </p>
   </header>
+
+  <div class="page evaluations">
+  
 
   @if (error()) {
     <div class="alert alert-error">{{ error() }}</div>
@@ -285,4 +298,5 @@
       </div>
     </div>
   }
+</div>
 </div>

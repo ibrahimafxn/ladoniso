@@ -1,10 +1,23 @@
-<div class="journal-page">
-  <div class="page-header premium-page-header" data-page-icon="📜">
+<div class="page-container np-page">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('journal.title') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
+<div class="np-large-title premium-page-header page-header no-print" data-page-icon="📜">
     <div class="page-header-left">
       <h1>{{ ts.t('journal.title') }}</h1>
       <span class="total-badge">{{ total() }} {{ ts.t('journal.entries') }}</span>
     </div>
   </div>
+
+  <div class="journal-page">
+  
 
   <!-- Filtres -->
   <div class="journal-filters">
@@ -84,4 +97,5 @@
       </div>
     }
   }
+</div>
 </div>

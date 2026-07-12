@@ -12,7 +12,7 @@
  * Les `@media (min-width: 768px)` étendent vers tablette/desktop.
  * ────────────────────────────────────────────────────────────────────────── */
 
-.page-container {
+.edt-content {
   max-width: 100%;
   margin: 0 auto;
   padding: 1rem 0.85rem 5rem;
@@ -1042,7 +1042,7 @@
  * MOBILE-FIRST OVERRIDES : ajustements pour très petits écrans (< 360 px)
  * ══════════════════════════════════════════ */
 @media (max-width: 359px) {
-  .page-container {
+  .edt-content {
     padding-inline: 0.65rem;
   }
   .page-header h1 {
@@ -1064,7 +1064,7 @@
  * TABLETTE ≥ 768 px — bascule vers la vue semaine
  * ══════════════════════════════════════════ */
 @media (min-width: 768px) {
-  .page-container {
+  .edt-content {
     max-width: var(--page-max-width);
     padding: 1.5rem 1rem 5rem;
   }
@@ -1119,7 +1119,7 @@
 }
 
 @media (max-width: 360px) {
-  .page-container {
+  .edt-content {
     padding-inline: 0.75rem;
   }
 

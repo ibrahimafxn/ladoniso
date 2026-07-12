@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { CommonModule, DecimalPipe } from '@angular/common';
+import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
@@ -39,6 +39,12 @@ import { TranslationService } from '../../core/services/translation.service';
 })
 export class EvaluationsComponent implements OnInit {
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  /** Retour navigation (appbar mobile-first). */
+  goBack(): void {
+    this.location.back();
+  }
   private api = inject(EvaluationsApiService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);

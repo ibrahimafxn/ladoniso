@@ -1,3 +1,14 @@
+<div class="page-container np-page">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('staffAideMaison.titre') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
 <section class="sam">
   <header class="sam-hero">
     <div>
@@ -591,3 +602,4 @@
     }
   }
 </section>
+</div>

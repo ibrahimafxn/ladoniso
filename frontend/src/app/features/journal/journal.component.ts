@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
 import { LogsApiService, JournalEntry } from '../../core/services/logs-api.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -58,6 +58,12 @@ export class JournalComponent implements OnInit {
   private auth = inject(AuthService);
   private logsApi = inject(LogsApiService);
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  /** Retour navigation (appbar mobile-first). */
+  goBack(): void {
+    this.location.back();
+  }
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 

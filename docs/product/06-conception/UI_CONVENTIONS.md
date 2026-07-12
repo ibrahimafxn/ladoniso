@@ -90,11 +90,12 @@ cadre est porté par le global `.page-container.np-page`).
 - ✅ Migrées juillet 2026 : inscriptions, sections, utilisateurs, frais,
   agenda, cantine, acquis (appbar seul — en-têtes internes par audience
   conservés), annuaire, messages, referentiel, import-eleves,
-  import-enseignants, parametres-ecole, sms-settings. (sante était déjà
-  au shell.)
-- ⏳ À migrer (prochains lots) : emploi-du-temps, evaluations, journal,
-  aide-maison, recherche, alertes,
-  et les pages restantes listées par
+  import-enseignants, parametres-ecole, sms-settings, emploi-du-temps,
+  evaluations, journal, recherche, staff-aide-maison (appbar seule,
+  héro interne conservé). (sante était déjà au shell.)
+- 🚫 Hors périmètre école (identité institutionnelle) : alertes réseau,
+  supervision, pilotage national/territorial.
+- ⏳ Reste à recenser : pages secondaires listées par
   `grep -rL "np-appbar" src/app/features/**/*.component.html | xargs grep -l premium-page-header`.
 
 ## 4. Composants récurrents

@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { finalize, forkJoin, of } from 'rxjs';
@@ -40,6 +40,12 @@ const EMPTY_GUIDE: GuidePedagogiquePayload = {
 })
 export class StaffAideMaisonComponent implements OnInit {
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  /** Retour navigation (appbar mobile-first). */
+  goBack(): void {
+    this.location.back();
+  }
   private readonly auth = inject(AuthService);
   private readonly elevesApi = inject(ElevesApiService);
   private readonly aideMaisonApi = inject(AideMaisonApiService);
