@@ -8,6 +8,7 @@ import { User } from '../auth/user.schema';
 import { Eleve } from '../eleves/eleve.schema';
 import { Evaluation } from '../evaluations/evaluation.schema';
 import { Frais } from '../frais/frais.schema';
+import { AdminAudit } from './admin-audit.schema';
 
 const makeExecQuery = (result: unknown) => ({
   sort: jest.fn().mockReturnThis(),
@@ -36,6 +37,7 @@ describe('AdminService', () => {
   let eleveModel: ReturnType<typeof makeModel>;
   let evaluationModel: ReturnType<typeof makeModel>;
   let fraisModel: ReturnType<typeof makeModel>;
+  let adminAuditModel: ReturnType<typeof makeModel>;
   let config: { get: jest.Mock };
 
   beforeEach(async () => {
@@ -44,6 +46,7 @@ describe('AdminService', () => {
     eleveModel = makeModel();
     evaluationModel = makeModel();
     fraisModel = makeModel();
+    adminAuditModel = makeModel({ findOne: jest.fn() });
     config = { get: jest.fn().mockReturnValue(undefined) };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -54,6 +57,7 @@ describe('AdminService', () => {
         { provide: getModelToken(Eleve.name), useValue: eleveModel },
         { provide: getModelToken(Evaluation.name), useValue: evaluationModel },
         { provide: getModelToken(Frais.name), useValue: fraisModel },
+        { provide: getModelToken(AdminAudit.name), useValue: adminAuditModel },
         { provide: ConfigService, useValue: config },
       ],
     }).compile();
@@ -166,6 +170,130 @@ describe('AdminService', () => {
       expect(result.performance.tauxReussite).toBe(60);
       expect(result.solvabilite.totalDu).toBe(2500);
       expect(result.solvabilite.tauxRecouvrement).toBe(60);
+    });
+  });
+
+  describe('getSnpeReadiness', () => {
+    beforeEach(() => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-07-12T12:00:00.000Z'));
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('agrège consentements, PAI stricts et dossiers santé significatifs', async () => {
+      schoolModel.find.mockReturnValue(
+        makeExecQuery([
+          {
+            _id: 'ecole-1',
+            nom: 'École A',
+            ville: 'Ville A',
+            statut: 'active',
+            typeEtablissement: 'maternelle',
+          },
+        ]),
+      );
+      eleveModel.aggregate.mockReturnValue({
+        exec: jest.fn().mockResolvedValue([
+          {
+            _id: 'ecole-1',
+            elevesActifs: 10,
+            consentementsImageAccordes: 4,
+            consentementsImageRefuses: 2,
+            consentementsImageRetires: 1,
+            dossiersPai: 3,
+            dossiersSante: 2,
+          },
+        ]),
+      });
+      adminAuditModel.findOne.mockReturnValue(makeExecQuery(null));
+
+      const result = await service.getSnpeReadiness();
+
+      expect(eleveModel.aggregate).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          {
+            $match: { actif: true },
+          },
+          expect.objectContaining({
+            $group: expect.objectContaining({
+              dossiersPai: {
+                $sum: {
+                  $cond: [
+                    { $eq: ['$vulnerabilite.amenagementRequis', true] },
+                    1,
+                    0,
+                  ],
+                },
+              },
+              dossiersSante: {
+                $sum: {
+                  $cond: [
+                    {
+                      $or: [
+                        { $ne: ['$sante.allergies', null] },
+                        { $ne: ['$sante.pathologies', null] },
+                        { $ne: ['$sante.traitements', null] },
+                        { $ne: ['$sante.medecinContact', null] },
+                      ],
+                    },
+                    1,
+                    0,
+                  ],
+                },
+              },
+            }),
+          }),
+        ]),
+      );
+      expect(result.synthese.tauxConsentementImage).toBe(40);
+      expect(result.synthese.tauxCompletudeConsentementImage).toBe(70);
+      expect(result.synthese.dossiersPai).toBe(3);
+      expect(result.synthese.dossiersSante).toBe(2);
+      expect(result.ecoles[0]).toMatchObject({
+        consentementsImageNonRenseignes: 3,
+        tauxCompletudeConsentementImage: 70,
+      });
+    });
+
+    it('utilise la preuve opérationnelle la plus récente et signale les dates futures', async () => {
+      schoolModel.find.mockReturnValue(makeExecQuery([]));
+      eleveModel.aggregate.mockReturnValue({
+        exec: jest.fn().mockResolvedValue([]),
+      });
+      adminAuditModel.findOne
+        .mockReturnValueOnce(
+          makeExecQuery({
+            action: 'PAI.PURGE_ANNUELLE',
+            createdAt: new Date('2025-01-01T00:00:00.000Z'),
+            metadata: {},
+          }),
+        )
+        .mockReturnValueOnce(makeExecQuery(null))
+        .mockReturnValueOnce(makeExecQuery(null))
+        .mockReturnValueOnce(makeExecQuery(null));
+      config.get.mockImplementation((key: string) => {
+        if (key === 'PAI_LAST_ANNUAL_PURGE_AT') {
+          return '2026-07-01T00:00:00.000Z';
+        }
+        if (key === 'BACKUP_LAST_SUCCESS_AT') {
+          return '2026-07-13T00:00:00.000Z';
+        }
+        return undefined;
+      });
+
+      const result = await service.getSnpeReadiness();
+
+      expect(result.operations.purgePaiAnnuelle).toMatchObject({
+        statut: 'ok',
+        source: 'PAI_LAST_ANNUAL_PURGE_AT',
+      });
+      expect(result.operations.sauvegardes).toMatchObject({
+        statut: 'invalid',
+        label: 'Date invalide',
+        source: 'BACKUP_LAST_SUCCESS_AT',
+      });
     });
   });
 

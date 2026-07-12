@@ -325,7 +325,20 @@ export class AdminService {
                 },
               },
               dossiersSante: {
-                $sum: { $cond: [{ $ne: ['$sante', null] }, 1, 0] },
+                $sum: {
+                  $cond: [
+                    {
+                      $or: [
+                        { $ne: ['$sante.allergies', null] },
+                        { $ne: ['$sante.pathologies', null] },
+                        { $ne: ['$sante.traitements', null] },
+                        { $ne: ['$sante.medecinContact', null] },
+                      ],
+                    },
+                    1,
+                    0,
+                  ],
+                },
               },
             },
           },
@@ -474,17 +487,50 @@ export class AdminService {
     maxAgeDays: number,
   ) {
     const envDate = this.config.get<string>(envKey);
-    const date = audit?.createdAt ?? (envDate ? new Date(envDate) : null);
+    const auditDate = audit?.createdAt ? new Date(audit.createdAt) : null;
+    const parsedEnvDate = envDate ? new Date(envDate) : null;
+    const isAuditValid =
+      auditDate instanceof Date && !Number.isNaN(auditDate.getTime());
+    const isEnvValid =
+      parsedEnvDate instanceof Date && !Number.isNaN(parsedEnvDate.getTime());
+    const date =
+      isAuditValid && isEnvValid
+        ? auditDate.getTime() >= parsedEnvDate.getTime()
+          ? auditDate
+          : parsedEnvDate
+        : isAuditValid
+          ? auditDate
+          : isEnvValid
+            ? parsedEnvDate
+            : null;
     const isValidDate = date instanceof Date && !Number.isNaN(date.getTime());
     const ageDays = isValidDate
       ? Math.floor((Date.now() - date.getTime()) / DAY_MS)
       : null;
-    const isFresh = ageDays !== null && ageDays <= maxAgeDays;
+    const isFuture = ageDays !== null && ageDays < 0;
+    const isFresh = ageDays !== null && !isFuture && ageDays <= maxAgeDays;
     return {
-      statut: isValidDate ? (isFresh ? 'ok' : 'stale') : 'missing',
-      label: isValidDate ? (isFresh ? 'OK' : 'À renouveler') : missingLabel,
+      statut: isValidDate
+        ? isFresh
+          ? 'ok'
+          : isFuture
+            ? 'invalid'
+            : 'stale'
+        : 'missing',
+      label: isValidDate
+        ? isFresh
+          ? 'OK'
+          : isFuture
+            ? 'Date invalide'
+            : 'À renouveler'
+        : missingLabel,
       date: isValidDate ? date.toISOString() : null,
-      source: audit ? audit.action : envDate ? envKey : null,
+      source:
+        audit && isAuditValid && date?.getTime() === auditDate?.getTime()
+          ? audit.action
+          : isEnvValid && date?.getTime() === parsedEnvDate?.getTime()
+            ? envKey
+            : null,
       maxAgeDays,
       ageDays,
       details:

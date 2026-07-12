@@ -195,7 +195,7 @@ export class SupervisionComponent implements OnInit {
     forkJoin({
       dashboard: this.adminApi.getDashboard(),
       schools: this.adminApi.getEcoles(),
-      subscriptions: this.subscriptionsApi.getOverview(),
+      subscriptions: this.subscriptionsApi.getOverview().pipe(catchError(() => of(null))),
       snpe: this.adminApi.getSnpeReadiness().pipe(catchError(() => of(null))),
     })
       .pipe(finalize(() => this.loading.set(false)))

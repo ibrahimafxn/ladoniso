@@ -743,4 +743,13 @@
       </article>
     </section>
   }
+
+  @if (!loading() && activeTab() === 'abonnements' && !subscriptionsOverview()) {
+    <section class="supervision-card">
+      <p class="empty-state">
+        Les abonnements ne sont pas disponibles pour le moment. Les autres vues de supervision
+        restent opérationnelles.
+      </p>
+    </section>
+  }
 </div>

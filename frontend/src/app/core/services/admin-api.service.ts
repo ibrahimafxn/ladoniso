@@ -89,7 +89,7 @@ export interface SchoolKpis {
 }
 
 export interface SnpeOperationStatus {
-  statut: 'ok' | 'stale' | 'missing';
+  statut: 'ok' | 'stale' | 'invalid' | 'missing';
   label: string;
   date: string | null;
   source: string | null;
