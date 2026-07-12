@@ -31,6 +31,9 @@ export class GestionSortiesComponent implements OnInit {
   eleves = signal<EleveAvecPersonnes[]>([]);
   loading = signal(false);
   error = signal<string | null>(null);
+  readonly anneeScolaireCourante = computed(() =>
+    currentSchoolYearForContext(this.auth.currentUser()),
+  );
 
   selectedSection = computed(
     () => this.sections().find((s) => s._id === this.selectedSectionId()) ?? null,
@@ -42,26 +45,16 @@ export class GestionSortiesComponent implements OnInit {
     this.loadSections(ecoleId);
   }
 
-  /**
-   * Charge les classes de l'année courante.
-   * 1er appel sans année : le backend renvoie l'année scolaire ACTIVE
-   * configurée pour l'école (protocole de clôture/bascule d'année).
-   * Si la liste est vide (ex. classes déjà créées pour la nouvelle année
-   * alors que la bascule de configuration n'a pas encore eu lieu), on
-   * retente avec l'année du contexte école (ex. 2026-2027 pour Ladonisô).
-   */
-  private loadSections(ecoleId: string, anneeExplicite?: string): void {
-    this.sectionsApi.getByEcole(ecoleId, anneeExplicite).subscribe({
+  /** Charge uniquement les classes actives créées sur l'année scolaire courante. */
+  private loadSections(ecoleId: string): void {
+    const anneeScol = this.anneeScolaireCourante();
+    this.sectionsApi.getByEcole(ecoleId, anneeScol).subscribe({
       next: (list) => {
-        const actives = list.filter((s) => s.active);
-        const anneeContexte = currentSchoolYearForContext(this.auth.currentUser());
-        if (actives.length === 0 && !anneeExplicite) {
-          this.loadSections(ecoleId, anneeContexte);
-          return;
-        }
+        const actives = list.filter((s) => s.active && s.anneeScol === anneeScol);
         this.sections.set(actives);
-        // Sélection initiale sur la liste réellement affichée (les classes
-        // actives), pas sur la réponse brute qui peut contenir des archivées.
+        this.eleves.set([]);
+        this.selectedSectionId.set(null);
+
         if (actives.length > 0) this.selectSection(actives[0]._id);
       },
       error: () => this.error.set('Impossible de charger les sections.'),
