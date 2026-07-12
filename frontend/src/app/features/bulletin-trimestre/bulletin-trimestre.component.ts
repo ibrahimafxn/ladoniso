@@ -117,9 +117,14 @@ export class BulletinTrimestreComponent implements OnInit {
     const sid = this.selectedSection();
     if (!sid) return [];
     return this.eleves()
-      .filter((e) => e.sectionId === sid)
+      .filter((e) => e.actif && e.sectionId === sid)
       .sort((a, b) => `${a.prenom} ${a.nom}`.localeCompare(`${b.prenom} ${b.nom}`));
   });
+
+  /** Effectif (élèves actifs) d'une classe — affiché dans le sélecteur. */
+  effectifSection(sectionId: string): number {
+    return this.eleves().filter((e) => e.actif && e.sectionId === sectionId).length;
+  }
 
   /** Mention pédagogique selon la moyenne. */
   mentionLabel = computed(() => {
@@ -169,7 +174,12 @@ export class BulletinTrimestreComponent implements OnInit {
         next: ({ eleves, sections }) => {
           this.eleves.set(eleves);
           this.sections.set(sections);
-          const firstSection = this.visibleSections()[0];
+          // Pré-sélection utile : d'abord une classe qui a des élèves
+          // (sinon la liste « Élève » paraît vide alors que d'autres
+          // classes sont peuplées) ; à défaut, la première classe.
+          const visibles = this.visibleSections();
+          const firstSection =
+            visibles.find((s) => this.effectifSection(s._id) > 0) ?? visibles[0];
           if (firstSection) {
             this.selectedSection.set(firstSection._id);
             const firstEleve = this.elevesSection()[0];

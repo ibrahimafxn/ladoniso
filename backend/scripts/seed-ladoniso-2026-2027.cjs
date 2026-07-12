@@ -30,9 +30,35 @@ if (!MONGO_URI) {
 }
 
 const ANNEE_SCOL = '2026-2027';
+
+/**
+ * Structure de classes canonique Ladonisô — même liste blanche que
+ * `clean-ladoniso-current-year.cjs` : ces classes doivent exister pour
+ * l'année active afin d'être proposées dans les écrans (bulletins,
+ * inscriptions, sorties) ; les ÉLÈVES, eux, n'y entrent que par la
+ * validation d'une réinscription.
+ */
+const SECTIONS_CANONIQUES = [
+  { nom: 'NIDO', niveau: 'NIDO', capacite: 12 },
+  { nom: 'NIDO+', niveau: 'NIDO+', capacite: 14 },
+  { nom: 'TPS', niveau: 'TPS', capacite: 18 },
+  { nom: 'Petite Section', niveau: 'PS', capacite: 24 },
+  { nom: 'Moyenne Section', niveau: 'MS', capacite: 24 },
+  { nom: 'Grande Section', niveau: 'GS', capacite: 24 },
+  { nom: 'CP', niveau: 'CP', capacite: 28 },
+  { nom: 'CE1', niveau: 'CE1', capacite: 30 },
+  { nom: 'CE2', niveau: 'CE2', capacite: 30 },
+  { nom: 'CM1', niveau: 'CM1', capacite: 30 },
+  { nom: 'CM2', niveau: 'CM2', capacite: 30 },
+];
+
 const schoolSchema = new mongoose.Schema(
   {},
   { collection: 'schools', strict: false },
+);
+const sectionSchema = new mongoose.Schema(
+  {},
+  { collection: 'sections', strict: false },
 );
 
 async function main() {
@@ -70,8 +96,37 @@ async function main() {
     console.log('Fiche école déjà conforme (pays=ML).');
   }
 
+  // Classes canoniques de l'année active : création idempotente
+  // ($setOnInsert — une classe déjà présente n'est jamais modifiée).
+  const Section = mongoose.model('SectionSeed20262027', sectionSchema);
+  let creees = 0;
+  let existantes = 0;
+  for (const section of SECTIONS_CANONIQUES) {
+    const res = await Section.updateOne(
+      { ecoleId: school._id, anneeScol: ANNEE_SCOL, nom: section.nom },
+      {
+        $setOnInsert: {
+          ecoleId: school._id,
+          anneeScol: ANNEE_SCOL,
+          nom: section.nom,
+          niveau: section.niveau,
+          capacite: section.capacite,
+          active: true,
+          enseignantId: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      },
+      { upsert: true },
+    );
+    if (res.upsertedCount > 0) creees++;
+    else existantes++;
+  }
+
   console.log(
-    `Année ${ANNEE_SCOL} contrôlée pour ${school.nom} (${school._id}). Aucune classe n'est créée automatiquement.`,
+    `Année ${ANNEE_SCOL} contrôlée pour ${school.nom} (${school._id}). ` +
+      `Classes créées: ${creees}, existantes: ${existantes}. ` +
+      `Les élèves n'y sont affectés que via la validation des réinscriptions.`,
   );
 }
 

@@ -34,7 +34,9 @@
         <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
           <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
           @for (s of visibleSections(); track s._id) {
-            <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+            <option [value]="s._id">
+              {{ s.nom }} ({{ s.niveau }}) — {{ effectifSection(s._id) }} élève(s)
+            </option>
           }
         </select>
       </label>
