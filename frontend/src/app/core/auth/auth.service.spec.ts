@@ -123,7 +123,7 @@ describe('AuthService', () => {
       expect(service.isAuthenticated()).toBe(false);
     });
 
-    it('force un SUPER_ADMIN vers /login', () => {
+    it('force un SUPER_ADMIN vers /super-admin/login', () => {
       const router = TestBed.inject(Router);
       const navigateSpy = jest.spyOn(router, 'navigateByUrl');
       const superAdminJwt =
@@ -144,10 +144,10 @@ describe('AuthService', () => {
       const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
       req.flush({});
 
-      expect(navigateSpy).toHaveBeenCalledWith('/login', { replaceUrl: true });
+      expect(navigateSpy).toHaveBeenCalledWith('/super-admin/login', { replaceUrl: true });
     });
 
-    it('force un compte école vers /login', () => {
+    it('force un compte école vers son portail école', () => {
       const router = TestBed.inject(Router);
       const navigateSpy = jest.spyOn(router, 'navigateByUrl');
       const ecoleJwt =
@@ -169,7 +169,56 @@ describe('AuthService', () => {
       const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
       req.flush({});
 
-      expect(navigateSpy).toHaveBeenCalledWith('/login', { replaceUrl: true });
+      expect(navigateSpy).toHaveBeenCalledWith('/login/ecole/ecole-abc', { replaceUrl: true });
+    });
+
+    it("force un parent vers l'école mémorisée si le token ne porte pas ecole_id", () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigateByUrl');
+      localStorage.setItem('doniso-pwa-school-id', 'ecole-parent');
+      const parentJwt =
+        'eyJhbGciOiJIUzI1NiJ9.' +
+        btoa(
+          JSON.stringify({
+            sub: 'uid-parent',
+            email: 'parent@test.com',
+            realm_access: { roles: ['PARENT'] },
+          }),
+        ).replace(/=/g, '') +
+        '.signature';
+      tokenStorage.setTokens(parentJwt, 'ref-token');
+      service['_currentUser'].set(service['decodeUser'](parentJwt));
+
+      service.logout();
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
+      req.flush({});
+
+      expect(navigateSpy).toHaveBeenCalledWith('/login/ecole/ecole-parent', { replaceUrl: true });
+    });
+
+    it('force un compte ministère vers /login/ministere', () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigateByUrl');
+      const ministryJwt =
+        'eyJhbGciOiJIUzI1NiJ9.' +
+        btoa(
+          JSON.stringify({
+            sub: 'uid-min',
+            email: 'min@test.com',
+            realm_access: { roles: ['DREN'] },
+          }),
+        ).replace(/=/g, '') +
+        '.signature';
+      tokenStorage.setTokens(ministryJwt, 'ref-token');
+      service['_currentUser'].set(service['decodeUser'](ministryJwt));
+
+      service.logout();
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
+      req.flush({});
+
+      expect(navigateSpy).toHaveBeenCalledWith('/login/ministere', { replaceUrl: true });
     });
   });
 

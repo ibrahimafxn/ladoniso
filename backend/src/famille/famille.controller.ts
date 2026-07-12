@@ -146,8 +146,13 @@ export class UsersListController {
   resetPassword(
     @Param('userId') userId: string,
     @Body() dto: { password: string },
+    @Request() req: AuthRequest,
   ) {
-    return this.familleService.resetPassword(userId, dto.password);
+    return this.familleService.resetPassword(userId, dto.password, {
+      userId: req.user.userId,
+      roles: req.user.roles ?? [],
+      ecoleId: req.user.ecoleId ?? null,
+    });
   }
 
   /** POST /users/:userId/photo — change la photo de profil d'un membre du personnel. */
@@ -180,15 +185,24 @@ export class UsersListController {
     @Param('userId') userId: string,
     @Body()
     dto: { nom?: string; prenom?: string; email?: string; roles?: string[] },
+    @Request() req: AuthRequest,
   ) {
-    return this.familleService.updateUser(userId, dto);
+    return this.familleService.updateUser(userId, dto, {
+      userId: req.user.userId,
+      roles: req.user.roles ?? [],
+      ecoleId: req.user.ecoleId ?? null,
+    });
   }
 
   @Delete(':userId')
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.OK)
   deleteUser(@Param('userId') userId: string, @Request() req: AuthRequest) {
-    return this.familleService.deleteUser(userId, req.user.userId);
+    return this.familleService.deleteUser(userId, {
+      userId: req.user.userId,
+      roles: req.user.roles ?? [],
+      ecoleId: req.user.ecoleId ?? null,
+    });
   }
 }
 
@@ -206,7 +220,11 @@ export class FamilleController {
   @Get()
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.PARENT)
   async getFamille(@Param('id') id: string, @Request() req: AuthRequest) {
-    const result = await this.familleService.getFamille(id);
+    const result = await this.familleService.getFamille(
+      id,
+      { userId: req.user.userId, roles: req.user.roles ?? [] },
+      req.user.ecoleId,
+    );
     this.logsService
       .log(ActionLog.ACCESS_FAMILLE, `eleve:${id}`, {
         userId: req.user.userId,
@@ -237,7 +255,12 @@ export class FamilleController {
     @Body() dto: UpdateFamilleDto,
     @Request() req: AuthRequest,
   ) {
-    const result = await this.familleService.updateFamille(id, dto);
+    const result = await this.familleService.updateFamille(
+      id,
+      dto,
+      { userId: req.user.userId, roles: req.user.roles ?? [] },
+      req.user.ecoleId,
+    );
     this.logsService
       .log(ActionLog.UPDATE_FAMILLE, `eleve:${id}`, {
         userId: req.user.userId,
@@ -260,8 +283,12 @@ export class FamilleController {
   /** GET /parents — comptes parents liés */
   @Get('parents')
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.PARENT)
-  getParents(@Param('id') id: string) {
-    return this.familleService.getParents(id);
+  getParents(@Param('id') id: string, @Request() req: AuthRequest) {
+    return this.familleService.getParents(
+      id,
+      { userId: req.user.userId, roles: req.user.roles ?? [] },
+      req.user.ecoleId,
+    );
   }
 
   /** POST /parents — créer un compte parent et le lier */
@@ -274,14 +301,26 @@ export class FamilleController {
     @Request() req: AuthRequest,
   ) {
     const ecoleId = req.user.ecoleId ?? '';
-    return this.familleService.createParent(id, dto, ecoleId);
+    return this.familleService.createParent(id, dto, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles ?? [],
+    });
   }
 
   /** DELETE /parents/:userId — délier un compte parent */
   @Delete('parents/:userId')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  unlinkParent(@Param('id') id: string, @Param('userId') userId: string) {
-    return this.familleService.unlinkParent(id, userId);
+  unlinkParent(
+    @Param('id') id: string,
+    @Param('userId') userId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.familleService.unlinkParent(
+      id,
+      userId,
+      { userId: req.user.userId, roles: req.user.roles ?? [] },
+      req.user.ecoleId,
+    );
   }
 }

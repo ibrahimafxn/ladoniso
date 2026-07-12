@@ -3,9 +3,10 @@ import {
   HttpRequest,
   HttpHandlerFn,
   HttpErrorResponse,
+  HttpEvent,
 } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, filter, switchMap, take, throwError } from 'rxjs';
 import { TokenStorageService } from '../auth/token-storage.service';
 import { AuthService } from '../auth/auth.service';
 import { environment } from '../../../environments/environment';
@@ -27,21 +28,43 @@ export const jwtInterceptor: HttpInterceptorFn = (
   const token = tokenStorage.getAccessToken();
   const authReq = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
+  const retryWithFreshToken = (): Observable<HttpEvent<unknown>> => {
+    const fresh = tokenStorage.getAccessToken();
+    const retryReq = fresh
+      ? req.clone({ setHeaders: { Authorization: `Bearer ${fresh}` } })
+      : req;
+    return next(retryReq);
+  };
+
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) {
-        return authService.refreshToken().pipe(
-          switchMap(() => {
-            const newToken = tokenStorage.getAccessToken();
-            const retryReq = newToken
-              ? req.clone({ setHeaders: { Authorization: `Bearer ${newToken}` } })
-              : req;
-            return next(retryReq);
-          }),
-          catchError((refreshError) => throwError(() => refreshError)),
+      if (error.status !== 401) {
+        return throwError(() => error);
+      }
+
+      // Un rafraîchissement est DÉJÀ en vol : on attend son issue au lieu d'en
+      // déclencher un second. Le backend fait tourner le refresh token et
+      // blocklist immédiatement l'ancien JTI ; deux appels concurrents avec le
+      // même token faisaient donc échouer le second (« Refresh token révoqué »),
+      // ce qui déconnectait l'utilisateur alors que sa session était saine.
+      // C'est le cas nominal au retour sur l'app : N requêtes partent en
+      // parallèle et prennent toutes un 401 en même temps.
+      if (authService.isRefreshing()) {
+        return authService.refreshDone$.pipe(
+          filter((done) => done !== 'pending'),
+          take(1),
+          switchMap((done) =>
+            done === 'success'
+              ? retryWithFreshToken()
+              : throwError(() => error),
+          ),
         );
       }
-      return throwError(() => error);
+
+      return authService.refreshToken().pipe(
+        switchMap(() => retryWithFreshToken()),
+        catchError((refreshError) => throwError(() => refreshError)),
+      );
     }),
   );
 };

@@ -12,17 +12,14 @@ import { UpdateEleveDto } from './dto/update-eleve.dto';
 import { Role } from '../common/enums/roles.enum';
 import { UploadService } from '../upload/upload.service';
 import { SectionAccessService } from '../sections/section-access.service';
+import {
+  EleveAccessService,
+  EleveScopeFields,
+} from './eleve-access.service';
 
 interface RequestUser {
   userId: string;
   roles: string[];
-}
-
-/** Sous-ensemble d'un élève suffisant pour le contrôle de périmètre. */
-interface EleveScopeFields {
-  ecoleId: Types.ObjectId;
-  sectionId?: Types.ObjectId | null;
-  parentIds?: Types.ObjectId[];
 }
 
 @Injectable()
@@ -31,42 +28,15 @@ export class ElevesService {
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private uploadService: UploadService,
     private sectionAccessService: SectionAccessService,
+    private eleveAccess: EleveAccessService,
   ) {}
 
-  /**
-   * Vérifie qu'un élève est dans le périmètre de l'appelant :
-   *  - bonne école ;
-   *  - PARENT : uniquement ses propres enfants ;
-   *  - ENSEIGNANT/ATSEM : uniquement les élèves de leurs sections.
-   * Lève `ForbiddenException` sinon.
-   */
   private async assertScopedAccess(
     eleve: EleveScopeFields,
     user: RequestUser,
     ecoleId?: string,
   ): Promise<void> {
-    if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
-    if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some(
-        (p) => p.toString() === user.userId,
-      );
-      if (!owned) throw new ForbiddenException('Accès refusé');
-    }
-    const sectionIds = await this.sectionAccessService.getSectionIdsForUser(
-      user.userId,
-      user.roles,
-      ecoleId ?? eleve.ecoleId.toString(),
-    );
-    if (sectionIds !== null) {
-      const sid = eleve.sectionId?.toString();
-      if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException(
-          'Accès refusé : élève hors de votre périmètre de section',
-        );
-      }
-    }
+    return this.eleveAccess.assertScopedAccess(eleve, user, ecoleId);
   }
 
   /** Vrai si l'utilisateur est enseignant/ATSEM sans casquette de direction. */

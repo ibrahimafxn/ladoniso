@@ -23,7 +23,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([loadingInterceptor, offlineInterceptor, jwtInterceptor])),
     { provide: LOCALE_ID, useValue: 'fr' },
-    provideServiceWorker('ngsw-worker.js', {
+    provideServiceWorker('doniso-sw.js', {
       enabled: !isDevMode() && !Capacitor.isNativePlatform(),
       registrationStrategy: 'registerWhenStable:30000',
     }),

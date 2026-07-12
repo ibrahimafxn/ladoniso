@@ -28,7 +28,9 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
         .fn()
         .mockResolvedValue({ _id: new Types.ObjectId(), lue: true }),
     }),
-    countDocuments: jest.fn().mockResolvedValue(0),
+    countDocuments: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
     updateMany: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
     create: jest.fn().mockResolvedValue({
       _id: new Types.ObjectId(),
@@ -112,7 +114,16 @@ const baseDto = {
 describe('NotificationsService', () => {
   describe('create', () => {
     it('crée une notification avec TTL', async () => {
-      const { service, model, gateway } = makeService();
+      const fcm = makeFcm();
+      const { service, model, gateway } = makeService(
+        makeModel({
+          countDocuments: jest
+            .fn()
+            .mockReturnValue({ exec: jest.fn().mockResolvedValue(3) }),
+        }),
+        makeSettingsModel(),
+        fcm,
+      );
       await service.create(baseDto);
       const arg = model.create.mock.calls[0][0] as {
         expireAt: Date;
@@ -122,6 +133,7 @@ describe('NotificationsService', () => {
       expect(arg.lue).toBe(false);
       expect(arg.priorite).toBe(PrioriteNotification.NORMALE);
       expect(arg.expireAt.getTime()).toBeGreaterThan(Date.now());
+      expect(fcm.send).toHaveBeenCalledWith(expect.objectContaining({ badgeCount: 3 }));
       expect(gateway.notifyNewNotification).toHaveBeenCalled();
     });
 
@@ -214,7 +226,9 @@ describe('NotificationsService', () => {
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue(notifs),
         }),
-        countDocuments: jest.fn().mockResolvedValue(1),
+        countDocuments: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(1) }),
       });
       const { service } = makeService(model);
       const result = await service.findByUser(

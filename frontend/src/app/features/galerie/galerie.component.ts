@@ -130,6 +130,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
       this.auth.hasRole('ADMIN') ||
       this.auth.hasRole('ENSEIGNANT'),
   );
+  readonly canDeleteAlbum = computed(() => this.isEditor());
   readonly isParent = computed(() => this.auth.hasRole('PARENT'));
 
   photos = signal<GaleriePhoto[]>([]);
@@ -138,6 +139,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
   loading = signal(false);
   uploading = signal(false);
   error = signal<string | null>(null);
+  deletingAlbum = signal<string | null>(null);
 
   // Vue : 'grille', 'blog', 'polaroid' ou 'saisons'
   viewMode = signal<'grille' | 'blog' | 'polaroid' | 'saisons'>('grille');
@@ -577,6 +579,34 @@ export class GalerieComponent implements OnInit, OnDestroy {
         if (this.lightboxPhoto()?._id === p._id) this.lightboxIndex.set(-1);
       },
     });
+  }
+
+  async deleteAlbum(album: string): Promise<void> {
+    if (!this.canDeleteAlbum() || this.deletingAlbum()) return;
+    const count = this.photos().filter((p) => p.album === album).length;
+    const ok = await this.confirmSvc.confirm({
+      title: "Supprimer l'album",
+      message: `Supprimer définitivement l'album "${album}" et ses ${count} photo(s) ?`,
+      confirmLabel: 'Supprimer',
+      type: 'danger',
+    });
+    if (!ok) return;
+
+    this.deletingAlbum.set(album);
+    this.error.set(null);
+    this.galerieApi
+      .deleteAlbum(album)
+      .pipe(finalize(() => this.deletingAlbum.set(null)))
+      .subscribe({
+        next: () => {
+          this.photos.update((list) => list.filter((p) => p.album !== album));
+          if (this.selectedAlbum() === album) this.closeAlbum();
+          if (this.lightboxPhoto()?.album === album) this.lightboxIndex.set(-1);
+          if (this.filterAlbum() === album) this.filterAlbum.set('');
+          if (this.rewindAlbumFilter() === album) this.closeRewind();
+        },
+        error: () => this.error.set("Impossible de supprimer l'album."),
+      });
   }
 
   openLightbox(p: GaleriePhoto): void {

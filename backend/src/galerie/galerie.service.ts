@@ -189,4 +189,61 @@ export class GalerieService {
     await this.model.deleteOne({ _id: new Types.ObjectId(id) });
     return { deleted: true };
   }
+
+  async removeAlbum(
+    album: string,
+    ecoleId: string,
+    user: { userId: string; roles: string[] },
+  ) {
+    if (!this.canDeleteAlbum(user.roles)) {
+      throw new ForbiddenException(
+        'Accès refusé : suppression album réservée aux éditeurs',
+      );
+    }
+
+    const filter = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      album,
+    };
+    const photos = await this.model.find(filter).lean().exec();
+    if (photos.length === 0) throw new NotFoundException('Album introuvable');
+
+    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
+      user.userId,
+      user.roles,
+      ecoleId,
+    );
+    if (sectionIds !== null) {
+      const forbidden = photos.some((photo) => {
+        const sid = photo.sectionId?.toString();
+        const ownUpload = photo.uploadedBy === user.userId;
+        return !ownUpload && (!sid || !sectionIds.includes(sid));
+      });
+      if (forbidden) {
+        throw new ForbiddenException(
+          'Accès refusé : album hors de votre périmètre',
+        );
+      }
+    }
+
+    await Promise.all(
+      photos.map(async (photo) => {
+        try {
+          await this.uploadService.deletePhoto(photo.minioPath);
+        } catch {
+          /* MinIO peut être indisponible */
+        }
+      }),
+    );
+    await this.model.deleteMany(filter);
+    return { deleted: true, count: photos.length };
+  }
+
+  private canDeleteAlbum(roles: string[] = []): boolean {
+    return (
+      roles.includes('DIRECTEUR') ||
+      roles.includes('ADMIN') ||
+      roles.includes('ENSEIGNANT')
+    );
+  }
 }

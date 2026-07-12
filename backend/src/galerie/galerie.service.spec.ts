@@ -21,6 +21,7 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
     create: jest.fn().mockResolvedValue({
       toObject: () => ({ _id: 'photo-1', album: 'vacances' }),
     }),
+    deleteMany: jest.fn().mockResolvedValue(undefined),
     findById: jest.fn().mockReturnValue({
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(null),
@@ -272,6 +273,96 @@ describe('GalerieService', () => {
       expect(upload.deletePhoto).toHaveBeenCalledWith('p1');
       expect(model.deleteOne).toHaveBeenCalledWith({ _id: expect.any(Object) });
       expect(result).toEqual({ deleted: true });
+    });
+  });
+
+  describe('removeAlbum', () => {
+    it("supprime toutes les photos d'un album pour la direction", async () => {
+      const model = makeModel({
+        find: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            { minioPath: 'p1' },
+            { minioPath: 'p2' },
+          ]),
+        }),
+      });
+      const upload = makeUpload({
+        deletePhoto: jest.fn().mockResolvedValue(undefined),
+      });
+      const service = new GalerieService(
+        model,
+        upload,
+        { sign: jest.fn() } as any,
+        makeSectionAccess(null),
+      );
+
+      const result = await service.removeAlbum('Sortie', ECOLE_ID, {
+        userId: 'direction-1',
+        roles: ['DIRECTEUR'],
+      });
+
+      expect(upload.deletePhoto).toHaveBeenCalledWith('p1');
+      expect(upload.deletePhoto).toHaveBeenCalledWith('p2');
+      expect(model.deleteMany).toHaveBeenCalledWith({
+        ecoleId: expect.any(Types.ObjectId),
+        album: 'Sortie',
+      });
+      expect(result).toEqual({ deleted: true, count: 2 });
+    });
+
+    it("autorise l'enseignant à supprimer un album dans son périmètre", async () => {
+      const model = makeModel({
+        find: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            {
+              minioPath: 'p1',
+              sectionId: new Types.ObjectId(SECTION_ID),
+              uploadedBy: 'other',
+            },
+          ]),
+        }),
+      });
+      const upload = makeUpload();
+      const service = new GalerieService(
+        model,
+        upload,
+        { sign: jest.fn() } as any,
+        makeSectionAccess([SECTION_ID]),
+      );
+
+      const result = await service.removeAlbum('Sortie', ECOLE_ID, USER);
+
+      expect(upload.deletePhoto).toHaveBeenCalledWith('p1');
+      expect(result).toEqual({ deleted: true, count: 1 });
+    });
+
+    it("refuse l'enseignant si l'album contient une photo hors périmètre", async () => {
+      const model = makeModel({
+        find: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            {
+              minioPath: 'p1',
+              sectionId: new Types.ObjectId(),
+              uploadedBy: 'other',
+            },
+          ]),
+        }),
+      });
+      const upload = makeUpload();
+      const service = new GalerieService(
+        model,
+        upload,
+        { sign: jest.fn() } as any,
+        makeSectionAccess([SECTION_ID]),
+      );
+
+      await expect(service.removeAlbum('Sortie', ECOLE_ID, USER)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(upload.deletePhoto).not.toHaveBeenCalled();
     });
   });
 });

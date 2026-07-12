@@ -1,5 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -14,12 +16,18 @@ interface BeforeInstallPromptEvent extends Event {
     @if (visible()) {
       <section class="pwa-install" role="dialog" aria-live="polite" aria-label="Installer Doniso">
         <div class="pwa-install__copy">
-          <strong>Installer Doniso</strong>
-          <span>Accès rapide depuis l'écran d'accueil.</span>
+          <strong>Installer l'application de l'école</strong>
+          @if (isIos()) {
+            <span>Dans Safari, touchez Partager puis "Sur l'écran d'accueil".</span>
+          } @else {
+            <span>Ajoutez Doniso à l'écran d'accueil pour recevoir les alertes parents.</span>
+          }
         </div>
         <div class="pwa-install__actions">
           <button type="button" class="pwa-install__dismiss" (click)="dismiss()">Plus tard</button>
-          <button type="button" class="pwa-install__primary" (click)="install()">Installer</button>
+          @if (canInstall()) {
+            <button type="button" class="pwa-install__primary" (click)="install()">Installer</button>
+          }
         </div>
       </section>
     }
@@ -109,18 +117,36 @@ interface BeforeInstallPromptEvent extends Event {
 })
 export class PwaInstallPromptComponent {
   private readonly dismissedKey = 'doniso-pwa-install-dismissed';
+  private readonly router = inject(Router);
   private deferredPrompt: BeforeInstallPromptEvent | null = null;
-  readonly visible = signal(false);
+  private readonly promptAvailable = signal(false);
+  private readonly currentUrl = signal('');
+  private readonly dismissed = signal(false);
+  readonly visible = computed(
+    () =>
+      this.isSchoolLoginRoute() &&
+      !this.isStandalone() &&
+      !this.dismissed() &&
+      (this.promptAvailable() || this.needsManualInstallHint()),
+  );
+  readonly canInstall = computed(() => this.promptAvailable());
+  readonly isIos = computed(() => this.isIosDevice());
 
   constructor() {
     if (typeof window === 'undefined') return;
+
+    this.dismissed.set(this.wasDismissed());
+    this.currentUrl.set(this.router.url);
+    this.router.events
+      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe((event) => this.currentUrl.set(event.urlAfterRedirects));
 
     window.addEventListener('beforeinstallprompt', (event) => {
       if (this.isStandalone() || this.wasDismissed()) return;
 
       event.preventDefault();
       this.deferredPrompt = event as BeforeInstallPromptEvent;
-      this.visible.set(true);
+      this.promptAvailable.set(true);
     });
 
     window.addEventListener('appinstalled', () => this.hide());
@@ -131,13 +157,14 @@ export class PwaInstallPromptComponent {
 
     const prompt = this.deferredPrompt;
     this.deferredPrompt = null;
-    this.visible.set(false);
+    this.promptAvailable.set(false);
     await prompt.prompt();
     await prompt.userChoice;
   }
 
   dismiss(): void {
     this.hide();
+    this.dismissed.set(true);
     try {
       window.localStorage.setItem(this.dismissedKey, '1');
     } catch {
@@ -147,7 +174,26 @@ export class PwaInstallPromptComponent {
 
   private hide(): void {
     this.deferredPrompt = null;
-    this.visible.set(false);
+    this.promptAvailable.set(false);
+  }
+
+  private isSchoolLoginRoute(): boolean {
+    const path = this.currentUrl().split('?')[0].split('#')[0];
+    return (
+      path.startsWith('/login/ecole/') ||
+      (path.startsWith('/login/') &&
+        path !== '/login/ministere' &&
+        !path.startsWith('/login/ecole/'))
+    );
+  }
+
+  private needsManualInstallHint(): boolean {
+    return this.isIosDevice();
+  }
+
+  private isIosDevice(): boolean {
+    const ua = window.navigator.userAgent.toLowerCase();
+    return /iphone|ipad|ipod/.test(ua);
   }
 
   private wasDismissed(): boolean {

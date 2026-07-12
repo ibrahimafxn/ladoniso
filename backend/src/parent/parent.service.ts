@@ -77,7 +77,11 @@ export class ParentService {
       events,
       vieQuotidienne,
     ] = await Promise.all([
-      this.familleService.getFamille(eleveId),
+      this.familleService.getFamille(
+        eleveId,
+        { userId: parentId, roles: [Role.PARENT] },
+        ecoleId,
+      ),
       this.acquisService.findByEleve(eleveId, ecoleId, {
         userId: parentId,
         roles: [Role.PARENT],

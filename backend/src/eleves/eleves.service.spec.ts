@@ -10,6 +10,7 @@ import { ElevesService } from './eleves.service';
 import { Eleve } from './eleve.schema';
 import { UploadService } from '../upload/upload.service';
 import { SectionAccessService } from '../sections/section-access.service';
+import { EleveAccessService } from './eleve-access.service';
 import { Role } from '../common/enums/roles.enum';
 
 const mockEleveId = new Types.ObjectId().toString();
@@ -37,6 +38,10 @@ const mockSectionAccess = {
   getSectionIdsForUser: jest.fn().mockResolvedValue(null), // null = pas de restriction
 };
 
+const mockEleveAccess = {
+  assertScopedAccess: jest.fn().mockResolvedValue(undefined),
+};
+
 let mockEleveModel: Record<string, jest.Mock>;
 
 describe('ElevesService', () => {
@@ -56,6 +61,7 @@ describe('ElevesService', () => {
         { provide: getModelToken(Eleve.name), useValue: mockEleveModel },
         { provide: UploadService, useValue: mockUploadService },
         { provide: SectionAccessService, useValue: mockSectionAccess },
+        { provide: EleveAccessService, useValue: mockEleveAccess },
       ],
     }).compile();
 
@@ -63,6 +69,7 @@ describe('ElevesService', () => {
     jest.clearAllMocks();
     mockEleveModel.find.mockReturnValue({ lean: () => ({ exec: () => [] }) });
     mockSectionAccess.getSectionIdsForUser.mockResolvedValue(null);
+    mockEleveAccess.assertScopedAccess.mockResolvedValue(undefined);
   });
 
   // ── findAll ───────────────────────────────────────────────────────────────
@@ -149,6 +156,9 @@ describe('ElevesService', () => {
 
     it('lève ForbiddenException si PARENT accède à un enfant non lié', async () => {
       const otherParentId = new Types.ObjectId();
+      mockEleveAccess.assertScopedAccess.mockRejectedValue(
+        new ForbiddenException('Accès refusé à cet élève'),
+      );
       mockEleveModel.findById.mockReturnValue({
         lean: () => ({
           exec: () => ({ ...mockEleve, parentIds: [otherParentId] }),
@@ -240,6 +250,9 @@ describe('ElevesService', () => {
 
     it('lève ForbiddenException si ecoleId ne correspond pas', async () => {
       const autreEcole = new Types.ObjectId().toString();
+      mockEleveAccess.assertScopedAccess.mockRejectedValue(
+        new ForbiddenException('Élève hors périmètre école'),
+      );
       mockEleveModel.findById.mockReturnValue({
         select: jest.fn().mockReturnThis(),
         lean: jest.fn().mockReturnThis(),

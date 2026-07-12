@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ElevesService } from './eleves.service';
+import { EleveAccessService } from './eleve-access.service';
 import { ElevesImportService } from './eleves-import.service';
 import { ElevesController } from './eleves.controller';
 import { Eleve, EleveSchema } from './eleve.schema';
@@ -17,8 +18,8 @@ import { SectionsModule } from '../sections/sections.module';
     UploadModule,
     SectionsModule,
   ],
-  providers: [ElevesService, ElevesImportService],
+  providers: [ElevesService, EleveAccessService, ElevesImportService],
   controllers: [ElevesController],
-  exports: [ElevesService],
+  exports: [ElevesService, EleveAccessService],
 })
 export class ElevesModule {}

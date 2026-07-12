@@ -15,6 +15,9 @@ export interface RequestUser {
   impersonatedByUserId?: string | null;
   impersonatedByEmail?: string | null;
   impersonatedByRoles?: string[];
+  /** JTI/exp du token d'accès présenté — permet au logout de le révoquer. */
+  tokenJti?: string | null;
+  tokenExp?: number | null;
 }
 
 export interface AuthRequest {

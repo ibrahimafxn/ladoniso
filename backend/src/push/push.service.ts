@@ -29,6 +29,7 @@ export interface WebPushNotificationPayload {
   corps: string;
   ressourceId?: string | null;
   eventId?: string | null;
+  badgeCount?: number;
 }
 
 type PushError = Error & { statusCode?: number; body?: string };
@@ -200,6 +201,7 @@ export class PushService implements OnModuleInit {
           priorite: payload.priorite,
           ressourceId: payload.ressourceId ?? null,
           deepLink: this.deepLinkFor(payload),
+          badgeCount: payload.badgeCount ?? null,
         },
       },
     });

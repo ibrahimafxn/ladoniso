@@ -42,15 +42,24 @@ function makeAcquisModel() {
   };
 }
 
+const mockEleveAccess = {
+  assertCanAccessEleve: jest.fn().mockResolvedValue(undefined),
+};
+
 function makeService(doc: unknown, crypto = makeCrypto()) {
   return new ExportService(
     makeModel(doc) as never,
     makeAcquisModel() as never,
     crypto,
+    mockEleveAccess as never,
   );
 }
 
 describe('ExportService', () => {
+  beforeEach(() => {
+    mockEleveAccess.assertCanAccessEleve.mockResolvedValue(undefined);
+  });
+
   it('lève NotFoundException si élève inexistant', async () => {
     const service = makeService(null);
     await expect(service.exportDossierPdf('nonexistent')).rejects.toThrow(
@@ -150,6 +159,7 @@ describe('ExportService', () => {
         }),
       } as never,
       makeCrypto(),
+      mockEleveAccess as never,
     );
     const buffer = await service.exportAcquisPdf(baseEleve._id);
     expect(buffer.toString('ascii', 0, 4)).toBe('%PDF');

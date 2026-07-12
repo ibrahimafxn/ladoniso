@@ -34,6 +34,12 @@ export class GalerieApiService {
     return this.http.delete(`${this.base}/${id}`);
   }
 
+  deleteAlbum(album: string) {
+    return this.http.delete<{ deleted: boolean; count: number }>(`${this.base}/albums`, {
+      body: { album },
+    });
+  }
+
   createPartageToken(ecoleId: string, album: string) {
     return this.http.post<{ token: string; expiresAt: string }>(`${this.base}/partage`, {
       ecoleId,

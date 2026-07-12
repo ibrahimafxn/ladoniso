@@ -14,6 +14,7 @@ export interface PushPayload {
   titre: string;
   corps: string;
   ressourceId?: string | null;
+  badgeCount?: number;
 }
 
 @Injectable()
@@ -70,13 +71,29 @@ export class FcmService implements OnModuleInit {
     const data: Record<string, string> = { type: payload.type };
     if (payload.priorite) data['priorite'] = payload.priorite;
     if (payload.ressourceId) data['ressourceId'] = payload.ressourceId;
+    if (payload.badgeCount !== undefined) {
+      data['badgeCount'] = String(payload.badgeCount);
+    }
 
     const message: admin.messaging.MulticastMessage = {
       tokens,
       notification: { title: payload.titre, body: payload.corps },
       data,
-      android: { priority: 'high' },
-      apns: { payload: { aps: { sound: 'default' } } },
+      android: {
+        priority: 'high',
+        notification:
+          payload.badgeCount !== undefined
+            ? { notificationCount: payload.badgeCount }
+            : undefined,
+      },
+      apns: {
+        payload: {
+          aps: {
+            sound: 'default',
+            badge: payload.badgeCount,
+          },
+        },
+      },
     };
 
     try {

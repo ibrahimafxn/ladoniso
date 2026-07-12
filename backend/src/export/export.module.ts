@@ -5,6 +5,7 @@ import { ExportController } from './export.controller';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { Acquis, AcquisSchema } from '../acquis/acquis.schema';
 import { CryptoModule } from '../crypto/crypto.module';
+import { ElevesModule } from '../eleves/eleves.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { CryptoModule } from '../crypto/crypto.module';
       { name: Acquis.name, schema: AcquisSchema },
     ]),
     CryptoModule,
+    ElevesModule,
   ],
   providers: [ExportService],
   controllers: [ExportController],

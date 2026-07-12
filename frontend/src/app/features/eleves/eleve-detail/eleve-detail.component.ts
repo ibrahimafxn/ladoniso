@@ -201,6 +201,15 @@ export class EleveDetailComponent implements OnInit {
     return (p.prenom?.[0] ?? p.email[0] ?? '').toUpperCase();
   }
 
+  messageParentsQuery(parentId?: string): Record<string, string> {
+    const eleve = this.eleve();
+    const parentIds = parentId ? [parentId] : this.parents().map((parent) => parent._id);
+    return {
+      to: parentIds.join(','),
+      sujet: eleve ? `À propos de ${eleve.prenom} ${eleve.nom}` : 'Message aux parents',
+    };
+  }
+
   // Consentement photo
   consentement = signal<Consentement | null | undefined>(undefined); // undefined = non chargé
   consentSaving = signal(false);

@@ -22,9 +22,17 @@ import { MfaVerifyDto } from './dto/mfa-verify.dto';
 import { RegisterDto } from './dto/register.dto';
 import { TokenBlocklistService } from './token-blocklist.service';
 import { MFA_REQUIRED_ROLES } from './guards/mfa.guard';
+import { rolesNonAttribuables } from '../common/roles-policy';
 import { Role } from '../common/enums/roles.enum';
 
 const SALT_ROUNDS = 12;
+// Le token d'accès est désormais révocable (cf. JwtStrategy, qui consulte la
+// blocklist à chaque requête), mais on garde une durée courte en défense en
+// profondeur : c'est la fenêtre résiduelle si Redis est indisponible et que
+// la blocklist retombe en fallback mémoire. Le renouvellement est
+// transparent côté client via la rotation du refresh token (7 jours).
+const ACCESS_EXPIRES = '15m';
+const ACCESS_EXPIRES_SECONDS = 15 * 60;
 const REFRESH_EXPIRES = '7d';
 const REFRESH_EXPIRES_SECONDS = 7 * 24 * 60 * 60;
 // Durée volontairement courte : un token d'incarnation donne les droits
@@ -60,20 +68,6 @@ const SCHOOL_STAFF_ROLES = [
   Role.ENSEIGNANT,
   Role.ATSEM,
   Role.SURVEILLANT,
-];
-
-// SEC-FIX : rôles qu'un compte école (ADMIN/DIRECTEUR) a le droit
-// d'attribuer via /auth/register. N'inclut délibérément aucun rôle
-// SUPER_ADMIN ni aucun rôle institutionnel (tutelle) — seul un SUPER_ADMIN
-// peut créer ce type de compte. Sans cette liste, un simple ADMIN d'école
-// pouvait s'auto-attribuer SUPER_ADMIN (élévation de privilèges).
-const SCHOOL_ASSIGNABLE_ROLES = [
-  Role.PARENT,
-  Role.ENSEIGNANT,
-  Role.ATSEM,
-  Role.SURVEILLANT,
-  Role.DIRECTEUR,
-  Role.ADMIN,
 ];
 
 export interface RegisterCaller {
@@ -121,9 +115,7 @@ export class AuthService {
       }
       dto.ecoleId = caller.ecoleId;
 
-      const disallowed = dto.roles.filter(
-        (role) => !SCHOOL_ASSIGNABLE_ROLES.includes(role),
-      );
+      const disallowed = rolesNonAttribuables(dto.roles, false);
       if (disallowed.length > 0) {
         throw new ForbiddenException(
           `Rôle(s) non autorisé(s) pour cet appelant : ${disallowed.join(', ')}`,
@@ -238,6 +230,7 @@ export class AuthService {
       impersonated_by_user_id: caller?.userId ?? null,
       impersonated_by_email: caller?.email ?? null,
       impersonated_by_roles: caller?.roles ?? [],
+      jti: randomUUID(),
     };
 
     const refreshPayload = {
@@ -332,10 +325,27 @@ export class AuthService {
   }
 
   /**
-   * Déconnexion : on blocklist le JTI du refresh token courant pour empêcher
-   * sa réutilisation, même si le client l'aurait laissé fuiter.
+   * Déconnexion : on blocklist le refresh token ET le token d'accès présenté.
+   *
+   * Ne révoquer que le refresh laissait l'accès ouvert jusqu'à l'expiration
+   * du token courant — sur une tablette partagée, l'utilisateur suivant
+   * pouvait rejouer le token de son prédécesseur. On ne révoque en revanche
+   * que CETTE session : les autres appareils de l'utilisateur restent
+   * connectés (c'est `revokeAllForUser` qui coupe tout).
    */
-  async logout(refreshToken?: string): Promise<void> {
+  async logout(
+    refreshToken?: string,
+    accessToken?: { jti: string | null; exp: number | null },
+  ): Promise<void> {
+    const now = Math.floor(Date.now() / 1000);
+
+    if (accessToken?.jti && accessToken.exp) {
+      await this.blocklist.revoke(
+        accessToken.jti,
+        Math.max(0, accessToken.exp - now),
+      );
+    }
+
     if (!refreshToken) return;
     try {
       const payload = this.jwtService.verify<{ jti?: string; exp?: number }>(
@@ -345,8 +355,10 @@ export class AuthService {
         },
       );
       if (payload.jti && payload.exp) {
-        const ttl = Math.max(0, payload.exp - Math.floor(Date.now() / 1000));
-        await this.blocklist.revoke(payload.jti, ttl);
+        await this.blocklist.revoke(
+          payload.jti,
+          Math.max(0, payload.exp - now),
+        );
       }
     } catch {
       // Token déjà invalide → rien à faire côté serveur
@@ -483,6 +495,10 @@ export class AuthService {
       scope_region: user.scopeRegion ?? null,
       institutional_profile: user.institutionalProfileCode ?? null,
       is_demo: user.isDemo ?? false,
+      // Un JTI sur le token d'ACCÈS aussi : sans lui, le logout ne pouvait
+      // révoquer que le refresh token et l'accès restait ouvert jusqu'à
+      // expiration.
+      jti: randomUUID(),
     };
 
     // SEC-09 : un JTI unique par refresh token autorise la révocation ciblée.
@@ -493,13 +509,15 @@ export class AuthService {
       jti: randomUUID(),
     };
 
-    const access_token = this.jwtService.sign(accessPayload);
+    const access_token = this.jwtService.sign(accessPayload, {
+      expiresIn: ACCESS_EXPIRES,
+    });
     const refresh_token = this.jwtService.sign(refreshPayload, {
       secret: this.jwtSecret,
       expiresIn: REFRESH_EXPIRES,
     });
 
-    return { access_token, refresh_token, expires_in: 28_800 }; // 8h en secondes
+    return { access_token, refresh_token, expires_in: ACCESS_EXPIRES_SECONDS };
   }
 
   private async issueImpersonationTokens(
@@ -532,6 +550,7 @@ export class AuthService {
       impersonated_by_user_id: ctx.impersonatedByUserId,
       impersonated_by_email: ctx.impersonatedByEmail,
       impersonated_by_roles: ctx.impersonatedByRoles ?? [],
+      jti: randomUUID(),
     };
     const refreshPayload = {
       sub: userId,

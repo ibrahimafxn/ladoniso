@@ -97,6 +97,13 @@ export class NotificationsService {
       lue: false,
       expireAt: new Date(Date.now() + TTL_90J),
     });
+    const unreadCount = await this.notifModel
+      .countDocuments({
+        ecoleId: new Types.ObjectId(dto.ecoleId),
+        destinataireId: new Types.ObjectId(dto.destinataireId),
+        lue: false,
+      })
+      .exec();
     this.fcm.send({
       destinataireId: dto.destinataireId,
       type: dto.type,
@@ -104,6 +111,7 @@ export class NotificationsService {
       titre: dto.titre,
       corps: dto.corps,
       ressourceId: dto.ressourceId ?? null,
+      badgeCount: unreadCount,
     });
     void this.webPush?.send({
       ecoleId: dto.ecoleId,
@@ -114,6 +122,7 @@ export class NotificationsService {
       corps: dto.corps,
       ressourceId: dto.ressourceId ?? null,
       eventId: dto.dedupeKey ?? null,
+      badgeCount: unreadCount,
     });
     this.gateway.notifyNewNotification(
       dto.destinataireId,
@@ -136,7 +145,7 @@ export class NotificationsService {
         .limit(limit)
         .lean()
         .exec(),
-      this.notifModel.countDocuments(filter),
+      this.notifModel.countDocuments(filter).exec(),
     ]);
     return { items, total, page, limit };
   }

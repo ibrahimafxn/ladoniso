@@ -80,8 +80,8 @@ export class MessagesApiService {
   sendVoice(dto: SendMessageDto & { audioDurationSeconds?: number }, audio: Blob) {
     const form = new FormData();
     form.append('ecoleId', dto.ecoleId);
-    for (const id of dto.destinataireIds ?? []) {
-      form.append('destinataireIds', id);
+    if (dto.destinataireIds?.length) {
+      form.append('destinataireIds', dto.destinataireIds.join(','));
     }
     if (dto.destinataireId) form.append('destinataireId', dto.destinataireId);
     form.append('sujet', dto.sujet);

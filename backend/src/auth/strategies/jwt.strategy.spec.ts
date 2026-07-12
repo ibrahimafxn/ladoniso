@@ -6,15 +6,23 @@ const mockConfig = {
   getOrThrow: (key: string) => (key === 'JWT_SECRET' ? 'test-secret' : ''),
 };
 
+const mockBlocklist = {
+  isRevoked: jest.fn().mockResolvedValue(false),
+  getUserRevocationCutoff: jest.fn().mockResolvedValue(0),
+};
+
 describe('JwtStrategy', () => {
   let strategy: JwtStrategy;
 
   beforeEach(() => {
-    strategy = new JwtStrategy(mockConfig as ConfigService);
+    jest.clearAllMocks();
+    mockBlocklist.isRevoked.mockResolvedValue(false);
+    mockBlocklist.getUserRevocationCutoff.mockResolvedValue(0);
+    strategy = new JwtStrategy(mockConfig as ConfigService, mockBlocklist as never);
   });
 
   describe('validate', () => {
-    it("retourne l'objet user si payload valide", () => {
+    it("retourne l'objet user si payload valide", async () => {
       const payload = {
         sub: 'user-id',
         email: 'test@test.com',
@@ -22,7 +30,7 @@ describe('JwtStrategy', () => {
         mfa_verified: true,
       };
 
-      const result = strategy.validate(payload);
+      const result = await strategy.validate(payload);
       expect(result).toEqual({
         userId: 'user-id',
         email: 'test@test.com',
@@ -43,10 +51,12 @@ describe('JwtStrategy', () => {
         impersonatedByUserId: null,
         impersonatedByEmail: null,
         impersonatedByRoles: [],
+        tokenJti: null,
+        tokenExp: null,
       });
     });
 
-    it('expose les périmètres IEPP/DRENA présents dans le JWT', () => {
+    it('expose les périmètres IEPP/DRENA présents dans le JWT', async () => {
       const payload = {
         sub: 'user-drena',
         email: 'dren@test.com',
@@ -55,37 +65,37 @@ describe('JwtStrategy', () => {
         scope_iepp: null,
       };
 
-      const result = strategy.validate(payload);
+      const result = await strategy.validate(payload);
 
       expect(result.scopeRegion).toBe('Bouaké 1');
       expect(result.scopeIepp).toBeNull();
     });
 
-    it('retourne des rôles vides si realm_access absent', () => {
+    it('retourne des rôles vides si realm_access absent', async () => {
       const payload = { sub: 'uid', email: 'test@test.com' };
-      const result = strategy.validate(payload);
+      const result = await strategy.validate(payload);
       expect(result.roles).toEqual([]);
     });
 
-    it('retourne mfaVerified false si absent', () => {
+    it('retourne mfaVerified false si absent', async () => {
       const payload = { sub: 'uid', email: 'test@test.com' };
-      const result = strategy.validate(payload);
+      const result = await strategy.validate(payload);
       expect(result.mfaVerified).toBe(false);
     });
 
-    it('lève UnauthorizedException si sub absent', () => {
-      expect(() =>
+    it('lève UnauthorizedException si sub absent', async () => {
+      await expect(
         strategy.validate({ sub: '', email: 'test@test.com' }),
-      ).toThrow(UnauthorizedException);
+      ).rejects.toThrow(UnauthorizedException);
     });
 
-    it('retourne mfaVerified true si présent dans le payload', () => {
+    it('retourne mfaVerified true si présent dans le payload', async () => {
       const payload = {
         sub: 'uid',
         email: 'test@test.com',
         mfa_verified: true,
       };
-      const result = strategy.validate(payload);
+      const result = await strategy.validate(payload);
       expect(result.mfaVerified).toBe(true);
     });
   });

@@ -211,6 +211,20 @@
       </div>
     </div>
 
+    @if (canDeleteAlbum() && filterAlbum()) {
+      <div class="galerie-album-actions">
+        <span class="galerie-album-actions__label">{{ filterAlbum() }}</span>
+        <button
+          type="button"
+          class="btn-delete-album"
+          (click)="deleteAlbum(filterAlbum())"
+          [disabled]="deletingAlbum() === filterAlbum()"
+        >
+          {{ deletingAlbum() === filterAlbum() ? 'Suppression...' : "Supprimer l'album" }}
+        </button>
+      </div>
+    }
+
     @if (loading()) {
       <p class="loading">{{ ts.t('common.loading') }}</p>
     }
@@ -345,6 +359,16 @@
               >
                 ▶ Animer
               </button>
+              @if (canDeleteAlbum()) {
+                <button
+                  class="btn-delete-album btn-delete-album--hero"
+                  (click)="$event.stopPropagation(); deleteAlbum(blogFeatured()!.album)"
+                  [disabled]="deletingAlbum() === blogFeatured()!.album"
+                  title="Supprimer l'album"
+                >
+                  {{ deletingAlbum() === blogFeatured()!.album ? '...' : 'Supprimer' }}
+                </button>
+              }
             </div>
           </div>
         </div>
@@ -371,6 +395,16 @@
                   >
                     ▶
                   </button>
+                  @if (canDeleteAlbum()) {
+                    <button
+                      class="blog-album-delete-btn"
+                      (click)="$event.stopPropagation(); deleteAlbum(a.album)"
+                      [disabled]="deletingAlbum() === a.album"
+                      title="Supprimer l'album"
+                    >
+                      ×
+                    </button>
+                  }
                 </div>
               </div>
               <div class="blog-album-info">
@@ -403,6 +437,15 @@
               [disabled]="partageLoading()"
             >
               {{ partageLoading() ? '⏳' : '🔗' }} {{ ts.t('nav.partagerAlbum') }}
+            </button>
+          }
+          @if (canDeleteAlbum()) {
+            <button
+              class="btn-delete-album"
+              (click)="deleteAlbum(selectedAlbum()!)"
+              [disabled]="deletingAlbum() === selectedAlbum()"
+            >
+              {{ deletingAlbum() === selectedAlbum() ? 'Suppression...' : "Supprimer l'album" }}
             </button>
           }
         </div>

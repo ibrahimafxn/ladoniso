@@ -609,9 +609,20 @@
       <div class="ed-section-header">
         <div class="ed-section-title"><span>👤</span> {{ ts.t('eleves.comptesParents') }}</div>
         @if (!auth.hasRole('PARENT')) {
-          <button class="btn-secondary btn-sm" (click)="openParentForm()">
-            {{ showParentForm() ? ts.t('eleves.annuler') : '+ ' + ts.t('eleves.ajouterCompte') }}
-          </button>
+          <div class="ed-section-actions">
+            @if (parents().length > 0) {
+              <a
+                class="btn-secondary btn-sm"
+                routerLink="/messages"
+                [queryParams]="messageParentsQuery()"
+              >
+                ✉️ Écrire aux parents
+              </a>
+            }
+            <button class="btn-secondary btn-sm" (click)="openParentForm()">
+              {{ showParentForm() ? ts.t('eleves.annuler') : '+ ' + ts.t('eleves.ajouterCompte') }}
+            </button>
+          </div>
         }
       </div>
 
@@ -709,9 +720,18 @@
                 </div>
               </div>
               @if (!auth.hasRole('PARENT')) {
-                <button class="btn-sm btn-danger" (click)="unlinkParent(p._id, p.email)">
-                  {{ ts.t('eleves.delierParent') }}
-                </button>
+                <div class="ed-resp-actions">
+                  <a
+                    class="btn-sm btn-secondary"
+                    routerLink="/messages"
+                    [queryParams]="messageParentsQuery(p._id)"
+                  >
+                    ✉️ Message
+                  </a>
+                  <button class="btn-sm btn-danger" (click)="unlinkParent(p._id, p.email)">
+                    {{ ts.t('eleves.delierParent') }}
+                  </button>
+                </div>
               }
             </div>
           }

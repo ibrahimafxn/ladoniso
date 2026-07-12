@@ -231,7 +231,7 @@ describe('AuthService', () => {
       });
       expect(result.access_token).toBe('mock-token');
       expect(result.refresh_token).toBe('mock-token');
-      expect(result.expires_in).toBe(28_800);
+      expect(result.expires_in).toBe(900);
     });
 
     it('inclut le slug existant de l’école dans le token, sans backfill', async () => {
@@ -251,6 +251,7 @@ describe('AuthService', () => {
       expect(jwtService.sign).toHaveBeenNthCalledWith(
         1,
         expect.objectContaining({ ecole_slug: 'ecole-existante' }),
+        expect.objectContaining({ expiresIn: '15m' }),
       );
     });
 
@@ -275,6 +276,7 @@ describe('AuthService', () => {
       expect(jwtService.sign).toHaveBeenNthCalledWith(
         1,
         expect.objectContaining({ ecole_slug: 'ecole-sans-slug' }),
+        expect.objectContaining({ expiresIn: '15m' }),
       );
     });
 

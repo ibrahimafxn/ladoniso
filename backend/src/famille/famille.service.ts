@@ -19,6 +19,19 @@ import { CreateParentDto } from './dto/create-parent.dto';
 import { Role } from '../common/enums/roles.enum';
 import { hash } from 'bcryptjs';
 import { UploadService } from '../upload/upload.service';
+import {
+  EleveAccessService,
+  ScopedCaller,
+} from '../eleves/eleve-access.service';
+import { rolesNonAttribuables } from '../common/roles-policy';
+import { TokenBlocklistService } from '../auth/token-blocklist.service';
+
+/** Appelant d'une opération d'administration de compte (`/users/:userId`). */
+export interface AccountCaller {
+  userId: string;
+  roles: string[];
+  ecoleId?: string | null;
+}
 
 @Injectable()
 export class FamilleService {
@@ -27,16 +40,29 @@ export class FamilleService {
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     private crypto: CryptoService,
     private uploadService: UploadService,
+    private eleveAccess: EleveAccessService,
+    private blocklist: TokenBlocklistService,
   ) {}
 
-  async getFamille(eleveId: string) {
+  async getFamille(eleveId: string, user: ScopedCaller, ecoleId?: string) {
+    // Responsables légaux = données personnelles déchiffrées. Le TenantGuard
+    // ne protège pas cette route (clé = `:id` élève, pas `ecoleId`).
+    await this.eleveAccess.assertCanAccessEleve(eleveId, user, ecoleId);
+
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
     return eleve.responsablesLegaux.map((r) => this.decrypt(r));
   }
 
-  async updateFamille(eleveId: string, dto: UpdateFamilleDto) {
+  async updateFamille(
+    eleveId: string,
+    dto: UpdateFamilleDto,
+    user: ScopedCaller,
+    ecoleId?: string,
+  ) {
+    await this.eleveAccess.assertCanAccessEleve(eleveId, user, ecoleId);
+
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
@@ -48,7 +74,9 @@ export class FamilleService {
     return eleve.responsablesLegaux.map((r) => this.decrypt(r));
   }
 
-  async getParents(eleveId: string) {
+  async getParents(eleveId: string, user: ScopedCaller, ecoleId?: string) {
+    await this.eleveAccess.assertCanAccessEleve(eleveId, user, ecoleId);
+
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
@@ -61,7 +89,14 @@ export class FamilleService {
     return parents;
   }
 
-  async createParent(eleveId: string, dto: CreateParentDto, ecoleId: string) {
+  async createParent(
+    eleveId: string,
+    dto: CreateParentDto,
+    ecoleId: string,
+    user: ScopedCaller,
+  ) {
+    await this.eleveAccess.assertCanAccessEleve(eleveId, user, ecoleId);
+
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
@@ -69,6 +104,13 @@ export class FamilleService {
       email: dto.email.toLowerCase(),
     });
     if (existing) {
+      // Rattacher un compte d'une AUTRE école à cet élève le ferait entrer
+      // dans deux tenants à la fois — et lui donnerait accès au dossier.
+      if ((existing.ecoleId ?? '').toString() !== ecoleId) {
+        throw new ForbiddenException(
+          'Ce compte appartient à un autre établissement.',
+        );
+      }
       // Le compte existe déjà : on le lie simplement s'il ne l'est pas encore
       const uid = existing._id;
       if (!eleve.parentIds.some((id) => id.equals(uid))) {
@@ -90,7 +132,7 @@ export class FamilleService {
       );
 
     const passwordHash = await hash(dto.password, 12);
-    const user = await this.userModel.create({
+    const createdParent = await this.userModel.create({
       email: dto.email.toLowerCase(),
       passwordHash,
       roles: [Role.PARENT],
@@ -100,14 +142,14 @@ export class FamilleService {
       mfaSecret: null,
     });
 
-    eleve.parentIds.push(user._id);
+    eleve.parentIds.push(createdParent._id);
     await eleve.save();
 
     return {
-      userId: user._id.toString(),
-      email: user.email,
-      nom: user.nom,
-      prenom: user.prenom,
+      userId: createdParent._id.toString(),
+      email: createdParent.email,
+      nom: createdParent.nom,
+      prenom: createdParent.prenom,
       linked: false,
     };
   }
@@ -120,46 +162,130 @@ export class FamilleService {
       .exec();
   }
 
-  async resetPassword(userId: string, newPassword: string) {
+  /**
+   * Garde-fou commun aux trois opérations d'administration de comptes
+   * (`resetPassword`, `updateUser`, `deleteUser`). Ces routes sont indexées
+   * par `:userId` : le TenantGuard ne voit aucun `ecoleId` dans la requête et
+   * les laisse donc passer intégralement. Sans ce contrôle, un DIRECTEUR
+   * pouvait administrer N'IMPORTE QUEL compte de la plateforme — y compris
+   * un SUPER_ADMIN.
+   *
+   * Renvoie le compte cible, vérifié dans le périmètre de l'appelant.
+   */
+  private async assertCanAdministerUser(
+    userId: string,
+    caller: AccountCaller,
+  ): Promise<UserDocument> {
+    if (!Types.ObjectId.isValid(userId)) {
+      throw new NotFoundException('Utilisateur introuvable');
+    }
+    const target = await this.userModel.findById(userId).exec();
+    if (!target) throw new NotFoundException('Utilisateur introuvable');
+
+    if (caller.roles.includes(Role.SUPER_ADMIN)) return target;
+
+    // Un compte école n'administre que les comptes de SA propre école…
+    if (!caller.ecoleId) {
+      throw new ForbiddenException('Aucune école associée à ce compte');
+    }
+    if ((target.ecoleId ?? '').toString() !== caller.ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+    // …et jamais un compte plateforme ou de tutelle, même dans son école.
+    const targetRoles: string[] = target.roles ?? [];
+    if (rolesNonAttribuables(targetRoles, false).length > 0) {
+      throw new ForbiddenException(
+        'Ce compte relève de la plateforme ou de la tutelle : administration réservée au super-administrateur.',
+      );
+    }
+    return target;
+  }
+
+  async resetPassword(
+    userId: string,
+    newPassword: string,
+    caller: AccountCaller,
+  ) {
     if (!newPassword || newPassword.length < 8) {
       throw new ConflictException(
         'Le mot de passe doit contenir au moins 8 caractères.',
       );
     }
+    await this.assertCanAdministerUser(userId, caller);
+
     // Le champ de connexion lu par AuthService est `passwordHash` — écrire
     // dans `password` laissait le hash inopérant (réinitialisation sans effet).
     const passwordHash = await hash(newPassword, 12);
     const updated = await this.userModel
-      .findByIdAndUpdate(userId, { $set: { passwordHash } }, { returnDocument: 'after' })
+      .findByIdAndUpdate(
+        userId,
+        { $set: { passwordHash } },
+        { returnDocument: 'after' },
+      )
       .lean()
       .exec();
     if (!updated) throw new NotFoundException('Utilisateur introuvable');
+
+    // Une réinitialisation fait suite à une perte ou à une compromission :
+    // laisser vivre les sessions ouvertes laisserait l'attaquant en place.
+    await this.blocklist.revokeAllForUser(userId);
+
     return { message: 'Mot de passe réinitialisé.' };
   }
 
   async updateUser(
     userId: string,
     dto: { nom?: string; prenom?: string; email?: string; roles?: string[] },
+    caller: AccountCaller,
   ) {
+    await this.assertCanAdministerUser(userId, caller);
+
+    const callerIsSuperAdmin = caller.roles.includes(Role.SUPER_ADMIN);
+
     const update: Record<string, unknown> = {};
     if (dto.nom !== undefined) update.nom = dto.nom;
     if (dto.prenom !== undefined) update.prenom = dto.prenom;
     if (dto.email !== undefined) update.email = dto.email;
-    if (dto.roles !== undefined) update.roles = dto.roles;
+
+    if (dto.roles !== undefined) {
+      // Sans ce filtre, un DIRECTEUR se PATCHait lui-même en SUPER_ADMIN et
+      // franchissait le TenantGuard sur toutes les écoles. Même liste de
+      // rôles attribuables que `/auth/register`.
+      const refuses = rolesNonAttribuables(dto.roles, callerIsSuperAdmin);
+      if (refuses.length > 0) {
+        throw new ForbiddenException(
+          `Rôle(s) non autorisé(s) pour cet appelant : ${refuses.join(', ')}`,
+        );
+      }
+      update.roles = dto.roles;
+    }
+
     const updated = await this.userModel
       .findByIdAndUpdate(userId, { $set: update }, { returnDocument: 'after' })
       .select('_id email nom prenom roles createdAt')
       .lean()
       .exec();
     if (!updated) throw new NotFoundException('Utilisateur introuvable');
+
+    // Les rôles voyagent DANS le JWT : sans révocation, une rétrogradation
+    // ne prendrait effet qu'à l'expiration du token d'accès en cours.
+    if (dto.roles !== undefined) {
+      await this.blocklist.revokeAllForUser(userId);
+    }
+
     return updated;
   }
 
-  async deleteUser(userId: string, requestingUserId: string) {
-    if (userId === requestingUserId) {
+  async deleteUser(userId: string, caller: AccountCaller) {
+    if (userId === caller.userId) {
       throw new ConflictException('Impossible de supprimer son propre compte.');
     }
+    await this.assertCanAdministerUser(userId, caller);
+
     await this.userModel.findByIdAndDelete(userId).exec();
+    // Un compte supprimé dont les sessions survivent continue d'appeler l'API.
+    await this.blocklist.revokeAllForUser(userId);
+
     return { message: 'Compte supprimé.' };
   }
 
@@ -327,7 +453,14 @@ export class FamilleService {
     return { photoUrl };
   }
 
-  async unlinkParent(eleveId: string, userId: string) {
+  async unlinkParent(
+    eleveId: string,
+    userId: string,
+    user: ScopedCaller,
+    ecoleId?: string,
+  ) {
+    await this.eleveAccess.assertCanAccessEleve(eleveId, user, ecoleId);
+
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 

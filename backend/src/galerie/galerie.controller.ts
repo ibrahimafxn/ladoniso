@@ -120,6 +120,21 @@ export class GalerieController {
     return this.svc.generatePartageToken(ecoleId, body.album);
   }
 
+  @Delete('albums')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  removeAlbum(
+    @Body() body: { album: string },
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    if (!body.album?.trim()) throw new BadRequestException('album requis');
+    return this.svc.removeAlbum(body.album.trim(), ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
+  }
+
   @Delete(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)

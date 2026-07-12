@@ -146,8 +146,14 @@ describe('AuthController', () => {
   describe('logout', () => {
     it('appelle authService.logout', async () => {
       mockAuthService.logout.mockResolvedValueOnce(undefined);
-      await controller.logout({ refresh_token: 'ref' });
-      expect(mockAuthService.logout).toHaveBeenCalledWith('ref');
+      await controller.logout(
+        { refresh_token: 'ref' },
+        { user: { tokenJti: 'access-jti', tokenExp: 123456 } } as never,
+      );
+      expect(mockAuthService.logout).toHaveBeenCalledWith('ref', {
+        jti: 'access-jti',
+        exp: 123456,
+      });
     });
   });
 

@@ -1,7 +1,15 @@
 import { Injectable, inject, signal, computed, Injector } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { tap, catchError, throwError } from 'rxjs';
+import {
+  BehaviorSubject,
+  Observable,
+  catchError,
+  finalize,
+  shareReplay,
+  tap,
+  throwError,
+} from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TokenStorageService, ImpersonationContext } from './token-storage.service';
 import { LoginContext, User, TokenResponse } from './auth.models';
@@ -46,6 +54,29 @@ export class AuthService {
   readonly impersonationContext = this._impersonationContext.asReadonly();
   readonly isImpersonating = computed(() => this._impersonationContext() !== null);
 
+  /**
+   * Rafraîchissement en vol, partagé par tous les appelants concurrents.
+   *
+   * Le backend fait TOURNER le refresh token : dès le premier appel réussi,
+   * l'ancien JTI est blocklisté. Deux appels concurrents porteurs du même
+   * token voyaient donc le second échouer en « Refresh token révoqué » — et
+   * son `catchError` déconnectait un utilisateur dont la session était
+   * parfaitement valide. C'est le cas NOMINAL au retour sur l'application :
+   * le tableau de bord lance N requêtes en parallèle qui expirent ensemble.
+   *
+   * On garantit donc un seul appel réseau : les suivants s'abonnent au même
+   * flux (`shareReplay`) au lieu d'en émettre un nouveau.
+   */
+  private refreshInFlight$: Observable<TokenResponse> | null = null;
+  private readonly _refreshDone$ = new BehaviorSubject<'pending' | 'success' | 'failure'>(
+    'pending',
+  );
+  readonly refreshDone$ = this._refreshDone$.asObservable();
+
+  isRefreshing(): boolean {
+    return this.refreshInFlight$ !== null;
+  }
+
   constructor() {
     // Reconnexion WebSocket si déjà authentifié (refresh page)
     if (this._currentUser()) {
@@ -67,11 +98,17 @@ export class AuthService {
       );
   }
 
-  refreshToken() {
+  refreshToken(): Observable<TokenResponse> {
+    // Un rafraîchissement est déjà en vol → s'y raccrocher (aucun second appel
+    // réseau, donc aucun rejeu du refresh token déjà tourné).
+    if (this.refreshInFlight$) return this.refreshInFlight$;
+
     const refreshToken = this.tokenStorage.getRefreshToken();
     if (!refreshToken) return throwError(() => new Error('No refresh token'));
 
-    return this.http
+    this._refreshDone$.next('pending');
+
+    this.refreshInFlight$ = this.http
       .post<TokenResponse>(`${environment.apiUrl}/auth/refresh`, {
         refresh_token: refreshToken,
       })
@@ -80,16 +117,27 @@ export class AuthService {
           this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
           this._currentUser.set(this.decodeUser(tokens.access_token));
           this.connectNotificationsSocketSafely();
+          this._refreshDone$.next('success');
         }),
         catchError((err) => {
+          // Échec réel du refresh (token expiré ou révoqué) : la session est
+          // bien terminée, on déconnecte.
+          this._refreshDone$.next('failure');
           this.logout();
           return throwError(() => err);
         }),
+        finalize(() => {
+          this.refreshInFlight$ = null;
+        }),
+        shareReplay({ bufferSize: 1, refCount: false }),
       );
+
+    return this.refreshInFlight$;
   }
 
   logout(): void {
     const refreshToken = this.tokenStorage.getRefreshToken();
+    const logoutTarget = this.logoutTargetFor(this._currentUser());
     if (refreshToken) {
       this.http
         .post(`${environment.apiUrl}/auth/logout`, { refresh_token: refreshToken })
@@ -105,7 +153,7 @@ export class AuthService {
 
     // La déconnexion doit être immédiate côté UX : on invalide la session
     // locale sans attendre le réseau, puis on force l'atterrissage login.
-    void this.router.navigateByUrl('/login', { replaceUrl: true });
+    void this.router.navigateByUrl(logoutTarget, { replaceUrl: true });
   }
 
   /**
@@ -167,6 +215,50 @@ export class AuthService {
   private loadUserFromToken(): User | null {
     const token = this.tokenStorage.getAccessToken();
     return token ? this.decodeUser(token) : null;
+  }
+
+  private logoutTargetFor(user: User | null): string {
+    const roles = user?.roles ?? [];
+    if (roles.includes('SUPER_ADMIN')) return '/super-admin/login';
+    if (user?.ecoleId) return `/login/ecole/${encodeURIComponent(user.ecoleId)}`;
+    if (user?.ecoleSlug) return `/login/${encodeURIComponent(user.ecoleSlug)}`;
+    const preferredSchoolId = this.pwaBranding.preferredSchoolId();
+    if (this.isSchoolAccount(roles) && preferredSchoolId) {
+      return `/login/ecole/${encodeURIComponent(preferredSchoolId)}`;
+    }
+    if (
+      roles.some((role) =>
+        [
+          'SUPERVISEUR_MENA',
+          'MINISTRE',
+          'DGPE',
+          'DPS',
+          'DISI',
+          'DREN',
+          'SUPERVISEUR_DRENA',
+          'SUPERVISEUR_IEPP',
+          'DRH',
+          'DAFP',
+          'DESPS',
+          'DPFC',
+          'DECO',
+          'DELC',
+          'DOB',
+          'DMOSS',
+          'DVS',
+          'DTSI',
+        ].includes(role),
+      )
+    ) {
+      return '/login/ministere';
+    }
+    return '/login';
+  }
+
+  private isSchoolAccount(roles: readonly string[]): boolean {
+    return roles.some((role) =>
+      ['PARENT', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'].includes(role),
+    );
   }
 
   private connectChatSocketSafely(): void {

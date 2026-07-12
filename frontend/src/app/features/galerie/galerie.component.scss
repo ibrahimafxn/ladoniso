@@ -325,6 +325,29 @@
   margin: 0;
 }
 
+.galerie-album-actions {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin: 0.75rem 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(220, 38, 38, 0.22);
+  border-radius: 8px;
+  background: rgba(254, 242, 242, 0.86);
+}
+
+.galerie-album-actions__label {
+  min-width: 0;
+  align-self: center;
+  color: var(--gl-slate-900);
+  font-size: 0.88rem;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .galerie-grid {
   display: grid;
   /* Mobile : 2-3 photos par ligne selon largeur (140 px min) */
@@ -969,6 +992,29 @@
     background: #fff;
   }
 }
+.blog-album-delete-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(220, 38, 38, 0.92);
+  border: none;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background: #b91c1c;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+}
 .blog-album-info {
   padding: 0.75rem 1rem;
 }
@@ -1025,6 +1071,40 @@
     opacity: 0.5;
     cursor: not-allowed;
   }
+}
+
+.btn-delete-album {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0.42rem 1rem;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  border: none;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    transform 0.15s;
+
+  &:hover {
+    background: #b91c1c;
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: wait;
+    transform: none;
+  }
+}
+
+.btn-delete-album--hero {
+  background: rgba(220, 38, 38, 0.92);
+  box-shadow: 0 8px 18px rgba(127, 29, 29, 0.24);
 }
 
 .slideshow {

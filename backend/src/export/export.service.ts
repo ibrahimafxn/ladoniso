@@ -10,6 +10,10 @@ import {
   NiveauMaitrise,
 } from '../acquis/acquis.schema';
 import { CryptoService } from '../crypto/crypto.service';
+import {
+  EleveAccessService,
+  ScopedCaller,
+} from '../eleves/eleve-access.service';
 
 const NIVEAU_LABELS: Record<string, string> = {
   [NiveauMaitrise.ACQUIS]: 'Acquis',
@@ -23,9 +27,19 @@ export class ExportService {
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(Acquis.name) private acquisModel: Model<AcquisDocument>,
     private crypto: CryptoService,
+    private eleveAccess: EleveAccessService,
   ) {}
 
-  async exportDossierPdf(eleveId: string): Promise<Buffer> {
+  async exportDossierPdf(
+    eleveId: string,
+    user: ScopedCaller,
+    ecoleId?: string,
+  ): Promise<Buffer> {
+    // Le dossier contient les données de santé DÉCHIFFRÉES : le périmètre
+    // doit être vérifié avant toute lecture (le TenantGuard ne voit pas
+    // `:id`, il n'a aucun `ecoleId` à comparer sur cette route).
+    await this.eleveAccess.assertCanAccessEleve(eleveId, user, ecoleId);
+
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
@@ -145,9 +159,13 @@ export class ExportService {
 
   async exportAcquisPdf(
     eleveId: string,
+    user: ScopedCaller,
+    ecoleId?: string,
     periode?: string,
     appreciation?: string,
   ): Promise<Buffer> {
+    await this.eleveAccess.assertCanAccessEleve(eleveId, user, ecoleId);
+
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 

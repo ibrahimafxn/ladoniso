@@ -77,8 +77,11 @@ export class AuthController {
   @SkipThrottle()
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
-  logout(@Body() dto: RefreshTokenDto) {
-    return this.authService.logout(dto.refresh_token);
+  logout(@Body() dto: RefreshTokenDto, @Request() req: AuthRequest) {
+    return this.authService.logout(dto.refresh_token, {
+      jti: req.user.tokenJti ?? null,
+      exp: req.user.tokenExp ?? null,
+    });
   }
 
   /** PATCH /me — mettre à jour le profil (telephone, smsOptIn) */

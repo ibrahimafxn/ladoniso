@@ -432,6 +432,15 @@
   }
 }
 
+.ed-section-actions,
+.ed-resp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .ed-select {
   padding: 0.38rem 0.7rem;
   border: 1.5px solid var(--ed-slate-200);
@@ -487,9 +496,21 @@
   .ed-resp-card {
     grid-template-columns: auto 1fr;
   }
-  .ed-resp-card button {
+  .ed-resp-actions {
     grid-column: 1 / -1;
     width: 100%;
+    justify-content: stretch;
+  }
+  .ed-resp-actions > * {
+    flex: 1 1 120px;
+    text-align: center;
+  }
+  .ed-section-actions {
+    width: 100%;
+  }
+  .ed-section-actions > * {
+    flex: 1 1 150px;
+    text-align: center;
   }
 }
 

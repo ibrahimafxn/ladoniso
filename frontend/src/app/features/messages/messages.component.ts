@@ -253,27 +253,39 @@ export class MessagesComponent implements OnInit, OnDestroy {
   }
 
   private handleQueryParams(): void {
-    const toId = this.route.snapshot.queryParamMap.get('to');
-    if (!toId) return;
+    const queryParamMap = this.route.snapshot.queryParamMap;
+    const rawToValues =
+      typeof queryParamMap.getAll === 'function'
+        ? queryParamMap.getAll('to')
+        : [queryParamMap.get('to')].filter((value): value is string => Boolean(value));
+    const toIds = rawToValues
+      .flatMap((value) => value.split(','))
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const sujet = queryParamMap.get('sujet')?.trim();
+    const corps = queryParamMap.get('corps')?.trim();
+    if (sujet) this.newSujet.set(sujet);
+    if (corps) this.newCorps.set(corps);
+    if (toIds.length === 0) return;
     this.showCompose.set(true);
     if (this.isParentOnly()) {
-      this.loadUsers(this.destMode(), toId);
+      this.loadUsers(this.destMode(), toIds);
       return;
     }
     this.destMode.set('tous');
-    this.loadUsers('tous', toId);
+    this.loadUsers('tous', toIds);
   }
 
-  private loadStaffUsers(mode: DestMode, selectUserId?: string): void {
+  private loadStaffUsers(mode: DestMode, selectUserIds: string[] = []): void {
     const role = mode === 'tous' ? undefined : mode;
     this.familleApi.listUsers(role).subscribe({
       next: (users) => {
         this.usersList.set(users);
         this.usersLoading.set(false);
-        const found = users.find((u) => u._id === selectUserId);
-        if (found) {
-          this.newDestinataire.set(found._id);
-          this.newDestinataires.set([found._id]);
+        const selected = users.filter((u) => selectUserIds.includes(u._id)).map((u) => u._id);
+        if (selected.length > 0) {
+          this.newDestinataire.set(selected[selected.length - 1]);
+          this.newDestinataires.set(selected);
         }
       },
       error: () => this.usersLoading.set(false),
@@ -388,10 +400,11 @@ export class MessagesComponent implements OnInit, OnDestroy {
     return message.lu ? this.ts.t('messages.vocalEcoute') : this.ts.t('messages.aEcouter');
   }
 
-  loadUsers(mode: DestMode, selectUserId?: string): void {
+  loadUsers(mode: DestMode, selectUserIds: string[] | string = []): void {
     this.usersLoading.set(true);
+    const ids = Array.isArray(selectUserIds) ? selectUserIds : selectUserIds ? [selectUserIds] : [];
     if (!this.isParentOnly()) {
-      this.loadStaffUsers(mode, selectUserId);
+      this.loadStaffUsers(mode, ids);
       return;
     }
 
@@ -399,11 +412,11 @@ export class MessagesComponent implements OnInit, OnDestroy {
       next: (data) => {
         this.usersList.set(data);
         this.usersLoading.set(false);
-        const found = data.find((u) => u._id === selectUserId);
-        if (found) {
-          this.newDestinataire.set(found._id);
-          this.newDestinataires.set([found._id]);
-        } else if (selectUserId) {
+        const selected = data.filter((u) => ids.includes(u._id)).map((u) => u._id);
+        if (selected.length > 0) {
+          this.newDestinataire.set(selected[selected.length - 1]);
+          this.newDestinataires.set(selected);
+        } else if (ids.length > 0) {
           this.error.set("Ce destinataire n'est pas autorisé pour votre compte parent.");
         }
       },

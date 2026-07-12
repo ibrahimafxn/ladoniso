@@ -7,6 +7,20 @@ import {
   IsString,
   MaxLength,
 } from 'class-validator';
+import { Transform } from 'class-transformer';
+
+const normalizeDestinataireIds = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (!trimmed) return undefined;
+    return trimmed
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean);
+  }
+  return value;
+};
 
 export class SendMessageDto {
   @IsMongoId()
@@ -20,6 +34,7 @@ export class SendMessageDto {
   @ArrayMaxSize(20)
   @IsMongoId({ each: true })
   @IsOptional()
+  @Transform(({ value }) => normalizeDestinataireIds(value))
   destinataireIds?: string[];
 
   @IsString()
@@ -34,6 +49,13 @@ export class SendMessageDto {
 }
 
 export class SendVoiceMessageDto extends SendMessageDto {
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsMongoId({ each: true })
+  @IsOptional()
+  @Transform(({ value }) => normalizeDestinataireIds(value))
+  declare destinataireIds?: string[];
+
   @IsString()
   @IsOptional()
   audioDurationSeconds?: string;

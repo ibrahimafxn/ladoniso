@@ -27,11 +27,16 @@ const baseResponsable = {
   autoriteParentale: true,
 };
 
+const mockEleveAccess = {
+  assertCanAccessEleve: jest.fn().mockResolvedValue(undefined),
+};
+
 describe('FamilleService', () => {
   let crypto: CryptoService;
 
   beforeEach(() => {
     crypto = makeCrypto();
+    mockEleveAccess.assertCanAccessEleve.mockResolvedValue(undefined);
   });
 
   describe('getFamille', () => {
@@ -46,6 +51,7 @@ describe('FamilleService', () => {
         {} as never,
         crypto,
         {} as never,
+        mockEleveAccess as never,
       );
       await expect(service.getFamille('x')).rejects.toThrow(NotFoundException);
     });
@@ -62,6 +68,7 @@ describe('FamilleService', () => {
         {} as never,
         crypto,
         {} as never,
+        mockEleveAccess as never,
       );
       await expect(service.getFamille('1')).resolves.toEqual([]);
     });
@@ -84,6 +91,7 @@ describe('FamilleService', () => {
         {} as never,
         crypto,
         {} as never,
+        mockEleveAccess as never,
       );
       const result = await service.getFamille('1');
       expect(result[0].situationFamiliale).toBe('divorcés');
@@ -104,6 +112,7 @@ describe('FamilleService', () => {
         {} as never,
         crypto,
         {} as never,
+        mockEleveAccess as never,
       );
       const result = await service.getFamille('1');
       expect(result[0].situationFamiliale).toBeNull();
@@ -122,6 +131,7 @@ describe('FamilleService', () => {
         {} as never,
         crypto,
         {} as never,
+        mockEleveAccess as never,
       );
       await expect(
         service.updateFamille('x', { responsablesLegaux: [] }),
@@ -141,6 +151,7 @@ describe('FamilleService', () => {
         {} as never,
         crypto,
         {} as never,
+        mockEleveAccess as never,
       );
 
       await service.updateFamille('1', {
@@ -170,6 +181,7 @@ describe('FamilleService', () => {
         {} as never,
         crypto,
         {} as never,
+        mockEleveAccess as never,
       );
 
       const result = await service.updateFamille('1', {
@@ -195,6 +207,7 @@ describe('FamilleService', () => {
         {} as never,
         crypto,
         {} as never,
+        mockEleveAccess as never,
       );
 
       await service.updateFamille('1', {
@@ -220,6 +233,7 @@ describe('FamilleService', () => {
         {} as any,
         crypto,
         {} as any,
+        mockEleveAccess as any,
       );
 
       await expect(service.getParents('x')).rejects.toThrow(NotFoundException);
@@ -250,6 +264,7 @@ describe('FamilleService', () => {
         userModel,
         crypto,
         {} as any,
+        mockEleveAccess as any,
       );
 
       await expect(service.getParents('1')).resolves.toEqual([
@@ -273,6 +288,7 @@ describe('FamilleService', () => {
           email: 'p@example.com',
           nom: 'P',
           prenom: 'Parent',
+          ecoleId: 'ecole',
         }),
       } as any;
       const service = new FamilleService(
@@ -280,6 +296,7 @@ describe('FamilleService', () => {
         userModel,
         crypto,
         {} as any,
+        mockEleveAccess as any,
       );
 
       const result = await service.createParent(
@@ -315,6 +332,7 @@ describe('FamilleService', () => {
         userModel,
         crypto,
         {} as any,
+        mockEleveAccess as any,
       );
 
       await expect(
@@ -335,6 +353,7 @@ describe('FamilleService', () => {
         userModel,
         crypto,
         {} as any,
+        mockEleveAccess as any,
       );
 
       await expect(
@@ -354,6 +373,7 @@ describe('FamilleService', () => {
         userModel,
         crypto,
         {} as any,
+        mockEleveAccess as any,
       );
 
       await expect(
@@ -378,6 +398,7 @@ describe('FamilleService', () => {
         userModel,
         crypto,
         uploadService,
+        mockEleveAccess as any,
       );
 
       const result = await service.uploadUserPhoto(
@@ -418,6 +439,7 @@ describe('FamilleService', () => {
         {} as any,
         crypto,
         {} as any,
+        mockEleveAccess as any,
       );
 
       const result = await service.unlinkParent('1', parentId.toHexString());
