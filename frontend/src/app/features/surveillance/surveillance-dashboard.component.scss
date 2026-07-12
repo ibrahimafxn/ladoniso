@@ -11,7 +11,7 @@
 .surv-hero,
 .surv-panel,
 .surv-actions {
-  max-width: 58rem;
+  max-width: var(--page-max-width);
   margin: 0 auto;
 }
 
@@ -65,7 +65,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
-  max-width: 58rem;
+  max-width: var(--page-max-width);
   margin: 1rem auto;
 
   .surv-kpi {
@@ -138,7 +138,7 @@
 }
 
 .surv-alert {
-  max-width: 58rem;
+  max-width: var(--page-max-width);
   margin: 1rem auto;
   padding: 0.85rem 1rem;
   border-radius: 14px;

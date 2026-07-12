@@ -18,7 +18,7 @@
 }
 
 .eleve-detail {
-  max-width: 720px;
+  max-width: var(--page-max-width);
   margin: 0 auto;
   padding: 1.5rem;
 }

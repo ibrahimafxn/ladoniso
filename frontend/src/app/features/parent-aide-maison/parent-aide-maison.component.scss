@@ -339,7 +339,7 @@
 
   .pam-hero,
   .pam-content {
-    max-width: 900px;
+    max-width: var(--page-max-width);
     margin: 0 auto;
   }
 

@@ -40,11 +40,17 @@ numérique ministériel, pages légales/marketing, portails de connexion.
 Les accents *différenciants* (types d'événements agenda, genre élève,
 statuts présence cantine/bleu…) restent des couleurs dédiées.
 
-## 2. Largeurs de page
+## 2. Largeur de page — UNIQUE et mobile-first
 
-- Flux vertical (formulaires, listes simples) : `max-width: var(--page-max-width-narrow)` (820 px).
-- Pages larges (tableaux, dashboards) : `max-width: var(--page-max-width)` (1180 px).
-- Jamais de largeur en dur (900px, 720px…). Les modales/médias gardent leurs contraintes propres.
+- **Une seule largeur pour toutes les pages du router-outlet** :
+  `max-width: var(--page-max-width)` (1180 px). `--page-max-width-narrow`
+  n'est plus qu'un alias de compatibilité — ne plus l'utiliser.
+- **Mobile-first** : ne jamais fixer de largeur de base — les pages font
+  100 % de la largeur disponible ; le token n'agit que comme plafond sur
+  grands écrans. Les media queries s'écrivent en `min-width` (base =
+  mobile), pas en `max-width`.
+- Jamais de largeur en dur (900px, 772px, 58rem…). Les modales, images et
+  widgets internes gardent leurs contraintes propres.
 
 ## 3. En-têtes de page — convergence vers le shell mobile-first
 

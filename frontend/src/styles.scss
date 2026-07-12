@@ -95,12 +95,13 @@
   --ui-table-cell-x: 0.95rem;
   --app-main-padding: 1.5rem 1.75rem 3.25rem 1rem;
   --app-content-max-width: 1320px;
-  /* Largeur unifiée du contenu des pages « larges » (données / dashboard).
-     Les pages formulaire/texte peuvent rester plus étroites (lisibilité). */
+  /* LARGEUR UNIQUE des pages du router-outlet (décision produit juillet
+     2026) : toutes les pages partagent la même largeur maximale.
+     Mobile-first : en dessous de ce plafond les pages font 100 % de la
+     largeur disponible — le token n'agit que sur grands écrans. */
   --page-max-width: 1180px;
-  /* Largeur unifiée des pages « étroites » (colonne unique : formulaires,
-     lecture, demandes DSAR). Améliore la lisibilité vs. une pleine largeur. */
-  --page-max-width-narrow: 820px;
+  /* Alias conservé pour compatibilité : plus AUCUNE page « étroite ». */
+  --page-max-width-narrow: var(--page-max-width);
   /* Gouttière horizontale uniforme des pages. */
   --page-gutter: clamp(1rem, 2vw, 1.75rem);
   --app-content-radius: 24px;
