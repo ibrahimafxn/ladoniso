@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize, switchMap } from 'rxjs';
 import {
@@ -78,6 +78,12 @@ export class ParametresEcoleComponent implements OnInit {
   private toast = inject(ToastService);
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  /** Retour navigation (appbar mobile-first). */
+  goBack(): void {
+    this.location.back();
+  }
   private branding = inject(PwaBrandingService);
 
   typeLabel(v: TypeEtablissement): string {

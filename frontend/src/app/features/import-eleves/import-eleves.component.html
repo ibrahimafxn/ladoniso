@@ -1,5 +1,15 @@
-<div class="page import-eleves">
-  <header class="hero premium-page-header import-page-hero">
+<div class="page-container np-page">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('importEleves.title') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
+<header class="np-large-title premium-page-header hero import-page-hero no-print">
     <div class="import-page-hero__icon" aria-hidden="true">🎒</div>
     <div class="import-page-hero__copy">
       <span class="eyebrow">{{ ts.t('importEleves.eyebrow') }}</span>
@@ -7,6 +17,9 @@
       <p class="sous-titre">{{ ts.t('importEleves.sousTitre') }}</p>
     </div>
   </header>
+
+  <div class="page import-eleves">
+  
 
   @if (error()) {
     <div class="banner banner-error">{{ error() }}</div>
@@ -190,4 +203,5 @@
       </div>
     </section>
   }
+</div>
 </div>

@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import {
@@ -28,6 +28,12 @@ export class ImportEnseignantsComponent {
   private tokens = inject(TokenStorageService);
   private router = inject(Router);
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  /** Retour navigation (appbar mobile-first). */
+  goBack(): void {
+    this.location.back();
+  }
 
   etape = signal<Etape>('choix');
   fichier = signal<File | null>(null);
