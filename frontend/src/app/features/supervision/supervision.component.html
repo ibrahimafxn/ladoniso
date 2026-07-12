@@ -399,15 +399,23 @@
       <article class="cockpit-card cockpit-card--kpis">
         <div class="mini-kpi">
           <strong>{{ snpe.synthese.tauxConsentementImage }}%</strong>
-          <span>Droit à l'image national</span>
+          <span>Accords droit à l'image</span>
+        </div>
+        <div class="mini-kpi">
+          <strong>{{ snpe.synthese.tauxCompletudeConsentementImage }}%</strong>
+          <span>Registre renseigné</span>
         </div>
         <div class="mini-kpi mini-kpi--info">
           <strong>{{ snpe.synthese.dossiersPai }}</strong>
-          <span>Dossiers PAI à suivre</span>
+          <span>PAI actifs</span>
+        </div>
+        <div class="mini-kpi">
+          <strong>{{ snpe.synthese.dossiersSante }}</strong>
+          <span>Dossiers santé</span>
         </div>
         <div class="mini-kpi">
           <strong>{{ snpe.synthese.ecoles }}</strong>
-          <span>Écoles consolidées</span>
+          <span>Écoles</span>
         </div>
         <div class="mini-kpi">
           <strong>{{ snpe.synthese.elevesActifs }}</strong>
@@ -442,9 +450,11 @@
               <tr>
                 <th>École</th>
                 <th>Élèves actifs</th>
-                <th>Consentements image</th>
-                <th>Taux</th>
-                <th>PAI</th>
+                <th>Registre</th>
+                <th>Accords</th>
+                <th>Refus / retraits</th>
+                <th>Non renseignés</th>
+                <th>PAI actifs</th>
                 <th>Dossiers santé</th>
               </tr>
             </thead>
@@ -456,15 +466,21 @@
                     <small>{{ school.ville }} · {{ typeLabel(school.typeEtablissement) }}</small>
                   </td>
                   <td>{{ school.elevesActifs }}</td>
-                  <td>{{ school.consentementsImageAccordes }}</td>
                   <td>
                     <span
                       class="quality-pill"
-                      [class]="consentementTone(school.tauxConsentementImage)"
+                      [class]="consentementTone(school.tauxCompletudeConsentementImage)"
                     >
-                      {{ school.tauxConsentementImage }}%
+                      {{ school.tauxCompletudeConsentementImage }}%
                     </span>
                   </td>
+                  <td>
+                    {{ school.consentementsImageAccordes }} · {{ school.tauxConsentementImage }}%
+                  </td>
+                  <td>
+                    {{ school.consentementsImageRefuses }} / {{ school.consentementsImageRetires }}
+                  </td>
+                  <td>{{ school.consentementsImageNonRenseignes }}</td>
                   <td>{{ school.dossiersPai }}</td>
                   <td>{{ school.dossiersSante }}</td>
                 </tr>
@@ -473,6 +489,15 @@
           </table>
         </div>
       </article>
+    </section>
+  }
+
+  @if (!loading() && activeTab() === 'conformite' && !snpeReadiness()) {
+    <section class="supervision-card">
+      <p class="empty-state">
+        Les indicateurs conformité SNPE ne sont pas disponibles pour le moment. Les autres vues de
+        supervision restent opérationnelles.
+      </p>
     </section>
   }
 
@@ -486,7 +511,8 @@
           </span>
         </header>
         <p class="ops-date">{{ operationDate(snpe.operations.purgePaiAnnuelle) }}</p>
-        <small>{{ snpe.operations.purgePaiAnnuelle.source || 'Aucune trace audit/env' }}</small>
+        <small>{{ operationSourceLabel(snpe.operations.purgePaiAnnuelle) }}</small>
+        <small>{{ operationFreshnessLabel(snpe.operations.purgePaiAnnuelle) }}</small>
       </article>
 
       <article class="cockpit-card ops-card">
@@ -497,7 +523,8 @@
           </span>
         </header>
         <p class="ops-date">{{ operationDate(snpe.operations.isolationMultiTenant) }}</p>
-        <small>{{ snpe.operations.isolationMultiTenant.source || 'Aucune trace audit/env' }}</small>
+        <small>{{ operationSourceLabel(snpe.operations.isolationMultiTenant) }}</small>
+        <small>{{ operationFreshnessLabel(snpe.operations.isolationMultiTenant) }}</small>
       </article>
 
       <article class="cockpit-card ops-card">
@@ -508,7 +535,8 @@
           </span>
         </header>
         <p class="ops-date">{{ operationDate(snpe.operations.sauvegardes) }}</p>
-        <small>{{ snpe.operations.sauvegardes.source || 'Aucune trace audit/env' }}</small>
+        <small>{{ operationSourceLabel(snpe.operations.sauvegardes) }}</small>
+        <small>{{ operationFreshnessLabel(snpe.operations.sauvegardes) }}</small>
       </article>
 
       <article class="cockpit-card ops-card">
@@ -519,7 +547,8 @@
           </span>
         </header>
         <p class="ops-date">{{ operationDate(snpe.operations.restauration) }}</p>
-        <small>{{ snpe.operations.restauration.source || 'Aucune trace audit/env' }}</small>
+        <small>{{ operationSourceLabel(snpe.operations.restauration) }}</small>
+        <small>{{ operationFreshnessLabel(snpe.operations.restauration) }}</small>
       </article>
     </section>
 
@@ -535,25 +564,31 @@
         <div class="ops-checklist">
           <div>
             <strong>Backups</strong>
-            <span>Renseigner `BACKUP_LAST_SUCCESS_AT` ou journaliser `BACKUP.SUCCESS`.</span>
+            <span>Dernière sauvegarde réussie attendue sous 48 heures.</span>
           </div>
           <div>
             <strong>Restauration</strong>
-            <span>Renseigner `RESTORE_LAST_TEST_AT` après un test réel de restauration.</span>
+            <span>Dernier test réel de restauration attendu sous 90 jours.</span>
           </div>
           <div>
             <strong>Isolation tenant</strong>
-            <span
-              >Journaliser `SECURITY.TENANT_ISOLATION_TEST` après le scénario de
-              non-régression.</span
-            >
+            <span>Dernier scénario de non-régression multi-tenant attendu sous 90 jours.</span>
           </div>
           <div>
             <strong>Purges PAI</strong>
-            <span>Journaliser `PAI.PURGE_ANNUELLE` après purge annuelle contrôlée.</span>
+            <span>Purge annuelle contrôlée attendue dans l'année scolaire.</span>
           </div>
         </div>
       </article>
+    </section>
+  }
+
+  @if (!loading() && activeTab() === 'sante-technique' && !snpeReadiness()) {
+    <section class="supervision-card">
+      <p class="empty-state">
+        La santé technique SNPE ne peut pas être chargée pour le moment. Vérifiez l'API admin ou les
+        journaux d'exploitation.
+      </p>
     </section>
   }
 

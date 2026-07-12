@@ -210,4 +210,5 @@ export const EleveSchema = SchemaFactory.createForClass(Eleve);
 
 // Index composites pour performance + isolation multi-tenant
 EleveSchema.index({ ecoleId: 1, actif: 1 });
+EleveSchema.index({ actif: 1, ecoleId: 1 });
 EleveSchema.index({ ecoleId: 1, sectionId: 1 });

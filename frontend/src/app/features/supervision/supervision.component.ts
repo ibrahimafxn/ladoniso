@@ -2,7 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   AdminApiService,
   AdminDashboard,
@@ -196,7 +196,7 @@ export class SupervisionComponent implements OnInit {
       dashboard: this.adminApi.getDashboard(),
       schools: this.adminApi.getEcoles(),
       subscriptions: this.subscriptionsApi.getOverview(),
-      snpe: this.adminApi.getSnpeReadiness(),
+      snpe: this.adminApi.getSnpeReadiness().pipe(catchError(() => of(null))),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -310,7 +310,9 @@ export class SupervisionComponent implements OnInit {
   }
 
   operationTone(operation: SnpeOperationStatus): string {
-    return operation.statut === 'ok' ? 'quality-good' : 'quality-risk';
+    if (operation.statut === 'ok') return 'quality-good';
+    if (operation.statut === 'stale') return 'quality-warn';
+    return 'quality-risk';
   }
 
   operationDate(operation: SnpeOperationStatus): string {
@@ -321,6 +323,22 @@ export class SupervisionComponent implements OnInit {
     if (taux >= 90) return 'quality-good';
     if (taux >= 70) return 'quality-warn';
     return 'quality-risk';
+  }
+
+  operationSourceLabel(operation: SnpeOperationStatus): string {
+    if (!operation.source) return 'Preuve absente';
+    if (operation.source.startsWith('BACKUP')) return 'Journal de sauvegarde';
+    if (operation.source.startsWith('RESTORE')) return 'Journal de restauration';
+    if (operation.source.includes('TENANT')) return "Journal d'isolation";
+    if (operation.source.includes('PAI') || operation.source.includes('HEALTH')) {
+      return 'Journal PAI';
+    }
+    return 'Configuration exploitation';
+  }
+
+  operationFreshnessLabel(operation: SnpeOperationStatus): string {
+    if (operation.ageDays === null) return `Attendu sous ${operation.maxAgeDays} jours`;
+    return `${operation.ageDays} j / seuil ${operation.maxAgeDays} j`;
   }
 
   setFilter(filter: SchoolFilter): void {

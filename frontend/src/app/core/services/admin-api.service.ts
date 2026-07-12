@@ -89,10 +89,12 @@ export interface SchoolKpis {
 }
 
 export interface SnpeOperationStatus {
-  statut: 'ok' | 'missing';
+  statut: 'ok' | 'stale' | 'missing';
   label: string;
   date: string | null;
   source: string | null;
+  maxAgeDays: number;
+  ageDays: number | null;
   details: string | null;
 }
 
@@ -104,6 +106,10 @@ export interface SnpeReadinessSchool {
   typeEtablissement: TypeEtablissement;
   elevesActifs: number;
   consentementsImageAccordes: number;
+  consentementsImageRefuses: number;
+  consentementsImageRetires: number;
+  consentementsImageNonRenseignes: number;
+  tauxCompletudeConsentementImage: number;
   tauxConsentementImage: number;
   dossiersPai: number;
   dossiersSante: number;
@@ -114,6 +120,7 @@ export interface SnpeReadiness {
     ecoles: number;
     elevesActifs: number;
     tauxConsentementImage: number;
+    tauxCompletudeConsentementImage: number;
     dossiersPai: number;
     dossiersSante: number;
   };

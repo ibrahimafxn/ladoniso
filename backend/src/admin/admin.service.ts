@@ -24,6 +24,8 @@ function currentSchoolYear(): string {
   return now.getMonth() >= 8 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 @Injectable()
 export class AdminService {
   constructor(
@@ -245,6 +247,8 @@ export class AdminService {
           _id: unknown;
           elevesActifs: number;
           consentementsImageAccordes: number;
+          consentementsImageRefuses: number;
+          consentementsImageRetires: number;
           dossiersPai: number;
           dossiersSante: number;
         }>([
@@ -274,15 +278,47 @@ export class AdminService {
                   ],
                 },
               },
-              dossiersPai: {
+              consentementsImageRefuses: {
                 $sum: {
                   $cond: [
                     {
-                      $or: [
-                        { $eq: ['$vulnerabilite.amenagementRequis', true] },
-                        { $ne: ['$sante', null] },
+                      $and: [
+                        { $eq: ['$consentementImage.accord', false] },
+                        {
+                          $eq: [
+                            {
+                              $ifNull: ['$consentementImage.dateRetrait', null],
+                            },
+                            null,
+                          ],
+                        },
                       ],
                     },
+                    1,
+                    0,
+                  ],
+                },
+              },
+              consentementsImageRetires: {
+                $sum: {
+                  $cond: [
+                    {
+                      $ne: [
+                        {
+                          $ifNull: ['$consentementImage.dateRetrait', null],
+                        },
+                        null,
+                      ],
+                    },
+                    1,
+                    0,
+                  ],
+                },
+              },
+              dossiersPai: {
+                $sum: {
+                  $cond: [
+                    { $eq: ['$vulnerabilite.amenagementRequis', true] },
                     1,
                     0,
                   ],
@@ -306,6 +342,12 @@ export class AdminService {
       const stats = statsBySchool.get(String(school._id));
       const elevesActifs = stats?.elevesActifs ?? 0;
       const consentementsImageAccordes = stats?.consentementsImageAccordes ?? 0;
+      const consentementsImageRefuses = stats?.consentementsImageRefuses ?? 0;
+      const consentementsImageRetires = stats?.consentementsImageRetires ?? 0;
+      const consentementsImageRenseignes =
+        consentementsImageAccordes +
+        consentementsImageRefuses +
+        consentementsImageRetires;
       return {
         ecoleId: String(school._id),
         nom: school.nom,
@@ -314,6 +356,16 @@ export class AdminService {
         typeEtablissement: school.typeEtablissement,
         elevesActifs,
         consentementsImageAccordes,
+        consentementsImageRefuses,
+        consentementsImageRetires,
+        consentementsImageNonRenseignes: Math.max(
+          0,
+          elevesActifs - consentementsImageRenseignes,
+        ),
+        tauxCompletudeConsentementImage:
+          elevesActifs > 0
+            ? Math.round((consentementsImageRenseignes / elevesActifs) * 100)
+            : 0,
         tauxConsentementImage:
           elevesActifs > 0
             ? Math.round((consentementsImageAccordes / elevesActifs) * 100)
@@ -331,6 +383,14 @@ export class AdminService {
       (sum, ecole) => sum + ecole.consentementsImageAccordes,
       0,
     );
+    const totalConsentementsRenseignes = ecoles.reduce(
+      (sum, ecole) =>
+        sum +
+        ecole.consentementsImageAccordes +
+        ecole.consentementsImageRefuses +
+        ecole.consentementsImageRetires,
+      0,
+    );
 
     return {
       synthese: {
@@ -339,6 +399,10 @@ export class AdminService {
         tauxConsentementImage:
           totalEleves > 0
             ? Math.round((totalConsentements / totalEleves) * 100)
+            : 0,
+        tauxCompletudeConsentementImage:
+          totalEleves > 0
+            ? Math.round((totalConsentementsRenseignes / totalEleves) * 100)
             : 0,
         dossiersPai: ecoles.reduce((sum, ecole) => sum + ecole.dossiersPai, 0),
         dossiersSante: ecoles.reduce(
@@ -367,21 +431,25 @@ export class AdminService {
         purgePai,
         'PAI_LAST_ANNUAL_PURGE_AT',
         'À exécuter',
+        370,
       ),
       isolationMultiTenant: this.operationStatus(
         isolationTenant,
         'TENANT_ISOLATION_LAST_TEST_AT',
         'À tester',
+        90,
       ),
       sauvegardes: this.operationStatus(
         backup,
         'BACKUP_LAST_SUCCESS_AT',
         'À connecter',
+        2,
       ),
       restauration: this.operationStatus(
         restore,
         'RESTORE_LAST_TEST_AT',
         'À tester',
+        90,
       ),
     };
   }
@@ -403,15 +471,22 @@ export class AdminService {
     } | null,
     envKey: string,
     missingLabel: string,
+    maxAgeDays: number,
   ) {
     const envDate = this.config.get<string>(envKey);
     const date = audit?.createdAt ?? (envDate ? new Date(envDate) : null);
     const isValidDate = date instanceof Date && !Number.isNaN(date.getTime());
+    const ageDays = isValidDate
+      ? Math.floor((Date.now() - date.getTime()) / DAY_MS)
+      : null;
+    const isFresh = ageDays !== null && ageDays <= maxAgeDays;
     return {
-      statut: isValidDate ? 'ok' : 'missing',
-      label: isValidDate ? 'OK' : missingLabel,
+      statut: isValidDate ? (isFresh ? 'ok' : 'stale') : 'missing',
+      label: isValidDate ? (isFresh ? 'OK' : 'À renouveler') : missingLabel,
       date: isValidDate ? date.toISOString() : null,
       source: audit ? audit.action : envDate ? envKey : null,
+      maxAgeDays,
+      ageDays,
       details:
         typeof audit?.metadata?.details === 'string'
           ? audit.metadata.details
