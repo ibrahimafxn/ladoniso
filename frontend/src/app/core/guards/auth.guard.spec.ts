@@ -36,4 +36,25 @@ describe('authGuard', () => {
     const result = TestBed.runInInjectionContext(() => authGuard(route, {} as never));
     expect(result).toEqual(router.createUrlTree(['/login', 'ecole-a']));
   });
+
+  /**
+   * Fidélisation des liens profonds : un parent qui ouvre une notification push
+   * hors session doit retrouver LA page visée après connexion, pas un tableau
+   * de bord générique.
+   */
+  it('conserve la cible demandée dans returnUrl', () => {
+    authService.isAuthenticated.mockReturnValue(false);
+    const route = {
+      paramMap: convertToParamMap({ schoolSlug: 'ecole-a' }),
+    } as unknown as ActivatedRouteSnapshot;
+    const state = { url: '/ecole-a/logiciel/messages/42' } as never;
+
+    const result = TestBed.runInInjectionContext(() => authGuard(route, state));
+
+    expect(result).toEqual(
+      router.createUrlTree(['/login', 'ecole-a'], {
+        queryParams: { returnUrl: '/ecole-a/logiciel/messages/42' },
+      }),
+    );
+  });
 });

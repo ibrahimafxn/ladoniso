@@ -3,10 +3,12 @@ import { PresencesService } from './presences.service';
 import { StatutPresence } from './presence.schema';
 import { Types } from 'mongoose';
 import { Role } from '../common/enums/roles.enum';
+import { NotificationBusinessEventType } from '../notifications/notification-rules.service';
 
 const ECOLE_ID = new Types.ObjectId().toString();
 const ELEVE_ID = new Types.ObjectId().toString();
 const USER_ID = new Types.ObjectId().toString();
+const PARENT_ID = new Types.ObjectId();
 
 /** Personnel école sans restriction de section. */
 const STAFF = { userId: USER_ID, roles: [Role.DIRECTEUR] };
@@ -76,6 +78,18 @@ function makeSectionAccess(overrides: Partial<Record<string, jest.Mock>> = {}) {
   };
 }
 
+function makeNotificationRules() {
+  return {
+    dispatch: jest.fn().mockResolvedValue({ requested: 1, created: 1 }),
+  };
+}
+
+function makeSmsService() {
+  return {
+    triggerAbsence: jest.fn().mockResolvedValue(undefined),
+  };
+}
+
 function makeService(
   presenceOverrides: Partial<Record<string, jest.Mock>> = {},
   eleveOverrides: Partial<Record<string, jest.Mock>> = {},
@@ -86,6 +100,8 @@ function makeService(
     makeUserModel() as never,
     makeEleveModel(eleveOverrides) as never,
     makeSectionAccess(sectionOverrides) as never,
+    makeNotificationRules() as never,
+    makeSmsService() as never,
   );
 }
 
@@ -128,6 +144,8 @@ describe('PresencesService', () => {
         makeUserModel() as never,
         eleveModel as never,
         sectionAccess as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
       );
       await service.findByClasseAndDate(
         ECOLE_ID,
@@ -151,6 +169,8 @@ describe('PresencesService', () => {
         makeUserModel() as never,
         makeEleveModel() as never,
         makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
       );
       await service.findByClasseAndDate(ECOLE_ID, '2026-03-21', USER_ID, [
         Role.DIRECTEUR,
@@ -197,6 +217,47 @@ describe('PresencesService', () => {
       expect(result.total).toBe(3);
     });
 
+    it('notifie les parents quand un élève est marqué présent', async () => {
+      const notificationRules = makeNotificationRules();
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        makeEleveModel({
+          find: findReturning([
+            {
+              _id: ELEVE_ID,
+              ecoleId: ECOLE_ID,
+              sectionId: null,
+              prenom: 'Aya',
+              nom: 'Kouamé',
+              parentIds: [PARENT_ID],
+            },
+          ]),
+        }) as never,
+        makeSectionAccess() as never,
+        notificationRules as never,
+        makeSmsService() as never,
+      );
+
+      await service.bulkUpsert(
+        {
+          ecoleId: ECOLE_ID,
+          date: '2026-03-21',
+          presences: [{ eleveId: ELEVE_ID, statut: StatutPresence.PRESENT }],
+        },
+        USER_ID,
+      );
+
+      expect(notificationRules.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventId: `presence:${ELEVE_ID}:2026-03-21:matin`,
+          type: NotificationBusinessEventType.PRESENCE_ENREGISTREE,
+          recipients: { parents: [PARENT_ID.toHexString()] },
+          ressourceId: ELEVE_ID,
+        }),
+      );
+    });
+
     it('passe saisiPar dans chaque opération', async () => {
       const presenceModel = makePresenceModel();
       const eleveModel = makeEleveModel({
@@ -209,6 +270,8 @@ describe('PresencesService', () => {
         makeUserModel() as never,
         eleveModel as never,
         makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
       );
       await service.bulkUpsert(
         {
@@ -240,6 +303,8 @@ describe('PresencesService', () => {
         makeUserModel() as never,
         eleveModel as never,
         makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
       );
       await expect(
         service.bulkUpsert(

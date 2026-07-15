@@ -3,11 +3,13 @@ import { PrioriteNotification, TypeNotification } from './notification.schema';
 import { NotificationsService } from './notifications.service';
 
 export enum NotificationBusinessEventType {
+  PRESENCE_ENREGISTREE = 'PRESENCE_ENREGISTREE',
   ABSENCE_ENREGISTREE = 'ABSENCE_ENREGISTREE',
   RETARD_ENREGISTRE = 'RETARD_ENREGISTRE',
   SORTIE_ENREGISTREE = 'SORTIE_ENREGISTREE',
   JUSTIFICATION_DEMANDEE = 'JUSTIFICATION_DEMANDEE',
   NOUVEAU_MESSAGE = 'NOUVEAU_MESSAGE',
+  EVENEMENT_AJOUTE = 'EVENEMENT_AJOUTE',
   JOURNAL_VIE_PUBLIE = 'JOURNAL_VIE_PUBLIE',
   DEVOIR_AJOUTE = 'DEVOIR_AJOUTE',
   NOUVEAU_ACQUIS = 'NOUVEAU_ACQUIS',
@@ -112,6 +114,16 @@ export class NotificationRulesService {
     const message = event.message?.trim();
 
     switch (event.type) {
+      case NotificationBusinessEventType.PRESENCE_ENREGISTREE:
+        return [
+          {
+            audience: 'parents',
+            type: TypeNotification.PRESENCE_ENREGISTREE,
+            priorite: PrioriteNotification.NORMALE,
+            titre: `Présence enregistrée — ${child}`,
+            corps: message ?? `${child} est bien présent à l'école.`,
+          },
+        ];
       case NotificationBusinessEventType.ABSENCE_ENREGISTREE:
         return [
           {
@@ -178,6 +190,16 @@ export class NotificationRulesService {
             priorite: PrioriteNotification.NORMALE,
             titre: 'Nouveau message',
             corps: message ?? 'Vous avez reçu un nouveau message.',
+          },
+        ];
+      case NotificationBusinessEventType.EVENEMENT_AJOUTE:
+        return [
+          {
+            audience: 'parents',
+            type: TypeNotification.EVENEMENT_AJOUTE,
+            priorite: PrioriteNotification.NORMALE,
+            titre: 'Nouvel événement agenda',
+            corps: message ?? 'Un nouvel événement est disponible dans l’agenda.',
           },
         ];
       case NotificationBusinessEventType.JOURNAL_VIE_PUBLIE:

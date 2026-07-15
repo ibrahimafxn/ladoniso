@@ -66,14 +66,18 @@ export class EmploiDuTempsController {
   @Patch(':id')
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
   @HttpCode(HttpStatus.OK)
-  update(@Param('id') id: string, @Body() dto: Partial<CreateCreneauDto>) {
-    return this.svc.update(id, dto);
+  update(
+    @Param('id') id: string,
+    @Body() dto: Partial<CreateCreneauDto>,
+    @CurrentEcole() ecoleId: string,
+  ) {
+    return this.svc.update(id, dto, ecoleId);
   }
 
   @Delete(':id')
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id') id: string) {
-    return this.svc.remove(id);
+  remove(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+    return this.svc.remove(id, ecoleId);
   }
 }

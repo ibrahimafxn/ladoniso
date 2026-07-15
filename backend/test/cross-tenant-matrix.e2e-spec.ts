@@ -61,11 +61,19 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
   const eleveA = new Types.ObjectId();
   const eleveB = new Types.ObjectId();
 
+  /** Directeur réel de l'école A — cible du test d'auto-élévation. */
+  const directeurA = new Types.ObjectId();
+
   const sectionA = new Types.ObjectId();
   const sectionB = new Types.ObjectId();
 
   const fraisA = new Types.ObjectId();
   const fraisB = new Types.ObjectId();
+
+  // Ressources de l'école B pour les routes indexées par id de ressource.
+  const animationB = new Types.ObjectId();
+  const creneauB = new Types.ObjectId();
+  const competenceB = new Types.ObjectId();
 
   // Pilotage territorial : superviseurs cloisonnés par circonscription.
   const supIeppA = new Types.ObjectId();
@@ -78,15 +86,18 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
 
   function tokenFor(
     roles: string[],
-    opts: { userId?: string; ecoleId?: string } = {},
+    opts: { userId?: string; ecoleId?: string; scopeRegion?: string } = {},
   ): string {
     return jwt.sign(
       {
         sub: opts.userId ?? new Types.ObjectId().toHexString(),
         email: 'test@doniso.ci',
+        // Revendication d'usage — la JwtStrategy n'accepte QUE `access`.
+        token_use: 'access',
         realm_access: { roles },
         mfa_verified: true,
         ecole_id: opts.ecoleId,
+        scope_region: opts.scopeRegion,
       },
       { secret: JWT_SECRET },
     );
@@ -108,6 +119,13 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     const { School } = require('./../src/schools/school.schema');
     const { User } = require('./../src/auth/user.schema');
     const { Role } = require('./../src/common/enums/roles.enum');
+    const { Animation } = require('./../src/animations/animation.schema');
+    const {
+      EmploiDuTemps,
+    } = require('./../src/emploi-du-temps/emploi-du-temps.schema');
+    const {
+      CompetenceRef,
+    } = require('./../src/referentiel/competence-ref.schema');
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -147,6 +165,15 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     );
     const userModel = moduleFixture.get<Model<unknown>>(
       getModelToken(User.name),
+    );
+    const animationModel = moduleFixture.get<Model<unknown>>(
+      getModelToken(Animation.name),
+    );
+    const creneauModel = moduleFixture.get<Model<unknown>>(
+      getModelToken(EmploiDuTemps.name),
+    );
+    const competenceModel = moduleFixture.get<Model<unknown>>(
+      getModelToken(CompetenceRef.name),
     );
 
     // ── Seed deux écoles ─────────────────────────────────────────────────
@@ -260,6 +287,62 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         statut: 'active',
         codeIepp: IEPP_A,
         regionDrena: REGION_A,
+        slug: 'epp-cocody-centre',
+      },
+      // Les deux tenants comme ÉTABLISSEMENTS, pour éprouver `GET /schools/:id`.
+      {
+        _id: ecoleA,
+        nom: 'École A',
+        ville: 'Abidjan',
+        typeEtablissement: 'maternelle',
+        adminEmail: 'a@doniso.ci',
+        statut: 'active',
+        slug: 'ecole-a',
+      },
+      {
+        _id: ecoleB,
+        nom: 'École B',
+        ville: 'Bouaké',
+        typeEtablissement: 'maternelle',
+        adminEmail: 'b@doniso.ci',
+        statut: 'active',
+        slug: 'ecole-b',
+      },
+    ]);
+
+    // ── Ressources de l'école B, indexées par leur PROPRE id ────────────────
+    // Ces routes (`/animations/:id`, `/emploi-du-temps/:id`, `/referentiel/:id`)
+    // ne portent aucun `ecoleId` : le TenantGuard n'a rien à comparer et les
+    // laissait passer. Il faut de VRAIES ressources semées côté B, sinon un 404
+    // « ressource inexistante » ferait passer le test sans rien prouver.
+    await animationModel.create([
+      {
+        _id: animationB,
+        ecoleId: ecoleB,
+        titre: 'Sortie au parc (École B)',
+        createdBy: new Types.ObjectId().toHexString(),
+      },
+    ]);
+    await creneauModel.create([
+      {
+        _id: creneauB,
+        ecoleId: ecoleB,
+        sectionId: sectionB,
+        jour: 0, // 0 = lundi
+        heureDebut: '08:00',
+        heureFin: '09:00',
+        matiere: 'Éveil',
+      },
+    ]);
+    await competenceModel.create([
+      {
+        _id: competenceB,
+        ecoleId: ecoleB,
+        niveau: 'PS',
+        domaine: 'Langage',
+        libelle: 'Compétence B',
+        ordre: 1,
+        photos: ['competences/b/photo.jpg'],
       },
     ]);
     await userModel.create([
@@ -276,6 +359,30 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         passwordHash: 'x',
         roles: [Role.SUPERVISEUR_DRENA],
         scopeRegion: REGION_A,
+      },
+      // Comptes parents réels : sans eux, une tentative d'administration
+      // cross-tenant renverrait 404 (compte inexistant) et masquerait le
+      // 403 que l'on veut précisément vérifier.
+      {
+        _id: parentA,
+        email: 'parent-a@doniso.ci',
+        passwordHash: 'x',
+        roles: [Role.PARENT],
+        ecoleId: ecoleA.toHexString(),
+      },
+      {
+        _id: parentB,
+        email: 'parent-b@doniso.ci',
+        passwordHash: 'x',
+        roles: [Role.PARENT],
+        ecoleId: ecoleB.toHexString(),
+      },
+      {
+        _id: directeurA,
+        email: 'directeur-a@doniso.ci',
+        passwordHash: 'x',
+        roles: [Role.DIRECTEUR],
+        ecoleId: ecoleA.toHexString(),
       },
     ]);
   }, 60_000);
@@ -440,6 +547,56 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
           // mais JAMAIS un 200 — l'accès à l'élève B doit être bloqué
           expect([400, 403, 404]).toContain(res.status);
           expect(res.status).not.toBe(200);
+        });
+    });
+
+    /**
+     * IDOR sur le statut de transaction : la route `retour` n'était bornée que
+     * par JwtAuthGuard. Tout utilisateur authentifié énumérait le statut d'une
+     * transaction d'autrui en devinant son `transaction_id`. La transaction est
+     * seedée `success` (non-`pending`) : la réponse est renvoyée sans appel
+     * réseau à CinetPay.
+     */
+    it("PARENT(A) ne peut PAS lire le statut d'une transaction de PARENT(B) (404)", async () => {
+      const {
+        PaiementCinetpay,
+      } = require('./../src/paiements-mobile/paiement-cinetpay.schema');
+      const cpModel = app.get<Model<unknown>>(
+        getModelToken(PaiementCinetpay.name),
+      );
+      const txIdB = 'TX-B-SECRET-001';
+      await cpModel.create({
+        ecoleId: ecoleB,
+        eleveId: eleveB,
+        parentId: parentB,
+        fraisIds: [fraisB],
+        montant: 15000,
+        transactionId: txIdB,
+        statut: 'success',
+        mode: 'sandbox',
+      });
+
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      await request(app.getHttpServer())
+        .get(`/api/v1/paiements-mobile/retour?transaction_id=${txIdB}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect(404);
+    });
+
+    it('PARENT(B) lit bien le statut de SA transaction (non-régression)', async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentB.toHexString(),
+        ecoleId: ecoleB.toHexString(),
+      });
+      await request(app.getHttpServer())
+        .get('/api/v1/paiements-mobile/retour?transaction_id=TX-B-SECRET-001')
+        .set('Authorization', `Bearer ${t}`)
+        .expect(200)
+        .expect((res) => {
+          expect(res.body.statut).toBe('success');
         });
     });
   });
@@ -676,4 +833,388 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
       expect(res.status).toBe(403);
     });
   });
+
+  // ─────────────────────────────────────────────────────────────────────────
+  //  ROUTES INDEXÉES PAR IDENTIFIANT DE RESSOURCE
+  //
+  //  Angle mort historique de cette matrice ET du TenantGuard : le guard ne
+  //  sait vérifier qu'un `ecoleId` explicitement présent dans la requête.
+  //  Sur `/eleves/:id/export` ou `/users/:userId`, la clé est l'identifiant
+  //  de la RESSOURCE : le guard n'a rien à comparer et laisse tout passer.
+  //  Le cloisonnement repose alors entièrement sur le service.
+  // ─────────────────────────────────────────────────────────────────────────
+  describe('Module Export (dossier PDF — données de santé déchiffrées)', () => {
+    it("PARENT(A) ne peut PAS exporter le dossier d'un élève de B (403)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveB.toHexString()}/export`)
+        .set('Authorization', `Bearer ${t}`);
+      expect(res.status).toBe(403);
+    });
+
+    it("DIRECTEUR(A) ne peut PAS exporter le dossier d'un élève de B (403)", async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveB.toHexString()}/export`)
+        .set('Authorization', `Bearer ${t}`);
+      expect(res.status).toBe(403);
+    });
+
+    it("PARENT(A) ne peut PAS exporter les acquis d'un élève de B (403)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveB.toHexString()}/export-acquis`)
+        .set('Authorization', `Bearer ${t}`);
+      expect(res.status).toBe(403);
+    });
+  });
+
+  describe('Module Famille (responsables légaux déchiffrés)', () => {
+    it("PARENT(A) ne peut PAS lire la famille d'un élève de B (403)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveB.toHexString()}/famille`)
+        .set('Authorization', `Bearer ${t}`);
+      expect(res.status).toBe(403);
+    });
+
+    it("PARENT(A) ne peut PAS lister les comptes parents d'un élève de B (403)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/eleves/${eleveB.toHexString()}/famille/parents`)
+        .set('Authorization', `Bearer ${t}`);
+      expect(res.status).toBe(403);
+    });
+
+    it("DIRECTEUR(A) ne peut PAS réécrire la famille d'un élève de B (403)", async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      const res = await request(app.getHttpServer())
+        .put(`/api/v1/eleves/${eleveB.toHexString()}/famille`)
+        .set('Authorization', `Bearer ${t}`)
+        .send({
+          responsablesLegaux: [
+            {
+              type: 'pere',
+              prenom: 'Pirate',
+              nom: 'Pirate',
+              autoriteParentale: true,
+            },
+          ],
+        });
+      expect(res.status).toBe(403);
+    });
+  });
+
+  describe('Administration de comptes — élévation de privilèges', () => {
+    it("DIRECTEUR(A) ne peut PAS s'attribuer SUPER_ADMIN (403)", async () => {
+      // Chaîne d'attaque complète : le directeur se PATCH lui-même en
+      // SUPER_ADMIN, se reconnecte, et le TenantGuard le laisse alors
+      // traverser TOUTES les écoles.
+      const t = tokenFor(['DIRECTEUR'], {
+        userId: directeurA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      const res = await request(app.getHttpServer())
+        .patch(`/api/v1/users/${directeurA.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .send({ roles: ['SUPER_ADMIN'] });
+      expect(res.status).toBe(403);
+    });
+
+    it("DIRECTEUR(A) ne peut PAS réinitialiser le mot de passe d'un compte de B (403)", async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      const res = await request(app.getHttpServer())
+        .patch(`/api/v1/users/${parentB.toHexString()}/reset-password`)
+        .set('Authorization', `Bearer ${t}`)
+        .send({ password: 'motdepasse123' });
+      expect(res.status).toBe(403);
+    });
+
+    it("DIRECTEUR(A) ne peut PAS supprimer un compte de l'école B (403)", async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      const res = await request(app.getHttpServer())
+        .delete(`/api/v1/users/${parentB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`);
+      expect(res.status).toBe(403);
+    });
+  });
+
+  /**
+   * Routes indexées par l'identifiant d'une RESSOURCE (et non par `ecoleId`).
+   *
+   * Le TenantGuard n'y voit aucune école à comparer : il est déclaré sur le
+   * contrôleur, il paraît protéger la route, mais il laisse tout passer. C'est
+   * l'angle mort qui avait ouvert les fuites sur `/export` et `/famille` — et
+   * que cette matrice ne couvrait pas, faute de cas sur ces routes.
+   */
+  describe('Routes indexées par id de ressource', () => {
+    it("PARENT(A) ne peut PAS lire une animation de l'école B (médias d'enfants)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      await request(app.getHttpServer())
+        .get(`/api/v1/animations/${animationB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => {
+          // 403 FRANC : la ressource existe bel et bien côté B (elle est semée).
+          // Tolérer un 404 laisserait passer le test si le seed échouait —
+          // il ne prouverait alors plus rien.
+          expect(res.status).toBe(403);
+        });
+    });
+
+    it("ENSEIGNANT(A) ne peut PAS modifier un créneau de l'école B", async () => {
+      const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .patch(`/api/v1/emploi-du-temps/${creneauB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .send({ matiere: 'PIRATÉ' })
+        .expect((res) => {
+          // 403 FRANC : la ressource existe bel et bien côté B (elle est semée).
+          // Tolérer un 404 laisserait passer le test si le seed échouait —
+          // il ne prouverait alors plus rien.
+          expect(res.status).toBe(403);
+        });
+    });
+
+    it("ENSEIGNANT(A) ne peut PAS supprimer un créneau de l'école B", async () => {
+      const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .delete(`/api/v1/emploi-du-temps/${creneauB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => {
+          // 403 FRANC : la ressource existe bel et bien côté B (elle est semée).
+          // Tolérer un 404 laisserait passer le test si le seed échouait —
+          // il ne prouverait alors plus rien.
+          expect(res.status).toBe(403);
+        });
+    });
+
+    it("ENSEIGNANT(A) ne peut PAS réécrire une compétence du référentiel de l'école B", async () => {
+      const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .put(`/api/v1/referentiel/${competenceB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .send({ libelle: 'PIRATÉ' })
+        .expect((res) => {
+          // 403 FRANC : la ressource existe bel et bien côté B (elle est semée).
+          // Tolérer un 404 laisserait passer le test si le seed échouait —
+          // il ne prouverait alors plus rien.
+          expect(res.status).toBe(403);
+        });
+    });
+
+    it("ENSEIGNANT(A) ne peut PAS supprimer une compétence de l'école B", async () => {
+      const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .delete(`/api/v1/referentiel/${competenceB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => {
+          // 403 FRANC : la ressource existe bel et bien côté B (elle est semée).
+          // Tolérer un 404 laisserait passer le test si le seed échouait —
+          // il ne prouverait alors plus rien.
+          expect(res.status).toBe(403);
+        });
+    });
+
+    /**
+     * `getPhotoUrl` signait le chemin MinIO reçu en query SANS consulter la
+     * compétence : n'importe quel compte authentifié obtenait une URL signée
+     * vers n'importe quel objet du bucket (photo d'élève, portfolio…).
+     */
+    it("PARENT(A) ne peut PAS faire signer un chemin MinIO arbitraire via /referentiel/:id/photo-url", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      await request(app.getHttpServer())
+        .get(`/api/v1/referentiel/${competenceB.toHexString()}/photo-url`)
+        .query({ path: 'competences/b/photo.jpg' })
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => {
+          // 403 FRANC : la ressource existe bel et bien côté B (elle est semée).
+          // Tolérer un 404 laisserait passer le test si le seed échouait —
+          // il ne prouverait alors plus rien.
+          expect(res.status).toBe(403);
+        });
+    });
+
+    it("DIRECTEUR(A) ne peut PAS lire le dossier de l'établissement B", async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/schools/${ecoleB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect((res) => {
+          // 403 FRANC : la ressource existe bel et bien côté B (elle est semée).
+          // Tolérer un 404 laisserait passer le test si le seed échouait —
+          // il ne prouverait alors plus rien.
+          expect(res.status).toBe(403);
+        });
+    });
+
+    it('DIRECTEUR(A) lit bien SON propre établissement (non-régression)', async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/schools/${ecoleA.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect(200)
+        .expect((res) => {
+          expect(res.body.nom).toBe('École A');
+        });
+    });
+  });
+
+  /**
+   * Routes clés par un identifiant de RESSOURCE (`:id`, `:parentId`, `:region`).
+   * Le TenantGuard n'y voit aucun `ecoleId` : il est déclaré sur le contrôleur,
+   * paraît protéger la route, mais n'a rien à comparer. Le cloisonnement
+   * incombe donc au service — et il manquait sur celles-ci.
+   */
+  describe('SEC — routes clés par un identifiant de ressource', () => {
+    const evenementB = new Types.ObjectId();
+
+    beforeAll(async () => {
+      const {
+        Evenement,
+        TypeEvenement,
+      } = require('./../src/agenda/evenement.schema');
+      const evModel = app.get<Model<unknown>>(getModelToken(Evenement.name));
+      await evModel.create({
+        _id: evenementB,
+        ecoleId: ecoleB,
+        titre: 'Réunion école B',
+        description: null,
+        dateDebut: new Date('2026-05-01T08:00:00Z'),
+        dateFin: new Date('2026-05-01T10:00:00Z'),
+        type: TypeEvenement.REUNION,
+        sectionId: null,
+        creePar: new Types.ObjectId(),
+        visibleParents: true,
+      });
+    });
+
+    // ── Agenda : « créateur OU directeur », sans contrôle d'école ────────────
+    it("DIRECTEUR(A) ne peut PAS modifier l'événement d'agenda de l'école B (403)", async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .put(`/api/v1/agenda/${evenementB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .send({ titre: 'Piraté depuis A' })
+        .expect(403);
+    });
+
+    it("DIRECTEUR(A) ne peut PAS supprimer l'événement d'agenda de l'école B (403)", async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .delete(`/api/v1/agenda/${evenementB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect(403);
+    });
+
+    // ── Upload photo élève : aucun contrôle de périmètre ─────────────────────
+    it("ENSEIGNANT(A) ne peut PAS écraser la photo d'un élève de l'école B (403)", async () => {
+      const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .post(`/api/v1/eleves/${eleveB.toHexString()}/photo`)
+        .set('Authorization', `Bearer ${t}`)
+        .attach('photo', Buffer.from('fake-jpeg'), {
+          filename: 'p.jpg',
+          contentType: 'image/jpeg',
+        })
+        .expect(403);
+    });
+
+    // ── Paiements mobiles : un DIRECTEUR était « privilégié » sans borne ─────
+    it("DIRECTEUR(A) ne voit PAS l'historique de paiement d'un parent de l'école B", async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/paiements-mobile/parent/${parentB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect(200)
+        .expect((res) => {
+          // Borné à l'école de l'appelant : aucune fuite financière.
+          expect(res.body).toEqual([]);
+        });
+    });
+
+    // ── Bâti scolaire : périmètre territorial non vérifié ────────────────────
+    it('SUPERVISEUR_DRENA(région A) ne peut PAS consulter le bâti de la région B (403)', async () => {
+      const t = tokenFor(['SUPERVISEUR_DRENA'], { scopeRegion: REGION_A });
+      await request(app.getHttpServer())
+        .get(`/api/v1/facilities/summary/drena/${encodeURIComponent(REGION_B)}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect(403);
+    });
+
+    it('SUPERVISEUR_DRENA(région A) consulte bien SA région (non-régression)', async () => {
+      const t = tokenFor(['SUPERVISEUR_DRENA'], { scopeRegion: REGION_A });
+      await request(app.getHttpServer())
+        .get(`/api/v1/facilities/summary/drena/${encodeURIComponent(REGION_A)}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect(200);
+    });
+  });
+
+
+  /**
+   * CONFUSION DE TYPE DE JETON.
+   *
+   * Le lien de partage d'album est un JWT signé avec le secret d'authentification
+   * de l'application — et il est PUBLIC par construction. Comme la stratégie ne
+   * vérifiait que la présence de `sub`, ce lien était accepté comme jeton d'accès :
+   * le coller dans un en-tête `Authorization: Bearer` ouvrait une session
+   * authentifiée sur toutes les routes protégées par le seul JwtAuthGuard.
+   */
+  describe('SEC — un lien de partage public ne vaut PAS jeton d’API', () => {
+    function lienPartage(): string {
+      return jwt.sign(
+        {
+          sub: ecoleA.toHexString(),
+          album: 'sortie-zoo',
+          type: 'galerie-partage',
+        },
+        { secret: JWT_SECRET },
+      );
+    }
+
+    it('le lien de partage est REFUSÉ comme jeton d’accès (401)', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/push/subscriptions/me')
+        .set('Authorization', `Bearer ${lienPartage()}`)
+        .expect(401);
+    });
+
+    it('un refresh token est REFUSÉ comme jeton d’accès (401)', async () => {
+      const refresh = jwt.sign(
+        { sub: directeurA.toHexString(), type: 'refresh', jti: 'x' },
+        { secret: JWT_SECRET },
+      );
+      await request(app.getHttpServer())
+        .get('/api/v1/push/subscriptions/me')
+        .set('Authorization', `Bearer ${refresh}`)
+        .expect(401);
+    });
+
+    it('un vrai jeton d’accès passe bien (non-régression)', async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get('/api/v1/push/subscriptions/me')
+        .set('Authorization', `Bearer ${t}`)
+        .expect(200);
+    });
+  });
+
 });

@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Param,
+  Request,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -17,6 +18,8 @@ import { Role } from '../common/enums/roles.enum';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { EleveAccessService } from '../eleves/eleve-access.service';
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 export const photoFileFilter = (
   _: unknown,
@@ -38,6 +41,7 @@ export class UploadController {
   constructor(
     private readonly uploadService: UploadService,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
+    private readonly eleveAccess: EleveAccessService,
   ) {}
 
   @Post(':id/photo')
@@ -51,8 +55,18 @@ export class UploadController {
   async uploadPhoto(
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
+    @Request() req: AuthRequest,
   ) {
     if (!file) throw new BadRequestException('Aucun fichier fourni');
+
+    // Route clé par `:id` : le TenantGuard n'y voit aucune école. Sans ce
+    // contrôle, un enseignant écrasait la photo de n'importe quel élève de
+    // n'importe quel établissement.
+    await this.eleveAccess.assertCanAccessEleve(
+      id,
+      { userId: req.user.userId, roles: req.user.roles ?? [] },
+      req.user.ecoleId,
+    );
 
     const eleve = await this.eleveModel.findById(id).exec();
     if (!eleve) throw new BadRequestException('Élève introuvable');

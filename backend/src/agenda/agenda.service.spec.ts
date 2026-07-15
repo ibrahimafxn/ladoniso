@@ -7,6 +7,9 @@ const ECOLE_ID = new Types.ObjectId();
 const USER_A = new Types.ObjectId(); // créateur
 const USER_B = new Types.ObjectId(); // autre utilisateur
 const EV_ID = new Types.ObjectId();
+const SECTION_ID = new Types.ObjectId();
+const PARENT_1 = new Types.ObjectId();
+const PARENT_2 = new Types.ObjectId();
 
 const STAFF = { userId: USER_A.toHexString(), roles: ['DIRECTEUR'] };
 const PARENT_USER = { userId: USER_B.toHexString(), roles: ['PARENT'] };
@@ -40,6 +43,27 @@ function makeUploadService() {
   };
 }
 
+function makeEleveModel(
+  eleves: Array<{
+    sectionId?: Types.ObjectId | null;
+    parentIds?: Types.ObjectId[];
+  }> = [],
+) {
+  return {
+    find: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(eleves),
+    }),
+  };
+}
+
+function makeNotificationRules() {
+  return {
+    dispatch: jest.fn().mockResolvedValue({ requested: 0, created: 0 }),
+  };
+}
+
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     find: jest.fn().mockReturnValue({
@@ -48,6 +72,7 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       exec: jest.fn().mockResolvedValue([]),
     }),
     findById: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(null),
     }),
@@ -66,8 +91,10 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 function makeService(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return new AgendaService(
     makeModel(overrides) as never,
+    makeEleveModel() as never,
     makeSectionAccess() as never,
     makeUploadService() as never,
+    makeNotificationRules() as never,
   );
 }
 
@@ -86,10 +113,13 @@ describe('AgendaService', () => {
 
     it('filtre visibleParents si pas staff', async () => {
       const model = makeModel();
+      const eleveModel = makeEleveModel([{ sectionId: SECTION_ID }]);
       const service = new AgendaService(
         model as never,
+        eleveModel as never,
         makeSectionAccess() as never,
         makeUploadService() as never,
+        makeNotificationRules() as never,
       );
       await service.findByEcole(
         ECOLE_ID.toHexString(),
@@ -97,16 +127,25 @@ describe('AgendaService', () => {
         undefined,
         PARENT_USER,
       );
-      const filter = model.find.mock.calls[0][0] as { visibleParents: boolean };
+      const filter = model.find.mock.calls[0][0] as {
+        visibleParents: boolean;
+        $or: unknown[];
+      };
       expect(filter.visibleParents).toBe(true);
+      expect(filter.$or).toEqual([
+        { sectionId: null },
+        { sectionId: { $in: [SECTION_ID] } },
+      ]);
     });
 
     it('inclut les événements staff pour le personnel école', async () => {
       const model = makeModel();
       const service = new AgendaService(
         model as never,
+        makeEleveModel() as never,
         makeSectionAccess() as never,
         makeUploadService() as never,
+        makeNotificationRules() as never,
       );
       await service.findByEcole(
         ECOLE_ID.toHexString(),
@@ -122,8 +161,10 @@ describe('AgendaService', () => {
       const model = makeModel();
       const service = new AgendaService(
         model as never,
+        makeEleveModel() as never,
         makeSectionAccess() as never,
         makeUploadService() as never,
+        makeNotificationRules() as never,
       );
       await service.findByEcole(
         ECOLE_ID.toHexString(),
@@ -150,6 +191,7 @@ describe('AgendaService', () => {
     it("retourne l'événement si existant", async () => {
       const service = makeService({
         findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue(baseEv),
         }),
@@ -161,6 +203,33 @@ describe('AgendaService', () => {
       );
       expect(result.titre).toBe('Réunion parents');
     });
+
+    it('refuse à un parent un événement de section hors de ses enfants', async () => {
+      const autreSectionId = new Types.ObjectId();
+      const service = new AgendaService(
+        makeModel({
+          findById: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest
+              .fn()
+              .mockResolvedValue({ ...baseEv, sectionId: autreSectionId }),
+          }),
+        }) as never,
+        makeEleveModel([{ sectionId: SECTION_ID }]) as never,
+        makeSectionAccess() as never,
+        makeUploadService() as never,
+        makeNotificationRules() as never,
+      );
+
+      await expect(
+        service.findById(
+          EV_ID.toHexString(),
+          ECOLE_ID.toHexString(),
+          PARENT_USER,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
   });
 
   describe('create', () => {
@@ -168,8 +237,10 @@ describe('AgendaService', () => {
       const model = makeModel();
       const service = new AgendaService(
         model as never,
+        makeEleveModel() as never,
         makeSectionAccess() as never,
         makeUploadService() as never,
+        makeNotificationRules() as never,
       );
       await service.create(
         {
@@ -188,25 +259,156 @@ describe('AgendaService', () => {
       expect(arg.titre).toBe('Sortie zoo');
       expect(arg.visibleParents).toBe(true);
     });
+
+    it('notifie les parents concernés quand l’événement est visible', async () => {
+      const model = makeModel();
+      const eleveModel = makeEleveModel([
+        { parentIds: [PARENT_1, PARENT_1] },
+        { parentIds: [PARENT_2] },
+      ]);
+      const notificationRules = makeNotificationRules();
+      const service = new AgendaService(
+        model as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeUploadService() as never,
+        notificationRules as never,
+      );
+
+      await service.create(
+        {
+          ecoleId: ECOLE_ID.toHexString(),
+          titre: 'Réunion familles',
+          dateDebut: '2026-05-10T08:00:00Z',
+          dateFin: '2026-05-10T10:00:00Z',
+          type: TypeEvenement.REUNION,
+        },
+        STAFF,
+      );
+
+      expect(notificationRules.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventId: `agenda:${EV_ID.toHexString()}`,
+          recipients: {
+            parents: [PARENT_1.toHexString(), PARENT_2.toHexString()],
+          },
+          ressourceId: EV_ID.toHexString(),
+        }),
+      );
+    });
+
+    it('ne notifie pas les parents quand l’événement est masqué aux parents', async () => {
+      const hiddenEv = { ...baseEv, visibleParents: false };
+      const model = makeModel({
+        create: jest.fn().mockResolvedValue(hiddenEv),
+      });
+      const notificationRules = makeNotificationRules();
+      const service = new AgendaService(
+        model as never,
+        makeEleveModel([{ parentIds: [PARENT_1] }]) as never,
+        makeSectionAccess() as never,
+        makeUploadService() as never,
+        notificationRules as never,
+      );
+
+      await service.create(
+        {
+          ecoleId: ECOLE_ID.toHexString(),
+          titre: 'Interne',
+          dateDebut: '2026-05-10T08:00:00Z',
+          dateFin: '2026-05-10T10:00:00Z',
+          type: TypeEvenement.REUNION,
+          visibleParents: false,
+        },
+        STAFF,
+      );
+
+      expect(notificationRules.dispatch).not.toHaveBeenCalled();
+    });
+
+    it('limite la notification aux parents de la section ciblée', async () => {
+      const sectionEv = { ...baseEv, sectionId: SECTION_ID };
+      const model = makeModel({
+        create: jest.fn().mockResolvedValue(sectionEv),
+      });
+      const eleveModel = makeEleveModel([{ parentIds: [PARENT_1] }]);
+      const notificationRules = makeNotificationRules();
+      const service = new AgendaService(
+        model as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeUploadService() as never,
+        notificationRules as never,
+      );
+
+      await service.create(
+        {
+          ecoleId: ECOLE_ID.toHexString(),
+          titre: 'Sortie section',
+          dateDebut: '2026-05-10T08:00:00Z',
+          dateFin: '2026-05-10T10:00:00Z',
+          type: TypeEvenement.SORTIE,
+          sectionId: SECTION_ID.toHexString(),
+        },
+        STAFF,
+      );
+
+      expect(eleveModel.find).toHaveBeenCalledWith(
+        expect.objectContaining({ sectionId: SECTION_ID }),
+      );
+      expect(notificationRules.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          recipients: { parents: [PARENT_1.toHexString()] },
+        }),
+      );
+    });
+
+    it('ne fait pas échouer la création si la notification échoue', async () => {
+      const notificationRules = {
+        dispatch: jest.fn().mockRejectedValue(new Error('push indisponible')),
+      };
+      const service = new AgendaService(
+        makeModel() as never,
+        makeEleveModel([{ parentIds: [PARENT_1] }]) as never,
+        makeSectionAccess() as never,
+        makeUploadService() as never,
+        notificationRules as never,
+      );
+
+      const result = await service.create(
+        {
+          ecoleId: ECOLE_ID.toHexString(),
+          titre: 'Réunion familles',
+          dateDebut: '2026-05-10T08:00:00Z',
+          dateFin: '2026-05-10T10:00:00Z',
+          type: TypeEvenement.REUNION,
+        },
+        STAFF,
+      );
+
+      expect(result.titre).toBe('Réunion parents');
+      expect(notificationRules.dispatch).toHaveBeenCalled();
+    });
   });
 
   describe('update', () => {
     it('lève NotFoundException si événement inexistant', async () => {
       const service = makeService();
       await expect(
-        service.update('nonexistent', {}, USER_A.toHexString(), false),
+        service.update('nonexistent', {}, USER_A.toHexString(), false, ECOLE_ID.toHexString()),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('lève ForbiddenException si ni créateur ni directeur', async () => {
       const service = makeService({
         findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue(baseEv),
         }),
       });
       await expect(
-        service.update(EV_ID.toHexString(), {}, USER_B.toHexString(), false),
+        service.update(EV_ID.toHexString(), {}, USER_B.toHexString(), false, ECOLE_ID.toHexString()),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -214,6 +416,7 @@ describe('AgendaService', () => {
       const updated = { ...baseEv, titre: 'Réunion modifiée' };
       const service = makeService({
         findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue(baseEv),
         }),
@@ -227,6 +430,7 @@ describe('AgendaService', () => {
         { titre: 'Réunion modifiée' },
         USER_B.toHexString(),
         true,
+        ECOLE_ID.toHexString(),
       );
       expect(result?.titre).toBe('Réunion modifiée');
     });
@@ -242,8 +446,10 @@ describe('AgendaService', () => {
       };
       const service = new AgendaService(
         makeModel() as never,
+        makeEleveModel() as never,
         makeSectionAccess() as never,
         uploadService as never,
+        makeNotificationRules() as never,
       );
 
       const result = await service.uploadCover(ECOLE_ID.toHexString(), STAFF, {
@@ -261,25 +467,27 @@ describe('AgendaService', () => {
     it('lève NotFoundException si événement inexistant', async () => {
       const service = makeService();
       await expect(
-        service.remove('nonexistent', USER_A.toHexString(), false),
+        service.remove('nonexistent', USER_A.toHexString(), false, ECOLE_ID.toHexString()),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('lève ForbiddenException si ni créateur ni directeur', async () => {
       const service = makeService({
         findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue(baseEv),
         }),
       });
       await expect(
-        service.remove(EV_ID.toHexString(), USER_B.toHexString(), false),
+        service.remove(EV_ID.toHexString(), USER_B.toHexString(), false, ECOLE_ID.toHexString()),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('supprime si créateur', async () => {
       const model = makeModel({
         findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue(baseEv),
         }),
@@ -289,16 +497,113 @@ describe('AgendaService', () => {
       });
       const service = new AgendaService(
         model as never,
+        makeEleveModel() as never,
         makeSectionAccess() as never,
         makeUploadService() as never,
+        makeNotificationRules() as never,
       );
       const result = await service.remove(
         EV_ID.toHexString(),
         USER_A.toHexString(),
         false,
+        ECOLE_ID.toHexString(),
       );
       expect(model.findByIdAndDelete).toHaveBeenCalled();
       expect(result.message).toBe('Événement supprimé');
     });
   });
+
+  /**
+   * DURCISSEMENT CROSS-TENANT.
+   *
+   * La route est clé par `:id` : le TenantGuard n'y voit aucune école et laisse
+   * tout passer. Le seul contrôle était « créateur OU directeur » — un DIRECTEUR
+   * arrivait donc avec `isDirecteur=true` sur l'agenda de N'IMPORTE QUEL
+   * établissement et pouvait le modifier ou le supprimer.
+   */
+  describe('cloisonnement multi-tenant (SEC)', () => {
+    const AUTRE_ECOLE = new Types.ObjectId();
+
+    function serviceAvecEvenementEcoleA() {
+      return makeService({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseEv), // événement de ECOLE_ID
+        }),
+        findByIdAndUpdate: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseEv),
+        }),
+        findByIdAndDelete: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(baseEv) }),
+      });
+    }
+
+    it("REFUSE qu'un directeur modifie l'événement d'une AUTRE école", async () => {
+      const service = serviceAvecEvenementEcoleA();
+      await expect(
+        service.update(
+          EV_ID.toHexString(),
+          { titre: 'Piraté' },
+          USER_B.toHexString(),
+          true, // directeur… mais de l'autre école
+          AUTRE_ECOLE.toHexString(),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it("REFUSE qu'un directeur supprime l'événement d'une AUTRE école", async () => {
+      const service = serviceAvecEvenementEcoleA();
+      await expect(
+        service.remove(
+          EV_ID.toHexString(),
+          USER_B.toHexString(),
+          true,
+          AUTRE_ECOLE.toHexString(),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('REFUSE (fail-closed) si le compte appelant n’a aucune école', async () => {
+      const service = serviceAvecEvenementEcoleA();
+      await expect(
+        service.remove(EV_ID.toHexString(), USER_A.toHexString(), true, ''),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('ne supprime RIEN quand le cloisonnement refuse', async () => {
+      const model = makeModel({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseEv),
+        }),
+        findByIdAndDelete: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(baseEv) }),
+      });
+      const service = new AgendaService(
+        model as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+        makeUploadService() as never,
+        makeNotificationRules() as never,
+      );
+
+      await expect(
+        service.remove(
+          EV_ID.toHexString(),
+          USER_A.toHexString(),
+          true,
+          AUTRE_ECOLE.toHexString(),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      // Le refus doit intervenir AVANT toute écriture.
+      expect(model.findByIdAndDelete).not.toHaveBeenCalled();
+    });
+  });
+
 });

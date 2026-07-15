@@ -184,4 +184,130 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
       }),
     ).rejects.toThrow(ForbiddenException);
   });
+
+  // ── Incarnation (SUPER_ADMIN → admin d'école) ────────────────────────────
+  describe('refresh en incarnation', () => {
+    const MAINTENANT = Math.floor(Date.now() / 1000);
+
+    /** Refresh token d'une session d'incarnation en cours. */
+    function tokenIncarnation(overrides: Record<string, unknown> = {}) {
+      return {
+        sub: 'admin-ecole-1',
+        type: 'refresh',
+        jti: 'jti-imp',
+        exp: MAINTENANT + 3600,
+        iat: MAINTENANT,
+        impersonated: true,
+        impersonation_session_id: 'session-imp-1',
+        impersonated_by_user_id: 'super-admin-9',
+        impersonated_by_email: 'sa@doniso.ci',
+        impersonation_started_at: MAINTENANT,
+        ...overrides,
+      };
+    }
+
+    /** L'incarné (admin école) puis l'incarnant (super-admin), dans cet ordre. */
+    function comptes(rolesIncarnant: string[]) {
+      userModel.findById
+        .mockResolvedValueOnce({
+          _id: { toString: () => 'admin-ecole-1' },
+          email: 'dir@ecole.ci',
+          roles: ['DIRECTEUR'],
+          ecoleId: 'ecole-1',
+          nom: 'Koné',
+          prenom: 'Awa',
+        })
+        .mockResolvedValueOnce({
+          _id: { toString: () => 'super-admin-9' },
+          email: 'sa@doniso.ci',
+          roles: rolesIncarnant,
+        });
+    }
+
+    it("réémet des tokens tant que l'incarnant est toujours SUPER_ADMIN", async () => {
+      jwtService.verify.mockReturnValue(tokenIncarnation());
+      comptes(['SUPER_ADMIN']);
+
+      const res = await svc.refresh({ refresh_token: 'imp' } as never);
+
+      expect(res.access_token).toBeDefined();
+      expect(res.expires_in).toBe(3600);
+    });
+
+    /**
+     * L'habilitation de l'incarnant n'était vérifiée qu'à l'ENTRÉE en
+     * incarnation : un super-admin rétrogradé ou parti gardait la main sur
+     * l'établissement aussi longtemps qu'il rafraîchissait.
+     */
+    it("REFUSE le refresh si l'incarnant n'est plus SUPER_ADMIN (rétrogradation)", async () => {
+      jwtService.verify.mockReturnValue(tokenIncarnation());
+      comptes(['ENSEIGNANT']); // rétrogradé depuis l'entrée en incarnation
+
+      await expect(svc.refresh({ refresh_token: 'imp' } as never)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
+
+    it("REFUSE le refresh si le compte de l'incarnant a disparu", async () => {
+      jwtService.verify.mockReturnValue(tokenIncarnation());
+      userModel.findById
+        .mockResolvedValueOnce({
+          _id: { toString: () => 'admin-ecole-1' },
+          email: 'dir@ecole.ci',
+          roles: ['DIRECTEUR'],
+          ecoleId: 'ecole-1',
+        })
+        .mockResolvedValueOnce(null); // compte supprimé
+
+      await expect(svc.refresh({ refresh_token: 'imp' } as never)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
+
+    /**
+     * Le token d'incarnation dure 1 h, mais chaque refresh en réémettait un
+     * autre d'1 h : le plafond était décoratif et une session de support pouvait
+     * courir indéfiniment.
+     */
+    it("REFUSE le refresh au-delà de la durée maximale de session (plus d'extension infinie)", async () => {
+      jwtService.verify.mockReturnValue(
+        tokenIncarnation({
+          impersonation_started_at: MAINTENANT - 9 * 60 * 60, // 9 h > plafond 8 h
+        }),
+      );
+      comptes(['SUPER_ADMIN']); // incarnant toujours habilité, mais session trop vieille
+
+      await expect(svc.refresh({ refresh_token: 'imp' } as never)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
+
+    it('conserve la date de début de session à travers la rotation', async () => {
+      const debut = MAINTENANT - 30 * 60;
+      jwtService.verify.mockReturnValue(
+        tokenIncarnation({ impersonation_started_at: debut }),
+      );
+      comptes(['SUPER_ADMIN']);
+
+      await svc.refresh({ refresh_token: 'imp' } as never);
+
+      // Si la rotation repartait de « maintenant », la borne de session ne
+      // serait jamais atteinte.
+      const payloads = jwtService.sign.mock.calls.map((c) => c[0] as Record<string, unknown>);
+      expect(payloads.every((p) => p['impersonation_started_at'] === debut)).toBe(true);
+    });
+
+    it("recharge impersonated_by_roles depuis la base (piste d'audit préservée)", async () => {
+      jwtService.verify.mockReturnValue(tokenIncarnation());
+      comptes(['SUPER_ADMIN']);
+
+      await svc.refresh({ refresh_token: 'imp' } as never);
+
+      // Le refresh token ne portait pas `impersonated_by_roles` : la rotation
+      // les perdait, et l'audit voyait une incarnation « sans rôles ».
+      const accessPayload = jwtService.sign.mock.calls[0][0] as Record<string, unknown>;
+      expect(accessPayload['impersonated_by_roles']).toEqual(['SUPER_ADMIN']);
+      expect(accessPayload['impersonated_by_user_id']).toBe('super-admin-9');
+    });
+  });
 });

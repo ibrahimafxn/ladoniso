@@ -61,6 +61,10 @@ describe('app routes access rules', () => {
       'partage-album/:token',
       'confidentialite',
       'reinscription/:slug/:parcours',
+      // Page 404 : délibérément publique. C'est l'atterrissage de toute URL
+      // erronée saisie hors session — la protéger par authGuard renverrait vers
+      // le portail de connexion, exactement ce qu'on veut éviter.
+      'introuvable',
       '**',
     ]);
 

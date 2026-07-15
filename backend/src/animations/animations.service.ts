@@ -12,6 +12,7 @@ import {
   AnimationMedia,
 } from './animation.schema';
 import { UploadService } from '../upload/upload.service';
+import { assertOwnedByEcole } from '../common/tenant-scope';
 
 @Injectable()
 export class AnimationsService {
@@ -34,7 +35,12 @@ export class AnimationsService {
     return Promise.all(docs.map((d) => this.toDto(d)));
   }
 
-  async findById(id: string) {
+  async findById(id: string, ecoleId: string) {
+    // Une animation porte des médias d'enfants. La route étant indexée par
+    // `:id`, le TenantGuard n'avait aucun `ecoleId` à comparer : n'importe quel
+    // parent pouvait lire l'animation d'une autre école.
+    await assertOwnedByEcole(this.model, id, ecoleId, 'Animation');
+
     const doc = await this.model.findById(id).lean().exec();
     if (!doc) throw new NotFoundException('Animation introuvable');
     return this.toDto(doc);

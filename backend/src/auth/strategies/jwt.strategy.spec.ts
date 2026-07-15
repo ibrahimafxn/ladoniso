@@ -25,6 +25,7 @@ describe('JwtStrategy', () => {
     it("retourne l'objet user si payload valide", async () => {
       const payload = {
         sub: 'user-id',
+        token_use: 'access',
         email: 'test@test.com',
         realm_access: { roles: ['DIRECTEUR'] },
         mfa_verified: true,
@@ -59,6 +60,7 @@ describe('JwtStrategy', () => {
     it('expose les périmètres IEPP/DRENA présents dans le JWT', async () => {
       const payload = {
         sub: 'user-drena',
+        token_use: 'access',
         email: 'dren@test.com',
         realm_access: { roles: ['SUPERVISEUR_DRENA'] },
         scope_region: 'Bouaké 1',
@@ -72,13 +74,15 @@ describe('JwtStrategy', () => {
     });
 
     it('retourne des rôles vides si realm_access absent', async () => {
-      const payload = { sub: 'uid', email: 'test@test.com' };
+      const payload = { sub: 'uid',
+        token_use: 'access', email: 'test@test.com' };
       const result = await strategy.validate(payload);
       expect(result.roles).toEqual([]);
     });
 
     it('retourne mfaVerified false si absent', async () => {
-      const payload = { sub: 'uid', email: 'test@test.com' };
+      const payload = { sub: 'uid',
+        token_use: 'access', email: 'test@test.com' };
       const result = await strategy.validate(payload);
       expect(result.mfaVerified).toBe(false);
     });
@@ -92,11 +96,78 @@ describe('JwtStrategy', () => {
     it('retourne mfaVerified true si présent dans le payload', async () => {
       const payload = {
         sub: 'uid',
+        token_use: 'access',
         email: 'test@test.com',
         mfa_verified: true,
       };
       const result = await strategy.validate(payload);
       expect(result.mfaVerified).toBe(true);
+    });
+  });
+
+  /**
+   * SEC — Révocation du token d'ACCÈS.
+   *
+   * Auparavant la stratégie faisait aveuglément confiance aux claims : aucun
+   * logout, aucune réinitialisation de mot de passe, aucune rétrogradation de
+   * rôle ni suppression de compte ne pouvait invalider un token d'accès en
+   * cours (la blocklist n'était consultée que sur /auth/refresh).
+   */
+  describe('révocation', () => {
+    it('REFUSE un token dont le JTI est blocklisté (déconnexion de cet appareil)', async () => {
+      mockBlocklist.isRevoked.mockResolvedValue(true);
+
+      await expect(
+        strategy.validate({
+          sub: 'uid',
+        token_use: 'access',
+          email: 'test@test.com',
+          jti: 'jti-revoque',
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      expect(mockBlocklist.isRevoked).toHaveBeenCalledWith('jti-revoque');
+    });
+
+    it('REFUSE un token émis AVANT une coupure globale du compte', async () => {
+      const cutoff = Date.now();
+      mockBlocklist.getUserRevocationCutoff.mockResolvedValue(cutoff);
+
+      // Token émis 60 s avant la coupure.
+      const iat = Math.floor((cutoff - 60_000) / 1000);
+
+      await expect(
+        strategy.validate({ sub: 'uid',
+        token_use: 'access', email: 'test@test.com', iat }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('ACCEPTE un token émis APRÈS la coupure (reconnexion légitime)', async () => {
+      const cutoff = Date.now();
+      mockBlocklist.getUserRevocationCutoff.mockResolvedValue(cutoff);
+
+      const iat = Math.floor((cutoff + 60_000) / 1000);
+
+      const result = await strategy.validate({
+        sub: 'uid',
+        token_use: 'access',
+        email: 'test@test.com',
+        iat,
+      });
+      expect(result.userId).toBe('uid');
+    });
+
+    it("expose le JTI et l'exp du token pour permettre au logout de le révoquer", async () => {
+      const result = await strategy.validate({
+        sub: 'uid',
+        token_use: 'access',
+        email: 'test@test.com',
+        jti: 'jti-courant',
+        exp: 1234,
+      });
+
+      expect(result.tokenJti).toBe('jti-courant');
+      expect(result.tokenExp).toBe(1234);
     });
   });
 });

@@ -11,6 +11,34 @@ function makeNotifications() {
 }
 
 describe('NotificationRulesService', () => {
+  it('notifie les parents pour une présence enregistrée', async () => {
+    const notifications = makeNotifications();
+    const service = new NotificationRulesService(notifications as never);
+
+    const result = await service.dispatch({
+      ecoleId: 'ecole-1',
+      eventId: 'presence-eleve-1-2026-07-11',
+      type: NotificationBusinessEventType.PRESENCE_ENREGISTREE,
+      recipients: { parents: ['parent-1'] },
+      subject: {
+        eleveId: 'eleve-1',
+        elevePrenom: 'Aya',
+        eleveNom: 'Kouamé',
+      },
+    });
+
+    expect(result).toEqual({ requested: 1, created: 1 });
+    expect(notifications.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        destinataireId: 'parent-1',
+        type: TypeNotification.PRESENCE_ENREGISTREE,
+        priorite: PrioriteNotification.NORMALE,
+        titre: 'Présence enregistrée — Aya Kouamé',
+        ressourceId: 'eleve-1',
+      }),
+    );
+  });
+
   it('notifie les parents pour une absence urgente avec déduplication par destinataire', async () => {
     const notifications = makeNotifications();
     const service = new NotificationRulesService(notifications as never);
@@ -128,5 +156,32 @@ describe('NotificationRulesService', () => {
     });
 
     expect(result).toEqual({ requested: 1, created: 0 });
+  });
+
+  it('notifie les parents pour un nouvel événement agenda', async () => {
+    const notifications = makeNotifications();
+    const service = new NotificationRulesService(notifications as never);
+
+    const result = await service.dispatch({
+      ecoleId: 'ecole-1',
+      eventId: 'agenda-evenement-1',
+      type: NotificationBusinessEventType.EVENEMENT_AJOUTE,
+      recipients: { parents: ['parent-1', 'parent-2'] },
+      ressourceId: 'evenement-1',
+      message: 'Nouvel événement : Réunion familles',
+    });
+
+    expect(result).toEqual({ requested: 2, created: 2 });
+    expect(notifications.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        destinataireId: 'parent-1',
+        type: TypeNotification.EVENEMENT_AJOUTE,
+        priorite: PrioriteNotification.NORMALE,
+        titre: 'Nouvel événement agenda',
+        corps: 'Nouvel événement : Réunion familles',
+        ressourceId: 'evenement-1',
+        dedupeKey: 'rule:EVENEMENT_AJOUTE:agenda-evenement-1:parents:parent-1',
+      }),
+    );
   });
 });

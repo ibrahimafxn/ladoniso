@@ -11,6 +11,7 @@ import { UpdateCompetenceRefDto } from './dto/update-competence-ref.dto';
 import { AcquisService } from '../acquis/acquis.service';
 import { ApplyReferentielDto } from './dto/apply-referentiel.dto';
 import { UploadService } from '../upload/upload.service';
+import { assertOwnedByEcole } from '../common/tenant-scope';
 import {
   School,
   SchoolDocument,
@@ -62,16 +63,24 @@ export class ReferentielService {
     });
   }
 
-  async update(id: string, dto: UpdateCompetenceRefDto) {
+  async update(id: string, dto: UpdateCompetenceRefDto, ecoleId: string) {
+    await assertOwnedByEcole(this.model, id, ecoleId, 'Compétence');
+
+    const patch: Record<string, unknown> = { ...dto };
+    // Une compétence ne migre pas d'école.
+    delete patch.ecoleId;
+
     const doc = await this.model
-      .findByIdAndUpdate(id, { $set: dto }, { returnDocument: 'after' })
+      .findByIdAndUpdate(id, { $set: patch }, { returnDocument: 'after' })
       .lean()
       .exec();
     if (!doc) throw new NotFoundException('Compétence introuvable');
     return doc;
   }
 
-  async remove(id: string) {
+  async remove(id: string, ecoleId: string) {
+    await assertOwnedByEcole(this.model, id, ecoleId, 'Compétence');
+
     const doc = await this.model.findById(id).lean().exec();
     if (!doc) throw new NotFoundException('Compétence introuvable');
 
@@ -1243,7 +1252,10 @@ export class ReferentielService {
     id: string,
     buffer: Buffer,
     mimeType: string,
+    ecoleId: string,
   ): Promise<string[]> {
+    await assertOwnedByEcole(this.model, id, ecoleId, 'Compétence');
+
     const doc = await this.model.findById(id).exec();
     if (!doc) throw new NotFoundException('Compétence introuvable');
     const ext = mimeType.split('/')[1] ?? 'jpg';
@@ -1254,16 +1266,49 @@ export class ReferentielService {
     return doc.photos;
   }
 
-  async removePhoto(id: string, minioPath: string): Promise<string[]> {
+  async removePhoto(
+    id: string,
+    minioPath: string,
+    ecoleId: string,
+  ): Promise<string[]> {
+    await assertOwnedByEcole(this.model, id, ecoleId, 'Compétence');
+
     const doc = await this.model.findById(id).exec();
     if (!doc) throw new NotFoundException('Compétence introuvable');
+
+    // `deletePhoto` était appelé AVANT toute vérification d'appartenance : le
+    // chemin venant de la query, on pouvait effacer n'importe quel objet du
+    // bucket (photo d'élève, portfolio…), y compris d'une autre école.
+    if (!(doc.photos ?? []).includes(minioPath)) {
+      throw new NotFoundException('Photo introuvable pour cette compétence');
+    }
+
     await this.uploadService.deletePhoto(minioPath);
     doc.photos = (doc.photos ?? []).filter((p) => p !== minioPath);
     await doc.save();
     return doc.photos;
   }
 
-  async getPhotoUrl(minioPath: string): Promise<string> {
+  async getPhotoUrl(
+    id: string,
+    minioPath: string,
+    ecoleId: string,
+  ): Promise<string> {
+    await assertOwnedByEcole(this.model, id, ecoleId, 'Compétence');
+
+    // Le chemin MinIO était signé TEL QUEL depuis la query, sans jamais
+    // consulter la compétence `:id` : n'importe quel compte authentifié
+    // obtenait une URL signée vers n'importe quel objet du bucket. On n'accepte
+    // donc que les chemins réellement rattachés à cette compétence.
+    const doc = await this.model
+      .findById(id)
+      .select('photos')
+      .lean()
+      .exec();
+    if (!doc?.photos?.includes(minioPath)) {
+      throw new NotFoundException('Photo introuvable pour cette compétence');
+    }
+
     return this.uploadService.getSignedUrl(minioPath);
   }
 

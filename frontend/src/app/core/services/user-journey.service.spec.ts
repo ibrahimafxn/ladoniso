@@ -80,6 +80,11 @@ describe('UserJourneyService', () => {
         '/file-dsar',
       ]),
     );
+    const abonnementLink = service
+      .menuGroupsFor(['DIRECTEUR'])
+      .flatMap((group) => group.links)
+      .find((link) => link.route === '/abonnement');
+    expect(abonnementLink).toMatchObject({ disabled: true });
   });
 
   it('priorise le parcours direction si un compte cumule direction et classe', () => {
@@ -112,5 +117,45 @@ describe('UserJourneyService', () => {
 
     const dtsiRoutes = service.soloLinksFor(['DTSI']).map((link) => link.route);
     expect(dtsiRoutes).toEqual(expect.arrayContaining(['/institutionnel', '/connecteur-sige']));
+  });
+});
+
+/**
+ * Atterrissage canonique DIRECT.
+ *
+ * `homeRouteFor` renvoie une route à plat (`/dashboard`). Naviguer dessus après
+ * connexion faisait passer chaque utilisateur par le filet `**`, qui la
+ * réécrivait en `/{slug}/logiciel/dashboard` : le « filet de compatibilité
+ * legacy » était en réalité le chemin nominal de toute navigation post-login.
+ */
+describe('UserJourneyService — canonicalHomeRouteFor', () => {
+  const service = new UserJourneyService();
+
+  it('préfixe la route école avec le slug de l’établissement', () => {
+    expect(
+      service.canonicalHomeRouteFor({ roles: ['DIRECTEUR'], ecoleSlug: 'ecole-a' }),
+    ).toBe('/ecole-a/logiciel/dashboard');
+  });
+
+  it('préfixe aussi le parent', () => {
+    expect(service.canonicalHomeRouteFor({ roles: ['PARENT'], ecoleSlug: 'ecole-a' })).toBe(
+      '/ecole-a/logiciel/parent/dashboard',
+    );
+  });
+
+  it('ne double PAS le préfixe du super-admin (/supervision est déjà son espace)', () => {
+    expect(service.canonicalHomeRouteFor({ roles: ['SUPER_ADMIN'] })).toBe('/supervision');
+  });
+
+  it('place un compte tutelle sous /ministere', () => {
+    expect(service.canonicalHomeRouteFor({ roles: ['SUPERVISEUR_MENA'] })).toBe(
+      '/ministere/pilotage-national',
+    );
+  });
+
+  it('retombe sur la route à plat si aucun espace canonique (slug absent)', () => {
+    expect(service.canonicalHomeRouteFor({ roles: ['DIRECTEUR'], ecoleSlug: null })).toBe(
+      '/dashboard',
+    );
   });
 });

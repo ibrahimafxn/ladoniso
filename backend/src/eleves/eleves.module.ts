@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ElevesService } from './eleves.service';
 import { EleveAccessService } from './eleve-access.service';
@@ -15,7 +15,7 @@ import { SectionsModule } from '../sections/sections.module';
       { name: Eleve.name, schema: EleveSchema },
       { name: Section.name, schema: SectionSchema },
     ]),
-    UploadModule,
+    forwardRef(() => UploadModule),
     SectionsModule,
   ],
   providers: [ElevesService, EleveAccessService, ElevesImportService],

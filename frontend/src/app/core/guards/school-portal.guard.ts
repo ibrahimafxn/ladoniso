@@ -1,0 +1,32 @@
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
+import { SchoolsApiService } from '../services/schools-api.service';
+
+/**
+ * Garde le portail de connexion d'établissement (`/login/:slug`).
+ *
+ * Le paramètre `:slug` acceptait N'IMPORTE QUELLE valeur : `/login/nimporte-quoi`
+ * affichait un « Portail école » complet (branding par défaut) pour un
+ * établissement inexistant. Pire, toute URL bidon sous un slug inventé
+ * (`/foo/logiciel/dashboard`) était déroutée par l'authGuard vers `/login/foo`
+ * et aboutissait au même écran : la page de connexion servait de fourre-tout à
+ * toutes les URL erronées.
+ *
+ * On n'affiche donc le portail que si le slug correspond à un établissement
+ * réel ; sinon c'est une URL erronée → page 404.
+ */
+export const schoolPortalGuard: CanActivateFn = (route) => {
+  const schools = inject(SchoolsApiService);
+  const router = inject(Router);
+
+  const slug = route.paramMap.get('slug');
+  if (!slug) return router.parseUrl('/introuvable');
+
+  return schools.getPublicLoginBrandingBySlug(slug).pipe(
+    map((branding) => (branding ? true : router.parseUrl('/introuvable'))),
+    // Slug inconnu → le backend répond 404 : on ne révèle pas davantage, on
+    // renvoie la même page « introuvable » que pour n'importe quelle typo.
+    catchError(() => of(router.parseUrl('/introuvable'))),
+  );
+};

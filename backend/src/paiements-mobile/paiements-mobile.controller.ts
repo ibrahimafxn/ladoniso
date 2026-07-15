@@ -57,8 +57,11 @@ export class PaiementsMobileController {
    */
   @Get('retour')
   @UseGuards(JwtAuthGuard)
-  verifierRetour(@Query('transaction_id') transactionId: string) {
-    return this.service.verifierAuRetour(transactionId);
+  verifierRetour(
+    @Query('transaction_id') transactionId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.service.verifierAuRetour(transactionId, req.user.userId);
   }
 
   /** Historique des transactions Mobile Money d'un parent. */
@@ -77,6 +80,8 @@ export class PaiementsMobileController {
     if (isParent && !isPrivilegie && req.user.userId !== parentId) {
       return [];
     }
-    return this.service.listForParent(parentId);
+    // Le service borne à l'école de l'appelant : un DIRECTEUR ne peut plus
+    // lire l'historique d'un parent d'un autre établissement.
+    return this.service.listForParent(parentId, req.user.ecoleId ?? '');
   }
 }
