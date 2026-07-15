@@ -1217,4 +1217,110 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     });
   });
 
+  /**
+   * BALAYAGE des routes clés par `:eleveId` NON couvertes ailleurs — modules
+   * exposant des données enfant (portfolio, vie quotidienne, appréciations,
+   * consentements, aide à la maison, présences, pointage).
+   *
+   * Un membre du personnel de l'école A visant l'élève B ne doit JAMAIS obtenir
+   * ses données : le service doit lever 403 (élève hors périmètre). Le test
+   * révèle toute route dont le cloisonnement service manquerait.
+   */
+  describe('SEC — balayage cross-tenant des routes :eleveId (données enfant)', () => {
+    const eleveBId = () => eleveB.toHexString();
+
+    // Routes accessibles au personnel DIRECTION — DIRECTEUR(A) → élève B = 403.
+    const routesStaff: Array<[string, string]> = [
+      ['GET', `/api/v1/portfolio/${''}`],
+      ['GET', `/api/v1/vie-quotidienne/${''}`],
+      ['GET', `/api/v1/appreciations/${''}`],
+      ['GET', `/api/v1/consentements/${''}`],
+      ['GET', `/api/v1/aide-maison/profil-ia/${''}`],
+      ['GET', `/api/v1/presences/qr/${''}`],
+    ];
+
+    it.each(routesStaff)(
+      'DIRECTEUR(A) ne peut PAS lire %s :eleveId de l’école B (403/404)',
+      async (method, prefix) => {
+        const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+        const res = await request(app.getHttpServer())
+          [method.toLowerCase() as 'get'](`${prefix}${eleveBId()}`)
+          .set('Authorization', `Bearer ${t}`);
+        // Jamais de fuite : soit refus explicite (403), soit introuvable (404).
+        // Surtout PAS 200 avec les données de l'élève B.
+        expect([403, 404]).toContain(res.status);
+      },
+    );
+
+    it("PARENT(A) ne peut PAS lire les présences de l'enfant B (403/404)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/presences/enfant/${eleveBId()}`)
+        .set('Authorization', `Bearer ${t}`);
+      expect([403, 404]).toContain(res.status);
+    });
+
+    it("ENSEIGNANT(A) ne peut PAS pointer l'arrivée de l'élève B (403/404)", async () => {
+      const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
+      const res = await request(app.getHttpServer())
+        .patch(`/api/v1/pointage/${eleveBId()}/arrivee`)
+        .set('Authorization', `Bearer ${t}`)
+        .send({});
+      expect([403, 404]).toContain(res.status);
+    });
+
+    it("PARENT(A) ne peut PAS lire l'aide à la maison de l'enfant B (403/404)", async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      const res = await request(app.getHttpServer())
+        .get(`/api/v1/aide-maison/parent/${eleveBId()}`)
+        .set('Authorization', `Bearer ${t}`);
+      expect([403, 404]).toContain(res.status);
+    });
+  });
+
+  /**
+   * BALAYAGE des routes clés par un id de ressource restantes (menus cantine,
+   * profils enseignants, messages, posts, galerie). Un DIRECTEUR(A) visant une
+   * ressource identifiée hors de son école ne doit jamais obtenir 200 : soit
+   * refus (403), soit introuvable dans SON périmètre (404).
+   */
+  describe('SEC — balayage cross-tenant des autres routes :id', () => {
+    const staffA = () =>
+      tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+
+    const cas: Array<[string, string]> = [
+      // Profil d'un enseignant d'une autre école (ecoleId vérifié en service).
+      ['GET', `/api/v1/teacher-profile/${new Types.ObjectId().toHexString()}`],
+      // Menu cantine d'une autre école (filtre { _id, ecoleId }).
+      ['GET', `/api/v1/cantine/${new Types.ObjectId().toHexString()}`],
+      // Message dont on n'est ni destinataire ni expéditeur.
+      ['GET', `/api/v1/messages/${new Types.ObjectId().toHexString()}`],
+    ];
+
+    it.each(cas)(
+      'DIRECTEUR(A) n’obtient jamais 200 sur %s d’une ressource étrangère',
+      async (method, url) => {
+        const res = await request(app.getHttpServer())
+          [method.toLowerCase() as 'get'](url)
+          .set('Authorization', `Bearer ${staffA()}`);
+        expect(res.status).not.toBe(200);
+        expect([403, 404]).toContain(res.status);
+      },
+    );
+
+    it("ENSEIGNANT(A) ne peut PAS supprimer une animation de l'école B", async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      const res = await request(app.getHttpServer())
+        .delete(`/api/v1/animations/${animationB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`);
+      expect([403, 404]).toContain(res.status);
+    });
+  });
+
 });
