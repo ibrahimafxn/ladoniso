@@ -1323,4 +1323,146 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     });
   });
 
+  /**
+   * COMPLÉTION — routes de MUTATION clés par un id de ressource.
+   *
+   * Deux niveaux de preuve :
+   *  - REJET ACTIF : sur une ressource réelle de l'école B (sectionB, fraisB),
+   *    l'action d'un DIRECTEUR(A) est refusée (403/404) — la barrière rejette
+   *    activement, elle ne passe pas « par chance ».
+   *  - NON-FUITE : sur les autres routes, une action avec un id étranger ne
+   *    réussit JAMAIS (aucun 2xx) : soit refus, soit ressource hors périmètre.
+   */
+  describe('SEC — complétion : mutations clés par id de ressource', () => {
+    const staffA = () =>
+      tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+
+    // Ressources de l'école B pour prouver la NON-ALTÉRATION cross-tenant des
+    // opérations idempotentes scopées (delete/mark-read qui renvoient 200 même
+    // sans correspondance).
+    const pointageBId = new Types.ObjectId();
+    const notifBId = new Types.ObjectId();
+    let pointageModel: Model<Record<string, unknown>>;
+    let notifModel: Model<Record<string, unknown>>;
+
+    beforeAll(async () => {
+      const { Pointage } = require('./../src/pointage/pointage.schema');
+      const {
+        Notification,
+        TypeNotification,
+      } = require('./../src/notifications/notification.schema');
+      pointageModel = app.get(getModelToken(Pointage.name));
+      notifModel = app.get(getModelToken(Notification.name));
+
+      await pointageModel.create({
+        _id: pointageBId,
+        ecoleId: ecoleB,
+        eleveId: eleveB,
+        date: '2026-05-04',
+        heureArrivee: '08:00',
+      });
+      await notifModel.create({
+        _id: notifBId,
+        ecoleId: ecoleB,
+        destinataireId: parentB,
+        type: TypeNotification.NOUVEAU_MESSAGE,
+        titre: 'Notif école B',
+        corps: 'Confidentiel B',
+        lue: false,
+        expireAt: new Date(Date.now() + 86400000),
+      });
+    });
+
+    // ── Rejet ACTIF sur ressources réelles de l'école B ─────────────────────
+    it("DIRECTEUR(A) ne peut PAS modifier la section B", async () => {
+      const res = await request(app.getHttpServer())
+        .put(`/api/v1/sections/${sectionB.toHexString()}`)
+        .set('Authorization', `Bearer ${staffA()}`)
+        .send({ nom: 'Piratée' });
+      expect([403, 404]).toContain(res.status);
+    });
+
+    it("ADMIN(A) ne peut PAS supprimer la section B", async () => {
+      const t = tokenFor(['ADMIN'], { ecoleId: ecoleA.toHexString() });
+      const res = await request(app.getHttpServer())
+        .delete(`/api/v1/sections/${sectionB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`);
+      expect([403, 404]).toContain(res.status);
+    });
+
+    it("DIRECTEUR(A) ne peut PAS supprimer les frais de l'école B", async () => {
+      const res = await request(app.getHttpServer())
+        .delete(`/api/v1/frais/${fraisB.toHexString()}`)
+        .set('Authorization', `Bearer ${staffA()}`);
+      expect([403, 404]).toContain(res.status);
+    });
+
+    // ── Non-fuite : aucune mutation ne réussit avec un id étranger ──────────
+    // Le `%s` du titre nomme la route « method PATH/:id » pour qu'un échec
+    // désigne précisément la route fautive.
+    const ID = ':id';
+    const mutations: Array<[string, string]> = [
+      ['delete', `/api/v1/posts-du-jour/${ID}`],
+      ['delete', `/api/v1/galerie/${ID}`],
+      ['delete', `/api/v1/portfolio/${ID}`],
+      ['patch', `/api/v1/portfolio/${ID}/validation`],
+      ['delete', `/api/v1/appreciations/${ID}`],
+      ['delete', `/api/v1/acquis/${ID}`],
+      ['put', `/api/v1/evaluations/${ID}`],
+      ['delete', `/api/v1/evaluations/${ID}`],
+      ['patch', `/api/v1/cantine/${ID}`],
+      ['delete', `/api/v1/cantine/${ID}`],
+      ['delete', `/api/v1/consentements/${ID}`],
+      ['delete', `/api/v1/teacher-profile/${ID}`],
+      ['patch', `/api/v1/messages/${ID}/lu`],
+      ['delete', `/api/v1/messages/${ID}`],
+      // notifications/:id/lue et pointage/:eleveId sont des opérations
+      // IDEMPOTENTES scopées par la requête (destinataireId / ecoleId de
+      // l'appelant) : un id étranger renvoie 200 mais NE TOUCHE RIEN. Le bon
+      // critère n'est pas le code retour mais l'effet de bord — testé plus bas
+      // par « la ressource B survit intacte ».
+      ['put', `/api/v1/presences/${ID}`],
+      ['patch', `/api/v2/carnet-numerique/observations/${ID}/validation`],
+      ['delete', `/api/v2/carnet-numerique/observations/${ID}`],
+      ['post', `/api/v1/aide-maison/recommandations/${ID}/validate`],
+    ];
+
+    it.each(mutations)(
+      'DIRECTEUR(A) : %s %s sur un id étranger ne réussit JAMAIS (aucun 2xx)',
+      async (method, template) => {
+        const url = template.replace(ID, new Types.ObjectId().toHexString());
+        const res = await request(app.getHttpServer())
+          [method as 'delete'](url)
+          .set('Authorization', `Bearer ${staffA()}`)
+          .send({});
+        // Toute réponse < 400 signifierait une mutation cross-tenant réussie.
+        expect(res.status).toBeGreaterThanOrEqual(400);
+      },
+    );
+
+    // ── Effet de bord : les opérations idempotentes n'altèrent PAS l'école B ─
+    it("DIRECTEUR(A) tentant de reset le pointage de l'élève B ne supprime RIEN de B", async () => {
+      await request(app.getHttpServer())
+        .delete(`/api/v1/pointage/${eleveB.toHexString()}`)
+        .query({ date: '2026-05-04' })
+        .set('Authorization', `Bearer ${staffA()}`);
+
+      // La suppression est scopée { ecoleId: A } : le pointage de B survit.
+      const survivant = await pointageModel.findById(pointageBId).lean().exec();
+      expect(survivant).not.toBeNull();
+    });
+
+    it("DIRECTEUR(A) marquant lue une notification de B ne la modifie PAS", async () => {
+      await request(app.getHttpServer())
+        .patch(`/api/v1/notifications/${notifBId.toHexString()}/lue`)
+        .set('Authorization', `Bearer ${staffA()}`)
+        .send({});
+
+      // markAsRead est scopé { destinataireId: appelant } : la notif de B
+      // reste non lue.
+      const notif = await notifModel.findById(notifBId).lean().exec();
+      expect((notif as { lue?: boolean } | null)?.lue).toBe(false);
+    });
+  });
+
 });
