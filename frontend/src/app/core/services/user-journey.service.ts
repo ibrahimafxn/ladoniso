@@ -9,6 +9,7 @@ export interface JourneyNavLink {
   labelKey?: string;
   label?: string;
   badge?: JourneyBadgeKind;
+  disabled?: boolean;
 }
 
 export interface JourneyNavGroup {
@@ -68,6 +69,28 @@ export const INSTITUTION_ROLES: Role[] = [
   ...DIRECTION_CENTRALE_ROLES,
 ];
 
+/** Contexte minimal nécessaire pour situer un utilisateur dans un espace. */
+export interface JourneyUser {
+  roles: readonly Role[];
+  ecoleSlug?: string | null;
+}
+
+/**
+ * Préfixe canonique de l'espace d'un utilisateur :
+ *   SUPER_ADMIN            → /supervision
+ *   Comptes ministère/DREN → /ministere
+ *   Comptes école          → /{slug}/logiciel
+ *
+ * Défini ici (et non dans le garde de redirection) pour rester la source
+ * unique consommée à la fois par les gardes, le login et la page 404.
+ */
+export function canonicalPrefixFor(user: JourneyUser): string | null {
+  if (user.roles.includes('SUPER_ADMIN')) return '/supervision';
+  if (INSTITUTION_ROLES.some((role) => user.roles.includes(role))) return '/ministere';
+  if (user.ecoleSlug) return `/${user.ecoleSlug}/logiciel`;
+  return null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class UserJourneyService {
   homeRouteFor(roles: readonly Role[]): string {
@@ -80,6 +103,29 @@ export class UserJourneyService {
     if (this.hasAny(roles, ['ENSEIGNANT', 'ATSEM'])) return '/tableau-de-bord-enseignant';
     if (this.has(roles, 'PARENT')) return '/parent/dashboard';
     return '/login';
+  }
+
+  /**
+   * Atterrissage canonique — DIRECTEMENT préfixé.
+   *
+   * `homeRouteFor` renvoie une route à plat (`/dashboard`). Naviguer dessus
+   * après connexion faisait passer CHAQUE utilisateur par le filet `**`, qui
+   * la réécrivait en `/{slug}/logiciel/dashboard` : le « filet de
+   * compatibilité legacy » était en réalité le chemin nominal de toute
+   * navigation post-login, avec un aller-retour de routage à chaque fois.
+   * On vise désormais l'URL finale du premier coup.
+   */
+  canonicalHomeRouteFor(user: JourneyUser): string {
+    const home = this.homeRouteFor(user.roles);
+    if (home === '/login') return '/login';
+
+    const prefix = canonicalPrefixFor(user);
+    if (!prefix) return home;
+
+    // Le SUPER_ADMIN atterrit sur `/supervision`, qui EST déjà son préfixe.
+    if (home === prefix || home.startsWith(`${prefix}/`)) return home;
+
+    return `${prefix}${home}`;
   }
 
   soloLinksFor(roles: readonly Role[]): JourneyNavLink[] {
@@ -333,7 +379,7 @@ export class UserJourneyService {
         icon: '💰',
         links: [
           { route: '/frais', icon: '💰', labelKey: 'menu.fraisScolaires' },
-          { route: '/abonnement', icon: '📦', labelKey: 'menu.abonnement' },
+          { route: '/abonnement', icon: '📦', labelKey: 'menu.abonnement', disabled: true },
         ],
       },
       {

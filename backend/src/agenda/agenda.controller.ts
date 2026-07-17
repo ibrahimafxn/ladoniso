@@ -123,7 +123,13 @@ export class AgendaController {
     @Request() req: AuthRequest,
   ) {
     const isDirecteur = req.user.roles?.includes(Role.DIRECTEUR) ?? false;
-    return this.agendaService.update(id, dto, req.user.userId, isDirecteur);
+    return this.agendaService.update(
+      id,
+      dto,
+      req.user.userId,
+      isDirecteur,
+      req.user.ecoleId ?? '',
+    );
   }
 
   /** DELETE /:id */
@@ -135,6 +141,11 @@ export class AgendaController {
     @Request() req: AuthRequest,
   ) {
     const isDirecteur = req.user.roles?.includes(Role.DIRECTEUR) ?? false;
-    return this.agendaService.remove(id, req.user.userId, isDirecteur);
+    return this.agendaService.remove(
+      id,
+      req.user.userId,
+      isDirecteur,
+      req.user.ecoleId ?? '',
+    );
   }
 }

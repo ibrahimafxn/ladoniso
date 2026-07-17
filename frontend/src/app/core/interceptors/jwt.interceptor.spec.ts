@@ -135,4 +135,55 @@ describe('jwtInterceptor', () => {
     const logoutReq = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
     logoutReq.flush({});
   });
+
+  /**
+   * SEC/UX — Déconnexions intempestives.
+   *
+   * Le backend fait TOURNER le refresh token et blocklist l'ancien JTI dès le
+   * premier appel. Sans mutualisation, N requêtes parallèles expirant ensemble
+   * (le cas nominal au retour sur l'app) déclenchaient N appels /auth/refresh
+   * avec le MÊME token : le premier passait, les suivants recevaient
+   * « Refresh token révoqué » et déconnectaient un utilisateur dont la session
+   * était pourtant saine.
+   */
+  it('ne déclenche QU’UN SEUL refresh pour plusieurs 401 concurrents', () => {
+    tokenStorage.setTokens(MOCK_JWT, 'ref');
+
+    // Trois requêtes partent en parallèle, comme au chargement d'un tableau de bord.
+    http.get('/api/v1/eleves').subscribe();
+    http.get('/api/v1/sections').subscribe();
+    http.get('/api/v1/messages').subscribe();
+
+    // Toutes expirent en même temps.
+    httpMock.expectOne('/api/v1/eleves').flush('Unauthorized', {
+      status: 401,
+      statusText: 'Unauthorized',
+    });
+    httpMock.expectOne('/api/v1/sections').flush('Unauthorized', {
+      status: 401,
+      statusText: 'Unauthorized',
+    });
+    httpMock.expectOne('/api/v1/messages').flush('Unauthorized', {
+      status: 401,
+      statusText: 'Unauthorized',
+    });
+
+    // UN SEUL appel de refresh doit être parti (et non trois).
+    const refreshReqs = httpMock.match((r) => r.url.includes('/auth/refresh'));
+    expect(refreshReqs.length).toBe(1);
+
+    refreshReqs[0].flush({
+      access_token: MOCK_JWT,
+      refresh_token: 'new-ref',
+      expires_in: 900,
+    });
+
+    // Les trois requêtes sont rejouées avec le nouveau token — personne n'est
+    // déconnecté, et aucun appel /auth/logout n'est parti.
+    httpMock.expectOne('/api/v1/eleves').flush([]);
+    httpMock.expectOne('/api/v1/sections').flush([]);
+    httpMock.expectOne('/api/v1/messages').flush([]);
+
+    httpMock.expectNone((r) => r.url.includes('/auth/logout'));
+  });
 });

@@ -29,7 +29,9 @@ describe('redirectIfAuthenticatedGuard', () => {
     const result = TestBed.runInInjectionContext(() =>
       redirectIfAuthenticatedGuard({} as never, {} as never),
     );
-    expect(result).toEqual(router.createUrlTree(['/dashboard']));
+    // URL canonique DIRECTE : auparavant le garde renvoyait `/dashboard` (route
+    // à plat), qui devait ensuite être réécrite par le filet `**`.
+    expect(result).toEqual(router.parseUrl('/ecole-demo/logiciel/dashboard'));
   });
 
   it('redirige un compte école sans slug vers /profil pour éviter une boucle login ↔ route plate', () => {

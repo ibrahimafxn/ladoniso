@@ -27,9 +27,16 @@ export const redirectIfAuthenticatedGuard: CanActivateFn = () => {
   const target = journey.homeRouteFor(user?.roles ?? []);
   const schoolLandingRoutes = ['/dashboard', '/tableau-de-bord-enseignant', '/parent/dashboard'];
 
+  // Compte école sans slug résolu : aucun espace canonique où l'envoyer.
   if (user?.ecoleId && !user.ecoleSlug && schoolLandingRoutes.includes(target)) {
     return router.createUrlTree(['/profil']);
   }
 
-  return router.createUrlTree([target === '/login' ? '/profil' : target]);
+  if (!user || target === '/login') {
+    return router.createUrlTree(['/profil']);
+  }
+
+  // URL canonique directe : `homeRouteFor` seul renverrait une route à plat,
+  // qui repasserait par le filet `**` pour être préfixée.
+  return router.parseUrl(journey.canonicalHomeRouteFor(user));
 };

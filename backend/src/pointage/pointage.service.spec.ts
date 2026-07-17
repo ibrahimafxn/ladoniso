@@ -6,14 +6,25 @@ const ECOLE_ID = new Types.ObjectId().toHexString();
 const SECTION_ID = new Types.ObjectId().toHexString();
 const ELEVE_OID = new Types.ObjectId();
 const ELEVE_ID = ELEVE_OID.toHexString();
+const PARENT_ID = new Types.ObjectId();
 
 function leanExec(value: unknown) {
   return { lean: () => ({ exec: () => Promise.resolve(value) }) };
 }
 
+function makeNotificationRules() {
+  return {
+    dispatch: jest.fn().mockResolvedValue({ requested: 1, created: 1 }),
+  };
+}
+
 describe('PointageService.getBySection', () => {
   it('retourne [] si le périmètre de sections autorisées est vide', async () => {
-    const svc = new PointageService({} as never, {} as never);
+    const svc = new PointageService(
+      {} as never,
+      {} as never,
+      makeNotificationRules() as never,
+    );
     expect(await svc.getBySection(ECOLE_ID, undefined, '2026-06-03', [])).toEqual([]);
   });
 
@@ -46,6 +57,7 @@ describe('PointageService.getBySection', () => {
     const svc = new PointageService(
       pointageModel as never,
       eleveModel as never,
+      makeNotificationRules() as never,
     );
 
     const res = await svc.getBySection(ECOLE_ID, SECTION_ID, '2026-06-03');
@@ -62,7 +74,11 @@ describe('PointageService.getBySection', () => {
       find: jest.fn().mockReturnValue({ sort: () => leanExec([]) }),
     };
     const pointageModel = { find: jest.fn().mockReturnValue(leanExec([])) };
-    const svc = new PointageService(pointageModel as never, eleveModel as never);
+    const svc = new PointageService(
+      pointageModel as never,
+      eleveModel as never,
+      makeNotificationRules() as never,
+    );
 
     await svc.getBySection(ECOLE_ID, undefined, '2026-06-03', null);
 
@@ -76,7 +92,11 @@ describe('PointageService.getBySection', () => {
 describe('PointageService.pointerArrivee / pointerDepart', () => {
   it('lève NotFound si élève introuvable', async () => {
     const eleveModel = { findOne: jest.fn().mockReturnValue(leanExec(null)) };
-    const svc = new PointageService({} as never, eleveModel as never);
+    const svc = new PointageService(
+      {} as never,
+      eleveModel as never,
+      makeNotificationRules() as never,
+    );
     await expect(
       svc.pointerArrivee(ECOLE_ID, ELEVE_ID, '2026-06-03'),
     ).rejects.toBeInstanceOf(NotFoundException);
@@ -86,16 +106,28 @@ describe('PointageService.pointerArrivee / pointerDepart', () => {
     const eleveModel = {
       findOne: jest
         .fn()
-        .mockReturnValue(leanExec({ sectionId: new Types.ObjectId() })),
+        .mockReturnValue(
+          leanExec({
+            _id: ELEVE_OID,
+            prenom: 'Aya',
+            nom: 'Kouamé',
+            sectionId: new Types.ObjectId(),
+            parentIds: [PARENT_ID],
+          }),
+        ),
     };
+    const notificationRules = makeNotificationRules();
     const pointageModel = {
       findOneAndUpdate: jest
         .fn()
-        .mockReturnValue({ exec: () => Promise.resolve({ ok: 1 }) }),
+        .mockReturnValue({
+          exec: () => Promise.resolve({ ok: 1, heureArrivee: '08:05' }),
+        }),
     };
     const svc = new PointageService(
       pointageModel as never,
       eleveModel as never,
+      notificationRules as never,
     );
 
     await svc.pointerArrivee(ECOLE_ID, ELEVE_ID, '2026-06-03');
@@ -107,25 +139,51 @@ describe('PointageService.pointerArrivee / pointerDepart', () => {
     const [, update, opts] = pointageModel.findOneAndUpdate.mock.calls[0];
     expect(update.$set.heureArrivee).toMatch(/^\d{2}:\d{2}$/);
     expect(opts).toMatchObject({ upsert: true, returnDocument: 'after' });
+    expect(notificationRules.dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventId: `pointage:arrivee:${ELEVE_ID}:2026-06-03`,
+        recipients: { parents: [PARENT_ID.toHexString()] },
+        ressourceId: ELEVE_ID,
+      }),
+    );
   });
 
   it("upsert l'heure de départ", async () => {
     const eleveModel = {
-      findOne: jest.fn().mockReturnValue(leanExec({ sectionId: null })),
+      findOne: jest.fn().mockReturnValue(
+        leanExec({
+          _id: ELEVE_OID,
+          prenom: 'Aya',
+          nom: 'Kouamé',
+          sectionId: null,
+          parentIds: [PARENT_ID],
+        }),
+      ),
     };
+    const notificationRules = makeNotificationRules();
     const pointageModel = {
       findOneAndUpdate: jest
         .fn()
-        .mockReturnValue({ exec: () => Promise.resolve({ ok: 1 }) }),
+        .mockReturnValue({
+          exec: () => Promise.resolve({ ok: 1, heureDepart: '16:05' }),
+        }),
     };
     const svc = new PointageService(
       pointageModel as never,
       eleveModel as never,
+      notificationRules as never,
     );
 
     await svc.pointerDepart(ECOLE_ID, ELEVE_ID, '2026-06-03');
     const [, update] = pointageModel.findOneAndUpdate.mock.calls[0];
     expect(update.$set.heureDepart).toMatch(/^\d{2}:\d{2}$/);
+    expect(notificationRules.dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventId: `pointage:depart:${ELEVE_ID}:2026-06-03`,
+        recipients: { parents: [PARENT_ID.toHexString()] },
+        ressourceId: ELEVE_ID,
+      }),
+    );
   });
 });
 
@@ -140,6 +198,7 @@ describe('PointageService.getHistorique', () => {
     const svc = new PointageService(
       pointageModelWith([]) as never,
       {} as never,
+      makeNotificationRules() as never,
     );
     expect(
       await svc.getHistorique(ECOLE_ID, '2026-06-01', '2026-06-30', []),
@@ -161,6 +220,7 @@ describe('PointageService.getHistorique', () => {
     const svc = new PointageService(
       pointageModel as never,
       eleveModel as never,
+      makeNotificationRules() as never,
     );
 
     const res = await svc.getHistorique(
@@ -185,6 +245,7 @@ describe('PointageService.getHistorique', () => {
     const svc = new PointageService(
       pointageModel as never,
       eleveModel as never,
+      makeNotificationRules() as never,
     );
 
     await svc.getHistorique(ECOLE_ID, '2026-06-01', '2026-06-30', [SECTION_ID]);
@@ -202,7 +263,11 @@ describe('PointageService.resetPointage', () => {
         .fn()
         .mockReturnValue({ exec: () => Promise.resolve({ deletedCount: 1 }) }),
     };
-    const svc = new PointageService(pointageModel as never, {} as never);
+    const svc = new PointageService(
+      pointageModel as never,
+      {} as never,
+      makeNotificationRules() as never,
+    );
     expect(await svc.resetPointage(ECOLE_ID, ELEVE_ID, '2026-06-03')).toEqual({
       reset: true,
     });

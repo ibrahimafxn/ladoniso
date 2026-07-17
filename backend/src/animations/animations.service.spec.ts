@@ -14,6 +14,7 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       exec: jest.fn().mockResolvedValue([]),
     }),
     findById: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(null),
     }),
@@ -75,9 +76,42 @@ describe('AnimationsService', () => {
 
   it('lève NotFoundException si l’animation est introuvable', async () => {
     const service = new AnimationsService(makeModel(), makeUpload());
-    await expect(service.findById('missing')).rejects.toThrow(
+    await expect(service.findById('missing', ECOLE_ID)).rejects.toThrow(
       NotFoundException,
     );
+  });
+
+  /**
+   * `GET /animations/:id` est indexé par l'id de l'animation : le TenantGuard
+   * n'y voit aucun `ecoleId` et laissait passer. Une animation portant des
+   * médias d'enfants, n'importe quel parent pouvait lire celle d'une autre
+   * école.
+   */
+  it("REFUSE la lecture d'une animation d'une AUTRE école", async () => {
+    const autreEcole = new Types.ObjectId().toString();
+    const animationId = new Types.ObjectId().toString();
+    const model = makeModel({
+      findById: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({
+          _id: new Types.ObjectId(animationId),
+          ecoleId: new Types.ObjectId(autreEcole),
+        }),
+      }),
+    });
+    const service = new AnimationsService(model, makeUpload());
+
+    await expect(service.findById(animationId, ECOLE_ID)).rejects.toThrow(
+      ForbiddenException,
+    );
+  });
+
+  it('refuse la lecture si le compte n’a aucune école (fail-closed)', async () => {
+    const service = new AnimationsService(makeModel(), makeUpload());
+    await expect(
+      service.findById(new Types.ObjectId().toString(), ''),
+    ).rejects.toThrow(ForbiddenException);
   });
 
   it('crée une animation avec photo et vidéo', async () => {

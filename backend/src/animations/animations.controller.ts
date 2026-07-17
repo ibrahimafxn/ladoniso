@@ -41,8 +41,8 @@ export class AnimationsController {
 
   @Get(':id')
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
-  findById(@Param('id') id: string) {
-    return this.svc.findById(id);
+  findById(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+    return this.svc.findById(id, ecoleId);
   }
 
   @Post()

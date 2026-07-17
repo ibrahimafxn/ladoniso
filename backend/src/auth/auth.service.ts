@@ -23,6 +23,7 @@ import { RegisterDto } from './dto/register.dto';
 import { TokenBlocklistService } from './token-blocklist.service';
 import { MFA_REQUIRED_ROLES } from './guards/mfa.guard';
 import { rolesNonAttribuables } from '../common/roles-policy';
+import { TOKEN_USE_ACCESS } from './strategies/jwt.strategy';
 import { Role } from '../common/enums/roles.enum';
 
 const SALT_ROUNDS = 12;
@@ -41,6 +42,18 @@ const REFRESH_EXPIRES_SECONDS = 7 * 24 * 60 * 60;
 // au strict nécessaire pour une intervention de support.
 const IMPERSONATION_EXPIRES = '1h';
 const IMPERSONATION_EXPIRES_SECONDS = 60 * 60;
+
+/**
+ * Durée de vie MAXIMALE d'une session d'incarnation, rotations comprises.
+ *
+ * Le token d'incarnation dure 1 h, mais un `refresh` en réémettait un autre
+ * d'1 h, indéfiniment : le plafond était décoratif, une session de support
+ * pouvait courir des semaines. On horodate donc le début de session dans le
+ * token (`impersonation_started_at`) et on refuse tout rafraîchissement au-delà
+ * de cette borne — le SUPER_ADMIN doit réincarner explicitement (ce qui
+ * rejournalise un SCHOOL.IMPERSONATE).
+ */
+const IMPERSONATION_MAX_SESSION_SECONDS = 8 * 60 * 60;
 const INSTITUTIONAL_ROLES = [
   Role.SUPER_ADMIN,
   Role.SUPERVISEUR_MENA,
@@ -209,9 +222,11 @@ export class AuthService {
 
     const userId = adminUser._id.toString();
     const impersonationSessionId = randomUUID();
+    const startedAt = Math.floor(Date.now() / 1000);
     const accessPayload = {
       sub: userId,
       email: adminUser.email,
+      token_use: TOKEN_USE_ACCESS,
       prenom: adminUser.prenom ?? null,
       nom: adminUser.nom ?? null,
       realm_access: { roles: adminUser.roles },
@@ -230,6 +245,7 @@ export class AuthService {
       impersonated_by_user_id: caller?.userId ?? null,
       impersonated_by_email: caller?.email ?? null,
       impersonated_by_roles: caller?.roles ?? [],
+      impersonation_started_at: startedAt,
       jti: randomUUID(),
     };
 
@@ -241,6 +257,7 @@ export class AuthService {
       impersonation_session_id: impersonationSessionId,
       impersonated_by_user_id: caller?.userId ?? null,
       impersonated_by_email: caller?.email ?? null,
+      impersonation_started_at: startedAt,
     };
 
     const access_token = this.jwtService.sign(accessPayload, {
@@ -277,6 +294,7 @@ export class AuthService {
       impersonation_session_id?: string | null;
       impersonated_by_user_id?: string | null;
       impersonated_by_email?: string | null;
+      impersonation_started_at?: number | null;
       iat?: number;
       exp?: number;
     };
@@ -314,10 +332,39 @@ export class AuthService {
     }
 
     if (payload.impersonated) {
+      // L'habilitation de l'INCARNANT n'était vérifiée qu'à l'entrée en
+      // incarnation. Un super-admin rétrogradé, suspendu ou parti gardait donc
+      // la main sur l'établissement tant qu'il rafraîchissait. On la revalide à
+      // chaque rotation, sur l'état RÉEL du compte en base.
+      const incarnantId = payload.impersonated_by_user_id;
+      if (!incarnantId) {
+        throw new UnauthorizedException('Incarnation sans incarnant identifié');
+      }
+      const incarnant = await this.userModel.findById(incarnantId);
+      if (!incarnant?.roles?.includes(Role.SUPER_ADMIN)) {
+        throw new UnauthorizedException(
+          "Incarnation révoquée : l'incarnant n'est plus super-administrateur.",
+        );
+      }
+
+      // Borne dure : sans elle, le plafond d'1 h se repoussait à l'infini.
+      const now = Math.floor(Date.now() / 1000);
+      const debut = payload.impersonation_started_at ?? now;
+      if (now - debut > IMPERSONATION_MAX_SESSION_SECONDS) {
+        throw new UnauthorizedException(
+          "Session d'incarnation expirée : ré-incarnez l'établissement.",
+        );
+      }
+
       return this.issueImpersonationTokens(user, {
         sessionId: payload.impersonation_session_id ?? randomUUID(),
-        impersonatedByUserId: payload.impersonated_by_user_id ?? null,
+        impersonatedByUserId: incarnantId,
         impersonatedByEmail: payload.impersonated_by_email ?? null,
+        // Rechargés depuis la base : la rotation perdait `impersonated_by_roles`
+        // (absent du refresh token), ce qui dégradait la piste d'audit dès le
+        // premier rafraîchissement.
+        impersonatedByRoles: incarnant.roles ?? [],
+        startedAt: debut,
       });
     }
 
@@ -484,6 +531,10 @@ export class AuthService {
     const accessPayload = {
       sub: userId,
       email: user.email,
+      // Revendication d'usage : seul un jeton `access` ouvre l'API. Sans elle,
+      // un refresh token ou un lien de partage public (mêmes secret et `sub`)
+      // était accepté comme jeton d'accès (cf. JwtStrategy).
+      token_use: TOKEN_USE_ACCESS,
       prenom: user.prenom ?? null,
       nom: user.nom ?? null,
       realm_access: { roles: rolesArr },
@@ -527,6 +578,8 @@ export class AuthService {
       impersonatedByUserId: string | null;
       impersonatedByEmail: string | null;
       impersonatedByRoles?: string[];
+      /** Début de la session d'incarnation (epoch s) — borne la durée totale. */
+      startedAt: number;
     },
   ) {
     const userId = adminUser._id.toString();
@@ -534,6 +587,7 @@ export class AuthService {
     const accessPayload = {
       sub: userId,
       email: adminUser.email,
+      token_use: TOKEN_USE_ACCESS,
       prenom: adminUser.prenom ?? null,
       nom: adminUser.nom ?? null,
       realm_access: { roles: adminUser.roles },
@@ -550,6 +604,7 @@ export class AuthService {
       impersonated_by_user_id: ctx.impersonatedByUserId,
       impersonated_by_email: ctx.impersonatedByEmail,
       impersonated_by_roles: ctx.impersonatedByRoles ?? [],
+      impersonation_started_at: ctx.startedAt,
       jti: randomUUID(),
     };
     const refreshPayload = {
@@ -560,6 +615,9 @@ export class AuthService {
       impersonation_session_id: ctx.sessionId,
       impersonated_by_user_id: ctx.impersonatedByUserId,
       impersonated_by_email: ctx.impersonatedByEmail,
+      // Sans cette date dans le REFRESH token, la borne de session serait
+      // repartie de zéro à chaque rotation.
+      impersonation_started_at: ctx.startedAt,
     };
     return {
       access_token: this.jwtService.sign(accessPayload, {

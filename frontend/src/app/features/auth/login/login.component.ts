@@ -9,6 +9,7 @@ import { TranslationService } from '../../../core/services/translation.service';
 import { SchoolLoginBranding, SchoolsApiService } from '../../../core/services/schools-api.service';
 import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
 import { UserJourneyService } from '../../../core/services/user-journey.service';
+import { sanitizeReturnUrl } from '../../../core/auth/return-url';
 
 @Component({
   selector: 'app-login',
@@ -171,7 +172,7 @@ export class LoginComponent {
     this.error.set(null);
 
     this.auth.login(this.email(), this.password(), this.loginContext()).subscribe({
-      next: () => void this.router.navigate([this.landingRouteForUser()]),
+      next: () => void this.router.navigateByUrl(this.landingRouteForUser()),
       error: (err: unknown) => {
         this.error.set(this.getErrorMessage(err));
         this.loading.set(false);
@@ -179,8 +180,22 @@ export class LoginComponent {
     });
   }
 
+  /**
+   * Cible d'atterrissage après connexion.
+   *
+   * Priorité au lien profond demandé avant l'authentification (notification
+   * push, favori, lien partagé) : sans cela l'utilisateur était systématiquement
+   * déposé sur son tableau de bord et la page visée était perdue. À défaut, on
+   * vise l'atterrissage canonique — déjà préfixé, donc sans rebond par le
+   * filet `**`.
+   */
   private landingRouteForUser(): string {
-    return this.journey.homeRouteFor(this.auth.currentUser()?.roles ?? []);
+    const demande = sanitizeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
+    if (demande) return demande;
+
+    const user = this.auth.currentUser();
+    if (!user) return '/login';
+    return this.journey.canonicalHomeRouteFor(user);
   }
 
   private loginContext(): {

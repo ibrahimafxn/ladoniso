@@ -2,14 +2,21 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { assertOwnedByEcole } from '../common/tenant-scope';
 import { Evenement, EvenementDocument } from './evenement.schema';
 import { CreateEvenementDto } from './dto/create-evenement.dto';
 import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
 import { UploadService } from '../upload/upload.service';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import {
+  NotificationBusinessEventType,
+  NotificationRulesService,
+} from '../notifications/notification-rules.service';
 
 interface RequestUser {
   userId: string;
@@ -25,11 +32,16 @@ const STAFF_ROLES: string[] = [
 
 @Injectable()
 export class AgendaService {
+  private readonly logger = new Logger(AgendaService.name);
+
   constructor(
     @InjectModel(Evenement.name)
     private evenementModel: Model<EvenementDocument>,
+    @InjectModel(Eleve.name)
+    private eleveModel: Model<EleveDocument>,
     private readonly sectionAccess: SectionAccessService,
     private readonly uploadService: UploadService,
+    private readonly notificationRules: NotificationRulesService,
   ) {}
 
   async findByEcole(
@@ -43,7 +55,12 @@ export class AgendaService {
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
     };
-    if (!isStaff) filter.visibleParents = true;
+    if (user.roles.includes(Role.PARENT)) {
+      filter.visibleParents = true;
+      filter.$or = await this.parentAgendaScope(user.userId, ecoleId);
+    } else if (!isStaff) {
+      filter.visibleParents = true;
+    }
 
     // ENSEIGNANT/ATSEM : événements de l'école entière (sectionId null) +
     // événements rattachés à l'une de leurs sections.
@@ -77,6 +94,17 @@ export class AgendaService {
     if (!ev) throw new NotFoundException('Événement introuvable');
     if (ev.ecoleId.toString() !== ecoleId)
       throw new ForbiddenException('Accès refusé');
+
+    if (user.roles.includes(Role.PARENT)) {
+      if (!ev.visibleParents) throw new ForbiddenException('Accès refusé');
+      const sectionIds = await this.parentSectionIds(user.userId, ecoleId);
+      if (
+        sectionIds === null ||
+        (ev.sectionId && !sectionIds.includes(ev.sectionId.toString()))
+      ) {
+        throw new ForbiddenException('Accès refusé');
+      }
+    }
 
     // ENSEIGNANT/ATSEM : un événement rattaché à une section doit être l'une des leurs.
     const sectionIds = await this.sectionAccess.getSectionIdsForUser(
@@ -117,6 +145,7 @@ export class AgendaService {
       creePar: new Types.ObjectId(user.userId),
       visibleParents: dto.visibleParents ?? true,
     });
+    await this.notifyParentsIfNeeded(doc);
     return this.toDto(
       'toObject' in doc && typeof doc.toObject === 'function'
         ? doc.toObject()
@@ -147,7 +176,13 @@ export class AgendaService {
     dto: Partial<CreateEvenementDto>,
     userId: string,
     isDirecteur: boolean,
+    ecoleId: string,
   ) {
+    // La route est clé par `:id` : le TenantGuard n'y voit aucune école. Le
+    // seul contrôle existant était « créateur OU directeur » — or un DIRECTEUR
+    // passait `isDirecteur=true` pour l'agenda de N'IMPORTE QUEL établissement.
+    await assertOwnedByEcole(this.evenementModel, id, ecoleId, 'Événement');
+
     const ev = await this.evenementModel.findById(id).lean().exec();
     if (!ev) throw new NotFoundException('Événement introuvable');
     if (!isDirecteur && !ev.creePar.equals(new Types.ObjectId(userId))) {
@@ -174,7 +209,14 @@ export class AgendaService {
     return updated ? this.toDto(updated) : updated;
   }
 
-  async remove(id: string, userId: string, isDirecteur: boolean) {
+  async remove(
+    id: string,
+    userId: string,
+    isDirecteur: boolean,
+    ecoleId: string,
+  ) {
+    await assertOwnedByEcole(this.evenementModel, id, ecoleId, 'Événement');
+
     const ev = await this.evenementModel.findById(id).lean().exec();
     if (!ev) throw new NotFoundException('Événement introuvable');
     if (!isDirecteur && !ev.creePar.equals(new Types.ObjectId(userId))) {
@@ -188,6 +230,98 @@ export class AgendaService {
 
   private async toDtos(docs: unknown[]) {
     return Promise.all(docs.map((doc) => this.toDto(doc)));
+  }
+
+  private async parentAgendaScope(userId: string, ecoleId: string) {
+    const sectionIds = await this.parentSectionIds(userId, ecoleId);
+    if (sectionIds === null) {
+      return [{ _id: new Types.ObjectId('000000000000000000000000') }];
+    }
+
+    const sectionObjectIds = sectionIds.map((id) => new Types.ObjectId(id));
+    return sectionObjectIds.length > 0
+      ? [{ sectionId: null }, { sectionId: { $in: sectionObjectIds } }]
+      : [{ sectionId: null }];
+  }
+
+  private async parentSectionIds(
+    userId: string,
+    ecoleId: string,
+  ): Promise<string[] | null> {
+    const parentObjectId = new Types.ObjectId(userId);
+    const eleves = await this.eleveModel
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        parentIds: parentObjectId,
+        actif: true,
+      })
+      .select('sectionId')
+      .lean()
+      .exec();
+
+    if (eleves.length === 0) return null;
+
+    return [
+      ...new Set(
+        eleves
+          .map((eleve) => eleve.sectionId?.toString())
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+  }
+
+  private async notifyParentsIfNeeded(doc: EvenementDocument) {
+    if (!doc.visibleParents) return;
+
+    const eventId = doc._id?.toString();
+    const ecoleId = doc.ecoleId.toString();
+    if (!eventId) return;
+
+    const parentIds = await this.resolveConcernedParentIds(doc);
+    if (parentIds.length === 0) return;
+
+    try {
+      await this.notificationRules.dispatch({
+        ecoleId,
+        eventId: `agenda:${eventId}`,
+        type: NotificationBusinessEventType.EVENEMENT_AJOUTE,
+        recipients: { parents: parentIds },
+        ressourceId: eventId,
+        occurredAt: doc.dateDebut,
+        message: `Nouvel événement : ${doc.titre}`,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Notification agenda non envoyée pour ${eventId}: ${message}`,
+      );
+    }
+  }
+
+  private async resolveConcernedParentIds(doc: EvenementDocument) {
+    const filter: Record<string, unknown> = {
+      ecoleId: doc.ecoleId,
+      actif: true,
+      parentIds: { $exists: true, $ne: [] },
+    };
+
+    if (doc.sectionId) {
+      filter.sectionId = doc.sectionId;
+    }
+
+    const eleves = await this.eleveModel
+      .find(filter)
+      .select('parentIds')
+      .lean()
+      .exec();
+
+    return [
+      ...new Set(
+        eleves.flatMap((eleve) =>
+          (eleve.parentIds ?? []).map((parentId) => parentId.toString()),
+        ),
+      ),
+    ];
   }
 
   private async toDto(doc: unknown) {

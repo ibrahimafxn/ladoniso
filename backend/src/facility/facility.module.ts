@@ -2,7 +2,10 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Facility, FacilitySchema } from './facility.schema';
 import { FacilityService } from './facility.service';
-import { FacilityController } from './facility.controller';
+import {
+  FacilityController,
+  FacilityTutelleController,
+} from './facility.controller';
 import { School, SchoolSchema } from '../schools/school.schema';
 
 @Module({
@@ -13,7 +16,7 @@ import { School, SchoolSchema } from '../schools/school.schema';
     ]),
   ],
   providers: [FacilityService],
-  controllers: [FacilityController],
+  controllers: [FacilityController, FacilityTutelleController],
   exports: [FacilityService],
 })
 export class FacilityModule {}

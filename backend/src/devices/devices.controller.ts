@@ -19,8 +19,8 @@ export class DevicesController {
   }
 
   @Delete('push-token')
-  async remove(@Body() dto: { fcmToken: string }) {
-    await this.devicesSvc.removeToken(dto.fcmToken);
+  async remove(@Req() req: any, @Body() dto: { fcmToken: string }) {
+    await this.devicesSvc.removeToken(req.user.userId, dto.fcmToken);
     return { ok: true };
   }
 }

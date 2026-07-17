@@ -181,6 +181,32 @@ export class PresencesService {
 
     const result = await this.presenceModel.bulkWrite(ops);
 
+    const presents = dto.presences.filter(
+      (p) => p.statut === StatutPresence.PRESENT,
+    );
+    for (const p of presents) {
+      const eleve = eleveMap.get(p.eleveId);
+      if (!eleve?.parentIds?.length) continue;
+      this.notificationRules
+        .dispatch({
+          ecoleId: dto.ecoleId,
+          eventId: `presence:${p.eleveId}:${dto.date}:${p.session ?? session}`,
+          type: NotificationBusinessEventType.PRESENCE_ENREGISTREE,
+          recipients: {
+            parents: eleve.parentIds.map((parentId) => parentId.toString()),
+          },
+          subject: {
+            eleveId: p.eleveId,
+            elevePrenom: eleve.prenom,
+            eleveNom: eleve.nom,
+          },
+          ressourceId: p.eleveId,
+          occurredAt: dto.date,
+          message: `${eleve.prenom} ${eleve.nom} est bien présent à l'école.`,
+        })
+        .catch(() => {});
+    }
+
     // Notifier les parents pour chaque absence enregistrée
     const absents = dto.presences.filter(
       (p) =>

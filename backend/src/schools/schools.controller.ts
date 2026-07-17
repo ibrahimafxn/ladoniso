@@ -12,9 +12,11 @@ import {
   UseInterceptors,
   UploadedFile,
   BadRequestException,
+  ForbiddenException,
   Header,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { SchoolsService } from './schools.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
@@ -263,9 +265,18 @@ export class SchoolsController {
    * pour le SUPER_ADMIN). Pour DIRECTEUR/ADMIN, le TenantGuard veillera
    * à ce que l'id corresponde bien à leur école.
    */
+  /**
+   * La route est indexée par `:id` (et non `:ecoleId`) : le TenantGuard n'y voit
+   * aucune école à comparer et laissait un DIRECTEUR lire le dossier complet
+   * d'un établissement tiers. Seul le SUPER_ADMIN traverse les écoles.
+   */
   @Get(':id')
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
-  findById(@Param('id') id: string) {
+  findById(@Param('id') id: string, @Req() req: AuthRequest) {
+    const roles = req.user.roles ?? [];
+    if (!roles.includes(Role.SUPER_ADMIN) && id !== req.user.ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
     return this.schoolsService.findById(id);
   }
 

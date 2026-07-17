@@ -4,9 +4,16 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { TokenBlocklistService } from '../token-blocklist.service';
 
+/** Usage pour lequel un jeton a été émis. Seul `access` ouvre l'API. */
+export const TOKEN_USE_ACCESS = 'access';
+
 export interface JwtPayload {
   sub: string;
   email: string;
+  /** Revendication d'usage — cf. `TOKEN_USE_ACCESS`. */
+  token_use?: string;
+  /** Présent sur les jetons NON destinés à l'API (`refresh`, `galerie-partage`). */
+  type?: string;
   prenom?: string | null;
   nom?: string | null;
   realm_access?: { roles: string[] };
@@ -51,6 +58,22 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   async validate(payload: JwtPayload) {
     if (!payload.sub) {
       throw new UnauthorizedException();
+    }
+
+    // ── Confusion de type de jeton ────────────────────────────────────────
+    // Tous les jetons de l'application sont signés avec le MÊME secret : jeton
+    // d'accès, refresh token (`type: 'refresh'`) et lien de partage d'album
+    // (`type: 'galerie-partage'`) — ce dernier étant PUBLIC par construction.
+    // N'exiger que la présence de `sub` — qu'ils possèdent tous — revenait à
+    // accepter n'importe lequel comme jeton d'accès : il suffisait de coller le
+    // lien public d'un album dans un en-tête `Authorization: Bearer` pour
+    // obtenir une session authentifiée et atteindre toutes les routes protégées
+    // par le seul JwtAuthGuard (logout, push, devices, policies, mfa/enroll…).
+    //
+    // Liste BLANCHE, fail-closed : un jeton sans revendication d'usage est
+    // refusé. Un jeton n'est légitime que pour l'usage qui l'a fait naître.
+    if (payload.token_use !== TOKEN_USE_ACCESS) {
+      throw new UnauthorizedException("Jeton non valide pour l'accès à l'API");
     }
 
     // Révocation ciblée de CE token d'accès (déconnexion de cet appareil).

@@ -1,8 +1,12 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Pointage, PointageDocument } from './pointage.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import {
+  NotificationBusinessEventType,
+  NotificationRulesService,
+} from '../notifications/notification-rules.service';
 
 function nowHHMM(): string {
   const d = new Date();
@@ -11,9 +15,12 @@ function nowHHMM(): string {
 
 @Injectable()
 export class PointageService {
+  private readonly logger = new Logger(PointageService.name);
+
   constructor(
     @InjectModel(Pointage.name) private pointageModel: Model<PointageDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
+    private readonly notificationRules: NotificationRulesService,
   ) {}
 
   async getBySection(
@@ -22,7 +29,11 @@ export class PointageService {
     date: string,
     allowedSectionIds?: string[] | null,
   ) {
-    if (allowedSectionIds !== undefined && allowedSectionIds !== null && allowedSectionIds.length === 0) {
+    if (
+      allowedSectionIds !== undefined &&
+      allowedSectionIds !== null &&
+      allowedSectionIds.length === 0
+    ) {
       return [];
     }
 
@@ -32,8 +43,13 @@ export class PointageService {
     };
     if (sectionId) {
       filter.sectionId = new Types.ObjectId(sectionId);
-    } else if (allowedSectionIds !== undefined && allowedSectionIds !== null) {
-      filter.sectionId = { $in: allowedSectionIds.map((id) => new Types.ObjectId(id)) };
+    } else if (
+      allowedSectionIds !== undefined &&
+      allowedSectionIds !== null
+    ) {
+      filter.sectionId = {
+        $in: allowedSectionIds.map((id) => new Types.ObjectId(id)),
+      };
     }
 
     const eleves = await this.eleveModel
@@ -71,7 +87,7 @@ export class PointageService {
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
-    return this.pointageModel
+    const pointage = await this.pointageModel
       .findOneAndUpdate(
         {
           ecoleId: new Types.ObjectId(ecoleId),
@@ -79,11 +95,25 @@ export class PointageService {
           date,
         },
         {
-          $set: { heureArrivee: nowHHMM(), sectionId: eleve.sectionId ?? null },
+          $set: {
+            heureArrivee: nowHHMM(),
+            sectionId: eleve.sectionId ?? null,
+          },
         },
         { upsert: true, returnDocument: 'after', lean: true },
       )
       .exec();
+    await this.notifyPointageParents(
+      ecoleId,
+      eleve,
+      date,
+      NotificationBusinessEventType.PRESENCE_ENREGISTREE,
+      'arrivee',
+      `${eleve.prenom} ${eleve.nom} est arrivé(e) à l'école à ${
+        pointage?.heureArrivee ?? nowHHMM()
+      }.`,
+    );
+    return pointage;
   }
 
   async pointerDepart(ecoleId: string, eleveId: string, date: string) {
@@ -97,7 +127,7 @@ export class PointageService {
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
-    return this.pointageModel
+    const pointage = await this.pointageModel
       .findOneAndUpdate(
         {
           ecoleId: new Types.ObjectId(ecoleId),
@@ -105,11 +135,25 @@ export class PointageService {
           date,
         },
         {
-          $set: { heureDepart: nowHHMM(), sectionId: eleve.sectionId ?? null },
+          $set: {
+            heureDepart: nowHHMM(),
+            sectionId: eleve.sectionId ?? null,
+          },
         },
         { upsert: true, returnDocument: 'after', lean: true },
       )
       .exec();
+    await this.notifyPointageParents(
+      ecoleId,
+      eleve,
+      date,
+      NotificationBusinessEventType.SORTIE_ENREGISTREE,
+      'depart',
+      `${eleve.prenom} ${eleve.nom} a quitté l'école à ${
+        pointage?.heureDepart ?? nowHHMM()
+      }.`,
+    );
+    return pointage;
   }
 
   async getHistorique(
@@ -162,5 +206,50 @@ export class PointageService {
       })
       .exec();
     return { reset: true };
+  }
+
+  private async notifyPointageParents(
+    ecoleId: string,
+    eleve: {
+      _id: unknown;
+      prenom: string;
+      nom: string;
+      parentIds?: Types.ObjectId[];
+    },
+    date: string,
+    type: NotificationBusinessEventType,
+    action: 'arrivee' | 'depart',
+    message: string,
+  ) {
+    const parentIds = (eleve.parentIds ?? []).map((parentId) =>
+      parentId.toString(),
+    );
+    if (parentIds.length === 0) return;
+
+    const eleveId = eleve._id?.toString();
+    if (!eleveId) return;
+
+    try {
+      await this.notificationRules.dispatch({
+        ecoleId,
+        eventId: `pointage:${action}:${eleveId}:${date}`,
+        type,
+        recipients: { parents: parentIds },
+        subject: {
+          eleveId,
+          elevePrenom: eleve.prenom,
+          eleveNom: eleve.nom,
+        },
+        ressourceId: eleveId,
+        occurredAt: date,
+        message,
+      });
+    } catch (error) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Notification pointage non envoyée pour ${eleveId}: ${errorMessage}`,
+      );
+    }
   }
 }

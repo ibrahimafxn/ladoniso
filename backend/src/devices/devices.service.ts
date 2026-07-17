@@ -35,8 +35,17 @@ export class DevicesService {
     return docs.map((d) => d.fcmToken);
   }
 
-  async removeToken(fcmToken: string): Promise<void> {
-    await this.tokenModel.deleteOne({ fcmToken });
+  /**
+   * Supprime un token push. Borné au propriétaire : sans le `userId`, un
+   * utilisateur authentifié désenregistrait le device d'un autre en fournissant
+   * son `fcmToken` (déni de notifications). On ne supprime donc QUE parmi ses
+   * propres tokens.
+   */
+  async removeToken(userId: string, fcmToken: string): Promise<void> {
+    await this.tokenModel.deleteOne({
+      userId: new Types.ObjectId(userId),
+      fcmToken,
+    });
   }
 
   async removeAllForUser(userId: string): Promise<void> {

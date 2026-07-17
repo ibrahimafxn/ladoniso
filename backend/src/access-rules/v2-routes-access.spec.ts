@@ -11,7 +11,10 @@ import { PilotageTerritorialController } from '../pilotage-territorial/pilotage-
 import { ConnecteurSigeController } from '../connecteur-sige/connecteur-sige.controller';
 import { LogsController } from '../logs/logs.controller';
 import { PresencesController } from '../presences/presences.controller';
-import { FacilityController } from '../facility/facility.controller';
+import {
+  FacilityController,
+  FacilityTutelleController,
+} from '../facility/facility.controller';
 import { SchoolsController } from '../schools/schools.controller';
 import { ReferentielCiController } from '../referentiel-ci/referentiel-ci.controller';
 import { UsersListController } from '../famille/famille.controller';
@@ -306,15 +309,25 @@ describe('V2 route access rules', () => {
   });
 
   it('sépare la synthèse infrastructures tutelle des mutations école', () => {
-    expect(controllerPaths(FacilityController)).toEqual(
+    // Les vues de tutelle vivent dans un contrôleur SANS TenantGuard : ce guard
+    // refuse tout compte sans `ecoleId`, or les rôles de tutelle n'en ont pas.
+    // Portées par le contrôleur établissement, ces routes renvoyaient 403 à
+    // l'intégralité de leur public (route morte).
+    expect(controllerPaths(FacilityTutelleController)).toEqual(
       expect.arrayContaining(['api/v2/infrastructures', 'api/v2/facilities']),
     );
-    expect(guardNames(FacilityController)).toEqual(
+    expect(guardNames(FacilityTutelleController)).toEqual(
       expect.arrayContaining(['JwtAuthGuard', 'RolesGuard']),
+    );
+    expect(guardNames(FacilityTutelleController)).not.toContain('TenantGuard');
+
+    // …tandis que les mutations école restent, elles, sous TenantGuard.
+    expect(guardNames(FacilityController)).toEqual(
+      expect.arrayContaining(['JwtAuthGuard', 'RolesGuard', 'TenantGuard']),
     );
 
     for (const method of ['getNationalSummary', 'getDrenSummary']) {
-      const roles = methodRoles(FacilityController, method);
+      const roles = methodRoles(FacilityTutelleController, method);
       expectRoles(roles, [
         Role.SUPER_ADMIN,
         Role.SUPERVISEUR_MENA,

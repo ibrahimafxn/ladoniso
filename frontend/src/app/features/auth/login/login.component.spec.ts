@@ -70,6 +70,9 @@ describe('LoginComponent', () => {
             homeRouteFor: jest.fn((roles: string[]) =>
               roles.includes('DRH') ? '/institutionnel' : '/dashboard',
             ),
+            canonicalHomeRouteFor: jest.fn((user: { roles: string[] }) =>
+              user.roles.includes('DRH') ? '/ministere/institutionnel' : '/dashboard',
+            ),
           },
         },
       ],
@@ -117,7 +120,8 @@ describe('LoginComponent', () => {
 
   it('onSubmit appelle login et navigue vers le parcours directeur en cas de succès', async () => {
     authService.login.mockReturnValue(of({}));
-    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    authService.currentUser.mockReturnValue({ roles: ['DIRECTEUR'] });
+    const navigateSpy = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(LoginComponent);
     const comp = fixture.componentInstance;
@@ -130,13 +134,13 @@ describe('LoginComponent', () => {
       portal: 'ministere',
     });
     await fixture.whenStable();
-    expect(navigateSpy).toHaveBeenCalledWith(['/dashboard']);
+    expect(navigateSpy).toHaveBeenCalledWith('/dashboard');
   });
 
   it('redirige une direction centrale vers le portail institutionnel', async () => {
     authService.login.mockReturnValue(of({}));
     authService.currentUser.mockReturnValue({ roles: ['DRH'] });
-    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const navigateSpy = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
 
     const fixture = TestBed.createComponent(LoginComponent);
     const comp = fixture.componentInstance;
@@ -146,7 +150,49 @@ describe('LoginComponent', () => {
     comp.onSubmit();
 
     await fixture.whenStable();
-    expect(navigateSpy).toHaveBeenCalledWith(['/institutionnel']);
+    // URL canonique directe (plus de rebond par le filet `**`).
+    expect(navigateSpy).toHaveBeenCalledWith('/ministere/institutionnel');
+  });
+
+  /**
+   * Fidélisation des liens : un parent ouvre une notification push vers un
+   * message précis alors qu'il n'est pas connecté. authGuard l'a dérouté vers
+   * /login en mémorisant la cible ; après connexion il doit atterrir SUR le
+   * message, pas sur un tableau de bord générique.
+   */
+  it('rejoue le lien profond (returnUrl) après connexion', async () => {
+    authService.login.mockReturnValue(of({}));
+    activatedRoute.snapshot.queryParamMap.get.mockImplementation((cle: string) =>
+      cle === 'returnUrl' ? '/ecole-a/logiciel/messages/42' : null,
+    );
+    const navigateSpy = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+    comp.email.set('parent@test.com');
+    comp.password.set('pass');
+    comp.onSubmit();
+
+    await fixture.whenStable();
+    expect(navigateSpy).toHaveBeenCalledWith('/ecole-a/logiciel/messages/42');
+  });
+
+  it("IGNORE un returnUrl pointant hors du domaine (open redirect) et retombe sur l'accueil", async () => {
+    authService.login.mockReturnValue(of({}));
+    activatedRoute.snapshot.queryParamMap.get.mockImplementation((cle: string) =>
+      cle === 'returnUrl' ? 'https://evil.example/phishing' : null,
+    );
+    const navigateSpy = jest.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+    comp.email.set('test@test.com');
+    comp.password.set('pass');
+    comp.onSubmit();
+
+    await fixture.whenStable();
+    expect(navigateSpy).toHaveBeenCalledWith('/dashboard');
+    expect(navigateSpy).not.toHaveBeenCalledWith('https://evil.example/phishing');
   });
 
   it('onSubmit envoie le contexte équipe école sur le portail école', () => {

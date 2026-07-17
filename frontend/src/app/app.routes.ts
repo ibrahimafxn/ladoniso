@@ -6,6 +6,7 @@ import { schoolContextGuard } from './core/guards/school-context.guard';
 import { legacyRedirectGuard } from './core/guards/legacy-redirect.guard';
 import { ministereIndexGuard } from './core/guards/ministere-index.guard';
 import { redirectIfAuthenticatedGuard } from './core/guards/redirect-if-authenticated.guard';
+import { schoolPortalGuard } from './core/guards/school-portal.guard';
 import { policiesGuard } from './core/guards/policies.guard';
 import { INSTITUTION_ROLES } from './core/services/user-journey.service';
 
@@ -60,10 +61,24 @@ export const routes: Routes = [
     // Portail de connexion dédié par établissement, via slug lisible
     // (ex. /login/epv-les-collinettes). Déclaré après les routes login
     // statiques (ministere) pour ne pas les masquer.
+    //
+    // `schoolPortalGuard` vérifie que le slug désigne un établissement RÉEL :
+    // sans lui, `/login/nimporte-quoi` affichait un « Portail école » complet
+    // pour une école inexistante, et la page de connexion servait de fourre-tout
+    // à toutes les URL erronées.
     path: 'login/:slug',
-    canActivate: [redirectIfAuthenticatedGuard],
+    canActivate: [redirectIfAuthenticatedGuard, schoolPortalGuard],
     loadComponent: () =>
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
+  },
+
+  // ── Page « introuvable » publique (404) ──────────────────────────────────
+  // Atterrissage de toute URL erronée saisie hors session. Doit rester
+  // accessible sans authentification.
+  {
+    path: 'introuvable',
+    loadComponent: () =>
+      import('./features/introuvable/introuvable.component').then((m) => m.IntrouvableComponent),
   },
 
   // ── Pages publiques ───────────────────────────────────────────────────────
@@ -204,6 +219,16 @@ export const routes: Routes = [
             (m) => m.ReferentielTerritorialComponent,
           ),
       },
+      {
+        // 404 de l'espace supervision. DOIT exister : le legacyRedirectGuard y
+        // envoie les URL déjà canoniques mais non résolues. Sans cette route,
+        // elles retomberaient sur `**` et reboucleraient indéfiniment.
+        path: 'supervision/introuvable',
+        loadComponent: () =>
+          import('./features/introuvable/introuvable.component').then(
+            (m) => m.IntrouvableComponent,
+          ),
+      },
     ],
   },
 
@@ -307,6 +332,14 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/connecteur-sige/connecteur-sige.component').then(
             (m) => m.ConnecteurSigeComponent,
+          ),
+      },
+      {
+        // 404 de l'espace ministère (cf. legacyRedirectGuard).
+        path: 'introuvable',
+        loadComponent: () =>
+          import('./features/introuvable/introuvable.component').then(
+            (m) => m.IntrouvableComponent,
           ),
       },
     ],
@@ -772,6 +805,15 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/abonnement-confirmation/abonnement-confirmation.component').then(
             (m) => m.AbonnementConfirmationComponent,
+          ),
+      },
+      {
+        // 404 de l'espace établissement (cf. legacyRedirectGuard). Sans cette
+        // route, `/{slug}/logiciel/typo` rebouclait à l'infini.
+        path: 'introuvable',
+        loadComponent: () =>
+          import('./features/introuvable/introuvable.component').then(
+            (m) => m.IntrouvableComponent,
           ),
       },
     ],

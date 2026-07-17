@@ -82,15 +82,19 @@ export class ReferentielController {
   /** PUT /:id — modification (ENSEIGNANT, DIRECTEUR, ADMIN) */
   @Put(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  update(@Param('id') id: string, @Body() dto: UpdateCompetenceRefDto) {
-    return this.referentielService.update(id, dto);
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateCompetenceRefDto,
+    @CurrentEcole() ecoleId: string,
+  ) {
+    return this.referentielService.update(id, dto, ecoleId);
   }
 
   /** DELETE /:id — suppression (ENSEIGNANT, DIRECTEUR, ADMIN) */
   @Delete(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  remove(@Param('id') id: string) {
-    return this.referentielService.remove(id);
+  remove(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+    return this.referentielService.remove(id, ecoleId);
   }
 
   /** POST /:id/photo — ajouter une photo à une compétence */
@@ -100,6 +104,7 @@ export class ReferentielController {
   async addPhoto(
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
+    @CurrentEcole() ecoleId: string,
   ) {
     if (!file) throw new BadRequestException('Fichier manquant');
     return {
@@ -107,6 +112,7 @@ export class ReferentielController {
         id,
         file.buffer,
         file.mimetype,
+        ecoleId,
       ),
     };
   }
@@ -114,16 +120,28 @@ export class ReferentielController {
   /** DELETE /:id/photo — supprimer une photo d'une compétence */
   @Delete(':id/photo')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
-  async removePhoto(@Param('id') id: string, @Query('path') minioPath: string) {
+  async removePhoto(
+    @Param('id') id: string,
+    @Query('path') minioPath: string,
+    @CurrentEcole() ecoleId: string,
+  ) {
     if (!minioPath) throw new BadRequestException('Paramètre path manquant');
-    return { photos: await this.referentielService.removePhoto(id, minioPath) };
+    return {
+      photos: await this.referentielService.removePhoto(id, minioPath, ecoleId),
+    };
   }
 
   /** GET /:id/photo-url — URL signée d'une photo */
   @Get(':id/photo-url')
   @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
-  async getPhotoUrl(@Query('path') minioPath: string) {
+  async getPhotoUrl(
+    @Param('id') id: string,
+    @Query('path') minioPath: string,
+    @CurrentEcole() ecoleId: string,
+  ) {
     if (!minioPath) throw new BadRequestException('Paramètre path manquant');
-    return { url: await this.referentielService.getPhotoUrl(minioPath) };
+    return {
+      url: await this.referentielService.getPhotoUrl(id, minioPath, ecoleId),
+    };
   }
 }

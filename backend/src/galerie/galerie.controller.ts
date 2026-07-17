@@ -120,6 +120,27 @@ export class GalerieController {
     return this.svc.generatePartageToken(ecoleId, body.album);
   }
 
+  /**
+   * DELETE /partage — révoque un lien de partage encore valide.
+   *
+   * Un lien d'album est une URL-capacité : qui le détient voit l'album. Jusqu'ici
+   * il ne pouvait que périmer (7 jours) — un lien ayant fuité restait exploitable
+   * jusqu'au bout. La direction dispose désormais d'un vrai recours, notamment
+   * lorsqu'une famille retire son consentement à l'image.
+   */
+  @Delete('partage')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async revoquerPartage(
+    @Body() body: { token: string },
+    @CurrentEcole() ecoleId: string,
+  ) {
+    if (!ecoleId)
+      throw new BadRequestException('Aucune école associée à ce compte');
+    if (!body?.token) throw new BadRequestException('token requis');
+    await this.svc.revoquerPartage(body.token, ecoleId);
+  }
+
   @Delete('albums')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)

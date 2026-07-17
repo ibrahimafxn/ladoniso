@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
 import { EmploiDuTemps, EmploiDuTempsDocument } from './emploi-du-temps.schema';
+import { assertOwnedByEcole } from '../common/tenant-scope';
 
 export type EmploiDuTempsCategory =
   | 'langues'
@@ -245,7 +246,12 @@ export class EmploiDuTempsService {
     };
   }
 
-  async update(id: string, dto: Partial<CreateCreneauDto>) {
+  async update(id: string, dto: Partial<CreateCreneauDto>, ecoleId: string) {
+    // La route est indexée par `:id` : le TenantGuard n'y voit aucun `ecoleId`
+    // et laisse tout passer. Sans ce contrôle, un enseignant modifiait les
+    // créneaux de n'importe quel établissement.
+    await assertOwnedByEcole(this.model, id, ecoleId, 'Créneau');
+
     // Normaliser : '' / valeur invalide → null (sinon CastError ou créneau orphelin).
     const patch: Record<string, unknown> = { ...dto };
     if ('enseignantId' in patch) {
@@ -254,6 +260,11 @@ export class EmploiDuTempsService {
     if ('salle' in patch) patch.salle = this.toNullableString(patch.salle);
     if ('semaine' in patch)
       patch.semaine = this.toNullableString(patch.semaine);
+
+    // Un créneau ne change jamais d'école : ignorer un `ecoleId` du body évite
+    // de le faire migrer vers un autre tenant.
+    delete patch.ecoleId;
+
     const updated = await this.model
       .findByIdAndUpdate(id, { $set: patch }, { returnDocument: 'after' })
       .lean()
@@ -262,7 +273,8 @@ export class EmploiDuTempsService {
     return updated;
   }
 
-  async remove(id: string) {
+  async remove(id: string, ecoleId: string) {
+    await assertOwnedByEcole(this.model, id, ecoleId, 'Créneau');
     await this.model.deleteOne({ _id: new Types.ObjectId(id) });
     return { deleted: true };
   }

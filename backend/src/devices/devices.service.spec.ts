@@ -58,11 +58,16 @@ describe('DevicesService', () => {
     });
   });
 
-  it('supprime un token FCM', async () => {
+  it('supprime un token FCM en le BORNANT au propriétaire (SEC)', async () => {
     const model = makeModel();
     const service = new DevicesService(model);
-    await service.removeToken('token-1');
-    expect(model.deleteOne).toHaveBeenCalledWith({ fcmToken: 'token-1' });
+    await service.removeToken(USER_ID, 'token-1');
+    // Sans le userId, un utilisateur authentifié désenregistrait le device
+    // d'un autre (déni de notifications) en fournissant son fcmToken.
+    expect(model.deleteOne).toHaveBeenCalledWith({
+      userId: expect.any(Object),
+      fcmToken: 'token-1',
+    });
   });
 
   it('supprime tous les tokens d’un utilisateur', async () => {

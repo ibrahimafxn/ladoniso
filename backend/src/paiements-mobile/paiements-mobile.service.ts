@@ -199,8 +199,14 @@ export class PaiementsMobileService {
    */
   async verifierAuRetour(
     transactionId: string,
+    parentId: string,
   ): Promise<{ statut: StatutCinetpay }> {
-    const tx = await this.cpModel.findOne({ transactionId }).exec();
+    // Borné au parent qui a initié la transaction : sans ce filtre, tout
+    // utilisateur authentifié énumérait le statut des transactions d'autrui en
+    // devinant un `transactionId`.
+    const tx = await this.cpModel
+      .findOne({ transactionId, parentId: new Types.ObjectId(parentId) })
+      .exec();
     if (!tx) throw new NotFoundException('Transaction introuvable');
     if (tx.statut !== 'pending') return { statut: tx.statut };
 
@@ -222,9 +228,23 @@ export class PaiementsMobileService {
   }
 
   /** Historique des paiements Mobile Money initiés par un parent. */
-  async listForParent(parentId: string) {
+  /**
+   * Historique des paiements d'un parent, TOUJOURS borné à une école.
+   *
+   * La route est clé par `:parentId` (aucun `ecoleId` : le TenantGuard n'y voit
+   * rien). Un DIRECTEUR, considéré « privilégié » par le contrôleur, pouvait
+   * donc passer le `parentId` d'une famille d'un AUTRE établissement et lire
+   * son historique financier.
+   */
+  async listForParent(parentId: string, ecoleId: string) {
+    if (!ecoleId) {
+      throw new ForbiddenException('Aucune école associée à ce compte');
+    }
     return this.cpModel
-      .find({ parentId: new Types.ObjectId(parentId) })
+      .find({
+        parentId: new Types.ObjectId(parentId),
+        ecoleId: new Types.ObjectId(ecoleId),
+      })
       .sort({ createdAt: -1 })
       .lean()
       .exec();

@@ -181,24 +181,25 @@ export class FamilleService {
     }
     const target = await this.userModel.findById(userId).exec();
     if (!target) throw new NotFoundException('Utilisateur introuvable');
+    const targetUser = target as UserDocument;
 
-    if (caller.roles.includes(Role.SUPER_ADMIN)) return target;
+    if (caller.roles.includes(Role.SUPER_ADMIN)) return targetUser;
 
     // Un compte école n'administre que les comptes de SA propre école…
     if (!caller.ecoleId) {
       throw new ForbiddenException('Aucune école associée à ce compte');
     }
-    if ((target.ecoleId ?? '').toString() !== caller.ecoleId) {
+    if ((targetUser.ecoleId ?? '').toString() !== caller.ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
     // …et jamais un compte plateforme ou de tutelle, même dans son école.
-    const targetRoles: string[] = target.roles ?? [];
+    const targetRoles: string[] = targetUser.roles ?? [];
     if (rolesNonAttribuables(targetRoles, false).length > 0) {
       throw new ForbiddenException(
         'Ce compte relève de la plateforme ou de la tutelle : administration réservée au super-administrateur.',
       );
     }
-    return target;
+    return targetUser;
   }
 
   async resetPassword(

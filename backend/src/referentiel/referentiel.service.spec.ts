@@ -1,4 +1,4 @@
-import { NotFoundException, ConflictException } from '@nestjs/common';
+import { NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { ReferentielService } from './referentiel.service';
 
@@ -17,6 +17,7 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       exec: jest.fn().mockResolvedValue(null),
     }),
     findById: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(null),
     }),
@@ -49,6 +50,9 @@ function makeAcquis(overrides: Partial<Record<string, jest.Mock>> = {}) {
 
 function makeUpload(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
+    getSignedUrl: jest.fn().mockResolvedValue('https://minio.test/signed'),
+    deletePhoto: jest.fn().mockResolvedValue(undefined),
+    uploadFile: jest.fn().mockResolvedValue(undefined),
     ...overrides,
   } as any;
 }
@@ -89,21 +93,35 @@ describe('ReferentielService', () => {
     expect(model.create).toHaveBeenCalled();
   });
 
-  it('met à jour une compétence existante', async () => {
-    const model = makeModel({
+  /** Compétence appartenant bien à ECOLE_ID — cas nominal. */
+  function makeModelAvecCompetence(id: string, ecoleId = ECOLE_ID) {
+    return makeModel({
+      findById: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({
+          _id: new Types.ObjectId(id),
+          ecoleId: new Types.ObjectId(ecoleId),
+          libelle: 'L',
+        }),
+      }),
       findByIdAndUpdate: jest.fn().mockReturnValue({
         lean: jest.fn().mockReturnThis(),
-        exec: jest.fn().mockResolvedValue({ _id: '1' }),
+        exec: jest.fn().mockResolvedValue({ _id: id }),
       }),
     });
+  }
+
+  it('met à jour une compétence existante', async () => {
+    const id = new Types.ObjectId().toHexString();
     const service = new ReferentielService(
-      model,
+      makeModelAvecCompetence(id),
       makeSchoolModel(),
       makeAcquis(),
       makeUpload(),
     );
-    const result = await service.update('1', { niveau: 'PS' } as any);
-    expect(result).toEqual({ _id: '1' });
+    const result = await service.update(id, { niveau: 'PS' } as any, ECOLE_ID);
+    expect(result).toEqual({ _id: id });
   });
 
   it('rejette la mise à jour d’une compétence absente', async () => {
@@ -114,39 +132,99 @@ describe('ReferentielService', () => {
       makeUpload(),
     );
     await expect(
-      service.update('missing', { niveau: 'PS' } as any),
+      service.update('missing', { niveau: 'PS' } as any, ECOLE_ID),
     ).rejects.toThrow(NotFoundException);
   });
 
-  it('rejette la suppression si la compétence est utilisée', async () => {
+  /**
+   * `PUT/DELETE /referentiel/:id` sont indexés par l'id de la compétence : le
+   * TenantGuard n'y voit aucun `ecoleId`. Un enseignant pouvait donc réécrire
+   * ou supprimer le référentiel de compétences d'un autre établissement.
+   */
+  it("REFUSE de mettre à jour une compétence d'une AUTRE école", async () => {
+    const id = new Types.ObjectId().toHexString();
+    const autreEcole = new Types.ObjectId().toHexString();
+    const service = new ReferentielService(
+      makeModelAvecCompetence(id, autreEcole),
+      makeSchoolModel(),
+      makeAcquis(),
+      makeUpload(),
+    );
+    await expect(
+      service.update(id, { niveau: 'PS' } as any, ECOLE_ID),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it("REFUSE de supprimer une compétence d'une AUTRE école", async () => {
+    const id = new Types.ObjectId().toHexString();
+    const autreEcole = new Types.ObjectId().toHexString();
+    const service = new ReferentielService(
+      makeModelAvecCompetence(id, autreEcole),
+      makeSchoolModel(),
+      makeAcquis(),
+      makeUpload(),
+    );
+    await expect(service.remove(id, ECOLE_ID)).rejects.toThrow(
+      ForbiddenException,
+    );
+  });
+
+  /**
+   * `getPhotoUrl` signait le chemin MinIO reçu en query SANS jamais consulter
+   * la compétence `:id` : n'importe quel compte authentifié obtenait une URL
+   * signée vers n'importe quel objet du bucket (photo d'élève, portfolio…).
+   */
+  it("REFUSE de signer un chemin MinIO qui n'appartient pas à la compétence", async () => {
+    const id = new Types.ObjectId().toHexString();
     const model = makeModel({
       findById: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
         lean: jest.fn().mockReturnThis(),
         exec: jest.fn().mockResolvedValue({
-          _id: '1',
+          _id: new Types.ObjectId(id),
           ecoleId: new Types.ObjectId(ECOLE_ID),
-          libelle: 'L',
+          photos: ['competences/ok.jpg'],
         }),
       }),
     });
+    const upload = makeUpload();
+    const service = new ReferentielService(
+      model,
+      makeSchoolModel(),
+      makeAcquis(),
+      upload,
+    );
+
+    await expect(
+      service.getPhotoUrl(id, 'eleves/autre-ecole/photo.jpg', ECOLE_ID),
+    ).rejects.toThrow(NotFoundException);
+    expect(upload.getSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it('rejette la suppression si la compétence est utilisée', async () => {
+    const id = new Types.ObjectId().toHexString();
     const acquis = makeAcquis({
       countByCompetenceLibelle: jest.fn().mockResolvedValue(2),
     });
     const service = new ReferentielService(
-      model,
+      makeModelAvecCompetence(id),
       makeSchoolModel(),
       acquis,
       makeUpload(),
     );
-    await expect(service.remove('1')).rejects.toThrow(ConflictException);
+    await expect(service.remove(id, ECOLE_ID)).rejects.toThrow(
+      ConflictException,
+    );
   });
 
   it('supprime une compétence libre', async () => {
+    const id = new Types.ObjectId().toHexString();
     const model = makeModel({
       findById: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
         lean: jest.fn().mockReturnThis(),
         exec: jest.fn().mockResolvedValue({
-          _id: '1',
+          _id: new Types.ObjectId(id),
           ecoleId: new Types.ObjectId(ECOLE_ID),
           libelle: 'L',
         }),
@@ -161,7 +239,7 @@ describe('ReferentielService', () => {
       makeAcquis(),
       makeUpload(),
     );
-    const result = await service.remove('1');
+    const result = await service.remove(id, ECOLE_ID);
     expect(result).toEqual({ deleted: true });
   });
 

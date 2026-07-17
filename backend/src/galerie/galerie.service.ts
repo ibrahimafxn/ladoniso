@@ -3,16 +3,25 @@ import {
   NotFoundException,
   UnauthorizedException,
   ForbiddenException,
+  BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import { JwtService } from '@nestjs/jwt';
 import { GaleriePhoto, GaleriePhotoDocument } from './galerie-photo.schema';
 import { UploadService } from '../upload/upload.service';
 import { SectionAccessService } from '../sections/section-access.service';
+import { TokenBlocklistService } from '../auth/token-blocklist.service';
 
 const PARTAGE_TTL_SECONDS = 7 * 24 * 3600; // 7 jours
+
+/**
+ * Type du jeton de partage. Volontairement DISTINCT d'un jeton d'accès : la
+ * JwtStrategy n'accepte que `token_use: 'access'`, jamais celui-ci.
+ */
+const PARTAGE_TOKEN_TYPE = 'galerie-partage';
 
 @Injectable()
 export class GalerieService {
@@ -21,6 +30,7 @@ export class GalerieService {
     private readonly uploadService: UploadService,
     private readonly jwtService: JwtService,
     private readonly sectionAccess: SectionAccessService,
+    private readonly blocklist: TokenBlocklistService,
   ) {}
 
   async findByEcole(
@@ -122,35 +132,91 @@ export class GalerieService {
 
   // ── Partage sécurisé ──────────────────────────────────────────────────────
 
+  /**
+   * Lien de partage d'album — URL-capacité : QUI DÉTIENT LE LIEN VOIT L'ALBUM.
+   *
+   * Le jeton est signé avec le secret d'authentification de l'application. Il
+   * ne porte donc PAS `token_use: 'access'` : sans cette revendication, la
+   * `JwtStrategy` le refuse comme jeton d'API (liste blanche fail-closed). Sans
+   * ce garde-fou, coller ce lien — public par construction — dans un en-tête
+   * `Authorization: Bearer` suffisait à obtenir une session authentifiée.
+   *
+   * `jti` permet de RÉVOQUER un lien avant son échéance (fuite, retrait de
+   * consentement à l'image), via la blocklist déjà utilisée pour les sessions.
+   */
   generatePartageToken(
     ecoleId: string,
     album: string,
-  ): { token: string; expiresAt: string } {
-    const payload = { sub: ecoleId, album, type: 'galerie-partage' };
+  ): { token: string; expiresAt: string; jti: string } {
+    const jti = randomUUID();
+    const payload = {
+      sub: ecoleId,
+      album,
+      type: PARTAGE_TOKEN_TYPE,
+      jti,
+    };
     const token = this.jwtService.sign(payload, {
       expiresIn: PARTAGE_TTL_SECONDS,
     });
     const expiresAt = new Date(
       Date.now() + PARTAGE_TTL_SECONDS * 1000,
     ).toISOString();
-    return { token, expiresAt };
+    return { token, expiresAt, jti };
   }
 
   async getAlbumByToken(token: string) {
-    let payload: { sub: string; album: string; type: string };
+    let payload: {
+      sub: string;
+      album: string;
+      type: string;
+      jti?: string;
+      exp?: number;
+    };
     try {
-      payload = this.jwtService.verify<{
-        sub: string;
-        album: string;
-        type: string;
-      }>(token);
+      payload = this.jwtService.verify(token);
     } catch {
       throw new UnauthorizedException('Lien de partage invalide ou expiré');
     }
-    if (payload.type !== 'galerie-partage') {
+    if (payload.type !== PARTAGE_TOKEN_TYPE) {
       throw new UnauthorizedException('Token invalide');
     }
+    // Un lien révoqué (fuite, retrait du consentement) cesse immédiatement de
+    // fonctionner, sans attendre son expiration à 7 jours.
+    if (payload.jti && (await this.blocklist.isRevoked(payload.jti))) {
+      throw new UnauthorizedException('Lien de partage révoqué');
+    }
     return this.findByEcole(payload.sub, undefined, payload.album);
+  }
+
+  /**
+   * Révoque un lien de partage encore valide. Réservé à la direction : c'est
+   * le recours quand un lien a circulé au-delà du cercle prévu, ou qu'une
+   * famille retire son consentement à l'image.
+   */
+  async revoquerPartage(token: string, ecoleId: string): Promise<void> {
+    let payload: { sub: string; type: string; jti?: string; exp?: number };
+    try {
+      payload = this.jwtService.verify(token);
+    } catch {
+      throw new UnauthorizedException('Lien de partage invalide ou expiré');
+    }
+    if (payload.type !== PARTAGE_TOKEN_TYPE) {
+      throw new UnauthorizedException('Token invalide');
+    }
+    // On ne révoque que les liens de SA propre école.
+    if (payload.sub !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+    if (!payload.jti) {
+      throw new BadRequestException(
+        'Ce lien est antérieur à la révocation : laissez-le expirer.',
+      );
+    }
+    const ttl = Math.max(
+      0,
+      (payload.exp ?? 0) - Math.floor(Date.now() / 1000),
+    );
+    await this.blocklist.revoke(payload.jti, ttl);
   }
 
   async remove(
