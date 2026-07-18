@@ -4,6 +4,7 @@
 !/.gitignore
 !/backend/
 !/frontend/
+!/scripts/
 
 # Dependencies
 node_modules/

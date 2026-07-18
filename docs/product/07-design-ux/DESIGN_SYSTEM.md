@@ -1,8 +1,8 @@
 ---
 id: DESIGN_SYSTEM
 titre: Design System Donisô
-version: 1.0
-date: 2026-05-28
+version: 1.1
+date: 2026-07-18
 référence: [Material 3, Tokens DS]
 owner: UX Lead + Lead Front
 statut: REVIEW
@@ -53,6 +53,42 @@ statut: REVIEW
   --color-bg-disabled:var(--color-neutral-200);
 }
 ```
+
+### 1.1.1 Boutons d'action métier
+
+Le frontend maintient une grammaire couleur par intention d'action pour éviter que deux boutons portant le même rôle visuel changent de couleur selon la page. Les classes `btn-action--*` s'ajoutent aux primitives existantes `btn-primary`, `btn-secondary` ou `btn`.
+
+Depuis le 18 juillet 2026, le modèle appliqué est la directive Angular standalone `ActionButtonDirective` avec l'attribut `dnActionButton`. Chaque composant déclarant des boutons métier doit importer la directive puis poser `dnActionButton="new"`, `dnActionButton="save"`, `dnActionButton="delete"`, etc. Quand l'intention est évidente dans le libellé, `dnActionButton` sans valeur active le mode automatique.
+
+Les boutons de navigation, pagination, sélection, lecture média ou changement de vue qui ne portent pas une action métier doivent être marqués `data-button-action-ignore`. Le shell Angular ne scanne plus le DOM : il n'y a plus de `MutationObserver` global pour recolorer les boutons après navigation. Cette stratégie rend le comportement déterministe, réduit le bundle initial et évite les boucles de mutation.
+
+| Intention | Classe | Couleur de référence | Usage |
+|-----------|--------|----------------------|-------|
+| Nouveau / Nouvelle / Nouvel | `btn-action--new` | dégradé primaire → accent ; thème Ladonisô : jaune `#FFD600` → `#F0AD00` | création d'un nouvel objet métier |
+| Importer | `btn-action--import` | bleu clair `#EEF6FF`, texte `#135C96` | chargement de données externes |
+| Exporter | `btn-action--export` | vert clair `#F0FDF4`, texte `#166534` | extraction CSV, Excel, PDF |
+| Enregistrer | `btn-action--save` | primaire Donisô | sauvegarde de formulaire |
+| Modifier | `btn-action--edit` | orange clair `#FFF7ED`, texte `#9A3412` | édition d'une donnée existante |
+| Supprimer | `btn-action--delete` | danger `--color-danger` | suppression irréversible ou sensible |
+| Valider | `btn-action--validate` | succès `--color-success` | validation pédagogique, administrative ou paiement |
+| Annuler | `btn-action--cancel` | neutre clair `#F8FAFC`, texte `#475569` | abandon de saisie ou retour d'état |
+| Filtrer | `btn-action--filter` | violet clair `#F5F3FF`, texte `#5B21B6` | filtres et segments de vue |
+| Charger / Actualiser | `btn-action--load` | bleu clair `#EFF6FF`, texte `#1D4ED8` | rechargement de liste ou synchronisation |
+
+Règle d'icône : tout bouton libellé `Nouveau`, `Nouvelle` ou `Nouvel` doit afficher une icône `+` avant le texte. Cette icône est générée par `ActionButtonDirective`; les templates ne doivent pas ajouter manuellement `btn-action__icon`. Si le bouton bascule vers `Annuler`, l'icône `+` disparaît automatiquement.
+
+Exemples :
+
+```html
+<button class="btn-primary" dnActionButton="new">Nouvel événement</button>
+<button class="btn-secondary" dnActionButton="export">Export CSV</button>
+<button class="btn-primary" [dnActionButton]="editing() ? 'save' : 'new'">
+  {{ editing() ? 'Enregistrer' : 'Nouveau dossier' }}
+</button>
+<button class="pg-btn" data-button-action-ignore>2</button>
+```
+
+Pour l'école Ladonisô, les actions de création dans les bandeaux premium et les boutons `btn-action--new` utilisent le jaune premium de marque. Cette règle garantit l'hégémonie visuelle demandée pour les boutons de même genre tout en conservant les couleurs de danger, validation, import et export.
 
 ### 1.2 Typographie
 

@@ -35,6 +35,7 @@
     <div class="actions">
       <button
         class="btn btn-primary"
+        dnActionButton="load"
         [disabled]="selectionVide() || bootstrapLoading()"
         (click)="lancerBootstrap()"
       >
@@ -92,11 +93,15 @@
                     }
                   </td>
                   <td class="col-actions">
-                    <button class="btn btn-sm" (click)="editerProgramme(p)">
+                    <button class="btn btn-sm" dnActionButton="edit" (click)="editerProgramme(p)">
                       ✏️ {{ ts.t('configEcole.editer') }}
                     </button>
                     @if (p.customise) {
-                      <button class="btn btn-sm btn-danger" (click)="reinitialiser(p)">
+                      <button
+                        class="btn btn-sm btn-danger"
+                        dnActionButton="delete"
+                        (click)="reinitialiser(p)"
+                      >
                         ↺ {{ ts.t('configEcole.reinitialiser') }}
                       </button>
                     }
@@ -186,6 +191,7 @@
                   <td>
                     <button
                       class="btn btn-sm btn-danger"
+                      dnActionButton="delete"
                       (click)="supprimerMatiere($index)"
                       [attr.aria-label]="ts.t('common.delete')"
                     >
@@ -198,14 +204,21 @@
           </table>
         }
 
-        <button class="btn btn-secondary" (click)="ajouterMatiere()">
-          + {{ ts.t('configEcole.ajouterMatiere') }}
+        <button class="btn btn-secondary" dnActionButton="new" (click)="ajouterMatiere()">
+          {{ ts.t('configEcole.ajouterMatiere') }}
         </button>
       </div>
 
       <footer class="modal-footer">
-        <button class="btn" (click)="fermerEdition()">{{ ts.t('common.cancel') }}</button>
-        <button class="btn btn-primary" [disabled]="loading()" (click)="sauvegarder()">
+        <button class="btn" dnActionButton="cancel" (click)="fermerEdition()">
+          {{ ts.t('common.cancel') }}
+        </button>
+        <button
+          class="btn btn-primary"
+          dnActionButton="save"
+          [disabled]="loading()"
+          (click)="sauvegarder()"
+        >
           {{ loading() ? ts.t('configEcole.enregistrement') : ts.t('common.save') }}
         </button>
       </footer>

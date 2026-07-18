@@ -351,10 +351,17 @@
               <strong>{{ ts.t('parentDashboard.suiviSecondaire') }}</strong>
               <p>{{ ts.t('parentDashboard.acquisSecondaireDesc') }}</p>
               <div class="p-secondary-followup-card__actions">
-                <a routerLink="/bulletin-trimestre" class="p-action-btn p-action-btn--outline">
+                <a
+                  routerLink="/bulletin-trimestre"
+                  class="p-action-btn p-action-btn--outline"
+                  data-button-action-ignore
+                >
                   📄 {{ ts.t('menu.bulletinTrimestriel') }}
                 </a>
-                <a routerLink="/evaluations" class="p-action-btn p-action-btn--outline"
+                <a
+                  routerLink="/evaluations"
+                  class="p-action-btn p-action-btn--outline"
+                  data-button-action-ignore
                   >📝 {{ ts.t('menu.evaluations') }}</a
                 >
               </div>
@@ -395,22 +402,39 @@
 
           <!-- Actions rapides -->
           <div class="p-actions">
-            <a [routerLink]="['/eleves', enfant._id]" class="p-action-btn p-action-btn--outline">
+            <a
+              [routerLink]="['/eleves', enfant._id]"
+              class="p-action-btn p-action-btn--outline"
+              data-button-action-ignore
+            >
               📋 {{ ts.t('parentDashboard.dossier') }}
             </a>
-            <a [routerLink]="bulletinRoute(enfant)" class="p-action-btn p-action-btn--outline">
+            <a
+              [routerLink]="bulletinRoute(enfant)"
+              class="p-action-btn p-action-btn--outline"
+              data-button-action-ignore
+            >
               📄 {{ bulletinLabel(enfant._id) }}
             </a>
-            <a routerLink="/parent/carnet" class="p-action-btn p-action-btn--outline">
+            <a
+              routerLink="/parent/carnet"
+              class="p-action-btn p-action-btn--outline"
+              data-button-action-ignore
+            >
               📘 {{ ts.t('parentDashboard.carnet') }}
             </a>
             @if (!isSecondaryChild(enfant._id)) {
-              <a routerLink="/acquis" class="p-action-btn p-action-btn--outline">
+              <a
+                routerLink="/acquis"
+                class="p-action-btn p-action-btn--outline"
+                data-button-action-ignore
+              >
                 🎯 {{ ts.t('parentDashboard.competences') }}
               </a>
             }
             <button
               class="p-action-btn p-action-btn--primary"
+              dnActionButton="export"
               (click)="exportBulletinPdf(enfant)"
               [disabled]="exportingBulletinId() === enfant._id"
             >
@@ -421,17 +445,19 @@
               }}
             </button>
             @if (!isSecondaryChild(enfant._id) && getAcquisFor(enfant._id).length > 0) {
-              <button
-                class="p-action-btn p-action-btn--radar"
-                (click)="radarLightboxId.set(enfant._id)"
+            <button
+              class="p-action-btn p-action-btn--radar"
+              data-button-action-ignore
+              (click)="radarLightboxId.set(enfant._id)"
               >
                 🕸️ {{ ts.t('parentDashboard.radar') }}
               </button>
             }
             @if (!isSecondaryChild(enfant._id)) {
-              <button
-                class="p-action-btn p-action-btn--passeport"
-                (click)="passeportEleveId.set(enfant._id)"
+            <button
+              class="p-action-btn p-action-btn--passeport"
+              data-button-action-ignore
+              (click)="passeportEleveId.set(enfant._id)"
               >
                 📖 {{ ts.t('parentDashboard.passeport') }}
               </button>

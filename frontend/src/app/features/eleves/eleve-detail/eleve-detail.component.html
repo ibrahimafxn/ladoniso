@@ -162,25 +162,27 @@
     <!-- ── Actions ── -->
     <div class="ed-actions">
       @if (!auth.hasRole('PARENT')) {
-        <button class="ed-btn ed-btn--primary" (click)="startEdit()">
+        <button class="ed-btn ed-btn--primary" dnActionButton="edit" (click)="startEdit()">
           ✏️ {{ ts.t('eleves.modifier') }}
         </button>
       }
       <a
         class="ed-btn ed-btn--secondary"
+        data-button-action-ignore
         [routerLink]="['/bulletin', eleve()!._id]"
         [queryParams]="{ periode: appreciationPeriode() }"
       >
         🖨 {{ ts.t('eleves.bulletin') }}
       </a>
       @if (auth.hasRole('PARENT')) {
-        <a class="ed-btn ed-btn--primary" routerLink="/messages">
+        <a class="ed-btn ed-btn--primary" routerLink="/messages" data-button-action-ignore>
           ✉️ {{ ts.t('eleves.ecrireEnseignant') }}
         </a>
       }
       @if (auth.hasRole('ENSEIGNANT') || auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
         <button
           class="ed-btn"
+          [dnActionButton]="eleve()!.inscritCantine ? 'cancel' : 'validate'"
           [class.ed-btn--cantine-on]="eleve()!.inscritCantine"
           [class.ed-btn--cantine-off]="!eleve()!.inscritCantine"
           (click)="toggleCantine()"
@@ -197,7 +199,12 @@
         </button>
       }
       @if (!auth.hasRole('PARENT')) {
-        <button class="ed-btn ed-btn--danger" (click)="archiver()" [disabled]="deleting()">
+        <button
+          class="ed-btn ed-btn--danger"
+          dnActionButton="delete"
+          (click)="archiver()"
+          [disabled]="deleting()"
+        >
           📦 {{ deleting() ? ts.t('eleves.archivage') : ts.t('eleves.archiver') }}
         </button>
       }
@@ -222,14 +229,15 @@
           @if (!auth.hasRole('PARENT')) {
             <button
               class="btn-secondary btn-sm"
+              [dnActionButton]="showAppreciationForm() ? 'cancel' : appreciations().length ? 'edit' : 'new'"
               (click)="showAppreciationForm.set(!showAppreciationForm())"
             >
               {{
                 showAppreciationForm()
                   ? ts.t('eleves.annuler')
                   : appreciations().length
-                    ? '✏️ ' + ts.t('eleves.modifier')
-                    : '+ ' + ts.t('common.add')
+                    ? ts.t('eleves.modifier')
+                    : ts.t('common.add')
               }}
             </button>
           }
@@ -245,6 +253,7 @@
           <div class="form-actions" style="margin-top: 0.5rem">
             <button
               class="btn-primary btn-sm"
+              dnActionButton="save"
               (click)="saveAppreciation()"
               [disabled]="appreciationSaving() || !appreciationTexte().trim()"
             >
@@ -272,7 +281,7 @@
             }
           </div>
           @if (!vulnEdit()) {
-            <button class="btn-secondary btn-sm" (click)="startVulnEdit()">
+            <button class="btn-secondary btn-sm" dnActionButton="edit" (click)="startVulnEdit()">
               ✏️ {{ ts.t('eleves.modifier') }}
             </button>
           }
@@ -387,6 +396,7 @@
             <div class="form-actions">
               <button
                 class="btn-primary btn-sm"
+                dnActionButton="save"
                 (click)="saveVulnerabilite()"
                 [disabled]="vulnSaving()"
               >
@@ -394,6 +404,7 @@
               </button>
               <button
                 class="btn-secondary btn-sm"
+                dnActionButton="cancel"
                 (click)="cancelVulnEdit()"
                 [disabled]="vulnSaving()"
               >
@@ -463,9 +474,10 @@
         @if (!auth.hasRole('PARENT')) {
           <button
             class="btn-secondary btn-sm"
+            [dnActionButton]="showResponsableForm() ? 'cancel' : 'new'"
             (click)="showResponsableForm.set(!showResponsableForm())"
           >
-            {{ showResponsableForm() ? ts.t('eleves.annuler') : '+ ' + ts.t('common.add') }}
+            {{ showResponsableForm() ? ts.t('eleves.annuler') : ts.t('common.add') }}
           </button>
         }
       </div>
@@ -557,7 +569,12 @@
               </label>
             </div>
           </div>
-          <button class="btn-primary" (click)="addResponsable()" [disabled]="respLoading()">
+          <button
+            class="btn-primary"
+            dnActionButton="new"
+            (click)="addResponsable()"
+            [disabled]="respLoading()"
+          >
             {{ respLoading() ? ts.t('eleves.enregistrement') : ts.t('eleves.ajouterResponsable') }}
           </button>
         </div>
@@ -592,7 +609,11 @@
                 </div>
               </div>
               @if (!auth.hasRole('PARENT')) {
-                <button class="btn-sm btn-danger" (click)="removeResponsable($index)">
+                <button
+                  class="btn-sm btn-danger"
+                  dnActionButton="delete"
+                  (click)="removeResponsable($index)"
+                >
                   {{ ts.t('eleves.supprimer') }}
                 </button>
               }
@@ -613,14 +634,19 @@
             @if (parents().length > 0) {
               <a
                 class="btn-secondary btn-sm"
+                data-button-action-ignore
                 routerLink="/messages"
                 [queryParams]="messageParentsQuery()"
               >
                 ✉️ Écrire aux parents
               </a>
             }
-            <button class="btn-secondary btn-sm" (click)="openParentForm()">
-              {{ showParentForm() ? ts.t('eleves.annuler') : '+ ' + ts.t('eleves.ajouterCompte') }}
+            <button
+              class="btn-secondary btn-sm"
+              [dnActionButton]="showParentForm() ? 'cancel' : 'new'"
+              (click)="openParentForm()"
+            >
+              {{ showParentForm() ? ts.t('eleves.annuler') : ts.t('eleves.ajouterCompte') }}
             </button>
           </div>
         }
@@ -689,6 +715,7 @@
           }
           <button
             class="btn-primary"
+            [dnActionButton]="isNewParent() ? 'new' : 'validate'"
             (click)="createParent()"
             [disabled]="parentLoading() || !selectedParentId()"
           >
@@ -723,12 +750,17 @@
                 <div class="ed-resp-actions">
                   <a
                     class="btn-sm btn-secondary"
+                    data-button-action-ignore
                     routerLink="/messages"
                     [queryParams]="messageParentsQuery(p._id)"
                   >
                     ✉️ Message
                   </a>
-                  <button class="btn-sm btn-danger" (click)="unlinkParent(p._id, p.email)">
+                  <button
+                    class="btn-sm btn-danger"
+                    dnActionButton="delete"
+                    (click)="unlinkParent(p._id, p.email)"
+                  >
                     {{ ts.t('eleves.delierParent') }}
                   </button>
                 </div>
@@ -749,8 +781,12 @@
         <div class="ed-section-title">
           <span>🚪</span> {{ ts.t('eleveDetail.personnesAutorisees') }}
         </div>
-        <button class="btn-secondary btn-sm" (click)="showPersonneForm.set(!showPersonneForm())">
-          {{ showPersonneForm() ? ts.t('common.cancel') : '+ ' + ts.t('common.add') }}
+        <button
+          class="btn-secondary btn-sm"
+          [dnActionButton]="showPersonneForm() ? 'cancel' : 'new'"
+          (click)="showPersonneForm.set(!showPersonneForm())"
+        >
+          {{ showPersonneForm() ? ts.t('common.cancel') : ts.t('common.add') }}
         </button>
       </div>
 
@@ -820,6 +856,7 @@
           </div>
           <button
             class="btn-primary"
+            dnActionButton="new"
             (click)="addPersonneAutorisee()"
             [disabled]="personneLoading() || !personnePrenom() || !personneNom() || !personneLien()"
           >
@@ -856,6 +893,7 @@
               </div>
               <button
                 class="btn-sm btn-danger"
+                dnActionButton="delete"
                 (click)="removePersonneAutorisee(p._id, p.prenom + ' ' + p.nom)"
               >
                 {{ ts.t('common.delete') }}
@@ -879,20 +917,22 @@
             @if (!consentement() || consentement()!.dateRetrait || !consentement()!.accord) {
               <button
                 class="btn-secondary btn-sm"
+                [dnActionButton]="showConsentForm() ? 'cancel' : consentement() ? 'edit' : 'save'"
                 (click)="showConsentForm.set(!showConsentForm())"
               >
                 {{
                   showConsentForm()
                     ? ts.t('common.cancel')
                     : consentement()
-                      ? '✏️ ' + ts.t('common.edit')
-                      : '+ ' + ts.t('common.save')
+                      ? ts.t('common.edit')
+                      : ts.t('common.save')
                 }}
               </button>
             }
             @if (canRevokeConsent() && consentement()?.accord && !consentement()?.dateRetrait) {
               <button
                 class="btn-sm btn-danger"
+                dnActionButton="cancel"
                 (click)="revoquerConsentement()"
                 [disabled]="consentRevoking()"
               >
@@ -987,7 +1027,12 @@
               />
             </div>
           </div>
-          <button class="btn-primary" (click)="saveConsentement()" [disabled]="consentSaving()">
+          <button
+            class="btn-primary"
+            dnActionButton="save"
+            (click)="saveConsentement()"
+            [disabled]="consentSaving()"
+          >
             {{
               consentSaving()
                 ? ts.t('eleves.enregistrement')
@@ -1048,10 +1093,16 @@
         <div class="error-message" role="alert">{{ editError() }}</div>
       }
       <div class="form-actions">
-        <button type="button" class="btn-primary" (click)="saveEdit()" [disabled]="saving()">
+        <button
+          type="button"
+          class="btn-primary"
+          dnActionButton="save"
+          (click)="saveEdit()"
+          [disabled]="saving()"
+        >
           {{ saving() ? ts.t('eleves.enregistrement') : ts.t('eleves.sauvegarder') }}
         </button>
-        <button type="button" class="btn-secondary" (click)="editMode.set(false)">
+        <button type="button" class="btn-secondary" dnActionButton="cancel" (click)="editMode.set(false)">
           {{ ts.t('eleves.annuler') }}
         </button>
       </div>

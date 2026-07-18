@@ -8,6 +8,7 @@ import {
 } from '../../core/services/enseignants-import-api.service';
 import { TokenStorageService } from '../../core/auth/token-storage.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 type Etape = 'choix' | 'apercu' | 'termine';
 
@@ -19,7 +20,7 @@ type Etape = 'choix' | 'apercu' | 'termine';
 @Component({
   selector: 'app-import-enseignants',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonDirective],
   templateUrl: './import-enseignants.component.html',
   styleUrls: ['./import-enseignants.component.scss'],
 })

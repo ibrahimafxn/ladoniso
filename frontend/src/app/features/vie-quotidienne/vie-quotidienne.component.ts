@@ -11,11 +11,12 @@ import {
   Humeur,
 } from '../../core/services/vie-quotidienne-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 @Component({
   selector: 'app-vie-quotidienne',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './vie-quotidienne.component.html',
   styleUrls: ['./vie-quotidienne.component.scss'],
 })

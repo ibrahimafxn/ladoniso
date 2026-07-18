@@ -33,6 +33,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /**
  * Périodes « acquis » (format technique YYYY-S1/S2 de `Acquis.periode`)
@@ -92,7 +93,7 @@ export interface SyntheseSecondaire {
 @Component({
   selector: 'app-acquis',
   standalone: true,
-  imports: [CommonModule, DecimalPipe, RouterLink, PaginationComponent],
+  imports: [CommonModule, DecimalPipe, RouterLink, PaginationComponent, ActionButtonDirective],
   templateUrl: './acquis.component.html',
   styleUrls: ['./acquis.component.scss'],
 })

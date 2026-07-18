@@ -110,8 +110,8 @@
           }})
         </h2>
         @if (canEdit()) {
-          <button class="btn btn-primary" (click)="openForm()">
-            + {{ ts.t('evaluations.saisirNote') }}
+          <button class="btn btn-primary" dnActionButton="new" (click)="openForm()">
+            {{ ts.t('evaluations.saisirNote') }}
           </button>
         }
       </div>
@@ -172,6 +172,7 @@
                           <td class="action-col">
                             <button
                               class="btn btn-danger btn-sm icon-btn"
+                              dnActionButton="delete"
                               (click)="deleteEvaluation(ev)"
                               [title]="ts.t('common.delete')"
                               [attr.aria-label]="ts.t('evaluations.supprimerNote')"
@@ -288,10 +289,15 @@
         </div>
 
         <div class="form-actions">
-          <button class="btn" (click)="closeForm()" [disabled]="saving()">
+          <button class="btn" dnActionButton="cancel" (click)="closeForm()" [disabled]="saving()">
             {{ ts.t('common.cancel') }}
           </button>
-          <button class="btn btn-primary" (click)="saveEvaluation()" [disabled]="saving()">
+          <button
+            class="btn btn-primary"
+            dnActionButton="save"
+            (click)="saveEvaluation()"
+            [disabled]="saving()"
+          >
             {{ saving() ? ts.t('eleves.enregistrement') : ts.t('common.save') }}
           </button>
         </div>

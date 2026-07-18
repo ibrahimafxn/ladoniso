@@ -187,10 +187,15 @@
 
       <!-- Boutons d'export -->
       <div class="bt-actions no-print">
-        <button class="np-btn np-btn--primary" [disabled]="loading()" (click)="telechargerPdf()">
+        <button
+          class="np-btn np-btn--primary"
+          dnActionButton="export"
+          [disabled]="loading()"
+          (click)="telechargerPdf()"
+        >
           📥 {{ ts.t('bulletinTrimestre.telechargerPdf') }}
         </button>
-        <button class="np-btn np-btn--ghost" (click)="imprimer()">
+        <button class="np-btn np-btn--ghost" dnActionButton="export" (click)="imprimer()">
           🖨 {{ ts.t('common.print') }}
         </button>
       </div>

@@ -10,6 +10,7 @@ import {
   NiveauMaitrise,
 } from '../../core/services/carnet-api.service';
 import { ChildSwitcherComponent } from '../parent-dashboard/child-switcher.component';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 type Registre = 'competences' | 'notes';
 
@@ -29,7 +30,7 @@ const CYCLES_COMPETENCES = new Set(['maternelle', 'prescolaire', 'préscolaire']
 @Component({
   selector: 'app-carnet-numerique',
   standalone: true,
-  imports: [CommonModule, ChildSwitcherComponent],
+  imports: [CommonModule, ChildSwitcherComponent, ActionButtonDirective],
   templateUrl: './carnet-numerique.component.html',
   styleUrl: './carnet-numerique.component.scss',
 })

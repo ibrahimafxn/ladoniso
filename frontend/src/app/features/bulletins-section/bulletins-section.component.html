@@ -29,9 +29,10 @@
         [attr.aria-label]="ts.t('bulletinsSection.trimestre')"
       >
         @for (t of trimestres; track t.key) {
-          <button
-            class="bs-trim-btn"
-            [class.bs-trim-btn--active]="trimestre() === t.key"
+        <button
+          class="bs-trim-btn"
+          data-button-action-ignore
+          [class.bs-trim-btn--active]="trimestre() === t.key"
             (click)="changerTrimestre(t.key)"
           >
             {{ t.key }}
@@ -92,12 +93,13 @@
             >
               🖨 {{ ts.t('bulletin.imprimer') }}
             </button>
-            <button
-              type="button"
-              class="bs-action-btn bs-action-btn--primary"
-              (click)="downloadPdf(b)"
-              [disabled]="downloadingId() === b.eleve._id"
-            >
+    <button
+      type="button"
+      class="bs-action-btn bs-action-btn--primary"
+      dnActionButton="export"
+      (click)="downloadPdf(b)"
+      [disabled]="downloadingId() === b.eleve._id"
+    >
               {{ downloadingId() === b.eleve._id ? '⏳' : '⬇ PDF' }}
             </button>
           </div>

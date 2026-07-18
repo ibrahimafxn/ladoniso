@@ -171,52 +171,71 @@
 /* ── KPI ─────────────────────────────────── */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.25rem;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
 }
 
 .kpi-card {
-  border-radius: var(--radius);
-  padding: 1.25rem;
-  color: #fff;
+  --kpi-accent: var(--brand);
+
+  position: relative;
+  min-height: 118px;
+  border: 1px solid #eadfbd;
+  border-radius: 8px;
+  padding: 1rem;
+  background: linear-gradient(180deg, #ffffff 0%, #fffdf7 100%);
+  box-shadow: 0 10px 24px rgb(17 24 39 / 0.06);
+  color: #111827;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    background: var(--kpi-accent);
+  }
 
   &.kpi-primary {
-    background: linear-gradient(135deg, var(--brand), #a855f7);
+    --kpi-accent: #6d28d9;
   }
   &.kpi-success {
-    background: linear-gradient(135deg, #16a34a, #22c55e);
+    --kpi-accent: #16a34a;
   }
   &.kpi-warn {
-    background: linear-gradient(135deg, #d97706, var(--warn));
+    --kpi-accent: #d97706;
   }
   &.kpi-info {
-    background: linear-gradient(135deg, #0369a1, #38bdf8);
+    --kpi-accent: #0284c7;
   }
 }
 
 .kpi-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  opacity: 0.85;
-  margin-bottom: 0.3rem;
+  max-width: 12rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #4b5563;
+  text-transform: uppercase;
+  margin-bottom: 0.55rem;
 }
 .kpi-value {
-  font-size: 1.35rem;
+  font-size: clamp(1.35rem, 5vw, 1.65rem);
   font-weight: 800;
-  line-height: 1.2;
+  line-height: 1.12;
+  color: #111827;
 }
 
 .kpi-bar-track {
-  height: 5px;
-  background: rgba(255, 255, 255, 0.3);
+  height: 7px;
+  background: #e5e7eb;
   border-radius: 999px;
-  margin-top: 0.5rem;
+  margin-top: 0.85rem;
   overflow: hidden;
 }
 .kpi-bar {
   height: 100%;
-  background: #fff;
+  background: var(--kpi-accent);
   border-radius: 999px;
   transition: width 0.5s ease;
 }
@@ -224,19 +243,23 @@
 /* ── Statut cards ────────────────────────── */
 .statut-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: 1fr;
   gap: 0.75rem;
   margin-bottom: 1.25rem;
 }
 
 .statut-card {
+  --statut-accent: var(--brand);
+
   display: flex;
   align-items: center;
   gap: 0.75rem;
   background: #fff;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid #eadfbd;
+  border-left: 4px solid var(--statut-accent);
+  border-radius: 8px;
   padding: 0.9rem 1rem;
+  box-shadow: 0 8px 18px rgb(17 24 39 / 0.04);
 }
 
 .statut-dot {
@@ -244,26 +267,28 @@
   height: 12px;
   border-radius: 50%;
   flex-shrink: 0;
+  background: var(--statut-accent);
 }
 
-.statut-solde .statut-dot {
-  background: var(--success);
+.statut-solde {
+  --statut-accent: #16a34a;
 }
-.statut-partiel .statut-dot {
-  background: var(--warn);
+.statut-partiel {
+  --statut-accent: #eab308;
 }
-.statut-impaye .statut-dot {
-  background: var(--danger);
+.statut-impaye {
+  --statut-accent: #dc2626;
 }
 
 .statut-label {
-  font-weight: 700;
+  font-weight: 800;
   font-size: 0.9rem;
   color: #111827;
 }
 .statut-count {
-  font-size: 0.78rem;
-  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: #374151;
 }
 
 /* ── Filtres ─────────────────────────────── */
@@ -681,6 +706,23 @@
   }
 }
 
+@media (min-width: 720px) {
+  .kpi-grid,
+  .statut-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .statut-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 768px) {
   .frais-page {
     padding: 1rem 0.75rem calc(7rem + env(safe-area-inset-bottom));
@@ -740,21 +782,12 @@
     white-space: nowrap;
   }
 
-  .kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-
   .kpi-card {
     padding: 1rem;
   }
 
   .kpi-value {
-    font-size: 1.15rem;
-  }
-
-  .statut-grid {
-    grid-template-columns: 1fr;
+    font-size: 1.35rem;
   }
 
   .statut-card {

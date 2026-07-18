@@ -16,361 +16,423 @@
     </div>
     <div class="page-header-actions">
       <span class="sections-total-badge">{{ filteredSections().length }}</span>
-      <button class="btn-primary" (click)="showForm.set(!showForm())">
-        <span class="btn-plus">{{ showForm() ? '✕' : '+' }}</span>
+      <button
+        class="btn-primary"
+        [class.btn-action--new]="!showForm()"
+        [dnActionButton]="showForm() ? 'cancel' : 'new'"
+        (click)="showForm.set(!showForm())"
+      >
         {{ showForm() ? ts.t('sections.annuler') : ts.t('sections.nouvelleSection') }}
       </button>
     </div>
   </div>
 
   <div class="sections">
+    @if (error()) {
+      <div class="alert alert--error">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="alert alert--success">{{ success() }}</div>
+    }
 
-  @if (error()) {
-    <div class="alert alert--error">{{ error() }}</div>
-  }
-  @if (success()) {
-    <div class="alert alert--success">{{ success() }}</div>
-  }
-
-  <!-- ── Formulaire de création ── -->
-  @if (showForm()) {
-    <div class="sform-panel">
-      <h2>{{ ts.t('sections.creerSection') }}</h2>
-      <div class="sform-grid">
-        <div class="form-group">
-          <label>{{ ts.t('sections.nom') }}</label>
-          <input
-            type="text"
-            [value]="nom()"
-            (input)="nom.set($any($event.target).value)"
-            [placeholder]="ts.t('sections.placeholderNom')"
-          />
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('sections.niveau') }}</label>
-          <select
-            [value]="niveau()"
-            (change)="niveau.set($any($event.target).value); serie.set('')"
-          >
-            @for (group of visibleNiveauFilterGroups(); track group.cycle) {
-              <optgroup [label]="groupLabel(group.cycle)">
-                @for (n of group.niveaux; track n) {
-                  <option [value]="n">{{ n }}</option>
-                }
-              </optgroup>
-            }
-          </select>
-        </div>
-        @if (isLyceeNiveau(niveau())) {
+    <!-- ── Formulaire de création ── -->
+    @if (showForm()) {
+      <div class="sform-panel">
+        <h2>{{ ts.t('sections.creerSection') }}</h2>
+        <div class="sform-grid">
           <div class="form-group">
-            <label>{{ ts.t('sectionsPage.serie') }}</label>
-            <select [value]="serie()" (change)="serie.set($any($event.target).value)">
-              <option value="">{{ ts.t('sectionsPage.sansSerie') }}</option>
-              @for (s of serieOptions; track s) {
-                <option [value]="s">{{ s }}</option>
-              }
-            </select>
-          </div>
-        }
-        <div class="form-group">
-          <label>{{ ts.t('sections.anneeScol') }}</label>
-          <input
-            type="text"
-            [value]="anneeScol()"
-            (input)="anneeScol.set($any($event.target).value)"
-            [placeholder]="ts.t('sections.placeholderAnnee')"
-          />
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('sections.capacite') }}</label>
-          <input
-            type="number"
-            [value]="capacite()"
-            (input)="capacite.set(+$any($event.target).value)"
-            min="1"
-          />
-        </div>
-      </div>
-      <button class="btn-primary" (click)="createSection()" [disabled]="loading()">
-        {{ ts.t('sections.creer') }}
-      </button>
-    </div>
-  }
-
-  @if (loading()) {
-    <p class="loading">{{ ts.t('common.loading') }}</p>
-  }
-
-  <!-- ── Barre de recherche + filtres ── -->
-  <div class="sections-toolbar">
-    <div class="search-box">
-      <svg class="search-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8" />
-        <path
-          d="M13.5 13.5L17 17"
-          stroke="currentColor"
-          stroke-width="1.8"
-          stroke-linecap="round"
-        />
-      </svg>
-      <input
-        type="text"
-        [value]="searchSections()"
-        (input)="onSearchSections($any($event.target).value)"
-        [placeholder]="ts.t('sections.rechercherSection')"
-      />
-    </div>
-    <div class="niveau-pills">
-      <button
-        class="niveau-pill"
-        [class.active]="filterNiveau() === ''"
-        (click)="onFilterNiveau('')"
-      >
-        {{ ts.t('sections.toutes') }}
-      </button>
-      @for (group of visibleNiveauFilterGroups(); track group.cycle) {
-        <span class="niveau-pill-group">{{ groupLabel(group.cycle) }}</span>
-        @for (n of group.niveaux; track n) {
-          <button
-            class="niveau-pill niveau-pill--{{ n | lowercase }}"
-            [class.active]="filterNiveau() === n"
-            (click)="onFilterNiveau(n)"
-          >
-            {{ n }}
-          </button>
-        }
-      }
-    </div>
-  </div>
-
-  <!-- ── Grille des sections ── -->
-  <div class="sections-grid">
-    @for (section of filteredSections(); track section._id) {
-      <div
-        class="scard niveau-accent--{{ section.niveau | lowercase }}"
-        [class.scard--expanded]="selectedSectionId() === section._id"
-      >
-        <!-- Résumé cliquable -->
-        <button
-          type="button"
-          class="scard-summary"
-          (click)="toggleSection(section)"
-          [attr.aria-expanded]="selectedSectionId() === section._id"
-          [attr.aria-label]="
-            (selectedSectionId() === section._id ? 'Replier ' : 'Afficher ') + section.nom
-          "
-        >
-          <div class="scard-niveau-badge niveau-badge--{{ section.niveau | lowercase }}">
-            {{ section.niveau }}
-          </div>
-
-          <div class="scard-info">
-            <div class="scard-name">{{ section.nom }}</div>
-            <div class="scard-meta">
-              <span class="cycle-chip">{{ cycleLabel(section) }}</span>
-              <span class="meta-sep">·</span>
-              <span>{{ section.anneeScol }}</span>
-              @if (section.serie) {
-                <span class="meta-sep">·</span>
-                <span>Série {{ section.serie }}</span>
-              }
-              <span class="meta-sep">·</span>
-              <span>{{ section.capacite }} {{ ts.t('sections.places') }}</span>
-              @if (section.enseignantId) {
-                <span class="meta-sep">·</span>
-                <span class="teacher-chip">
-                  <span class="teacher-chip-avatar">{{
-                    enseignantNom(section.enseignantId).charAt(0)
-                  }}</span>
-                  {{ enseignantNom(section.enseignantId) }}
-                </span>
-              }
-              @if (!section.active) {
-                <span class="badge-inactive">{{ ts.t('sections.inactive') }}</span>
-              }
-            </div>
-          </div>
-
-          <svg
-            class="scard-chevron"
-            [class.rotated]="selectedSectionId() === section._id"
-            viewBox="0 0 20 20"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M5 7.5L10 12.5L15 7.5"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+            <label>{{ ts.t('sections.nom') }}</label>
+            <input
+              type="text"
+              [value]="nom()"
+              (input)="nom.set($any($event.target).value)"
+              [placeholder]="ts.t('sections.placeholderNom')"
             />
-          </svg>
-        </button>
-
-        <!-- Zone actions (toujours visible) -->
-        <div class="scard-actions">
-          <div class="scard-assign">
-            <label>{{ ts.t('sections.enseignant') }}</label>
-            <select (change)="affecterEnseignant(section, $any($event.target).value)">
-              <option value="" [selected]="!section.enseignantId">
-                {{ ts.t('sections.nonAffecte') }}
-              </option>
-              @for (u of staff(); track u._id) {
-                <option [value]="u._id" [selected]="u._id === section.enseignantId">
-                  {{ u.prenom ?? '' }} {{ u.nom ?? '' }} ({{ u.roles[0] }})
-                </option>
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('sections.niveau') }}</label>
+            <select
+              [value]="niveau()"
+              (change)="niveau.set($any($event.target).value); serie.set('')"
+            >
+              @for (group of visibleNiveauFilterGroups(); track group.cycle) {
+                <optgroup [label]="groupLabel(group.cycle)">
+                  @for (n of group.niveaux; track n) {
+                    <option [value]="n">{{ n }}</option>
+                  }
+                </optgroup>
               }
             </select>
           </div>
+          @if (isLyceeNiveau(niveau())) {
+            <div class="form-group">
+              <label>{{ ts.t('sectionsPage.serie') }}</label>
+              <select [value]="serie()" (change)="serie.set($any($event.target).value)">
+                <option value="">{{ ts.t('sectionsPage.sansSerie') }}</option>
+                @for (s of serieOptions; track s) {
+                  <option [value]="s">{{ s }}</option>
+                }
+              </select>
+            </div>
+          }
+          <div class="form-group">
+            <label>{{ ts.t('sections.anneeScol') }}</label>
+            <input
+              type="text"
+              [value]="anneeScol()"
+              (input)="anneeScol.set($any($event.target).value)"
+              [placeholder]="ts.t('sections.placeholderAnnee')"
+            />
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('sections.capacite') }}</label>
+            <input
+              type="number"
+              [value]="capacite()"
+              (input)="capacite.set(+$any($event.target).value)"
+              min="1"
+            />
+          </div>
+        </div>
+        <button
+          class="btn-primary"
+          dnActionButton="save"
+          (click)="createSection()"
+          [disabled]="loading()"
+        >
+          {{ ts.t('sections.creer') }}
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      <p class="loading">{{ ts.t('common.loading') }}</p>
+    }
+
+    <!-- ── Barre de recherche + filtres ── -->
+    <div class="sections-toolbar">
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8" />
+          <path
+            d="M13.5 13.5L17 17"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+        </svg>
+        <input
+          type="text"
+          [value]="searchSections()"
+          (input)="onSearchSections($any($event.target).value)"
+          [placeholder]="ts.t('sections.rechercherSection')"
+        />
+      </div>
+      <div class="niveau-pills">
+        <button
+          class="niveau-pill"
+          [class.active]="filterNiveau() === ''"
+          (click)="onFilterNiveau('')"
+        >
+          {{ ts.t('sections.toutes') }}
+        </button>
+        @for (group of visibleNiveauFilterGroups(); track group.cycle) {
+          <span class="niveau-pill-group">{{ groupLabel(group.cycle) }}</span>
+          @for (n of group.niveaux; track n) {
+            <button
+              class="niveau-pill niveau-pill--{{ n | lowercase }}"
+              [class.active]="filterNiveau() === n"
+              (click)="onFilterNiveau(n)"
+            >
+              {{ n }}
+            </button>
+          }
+        }
+      </div>
+    </div>
+
+    <!-- ── Grille des sections ── -->
+    <div class="sections-grid">
+      @for (section of filteredSections(); track section._id) {
+        <div
+          class="scard niveau-accent--{{ section.niveau | lowercase }}"
+          [class.scard--expanded]="selectedSectionId() === section._id"
+        >
+          <!-- Résumé cliquable -->
           <button
-            class="btn-delete"
-            (click)="removeSection(section._id)"
-            [title]="ts.t('sections.supprimer')"
+            type="button"
+            class="scard-summary"
+            (click)="toggleSection(section)"
+            [attr.aria-expanded]="selectedSectionId() === section._id"
+            [attr.aria-label]="
+              (selectedSectionId() === section._id ? 'Replier ' : 'Afficher ') + section.nom
+            "
           >
-            <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <div class="scard-niveau-badge niveau-badge--{{ section.niveau | lowercase }}">
+              {{ section.niveau }}
+            </div>
+
+            <div class="scard-info">
+              <div class="scard-name">{{ section.nom }}</div>
+              <div class="scard-meta">
+                <span class="cycle-chip">{{ cycleLabel(section) }}</span>
+                <span class="meta-sep">·</span>
+                <span>{{ section.anneeScol }}</span>
+                @if (section.serie) {
+                  <span class="meta-sep">·</span>
+                  <span>Série {{ section.serie }}</span>
+                }
+                <span class="meta-sep">·</span>
+                <span>{{ section.capacite }} {{ ts.t('sections.places') }}</span>
+                @if (section.enseignantId) {
+                  <span class="meta-sep">·</span>
+                  <span class="teacher-chip">
+                    <span class="teacher-chip-avatar">{{
+                      enseignantNom(section.enseignantId).charAt(0)
+                    }}</span>
+                    {{ enseignantNom(section.enseignantId) }}
+                  </span>
+                }
+                @if (!section.active) {
+                  <span class="badge-inactive">{{ ts.t('sections.inactive') }}</span>
+                }
+              </div>
+            </div>
+
+            <svg
+              class="scard-chevron"
+              [class.rotated]="selectedSectionId() === section._id"
+              viewBox="0 0 20 20"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
               <path
-                d="M8 4h4M3 6h14M5 6l1 10a1 1 0 001 1h6a1 1 0 001-1l1-10"
+                d="M5 7.5L10 12.5L15 7.5"
                 stroke="currentColor"
-                stroke-width="1.6"
+                stroke-width="1.8"
                 stroke-linecap="round"
                 stroke-linejoin="round"
               />
             </svg>
-            {{ ts.t('sections.supprimer') }}
           </button>
-        </div>
 
-        <!-- Détail expandable -->
-        @if (selectedSectionId() === section._id) {
-          <div class="scard-detail">
-            @if (detailLoading()) {
-              <p class="loading">{{ ts.t('sections.chargementDetail') }}</p>
-            } @else {
-              <div class="scard-detail-grid">
-                <!-- Élèves inscrits -->
-                <div class="detail-panel detail-panel--eleves">
-                  <div class="detail-panel-header">
-                    <h3>
-                      <svg viewBox="0 0 20 20" fill="none">
-                        <circle cx="8" cy="7" r="3" stroke="currentColor" stroke-width="1.6" />
-                        <path
-                          d="M2 17c0-3.3 2.7-6 6-6"
-                          stroke="currentColor"
-                          stroke-width="1.6"
-                          stroke-linecap="round"
-                        />
-                        <circle cx="14" cy="9" r="2.5" stroke="currentColor" stroke-width="1.5" />
-                        <path
-                          d="M11 17c0-2.5 1.8-4.5 4-5"
-                          stroke="currentColor"
-                          stroke-width="1.5"
-                          stroke-linecap="round"
-                        />
-                      </svg>
-                      {{ ts.t('sections.elevesInscrits') }}
-                    </h3>
-                    <span class="detail-count-badge"
-                      >{{ detailEleves().length }} / {{ section.capacite }}</span
-                    >
-                  </div>
-                  @if (detailEleves().length > 3) {
-                    <div class="search-box search-box--sm">
-                      <svg class="search-icon" viewBox="0 0 20 20" fill="none">
-                        <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8" />
-                        <path
-                          d="M13.5 13.5L17 17"
-                          stroke="currentColor"
-                          stroke-width="1.8"
-                          stroke-linecap="round"
-                        />
-                      </svg>
-                      <input
-                        type="text"
-                        [value]="eleveSearch()[section._id] ?? ''"
-                        (input)="setEleveSearch(section._id, $any($event.target).value)"
-                        [placeholder]="ts.t('sections.filtrerEleves')"
-                      />
+          <!-- Zone actions (toujours visible) -->
+          <div class="scard-actions">
+            <div class="scard-assign">
+              <label>{{ ts.t('sections.enseignant') }}</label>
+              <select (change)="affecterEnseignant(section, $any($event.target).value)">
+                <option value="" [selected]="!section.enseignantId">
+                  {{ ts.t('sections.nonAffecte') }}
+                </option>
+                @for (u of staff(); track u._id) {
+                  <option [value]="u._id" [selected]="u._id === section.enseignantId">
+                    {{ u.prenom ?? '' }} {{ u.nom ?? '' }} ({{ u.roles[0] }})
+                  </option>
+                }
+              </select>
+            </div>
+            <button
+              class="btn-delete"
+              dnActionButton="delete"
+              (click)="removeSection(section._id)"
+              [title]="ts.t('sections.supprimer')"
+            >
+              <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path
+                  d="M8 4h4M3 6h14M5 6l1 10a1 1 0 001 1h6a1 1 0 001-1l1-10"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              {{ ts.t('sections.supprimer') }}
+            </button>
+          </div>
+
+          <!-- Détail expandable -->
+          @if (selectedSectionId() === section._id) {
+            <div class="scard-detail">
+              @if (detailLoading()) {
+                <p class="loading">{{ ts.t('sections.chargementDetail') }}</p>
+              } @else {
+                <div class="scard-detail-grid">
+                  <!-- Élèves inscrits -->
+                  <div class="detail-panel detail-panel--eleves">
+                    <div class="detail-panel-header">
+                      <h3>
+                        <svg viewBox="0 0 20 20" fill="none">
+                          <circle cx="8" cy="7" r="3" stroke="currentColor" stroke-width="1.6" />
+                          <path
+                            d="M2 17c0-3.3 2.7-6 6-6"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                            stroke-linecap="round"
+                          />
+                          <circle cx="14" cy="9" r="2.5" stroke="currentColor" stroke-width="1.5" />
+                          <path
+                            d="M11 17c0-2.5 1.8-4.5 4-5"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                          />
+                        </svg>
+                        {{ ts.t('sections.elevesInscrits') }}
+                      </h3>
+                      <span class="detail-count-badge"
+                        >{{ detailEleves().length }} / {{ section.capacite }}</span
+                      >
                     </div>
-                  }
-                  @if (detailEleves().length === 0) {
-                    <p class="empty-state">{{ ts.t('sections.aucunEleve') }}</p>
-                  } @else {
-                    <ul class="eleves-grid eleves-grid--sm">
-                      @for (e of elevesFiltres(section._id); track e._id) {
-                        <li class="eleve-card eleve-card--sm">
-                          <a [routerLink]="['/eleves', e._id]">
-                            <div class="eleve-photo-placeholder eleve-photo-placeholder--sm">
-                              {{ e.prenom[0] }}
-                            </div>
-                            <span class="eleve-nom">{{ e.prenom }} {{ e.nom }}</span>
-                            <span class="genre-tag">{{ e.genre }}</span>
-                          </a>
-                        </li>
-                      } @empty {
-                        <p class="empty-state" style="grid-column: 1/-1">
-                          {{ ts.t('sections.aucunResultat') }}
-                        </p>
+                    @if (detailEleves().length > 3) {
+                      <div class="search-box search-box--sm">
+                        <svg class="search-icon" viewBox="0 0 20 20" fill="none">
+                          <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.8" />
+                          <path
+                            d="M13.5 13.5L17 17"
+                            stroke="currentColor"
+                            stroke-width="1.8"
+                            stroke-linecap="round"
+                          />
+                        </svg>
+                        <input
+                          type="text"
+                          [value]="eleveSearch()[section._id] ?? ''"
+                          (input)="setEleveSearch(section._id, $any($event.target).value)"
+                          [placeholder]="ts.t('sections.filtrerEleves')"
+                        />
+                      </div>
+                    }
+                    @if (detailEleves().length === 0) {
+                      <p class="empty-state">{{ ts.t('sections.aucunEleve') }}</p>
+                    } @else {
+                      <ul class="eleves-grid eleves-grid--sm">
+                        @for (e of elevesFiltres(section._id); track e._id) {
+                          <li class="eleve-card eleve-card--sm">
+                            <a [routerLink]="['/eleves', e._id]">
+                              <div class="eleve-photo-placeholder eleve-photo-placeholder--sm">
+                                {{ e.prenom[0] }}
+                              </div>
+                              <span class="eleve-nom">{{ e.prenom }} {{ e.nom }}</span>
+                              <span class="genre-tag">{{ e.genre }}</span>
+                            </a>
+                          </li>
+                        } @empty {
+                          <p class="empty-state" style="grid-column: 1/-1">
+                            {{ ts.t('sections.aucunResultat') }}
+                          </p>
+                        }
+                      </ul>
+                    }
+                  </div>
+
+                  <!-- Présences ce mois-ci -->
+                  <div class="detail-panel detail-panel--stats">
+                    <div class="detail-panel-header">
+                      <h3>
+                        <svg viewBox="0 0 20 20" fill="none">
+                          <rect
+                            x="3"
+                            y="4"
+                            width="14"
+                            height="13"
+                            rx="2"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                          />
+                          <path
+                            d="M7 2v4M13 2v4M3 9h14"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                            stroke-linecap="round"
+                          />
+                        </svg>
+                        {{ ts.t('sections.presenceMois') }}
+                      </h3>
+                    </div>
+                    @if (detailStats(); as s) {
+                      <div class="stats-mini">
+                        <div class="stat-mini-item stat-present">
+                          <span>{{ s.present }}</span
+                          >{{ ts.t('sections.presents') }}
+                        </div>
+                        <div class="stat-mini-item stat-absent">
+                          <span>{{ s.absent }}</span
+                          >{{ ts.t('sections.absents') }}
+                        </div>
+                        <div class="stat-mini-item stat-justifie">
+                          <span>{{ s.justifie }}</span
+                          >{{ ts.t('sections.justifies') }}
+                        </div>
+                        <div class="stat-mini-item stat-cantine">
+                          <span>{{ s.cantine }}</span
+                          >{{ ts.t('sections.cantine') }}
+                        </div>
+                      </div>
+                    } @else {
+                      <p class="empty-state">{{ ts.t('sections.aucuneDonnee') }}</p>
+                    }
+                  </div>
+
+                  <!-- Compétences -->
+                  <div class="detail-panel">
+                    <div class="detail-panel-header">
+                      <h3>
+                        <svg viewBox="0 0 20 20" fill="none">
+                          <path
+                            d="M9 11l2 2 4-4"
+                            stroke="currentColor"
+                            stroke-width="1.6"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                          />
+                          <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6" />
+                        </svg>
+                        @if (isMaternelle(section)) {
+                          {{ ts.t('sections.competences') }}
+                        } @else {
+                          Suivi pédagogique
+                        }
+                      </h3>
+                      @if (isMaternelle(section)) {
+                        <span class="detail-count-badge">{{ detailCompetences().length }}</span>
                       }
-                    </ul>
-                  }
-                </div>
-
-                <!-- Présences ce mois-ci -->
-                <div class="detail-panel detail-panel--stats">
-                  <div class="detail-panel-header">
-                    <h3>
-                      <svg viewBox="0 0 20 20" fill="none">
-                        <rect
-                          x="3"
-                          y="4"
-                          width="14"
-                          height="13"
-                          rx="2"
-                          stroke="currentColor"
-                          stroke-width="1.6"
-                        />
-                        <path
-                          d="M7 2v4M13 2v4M3 9h14"
-                          stroke="currentColor"
-                          stroke-width="1.6"
-                          stroke-linecap="round"
-                        />
-                      </svg>
-                      {{ ts.t('sections.presenceMois') }}
-                    </h3>
-                  </div>
-                  @if (detailStats(); as s) {
-                    <div class="stats-mini">
-                      <div class="stat-mini-item stat-present">
-                        <span>{{ s.present }}</span
-                        >{{ ts.t('sections.presents') }}
-                      </div>
-                      <div class="stat-mini-item stat-absent">
-                        <span>{{ s.absent }}</span
-                        >{{ ts.t('sections.absents') }}
-                      </div>
-                      <div class="stat-mini-item stat-justifie">
-                        <span>{{ s.justifie }}</span
-                        >{{ ts.t('sections.justifies') }}
-                      </div>
-                      <div class="stat-mini-item stat-cantine">
-                        <span>{{ s.cantine }}</span
-                        >{{ ts.t('sections.cantine') }}
-                      </div>
                     </div>
-                  } @else {
-                    <p class="empty-state">{{ ts.t('sections.aucuneDonnee') }}</p>
-                  }
+                    @if (!isMaternelle(section)) {
+                      <div class="secondary-note">
+                        <strong
+                          >{{ cycleLabel(section) }} : suivi par cours, évaluations et
+                          bulletins.</strong
+                        >
+                        <span>{{ ts.t('sectionsPage.competencesMaternelle') }}</span>
+                        <div class="secondary-note-actions">
+                          <a routerLink="/evaluations">{{ ts.t('evaluations.titre') }}</a>
+                          <a routerLink="/emploi-du-temps">{{ ts.t('nav.emploiDuTemps') }}</a>
+                        </div>
+                      </div>
+                    } @else if (detailCompetences().length > 0) {
+                      <ul class="detail-competences-list">
+                        @for (c of detailCompetences(); track c._id) {
+                          <li>
+                            @if (c.domaine) {
+                              <span class="comp-domaine">{{ c.domaine }}</span>
+                            }
+                            {{ c.libelle }}
+                          </li>
+                        }
+                      </ul>
+                    } @else {
+                      <p class="empty-state">{{ ts.t('sections.aucuneCompetence') }}</p>
+                    }
+                  </div>
                 </div>
 
-                <!-- Compétences -->
-                <div class="detail-panel">
+                <!-- Présences par date -->
+                <div class="detail-panel detail-panel--presences">
                   <div class="detail-panel-header">
                     <h3>
                       <svg viewBox="0 0 20 20" fill="none">
                         <path
-                          d="M9 11l2 2 4-4"
+                          d="M10 6v4l3 3"
                           stroke="currentColor"
                           stroke-width="1.6"
                           stroke-linecap="round"
@@ -378,155 +440,105 @@
                         />
                         <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6" />
                       </svg>
-                      @if (isMaternelle(section)) {
-                        {{ ts.t('sections.competences') }}
-                      } @else {
-                        Suivi pédagogique
-                      }
+                      {{ ts.t('sections.presencesDu') }}
                     </h3>
-                    @if (isMaternelle(section)) {
-                      <span class="detail-count-badge">{{ detailCompetences().length }}</span>
-                    }
+                    <input
+                      type="date"
+                      [value]="presenceDate()"
+                      (change)="loadPresencesForDate($any($event.target).value)"
+                    />
                   </div>
-                  @if (!isMaternelle(section)) {
-                    <div class="secondary-note">
-                      <strong
-                        >{{ cycleLabel(section) }} : suivi par cours, évaluations et
-                        bulletins.</strong
-                      >
-                      <span>{{ ts.t('sectionsPage.competencesMaternelle') }}</span>
-                      <div class="secondary-note-actions">
-                        <a routerLink="/evaluations">{{ ts.t('evaluations.titre') }}</a>
-                        <a routerLink="/emploi-du-temps">{{ ts.t('nav.emploiDuTemps') }}</a>
-                      </div>
-                    </div>
-                  } @else if (detailCompetences().length > 0) {
-                    <ul class="detail-competences-list">
-                      @for (c of detailCompetences(); track c._id) {
-                        <li>
-                          @if (c.domaine) {
-                            <span class="comp-domaine">{{ c.domaine }}</span>
-                          }
-                          {{ c.libelle }}
-                        </li>
-                      }
-                    </ul>
+                  @if (presencesLoading()) {
+                    <p class="loading">{{ ts.t('common.loading') }}</p>
+                  } @else if (detailEleves().length === 0) {
+                    <p class="empty-state">{{ ts.t('sections.aucunEleveSection') }}</p>
                   } @else {
-                    <p class="empty-state">{{ ts.t('sections.aucuneCompetence') }}</p>
+                    <div class="presences-table-wrap">
+                      <table class="presences-table">
+                        <thead>
+                          <tr>
+                            <th>{{ ts.t('sections.eleve') }}</th>
+                            <th>{{ ts.t('sections.statut') }}</th>
+                            <th>{{ ts.t('sections.note') }}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          @for (eleve of detailEleves(); track eleve._id) {
+                            @let record = presenceOf(eleve._id);
+                            <tr>
+                              <td>
+                                <a
+                                  [routerLink]="['/eleves', eleve._id]"
+                                  style="color: inherit; text-decoration: none; font-weight: 500"
+                                >
+                                  {{ eleve.prenom }} {{ eleve.nom }}
+                                </a>
+                              </td>
+                              <td>
+                                @if (record) {
+                                  <span class="presence-badge presence-badge--{{ record.statut }}">
+                                    {{
+                                      {
+                                        present: ts.t('presences.present'),
+                                        absent: ts.t('presences.absent'),
+                                        justifie: ts.t('presences.justifie'),
+                                        cantine: ts.t('presences.cantine'),
+                                      }[record.statut]
+                                    }}
+                                  </span>
+                                } @else {
+                                  <span class="presence-badge presence-badge--none">—</span>
+                                }
+                              </td>
+                              <td class="note-cell">{{ record?.note ?? '' }}</td>
+                            </tr>
+                          }
+                        </tbody>
+                      </table>
+                    </div>
                   }
                 </div>
-              </div>
-
-              <!-- Présences par date -->
-              <div class="detail-panel detail-panel--presences">
-                <div class="detail-panel-header">
-                  <h3>
-                    <svg viewBox="0 0 20 20" fill="none">
-                      <path
-                        d="M10 6v4l3 3"
-                        stroke="currentColor"
-                        stroke-width="1.6"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      />
-                      <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="1.6" />
-                    </svg>
-                    {{ ts.t('sections.presencesDu') }}
-                  </h3>
-                  <input
-                    type="date"
-                    [value]="presenceDate()"
-                    (change)="loadPresencesForDate($any($event.target).value)"
-                  />
-                </div>
-                @if (presencesLoading()) {
-                  <p class="loading">{{ ts.t('common.loading') }}</p>
-                } @else if (detailEleves().length === 0) {
-                  <p class="empty-state">{{ ts.t('sections.aucunEleveSection') }}</p>
-                } @else {
-                  <div class="presences-table-wrap">
-                    <table class="presences-table">
-                      <thead>
-                        <tr>
-                          <th>{{ ts.t('sections.eleve') }}</th>
-                          <th>{{ ts.t('sections.statut') }}</th>
-                          <th>{{ ts.t('sections.note') }}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @for (eleve of detailEleves(); track eleve._id) {
-                          @let record = presenceOf(eleve._id);
-                          <tr>
-                            <td>
-                              <a
-                                [routerLink]="['/eleves', eleve._id]"
-                                style="color: inherit; text-decoration: none; font-weight: 500"
-                              >
-                                {{ eleve.prenom }} {{ eleve.nom }}
-                              </a>
-                            </td>
-                            <td>
-                              @if (record) {
-                                <span class="presence-badge presence-badge--{{ record.statut }}">
-                                  {{
-                                    {
-                                      present: ts.t('presences.present'),
-                                      absent: ts.t('presences.absent'),
-                                      justifie: ts.t('presences.justifie'),
-                                      cantine: ts.t('presences.cantine'),
-                                    }[record.statut]
-                                  }}
-                                </span>
-                              } @else {
-                                <span class="presence-badge presence-badge--none">—</span>
-                              }
-                            </td>
-                            <td class="note-cell">{{ record?.note ?? '' }}</td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
-                }
-              </div>
-            }
+              }
+            </div>
+          }
+        </div>
+      } @empty {
+        @if (!loading()) {
+          <div class="empty-state-full">
+            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect
+                x="6"
+                y="10"
+                width="36"
+                height="30"
+                rx="4"
+                stroke="currentColor"
+                stroke-width="2"
+              />
+              <path
+                d="M16 10V6M32 10V6"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <path d="M6 20h36" stroke="currentColor" stroke-width="2" />
+              <path
+                d="M18 30h12M22 34h4"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linecap="round"
+              />
+            </svg>
+            <p>
+              {{
+                searchSections()
+                  ? ts.t('sections.rechercherSection')
+                  : ts.t('sections.aucunSection')
+              }}
+            </p>
           </div>
         }
-      </div>
-    } @empty {
-      @if (!loading()) {
-        <div class="empty-state-full">
-          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect
-              x="6"
-              y="10"
-              width="36"
-              height="30"
-              rx="4"
-              stroke="currentColor"
-              stroke-width="2"
-            />
-            <path
-              d="M16 10V6M32 10V6"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-            />
-            <path d="M6 20h36" stroke="currentColor" stroke-width="2" />
-            <path
-              d="M18 30h12M22 34h4"
-              stroke="currentColor"
-              stroke-width="1.5"
-              stroke-linecap="round"
-            />
-          </svg>
-          <p>
-            {{
-              searchSections() ? ts.t('sections.rechercherSection') : ts.t('sections.aucunSection')
-            }}
-          </p>
-        </div>
       }
-    }
+    </div>
   </div>
-</div></div>
+</div>

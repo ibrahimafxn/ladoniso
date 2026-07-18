@@ -9,7 +9,7 @@
     </div>
   </header>
 
-<header class="np-large-title premium-page-header hero import-page-hero no-print">
+  <header class="np-large-title premium-page-header hero import-page-hero no-print">
     <div class="import-page-hero__icon" aria-hidden="true">🎒</div>
     <div class="import-page-hero__copy">
       <span class="eyebrow">{{ ts.t('importEleves.eyebrow') }}</span>
@@ -19,189 +19,202 @@
   </header>
 
   <div class="page import-eleves">
-  
+    @if (error()) {
+      <div class="banner banner-error">{{ error() }}</div>
+    }
 
-  @if (error()) {
-    <div class="banner banner-error">{{ error() }}</div>
-  }
+    <!-- Fil d'étapes -->
+    <ol class="steps">
+      <li [class.active]="etape() === 'choix'" [class.done]="etape() !== 'choix'">
+        {{ ts.t('importEleves.step1') }}
+      </li>
+      <li [class.active]="etape() === 'apercu'" [class.done]="etape() === 'termine'">
+        {{ ts.t('importEleves.step2') }}
+      </li>
+      <li [class.active]="etape() === 'termine'">{{ ts.t('importEleves.step3') }}</li>
+    </ol>
 
-  <!-- Fil d'étapes -->
-  <ol class="steps">
-    <li [class.active]="etape() === 'choix'" [class.done]="etape() !== 'choix'">
-      {{ ts.t('importEleves.step1') }}
-    </li>
-    <li [class.active]="etape() === 'apercu'" [class.done]="etape() === 'termine'">
-      {{ ts.t('importEleves.step2') }}
-    </li>
-    <li [class.active]="etape() === 'termine'">{{ ts.t('importEleves.step3') }}</li>
-  </ol>
+    <!-- ─── Étape 1 — Choix du fichier ─────────────────────────────────────── -->
+    @if (etape() === 'choix') {
+      <section class="card">
+        <h2>{{ ts.t('importEleves.etape1Titre') }}</h2>
 
-  <!-- ─── Étape 1 — Choix du fichier ─────────────────────────────────────── -->
-  @if (etape() === 'choix') {
-    <section class="card">
-      <h2>{{ ts.t('importEleves.etape1Titre') }}</h2>
-
-      <div class="modele-bloc">
-        <div>
-          <strong>{{ ts.t('importEleves.pasDeFichier') }}</strong>
-          <p>{{ ts.t('importEleves.modeleTexte') }}</p>
+        <div class="modele-bloc">
+          <div>
+            <strong>{{ ts.t('importEleves.pasDeFichier') }}</strong>
+            <p>{{ ts.t('importEleves.modeleTexte') }}</p>
+          </div>
+          <button class="btn-ghost" dnActionButton="export" (click)="telechargerModele()">
+            ⬇ {{ ts.t('importEleves.telechargerModele') }}
+          </button>
         </div>
-        <button class="btn-ghost" (click)="telechargerModele()">
-          ⬇ {{ ts.t('importEleves.telechargerModele') }}
-        </button>
-      </div>
 
-      <div
-        class="dropzone"
-        [class.survol]="dragSurvol()"
-        (drop)="onDrop($event)"
-        (dragover)="onDragOver($event)"
-        (dragleave)="dragSurvol.set(false)"
-      >
-        @if (fichier(); as f) {
-          <p class="fichier-nom">📄 {{ f.name }}</p>
-          <p class="fichier-taille">
-            {{ (f.size / 1024).toFixed(0) }} {{ ts.t('importEleves.ko') }}
-          </p>
-          <button class="btn-lien" (click)="fichier.set(null)">
+        <div
+          class="dropzone"
+          [class.survol]="dragSurvol()"
+          (drop)="onDrop($event)"
+          (dragover)="onDragOver($event)"
+          (dragleave)="dragSurvol.set(false)"
+        >
+          @if (fichier(); as f) {
+            <p class="fichier-nom">📄 {{ f.name }}</p>
+            <p class="fichier-taille">
+              {{ (f.size / 1024).toFixed(0) }} {{ ts.t('importEleves.ko') }}
+            </p>
+          <button class="btn-lien" dnActionButton="cancel" (click)="fichier.set(null)">
             {{ ts.t('importEleves.changerFichier') }}
           </button>
-        } @else {
-          <p class="dz-titre">{{ ts.t('importEleves.glisserFichier') }}</p>
-          <p class="dz-sub">{{ ts.t('importEleves.ou') }}</p>
-          <label class="btn-ghost">
-            {{ ts.t('importEleves.parcourir') }}
-            <input type="file" accept=".xlsx,.xls" hidden (change)="onFichierChoisi($event)" />
+          } @else {
+            <p class="dz-titre">{{ ts.t('importEleves.glisserFichier') }}</p>
+            <p class="dz-sub">{{ ts.t('importEleves.ou') }}</p>
+            <label class="btn-ghost" dnActionButton="import">
+              {{ ts.t('importEleves.parcourir') }}
+              <input type="file" accept=".xlsx,.xls" hidden (change)="onFichierChoisi($event)" />
+            </label>
+          }
+        </div>
+
+        <div class="actions">
+          <button
+            class="btn-primary"
+            dnActionButton="load"
+            (click)="analyser()"
+            [disabled]="!fichier() || loading()"
+          >
+            {{
+              loading() ? ts.t('importEleves.analyseEnCours') : ts.t('importEleves.verifierFichier')
+            }}
+          </button>
+        </div>
+      </section>
+    }
+
+    <!-- ─── Étape 2 — Aperçu validé ────────────────────────────────────────── -->
+    @if (etape() === 'apercu' && resultat(); as r) {
+      <section class="card">
+        <h2>
+          {{ ts.t('importEleves.etape2Titre') }} — {{ r.total }}
+          {{ ts.t('importEleves.lignesAnalysees') }}
+        </h2>
+
+        <div class="bilan">
+          <div class="pastille ok">
+            <span class="nb">{{ r.valides }}</span
+            ><span>{{ ts.t('importEleves.pretsAImporter') }}</span>
+          </div>
+          <div class="pastille err" [class.zero]="r.enErreur === 0">
+            <span class="nb">{{ r.enErreur }}</span
+            ><span>{{ ts.t('importEleves.enErreur') }}</span>
+          </div>
+          <div class="pastille warn" [class.zero]="r.doublons === 0">
+            <span class="nb">{{ r.doublons }}</span
+            ><span>{{ ts.t('importEleves.doublons') }}</span>
+          </div>
+        </div>
+
+        @if (r.enErreur > 0) {
+          <p class="hint">
+            {{ ts.t('importEleves.hintErreurs1') }}
+            <strong>{{ ts.t('importEleves.hintErreursIgnorees') }}</strong>
+            {{ ts.t('importEleves.hintErreurs2') }}
+          </p>
+          <label class="filtre">
+            <input
+              type="checkbox"
+              [checked]="filtreErreurs()"
+              (change)="filtreErreurs.set(!filtreErreurs())"
+            />
+            {{ ts.t('importEleves.filtreErreurs') }}
           </label>
         }
-      </div>
 
-      <div class="actions">
-        <button class="btn-primary" (click)="analyser()" [disabled]="!fichier() || loading()">
-          {{
-            loading() ? ts.t('importEleves.analyseEnCours') : ts.t('importEleves.verifierFichier')
-          }}
-        </button>
-      </div>
-    </section>
-  }
-
-  <!-- ─── Étape 2 — Aperçu validé ────────────────────────────────────────── -->
-  @if (etape() === 'apercu' && resultat(); as r) {
-    <section class="card">
-      <h2>
-        {{ ts.t('importEleves.etape2Titre') }} — {{ r.total }}
-        {{ ts.t('importEleves.lignesAnalysees') }}
-      </h2>
-
-      <div class="bilan">
-        <div class="pastille ok">
-          <span class="nb">{{ r.valides }}</span
-          ><span>{{ ts.t('importEleves.pretsAImporter') }}</span>
-        </div>
-        <div class="pastille err" [class.zero]="r.enErreur === 0">
-          <span class="nb">{{ r.enErreur }}</span
-          ><span>{{ ts.t('importEleves.enErreur') }}</span>
-        </div>
-        <div class="pastille warn" [class.zero]="r.doublons === 0">
-          <span class="nb">{{ r.doublons }}</span
-          ><span>{{ ts.t('importEleves.doublons') }}</span>
-        </div>
-      </div>
-
-      @if (r.enErreur > 0) {
-        <p class="hint">
-          {{ ts.t('importEleves.hintErreurs1') }}
-          <strong>{{ ts.t('importEleves.hintErreursIgnorees') }}</strong>
-          {{ ts.t('importEleves.hintErreurs2') }}
-        </p>
-        <label class="filtre">
-          <input
-            type="checkbox"
-            [checked]="filtreErreurs()"
-            (change)="filtreErreurs.set(!filtreErreurs())"
-          />
-          {{ ts.t('importEleves.filtreErreurs') }}
-        </label>
-      }
-
-      <div class="table-wrap">
-        <table class="table-import">
-          <thead>
-            <tr>
-              <th>{{ ts.t('importEleves.colLigne') }}</th>
-              <th>{{ ts.t('importEleves.colPrenom') }}</th>
-              <th>{{ ts.t('importEleves.colNom') }}</th>
-              <th>{{ ts.t('importEleves.colNaissance') }}</th>
-              <th>{{ ts.t('importEleves.colGenre') }}</th>
-              <th>{{ ts.t('importEleves.colClasse') }}</th>
-              <th>{{ ts.t('importEleves.colNationalite') }}</th>
-              <th>{{ ts.t('importEleves.colEtat') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (l of lignesAffichees(); track l.ligne) {
-              <tr [class.row-err]="!l.valide">
-                <td>{{ l.ligne }}</td>
-                <td>{{ l.prenom || '—' }}</td>
-                <td>{{ l.nom || '—' }}</td>
-                <td>{{ l.dateNaissance || '—' }}</td>
-                <td>{{ l.genre || '—' }}</td>
-                <td>{{ l.classe || '—' }}</td>
-                <td>{{ l.nationalite }}</td>
-                <td>
-                  @if (l.valide) {
-                    <span class="tag tag-ok">✓ {{ ts.t('importEleves.valide') }}</span>
-                  } @else {
-                    <span class="tag tag-err" [title]="l.erreurs.join(' · ')">
-                      ✗ {{ l.erreurs.join(' · ') }}
-                    </span>
-                  }
-                </td>
+        <div class="table-wrap">
+          <table class="table-import">
+            <thead>
+              <tr>
+                <th>{{ ts.t('importEleves.colLigne') }}</th>
+                <th>{{ ts.t('importEleves.colPrenom') }}</th>
+                <th>{{ ts.t('importEleves.colNom') }}</th>
+                <th>{{ ts.t('importEleves.colNaissance') }}</th>
+                <th>{{ ts.t('importEleves.colGenre') }}</th>
+                <th>{{ ts.t('importEleves.colClasse') }}</th>
+                <th>{{ ts.t('importEleves.colNationalite') }}</th>
+                <th>{{ ts.t('importEleves.colEtat') }}</th>
               </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              @for (l of lignesAffichees(); track l.ligne) {
+                <tr [class.row-err]="!l.valide">
+                  <td>{{ l.ligne }}</td>
+                  <td>{{ l.prenom || '—' }}</td>
+                  <td>{{ l.nom || '—' }}</td>
+                  <td>{{ l.dateNaissance || '—' }}</td>
+                  <td>{{ l.genre || '—' }}</td>
+                  <td>{{ l.classe || '—' }}</td>
+                  <td>{{ l.nationalite }}</td>
+                  <td>
+                    @if (l.valide) {
+                      <span class="tag tag-ok">✓ {{ ts.t('importEleves.valide') }}</span>
+                    } @else {
+                      <span class="tag tag-err" [title]="l.erreurs.join(' · ')">
+                        ✗ {{ l.erreurs.join(' · ') }}
+                      </span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
 
-      <div class="actions">
-        <button class="btn-ghost" (click)="recommencer()" [disabled]="loading()">
-          ← {{ ts.t('importEleves.changerFichier') }}
-        </button>
-        <button class="btn-primary" (click)="confirmer()" [disabled]="loading() || r.valides === 0">
-          {{
-            loading()
-              ? ts.t('importEleves.importEnCours')
-              : ts.t('importEleves.importer') +
-                ' ' +
-                r.valides +
-                ' ' +
-                ts.t('importEleves.elevesSuffixe')
-          }}
-        </button>
-      </div>
-    </section>
-  }
+        <div class="actions">
+          <button
+            class="btn-ghost"
+            dnActionButton="cancel"
+            (click)="recommencer()"
+            [disabled]="loading()"
+          >
+            ← {{ ts.t('importEleves.changerFichier') }}
+          </button>
+          <button
+            class="btn-primary"
+            dnActionButton="import"
+            (click)="confirmer()"
+            [disabled]="loading() || r.valides === 0"
+          >
+            {{
+              loading()
+                ? ts.t('importEleves.importEnCours')
+                : ts.t('importEleves.importer') +
+                  ' ' +
+                  r.valides +
+                  ' ' +
+                  ts.t('importEleves.elevesSuffixe')
+            }}
+          </button>
+        </div>
+      </section>
+    }
 
-  <!-- ─── Étape 3 — Terminé ──────────────────────────────────────────────── -->
-  @if (etape() === 'termine' && resultat(); as r) {
-    <section class="card succes">
-      <h2>✅ {{ ts.t('importEleves.importTermine') }}</h2>
-      <p class="resume">
-        <strong>{{ r.importes }}</strong> {{ ts.t('importEleves.resumeAjoutes') }}
-        @if (r.enErreur > 0) {
-          {{ r.enErreur }} {{ ts.t('importEleves.resumeIgnorees') }}
-        }
-      </p>
-      <div class="actions">
-        <button class="btn-ghost" (click)="recommencer()">
-          {{ ts.t('importEleves.importerAutre') }}
-        </button>
-        <button class="btn-primary" (click)="versListeEleves()">
-          {{ ts.t('importEleves.voirListe') }}
-        </button>
-      </div>
-    </section>
-  }
-</div>
+    <!-- ─── Étape 3 — Terminé ──────────────────────────────────────────────── -->
+    @if (etape() === 'termine' && resultat(); as r) {
+      <section class="card succes">
+        <h2>✅ {{ ts.t('importEleves.importTermine') }}</h2>
+        <p class="resume">
+          <strong>{{ r.importes }}</strong> {{ ts.t('importEleves.resumeAjoutes') }}
+          @if (r.enErreur > 0) {
+            {{ r.enErreur }} {{ ts.t('importEleves.resumeIgnorees') }}
+          }
+        </p>
+        <div class="actions">
+          <button class="btn-ghost" dnActionButton="import" (click)="recommencer()">
+            {{ ts.t('importEleves.importerAutre') }}
+          </button>
+          <button class="btn-primary" dnActionButton="load" (click)="versListeEleves()">
+            {{ ts.t('importEleves.voirListe') }}
+          </button>
+        </div>
+      </section>
+    }
+  </div>
 </div>

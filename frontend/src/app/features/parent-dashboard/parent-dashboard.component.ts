@@ -29,6 +29,7 @@ import { ChildSwitcherComponent } from './child-switcher.component';
 import { ParentAiAssistantComponent } from './parent-ai-assistant.component';
 import { BilanSemaineComponent } from '../bilan-semaine/bilan-semaine.component';
 import { PasseportEleveComponent } from '../passeport-eleve/passeport-eleve.component';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 @Component({
   selector: 'app-parent-dashboard',
@@ -40,6 +41,7 @@ import { PasseportEleveComponent } from '../passeport-eleve/passeport-eleve.comp
     ParentAiAssistantComponent,
     BilanSemaineComponent,
     PasseportEleveComponent,
+    ActionButtonDirective,
   ],
   templateUrl: './parent-dashboard.component.html',
   styleUrls: ['./parent-dashboard.component.scss'],

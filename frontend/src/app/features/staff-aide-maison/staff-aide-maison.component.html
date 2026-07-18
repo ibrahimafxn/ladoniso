@@ -18,7 +18,13 @@
         {{ ts.t('staffAideMaison.sousTitre') }}
       </p>
     </div>
-    <button type="button" class="sam-refresh" (click)="loadAll()" [disabled]="loading()">
+    <button
+      type="button"
+      class="sam-refresh"
+      dnActionButton="load"
+      (click)="loadAll()"
+      [disabled]="loading()"
+    >
       {{ loading() ? ts.t('common.loading') : ts.t('staffAideMaison.actualiser') }}
     </button>
   </header>

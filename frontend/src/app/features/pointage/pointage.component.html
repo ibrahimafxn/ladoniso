@@ -88,6 +88,7 @@
           />
           <button
             class="pt-histo-btn pt-histo-btn--primary"
+            dnActionButton="load"
             (click)="loadHistorique()"
             [disabled]="hLoading()"
           >
@@ -239,6 +240,7 @@
               @if (!e.heureArrivee) {
                 <button
                   class="pt-btn pt-btn--arrivee"
+                  dnActionButton="validate"
                   (click)="pointerArrivee(e.eleveId)"
                   [disabled]="isSaving(e.eleveId, 'A')"
                 >
@@ -247,6 +249,7 @@
               } @else if (!e.heureDepart) {
                 <button
                   class="pt-btn pt-btn--depart"
+                  dnActionButton="validate"
                   (click)="pointerDepart(e.eleveId)"
                   [disabled]="isSaving(e.eleveId, 'D')"
                 >
@@ -258,6 +261,7 @@
               @if (canReset && (e.heureArrivee || e.heureDepart)) {
                 <button
                   class="pt-btn-reset"
+                  dnActionButton="delete"
                   (click)="reset(e.eleveId)"
                   [title]="ts.t('configEcole.reinitialiser')"
                 >

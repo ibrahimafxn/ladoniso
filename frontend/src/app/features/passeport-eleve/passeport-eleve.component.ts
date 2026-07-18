@@ -16,6 +16,7 @@ import {
   Appreciation,
 } from '../../core/services/appreciations-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 const PERIODS = [
   { key: '2025-S1', i18n: 'T1', range: 'sep. – nov. 2025' },
@@ -40,7 +41,7 @@ export interface PasseportDomaine {
 @Component({
   selector: 'app-passeport-eleve',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonDirective],
   templateUrl: './passeport-eleve.component.html',
   styleUrls: ['./passeport-eleve.component.scss'],
 })

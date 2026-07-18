@@ -184,10 +184,11 @@
         </label>
       </div>
       <div class="geo-actions">
-        <button
-          type="button"
-          class="btn-geo"
-          (click)="utiliserPositionActuelle()"
+      <button
+        type="button"
+        class="btn-geo"
+        dnActionButton="load"
+        (click)="utiliserPositionActuelle()"
           [disabled]="geoLocating() || saving()"
         >
           {{
@@ -268,14 +269,20 @@
     </fieldset>
 
     <div class="actions">
-      <button type="button" class="btn-ghost" (click)="annuler()" [disabled]="saving()">
+      <button
+        type="button"
+        class="btn-ghost"
+        dnActionButton="cancel"
+        (click)="annuler()"
+        [disabled]="saving()"
+      >
         {{ ts.t('common.cancel') }}
       </button>
-      <button type="submit" class="btn-primary" [disabled]="saving()">
+      <button type="submit" class="btn-primary" dnActionButton="new" [disabled]="saving()">
         {{
           saving()
             ? ts.t('nouvelleEcole.creationEnCours')
-            : '🏫  ' + ts.t('nouvelleEcole.creerEtablissement')
+            : ts.t('nouvelleEcole.creerEtablissement')
         }}
       </button>
     </div>

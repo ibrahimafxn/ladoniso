@@ -27,7 +27,7 @@
 
       @if (!readonly) {
         <div class="pdj-actions">
-          <label class="pdj-btn pdj-btn--secondary" for="pdj-file-replace">
+          <label class="pdj-btn pdj-btn--secondary" dnActionButton="import" for="pdj-file-replace">
             🔄 {{ ts.t('postDuJour.remplacer') }}
           </label>
           <input
@@ -41,6 +41,7 @@
           @if (!confirmDel()) {
             <button
               class="pdj-btn pdj-btn--danger-ghost"
+              dnActionButton="delete"
               (click)="confirmDel.set(true)"
               type="button"
             >
@@ -48,11 +49,12 @@
             </button>
           } @else {
             <span class="pdj-confirm-text">{{ ts.t('postDuJour.confirmer') }}</span>
-            <button class="pdj-btn pdj-btn--danger" (click)="supprimer()" type="button">
+            <button class="pdj-btn pdj-btn--danger" dnActionButton="delete" (click)="supprimer()" type="button">
               {{ ts.t('suiviJournalier.oui') }}
             </button>
             <button
               class="pdj-btn pdj-btn--secondary"
+              dnActionButton="cancel"
               (click)="confirmDel.set(false)"
               type="button"
             >
@@ -99,6 +101,7 @@
         <div class="pdj-actions">
           <button
             class="pdj-btn pdj-btn--primary"
+            dnActionButton="validate"
             (click)="publier()"
             [disabled]="uploading()"
             type="button"
@@ -109,6 +112,7 @@
           </button>
           <button
             class="pdj-btn pdj-btn--secondary"
+            dnActionButton="cancel"
             (click)="annulerSelection()"
             [disabled]="uploading()"
             type="button"

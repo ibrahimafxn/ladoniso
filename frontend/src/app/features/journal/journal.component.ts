@@ -3,6 +3,7 @@ import { CommonModule, Location } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
 import { LogsApiService, JournalEntry } from '../../core/services/logs-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 const ACTION_LABELS: Record<string, string> = {
   LOGIN: 'Connexion',
@@ -50,7 +51,7 @@ const ACTION_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-journal',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonDirective],
   templateUrl: './journal.component.html',
   styleUrl: './journal.component.scss',
 })

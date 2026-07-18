@@ -80,7 +80,7 @@
       ></textarea>
     </div>
 
-    <button class="btn-primary vq-save" (click)="save()" [disabled]="saving()">
+    <button class="btn-primary vq-save" dnActionButton="save" (click)="save()" [disabled]="saving()">
       {{
         saving()
           ? '⏳ ' + ts.t('vieQuotidienne.enregistrement')

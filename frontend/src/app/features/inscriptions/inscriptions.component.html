@@ -163,6 +163,7 @@
                         <button
                           type="button"
                           class="btn-primary btn-valider"
+                          dnActionButton="validate"
                           (click)="valider(r)"
                           [disabled]="decisionEnCours() === r._id"
                         >
@@ -171,6 +172,7 @@
                         <button
                           type="button"
                           class="btn-rejeter"
+                          dnActionButton="cancel"
                           (click)="rejeter(r)"
                           [disabled]="decisionEnCours() === r._id"
                         >
@@ -264,6 +266,7 @@
     </div>
     <button
       class="btn-primary"
+      dnActionButton="validate"
       (click)="inscrire()"
       [disabled]="loading() || !eleveId() || !sectionId()"
     >
@@ -296,6 +299,7 @@
     </div>
     <button
       class="btn-primary"
+      dnActionButton="validate"
       (click)="changerSection()"
       [disabled]="loading() || !changerEleveId() || !nouvelleSectionId()"
     >

@@ -51,7 +51,12 @@
 
       <section class="np-section">
         <div class="np-body">
-          <button class="np-btn np-btn--primary" (click)="demarrer()" [disabled]="loading()">
+          <button
+            class="np-btn np-btn--primary"
+            dnActionButton="load"
+            (click)="demarrer()"
+            [disabled]="loading()"
+          >
             {{
               loading() ? ts.t('securiteMfa.preparationEnCours') : ts.t('securiteMfa.genererCode')
             }}
@@ -102,7 +107,12 @@
 
       <section class="np-section">
         <div class="np-body">
-          <button class="np-btn np-btn--success" (click)="valider()" [disabled]="loading()">
+          <button
+            class="np-btn np-btn--success"
+            dnActionButton="validate"
+            (click)="valider()"
+            [disabled]="loading()"
+          >
             {{ loading() ? ts.t('securiteMfa.validation') : ts.t('securiteMfa.activerMfa') }}
           </button>
         </div>

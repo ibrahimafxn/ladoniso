@@ -10,6 +10,7 @@ import {
 } from '../../core/services/referentiel-territorial-api.service';
 import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /**
  * Formulaire concepteur (SUPER_ADMIN) pour enrôler une école avec tous les
@@ -19,7 +20,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-nouvelle-ecole',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, ActionButtonDirective],
   templateUrl: './nouvelle-ecole.component.html',
   styleUrls: ['./nouvelle-ecole.component.scss'],
 })

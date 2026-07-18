@@ -15,6 +15,7 @@ import {
 import { DRENA_OFFICIELLES, DrenaOfficielle } from '../../../core/constants/drena-officielles';
 import { currentSchoolYear } from '../../../shared/utils/school-year';
 import { TranslationService } from '../../../core/services/translation.service';
+import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
 
 /**
  * Centres des sièges des 41 DRENA officielles. L'alias Bouaké conserve la
@@ -183,7 +184,7 @@ interface DrenaReferencePoint extends DrenaOfficielle {
 @Component({
   selector: 'app-carte-scolaire',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './carte-scolaire.component.html',
   styleUrls: ['./carte-scolaire.component.scss'],
 })

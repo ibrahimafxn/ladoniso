@@ -4,7 +4,7 @@
       <h2>{{ ts.t('inclusionNational.inclusionAmpVulnerabilite') }}</h2>
       <p class="sous-titre">{{ ts.t('inclusionNational.suiviNationalDesEleves') }}</p>
     </div>
-    <button class="btn-recharger" (click)="charger()" [disabled]="loading()">
+    <button class="btn-recharger" dnActionButton="load" (click)="charger()" [disabled]="loading()">
       {{ loading() ? 'Chargement…' : '↻ Actualiser' }}
     </button>
   </header>

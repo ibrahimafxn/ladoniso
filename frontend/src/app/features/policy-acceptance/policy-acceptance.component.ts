@@ -6,11 +6,12 @@ import { PoliciesApiService, RequiredPolicy } from '../../core/services/policies
 import { TranslationService } from '../../core/services/translation.service';
 import { UserJourneyService } from '../../core/services/user-journey.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 @Component({
   selector: 'app-policy-acceptance',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonDirective],
   templateUrl: './policy-acceptance.component.html',
   styleUrls: ['./policy-acceptance.component.scss'],
 })

@@ -139,6 +139,7 @@ async function main() {
 
   const school = await School.findOne({
     $or: [
+      { slug: 'ladoniso' },
       { slug: 'ladoniso-bamako' },
       { nom: /ladoni\s*-?\s*s[oô]/i },
       { adminEmail: /ladoniso/i },

@@ -11,6 +11,7 @@ import { LogsApiService } from '../../core/services/logs-api.service';
 import { TokenStorageService } from '../../core/auth/token-storage.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /**
  * Connecteur SIGE — page concepteur permettant de prévisualiser puis
@@ -23,7 +24,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-connecteur-sige',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './connecteur-sige.component.html',
   styleUrls: ['./connecteur-sige.component.scss'],
 })

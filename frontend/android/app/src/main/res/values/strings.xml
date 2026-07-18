@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Doniso</string>
-    <string name="title_activity_main">Doniso</string>
+    <!-- app_name et title_activity_main sont générés par build.gradle (resValue)
+         pour permettre un nom d'application par école. -->
     <string name="package_name">ci.doniso.app</string>
     <string name="custom_url_scheme">ci.doniso.app</string>
 </resources>

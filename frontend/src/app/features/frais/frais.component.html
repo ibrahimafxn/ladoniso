@@ -9,7 +9,7 @@
     </div>
   </header>
 
-<header class="np-large-title premium-page-header page-header no-print" data-page-icon="💳">
+  <header class="np-large-title premium-page-header page-header no-print" data-page-icon="💳">
     <div>
       <h1>{{ ts.t('frais.title') }}</h1>
       <p class="subtitle">{{ ts.t('frais.subtitle') }}</p>
@@ -20,264 +20,277 @@
           <option [value]="a">{{ a }}</option>
         }
       </select>
-      <button class="btn-primary" (click)="showCreateForm.set(!showCreateForm())">
-        {{ showCreateForm() ? '✕ ' + ts.t('common.cancel') : '+ ' + ts.t('frais.nouveauFrais') }}
+      <button
+        class="btn-primary"
+        [class.btn-action--new]="!showCreateForm()"
+        [dnActionButton]="showCreateForm() ? 'cancel' : 'new'"
+        (click)="showCreateForm.set(!showCreateForm())"
+      >
+        {{ showCreateForm() ? ts.t('common.cancel') : ts.t('frais.nouveauFrais') }}
       </button>
     </div>
   </header>
 
   <div class="frais-page">
-  <!-- ── En-tête ── -->
-  
+    <!-- ── En-tête ── -->
 
-  <!-- ── Formulaire création ── -->
-  @if (showCreateForm()) {
-    <section class="form-card">
-      <h2>{{ ts.t('frais.creerFrais') }}</h2>
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ ts.t('frais.eleve') }}</label>
-          <select [ngModel]="fEleveId()" (ngModelChange)="fEleveId.set($event)">
-            <option value="">{{ ts.t('frais.choisirEleve') }}</option>
-            @for (e of eleves(); track e._id) {
-              <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
-            }
-          </select>
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('frais.type') }}</label>
-          <select [ngModel]="fType()" (ngModelChange)="fType.set($event)">
-            @for (t of TYPES; track t) {
-              <option [value]="t">{{ typeLabel(t) }}</option>
-            }
-          </select>
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group fg-2">
-          <label>{{ ts.t('frais.libelle') }}</label>
-          <input
-            type="text"
-            [ngModel]="fLibelle()"
-            (ngModelChange)="fLibelle.set($event)"
-            [placeholder]="ts.t('frais.libellePlaceholder')"
-          />
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('frais.montant') }}</label>
-          <input
-            type="number"
-            min="1"
-            [ngModel]="fMontant()"
-            (ngModelChange)="fMontant.set(+$event)"
-            placeholder="25000"
-          />
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('frais.echeance') }}</label>
-          <input type="date" [ngModel]="fEcheance()" (ngModelChange)="fEcheance.set($event)" />
-        </div>
-      </div>
-      <div class="form-actions">
-        <button
-          class="btn-primary"
-          (click)="submitCreateFrais()"
-          [disabled]="fSaving() || !fEleveId() || !fLibelle() || !fMontant()"
-        >
-          {{ fSaving() ? ts.t('frais.creationEnCours') : ts.t('frais.creer') }}
-        </button>
-      </div>
-    </section>
-  }
-
-  <!-- ── Tabs ── -->
-  <div class="tabs">
-    <button
-      class="tab-btn"
-      [class.active]="activeTab() === 'dashboard'"
-      (click)="setTab('dashboard')"
-    >
-      📊 {{ ts.t('frais.tabDashboard') }}
-    </button>
-    <button class="tab-btn" [class.active]="activeTab() === 'frais'" (click)="setTab('frais')">
-      📋 {{ ts.t('frais.tabListe') }}
-    </button>
-    <button class="tab-btn" [class.active]="activeTab() === 'impayes'" (click)="setTab('impayes')">
-      ⚠️ {{ ts.t('frais.statutsPluriel.IMPAYE') }}
-    </button>
-  </div>
-
-  <!-- ══════════ TAB DASHBOARD ══════════ -->
-  @if (activeTab() === 'dashboard') {
-    @if (dashboard(); as d) {
-      <!-- KPI cards -->
-      <div class="kpi-grid">
-        <div class="kpi-card kpi-primary">
-          <div class="kpi-label">{{ ts.t('frais.kpiTotalAttendu') }}</div>
-          <div class="kpi-value">{{ formatFCFA(d.totalDu) }}</div>
-        </div>
-        <div class="kpi-card kpi-success">
-          <div class="kpi-label">{{ ts.t('frais.kpiEncaisse') }}</div>
-          <div class="kpi-value">{{ formatFCFA(d.totalEncaisse) }}</div>
-        </div>
-        <div class="kpi-card kpi-warn">
-          <div class="kpi-label">{{ ts.t('frais.kpiRestant') }}</div>
-          <div class="kpi-value">{{ formatFCFA(d.totalDu - d.totalEncaisse) }}</div>
-        </div>
-        <div class="kpi-card kpi-info">
-          <div class="kpi-label">{{ ts.t('frais.kpiTauxRecouvrement') }}</div>
-          <div class="kpi-value">{{ d.tauxRecouvrement }}%</div>
-          <div class="kpi-bar-track">
-            <div class="kpi-bar" [style.width.%]="d.tauxRecouvrement"></div>
+    <!-- ── Formulaire création ── -->
+    @if (showCreateForm()) {
+      <section class="form-card">
+        <h2>{{ ts.t('frais.creerFrais') }}</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label>{{ ts.t('frais.eleve') }}</label>
+            <select [ngModel]="fEleveId()" (ngModelChange)="fEleveId.set($event)">
+              <option value="">{{ ts.t('frais.choisirEleve') }}</option>
+              @for (e of eleves(); track e._id) {
+                <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('frais.type') }}</label>
+            <select [ngModel]="fType()" (ngModelChange)="fType.set($event)">
+              @for (t of TYPES; track t) {
+                <option [value]="t">{{ typeLabel(t) }}</option>
+              }
+            </select>
           </div>
         </div>
-      </div>
-
-      <!-- Détail par statut -->
-      <div class="statut-grid">
-        <div class="statut-card statut-solde">
-          <span class="statut-dot"></span>
-          <div>
-            <div class="statut-label">{{ ts.t('frais.statutsPluriel.SOLDE') }}</div>
-            <div class="statut-count">
-              {{ d.SOLDE.count }} {{ ts.t('frais.fraisMot') }} — {{ formatFCFA(d.SOLDE.totalPaye) }}
-            </div>
+        <div class="form-row">
+          <div class="form-group fg-2">
+            <label>{{ ts.t('frais.libelle') }}</label>
+            <input
+              type="text"
+              [ngModel]="fLibelle()"
+              (ngModelChange)="fLibelle.set($event)"
+              [placeholder]="ts.t('frais.libellePlaceholder')"
+            />
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('frais.montant') }}</label>
+            <input
+              type="number"
+              min="1"
+              [ngModel]="fMontant()"
+              (ngModelChange)="fMontant.set(+$event)"
+              placeholder="25000"
+            />
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('frais.echeance') }}</label>
+            <input type="date" [ngModel]="fEcheance()" (ngModelChange)="fEcheance.set($event)" />
           </div>
         </div>
-        <div class="statut-card statut-partiel">
-          <span class="statut-dot"></span>
-          <div>
-            <div class="statut-label">{{ ts.t('frais.statutsPluriel.PARTIEL') }}</div>
-            <div class="statut-count">
-              {{ d.PARTIEL.count }} {{ ts.t('frais.fraisMot') }} —
-              {{ formatFCFA(d.PARTIEL.totalPaye) }} / {{ formatFCFA(d.PARTIEL.totalDu) }}
-            </div>
-          </div>
-        </div>
-        <div class="statut-card statut-impaye">
-          <span class="statut-dot"></span>
-          <div>
-            <div class="statut-label">{{ ts.t('frais.statutsPluriel.IMPAYE') }}</div>
-            <div class="statut-count">
-              {{ d.IMPAYE.count }} {{ ts.t('frais.fraisMot') }} — {{ formatFCFA(d.IMPAYE.totalDu) }}
-            </div>
-          </div>
-        </div>
-      </div>
-    }
-  }
-
-  <!-- ══════════ TAB FRAIS ══════════ -->
-  @if (activeTab() === 'frais') {
-    <div class="filter-row">
-      <div class="filter-tabs">
-        @for (s of STATUT_FILTERS; track s) {
+        <div class="form-actions">
           <button
-            class="tab-btn"
-            [class.active]="filterStatut() === s"
-            (click)="filterStatut.set(s); loadFrais()"
+            class="btn-primary"
+            dnActionButton="save"
+            (click)="submitCreateFrais()"
+            [disabled]="fSaving() || !fEleveId() || !fLibelle() || !fMontant()"
           >
-            {{ filtreLabel(s) }}
+            {{ fSaving() ? ts.t('frais.creationEnCours') : ts.t('frais.creer') }}
           </button>
-        }
-      </div>
-      <span class="result-count">{{ filteredFrais().length }} {{ ts.t('frais.fraisMot') }}</span>
-    </div>
-
-    @if (loading()) {
-      <div class="loading">{{ ts.t('common.loading') }}</div>
+        </div>
+      </section>
     }
 
-    <div class="frais-table-wrap">
-      <table class="frais-table">
-        <thead>
-          <tr>
-            <th>{{ ts.t('frais.eleve') }}</th>
-            <th>{{ ts.t('frais.libelle') }}</th>
-            <th>{{ ts.t('frais.type') }}</th>
-            <th>{{ ts.t('frais.colDu') }}</th>
-            <th>{{ ts.t('frais.colPaye') }}</th>
-            <th>{{ ts.t('frais.colStatut') }}</th>
-            <th>{{ ts.t('frais.colActions') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (f of filteredFrais(); track f._id) {
-            <tr>
-              <td class="td-eleve">{{ f.eleveNom }}</td>
-              <td>{{ f.libelle }}</td>
-              <td>
-                <span class="type-badge">{{ typeLabel(f.type) }}</span>
-              </td>
-              <td class="td-montant">{{ formatFCFA(f.montantDu) }}</td>
-              <td class="td-montant">{{ formatFCFA(f.montantPaye) }}</td>
-              <td>
-                <span class="statut-badge" [class]="'s-' + f.statut">{{
-                  statutLabel(f.statut)
-                }}</span>
-              </td>
-              <td class="td-actions">
-                @if (f.statut !== 'SOLDE') {
-                  <button class="btn-pay" (click)="openPaiement(f)">
-                    💳 {{ ts.t('frais.encaisser') }}
-                  </button>
-                }
-                <button
-                  class="btn-del"
-                  (click)="deleteFrais(f)"
-                  [attr.aria-label]="ts.t('common.delete')"
-                >
-                  🗑
-                </button>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="7" class="empty">{{ ts.t('frais.aucunFrais') }}</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  }
-
-  <!-- ══════════ TAB IMPAYÉS ══════════ -->
-  @if (activeTab() === 'impayes') {
-    <div class="rappels-bar">
-      <p class="rappels-desc">{{ ts.t('frais.rappelsDesc') }} {{ anneeScol() }}.</p>
+    <!-- ── Tabs ── -->
+    <div class="tabs">
       <button
-        class="btn-rappels"
-        (click)="sendRappels()"
-        [disabled]="sendingRappels() || impayes().length === 0"
+        class="tab-btn"
+        [class.active]="activeTab() === 'dashboard'"
+        (click)="setTab('dashboard')"
       >
-        {{
-          sendingRappels()
-            ? '📤 ' + ts.t('frais.envoiEnCours')
-            : '📲 ' + ts.t('frais.envoyerRappels')
-        }}
+        📊 {{ ts.t('frais.tabDashboard') }}
+      </button>
+      <button class="tab-btn" [class.active]="activeTab() === 'frais'" (click)="setTab('frais')">
+        📋 {{ ts.t('frais.tabListe') }}
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab() === 'impayes'"
+        (click)="setTab('impayes')"
+      >
+        ⚠️ {{ ts.t('frais.statutsPluriel.IMPAYE') }}
       </button>
     </div>
 
-    @if (impayes().length === 0) {
-      <div class="empty-state">
-        <div class="empty-state-icon">🎉</div>
-        <p>{{ ts.t('frais.aucunImpaye') }} {{ anneeScol() }} !</p>
-      </div>
-    } @else {
-      <div class="impayes-list">
-        @for (imp of impayes(); track imp.eleveId) {
-          <div class="impaye-row">
-            <div class="impaye-avatar">{{ imp.eleveNom[0] }}</div>
-            <div class="impaye-info">
-              <span class="impaye-nom">{{ imp.eleveNom }}</span>
-            </div>
-            <div class="impaye-montant">{{ formatFCFA(imp.restant) }}</div>
+    <!-- ══════════ TAB DASHBOARD ══════════ -->
+    @if (activeTab() === 'dashboard') {
+      @if (dashboard(); as d) {
+        <!-- KPI cards -->
+        <div class="kpi-grid">
+          <div class="kpi-card kpi-primary">
+            <div class="kpi-label">{{ ts.t('frais.kpiTotalAttendu') }}</div>
+            <div class="kpi-value">{{ formatFCFA(d.totalDu) }}</div>
           </div>
-        }
+          <div class="kpi-card kpi-success">
+            <div class="kpi-label">{{ ts.t('frais.kpiEncaisse') }}</div>
+            <div class="kpi-value">{{ formatFCFA(d.totalEncaisse) }}</div>
+          </div>
+          <div class="kpi-card kpi-warn">
+            <div class="kpi-label">{{ ts.t('frais.kpiRestant') }}</div>
+            <div class="kpi-value">{{ formatFCFA(d.totalDu - d.totalEncaisse) }}</div>
+          </div>
+          <div class="kpi-card kpi-info">
+            <div class="kpi-label">{{ ts.t('frais.kpiTauxRecouvrement') }}</div>
+            <div class="kpi-value">{{ d.tauxRecouvrement }}%</div>
+            <div class="kpi-bar-track">
+              <div class="kpi-bar" [style.width.%]="d.tauxRecouvrement"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Détail par statut -->
+        <div class="statut-grid">
+          <div class="statut-card statut-solde">
+            <span class="statut-dot"></span>
+            <div>
+              <div class="statut-label">{{ ts.t('frais.statutsPluriel.SOLDE') }}</div>
+              <div class="statut-count">
+                {{ d.SOLDE.count }} {{ ts.t('frais.fraisMot') }} —
+                {{ formatFCFA(d.SOLDE.totalPaye) }}
+              </div>
+            </div>
+          </div>
+          <div class="statut-card statut-partiel">
+            <span class="statut-dot"></span>
+            <div>
+              <div class="statut-label">{{ ts.t('frais.statutsPluriel.PARTIEL') }}</div>
+              <div class="statut-count">
+                {{ d.PARTIEL.count }} {{ ts.t('frais.fraisMot') }} —
+                {{ formatFCFA(d.PARTIEL.totalPaye) }} / {{ formatFCFA(d.PARTIEL.totalDu) }}
+              </div>
+            </div>
+          </div>
+          <div class="statut-card statut-impaye">
+            <span class="statut-dot"></span>
+            <div>
+              <div class="statut-label">{{ ts.t('frais.statutsPluriel.IMPAYE') }}</div>
+              <div class="statut-count">
+                {{ d.IMPAYE.count }} {{ ts.t('frais.fraisMot') }} —
+                {{ formatFCFA(d.IMPAYE.totalDu) }}
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    }
+
+    <!-- ══════════ TAB FRAIS ══════════ -->
+    @if (activeTab() === 'frais') {
+      <div class="filter-row">
+        <div class="filter-tabs">
+          @for (s of STATUT_FILTERS; track s) {
+            <button
+              class="tab-btn"
+              [class.active]="filterStatut() === s"
+              (click)="filterStatut.set(s); loadFrais()"
+            >
+              {{ filtreLabel(s) }}
+            </button>
+          }
+        </div>
+        <span class="result-count">{{ filteredFrais().length }} {{ ts.t('frais.fraisMot') }}</span>
+      </div>
+
+      @if (loading()) {
+        <div class="loading">{{ ts.t('common.loading') }}</div>
+      }
+
+      <div class="frais-table-wrap">
+        <table class="frais-table">
+          <thead>
+            <tr>
+              <th>{{ ts.t('frais.eleve') }}</th>
+              <th>{{ ts.t('frais.libelle') }}</th>
+              <th>{{ ts.t('frais.type') }}</th>
+              <th>{{ ts.t('frais.colDu') }}</th>
+              <th>{{ ts.t('frais.colPaye') }}</th>
+              <th>{{ ts.t('frais.colStatut') }}</th>
+              <th>{{ ts.t('frais.colActions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (f of filteredFrais(); track f._id) {
+              <tr>
+                <td class="td-eleve">{{ f.eleveNom }}</td>
+                <td>{{ f.libelle }}</td>
+                <td>
+                  <span class="type-badge">{{ typeLabel(f.type) }}</span>
+                </td>
+                <td class="td-montant">{{ formatFCFA(f.montantDu) }}</td>
+                <td class="td-montant">{{ formatFCFA(f.montantPaye) }}</td>
+                <td>
+                  <span class="statut-badge" [class]="'s-' + f.statut">{{
+                    statutLabel(f.statut)
+                  }}</span>
+                </td>
+                <td class="td-actions">
+                  @if (f.statut !== 'SOLDE') {
+              <button class="btn-pay" dnActionButton="validate" (click)="openPaiement(f)">
+                💳 {{ ts.t('frais.encaisser') }}
+              </button>
+                  }
+                <button
+                  class="btn-del"
+                  dnActionButton="delete"
+                  (click)="deleteFrais(f)"
+                  [attr.aria-label]="ts.t('common.delete')"
+                >
+                    🗑
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="empty">{{ ts.t('frais.aucunFrais') }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
     }
-  }
-</div>
+
+    <!-- ══════════ TAB IMPAYÉS ══════════ -->
+    @if (activeTab() === 'impayes') {
+      <div class="rappels-bar">
+        <p class="rappels-desc">{{ ts.t('frais.rappelsDesc') }} {{ anneeScol() }}.</p>
+            <button
+              class="btn-rappels"
+              dnActionButton="export"
+              (click)="sendRappels()"
+              [disabled]="sendingRappels() || impayes().length === 0"
+            >
+          {{
+            sendingRappels()
+              ? '📤 ' + ts.t('frais.envoiEnCours')
+              : '📲 ' + ts.t('frais.envoyerRappels')
+          }}
+        </button>
+      </div>
+
+      @if (impayes().length === 0) {
+        <div class="empty-state">
+          <div class="empty-state-icon">🎉</div>
+          <p>{{ ts.t('frais.aucunImpaye') }} {{ anneeScol() }} !</p>
+        </div>
+      } @else {
+        <div class="impayes-list">
+          @for (imp of impayes(); track imp.eleveId) {
+            <div class="impaye-row">
+              <div class="impaye-avatar">{{ imp.eleveNom[0] }}</div>
+              <div class="impaye-info">
+                <span class="impaye-nom">{{ imp.eleveNom }}</span>
+              </div>
+              <div class="impaye-montant">{{ formatFCFA(imp.restant) }}</div>
+            </div>
+          }
+        </div>
+      }
+    }
+  </div>
 </div>
 
 <!-- ══════════ MODAL PAIEMENT ══════════ -->
@@ -346,6 +359,7 @@
         </div>
         <button
           class="btn-primary btn-full"
+          dnActionButton="validate"
           (click)="submitPaiement()"
           [disabled]="pSaving() || !pMontant() || pMontant()! > restantDu()"
         >
@@ -367,6 +381,7 @@
               </div>
               <button
                 class="btn-recu"
+                dnActionButton="export"
                 [disabled]="downloadingId() === p._id"
                 (click)="downloadRecu(p)"
               >

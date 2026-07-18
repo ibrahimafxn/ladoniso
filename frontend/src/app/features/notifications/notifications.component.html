@@ -69,12 +69,18 @@
   @if (total() > LIMIT) {
     <section class="np-section">
       <div class="notif-pagination">
-        <button class="np-btn np-btn--ghost notif-pager" (click)="prev()" [disabled]="page() === 1">
+        <button
+          class="np-btn np-btn--ghost notif-pager"
+          data-button-action-ignore
+          (click)="prev()"
+          [disabled]="page() === 1"
+        >
           ‹
         </button>
         <span class="notif-page-label">{{ page() }} / {{ Math.ceil(total() / LIMIT) }}</span>
         <button
           class="np-btn np-btn--ghost notif-pager"
+          data-button-action-ignore
           (click)="next()"
           [disabled]="page() * LIMIT >= total()"
         >

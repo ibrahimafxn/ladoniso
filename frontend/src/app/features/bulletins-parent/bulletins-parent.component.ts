@@ -7,6 +7,7 @@ import { TranslationService } from '../../core/services/translation.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
 import { currentSchoolYear, schoolYearOptions } from '../../shared/utils/school-year';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 interface EnfantBulletin {
   enfant: Eleve;
@@ -17,7 +18,7 @@ interface EnfantBulletin {
 @Component({
   selector: 'app-bulletins-parent',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './bulletins-parent.component.html',
   styleUrl: './bulletins-parent.component.scss',
 })

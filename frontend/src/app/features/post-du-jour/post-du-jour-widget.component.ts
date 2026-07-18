@@ -5,11 +5,12 @@ import { AuthService } from '../../core/auth/auth.service';
 import { PostsDuJourApiService, PostDuJour } from '../../core/services/posts-du-jour-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 @Component({
   selector: 'app-post-du-jour-widget',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './post-du-jour-widget.component.html',
   styleUrls: ['./post-du-jour-widget.component.scss'],
 })

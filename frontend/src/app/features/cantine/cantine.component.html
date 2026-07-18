@@ -9,7 +9,7 @@
     </div>
   </header>
 
-<header class="cantine-hero premium-page-header" data-page-icon="🍽️">
+  <header class="cantine-hero premium-page-header" data-page-icon="🍽️">
     <div>
       <p class="cantine-kicker">{{ ts.t('cantine.kicker') }}</p>
       <h1>{{ ts.t('cantine.titre') }}</h1>
@@ -19,433 +19,453 @@
     </div>
 
     <div class="cantine-actions">
-      <button type="button" class="btn-secondary" (click)="loadMenus()">
+      <button type="button" class="btn-secondary" dnActionButton="load" (click)="loadMenus()">
         {{ ts.t('staffAideMaison.actualiser') }}
       </button>
-      <button type="button" class="btn-primary" (click)="openCreate()">
-        + {{ ts.t('cantine.nouveauMenu') }}
+      <button
+        type="button"
+        class="btn-primary btn-action--new"
+        dnActionButton="new"
+        (click)="openCreate()"
+      >
+        {{ ts.t('cantine.nouveauMenu') }}
       </button>
     </div>
   </header>
 
   <div class="cantine-page">
-  
+    @if (error()) {
+      <div class="banner banner--error">{{ error() }}</div>
+    }
+    @if (success()) {
+      <div class="banner banner--success">{{ success() }}</div>
+    }
 
-  @if (error()) {
-    <div class="banner banner--error">{{ error() }}</div>
-  }
-  @if (success()) {
-    <div class="banner banner--success">{{ success() }}</div>
-  }
+    <section class="cantine-stats">
+      <article>
+        <strong>{{ stats().total }}</strong>
+        <span>{{ ts.t('cantine.menus') }}</span>
+      </article>
+      <article>
+        <strong>{{ stats().publies }}</strong>
+        <span>{{ ts.t('cantine.publies') }}</span>
+      </article>
+      <article>
+        <strong>{{ stats().brouillons }}</strong>
+        <span>{{ ts.t('cantine.brouillons') }}</span>
+      </article>
+      <article>
+        <strong>{{ stats().archives }}</strong>
+        <span>{{ ts.t('cantine.archives') }}</span>
+      </article>
+    </section>
 
-  <section class="cantine-stats">
-    <article>
-      <strong>{{ stats().total }}</strong>
-      <span>{{ ts.t('cantine.menus') }}</span>
-    </article>
-    <article>
-      <strong>{{ stats().publies }}</strong>
-      <span>{{ ts.t('cantine.publies') }}</span>
-    </article>
-    <article>
-      <strong>{{ stats().brouillons }}</strong>
-      <span>{{ ts.t('cantine.brouillons') }}</span>
-    </article>
-    <article>
-      <strong>{{ stats().archives }}</strong>
-      <span>{{ ts.t('cantine.archives') }}</span>
-    </article>
-  </section>
+    <div class="tabs">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'list'"
+        (click)="setTab('list')"
+      >
+        {{ ts.t('sante.liste') }}
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'editor'"
+        (click)="setTab('editor')"
+      >
+        {{ ts.t('cantine.editeur') }}
+      </button>
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'history'"
+        (click)="setTab('history')"
+      >
+        {{ ts.t('presences.tabHistorique') }}
+      </button>
+    </div>
 
-  <div class="tabs">
-    <button
-      type="button"
-      class="tab-btn"
-      [class.active]="activeTab() === 'list'"
-      (click)="setTab('list')"
-    >
-      {{ ts.t('sante.liste') }}
-    </button>
-    <button
-      type="button"
-      class="tab-btn"
-      [class.active]="activeTab() === 'editor'"
-      (click)="setTab('editor')"
-    >
-      {{ ts.t('cantine.editeur') }}
-    </button>
-    <button
-      type="button"
-      class="tab-btn"
-      [class.active]="activeTab() === 'history'"
-      (click)="setTab('history')"
-    >
-      {{ ts.t('presences.tabHistorique') }}
-    </button>
-  </div>
-
-  @if (activeTab() === 'editor') {
-    <section class="editor-card">
-      <div class="editor-header">
-        <div>
-          <p class="card-kicker">
-            {{ editingId() ? ts.t('cantine.modification') : ts.t('cantine.creation') }}
-          </p>
-          <h2>{{ editingId() ? ts.t('cantine.editerMenu') : ts.t('cantine.creerMenu') }}</h2>
+    @if (activeTab() === 'editor') {
+      <section class="editor-card">
+        <div class="editor-header">
+          <div>
+            <p class="card-kicker">
+              {{ editingId() ? ts.t('cantine.modification') : ts.t('cantine.creation') }}
+            </p>
+            <h2>{{ editingId() ? ts.t('cantine.editerMenu') : ts.t('cantine.creerMenu') }}</h2>
+          </div>
+          <span class="status-pill status-pill--{{ draft().statut }}">{{
+            statusLabel(draft().statut)
+          }}</span>
         </div>
-        <span class="status-pill status-pill--{{ draft().statut }}">{{
-          statusLabel(draft().statut)
-        }}</span>
-      </div>
 
-      <div class="form-grid">
+        <div class="form-grid">
+          <label class="field">
+            <span>{{ ts.t('presences.colDate') }}</span>
+            <input
+              type="date"
+              [ngModel]="draft().date"
+              (ngModelChange)="draft.update(d => ({ ...d, date: $event }))"
+            />
+          </label>
+          <label class="field">
+            <span>{{ ts.t('staffAideMaison.titreGuide') }}</span>
+            <input
+              type="text"
+              [ngModel]="draft().titre"
+              (ngModelChange)="draft.update(d => ({ ...d, titre: $event }))"
+              [placeholder]="ts.t('cantine.titrePlaceholder')"
+            />
+          </label>
+          <label class="field">
+            <span>{{ ts.t('frais.colStatut') }}</span>
+            <select
+              [ngModel]="draft().statut"
+              (ngModelChange)="draft.update(d => ({ ...d, statut: $event }))"
+            >
+              @for (option of statusOptions; track option.value) {
+                <option [value]="option.value">{{ statusOptionLabel(option.value) }}</option>
+              }
+            </select>
+          </label>
+          <label class="field">
+            <span>{{ ts.t('cantine.scoreNutritionnel') }}</span>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              [ngModel]="draft().nutritionScore"
+              (ngModelChange)="draft.update(d => ({ ...d, nutritionScore: $event }))"
+            />
+          </label>
+          <label class="field">
+            <span>{{ ts.t('cantine.portions') }}</span>
+            <input
+              type="number"
+              min="1"
+              [ngModel]="draft().portions"
+              (ngModelChange)="draft.update(d => ({ ...d, portions: $event }))"
+              [placeholder]="ts.t('cantine.portionsPlaceholder')"
+            />
+          </label>
+        </div>
+
+        <div class="stack">
+          <div class="block-header">
+            <h3>{{ ts.t('cantine.composition') }}</h3>
+            <button type="button" class="btn-mini" dnActionButton="new" (click)="addMenuItem()">
+              {{ ts.t('cantine.plat') }}
+            </button>
+          </div>
+          <div class="tag-list">
+            @for (item of draft().menuCantine; track $index; let i = $index) {
+              <div class="tag-row">
+                <input
+                  type="text"
+                  [ngModel]="item.value"
+                  (ngModelChange)="setMenuItem(i, $event)"
+                  [placeholder]="ts.t('cantine.platPlaceholder')"
+                />
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="removeMenuItem(i)"
+                  [disabled]="draft().menuCantine.length === 1"
+                >
+                  ✕
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>{{ ts.t('cantine.platPrincipal') }}</span>
+            <input
+              type="text"
+              [ngModel]="draft().platPrincipal"
+              (ngModelChange)="draft.update(d => ({ ...d, platPrincipal: $event }))"
+            />
+          </label>
+          <label class="field">
+            <span>{{ ts.t('cantine.accompagnement') }}</span>
+            <input
+              type="text"
+              [ngModel]="draft().accompagnement"
+              (ngModelChange)="draft.update(d => ({ ...d, accompagnement: $event }))"
+            />
+          </label>
+          <label class="field">
+            <span>{{ ts.t('cantine.dessert') }}</span>
+            <input
+              type="text"
+              [ngModel]="draft().dessert"
+              (ngModelChange)="draft.update(d => ({ ...d, dessert: $event }))"
+            />
+          </label>
+          <label class="field">
+            <span>{{ ts.t('cantine.boisson') }}</span>
+            <input
+              type="text"
+              [ngModel]="draft().boisson"
+              (ngModelChange)="draft.update(d => ({ ...d, boisson: $event }))"
+            />
+          </label>
+        </div>
+
+        <div class="stack">
+          <div class="block-header">
+            <h3>{{ ts.t('cantine.allergenes') }}</h3>
+            <button type="button" class="btn-mini" dnActionButton="new" (click)="addAllergene()">
+              {{ ts.t('cantine.allergene') }}
+            </button>
+          </div>
+          <div class="tag-list">
+            @for (item of draft().allergenes; track $index; let i = $index) {
+              <div class="tag-row">
+                <input
+                  type="text"
+                  [ngModel]="item.value"
+                  (ngModelChange)="setAllergene(i, $event)"
+                  [placeholder]="ts.t('cantine.allergenesPlaceholder')"
+                />
+                <button
+                  type="button"
+                  class="icon-btn"
+                  (click)="removeAllergene(i)"
+                  [disabled]="draft().allergenes.length === 1"
+                >
+                  ✕
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
         <label class="field">
-          <span>{{ ts.t('presences.colDate') }}</span>
-          <input
-            type="date"
-            [ngModel]="draft().date"
-            (ngModelChange)="draft.update(d => ({ ...d, date: $event }))"
-          />
+          <span>{{ ts.t('cantine.notes') }}</span>
+          <textarea
+            rows="3"
+            [ngModel]="draft().notes"
+            (ngModelChange)="draft.update(d => ({ ...d, notes: $event }))"
+            [placeholder]="ts.t('cantine.notesPlaceholder')"
+          ></textarea>
         </label>
-        <label class="field">
-          <span>{{ ts.t('staffAideMaison.titreGuide') }}</span>
-          <input
-            type="text"
-            [ngModel]="draft().titre"
-            (ngModelChange)="draft.update(d => ({ ...d, titre: $event }))"
-            [placeholder]="ts.t('cantine.titrePlaceholder')"
-          />
-        </label>
-        <label class="field">
-          <span>{{ ts.t('frais.colStatut') }}</span>
-          <select
-            [ngModel]="draft().statut"
-            (ngModelChange)="draft.update(d => ({ ...d, statut: $event }))"
+
+        <div class="editor-actions">
+          <button
+            type="button"
+            class="btn-secondary"
+            dnActionButton="cancel"
+            (click)="setTab('list')"
           >
+            {{ ts.t('cantine.retourListe') }}
+          </button>
+          <button
+            type="button"
+            class="btn-primary"
+            dnActionButton="save"
+            (click)="save()"
+            [disabled]="saving()"
+          >
+            {{ saving() ? ts.t('eleves.enregistrement') : ts.t('common.save') }}
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (activeTab() === 'list') {
+      <section class="toolbar">
+        <label class="search-box">
+          <span>{{ ts.t('common.search') }}</span>
+          <input
+            type="search"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)"
+            [placeholder]="ts.t('cantine.recherchePlaceholder')"
+          />
+        </label>
+        <label class="field field--inline">
+          <span>{{ ts.t('cantine.debut') }}</span>
+          <input type="date" [ngModel]="dateDebut()" (ngModelChange)="dateDebut.set($event)" />
+        </label>
+        <label class="field field--inline">
+          <span>{{ ts.t('cantine.fin') }}</span>
+          <input type="date" [ngModel]="dateFin()" (ngModelChange)="dateFin.set($event)" />
+        </label>
+        <label class="field field--inline">
+          <span>{{ ts.t('frais.colStatut') }}</span>
+          <select [ngModel]="filterStatut()" (ngModelChange)="filterStatut.set($event)">
             @for (option of statusOptions; track option.value) {
               <option [value]="option.value">{{ statusOptionLabel(option.value) }}</option>
             }
           </select>
         </label>
-        <label class="field">
-          <span>{{ ts.t('cantine.scoreNutritionnel') }}</span>
-          <input
-            type="number"
-            min="0"
-            max="100"
-            [ngModel]="draft().nutritionScore"
-            (ngModelChange)="draft.update(d => ({ ...d, nutritionScore: $event }))"
-          />
-        </label>
-        <label class="field">
-          <span>{{ ts.t('cantine.portions') }}</span>
-          <input
-            type="number"
-            min="1"
-            [ngModel]="draft().portions"
-            (ngModelChange)="draft.update(d => ({ ...d, portions: $event }))"
-            [placeholder]="ts.t('cantine.portionsPlaceholder')"
-          />
-        </label>
-      </div>
-
-      <div class="stack">
-        <div class="block-header">
-          <h3>{{ ts.t('cantine.composition') }}</h3>
-          <button type="button" class="btn-mini" (click)="addMenuItem()">
-            + {{ ts.t('cantine.plat') }}
-          </button>
-        </div>
-        <div class="tag-list">
-          @for (item of draft().menuCantine; track $index; let i = $index) {
-            <div class="tag-row">
-              <input
-                type="text"
-                [ngModel]="item.value"
-                (ngModelChange)="setMenuItem(i, $event)"
-                [placeholder]="ts.t('cantine.platPlaceholder')"
-              />
-              <button
-                type="button"
-                class="icon-btn"
-                (click)="removeMenuItem(i)"
-                [disabled]="draft().menuCantine.length === 1"
-              >
-                ✕
-              </button>
-            </div>
-          }
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <label class="field">
-          <span>{{ ts.t('cantine.platPrincipal') }}</span>
-          <input
-            type="text"
-            [ngModel]="draft().platPrincipal"
-            (ngModelChange)="draft.update(d => ({ ...d, platPrincipal: $event }))"
-          />
-        </label>
-        <label class="field">
-          <span>{{ ts.t('cantine.accompagnement') }}</span>
-          <input
-            type="text"
-            [ngModel]="draft().accompagnement"
-            (ngModelChange)="draft.update(d => ({ ...d, accompagnement: $event }))"
-          />
-        </label>
-        <label class="field">
-          <span>{{ ts.t('cantine.dessert') }}</span>
-          <input
-            type="text"
-            [ngModel]="draft().dessert"
-            (ngModelChange)="draft.update(d => ({ ...d, dessert: $event }))"
-          />
-        </label>
-        <label class="field">
-          <span>{{ ts.t('cantine.boisson') }}</span>
-          <input
-            type="text"
-            [ngModel]="draft().boisson"
-            (ngModelChange)="draft.update(d => ({ ...d, boisson: $event }))"
-          />
-        </label>
-      </div>
-
-      <div class="stack">
-        <div class="block-header">
-          <h3>{{ ts.t('cantine.allergenes') }}</h3>
-          <button type="button" class="btn-mini" (click)="addAllergene()">
-            + {{ ts.t('cantine.allergene') }}
-          </button>
-        </div>
-        <div class="tag-list">
-          @for (item of draft().allergenes; track $index; let i = $index) {
-            <div class="tag-row">
-              <input
-                type="text"
-                [ngModel]="item.value"
-                (ngModelChange)="setAllergene(i, $event)"
-                [placeholder]="ts.t('cantine.allergenesPlaceholder')"
-              />
-              <button
-                type="button"
-                class="icon-btn"
-                (click)="removeAllergene(i)"
-                [disabled]="draft().allergenes.length === 1"
-              >
-                ✕
-              </button>
-            </div>
-          }
-        </div>
-      </div>
-
-      <label class="field">
-        <span>{{ ts.t('cantine.notes') }}</span>
-        <textarea
-          rows="3"
-          [ngModel]="draft().notes"
-          (ngModelChange)="draft.update(d => ({ ...d, notes: $event }))"
-          [placeholder]="ts.t('cantine.notesPlaceholder')"
-        ></textarea>
-      </label>
-
-      <div class="editor-actions">
-        <button type="button" class="btn-secondary" (click)="setTab('list')">
-          {{ ts.t('cantine.retourListe') }}
+        <button type="button" class="btn-secondary" dnActionButton="filter" (click)="applyRange()">
+          {{ ts.t('cantine.appliquer') }}
         </button>
-        <button type="button" class="btn-primary" (click)="save()" [disabled]="saving()">
-          {{ saving() ? ts.t('eleves.enregistrement') : ts.t('common.save') }}
-        </button>
-      </div>
-    </section>
-  }
-
-  @if (activeTab() === 'list') {
-    <section class="toolbar">
-      <label class="search-box">
-        <span>{{ ts.t('common.search') }}</span>
-        <input
-          type="search"
-          [ngModel]="search()"
-          (ngModelChange)="search.set($event)"
-          [placeholder]="ts.t('cantine.recherchePlaceholder')"
-        />
-      </label>
-      <label class="field field--inline">
-        <span>{{ ts.t('cantine.debut') }}</span>
-        <input type="date" [ngModel]="dateDebut()" (ngModelChange)="dateDebut.set($event)" />
-      </label>
-      <label class="field field--inline">
-        <span>{{ ts.t('cantine.fin') }}</span>
-        <input type="date" [ngModel]="dateFin()" (ngModelChange)="dateFin.set($event)" />
-      </label>
-      <label class="field field--inline">
-        <span>{{ ts.t('frais.colStatut') }}</span>
-        <select [ngModel]="filterStatut()" (ngModelChange)="filterStatut.set($event)">
-          @for (option of statusOptions; track option.value) {
-            <option [value]="option.value">{{ statusOptionLabel(option.value) }}</option>
-          }
-        </select>
-      </label>
-      <button type="button" class="btn-secondary" (click)="applyRange()">
-        {{ ts.t('cantine.appliquer') }}
-      </button>
-    </section>
-
-    @if (loadingMenus()) {
-      <p class="loading">{{ ts.t('cantine.chargementMenus') }}</p>
-    } @else if (filteredMenus().length === 0) {
-      <section class="empty-state">
-        <strong>{{ ts.t('cantine.aucunMenu') }}</strong>
-        <span>{{ ts.t('cantine.aucunMenuTexte') }}</span>
       </section>
-    } @else {
-      <section class="menu-list">
-        @for (menu of filteredMenus(); track menu._id) {
-          <article class="menu-card menu-card--{{ statusTone(menu.statut) }}">
-            <header class="menu-card__header">
-              <div>
-                <p class="menu-date">{{ formatIsoDate(menu.date) }}</p>
-                <h2>{{ menu.titre }}</h2>
-              </div>
-              <span class="status-pill status-pill--{{ statusTone(menu.statut) }}">{{
-                statusLabel(menu.statut)
-              }}</span>
-            </header>
 
-            <p class="menu-summary">{{ menuSummary(menu) }}</p>
-
-            <div class="menu-chips">
-              @for (item of menu.menuCantine; track item) {
-                <span class="chip">{{ item }}</span>
-              }
-              @if (menu.menuCantine.length === 0 && menu.platPrincipal) {
-                <span class="chip">{{ menu.platPrincipal }}</span>
-              }
-            </div>
-
-            <dl class="details-grid">
-              <div>
-                <dt>{{ ts.t('cantine.platPrincipal') }}</dt>
-                <dd>{{ menu.platPrincipal || '—' }}</dd>
-              </div>
-              <div>
-                <dt>{{ ts.t('cantine.accompagnement') }}</dt>
-                <dd>{{ menu.accompagnement || '—' }}</dd>
-              </div>
-              <div>
-                <dt>{{ ts.t('cantine.dessert') }}</dt>
-                <dd>{{ menu.dessert || '—' }}</dd>
-              </div>
-              <div>
-                <dt>{{ ts.t('cantine.boisson') }}</dt>
-                <dd>{{ menu.boisson || '—' }}</dd>
-              </div>
-              <div>
-                <dt>{{ ts.t('cantine.score') }}</dt>
-                <dd>{{ menu.nutritionScore }}/100</dd>
-              </div>
-              <div>
-                <dt>{{ ts.t('cantine.portions') }}</dt>
-                <dd>{{ menu.portions ?? '—' }}</dd>
-              </div>
-            </dl>
-
-            @if (menu.allergenes.length > 0) {
-              <div class="menu-allergenes">
-                <span class="allergenes-label">{{ ts.t('cantine.allergenes') }}</span>
-                <div class="chip-row">
-                  @for (item of menu.allergenes; track item) {
-                    <span class="chip chip--warn">{{ item }}</span>
-                  }
+      @if (loadingMenus()) {
+        <p class="loading">{{ ts.t('cantine.chargementMenus') }}</p>
+      } @else if (filteredMenus().length === 0) {
+        <section class="empty-state">
+          <strong>{{ ts.t('cantine.aucunMenu') }}</strong>
+          <span>{{ ts.t('cantine.aucunMenuTexte') }}</span>
+        </section>
+      } @else {
+        <section class="menu-list">
+          @for (menu of filteredMenus(); track menu._id) {
+            <article class="menu-card menu-card--{{ statusTone(menu.statut) }}">
+              <header class="menu-card__header">
+                <div>
+                  <p class="menu-date">{{ formatIsoDate(menu.date) }}</p>
+                  <h2>{{ menu.titre }}</h2>
                 </div>
+                <span class="status-pill status-pill--{{ statusTone(menu.statut) }}">{{
+                  statusLabel(menu.statut)
+                }}</span>
+              </header>
+
+              <p class="menu-summary">{{ menuSummary(menu) }}</p>
+
+              <div class="menu-chips">
+                @for (item of menu.menuCantine; track item) {
+                  <span class="chip">{{ item }}</span>
+                }
+                @if (menu.menuCantine.length === 0 && menu.platPrincipal) {
+                  <span class="chip">{{ menu.platPrincipal }}</span>
+                }
               </div>
-            }
 
-            @if (menu.notes) {
-              <p class="menu-notes">{{ menu.notes }}</p>
-            }
+              <dl class="details-grid">
+                <div>
+                  <dt>{{ ts.t('cantine.platPrincipal') }}</dt>
+                  <dd>{{ menu.platPrincipal || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>{{ ts.t('cantine.accompagnement') }}</dt>
+                  <dd>{{ menu.accompagnement || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>{{ ts.t('cantine.dessert') }}</dt>
+                  <dd>{{ menu.dessert || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>{{ ts.t('cantine.boisson') }}</dt>
+                  <dd>{{ menu.boisson || '—' }}</dd>
+                </div>
+                <div>
+                  <dt>{{ ts.t('cantine.score') }}</dt>
+                  <dd>{{ menu.nutritionScore }}/100</dd>
+                </div>
+                <div>
+                  <dt>{{ ts.t('cantine.portions') }}</dt>
+                  <dd>{{ menu.portions ?? '—' }}</dd>
+                </div>
+              </dl>
 
-            <div class="menu-actions">
-              <button type="button" class="btn-mini" (click)="edit(menu)">
-                {{ ts.t('common.edit') }}
-              </button>
-              @if (menu.statut !== 'publie') {
+              @if (menu.allergenes.length > 0) {
+                <div class="menu-allergenes">
+                  <span class="allergenes-label">{{ ts.t('cantine.allergenes') }}</span>
+                  <div class="chip-row">
+                    @for (item of menu.allergenes; track item) {
+                      <span class="chip chip--warn">{{ item }}</span>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (menu.notes) {
+                <p class="menu-notes">{{ menu.notes }}</p>
+              }
+
+              <div class="menu-actions">
+                <button type="button" class="btn-mini" dnActionButton="edit" (click)="edit(menu)">
+                  {{ ts.t('common.edit') }}
+                </button>
+                @if (menu.statut !== 'publie') {
                 <button
                   type="button"
                   class="btn-mini btn-mini--primary"
+                  dnActionButton="save"
                   (click)="setStatut(menu, 'publie')"
                 >
-                  {{ ts.t('cantine.publier') }}
-                </button>
-              }
-              @if (menu.statut !== 'archive') {
-                <button type="button" class="btn-mini btn-mini--danger" (click)="remove(menu)">
+                    {{ ts.t('cantine.publier') }}
+                  </button>
+                }
+                @if (menu.statut !== 'archive') {
+                <button
+                  type="button"
+                  class="btn-mini btn-mini--danger"
+                  dnActionButton="delete"
+                  (click)="remove(menu)"
+                >
                   {{ ts.t('eleves.archiver') }}
                 </button>
-              }
-            </div>
-          </article>
-        }
-      </section>
-    }
-  }
-
-  @if (activeTab() === 'history') {
-    <section class="toolbar">
-      <label class="field field--inline">
-        <span>{{ ts.t('common.search') }}</span>
-        <input
-          type="search"
-          [ngModel]="historySearch()"
-          (ngModelChange)="historySearch.set($event)"
-          [placeholder]="ts.t('cantine.historiquePlaceholder')"
-        />
-      </label>
-      <button type="button" class="btn-secondary" (click)="loadHistory()">
-        {{ ts.t('cantine.rafraichirHistorique') }}
-      </button>
-    </section>
-
-    @if (loadingHistory()) {
-      <p class="loading">{{ ts.t('cantine.chargementHistorique') }}</p>
-    } @else if (filteredHistory().length === 0) {
-      <section class="empty-state">
-        <strong>{{ ts.t('cantine.aucunEvenement') }}</strong>
-        <span>{{ ts.t('cantine.aucunEvenementTexte') }}</span>
-      </section>
-    } @else {
-      <section class="history-list">
-        @for (event of filteredHistory(); track event.menuId + '-' + event.at) {
-          <article class="history-item">
-            <div class="history-item__badge">{{ actionLabel(event.action) }}</div>
-            <div class="history-item__content">
-              <div class="history-item__head">
-                <strong>{{ event.titre }}</strong>
-                <span>{{ formatDateTime(event.at) }}</span>
-              </div>
-              <p>{{ event.resume || ts.t('cantine.aucunResume') }}</p>
-              <div class="history-meta">
-                <span class="chip chip--muted">{{ event.dateMenu }}</span>
-                <span class="chip chip--muted">{{ statusLabel(event.statut) }}</span>
-                @if (event.auteurEmail) {
-                  <span class="chip chip--muted">{{ event.auteurEmail }}</span>
                 }
               </div>
-              @if (event.snapshot) {
-                <details class="history-snapshot">
-                  <summary>{{ ts.t('cantine.voirSnapshot') }}</summary>
-                  <pre>{{ event.snapshot | json }}</pre>
-                </details>
-              }
-            </div>
-          </article>
-        }
-      </section>
+            </article>
+          }
+        </section>
+      }
     }
-  }
-</div>
+
+    @if (activeTab() === 'history') {
+      <section class="toolbar">
+        <label class="field field--inline">
+          <span>{{ ts.t('common.search') }}</span>
+          <input
+            type="search"
+            [ngModel]="historySearch()"
+            (ngModelChange)="historySearch.set($event)"
+            [placeholder]="ts.t('cantine.historiquePlaceholder')"
+          />
+        </label>
+        <button type="button" class="btn-secondary" dnActionButton="load" (click)="loadHistory()">
+          {{ ts.t('cantine.rafraichirHistorique') }}
+        </button>
+      </section>
+
+      @if (loadingHistory()) {
+        <p class="loading">{{ ts.t('cantine.chargementHistorique') }}</p>
+      } @else if (filteredHistory().length === 0) {
+        <section class="empty-state">
+          <strong>{{ ts.t('cantine.aucunEvenement') }}</strong>
+          <span>{{ ts.t('cantine.aucunEvenementTexte') }}</span>
+        </section>
+      } @else {
+        <section class="history-list">
+          @for (event of filteredHistory(); track event.menuId + '-' + event.at) {
+            <article class="history-item">
+              <div class="history-item__badge">{{ actionLabel(event.action) }}</div>
+              <div class="history-item__content">
+                <div class="history-item__head">
+                  <strong>{{ event.titre }}</strong>
+                  <span>{{ formatDateTime(event.at) }}</span>
+                </div>
+                <p>{{ event.resume || ts.t('cantine.aucunResume') }}</p>
+                <div class="history-meta">
+                  <span class="chip chip--muted">{{ event.dateMenu }}</span>
+                  <span class="chip chip--muted">{{ statusLabel(event.statut) }}</span>
+                  @if (event.auteurEmail) {
+                    <span class="chip chip--muted">{{ event.auteurEmail }}</span>
+                  }
+                </div>
+                @if (event.snapshot) {
+                  <details class="history-snapshot">
+                    <summary>{{ ts.t('cantine.voirSnapshot') }}</summary>
+                    <pre>{{ event.snapshot | json }}</pre>
+                  </details>
+                }
+              </div>
+            </article>
+          }
+        </section>
+      }
+    }
+  </div>
 </div>

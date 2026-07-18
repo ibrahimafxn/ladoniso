@@ -26,11 +26,12 @@ import { SchoolsApiService, SchoolProfile } from '../../core/services/schools-ap
 import { smartFilter } from '../../shared/utils/smart-filter';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 @Component({
   selector: 'app-sections',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './sections.component.html',
   styleUrls: ['./sections.component.scss'],
 })

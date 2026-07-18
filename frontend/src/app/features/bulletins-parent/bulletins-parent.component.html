@@ -72,6 +72,7 @@
             <div class="blp-actions">
               <a
                 class="np-btn np-btn--primary"
+                data-button-action-ignore
                 [routerLink]="['/bulletin', row.enfant._id]"
                 [queryParams]="{ periode: periode() }"
               >
@@ -79,6 +80,7 @@
               </a>
               <button
                 class="np-btn np-btn--ghost"
+                dnActionButton="export"
                 (click)="exportPdf(row.enfant)"
                 [disabled]="exportingId() === row.enfant._id"
               >

@@ -48,6 +48,7 @@
         @if (voiceSupported()) {
           <button
             class="ae-btn ae-btn--voice"
+            data-button-action-ignore
             [class.ae-btn--voice-active]="recording()"
             (click)="toggleVoice()"
             [disabled]="saving()"
@@ -73,9 +74,10 @@
             [attr.aria-label]="ts.t('appreciationEditor.tonSuggestion')"
           >
             @for (t of tones; track t.key) {
-              <button
-                class="ae-tone-chip"
-                [class.ae-tone-chip--active]="aiTone() === t.key"
+            <button
+              class="ae-tone-chip"
+              data-button-action-ignore
+              [class.ae-tone-chip--active]="aiTone() === t.key"
                 (click)="aiTone.set(t.key)"
                 [disabled]="aiLoading() || saving()"
                 [title]="toneLabelFor(t.key)"
@@ -87,6 +89,7 @@
 
           <button
             class="ae-btn ae-btn--ia"
+            dnActionButton="load"
             (click)="suggestIa()"
             [disabled]="aiLoading() || saving() || recording()"
           >
@@ -102,11 +105,12 @@
 
         <!-- Annuler + Enregistrer -->
         <div class="ae-toolbar-right">
-          <button class="ae-btn ae-btn--cancel" (click)="cancel()" [disabled]="saving()">
+          <button class="ae-btn ae-btn--cancel" dnActionButton="cancel" (click)="cancel()" [disabled]="saving()">
             {{ ts.t('common.cancel') }}
           </button>
           <button
             class="ae-btn ae-btn--save"
+            dnActionButton="save"
             (click)="save()"
             [disabled]="saving() || recording() || !draft().trim()"
           >
@@ -165,17 +169,17 @@
           }
 
           <div class="ae-suggestion-actions">
-            <button class="ae-btn ae-btn--accept" (click)="acceptSuggestion()">
+            <button class="ae-btn ae-btn--accept" dnActionButton="validate" (click)="acceptSuggestion()">
               ✓ {{ ts.t('appreciationEditor.utiliserTexte') }}
             </button>
-            <button class="ae-btn ae-btn--ia" (click)="suggestIa()" [disabled]="aiLoading()">
+            <button class="ae-btn ae-btn--ia" dnActionButton="load" (click)="suggestIa()" [disabled]="aiLoading()">
               @if (aiLoading()) {
                 <span class="ae-spinner"></span>
               } @else {
                 ↺ {{ ts.t('appreciationEditor.reformuler') }}
               }
             </button>
-            <button class="ae-btn ae-btn--dismiss" (click)="dismissSuggestion()">
+            <button class="ae-btn ae-btn--dismiss" dnActionButton="cancel" (click)="dismissSuggestion()">
               {{ ts.t('appreciationEditor.ignorer') }}
             </button>
           </div>

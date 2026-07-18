@@ -7,6 +7,7 @@ import { SectionsApiService, Section } from '../../core/services/sections-api.se
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 interface SanteRow {
   eleve: Eleve;
@@ -29,7 +30,7 @@ type SortField = 'nom' | 'section' | 'risques';
 @Component({
   selector: 'app-sante',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonDirective],
   templateUrl: './sante.component.html',
   styleUrls: ['./sante.component.scss'],
 })

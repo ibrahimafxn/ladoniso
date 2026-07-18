@@ -67,7 +67,13 @@
         </span>
       </label>
 
-      <button class="policy-submit" type="button" [disabled]="!canSubmit()" (click)="acceptAll()">
+      <button
+        class="policy-submit"
+        type="button"
+        dnActionButton="validate"
+        [disabled]="!canSubmit()"
+        (click)="acceptAll()"
+      >
         @if (submitting()) {
           {{ ts.t('securiteMfa.validation') }}
         } @else {

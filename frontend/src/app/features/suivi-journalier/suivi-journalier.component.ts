@@ -16,6 +16,7 @@ import {
 import { ToastService } from '../../core/services/toast.service';
 import { exportCsv } from '../../shared/utils/export-csv';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 interface RowState {
   repas: Repas | null;
@@ -62,7 +63,7 @@ function emptyRow(): RowState {
 @Component({
   selector: 'app-suivi-journalier',
   standalone: true,
-  imports: [CommonModule, FormsModule, PostDuJourWidgetComponent],
+  imports: [CommonModule, FormsModule, PostDuJourWidgetComponent, ActionButtonDirective],
   templateUrl: './suivi-journalier.component.html',
   styleUrls: ['./suivi-journalier.component.scss'],
 })

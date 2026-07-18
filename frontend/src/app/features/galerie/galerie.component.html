@@ -21,9 +21,10 @@
     <h1>Galerie</h1>
     @if (photos().length > 0) {
       <div class="gal-rewind-row">
-        <button class="np-btn np-btn--ghost gal-rewind-btn" (click)="openRewind()">▶ Rewind</button>
+        <button class="np-btn np-btn--ghost gal-rewind-btn" data-button-action-ignore (click)="openRewind()">▶ Rewind</button>
         <button
           class="np-btn np-btn--ghost gal-rewind-btn"
+          data-button-action-ignore
           (click)="filterAlbum() ? openAlbumRewind(filterAlbum()) : openRewind()"
         >
           🎬 Animer
@@ -156,6 +157,7 @@
       <div class="form-actions">
         <button
           class="btn-primary"
+          dnActionButton="import"
           (click)="uploadPhotos()"
           [disabled]="uploading() || !selectedFiles().length || !formAlbum().trim()"
         >
@@ -217,6 +219,7 @@
         <button
           type="button"
           class="btn-delete-album"
+          dnActionButton="delete"
           (click)="deleteAlbum(filterAlbum())"
           [disabled]="deletingAlbum() === filterAlbum()"
         >
@@ -354,6 +357,7 @@
               </span>
               <button
                 class="btn-rewind"
+                data-button-action-ignore
                 style="font-size: 0.8rem; padding: 0.45rem 1rem"
                 (click)="$event.stopPropagation(); openAlbumRewind(blogFeatured()!.album)"
               >
@@ -362,6 +366,7 @@
               @if (canDeleteAlbum()) {
                 <button
                   class="btn-delete-album btn-delete-album--hero"
+                  dnActionButton="delete"
                   (click)="$event.stopPropagation(); deleteAlbum(blogFeatured()!.album)"
                   [disabled]="deletingAlbum() === blogFeatured()!.album"
                   title="Supprimer l'album"
@@ -422,7 +427,7 @@
     <!-- ── Détail album : diaporama ─────────────────────────────────── -->
     @if (selectedAlbum()) {
       <div class="blog-detail-header">
-        <button class="btn-secondary" (click)="closeAlbum()">
+        <button class="btn-secondary" dnActionButton="cancel" (click)="closeAlbum()">
           {{ ts.t('galerie.retourAlbums') }}
         </button>
         <h2>{{ selectedAlbum() }}</h2>
@@ -433,6 +438,7 @@
           @if (isParent()) {
             <button
               class="btn-partage"
+              dnActionButton="export"
               (click)="openPartageModal(selectedAlbum()!)"
               [disabled]="partageLoading()"
             >
@@ -442,6 +448,7 @@
           @if (canDeleteAlbum()) {
             <button
               class="btn-delete-album"
+              dnActionButton="delete"
               (click)="deleteAlbum(selectedAlbum()!)"
               [disabled]="deletingAlbum() === selectedAlbum()"
             >
@@ -547,6 +554,7 @@
               <div class="polaroid-caption">{{ p.legende ?? p.album }}</div>
               <button
                 class="polaroid-fav-btn polaroid-fav-btn--active"
+                data-button-action-ignore
                 (click)="$event.stopPropagation(); toggleFavorite(p._id)"
                 [title]="ts.t('galerie.retirerFavoris')"
               >
@@ -574,6 +582,7 @@
               <div class="polaroid-caption">{{ p.legende ?? p.album }}</div>
               <button
                 class="polaroid-fav-btn"
+                data-button-action-ignore
                 [class.polaroid-fav-btn--active]="isFavorite(p._id)"
                 (click)="$event.stopPropagation(); toggleFavorite(p._id)"
                 [title]="

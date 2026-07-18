@@ -18,6 +18,7 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 const JOURS_KEYS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'];
 
@@ -87,7 +88,7 @@ interface JourSemaine {
 @Component({
   selector: 'app-emploi-du-temps',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonDirective],
   templateUrl: './emploi-du-temps.component.html',
   styleUrl: './emploi-du-temps.component.scss',
 })

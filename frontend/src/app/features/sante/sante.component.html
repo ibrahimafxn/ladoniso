@@ -161,7 +161,11 @@
         </div>
         @if (hasActiveFilters()) {
           <div class="np-body sante-reset-row">
-            <button class="np-btn np-btn--ghost sante-reset-btn" (click)="resetFilters()">
+            <button
+              class="np-btn np-btn--ghost sante-reset-btn"
+              dnActionButton="delete"
+              (click)="resetFilters()"
+            >
               {{ ts.t('sante.reinitialiserFiltres') }}
             </button>
           </div>
@@ -389,10 +393,20 @@
 
         <section class="np-section">
           <div class="np-body sante-form-actions">
-            <button class="np-btn np-btn--primary" (click)="saveSante()" [disabled]="saving()">
+            <button
+              class="np-btn np-btn--primary"
+              dnActionButton="save"
+              (click)="saveSante()"
+              [disabled]="saving()"
+            >
               {{ saving() ? ts.t('eleves.enregistrement') : ts.t('common.save') }}
             </button>
-            <button class="np-btn np-btn--gray" (click)="editMode.set(false)" [disabled]="saving()">
+            <button
+              class="np-btn np-btn--gray"
+              dnActionButton="cancel"
+              (click)="editMode.set(false)"
+              [disabled]="saving()"
+            >
               {{ ts.t('common.cancel') }}
             </button>
           </div>

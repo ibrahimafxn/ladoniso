@@ -1,3 +1,5 @@
+import { NATIVE_SCHOOL_SLUG } from './native-school';
+
 const devHost = typeof window !== 'undefined' ? window.location.hostname : 'localhost';
 
 export const environment = {
@@ -7,4 +9,5 @@ export const environment = {
   keycloakRealm: 'ent-maternelle',
   keycloakClientId: 'ent-frontend',
   pushNotificationsEnabled: true,
+  nativeSchoolSlug: NATIVE_SCHOOL_SLUG,
 };

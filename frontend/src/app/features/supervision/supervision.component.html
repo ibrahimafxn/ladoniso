@@ -6,7 +6,7 @@
       <p class="supervision-subtitle">
         {{ ts.t('supervision.sousTitre') }}
       </p>
-      <a routerLink="/nouvelle-ecole" class="btn-nouvelle-ecole"
+      <a routerLink="/nouvelle-ecole" class="btn-nouvelle-ecole" dnActionButton="new"
         >🏫 {{ ts.t('supervision.creerEcole') }}</a
       >
     </div>
@@ -275,6 +275,7 @@
                       <button
                         type="button"
                         class="mini-btn mini-btn--success"
+                        dnActionButton="validate"
                         (click)="activateSchool(school)"
                         [disabled]="isBusy(school._id)"
                       >
@@ -285,6 +286,7 @@
                       <button
                         type="button"
                         class="mini-btn mini-btn--danger"
+                        dnActionButton="cancel"
                         (click)="suspendSchool(school)"
                         [disabled]="isBusy(school._id)"
                       >
@@ -509,21 +511,34 @@
       <article class="cockpit-card ops-card ops-card--score">
         <header class="cockpit-card__head">
           <h2>Santé applicative SNPE</h2>
-          <span
-            class="quality-pill"
-            [class]="applicationHealthTone(snpe.santeApplication.statut)"
-          >
+          <span class="quality-pill" [class]="applicationHealthTone(snpe.santeApplication.statut)">
             {{ snpe.santeApplication.score }}%
           </span>
         </header>
         <p class="ops-date">Fenêtre : {{ snpe.santeApplication.periodeJours }} jours</p>
-        <small>Dernier audit : {{ formatDateTime(snpe.santeApplication.audit.latestAdminAuditAt) }}</small>
-        <small>Dernier journal : {{ formatDateTime(snpe.santeApplication.audit.latestJournalAt) }}</small>
+        <small
+          >Dernier audit :
+          {{ formatDateTime(snpe.santeApplication.audit.latestAdminAuditAt) }}</small
+        >
+        <small
+          >Dernier journal :
+          {{ formatDateTime(snpe.santeApplication.audit.latestJournalAt) }}</small
+        >
         <div class="ops-actions">
-          <button type="button" class="btn-secondary" (click)="exportSnpeHealthCsv()">
+          <button
+            type="button"
+            class="btn-secondary"
+            dnActionButton="export"
+            (click)="exportSnpeHealthCsv()"
+          >
             Exporter CSV
           </button>
-          <button type="button" class="btn-primary" (click)="printSnpeHealth()">
+          <button
+            type="button"
+            class="btn-primary"
+            dnActionButton="export"
+            (click)="printSnpeHealth()"
+          >
             Imprimer / PDF
           </button>
         </div>
@@ -542,6 +557,7 @@
         <button
           type="button"
           class="mini-btn mini-btn--success ops-proof-btn"
+          dnActionButton="validate"
           [disabled]="snpeOperationLoading() === 'pai_purge'"
           (click)="recordSnpeOperation('pai_purge', 'Purge annuelle PAI')"
         >
@@ -562,10 +578,13 @@
         <button
           type="button"
           class="mini-btn mini-btn--success ops-proof-btn"
+          dnActionButton="validate"
           [disabled]="snpeOperationLoading() === 'tenant_isolation'"
           (click)="recordSnpeOperation('tenant_isolation', 'Test isolation multi-tenant')"
         >
-          {{ snpeOperationLoading() === 'tenant_isolation' ? 'Enregistrement...' : 'Marquer testé' }}
+          {{
+            snpeOperationLoading() === 'tenant_isolation' ? 'Enregistrement...' : 'Marquer testé'
+          }}
         </button>
       </article>
 
@@ -582,6 +601,7 @@
         <button
           type="button"
           class="mini-btn mini-btn--success ops-proof-btn"
+          dnActionButton="validate"
           [disabled]="snpeOperationLoading() === 'backup'"
           (click)="recordSnpeOperation('backup', 'Sauvegarde')"
         >
@@ -602,6 +622,7 @@
         <button
           type="button"
           class="mini-btn mini-btn--success ops-proof-btn"
+          dnActionButton="validate"
           [disabled]="snpeOperationLoading() === 'restore'"
           (click)="recordSnpeOperation('restore', 'Test de restauration')"
         >
@@ -625,7 +646,13 @@
               <strong>{{ control.label }}</strong>
               <span>
                 <span class="quality-pill" [class]="applicationHealthTone(control.statut)">
-                  {{ control.statut === 'ok' ? 'OK' : control.statut === 'stale' ? 'À surveiller' : 'Absent' }}
+                  {{
+                    control.statut === 'ok'
+                      ? 'OK'
+                      : control.statut === 'stale'
+                        ? 'À surveiller'
+                        : 'Absent'
+                  }}
                 </span>
                 {{ control.details }}
               </span>
@@ -814,6 +841,7 @@
                     <button
                       type="button"
                       class="mini-btn mini-btn--success"
+                      [dnActionButton]="grantFormOpenId() === row.ecoleId ? 'cancel' : 'new'"
                       (click)="toggleGrantForm(row.ecoleId)"
                       [disabled]="isSubscriptionBusy(row.ecoleId)"
                     >
@@ -823,6 +851,7 @@
                       <button
                         type="button"
                         class="mini-btn mini-btn--danger"
+                        dnActionButton="cancel"
                         (click)="cancelSubscription(row.ecoleId, row.nom)"
                         [disabled]="isSubscriptionBusy(row.ecoleId)"
                       >
@@ -864,6 +893,7 @@
                         <button
                           type="button"
                           class="mini-btn mini-btn--success"
+                          dnActionButton="validate"
                           (click)="submitGrant(row.ecoleId, row.nom)"
                           [disabled]="isSubscriptionBusy(row.ecoleId)"
                         >

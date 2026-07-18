@@ -17,8 +17,12 @@
       </p>
     </div>
     @if (isEditor()) {
-      <button class="btn-primary" (click)="showForm.set(!showForm())">
-        {{ showForm() ? ts.t('common.cancel') : '+ ' + ts.t('animations.creer') }}
+      <button
+        class="btn-primary"
+        [dnActionButton]="showForm() ? 'cancel' : 'new'"
+        (click)="showForm.set(!showForm())"
+      >
+        {{ showForm() ? ts.t('common.cancel') : ts.t('animations.creer') }}
       </button>
     }
   </div>
@@ -142,12 +146,13 @@
       <div style="display: flex; gap: 0.75rem; margin-top: 1rem">
         <button
           class="btn-primary"
+          dnActionButton="validate"
           [disabled]="uploading() || !formTitre().trim() || !selectedFiles().length"
           (click)="createAnimation()"
         >
           {{ uploading() ? ts.t('animations.envoi') : ts.t('animations.publier') }}
         </button>
-        <button class="btn-secondary" (click)="showForm.set(false)">
+        <button class="btn-secondary" dnActionButton="cancel" (click)="showForm.set(false)">
           {{ ts.t('common.cancel') }}
         </button>
       </div>
@@ -165,8 +170,8 @@
       <div class="empty-state-icon">🎬</div>
       <p>{{ ts.t('animations.aucuneAnimation') }}</p>
       @if (isEditor()) {
-        <button class="btn-primary" (click)="showForm.set(true)">
-          + {{ ts.t('animations.creer') }}
+        <button class="btn-primary" dnActionButton="new" (click)="showForm.set(true)">
+          {{ ts.t('animations.creer') }}
         </button>
       }
     </div>
@@ -220,6 +225,7 @@
             <div class="anim-card-actions" (click)="$event.stopPropagation()">
               <button
                 class="btn-danger-sm"
+                dnActionButton="delete"
                 (click)="deleteAnimation(anim)"
                 [title]="ts.t('common.delete')"
               >

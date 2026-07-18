@@ -20,7 +20,7 @@
           (blur)="charger()"
           placeholder="2025-2026"
         />
-        <button class="btn-recharger" (click)="charger()" [disabled]="loading()">
+        <button class="btn-recharger" dnActionButton="load" (click)="charger()" [disabled]="loading()">
           <span class="refresh-icon" [class.spinning]="loading()">↻</span>
           {{ loading() ? 'Actualisation' : 'Actualiser' }}
         </button>

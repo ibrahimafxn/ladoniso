@@ -13,6 +13,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { DOMAINES_MATERNELLE } from '../../core/constants/domaines';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 export const SMILEYS = [
   { value: 1, emoji: '😕', label: 'Pas encore' },
@@ -23,7 +24,7 @@ export const SMILEYS = [
 @Component({
   selector: 'app-portfolio',
   standalone: true,
-  imports: [CommonModule, FormsModule, PaginationComponent],
+  imports: [CommonModule, FormsModule, PaginationComponent, ActionButtonDirective],
   templateUrl: './portfolio.component.html',
   styleUrl: './portfolio.component.scss',
 })

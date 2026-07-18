@@ -19,6 +19,7 @@ import {
 } from '../../core/services/sections-api.service';
 import { SchoolsApiService, type TypeEtablissement } from '../../core/services/schools-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 type CycleSel = Record<CycleScolaire, boolean>;
 
@@ -35,7 +36,7 @@ const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
 @Component({
   selector: 'app-config-ecole',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './config-ecole.component.html',
   styleUrls: ['./config-ecole.component.scss'],
 })

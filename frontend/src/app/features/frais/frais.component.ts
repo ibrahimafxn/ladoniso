@@ -20,13 +20,14 @@ import {
   currentSchoolYearForContext,
 } from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 type Tab = 'dashboard' | 'frais' | 'impayes';
 
 @Component({
   selector: 'app-frais',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './frais.component.html',
   styleUrl: './frais.component.scss',
 })

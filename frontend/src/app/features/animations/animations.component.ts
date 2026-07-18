@@ -19,6 +19,7 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 interface FilePreview {
   file: File;
@@ -31,7 +32,7 @@ const KB_CLASSES = ['kb-1', 'kb-2', 'kb-3', 'kb-4'];
 @Component({
   selector: 'app-animations',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonDirective],
   templateUrl: './animations.component.html',
   styleUrl: './animations.component.scss',
 })

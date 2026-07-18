@@ -7,11 +7,12 @@ import {
   PaiementHistorique,
 } from '../../core/services/subscriptions-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 @Component({
   selector: 'app-abonnement',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonDirective],
   templateUrl: './abonnement.component.html',
   styleUrls: ['./abonnement.component.scss'],
 })

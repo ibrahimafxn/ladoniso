@@ -49,6 +49,7 @@
         <button
           type="button"
           class="btn-primary btn-impersonate"
+          dnActionButton="validate"
           (click)="impersonateAsAdmin()"
           [disabled]="impersonating() || !school()"
         >
@@ -57,6 +58,7 @@
         <button
           type="button"
           class="btn-soft"
+          dnActionButton="validate"
           (click)="activateSchool()"
           [disabled]="actionLoading() || !school()"
         >
@@ -65,6 +67,7 @@
         <button
           type="button"
           class="btn-soft btn-soft--danger"
+          dnActionButton="cancel"
           (click)="suspendSchool()"
           [disabled]="actionLoading() || !school()"
         >
@@ -213,7 +216,13 @@
             <p class="panel-label">{{ ts.t('schoolDetail.edition') }}</p>
             <h2>{{ ts.t('schoolDetail.modifierEtablissement') }}</h2>
           </div>
-          <button type="button" class="btn-primary" (click)="saveSchool()" [disabled]="saving()">
+          <button
+            type="button"
+            class="btn-primary"
+            dnActionButton="save"
+            (click)="saveSchool()"
+            [disabled]="saving()"
+          >
             {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
           </button>
         </div>
@@ -380,6 +389,7 @@
           <button
             type="button"
             class="btn-soft"
+            dnActionButton="load"
             (click)="utiliserPositionActuelle()"
             [disabled]="geoLocating() || saving()"
           >
@@ -437,6 +447,7 @@
           <button
             type="button"
             class="btn-soft"
+            data-button-action-ignore
             (click)="previousLogPage()"
             [disabled]="logPage() <= 1 || logLoading()"
           >
@@ -446,6 +457,7 @@
           <button
             type="button"
             class="btn-soft"
+            data-button-action-ignore
             (click)="nextLogPage()"
             [disabled]="logPage() >= logPages() || logLoading()"
           >

@@ -15,6 +15,7 @@ import {
 import { currentSchoolYearForContext, schoolYearBounds } from '../../shared/utils/school-year';
 import { smartFilter } from '../../shared/utils/smart-filter';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 type ViewTab = 'list' | 'editor' | 'history';
 
@@ -64,7 +65,7 @@ const ACTION_LABELS: Record<ActionHistoriqueCantine, string> = {
 @Component({
   selector: 'app-cantine',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './cantine.component.html',
   styleUrls: ['./cantine.component.scss'],
 })

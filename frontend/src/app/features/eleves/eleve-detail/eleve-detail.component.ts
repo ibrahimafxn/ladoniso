@@ -30,11 +30,12 @@ import {
   schoolYearOptionsForContext,
 } from '../../../shared/utils/school-year';
 import { ConsentsApiService, Consentement } from '../../../core/services/consentements-api.service';
+import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
 
 @Component({
   selector: 'app-eleve-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './eleve-detail.component.html',
   styleUrls: ['./eleve-detail.component.scss'],
 })

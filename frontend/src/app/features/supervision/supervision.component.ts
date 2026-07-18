@@ -18,6 +18,7 @@ import {
 } from '../../core/services/admin-subscriptions-api.service';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 type SupervisionTab =
   | 'multi-ecoles'
@@ -52,7 +53,7 @@ interface ZoneAggregate {
 @Component({
   selector: 'app-supervision',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ActionButtonDirective],
   templateUrl: './supervision.component.html',
   styleUrls: ['./supervision.component.scss'],
 })
@@ -471,7 +472,9 @@ export class SupervisionComponent implements OnInit {
   }
 
   private csvCell(value: string | number | null | undefined): string {
-    const normalized = String(value ?? '').replace(/\r?\n|\r/g, ' ').trim();
+    const normalized = String(value ?? '')
+      .replace(/\r?\n|\r/g, ' ')
+      .trim();
     return `"${normalized.replace(/"/g, '""')}"`;
   }
 

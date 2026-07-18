@@ -18,6 +18,7 @@
     "android:apk:debug": "npm run android:sync && cd android && ./gradlew assembleDebug",
     "android:apk:debug:local": "npm run android:sync:local && cd android && ./gradlew assembleDebug",
     "android:apk:release": "npm run android:sync && cd android && ./gradlew assembleRelease",
+    "android:apk:ecole": "node scripts/build-android-apk.mjs",
     "android:aab:release": "npm run android:sync && cd android && ./gradlew bundleRelease",
     "watch": "ng build --watch --configuration development",
     "test": "jest",
