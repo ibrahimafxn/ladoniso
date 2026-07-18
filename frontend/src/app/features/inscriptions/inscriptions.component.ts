@@ -15,6 +15,7 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /** Filtre d'affichage de la liste des dossiers de réinscription. */
 type ReinscriptionFiltre = 'toutes' | ReinscriptionStatut;
@@ -22,7 +23,7 @@ type ReinscriptionFiltre = 'toutes' | ReinscriptionStatut;
 @Component({
   selector: 'app-inscriptions',
   standalone: true,
-  imports: [CommonModule, DatePipe],
+  imports: [CommonModule, DatePipe, ActionButtonDirective],
   templateUrl: './inscriptions.component.html',
   styleUrl: './inscriptions.component.scss',
 })

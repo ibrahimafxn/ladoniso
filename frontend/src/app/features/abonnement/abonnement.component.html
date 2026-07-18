@@ -93,6 +93,7 @@
             </ul>
             <button
               class="np-btn"
+              dnActionButton="validate"
               [class.np-btn--primary]="plan.id === 'premium'"
               [class.np-btn--ghost]="plan.id !== 'premium'"
               [disabled]="paying()"

@@ -9,259 +9,284 @@
     </div>
   </header>
 
-<header class="np-large-title premium-page-header no-print" data-page-icon="📚">
+  <header class="np-large-title premium-page-header no-print" data-page-icon="📚">
     <h1>{{ ts.t('referentiel.title') }}</h1>
   </header>
 
   <div class="referentiel">
-  
-
-  @if (error()) {
-    <p class="error">{{ error() }}</p>
-  }
-  @if (success()) {
-    <p class="success">{{ success() }}</p>
-  }
-
-  <!-- Recherche + filtre par niveau -->
-  <div class="search-row">
-    <div class="search-bar">
-      <input
-        type="text"
-        [value]="searchQuery()"
-        (input)="onSearch($any($event.target).value)"
-        [placeholder]="ts.t('referentiel.rechercherCompetence')"
-      />
-    </div>
-    <div class="referentiel-filter">
-      @for (n of niveaux(); track n) {
-        <button
-          class="btn-niveau"
-          [class.active]="filterNiveau() === n"
-          (click)="onNiveauFilter(filterNiveau() === n ? '' : n)"
-        >
-          {{ n }}
-        </button>
-      }
-      @if (filterNiveau()) {
-        <button class="btn-text" (click)="onNiveauFilter('')">
-          {{ ts.t('referentiel.tout') }}
-        </button>
-      }
-    </div>
-    <span class="result-count">{{ filtered().length }} {{ ts.t('referentiel.competences') }}</span>
-  </div>
-
-  <!-- Liste groupée par niveau / domaine -->
-  @if (loading()) {
-    <p class="loading">{{ ts.t('referentiel.chargement') }}</p>
-  }
-
-  @for (group of grouped(); track group[0]) {
-    <div class="ref-group">
-      <h3 class="ref-group-title">{{ group[0] }}</h3>
-      <ul class="ref-list">
-        @for (c of group[1]; track c._id) {
-          <li class="ref-item">
-            @if (editId() === c._id) {
-              <div class="ref-edit-form">
-                <input
-                  type="text"
-                  [value]="editLibelle()"
-                  (input)="editLibelle.set($any($event.target).value)"
-                  [placeholder]="ts.t('referentiel.libelle')"
-                />
-                <select
-                  [value]="editDomaine()"
-                  (change)="editDomaine.set($any($event.target).value)"
-                >
-                  <option value="">{{ ts.t('referentiel.domaine') }}</option>
-                  @for (d of domaines(); track d.value) {
-                    <option [value]="d.value">{{ d.label }}</option>
-                  }
-                </select>
-                <input
-                  type="number"
-                  [value]="editOrdre()"
-                  (input)="editOrdre.set(+$any($event.target).value)"
-                  [placeholder]="ts.t('referentiel.ordre')"
-                  style="width: 70px"
-                />
-                <button class="btn-primary btn-sm" (click)="saveEdit()">
-                  {{ ts.t('referentiel.enregistrer') }}
-                </button>
-                <button class="btn-secondary btn-sm" (click)="cancelEdit()">
-                  {{ ts.t('referentiel.annuler') }}
-                </button>
-              </div>
-            } @else {
-              <span class="ref-libelle">{{ c.libelle }}</span>
-              <span class="ref-ordre">n°{{ c.ordre }}</span>
-              @if (canEdit()) {
-                <div class="ref-actions">
-                  <button class="btn-secondary btn-sm" (click)="startEdit(c)">
-                    {{ ts.t('referentiel.modifier') }}
-                  </button>
-                  <button class="btn-secondary btn-sm" (click)="togglePhotoPanel(c)">
-                    📷
-                    {{
-                      (c.photos?.length ?? 0) > 0
-                        ? c.photos?.length + ' ' + ts.t('referentiel.photos')
-                        : ts.t('referentiel.photos')
-                    }}
-                  </button>
-                  @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
-                    <button class="btn-danger btn-sm" (click)="remove(c)">
-                      {{ ts.t('referentiel.supprimer') }}
-                    </button>
-                  }
-                </div>
-              }
-              @if (photoCompId() === c._id) {
-                <div class="ref-photos-panel">
-                  <div class="ref-photos-grid">
-                    @for (p of c.photos ?? []; track p) {
-                      <div class="ref-photo-thumb">
-                        @if (photoUrls()[p]) {
-                          <img [src]="photoUrls()[p]" [alt]="ts.t('referentiel.photoAlt')" />
-                        } @else {
-                          <div class="ref-photo-loading">⏳</div>
-                        }
-                        @if (canEdit()) {
-                          <button
-                            class="ref-photo-del"
-                            (click)="removePhoto(c, p)"
-                            [title]="ts.t('referentiel.supprimerTitre')"
-                          >
-                            ✕
-                          </button>
-                        }
-                      </div>
-                    }
-                  </div>
-                  @if (canEdit()) {
-                    <label class="btn-secondary btn-sm ref-photo-upload">
-                      {{
-                        uploadingPhoto()
-                          ? ts.t('referentiel.uploadEnCours')
-                          : ts.t('referentiel.ajouterPhoto')
-                      }}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        (change)="onPhotoFileChange($event, c)"
-                        [disabled]="uploadingPhoto()"
-                      />
-                    </label>
-                  }
-                </div>
-              }
-            }
-          </li>
-        }
-      </ul>
-    </div>
-  } @empty {
-    @if (!loading()) {
-      <p class="empty">
-        {{
-          searchQuery()
-            ? ts.t('referentiel.aucunResultat') + ' "' + searchQuery() + '".'
-            : ts.t('referentiel.aucuneCompetence')
-        }}
-      </p>
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
     }
-  }
+    @if (success()) {
+      <p class="success">{{ success() }}</p>
+    }
 
-  <app-pagination
-    [total]="filtered().length"
-    [page]="refPage()"
-    [pageSize]="PAGE_SIZE"
-    (pageChange)="refPage.set($event)"
-  />
-
-  <!-- Import + réparation référentiel standard -->
-  @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
-    <div class="ref-seed-section">
-      <button class="btn-secondary" (click)="seedReferentiel()" [disabled]="seeding()">
-        {{ seeding() ? ts.t('referentiel.importEnCours') : ts.t('referentiel.importerStandard') }}
-      </button>
-      <button
-        class="btn-secondary"
-        (click)="repairDomaines()"
-        [disabled]="repairing()"
-        [title]="ts.t('referentiel.reparerDomainesTitre')"
-      >
-        {{
-          repairing() ? ts.t('referentiel.reparationEnCours') : ts.t('referentiel.reparerDomaines')
-        }}
-      </button>
-      @if (auth.hasRole('ADMIN')) {
-        <button
-          class="btn-danger btn-sm"
-          (click)="resetSeedMenaCI()"
-          [disabled]="resetting()"
-          title="Supprime et réimporte le programme officiel MENA Côte d'Ivoire"
-        >
-          {{ resetting() ? '⏳ Réinitialisation…' : '🇨🇮 Référentiel MENA CI' }}
-        </button>
-      }
-    </div>
-  }
-
-  <!-- Formulaire d'ajout — réservé admin / directeur / enseignant -->
-  @if (canEdit()) {
-    <div class="ref-add-form">
-      <h2>{{ ts.t('referentiel.ajouterCompetence') }}</h2>
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ ts.t('referentiel.niveauLabel') }}</label>
-          <select [value]="newNiveau()" (change)="newNiveau.set($any($event.target).value)">
-            @for (n of niveaux(); track n) {
-              <option [value]="n">{{ n }}</option>
-            }
-          </select>
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('referentiel.domaineLabel') }} <span class="required-star">*</span></label>
-          <select [value]="newDomaine()" (change)="newDomaine.set($any($event.target).value)">
-            <option value="">{{ ts.t('referentiel.choisirDomaine') }}</option>
-            @for (d of domaines(); track d.value) {
-              <option [value]="d.value">{{ d.label }}</option>
-            }
-          </select>
-        </div>
-        <div class="form-group" style="flex: 0 0 80px">
-          <label>{{ ts.t('referentiel.ordreLabel') }}</label>
-          <input
-            type="number"
-            [value]="newOrdre()"
-            (input)="newOrdre.set(+$any($event.target).value)"
-            min="0"
-          />
-        </div>
-      </div>
-      <div class="form-group">
-        <label
-          >{{ ts.t('referentiel.libelleCompetence') }} <span class="required-star">*</span></label
-        >
+    <!-- Recherche + filtre par niveau -->
+    <div class="search-row">
+      <div class="search-bar">
         <input
           type="text"
-          [value]="newLibelle()"
-          (input)="newLibelle.set($any($event.target).value)"
-          [placeholder]="ts.t('referentiel.placeholderLibelle')"
-          style="width: 100%"
+          [value]="searchQuery()"
+          (input)="onSearch($any($event.target).value)"
+          [placeholder]="ts.t('referentiel.rechercherCompetence')"
         />
       </div>
-      <button
-        class="btn-primary"
-        (click)="create()"
-        [disabled]="loading() || !newLibelle().trim() || !newDomaine()"
+      <div class="referentiel-filter">
+        @for (n of niveaux(); track n) {
+          <button
+            class="btn-niveau"
+            data-button-action-ignore
+            [class.active]="filterNiveau() === n"
+            (click)="onNiveauFilter(filterNiveau() === n ? '' : n)"
+          >
+            {{ n }}
+          </button>
+        }
+        @if (filterNiveau()) {
+          <button class="btn-text" data-button-action-ignore (click)="onNiveauFilter('')">
+            {{ ts.t('referentiel.tout') }}
+          </button>
+        }
+      </div>
+      <span class="result-count"
+        >{{ filtered().length }} {{ ts.t('referentiel.competences') }}</span
       >
-        {{ ts.t('referentiel.ajouter') }}
-      </button>
     </div>
-  }
-</div>
+
+    <!-- Liste groupée par niveau / domaine -->
+    @if (loading()) {
+      <p class="loading">{{ ts.t('referentiel.chargement') }}</p>
+    }
+
+    @for (group of grouped(); track group[0]) {
+      <div class="ref-group">
+        <h3 class="ref-group-title">{{ group[0] }}</h3>
+        <ul class="ref-list">
+          @for (c of group[1]; track c._id) {
+            <li class="ref-item">
+              @if (editId() === c._id) {
+                <div class="ref-edit-form">
+                  <input
+                    type="text"
+                    [value]="editLibelle()"
+                    (input)="editLibelle.set($any($event.target).value)"
+                    [placeholder]="ts.t('referentiel.libelle')"
+                  />
+                  <select
+                    [value]="editDomaine()"
+                    (change)="editDomaine.set($any($event.target).value)"
+                  >
+                    <option value="">{{ ts.t('referentiel.domaine') }}</option>
+                    @for (d of domaines(); track d.value) {
+                      <option [value]="d.value">{{ d.label }}</option>
+                    }
+                  </select>
+                  <input
+                    type="number"
+                    [value]="editOrdre()"
+                    (input)="editOrdre.set(+$any($event.target).value)"
+                    [placeholder]="ts.t('referentiel.ordre')"
+                    style="width: 70px"
+                  />
+                  <button class="btn-primary btn-sm" dnActionButton="save" (click)="saveEdit()">
+                    {{ ts.t('referentiel.enregistrer') }}
+                  </button>
+                  <button
+                    class="btn-secondary btn-sm"
+                    dnActionButton="cancel"
+                    (click)="cancelEdit()"
+                  >
+                    {{ ts.t('referentiel.annuler') }}
+                  </button>
+                </div>
+              } @else {
+                <span class="ref-libelle">{{ c.libelle }}</span>
+                <span class="ref-ordre">n°{{ c.ordre }}</span>
+                @if (canEdit()) {
+                  <div class="ref-actions">
+                    <button
+                      class="btn-secondary btn-sm"
+                      dnActionButton="edit"
+                      (click)="startEdit(c)"
+                    >
+                      {{ ts.t('referentiel.modifier') }}
+                    </button>
+                    <button
+                      class="btn-secondary btn-sm"
+                      dnActionButton="load"
+                      (click)="togglePhotoPanel(c)"
+                    >
+                      📷
+                      {{
+                        (c.photos?.length ?? 0) > 0
+                          ? c.photos?.length + ' ' + ts.t('referentiel.photos')
+                          : ts.t('referentiel.photos')
+                      }}
+                    </button>
+                    @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+                      <button class="btn-danger btn-sm" dnActionButton="delete" (click)="remove(c)">
+                        {{ ts.t('referentiel.supprimer') }}
+                      </button>
+                    }
+                  </div>
+                }
+                @if (photoCompId() === c._id) {
+                  <div class="ref-photos-panel">
+                    <div class="ref-photos-grid">
+                      @for (p of c.photos ?? []; track p) {
+                        <div class="ref-photo-thumb">
+                          @if (photoUrls()[p]) {
+                            <img [src]="photoUrls()[p]" [alt]="ts.t('referentiel.photoAlt')" />
+                          } @else {
+                            <div class="ref-photo-loading">⏳</div>
+                          }
+                          @if (canEdit()) {
+                            <button
+                              class="ref-photo-del"
+                              (click)="removePhoto(c, p)"
+                              [title]="ts.t('referentiel.supprimerTitre')"
+                            >
+                              ✕
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                    @if (canEdit()) {
+                      <label class="btn-secondary btn-sm ref-photo-upload" dnActionButton="import">
+                        {{
+                          uploadingPhoto()
+                            ? ts.t('referentiel.uploadEnCours')
+                            : ts.t('referentiel.ajouterPhoto')
+                        }}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          (change)="onPhotoFileChange($event, c)"
+                          [disabled]="uploadingPhoto()"
+                        />
+                      </label>
+                    }
+                  </div>
+                }
+              }
+            </li>
+          }
+        </ul>
+      </div>
+    } @empty {
+      @if (!loading()) {
+        <p class="empty">
+          {{
+            searchQuery()
+              ? ts.t('referentiel.aucunResultat') + ' "' + searchQuery() + '".'
+              : ts.t('referentiel.aucuneCompetence')
+          }}
+        </p>
+      }
+    }
+
+    <app-pagination
+      [total]="filtered().length"
+      [page]="refPage()"
+      [pageSize]="PAGE_SIZE"
+      (pageChange)="refPage.set($event)"
+    />
+
+    <!-- Import + réparation référentiel standard -->
+    @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+      <div class="ref-seed-section">
+        <button
+          class="btn-secondary"
+          dnActionButton="import"
+          (click)="seedReferentiel()"
+          [disabled]="seeding()"
+        >
+          {{ seeding() ? ts.t('referentiel.importEnCours') : ts.t('referentiel.importerStandard') }}
+        </button>
+        <button
+          class="btn-secondary"
+          dnActionButton="load"
+          (click)="repairDomaines()"
+          [disabled]="repairing()"
+          [title]="ts.t('referentiel.reparerDomainesTitre')"
+        >
+          {{
+            repairing()
+              ? ts.t('referentiel.reparationEnCours')
+              : ts.t('referentiel.reparerDomaines')
+          }}
+        </button>
+        @if (auth.hasRole('ADMIN')) {
+          <button
+            class="btn-danger btn-sm"
+            dnActionButton="delete"
+            (click)="resetSeedMenaCI()"
+            [disabled]="resetting()"
+            title="Supprime et réimporte le programme officiel MENA Côte d'Ivoire"
+          >
+            {{ resetting() ? '⏳ Réinitialisation…' : '🇨🇮 Référentiel MENA CI' }}
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Formulaire d'ajout — réservé admin / directeur / enseignant -->
+    @if (canEdit()) {
+      <div class="ref-add-form">
+        <h2>{{ ts.t('referentiel.ajouterCompetence') }}</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label>{{ ts.t('referentiel.niveauLabel') }}</label>
+            <select [value]="newNiveau()" (change)="newNiveau.set($any($event.target).value)">
+              @for (n of niveaux(); track n) {
+                <option [value]="n">{{ n }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label
+              >{{ ts.t('referentiel.domaineLabel') }} <span class="required-star">*</span></label
+            >
+            <select [value]="newDomaine()" (change)="newDomaine.set($any($event.target).value)">
+              <option value="">{{ ts.t('referentiel.choisirDomaine') }}</option>
+              @for (d of domaines(); track d.value) {
+                <option [value]="d.value">{{ d.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group" style="flex: 0 0 80px">
+            <label>{{ ts.t('referentiel.ordreLabel') }}</label>
+            <input
+              type="number"
+              [value]="newOrdre()"
+              (input)="newOrdre.set(+$any($event.target).value)"
+              min="0"
+            />
+          </div>
+        </div>
+        <div class="form-group">
+          <label
+            >{{ ts.t('referentiel.libelleCompetence') }} <span class="required-star">*</span></label
+          >
+          <input
+            type="text"
+            [value]="newLibelle()"
+            (input)="newLibelle.set($any($event.target).value)"
+            [placeholder]="ts.t('referentiel.placeholderLibelle')"
+            style="width: 100%"
+          />
+        </div>
+        <button
+          class="btn-primary"
+          dnActionButton="new"
+          (click)="create()"
+          [disabled]="loading() || !newLibelle().trim() || !newDomaine()"
+        >
+          {{ ts.t('referentiel.ajouter') }}
+        </button>
+      </div>
+    }
+  </div>
 </div>

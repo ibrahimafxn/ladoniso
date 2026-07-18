@@ -11,11 +11,12 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 @Component({
   selector: 'app-mes-paiements',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './mes-paiements.component.html',
   styleUrls: ['./mes-paiements.component.scss'],
 })

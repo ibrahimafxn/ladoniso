@@ -77,13 +77,20 @@
       <ul class="nav-list nav-solo">
         @for (link of soloLinks(); track link.route) {
           <li>
-            <a [routerLink]="link.route" routerLinkActive="active" (click)="closeNav()">
-              <span class="nav-icon">{{ link.icon }}</span>
-              <span class="nav-label">{{ linkLabel(link) }}</span>
-              @if (badgeCount(link.badge) > 0) {
-                <span class="nav-badge">{{ badgeCount(link.badge) }}</span>
-              }
-            </a>
+            @if (link.disabled) {
+              <button type="button" class="nav-link-disabled" disabled aria-disabled="true">
+                <span class="nav-icon">{{ link.icon }}</span>
+                <span class="nav-label">{{ linkLabel(link) }}</span>
+              </button>
+            } @else {
+              <a [routerLink]="link.route" routerLinkActive="active" (click)="closeNav()">
+                <span class="nav-icon">{{ link.icon }}</span>
+                <span class="nav-label">{{ linkLabel(link) }}</span>
+                @if (badgeCount(link.badge) > 0) {
+                  <span class="nav-badge">{{ badgeCount(link.badge) }}</span>
+                }
+              </a>
+            }
           </li>
         }
       </ul>
@@ -116,13 +123,20 @@
           <ul class="nav-list nav-group-links">
             @for (link of group.links; track link.route) {
               <li>
-                <a [routerLink]="link.route" routerLinkActive="active" (click)="closeNav()">
-                  <span class="nav-icon">{{ link.icon }}</span>
-                  <span class="nav-label">{{ linkLabel(link) }}</span>
-                  @if (badgeCount(link.badge) > 0) {
-                    <span class="nav-badge">{{ badgeCount(link.badge) }}</span>
-                  }
-                </a>
+                @if (link.disabled) {
+                  <button type="button" class="nav-link-disabled" disabled aria-disabled="true">
+                    <span class="nav-icon">{{ link.icon }}</span>
+                    <span class="nav-label">{{ linkLabel(link) }}</span>
+                  </button>
+                } @else {
+                  <a [routerLink]="link.route" routerLinkActive="active" (click)="closeNav()">
+                    <span class="nav-icon">{{ link.icon }}</span>
+                    <span class="nav-label">{{ linkLabel(link) }}</span>
+                    @if (badgeCount(link.badge) > 0) {
+                      <span class="nav-badge">{{ badgeCount(link.badge) }}</span>
+                    }
+                  </a>
+                }
               </li>
             }
           </ul>

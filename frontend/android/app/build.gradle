@@ -1,5 +1,9 @@
 apply plugin: 'com.android.application'
 
+// Nom affiché sous l'icône — surchargé par école lors des builds APK dédiés :
+// ./gradlew assembleRelease -PdonisoAppName="Doniso — Nom École"
+def donisoAppName = (project.findProperty('donisoAppName') ?: 'Ladonisô').toString()
+
 android {
     namespace = "ci.doniso.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -9,6 +13,8 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 2
         versionName "1.1.0"
+        resValue "string", "app_name", donisoAppName.replace("'", "\\'")
+        resValue "string", "title_activity_main", donisoAppName.replace("'", "\\'")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'

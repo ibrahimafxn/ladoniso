@@ -146,17 +146,24 @@ npm start
 ## Déploiement production
 
 ```bash
-# Variables d'environnement obligatoires (voir backend/.env.example)
+# Variables d'environnement obligatoires (voir .env.example)
 # NODE_ENV=production
 # ALLOWED_ORIGINS=https://votre-domaine.com
 # JWT_SECRET=<secret-fort>
-# CRYPTO_KEY=<32-bytes-hex>
+# ENCRYPTION_KEY=<64-caracteres-hex> # openssl rand -hex 32
+# REDIS_URL=<redis-url> # requis pour révocation JWT persistante
+# DPO_NOM, DPO_EMAIL, RESIDENCY_ZONE_DB/STORAGE/CACHE
 # MINIO_ENDPOINT, MINIO_ACCESS_KEY, MINIO_SECRET_KEY, MINIO_BUCKET
 # Notifications push PWA :
 # WEB_PUSH_VAPID_PUBLIC_KEY=<cle-publique>
 # WEB_PUSH_VAPID_PRIVATE_KEY=<cle-privee>
 # WEB_PUSH_VAPID_SUBJECT=mailto:admin@doniso.ci
 # Génération VAPID : npx web-push generate-vapid-keys
+
+# Garde-fous avant déploiement
+node --experimental-strip-types scripts/check-prod-env.ts .env
+cd backend && npm test -- --runInBand && npm run build
+cd ../frontend && npm test -- --runInBand && npm run build:pwa
 
 docker-compose -f docker-compose.prod.yml up -d
 ```

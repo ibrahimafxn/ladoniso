@@ -15,6 +15,7 @@ import {
 } from '../../core/services/pilotage-national-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 const CYCLE_LABEL: Record<string, string> = {
   maternelle: 'Préscolaire / Maternelle',
@@ -104,7 +105,7 @@ interface Recommandation {
 @Component({
   selector: 'app-pilotage-territorial',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './pilotage-territorial.component.html',
   styleUrls: ['./pilotage-territorial.component.scss'],
 })

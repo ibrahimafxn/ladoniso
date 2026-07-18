@@ -28,7 +28,7 @@
       <h1>{{ ts.t('abonnementConfirmation.enCours') }}</h1>
       <p>{{ ts.t('abonnementConfirmation.enCoursTexte') }}</p>
       <p class="confirm-note">{{ ts.t('abonnementConfirmation.emailActivation') }}</p>
-      <button class="confirm-btn confirm-btn--secondary" (click)="allerTableauDeBord()">
+      <button class="confirm-btn confirm-btn--secondary" data-button-action-ignore (click)="allerTableauDeBord()">
         {{ ts.t('abonnementConfirmation.retourDashboard') }}
       </button>
     </div>
@@ -39,7 +39,7 @@
       <div class="confirm-icon">❌</div>
       <h1>{{ ts.t('common.error') }}</h1>
       <p>{{ ts.t('abonnementConfirmation.erreurVerif') }}</p>
-      <button class="confirm-btn confirm-btn--secondary" (click)="allerAbonnement()">
+      <button class="confirm-btn confirm-btn--secondary" data-button-action-ignore (click)="allerAbonnement()">
         {{ ts.t('abonnementConfirmation.retourAbonnement') }}
       </button>
     </div>

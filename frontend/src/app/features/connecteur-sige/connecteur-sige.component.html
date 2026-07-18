@@ -201,6 +201,7 @@
       <div class="export-buttons">
         <button
           class="btn-export csv"
+          dnActionButton="export"
           (click)="telecharger('csv')"
           [disabled]="exporting() !== null"
         >
@@ -210,6 +211,7 @@
         </button>
         <button
           class="btn-export xml"
+          dnActionButton="export"
           (click)="telecharger('xml')"
           [disabled]="exporting() !== null"
         >
@@ -217,6 +219,7 @@
         </button>
         <button
           class="btn-export json"
+          dnActionButton="export"
           (click)="telecharger('json')"
           [disabled]="exporting() !== null"
         >
@@ -231,6 +234,7 @@
       <div class="export-buttons">
         <button
           class="btn-export csv"
+          dnActionButton="export"
           (click)="telechargerAuditDisi('csv')"
           [disabled]="auditExporting() !== null"
         >
@@ -242,6 +246,7 @@
         </button>
         <button
           class="btn-export json"
+          dnActionButton="export"
           (click)="telechargerAuditDisi('json')"
           [disabled]="auditExporting() !== null"
         >

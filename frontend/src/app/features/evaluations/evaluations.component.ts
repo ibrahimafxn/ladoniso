@@ -25,6 +25,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /**
  * Module Évaluations — saisie de notes (système ivoirien /20, par trimestre).
@@ -33,7 +34,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-evaluations',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe, RouterLink],
+  imports: [CommonModule, FormsModule, DecimalPipe, RouterLink, ActionButtonDirective],
   templateUrl: './evaluations.component.html',
   styleUrls: ['./evaluations.component.scss'],
 })

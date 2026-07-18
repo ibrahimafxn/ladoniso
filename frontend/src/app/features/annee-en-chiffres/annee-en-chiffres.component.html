@@ -134,7 +134,9 @@
 
     <!-- Retour -->
     <div class="ac-back-row">
-      <a routerLink="/parent/dashboard" class="btn-secondary"> ← {{ ts.t('common.back') }} </a>
+      <a routerLink="/parent/dashboard" class="btn-secondary" data-button-action-ignore>
+        ← {{ ts.t('common.back') }}
+      </a>
     </div>
   }
 </div>

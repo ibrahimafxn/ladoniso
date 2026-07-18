@@ -57,7 +57,12 @@
             >
           }
         </div>
-        <button class="np-btn np-btn--ghost cn-pdf" (click)="exportPdf()" [disabled]="exporting()">
+        <button
+          class="np-btn np-btn--ghost cn-pdf"
+          dnActionButton="export"
+          (click)="exportPdf()"
+          [disabled]="exporting()"
+        >
           @if (exporting()) {
             ⏳ PDF
           } @else {

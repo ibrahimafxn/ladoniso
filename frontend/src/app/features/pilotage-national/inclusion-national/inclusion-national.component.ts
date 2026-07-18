@@ -6,6 +6,7 @@ import {
   PilotageNationalApiService,
 } from '../../../core/services/pilotage-national-api.service';
 import { TranslationService } from '../../../core/services/translation.service';
+import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
 
 const TYPE_HANDICAP_LABEL: Record<string, string | undefined> = {
   moteur: 'Moteur',
@@ -25,7 +26,7 @@ const TYPE_HANDICAP_LABEL: Record<string, string | undefined> = {
 @Component({
   selector: 'app-inclusion-national',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonDirective],
   templateUrl: './inclusion-national.component.html',
   styleUrls: ['./inclusion-national.component.scss'],
 })

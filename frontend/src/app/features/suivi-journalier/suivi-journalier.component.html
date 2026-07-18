@@ -18,7 +18,12 @@
     @if (!loading()) {
       <div class="sj-header-right">
         @if (canViewHistory()) {
-          <button class="btn-secondary sj-btn-history" type="button" (click)="toggleHistory()">
+          <button
+            class="btn-secondary sj-btn-history"
+            type="button"
+            dnActionButton="load"
+            (click)="toggleHistory()"
+          >
             {{ historyOpen() ? '📕 Masquer l’historique' : '📚 Voir l’historique complet' }}
           </button>
         }
@@ -27,6 +32,7 @@
         </span>
         <button
           class="btn-primary sj-btn-save"
+          dnActionButton="save"
           (click)="saveAll()"
           [disabled]="saving() || loading()"
         >
@@ -52,6 +58,7 @@
         <button
           class="btn-secondary sj-history-export"
           type="button"
+          dnActionButton="export"
           (click)="exportHistory()"
           [disabled]="historyLoading() || historyEntries().length === 0"
         >
@@ -97,12 +104,18 @@
         }
 
         <div class="sj-history-actions">
-          <button class="btn-secondary sj-history-action" type="button" (click)="loadHistory()">
+          <button
+            class="btn-secondary sj-history-action"
+            type="button"
+            dnActionButton="load"
+            (click)="loadHistory()"
+          >
             {{ ts.t('staffAideMaison.actualiser') }}
           </button>
           <button
             class="btn-secondary sj-history-action"
             type="button"
+            dnActionButton="delete"
             (click)="resetHistoryFilters()"
           >
             {{ ts.t('configEcole.reinitialiser') }}
@@ -359,6 +372,7 @@
     <div class="sj-footer">
       <button
         class="btn-primary sj-btn-save-bottom"
+        dnActionButton="save"
         (click)="saveAll()"
         [disabled]="saving() || loading()"
       >

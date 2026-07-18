@@ -1,3 +1,5 @@
+import { NATIVE_SCHOOL_SLUG } from './native-school';
+
 export const environment = {
   production: true,
   apiUrl: 'https://ladoniso-1.onrender.com/api/v1',
@@ -5,4 +7,5 @@ export const environment = {
   keycloakRealm: 'ent-maternelle',
   keycloakClientId: 'ent-frontend',
   pushNotificationsEnabled: true,
+  nativeSchoolSlug: NATIVE_SCHOOL_SLUG,
 };

@@ -18,6 +18,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 import { currentSchoolYear, schoolYearOptions } from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 type LogAction = string;
 
@@ -40,7 +41,7 @@ interface SchoolDraft extends UpdateMonEcoleDto {
 @Component({
   selector: 'app-school-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ActionButtonDirective],
   templateUrl: './school-detail.component.html',
   styleUrls: ['./school-detail.component.scss'],
 })

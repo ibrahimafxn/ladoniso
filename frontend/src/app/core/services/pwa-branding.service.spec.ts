@@ -32,7 +32,7 @@ describe('PwaBrandingService', () => {
   it('applique les assets Ladonisô sans modifier les autres écoles', () => {
     const ladoniso = {
       _id: 'school-ladoniso',
-      slug: 'ladoniso-bamako',
+      slug: 'ladoniso',
       nom: 'LadoniSô',
       ville: 'Bamako',
       typeEtablissement: 'mixte',
@@ -47,5 +47,18 @@ describe('PwaBrandingService', () => {
     expect(service.loginVisualUrlFor(ladoniso)).toBe(
       'assets/images/ladoniso_rentree_wide.png',
     );
+  });
+
+  it('construit un branding immédiat depuis le contexte JWT pour éviter le flash du thème par défaut', () => {
+    const branding = service.brandingFromSchoolContext('school-ladoniso', 'ladoniso');
+
+    expect(branding).toEqual(
+      expect.objectContaining({
+        _id: 'school-ladoniso',
+        slug: 'ladoniso',
+      }),
+    );
+    expect(service.isLadonisoSchool(branding)).toBe(true);
+    expect(service.logoUrlFor(branding)).toBe('assets/icons/ladoniso-logo.jpg');
   });
 });

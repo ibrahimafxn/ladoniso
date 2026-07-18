@@ -20,6 +20,7 @@ import {
   SectionAccordionComponent,
   SectionAccordionGroup,
 } from '../../../shared/section-accordion/section-accordion.component';
+import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
 
 interface ElevesSectionGroup {
   section: Section | null;
@@ -29,7 +30,13 @@ interface ElevesSectionGroup {
 @Component({
   selector: 'app-eleves-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, PaginationComponent, SectionAccordionComponent],
+  imports: [
+    CommonModule,
+    RouterLink,
+    PaginationComponent,
+    SectionAccordionComponent,
+    ActionButtonDirective,
+  ],
   templateUrl: './eleves-list.component.html',
   styleUrls: ['./eleves-list.component.scss'],
 })

@@ -13,247 +13,269 @@
     <h1>{{ ts.t('utilisateurs.title') }}</h1>
     <div class="page-header-actions">
       @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
-        <a class="btn-secondary" routerLink="/import-enseignants">⬆ Importer enseignants</a>
+        <a class="btn-secondary" dnActionButton="import" routerLink="/import-enseignants"
+          >⬆ Importer enseignants</a
+        >
       }
-      <button class="btn-primary" (click)="showForm.set(!showForm())">
+      <button
+        class="btn-primary"
+        [class.btn-action--new]="!showForm()"
+        [dnActionButton]="showForm() ? 'cancel' : 'new'"
+        (click)="showForm.set(!showForm())"
+      >
         {{ showForm() ? ts.t('utilisateurs.annuler') : ts.t('utilisateurs.nouveauCompte') }}
       </button>
     </div>
   </div>
 
   <div class="u-content">
-  @if (error()) {
-    <div class="error-message" role="alert">{{ error() }}</div>
-  }
-  @if (success()) {
-    <p class="success">{{ success() }}</p>
-  }
+    @if (error()) {
+      <div class="error-message" role="alert">{{ error() }}</div>
+    }
+    @if (success()) {
+      <p class="success">{{ success() }}</p>
+    }
 
-  <!-- Formulaire création -->
-  @if (showForm()) {
-    <div class="form-card" style="margin-bottom: 1.5rem">
-      <h2>{{ ts.t('utilisateurs.nouveauCompteStaff') }}</h2>
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ ts.t('utilisateurs.prenom') }}</label>
-          <input
-            type="text"
-            [value]="formPrenom()"
-            (input)="formPrenom.set($any($event.target).value)"
-          />
+    <!-- Formulaire création -->
+    @if (showForm()) {
+      <div class="form-card" style="margin-bottom: 1.5rem">
+        <h2>{{ ts.t('utilisateurs.nouveauCompteStaff') }}</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label>{{ ts.t('utilisateurs.prenom') }}</label>
+            <input
+              type="text"
+              [value]="formPrenom()"
+              (input)="formPrenom.set($any($event.target).value)"
+            />
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('utilisateurs.nom') }}</label>
+            <input
+              type="text"
+              [value]="formNom()"
+              (input)="formNom.set($any($event.target).value)"
+            />
+          </div>
         </div>
-        <div class="form-group">
-          <label>{{ ts.t('utilisateurs.nom') }}</label>
-          <input type="text" [value]="formNom()" (input)="formNom.set($any($event.target).value)" />
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ ts.t('utilisateurs.email') }}</label>
-          <input
-            type="email"
-            [value]="formEmail()"
-            (input)="formEmail.set($any($event.target).value)"
-            placeholder="prenom.nom@ecole.ci"
-          />
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('utilisateurs.role') }}</label>
-          <select [value]="formRole()" (change)="formRole.set($any($event.target).value)">
-            @for (opt of roleOptions; track opt.value) {
-              <option [value]="opt.value">{{ opt.label }}</option>
-            }
-          </select>
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ ts.t('utilisateurs.motDePasseProvisoire') }}</label>
-          <input
-            type="password"
-            [value]="formPassword()"
-            (input)="formPassword.set($any($event.target).value)"
-            [placeholder]="ts.t('utilisateurs.minCaracteres')"
-          />
-        </div>
-      </div>
-      <button
-        class="btn-primary"
-        (click)="createUser()"
-        [disabled]="saving() || !formEmail() || !formPassword()"
-      >
-        {{ saving() ? ts.t('utilisateurs.creation') : ts.t('utilisateurs.creerCompte') }}
-      </button>
-    </div>
-  }
-
-  <!-- Filtres + recherche -->
-  <div class="search-row">
-    <div class="filter-tabs">
-      @for (opt of roleFilterOptions; track opt.value) {
-        <button
-          class="tab-btn"
-          [class.active]="filterRole() === opt.value"
-          (click)="onRoleFilter(opt.value)"
-        >
-          {{ opt.label }}
-        </button>
-      }
-    </div>
-    <div class="search-bar">
-      <input
-        type="text"
-        [value]="searchQuery()"
-        (input)="onSearch($any($event.target).value)"
-        [placeholder]="ts.t('utilisateurs.rechercherNomEmail')"
-      />
-    </div>
-    <span class="result-count"
-      >{{ filteredUsers().length }} {{ ts.t('utilisateurs.comptes') }}</span
-    >
-  </div>
-
-  @if (loading()) {
-    <p class="loading">{{ ts.t('common.loading') }}</p>
-  }
-
-  <!-- Liste -->
-  <div class="users-grid">
-    @for (u of pagedUsers(); track u._id) {
-      <div class="user-card" [class.user-card--editing]="editingId() === u._id">
-        @if (editingId() === u._id) {
-          <!-- Formulaire d'édition inline -->
-          <div class="user-edit-form">
-            <div class="form-row">
-              <div class="form-group">
-                <label>{{ ts.t('utilisateurs.prenom') }}</label>
-                <input
-                  type="text"
-                  [value]="formPrenom()"
-                  (input)="formPrenom.set($any($event.target).value)"
-                />
-              </div>
-              <div class="form-group">
-                <label>{{ ts.t('utilisateurs.nom') }}</label>
-                <input
-                  type="text"
-                  [value]="formNom()"
-                  (input)="formNom.set($any($event.target).value)"
-                />
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label>{{ ts.t('utilisateurs.email') }}</label>
-                <input
-                  type="email"
-                  [value]="formEmail()"
-                  (input)="formEmail.set($any($event.target).value)"
-                />
-              </div>
-              @if (!isEditingParent()) {
-                <div class="form-group">
-                  <label>{{ ts.t('utilisateurs.role') }}</label>
-                  <select [value]="formRole()" (change)="formRole.set($any($event.target).value)">
-                    @for (opt of roleOptions; track opt.value) {
-                      <option [value]="opt.value">{{ opt.label }}</option>
-                    }
-                  </select>
-                </div>
-              } @else {
-                <div class="form-group">
-                  <label>{{ ts.t('utilisateurs.role') }}</label>
-                  <span class="role-badge" style="background: #546e7a">{{
-                    ts.t('roles.parent')
-                  }}</span>
-                </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>{{ ts.t('utilisateurs.email') }}</label>
+            <input
+              type="email"
+              [value]="formEmail()"
+              (input)="formEmail.set($any($event.target).value)"
+              placeholder="prenom.nom@ecole.ci"
+            />
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('utilisateurs.role') }}</label>
+            <select [value]="formRole()" (change)="formRole.set($any($event.target).value)">
+              @for (opt of roleOptions; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
               }
-            </div>
-            <div class="form-actions">
-              <button
-                class="btn-primary btn-sm"
-                (click)="saveEdit()"
-                [disabled]="saving() || !formEmail()"
-              >
-                {{
-                  saving() ? ts.t('utilisateurs.enregistrement') : ts.t('utilisateurs.enregistrer')
-                }}
-              </button>
-              <button class="btn-secondary btn-sm" (click)="cancelEdit()">
-                {{ ts.t('utilisateurs.annuler') }}
-              </button>
-            </div>
+            </select>
           </div>
-        } @else {
-          <div class="user-card-header">
-            <div class="user-avatar" [style.background]="roleColor(u.roles)">
-              {{ initiales(u) }}
-            </div>
-            <div class="user-card-info">
-              <span class="user-fullname">
-                {{ u.prenom ?? '' }} {{ u.nom ?? '' }}
-                @if (!u.prenom && !u.nom) {
-                  <em style="color: var(--color-text-light)">{{ ts.t('utilisateurs.sansNom') }}</em>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>{{ ts.t('utilisateurs.motDePasseProvisoire') }}</label>
+            <input
+              type="password"
+              [value]="formPassword()"
+              (input)="formPassword.set($any($event.target).value)"
+              [placeholder]="ts.t('utilisateurs.minCaracteres')"
+            />
+          </div>
+        </div>
+        <button
+          class="btn-primary"
+          dnActionButton="save"
+          (click)="createUser()"
+          [disabled]="saving() || !formEmail() || !formPassword()"
+        >
+          {{ saving() ? ts.t('utilisateurs.creation') : ts.t('utilisateurs.creerCompte') }}
+        </button>
+      </div>
+    }
+
+    <!-- Filtres + recherche -->
+    <div class="search-row">
+      <div class="filter-tabs">
+        @for (opt of roleFilterOptions; track opt.value) {
+          <button
+            class="tab-btn"
+            [class.active]="filterRole() === opt.value"
+            (click)="onRoleFilter(opt.value)"
+          >
+            {{ opt.label }}
+          </button>
+        }
+      </div>
+      <div class="search-bar">
+        <input
+          type="text"
+          [value]="searchQuery()"
+          (input)="onSearch($any($event.target).value)"
+          [placeholder]="ts.t('utilisateurs.rechercherNomEmail')"
+        />
+      </div>
+      <span class="result-count"
+        >{{ filteredUsers().length }} {{ ts.t('utilisateurs.comptes') }}</span
+      >
+    </div>
+
+    @if (loading()) {
+      <p class="loading">{{ ts.t('common.loading') }}</p>
+    }
+
+    <!-- Liste -->
+    <div class="users-grid">
+      @for (u of pagedUsers(); track u._id) {
+        <div class="user-card" [class.user-card--editing]="editingId() === u._id">
+          @if (editingId() === u._id) {
+            <!-- Formulaire d'édition inline -->
+            <div class="user-edit-form">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>{{ ts.t('utilisateurs.prenom') }}</label>
+                  <input
+                    type="text"
+                    [value]="formPrenom()"
+                    (input)="formPrenom.set($any($event.target).value)"
+                  />
+                </div>
+                <div class="form-group">
+                  <label>{{ ts.t('utilisateurs.nom') }}</label>
+                  <input
+                    type="text"
+                    [value]="formNom()"
+                    (input)="formNom.set($any($event.target).value)"
+                  />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>{{ ts.t('utilisateurs.email') }}</label>
+                  <input
+                    type="email"
+                    [value]="formEmail()"
+                    (input)="formEmail.set($any($event.target).value)"
+                  />
+                </div>
+                @if (!isEditingParent()) {
+                  <div class="form-group">
+                    <label>{{ ts.t('utilisateurs.role') }}</label>
+                    <select [value]="formRole()" (change)="formRole.set($any($event.target).value)">
+                      @for (opt of roleOptions; track opt.value) {
+                        <option [value]="opt.value">{{ opt.label }}</option>
+                      }
+                    </select>
+                  </div>
+                } @else {
+                  <div class="form-group">
+                    <label>{{ ts.t('utilisateurs.role') }}</label>
+                    <span class="role-badge" style="background: #546e7a">{{
+                      ts.t('roles.parent')
+                    }}</span>
+                  </div>
                 }
-              </span>
-              <span class="user-email">{{ u.email }}</span>
-            </div>
-          </div>
-          <div class="user-card-body">
-            <span class="role-badge" [style.background]="roleColor(u.roles)">{{
-              roleLabel(u.roles)
-            }}</span>
-            <span class="user-since"
-              >{{ ts.t('utilisateurs.depuisLe') }} {{ u.createdAt | date: 'dd/MM/yyyy' }}</span
-            >
-          </div>
-          @if (resetPasswordId() === u._id) {
-            <div class="reset-password-form">
-              <input
-                type="password"
-                [value]="newPassword()"
-                (input)="newPassword.set($any($event.target).value)"
-                [placeholder]="ts.t('utilisateurs.mdpActuel')"
-              />
-              <div class="form-actions" style="margin-top: 0.5rem">
+              </div>
+              <div class="form-actions">
                 <button
                   class="btn-primary btn-sm"
-                  (click)="saveResetPassword()"
-                  [disabled]="saving() || newPassword().length < 8"
+                  dnActionButton="save"
+                  (click)="saveEdit()"
+                  [disabled]="saving() || !formEmail()"
                 >
-                  {{ saving() ? '...' : ts.t('utilisateurs.confirmer') }}
+                  {{
+                    saving()
+                      ? ts.t('utilisateurs.enregistrement')
+                      : ts.t('utilisateurs.enregistrer')
+                  }}
                 </button>
-                <button class="btn-secondary btn-sm" (click)="cancelResetPassword()">
+                <button class="btn-secondary btn-sm" dnActionButton="cancel" (click)="cancelEdit()">
                   {{ ts.t('utilisateurs.annuler') }}
                 </button>
               </div>
             </div>
+          } @else {
+            <div class="user-card-header">
+              <div class="user-avatar" [style.background]="roleColor(u.roles)">
+                {{ initiales(u) }}
+              </div>
+              <div class="user-card-info">
+                <span class="user-fullname">
+                  {{ u.prenom ?? '' }} {{ u.nom ?? '' }}
+                  @if (!u.prenom && !u.nom) {
+                    <em style="color: var(--color-text-light)">{{
+                      ts.t('utilisateurs.sansNom')
+                    }}</em>
+                  }
+                </span>
+                <span class="user-email">{{ u.email }}</span>
+              </div>
+            </div>
+            <div class="user-card-body">
+              <span class="role-badge" [style.background]="roleColor(u.roles)">{{
+                roleLabel(u.roles)
+              }}</span>
+              <span class="user-since"
+                >{{ ts.t('utilisateurs.depuisLe') }} {{ u.createdAt | date: 'dd/MM/yyyy' }}</span
+              >
+            </div>
+            @if (resetPasswordId() === u._id) {
+              <div class="reset-password-form">
+                <input
+                  type="password"
+                  [value]="newPassword()"
+                  (input)="newPassword.set($any($event.target).value)"
+                  [placeholder]="ts.t('utilisateurs.mdpActuel')"
+                />
+                <div class="form-actions" style="margin-top: 0.5rem">
+                  <button
+                    class="btn-primary btn-sm"
+                    dnActionButton="validate"
+                    (click)="saveResetPassword()"
+                    [disabled]="saving() || newPassword().length < 8"
+                  >
+                    {{ saving() ? '...' : ts.t('utilisateurs.confirmer') }}
+                  </button>
+                  <button
+                    class="btn-secondary btn-sm"
+                    dnActionButton="cancel"
+                    (click)="cancelResetPassword()"
+                  >
+                    {{ ts.t('utilisateurs.annuler') }}
+                  </button>
+                </div>
+              </div>
+            }
+            <div class="user-card-actions">
+              <button class="btn-sm btn-secondary" dnActionButton="edit" (click)="startEdit(u)">
+                ✏️ {{ ts.t('utilisateurs.modifier') }}
+              </button>
+              <button class="btn-sm btn-secondary" dnActionButton="validate" (click)="openResetPassword(u)">
+                🔑 {{ ts.t('utilisateurs.motDePasse') }}
+              </button>
+              <button class="btn-sm btn-danger" dnActionButton="delete" (click)="deleteUser(u)">
+                {{ ts.t('utilisateurs.supprimer') }}
+              </button>
+            </div>
           }
-          <div class="user-card-actions">
-            <button class="btn-sm btn-secondary" (click)="startEdit(u)">
-              ✏️ {{ ts.t('utilisateurs.modifier') }}
-            </button>
-            <button class="btn-sm btn-secondary" (click)="openResetPassword(u)">
-              🔑 {{ ts.t('utilisateurs.motDePasse') }}
-            </button>
-            <button class="btn-sm btn-danger" (click)="deleteUser(u)">
-              {{ ts.t('utilisateurs.supprimer') }}
-            </button>
-          </div>
+        </div>
+      } @empty {
+        @if (!loading()) {
+          <p class="empty" style="grid-column: 1/-1">{{ ts.t('utilisateurs.aucunResultat') }}</p>
         }
-      </div>
-    } @empty {
-      @if (!loading()) {
-        <p class="empty" style="grid-column: 1/-1">{{ ts.t('utilisateurs.aucunResultat') }}</p>
       }
-    }
-  </div>
+    </div>
 
-  <app-pagination
-    [total]="filteredUsers().length"
-    [page]="page()"
-    [pageSize]="PAGE_SIZE"
-    (pageChange)="page.set($event)"
-  />
-</div>
+    <app-pagination
+      [total]="filteredUsers().length"
+      [page]="page()"
+      [pageSize]="PAGE_SIZE"
+      (pageChange)="page.set($event)"
+    />
   </div>
+</div>

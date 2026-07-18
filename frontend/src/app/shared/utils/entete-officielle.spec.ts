@@ -21,7 +21,7 @@ describe('enteteOfficiellePourEcole', () => {
   });
 
   it("repli Ladonisô : en-tête malien même si `pays` n'est pas renseigné en base", () => {
-    const parSlug = enteteOfficiellePourEcole({ ecoleSlug: 'ladoniso-bamako' });
+    const parSlug = enteteOfficiellePourEcole({ ecoleSlug: 'ladoniso' });
     const parNom = enteteOfficiellePourEcole({ nom: 'LadoniSô' });
     expect(parSlug?.republique).toBe('République du Mali');
     expect(parNom?.republique).toBe('République du Mali');

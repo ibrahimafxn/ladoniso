@@ -26,6 +26,24 @@ export class PwaBrandingService {
     return `url("${logoUrl.replace(/["\\]/g, '\\$&')}")`;
   });
 
+  brandingFromSchoolContext(
+    schoolId?: string | null,
+    schoolSlug?: string | null,
+  ): SchoolLoginBranding | null {
+    const normalizedId = schoolId?.trim();
+    const normalizedSlug = schoolSlug?.trim();
+    if (!normalizedId || !normalizedSlug) return null;
+    return {
+      _id: normalizedId,
+      slug: normalizedSlug,
+      nom: normalizedSlug,
+      ville: '',
+      typeEtablissement: 'mixte',
+      logoUrl: null,
+      loginMarketingUrl: null,
+    };
+  }
+
   applySchoolBranding(schoolId: string, branding?: SchoolLoginBranding | null): void {
     if (!schoolId) {
       this.useDefaultBranding();

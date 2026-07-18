@@ -9,19 +9,19 @@
     </div>
   </header>
 
-<div class="np-large-title premium-page-header list-header no-print" data-page-icon="🎒">
+  <div class="np-large-title premium-page-header list-header no-print" data-page-icon="🎒">
     <h2>{{ ts.t('eleves.title') }}</h2>
     @if (!auth.hasRole('PARENT')) {
       <div class="header-actions">
-        <button class="btn-secondary" (click)="exportEleves()">
+        <button class="btn-secondary" dnActionButton="export" (click)="exportEleves()">
           ⬇ {{ ts.t('eleves.exportCsv') }}
         </button>
         @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
-          <a class="btn-secondary" routerLink="/import-eleves"
+          <a class="btn-secondary" dnActionButton="import" routerLink="/import-eleves"
             >⬆ {{ ts.t('elevesListe.importerExcel') }}</a
           >
-          <button class="btn-primary" (click)="openForm()">
-            + {{ ts.t('eleves.nouvelEleve') }}
+          <button class="btn-primary btn-action--new" dnActionButton="new" (click)="openForm()">
+            {{ ts.t('eleves.nouvelEleve') }}
           </button>
         }
       </div>
@@ -29,296 +29,299 @@
   </div>
 
   <div class="eleves-list">
-  
+    @if (error()) {
+      <div class="error-message" role="alert">
+        {{ error() }}
+        <button (click)="loadEleves()">{{ ts.t('common.error') }}</button>
+      </div>
+    }
 
-  @if (error()) {
-    <div class="error-message" role="alert">
-      {{ error() }}
-      <button (click)="loadEleves()">{{ ts.t('common.error') }}</button>
-    </div>
-  }
-
-  @if (showForm()) {
-    <div class="form-card">
-      <h3>{{ ts.t('eleves.nouvelEleve') }}</h3>
-      <div class="form-group">
-        <label>{{ ts.t('eleves.prenom') }}</label>
-        <input
-          type="text"
-          [value]="prenom()"
-          (input)="prenom.set($any($event.target).value)"
-          [placeholder]="ts.t('eleves.prenom')"
-        />
-      </div>
-      <div class="form-group">
-        <label>{{ ts.t('eleves.nom') }}</label>
-        <input
-          type="text"
-          [value]="nom()"
-          (input)="nom.set($any($event.target).value)"
-          [placeholder]="ts.t('eleves.nomFamille')"
-        />
-      </div>
-      <div class="form-group">
-        <label>{{ ts.t('eleves.dateNaissance') }}</label>
-        <input
-          type="date"
-          [value]="dateNaissance()"
-          (input)="dateNaissance.set($any($event.target).value)"
-        />
-      </div>
-      <div class="form-group">
-        <label>{{ ts.t('eleves.genre') }}</label>
-        <select [value]="genre()" (change)="genre.set($any($event.target).value)">
-          @for (g of genreOptions; track g) {
-            <option [value]="g">{{ genreLabel(g) }}</option>
-          }
-        </select>
-      </div>
-      <div class="form-group">
-        <label>{{ ts.t('elevesListe.nationalite') }}</label>
-        <select [value]="nationalite()" (change)="nationalite.set($any($event.target).value)">
-          @for (n of nationaliteOptions; track n.code) {
-            <option [value]="n.code">{{ n.label }}</option>
-          }
-        </select>
-        @if (nationalite() === 'OTHER') {
+    @if (showForm()) {
+      <div class="form-card">
+        <h3>{{ ts.t('eleves.nouvelEleve') }}</h3>
+        <div class="form-group">
+          <label>{{ ts.t('eleves.prenom') }}</label>
           <input
             type="text"
-            style="margin-top: 0.5rem"
-            [value]="nationaliteAutre()"
-            (input)="nationaliteAutre.set($any($event.target).value)"
-            [placeholder]="ts.t('elevesListe.preciserNationalite')"
+            [value]="prenom()"
+            (input)="prenom.set($any($event.target).value)"
+            [placeholder]="ts.t('eleves.prenom')"
           />
+        </div>
+        <div class="form-group">
+          <label>{{ ts.t('eleves.nom') }}</label>
+          <input
+            type="text"
+            [value]="nom()"
+            (input)="nom.set($any($event.target).value)"
+            [placeholder]="ts.t('eleves.nomFamille')"
+          />
+        </div>
+        <div class="form-group">
+          <label>{{ ts.t('eleves.dateNaissance') }}</label>
+          <input
+            type="date"
+            [value]="dateNaissance()"
+            (input)="dateNaissance.set($any($event.target).value)"
+          />
+        </div>
+        <div class="form-group">
+          <label>{{ ts.t('eleves.genre') }}</label>
+          <select [value]="genre()" (change)="genre.set($any($event.target).value)">
+            @for (g of genreOptions; track g) {
+              <option [value]="g">{{ genreLabel(g) }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{{ ts.t('elevesListe.nationalite') }}</label>
+          <select [value]="nationalite()" (change)="nationalite.set($any($event.target).value)">
+            @for (n of nationaliteOptions; track n.code) {
+              <option [value]="n.code">{{ n.label }}</option>
+            }
+          </select>
+          @if (nationalite() === 'OTHER') {
+            <input
+              type="text"
+              style="margin-top: 0.5rem"
+              [value]="nationaliteAutre()"
+              (input)="nationaliteAutre.set($any($event.target).value)"
+              [placeholder]="ts.t('elevesListe.preciserNationalite')"
+            />
+          }
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn-primary"
+            dnActionButton="save"
+            (click)="createEleve()"
+            [disabled]="saving()"
+          >
+            {{ saving() ? ts.t('eleves.enregistrement') : ts.t('eleves.creer') }}
+          </button>
+          <button class="btn-secondary" dnActionButton="cancel" (click)="showForm.set(false)">
+            {{ ts.t('eleves.annuler') }}
+          </button>
+        </div>
+      </div>
+    }
+
+    @if (loading()) {
+      <p class="loading">{{ ts.t('common.loading') }}</p>
+    }
+
+    <!-- Filtre section enseignant -->
+    @if (isEnseignant()) {
+      <div class="section-filter-toggle">
+        <button class="btn-secondary btn-sm" (click)="voirTousEleves.set(!voirTousEleves())">
+          {{
+            voirTousEleves()
+              ? '👁️ ' + ts.t('elevesListe.maClasseUniquement')
+              : '👁️ ' + ts.t('elevesListe.voirTous')
+          }}
+        </button>
+        @if (!voirTousEleves()) {
+          <span class="filter-label">{{ ts.t('elevesListe.affichageMaClasse') }}</span>
         }
       </div>
-      <div class="form-actions">
-        <button class="btn-primary" (click)="createEleve()" [disabled]="saving()">
-          {{ saving() ? ts.t('eleves.enregistrement') : ts.t('eleves.creer') }}
-        </button>
-        <button class="btn-secondary" (click)="showForm.set(false)">
-          {{ ts.t('eleves.annuler') }}
-        </button>
-      </div>
-    </div>
-  }
-
-  @if (loading()) {
-    <p class="loading">{{ ts.t('common.loading') }}</p>
-  }
-
-  <!-- Filtre section enseignant -->
-  @if (isEnseignant()) {
-    <div class="section-filter-toggle">
-      <button class="btn-secondary btn-sm" (click)="voirTousEleves.set(!voirTousEleves())">
-        {{
-          voirTousEleves()
-            ? '👁️ ' + ts.t('elevesListe.maClasseUniquement')
-            : '👁️ ' + ts.t('elevesListe.voirTous')
-        }}
-      </button>
-      @if (!voirTousEleves()) {
-        <span class="filter-label">{{ ts.t('elevesListe.affichageMaClasse') }}</span>
-      }
-    </div>
-  }
-
-  <div class="filter-panel">
-    <div class="filter-panel-header">
-      <h3>{{ ts.t('elevesListe.filtreProfessionnel') }}</h3>
-      <button class="btn-tertiary btn-sm" (click)="resetAdvancedFilters()">
-        {{ ts.t('elevesListe.effacer') }}
-      </button>
-    </div>
-    <div class="filter-grid">
-      <div class="form-group">
-        <label>{{ ts.t('elevesListe.nationalite') }}</label>
-        <select
-          [value]="filterNationalite()"
-          (change)="filterNationalite.set($any($event.target).value); page.set(1)"
-        >
-          <option value="">{{ ts.t('elevesListe.toutes') }}</option>
-          @for (n of nationaliteOptions; track n.code) {
-            <option [value]="n.code">{{ n.label }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>{{ ts.t('eleves.genre') }}</label>
-        <select
-          [value]="filterGenre()"
-          (change)="filterGenre.set($any($event.target).value); page.set(1)"
-        >
-          <option value="">{{ ts.t('frais.filtreTous') }}</option>
-          @for (g of genreOptions; track g) {
-            <option [value]="g">{{ genreLabel(g) }}</option>
-          }
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>{{ ts.t('elevesListe.dateNaissanceDe') }}</label>
-        <input
-          type="date"
-          [value]="filterDateNaissanceFrom()"
-          (input)="filterDateNaissanceFrom.set($any($event.target).value); page.set(1)"
-        />
-      </div>
-
-      <div class="form-group">
-        <label>{{ ts.t('elevesListe.dateNaissanceA') }}</label>
-        <input
-          type="date"
-          [value]="filterDateNaissanceTo()"
-          (input)="filterDateNaissanceTo.set($any($event.target).value); page.set(1)"
-        />
-      </div>
-    </div>
-  </div>
-
-  <!-- Barre de recherche -->
-  <div class="search-row">
-    <div class="search-bar">
-      <input
-        type="text"
-        [value]="searchQuery()"
-        (input)="onSearch($any($event.target).value)"
-        [placeholder]="ts.t('eleves.rechercherEleve')"
-      />
-    </div>
-    <span class="result-count">{{ filtered().length }} {{ ts.t('eleves.eleveCount') }}</span>
-  </div>
-
-  @if (!loading()) {
-    <!-- ── Vue RECHERCHE : liste plate paginée ── -->
-    @if (searchQuery()) {
-      @if (paged().length === 0) {
-        <p class="empty">{{ ts.t('eleves.aucunResultat') }} "{{ searchQuery() }}".</p>
-      } @else {
-        <ul class="eleves-grid">
-          @for (eleve of paged(); track eleve._id) {
-            <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
-              <a [routerLink]="['/eleves', eleve._id]">
-                <div class="ec-top">
-                  @if (hasProfilePhoto(eleve)) {
-                    <img
-                      [src]="eleve.photoUrl!"
-                      [alt]="eleve.prenom"
-                      class="ec-photo"
-                      loading="lazy"
-                      (error)="markPhotoError(eleve)"
-                    />
-                  } @else {
-                    <div class="ec-avatar">
-                      <svg
-                        class="ec-silhouette"
-                        viewBox="0 0 64 64"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.3)" />
-                        <path
-                          d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24"
-                          fill="rgba(255,255,255,0.3)"
-                        />
-                      </svg>
-                      <span class="ec-initiales">{{ initiales(eleve) }}</span>
-                    </div>
-                  }
-                  @if (sectionLabel(eleve)) {
-                    <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
-                  }
-                  @if (eleve.inscritCantine) {
-                    <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}"
-                      >🍽</span
-                    >
-                  }
-                </div>
-                <div class="ec-body">
-                  <div class="ec-prenom">{{ eleve.prenom }}</div>
-                  <div class="ec-nom">{{ eleve.nom }}</div>
-                  @if (age(eleve) !== null) {
-                    <div class="ec-age">{{ age(eleve) }} {{ ts.t('eleves.ans') }}</div>
-                  }
-                </div>
-              </a>
-            </li>
-          }
-        </ul>
-        <app-pagination
-          [total]="filtered().length"
-          [page]="page()"
-          [pageSize]="PAGE_SIZE"
-          (pageChange)="page.set($event)"
-        />
-      }
-    } @else {
-      <!-- ── Vue PAR SECTION ── -->
-      @if (filtered().length === 0) {
-        <p class="empty">{{ ts.t('eleves.aucunEleve') }}</p>
-      }
-
-      <app-section-accordion
-        [groups]="sectionAccordionGroups()"
-        storageKey="eleves.sections.open"
-        [controlsLabel]="ts.t('elevesListe.sectionsEleves')"
-        [contentTemplate]="elevesSectionTpl"
-      />
-
-      <ng-template #elevesSectionTpl let-sectionGroup>
-        <ul class="eleves-grid">
-          @for (eleve of sectionGroup.data.eleves; track eleve._id) {
-            <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
-              <a [routerLink]="['/eleves', eleve._id]">
-                <div class="ec-top">
-                  @if (hasProfilePhoto(eleve)) {
-                    <img
-                      [src]="eleve.photoUrl!"
-                      [alt]="eleve.prenom"
-                      class="ec-photo"
-                      loading="lazy"
-                      (error)="markPhotoError(eleve)"
-                    />
-                  } @else {
-                    <div class="ec-avatar">
-                      <svg
-                        class="ec-silhouette"
-                        viewBox="0 0 64 64"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.3)" />
-                        <path
-                          d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24"
-                          fill="rgba(255,255,255,0.3)"
-                        />
-                      </svg>
-                      <span class="ec-initiales">{{ initiales(eleve) }}</span>
-                    </div>
-                  }
-                  @if (sectionLabel(eleve)) {
-                    <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
-                  }
-                  @if (eleve.inscritCantine) {
-                    <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}"
-                      >🍽</span
-                    >
-                  }
-                </div>
-                <div class="ec-body">
-                  <div class="ec-prenom">{{ eleve.prenom }}</div>
-                  <div class="ec-nom">{{ eleve.nom }}</div>
-                  @if (age(eleve) !== null) {
-                    <div class="ec-age">{{ age(eleve) }} {{ ts.t('eleves.ans') }}</div>
-                  }
-                </div>
-              </a>
-            </li>
-          }
-        </ul>
-      </ng-template>
     }
-  }
-</div>
+
+    <div class="filter-panel">
+      <div class="filter-panel-header">
+        <h3>{{ ts.t('elevesListe.filtreProfessionnel') }}</h3>
+        <button class="btn-tertiary btn-sm" (click)="resetAdvancedFilters()">
+          {{ ts.t('elevesListe.effacer') }}
+        </button>
+      </div>
+      <div class="filter-grid">
+        <div class="form-group">
+          <label>{{ ts.t('elevesListe.nationalite') }}</label>
+          <select
+            [value]="filterNationalite()"
+            (change)="filterNationalite.set($any($event.target).value); page.set(1)"
+          >
+            <option value="">{{ ts.t('elevesListe.toutes') }}</option>
+            @for (n of nationaliteOptions; track n.code) {
+              <option [value]="n.code">{{ n.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>{{ ts.t('eleves.genre') }}</label>
+          <select
+            [value]="filterGenre()"
+            (change)="filterGenre.set($any($event.target).value); page.set(1)"
+          >
+            <option value="">{{ ts.t('frais.filtreTous') }}</option>
+            @for (g of genreOptions; track g) {
+              <option [value]="g">{{ genreLabel(g) }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>{{ ts.t('elevesListe.dateNaissanceDe') }}</label>
+          <input
+            type="date"
+            [value]="filterDateNaissanceFrom()"
+            (input)="filterDateNaissanceFrom.set($any($event.target).value); page.set(1)"
+          />
+        </div>
+
+        <div class="form-group">
+          <label>{{ ts.t('elevesListe.dateNaissanceA') }}</label>
+          <input
+            type="date"
+            [value]="filterDateNaissanceTo()"
+            (input)="filterDateNaissanceTo.set($any($event.target).value); page.set(1)"
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Barre de recherche -->
+    <div class="search-row">
+      <div class="search-bar">
+        <input
+          type="text"
+          [value]="searchQuery()"
+          (input)="onSearch($any($event.target).value)"
+          [placeholder]="ts.t('eleves.rechercherEleve')"
+        />
+      </div>
+      <span class="result-count">{{ filtered().length }} {{ ts.t('eleves.eleveCount') }}</span>
+    </div>
+
+    @if (!loading()) {
+      <!-- ── Vue RECHERCHE : liste plate paginée ── -->
+      @if (searchQuery()) {
+        @if (paged().length === 0) {
+          <p class="empty">{{ ts.t('eleves.aucunResultat') }} "{{ searchQuery() }}".</p>
+        } @else {
+          <ul class="eleves-grid">
+            @for (eleve of paged(); track eleve._id) {
+              <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
+                <a [routerLink]="['/eleves', eleve._id]">
+                  <div class="ec-top">
+                    @if (hasProfilePhoto(eleve)) {
+                      <img
+                        [src]="eleve.photoUrl!"
+                        [alt]="eleve.prenom"
+                        class="ec-photo"
+                        loading="lazy"
+                        (error)="markPhotoError(eleve)"
+                      />
+                    } @else {
+                      <div class="ec-avatar">
+                        <svg
+                          class="ec-silhouette"
+                          viewBox="0 0 64 64"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.3)" />
+                          <path
+                            d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24"
+                            fill="rgba(255,255,255,0.3)"
+                          />
+                        </svg>
+                        <span class="ec-initiales">{{ initiales(eleve) }}</span>
+                      </div>
+                    }
+                    @if (sectionLabel(eleve)) {
+                      <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
+                    }
+                    @if (eleve.inscritCantine) {
+                      <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}"
+                        >🍽</span
+                      >
+                    }
+                  </div>
+                  <div class="ec-body">
+                    <div class="ec-prenom">{{ eleve.prenom }}</div>
+                    <div class="ec-nom">{{ eleve.nom }}</div>
+                    @if (age(eleve) !== null) {
+                      <div class="ec-age">{{ age(eleve) }} {{ ts.t('eleves.ans') }}</div>
+                    }
+                  </div>
+                </a>
+              </li>
+            }
+          </ul>
+          <app-pagination
+            [total]="filtered().length"
+            [page]="page()"
+            [pageSize]="PAGE_SIZE"
+            (pageChange)="page.set($event)"
+          />
+        }
+      } @else {
+        <!-- ── Vue PAR SECTION ── -->
+        @if (filtered().length === 0) {
+          <p class="empty">{{ ts.t('eleves.aucunEleve') }}</p>
+        }
+
+        <app-section-accordion
+          [groups]="sectionAccordionGroups()"
+          storageKey="eleves.sections.open"
+          [controlsLabel]="ts.t('elevesListe.sectionsEleves')"
+          [contentTemplate]="elevesSectionTpl"
+        />
+
+        <ng-template #elevesSectionTpl let-sectionGroup>
+          <ul class="eleves-grid">
+            @for (eleve of sectionGroup.data.eleves; track eleve._id) {
+              <li class="eleve-card-v2" [class.eleve-fille]="eleve.genre === 'Fille'">
+                <a [routerLink]="['/eleves', eleve._id]">
+                  <div class="ec-top">
+                    @if (hasProfilePhoto(eleve)) {
+                      <img
+                        [src]="eleve.photoUrl!"
+                        [alt]="eleve.prenom"
+                        class="ec-photo"
+                        loading="lazy"
+                        (error)="markPhotoError(eleve)"
+                      />
+                    } @else {
+                      <div class="ec-avatar">
+                        <svg
+                          class="ec-silhouette"
+                          viewBox="0 0 64 64"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
+                          <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.3)" />
+                          <path
+                            d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24"
+                            fill="rgba(255,255,255,0.3)"
+                          />
+                        </svg>
+                        <span class="ec-initiales">{{ initiales(eleve) }}</span>
+                      </div>
+                    }
+                    @if (sectionLabel(eleve)) {
+                      <span class="ec-niveau-badge">{{ sectionLabel(eleve) }}</span>
+                    }
+                    @if (eleve.inscritCantine) {
+                      <span class="ec-cantine-badge" title="{{ ts.t('eleves.inscritCantine') }}"
+                        >🍽</span
+                      >
+                    }
+                  </div>
+                  <div class="ec-body">
+                    <div class="ec-prenom">{{ eleve.prenom }}</div>
+                    <div class="ec-nom">{{ eleve.nom }}</div>
+                    @if (age(eleve) !== null) {
+                      <div class="ec-age">{{ age(eleve) }} {{ ts.t('eleves.ans') }}</div>
+                    }
+                  </div>
+                </a>
+              </li>
+            }
+          </ul>
+        </ng-template>
+      }
+    }
+  </div>
 </div>

@@ -15,6 +15,7 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { UnreadMessagesService } from '../../core/services/unread-messages.service';
 import { ChatSocketService, SocketNewMessage } from '../../core/services/chat-socket.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 type DestMode = 'PARENT' | 'ENSEIGNANT' | 'tous';
 
@@ -42,7 +43,7 @@ type VoiceCategory = {
 @Component({
   selector: 'app-messages',
   standalone: true,
-  imports: [CommonModule, PaginationComponent],
+  imports: [CommonModule, PaginationComponent, ActionButtonDirective],
   templateUrl: './messages.component.html',
   styleUrls: ['./messages.component.scss'],
 })

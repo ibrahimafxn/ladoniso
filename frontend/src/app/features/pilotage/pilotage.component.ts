@@ -15,11 +15,12 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 @Component({
   selector: 'app-pilotage',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './pilotage.component.html',
   styleUrls: ['./pilotage.component.scss'],
 })

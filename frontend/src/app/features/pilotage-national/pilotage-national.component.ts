@@ -15,6 +15,7 @@ import { currentSchoolYear } from '../../shared/utils/school-year';
 import { CarteScolaireComponent } from './carte-scolaire/carte-scolaire.component';
 import { InclusionNationalComponent } from './inclusion-national/inclusion-national.component';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 // Les Records sont typés `string | undefined` parce que les clés (mode de
 // paiement, type d'établissement, etc.) viennent de données dynamiques :
@@ -147,7 +148,13 @@ const SECTIONS = [
 @Component({
   selector: 'app-pilotage-national',
   standalone: true,
-  imports: [CommonModule, FormsModule, CarteScolaireComponent, InclusionNationalComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    CarteScolaireComponent,
+    InclusionNationalComponent,
+    ActionButtonDirective,
+  ],
   templateUrl: './pilotage-national.component.html',
   styleUrls: ['./pilotage-national.component.scss'],
 })

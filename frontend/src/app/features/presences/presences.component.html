@@ -35,6 +35,7 @@
         <div class="pr-session-toggle">
           <button
             class="pr-session-btn"
+            data-button-action-ignore
             [class.pr-session-btn--active]="selectedSession() === 'matin'"
             (click)="setSession('matin')"
           >
@@ -42,6 +43,7 @@
           </button>
           <button
             class="pr-session-btn"
+            data-button-action-ignore
             [class.pr-session-btn--active]="selectedSession() === 'apres_midi'"
             (click)="setSession('apres_midi')"
           >
@@ -108,13 +110,16 @@
             </select>
             <button
               class="pr-ctrl-btn pr-ctrl-btn--primary"
+              dnActionButton="load"
               (click)="loadHistorique()"
               [disabled]="histoLoading()"
             >
               {{ ts.t('presences.charger') }}
             </button>
             @if (histoRecords().length > 0) {
-              <button class="pr-ctrl-btn" (click)="exportHistorique()">📥 CSV</button>
+              <button class="pr-ctrl-btn" dnActionButton="export" (click)="exportHistorique()">
+                📥 CSV
+              </button>
             }
           </div>
         </div>
@@ -232,13 +237,16 @@
             />
             <button
               class="pr-ctrl-btn pr-ctrl-btn--primary"
+              dnActionButton="load"
               (click)="loadStatsEleves()"
               [disabled]="statsLoading()"
             >
               {{ ts.t('presences.charger') }}
             </button>
             @if (statsRows().length > 0) {
-              <button class="pr-ctrl-btn" (click)="exportStats()">📥 CSV</button>
+              <button class="pr-ctrl-btn" dnActionButton="export" (click)="exportStats()">
+                📥 CSV
+              </button>
             }
           </div>
         </div>
@@ -396,6 +404,7 @@
           />
           <button
             class="pr-ctrl-btn pr-ctrl-btn--primary"
+            dnActionButton="validate"
             (click)="scannerQr()"
             [disabled]="qrLoading()"
           >
@@ -467,13 +476,13 @@
         <!-- Bulk global -->
         <div class="pr-bulk pr-session-animated">
           <span class="pr-bulk__label">{{ ts.t('presences.toutMarquerSimple') }}</span>
-          <button class="pr-bulk-btn pr-bulk-btn--present" (click)="setAllStatut('present')">
+          <button class="pr-bulk-btn pr-bulk-btn--present" dnActionButton="validate" (click)="setAllStatut('present')">
             ✅ {{ ts.t('presences.tousPresents') }}
           </button>
-          <button class="pr-bulk-btn pr-bulk-btn--absent" (click)="setAllStatut('absent')">
+          <button class="pr-bulk-btn pr-bulk-btn--absent" dnActionButton="cancel" (click)="setAllStatut('absent')">
             ❌ {{ ts.t('presences.tousAbsents') }}
           </button>
-          <button class="pr-bulk-btn pr-bulk-btn--cantine" (click)="setAllStatut('cantine')">
+          <button class="pr-bulk-btn pr-bulk-btn--cantine" dnActionButton="validate" (click)="setAllStatut('cantine')">
             🍽️ {{ ts.t('presences.cantine') }}
           </button>
         </div>
@@ -495,12 +504,14 @@
               <div class="pr-group__bulk">
                 <button
                   class="pr-group__bulk-sm"
+                  dnActionButton="validate"
                   (click)="setAllStatut('present', sectionGroup.data.eleves.map(e => e._id))"
                 >
                   ✅ {{ ts.t('presences.tous') }}
                 </button>
                 <button
                   class="pr-group__bulk-sm"
+                  dnActionButton="cancel"
                   (click)="setAllStatut('absent', sectionGroup.data.eleves.map(e => e._id))"
                 >
                   ❌ {{ ts.t('presences.absents') }}
@@ -530,6 +541,7 @@
                   @for (statut of statutOptions; track statut) {
                     <button
                       class="pr-statut-btn pr-statut-btn--{{ statut }}"
+                      [dnActionButton]="statut === 'absent' ? 'cancel' : 'validate'"
                       [class.active]="presences()[eleve._id] === statut"
                       (click)="setStatut(eleve._id, statut)"
                     >

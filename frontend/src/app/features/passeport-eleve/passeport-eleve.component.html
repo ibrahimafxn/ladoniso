@@ -8,6 +8,7 @@
       <div class="pe-toolbar__actions">
         <button
           class="pe-toolbar__btn pe-toolbar__btn--print"
+          dnActionButton="export"
           (click)="print()"
           [disabled]="printing() || loading()"
         >
@@ -17,7 +18,7 @@
             🖨️ {{ ts.t('bulletin.imprimer') }}
           }
         </button>
-        <button class="pe-toolbar__btn pe-toolbar__btn--close" (click)="closed.emit()">
+        <button class="pe-toolbar__btn pe-toolbar__btn--close" dnActionButton="cancel" (click)="closed.emit()">
           ✕ {{ ts.t('common.close') }}
         </button>
       </div>

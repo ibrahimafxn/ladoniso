@@ -16,6 +16,7 @@ import {
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { smartFilter } from '../../shared/utils/smart-filter';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 interface EquipementDraft {
   nom: string;
@@ -98,7 +99,7 @@ const URGENCE_OPTIONS: Array<{ value: NiveauUrgenceInfrastructure; label: string
 @Component({
   selector: 'app-locaux-infrastructures',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './locaux-infrastructures.component.html',
   styleUrls: ['./locaux-infrastructures.component.scss'],
 })

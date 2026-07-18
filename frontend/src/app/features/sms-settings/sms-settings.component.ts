@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { SmsApiService, SmsSettings, SmsLog } from '../../core/services/sms-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 interface TriggerRow {
   key: keyof SmsSettings;
@@ -14,7 +15,7 @@ interface TriggerRow {
 @Component({
   selector: 'app-sms-settings',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './sms-settings.component.html',
   styleUrl: './sms-settings.component.scss',
 })

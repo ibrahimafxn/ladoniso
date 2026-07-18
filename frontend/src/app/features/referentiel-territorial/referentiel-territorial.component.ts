@@ -9,6 +9,7 @@ import {
   ReferentielTerritorialApiService,
 } from '../../core/services/referentiel-territorial-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /**
  * Gestion du référentiel territorial MENA → DRENA → IEPP.
@@ -17,7 +18,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-referentiel-territorial',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './referentiel-territorial.component.html',
   styleUrls: ['./referentiel-territorial.component.scss'],
 })

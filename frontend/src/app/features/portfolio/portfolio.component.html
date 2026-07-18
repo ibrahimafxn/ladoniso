@@ -123,6 +123,7 @@
 
         <button
           class="btn-primary"
+          dnActionButton="new"
           (click)="uploadFile()"
           [disabled]="uploading() || !selectedFile() || !newTitre()"
         >
@@ -214,17 +215,25 @@
             <p class="card-date">{{ item.createdAt | date: 'd MMMM yyyy' }}</p>
 
             @if (item.url) {
-              <a [href]="item.url" target="_blank" class="btn-sm">{{ ts.t('portfolio.ouvrir') }}</a>
+              <a [href]="item.url" target="_blank" class="btn-sm" dnActionButton="load">{{
+                ts.t('portfolio.ouvrir')
+              }}</a>
             }
 
             @if (!isParent()) {
               @if (canValidate()) {
-                <button class="btn-sm" (click)="validateItem(item, 'valide')">Valider</button>
-                <button class="btn-sm btn-danger" (click)="validateItem(item, 'rejete')">
+                <button class="btn-sm" dnActionButton="validate" (click)="validateItem(item, 'valide')">
+                  Valider
+                </button>
+                <button
+                  class="btn-sm btn-danger"
+                  dnActionButton="cancel"
+                  (click)="validateItem(item, 'rejete')"
+                >
                   Rejeter
                 </button>
               }
-              <button class="btn-sm btn-danger" (click)="deleteItem(item._id)">
+              <button class="btn-sm btn-danger" dnActionButton="delete" (click)="deleteItem(item._id)">
                 {{ ts.t('portfolio.supprimer') }}
               </button>
             }

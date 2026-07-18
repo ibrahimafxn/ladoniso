@@ -12,13 +12,19 @@
       <button
         type="button"
         class="btn-secondary"
+        dnActionButton="load"
         (click)="prefillFromSections()"
         [disabled]="saving()"
       >
         {{ ts.t('locaux.preremplir') }}
       </button>
-      <button type="button" class="btn-primary" (click)="openCreate()">
-        + {{ ts.t('locaux.nouveauLocal') }}
+      <button
+        type="button"
+        class="btn-primary btn-action--new"
+        dnActionButton="new"
+        (click)="openCreate()"
+      >
+        {{ ts.t('locaux.nouveauLocal') }}
       </button>
     </div>
   </header>
@@ -241,8 +247,8 @@
           <p class="section-label">{{ ts.t('locaux.equipements') }}</p>
           <h3>{{ ts.t('locaux.listeParLocal') }}</h3>
         </div>
-        <button type="button" class="btn-secondary" (click)="addEquipement()">
-          + {{ ts.t('locaux.ajouterEquipement') }}
+        <button type="button" class="btn-secondary" dnActionButton="new" (click)="addEquipement()">
+          {{ ts.t('locaux.ajouterEquipement') }}
         </button>
       </div>
 
@@ -270,10 +276,11 @@
                 <option [value]="opt.value">{{ etatLabel(opt.value) }}</option>
               }
             </select>
-            <button
-              type="button"
-              class="icon-btn icon-btn--danger"
-              (click)="removeEquipement($index)"
+              <button
+                type="button"
+                class="icon-btn icon-btn--danger"
+                dnActionButton="delete"
+                (click)="removeEquipement($index)"
               [attr.aria-label]="ts.t('common.delete')"
             >
               ✕
@@ -283,10 +290,16 @@
       </div>
 
       <div class="editor-actions">
-        <button type="button" class="btn-secondary" (click)="cancelForm()">
+        <button type="button" class="btn-secondary" dnActionButton="cancel" (click)="cancelForm()">
           {{ ts.t('common.cancel') }}
         </button>
-        <button type="button" class="btn-primary" (click)="saveFacility()" [disabled]="saving()">
+        <button
+          type="button"
+          class="btn-primary"
+          dnActionButton="save"
+          (click)="saveFacility()"
+          [disabled]="saving()"
+        >
           {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
         </button>
       </div>
@@ -299,7 +312,7 @@
     } @else if (filteredFacilities().length === 0) {
       <div class="empty-state">
         <p>{{ ts.t('locaux.aucunLocal') }}</p>
-        <button type="button" class="btn-primary" (click)="openCreate()">
+        <button type="button" class="btn-primary" dnActionButton="new" (click)="openCreate()">
           {{ ts.t('locaux.creerPremier') }}
         </button>
       </div>
@@ -357,10 +370,20 @@
           </div>
 
           <footer class="local-actions">
-            <button type="button" class="btn-secondary" (click)="editFacility(item)">
+            <button
+              type="button"
+              class="btn-secondary"
+              dnActionButton="edit"
+              (click)="editFacility(item)"
+            >
               {{ ts.t('common.edit') }}
             </button>
-            <button type="button" class="btn-danger" (click)="deleteFacility(item)">
+            <button
+              type="button"
+              class="btn-danger"
+              dnActionButton="delete"
+              (click)="deleteFacility(item)"
+            >
               {{ ts.t('common.delete') }}
             </button>
           </footer>

@@ -93,7 +93,7 @@
   --ui-card-padding: 1.5rem;
   --ui-table-cell-y: 0.75rem;
   --ui-table-cell-x: 0.95rem;
-  --app-main-padding: 1.5rem 1.75rem 3.25rem 1rem;
+  --app-main-padding: 1rem 1.75rem 3.25rem 1rem;
   --app-content-max-width: 1320px;
   /* LARGEUR UNIQUE des pages du router-outlet (décision produit juillet
      2026) : toutes les pages partagent la même largeur maximale.
@@ -133,6 +133,27 @@
   --intent-danger-hover: var(--color-danger-dark);
   --intent-success: var(--color-success);
   --intent-warning: var(--color-warning);
+  --action-new-bg: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
+  --action-new-text: #ffffff;
+  --action-new-shadow: rgba(22, 96, 63, 0.16);
+  --action-import-bg: #eef6ff;
+  --action-import-text: #135c96;
+  --action-export-bg: #f0fdf4;
+  --action-export-text: #166534;
+  --action-save-bg: var(--color-primary);
+  --action-save-text: #ffffff;
+  --action-edit-bg: #fff7ed;
+  --action-edit-text: #9a3412;
+  --action-delete-bg: var(--color-danger);
+  --action-delete-text: #ffffff;
+  --action-validate-bg: var(--color-success);
+  --action-validate-text: #ffffff;
+  --action-cancel-bg: #f8fafc;
+  --action-cancel-text: #475569;
+  --action-filter-bg: #f5f3ff;
+  --action-filter-text: #5b21b6;
+  --action-load-bg: #eff6ff;
+  --action-load-text: #1d4ed8;
   --surface: var(--color-surface);
   --surface-muted: var(--color-surface-alt);
   --surface-strong: var(--color-surface-strong);
@@ -218,7 +239,7 @@ html[data-density='comfortable'] {
   --ui-card-padding: 1.45rem;
   --ui-table-cell-y: 0.78rem;
   --ui-table-cell-x: 1rem;
-  --app-main-padding: 1.45rem 1.65rem 3.2rem 1.2rem;
+  --app-main-padding: 1rem 1.65rem 3.2rem 1.2rem;
 }
 
 html[data-density='compact'] {
@@ -761,10 +782,12 @@ main.app-main--login {
     width: 100%;
   }
 
-  a {
+  a,
+  .nav-link-disabled {
     display: flex;
     align-items: center;
     gap: 0.65rem;
+    width: 100%;
     padding: 0.62rem 0.75rem;
     margin-bottom: 0.2rem;
     color: var(--color-nav-text-muted, rgba(255, 255, 255, 0.74));
@@ -777,7 +800,9 @@ main.app-main--login {
       background 0.14s,
       color 0.14s,
       transform 0.14s;
+  }
 
+  a {
     &:hover {
       background: rgba(255, 255, 255, 0.12);
       color: var(--color-nav-text, #fff);
@@ -802,6 +827,15 @@ main.app-main--login {
         background: #f59e0b;
       }
     }
+  }
+
+  .nav-link-disabled {
+    border: 0;
+    background: transparent;
+    font-family: inherit;
+    text-align: left;
+    cursor: not-allowed;
+    opacity: 0.42;
   }
 }
 
@@ -904,7 +938,8 @@ main.app-main--login {
   opacity: 0.35;
   transition: opacity 0.2s ease 0.04s;
 
-  a {
+  a,
+  .nav-link-disabled {
     padding-left: 0.85rem;
   }
 }
@@ -1129,8 +1164,8 @@ button,
    Couleurs identiques pour tous les rôles (US-UX-03).
    ============================================= */
 .btn--primary {
-  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-accent) 100%);
-  color: var(--on-brand);
+  background: var(--action-new-bg);
+  color: var(--action-new-text);
   box-shadow: 0 12px 28px rgba(22, 96, 63, 0.18);
   &:hover:not(:disabled) {
     background: linear-gradient(135deg, var(--color-accent-dark) 0%, var(--color-accent) 100%);
@@ -1182,6 +1217,81 @@ button,
 }
 .btn--block {
   width: 100%;
+}
+
+.btn-action--new,
+.btn-action--import,
+.btn-action--export,
+.btn-action--save,
+.btn-action--edit,
+.btn-action--delete,
+.btn-action--validate,
+.btn-action--cancel,
+.btn-action--filter,
+.btn-action--load {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid transparent;
+  text-decoration: none;
+}
+
+.btn-action--new {
+  background: var(--action-new-bg) !important;
+  color: var(--action-new-text) !important;
+  box-shadow: 0 10px 24px var(--action-new-shadow);
+}
+
+.btn-action--import {
+  background: var(--action-import-bg) !important;
+  color: var(--action-import-text) !important;
+}
+.btn-action--export {
+  background: var(--action-export-bg) !important;
+  color: var(--action-export-text) !important;
+}
+.btn-action--save {
+  background: var(--action-save-bg) !important;
+  color: var(--action-save-text) !important;
+}
+.btn-action--edit {
+  background: var(--action-edit-bg) !important;
+  color: var(--action-edit-text) !important;
+}
+.btn-action--delete {
+  background: var(--action-delete-bg) !important;
+  color: var(--action-delete-text) !important;
+}
+.btn-action--validate {
+  background: var(--action-validate-bg) !important;
+  color: var(--action-validate-text) !important;
+}
+.btn-action--cancel {
+  background: var(--action-cancel-bg) !important;
+  color: var(--action-cancel-text) !important;
+}
+.btn-action--filter {
+  background: var(--action-filter-bg) !important;
+  color: var(--action-filter-text) !important;
+}
+.btn-action--load {
+  background: var(--action-load-bg) !important;
+  color: var(--action-load-text) !important;
+}
+
+.btn-action__icon {
+  display: inline-grid;
+  width: 1.25rem;
+  height: 1.25rem;
+  place-items: center;
+  border-radius: 999px;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.btn-action--new .btn-action__icon {
+  background: color-mix(in srgb, var(--action-new-text) 18%, transparent);
 }
 
 .btn-primary,
@@ -1580,13 +1690,13 @@ form button[type='submit'],
 /* ---------- UX/UI role layer ---------- */
 .app-shell--parent main.app-main--chrome,
 .app-shell--teacher main.app-main--chrome {
-  --app-main-padding: 1rem 1rem calc(var(--mobile-bottom-nav-height) + 1.6rem) 1rem;
+  --app-main-padding: 0.75rem 1rem calc(var(--mobile-bottom-nav-height) + 1.6rem) 1rem;
 }
 
 .app-shell--ministry main.app-main--chrome,
 .app-shell--territory main.app-main--chrome,
 .app-shell--platform main.app-main--chrome {
-  --app-main-padding: 1.15rem 1.35rem 2.6rem 1rem;
+  --app-main-padding: 0.85rem 1.35rem 2.6rem 1rem;
 }
 
 main[data-role-ui='parent'],
@@ -3425,7 +3535,9 @@ html.dark .ed-resp-type {
 
 .ed-chip {
   font-size: 0.75rem;
-  color: var(--color-text-light);
+  /* Coordonnées de contact (téléphone/email des responsables) : gris
+     soutenu — le gris « muted » les rendait illisibles sur carte blanche. */
+  color: color-mix(in srgb, var(--color-text) 78%, var(--color-text-light));
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 20px;
@@ -6175,7 +6287,7 @@ $niveau-colors: (
   }
 
   main {
-    padding: 1.25rem 1rem 3rem;
+    padding: 0.95rem 1rem 3rem;
   }
   main.app-main--chrome {
     padding-left: calc(var(--nav-width) + 1rem);
@@ -6221,7 +6333,7 @@ $niveau-colors: (
   }
 
   main {
-    padding: calc(3.75rem + env(safe-area-inset-top)) 1rem calc(7rem + env(safe-area-inset-bottom));
+    padding: calc(3.35rem + env(safe-area-inset-top)) 1rem calc(7rem + env(safe-area-inset-bottom));
     max-width: 100%;
   }
 
@@ -14140,6 +14252,10 @@ html[dir='rtl'] {
    jaune, avec le vert seulement en rappel discret.
    ============================================================ */
 .app-body--ladoniso-school {
+  --action-new-bg: linear-gradient(135deg, #ffd600 0%, #f0ad00 100%);
+  --action-new-text: #111111;
+  --action-new-shadow: rgba(255, 214, 0, 0.24);
+
   .app-route-frame--authenticated .premium-page-header.premium-page-header {
     border-color: rgba(255, 214, 0, 0.3);
     background:

@@ -6,6 +6,7 @@ import { finalize } from 'rxjs';
 import { MfaApiService } from '../../core/services/mfa-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /**
  * Page d'enrôlement MFA — SEC-08.
@@ -16,7 +17,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-securite-mfa',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './securite-mfa.component.html',
   styleUrls: ['./securite-mfa.component.scss'],
 })

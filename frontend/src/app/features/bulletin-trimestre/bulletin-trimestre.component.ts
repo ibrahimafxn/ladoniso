@@ -19,6 +19,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { enteteOfficiellePourEcole } from '../../shared/utils/entete-officielle';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /**
  * Bulletin trimestriel — système éducatif ivoirien (notes /20, trimestres T1/T2/T3).
@@ -27,7 +28,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-bulletin-trimestre',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe],
+  imports: [CommonModule, FormsModule, DecimalPipe, ActionButtonDirective],
   templateUrl: './bulletin-trimestre.component.html',
   styleUrls: ['./bulletin-trimestre.component.scss'],
 })

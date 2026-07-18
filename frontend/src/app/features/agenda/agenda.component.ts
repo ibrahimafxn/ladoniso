@@ -17,6 +17,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 type SmartSnippet = {
   label: string;
@@ -35,7 +36,7 @@ type AgendaTemplate = {
 @Component({
   selector: 'app-agenda',
   standalone: true,
-  imports: [CommonModule, PaginationComponent],
+  imports: [CommonModule, PaginationComponent, ActionButtonDirective],
   templateUrl: './agenda.component.html',
   styleUrls: ['./agenda.component.scss'],
 })

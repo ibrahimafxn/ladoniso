@@ -1465,4 +1465,64 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     });
   });
 
+
+  /**
+   * ENDPOINTS DE COLLECTION (sans `:id`) — angle mort structurel.
+   *
+   * Ces routes n'ont aucun paramètre : le TenantGuard n'a rien à comparer et la
+   * seule barrière est le filtre `ecoleId` appliqué par le service. Un filtre
+   * oublié y ferait fuiter TOUTES les écoles d'un coup — plus grave qu'une fuite
+   * par identifiant. Aucune analyse statique ne peut le prouver : on vérifie
+   * donc le CONTENU réel des réponses.
+   */
+  describe('SEC — collections : aucune donnée de l\'école B ne fuit', () => {
+    const staffA = () =>
+      tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+
+    // Marqueurs seedés côté école B.
+    const MARQUEURS_B = ['TRAORE', 'CP1-B', 'École B'];
+
+    const collections: string[] = [
+      '/api/v1/eleves',
+      '/api/v1/sections',
+      '/api/v1/agenda',
+      '/api/v1/messages',
+      '/api/v1/galerie',
+      '/api/v1/animations',
+      '/api/v1/notifications',
+      '/api/v1/teacher-profile',
+      '/api/v1/parents',
+      '/api/v1/users',
+      '/api/v1/cantine',
+    ];
+
+    it.each(collections)(
+      'DIRECTEUR(A) : %s ne contient aucune donnée de l\'école B',
+      async (url) => {
+        const res = await request(app.getHttpServer())
+          .get(url)
+          .set('Authorization', `Bearer ${staffA()}`);
+
+        // Une collection interdite peut répondre 4xx : acceptable.
+        if (res.status >= 400) return;
+
+        const corps = JSON.stringify(res.body);
+        for (const marqueur of MARQUEURS_B) {
+          expect(corps).not.toContain(marqueur);
+        }
+        expect(corps).not.toContain(ecoleB.toHexString());
+        expect(corps).not.toContain(eleveB.toHexString());
+      },
+    );
+
+    it('DIRECTEUR(A) voit bien SES propres élèves (non-régression du filtre)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/eleves')
+        .set('Authorization', `Bearer ${staffA()}`)
+        .expect(200);
+      // Le filtre ne doit pas être « tout refuser » : l'élève A est présent.
+      expect(JSON.stringify(res.body)).toContain('KOUAME');
+    });
+  });
+
 });

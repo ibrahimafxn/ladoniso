@@ -19,6 +19,7 @@ import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 import { TranslationService } from '../../core/services/translation.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { PwaBrandingService } from '../../core/services/pwa-branding.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 const TYPES: TypeEtablissement[] = [
   'prescolaire',
@@ -68,7 +69,7 @@ type MenaRequirement =
 @Component({
   selector: 'app-parametres-ecole',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './parametres-ecole.component.html',
   styleUrls: ['./parametres-ecole.component.scss'],
 })

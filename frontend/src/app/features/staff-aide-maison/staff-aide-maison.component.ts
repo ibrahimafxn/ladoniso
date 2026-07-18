@@ -16,6 +16,7 @@ import {
 } from '../../core/services/aide-maison-api.service';
 import { Eleve, ElevesApiService } from '../../core/services/eleves-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 type StaffAideTab = 'assistant' | 'diagnostics' | 'recommandations' | 'guides' | 'impact';
 
@@ -34,7 +35,7 @@ const EMPTY_GUIDE: GuidePedagogiquePayload = {
 @Component({
   selector: 'app-staff-aide-maison',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './staff-aide-maison.component.html',
   styleUrls: ['./staff-aide-maison.component.scss'],
 })

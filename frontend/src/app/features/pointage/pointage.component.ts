@@ -10,11 +10,12 @@ import {
 } from '../../core/services/pointage-api.service';
 import { exportCsv } from '../../shared/utils/export-csv';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 @Component({
   selector: 'app-pointage',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './pointage.component.html',
   styleUrl: './pointage.component.scss',
 })

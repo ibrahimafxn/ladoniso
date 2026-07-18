@@ -13,7 +13,7 @@
   <div class="page-header premium-page-header" data-page-icon="🗓️">
     <h1>{{ ts.t('emploiDuTemps.title') }}</h1>
     @if (isEditor() && selectedSection()) {
-      <button class="btn-primary" (click)="openForm()">
+      <button class="btn-primary" dnActionButton="new" (click)="openForm()">
         {{ ts.t('emploiDuTemps.creneauLabel') }}
       </button>
     }
@@ -302,7 +302,12 @@
         </div>
       </div>
       <div class="form-actions">
-        <button class="btn-primary" (click)="saveCreneau()" [disabled]="saving()">
+        <button
+          class="btn-primary"
+          [dnActionButton]="editingId() ? 'save' : 'new'"
+          (click)="saveCreneau()"
+          [disabled]="saving()"
+        >
           {{
             saving()
               ? ts.t('emploiDuTemps.enregistrement')
@@ -311,7 +316,7 @@
                 : ts.t('emploiDuTemps.ajouter')
           }}
         </button>
-        <button class="btn-secondary" (click)="showForm.set(false)">
+        <button class="btn-secondary" dnActionButton="cancel" (click)="showForm.set(false)">
           {{ ts.t('common.cancel') }}
         </button>
       </div>
@@ -370,11 +375,11 @@
                 }
                 @if (isEditor()) {
                   <div class="edt-day-card-actions">
-                    <button class="btn-sm" (click)="startEdit(c)">
+                    <button class="btn-sm" dnActionButton="edit" (click)="startEdit(c)">
                       ✏️ {{ ts.t('common.edit') }}
                     </button>
                     @if (!isExceptionnel(c)) {
-                      <button class="btn-sm" (click)="toggleAnnulation(c)">
+                      <button class="btn-sm" dnActionButton="cancel" (click)="toggleAnnulation(c)">
                         {{
                           isAnnule(c)
                             ? '↺ ' + ts.t('emploiDuTemps.retablir')
@@ -382,7 +387,7 @@
                         }}
                       </button>
                     }
-                    <button class="btn-sm btn-danger" (click)="deleteCreneau(c)">
+                    <button class="btn-sm btn-danger" dnActionButton="delete" (click)="deleteCreneau(c)">
                       × {{ ts.t('common.delete') }}
                     </button>
                   </div>
@@ -394,8 +399,8 @@
       }
 
       @if (isEditor()) {
-        <button class="edt-day-add" (click)="openForm(mobileDayIndex())">
-          + {{ ts.t('emploiDuTemps.creneauLabel') }}
+        <button class="edt-day-add" dnActionButton="new" (click)="openForm(mobileDayIndex())">
+          {{ ts.t('emploiDuTemps.creneauLabel') }}
         </button>
       }
     </div>
@@ -416,6 +421,7 @@
                   @if (isEditor()) {
                     <button
                       class="btn-sm edt-add-btn"
+                      dnActionButton="new"
                       (click)="openForm(i)"
                       [title]="ts.t('common.add')"
                     >
@@ -475,6 +481,7 @@
                               <div class="edt-block-actions">
                                 <button
                                   class="btn-sm"
+                                  dnActionButton="edit"
                                   (click)="startEdit(c)"
                                   [title]="ts.t('common.edit')"
                                 >
@@ -483,6 +490,7 @@
                                 @if (!isExceptionnel(c)) {
                                   <button
                                     class="btn-sm"
+                                    dnActionButton="cancel"
                                     (click)="toggleAnnulation(c)"
                                     [title]="
                                       isAnnule(c)
@@ -495,6 +503,7 @@
                                 }
                                 <button
                                   class="btn-sm btn-danger"
+                                  dnActionButton="delete"
                                   (click)="deleteCreneau(c)"
                                   [title]="ts.t('common.delete')"
                                 >

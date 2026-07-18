@@ -19,6 +19,7 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 interface FileItem {
   file: File;
@@ -106,7 +107,7 @@ const CYCLE_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-galerie',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonDirective],
   templateUrl: './galerie.component.html',
   styleUrls: ['./galerie.component.scss'],
 })

@@ -589,7 +589,9 @@
   border: 1px solid var(--ed-slate-200);
   padding: 0.4rem 0.75rem;
   border-radius: 20px;
-  color: var(--ed-slate-700);
+  // --ed-slate-600 : token DÉFINI dans :host (l'ancien --ed-slate-700
+  // n'existait pas → couleur au petit bonheur de l'héritage, illisible).
+  color: var(--ed-slate-600);
 }
 
 // ── Parent picker ─────────────────────────────────────────────────────────────
@@ -630,7 +632,8 @@
 }
 .parent-email {
   font-size: 0.75rem;
-  color: var(--ed-slate-400);
+  // Donnée de contact essentielle : gris soutenu, pas le gris « muted ».
+  color: var(--ed-slate-600);
 }
 
 // ── Photo personne ────────────────────────────────────────────────────────────

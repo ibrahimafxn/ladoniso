@@ -72,6 +72,24 @@
         </section>
       }
 
+      @if (parentsMatches().length > 0) {
+        <section class="recherche-group">
+          <h2 class="recherche-group-title">
+            <span>👪</span> {{ ts.t('roles.parent') }} ({{ parentsMatches().length }})
+          </h2>
+          <ul class="recherche-results">
+            @for (p of parentsMatches(); track p._id) {
+              <li class="recherche-item">
+                <a [routerLink]="['/utilisateurs']">
+                  <span class="recherche-item-main">{{ p.prenom }} {{ p.nom }}</span>
+                  <span class="recherche-item-sub">{{ p.email }}</span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       @if (totalResults() === 0) {
         <p class="empty">{{ ts.t('recherche.aucunResultat') }} "{{ query() }}".</p>
       }

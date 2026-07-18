@@ -19,6 +19,7 @@ import { SchoolsApiService, type TypeEtablissement } from '../../core/services/s
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
   prescolaire: ['maternelle'],
@@ -33,7 +34,7 @@ const CYCLES_PAR_TYPE: Record<TypeEtablissement, CycleScolaire[]> = {
 @Component({
   selector: 'app-referentiel',
   standalone: true,
-  imports: [CommonModule, PaginationComponent],
+  imports: [CommonModule, PaginationComponent, ActionButtonDirective],
   templateUrl: './referentiel.component.html',
   styleUrls: ['./referentiel.component.scss'],
 })

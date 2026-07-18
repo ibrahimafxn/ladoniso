@@ -7,6 +7,8 @@ import {
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
+import { TokenBlocklistService } from '../auth/token-blocklist.service';
+import { verifyWsAccessToken } from '../auth/ws-token.util';
 
 const DEFAULT_ALLOWED_ORIGINS = 'http://localhost:4200';
 const NATIVE_APP_ORIGINS = [
@@ -42,22 +44,26 @@ export class MessagesGateway
   constructor(
     private jwtService: JwtService,
     private config: ConfigService,
+    private blocklist: TokenBlocklistService,
   ) {}
 
   async handleConnection(client: Socket): Promise<void> {
-    try {
-      const token = (client.handshake.auth as Record<string, string>)?.token;
-      if (!token) {
-        client.disconnect();
-        return;
-      }
-      const payload = this.jwtService.verify<{ sub: string }>(token, {
-        secret: this.config.getOrThrow<string>('JWT_SECRET'),
-      });
-      await client.join(`user:${payload.sub}`);
-    } catch {
+    // Le temps réel n'a PAS de guard HTTP : on applique ici exactement les
+    // mêmes règles que JwtStrategy (jeton d'accès uniquement + blocklist),
+    // sans quoi un refresh token ou un jeton révoqué ouvrirait le flux.
+    const payload = await verifyWsAccessToken(
+      this.jwtService,
+      this.config.getOrThrow<string>('JWT_SECRET'),
+      this.blocklist,
+      (client.handshake.auth as Record<string, string>)?.token,
+    );
+
+    if (!payload) {
       client.disconnect();
+      return;
     }
+
+    await client.join(`user:${payload.sub}`);
   }
 
   handleDisconnect(_client: Socket): void {

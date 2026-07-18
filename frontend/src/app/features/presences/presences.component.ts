@@ -21,6 +21,7 @@ import {
   SectionAccordionComponent,
   SectionAccordionGroup,
 } from '../../shared/section-accordion/section-accordion.component';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 interface PresenceSectionGroup {
   id: string;
@@ -33,7 +34,7 @@ interface PresenceSectionGroup {
 @Component({
   selector: 'app-presences',
   standalone: true,
-  imports: [CommonModule, RouterLink, SectionAccordionComponent],
+  imports: [CommonModule, RouterLink, SectionAccordionComponent, ActionButtonDirective],
   templateUrl: './presences.component.html',
   styleUrls: ['./presences.component.scss'],
 })

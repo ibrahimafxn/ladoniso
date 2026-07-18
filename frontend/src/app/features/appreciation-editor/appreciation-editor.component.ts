@@ -17,6 +17,7 @@ import {
 } from '../../core/services/appreciations-api.service';
 import { AideMaisonApiService } from '../../core/services/aide-maison-api.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 type AiTone = 'bienveillant' | 'factuel' | 'encourageant';
 
@@ -46,7 +47,7 @@ const TONE_QUESTIONS: Record<AiTone, string> = {
 @Component({
   selector: 'app-appreciation-editor',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, ActionButtonDirective],
   templateUrl: './appreciation-editor.component.html',
   styleUrls: ['./appreciation-editor.component.scss'],
 })

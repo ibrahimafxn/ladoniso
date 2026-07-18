@@ -8,9 +8,10 @@ import {
   OnInit,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { Capacitor } from '@capacitor/core';
 import { AuthService } from './core/auth/auth.service';
 import { NavComponent } from './shared/nav/nav.component';
 import { ConfirmModalComponent } from './shared/confirm-modal/confirm-modal.component';
@@ -35,7 +36,7 @@ import { AppBadgeService } from './core/services/app-badge.service';
   selector: 'app-root',
   standalone: true,
   imports: [
-    CommonModule,
+    NgClass,
     RouterOutlet,
     NavComponent,
     ConfirmModalComponent,
@@ -87,8 +88,16 @@ export class App implements OnInit {
 
   constructor() {
     effect(() => {
-      const schoolId = this.auth.currentUser()?.ecoleId ?? '';
+      const user = this.auth.currentUser();
+      const schoolId = user?.ecoleId ?? '';
       if (!schoolId || schoolId === this.manifestSchoolId) return;
+      const optimisticBranding = this.pwaBranding.brandingFromSchoolContext(
+        schoolId,
+        user?.ecoleSlug,
+      );
+      if (optimisticBranding) {
+        this.pwaBranding.applySchoolBranding(schoolId, optimisticBranding);
+      }
       this.manifestSchoolId = schoolId;
       this.schoolsApi.getPublicLoginBranding(schoolId).subscribe({
         next: (branding) => this.pwaBranding.applySchoolBranding(schoolId, branding),
@@ -119,9 +128,18 @@ export class App implements OnInit {
   }
 
   private redirectInstalledAppToSchoolLogin(url: string): void {
-    if (this.auth.isAuthenticated() || !this.pwaBranding.isStandaloneApp()) return;
+    const isInstalledApp = this.pwaBranding.isStandaloneApp() || Capacitor.isNativePlatform();
+    if (this.auth.isAuthenticated() || !isInstalledApp) return;
     const path = url.split('?')[0].split('#')[0];
-    if (path !== '/' && path !== '/login') return;
+    if (!['/', '/login', '/login/ministere'].includes(path)) return;
+    const nativeSchoolSlug = environment.nativeSchoolSlug?.trim();
+    if (Capacitor.isNativePlatform() && nativeSchoolSlug) {
+      void this.router.navigate(['/login', nativeSchoolSlug], {
+        queryParams: { audience: 'family' },
+        replaceUrl: true,
+      });
+      return;
+    }
     const schoolId = this.pwaBranding.preferredSchoolId();
     if (!schoolId) return;
     void this.router.navigate(['/login/ecole', schoolId], {

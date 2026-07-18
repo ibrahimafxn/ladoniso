@@ -4,7 +4,7 @@ const androidLocal = process.env['DONISO_ANDROID_LOCAL'] === 'true';
 
 const config: CapacitorConfig = {
   appId: 'ci.doniso.app',
-  appName: 'Doniso',
+  appName: 'Ladonisô',
   webDir: 'dist/frontend/browser',
   server: {
     androidScheme: 'https',

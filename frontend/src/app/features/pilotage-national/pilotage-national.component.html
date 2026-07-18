@@ -48,12 +48,19 @@
           />
         </label>
 
-        <button class="btn btn--ghost" type="button" (click)="charger()" [disabled]="loading()">
+        <button
+          class="btn btn--ghost"
+          type="button"
+          dnActionButton="load"
+          (click)="charger()"
+          [disabled]="loading()"
+        >
           <span aria-hidden="true">↻</span> {{ loading() ? 'Maj…' : 'Actualiser' }}
         </button>
         <button
           class="btn btn--ghost"
           type="button"
+          dnActionButton="export"
           (click)="exporterCsv()"
           [title]="ts.t('pilotageNational.exportExcelCsv')"
         >
@@ -62,6 +69,7 @@
         <button
           class="btn btn--solid"
           type="button"
+          dnActionButton="export"
           (click)="exporterPdf()"
           [title]="ts.t('pilotageNational.exportPdfImpression')"
         >
@@ -123,12 +131,13 @@
       <button
         type="button"
         class="btn-ghost"
+        dnActionButton="export"
         [disabled]="exportEnCours()"
         (click)="exporterBilan()"
       >
         {{ exportEnCours() ? 'Export…' : '⬇️ Excel' }}
       </button>
-      <button type="button" class="btn-print" (click)="imprimerBilan()">
+      <button type="button" class="btn-print" dnActionButton="export" (click)="imprimerBilan()">
         🖨️ {{ ts.t('pilotageNational.imprimerPdf') }}
       </button>
     </div>
@@ -521,6 +530,7 @@
                         <button
                           type="button"
                           class="btn btn--mini"
+                          data-button-action-ignore
                           (click)="explorerRegion(item.region)"
                         >
                           {{ ts.t('pilotageNational.explorer') }}

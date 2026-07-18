@@ -1,10 +1,16 @@
 /* Notifications — overrides natifs */
 .notif-markall {
   margin-top: 0.35rem;
-  background: none;
-  border: 0;
-  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.5rem;
+  border: 1px solid rgba(22, 96, 63, 0.16);
+  border-radius: 999px;
+  padding: 0.55rem 1rem;
+  background: rgba(255, 255, 255, 0.88);
   color: var(--ios-blue);
+  text-align: center;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
@@ -16,6 +22,14 @@
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+  }
+}
+
+@media (max-width: 768px) {
+  .notif-markall {
+    width: 100%;
+    max-width: 18rem;
+    justify-self: center;
   }
 }
 
