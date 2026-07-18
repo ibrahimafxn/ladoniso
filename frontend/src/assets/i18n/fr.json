@@ -380,6 +380,8 @@
     "lesParents": "Les parents",
     "domaineGeneral": "Général",
     "erreurChargement": "Impossible de charger les données du bulletin.",
+    "erreurExportPdf": "Impossible de générer le PDF. Réessayez.",
+    "erreurImpression": "La fenêtre d'impression a été bloquée. Autorisez les fenêtres pop-up puis réessayez.",
     "mentions": {
       "nonEvalue": "Non évalué",
       "excellent": "Excellent",
@@ -760,7 +762,7 @@
   },
   "utilisateurs": {
     "title": "Utilisateurs",
-    "nouveauCompte": "+ Nouveau compte",
+    "nouveauCompte": "Nouveau compte",
     "annuler": "Annuler",
     "nouveauCompteStaff": "Nouveau compte staff",
     "prenom": "Prénom",

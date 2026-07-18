@@ -157,12 +157,44 @@ export class ExportService {
     });
   }
 
+  /** ['2025-S1','2025-S2','2026-S1'] pour « 2025-2026 » ; null si autre format. */
+  private trimestresAnnee(periode?: string): string[] | null {
+    const m = periode ? /^(\d{4})-(\d{4})$/.exec(periode) : null;
+    return m ? [`${m[1]}-S1`, `${m[1]}-S2`, `${m[2]}-S1`] : null;
+  }
+
+  /**
+   * Agrège une année scolaire : dernier niveau saisi par compétence
+   * (même règle que `acquisAnnee()` côté frontend), re-trié domaine/compétence.
+   */
+  private dernierNiveauParCompetence<
+    T extends { competence: string; periode: string; domaine?: string | null },
+  >(list: T[], trimestres: string[]): T[] {
+    const rang = new Map(trimestres.map((p, i) => [p, i]));
+    const parCompetence = new Map<string, T>();
+    for (const a of list) {
+      const prev = parCompetence.get(a.competence);
+      if (
+        !prev ||
+        (rang.get(a.periode) ?? -1) >= (rang.get(prev.periode) ?? -1)
+      ) {
+        parCompetence.set(a.competence, a);
+      }
+    }
+    return [...parCompetence.values()].sort(
+      (a, b) =>
+        (a.domaine ?? '').localeCompare(b.domaine ?? '') ||
+        a.competence.localeCompare(b.competence),
+    );
+  }
+
   async exportAcquisPdf(
     eleveId: string,
     user: ScopedCaller,
     ecoleId?: string,
     periode?: string,
     appreciation?: string,
+    periodeLabel?: string,
   ): Promise<Buffer> {
     await this.eleveAccess.assertCanAccessEleve(eleveId, user, ecoleId);
 
@@ -172,12 +204,20 @@ export class ExportService {
     const query: Record<string, unknown> = {
       eleveId: new Types.ObjectId(eleveId),
     };
-    if (periode) query.periode = periode;
-    const acquisList = await this.acquisModel
+    // Les acquis sont stockés par trimestre (« 2025-S1 ») : une année
+    // scolaire (« 2025-2026 ») est développée en ses trois trimestres, sans
+    // quoi le filtre littéral ne matcherait rien et le PDF sortirait vide.
+    const trimestres = this.trimestresAnnee(periode);
+    if (trimestres) query.periode = { $in: trimestres };
+    else if (periode) query.periode = periode;
+    let acquisList = await this.acquisModel
       .find(query)
       .sort({ domaine: 1, competence: 1 })
       .lean()
       .exec();
+    if (trimestres) {
+      acquisList = this.dernierNiveauParCompetence(acquisList, trimestres);
+    }
 
     // Regrouper par domaine
     const parDomaine = new Map<string, typeof acquisList>();
@@ -229,7 +269,11 @@ export class ExportService {
       doc.text(
         `Né(e) le : ${new Date(eleve.dateNaissance).toLocaleDateString('fr-FR')}`,
       );
-      if (periode) doc.text(`Période : ${periode}`);
+      if (periode) {
+        doc.text(
+          `Période : ${periodeLabel ?? (trimestres ? `Année scolaire ${periode}` : periode)}`,
+        );
+      }
       doc.moveDown();
 
       // ── Synthèse ──
@@ -248,42 +292,69 @@ export class ExportService {
       doc.moveTo(50, doc.y).lineTo(545, doc.y).stroke();
       doc.moveDown(0.5);
 
-      for (const [domaine, items] of parDomaine) {
-        // Éviter les coupures de page au milieu d'un domaine
-        if (doc.y > 680) doc.addPage();
+      const colW = [380, 115];
+      const startX = 50;
+      const bottomY = 770;
 
-        doc.fontSize(12).font('Helvetica-Bold').text(domaine);
+      // Hauteurs réelles d'un item (la compétence peut passer sur plusieurs
+      // lignes ; un pas fixe ferait chevaucher les lignes) — mesurées AVANT
+      // écriture pour décider du saut de page sans orpheliner le commentaire.
+      const mesureItem = (item: (typeof acquisList)[number]) => {
+        const label = NIVEAU_LABELS[item.niveau] ?? item.niveau;
+        doc.fontSize(10).font('Helvetica');
+        const compH = doc.heightOfString(item.competence, {
+          width: colW[0] - 10,
+        });
+        doc.font('Helvetica-Bold');
+        const labelH = doc.heightOfString(label, { width: colW[1] });
+        const rowH = Math.max(compH, labelH, 12) + 6;
+        let comH = 0;
+        if (item.commentaire) {
+          doc.fontSize(9).font('Helvetica-Oblique');
+          // « » » et non « ↳ » : Helvetica (WinAnsi) n'a pas ce glyphe.
+          comH = doc.heightOfString(`» ${item.commentaire}`, { width: 455 }) + 4;
+        }
+        return { label, rowH, comH, total: rowH + comH };
+      };
+
+      for (const [domaine, items] of parDomaine) {
+        // Garder le titre de domaine avec son premier item : s'ils ne
+        // tiennent pas ensemble avant la marge basse, tout part page suivante.
+        const premierH = items.length > 0 ? mesureItem(items[0]).total : 0;
+        if (doc.y + 20 + premierH > bottomY) doc.addPage();
+
+        doc.fontSize(12).font('Helvetica-Bold').text(domaine, startX, doc.y);
         doc.moveDown(0.3);
 
-        const colW = [380, 120];
-        const startX = 50;
         let y = doc.y;
 
         for (const item of items) {
-          const label = NIVEAU_LABELS[item.niveau] ?? item.niveau;
-          if (y > 730) {
+          const { label, rowH, comH, total } = mesureItem(item);
+          if (y + total > bottomY) {
             doc.addPage();
             y = doc.y;
           }
           doc.fontSize(10).font('Helvetica').text(item.competence, startX, y, {
-            width: colW[0],
-            ellipsis: true,
+            width: colW[0] - 10,
           });
           doc
             .fontSize(10)
             .font('Helvetica-Bold')
             .text(label, startX + colW[0], y, { width: colW[1] });
-          y += 18;
+          y += rowH;
           if (item.commentaire) {
             doc
               .fontSize(9)
               .font('Helvetica-Oblique')
               .fillColor('gray')
-              .text(`  ↳ ${item.commentaire}`, startX + 10, y, { width: 460 });
+              .text(`» ${item.commentaire}`, startX + 12, y, { width: 455 });
             doc.fillColor('black');
-            y += 14;
+            y += comH;
           }
         }
+        // Les écritures positionnées déplacent le curseur : le ramener en
+        // marge gauche pour que le domaine suivant reparte aligné.
+        doc.x = startX;
         doc.y = y;
         doc.moveDown(0.8);
       }
@@ -315,7 +386,11 @@ export class ExportService {
       }
 
       // ── Signatures ──
+      doc.x = startX;
       doc.moveDown(2);
+      // Cadres + pied de page = ~85 pt : passer à la page suivante si le
+      // bloc ne tient plus, plutôt que de déborder sous la marge basse.
+      if (doc.y + 85 > bottomY) doc.addPage();
       const sigY = doc.y;
       doc.fontSize(10).font('Helvetica').fillColor('#000');
       doc.rect(55, sigY, 200, 50).stroke();
@@ -333,13 +408,15 @@ export class ExportService {
         });
 
       // ── Pied de page ──
-      doc.moveDown(4);
       doc
         .fontSize(8)
         .fillColor('gray')
-        .text('Document généré par LadoniSô ENT. Usage pédagogique interne.', {
-          align: 'center',
-        });
+        .text(
+          'Document généré par LadoniSô ENT. Usage pédagogique interne.',
+          startX,
+          sigY + 68,
+          { width: 495, align: 'center' },
+        );
 
       doc.end();
     });

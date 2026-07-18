@@ -55,6 +55,7 @@ export class ExportController {
     @Param('id') id: string,
     @Query('periode') periode: string | undefined,
     @Query('appreciation') appreciation: string | undefined,
+    @Query('periodeLabel') periodeLabel: string | undefined,
     @Request() req: AuthRequest,
     @Res() res: Response,
   ) {
@@ -64,6 +65,7 @@ export class ExportController {
       req.user.ecoleId,
       periode,
       appreciation,
+      periodeLabel,
     );
     const suffix = periode ? `-${periode}` : '';
     res.set({

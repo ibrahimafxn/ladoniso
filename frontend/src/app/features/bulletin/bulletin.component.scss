@@ -1,23 +1,35 @@
 :host {
-  /* Palette alignée sur le thème de l'école (tokens globaux) —
-     les accents différenciants (violet/rose/bleu/indigo) sont conservés. */
+  /* Accents alignés sur le thème de l'école (teal = couleur primaire) —
+     mais le bulletin est un document « papier » (fond blanc forcé) : les
+     gris de texte et fonds clairs sont FIXES. Les mapper sur les tokens du
+     thème rendrait le texte illisible en thème sombre/contraste ou avec un
+     thème d'école à texte clair. */
   --bl-teal: var(--color-primary);
   --bl-teal-d: var(--color-primary-dark);
-  --bl-teal-bg: var(--color-primary-light);
+  --bl-teal-bg: color-mix(in srgb, var(--color-primary) 10%, #fff);
   --bl-indigo: #4f46e5;
   --bl-green: var(--color-success);
   --bl-amber: var(--color-warning);
   --bl-red: var(--color-danger);
   --bl-blue: #2563eb;
-  --bl-slate-50: var(--color-surface-alt);
-  --bl-slate-100: var(--color-bg);
-  --bl-slate-200: var(--color-border);
-  --bl-slate-400: var(--color-text-light);
-  --bl-slate-500: color-mix(in srgb, var(--color-text) 60%, var(--color-text-light));
-  --bl-slate-600: color-mix(in srgb, var(--color-text) 72%, var(--color-text-light));
-  --bl-slate-900: var(--color-text);
+  --bl-slate-50: #f8fafc;
+  --bl-slate-100: #f1f5f9;
+  --bl-slate-200: #e2e8f0;
+  --bl-slate-400: #94a3b8;
+  --bl-slate-500: #64748b;
+  --bl-slate-600: #475569;
+  --bl-slate-900: #1e293b;
   --bl-radius: 10px;
   --bl-shadow: 0 1px 4px rgba(15, 23, 42, 0.06), 0 4px 20px rgba(15, 23, 42, 0.1);
+}
+
+/* Mode contraste : la charte y force primary/primary-dark clairs (jaune /
+   blanc), illisibles sur le document papier blanc — accents sombres fixes. */
+:host-context(html.contrast),
+:host-context(html[data-theme='contrast']) {
+  --bl-teal: #0f766e;
+  --bl-teal-d: #134e4a;
+  --bl-teal-bg: #f0fdfa;
 }
 
 /* ── Toolbar natif / feuille / modal (no-print) ─────────────────────────── */
@@ -88,7 +100,9 @@
 .bulletin-page {
   background: #fff;
   max-width: 780px;
-  margin: 0.75rem auto 2rem;
+  /* Marge latérale sur mobile : la carte (rayon + ombre) ne doit pas
+     coller aux bords de l'écran ; recentrée en auto dès 720 px. */
+  margin: 0.75rem 0.75rem 2rem;
   padding: 0;
   color: var(--bl-slate-900);
   border-radius: 14px;

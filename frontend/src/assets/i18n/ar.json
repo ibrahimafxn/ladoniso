@@ -373,6 +373,8 @@
     "lesParents": "الوالدان",
     "domaineGeneral": "عام",
     "erreurChargement": "تعذر تحميل بيانات كشف الدرجات.",
+    "erreurExportPdf": "تعذر إنشاء ملف PDF. حاول مرة أخرى.",
+    "erreurImpression": "تم حظر نافذة الطباعة. اسمح بالنوافذ المنبثقة ثم حاول مرة أخرى.",
     "mentions": {
       "nonEvalue": "غير مُقيَّم",
       "excellent": "ممتاز",

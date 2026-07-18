@@ -40,6 +40,7 @@
       </div>
       <button
         class="btn-primary"
+        dnActionButton="export"
         (click)="printAll()"
         [disabled]="printing() || loading() || bulletins().length === 0"
       >
@@ -77,7 +78,30 @@
     <!-- ── Zone imprimable ── -->
     <div class="bs-print-area">
       @for (b of bulletins(); track b.eleve._id) {
-        <div class="bs-bulletin">
+        <div class="bs-bulletin" [attr.data-eleve-id]="b.eleve._id">
+          <!-- Actions individuelles : imprimer / télécharger CE bulletin -->
+          <div class="bs-bulletin-actions no-print">
+            <span class="bs-bulletin-actions__eleve">
+              {{ b.eleve.prenom }} {{ b.eleve.nom }}
+            </span>
+            <button
+              type="button"
+              class="bs-action-btn"
+              (click)="printOne(b.eleve._id)"
+              [disabled]="printing()"
+            >
+              🖨 {{ ts.t('bulletin.imprimer') }}
+            </button>
+            <button
+              type="button"
+              class="bs-action-btn bs-action-btn--primary"
+              (click)="downloadPdf(b)"
+              [disabled]="downloadingId() === b.eleve._id"
+            >
+              {{ downloadingId() === b.eleve._id ? '⏳' : '⬇ PDF' }}
+            </button>
+          </div>
+
           <!-- État civil réglementaire — en-tête officiel du pays de l'école
                (ex. Ladonisô → Mali) ; repli i18n : Côte d'Ivoire. -->
           <div class="bulletin-nation">
