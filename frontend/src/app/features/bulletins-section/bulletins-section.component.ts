@@ -20,6 +20,8 @@ import {
   enteteOfficiellePourEcole,
 } from '../../shared/utils/entete-officielle';
 import { TranslationService } from '../../core/services/translation.service';
+import { openPrintWindow } from '../../shared/utils/print-window';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 interface BulletinData {
   eleve: Eleve;
@@ -38,7 +40,7 @@ interface DomaineBlock {
 @Component({
   selector: 'app-bulletins-section',
   standalone: true,
-  imports: [CommonModule, RouterLink, AppreciationEditorComponent],
+  imports: [CommonModule, RouterLink, AppreciationEditorComponent, ActionButtonDirective],
   templateUrl: './bulletins-section.component.html',
   styleUrl: './bulletins-section.component.scss',
 })
@@ -291,45 +293,65 @@ export class BulletinsSectionComponent implements OnInit {
     );
   }
 
+  /** Règles d'impression propres aux bulletins de classe (1 élève / page). */
+  private static readonly PRINT_CSS = `
+.bs-bulletin { page-break-after: always; padding: 0 !important; box-shadow: none !important; border: none !important; border-radius: 0 !important; }
+.bs-bulletin:last-child { page-break-after: avoid; }`;
+
   printAll(): void {
-    this.printing.set(true);
     const content = document.querySelector('.bs-print-area');
-    if (!content) {
-      this.printing.set(false);
-      return;
+    if (!content) return;
+    this.printing.set(true);
+    if (!openPrintWindow(content.innerHTML, BulletinsSectionComponent.PRINT_CSS)) {
+      this.error.set(this.ts.t('bulletin.erreurImpression'));
     }
-
-    const styles = Array.from(document.styleSheets)
-      .flatMap((ss) => {
-        try {
-          return Array.from(ss.cssRules).map((r) => r.cssText);
-        } catch {
-          return [];
-        }
-      })
-      .join('\n');
-
-    const win = window.open('', '_blank', 'width=900,height=700');
-    if (!win) {
-      this.printing.set(false);
-      return;
-    }
-
-    win.document.write(`<!DOCTYPE html>
-<html><head><meta charset="utf-8">
-<style>
-${styles}
-@page { margin: 10mm 15mm; size: A4; }
-body { background: white !important; margin: 0; }
-.bs-bulletin { page-break-after: always; padding: 0 !important; box-shadow: none !important; border: none !important; }
-.bs-bulletin:last-child { page-break-after: avoid; }
-.no-print { display: none !important; }
-</style>
-</head>
-<body>${content.innerHTML}
-<script>window.onload=function(){ window.print(); setTimeout(()=>window.close(),500); }<\/script>
-</body></html>`);
-    win.document.close();
     this.printing.set(false);
+  }
+
+  /** Imprime le bulletin d'UN seul élève (carte correspondante de la liste). */
+  printOne(eleveId: string): void {
+    const card = document.querySelector(
+      `.bs-print-area .bs-bulletin[data-eleve-id="${CSS.escape(eleveId)}"]`,
+    );
+    if (!card) return;
+    if (!openPrintWindow(card.outerHTML, BulletinsSectionComponent.PRINT_CSS)) {
+      this.error.set(this.ts.t('bulletin.erreurImpression'));
+    }
+  }
+
+  /** Élève dont le PDF est en cours de génération (null = aucun). */
+  downloadingId = signal<string | null>(null);
+
+  /**
+   * Télécharge le bulletin PDF individuel (généré côté serveur), sur la
+   * période « acquis » du trimestre affiché.
+   */
+  downloadPdf(b: BulletinData): void {
+    this.downloadingId.set(b.eleve._id);
+    this.error.set(null);
+    this.elevesApi
+      .exportAcquisPdf(
+        b.eleve._id,
+        this.trimestrePeriode(),
+        b.appreciation?.texte || undefined,
+        // Libellé en français DUR (pas ts.t) : le PDF backend est rédigé en
+        // français et sa police Helvetica/WinAnsi ne rend pas l'arabe.
+        `Trimestre ${this.trimestre().slice(1)} — Année scolaire ${this.periode()}`,
+      )
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob as Blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `bulletin-${b.eleve.prenom.toLowerCase()}-${b.eleve.nom.toLowerCase()}-${this.trimestre()}-${this.periode()}.pdf`;
+          a.click();
+          URL.revokeObjectURL(url);
+          this.downloadingId.set(null);
+        },
+        error: () => {
+          this.error.set(this.ts.t('bulletin.erreurExportPdf'));
+          this.downloadingId.set(null);
+        },
+      });
   }
 }

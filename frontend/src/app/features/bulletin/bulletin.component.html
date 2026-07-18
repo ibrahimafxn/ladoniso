@@ -53,11 +53,12 @@
     >
     </textarea>
     <div class="bulletin-sheet-actions">
-      <button class="np-btn np-btn--gray" (click)="showExportModal.set(false)">
+      <button class="np-btn np-btn--gray" dnActionButton="cancel" (click)="showExportModal.set(false)">
         {{ ts.t('common.cancel') }}
       </button>
       <button
         class="np-btn np-btn--primary"
+        dnActionButton="export"
         (click)="confirmExportPdf()"
         [disabled]="exportingPdf()"
       >
@@ -225,6 +226,7 @@
           ></textarea>
           <button
             class="btn-primary btn-sm"
+            dnActionButton="save"
             (click)="saveApprec()"
             [disabled]="savingApprec() || !appreciationTexte().trim()"
           >

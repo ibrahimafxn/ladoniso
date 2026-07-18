@@ -373,6 +373,8 @@
     "lesParents": "The parents",
     "domaineGeneral": "General",
     "erreurChargement": "Unable to load the report card data.",
+    "erreurExportPdf": "Unable to generate the PDF. Please try again.",
+    "erreurImpression": "The print window was blocked. Allow pop-ups and try again.",
     "mentions": {
       "nonEvalue": "Not assessed",
       "excellent": "Excellent",
