@@ -23,6 +23,22 @@ export interface PaiementMobileHistorique {
   createdAt: string;
 }
 
+export interface PaiementMobileSettings {
+  actif: boolean;
+  mode: 'sandbox' | 'production';
+  configure: boolean;
+  cinetpaySiteId: string | null;
+  cinetpayApiKeyApercu: string | null;
+}
+
+export interface UpdatePaiementMobileSettings {
+  actif?: boolean;
+  mode?: 'sandbox' | 'production';
+  cinetpayApiKey?: string;
+  cinetpaySiteId?: string;
+  cinetpaySecretKey?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PaiementsMobileApiService {
   private http = inject(HttpClient);
@@ -40,5 +56,13 @@ export class PaiementsMobileApiService {
 
   listForParent(parentId: string) {
     return this.http.get<PaiementMobileHistorique[]>(`${this.base}/parent/${parentId}`);
+  }
+
+  getSettings() {
+    return this.http.get<PaiementMobileSettings>(`${this.base}/settings`);
+  }
+
+  updateSettings(patch: UpdatePaiementMobileSettings) {
+    return this.http.patch<PaiementMobileSettings>(`${this.base}/settings`, patch);
   }
 }

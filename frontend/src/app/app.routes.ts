@@ -637,6 +637,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'paiement-mobile-settings',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/paiement-mobile-settings/paiement-mobile-settings.component').then(
+            (m) => m.PaiementMobileSettingsComponent,
+          ),
+      },
+      {
         path: 'frais',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['DIRECTEUR', 'ADMIN'] },

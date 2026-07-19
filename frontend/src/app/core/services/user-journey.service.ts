@@ -379,6 +379,11 @@ export class UserJourneyService {
         icon: '💰',
         links: [
           { route: '/frais', icon: '💰', labelKey: 'menu.fraisScolaires' },
+          {
+            route: '/paiement-mobile-settings',
+            icon: '🧡',
+            labelKey: 'menu.paiementMobile',
+          },
           { route: '/abonnement', icon: '📦', labelKey: 'menu.abonnement', disabled: true },
         ],
       },

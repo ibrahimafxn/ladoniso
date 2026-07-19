@@ -1,0 +1,42 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { HydratedDocument, Types } from 'mongoose';
+
+export type PaiementMobileSettingsDocument =
+  HydratedDocument<PaiementMobileSettings>;
+
+/**
+ * Identifiants CinetPay propres à chaque établissement — permet à chaque
+ * école d'encaisser directement sur son propre compte marchand (Orange
+ * Money, MTN, Moov, Wave) au lieu de faire transiter les paiements par un
+ * compte partagé de la plateforme. Les secrets sont chiffrés au repos via
+ * `CryptoService` (AES-256-GCM) ; jamais renvoyés en clair au front.
+ */
+@Schema({ timestamps: true, collection: 'paiement_mobile_settings' })
+export class PaiementMobileSettings {
+  @Prop({ type: Types.ObjectId, required: true, unique: true, index: true })
+  ecoleId: Types.ObjectId;
+
+  @Prop({ default: false })
+  actif: boolean;
+
+  @Prop({ required: true, enum: ['sandbox', 'production'], default: 'sandbox' })
+  mode: 'sandbox' | 'production';
+
+  /** Chiffrés (format `<iv>:<tag>:<ciphertext>` produit par CryptoService). */
+  @Prop({ type: String, default: null })
+  cinetpayApiKeyChiffre: string | null;
+
+  @Prop({ type: String, default: null })
+  cinetpaySiteIdChiffre: string | null;
+
+  @Prop({ type: String, default: null })
+  cinetpaySecretKeyChiffre: string | null;
+
+  /** 4 derniers caractères de l'API key, pour affichage sans exposer le secret. */
+  @Prop({ type: String, default: null })
+  cinetpayApiKeyApercu: string | null;
+}
+
+export const PaiementMobileSettingsSchema = SchemaFactory.createForClass(
+  PaiementMobileSettings,
+);
