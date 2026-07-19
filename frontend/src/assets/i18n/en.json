@@ -1534,6 +1534,7 @@
     "apiKeyPlaceholder": "••••••••",
     "secretKeyLabel": "Secret key (optional)",
     "secretKeyHint": "Used to verify the authenticity of CinetPay payment notifications.",
+    "compteTypeAvertissement": "CinetPay offers a \"Personal\" account (to pay) and a \"Business\" account (to collect payments). To receive payments from parents, your school needs a Business account, which requires a business registration (RCCM) — a Personal account cannot collect payments.",
     "aidePas": "Don't have a CinetPay account yet? Create one at cinetpay.com then enter your credentials here.",
     "statutConfigure": "Configured",
     "statutNonConfigure": "Not configured",

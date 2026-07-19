@@ -1534,6 +1534,7 @@
     "apiKeyPlaceholder": "••••••••",
     "secretKeyLabel": "Clé secrète (optionnel)",
     "secretKeyHint": "Utilisée pour vérifier l'authenticité des notifications de paiement CinetPay.",
+    "compteTypeAvertissement": "CinetPay propose un compte « Particulier » (pour payer) et un compte « Entreprise » (pour encaisser). Pour recevoir les paiements des parents, votre établissement a besoin d'un compte Entreprise, ce qui suppose un registre de commerce (RCCM) — un compte Particulier ne permet pas d'encaisser des paiements.",
     "aidePas": "Pas encore de compte CinetPay ? Créez-en un sur cinetpay.com puis renseignez vos identifiants ici.",
     "statutConfigure": "Configuré",
     "statutNonConfigure": "Non configuré",
