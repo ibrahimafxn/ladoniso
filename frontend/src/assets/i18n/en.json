@@ -1528,6 +1528,7 @@
     "siteIdLabel": "CinetPay Site ID",
     "siteIdHint": "Your CinetPay merchant account identifier.",
     "siteIdRequis": "The CinetPay Site ID is required.",
+    "apiKeyRequisPourActiver": "Enter your CinetPay API key before enabling mobile payment.",
     "apiKeyLabel": "CinetPay API key",
     "apiKeyHint": "Leave empty to keep the already saved key.",
     "apiKeyPlaceholder": "••••••••",

@@ -74,6 +74,11 @@ export class PaiementMobileSettingsComponent implements OnInit {
       this.toast.show(this.ts.t('paiementMobileSettings.siteIdRequis'), 'error');
       return;
     }
+    const auraUneApiKey = !!this.cinetpayApiKey.trim() || !!s.cinetpayApiKeyApercu;
+    if (s.actif && !auraUneApiKey) {
+      this.toast.show(this.ts.t('paiementMobileSettings.apiKeyRequisPourActiver'), 'error');
+      return;
+    }
 
     this.saving.set(true);
     this.api
@@ -95,9 +100,10 @@ export class PaiementMobileSettingsComponent implements OnInit {
           this.saving.set(false);
           this.toast.show(this.ts.t('paiementMobileSettings.toastEnregistre'), 'success');
         },
-        error: () => {
+        error: (err) => {
           this.saving.set(false);
-          this.toast.show(this.ts.t('paiementMobileSettings.toastErreur'), 'error');
+          const msg = err?.error?.message ?? this.ts.t('paiementMobileSettings.toastErreur');
+          this.toast.show(msg, 'error');
         },
       });
   }

@@ -1528,6 +1528,7 @@
     "siteIdLabel": "Site ID CinetPay",
     "siteIdHint": "Identifiant de votre compte marchand CinetPay.",
     "siteIdRequis": "Le Site ID CinetPay est requis.",
+    "apiKeyRequisPourActiver": "Renseignez la clé API CinetPay avant d'activer le paiement mobile.",
     "apiKeyLabel": "Clé API CinetPay",
     "apiKeyHint": "Laissez vide pour conserver la clé déjà enregistrée.",
     "apiKeyPlaceholder": "••••••••",

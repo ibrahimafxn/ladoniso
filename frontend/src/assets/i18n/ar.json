@@ -1528,6 +1528,7 @@
     "siteIdLabel": "معرّف الموقع CinetPay",
     "siteIdHint": "معرّف حسابك التجاري في CinetPay.",
     "siteIdRequis": "معرّف الموقع CinetPay مطلوب.",
+    "apiKeyRequisPourActiver": "أدخل مفتاح API الخاص بـ CinetPay قبل تفعيل الدفع عبر الهاتف.",
     "apiKeyLabel": "مفتاح API الخاص بـ CinetPay",
     "apiKeyHint": "اتركه فارغًا للاحتفاظ بالمفتاح المسجل مسبقًا.",
     "apiKeyPlaceholder": "••••••••",

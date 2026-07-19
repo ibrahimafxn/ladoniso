@@ -164,12 +164,17 @@ export class PaiementsMobileService {
       return { accepted: false };
     }
 
-    const credentials = await this.settings.getCredentialsForEcole(
+    const credentials = await this.settings.getCredentialsForVerification(
       tx.ecoleId.toString(),
     );
     if (!credentials) {
+      // Les identifiants ont été entièrement supprimés/remplacés depuis
+      // l'initiation (rotation de compte marchand) : impossible de
+      // ré-interroger CinetPay pour cette transaction. Cas rare — la
+      // désactivation simple (`actif: false`) n'entre pas dans ce cas, cf.
+      // `getCredentialsForVerification`.
       this.logger.warn(
-        `IPN reçue pour une école dont Orange Money n'est plus configuré : ${transactionId}`,
+        `IPN reçue mais identifiants CinetPay introuvables pour cette école : ${transactionId}`,
       );
       return { accepted: false };
     }
@@ -234,10 +239,16 @@ export class PaiementsMobileService {
     if (!tx) throw new NotFoundException('Transaction introuvable');
     if (tx.statut !== 'pending') return { statut: tx.statut };
 
-    const credentials = await this.settings.getCredentialsForEcole(
+    const credentials = await this.settings.getCredentialsForVerification(
       tx.ecoleId.toString(),
     );
-    if (!credentials) throw new NotFoundException('Transaction introuvable');
+    if (!credentials) {
+      // Identifiants CinetPay introuvables (rotation de compte marchand
+      // depuis l'initiation) : on ne peut pas interroger CinetPay, mais la
+      // transaction existe bel et bien — renvoyer son statut réel plutôt
+      // qu'un 404 trompeur. L'IPN reste la source de vérité autoritaire.
+      return { statut: tx.statut };
+    }
 
     const check = await this.cinetpay.verifierTransaction(
       transactionId,

@@ -72,7 +72,8 @@ export class PaiementsMobileController {
 
   /**
    * IPN CinetPay (notify_url) — public, ne pas mettre derrière JwtAuthGuard.
-   * La signature HMAC est vérifiée dans le service si CINETPAY_SECRET_KEY est défini.
+   * La signature HMAC est vérifiée dans le service si l'école concernée a
+   * renseigné sa propre clé secrète CinetPay (`cinetpaySecretKey`, par école).
    */
   @Post('notify')
   @HttpCode(HttpStatus.OK)
