@@ -112,6 +112,7 @@ describe('app routes access rules', () => {
       'config-ecole',
       'parametres-ecole',
       'sms-settings',
+      'paiement-mobile-settings',
       'cantine',
       'frais',
       'journal',

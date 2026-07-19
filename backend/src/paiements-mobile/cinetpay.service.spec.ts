@@ -1,70 +1,34 @@
-import { ConfigService } from '@nestjs/config';
 import { createHmac } from 'crypto';
 import { CinetpayService } from './cinetpay.service';
+import type { CinetpayCredentials } from './paiement-mobile-settings.service';
 
-function makeConfig(values: Record<string, string | undefined>): ConfigService {
+function makeCredentials(
+  overrides: Partial<CinetpayCredentials> = {},
+): CinetpayCredentials {
   return {
-    get: (k: string, d?: string) => values[k] ?? d,
-    getOrThrow: (k: string) => {
-      const v = values[k];
-      if (!v) throw new Error(`missing ${k}`);
-      return v;
-    },
-  } as unknown as ConfigService;
+    apiKey: 'k',
+    siteId: 's',
+    secretKey: null,
+    mode: 'sandbox',
+    ...overrides,
+  };
 }
 
 describe('CinetpayService', () => {
-  describe('getMode', () => {
-    it('défaut = sandbox', () => {
-      const s = new CinetpayService(makeConfig({}));
-      expect(s.getMode()).toBe('sandbox');
-    });
-    it('production si explicite', () => {
-      const s = new CinetpayService(
-        makeConfig({ CINETPAY_MODE: 'production' }),
-      );
-      expect(s.getMode()).toBe('production');
-    });
-    it('valeur invalide retombe sur sandbox', () => {
-      const s = new CinetpayService(makeConfig({ CINETPAY_MODE: 'staging' }));
-      expect(s.getMode()).toBe('sandbox');
-    });
-  });
-
-  describe('isConfigured', () => {
-    it('false si pas de clés', () => {
-      const s = new CinetpayService(makeConfig({}));
-      expect(s.isConfigured()).toBe(false);
-    });
-    it('true si API_KEY + SITE_ID', () => {
-      const s = new CinetpayService(
-        makeConfig({
-          CINETPAY_API_KEY: 'k',
-          CINETPAY_SITE_ID: 's',
-        }),
-      );
-      expect(s.isConfigured()).toBe(true);
-    });
-  });
-
   describe('verifierSignatureIpn', () => {
     it('false si pas de signature fournie', () => {
-      const s = new CinetpayService(
-        makeConfig({ CINETPAY_SECRET_KEY: 'topsecret' }),
-      );
-      expect(s.verifierSignatureIpn({}, undefined)).toBe(false);
+      const s = new CinetpayService();
+      expect(s.verifierSignatureIpn({}, undefined, 'topsecret')).toBe(false);
     });
 
     it('false si secret non configuré', () => {
-      const s = new CinetpayService(makeConfig({}));
-      expect(s.verifierSignatureIpn({}, 'whatever')).toBe(false);
+      const s = new CinetpayService();
+      expect(s.verifierSignatureIpn({}, 'whatever', null)).toBe(false);
     });
 
     it('valide une signature correctement calculée', () => {
       const secret = 'topsecret';
-      const s = new CinetpayService(
-        makeConfig({ CINETPAY_SECRET_KEY: secret }),
-      );
+      const s = new CinetpayService();
       const payload = {
         cpm_site_id: '12345',
         cpm_trans_id: 'DON-TEST-1',
@@ -105,15 +69,52 @@ describe('CinetpayService', () => {
         .join('');
       const sig = createHmac('sha256', secret).update(concat).digest('hex');
 
-      expect(s.verifierSignatureIpn(payload, sig)).toBe(true);
+      expect(s.verifierSignatureIpn(payload, sig, secret)).toBe(true);
     });
 
     it('rejette une signature falsifiée', () => {
-      const s = new CinetpayService(
-        makeConfig({ CINETPAY_SECRET_KEY: 'topsecret' }),
-      );
+      const s = new CinetpayService();
       const payload = { cpm_trans_id: 'X' };
-      expect(s.verifierSignatureIpn(payload, 'deadbeef')).toBe(false);
+      expect(s.verifierSignatureIpn(payload, 'deadbeef', 'topsecret')).toBe(
+        false,
+      );
+    });
+  });
+
+  describe('initierTransaction', () => {
+    const originalFetch = global.fetch;
+    afterEach(() => {
+      global.fetch = originalFetch;
+    });
+
+    it("utilise l'endpoint sandbox ou production selon les credentials de l'école", async () => {
+      const calls: string[] = [];
+      global.fetch = jest.fn(async (url: string) => {
+        calls.push(url as string);
+        return {
+          ok: true,
+          json: async () => ({
+            code: '201',
+            data: { payment_token: 't', payment_url: 'https://pay.example' },
+          }),
+        } as Response;
+      }) as unknown as typeof fetch;
+
+      const s = new CinetpayService();
+      await s.initierTransaction(
+        {
+          transactionId: 'DON-1',
+          amount: 1000,
+          currency: 'XOF',
+          description: 'Frais',
+          customer: { name: 'A', surname: 'B', phone: '0700000000' },
+          returnUrl: 'https://app.example/retour',
+          notifyUrl: 'https://api.example/notify',
+        },
+        makeCredentials({ mode: 'production' }),
+      );
+
+      expect(calls[0]).toContain('api-checkout.cinetpay.com');
     });
   });
 });

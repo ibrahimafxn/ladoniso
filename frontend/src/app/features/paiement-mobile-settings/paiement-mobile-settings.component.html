@@ -1,0 +1,130 @@
+<div class="page-container np-page">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('paiementMobileSettings.title') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
+  <header class="np-large-title premium-page-header page-header no-print" data-page-icon="🧡">
+    <h1>{{ ts.t('paiementMobileSettings.title') }}</h1>
+    <p class="subtitle">{{ ts.t('paiementMobileSettings.subtitle') }}</p>
+  </header>
+
+  <div class="pm-page">
+    @if (loading()) {
+      <div class="loading">{{ ts.t('common.loading') }}</div>
+    } @else if (errorMsg()) {
+      <div class="error-banner">{{ errorMsg() }}</div>
+    } @else {
+      <div class="info-banner">
+        <span class="info-icon" aria-hidden="true">ℹ️</span>
+        <span>{{ ts.t('paiementMobileSettings.infoBanner') }}</span>
+      </div>
+
+      <section class="settings-card">
+        <div class="actif-row">
+          <div class="actif-copy">
+            <span class="actif-label">{{ ts.t('paiementMobileSettings.activerLabel') }}</span>
+            <span class="hint">{{ ts.t('paiementMobileSettings.activerHint') }}</span>
+          </div>
+          <button
+            type="button"
+            class="toggle-btn"
+            [class.on]="settings()!.actif"
+            (click)="toggleActif()"
+            [attr.aria-label]="ts.t('paiementMobileSettings.activerLabel')"
+          >
+            <span class="thumb"></span>
+          </button>
+          <span class="statut-badge" [class.configured]="settings()!.configure">
+            {{
+              settings()!.configure
+                ? ts.t('paiementMobileSettings.statutConfigure')
+                : ts.t('paiementMobileSettings.statutNonConfigure')
+            }}
+          </span>
+        </div>
+
+        <div class="field-row">
+          <label>{{ ts.t('paiementMobileSettings.modeLabel') }}</label>
+          <div class="mode-switch">
+            <button
+              type="button"
+              class="mode-btn"
+              [class.active]="settings()!.mode === 'sandbox'"
+              (click)="setMode('sandbox')"
+            >
+              {{ ts.t('paiementMobileSettings.modeSandbox') }}
+            </button>
+            <button
+              type="button"
+              class="mode-btn"
+              [class.active]="settings()!.mode === 'production'"
+              (click)="setMode('production')"
+            >
+              {{ ts.t('paiementMobileSettings.modeProduction') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <label for="pm-site-id">{{ ts.t('paiementMobileSettings.siteIdLabel') }}</label>
+          <input
+            id="pm-site-id"
+            type="text"
+            [(ngModel)]="cinetpaySiteId"
+            placeholder="ex : 105890"
+          />
+          <span class="hint">{{ ts.t('paiementMobileSettings.siteIdHint') }}</span>
+        </div>
+
+        <div class="field-row">
+          <label for="pm-api-key">{{ ts.t('paiementMobileSettings.apiKeyLabel') }}</label>
+          <input
+            id="pm-api-key"
+            type="password"
+            autocomplete="new-password"
+            [(ngModel)]="cinetpayApiKey"
+            [placeholder]="
+              settings()!.cinetpayApiKeyApercu
+                ? settings()!.cinetpayApiKeyApercu!
+                : ts.t('paiementMobileSettings.apiKeyPlaceholder')
+            "
+          />
+          <span class="hint">{{ ts.t('paiementMobileSettings.apiKeyHint') }}</span>
+        </div>
+
+        <div class="field-row">
+          <label for="pm-secret-key">{{ ts.t('paiementMobileSettings.secretKeyLabel') }}</label>
+          <input
+            id="pm-secret-key"
+            type="password"
+            autocomplete="new-password"
+            [(ngModel)]="cinetpaySecretKey"
+            [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
+          />
+          <span class="hint">{{ ts.t('paiementMobileSettings.secretKeyHint') }}</span>
+        </div>
+
+        <p class="aide-pas">{{ ts.t('paiementMobileSettings.aidePas') }}</p>
+
+        <div class="actions">
+          <button
+            type="button"
+            class="btn-save"
+            dnActionButton="save"
+            (click)="save()"
+            [disabled]="saving()"
+          >
+            <span aria-hidden="true">{{ saving() ? '⏳' : '✓' }}</span>
+            {{ saving() ? ts.t('paiementMobileSettings.enregistrement') : ts.t('common.save') }}
+          </button>
+        </div>
+      </section>
+    }
+  </div>
+</div>

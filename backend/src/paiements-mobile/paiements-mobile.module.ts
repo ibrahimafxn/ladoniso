@@ -5,12 +5,18 @@ import {
   PaiementCinetpay,
   PaiementCinetpaySchema,
 } from './paiement-cinetpay.schema';
+import {
+  PaiementMobileSettings,
+  PaiementMobileSettingsSchema,
+} from './paiement-mobile-settings.schema';
 import { Frais, FraisSchema } from '../frais/frais.schema';
 import { Paiement, PaiementSchema } from '../frais/paiement.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { AuthModule } from '../auth/auth.module';
+import { CryptoModule } from '../crypto/crypto.module';
 import { CinetpayService } from './cinetpay.service';
+import { PaiementMobileSettingsService } from './paiement-mobile-settings.service';
 import { PaiementsMobileService } from './paiements-mobile.service';
 import { PaiementsMobileController } from './paiements-mobile.controller';
 
@@ -18,16 +24,25 @@ import { PaiementsMobileController } from './paiements-mobile.controller';
   imports: [
     ConfigModule,
     AuthModule,
+    CryptoModule,
     MongooseModule.forFeature([
       { name: PaiementCinetpay.name, schema: PaiementCinetpaySchema },
+      {
+        name: PaiementMobileSettings.name,
+        schema: PaiementMobileSettingsSchema,
+      },
       { name: Frais.name, schema: FraisSchema },
       { name: Paiement.name, schema: PaiementSchema },
       { name: Eleve.name, schema: EleveSchema },
       { name: User.name, schema: UserSchema },
     ]),
   ],
-  providers: [CinetpayService, PaiementsMobileService],
+  providers: [
+    CinetpayService,
+    PaiementMobileSettingsService,
+    PaiementsMobileService,
+  ],
   controllers: [PaiementsMobileController],
-  exports: [PaiementsMobileService],
+  exports: [PaiementsMobileService, PaiementMobileSettingsService],
 })
 export class PaiementsMobileModule {}

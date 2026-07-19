@@ -1,6 +1,6 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { createHmac } from 'crypto';
+import type { CinetpayCredentials } from './paiement-mobile-settings.service';
 
 export interface CinetpayInitParams {
   transactionId: string;
@@ -54,6 +54,11 @@ const ENDPOINTS = {
  * Adapter HTTP CinetPay. Couvre les opérateurs Mobile Money de la zone
  * UEMOA (Orange Money, MTN Money, Wave, Moov...) via une API unique.
  *
+ * Multi-tenant : chaque appel reçoit les identifiants CinetPay propres à
+ * l'établissement appelant (cf. `PaiementMobileSettingsService`) — l'argent
+ * encaissé va directement sur le compte marchand de l'école, jamais sur un
+ * compte partagé de la plateforme.
+ *
  * Documentation officielle CinetPay V2 (vérifiée 2024-2025). En sandbox
  * la clé/site_id sont fournis par le dashboard test CinetPay.
  */
@@ -61,32 +66,14 @@ const ENDPOINTS = {
 export class CinetpayService {
   private readonly logger = new Logger(CinetpayService.name);
 
-  constructor(private readonly config: ConfigService) {}
-
-  /** Mode courant (sandbox par défaut tant que pas explicitement en prod). */
-  getMode(): 'sandbox' | 'production' {
-    const m = (
-      this.config.get<string>('CINETPAY_MODE') ?? 'sandbox'
-    ).toLowerCase();
-    return m === 'production' ? 'production' : 'sandbox';
-  }
-
-  isConfigured(): boolean {
-    return (
-      !!this.config.get<string>('CINETPAY_API_KEY') &&
-      !!this.config.get<string>('CINETPAY_SITE_ID')
-    );
-  }
-
   /** Initialise une transaction CinetPay et renvoie l'URL de redirection. */
-  async initierTransaction(p: CinetpayInitParams): Promise<CinetpayInitResult> {
-    const mode = this.getMode();
-    const apikey = this.config.getOrThrow<string>('CINETPAY_API_KEY');
-    const siteId = this.config.getOrThrow<string>('CINETPAY_SITE_ID');
-
+  async initierTransaction(
+    p: CinetpayInitParams,
+    credentials: CinetpayCredentials,
+  ): Promise<CinetpayInitResult> {
     const body = {
-      apikey,
-      site_id: siteId,
+      apikey: credentials.apiKey,
+      site_id: credentials.siteId,
       transaction_id: p.transactionId,
       amount: p.amount,
       currency: p.currency,
@@ -106,7 +93,7 @@ export class CinetpayService {
       lang: 'FR',
     };
 
-    const res = await fetch(ENDPOINTS[mode].init, {
+    const res = await fetch(ENDPOINTS[credentials.mode].init, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -137,17 +124,14 @@ export class CinetpayService {
   /** Vérifie l'état réel d'une transaction (source de vérité côté CinetPay). */
   async verifierTransaction(
     transactionId: string,
+    credentials: CinetpayCredentials,
   ): Promise<CinetpayCheckResult> {
-    const mode = this.getMode();
-    const apikey = this.config.getOrThrow<string>('CINETPAY_API_KEY');
-    const siteId = this.config.getOrThrow<string>('CINETPAY_SITE_ID');
-
-    const res = await fetch(ENDPOINTS[mode].check, {
+    const res = await fetch(ENDPOINTS[credentials.mode].check, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        apikey,
-        site_id: siteId,
+        apikey: credentials.apiKey,
+        site_id: credentials.siteId,
         transaction_id: transactionId,
       }),
     });
@@ -187,16 +171,15 @@ export class CinetpayService {
   /**
    * Vérifie la signature HMAC d'un IPN CinetPay.
    * CinetPay envoie un header `x-token` qui est le HMAC SHA-256 du payload
-   * concaténé selon une convention documentée. On utilise un secret partagé
-   * (CINETPAY_SECRET_KEY).
+   * concaténé selon une convention documentée. `secretKey` provient des
+   * identifiants CinetPay de l'école propriétaire de la transaction.
    */
   verifierSignatureIpn(
     payload: Record<string, string | number>,
     signature: string | undefined,
+    secretKey: string | null,
   ): boolean {
-    if (!signature) return false;
-    const secret = this.config.get<string>('CINETPAY_SECRET_KEY');
-    if (!secret) return false;
+    if (!signature || !secretKey) return false;
 
     // Convention CinetPay : concaténation des champs dans un ordre fixe.
     // Champs typiques de l'IPN.
@@ -219,7 +202,9 @@ export class CinetpayService {
       'cpm_error_message',
     ];
     const concat = fields.map((f) => String(payload[f] ?? '')).join('');
-    const computed = createHmac('sha256', secret).update(concat).digest('hex');
+    const computed = createHmac('sha256', secretKey)
+      .update(concat)
+      .digest('hex');
     return signature.toLowerCase() === computed.toLowerCase();
   }
 }

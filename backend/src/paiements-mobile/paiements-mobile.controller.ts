@@ -6,6 +6,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Query,
   Request,
@@ -18,12 +19,43 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { PaiementsMobileService } from './paiements-mobile.service';
+import { PaiementMobileSettingsService } from './paiement-mobile-settings.service';
 import { InitierPaiementMobileDto } from './dto/initier-paiement-mobile.dto';
+import { UpdatePaiementMobileSettingsDto } from './dto/update-paiement-mobile-settings.dto';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/paiements-mobile')
 export class PaiementsMobileController {
-  constructor(private readonly service: PaiementsMobileService) {}
+  constructor(
+    private readonly service: PaiementsMobileService,
+    private readonly settingsService: PaiementMobileSettingsService,
+  ) {}
+
+  /**
+   * GET /settings — configuration Orange Money / CinetPay de l'école du
+   * directeur connecté. Ne renvoie jamais les secrets en clair.
+   */
+  @Get('settings')
+  @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  getSettings(@CurrentEcole() ecoleId: string) {
+    return this.settingsService.getSettings(ecoleId);
+  }
+
+  /**
+   * PATCH /settings — configure ou met à jour les identifiants CinetPay de
+   * l'établissement (mode, activation, API key/site id/secret).
+   */
+  @Patch('settings')
+  @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  updateSettings(
+    @CurrentEcole() ecoleId: string,
+    @Body() dto: UpdatePaiementMobileSettingsDto,
+  ) {
+    return this.settingsService.upsertSettings(ecoleId, dto);
+  }
 
   /** Initie une transaction Mobile Money (parent connecté). */
   @Post('initier')
@@ -40,7 +72,8 @@ export class PaiementsMobileController {
 
   /**
    * IPN CinetPay (notify_url) — public, ne pas mettre derrière JwtAuthGuard.
-   * La signature HMAC est vérifiée dans le service si CINETPAY_SECRET_KEY est défini.
+   * La signature HMAC est vérifiée dans le service si l'école concernée a
+   * renseigné sa propre clé secrète CinetPay (`cinetpaySecretKey`, par école).
    */
   @Post('notify')
   @HttpCode(HttpStatus.OK)

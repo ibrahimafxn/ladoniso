@@ -19,6 +19,7 @@ import { Paiement, PaiementDocument } from '../frais/paiement.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { CinetpayService } from './cinetpay.service';
+import { PaiementMobileSettingsService } from './paiement-mobile-settings.service';
 import { InitierPaiementMobileDto } from './dto/initier-paiement-mobile.dto';
 
 @Injectable()
@@ -33,6 +34,7 @@ export class PaiementsMobileService {
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     private readonly cinetpay: CinetpayService,
+    private readonly settings: PaiementMobileSettingsService,
     private readonly config: ConfigService,
   ) {}
 
@@ -45,8 +47,11 @@ export class PaiementsMobileService {
     ecoleId: string,
     dto: InitierPaiementMobileDto,
   ): Promise<{ paymentUrl: string; transactionId: string }> {
-    if (!this.cinetpay.isConfigured()) {
-      throw new BadRequestException('Provider Mobile Money non configuré.');
+    const credentials = await this.settings.getCredentialsForEcole(ecoleId);
+    if (!credentials) {
+      throw new BadRequestException(
+        "Orange Money / Mobile Money n'est pas configuré pour cet établissement.",
+      );
     }
 
     // 1. Vérifier l'autorisation parent → élève
@@ -95,7 +100,6 @@ export class PaiementsMobileService {
 
     // 5. Créer la trace pending
     const transactionId = `DON-${Date.now()}-${randomBytes(4).toString('hex').toUpperCase()}`;
-    const mode = this.cinetpay.getMode();
 
     // 6. Appeler CinetPay pour obtenir l'URL de redirection
     const base = this.config.getOrThrow<string>('CINETPAY_RETURN_BASE_URL');
@@ -105,20 +109,23 @@ export class PaiementsMobileService {
       130,
     );
 
-    const init = await this.cinetpay.initierTransaction({
-      transactionId,
-      amount: montant,
-      currency: 'XOF',
-      description,
-      customer: {
-        name: parent?.nom ?? 'Parent',
-        surname: parent?.prenom ?? '',
-        email: parent?.email,
-        phone: dto.telephone,
+    const init = await this.cinetpay.initierTransaction(
+      {
+        transactionId,
+        amount: montant,
+        currency: 'XOF',
+        description,
+        customer: {
+          name: parent?.nom ?? 'Parent',
+          surname: parent?.prenom ?? '',
+          email: parent?.email,
+          phone: dto.telephone,
+        },
+        returnUrl: `${base}/paiements/retour?transaction_id=${encodeURIComponent(transactionId)}`,
+        notifyUrl,
       },
-      returnUrl: `${base}/paiements/retour?transaction_id=${encodeURIComponent(transactionId)}`,
-      notifyUrl,
-    });
+      credentials,
+    );
 
     await this.cpModel.create({
       ecoleId: new Types.ObjectId(ecoleId),
@@ -130,7 +137,7 @@ export class PaiementsMobileService {
       providerToken: init.paymentToken,
       providerCheckoutUrl: init.paymentUrl,
       statut: 'pending' as StatutCinetpay,
-      mode,
+      mode: credentials.mode,
     });
 
     return { paymentUrl: init.paymentUrl, transactionId };
@@ -157,9 +164,28 @@ export class PaiementsMobileService {
       return { accepted: false };
     }
 
+    const credentials = await this.settings.getCredentialsForVerification(
+      tx.ecoleId.toString(),
+    );
+    if (!credentials) {
+      // Les identifiants ont été entièrement supprimés/remplacés depuis
+      // l'initiation (rotation de compte marchand) : impossible de
+      // ré-interroger CinetPay pour cette transaction. Cas rare — la
+      // désactivation simple (`actif: false`) n'entre pas dans ce cas, cf.
+      // `getCredentialsForVerification`.
+      this.logger.warn(
+        `IPN reçue mais identifiants CinetPay introuvables pour cette école : ${transactionId}`,
+      );
+      return { accepted: false };
+    }
+
     // Signature optionnelle si secret défini
-    if (this.config.get<string>('CINETPAY_SECRET_KEY')) {
-      const ok = this.cinetpay.verifierSignatureIpn(payload, signature);
+    if (credentials.secretKey) {
+      const ok = this.cinetpay.verifierSignatureIpn(
+        payload,
+        signature,
+        credentials.secretKey,
+      );
       if (!ok) {
         this.logger.warn(`IPN signature invalide pour ${transactionId}`);
         tx.statut = 'failed';
@@ -173,7 +199,10 @@ export class PaiementsMobileService {
     if (tx.statut !== 'pending') return { accepted: true };
 
     // Re-vérifier auprès de CinetPay (source de vérité)
-    const check = await this.cinetpay.verifierTransaction(transactionId);
+    const check = await this.cinetpay.verifierTransaction(
+      transactionId,
+      credentials,
+    );
     tx.providerCode = check.code;
     tx.providerMessage = check.message;
     tx.notifyPayload = payload;
@@ -210,7 +239,21 @@ export class PaiementsMobileService {
     if (!tx) throw new NotFoundException('Transaction introuvable');
     if (tx.statut !== 'pending') return { statut: tx.statut };
 
-    const check = await this.cinetpay.verifierTransaction(transactionId);
+    const credentials = await this.settings.getCredentialsForVerification(
+      tx.ecoleId.toString(),
+    );
+    if (!credentials) {
+      // Identifiants CinetPay introuvables (rotation de compte marchand
+      // depuis l'initiation) : on ne peut pas interroger CinetPay, mais la
+      // transaction existe bel et bien — renvoyer son statut réel plutôt
+      // qu'un 404 trompeur. L'IPN reste la source de vérité autoritaire.
+      return { statut: tx.statut };
+    }
+
+    const check = await this.cinetpay.verifierTransaction(
+      transactionId,
+      credentials,
+    );
     tx.providerCode = check.code;
     tx.providerMessage = check.message;
 
