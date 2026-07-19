@@ -592,6 +592,12 @@
   // --ed-slate-600 : token DÉFINI dans :host (l'ancien --ed-slate-700
   // n'existait pas → couleur au petit bonheur de l'héritage, illisible).
   color: var(--ed-slate-600);
+  // Troncature (rapatriée du .ed-chip legacy global supprimé) : un email
+  // long ne doit pas déborder de la carte.
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
 }
 
 // ── Parent picker ─────────────────────────────────────────────────────────────
