@@ -385,11 +385,31 @@ export class SchoolsService {
       enriched.logoUrl ?? `${appUrl}/assets/icons/doniso-symbol.svg`;
     const name = enriched.nom ?? 'Doniso';
 
+    // URL de démarrage propre à l'établissement : c'est elle qui distingue les
+    // installations lorsqu'un parent a des enfants dans PLUSIEURS écoles Doniso.
+    const startUrl = `${appUrl}/login/ecole/${id}?audience=family`;
+
     return {
       name,
       short_name: this.shortAppName(name),
       description: `Espace famille et equipe de ${name}.`,
-      start_url: `${appUrl}/login/ecole/${id}?audience=family`,
+      /**
+       * Identité STABLE de l'application installée.
+       *
+       * En l'absence de `id`, la spécification retombe sur `start_url` : toute
+       * évolution de cette URL (ajout d'un paramètre, changement de route de
+       * connexion) ferait passer l'app pour une NOUVELLE application —
+       * l'installation existante cesserait d'être mise à jour et une seconde
+       * icône apparaîtrait sur le téléphone.
+       *
+       * On fige donc `id` sur la valeur que `start_url` a AUJOURD'HUI : les
+       * installations déjà en place conservent leur identité (migration non
+       * cassante), et `start_url` devient librement modifiable par la suite.
+       * Ne jamais changer cette valeur : elle est la clé d'identité des PWA
+       * déjà installées chez les familles.
+       */
+      id: startUrl,
+      start_url: startUrl,
       scope: `${appUrl}/`,
       display: 'standalone',
       background_color: '#f8fafc',

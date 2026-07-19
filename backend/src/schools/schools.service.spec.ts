@@ -689,4 +689,70 @@ describe('SchoolsService', () => {
       );
     });
   });
+
+  /**
+   * MANIFESTE PWA — identité de l'application installée.
+   *
+   * Un parent ayant des enfants dans DEUX écoles Doniso installe deux PWA
+   * distinctes : c'est `id` (à défaut `start_url`) qui les différencie.
+   *
+   * `id` est la clé d'identité des installations DÉJÀ en place chez les
+   * familles : la modifier orphelinerait ces installations (plus de mises à
+   * jour, seconde icône au lieu d'une mise à jour). Ce test fige donc sa
+   * valeur — un échec ici signale un changement à ne PAS publier tel quel.
+   */
+  describe('getPublicManifest()', () => {
+    const APP_URL_ORIGINE = process.env.APP_URL;
+
+    beforeEach(() => {
+      process.env.APP_URL = 'https://ladoniso.ci';
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(
+            mockSchoolDoc({ _id: '6a484582e1b2c3d4e5f60718', nom: 'École A' }),
+          ),
+        }),
+      });
+    });
+
+    afterEach(() => {
+      process.env.APP_URL = APP_URL_ORIGINE;
+    });
+
+    it('expose un `id` STABLE, aligné sur le start_url historique', async () => {
+      const manifest = await service.getPublicManifest(
+        '6a484582e1b2c3d4e5f60718',
+      );
+
+      // Valeur figée : ne jamais la modifier sans plan de migration des PWA
+      // déjà installées.
+      expect(manifest.id).toBe(
+        'https://ladoniso.ci/login/ecole/6a484582e1b2c3d4e5f60718?audience=family',
+      );
+      expect(manifest.id).toBe(manifest.start_url);
+    });
+
+    it('donne une identité DIFFÉRENTE à deux écoles (2 PWA installables)', async () => {
+      const manifestA = await service.getPublicManifest(
+        '6a484582e1b2c3d4e5f60718',
+      );
+
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(
+            mockSchoolDoc({ _id: '6a484582e1b2c3d4e5f60999', nom: 'École B' }),
+          ),
+        }),
+      });
+      const manifestB = await service.getPublicManifest(
+        '6a484582e1b2c3d4e5f60999',
+      );
+
+      // Sans identités distinctes, le second établissement écraserait
+      // l'installation du premier sur le téléphone du parent.
+      expect(manifestA.id).not.toBe(manifestB.id);
+      expect(manifestA.name).not.toBe(manifestB.name);
+    });
+  });
+
 });
