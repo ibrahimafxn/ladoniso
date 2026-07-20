@@ -31,6 +31,9 @@ frontend/.env.*.local
 # Local generated data
 backend/backups/
 
+# Exports contenant des données réelles d'élèves/parents (PII) — jamais commités
+backend/scripts/data/private/
+
 # Logs
 *.log
 npm-debug.log*
