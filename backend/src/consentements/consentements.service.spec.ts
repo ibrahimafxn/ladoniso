@@ -4,9 +4,9 @@ import { ConsentsService } from './consentements.service';
 const ECOLE = 'ecole1';
 const USER = { userId: 'u1', roles: ['DIRECTEUR'] };
 
-/** SectionAccess factice — `null` = aucune restriction de section. */
+/** EleveAccessService factice — l'appelant est toujours dans son périmètre. */
 function makeSectionAccess() {
-  return { getSectionIdsForUser: jest.fn().mockResolvedValue(null) };
+  return { assertScopedAccess: jest.fn().mockResolvedValue(undefined) };
 }
 
 function makeUpload(deleteShouldFail = false) {

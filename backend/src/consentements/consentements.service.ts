@@ -1,26 +1,14 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { UploadService } from '../upload/upload.service';
 import { CreateConsentementDto } from './dto/create-consentement.dto';
-import { SectionAccessService } from '../sections/section-access.service';
-import { Role } from '../common/enums/roles.enum';
+import { EleveAccessService } from '../eleves/eleve-access.service';
 
 interface RequestUser {
   userId: string;
   roles: string[];
-}
-
-interface EleveScope {
-  ecoleId: Types.ObjectId;
-  sectionId?: Types.ObjectId | null;
-  parentIds?: Types.ObjectId[];
 }
 
 @Injectable()
@@ -28,43 +16,8 @@ export class ConsentsService {
   constructor(
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private uploadService: UploadService,
-    private sectionAccess: SectionAccessService,
+    private eleveAccess: EleveAccessService,
   ) {}
-
-  /**
-   * Vérifie que l'appelant est dans le périmètre de l'élève visé :
-   *  - bonne école (anti cross-tenant) ;
-   *  - PARENT : uniquement ses propres enfants ;
-   *  - ENSEIGNANT/ATSEM : uniquement les élèves de leurs sections.
-   */
-  private async assertAccesEleve(
-    eleve: EleveScope,
-    ecoleId: string,
-    user: RequestUser,
-  ): Promise<void> {
-    if (eleve.ecoleId.toString() !== ecoleId) {
-      throw new ForbiddenException('Accès refusé : école non autorisée');
-    }
-    if (user.roles.includes(Role.PARENT)) {
-      const owned = (eleve.parentIds ?? []).some(
-        (p) => p.toString() === user.userId,
-      );
-      if (!owned) throw new ForbiddenException('Accès refusé');
-    }
-    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId,
-      user.roles,
-      ecoleId,
-    );
-    if (sectionIds !== null) {
-      const sid = eleve.sectionId?.toString();
-      if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException(
-          'Accès refusé : élève hors de votre périmètre de section',
-        );
-      }
-    }
-  }
 
   async getConsentement(eleveId: string, ecoleId: string, user: RequestUser) {
     const eleve = await this.eleveModel
@@ -73,7 +26,7 @@ export class ConsentsService {
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
-    await this.assertAccesEleve(eleve, ecoleId, user);
+    await this.eleveAccess.assertScopedAccess(eleve, user, ecoleId);
     return eleve.consentementImage ?? null;
   }
 
@@ -84,7 +37,7 @@ export class ConsentsService {
   ) {
     const eleve = await this.eleveModel.findById(dto.eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
-    await this.assertAccesEleve(eleve, ecoleId, user);
+    await this.eleveAccess.assertScopedAccess(eleve, user, ecoleId);
 
     if (
       eleve.consentementImage?.accord &&
@@ -116,7 +69,7 @@ export class ConsentsService {
   ) {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
-    await this.assertAccesEleve(eleve, ecoleId, user);
+    await this.eleveAccess.assertScopedAccess(eleve, user, ecoleId);
 
     if (!eleve.consentementImage || eleve.consentementImage.dateRetrait) {
       throw new BadRequestException('Aucun consentement actif à révoquer');

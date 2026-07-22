@@ -5,14 +5,14 @@ import { ConsentsController } from './consentements.controller';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { UploadModule } from '../upload/upload.module';
 import { LogsModule } from '../logs/logs.module';
-import { SectionsModule } from '../sections/sections.module';
+import { ElevesModule } from '../eleves/eleves.module';
 
 @Module({
   imports: [
     MongooseModule.forFeature([{ name: Eleve.name, schema: EleveSchema }]),
     UploadModule,
     LogsModule,
-    SectionsModule,
+    ElevesModule,
   ],
   providers: [ConsentsService],
   controllers: [ConsentsController],
