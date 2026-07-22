@@ -206,8 +206,19 @@ export class ElevesController {
 
   // ── Personnes autorisées retrait ─────────────────────────────────────────
 
+  // Le personnel de terrain (ENSEIGNANT/ATSEM/SURVEILLANT) garde un accès
+  // en lecture : savoir qui est autorisé à récupérer l'enfant est une
+  // information de sécurité nécessaire à la sortie des classes. Seules la
+  // création/suppression restent réservées à la direction + parent.
   @Get(':id/personnes-autorisees')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(
+    Role.PARENT,
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SURVEILLANT,
+    Role.DIRECTEUR,
+    Role.ADMIN,
+  )
   getPersonnesAutorisees(
     @Param('id', ParseObjectIdPipe) id: string,
     @CurrentEcole() ecoleId: string,

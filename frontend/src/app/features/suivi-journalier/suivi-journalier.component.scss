@@ -600,6 +600,25 @@
   text-align: center;
 }
 
+// ── En-tête : wrap selon la largeur réelle du conteneur, pas du viewport ───────
+// (le layout grid global suppose une colonne auto pour les actions, ce qui
+// écrase le titre quand la sidebar réduit l'espace disponible sans que le
+// viewport ne passe sous le breakpoint mobile)
+.app-route-frame--authenticated .premium-page-header.premium-page-header.sj-header[data-page-icon] {
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.75rem;
+}
+
+.app-route-frame--authenticated .premium-page-header.premium-page-header.sj-header[data-page-icon] .sj-header-left {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.app-route-frame--authenticated .premium-page-header.premium-page-header.sj-header[data-page-icon] .sj-header-right {
+  flex: 0 1 auto;
+}
+
 // ── Mobile ─────────────────────────────────────────────────────────────────────
 @media (max-width: 640px) {
   .sj-header {

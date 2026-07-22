@@ -5,10 +5,10 @@
 
 .pai-panel {
   padding: 0.85rem;
-  border: 1px solid #c7d2fe;
-  border-radius: 12px;
-  background: #eef2ff;
-  color: #475569;
+  border: 1px solid color-mix(in srgb, var(--ios-indigo) 30%, transparent);
+  border-radius: var(--ios-radius-md);
+  background: color-mix(in srgb, var(--ios-indigo) 6%, var(--ios-surface));
+  color: var(--ios-label-2);
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -30,7 +30,7 @@
 .pai-head span,
 .pai-list span {
   display: block;
-  color: #4338ca;
+  color: var(--ios-indigo);
   font-size: 0.66rem;
   font-weight: 900;
   text-transform: uppercase;
@@ -38,15 +38,15 @@
 
 .pai-head strong,
 .pai-advice strong {
-  color: #0f172a;
+  color: var(--ios-label);
   font-size: 0.88rem;
 }
 
 .pai-head em {
   padding: 0.28rem 0.42rem;
-  border-radius: 8px;
-  background: #e0e7ff;
-  color: #3730a3;
+  border-radius: var(--ios-radius-sm);
+  background: color-mix(in srgb, var(--ios-indigo) 14%, var(--ios-surface));
+  color: color-mix(in srgb, var(--ios-indigo) 65%, black);
   font-size: 0.62rem;
   font-style: normal;
   font-weight: 900;
@@ -54,8 +54,8 @@
 }
 
 .pai-mode--external {
-  background: #dcfce7 !important;
-  color: #166534 !important;
+  background: color-mix(in srgb, var(--ios-green) 16%, var(--ios-surface)) !important;
+  color: color-mix(in srgb, var(--ios-green) 60%, black) !important;
 }
 
 .pai-tabs {
@@ -63,45 +63,59 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.3rem;
   padding: 0.25rem;
-  border-radius: 10px;
-  background: rgba(99, 102, 241, 0.1);
+  border-radius: var(--ios-radius-sm);
+  background: color-mix(in srgb, var(--ios-indigo) 10%, transparent);
 
   button {
     min-height: 40px;
     border: 0;
     border-radius: 8px;
     background: transparent;
-    color: #475569;
+    color: var(--ios-label-2);
     font-size: 0.75rem;
     font-weight: 900;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s var(--ios-ease), color 0.15s var(--ios-ease);
   }
 
   .active {
-    background: #fff;
-    color: #3730a3;
+    background: var(--ios-surface);
+    color: color-mix(in srgb, var(--ios-indigo) 65%, black);
   }
 }
 
 textarea {
   min-height: 72px;
+  width: 100%;
   resize: vertical;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
+  border: 1px solid var(--ios-separator-strong);
+  border-radius: var(--ios-radius-sm);
   padding: 0.7rem;
-  background: #fff;
-  color: #0f172a;
+  background: var(--ios-surface);
+  color: var(--ios-label);
   font-size: 0.85rem;
   line-height: 1.35;
+
+  &:focus-visible {
+    outline: 2px solid var(--ios-blue);
+    outline-offset: 1px;
+  }
 }
 
 .pai-submit {
-  min-height: 44px;
+  min-height: var(--ios-tap);
   border: 0;
-  border-radius: 8px;
-  background: #3730a3;
+  border-radius: var(--ios-radius-sm);
+  background: color-mix(in srgb, var(--ios-indigo) 65%, black);
   color: #fff;
   font-size: 0.76rem;
   font-weight: 900;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s var(--ios-ease), opacity 0.15s var(--ios-ease);
+
+  &:active:not(:disabled) {
+    transform: scale(0.98);
+  }
 }
 
 .pai-submit:disabled {
@@ -110,9 +124,9 @@ textarea {
 
 .pai-error {
   padding: 0.65rem 0.75rem;
-  border-radius: 10px;
-  background: #fee2e2;
-  color: #991b1b;
+  border-radius: var(--ios-radius-sm);
+  background: color-mix(in srgb, var(--ios-red) 10%, var(--ios-surface));
+  color: var(--ios-red);
   font-size: 0.78rem;
   font-weight: 800;
 }
@@ -131,7 +145,7 @@ textarea {
 
 .pai-summary {
   margin: 0;
-  color: #0f172a;
+  color: var(--ios-label);
   font-size: 0.86rem;
   font-weight: 800;
   line-height: 1.35;
@@ -155,8 +169,8 @@ textarea {
 
 .pai-advice,
 .pai-plan {
-  border: 1px solid rgba(199, 210, 254, 0.9);
-  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--ios-indigo) 35%, transparent);
+  border-radius: var(--ios-radius-sm);
   background: rgba(255, 255, 255, 0.78);
 }
 
@@ -164,7 +178,7 @@ textarea {
   padding: 0.68rem;
 
   span {
-    color: #4338ca;
+    color: var(--ios-indigo);
     font-size: 0.68rem;
     font-weight: 800;
     white-space: nowrap;
@@ -180,9 +194,11 @@ textarea {
 .pai-plan summary {
   min-height: 42px;
   padding: 0.66rem 0.72rem;
-  color: #3730a3;
+  color: color-mix(in srgb, var(--ios-indigo) 65%, black);
   font-size: 0.8rem;
   font-weight: 900;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .pai-plan div {
@@ -199,7 +215,28 @@ textarea {
 }
 
 small {
-  color: #94a3b8;
+  color: var(--ios-secondary);
   font-size: 0.7rem;
   font-weight: 700;
+}
+
+@media (max-width: 480px) {
+  :host {
+    margin: 0 1rem 1rem;
+  }
+}
+
+@media (max-width: 360px) {
+  :host {
+    margin: 0 0.6rem 1rem;
+  }
+
+  .pai-panel {
+    padding: 0.7rem;
+  }
+
+  .pai-plan p {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
 }

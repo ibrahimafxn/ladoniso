@@ -13287,7 +13287,10 @@ html[dir='rtl'] {
 .rewind-overlay {
   position: fixed;
   inset: 0;
-  z-index: 2000;
+  z-index: 20000;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   background: #000;
   overflow: hidden;
 }
@@ -13295,6 +13298,8 @@ html[dir='rtl'] {
 .rewind-bg {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   animation: rewind-kenburns 4.5s ease-in-out forwards;
   will-change: transform;

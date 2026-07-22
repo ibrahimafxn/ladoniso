@@ -297,12 +297,16 @@
 .anim-player {
   position: fixed;
   inset: 0;
-  z-index: 9000;
-  background: rgba(0, 0, 0, 0.92);
+  z-index: 20000;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  background: #000;
   display: flex;
   align-items: center;
   justify-content: center;
   animation: fadeIn 0.25s ease;
+  overflow: hidden;
 }
 
 @keyframes fadeIn {
@@ -315,21 +319,23 @@
 }
 
 .anim-player-inner {
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: 100%;
-  max-width: 960px;
   height: 100%;
-  max-height: 100vh;
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  padding: 1rem 1rem 0.75rem;
+  padding: 0;
+  overflow: hidden;
 }
 
 .anim-player-close {
   position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: 10;
+  top: calc(env(safe-area-inset-top) + 0.75rem);
+  right: calc(env(safe-area-inset-right) + 0.75rem);
+  z-index: 20;
   background: rgba(255, 255, 255, 0.15);
   color: #fff;
   border: none;
@@ -346,10 +352,15 @@
 }
 
 .anim-player-header {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 0.75rem);
+  left: calc(env(safe-area-inset-left) + 0.75rem);
+  right: calc(env(safe-area-inset-right) + 3.75rem);
+  z-index: 15;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.5rem 2.5rem 0.5rem 0;
+  padding: 0;
   flex-wrap: wrap;
 }
 
@@ -365,13 +376,13 @@
 }
 
 .anim-player-stage {
-  flex: 1;
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  border-radius: var(--radius);
+  border-radius: 0;
   background: #000;
   min-height: 0;
 }
@@ -382,7 +393,8 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center;
   will-change: transform;
   animation-duration: 5s;
   animation-timing-function: ease-in-out;
@@ -436,14 +448,18 @@
 }
 
 .anim-player-video {
-  max-width: 100%;
-  max-height: 100%;
-  border-radius: 8px;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: center;
 }
 
 .anim-player-legende {
   position: absolute;
-  bottom: 0;
+  bottom: calc(4.25rem + env(safe-area-inset-bottom));
   left: 0;
   right: 0;
   background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
@@ -475,19 +491,24 @@
     background: rgba(255, 255, 255, 0.3);
   }
   &-left {
-    left: 0.75rem;
+    left: calc(env(safe-area-inset-left) + 0.75rem);
   }
   &-right {
-    right: 0.75rem;
+    right: calc(env(safe-area-inset-right) + 0.75rem);
   }
 }
 
 /* Footer player */
 .anim-player-footer {
+  position: absolute;
+  left: calc(env(safe-area-inset-left) + 0.85rem);
+  right: calc(env(safe-area-inset-right) + 0.85rem);
+  bottom: calc(env(safe-area-inset-bottom) + 0.8rem);
+  z-index: 15;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding-top: 0.6rem;
+  padding-top: 0;
   flex-wrap: wrap;
 }
 

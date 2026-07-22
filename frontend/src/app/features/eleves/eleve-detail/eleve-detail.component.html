@@ -17,7 +17,155 @@
     <div class="success" role="status">{{ editSuccess() }}</div>
   }
 
-  @if (eleve() && !editMode()) {
+  @if (eleve() && isFieldStaffOnly()) {
+    <!-- ── Fiche enfant allégée (ENSEIGNANT / ATSEM / SURVEILLANT) ──
+         Lecture seule : identité, section, photo. Pas de coordonnées
+         parents, pas de santé/vulnérabilité, pas de personnes autorisées,
+         pas d'action de modification/archivage — voir eleve-detail.component.ts
+         isFieldStaffOnly() et backend ElevesService.findOne. -->
+    <div class="ed-hero" [class.ed-hero--fille]="eleve()!.genre === 'Fille'">
+      <div class="ed-hero-content">
+        <div class="ed-avatar-zone">
+          @if (displayedPhotoUrl()) {
+            <img [src]="displayedPhotoUrl()!" [alt]="eleve()!.prenom" class="ed-avatar-photo" />
+          } @else {
+            <div class="ed-avatar">
+              <svg class="ed-avatar-silhouette" viewBox="0 0 64 64" fill="none">
+                <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.25)" />
+                <path d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24" fill="rgba(255,255,255,0.25)" />
+              </svg>
+              <span class="ed-avatar-initiales">{{ initiales(eleve()!) }}</span>
+            </div>
+          }
+        </div>
+        <div class="ed-hero-info">
+          <h2 class="ed-hero-name">{{ eleve()!.prenom }} {{ eleve()!.nom }}</h2>
+          <div class="ed-hero-badges">
+            @if (age(eleve()!) !== null) {
+              <span class="ed-badge ed-badge--age"
+                >🎂 {{ age(eleve()!) }} {{ ts.t('eleves.ans') }}</span
+              >
+            }
+            <span class="ed-badge ed-badge--genre"
+              >{{ eleve()!.genre === 'Fille' ? '👧' : '👦' }} {{ eleve()!.genre }}</span
+            >
+            <span
+              class="ed-badge"
+              [class.ed-badge--actif]="eleve()!.actif"
+              [class.ed-badge--archive]="!eleve()!.actif"
+            >
+              {{ eleve()!.actif ? '✅ ' + ts.t('eleves.actif') : '📦 ' + ts.t('eleves.archive') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <svg class="ed-hero-hills" viewBox="0 0 800 50" preserveAspectRatio="none">
+        <path
+          d="M0,50 L0,28 Q200,5 400,28 Q600,48 800,20 L800,50 Z"
+          fill="var(--color-bg)"
+          opacity="0.4"
+        />
+        <path d="M0,50 L0,38 Q200,18 400,38 Q600,54 800,34 L800,50 Z" fill="var(--color-bg)" />
+      </svg>
+    </div>
+
+    <div class="ed-tiles">
+      <div class="ed-tile">
+        <span class="ed-tile-icon">📅</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.naissance') }}</span>
+        <span class="ed-tile-val">{{ eleve()!.dateNaissance | date: 'dd/MM/yyyy' }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">🌍</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.nationalite') }}</span>
+        <span class="ed-tile-val">{{ eleve()!.nationalite }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">🏫</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.section') }}</span>
+        <span class="ed-tile-val">{{ sectionNom(eleve()!.sectionId) }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">{{ eleve()!.genre === 'Fille' ? '👧' : '👦' }}</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.genre') }}</span>
+        <span class="ed-tile-val">{{ eleve()!.genre }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">{{ eleve()!.actif ? '✅' : '📦' }}</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.statut') }}</span>
+        <span class="ed-tile-val">{{
+          eleve()!.actif ? ts.t('eleves.actif') : ts.t('eleves.archive')
+        }}</span>
+      </div>
+      <div class="ed-tile" [class.ed-tile--cantine]="eleve()!.inscritCantine">
+        <span class="ed-tile-icon">🍽</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.cantine') }}</span>
+        <span class="ed-tile-val">{{
+          eleve()!.inscritCantine ? ts.t('eleves.inscritCantine') : ts.t('eleves.nonInscritCantine')
+        }}</span>
+      </div>
+    </div>
+
+    <!-- ── Droit à l'image (lecture seule) ── -->
+    <div class="ed-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title"><span>📸</span> {{ ts.t('eleveDetail.droitImage') }}</div>
+      </div>
+      @if (consentement() === undefined) {
+        <p class="ed-empty">Chargement…</p>
+      } @else if (!consentement()) {
+        <p class="ed-empty">{{ ts.t('eleveDetail.photoBloqueeAucunConsentement') }}</p>
+      } @else if (consentement()!.dateRetrait) {
+        <p class="ed-empty">{{ ts.t('eleveDetail.photoBloqueeRevoque') }}</p>
+      } @else if (!consentement()!.accord) {
+        <p class="ed-empty">{{ ts.t('eleveDetail.photoBloqueeRefuse') }}</p>
+      } @else {
+        <p class="ed-appreciation-text">✅ {{ ts.t('eleveDetail.accorde') }}</p>
+      }
+    </div>
+
+    <!-- ── Personnes autorisées au retrait (lecture seule) ── -->
+    <div class="ed-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title">
+          <span>🚪</span> {{ ts.t('eleveDetail.personnesAutorisees') }}
+        </div>
+      </div>
+      @if (personnesAutorisees().length > 0) {
+        <div class="ed-resp-list">
+          @for (p of personnesAutorisees(); track p._id) {
+            <div class="ed-resp-card">
+              @if (p.photoUrl) {
+                <img [src]="p.photoUrl" [alt]="p.prenom" class="personne-badge-photo" />
+              } @else {
+                <div class="ed-resp-avatar ed-resp-avatar--personne">
+                  {{ personneInitiales(p) }}
+                </div>
+              }
+              <div class="ed-resp-info">
+                <div class="ed-resp-name">
+                  {{ p.prenom }} {{ p.nom }}
+                  <span class="ed-resp-type">{{ p.lienAvecEnfant }}</span>
+                </div>
+                <div class="ed-resp-chips">
+                  @if (p.telephone) {
+                    <span class="ed-chip">📞 {{ p.telephone }}</span>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="ed-empty">{{ ts.t('eleveDetail.aucunePersonne') }}</p>
+      }
+    </div>
+
+    <p class="ed-empty" style="margin-top: 1rem">
+      Fiche allégée : les coordonnées des responsables et les actions de gestion (modification,
+      archivage, consentement) sont réservées à la direction de l'école.
+    </p>
+  } @else if (eleve() && !editMode()) {
     <!-- ── Hero Profile ── -->
     <div class="ed-hero" [class.ed-hero--fille]="eleve()!.genre === 'Fille'">
       <div class="ed-hero-content">
@@ -1045,7 +1193,7 @@
   }
 
   <!-- ── Formulaire d'édition ── -->
-  @if (editMode()) {
+  @if (editMode() && !isFieldStaffOnly()) {
     <h3>{{ ts.t('eleves.modifierEleve') }}</h3>
     <div class="form-card">
       <div class="form-group">

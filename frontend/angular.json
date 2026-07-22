@@ -35,11 +35,11 @@
                 "output": "assets"
               }
             ],
-            "styles": ["src/styles.scss"],
-            "serviceWorker": "ngsw-config.json"
+            "styles": ["src/styles.scss"]
           },
           "configurations": {
             "production": {
+              "serviceWorker": "ngsw-config.json",
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",

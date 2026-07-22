@@ -36,6 +36,7 @@
     "seed:coccinelle-journal-vie": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-journal-vie.ts",
     "seed:coccinelle-galerie": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-galerie.ts",
     "seed:collinettes-galerie": "ts-node -r tsconfig-paths/register scripts/seed-collinettes-gallery.ts",
+    "seed:ladoniso-galerie": "ts-node -r tsconfig-paths/register scripts/seed-ladoniso-gallery.ts",
     "seed:collinettes-health": "ts-node -r tsconfig-paths/register scripts/seed-collinettes-health.ts",
     "seed:collinettes-demo-content": "ts-node -r tsconfig-paths/register scripts/seed-collinettes-demo-content.ts",
     "seed:coccinelle-fatou-journal": "ts-node -r tsconfig-paths/register scripts/seed-coccinelle-fatou-journal.ts",

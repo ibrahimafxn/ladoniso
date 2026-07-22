@@ -1552,21 +1552,30 @@
 .rewind-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: 20000;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   background: #000;
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
 }
 .rewind-bg {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
 }
 .rewind-bg-img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
   animation: kbIn 4.2s ease-out forwards;
   filter: saturate(1.12) contrast(1.04);
 }
@@ -1624,9 +1633,9 @@
 
 .rewind-info {
   position: absolute;
-  bottom: 4.5rem;
-  left: 0;
-  right: 0;
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
   padding: 0 2rem;
   text-align: center;
 }
@@ -1661,7 +1670,7 @@
 
 .rewind-controls {
   position: absolute;
-  bottom: 1.25rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -1698,8 +1707,8 @@
 
 .rewind-close {
   position: absolute;
-  top: 1rem;
-  right: 1.25rem;
+  top: calc(env(safe-area-inset-top) + 0.75rem);
+  right: calc(env(safe-area-inset-right) + 0.75rem);
   background: rgba(255, 255, 255, 0.15);
   backdrop-filter: blur(6px);
   border: 1.5px solid rgba(255, 255, 255, 0.2);
@@ -1719,8 +1728,8 @@
 
 .rewind-badge {
   position: absolute;
-  top: 1.1rem;
-  left: 1.25rem;
+  top: calc(env(safe-area-inset-top) + 0.8rem);
+  left: calc(env(safe-area-inset-left) + 0.75rem);
   background: rgba(0, 0, 0, 0.5);
   backdrop-filter: blur(6px);
   color: rgba(255, 255, 255, 0.8);

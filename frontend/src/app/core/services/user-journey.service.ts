@@ -258,8 +258,6 @@ export class UserJourneyService {
         icon: '🎓',
         links: [
           { route: '/presences', icon: '✅', labelKey: 'nav.presences' },
-          { route: '/pointage', icon: '🕐', labelKey: 'menu.pointage' },
-          { route: '/gestion-sorties', icon: '🚸', labelKey: 'menu.sorties' },
           { route: '/suivi-journalier', icon: '📸', labelKey: 'menu.suiviJournalier' },
           { route: '/acquis', icon: '🎯', labelKey: 'nav.acquis' },
           { route: '/galerie', icon: '🖼️', labelKey: 'nav.galerie' },

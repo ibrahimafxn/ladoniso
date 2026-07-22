@@ -172,7 +172,7 @@
 
 // ── Filtres ───────────────────────────────────────────────────
 .j-filters {
-  background: #fff;
+  background: var(--ios-surface);
   border-radius: 18px;
   box-shadow: var(--j-shadow);
   padding: 0.9rem 1rem;
@@ -342,7 +342,7 @@
   &__card {
     min-width: 0;
     flex: 1;
-    background: #fff;
+    background: var(--ios-surface);
     border-radius: 16px;
     box-shadow: var(--j-shadow);
     overflow: hidden;
@@ -375,7 +375,7 @@
     font-size: 0.7rem;
     font-weight: 800;
     color: var(--j-violet);
-    background: #f5f3ff;
+    background: color-mix(in srgb, var(--j-violet) 10%, var(--ios-surface));
     padding: 0.15rem 0.5rem;
     border-radius: 6px;
   }
@@ -603,7 +603,7 @@
 }
 
 .j-empty {
-  background: #fff;
+  background: var(--ios-surface);
   border-radius: 16px;
   padding: 2.5rem 1.5rem;
   text-align: center;
@@ -620,9 +620,9 @@
 }
 
 .j-error {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #dc2626;
+  background: color-mix(in srgb, var(--ios-red) 8%, var(--ios-surface));
+  border: 1px solid color-mix(in srgb, var(--ios-red) 35%, transparent);
+  color: var(--ios-red);
   border-radius: 16px;
   padding: 1rem 1.1rem;
   font-size: 0.875rem;
