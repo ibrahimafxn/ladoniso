@@ -165,7 +165,8 @@
       Fiche allégée : les coordonnées des responsables et les actions de gestion (modification,
       archivage, consentement) sont réservées à la direction de l'école.
     </p>
-  } @else if (eleve() && !editMode()) {
+  }
+  @if (eleve() && !editMode() && !isFieldStaffOnly()) {
     <!-- ── Hero Profile ── -->
     <div class="ed-hero" [class.ed-hero--fille]="eleve()!.genre === 'Fille'">
       <div class="ed-hero-content">
@@ -923,7 +924,7 @@
   }
 
   <!-- ── Personnes autorisées retrait ── -->
-  @if (!auth.hasRole('PARENT')) {
+  @if (!auth.hasRole('PARENT') && !isFieldStaffOnly()) {
     <div class="ed-section">
       <div class="ed-section-header">
         <div class="ed-section-title">
@@ -1056,7 +1057,7 @@
   }
 
   <!-- ── Consentement photo (droit à l'image) ── -->
-  @if (canManageConsent() || auth.hasRole('PARENT')) {
+  @if ((canManageConsent() || auth.hasRole('PARENT')) && !isFieldStaffOnly()) {
     <div class="ed-section" id="consentement-image-section">
       <div class="ed-section-header">
         <div class="ed-section-title"><span>📸</span> {{ ts.t('eleveDetail.droitImage') }}</div>
