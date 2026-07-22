@@ -164,8 +164,13 @@ export class ElevesListComponent implements OnInit {
 
   sectionAccordionGroups = computed((): SectionAccordionGroup<ElevesSectionGroup>[] =>
     this.elevesParSection().map((group) => {
+      // amenagementRequis : champ top-level dérivé, présent sur la fiche
+      // allégée (personnel de terrain) comme sur la fiche complète (repli
+      // sur vulnerabilite pour DIRECTEUR/ADMIN/PARENT si absent).
       const paiCount = group.eleves.filter(
-        (eleve) => eleve.vulnerabilite?.amenagementRequis || eleve.vulnerabilite?.situationHandicap,
+        (eleve) =>
+          eleve.amenagementRequis ??
+          (eleve.vulnerabilite?.amenagementRequis || eleve.vulnerabilite?.situationHandicap),
       ).length;
       const id = group.section?._id ?? '__sans_section__';
       const title = group.section?.nom ?? this.ts.t('eleves.sansSection');

@@ -30,6 +30,12 @@ export interface Eleve {
   inscritCantine: boolean;
   nationalite: string;
   vulnerabilite?: Vulnerabilite | null;
+  /**
+   * Booléen dérivé, toujours présent (y compris sur la fiche allégée du
+   * personnel de terrain) : true si l'enfant nécessite un aménagement
+   * pédagogique. Ne pas déduire depuis `vulnerabilite`, absent pour ce rôle.
+   */
+  amenagementRequis?: boolean;
 }
 
 export interface PersonneAutorisee {

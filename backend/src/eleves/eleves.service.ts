@@ -69,7 +69,12 @@ export class ElevesService {
   /**
    * Fiche enfant allégée pour le personnel de terrain : identité, section,
    * photo, statut cantine. Exclut explicitement contacts parents, santé,
-   * vulnérabilité/inclusion et personnes autorisées au retrait.
+   * vulnérabilité/inclusion (détail) et personnes autorisées au retrait.
+   *
+   * Exception volontaire : `amenagementRequis`, un simple booléen dérivé,
+   * reste exposé — un enseignant a besoin de savoir qu'un enfant de sa
+   * classe nécessite un aménagement pédagogique, sans accéder au détail
+   * (type de handicap, statut orphelin, observations libres, etc.).
    */
   private toLightFiche(eleve: Record<string, unknown>) {
     const {
@@ -84,7 +89,14 @@ export class ElevesService {
       inscritCantine,
       nationalite,
       photoUrl,
-    } = eleve as Record<string, unknown> & { photoUrl?: string | null };
+      vulnerabilite,
+    } = eleve as Record<string, unknown> & {
+      photoUrl?: string | null;
+      vulnerabilite?: {
+        amenagementRequis?: boolean;
+        situationHandicap?: boolean;
+      } | null;
+    };
     return {
       _id,
       ecoleId,
@@ -97,6 +109,9 @@ export class ElevesService {
       inscritCantine,
       nationalite,
       photoUrl: photoUrl ?? null,
+      amenagementRequis: Boolean(
+        vulnerabilite?.amenagementRequis || vulnerabilite?.situationHandicap,
+      ),
     };
   }
 
