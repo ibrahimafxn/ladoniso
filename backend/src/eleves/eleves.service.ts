@@ -48,6 +48,58 @@ export class ElevesService {
     return isTeacher && !isStaffAdmin;
   }
 
+  /**
+   * Vrai si l'utilisateur n'a qu'un accès pédagogique de terrain
+   * (ENSEIGNANT / ATSEM / SURVEILLANT) sans casquette direction ni parent.
+   * Ces rôles ne doivent recevoir qu'une fiche enfant allégée : la fiche
+   * complète (contacts parents, santé, vulnérabilité, personnes autorisées)
+   * reste réservée à DIRECTEUR / ADMIN / PARENT (son propre enfant).
+   */
+  private isFieldStaffOnly(user: RequestUser): boolean {
+    const isStaffAdmin =
+      user.roles.includes(Role.DIRECTEUR) || user.roles.includes(Role.ADMIN);
+    const isParent = user.roles.includes(Role.PARENT);
+    const isFieldStaff =
+      user.roles.includes(Role.ENSEIGNANT) ||
+      user.roles.includes(Role.ATSEM) ||
+      user.roles.includes(Role.SURVEILLANT);
+    return isFieldStaff && !isStaffAdmin && !isParent;
+  }
+
+  /**
+   * Fiche enfant allégée pour le personnel de terrain : identité, section,
+   * photo, statut cantine. Exclut explicitement contacts parents, santé,
+   * vulnérabilité/inclusion et personnes autorisées au retrait.
+   */
+  private toLightFiche(eleve: Record<string, unknown>) {
+    const {
+      _id,
+      ecoleId,
+      prenom,
+      nom,
+      dateNaissance,
+      genre,
+      sectionId,
+      actif,
+      inscritCantine,
+      nationalite,
+      photoUrl,
+    } = eleve as Record<string, unknown> & { photoUrl?: string | null };
+    return {
+      _id,
+      ecoleId,
+      prenom,
+      nom,
+      dateNaissance,
+      genre,
+      sectionId,
+      actif,
+      inscritCantine,
+      nationalite,
+      photoUrl: photoUrl ?? null,
+    };
+  }
+
   async findAll(user: RequestUser, ecoleId: string) {
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
@@ -88,7 +140,7 @@ export class ElevesService {
     await this.assertScopedAccess(eleve, user, ecoleId);
 
     const [withUrl] = await this.attachPhotoUrls([eleve]);
-    return withUrl;
+    return this.isFieldStaffOnly(user) ? this.toLightFiche(withUrl) : withUrl;
   }
 
   async create(dto: CreateEleveDto) {

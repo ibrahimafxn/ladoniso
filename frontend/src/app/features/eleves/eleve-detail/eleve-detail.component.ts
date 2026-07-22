@@ -226,6 +226,24 @@ export class EleveDetailComponent implements OnInit {
   photoError = signal<string | null>(null);
   photoSuccess = signal<string | null>(null);
 
+  /**
+   * Vrai pour le personnel de terrain (ENSEIGNANT/ATSEM/SURVEILLANT) sans
+   * casquette direction ni parent : cette page bascule alors sur une fiche
+   * enfant allégée (identité, section, photo) — pas de contacts parents,
+   * pas de santé/vulnérabilité, pas de personnes autorisées, pas d'édition.
+   * Reflète exactement la restriction appliquée côté backend dans
+   * ElevesService.findOne (isFieldStaffOnly).
+   */
+  readonly isFieldStaffOnly = computed(() => {
+    const isStaffAdmin = this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN');
+    const isParent = this.auth.hasRole('PARENT');
+    const isFieldStaff =
+      this.auth.hasRole('ENSEIGNANT') ||
+      this.auth.hasRole('ATSEM') ||
+      this.auth.hasRole('SURVEILLANT');
+    return isFieldStaff && !isStaffAdmin && !isParent;
+  });
+
   readonly canManageConsent = computed(
     () =>
       this.auth.hasRole('ENSEIGNANT') ||
@@ -553,11 +571,18 @@ export class EleveDetailComponent implements OnInit {
         this.eleve.set(data);
         this.loading.set(false);
         this.loadSections(data.ecoleId);
-        this.loadParents();
-        this.loadResponsables();
         this.loadAppreciations();
-        this.loadConsentement();
+        // Contacts parents (responsables légaux, comptes parents) : réservés
+        // à la direction et au parent concerné (backend renvoie 403 sinon).
+        // Droit à l'image et personnes autorisées au retrait restent
+        // visibles (lecture seule) pour le personnel de terrain : ce sont
+        // des informations de sécurité utiles à la sortie des classes.
+        if (!this.isFieldStaffOnly()) {
+          this.loadParents();
+          this.loadResponsables();
+        }
         this.loadPersonnesAutorisees();
+        this.loadConsentement();
       },
       error: () => {
         this.error.set('Impossible de charger le dossier.');

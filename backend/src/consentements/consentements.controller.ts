@@ -32,10 +32,20 @@ export class ConsentsController {
   ) {}
 
   /**
-   * GET — Parent (son enfant), Enseignant (élèves de ses sections), Directeur
+   * GET — Parent (son enfant), personnel de terrain (ENSEIGNANT/ATSEM/
+   * SURVEILLANT, élèves de ses sections), Directeur/Admin. Lecture seule :
+   * savoir si le droit à l'image est accordé conditionne la prise de photo
+   * en classe, y compris pour la fiche enfant allégée.
    */
   @Get(':eleveId')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(
+    Role.PARENT,
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SURVEILLANT,
+    Role.DIRECTEUR,
+    Role.ADMIN,
+  )
   async getConsentement(
     @Param('eleveId', ParseObjectIdPipe) eleveId: string,
     @CurrentEcole() ecoleId: string,
