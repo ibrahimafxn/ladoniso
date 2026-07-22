@@ -130,7 +130,10 @@ export class ElevesService {
     }
 
     const eleves = await this.eleveModel.find(filter).lean().exec();
-    return this.attachPhotoUrls(eleves);
+    const withUrls = await this.attachPhotoUrls(eleves);
+    return this.isFieldStaffOnly(user)
+      ? withUrls.map((e) => this.toLightFiche(e))
+      : withUrls;
   }
 
   async findOne(id: string, user: RequestUser, ecoleId?: string) {

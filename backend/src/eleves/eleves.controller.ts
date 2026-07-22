@@ -228,7 +228,7 @@ export class ElevesController {
   }
 
   @Post(':id/personnes-autorisees')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.PARENT, Role.DIRECTEUR, Role.ADMIN)
   @UseInterceptors(
     FileInterceptor('photo', {
       limits: { fileSize: 5 * 1024 * 1024 },
@@ -272,7 +272,7 @@ export class ElevesController {
   }
 
   @Post(':id/personnes-autorisees/:personneId/photo')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.PARENT, Role.DIRECTEUR, Role.ADMIN)
   @UseInterceptors(
     FileInterceptor('photo', {
       limits: { fileSize: 5 * 1024 * 1024 },
@@ -305,7 +305,7 @@ export class ElevesController {
   }
 
   @Delete(':id/personnes-autorisees/:personneId')
-  @Roles(Role.PARENT, Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(Role.PARENT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   removePersonneAutorisee(
     @Param('id', ParseObjectIdPipe) eleveId: string,
