@@ -215,10 +215,13 @@ export class FamilleController {
   ) {}
 
   /**
-   * GET — Directeur uniquement
+   * GET — Direction et parent (de son propre enfant) uniquement. Le
+   * personnel de terrain (ENSEIGNANT/ATSEM/SURVEILLANT) n'a plus accès aux
+   * coordonnées des responsables légaux : il consulte la fiche enfant
+   * allégée à la place.
    */
   @Get()
-  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.PARENT)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
   async getFamille(@Param('id') id: string, @Request() req: AuthRequest) {
     const result = await this.familleService.getFamille(
       id,
@@ -280,9 +283,12 @@ export class FamilleController {
     return result;
   }
 
-  /** GET /parents — comptes parents liés */
+  /**
+   * GET /parents — comptes parents liés. Réservé direction + parent
+   * concerné (mêmes raisons que GET / ci-dessus).
+   */
   @Get('parents')
-  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.PARENT)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
   getParents(@Param('id') id: string, @Request() req: AuthRequest) {
     return this.familleService.getParents(
       id,
