@@ -2,9 +2,13 @@ name: CI/CD — Tests, Coverage & Docker
 
 on:
   push:
-    branches: ['**']
+    branches: ['main']
   pull_request:
     branches: ['main', 'claude/setup-docs-backlog-HonHT']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   REGISTRY: ghcr.io
