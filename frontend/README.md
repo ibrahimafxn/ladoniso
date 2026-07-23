@@ -42,7 +42,8 @@ See [MOBILE_DISTRIBUTION.md](./MOBILE_DISTRIBUTION.md) for the supported deliver
 
 - responsive web app for browsers;
 - installable PWA;
-- Android APK/AAB through Capacitor.
+- Android APK/AAB through Capacitor;
+- iOS app through Capacitor (build/signing done in Xcode on a Mac).
 
 ## PWA cache policy
 
