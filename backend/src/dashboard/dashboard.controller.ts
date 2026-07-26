@@ -40,6 +40,16 @@ export class DashboardController {
     return this.dashboardService.getSyntheseAcquis(ecoleId, periode);
   }
 
+  /** GET /integrite-effectifs — réconciliation effectifs ↔ répartition par section */
+  @Get('integrite-effectifs')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  getIntegriteEffectifs(
+    @CurrentEcole() ecoleId: string,
+    @Query('anneeScol') anneeScol: string,
+  ) {
+    return this.dashboardService.verifyEffectifsIntegrity(ecoleId, anneeScol);
+  }
+
   /** GET /vue-ensemble — tableau de bord directeur */
   @Get('vue-ensemble')
   @Roles(Role.DIRECTEUR, Role.ADMIN)

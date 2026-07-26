@@ -4,23 +4,54 @@ import {
   BadRequestException,
   ForbiddenException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
+import { ClientSession, Connection, Model, Types } from 'mongoose';
 import { Frais, FraisDocument, StatutFrais } from './frais.schema';
 import { Paiement, PaiementDocument } from './paiement.schema';
+import { Counter, CounterDocument } from './counter.schema';
+import {
+  FraisIntegriteCache,
+  FraisIntegriteCacheDocument,
+} from './frais-integrite-cache.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { CreateFraisDto } from './dto/create-frais.dto';
 import { CreatePaiementDto } from './dto/create-paiement.dto';
 import PDFDocument from 'pdfkit';
 
+/** Anomalie détectée entre l'agrégat en cache (Frais) et les paiements réels. */
+export interface AnomalieFrais {
+  fraisId: string;
+  eleveId: string;
+  libelle: string;
+  montantDu: number;
+  montantPayeEnregistre: number;
+  montantPayeReel: number;
+  ecart: number;
+  statutEnregistre: StatutFrais;
+  statutAttendu: StatutFrais;
+}
+
+export interface IntegriteRecouvrement {
+  fiable: boolean;
+  anomaliesDetectees: number;
+  verifieLe: Date;
+}
+
 @Injectable()
 export class FraisService {
+  /** Fraîcheur acceptable du signal d'intégrité affiché sur le dashboard. */
+  private static readonly INTEGRITY_CACHE_TTL_MS = 30 * 60 * 1000;
+
   constructor(
     @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
     @InjectModel(Paiement.name) private paiementModel: Model<PaiementDocument>,
+    @InjectModel(Counter.name) private counterModel: Model<CounterDocument>,
+    @InjectModel(FraisIntegriteCache.name)
+    private integriteCacheModel: Model<FraisIntegriteCacheDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
+    @InjectConnection() private connection: Connection,
   ) {}
 
   // ── Frais ──────────────────────────────────────────────────────────────
@@ -87,62 +118,302 @@ export class FraisService {
   }
 
   async deleteFrais(ecoleId: string, fraisId: string) {
-    const f = await this.fraisModel.findOneAndDelete({
-      _id: new Types.ObjectId(fraisId),
-      ecoleId: new Types.ObjectId(ecoleId),
-    });
-    if (!f) throw new NotFoundException('Frais introuvable');
-    await this.paiementModel.deleteMany({
-      fraisId: new Types.ObjectId(fraisId),
-    });
-    return { deleted: true };
+    const session = await this.connection.startSession();
+    try {
+      let deleted: FraisDocument | null = null;
+      await session.withTransaction(async () => {
+        deleted = await this.fraisModel
+          .findOneAndDelete({
+            _id: new Types.ObjectId(fraisId),
+            ecoleId: new Types.ObjectId(ecoleId),
+          })
+          .session(session);
+        if (!deleted) throw new NotFoundException('Frais introuvable');
+        await this.paiementModel
+          .deleteMany({ fraisId: new Types.ObjectId(fraisId) })
+          .session(session);
+      });
+      return { deleted: true };
+    } finally {
+      await session.endSession();
+    }
   }
 
   // ── Paiements ──────────────────────────────────────────────────────────
 
+  /**
+   * Enregistre un paiement de façon transactionnelle et atomique.
+   *
+   * L'ancienne implémentation lisait `frais.montantPaye`, calculait le
+   * restant dû côté application, puis écrivait le nouveau total dans une
+   * requête séparée. Deux paiements concurrents sur le même frais (ex. deux
+   * onglets, ou une resoumission réseau) pouvaient tous deux lire le même
+   * état initial, passer la validation, puis s'écraser l'un l'autre —
+   * perdant silencieusement un paiement dans `montantPaye`/`statut` tout en
+   * laissant le `Paiement` réel en base : le KPI de recouvrement mentait.
+   *
+   * Ici, la mise à jour de `montantPaye`/`statut` est une seule opération
+   * atomique dont le filtre revalide le restant dû au moment précis de
+   * l'écriture (`$expr`), et la création du reçu est faite dans la même
+   * transaction Mongo — soit tout est cohérent, soit rien n'est appliqué.
+   */
   async enregistrerPaiement(
     ecoleId: string,
     saisiPar: string,
     dto: CreatePaiementDto,
   ) {
-    const frais = await this.fraisModel.findOne({
-      _id: new Types.ObjectId(dto.fraisId),
-      ecoleId: new Types.ObjectId(ecoleId),
-    });
-    if (!frais) throw new NotFoundException('Frais introuvable');
-
-    const restant = frais.montantDu - frais.montantPaye;
     if (dto.montant <= 0) throw new BadRequestException('Montant invalide');
-    if (dto.montant > restant)
-      throw new BadRequestException(
-        `Montant dépasse le restant dû (${restant} FCFA)`,
-      );
 
-    const numeroRecu = await this.generateNumeroRecu(ecoleId);
-    const paiement = await this.paiementModel.create({
+    const session = await this.connection.startSession();
+    try {
+      let paiement: PaiementDocument | null = null;
+      await session.withTransaction(async () => {
+        const frais = await this.fraisModel
+          .findOne({
+            _id: new Types.ObjectId(dto.fraisId),
+            ecoleId: new Types.ObjectId(ecoleId),
+          })
+          .session(session);
+        if (!frais) throw new NotFoundException('Frais introuvable');
+
+        const updated = await this.fraisModel
+          .findOneAndUpdate(
+            {
+              _id: frais._id,
+              $expr: {
+                $lte: [{ $add: ['$montantPaye', dto.montant] }, '$montantDu'],
+              },
+            },
+            [
+              {
+                $set: {
+                  montantPaye: { $add: ['$montantPaye', dto.montant] },
+                  statut: {
+                    $switch: {
+                      branches: [
+                        {
+                          case: {
+                            $gte: [
+                              { $add: ['$montantPaye', dto.montant] },
+                              '$montantDu',
+                            ],
+                          },
+                          then: 'SOLDE',
+                        },
+                        {
+                          case: {
+                            $gt: [{ $add: ['$montantPaye', dto.montant] }, 0],
+                          },
+                          then: 'PARTIEL',
+                        },
+                      ],
+                      default: 'IMPAYE',
+                    },
+                  },
+                },
+              },
+            ],
+            // `updatePipeline: true` est requis par Mongoose 9 pour accepter
+            // un tableau d'étapes d'agrégation comme document de mise à
+            // jour — sans cette option, la requête lève une erreur au lieu
+            // d'atteindre MongoDB (jamais détecté par les tests unitaires,
+            // qui mockent `findOneAndUpdate` et n'exercent donc pas la
+            // construction réelle de la requête Mongoose).
+            {
+              returnDocument: 'after',
+              session,
+              updatePipeline: true,
+            },
+          )
+          .exec();
+
+        if (!updated) {
+          // Le restant affiché doit refléter l'état réel au moment du rejet,
+          // pas l'état lu avant la tentative d'écriture — sous concurrence,
+          // un autre paiement a pu s'intercaler entre les deux lectures et
+          // rendre `frais.montantPaye` périmé.
+          const fraisActuel = await this.fraisModel
+            .findById(frais._id)
+            .session(session)
+            .lean();
+          const restant = fraisActuel
+            ? fraisActuel.montantDu - fraisActuel.montantPaye
+            : 0;
+          throw new BadRequestException(
+            `Montant dépasse le restant dû (${restant} FCFA)`,
+          );
+        }
+
+        const numeroRecu = await this.generateNumeroRecu(ecoleId, session);
+        const [created] = await this.paiementModel.create(
+          [
+            {
+              ecoleId: new Types.ObjectId(ecoleId),
+              fraisId: new Types.ObjectId(dto.fraisId),
+              eleveId: frais.eleveId,
+              montant: dto.montant,
+              modePaiement: dto.modePaiement,
+              reference: dto.reference ?? null,
+              saisiPar,
+              numeroRecu,
+            },
+          ],
+          { session },
+        );
+        paiement = created;
+      });
+      return paiement;
+    } finally {
+      await session.endSession();
+    }
+  }
+
+  /**
+   * Réconcilie l'agrégat en cache (`Frais.montantPaye`/`statut`) avec la
+   * somme réelle des `Paiement` en base. Le cache est maintenu atomiquement
+   * à l'écriture (voir `enregistrerPaiement`), mais toute intervention hors
+   * de ce chemin — script de migration, correction manuelle en base,
+   * restauration partielle — peut le désynchroniser sans que rien ne le
+   * signale. Ce contrôle rend l'écart visible au lieu de laisser le KPI de
+   * recouvrement afficher un chiffre faux avec confiance.
+   *
+   * Calcul complet (scan de tous les `Frais` + agrégat de tous les
+   * `Paiement` de l'école) : à réserver à une vérification explicite
+   * (`GET /frais/integrite`) ou au réarmement du cache — pas à appeler sur
+   * un chemin chaud. Le résultat, quand `anneeScol` est fourni, est
+   * persisté dans `FraisIntegriteCache` pour servir `getIntegriteRecouvrement`.
+   */
+  async verifyFraisIntegrity(
+    ecoleId: string,
+    anneeScol?: string,
+  ): Promise<AnomalieFrais[]> {
+    const anomalies = await this.calculerAnomaliesFrais(ecoleId, anneeScol);
+    if (anneeScol) {
+      await this.persisterIntegriteCache(ecoleId, anneeScol, anomalies.length);
+    }
+    return anomalies;
+  }
+
+  /** Calcul pur de la réconciliation, sans effet de bord sur le cache. */
+  private async calculerAnomaliesFrais(
+    ecoleId: string,
+    anneeScol?: string,
+  ): Promise<AnomalieFrais[]> {
+    const match: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
-      fraisId: new Types.ObjectId(dto.fraisId),
-      eleveId: frais.eleveId,
-      montant: dto.montant,
-      modePaiement: dto.modePaiement,
-      reference: dto.reference ?? null,
-      saisiPar,
-      numeroRecu,
-    });
+    };
+    if (anneeScol) match.anneeScol = anneeScol;
 
-    const nouveauMontantPaye = frais.montantPaye + dto.montant;
-    const statut: StatutFrais =
-      nouveauMontantPaye >= frais.montantDu
-        ? 'SOLDE'
-        : nouveauMontantPaye > 0
-          ? 'PARTIEL'
-          : 'IMPAYE';
+    const [fraisList, sommesParFrais] = await Promise.all([
+      this.fraisModel.find(match).lean(),
+      this.paiementModel.aggregate<{ _id: Types.ObjectId; total: number }>([
+        { $match: { ecoleId: new Types.ObjectId(ecoleId) } },
+        { $group: { _id: '$fraisId', total: { $sum: '$montant' } } },
+      ]),
+    ]);
 
-    await this.fraisModel.findByIdAndUpdate(frais._id, {
-      $set: { montantPaye: nouveauMontantPaye, statut },
-    });
+    const paiementsParFrais = new Map(
+      sommesParFrais.map((s) => [s._id.toString(), s.total]),
+    );
 
-    return paiement;
+    const anomalies: AnomalieFrais[] = [];
+    for (const f of fraisList) {
+      const montantPayeReel = paiementsParFrais.get(f._id.toString()) ?? 0;
+      const statutAttendu: StatutFrais =
+        montantPayeReel >= f.montantDu
+          ? 'SOLDE'
+          : montantPayeReel > 0
+            ? 'PARTIEL'
+            : 'IMPAYE';
+
+      if (montantPayeReel !== f.montantPaye || statutAttendu !== f.statut) {
+        anomalies.push({
+          fraisId: f._id.toString(),
+          eleveId: f.eleveId.toString(),
+          libelle: f.libelle,
+          montantDu: f.montantDu,
+          montantPayeEnregistre: f.montantPaye,
+          montantPayeReel,
+          ecart: f.montantPaye - montantPayeReel,
+          statutEnregistre: f.statut,
+          statutAttendu,
+        });
+      }
+    }
+
+    return anomalies;
+  }
+
+  /**
+   * Écrit le résultat de la réconciliation en cache et renvoie l'horodatage
+   * effectivement persisté — évite qu'un appelant recalcule son propre
+   * `new Date()` séparé, qui pourrait diverger (même de quelques
+   * millisecondes) de ce qui est réellement en base.
+   */
+  private async persisterIntegriteCache(
+    ecoleId: string,
+    anneeScol: string,
+    anomaliesDetectees: number,
+  ): Promise<Date> {
+    const verifieLe = new Date();
+    await this.integriteCacheModel
+      .findOneAndUpdate(
+        { ecoleId: new Types.ObjectId(ecoleId), anneeScol },
+        {
+          $set: {
+            fiable: anomaliesDetectees === 0,
+            anomaliesDetectees,
+            verifieLe,
+          },
+        },
+        { upsert: true },
+      )
+      .exec();
+    return verifieLe;
+  }
+
+  /**
+   * Signal d'intégrité rapide pour le dashboard recouvrement : lit le
+   * dernier résultat connu de `verifyFraisIntegrity` s'il a moins de
+   * `INTEGRITY_CACHE_TTL_MS`, sinon relance le calcul complet (qui
+   * rafraîchit le cache au passage). Évite de payer le coût d'un scan
+   * complet des `Frais`/`Paiement` à chaque chargement du dashboard, alors
+   * qu'une dérive ne peut survenir que par une intervention hors du chemin
+   * applicatif — rare par nature.
+   */
+  async getIntegriteRecouvrement(
+    ecoleId: string,
+    anneeScol: string,
+  ): Promise<IntegriteRecouvrement> {
+    const cached = await this.integriteCacheModel
+      .findOne({ ecoleId: new Types.ObjectId(ecoleId), anneeScol })
+      .lean()
+      .exec();
+
+    const isFresh =
+      !!cached &&
+      Date.now() - new Date(cached.verifieLe).getTime() <
+        FraisService.INTEGRITY_CACHE_TTL_MS;
+
+    if (isFresh) {
+      return {
+        fiable: cached.fiable,
+        anomaliesDetectees: cached.anomaliesDetectees,
+        verifieLe: cached.verifieLe,
+      };
+    }
+
+    const anomalies = await this.calculerAnomaliesFrais(ecoleId, anneeScol);
+    const verifieLe = await this.persisterIntegriteCache(
+      ecoleId,
+      anneeScol,
+      anomalies.length,
+    );
+    return {
+      fiable: anomalies.length === 0,
+      anomaliesDetectees: anomalies.length,
+      verifieLe,
+    };
   }
 
   async listPaiementsFrais(ecoleId: string, fraisId: string) {
@@ -153,6 +424,46 @@ export class FraisService {
       })
       .sort({ date: -1 })
       .lean();
+  }
+
+  async listPaiementsEleve(
+    ecoleId: string,
+    eleveId: string,
+    parentId?: string,
+  ) {
+    if (parentId) {
+      const eleve = await this.eleveModel
+        .findOne({
+          _id: new Types.ObjectId(eleveId),
+          parentIds: new Types.ObjectId(parentId),
+        })
+        .select('_id')
+        .lean()
+        .exec();
+      if (!eleve) throw new ForbiddenException('Accès refusé à cet élève');
+    }
+
+    const paiements = await this.paiementModel
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        eleveId: new Types.ObjectId(eleveId),
+      })
+      .sort({ date: -1 })
+      .lean();
+
+    const fraisIds = [...new Set(paiements.map((p) => p.fraisId.toString()))];
+    const fraisList = await this.fraisModel
+      .find({ _id: { $in: fraisIds.map((id) => new Types.ObjectId(id)) } })
+      .select('libelle')
+      .lean();
+    const libelleMap = new Map(
+      fraisList.map((f) => [f._id.toString(), f.libelle]),
+    );
+
+    return paiements.map((p) => ({
+      ...p,
+      libelle: libelleMap.get(p.fraisId.toString()) ?? '—',
+    }));
   }
 
   // ── Dashboard recouvrement ─────────────────────────────────────────────
@@ -191,7 +502,20 @@ export class FraisService {
     const tauxRecouvrement =
       totalDu > 0 ? Math.round((totalEncaisse / totalDu) * 100) : 0;
 
-    return { ...result, totalDu, totalEncaisse, tauxRecouvrement, anneeScol };
+    // Le KPI de recouvrement s'appuie sur l'agrégat en cache (`Frais`) pour
+    // rester rapide ; on l'accompagne d'un signal de fiabilité, lui-même
+    // servi depuis un cache à courte durée de vie plutôt que recalculé à
+    // chaque chargement (voir `getIntegriteRecouvrement`).
+    const integrite = await this.getIntegriteRecouvrement(ecoleId, anneeScol);
+
+    return {
+      ...result,
+      totalDu,
+      totalEncaisse,
+      tauxRecouvrement,
+      anneeScol,
+      integrite,
+    };
   }
 
   async getImpayesParFamille(ecoleId: string, anneeScol: string) {
@@ -421,12 +745,31 @@ export class FraisService {
 
   // ── Helpers ────────────────────────────────────────────────────────────
 
-  private async generateNumeroRecu(ecoleId: string): Promise<string> {
+  /**
+   * Génère un numéro de reçu séquentiel via un compteur atomique.
+   *
+   * L'ancienne implémentation dérivait le numéro de `countDocuments()` au
+   * moment de l'écriture : sous concurrence, deux paiements pouvaient lire
+   * le même compte et produire le même numéro (rejeté par l'index unique,
+   * mais l'un des deux paiements échouait alors sans raison métier) ; pire,
+   * `deleteFrais` supprime des `Paiement` en cascade, donc le compte peut
+   * redescendre et réémettre un numéro déjà attribué à un reçu archivé
+   * ailleurs (PDF déjà remis à une famille). Le compteur dédié est
+   * monotone et jamais décrémenté par une suppression.
+   */
+  private async generateNumeroRecu(
+    ecoleId: string,
+    session: ClientSession,
+  ): Promise<string> {
     const year = new Date().getFullYear();
-    const count = await this.paiementModel.countDocuments({
-      ecoleId: new Types.ObjectId(ecoleId),
-    });
-    const seq = String(count + 1).padStart(5, '0');
+    const counter = await this.counterModel
+      .findOneAndUpdate(
+        { _id: `numeroRecu:${ecoleId}:${year}` },
+        { $inc: { seq: 1 } },
+        { returnDocument: 'after', upsert: true, session },
+      )
+      .exec();
+    const seq = String(counter.seq).padStart(5, '0');
     return `REC-${year}-${seq}`;
   }
 }

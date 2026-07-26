@@ -264,6 +264,10 @@ describe('DashboardService', () => {
       expect(result).toHaveProperty('compteurs');
       expect(result).toHaveProperty('presencesAujourdhui');
       expect(result).toHaveProperty('acquis');
+      expect(result.integrite).toEqual({
+        effectifsFiables: true,
+        elevesOrphelins: 0,
+      });
     });
 
     it("résout la période acquis réelle plutôt que l'année scolaire reçue", async () => {
@@ -287,6 +291,101 @@ describe('DashboardService', () => {
       expect(result.acquis.periode).toBe('2025-S1');
       expect(result.acquis.total).toBe(2);
       expect(result.acquis.tauxAcquis).toBe(50);
+    });
+  });
+
+  describe('verifyEffectifsIntegrity', () => {
+    it('signale un élève dont le sectionId ne correspond à aucune section active de l’année', async () => {
+      const sectionIdValide = new Types.ObjectId();
+      const sectionIdOrpheline = new Types.ObjectId();
+      const eleves = [
+        {
+          _id: new Types.ObjectId(),
+          prenom: 'A',
+          nom: 'B',
+          sectionId: sectionIdValide,
+        },
+        // Référence pendante : section supprimée / archivée / autre année —
+        // jamais nettoyée sur cet élève.
+        {
+          _id: new Types.ObjectId(),
+          prenom: 'C',
+          nom: 'D',
+          sectionId: sectionIdOrpheline,
+        },
+        {
+          _id: new Types.ObjectId(),
+          prenom: 'E',
+          nom: 'F',
+          sectionId: undefined,
+        },
+      ];
+      const eleveModel = {
+        find: chainedFind(eleves),
+        countDocuments: jest.fn(),
+      };
+      const sectionModel = { find: chainedFind([{ _id: sectionIdValide }]) };
+
+      const service = new DashboardService(
+        eleveModel as never,
+        makePresenceModel([]) as never,
+        makeAcquisModel([]) as never,
+        makeMessageModel(0) as never,
+        sectionModel as never,
+        makeEvenementModel() as never,
+        makePointageModel() as never,
+        makeReinscriptionModel(0) as never,
+        makeCrypto(),
+      );
+
+      const result = await service.verifyEffectifsIntegrity(
+        ECOLE_ID.toHexString(),
+        '2025-2026',
+      );
+
+      expect(result.fiable).toBe(false);
+      expect(result.elevesActifs).toBe(3);
+      expect(result.sommeElevesParSection).toBe(1);
+      expect(result.elevesSansClasse).toBe(1);
+      expect(result.elevesOrphelins).toHaveLength(1);
+      expect(result.elevesOrphelins[0]).toMatchObject({ nom: 'C D' });
+    });
+
+    it('est fiable quand chaque élève est soit en section active, soit sans classe', async () => {
+      const sectionIdValide = new Types.ObjectId();
+      const eleves = [
+        {
+          _id: new Types.ObjectId(),
+          prenom: 'A',
+          nom: 'B',
+          sectionId: sectionIdValide,
+        },
+      ];
+      const eleveModel = {
+        find: chainedFind(eleves),
+        countDocuments: jest.fn(),
+      };
+      const sectionModel = { find: chainedFind([{ _id: sectionIdValide }]) };
+
+      const service = new DashboardService(
+        eleveModel as never,
+        makePresenceModel([]) as never,
+        makeAcquisModel([]) as never,
+        makeMessageModel(0) as never,
+        sectionModel as never,
+        makeEvenementModel() as never,
+        makePointageModel() as never,
+        makeReinscriptionModel(0) as never,
+        makeCrypto(),
+      );
+
+      const result = await service.verifyEffectifsIntegrity(
+        ECOLE_ID.toHexString(),
+        '2025-2026',
+      );
+
+      expect(result.fiable).toBe(true);
+      expect(result.elevesOrphelins).toEqual([]);
     });
   });
 

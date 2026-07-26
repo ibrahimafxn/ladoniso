@@ -80,6 +80,20 @@ export class FraisController {
     return this.fraisService.deleteFrais(req.user.ecoleId, id);
   }
 
+  @Get('eleve/:eleveId/paiements')
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  listPaiementsEleve(
+    @Request() req: { user: JwtUser & { roles: string[] } },
+    @Param('eleveId') eleveId: string,
+  ) {
+    const isParent = req.user.roles?.includes(Role.PARENT);
+    return this.fraisService.listPaiementsEleve(
+      req.user.ecoleId,
+      eleveId,
+      isParent ? req.user.userId : undefined,
+    );
+  }
+
   // ── Paiements ──────────────────────────────────────────────────────────
 
   @Post('paiement')
@@ -135,6 +149,15 @@ export class FraisController {
     @Query('anneeScol') anneeScol: string,
   ) {
     return this.fraisService.getDashboard(req.user.ecoleId, anneeScol);
+  }
+
+  @Get('integrite')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  getIntegrite(
+    @Request() req: { user: JwtUser },
+    @Query('anneeScol') anneeScol?: string,
+  ) {
+    return this.fraisService.verifyFraisIntegrity(req.user.ecoleId, anneeScol);
   }
 
   @Get('impayes')

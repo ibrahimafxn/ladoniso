@@ -142,6 +142,24 @@
           </div>
         </div>
 
+        <!-- Signal de fiabilité des chiffres de recouvrement ci-dessus -->
+        @if (d.integrite; as integrite) {
+          <div
+            class="integrite-banner"
+            [class.integrite-banner--ok]="integrite.fiable"
+            [class.integrite-banner--warn]="!integrite.fiable"
+          >
+            @if (integrite.fiable) {
+              <span>✓ {{ ts.t('frais.integriteFiable') }}</span>
+            } @else {
+              <span>
+                ⚠️ {{ integrite.anomaliesDetectees }}
+                {{ ts.t('frais.integriteAnomalies') }}
+              </span>
+            }
+          </div>
+        }
+
         <!-- Détail par statut -->
         <div class="statut-grid">
           <div class="statut-card statut-solde">

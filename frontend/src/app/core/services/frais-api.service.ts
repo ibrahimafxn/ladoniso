@@ -31,6 +31,16 @@ export interface Paiement {
   date: string;
 }
 
+export interface PaiementHistorique extends Paiement {
+  libelle: string;
+}
+
+export interface IntegriteRecouvrement {
+  fiable: boolean;
+  anomaliesDetectees: number;
+  verifieLe: string;
+}
+
 export interface DashboardFrais {
   IMPAYE: { count: number; totalDu: number; totalPaye: number };
   PARTIEL: { count: number; totalDu: number; totalPaye: number };
@@ -39,6 +49,7 @@ export interface DashboardFrais {
   totalEncaisse: number;
   tauxRecouvrement: number;
   anneeScol: string;
+  integrite: IntegriteRecouvrement;
 }
 
 export interface ImpayeFamille {
@@ -88,6 +99,10 @@ export class FraisApiService {
 
   listPaiements(fraisId: string) {
     return this.http.get<Paiement[]>(`${this.base}/paiement/${fraisId}`);
+  }
+
+  listPaiementsEleve(eleveId: string) {
+    return this.http.get<PaiementHistorique[]>(`${this.base}/eleve/${eleveId}/paiements`);
   }
 
   downloadRecu(paiementId: string) {
