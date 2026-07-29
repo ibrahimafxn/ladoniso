@@ -48,6 +48,6 @@ USER ent
 
 # Healthcheck interne (utilisé aussi par Docker/Kubernetes)
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
-  CMD wget -qO- http://localhost:${NEST_PORT:-3000}/api/health/liveness || exit 1
+  CMD wget -qO- http://127.0.0.1:${NEST_PORT:-3000}/api/health/liveness || exit 1
 
 CMD ["node", "dist/main"]
