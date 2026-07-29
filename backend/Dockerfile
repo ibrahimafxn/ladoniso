@@ -5,7 +5,7 @@
 # ============================================================
 
 # ── Stage 1 : builder ────────────────────────────────────────
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
@@ -23,12 +23,12 @@ RUN npm ci --omit=dev --ignore-scripts
 
 
 # ── Stage 2 : production ─────────────────────────────────────
-FROM node:20-alpine AS production
+FROM node:24-alpine AS production
 
 # Métadonnées OCI
 LABEL org.opencontainers.image.title="Doniso — Backend"
 LABEL org.opencontainers.image.description="API NestJS — ENT scolaire, Côte d'Ivoire"
-LABEL org.opencontainers.image.source="https://github.com/coulibaly/Ladoniso"
+LABEL org.opencontainers.image.source="https://github.com/ibrahimafxn/ladoniso"
 
 # Sécurité : utilisateur non-root
 RUN addgroup -S ent && adduser -S ent -G ent
