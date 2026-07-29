@@ -123,9 +123,8 @@ export class InscriptionsApiService {
 
   /** Rejette le dossier avec un motif facultatif. */
   rejeterReinscription(id: string, motif?: string) {
-    return this.http.post<{ message: string }>(
-      `${this.base}/reinscriptions/${id}/rejeter`,
-      { motif },
-    );
+    return this.http.post<{ message: string }>(`${this.base}/reinscriptions/${id}/rejeter`, {
+      motif,
+    });
   }
 }

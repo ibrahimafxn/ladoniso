@@ -9,10 +9,7 @@ import {
   TYPE_FERMETURE_EMOJIS,
   TYPE_FERMETURE_LABELS,
 } from '../../core/services/calendrier-scolaire-api.service';
-import {
-  AnneeScolaireConfig,
-  SchoolsApiService,
-} from '../../core/services/schools-api.service';
+import { AnneeScolaireConfig, SchoolsApiService } from '../../core/services/schools-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
@@ -44,9 +41,7 @@ export class CalendrierScolaireComponent implements OnInit {
   // en juillet 2026 alors que 2025-2026 était toujours l'année active configurée.
   // Ce repli ne doit donc JAMAIS rester la valeur affichée : `load()` l'écrase dès
   // que le profil école répond.
-  readonly anneeScolaireCode = signal(
-    currentSchoolYearForContext(this.auth.currentUser()),
-  );
+  readonly anneeScolaireCode = signal(currentSchoolYearForContext(this.auth.currentUser()));
   readonly anneesScolaires = signal<AnneeScolaireConfig[]>([]);
 
   periodes = signal<PeriodeFermeture[]>([]);
@@ -78,9 +73,7 @@ export class CalendrierScolaireComponent implements OnInit {
     [...this.periodes()].sort((a, b) => a.dateDebut.localeCompare(b.dateDebut)),
   );
 
-  readonly peutGerer = computed(
-    () => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'),
-  );
+  readonly peutGerer = computed(() => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'));
 
   ngOnInit(): void {
     this.loading.set(true);

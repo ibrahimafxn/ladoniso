@@ -9,7 +9,7 @@
     </div>
   </header>
 
-<header class="np-large-title premium-page-header ann-page-header no-print" data-page-icon="👥">
+  <header class="np-large-title premium-page-header ann-page-header no-print" data-page-icon="👥">
     <div>
       <span class="eyebrow">{{ ts.t('annuaire.communaute') }}</span>
       <h1>{{ ts.t('annuaire.title') }}</h1>
@@ -17,28 +17,9 @@
   </header>
 
   <div class="ann-page">
-  
-
-  <!-- ── Sidebar gauche ── -->
-  <aside class="ann-sidebar">
-    <h2 class="ann-sidebar-title">
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-      >
-        <circle cx="11" cy="11" r="8" />
-        <path d="m21 21-4.35-4.35" />
-      </svg>
-      {{ ts.t('annuaire.title') }}
-    </h2>
-
-    <!-- Onglets -->
-    <div class="ann-tabs">
-      <button class="ann-tab ann-tab--active">
+    <!-- ── Sidebar gauche ── -->
+    <aside class="ann-sidebar">
+      <h2 class="ann-sidebar-title">
         <svg
           width="20"
           height="20"
@@ -46,227 +27,248 @@
           fill="none"
           stroke="currentColor"
           stroke-width="2"
-        >
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="4" />
-          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-        </svg>
-        {{ ts.t('annuaire.ongletUtilisateurs') }}
-      </button>
-      <button class="ann-tab" disabled>
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-          <circle cx="9" cy="7" r="4" />
-        </svg>
-        {{ ts.t('annuaire.ongletGroupes') }}
-      </button>
-      <button class="ann-tab" disabled>
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-        >
-          <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-        </svg>
-        {{ ts.t('annuaire.ongletFavoris') }}
-      </button>
-    </div>
-
-    <div class="ann-sidebar-divider"></div>
-
-    <!-- Recherche -->
-    <label class="ann-search-label">{{ ts.t('annuaire.rechercherUtilisateur') }}</label>
-    <div class="ann-search-wrap">
-      <input
-        type="search"
-        class="ann-search-input"
-        [placeholder]="ts.t('annuaire.placeholderRecherche')"
-        [ngModel]="search()"
-        (ngModelChange)="search.set($event)"
-      />
-      <button class="ann-search-btn">
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.5"
         >
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.35-4.35" />
         </svg>
-      </button>
-    </div>
+        {{ ts.t('annuaire.title') }}
+      </h2>
 
-    <!-- Filtre Profil -->
-    <div class="ann-filter-group">
-      <select
-        class="ann-filter-select"
-        [ngModel]="filterRole()"
-        (ngModelChange)="filterRole.set($event)"
-      >
-        @for (o of roleOptions; track o.value) {
-          <option [value]="o.value">{{ roleLabel(o.value) }}</option>
-        }
-      </select>
-    </div>
-
-    <!-- Filtre Classe -->
-    <div class="ann-filter-group">
-      <select
-        class="ann-filter-select"
-        [ngModel]="filterSection()"
-        (ngModelChange)="filterSection.set($event)"
-      >
-        <option value="all">{{ ts.t('annuaire.toutesClasses') }}</option>
-        @for (s of sections(); track s._id) {
-          <option [value]="s.nom + ' (' + s.niveau + ')'">{{ s.nom }} ({{ s.niveau }})</option>
-        }
-      </select>
-    </div>
-
-    <!-- Bouton reset -->
-    @if (hasActiveFilter()) {
-      <button class="ann-reset-btn" (click)="resetFilters()">
-        {{ ts.t('annuaire.reinitialiserFiltres') }}
-      </button>
-    }
-
-    <div class="ann-sidebar-count">
-      <strong>{{ filtered().length }}</strong> {{ ts.t('annuaire.resultats') }}
-    </div>
-  </aside>
-
-  <!-- ── Grille résultats ── -->
-  <main class="ann-results">
-    @if (loading()) {
-      <div class="ann-loading">
-        <div class="loader-dots"><span></span><span></span><span></span></div>
-        <p>{{ ts.t('annuaire.chargementAnnuaire') }}</p>
-      </div>
-    } @else if (filtered().length === 0) {
-      <div class="empty-state">
-        <svg class="empty-state-svg" viewBox="0 0 120 120" fill="none">
-          <circle cx="60" cy="45" r="28" fill="#e0e7ff" />
-          <path d="M20 100 Q60 65 100 100" fill="#c7d2fe" />
-          <circle cx="50" cy="40" r="4" fill="#6366f1" />
-          <circle cx="70" cy="40" r="4" fill="#6366f1" />
-          <path
-            d="M50 56 Q60 64 70 56"
-            stroke="#6366f1"
-            stroke-width="2.5"
-            stroke-linecap="round"
+      <!-- Onglets -->
+      <div class="ann-tabs">
+        <button class="ann-tab ann-tab--active">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
             fill="none"
-          />
-        </svg>
-        <p class="empty-state-title">{{ ts.t('annuaire.aucunResultatTitre') }}</p>
-        <p class="empty-state-sub">{{ ts.t('annuaire.aucunResultatSub') }}</p>
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+            <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          {{ ts.t('annuaire.ongletUtilisateurs') }}
+        </button>
+        <button class="ann-tab" disabled>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+          </svg>
+          {{ ts.t('annuaire.ongletGroupes') }}
+        </button>
+        <button class="ann-tab" disabled>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+          </svg>
+          {{ ts.t('annuaire.ongletFavoris') }}
+        </button>
       </div>
-    } @else {
-      <div class="ann-grid">
-        @for (card of filtered(); track card.id) {
-          <div class="ann-card">
-            <!-- Avatar zone -->
-            <div class="ann-card-avatar">
-              @if (card.photoUrl) {
-                <img class="ann-photo" [src]="card.photoUrl" [alt]="card.prenom + ' ' + card.nom" />
-              } @else {
-                <svg class="ann-silhouette" viewBox="0 0 80 80" fill="none">
-                  <circle cx="40" cy="28" r="18" fill="#b8cfe8" />
-                  <path d="M6 80c0-18.8 15.2-34 34-34s34 15.2 34 34" fill="#b8cfe8" />
-                </svg>
-              }
-              <!-- Badge rôle -->
-              <div class="ann-role-badge ann-role-badge--{{ card.role | lowercase }}">
-                {{ card.roleLabel }}
-              </div>
-              <!-- Bouton upload photo (DIRECTEUR/ADMIN, ou l'intéressé sur sa propre carte) -->
-              @if (canEditPhoto(card)) {
-                <button
-                  class="ann-photo-upload-btn"
-                  type="button"
-                  [disabled]="uploadingId() === card.id"
-                  (click)="triggerPhotoUpload(card, $event)"
-                  [title]="ts.t('annuaire.changerPhoto')"
-                >
-                  @if (uploadingId() === card.id) {
-                    <span class="ann-photo-spinner"></span>
-                  } @else {
-                    📷
-                  }
-                </button>
-              }
-              @if (uploadError()?.cardId === card.id) {
-                <div class="ann-photo-error">{{ uploadError()?.message }}</div>
-              }
-            </div>
 
-            <!-- Infos -->
-            <div class="ann-card-body">
-              <div class="ann-card-name">
-                {{ card.nom | uppercase }}<br /><span class="ann-card-prenom">{{
-                  card.prenom
-                }}</span>
-              </div>
+      <div class="ann-sidebar-divider"></div>
 
-              @if (card.type === 'eleve') {
-                <a
-                  class="ann-card-link"
-                  [routerLink]="eleveRouterLink(card.id)"
-                  [title]="ts.t('annuaire.dossier')"
-                >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <polyline points="14,2 14,8 20,8" />
-                  </svg>
-                  {{ ts.t('annuaire.dossier') }}
-                </a>
-              } @else {
-                <a
-                  class="ann-card-link"
-                  routerLink="/messages"
-                  [queryParams]="{ to: card.id }"
-                  [title]="ts.t('annuaire.ecrireA') + ' ' + card.prenom + ' ' + card.nom"
-                >
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                  >
-                    <path
-                      d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
-                    />
-                    <polyline points="22,6 12,12 2,6" />
-                  </svg>
-                </a>
-              }
-            </div>
-          </div>
-        }
+      <!-- Recherche -->
+      <label class="ann-search-label">{{ ts.t('annuaire.rechercherUtilisateur') }}</label>
+      <div class="ann-search-wrap">
+        <input
+          type="search"
+          class="ann-search-input"
+          [placeholder]="ts.t('annuaire.placeholderRecherche')"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+        <button class="ann-search-btn">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" />
+          </svg>
+        </button>
       </div>
-    }
-  </main>
-</div>
+
+      <!-- Filtre Profil -->
+      <div class="ann-filter-group">
+        <select
+          class="ann-filter-select"
+          [ngModel]="filterRole()"
+          (ngModelChange)="filterRole.set($event)"
+        >
+          @for (o of roleOptions; track o.value) {
+            <option [value]="o.value">{{ roleLabel(o.value) }}</option>
+          }
+        </select>
+      </div>
+
+      <!-- Filtre Classe -->
+      <div class="ann-filter-group">
+        <select
+          class="ann-filter-select"
+          [ngModel]="filterSection()"
+          (ngModelChange)="filterSection.set($event)"
+        >
+          <option value="all">{{ ts.t('annuaire.toutesClasses') }}</option>
+          @for (s of sections(); track s._id) {
+            <option [value]="s.nom + ' (' + s.niveau + ')'">{{ s.nom }} ({{ s.niveau }})</option>
+          }
+        </select>
+      </div>
+
+      <!-- Bouton reset -->
+      @if (hasActiveFilter()) {
+        <button class="ann-reset-btn" (click)="resetFilters()">
+          {{ ts.t('annuaire.reinitialiserFiltres') }}
+        </button>
+      }
+
+      <div class="ann-sidebar-count">
+        <strong>{{ filtered().length }}</strong> {{ ts.t('annuaire.resultats') }}
+      </div>
+    </aside>
+
+    <!-- ── Grille résultats ── -->
+    <main class="ann-results">
+      @if (loading()) {
+        <div class="ann-loading">
+          <div class="loader-dots"><span></span><span></span><span></span></div>
+          <p>{{ ts.t('annuaire.chargementAnnuaire') }}</p>
+        </div>
+      } @else if (filtered().length === 0) {
+        <div class="empty-state">
+          <svg class="empty-state-svg" viewBox="0 0 120 120" fill="none">
+            <circle cx="60" cy="45" r="28" fill="#e0e7ff" />
+            <path d="M20 100 Q60 65 100 100" fill="#c7d2fe" />
+            <circle cx="50" cy="40" r="4" fill="#6366f1" />
+            <circle cx="70" cy="40" r="4" fill="#6366f1" />
+            <path
+              d="M50 56 Q60 64 70 56"
+              stroke="#6366f1"
+              stroke-width="2.5"
+              stroke-linecap="round"
+              fill="none"
+            />
+          </svg>
+          <p class="empty-state-title">{{ ts.t('annuaire.aucunResultatTitre') }}</p>
+          <p class="empty-state-sub">{{ ts.t('annuaire.aucunResultatSub') }}</p>
+        </div>
+      } @else {
+        <div class="ann-grid">
+          @for (card of filtered(); track card.id) {
+            <div class="ann-card">
+              <!-- Avatar zone -->
+              <div class="ann-card-avatar">
+                @if (card.photoUrl) {
+                  <img
+                    class="ann-photo"
+                    [src]="card.photoUrl"
+                    [alt]="card.prenom + ' ' + card.nom"
+                  />
+                } @else {
+                  <svg class="ann-silhouette" viewBox="0 0 80 80" fill="none">
+                    <circle cx="40" cy="28" r="18" fill="#b8cfe8" />
+                    <path d="M6 80c0-18.8 15.2-34 34-34s34 15.2 34 34" fill="#b8cfe8" />
+                  </svg>
+                }
+                <!-- Badge rôle -->
+                <div class="ann-role-badge ann-role-badge--{{ card.role | lowercase }}">
+                  {{ card.roleLabel }}
+                </div>
+                <!-- Bouton upload photo (DIRECTEUR/ADMIN, ou l'intéressé sur sa propre carte) -->
+                @if (canEditPhoto(card)) {
+                  <button
+                    class="ann-photo-upload-btn"
+                    type="button"
+                    [disabled]="uploadingId() === card.id"
+                    (click)="triggerPhotoUpload(card, $event)"
+                    [title]="ts.t('annuaire.changerPhoto')"
+                  >
+                    @if (uploadingId() === card.id) {
+                      <span class="ann-photo-spinner"></span>
+                    } @else {
+                      📷
+                    }
+                  </button>
+                }
+                @if (uploadError()?.cardId === card.id) {
+                  <div class="ann-photo-error">{{ uploadError()?.message }}</div>
+                }
+              </div>
+
+              <!-- Infos -->
+              <div class="ann-card-body">
+                <div class="ann-card-name">
+                  {{ card.nom | uppercase }}<br /><span class="ann-card-prenom">{{
+                    card.prenom
+                  }}</span>
+                </div>
+
+                @if (card.type === 'eleve') {
+                  <a
+                    class="ann-card-link"
+                    [routerLink]="eleveRouterLink(card.id)"
+                    [title]="ts.t('annuaire.dossier')"
+                  >
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <polyline points="14,2 14,8 20,8" />
+                    </svg>
+                    {{ ts.t('annuaire.dossier') }}
+                  </a>
+                } @else {
+                  <a
+                    class="ann-card-link"
+                    routerLink="/messages"
+                    [queryParams]="{ to: card.id }"
+                    [title]="ts.t('annuaire.ecrireA') + ' ' + card.prenom + ' ' + card.nom"
+                  >
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                    >
+                      <path
+                        d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"
+                      />
+                      <polyline points="22,6 12,12 2,6" />
+                    </svg>
+                  </a>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </main>
+  </div>
 </div>

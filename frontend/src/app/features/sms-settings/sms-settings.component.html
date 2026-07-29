@@ -9,133 +9,131 @@
     </div>
   </header>
 
-<header class="np-large-title premium-page-header page-header no-print" data-page-icon="📱">
+  <header class="np-large-title premium-page-header page-header no-print" data-page-icon="📱">
     <h1>{{ ts.t('smsSettings.title') }}</h1>
     <p class="subtitle">{{ ts.t('smsSettings.subtitle') }}</p>
   </header>
 
   <div class="sms-page">
-  
+    @if (loading()) {
+      <div class="loading">{{ ts.t('common.loading') }}</div>
+    } @else if (errorMsg()) {
+      <div class="error-banner">{{ errorMsg() }}</div>
+    } @else {
+      <div class="tabs">
+        <button
+          class="tab-btn"
+          [class.active]="activeTab() === 'settings'"
+          (click)="setTab('settings')"
+        >
+          {{ ts.t('smsSettings.tabSettings') }}
+        </button>
+        <button class="tab-btn" [class.active]="activeTab() === 'logs'" (click)="setTab('logs')">
+          {{ ts.t('smsSettings.tabLogs') }}
+        </button>
+      </div>
 
-  @if (loading()) {
-    <div class="loading">{{ ts.t('common.loading') }}</div>
-  } @else if (errorMsg()) {
-    <div class="error-banner">{{ errorMsg() }}</div>
-  } @else {
-    <div class="tabs">
-      <button
-        class="tab-btn"
-        [class.active]="activeTab() === 'settings'"
-        (click)="setTab('settings')"
-      >
-        {{ ts.t('smsSettings.tabSettings') }}
-      </button>
-      <button class="tab-btn" [class.active]="activeTab() === 'logs'" (click)="setTab('logs')">
-        {{ ts.t('smsSettings.tabLogs') }}
-      </button>
-    </div>
-
-    @if (activeTab() === 'settings') {
-      <section class="settings-card">
-        <div class="sender-row">
-          <div class="sender-heading">
-            <span class="sender-icon" aria-hidden="true">✉️</span>
-            <div class="sender-copy">
-              <label for="sms-sender-id">{{ ts.t('smsSettings.senderLabel') }}</label>
-              <span class="hint">{{ ts.t('smsSettings.senderHint') }}</span>
-            </div>
-          </div>
-          <div class="sender-control">
-            <input
-              id="sms-sender-id"
-              type="text"
-              [(ngModel)]="settings()!.senderId"
-              maxlength="11"
-              placeholder="Doniso"
-            />
-            <span class="sender-count">{{ (settings()!.senderId || '').length }}/11</span>
-          </div>
-          <span class="sender-provider">{{ ts.t('smsSettings.senderProvider') }}</span>
-        </div>
-
-        <div class="triggers-list">
-          @for (row of triggers; track row.key) {
-            <div class="trigger-row">
-              <div class="trigger-info">
-                <span class="trigger-label">{{
-                  ts.t('smsSettings.triggers.' + row.i18n + '.label')
-                }}</span>
-                <span class="trigger-desc">{{
-                  ts.t('smsSettings.triggers.' + row.i18n + '.description')
-                }}</span>
+      @if (activeTab() === 'settings') {
+        <section class="settings-card">
+          <div class="sender-row">
+            <div class="sender-heading">
+              <span class="sender-icon" aria-hidden="true">✉️</span>
+              <div class="sender-copy">
+                <label for="sms-sender-id">{{ ts.t('smsSettings.senderLabel') }}</label>
+                <span class="hint">{{ ts.t('smsSettings.senderHint') }}</span>
               </div>
-              <button
-                class="toggle-btn"
-                [class.on]="settings()![row.key]"
-                (click)="toggle(row.key)"
-                [attr.aria-label]="
-                  settings()![row.key]
-                    ? ts.t('smsSettings.desactiver')
-                    : ts.t('smsSettings.activer')
-                "
-              >
-                <span class="thumb"></span>
-              </button>
             </div>
-          }
-        </div>
+            <div class="sender-control">
+              <input
+                id="sms-sender-id"
+                type="text"
+                [(ngModel)]="settings()!.senderId"
+                maxlength="11"
+                placeholder="Doniso"
+              />
+              <span class="sender-count">{{ (settings()!.senderId || '').length }}/11</span>
+            </div>
+            <span class="sender-provider">{{ ts.t('smsSettings.senderProvider') }}</span>
+          </div>
 
-        <div class="actions">
-          <button
-            type="button"
-            class="btn-save"
-            dnActionButton="save"
-            (click)="save()"
-            [disabled]="saving()"
-          >
-            <span aria-hidden="true">{{ saving() ? '⏳' : '✓' }}</span>
-            {{ saving() ? ts.t('smsSettings.enregistrement') : ts.t('common.save') }}
-          </button>
-        </div>
-      </section>
-    }
+          <div class="triggers-list">
+            @for (row of triggers; track row.key) {
+              <div class="trigger-row">
+                <div class="trigger-info">
+                  <span class="trigger-label">{{
+                    ts.t('smsSettings.triggers.' + row.i18n + '.label')
+                  }}</span>
+                  <span class="trigger-desc">{{
+                    ts.t('smsSettings.triggers.' + row.i18n + '.description')
+                  }}</span>
+                </div>
+                <button
+                  class="toggle-btn"
+                  [class.on]="settings()![row.key]"
+                  (click)="toggle(row.key)"
+                  [attr.aria-label]="
+                    settings()![row.key]
+                      ? ts.t('smsSettings.desactiver')
+                      : ts.t('smsSettings.activer')
+                  "
+                >
+                  <span class="thumb"></span>
+                </button>
+              </div>
+            }
+          </div>
 
-    @if (activeTab() === 'logs') {
-      <section class="logs-section">
-        @if (logs().length === 0) {
-          <p class="empty">{{ ts.t('smsSettings.aucunSms') }}</p>
-        } @else {
-          <table class="logs-table">
-            <thead>
-              <tr>
-                <th>{{ ts.t('smsSettings.colDate') }}</th>
-                <th>{{ ts.t('smsSettings.colTelephone') }}</th>
-                <th>{{ ts.t('smsSettings.colType') }}</th>
-                <th>{{ ts.t('smsSettings.colStatut') }}</th>
-                <th>{{ ts.t('smsSettings.colMessage') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (log of logs(); track log._id) {
+          <div class="actions">
+            <button
+              type="button"
+              class="btn-save"
+              dnActionButton="save"
+              (click)="save()"
+              [disabled]="saving()"
+            >
+              <span aria-hidden="true">{{ saving() ? '⏳' : '✓' }}</span>
+              {{ saving() ? ts.t('smsSettings.enregistrement') : ts.t('common.save') }}
+            </button>
+          </div>
+        </section>
+      }
+
+      @if (activeTab() === 'logs') {
+        <section class="logs-section">
+          @if (logs().length === 0) {
+            <p class="empty">{{ ts.t('smsSettings.aucunSms') }}</p>
+          } @else {
+            <table class="logs-table">
+              <thead>
                 <tr>
-                  <td>{{ log.sentAt | date: 'dd/MM/yy HH:mm' }}</td>
-                  <td>{{ log.telephone }}</td>
-                  <td>
-                    <span class="trigger-chip">{{ triggerLabel(log.trigger) }}</span>
-                  </td>
-                  <td>
-                    <span class="status-badge" [class]="log.status">{{
-                      statusLabel(log.status)
-                    }}</span>
-                  </td>
-                  <td class="msg-cell">{{ log.message }}</td>
+                  <th>{{ ts.t('smsSettings.colDate') }}</th>
+                  <th>{{ ts.t('smsSettings.colTelephone') }}</th>
+                  <th>{{ ts.t('smsSettings.colType') }}</th>
+                  <th>{{ ts.t('smsSettings.colStatut') }}</th>
+                  <th>{{ ts.t('smsSettings.colMessage') }}</th>
                 </tr>
-              }
-            </tbody>
-          </table>
-        }
-      </section>
+              </thead>
+              <tbody>
+                @for (log of logs(); track log._id) {
+                  <tr>
+                    <td>{{ log.sentAt | date: 'dd/MM/yy HH:mm' }}</td>
+                    <td>{{ log.telephone }}</td>
+                    <td>
+                      <span class="trigger-chip">{{ triggerLabel(log.trigger) }}</span>
+                    </td>
+                    <td>
+                      <span class="status-badge" [class]="log.status">{{
+                        statusLabel(log.status)
+                      }}</span>
+                    </td>
+                    <td class="msg-cell">{{ log.message }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </section>
+      }
     }
-  }
-</div>
+  </div>
 </div>

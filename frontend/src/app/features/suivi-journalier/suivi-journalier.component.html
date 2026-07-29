@@ -9,7 +9,7 @@
     </div>
   </header>
 
-<div class="np-large-title premium-page-header sj-header no-print" data-page-icon="📋">
+  <div class="np-large-title premium-page-header sj-header no-print" data-page-icon="📋">
     <div class="sj-header-left">
       <h1 class="sj-title">{{ ts.t('suiviJournalier.titre') }}</h1>
       <span class="sj-date">{{ todayLabel }}</span>
@@ -43,342 +43,345 @@
   </div>
 
   <div class="sj-page">
-  <!-- En-tête ─────────────────────────────────────────────────────────── -->
-  
+    <!-- En-tête ─────────────────────────────────────────────────────────── -->
 
-  @if (historyOpen()) {
-    <section class="sj-history-panel">
-      <div class="sj-history-panel__header">
-        <div>
-          <h2 class="sj-history-panel__title">{{ ts.t('suiviJournalier.historiqueTitre') }}</h2>
-          <p class="sj-history-panel__sub">
-            {{ ts.t('suiviJournalier.historiqueSousTitre') }}
-          </p>
+    @if (historyOpen()) {
+      <section class="sj-history-panel">
+        <div class="sj-history-panel__header">
+          <div>
+            <h2 class="sj-history-panel__title">{{ ts.t('suiviJournalier.historiqueTitre') }}</h2>
+            <p class="sj-history-panel__sub">
+              {{ ts.t('suiviJournalier.historiqueSousTitre') }}
+            </p>
+          </div>
+          <button
+            class="btn-secondary sj-history-export"
+            type="button"
+            dnActionButton="export"
+            (click)="exportHistory()"
+            [disabled]="historyLoading() || historyEntries().length === 0"
+          >
+            📥 {{ ts.t('presences.exportCsv') }}
+          </button>
         </div>
-        <button
-          class="btn-secondary sj-history-export"
-          type="button"
-          dnActionButton="export"
-          (click)="exportHistory()"
-          [disabled]="historyLoading() || historyEntries().length === 0"
-        >
-          📥 {{ ts.t('presences.exportCsv') }}
-        </button>
-      </div>
 
-      <div class="sj-history-filters">
-        <label class="sj-history-filter">
-          <span>{{ ts.t('presences.dateDebut') }}</span>
-          <input
-            type="date"
-            class="sj-history-input"
-            [value]="historyDateDebut()"
-            (input)="historyDateDebut.set($any($event.target).value)"
-          />
-        </label>
-
-        <label class="sj-history-filter">
-          <span>{{ ts.t('presences.dateFin') }}</span>
-          <input
-            type="date"
-            class="sj-history-input"
-            [value]="historyDateFin()"
-            (input)="historyDateFin.set($any($event.target).value)"
-          />
-        </label>
-
-        @if (sections().length > 1) {
+        <div class="sj-history-filters">
           <label class="sj-history-filter">
-            <span>{{ ts.t('evaluations.section') }}</span>
-            <select
+            <span>{{ ts.t('presences.dateDebut') }}</span>
+            <input
+              type="date"
               class="sj-history-input"
-              [value]="historySectionId()"
-              (change)="historySectionId.set($any($event.target).value)"
-            >
-              <option value="">{{ ts.t('suiviJournalier.toutesSections') }}</option>
-              @for (section of sections(); track section._id) {
-                <option [value]="section._id">{{ section.nom }}</option>
-              }
-            </select>
+              [value]="historyDateDebut()"
+              (input)="historyDateDebut.set($any($event.target).value)"
+            />
           </label>
-        }
 
-        <div class="sj-history-actions">
-          <button
-            class="btn-secondary sj-history-action"
-            type="button"
-            dnActionButton="load"
-            (click)="loadHistory()"
-          >
-            {{ ts.t('staffAideMaison.actualiser') }}
-          </button>
-          <button
-            class="btn-secondary sj-history-action"
-            type="button"
-            dnActionButton="delete"
-            (click)="resetHistoryFilters()"
-          >
-            {{ ts.t('configEcole.reinitialiser') }}
-          </button>
+          <label class="sj-history-filter">
+            <span>{{ ts.t('presences.dateFin') }}</span>
+            <input
+              type="date"
+              class="sj-history-input"
+              [value]="historyDateFin()"
+              (input)="historyDateFin.set($any($event.target).value)"
+            />
+          </label>
+
+          @if (sections().length > 1) {
+            <label class="sj-history-filter">
+              <span>{{ ts.t('evaluations.section') }}</span>
+              <select
+                class="sj-history-input"
+                [value]="historySectionId()"
+                (change)="historySectionId.set($any($event.target).value)"
+              >
+                <option value="">{{ ts.t('suiviJournalier.toutesSections') }}</option>
+                @for (section of sections(); track section._id) {
+                  <option [value]="section._id">{{ section.nom }}</option>
+                }
+              </select>
+            </label>
+          }
+
+          <div class="sj-history-actions">
+            <button
+              class="btn-secondary sj-history-action"
+              type="button"
+              dnActionButton="load"
+              (click)="loadHistory()"
+            >
+              {{ ts.t('staffAideMaison.actualiser') }}
+            </button>
+            <button
+              class="btn-secondary sj-history-action"
+              type="button"
+              dnActionButton="delete"
+              (click)="resetHistoryFilters()"
+            >
+              {{ ts.t('configEcole.reinitialiser') }}
+            </button>
+          </div>
         </div>
+
+        @if (historyLoading()) {
+          <div class="sj-history-loading">{{ ts.t('cantine.chargementHistorique') }}</div>
+        } @else if (historyError()) {
+          <div class="sj-history-error">{{ historyError() }}</div>
+        } @else if (historyEntries().length === 0) {
+          <div class="sj-history-empty">
+            {{ ts.t('suiviJournalier.aucunHistorique') }}
+          </div>
+        } @else {
+          <div class="sj-history-list">
+            @for (entry of historyEntries(); track entry._id) {
+              <article class="sj-history-card">
+                <div class="sj-history-card__top">
+                  <div>
+                    <h3 class="sj-history-card__title">
+                      {{ entry.elevePrenom }} <strong>{{ entry.eleveNom }}</strong>
+                    </h3>
+                    <p class="sj-history-card__meta">
+                      {{ entry.date | date: 'fullDate' : '' : 'fr' }} ·
+                      {{ sectionName(entry.sectionId) }}
+                    </p>
+                  </div>
+                  <span class="sj-history-card__badge">{{ humeurLabel(entry.humeur) }}</span>
+                </div>
+
+                <div class="sj-history-card__grid">
+                  <div class="sj-history-card__item">
+                    <span class="sj-history-card__label">{{ ts.t('vieQuotidienne.repas') }}</span>
+                    <strong>{{ repasLabel(entry.repas) }}</strong>
+                  </div>
+                  <div class="sj-history-card__item">
+                    <span class="sj-history-card__label">{{ ts.t('vieQuotidienne.sieste') }}</span>
+                    <strong>{{ siesteLabel(entry.sieste) }}</strong>
+                  </div>
+                  <div class="sj-history-card__item">
+                    <span class="sj-history-card__label">{{
+                      ts.t('suiviJournalier.medicament')
+                    }}</span>
+                    <strong>{{
+                      entry.medicamentAdministre
+                        ? ts.t('suiviJournalier.administre')
+                        : ts.t('suiviJournalier.non')
+                    }}</strong>
+                  </div>
+                </div>
+
+                @if (entry.commentaire || entry.noteMedicament) {
+                  <div class="sj-history-card__notes">
+                    @if (entry.commentaire) {
+                      <p>
+                        <span>{{ ts.t('suiviJournalier.noteDuJour') }} :</span>
+                        {{ entry.commentaire }}
+                      </p>
+                    }
+                    @if (entry.noteMedicament) {
+                      <p>
+                        <span>{{ ts.t('suiviJournalier.medicament') }} :</span>
+                        {{ entry.noteMedicament }}
+                      </p>
+                    }
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <!-- Sélecteur de classe ──────────────────────────────────────────────── -->
+    @if (!loading() && sections().length > 1) {
+      <div class="sj-section-tabs">
+        @for (s of sections(); track s._id) {
+          <button
+            class="sj-tab"
+            [class.sj-tab--active]="selectedSectionId() === s._id"
+            (click)="selectedSectionId.set(s._id)"
+          >
+            <span class="sj-tab-niveau niveau-{{ s.niveau.toLowerCase() }}">{{ s.niveau }}</span>
+            {{ s.nom }}
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Post du jour ────────────────────────────────────────────────────── -->
+    @if (!loading() && selectedSectionId()) {
+      <app-post-du-jour-widget [sectionId]="selectedSectionId()" class="sj-pdj-widget">
+      </app-post-du-jour-widget>
+    }
+
+    <!-- Boutons de remplissage rapide ───────────────────────────────────── -->
+    @if (!loading() && elevesDeSection().length > 0) {
+      <div class="sj-quick-fill">
+        <span class="sj-quick-label">{{ ts.t('suiviJournalier.remplissageRapide') }} :</span>
+        <button class="sj-quick-btn" (click)="quickFill('repas', 'tout')">
+          😄 {{ ts.t('suiviJournalier.quickTousTout') }}
+        </button>
+        <button class="sj-quick-btn" (click)="quickFill('repas', 'bien')">
+          😊 {{ ts.t('suiviJournalier.quickTousBien') }}
+        </button>
+        <button class="sj-quick-btn" (click)="quickFill('sieste', 'normale')">
+          😌 {{ ts.t('suiviJournalier.quickSiesteNormale') }}
+        </button>
+        <button class="sj-quick-btn" (click)="quickFill('sieste', 'aucune')">
+          😵 {{ ts.t('suiviJournalier.quickPasDeSieste') }}
+        </button>
+      </div>
+    }
+
+    <!-- État de chargement ───────────────────────────────────────────────── -->
+    @if (loading()) {
+      <div class="sj-loading">
+        @for (i of [1, 2, 3, 4, 5]; track i) {
+          <div class="sj-sk"></div>
+        }
+      </div>
+    }
+
+    <!-- Liste vide ───────────────────────────────────────────────────────── -->
+    @else if (elevesDeSection().length === 0) {
+      <div class="empty-state">
+        <div class="empty-state-icon">👶</div>
+        <p class="empty-state-title">{{ ts.t('suiviJournalier.aucunEleve') }}</p>
+        <p class="empty-state-sub">{{ ts.t('suiviJournalier.aucunEleveTexte') }}</p>
+      </div>
+    }
+
+    <!-- Tableau ──────────────────────────────────────────────────────────── -->
+    @else {
+      <div class="sj-table-wrapper">
+        <table class="sj-table">
+          <thead>
+            <tr>
+              <th class="sj-th sj-th--enfant">{{ ts.t('parentAideMaison.enfant') }}</th>
+              <th class="sj-th">🍽️ {{ ts.t('vieQuotidienne.repas') }}</th>
+              <th class="sj-th">😴 {{ ts.t('vieQuotidienne.sieste') }}</th>
+              <th class="sj-th">😊 {{ ts.t('vieQuotidienne.humeur') }}</th>
+              <th class="sj-th sj-th--med">💊 {{ ts.t('suiviJournalier.medicament') }}</th>
+              <th class="sj-th sj-th--note">{{ ts.t('presences.note') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (eleve of elevesDeSection(); track eleve._id) {
+              @let row = rows()[eleve._id];
+              <tr class="sj-row" [class.sj-row--dirty]="row?.dirty">
+                <!-- Enfant -->
+                <td class="sj-td sj-td--enfant">
+                  <div class="sj-avatar">{{ initiales(eleve) }}</div>
+                  <span class="sj-nom"
+                    >{{ eleve.prenom }} <strong>{{ eleve.nom }}</strong></span
+                  >
+                </td>
+
+                <!-- Repas -->
+                <td class="sj-td">
+                  <div class="sj-pill-group">
+                    @for (opt of REPAS_OPTS; track opt.value) {
+                      <button
+                        class="sj-pill"
+                        [class.sj-pill--active]="row?.repas === opt.value"
+                        [title]="repasLabel(opt.value)"
+                        (click)="setRepas(eleve._id, opt.value)"
+                        type="button"
+                      >
+                        {{ opt.icon }}
+                      </button>
+                    }
+                  </div>
+                </td>
+
+                <!-- Sieste -->
+                <td class="sj-td">
+                  <div class="sj-pill-group">
+                    @for (opt of SIESTE_OPTS; track opt.value) {
+                      <button
+                        class="sj-pill"
+                        [class.sj-pill--active]="row?.sieste === opt.value"
+                        [title]="siesteLabel(opt.value)"
+                        (click)="setSieste(eleve._id, opt.value)"
+                        type="button"
+                      >
+                        {{ opt.icon }}
+                      </button>
+                    }
+                  </div>
+                </td>
+
+                <!-- Humeur -->
+                <td class="sj-td">
+                  <div class="sj-pill-group">
+                    @for (opt of HUMEUR_OPTS; track opt.value) {
+                      <button
+                        class="sj-pill"
+                        [class.sj-pill--active]="row?.humeur === opt.value"
+                        [title]="humeurLabel(opt.value)"
+                        (click)="setHumeur(eleve._id, opt.value)"
+                        type="button"
+                      >
+                        {{ opt.icon }}
+                      </button>
+                    }
+                  </div>
+                </td>
+
+                <!-- Médicament -->
+                <td class="sj-td sj-td--med">
+                  <button
+                    class="sj-med-toggle"
+                    [class.sj-med-toggle--on]="row?.medicamentAdministre"
+                    (click)="toggleMedicament(eleve._id)"
+                    [title]="
+                      row?.medicamentAdministre ? 'Médicament administré' : 'Aucun médicament'
+                    "
+                    type="button"
+                  >
+                    {{ row?.medicamentAdministre ? '✅' : '○' }}
+                  </button>
+                </td>
+
+                <!-- Note (commentaire + note médicament) -->
+                <td class="sj-td sj-td--note">
+                  <div class="sj-note-fields">
+                    <input
+                      class="sj-input"
+                      type="text"
+                      [value]="row?.commentaire ?? ''"
+                      (input)="setCommentaire(eleve._id, $any($event.target).value)"
+                      [placeholder]="ts.t('suiviJournalier.noteDuJourPlaceholder')"
+                    />
+                    @if (row?.medicamentAdministre) {
+                      <input
+                        class="sj-input sj-input--med"
+                        type="text"
+                        [value]="row?.noteMedicament ?? ''"
+                        (input)="setNoteMed(eleve._id, $any($event.target).value)"
+                        [placeholder]="ts.t('suiviJournalier.medicamentPlaceholder')"
+                      />
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
 
-      @if (historyLoading()) {
-        <div class="sj-history-loading">{{ ts.t('cantine.chargementHistorique') }}</div>
-      } @else if (historyError()) {
-        <div class="sj-history-error">{{ historyError() }}</div>
-      } @else if (historyEntries().length === 0) {
-        <div class="sj-history-empty">
-          {{ ts.t('suiviJournalier.aucunHistorique') }}
-        </div>
-      } @else {
-        <div class="sj-history-list">
-          @for (entry of historyEntries(); track entry._id) {
-            <article class="sj-history-card">
-              <div class="sj-history-card__top">
-                <div>
-                  <h3 class="sj-history-card__title">
-                    {{ entry.elevePrenom }} <strong>{{ entry.eleveNom }}</strong>
-                  </h3>
-                  <p class="sj-history-card__meta">
-                    {{ entry.date | date: 'fullDate' : '' : 'fr' }} ·
-                    {{ sectionName(entry.sectionId) }}
-                  </p>
-                </div>
-                <span class="sj-history-card__badge">{{ humeurLabel(entry.humeur) }}</span>
-              </div>
-
-              <div class="sj-history-card__grid">
-                <div class="sj-history-card__item">
-                  <span class="sj-history-card__label">{{ ts.t('vieQuotidienne.repas') }}</span>
-                  <strong>{{ repasLabel(entry.repas) }}</strong>
-                </div>
-                <div class="sj-history-card__item">
-                  <span class="sj-history-card__label">{{ ts.t('vieQuotidienne.sieste') }}</span>
-                  <strong>{{ siesteLabel(entry.sieste) }}</strong>
-                </div>
-                <div class="sj-history-card__item">
-                  <span class="sj-history-card__label">{{
-                    ts.t('suiviJournalier.medicament')
-                  }}</span>
-                  <strong>{{
-                    entry.medicamentAdministre
-                      ? ts.t('suiviJournalier.administre')
-                      : ts.t('suiviJournalier.non')
-                  }}</strong>
-                </div>
-              </div>
-
-              @if (entry.commentaire || entry.noteMedicament) {
-                <div class="sj-history-card__notes">
-                  @if (entry.commentaire) {
-                    <p>
-                      <span>{{ ts.t('suiviJournalier.noteDuJour') }} :</span>
-                      {{ entry.commentaire }}
-                    </p>
-                  }
-                  @if (entry.noteMedicament) {
-                    <p>
-                      <span>{{ ts.t('suiviJournalier.medicament') }} :</span>
-                      {{ entry.noteMedicament }}
-                    </p>
-                  }
-                </div>
-              }
-            </article>
-          }
-        </div>
-      }
-    </section>
-  }
-
-  <!-- Sélecteur de classe ──────────────────────────────────────────────── -->
-  @if (!loading() && sections().length > 1) {
-    <div class="sj-section-tabs">
-      @for (s of sections(); track s._id) {
+      <!-- Bouton bas de page -->
+      <div class="sj-footer">
         <button
-          class="sj-tab"
-          [class.sj-tab--active]="selectedSectionId() === s._id"
-          (click)="selectedSectionId.set(s._id)"
+          class="btn-primary sj-btn-save-bottom"
+          dnActionButton="save"
+          (click)="saveAll()"
+          [disabled]="saving() || loading()"
         >
-          <span class="sj-tab-niveau niveau-{{ s.niveau.toLowerCase() }}">{{ s.niveau }}</span>
-          {{ s.nom }}
+          {{
+            saving() ? '⏳ Enregistrement…' : '💾 Enregistrer (' + remplis() + '/' + total() + ')'
+          }}
         </button>
-      }
-    </div>
-  }
-
-  <!-- Post du jour ────────────────────────────────────────────────────── -->
-  @if (!loading() && selectedSectionId()) {
-    <app-post-du-jour-widget [sectionId]="selectedSectionId()" class="sj-pdj-widget">
-    </app-post-du-jour-widget>
-  }
-
-  <!-- Boutons de remplissage rapide ───────────────────────────────────── -->
-  @if (!loading() && elevesDeSection().length > 0) {
-    <div class="sj-quick-fill">
-      <span class="sj-quick-label">{{ ts.t('suiviJournalier.remplissageRapide') }} :</span>
-      <button class="sj-quick-btn" (click)="quickFill('repas', 'tout')">
-        😄 {{ ts.t('suiviJournalier.quickTousTout') }}
-      </button>
-      <button class="sj-quick-btn" (click)="quickFill('repas', 'bien')">
-        😊 {{ ts.t('suiviJournalier.quickTousBien') }}
-      </button>
-      <button class="sj-quick-btn" (click)="quickFill('sieste', 'normale')">
-        😌 {{ ts.t('suiviJournalier.quickSiesteNormale') }}
-      </button>
-      <button class="sj-quick-btn" (click)="quickFill('sieste', 'aucune')">
-        😵 {{ ts.t('suiviJournalier.quickPasDeSieste') }}
-      </button>
-    </div>
-  }
-
-  <!-- État de chargement ───────────────────────────────────────────────── -->
-  @if (loading()) {
-    <div class="sj-loading">
-      @for (i of [1, 2, 3, 4, 5]; track i) {
-        <div class="sj-sk"></div>
-      }
-    </div>
-  }
-
-  <!-- Liste vide ───────────────────────────────────────────────────────── -->
-  @else if (elevesDeSection().length === 0) {
-    <div class="empty-state">
-      <div class="empty-state-icon">👶</div>
-      <p class="empty-state-title">{{ ts.t('suiviJournalier.aucunEleve') }}</p>
-      <p class="empty-state-sub">{{ ts.t('suiviJournalier.aucunEleveTexte') }}</p>
-    </div>
-  }
-
-  <!-- Tableau ──────────────────────────────────────────────────────────── -->
-  @else {
-    <div class="sj-table-wrapper">
-      <table class="sj-table">
-        <thead>
-          <tr>
-            <th class="sj-th sj-th--enfant">{{ ts.t('parentAideMaison.enfant') }}</th>
-            <th class="sj-th">🍽️ {{ ts.t('vieQuotidienne.repas') }}</th>
-            <th class="sj-th">😴 {{ ts.t('vieQuotidienne.sieste') }}</th>
-            <th class="sj-th">😊 {{ ts.t('vieQuotidienne.humeur') }}</th>
-            <th class="sj-th sj-th--med">💊 {{ ts.t('suiviJournalier.medicament') }}</th>
-            <th class="sj-th sj-th--note">{{ ts.t('presences.note') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (eleve of elevesDeSection(); track eleve._id) {
-            @let row = rows()[eleve._id];
-            <tr class="sj-row" [class.sj-row--dirty]="row?.dirty">
-              <!-- Enfant -->
-              <td class="sj-td sj-td--enfant">
-                <div class="sj-avatar">{{ initiales(eleve) }}</div>
-                <span class="sj-nom"
-                  >{{ eleve.prenom }} <strong>{{ eleve.nom }}</strong></span
-                >
-              </td>
-
-              <!-- Repas -->
-              <td class="sj-td">
-                <div class="sj-pill-group">
-                  @for (opt of REPAS_OPTS; track opt.value) {
-                    <button
-                      class="sj-pill"
-                      [class.sj-pill--active]="row?.repas === opt.value"
-                      [title]="repasLabel(opt.value)"
-                      (click)="setRepas(eleve._id, opt.value)"
-                      type="button"
-                    >
-                      {{ opt.icon }}
-                    </button>
-                  }
-                </div>
-              </td>
-
-              <!-- Sieste -->
-              <td class="sj-td">
-                <div class="sj-pill-group">
-                  @for (opt of SIESTE_OPTS; track opt.value) {
-                    <button
-                      class="sj-pill"
-                      [class.sj-pill--active]="row?.sieste === opt.value"
-                      [title]="siesteLabel(opt.value)"
-                      (click)="setSieste(eleve._id, opt.value)"
-                      type="button"
-                    >
-                      {{ opt.icon }}
-                    </button>
-                  }
-                </div>
-              </td>
-
-              <!-- Humeur -->
-              <td class="sj-td">
-                <div class="sj-pill-group">
-                  @for (opt of HUMEUR_OPTS; track opt.value) {
-                    <button
-                      class="sj-pill"
-                      [class.sj-pill--active]="row?.humeur === opt.value"
-                      [title]="humeurLabel(opt.value)"
-                      (click)="setHumeur(eleve._id, opt.value)"
-                      type="button"
-                    >
-                      {{ opt.icon }}
-                    </button>
-                  }
-                </div>
-              </td>
-
-              <!-- Médicament -->
-              <td class="sj-td sj-td--med">
-                <button
-                  class="sj-med-toggle"
-                  [class.sj-med-toggle--on]="row?.medicamentAdministre"
-                  (click)="toggleMedicament(eleve._id)"
-                  [title]="row?.medicamentAdministre ? 'Médicament administré' : 'Aucun médicament'"
-                  type="button"
-                >
-                  {{ row?.medicamentAdministre ? '✅' : '○' }}
-                </button>
-              </td>
-
-              <!-- Note (commentaire + note médicament) -->
-              <td class="sj-td sj-td--note">
-                <div class="sj-note-fields">
-                  <input
-                    class="sj-input"
-                    type="text"
-                    [value]="row?.commentaire ?? ''"
-                    (input)="setCommentaire(eleve._id, $any($event.target).value)"
-                    [placeholder]="ts.t('suiviJournalier.noteDuJourPlaceholder')"
-                  />
-                  @if (row?.medicamentAdministre) {
-                    <input
-                      class="sj-input sj-input--med"
-                      type="text"
-                      [value]="row?.noteMedicament ?? ''"
-                      (input)="setNoteMed(eleve._id, $any($event.target).value)"
-                      [placeholder]="ts.t('suiviJournalier.medicamentPlaceholder')"
-                    />
-                  }
-                </div>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Bouton bas de page -->
-    <div class="sj-footer">
-      <button
-        class="btn-primary sj-btn-save-bottom"
-        dnActionButton="save"
-        (click)="saveAll()"
-        [disabled]="saving() || loading()"
-      >
-        {{ saving() ? '⏳ Enregistrement…' : '💾 Enregistrer (' + remplis() + '/' + total() + ')' }}
-      </button>
-    </div>
-  }
-</div>
+      </div>
+    }
+  </div>
 </div>

@@ -184,11 +184,11 @@
         </label>
       </div>
       <div class="geo-actions">
-      <button
-        type="button"
-        class="btn-geo"
-        dnActionButton="load"
-        (click)="utiliserPositionActuelle()"
+        <button
+          type="button"
+          class="btn-geo"
+          dnActionButton="load"
+          (click)="utiliserPositionActuelle()"
           [disabled]="geoLocating() || saving()"
         >
           {{

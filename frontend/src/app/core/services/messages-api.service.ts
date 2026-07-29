@@ -58,20 +58,14 @@ export class MessagesApiService {
   private base = `${environment.apiUrl}/messages`;
 
   getInbox(ecoleId: string, page = 1, limit = 20) {
-    const params = new HttpParams()
-      .set('ecoleId', ecoleId)
-      .set('page', page)
-      .set('limit', limit);
+    const params = new HttpParams().set('ecoleId', ecoleId).set('page', page).set('limit', limit);
     return this.http
       .get<PagedMessages>(`${this.base}/inbox`, { params })
       .pipe(map((r): MessagesPage => ({ items: r.items, total: r.total })));
   }
 
   getSent(ecoleId: string, page = 1, limit = 20) {
-    const params = new HttpParams()
-      .set('ecoleId', ecoleId)
-      .set('page', page)
-      .set('limit', limit);
+    const params = new HttpParams().set('ecoleId', ecoleId).set('page', page).set('limit', limit);
     return this.http
       .get<PagedMessages>(`${this.base}/envoyes`, { params })
       .pipe(map((r): MessagesPage => ({ items: r.items, total: r.total })));

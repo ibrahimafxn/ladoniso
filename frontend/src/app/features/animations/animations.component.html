@@ -9,7 +9,7 @@
     </div>
   </header>
 
-<div class="np-large-title premium-page-header page-header no-print" data-page-icon="🎬">
+  <div class="np-large-title premium-page-header page-header no-print" data-page-icon="🎬">
     <div>
       <h1>{{ ts.t('animations.title') }}</h1>
       <p style="color: var(--color-text-light); margin-top: 0.25rem; font-size: 0.9rem">
@@ -28,216 +28,217 @@
   </div>
 
   <div class="anim-content">
-  <!-- ─────────────── EN-TÊTE ─────────────── -->
-  
+    <!-- ─────────────── EN-TÊTE ─────────────── -->
 
-  @if (error()) {
-    <div class="error-message">{{ error() }}</div>
-  }
+    @if (error()) {
+      <div class="error-message">{{ error() }}</div>
+    }
 
-  <!-- ─────────────── FORMULAIRE DE CRÉATION ─────────────── -->
-  @if (showForm()) {
-    <div class="form-card anim-form" style="margin-bottom: 1.5rem">
-      <h3>🎬 {{ ts.t('animations.nouvelleAnimation') }}</h3>
+    <!-- ─────────────── FORMULAIRE DE CRÉATION ─────────────── -->
+    @if (showForm()) {
+      <div class="form-card anim-form" style="margin-bottom: 1.5rem">
+        <h3>🎬 {{ ts.t('animations.nouvelleAnimation') }}</h3>
 
-      <div class="form-row">
-        <div class="form-group" style="flex: 2">
-          <label>{{ ts.t('animations.titreLabel') }} *</label>
-          <input
-            type="text"
-            [value]="formTitre()"
-            (input)="formTitre.set($any($event.target).value)"
-            [placeholder]="ts.t('animations.titrePlaceholder')"
-          />
+        <div class="form-row">
+          <div class="form-group" style="flex: 2">
+            <label>{{ ts.t('animations.titreLabel') }} *</label>
+            <input
+              type="text"
+              [value]="formTitre()"
+              (input)="formTitre.set($any($event.target).value)"
+              [placeholder]="ts.t('animations.titrePlaceholder')"
+            />
+          </div>
+          <div class="form-group" style="flex: 3">
+            <label>{{ ts.t('animations.descriptionLabel') }}</label>
+            <input
+              type="text"
+              [value]="formDesc()"
+              (input)="formDesc.set($any($event.target).value)"
+              [placeholder]="ts.t('animations.descriptionPlaceholder')"
+            />
+          </div>
         </div>
-        <div class="form-group" style="flex: 3">
-          <label>{{ ts.t('animations.descriptionLabel') }}</label>
-          <input
-            type="text"
-            [value]="formDesc()"
-            (input)="formDesc.set($any($event.target).value)"
-            [placeholder]="ts.t('animations.descriptionPlaceholder')"
-          />
-        </div>
-      </div>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ ts.t('animations.classeOptionnelle') }}</label>
-          <select
-            [value]="formSection()"
-            (change)="formSection.set($any($event.target).value); formEleve.set('')"
-          >
-            <option value="">{{ ts.t('animations.touteEcole') }}</option>
-            @for (s of sections(); track s._id) {
-              <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
-            }
-          </select>
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('animations.eleveOptionnel') }}</label>
-          <select
-            [value]="formEleve()"
-            (change)="formEleve.set($any($event.target).value); formSection.set('')"
-            [disabled]="!!formSection()"
-          >
-            <option value="">{{ ts.t('animations.aucun') }}</option>
-            @for (e of eleves(); track e._id) {
-              <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
-            }
-          </select>
-        </div>
-      </div>
-
-      <!-- Zone de dépôt fichiers -->
-      <div class="anim-dropzone" (click)="fileInput.click()">
-        <span class="anim-drop-icon">📁</span>
-        <span>{{ ts.t('animations.deposerFichiers') }}</span>
-        <span style="font-size: 0.8rem; color: var(--color-text-light)">
-          {{ ts.t('animations.formatsAcceptes') }}
-        </span>
-        <input
-          #fileInput
-          type="file"
-          multiple
-          accept="image/*,video/*"
-          style="display: none"
-          (change)="onFileSelect($event)"
-        />
-      </div>
-
-      <!-- Aperçus fichiers sélectionnés -->
-      @if (selectedFiles().length > 0) {
-        <div class="anim-previews">
-          @for (item of selectedFiles(); track item.file.name; let i = $index) {
-            <div class="anim-preview-item">
-              @if (item.preview) {
-                <img [src]="item.preview" alt="" />
-              } @else {
-                <div class="anim-video-thumb">🎬</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>{{ ts.t('animations.classeOptionnelle') }}</label>
+            <select
+              [value]="formSection()"
+              (change)="formSection.set($any($event.target).value); formEleve.set('')"
+            >
+              <option value="">{{ ts.t('animations.touteEcole') }}</option>
+              @for (s of sections(); track s._id) {
+                <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
               }
-              <span class="anim-preview-name" [title]="item.file.name">
-                {{
-                  item.file.name.length > 18 ? item.file.name.slice(0, 15) + '…' : item.file.name
-                }}
-              </span>
-              <button class="anim-preview-remove" (click)="removeFile(i)" title="Retirer">✕</button>
-            </div>
-          }
+            </select>
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('animations.eleveOptionnel') }}</label>
+            <select
+              [value]="formEleve()"
+              (change)="formEleve.set($any($event.target).value); formSection.set('')"
+              [disabled]="!!formSection()"
+            >
+              <option value="">{{ ts.t('animations.aucun') }}</option>
+              @for (e of eleves(); track e._id) {
+                <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
+              }
+            </select>
+          </div>
         </div>
-        <p style="font-size: 0.85rem; color: var(--color-text-light); margin: 0.25rem 0 0.5rem">
-          {{ selectedFiles().length }} {{ ts.t('animations.fichierSelectionne') }}
-        </p>
-      }
 
-      <!-- Barre de progression upload -->
-      @if (uploadProgress()) {
-        <div class="anim-upload-bar">
-          <div
-            class="anim-upload-fill"
-            [style.width.%]="(uploadProgress()!.done / uploadProgress()!.total) * 100"
-          ></div>
-          <span class="anim-upload-label">
-            {{ uploadProgress()!.done }} / {{ uploadProgress()!.total }}
+        <!-- Zone de dépôt fichiers -->
+        <div class="anim-dropzone" (click)="fileInput.click()">
+          <span class="anim-drop-icon">📁</span>
+          <span>{{ ts.t('animations.deposerFichiers') }}</span>
+          <span style="font-size: 0.8rem; color: var(--color-text-light)">
+            {{ ts.t('animations.formatsAcceptes') }}
           </span>
+          <input
+            #fileInput
+            type="file"
+            multiple
+            accept="image/*,video/*"
+            style="display: none"
+            (change)="onFileSelect($event)"
+          />
         </div>
-      }
 
-      <div style="display: flex; gap: 0.75rem; margin-top: 1rem">
-        <button
-          class="btn-primary"
-          dnActionButton="validate"
-          [disabled]="uploading() || !formTitre().trim() || !selectedFiles().length"
-          (click)="createAnimation()"
-        >
-          {{ uploading() ? ts.t('animations.envoi') : ts.t('animations.publier') }}
-        </button>
-        <button class="btn-secondary" dnActionButton="cancel" (click)="showForm.set(false)">
-          {{ ts.t('common.cancel') }}
-        </button>
-      </div>
-    </div>
-  }
-
-  <!-- ─────────────── CHARGEMENT ─────────────── -->
-  @if (loading()) {
-    <div class="loading-spinner">{{ ts.t('common.loading') }}</div>
-  }
-
-  <!-- ─────────────── LISTE VIDE ─────────────── -->
-  @if (!loading() && animations().length === 0) {
-    <div class="empty-state">
-      <div class="empty-state-icon">🎬</div>
-      <p>{{ ts.t('animations.aucuneAnimation') }}</p>
-      @if (isEditor()) {
-        <button class="btn-primary" dnActionButton="new" (click)="showForm.set(true)">
-          {{ ts.t('animations.creer') }}
-        </button>
-      }
-    </div>
-  }
-
-  <!-- ─────────────── GRILLE DES ANIMATIONS ─────────────── -->
-  @if (!loading() && animations().length > 0) {
-    <div class="anim-grid">
-      @for (anim of animations(); track anim._id) {
-        <div class="anim-card" (click)="openPlayer(anim)">
-          <!-- Couverture -->
-          <div class="anim-card-cover">
-            @if (coverUrl(anim)) {
-              <img [src]="coverUrl(anim)" [alt]="anim.titre" loading="lazy" />
-            } @else {
-              <div class="anim-card-cover-placeholder">🎬</div>
+        <!-- Aperçus fichiers sélectionnés -->
+        @if (selectedFiles().length > 0) {
+          <div class="anim-previews">
+            @for (item of selectedFiles(); track item.file.name; let i = $index) {
+              <div class="anim-preview-item">
+                @if (item.preview) {
+                  <img [src]="item.preview" alt="" />
+                } @else {
+                  <div class="anim-video-thumb">🎬</div>
+                }
+                <span class="anim-preview-name" [title]="item.file.name">
+                  {{
+                    item.file.name.length > 18 ? item.file.name.slice(0, 15) + '…' : item.file.name
+                  }}
+                </span>
+                <button class="anim-preview-remove" (click)="removeFile(i)" title="Retirer">
+                  ✕
+                </button>
+              </div>
             }
-            <!-- Badge nombre de médias -->
-            <span class="anim-media-badge">
-              {{ anim.medias.length }}
-              {{ anim.medias.length > 1 ? ts.t('animations.medias') : ts.t('animations.media') }}
+          </div>
+          <p style="font-size: 0.85rem; color: var(--color-text-light); margin: 0.25rem 0 0.5rem">
+            {{ selectedFiles().length }} {{ ts.t('animations.fichierSelectionne') }}
+          </p>
+        }
+
+        <!-- Barre de progression upload -->
+        @if (uploadProgress()) {
+          <div class="anim-upload-bar">
+            <div
+              class="anim-upload-fill"
+              [style.width.%]="(uploadProgress()!.done / uploadProgress()!.total) * 100"
+            ></div>
+            <span class="anim-upload-label">
+              {{ uploadProgress()!.done }} / {{ uploadProgress()!.total }}
             </span>
-            <!-- Overlay play -->
-            <div class="anim-play-overlay">
-              <span class="anim-play-btn">▶</span>
-            </div>
           </div>
+        }
 
-          <!-- Infos -->
-          <div class="anim-card-body">
-            <h3 class="anim-card-titre">{{ anim.titre }}</h3>
-            @if (anim.description) {
-              <p class="anim-card-desc">{{ anim.description }}</p>
-            }
-            <div class="anim-card-meta">
-              @if (anim.sectionId) {
-                <span class="anim-tag anim-tag-section">🏛️ {{ sectionNom(anim.sectionId) }}</span>
-              }
-              @if (anim.eleveId) {
-                <span class="anim-tag anim-tag-eleve">👧 {{ eleveNom(anim.eleveId) }}</span>
-              }
-              @if (!anim.sectionId && !anim.eleveId) {
-                <span class="anim-tag">🏫 {{ ts.t('animations.touteEcole') }}</span>
-              }
-              <span class="anim-card-date">{{ formatDate(anim.createdAt) }}</span>
-            </div>
-          </div>
-
-          <!-- Actions -->
-          @if (isEditor()) {
-            <div class="anim-card-actions" (click)="$event.stopPropagation()">
-              <button
-                class="btn-danger-sm"
-                dnActionButton="delete"
-                (click)="deleteAnimation(anim)"
-                [title]="ts.t('common.delete')"
-              >
-                🗑️
-              </button>
-            </div>
-          }
+        <div style="display: flex; gap: 0.75rem; margin-top: 1rem">
+          <button
+            class="btn-primary"
+            dnActionButton="validate"
+            [disabled]="uploading() || !formTitre().trim() || !selectedFiles().length"
+            (click)="createAnimation()"
+          >
+            {{ uploading() ? ts.t('animations.envoi') : ts.t('animations.publier') }}
+          </button>
+          <button class="btn-secondary" dnActionButton="cancel" (click)="showForm.set(false)">
+            {{ ts.t('common.cancel') }}
+          </button>
         </div>
-      }
-    </div>
-  }
-</div>
+      </div>
+    }
+
+    <!-- ─────────────── CHARGEMENT ─────────────── -->
+    @if (loading()) {
+      <div class="loading-spinner">{{ ts.t('common.loading') }}</div>
+    }
+
+    <!-- ─────────────── LISTE VIDE ─────────────── -->
+    @if (!loading() && animations().length === 0) {
+      <div class="empty-state">
+        <div class="empty-state-icon">🎬</div>
+        <p>{{ ts.t('animations.aucuneAnimation') }}</p>
+        @if (isEditor()) {
+          <button class="btn-primary" dnActionButton="new" (click)="showForm.set(true)">
+            {{ ts.t('animations.creer') }}
+          </button>
+        }
+      </div>
+    }
+
+    <!-- ─────────────── GRILLE DES ANIMATIONS ─────────────── -->
+    @if (!loading() && animations().length > 0) {
+      <div class="anim-grid">
+        @for (anim of animations(); track anim._id) {
+          <div class="anim-card" (click)="openPlayer(anim)">
+            <!-- Couverture -->
+            <div class="anim-card-cover">
+              @if (coverUrl(anim)) {
+                <img [src]="coverUrl(anim)" [alt]="anim.titre" loading="lazy" />
+              } @else {
+                <div class="anim-card-cover-placeholder">🎬</div>
+              }
+              <!-- Badge nombre de médias -->
+              <span class="anim-media-badge">
+                {{ anim.medias.length }}
+                {{ anim.medias.length > 1 ? ts.t('animations.medias') : ts.t('animations.media') }}
+              </span>
+              <!-- Overlay play -->
+              <div class="anim-play-overlay">
+                <span class="anim-play-btn">▶</span>
+              </div>
+            </div>
+
+            <!-- Infos -->
+            <div class="anim-card-body">
+              <h3 class="anim-card-titre">{{ anim.titre }}</h3>
+              @if (anim.description) {
+                <p class="anim-card-desc">{{ anim.description }}</p>
+              }
+              <div class="anim-card-meta">
+                @if (anim.sectionId) {
+                  <span class="anim-tag anim-tag-section">🏛️ {{ sectionNom(anim.sectionId) }}</span>
+                }
+                @if (anim.eleveId) {
+                  <span class="anim-tag anim-tag-eleve">👧 {{ eleveNom(anim.eleveId) }}</span>
+                }
+                @if (!anim.sectionId && !anim.eleveId) {
+                  <span class="anim-tag">🏫 {{ ts.t('animations.touteEcole') }}</span>
+                }
+                <span class="anim-card-date">{{ formatDate(anim.createdAt) }}</span>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            @if (isEditor()) {
+              <div class="anim-card-actions" (click)="$event.stopPropagation()">
+                <button
+                  class="btn-danger-sm"
+                  dnActionButton="delete"
+                  (click)="deleteAnimation(anim)"
+                  [title]="ts.t('common.delete')"
+                >
+                  🗑️
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
 </div>
 
 <!-- ═════════════════════════════════════════════

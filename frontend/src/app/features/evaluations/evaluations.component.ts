@@ -207,7 +207,11 @@ export class EvaluationsComponent implements OnInit {
   private loadStatutPeriode(): void {
     this.api
       .statutPeriode(this.anneeScol(), this.selectedTrimestre())
-      .pipe(catchError(() => of({ anneeScol: this.anneeScol(), trimestre: this.selectedTrimestre(), cloturee: false })))
+      .pipe(
+        catchError(() =>
+          of({ anneeScol: this.anneeScol(), trimestre: this.selectedTrimestre(), cloturee: false }),
+        ),
+      )
       .subscribe((statut) => this.periodeCloturee.set(statut.cloturee));
   }
 
@@ -233,8 +237,14 @@ export class EvaluationsComponent implements OnInit {
         this.periodeCloturee.set(!this.periodeCloturee());
         this.success.set(
           this.periodeCloturee()
-            ? this.tOr('evaluations.trimestreCloture', 'Trimestre clôturé : les notes ne sont plus modifiables.')
-            : this.tOr('evaluations.trimestreRouvert', 'Trimestre rouvert : la saisie des notes est de nouveau possible.'),
+            ? this.tOr(
+                'evaluations.trimestreCloture',
+                'Trimestre clôturé : les notes ne sont plus modifiables.',
+              )
+            : this.tOr(
+                'evaluations.trimestreRouvert',
+                'Trimestre rouvert : la saisie des notes est de nouveau possible.',
+              ),
         );
       },
       error: () =>

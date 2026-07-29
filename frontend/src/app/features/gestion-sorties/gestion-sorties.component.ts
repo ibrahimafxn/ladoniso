@@ -34,9 +34,7 @@ export class GestionSortiesComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
   // Repli le temps de résoudre l'année active réelle de l'école (voir ngOnInit).
-  readonly anneeScolaireCourante = signal(
-    currentSchoolYearForContext(this.auth.currentUser()),
-  );
+  readonly anneeScolaireCourante = signal(currentSchoolYearForContext(this.auth.currentUser()));
 
   selectedSection = computed(
     () => this.sections().find((s) => s._id === this.selectedSectionId()) ?? null,

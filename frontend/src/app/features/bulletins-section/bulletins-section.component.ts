@@ -15,10 +15,7 @@ import { PresencesApiService, PresenceStats } from '../../core/services/presence
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
-import {
-  EnteteOfficielle,
-  enteteOfficiellePourEcole,
-} from '../../shared/utils/entete-officielle';
+import { EnteteOfficielle, enteteOfficiellePourEcole } from '../../shared/utils/entete-officielle';
 import { TranslationService } from '../../core/services/translation.service';
 import { openPrintWindow } from '../../shared/utils/print-window';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
@@ -63,9 +60,7 @@ export class BulletinsSectionComponent implements OnInit {
    * Initialisé depuis le contexte utilisateur, affiné une fois le profil
    * établissement chargé (champ `pays`).
    */
-  entete = signal<EnteteOfficielle | null>(
-    enteteOfficiellePourEcole(this.auth.currentUser()),
-  );
+  entete = signal<EnteteOfficielle | null>(enteteOfficiellePourEcole(this.auth.currentUser()));
   sections = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
   periode = signal(currentSchoolYearForContext(this.auth.currentUser()));

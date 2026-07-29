@@ -188,8 +188,7 @@ export class BulletinTrimestreComponent implements OnInit {
           // (sinon la liste « Élève » paraît vide alors que d'autres
           // classes sont peuplées) ; à défaut, la première classe.
           const visibles = this.visibleSections();
-          const firstSection =
-            visibles.find((s) => this.effectifSection(s._id) > 0) ?? visibles[0];
+          const firstSection = visibles.find((s) => this.effectifSection(s._id) > 0) ?? visibles[0];
           if (firstSection) {
             this.selectedSection.set(firstSection._id);
             const firstEleve = this.elevesSection()[0];

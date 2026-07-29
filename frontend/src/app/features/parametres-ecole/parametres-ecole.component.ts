@@ -162,8 +162,7 @@ export class ParametresEcoleComponent implements OnInit {
   });
 
   readonly activeSchoolYearConfig = computed(
-    () =>
-      this.anneesScolaires().find((annee) => annee.code === this.anneeScolaireActive()) ?? null,
+    () => this.anneesScolaires().find((annee) => annee.code === this.anneeScolaireActive()) ?? null,
   );
   readonly canCloseActiveSchoolYear = computed(
     () =>

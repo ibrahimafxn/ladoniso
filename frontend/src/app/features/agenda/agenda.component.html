@@ -24,9 +24,7 @@
         <span>{{ ts.t('agenda.evenements') }}</span>
       </span>
       @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
-        <a class="btn-secondary" routerLink="/calendrier-scolaire">
-          📅 Congés &amp; vacances
-        </a>
+        <a class="btn-secondary" routerLink="/calendrier-scolaire"> 📅 Congés &amp; vacances </a>
       }
       @if (!auth.hasRole('PARENT')) {
         <button

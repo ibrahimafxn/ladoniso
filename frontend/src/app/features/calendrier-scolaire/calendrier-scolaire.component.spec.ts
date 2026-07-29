@@ -30,7 +30,9 @@ describe('CalendrierScolaireComponent', () => {
         {
           provide: AuthService,
           useValue: {
-            currentUser: jest.fn().mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['DIRECTEUR'] }),
+            currentUser: jest
+              .fn()
+              .mockReturnValue({ ecoleId: 'e1', userId: 'u1', roles: ['DIRECTEUR'] }),
             hasRole: jest.fn().mockReturnValue(true),
           },
         },
@@ -43,7 +45,7 @@ describe('CalendrierScolaireComponent', () => {
     }).compileComponents();
   });
 
-  it("affiche dans le DOM le type réel de la période éditée, pas le premier de la liste", () => {
+  it('affiche dans le DOM le type réel de la période éditée, pas le premier de la liste', () => {
     // Même piège que sur le formulaire Agenda : un `<select [value]>` combiné
     // à des `<option>` générées par `@for` s'évalue avant que les options
     // n'existent dans le DOM au premier rendu, et retombe silencieusement sur
@@ -69,9 +71,7 @@ describe('CalendrierScolaireComponent', () => {
     });
     fixture.detectChanges();
 
-    const select: HTMLSelectElement = fixture.nativeElement.querySelector(
-      '.periode-form select',
-    );
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('.periode-form select');
     expect(select.value).toBe('JOUR_FERIE');
   });
 });

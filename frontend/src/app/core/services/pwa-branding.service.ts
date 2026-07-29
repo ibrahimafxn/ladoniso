@@ -6,7 +6,6 @@ import { SchoolLoginBranding } from './schools-api.service';
 @Injectable({ providedIn: 'root' })
 export class PwaBrandingService {
   private readonly document = inject(DOCUMENT);
-  private readonly defaultManifest = 'manifest.webmanifest';
   private readonly defaultIcon = 'assets/icons/doniso-symbol.svg';
   private readonly schoolStorageKey = 'doniso-pwa-school-id';
   private readonly loginBrandingStorageKey = 'doniso-login-branding';
@@ -20,6 +19,7 @@ export class PwaBrandingService {
 
   /** Branding actif, partagé par le shell, la navigation et les dashboards. */
   readonly currentBranding = signal<SchoolLoginBranding | null>(null);
+  readonly activeManifestSchoolId = signal<string | null>(null);
   readonly schoolLogoUrl = computed(() => this.logoUrlFor(this.currentBranding()));
   readonly schoolLogoBackground = computed(() => {
     const logoUrl = this.schoolLogoUrl();
@@ -55,6 +55,7 @@ export class PwaBrandingService {
     this.rememberSchoolContext(schoolId);
     const manifestHref = `${environment.apiUrl}/schools/public/${encodeURIComponent(schoolId)}/manifest.webmanifest`;
     this.setLink('manifest', manifestHref);
+    this.activeManifestSchoolId.set(schoolId);
 
     const iconUrl = this.logoUrlFor(branding) || this.defaultIcon;
     this.setLink('apple-touch-icon', iconUrl);
@@ -180,10 +181,21 @@ export class PwaBrandingService {
 
   useDefaultBranding(): void {
     this.currentBranding.set(null);
-    this.setLink('manifest', this.defaultManifest);
+    this.activeManifestSchoolId.set(null);
+    this.removeLink('manifest');
     this.setLink('apple-touch-icon', this.defaultIcon);
     this.setMeta('apple-mobile-web-app-title', 'Doniso');
     this.setMeta('theme-color', '#0f5f46');
+  }
+
+  isSchoolManifestActive(schoolId?: string | null): boolean {
+    const activeSchoolId = this.activeManifestSchoolId();
+    if (schoolId && activeSchoolId !== schoolId) return false;
+    if (!activeSchoolId) return false;
+    const manifest = this.document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    return (
+      !!manifest?.href && /\/schools\/public\/[^/]+\/manifest\.webmanifest$/.test(manifest.href)
+    );
   }
 
   private setLink(rel: string, href: string): void {
@@ -194,6 +206,10 @@ export class PwaBrandingService {
       this.document.head.appendChild(link);
     }
     link.href = href;
+  }
+
+  private removeLink(rel: string): void {
+    this.document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`)?.remove();
   }
 
   private setMeta(name: string, content: string): void {

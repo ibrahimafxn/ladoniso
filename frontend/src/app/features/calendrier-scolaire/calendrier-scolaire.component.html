@@ -14,8 +14,8 @@
         <span class="calendrier-hero__eyebrow">Année scolaire {{ anneeScolaireCode() }}</span>
         <h1>Congés &amp; vacances</h1>
         <p>
-          Déclarez les périodes de fermeture de l'école : elles alimentent automatiquement
-          l'agenda et la météo de l'école.
+          Déclarez les périodes de fermeture de l'école : elles alimentent automatiquement l'agenda
+          et la météo de l'école.
         </p>
       </div>
     </div>
@@ -147,15 +147,8 @@
         </div>
 
         <div class="periode-form-actions">
-          <button class="btn-secondary" type="button" (click)="showForm.set(false)">
-            Annuler
-          </button>
-          <button
-            class="btn-primary"
-            type="button"
-            [disabled]="loading()"
-            (click)="savePeriode()"
-          >
+          <button class="btn-secondary" type="button" (click)="showForm.set(false)">Annuler</button>
+          <button class="btn-primary" type="button" [disabled]="loading()" (click)="savePeriode()">
             {{ editingId() ? 'Enregistrer' : 'Créer' }}
           </button>
         </div>

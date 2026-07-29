@@ -30,9 +30,7 @@ export const jwtInterceptor: HttpInterceptorFn = (
 
   const retryWithFreshToken = (): Observable<HttpEvent<unknown>> => {
     const fresh = tokenStorage.getAccessToken();
-    const retryReq = fresh
-      ? req.clone({ setHeaders: { Authorization: `Bearer ${fresh}` } })
-      : req;
+    const retryReq = fresh ? req.clone({ setHeaders: { Authorization: `Bearer ${fresh}` } }) : req;
     return next(retryReq);
   };
 
@@ -54,9 +52,7 @@ export const jwtInterceptor: HttpInterceptorFn = (
           filter((done) => done !== 'pending'),
           take(1),
           switchMap((done) =>
-            done === 'success'
-              ? retryWithFreshToken()
-              : throwError(() => error),
+            done === 'success' ? retryWithFreshToken() : throwError(() => error),
           ),
         );
       }

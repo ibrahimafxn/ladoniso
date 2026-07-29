@@ -10,94 +10,94 @@
   </header>
 
   <div class="rech-content">
-  <div class="page-header premium-page-header" data-page-icon="🔎">
-    <h1>{{ ts.t('recherche.title') }}</h1>
-  </div>
+    <div class="page-header premium-page-header" data-page-icon="🔎">
+      <h1>{{ ts.t('recherche.title') }}</h1>
+    </div>
 
-  <div class="recherche-bar">
-    <input
-      type="search"
-      [value]="query()"
-      (input)="onSearch($any($event.target).value)"
-      [placeholder]="ts.t('recherche.placeholder')"
-      class="recherche-input"
-    />
-  </div>
+    <div class="recherche-bar">
+      <input
+        type="search"
+        [value]="query()"
+        (input)="onSearch($any($event.target).value)"
+        [placeholder]="ts.t('recherche.placeholder')"
+        class="recherche-input"
+      />
+    </div>
 
-  @if (loading()) {
-    <p class="loading">{{ ts.t('recherche.chargement') }}</p>
-  }
-
-  @if (!loading()) {
-    @if (query()) {
-      <p class="result-count" style="margin-bottom: 1rem; color: var(--color-text-light)">
-        {{ totalResults() }} {{ ts.t('recherche.resultats') }} "{{ query() }}"
-      </p>
-
-      @if (elevesMatches().length > 0) {
-        <section class="recherche-group">
-          <h2 class="recherche-group-title">
-            <span>👧</span> {{ ts.t('recherche.eleves') }} ({{ elevesMatches().length }})
-          </h2>
-          <ul class="recherche-results">
-            @for (e of elevesMatches(); track e._id) {
-              <li class="recherche-item">
-                <a [routerLink]="['/eleves', e._id]">
-                  <span class="recherche-item-main">{{ e.prenom }} {{ e.nom }}</span>
-                  <span class="recherche-item-sub">{{ e.genre }}</span>
-                </a>
-              </li>
-            }
-          </ul>
-        </section>
-      }
-
-      @if (sectionsMatches().length > 0) {
-        <section class="recherche-group">
-          <h2 class="recherche-group-title">
-            <span>🏛️</span> {{ ts.t('recherche.sections') }} ({{ sectionsMatches().length }})
-          </h2>
-          <ul class="recherche-results">
-            @for (s of sectionsMatches(); track s._id) {
-              <li class="recherche-item">
-                <a [routerLink]="['/sections']">
-                  <span class="recherche-item-main">{{ s.nom }}</span>
-                  <span class="recherche-item-sub"
-                    >{{ s.niveau }} · {{ s.capacite }} {{ ts.t('recherche.places') }}</span
-                  >
-                </a>
-              </li>
-            }
-          </ul>
-        </section>
-      }
-
-      @if (parentsMatches().length > 0) {
-        <section class="recherche-group">
-          <h2 class="recherche-group-title">
-            <span>👪</span> {{ ts.t('roles.parent') }} ({{ parentsMatches().length }})
-          </h2>
-          <ul class="recherche-results">
-            @for (p of parentsMatches(); track p._id) {
-              <li class="recherche-item">
-                <a [routerLink]="['/utilisateurs']">
-                  <span class="recherche-item-main">{{ p.prenom }} {{ p.nom }}</span>
-                  <span class="recherche-item-sub">{{ p.email }}</span>
-                </a>
-              </li>
-            }
-          </ul>
-        </section>
-      }
-
-      @if (totalResults() === 0) {
-        <p class="empty">{{ ts.t('recherche.aucunResultat') }} "{{ query() }}".</p>
-      }
-    } @else {
-      <p class="empty" style="margin-top: 2rem">
-        {{ ts.t('recherche.inviteRecherche') }}
-      </p>
+    @if (loading()) {
+      <p class="loading">{{ ts.t('recherche.chargement') }}</p>
     }
-  }
-</div>
+
+    @if (!loading()) {
+      @if (query()) {
+        <p class="result-count" style="margin-bottom: 1rem; color: var(--color-text-light)">
+          {{ totalResults() }} {{ ts.t('recherche.resultats') }} "{{ query() }}"
+        </p>
+
+        @if (elevesMatches().length > 0) {
+          <section class="recherche-group">
+            <h2 class="recherche-group-title">
+              <span>👧</span> {{ ts.t('recherche.eleves') }} ({{ elevesMatches().length }})
+            </h2>
+            <ul class="recherche-results">
+              @for (e of elevesMatches(); track e._id) {
+                <li class="recherche-item">
+                  <a [routerLink]="['/eleves', e._id]">
+                    <span class="recherche-item-main">{{ e.prenom }} {{ e.nom }}</span>
+                    <span class="recherche-item-sub">{{ e.genre }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (sectionsMatches().length > 0) {
+          <section class="recherche-group">
+            <h2 class="recherche-group-title">
+              <span>🏛️</span> {{ ts.t('recherche.sections') }} ({{ sectionsMatches().length }})
+            </h2>
+            <ul class="recherche-results">
+              @for (s of sectionsMatches(); track s._id) {
+                <li class="recherche-item">
+                  <a [routerLink]="['/sections']">
+                    <span class="recherche-item-main">{{ s.nom }}</span>
+                    <span class="recherche-item-sub"
+                      >{{ s.niveau }} · {{ s.capacite }} {{ ts.t('recherche.places') }}</span
+                    >
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (parentsMatches().length > 0) {
+          <section class="recherche-group">
+            <h2 class="recherche-group-title">
+              <span>👪</span> {{ ts.t('roles.parent') }} ({{ parentsMatches().length }})
+            </h2>
+            <ul class="recherche-results">
+              @for (p of parentsMatches(); track p._id) {
+                <li class="recherche-item">
+                  <a [routerLink]="['/utilisateurs']">
+                    <span class="recherche-item-main">{{ p.prenom }} {{ p.nom }}</span>
+                    <span class="recherche-item-sub">{{ p.email }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (totalResults() === 0) {
+          <p class="empty">{{ ts.t('recherche.aucunResultat') }} "{{ query() }}".</p>
+        }
+      } @else {
+        <p class="empty" style="margin-top: 2rem">
+          {{ ts.t('recherche.inviteRecherche') }}
+        </p>
+      }
+    }
+  </div>
 </div>

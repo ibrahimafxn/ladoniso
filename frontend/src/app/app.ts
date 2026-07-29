@@ -85,8 +85,7 @@ export class App implements OnInit {
     return url.startsWith('/login') || url.startsWith('/super-admin/login');
   });
   readonly showAuthenticatedChrome = computed(
-    () =>
-      this.auth.isAuthenticated() && !this.isLoginRoute() && !this.immersiveView.active(),
+    () => this.auth.isAuthenticated() && !this.isLoginRoute() && !this.immersiveView.active(),
   );
 
   constructor() {

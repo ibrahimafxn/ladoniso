@@ -588,7 +588,9 @@
   }
   &.message-item--highlighted {
     border-left-color: var(--mg-indigo);
-    box-shadow: 0 0 0 2px var(--mg-indigo), 0 4px 20px rgba(15, 23, 42, 0.12);
+    box-shadow:
+      0 0 0 2px var(--mg-indigo),
+      0 4px 20px rgba(15, 23, 42, 0.12);
     animation: message-item-flash 1.6s ease-out;
   }
 }

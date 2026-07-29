@@ -476,13 +476,25 @@
         <!-- Bulk global -->
         <div class="pr-bulk pr-session-animated">
           <span class="pr-bulk__label">{{ ts.t('presences.toutMarquerSimple') }}</span>
-          <button class="pr-bulk-btn pr-bulk-btn--present" dnActionButton="validate" (click)="setAllStatut('present')">
+          <button
+            class="pr-bulk-btn pr-bulk-btn--present"
+            dnActionButton="validate"
+            (click)="setAllStatut('present')"
+          >
             ✅ {{ ts.t('presences.tousPresents') }}
           </button>
-          <button class="pr-bulk-btn pr-bulk-btn--absent" dnActionButton="cancel" (click)="setAllStatut('absent')">
+          <button
+            class="pr-bulk-btn pr-bulk-btn--absent"
+            dnActionButton="cancel"
+            (click)="setAllStatut('absent')"
+          >
             ❌ {{ ts.t('presences.tousAbsents') }}
           </button>
-          <button class="pr-bulk-btn pr-bulk-btn--cantine" dnActionButton="validate" (click)="setAllStatut('cantine')">
+          <button
+            class="pr-bulk-btn pr-bulk-btn--cantine"
+            dnActionButton="validate"
+            (click)="setAllStatut('cantine')"
+          >
             🍽️ {{ ts.t('presences.cantine') }}
           </button>
         </div>

@@ -101,9 +101,7 @@ export class MeteoEcoleComponent {
     // simplement pas encore été saisi (ex. weekend hors calendrier scolaire
     // configuré, tout début de matinée) ne doit pas non plus compter comme
     // 0 % de présence.
-    const jours7 = (d.presences7jours ?? []).filter(
-      (j) => !j.jourFerme && j.total > 0,
-    );
+    const jours7 = (d.presences7jours ?? []).filter((j) => !j.jourFerme && j.total > 0);
     // Neutralise le score de tendance quand une fermeture prolongée (vacances
     // > 7 j.) laisse `jours7` vide ET `presencesAujourdhui.tauxPresence` à
     // 0 % (jour fermé lui aussi) : retomber sur ce 0 % reproduirait

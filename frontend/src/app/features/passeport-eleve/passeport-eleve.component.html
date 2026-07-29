@@ -18,7 +18,11 @@
             🖨️ {{ ts.t('bulletin.imprimer') }}
           }
         </button>
-        <button class="pe-toolbar__btn pe-toolbar__btn--close" dnActionButton="cancel" (click)="closed.emit()">
+        <button
+          class="pe-toolbar__btn pe-toolbar__btn--close"
+          dnActionButton="cancel"
+          (click)="closed.emit()"
+        >
           ✕ {{ ts.t('common.close') }}
         </button>
       </div>

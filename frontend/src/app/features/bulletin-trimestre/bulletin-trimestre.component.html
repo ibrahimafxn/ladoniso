@@ -95,7 +95,7 @@
       <header class="bulletin-header">
         <div class="entete-gauche">
           <!-- En-tête officiel du pays de l'école (repli i18n : Côte d'Ivoire) -->
-          <strong>{{ (entete()?.republique ?? ts.t('entete.republique')) | uppercase }}</strong>
+          <strong>{{ entete()?.republique ?? ts.t('entete.republique') | uppercase }}</strong>
           <span class="devise">{{ entete()?.devise ?? ts.t('entete.devise') }}</span>
           <span class="ministere">{{ entete()?.ministere ?? ts.t('entete.ministere') }}</span>
         </div>

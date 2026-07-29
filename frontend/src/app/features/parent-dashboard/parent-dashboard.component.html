@@ -413,7 +413,9 @@
             <div class="p-paiements-history">
               <div class="p-paiements-history__head">
                 <div>
-                  <span class="p-paiements-history__eyebrow">{{ ts.t('parentDashboard.frais') }}</span>
+                  <span class="p-paiements-history__eyebrow">{{
+                    ts.t('parentDashboard.frais')
+                  }}</span>
                   <strong>{{ ts.t('parentDashboard.historiqueTransactions') }}</strong>
                 </div>
               </div>
@@ -491,19 +493,19 @@
               }}
             </button>
             @if (!isSecondaryChild(enfant._id) && getAcquisFor(enfant._id).length > 0) {
-            <button
-              class="p-action-btn p-action-btn--radar"
-              data-button-action-ignore
-              (click)="radarLightboxId.set(enfant._id)"
+              <button
+                class="p-action-btn p-action-btn--radar"
+                data-button-action-ignore
+                (click)="radarLightboxId.set(enfant._id)"
               >
                 🕸️ {{ ts.t('parentDashboard.radar') }}
               </button>
             }
             @if (!isSecondaryChild(enfant._id)) {
-            <button
-              class="p-action-btn p-action-btn--passeport"
-              data-button-action-ignore
-              (click)="passeportEleveId.set(enfant._id)"
+              <button
+                class="p-action-btn p-action-btn--passeport"
+                data-button-action-ignore
+                (click)="passeportEleveId.set(enfant._id)"
               >
                 📖 {{ ts.t('parentDashboard.passeport') }}
               </button>

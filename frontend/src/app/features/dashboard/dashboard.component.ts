@@ -42,8 +42,7 @@ export class DashboardComponent implements OnInit {
     () => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'),
   );
   readonly activeSchoolYearConfig = computed(
-    () =>
-      this.anneesScolaires().find((annee) => annee.code === this.anneeScolaireActive()) ?? null,
+    () => this.anneesScolaires().find((annee) => annee.code === this.anneeScolaireActive()) ?? null,
   );
   readonly activeSchoolYearStatus = computed(() => {
     const statut = this.activeSchoolYearConfig()?.statut;

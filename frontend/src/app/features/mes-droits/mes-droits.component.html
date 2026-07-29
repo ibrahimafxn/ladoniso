@@ -9,7 +9,7 @@
     </div>
   </header>
 
-<header class="np-large-title premium-page-header hero no-print" data-page-icon="🔐">
+  <header class="np-large-title premium-page-header hero no-print" data-page-icon="🔐">
     <span class="eyebrow">{{ ts.t('mesDroits.eyebrow') }}</span>
     <h1>{{ ts.t('mesDroits.titre') }}</h1>
     <p class="sous-titre">
@@ -18,112 +18,112 @@
   </header>
 
   <div class="page mes-droits">
-  
+    @if (error()) {
+      <div class="banner banner-error">{{ error() }}</div>
+    }
+    @if (message()) {
+      <div class="banner banner-success">{{ message() }}</div>
+    }
 
-  @if (error()) {
-    <div class="banner banner-error">{{ error() }}</div>
-  }
-  @if (message()) {
-    <div class="banner banner-success">{{ message() }}</div>
-  }
-
-  @if (enfants().length > 0) {
-    <div class="select-enfant">
-      <label>
-        {{ ts.t('mesDroits.enfantConcerne') }}
-        <select [ngModel]="enfantId()" (ngModelChange)="enfantId.set($event)">
-          @for (e of enfants(); track e._id) {
-            <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
-          }
-        </select>
-      </label>
-    </div>
-
-    <section class="carte">
-      <h2>📤 {{ ts.t('mesDroits.accesTitre') }}</h2>
-      <p>{{ ts.t('mesDroits.accesTexte') }}</p>
-      <div class="actions">
-        <button (click)="exporterJson()" [disabled]="busy() === 'json'">
-          {{ busy() === 'json' ? ts.t('mesDroits.exportEnCours') : ts.t('mesDroits.exporterJson') }}
-        </button>
-        <button (click)="exporterPdf()" [disabled]="busy() === 'pdf'">
-          {{ busy() === 'pdf' ? ts.t('mesDroits.exportEnCours') : ts.t('mesDroits.exporterPdf') }}
-        </button>
-      </div>
-    </section>
-
-    <section class="carte">
-      <h2>✏️ {{ ts.t('mesDroits.rectifTitre') }}</h2>
-      <p>{{ ts.t('mesDroits.rectifTexte') }}</p>
-      <div class="form">
+    @if (enfants().length > 0) {
+      <div class="select-enfant">
         <label>
-          {{ ts.t('mesDroits.donneeConcernee') }}
-          <input
-            [ngModel]="champ()"
-            (ngModelChange)="champ.set($event)"
-            [placeholder]="ts.t('mesDroits.phDonnee')"
-          />
-        </label>
-        <label>
-          {{ ts.t('mesDroits.valeurSouhaitee') }}
-          <input
-            [ngModel]="valeurSouhaitee()"
-            (ngModelChange)="valeurSouhaitee.set($event)"
-            [placeholder]="ts.t('mesDroits.phValeur')"
-          />
-        </label>
-        <label>
-          {{ ts.t('mesDroits.motif') }}
-          <input
-            [ngModel]="motifRectif()"
-            (ngModelChange)="motifRectif.set($event)"
-            [placeholder]="ts.t('mesDroits.phMotifRectif')"
-          />
-        </label>
-      </div>
-      <button (click)="soumettreRectification()" [disabled]="busy() === 'rectif'">
-        {{ busy() === 'rectif' ? ts.t('mesDroits.envoi') : ts.t('mesDroits.demanderRectif') }}
-      </button>
-      @if (rectifReponse(); as r) {
-        <p class="echeance">
-          ✓ {{ ts.t('mesDroits.demandeEnregistree') }}
-          <strong>{{ formatEcheance(r.echeanceLegale) }}</strong
-          >.
-        </p>
-      }
-    </section>
-
-    <section class="carte">
-      <h2>🚫 {{ ts.t('mesDroits.oppoTitre') }}</h2>
-      <p>{{ ts.t('mesDroits.oppoTexte') }}</p>
-      <div class="form">
-        <label>
-          {{ ts.t('mesDroits.module') }}
-          <select [ngModel]="moduleOpposition()" (ngModelChange)="moduleOpposition.set($event)">
-            @for (m of modules; track m) {
-              <option [value]="m">{{ moduleLabel(m) }}</option>
+          {{ ts.t('mesDroits.enfantConcerne') }}
+          <select [ngModel]="enfantId()" (ngModelChange)="enfantId.set($event)">
+            @for (e of enfants(); track e._id) {
+              <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
             }
           </select>
         </label>
-        <label>
-          {{ ts.t('mesDroits.motif') }}
-          <input
-            [ngModel]="motifOpposition()"
-            (ngModelChange)="motifOpposition.set($event)"
-            [placeholder]="ts.t('mesDroits.phMotifOppo')"
-          />
-        </label>
       </div>
-      <button (click)="soumettreOpposition()" [disabled]="busy() === 'oppo'">
-        {{ busy() === 'oppo' ? ts.t('mesDroits.envoi') : ts.t('mesDroits.declarerOppo') }}
-      </button>
-    </section>
 
-    <footer class="note">🛡️ {{ ts.t('mesDroits.footerNote') }}</footer>
-  } @else if (loading()) {
-    <div class="empty">{{ ts.t('common.loading') }}</div>
-  } @else {
-    <div class="empty">{{ ts.t('mesDroits.aucunEnfant') }}</div>
-  }
-</div>
+      <section class="carte">
+        <h2>📤 {{ ts.t('mesDroits.accesTitre') }}</h2>
+        <p>{{ ts.t('mesDroits.accesTexte') }}</p>
+        <div class="actions">
+          <button (click)="exporterJson()" [disabled]="busy() === 'json'">
+            {{
+              busy() === 'json' ? ts.t('mesDroits.exportEnCours') : ts.t('mesDroits.exporterJson')
+            }}
+          </button>
+          <button (click)="exporterPdf()" [disabled]="busy() === 'pdf'">
+            {{ busy() === 'pdf' ? ts.t('mesDroits.exportEnCours') : ts.t('mesDroits.exporterPdf') }}
+          </button>
+        </div>
+      </section>
+
+      <section class="carte">
+        <h2>✏️ {{ ts.t('mesDroits.rectifTitre') }}</h2>
+        <p>{{ ts.t('mesDroits.rectifTexte') }}</p>
+        <div class="form">
+          <label>
+            {{ ts.t('mesDroits.donneeConcernee') }}
+            <input
+              [ngModel]="champ()"
+              (ngModelChange)="champ.set($event)"
+              [placeholder]="ts.t('mesDroits.phDonnee')"
+            />
+          </label>
+          <label>
+            {{ ts.t('mesDroits.valeurSouhaitee') }}
+            <input
+              [ngModel]="valeurSouhaitee()"
+              (ngModelChange)="valeurSouhaitee.set($event)"
+              [placeholder]="ts.t('mesDroits.phValeur')"
+            />
+          </label>
+          <label>
+            {{ ts.t('mesDroits.motif') }}
+            <input
+              [ngModel]="motifRectif()"
+              (ngModelChange)="motifRectif.set($event)"
+              [placeholder]="ts.t('mesDroits.phMotifRectif')"
+            />
+          </label>
+        </div>
+        <button (click)="soumettreRectification()" [disabled]="busy() === 'rectif'">
+          {{ busy() === 'rectif' ? ts.t('mesDroits.envoi') : ts.t('mesDroits.demanderRectif') }}
+        </button>
+        @if (rectifReponse(); as r) {
+          <p class="echeance">
+            ✓ {{ ts.t('mesDroits.demandeEnregistree') }}
+            <strong>{{ formatEcheance(r.echeanceLegale) }}</strong
+            >.
+          </p>
+        }
+      </section>
+
+      <section class="carte">
+        <h2>🚫 {{ ts.t('mesDroits.oppoTitre') }}</h2>
+        <p>{{ ts.t('mesDroits.oppoTexte') }}</p>
+        <div class="form">
+          <label>
+            {{ ts.t('mesDroits.module') }}
+            <select [ngModel]="moduleOpposition()" (ngModelChange)="moduleOpposition.set($event)">
+              @for (m of modules; track m) {
+                <option [value]="m">{{ moduleLabel(m) }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            {{ ts.t('mesDroits.motif') }}
+            <input
+              [ngModel]="motifOpposition()"
+              (ngModelChange)="motifOpposition.set($event)"
+              [placeholder]="ts.t('mesDroits.phMotifOppo')"
+            />
+          </label>
+        </div>
+        <button (click)="soumettreOpposition()" [disabled]="busy() === 'oppo'">
+          {{ busy() === 'oppo' ? ts.t('mesDroits.envoi') : ts.t('mesDroits.declarerOppo') }}
+        </button>
+      </section>
+
+      <footer class="note">🛡️ {{ ts.t('mesDroits.footerNote') }}</footer>
+    } @else if (loading()) {
+      <div class="empty">{{ ts.t('common.loading') }}</div>
+    } @else {
+      <div class="empty">{{ ts.t('mesDroits.aucunEnfant') }}</div>
+    }
+  </div>
 </div>

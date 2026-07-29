@@ -517,7 +517,11 @@
       box-shadow 0.15s ease;
 
     &:hover {
-      border-color: color-mix(in srgb, var(--color-primary, #059669) 45%, var(--color-border, #e5e7eb));
+      border-color: color-mix(
+        in srgb,
+        var(--color-primary, #059669) 45%,
+        var(--color-border, #e5e7eb)
+      );
     }
 
     &:focus {

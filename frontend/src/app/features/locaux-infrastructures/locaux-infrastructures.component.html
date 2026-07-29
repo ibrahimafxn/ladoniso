@@ -276,11 +276,11 @@
                 <option [value]="opt.value">{{ etatLabel(opt.value) }}</option>
               }
             </select>
-              <button
-                type="button"
-                class="icon-btn icon-btn--danger"
-                dnActionButton="delete"
-                (click)="removeEquipement($index)"
+            <button
+              type="button"
+              class="icon-btn icon-btn--danger"
+              dnActionButton="delete"
+              (click)="removeEquipement($index)"
               [attr.aria-label]="ts.t('common.delete')"
             >
               ✕

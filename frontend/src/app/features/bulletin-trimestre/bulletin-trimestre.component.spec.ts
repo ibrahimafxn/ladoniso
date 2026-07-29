@@ -58,8 +58,14 @@ describe('BulletinTrimestreComponent — visibilité des sections par rôle', ()
             hasRole: jest.fn((role: string) => role === 'PARENT'),
           },
         },
-        { provide: ElevesApiService, useValue: { getEleves: jest.fn().mockReturnValue(of([ENFANT])) } },
-        { provide: SectionsApiService, useValue: { getByEcole: jest.fn().mockReturnValue(of(SECTIONS)) } },
+        {
+          provide: ElevesApiService,
+          useValue: { getEleves: jest.fn().mockReturnValue(of([ENFANT])) },
+        },
+        {
+          provide: SectionsApiService,
+          useValue: { getByEcole: jest.fn().mockReturnValue(of(SECTIONS)) },
+        },
         {
           provide: EvaluationsApiService,
           useValue: { getBulletin: jest.fn().mockReturnValue(of(null)) },

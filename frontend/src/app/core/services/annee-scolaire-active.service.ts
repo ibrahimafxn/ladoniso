@@ -47,8 +47,9 @@ export class AnneeScolaireActiveService {
 
   /** Année courante résolue depuis la configuration de l'école. */
   resolve(): Observable<string> {
-    return this.schoolsApi
-      .getMonEcoleProfil()
-      .pipe(map((profil) => this.resolveFromProfil(profil)), catchError(() => of(this.fallback())));
+    return this.schoolsApi.getMonEcoleProfil().pipe(
+      map((profil) => this.resolveFromProfil(profil)),
+      catchError(() => of(this.fallback())),
+    );
   }
 }

@@ -532,9 +532,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
     const since = this.previousVisitAt();
     if (!since) return 0;
     const viewed = this.viewedNewPhotoIds();
-    return this.photos().filter(
-      (p) => new Date(p.createdAt) > since && !viewed.has(p._id),
-    ).length;
+    return this.photos().filter((p) => new Date(p.createdAt) > since && !viewed.has(p._id)).length;
   });
 
   // ── Vidéo ────────────────────────────────────────────────────────────

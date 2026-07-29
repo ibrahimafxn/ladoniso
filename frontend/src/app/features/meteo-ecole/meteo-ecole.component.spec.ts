@@ -90,7 +90,7 @@ describe('MeteoEcoleComponent', () => {
     expect(comp.dashOffset()).toBe(comp.circ);
   });
 
-  it("retombe sur la tendance 7 j. plutôt que sur 0 % pour noter la présence un jour fermé", () => {
+  it('retombe sur la tendance 7 j. plutôt que sur 0 % pour noter la présence un jour fermé', () => {
     const comp = createComponent();
     comp.data = buildVueEnsemble({
       presencesAujourdhui: {
@@ -121,7 +121,9 @@ describe('MeteoEcoleComponent', () => {
     const presencesIndicateur = meteo?.indicateurs.find((i) => i.label === 'Présences');
 
     expect(presencesIndicateur?.ok).toBe(true);
-    expect(presencesIndicateur?.detail).toBe("École fermée aujourd'hui — pas de présence à relever");
+    expect(presencesIndicateur?.detail).toBe(
+      "École fermée aujourd'hui — pas de présence à relever",
+    );
     expect(meteo?.score).toBeGreaterThan(0);
   });
 
@@ -134,7 +136,7 @@ describe('MeteoEcoleComponent', () => {
     expect(meteo?.temps).not.toBe('ferme');
   });
 
-  it("ne pénalise pas une fermeture prolongée (vacances > 7 j.) où toute la fenêtre 7 j. est aussi fermée", () => {
+  it('ne pénalise pas une fermeture prolongée (vacances > 7 j.) où toute la fenêtre 7 j. est aussi fermée', () => {
     const comp = createComponent();
     const joursFermes = Array.from({ length: 7 }, (_, i) => ({
       date: `2026-07-${19 + i}`,
@@ -258,7 +260,7 @@ describe('MeteoEcoleComponent', () => {
       expect(meteo?.titre).toBe('École fermée');
     });
 
-    it("ne casse pas le widget si `Intl.DateTimeFormat.formatRange` est indisponible (navigateurs anciens)", () => {
+    it('ne casse pas le widget si `Intl.DateTimeFormat.formatRange` est indisponible (navigateurs anciens)', () => {
       // Absent de Safari < 14.1 et de certains WebView Android datés — le
       // parc mobile bas de gamme visé par l'appli peut plausiblement en
       // manquer. Le repli doit rester lisible, jamais planter.
@@ -274,9 +276,7 @@ describe('MeteoEcoleComponent', () => {
         });
 
         expect(() => comp.meteo()).not.toThrow();
-        expect(normalizeSpaces(comp.meteo()?.soustitre)).toBe(
-          '24 juillet 2026 – 31 juillet 2026',
-        );
+        expect(normalizeSpaces(comp.meteo()?.soustitre)).toBe('24 juillet 2026 – 31 juillet 2026');
       } finally {
         Intl.DateTimeFormat.prototype.formatRange = original;
       }

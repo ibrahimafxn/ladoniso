@@ -2,11 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
-export type TypeFermeture =
-  | 'VACANCES'
-  | 'JOUR_FERIE'
-  | 'PONT'
-  | 'FERMETURE_EXCEPTIONNELLE';
+export type TypeFermeture = 'VACANCES' | 'JOUR_FERIE' | 'PONT' | 'FERMETURE_EXCEPTIONNELLE';
 
 export const TYPE_FERMETURE_LABELS: Record<TypeFermeture, string> = {
   VACANCES: 'Vacances',

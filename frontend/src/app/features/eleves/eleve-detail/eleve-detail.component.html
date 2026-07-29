@@ -162,8 +162,8 @@
     </div>
 
     <p class="ed-empty" style="margin-top: 1rem">
-      Fiche allégée : les coordonnées des responsables et les actions de modification/archivage
-      sont réservées à la direction de l'école.
+      Fiche allégée : les coordonnées des responsables et les actions de modification/archivage sont
+      réservées à la direction de l'école.
     </p>
   }
   @if (eleve() && !editMode() && !isFieldStaffOnly()) {
@@ -378,7 +378,9 @@
           @if (!auth.hasRole('PARENT')) {
             <button
               class="btn-secondary btn-sm"
-              [dnActionButton]="showAppreciationForm() ? 'cancel' : appreciations().length ? 'edit' : 'new'"
+              [dnActionButton]="
+                showAppreciationForm() ? 'cancel' : appreciations().length ? 'edit' : 'new'
+              "
               (click)="showAppreciationForm.set(!showAppreciationForm())"
             >
               {{
@@ -874,7 +876,10 @@
                 </div>
               }
               @if (filteredParents().length === 0 && parentSearch().length > 0) {
-                <div class="parent-pick-item" style="color: var(--color-text-light); cursor: default">
+                <div
+                  class="parent-pick-item"
+                  style="color: var(--color-text-light); cursor: default"
+                >
                   {{ ts.t('eleves.aucunResultatParent') }}
                 </div>
               }
@@ -1321,7 +1326,12 @@
         >
           {{ saving() ? ts.t('eleves.enregistrement') : ts.t('eleves.sauvegarder') }}
         </button>
-        <button type="button" class="btn-secondary" dnActionButton="cancel" (click)="editMode.set(false)">
+        <button
+          type="button"
+          class="btn-secondary"
+          dnActionButton="cancel"
+          (click)="editMode.set(false)"
+        >
           {{ ts.t('eleves.annuler') }}
         </button>
       </div>

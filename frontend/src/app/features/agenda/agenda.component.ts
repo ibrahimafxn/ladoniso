@@ -101,9 +101,7 @@ export class AgendaComponent implements OnInit {
   // fermer l'école pour la météo/les présences — source de confusion. On
   // garde `CONGE` dans `typeOptions` (filtre + badges) pour que les
   // événements déjà projetés restent visibles et filtrables dans la liste.
-  readonly formTypeOptions: TypeEvenement[] = this.typeOptions.filter(
-    (t) => t !== 'CONGE',
-  );
+  readonly formTypeOptions: TypeEvenement[] = this.typeOptions.filter((t) => t !== 'CONGE');
   readonly destOptions: Destinataires[] = ['ecole', 'section', 'familles'];
   readonly typeLabels = TYPE_LABELS;
   readonly destLabels = DESTINATAIRES_LABELS;

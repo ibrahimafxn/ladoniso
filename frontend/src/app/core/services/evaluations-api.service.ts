@@ -159,7 +159,10 @@ export class EvaluationsApiService {
 
   /** Clôture le trimestre : plus aucune note ne pourra être créée/corrigée. Réservé DIRECTEUR/ADMIN. */
   cloturerPeriode(anneeScol: string, trimestre: Trimestre) {
-    return this.http.post<{ _id: string }>(`${this.base}/periode/cloture`, { anneeScol, trimestre });
+    return this.http.post<{ _id: string }>(`${this.base}/periode/cloture`, {
+      anneeScol,
+      trimestre,
+    });
   }
 
   /** Rouvre un trimestre clôturé. Réservé DIRECTEUR/ADMIN. */

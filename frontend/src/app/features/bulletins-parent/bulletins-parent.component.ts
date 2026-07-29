@@ -91,7 +91,9 @@ export class BulletinsParentComponent implements OnInit {
     this.appreciationsApi.getByEleve(eleveId, periode).subscribe({
       next: (appreciations) => {
         const texte = appreciations[0]?.texte ?? null;
-        this.rows.update((rs) => rs.map((r, j) => (j === index ? { ...r, appreciation: texte } : r)));
+        this.rows.update((rs) =>
+          rs.map((r, j) => (j === index ? { ...r, appreciation: texte } : r)),
+        );
       },
       error: () => {},
     });

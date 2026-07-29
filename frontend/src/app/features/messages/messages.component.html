@@ -274,7 +274,12 @@
               </button>
             }
             @if (voiceBlob()) {
-              <button type="button" class="voice-btn voice-btn--clear" dnActionButton="delete" (click)="clearVoice()">
+              <button
+                type="button"
+                class="voice-btn voice-btn--clear"
+                dnActionButton="delete"
+                (click)="clearVoice()"
+              >
                 {{ ts.t('staffAideMaison.retirer') }}
               </button>
             }
@@ -320,9 +325,7 @@
             [placeholder]="ts.t('messages.rechercherInbox')"
           />
         </div>
-        <span class="result-count"
-          >{{ inboxPageTotal() }} {{ ts.t('messages.messageCount') }}</span
-        >
+        <span class="result-count">{{ inboxPageTotal() }} {{ ts.t('messages.messageCount') }}</span>
       </div>
       <div class="message-list">
         @for (msg of pagedInbox(); track msg._id) {
@@ -417,9 +420,7 @@
             [placeholder]="ts.t('messages.rechercherEnvoyes')"
           />
         </div>
-        <span class="result-count"
-          >{{ sentPageTotal() }} {{ ts.t('messages.messageCount') }}</span
-        >
+        <span class="result-count">{{ sentPageTotal() }} {{ ts.t('messages.messageCount') }}</span>
       </div>
       <div class="message-list">
         @for (msg of pagedSent(); track msg._id) {

@@ -268,7 +268,11 @@
               <button class="btn-sm btn-secondary" dnActionButton="edit" (click)="startEdit(u)">
                 ✏️ {{ ts.t('utilisateurs.modifier') }}
               </button>
-              <button class="btn-sm btn-secondary" dnActionButton="validate" (click)="openResetPassword(u)">
+              <button
+                class="btn-sm btn-secondary"
+                dnActionButton="validate"
+                (click)="openResetPassword(u)"
+              >
                 🔑 {{ ts.t('utilisateurs.motDePasse') }}
               </button>
               <button class="btn-sm btn-danger" dnActionButton="delete" (click)="deleteUser(u)">

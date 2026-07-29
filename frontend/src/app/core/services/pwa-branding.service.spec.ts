@@ -44,9 +44,7 @@ describe('PwaBrandingService', () => {
     expect(service.isJinSchool(ladoniso)).toBe(false);
     expect(service.isHillsViewSchool(ladoniso)).toBe(false);
     expect(service.logoUrlFor(ladoniso)).toBe('assets/icons/ladoniso-logo.jpg');
-    expect(service.loginVisualUrlFor(ladoniso)).toBe(
-      'assets/images/ladoniso_rentree_wide.png',
-    );
+    expect(service.loginVisualUrlFor(ladoniso)).toBe('assets/images/ladoniso_rentree_wide.png');
   });
 
   it('construit un branding immédiat depuis le contexte JWT pour éviter le flash du thème par défaut', () => {

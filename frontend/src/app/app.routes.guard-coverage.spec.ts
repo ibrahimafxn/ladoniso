@@ -51,11 +51,7 @@ interface FlatRoute {
   redirectsOnly: boolean;
 }
 
-function flatten(
-  routeList: Route[],
-  parentPath = '',
-  parentGuards: Function[] = [],
-): FlatRoute[] {
+function flatten(routeList: Route[], parentPath = '', parentGuards: Function[] = []): FlatRoute[] {
   const out: FlatRoute[] = [];
   for (const r of routeList) {
     const ownPath = r.path ?? '';
@@ -91,9 +87,7 @@ describe('Complétude des gardes de routes (SEC — accès aux pages)', () => {
   });
 
   it("aucune page n'est atteignable sans authGuard (hors liste blanche publique)", () => {
-    const nues = pages.filter(
-      (p) => !PUBLIC_PATHS.has(p.ownPath) && !p.guards.includes(authGuard),
-    );
+    const nues = pages.filter((p) => !PUBLIC_PATHS.has(p.ownPath) && !p.guards.includes(authGuard));
     // Message lisible : liste les chemins fautifs s'il y en a.
     expect(nues.map((p) => p.fullPath)).toEqual([]);
   });
@@ -105,9 +99,7 @@ describe('Complétude des gardes de routes (SEC — accès aux pages)', () => {
     expect(shell!.guards).toContain(schoolContextGuard);
 
     // Toute page SOUS cet espace hérite donc du cloisonnement d'école.
-    const sousEcole = pages.filter((p) =>
-      p.fullPath.startsWith(':schoolSlug/logiciel/'),
-    );
+    const sousEcole = pages.filter((p) => p.fullPath.startsWith(':schoolSlug/logiciel/'));
     expect(sousEcole.length).toBeGreaterThan(10);
     for (const p of sousEcole) {
       expect(p.guards).toContain(schoolContextGuard);
@@ -132,7 +124,7 @@ describe('Complétude des gardes de routes (SEC — accès aux pages)', () => {
     expect(gardeSansRoles.map((p) => p.fullPath)).toEqual([]);
   });
 
-  it("les pages sensibles à rôle strict portent bien rolesGuard + rôles (échantillon critique)", () => {
+  it('les pages sensibles à rôle strict portent bien rolesGuard + rôles (échantillon critique)', () => {
     const parRoute = new Map(flat.map((r) => [r.fullPath, r]));
     const attendus: Array<[string, string[]]> = [
       ['utilisateurs', ['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN']],
@@ -159,9 +151,7 @@ describe('Complétude des gardes de routes (SEC — accès aux pages)', () => {
   it('le filet `**` est bien la dernière route et porte legacyRedirectGuard', () => {
     const last = routes[routes.length - 1];
     expect(last.path).toBe('**');
-    expect((last.canActivate as Function[]).includes(legacyRedirectGuard)).toBe(
-      true,
-    );
+    expect((last.canActivate as Function[]).includes(legacyRedirectGuard)).toBe(true);
   });
 
   // Non utilisé directement mais importé pour garantir que le garde existe et
@@ -175,8 +165,6 @@ describe('Complétude des gardes de routes (SEC — accès aux pages)', () => {
 function hasAncestorRoles(flat: FlatRoute[], fullPath: string): boolean {
   return flat.some(
     (r) =>
-      r.roles !== undefined &&
-      r.fullPath !== fullPath &&
-      fullPath.startsWith(`${r.fullPath}/`),
+      r.roles !== undefined && r.fullPath !== fullPath && fullPath.startsWith(`${r.fullPath}/`),
   );
 }

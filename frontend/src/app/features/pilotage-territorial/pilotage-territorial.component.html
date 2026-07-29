@@ -80,7 +80,12 @@
         }
       </label>
 
-      <button class="btn btn-primary" dnActionButton="load" [disabled]="loading()" (click)="charger()">
+      <button
+        class="btn btn-primary"
+        dnActionButton="load"
+        [disabled]="loading()"
+        (click)="charger()"
+      >
         {{ loading() ? 'Chargement…' : consolidation() ? 'Actualiser' : 'Charger' }}
       </button>
     </div>
@@ -517,7 +522,12 @@
         [attr.aria-label]="ts.t('pilotageTerritorial.rapportRegionalStructure')"
       >
         <div class="rapport-toolbar no-print">
-          <button type="button" class="btn btn-ghost" data-button-action-ignore (click)="allerVers('console')">
+          <button
+            type="button"
+            class="btn btn-ghost"
+            data-button-action-ignore
+            (click)="allerVers('console')"
+          >
             ← {{ ts.t('pilotageTerritorial.retourALaConsole') }}
           </button>
           @if (peutFiltrerIepp()) {

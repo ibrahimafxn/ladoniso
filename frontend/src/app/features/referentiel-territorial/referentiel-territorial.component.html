@@ -128,7 +128,11 @@
                           <a class="iepp-email" [href]="'mailto:' + i.email">{{ i.email }}</a>
                         }
                       </div>
-                      <button class="btn-suppr btn-suppr--sm" dnActionButton="delete" (click)="supprimerIepp(i)">
+                      <button
+                        class="btn-suppr btn-suppr--sm"
+                        dnActionButton="delete"
+                        (click)="supprimerIepp(i)"
+                      >
                         ×
                       </button>
                     </li>
@@ -160,12 +164,20 @@
                   >
                     {{ saving() ? '…' : ts.t('common.add') }}
                   </button>
-                  <button class="btn-ghost btn-sm" dnActionButton="cancel" (click)="showIeppForm.set(null)">
+                  <button
+                    class="btn-ghost btn-sm"
+                    dnActionButton="cancel"
+                    (click)="showIeppForm.set(null)"
+                  >
                     {{ ts.t('common.cancel') }}
                   </button>
                 </div>
               } @else {
-                <button class="btn-ghost btn-sm" dnActionButton="new" (click)="ouvrirIeppForm(d._id)">
+                <button
+                  class="btn-ghost btn-sm"
+                  dnActionButton="new"
+                  (click)="ouvrirIeppForm(d._id)"
+                >
                   {{ ts.t('referentielTerritorial.ajouterIepp') }}
                 </button>
               }

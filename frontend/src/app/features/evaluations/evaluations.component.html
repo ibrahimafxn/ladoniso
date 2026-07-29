@@ -9,7 +9,7 @@
     </div>
   </header>
 
-<header class="np-large-title premium-page-header page-header no-print" data-page-icon="📝">
+  <header class="np-large-title premium-page-header page-header no-print" data-page-icon="📝">
     <h1>{{ ts.t('evaluations.titre') }}</h1>
     <p class="hint">
       {{ ts.t('evaluations.hint1') }}
@@ -19,322 +19,327 @@
   </header>
 
   <div class="page evaluations">
-  
-
-  @if (error()) {
-    <div class="alert alert-error">{{ error() }}</div>
-  }
-  @if (success()) {
-    <div class="alert alert-success">{{ success() }}</div>
-  }
-
-  <!-- Sélecteurs -->
-  <section class="filters card">
-    <label>
-      {{ ts.t('evaluations.section') }}
-      <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
-        <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
-        @for (s of visibleSections(); track s._id) {
-          <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
-        }
-      </select>
-    </label>
-
-    <label>
-      {{ ts.t('bulletinTrimestre.trimestre') }}
-      <select [value]="selectedTrimestre()" (change)="onTrimestreChange($any($event.target).value)">
-        @for (t of trimestres; track t) {
-          <option [value]="t">{{ trimestreLabel(t) }}</option>
-        }
-      </select>
-    </label>
-
-    <label>
-      {{ ts.t('bulletin.anneeScolaireLabel') }}
-      <input
-        type="text"
-        [value]="anneeScol()"
-        (change)="anneeScol.set($any($event.target).value)"
-        placeholder="2025-2026"
-      />
-    </label>
-  </section>
-
-  <!-- Statut de clôture du trimestre -->
-  <section class="card cloture-banner" [class.cloture-banner--fermee]="periodeCloturee()">
-    <span class="cloture-banner__statut">
-      @if (periodeCloturee()) {
-        🔒 {{ ts.t('evaluations.trimestreClotureStatut') }}
-      } @else {
-        🔓 {{ ts.t('evaluations.trimestreOuvertStatut') }}
-      }
-    </span>
-    @if (canGererCloture()) {
-      <button
-        class="btn btn-sm"
-        [class.btn-danger]="!periodeCloturee()"
-        [disabled]="cloturePending()"
-        (click)="toggleCloturePeriode()"
-      >
-        {{
-          periodeCloturee()
-            ? ts.t('evaluations.rouvrirTrimestre')
-            : ts.t('evaluations.cloturerTrimestre')
-        }}
-      </button>
+    @if (error()) {
+      <div class="alert alert-error">{{ error() }}</div>
     }
-  </section>
+    @if (success()) {
+      <div class="alert alert-success">{{ success() }}</div>
+    }
 
-  <!-- Liste élèves -->
-  @if (selectedSection() && elevesSection().length > 0) {
-    <section class="card eleves-card">
-      <div class="eleves-card__header">
-        <div>
-          <span class="eyebrow">{{ ts.t('evaluations.classeSelectionnee') }}</span>
-          <h2>{{ ts.t('evaluations.elevesClasse') }} ({{ elevesSection().length }})</h2>
-        </div>
-        <div class="genre-legend" [attr.aria-label]="ts.t('evaluations.legendeGenre')">
-          <span><i class="dot dot--fille"></i> {{ ts.t('eleveDetail.genres.fille') }}</span>
-          <span><i class="dot dot--garcon"></i> {{ ts.t('eleveDetail.genres.garcon') }}</span>
-        </div>
-      </div>
-      <div class="eleve-grid">
-        @for (e of elevesSection(); track e._id) {
-          <button
-            class="eleve-chip"
-            [class.eleve-chip--fille]="genreClasse(e) === 'fille'"
-            [class.eleve-chip--garcon]="genreClasse(e) === 'garcon'"
-            [class.selected]="selectedEleve() === e._id"
-            [attr.aria-pressed]="selectedEleve() === e._id"
-            (click)="selectEleve(e._id)"
-          >
-            <span class="eleve-avatar" aria-hidden="true">{{ eleveInitiales(e) }}</span>
-            <span class="eleve-copy">
-              <span class="eleve-name">{{ e.prenom }} {{ e.nom }}</span>
-              <span class="eleve-meta">{{ genreLabel(e) }}</span>
-              @if (isHomonyme(e)) {
-                <span class="homonyme-line">
-                  <span class="homonyme-badge">{{ ts.t('evaluations.homonyme') }}</span>
-                  <span>{{ homonymeDetail(e) }}</span>
-                </span>
-              }
-            </span>
-          </button>
-        }
-      </div>
+    <!-- Sélecteurs -->
+    <section class="filters card">
+      <label>
+        {{ ts.t('evaluations.section') }}
+        <select [value]="selectedSection()" (change)="onSectionChange($any($event.target).value)">
+          <option value="">{{ ts.t('bulletinTrimestre.choisir') }}</option>
+          @for (s of visibleSections(); track s._id) {
+            <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        {{ ts.t('bulletinTrimestre.trimestre') }}
+        <select
+          [value]="selectedTrimestre()"
+          (change)="onTrimestreChange($any($event.target).value)"
+        >
+          @for (t of trimestres; track t) {
+            <option [value]="t">{{ trimestreLabel(t) }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        {{ ts.t('bulletin.anneeScolaireLabel') }}
+        <input
+          type="text"
+          [value]="anneeScol()"
+          (change)="anneeScol.set($any($event.target).value)"
+          placeholder="2025-2026"
+        />
+      </label>
     </section>
-  }
 
-  <!-- Notes de l'élève -->
-  @if (selectedEleve()) {
-    <section class="card">
-      <div class="card-header">
-        <h2>
-          {{ eleveLabel(selectedEleve()) }} — {{ trimestreLabel(selectedTrimestre()) }} ({{
-            anneeScol()
-          }})
-        </h2>
-        @if (canEdit()) {
-          <button
-            class="btn btn-primary"
-            dnActionButton="new"
-            (click)="openForm()"
-            [disabled]="periodeCloturee()"
-            [title]="periodeCloturee() ? ts.t('evaluations.trimestreClotureStatut') : ''"
-          >
-            {{ ts.t('evaluations.saisirNote') }}
-          </button>
+    <!-- Statut de clôture du trimestre -->
+    <section class="card cloture-banner" [class.cloture-banner--fermee]="periodeCloturee()">
+      <span class="cloture-banner__statut">
+        @if (periodeCloturee()) {
+          🔒 {{ ts.t('evaluations.trimestreClotureStatut') }}
+        } @else {
+          🔓 {{ ts.t('evaluations.trimestreOuvertStatut') }}
         }
-      </div>
+      </span>
+      @if (canGererCloture()) {
+        <button
+          class="btn btn-sm"
+          [class.btn-danger]="!periodeCloturee()"
+          [disabled]="cloturePending()"
+          (click)="toggleCloturePeriode()"
+        >
+          {{
+            periodeCloturee()
+              ? ts.t('evaluations.rouvrirTrimestre')
+              : ts.t('evaluations.cloturerTrimestre')
+          }}
+        </button>
+      }
+    </section>
 
-      @if (loading()) {
-        <p class="muted">{{ ts.t('common.loading') }}</p>
-      } @else if (evaluations().length === 0) {
-        <p class="muted">{{ ts.t('evaluations.aucuneNote') }}</p>
-      } @else {
-        <div class="matiere-list">
-          @for (group of parMatiere(); track group.matiere) {
-            <article class="matiere-block">
-              <h3>{{ group.matiere }}</h3>
-              <div class="notes-table-wrap">
-                <table class="notes-table">
-                  <colgroup>
-                    <col class="col-date" />
-                    <col class="col-type" />
-                    <col class="col-note" />
-                    <col class="col-bareme" />
-                    <col class="col-coef" />
-                    <col class="col-score" />
-                    @if (canEdit()) {
-                      <col class="col-action" />
-                    }
-                  </colgroup>
-                  <thead>
-                    <tr>
-                      <th>{{ ts.t('presences.colDate') }}</th>
-                      <th>{{ ts.t('evaluations.type') }}</th>
-                      <th class="num">{{ ts.t('evaluations.note') }}</th>
-                      <th class="num">{{ ts.t('evaluations.bareme') }}</th>
-                      <th class="num">{{ ts.t('bulletinTrimestre.coef') }}</th>
-                      <th class="num">/20</th>
-                      @if (canEdit()) {
-                        <th class="action-col">
-                          <span class="sr-only">{{ ts.t('frais.colActions') }}</span>
-                        </th>
-                      }
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (ev of group.evals; track ev._id) {
-                      <tr>
-                        <td class="date-cell">{{ ev.dateEval | date: 'shortDate' }}</td>
-                        <td>
-                          <span class="type-badge">{{ typeLabel(ev.type) }}</span>
-                        </td>
-                        <td class="num">
-                          <strong class="note-value">{{ ev.note | number: '1.0-2' }}</strong>
-                        </td>
-                        <td class="num">{{ ev.bareme }}</td>
-                        <td class="num">{{ ev.coefficient }}</td>
-                        <td class="num">
-                          <span class="score-pill">{{ noteSur20(ev) | number: '1.0-2' }}</span>
-                        </td>
-                        @if (canEdit()) {
-                          <td class="action-col">
-                            <button
-                              class="btn btn-danger btn-sm icon-btn"
-                              dnActionButton="delete"
-                              (click)="deleteEvaluation(ev)"
-                              [disabled]="periodeCloturee()"
-                              [title]="periodeCloturee() ? ts.t('evaluations.trimestreClotureStatut') : ts.t('common.delete')"
-                              [attr.aria-label]="ts.t('evaluations.supprimerNote')"
-                            >
-                              🗑
-                            </button>
-                          </td>
-                        }
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            </article>
+    <!-- Liste élèves -->
+    @if (selectedSection() && elevesSection().length > 0) {
+      <section class="card eleves-card">
+        <div class="eleves-card__header">
+          <div>
+            <span class="eyebrow">{{ ts.t('evaluations.classeSelectionnee') }}</span>
+            <h2>{{ ts.t('evaluations.elevesClasse') }} ({{ elevesSection().length }})</h2>
+          </div>
+          <div class="genre-legend" [attr.aria-label]="ts.t('evaluations.legendeGenre')">
+            <span><i class="dot dot--fille"></i> {{ ts.t('eleveDetail.genres.fille') }}</span>
+            <span><i class="dot dot--garcon"></i> {{ ts.t('eleveDetail.genres.garcon') }}</span>
+          </div>
+        </div>
+        <div class="eleve-grid">
+          @for (e of elevesSection(); track e._id) {
+            <button
+              class="eleve-chip"
+              [class.eleve-chip--fille]="genreClasse(e) === 'fille'"
+              [class.eleve-chip--garcon]="genreClasse(e) === 'garcon'"
+              [class.selected]="selectedEleve() === e._id"
+              [attr.aria-pressed]="selectedEleve() === e._id"
+              (click)="selectEleve(e._id)"
+            >
+              <span class="eleve-avatar" aria-hidden="true">{{ eleveInitiales(e) }}</span>
+              <span class="eleve-copy">
+                <span class="eleve-name">{{ e.prenom }} {{ e.nom }}</span>
+                <span class="eleve-meta">{{ genreLabel(e) }}</span>
+                @if (isHomonyme(e)) {
+                  <span class="homonyme-line">
+                    <span class="homonyme-badge">{{ ts.t('evaluations.homonyme') }}</span>
+                    <span>{{ homonymeDetail(e) }}</span>
+                  </span>
+                }
+              </span>
+            </button>
           }
         </div>
-      }
-    </section>
-  }
+      </section>
+    }
 
-  <!-- Formulaire de saisie -->
-  @if (showForm()) {
-    <div class="modal-backdrop" (click)="closeForm()">
-      <div class="modal" (click)="$event.stopPropagation()">
-        <h2>{{ ts.t('evaluations.nouvelleNote') }} — {{ eleveLabel(form().eleveId) }}</h2>
+    <!-- Notes de l'élève -->
+    @if (selectedEleve()) {
+      <section class="card">
+        <div class="card-header">
+          <h2>
+            {{ eleveLabel(selectedEleve()) }} — {{ trimestreLabel(selectedTrimestre()) }} ({{
+              anneeScol()
+            }})
+          </h2>
+          @if (canEdit()) {
+            <button
+              class="btn btn-primary"
+              dnActionButton="new"
+              (click)="openForm()"
+              [disabled]="periodeCloturee()"
+              [title]="periodeCloturee() ? ts.t('evaluations.trimestreClotureStatut') : ''"
+            >
+              {{ ts.t('evaluations.saisirNote') }}
+            </button>
+          }
+        </div>
 
-        <div class="form-grid">
-          <label>
-            {{ ts.t('bulletinTrimestre.matiere') }}
-            @if (matieresDisponibles().length > 0) {
+        @if (loading()) {
+          <p class="muted">{{ ts.t('common.loading') }}</p>
+        } @else if (evaluations().length === 0) {
+          <p class="muted">{{ ts.t('evaluations.aucuneNote') }}</p>
+        } @else {
+          <div class="matiere-list">
+            @for (group of parMatiere(); track group.matiere) {
+              <article class="matiere-block">
+                <h3>{{ group.matiere }}</h3>
+                <div class="notes-table-wrap">
+                  <table class="notes-table">
+                    <colgroup>
+                      <col class="col-date" />
+                      <col class="col-type" />
+                      <col class="col-note" />
+                      <col class="col-bareme" />
+                      <col class="col-coef" />
+                      <col class="col-score" />
+                      @if (canEdit()) {
+                        <col class="col-action" />
+                      }
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th>{{ ts.t('presences.colDate') }}</th>
+                        <th>{{ ts.t('evaluations.type') }}</th>
+                        <th class="num">{{ ts.t('evaluations.note') }}</th>
+                        <th class="num">{{ ts.t('evaluations.bareme') }}</th>
+                        <th class="num">{{ ts.t('bulletinTrimestre.coef') }}</th>
+                        <th class="num">/20</th>
+                        @if (canEdit()) {
+                          <th class="action-col">
+                            <span class="sr-only">{{ ts.t('frais.colActions') }}</span>
+                          </th>
+                        }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (ev of group.evals; track ev._id) {
+                        <tr>
+                          <td class="date-cell">{{ ev.dateEval | date: 'shortDate' }}</td>
+                          <td>
+                            <span class="type-badge">{{ typeLabel(ev.type) }}</span>
+                          </td>
+                          <td class="num">
+                            <strong class="note-value">{{ ev.note | number: '1.0-2' }}</strong>
+                          </td>
+                          <td class="num">{{ ev.bareme }}</td>
+                          <td class="num">{{ ev.coefficient }}</td>
+                          <td class="num">
+                            <span class="score-pill">{{ noteSur20(ev) | number: '1.0-2' }}</span>
+                          </td>
+                          @if (canEdit()) {
+                            <td class="action-col">
+                              <button
+                                class="btn btn-danger btn-sm icon-btn"
+                                dnActionButton="delete"
+                                (click)="deleteEvaluation(ev)"
+                                [disabled]="periodeCloturee()"
+                                [title]="
+                                  periodeCloturee()
+                                    ? ts.t('evaluations.trimestreClotureStatut')
+                                    : ts.t('common.delete')
+                                "
+                                [attr.aria-label]="ts.t('evaluations.supprimerNote')"
+                              >
+                                🗑
+                              </button>
+                            </td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <!-- Formulaire de saisie -->
+    @if (showForm()) {
+      <div class="modal-backdrop" (click)="closeForm()">
+        <div class="modal" (click)="$event.stopPropagation()">
+          <h2>{{ ts.t('evaluations.nouvelleNote') }} — {{ eleveLabel(form().eleveId) }}</h2>
+
+          <div class="form-grid">
+            <label>
+              {{ ts.t('bulletinTrimestre.matiere') }}
+              @if (matieresDisponibles().length > 0) {
+                <select
+                  [value]="form().matiere"
+                  (change)="onMatiereChange($any($event.target).value)"
+                >
+                  <option value="">{{ ts.t('evaluations.choisirMatiere') }}</option>
+                  @for (m of matieresDisponibles(); track m.code) {
+                    <option [value]="m.code">
+                      {{ m.libelle }} ({{ ts.t('bulletinTrimestre.coef') | lowercase }}
+                      {{ m.coefficient }})
+                    </option>
+                  }
+                </select>
+                @if (sourceMatieres() === 'catalogue') {
+                  <small class="hint-source"
+                    >{{ ts.t('evaluations.programmeOfficiel') }}
+                    <a routerLink="/config-ecole">{{ ts.t('evaluations.personnaliser') }}</a
+                    >.</small
+                  >
+                }
+              } @else {
+                <input
+                  type="text"
+                  [value]="form().matiere"
+                  (input)="form.update(f => ({ ...f, matiere: $any($event.target).value }))"
+                  [placeholder]="ts.t('evaluations.matierePlaceholder')"
+                />
+                <small class="hint-source">{{ ts.t('evaluations.aucunProgramme') }}</small>
+              }
+            </label>
+
+            <label>
+              {{ ts.t('evaluations.type') }}
               <select
-                [value]="form().matiere"
-                (change)="onMatiereChange($any($event.target).value)"
+                [value]="form().type"
+                (change)="form.update(f => ({ ...f, type: $any($event.target).value }))"
               >
-                <option value="">{{ ts.t('evaluations.choisirMatiere') }}</option>
-                @for (m of matieresDisponibles(); track m.code) {
-                  <option [value]="m.code">
-                    {{ m.libelle }} ({{ ts.t('bulletinTrimestre.coef') | lowercase }}
-                    {{ m.coefficient }})
-                  </option>
+                @for (t of types; track t) {
+                  <option [value]="t">{{ typeLabel(t) }}</option>
                 }
               </select>
-              @if (sourceMatieres() === 'catalogue') {
-                <small class="hint-source"
-                  >{{ ts.t('evaluations.programmeOfficiel') }}
-                  <a routerLink="/config-ecole">{{ ts.t('evaluations.personnaliser') }}</a
-                  >.</small
-                >
-              }
-            } @else {
+            </label>
+
+            <label>
+              {{ ts.t('evaluations.note') }}
               <input
-                type="text"
-                [value]="form().matiere"
-                (input)="form.update(f => ({ ...f, matiere: $any($event.target).value }))"
-                [placeholder]="ts.t('evaluations.matierePlaceholder')"
+                type="number"
+                min="0"
+                [max]="form().bareme"
+                step="0.25"
+                [value]="form().note"
+                (input)="form.update(f => ({ ...f, note: +$any($event.target).value }))"
               />
-              <small class="hint-source">{{ ts.t('evaluations.aucunProgramme') }}</small>
-            }
-          </label>
+            </label>
 
-          <label>
-            {{ ts.t('evaluations.type') }}
-            <select
-              [value]="form().type"
-              (change)="form.update(f => ({ ...f, type: $any($event.target).value }))"
+            <label>
+              {{ ts.t('evaluations.bareme') }}
+              <input
+                type="number"
+                min="1"
+                [value]="form().bareme"
+                (input)="form.update(f => ({ ...f, bareme: +$any($event.target).value || 20 }))"
+              />
+            </label>
+
+            <label>
+              {{ ts.t('evaluations.coefficient') }}
+              <input
+                type="number"
+                min="0"
+                step="0.5"
+                [value]="form().coefficient"
+                (input)="form.update(f => ({ ...f, coefficient: +$any($event.target).value || 1 }))"
+              />
+            </label>
+
+            <label class="full">
+              {{ ts.t('evaluations.commentaire') }}
+              <textarea
+                rows="2"
+                [value]="form().commentaire"
+                (input)="form.update(f => ({ ...f, commentaire: $any($event.target).value }))"
+              ></textarea>
+            </label>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn" dnActionButton="cancel" (click)="closeForm()" [disabled]="saving()">
+              {{ ts.t('common.cancel') }}
+            </button>
+            <button
+              class="btn btn-primary"
+              dnActionButton="save"
+              (click)="saveEvaluation()"
+              [disabled]="saving()"
             >
-              @for (t of types; track t) {
-                <option [value]="t">{{ typeLabel(t) }}</option>
-              }
-            </select>
-          </label>
-
-          <label>
-            {{ ts.t('evaluations.note') }}
-            <input
-              type="number"
-              min="0"
-              [max]="form().bareme"
-              step="0.25"
-              [value]="form().note"
-              (input)="form.update(f => ({ ...f, note: +$any($event.target).value }))"
-            />
-          </label>
-
-          <label>
-            {{ ts.t('evaluations.bareme') }}
-            <input
-              type="number"
-              min="1"
-              [value]="form().bareme"
-              (input)="form.update(f => ({ ...f, bareme: +$any($event.target).value || 20 }))"
-            />
-          </label>
-
-          <label>
-            {{ ts.t('evaluations.coefficient') }}
-            <input
-              type="number"
-              min="0"
-              step="0.5"
-              [value]="form().coefficient"
-              (input)="form.update(f => ({ ...f, coefficient: +$any($event.target).value || 1 }))"
-            />
-          </label>
-
-          <label class="full">
-            {{ ts.t('evaluations.commentaire') }}
-            <textarea
-              rows="2"
-              [value]="form().commentaire"
-              (input)="form.update(f => ({ ...f, commentaire: $any($event.target).value }))"
-            ></textarea>
-          </label>
-        </div>
-
-        <div class="form-actions">
-          <button class="btn" dnActionButton="cancel" (click)="closeForm()" [disabled]="saving()">
-            {{ ts.t('common.cancel') }}
-          </button>
-          <button
-            class="btn btn-primary"
-            dnActionButton="save"
-            (click)="saveEvaluation()"
-            [disabled]="saving()"
-          >
-            {{ saving() ? ts.t('eleves.enregistrement') : ts.t('common.save') }}
-          </button>
+              {{ saving() ? ts.t('eleves.enregistrement') : ts.t('common.save') }}
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  }
-</div>
+    }
+  </div>
 </div>

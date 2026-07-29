@@ -155,7 +155,10 @@
                       {{ ts.t('tdb.ceMois') }}
                     </div>
                   </div>
-                <a [routerLink]="['/eleves', a.eleveId]" class="t-alerte-item__btn" data-button-action-ignore
+                  <a
+                    [routerLink]="['/eleves', a.eleveId]"
+                    class="t-alerte-item__btn"
+                    data-button-action-ignore
                     >{{ ts.t('tdb.voir') }} →</a
                   >
                 </li>
