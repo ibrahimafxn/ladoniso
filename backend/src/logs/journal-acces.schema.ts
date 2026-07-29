@@ -95,6 +95,7 @@ export const DISI_ACTIONS: ReadonlySet<ActionLog> = new Set<ActionLog>([
   ActionLog.REVOKE_CONSENTEMENT,
   ActionLog.ACCESS_MESSAGE,
   ActionLog.EXPORT,
+  ActionLog.MUTATION,
   ActionLog.DELETE,
   ActionLog.DELETE_ELEVE,
   ActionLog.DELETE_SECTION,

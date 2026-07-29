@@ -5,12 +5,13 @@
 # ============================================================
 
 # ── Stage 1 : builder ────────────────────────────────────────
-FROM node:24-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
 # Copie des manifestes en premier (cache layer)
 COPY package*.json ./
+RUN npm install -g npm@11.16.0
 RUN npm ci --ignore-scripts
 
 # Copie des sources et compilation TypeScript
@@ -23,7 +24,7 @@ RUN npm ci --omit=dev --ignore-scripts
 
 
 # ── Stage 2 : production ─────────────────────────────────────
-FROM node:24-alpine AS production
+FROM node:22-alpine AS production
 
 # Métadonnées OCI
 LABEL org.opencontainers.image.title="Doniso — Backend"

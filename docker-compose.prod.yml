@@ -12,8 +12,7 @@
 
 networks:
   ent-internal:
-    driver: bridge
-    internal: true          # réseau fermé — pas d'accès direct Internet
+    driver: bridge           # réseau privé Docker, sans ports publiés directement
   ent-public:
     driver: bridge           # seul Nginx est exposé sur ce réseau
 
