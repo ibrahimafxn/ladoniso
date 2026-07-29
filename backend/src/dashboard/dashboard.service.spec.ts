@@ -292,6 +292,76 @@ describe('DashboardService', () => {
       expect(result.acquis.total).toBe(2);
       expect(result.acquis.tauxAcquis).toBe(50);
     });
+
+    it("enrichit presencesAujourdhui.fermeture (libellé + dates) quand l'école est fermée, en un seul aller-retour par jour", async () => {
+      const calendrierScolaire = {
+        getFermetureDuJour: jest.fn().mockResolvedValue({
+          libelle: 'Vacances de Pâques',
+          dateDebut: new Date('2026-07-24'),
+          dateFin: new Date('2026-07-31'),
+        }),
+      };
+      const service = new DashboardService(
+        makeEleveModel(10, []) as never,
+        makePresenceModel([]) as never,
+        makeAcquisModel([]) as never,
+        makeMessageModel(0) as never,
+        makeSectionModel() as never,
+        makeEvenementModel() as never,
+        makePointageModel() as never,
+        makeReinscriptionModel(0) as never,
+        makeCrypto(),
+        undefined,
+        calendrierScolaire as never,
+      );
+
+      const result = await service.getVueEnsemble(
+        ECOLE_ID.toHexString(),
+        '2026-2027',
+        USER_ID.toHexString(),
+      );
+
+      expect(result.presencesAujourdhui.jourFerme).toBe(true);
+      expect(result.presencesAujourdhui.fermeture).toEqual({
+        libelle: 'Vacances de Pâques',
+        dateDebut: new Date('2026-07-24'),
+        dateFin: new Date('2026-07-31'),
+      });
+      // 1 appel pour `presencesAujourdhui` + 1 par jour de `presences7jours`
+      // (7) : aucun aller-retour supplémentaire pour peupler `fermeture`,
+      // contrairement à l'ancienne implémentation qui interrogeait deux fois
+      // le calendrier scolaire pour le jour courant.
+      expect(calendrierScolaire.getFermetureDuJour).toHaveBeenCalledTimes(8);
+    });
+
+    it("expose fermeture: null un jour ouvré, sans requête supplémentaire", async () => {
+      const calendrierScolaire = {
+        getFermetureDuJour: jest.fn().mockResolvedValue(null),
+      };
+      const service = new DashboardService(
+        makeEleveModel(10, []) as never,
+        makePresenceModel([]) as never,
+        makeAcquisModel([]) as never,
+        makeMessageModel(0) as never,
+        makeSectionModel() as never,
+        makeEvenementModel() as never,
+        makePointageModel() as never,
+        makeReinscriptionModel(0) as never,
+        makeCrypto(),
+        undefined,
+        calendrierScolaire as never,
+      );
+
+      const result = await service.getVueEnsemble(
+        ECOLE_ID.toHexString(),
+        '2026-2027',
+        USER_ID.toHexString(),
+      );
+
+      expect(result.presencesAujourdhui.jourFerme).toBe(false);
+      expect(result.presencesAujourdhui.fermeture).toBeNull();
+      expect(calendrierScolaire.getFermetureDuJour).toHaveBeenCalledTimes(8);
+    });
   });
 
   describe('verifyEffectifsIntegrity', () => {

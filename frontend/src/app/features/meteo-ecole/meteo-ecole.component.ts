@@ -1,9 +1,11 @@
 import { Component, Input, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { VueEnsemble } from '../../core/services/dashboard-api.service';
+import { FermetureJour, VueEnsemble } from '../../core/services/dashboard-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 
-export type Temps = 'soleil' | 'beau' | 'nuageux' | 'pluie' | 'orage';
+const LOCALES: Record<string, string> = { fr: 'fr-FR', en: 'en-US', ar: 'ar' };
+
+export type Temps = 'soleil' | 'beau' | 'nuageux' | 'pluie' | 'orage' | 'ferme';
 
 interface Indicateur {
   label: string;
@@ -44,6 +46,37 @@ export class MeteoEcoleComponent {
   }
   private _alerteCount = signal(0);
 
+  /**
+   * Plage de dates d'une fermeture, condensée selon sa portée (un seul jour,
+   * un mois, ou à cheval sur plusieurs mois/années) avec le bon ordre
+   * jour/mois pour chaque langue. `formatRange` gère nativement ces règles —
+   * une reconstruction manuelle (ex. « Du {jour} au {complet} ») calque
+   * l'ordre français et produit un anglais incorrect du type
+   * « From 24 to July 31, 2026 » au lieu de « July 24 – 31, 2026 ».
+   *
+   * `formatRange` est absent des navigateurs plus anciens (Safari < 14.1,
+   * WebView Android datés) — plausible sur le parc mobile bas de gamme visé
+   * par l'appli. On y retombe sur deux dates complètes séparées par un tiret
+   * (moins condensé, mais qui ne casse jamais le widget météo).
+   */
+  private formatPlageFermeture(f: FermetureJour): string {
+    const locale = LOCALES[this.ts.lang()] ?? 'fr-FR';
+    const debut = new Date(f.dateDebut);
+    const fin = new Date(f.dateFin);
+    const fmt = new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    if (typeof fmt.formatRange === 'function') {
+      return fmt.formatRange(debut, fin);
+    }
+    return debut.getTime() === fin.getTime()
+      ? fmt.format(debut)
+      : `${fmt.format(debut)} – ${fmt.format(fin)}`;
+  }
+
   @Input() set data(v: VueEnsemble | null) {
     this._data.set(v);
   }
@@ -55,24 +88,50 @@ export class MeteoEcoleComponent {
     const d = this._data();
     if (!d) return null;
 
+    // Un jour de fermeture (congé, vacances, jour férié) déclaré au calendrier
+    // scolaire (ADR-013, `jourFerme`) n'a pas de présences à relever : sans ce
+    // garde-fou, le taux de présence retombe à 0 % — aussi bien pour
+    // aujourd'hui (`scorePres` plus bas) que pour la tendance 7 j. (`jours7`
+    // ci-dessous) — et fait basculer la météo en pluie/orage alors que
+    // l'école est simplement fermée.
+    const ecoleFermeeAujourdhui = d.presencesAujourdhui.jourFerme;
+
+    // On ne compte que les jours d'école pour la tendance. Le filtre
+    // `total > 0` complète `!j.jourFerme` : un jour ouvré dont l'appel n'a
+    // simplement pas encore été saisi (ex. weekend hors calendrier scolaire
+    // configuré, tout début de matinée) ne doit pas non plus compter comme
+    // 0 % de présence.
+    const jours7 = (d.presences7jours ?? []).filter(
+      (j) => !j.jourFerme && j.total > 0,
+    );
+    // Neutralise le score de tendance quand une fermeture prolongée (vacances
+    // > 7 j.) laisse `jours7` vide ET `presencesAujourdhui.tauxPresence` à
+    // 0 % (jour fermé lui aussi) : retomber sur ce 0 % reproduirait
+    // exactement l'artefact que `ecoleFermeeAujourdhui` cherche à éviter.
+    const TAUX_NEUTRE_FERMETURE_PROLONGEE = 100;
+    const avg7j =
+      jours7.length > 0
+        ? jours7.reduce((s, j) => s + j.tauxPresence, 0) / jours7.length
+        : ecoleFermeeAujourdhui
+          ? TAUX_NEUTRE_FERMETURE_PROLONGEE
+          : d.presencesAujourdhui.tauxPresence;
+    const scoreTendance = avg7j / 100;
+
     // ── Scores par pilier (0..1) ───────────────────────────────────────────
-    const scorePres = d.presencesAujourdhui.tauxPresence / 100;
+    // École fermée aujourd'hui : le taux de présence du jour est sans objet,
+    // on retombe sur la tendance 7 j. plutôt que sur un 0 % artificiel. Un
+    // jour ouvré normal, `presences7jours` inclut aujourd'hui : son taux
+    // pèse donc à la fois ici (poids 40) et dans `scoreTendance` (poids 15) —
+    // volontaire, pour que le jour courant compte plus que la moyenne seule.
+    const scorePres = ecoleFermeeAujourdhui
+      ? scoreTendance
+      : d.presencesAujourdhui.tauxPresence / 100;
 
     const msgs = d.compteurs.messagesNonLus;
     const scoreMsgs = 1 - Math.min(msgs / 20, 1);
 
     const sansAutorisation = d.alertesSecurite.sansSortieAutorisee;
     const scoreSecurite = 1 - Math.min(sansAutorisation / 5, 1);
-
-    // On ne compte que les jours d'école : un jour sans aucune saisie
-    // (week-end, jour férié) a un taux de 0 % qui ne doit pas fausser la
-    // tendance à la baisse.
-    const jours7 = (d.presences7jours ?? []).filter((j) => j.total > 0);
-    const avg7j =
-      jours7.length > 0
-        ? jours7.reduce((s, j) => s + j.tauxPresence, 0) / jours7.length
-        : d.presencesAujourdhui.tauxPresence;
-    const scoreTendance = avg7j / 100;
 
     // ── Score global pondéré ───────────────────────────────────────────────
     const score = Math.round(
@@ -83,8 +142,10 @@ export class MeteoEcoleComponent {
     const indicateurs: Indicateur[] = [
       {
         label: this.t('presences.label'),
-        ok: scorePres >= 0.75,
-        detail: `${d.presencesAujourdhui.tauxPresence} % ${this.t('presences.aujourdhui')} (${d.presencesAujourdhui.present} ${this.t('presences.presents')} · ${d.presencesAujourdhui.absent} ${this.t('presences.absents')})`,
+        ok: ecoleFermeeAujourdhui || scorePres >= 0.75,
+        detail: ecoleFermeeAujourdhui
+          ? this.t('presences.ecoleFermee')
+          : `${d.presencesAujourdhui.tauxPresence} % ${this.t('presences.aujourdhui')} (${d.presencesAujourdhui.present} ${this.t('presences.presents')} · ${d.presencesAujourdhui.absent} ${this.t('presences.absents')})`,
       },
       {
         label: this.t('messagerie.label'),
@@ -126,7 +187,15 @@ export class MeteoEcoleComponent {
     let couleur: string;
     let couleurBg: string;
 
-    if (score >= 80) {
+    if (ecoleFermeeAujourdhui) {
+      // La météo garde son score (basé sur messagerie/sécurité/tendance),
+      // mais l'icône et le titre priment sur l'échelle sun→storm : ce n'est
+      // pas un jour d'école, pas la peine d'annoncer de la pluie.
+      temps = 'ferme';
+      emoji = '🌙';
+      couleur = '#6366f1';
+      couleurBg = '#eef2ff';
+    } else if (score >= 80) {
       temps = 'soleil';
       emoji = '☀️';
       couleur = '#059669';
@@ -152,8 +221,18 @@ export class MeteoEcoleComponent {
       couleur = '#dc2626';
       couleurBg = '#fef2f2';
     }
-    titre = this.t(`temps.${temps}.titre`);
-    soustitre = this.t(`temps.${temps}.soustitre`);
+    const fermeture = d.presencesAujourdhui.fermeture;
+    if (temps === 'ferme' && fermeture) {
+      // Le nom et les dates de la période priment sur le libellé générique
+      // « École fermée » — c'est l'information que la direction vient
+      // chercher (« c'est bien mes vacances de Pâques qui sont prises en
+      // compte, et jusqu'à quand ? »).
+      titre = fermeture.libelle;
+      soustitre = this.formatPlageFermeture(fermeture);
+    } else {
+      titre = this.t(`temps.${temps}.titre`);
+      soustitre = this.t(`temps.${temps}.soustitre`);
+    }
 
     return { temps, emoji, titre, soustitre, score, indicateurs, couleur, couleurBg };
   });
@@ -162,7 +241,10 @@ export class MeteoEcoleComponent {
   readonly circ = 2 * Math.PI * 40;
 
   dashOffset = computed(() => {
-    const score = this.meteo()?.score ?? 0;
-    return this.circ * (1 - score / 100);
+    const m = this.meteo();
+    // École fermée : le score n'est pas affiché (cf. template), l'anneau
+    // reste donc vide plutôt que de montrer un remplissage sans légende.
+    if (!m || m.temps === 'ferme') return this.circ;
+    return this.circ * (1 - m.score / 100);
   });
 }

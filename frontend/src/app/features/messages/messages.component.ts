@@ -78,7 +78,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
   activeTab = signal<'inbox' | 'sent'>('inbox');
   inbox = signal<Message[]>([]);
   sent = signal<Message[]>([]);
-  unreadCount = signal(0);
+  readonly unreadCount = this.unreadMessages.count;
   showCompose = signal(false);
 
   newSujet = signal('');
@@ -224,6 +224,31 @@ export class MessagesComponent implements OnInit, OnDestroy {
   inboxPage = signal(1);
   sentPage = signal(1);
   readonly PAGE_SIZE = 10;
+  openedMessageId = signal<string | null>(null);
+  private expandedIds = signal<ReadonlySet<string>>(new Set());
+
+  isExpanded(id: string): boolean {
+    return this.expandedIds().has(id);
+  }
+
+  toggleExpand(id: string): void {
+    const current = new Set(this.expandedIds());
+    if (current.has(id)) {
+      current.delete(id);
+    } else {
+      current.add(id);
+      this.markRead(id);
+    }
+    this.expandedIds.set(current);
+  }
+
+  /**
+   * inbox()/sent() ne contiennent que la page serveur courante (PAGE_SIZE) hors recherche,
+   * ou un lot élargi (SEARCH_FETCH_LIMIT) pendant une recherche — voir loadInbox()/loadSent().
+   */
+  private readonly SEARCH_FETCH_LIMIT = 500;
+  inboxTotal = signal(0);
+  sentTotal = signal(0);
 
   filteredInbox = computed(() =>
     smartFilter(this.inbox(), this.searchInbox(), ['sujet', 'expediteurEmail', 'expediteurId']),
@@ -231,26 +256,55 @@ export class MessagesComponent implements OnInit, OnDestroy {
   filteredSent = computed(() =>
     smartFilter(this.sent(), this.searchSent(), ['sujet', 'destinataireEmail', 'destinataireId']),
   );
-  pagedInbox = computed(() => paginate(this.filteredInbox(), this.inboxPage(), this.PAGE_SIZE));
-  pagedSent = computed(() => paginate(this.filteredSent(), this.sentPage(), this.PAGE_SIZE));
-  unreadVoiceCount = computed(
-    () => this.inbox().filter((message) => this.isVoiceMessage(message) && !message.lu).length,
+  pagedInbox = computed(() =>
+    this.searchInbox().trim()
+      ? paginate(this.filteredInbox(), this.inboxPage(), this.PAGE_SIZE)
+      : this.inbox(),
   );
+  pagedSent = computed(() =>
+    this.searchSent().trim()
+      ? paginate(this.filteredSent(), this.sentPage(), this.PAGE_SIZE)
+      : this.sent(),
+  );
+  inboxPageTotal = computed(() =>
+    this.searchInbox().trim() ? this.filteredInbox().length : this.inboxTotal(),
+  );
+  sentPageTotal = computed(() =>
+    this.searchSent().trim() ? this.filteredSent().length : this.sentTotal(),
+  );
+  readonly unreadVoiceCount = this.unreadMessages.voiceCount;
 
   onSearchInbox(q: string): void {
+    const wasSearching = Boolean(this.searchInbox().trim());
     this.searchInbox.set(q);
     this.inboxPage.set(1);
+    if (Boolean(q.trim()) !== wasSearching) this.loadInbox();
   }
   onSearchSent(q: string): void {
+    const wasSearching = Boolean(this.searchSent().trim());
     this.searchSent.set(q);
     this.sentPage.set(1);
+    if (Boolean(q.trim()) !== wasSearching) this.loadSent();
+  }
+
+  onInboxPageChange(page: number): void {
+    this.inboxPage.set(page);
+    if (!this.searchInbox().trim()) this.loadInbox();
+  }
+  onSentPageChange(page: number): void {
+    this.sentPage.set(page);
+    if (!this.searchSent().trim()) this.loadSent();
   }
 
   ngOnInit(): void {
-    this.loadInbox();
+    this.handleQueryParams();
+    if (this.openedMessageId()) {
+      this.locateAndLoadOpenedMessage();
+    } else {
+      this.loadInbox();
+    }
     this.loadUnread();
     this.subscribeToSocket();
-    this.handleQueryParams();
   }
 
   private handleQueryParams(): void {
@@ -267,6 +321,11 @@ export class MessagesComponent implements OnInit, OnDestroy {
     const corps = queryParamMap.get('corps')?.trim();
     if (sujet) this.newSujet.set(sujet);
     if (corps) this.newCorps.set(corps);
+    const openId = queryParamMap.get('open')?.trim();
+    if (openId) {
+      this.activeTab.set('inbox');
+      this.openedMessageId.set(openId);
+    }
     if (toIds.length === 0) return;
     this.showCompose.set(true);
     if (this.isParentOnly()) {
@@ -321,7 +380,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
         createdAt: msg.createdAt,
       };
       this.inbox.update((msgs) => [asMessage, ...msgs]);
-      this.unreadMessages.increment();
+      this.unreadMessages.increment(this.isVoiceMessage(asMessage));
     });
 
     const readSub = this.chatSocket.messageRead$.subscribe(({ messageId }) => {
@@ -373,6 +432,12 @@ export class MessagesComponent implements OnInit, OnDestroy {
   clearSelectedUsers(): void {
     this.newDestinataire.set('');
     this.newDestinataires.set([]);
+  }
+
+  /** Nom affichable d'un destinataire : replie sur l'email si prénom/nom absents. */
+  destinataireLabel(u: { prenom: string | null; nom: string | null; email: string }): string {
+    const nomComplet = `${u.prenom ?? ''} ${u.nom ?? ''}`.trim();
+    return nomComplet || u.email;
   }
 
   applyVoiceCategory(category: VoiceCategory): void {
@@ -428,25 +493,100 @@ export class MessagesComponent implements OnInit, OnDestroy {
   loadInbox(): void {
     this.loading.set(true);
     this.error.set(null);
+    const isSearching = Boolean(this.searchInbox().trim());
+    const page = isSearching ? 1 : this.inboxPage();
+    const limit = isSearching ? this.SEARCH_FETCH_LIMIT : this.PAGE_SIZE;
 
     this.messagesApi
-      .getInbox(this.ecoleId)
+      .getInbox(this.ecoleId, page, limit)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (data) => this.inbox.set(data),
+        next: ({ items, total }) => {
+          // Page devenue hors bornes (ex: suppression du dernier message de la dernière
+          // page) : se recaler sur la dernière page réellement disponible.
+          if (!isSearching && items.length === 0 && total > 0 && page > 1) {
+            this.inboxPage.set(Math.max(1, Math.ceil(total / this.PAGE_SIZE)));
+            this.loadInbox();
+            return;
+          }
+          this.inbox.set(items);
+          if (!isSearching) {
+            this.inboxTotal.set(total);
+          } else {
+            // Idem en mode recherche : le total filtré peut avoir diminué (suppression).
+            const maxPage = Math.max(1, Math.ceil(this.filteredInbox().length / this.PAGE_SIZE));
+            if (this.inboxPage() > maxPage) this.inboxPage.set(maxPage);
+          }
+          this.scrollToPendingMessage();
+        },
         error: () => this.error.set(this.ts.t('messages.errBoite')),
       });
+  }
+
+  /**
+   * Localise le message ciblé par le deep-link `?open=<id>` du tableau de bord parmi
+   * un lot élargi de messages récents, positionne la vraie page serveur qui le contient,
+   * puis charge cette page normalement (voir loadInbox()).
+   */
+  private pendingScrollId: string | null = null;
+
+  private locateAndLoadOpenedMessage(): void {
+    const id = this.openedMessageId();
+    if (!id) {
+      this.loadInbox();
+      return;
+    }
+    this.loading.set(true);
+    this.messagesApi.getInbox(this.ecoleId, 1, this.SEARCH_FETCH_LIMIT).subscribe({
+      next: ({ items }) => {
+        const index = items.findIndex((m) => m._id === id);
+        if (index !== -1) {
+          this.inboxPage.set(Math.floor(index / this.PAGE_SIZE) + 1);
+          this.expandedIds.set(new Set(this.expandedIds()).add(id));
+          this.pendingScrollId = id;
+        }
+        this.loadInbox();
+      },
+      error: () => this.loadInbox(),
+    });
+  }
+
+  private scrollToPendingMessage(): void {
+    const id = this.pendingScrollId;
+    if (!id) return;
+    this.pendingScrollId = null;
+    this.markRead(id);
+    setTimeout(() => {
+      document.getElementById(`msg-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 0);
+    setTimeout(() => this.openedMessageId.set(null), 2000);
   }
 
   loadSent(): void {
     this.loading.set(true);
     this.error.set(null);
+    const isSearching = Boolean(this.searchSent().trim());
+    const page = isSearching ? 1 : this.sentPage();
+    const limit = isSearching ? this.SEARCH_FETCH_LIMIT : this.PAGE_SIZE;
 
     this.messagesApi
-      .getSent(this.ecoleId)
+      .getSent(this.ecoleId, page, limit)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (data) => this.sent.set(data),
+        next: ({ items, total }) => {
+          if (!isSearching && items.length === 0 && total > 0 && page > 1) {
+            this.sentPage.set(Math.max(1, Math.ceil(total / this.PAGE_SIZE)));
+            this.loadSent();
+            return;
+          }
+          this.sent.set(items);
+          if (!isSearching) {
+            this.sentTotal.set(total);
+          } else {
+            const maxPage = Math.max(1, Math.ceil(this.filteredSent().length / this.PAGE_SIZE));
+            if (this.sentPage() > maxPage) this.sentPage.set(maxPage);
+          }
+        },
         error: () => this.error.set(this.ts.t('messages.errEnvoyes')),
       });
   }
@@ -594,12 +734,17 @@ export class MessagesComponent implements OnInit, OnDestroy {
     const msg = this.inbox().find((m) => m._id === id);
     if (!msg || msg.lu) return; // déjà lu, rien à faire
 
+    const isVoice = this.isVoiceMessage(msg);
+    this.inbox.update((msgs) => msgs.map((m) => (m._id === id ? { ...m, lu: true } : m)));
+    this.unreadMessages.decrement(isVoice); // mise à jour immédiate du badge nav
+
     this.messagesApi.markAsRead(id).subscribe({
-      next: () => {
-        this.inbox.update((msgs) => msgs.map((m) => (m._id === id ? { ...m, lu: true } : m)));
-        this.unreadMessages.decrement(); // mise à jour immédiate du badge nav
+      next: () => {},
+      error: () => {
+        this.inbox.update((msgs) => msgs.map((m) => (m._id === id ? { ...m, lu: false } : m)));
+        this.unreadMessages.refresh(this.ecoleId);
+        this.error.set(this.ts.t('messages.errMarquerLu'));
       },
-      error: () => {},
     });
   }
 
@@ -611,10 +756,17 @@ export class MessagesComponent implements OnInit, OnDestroy {
       type: 'danger',
     });
     if (!ok) return;
+    const inboxMsg = this.inbox().find((m) => m._id === id);
+    const wasInSent = this.sent().some((m) => m._id === id);
     this.messagesApi.deleteMessage(id).subscribe({
       next: () => {
-        this.inbox.update((msgs) => msgs.filter((m) => m._id !== id));
-        this.sent.update((msgs) => msgs.filter((m) => m._id !== id));
+        // Recharge la page courante depuis le serveur : total et remplissage de page
+        // restent exacts (le message suivant remonte automatiquement combler le vide).
+        if (inboxMsg) {
+          if (!inboxMsg.lu) this.unreadMessages.decrement(this.isVoiceMessage(inboxMsg));
+          this.loadInbox();
+        }
+        if (wasInSent) this.loadSent();
       },
       error: () => this.error.set('Impossible de supprimer le message.'),
     });

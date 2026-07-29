@@ -263,6 +263,7 @@ export class NotificationsService {
       case TypeNotification.JUSTIFICATION_DEMANDEE:
         return 'absence';
       case TypeNotification.PHOTO_AJOUTEE:
+      case TypeNotification.PHOTO_GALERIE_AJOUTEE:
         return 'photo';
       case TypeNotification.NOUVEAU_MESSAGE:
         return 'message';

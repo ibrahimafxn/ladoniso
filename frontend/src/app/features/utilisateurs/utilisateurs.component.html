@@ -224,6 +224,19 @@
                 >{{ ts.t('utilisateurs.depuisLe') }} {{ u.createdAt | date: 'dd/MM/yyyy' }}</span
               >
             </div>
+            @if (u.enfants) {
+              <div class="user-enfants">
+                @if (u.enfants.length > 0) {
+                  @for (enfant of u.enfants; track enfant._id) {
+                    <span class="user-enfant-chip">🎒 {{ enfant.prenom }} {{ enfant.nom }}</span>
+                  }
+                } @else {
+                  <span class="user-enfant-chip user-enfant-chip--vide">{{
+                    ts.t('utilisateurs.aucunEnfantLie')
+                  }}</span>
+                }
+              </div>
+            }
             @if (resetPasswordId() === u._id) {
               <div class="reset-password-form">
                 <input

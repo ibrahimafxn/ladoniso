@@ -25,13 +25,14 @@ date: 2026-05-27
 | [ADR-010](ADR-010-monorepo-nx.md) | Monorepo Nx (back + front + libs partagées) | 2026-05-29 | ✅ Accepted |
 | [ADR-011](ADR-011-i18n.md) | i18n ngx-translate + audio langues vernaculaires CI | 2026-05-29 | ✅ Accepted |
 | [ADR-012](ADR-012-observabilite-grafana-stack.md) | Observabilité Grafana stack self-hosted CI | 2026-05-29 | ✅ Accepted |
+| [ADR-013](ADR-013-calendrier-scolaire-conges.md) | Calendrier scolaire (congés/vacances) — collection dédiée projetée vers l'agenda | 2026-07-26 | ✅ Accepted |
 
 ## ADRs futurs (à instruire au fil)
 
-- [ ] ADR-013 — Stratégie de cache (Redis vs CDN local)
-- [ ] ADR-014 — Choix prestataire SMS (volumes industriels R2.0+)
-- [ ] ADR-015 — Politique sauvegarde long-terme (archivage 10 ans bulletins)
-- [ ] ADR-016 — Politique chiffrement homomorphe (R3.0+, statistiques préservant la vie privée)
+- [ ] ADR-014 — Stratégie de cache (Redis vs CDN local)
+- [ ] ADR-015 — Choix prestataire SMS (volumes industriels R2.0+)
+- [ ] ADR-016 — Politique sauvegarde long-terme (archivage 10 ans bulletins)
+- [ ] ADR-017 — Politique chiffrement homomorphe (R3.0+, statistiques préservant la vie privée)
 
 ## Convention
 

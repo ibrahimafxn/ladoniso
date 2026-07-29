@@ -192,8 +192,8 @@
               <div class="ann-role-badge ann-role-badge--{{ card.role | lowercase }}">
                 {{ card.roleLabel }}
               </div>
-              <!-- Bouton upload photo (DIRECTEUR/ADMIN, staff uniquement) -->
-              @if (canEditStaffPhoto && card.type === 'staff') {
+              <!-- Bouton upload photo (DIRECTEUR/ADMIN, ou l'intéressé sur sa propre carte) -->
+              @if (canEditPhoto(card)) {
                 <button
                   class="ann-photo-upload-btn"
                   type="button"

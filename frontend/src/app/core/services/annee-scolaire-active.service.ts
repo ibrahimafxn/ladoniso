@@ -14,9 +14,15 @@ import { currentSchoolYearForContext } from '../../shared/utils/school-year';
  *  2. repli : année du contexte école (ex. 2026-2027 pour Ladonisô tant
  *     que la bascule n'a pas eu lieu), sinon année calendaire (septembre).
  *
+ * Passe par `GET /schools/mon-ecole/profil` (accessible à tout rôle du
+ * tenant — parent, staff, direction), PAS `GET /schools/mon-ecole` qui est
+ * réservé DIRECTEUR/ADMIN : un premier appel via cette route réservée
+ * échouait silencieusement (catchError → repli) pour tout autre rôle,
+ * figeant l'année affichée sur le repli au lieu de l'année réellement
+ * active en base.
+ *
  * Volontairement SANS cache : une clôture d'année pendant la session doit
- * se refléter au prochain chargement de page, et l'appel `getMonEcole`
- * reste léger.
+ * se refléter au prochain chargement de page, et l'appel reste léger.
  */
 @Injectable({ providedIn: 'root' })
 export class AnneeScolaireActiveService {
@@ -28,17 +34,21 @@ export class AnneeScolaireActiveService {
     return currentSchoolYearForContext(this.auth.currentUser());
   }
 
+  /**
+   * Valide `anneeScolaireActive` (format « 2026-2027 » uniquement) à partir
+   * d'un profil déjà chargé par l'appelant — évite un second appel réseau à
+   * `getMonEcoleProfil()` pour les pages qui ont besoin d'autres champs du
+   * même profil (ex. liste `anneesScolaires` pour un sélecteur d'année).
+   */
+  resolveFromProfil(profil: { anneeScolaireActive?: string | null } | null | undefined): string {
+    const configuree = profil?.anneeScolaireActive?.trim();
+    return configuree && /^\d{4}-\d{4}$/.test(configuree) ? configuree : this.fallback();
+  }
+
   /** Année courante résolue depuis la configuration de l'école. */
   resolve(): Observable<string> {
-    const fallback = this.fallback();
-    return this.schoolsApi.getMonEcole().pipe(
-      // Une valeur configurée malformée ne doit jamais atteindre les écrans
-      // ni les requêtes API : on ne l'accepte qu'au format « 2026-2027 ».
-      map((ecole) => {
-        const configuree = ecole?.anneeScolaireActive?.trim();
-        return configuree && /^\d{4}-\d{4}$/.test(configuree) ? configuree : fallback;
-      }),
-      catchError(() => of(fallback)),
-    );
+    return this.schoolsApi
+      .getMonEcoleProfil()
+      .pipe(map((profil) => this.resolveFromProfil(profil)), catchError(() => of(this.fallback())));
   }
 }

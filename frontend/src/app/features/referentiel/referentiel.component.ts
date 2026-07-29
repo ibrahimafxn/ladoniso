@@ -7,8 +7,10 @@ import { ReferentielApiService, CompetenceRef } from '../../core/services/refere
 import {
   NIVEAU_TO_CYCLE,
   NIVEAUX_PAR_CYCLE,
+  SectionsApiService,
   type CycleScolaire,
   type NiveauSection,
+  type Section,
 } from '../../core/services/sections-api.service';
 import {
   DOMAINES_MATERNELLE,
@@ -50,6 +52,7 @@ export class ReferentielComponent implements OnInit {
     this.location.back();
   }
   private schoolsApi = inject(SchoolsApiService);
+  private sectionsApi = inject(SectionsApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
@@ -107,11 +110,37 @@ export class ReferentielComponent implements OnInit {
   photoUrls = signal<Record<string, string>>({});
   uploadingPhoto = signal(false);
 
-  // Form création
+  // Form création — sélection d'une classe concrète (le niveau en est déduit)
+  sections = signal<Section[]>([]);
+  readonly classesOptions = computed<Section[]>(() => {
+    const allowed = new Set<string>(this.niveaux());
+    return this.sections()
+      .filter((s) => s.active && allowed.has(s.niveau))
+      .sort((a, b) => a.niveau.localeCompare(b.niveau) || a.nom.localeCompare(b.nom));
+  });
+
+  newClasseId = signal('');
   newNiveau = signal<NiveauSection | ''>('');
   newDomaine = signal('');
+  newDomaineMode = signal<'select' | 'custom'>('select');
   newLibelle = signal('');
   newOrdre = signal(0);
+
+  onClasseChange(classeId: string): void {
+    this.newClasseId.set(classeId);
+    const section = this.sections().find((s) => s._id === classeId);
+    this.newNiveau.set(section?.niveau ?? '');
+  }
+
+  onDomaineSelectChange(value: string): void {
+    if (value === '__new__') {
+      this.newDomaineMode.set('custom');
+      this.newDomaine.set('');
+    } else {
+      this.newDomaineMode.set('select');
+      this.newDomaine.set(value);
+    }
+  }
 
   // Edition
   editId = signal<string | null>(null);
@@ -161,6 +190,16 @@ export class ReferentielComponent implements OnInit {
       // En cas d'erreur, on garde la valeur null (tous les niveaux affichés)
       error: () => {},
     });
+    this.sectionsApi.getByEcole(this.ecoleId).subscribe({
+      next: (sections) => {
+        this.sections.set(sections);
+        if (!this.newClasseId()) {
+          const first = this.classesOptions()[0];
+          if (first) this.onClasseChange(first._id);
+        }
+      },
+      error: () => {},
+    });
     this.load();
   }
 
@@ -186,8 +225,8 @@ export class ReferentielComponent implements OnInit {
 
   async create(): Promise<void> {
     const niveau = this.newNiveau();
-    if (!niveau || !this.newLibelle().trim() || !this.newDomaine()) {
-      this.error.set('Niveau, libellé et domaine sont obligatoires.');
+    if (!this.newClasseId() || !niveau || !this.newLibelle().trim() || !this.newDomaine()) {
+      this.error.set('Classe, libellé et domaine sont obligatoires.');
       return;
     }
     const ok = await this.confirmSvc.confirm({
@@ -213,6 +252,7 @@ export class ReferentielComponent implements OnInit {
           this.success.set('Compétence ajoutée.');
           this.newLibelle.set('');
           this.newDomaine.set('');
+          this.newDomaineMode.set('select');
           this.newOrdre.set(0);
           this.load();
         },

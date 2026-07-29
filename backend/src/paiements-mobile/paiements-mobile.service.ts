@@ -5,9 +5,9 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
-import { Model, Types } from 'mongoose';
+import { ClientSession, Connection, Model, Types } from 'mongoose';
 import { randomBytes } from 'crypto';
 import {
   PaiementCinetpay,
@@ -16,6 +16,7 @@ import {
 } from './paiement-cinetpay.schema';
 import { Frais, FraisDocument, StatutFrais } from '../frais/frais.schema';
 import { Paiement, PaiementDocument } from '../frais/paiement.schema';
+import { Counter, CounterDocument } from '../frais/counter.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { CinetpayService } from './cinetpay.service';
@@ -31,11 +32,13 @@ export class PaiementsMobileService {
     private cpModel: Model<PaiementCinetpayDocument>,
     @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
     @InjectModel(Paiement.name) private paiementModel: Model<PaiementDocument>,
+    @InjectModel(Counter.name) private counterModel: Model<CounterDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     private readonly cinetpay: CinetpayService,
     private readonly settings: PaiementMobileSettingsService,
     private readonly config: ConfigService,
+    @InjectConnection() private readonly connection: Connection,
   ) {}
 
   /**
@@ -109,36 +112,54 @@ export class PaiementsMobileService {
       130,
     );
 
-    const init = await this.cinetpay.initierTransaction(
-      {
-        transactionId,
-        amount: montant,
-        currency: 'XOF',
-        description,
-        customer: {
-          name: parent?.nom ?? 'Parent',
-          surname: parent?.prenom ?? '',
-          email: parent?.email,
-          phone: dto.telephone,
-        },
-        returnUrl: `${base}/paiements/retour?transaction_id=${encodeURIComponent(transactionId)}`,
-        notifyUrl,
-      },
-      credentials,
-    );
-
-    await this.cpModel.create({
+    // La trace locale est créée AVANT l'appel CinetPay : si l'écriture Mongo
+    // échouait après un appel CinetPay réussi (blip réseau, crash du
+    // process), une session de paiement existerait chez CinetPay sans
+    // aucune trace locale — l'IPN correspondante serait ensuite rejetée
+    // comme « transaction inconnue » (voir `handleNotify`) et le paiement
+    // resterait à jamais non réconcilié, alors même que le parent a payé.
+    const cpTx = await this.cpModel.create({
       ecoleId: new Types.ObjectId(ecoleId),
       eleveId: new Types.ObjectId(dto.eleveId),
       parentId: new Types.ObjectId(parentId),
       fraisIds: fraisList.map((f) => f._id),
       montant,
       transactionId,
-      providerToken: init.paymentToken,
-      providerCheckoutUrl: init.paymentUrl,
+      providerToken: null,
+      providerCheckoutUrl: null,
       statut: 'pending' as StatutCinetpay,
       mode: credentials.mode,
     });
+
+    let init: { paymentToken: string; paymentUrl: string };
+    try {
+      init = await this.cinetpay.initierTransaction(
+        {
+          transactionId,
+          amount: montant,
+          currency: 'XOF',
+          description,
+          customer: {
+            name: parent?.nom ?? 'Parent',
+            surname: parent?.prenom ?? '',
+            email: parent?.email,
+            phone: dto.telephone,
+          },
+          returnUrl: `${base}/paiements/retour?transaction_id=${encodeURIComponent(transactionId)}`,
+          notifyUrl,
+        },
+        credentials,
+      );
+    } catch (err) {
+      cpTx.statut = 'failed';
+      cpTx.providerMessage = err instanceof Error ? err.message : String(err);
+      await cpTx.save();
+      throw err;
+    }
+
+    cpTx.providerToken = init.paymentToken;
+    cpTx.providerCheckoutUrl = init.paymentUrl;
+    await cpTx.save();
 
     return { paymentUrl: init.paymentUrl, transactionId };
   }
@@ -208,16 +229,12 @@ export class PaiementsMobileService {
     tx.notifyPayload = payload;
 
     if (check.status === 'ACCEPTED') {
-      tx.statut = 'success';
-      tx.paidAt = new Date();
-      const paiementId = await this.appliquerPaiementsAuxFrais(tx);
-      tx.paiementId = paiementId;
-    } else if (check.status === 'REFUSED') {
-      tx.statut = 'failed';
-    } else if (check.status === 'CANCELLED') {
-      tx.statut = 'cancelled';
+      await this.accepterTransaction(tx);
+    } else {
+      if (check.status === 'REFUSED') tx.statut = 'failed';
+      else if (check.status === 'CANCELLED') tx.statut = 'cancelled';
+      await tx.save();
     }
-    await tx.save();
     return { accepted: true };
   }
 
@@ -258,15 +275,12 @@ export class PaiementsMobileService {
     tx.providerMessage = check.message;
 
     if (check.status === 'ACCEPTED') {
-      tx.statut = 'success';
-      tx.paidAt = new Date();
-      tx.paiementId = await this.appliquerPaiementsAuxFrais(tx);
-    } else if (check.status === 'REFUSED') {
-      tx.statut = 'failed';
-    } else if (check.status === 'CANCELLED') {
-      tx.statut = 'cancelled';
+      await this.accepterTransaction(tx);
+    } else {
+      if (check.status === 'REFUSED') tx.statut = 'failed';
+      else if (check.status === 'CANCELLED') tx.statut = 'cancelled';
+      await tx.save();
     }
-    await tx.save();
     return { statut: tx.statut };
   }
 
@@ -296,57 +310,114 @@ export class PaiementsMobileService {
   // ── Helpers ─────────────────────────────────────────────────────────────
 
   /**
-   * Crée un Paiement (classique) par frais ciblé et met à jour
-   * montantPaye + statut de chaque Frais. Renvoie l'_id du premier
-   * Paiement créé (référence rapide pour le reçu).
+   * Marque la transaction CinetPay comme acceptée ET répartit son montant
+   * sur les frais ciblés, dans une seule transaction Mongo.
+   *
+   * Avant cette version, `appliquerPaiementsAuxFrais` lisait `montantPaye`
+   * puis écrivait le total recalculé dans une requête séparée, sans
+   * transaction — exactement le défaut déjà identifié et corrigé côté
+   * paiement manuel (`FraisService.enregistrerPaiement`) : un paiement
+   * concurrent sur le même frais pouvait être silencieusement écrasé. Pire,
+   * `tx.save()` (qui marque la transaction CinetPay `success`) intervenait
+   * APRÈS coup, hors transaction : un échec en cours de boucle laissait des
+   * frais déjà crédités alors que la transaction restait `pending` — un
+   * retry IPN (CinetPay en émet) rejouait alors la boucle et doublait les
+   * paiements déjà appliqués. Tout se fait maintenant dans une unique
+   * transaction Mongo : soit tout est appliqué et sauvegardé, soit rien.
    */
-  private async appliquerPaiementsAuxFrais(
-    tx: PaiementCinetpayDocument,
-  ): Promise<Types.ObjectId> {
-    let premierPaiementId: Types.ObjectId | null = null;
-    let restantTransaction = tx.montant;
+  private async accepterTransaction(tx: PaiementCinetpayDocument): Promise<void> {
+    const session = await this.connection.startSession();
+    try {
+      await session.withTransaction(async () => {
+        let premierPaiementId: Types.ObjectId | null = null;
+        let restantTransaction = tx.montant;
 
-    for (const fraisId of tx.fraisIds) {
-      const frais = await this.fraisModel.findById(fraisId);
-      if (!frais) continue;
-      const restant = frais.montantDu - frais.montantPaye;
-      if (restant <= 0) continue;
-      const aPayer = Math.min(restant, restantTransaction);
-      if (aPayer <= 0) break;
+        for (const fraisId of tx.fraisIds) {
+          const frais = await this.fraisModel.findById(fraisId).session(session);
+          if (!frais) continue;
+          const restant = frais.montantDu - frais.montantPaye;
+          if (restant <= 0) continue;
+          const aPayer = Math.min(restant, restantTransaction);
+          if (aPayer <= 0) break;
 
-      const numero = await this.generateNumeroRecu(tx.ecoleId);
-      const paiement = await this.paiementModel.create({
-        ecoleId: tx.ecoleId,
-        fraisId: frais._id,
-        eleveId: tx.eleveId,
-        montant: aPayer,
-        modePaiement: 'MOBILE_MONEY',
-        reference: tx.transactionId,
-        saisiPar: tx.parentId.toString(),
-        numeroRecu: numero,
+          const nouveauPaye = frais.montantPaye + aPayer;
+          const statut: StatutFrais =
+            nouveauPaye >= frais.montantDu
+              ? 'SOLDE'
+              : nouveauPaye > 0
+                ? 'PARTIEL'
+                : 'IMPAYE';
+          // Écriture conditionnée à `montantPaye` inchangé depuis la lecture :
+          // sous transaction Mongo, un concurrent ayant modifié le document
+          // entre-temps fait échouer ce match (write conflict), et
+          // `withTransaction` réessaie automatiquement plutôt que d'écraser
+          // silencieusement le paiement concurrent.
+          const updated = await this.fraisModel
+            .findOneAndUpdate(
+              { _id: frais._id, montantPaye: frais.montantPaye },
+              { $set: { montantPaye: nouveauPaye, statut } },
+              { session },
+            )
+            .exec();
+          if (!updated) {
+            throw new Error(
+              `Conflit de concurrence sur le frais ${fraisId.toString()}`,
+            );
+          }
+
+          const numero = await this.generateNumeroRecu(tx.ecoleId, session);
+          const [paiement] = await this.paiementModel.create(
+            [
+              {
+                ecoleId: tx.ecoleId,
+                fraisId: frais._id,
+                eleveId: tx.eleveId,
+                montant: aPayer,
+                modePaiement: 'MOBILE_MONEY',
+                reference: tx.transactionId,
+                saisiPar: tx.parentId.toString(),
+                numeroRecu: numero,
+              },
+            ],
+            { session },
+          );
+          if (!premierPaiementId) premierPaiementId = paiement._id;
+
+          restantTransaction -= aPayer;
+        }
+
+        tx.statut = 'success';
+        tx.paidAt = new Date();
+        tx.paiementId = premierPaiementId ?? new Types.ObjectId();
+        await tx.save({ session });
       });
-      if (!premierPaiementId) premierPaiementId = paiement._id;
-
-      const nouveauPaye = frais.montantPaye + aPayer;
-      const statut: StatutFrais =
-        nouveauPaye >= frais.montantDu
-          ? 'SOLDE'
-          : nouveauPaye > 0
-            ? 'PARTIEL'
-            : 'IMPAYE';
-      await this.fraisModel.findByIdAndUpdate(frais._id, {
-        $set: { montantPaye: nouveauPaye, statut },
-      });
-
-      restantTransaction -= aPayer;
+    } finally {
+      await session.endSession();
     }
-
-    return premierPaiementId ?? new Types.ObjectId();
   }
 
-  private async generateNumeroRecu(ecoleId: Types.ObjectId): Promise<string> {
+  /**
+   * Numéro de reçu séquentiel via un compteur atomique partagé avec les
+   * paiements saisis manuellement (`FraisService`) — même compteur, même
+   * espace de numérotation `numeroRecu:<ecoleId>:<année>`, pour qu'un
+   * paiement Mobile Money et un paiement en espèces ne puissent jamais
+   * produire le même numéro. Un `countDocuments()` post-hoc (ancienne
+   * version) pouvait à la fois entrer en collision sous concurrence et
+   * réémettre un numéro déjà archivé après une suppression de frais.
+   */
+  private async generateNumeroRecu(
+    ecoleId: Types.ObjectId,
+    session: ClientSession,
+  ): Promise<string> {
     const year = new Date().getFullYear();
-    const count = await this.paiementModel.countDocuments({ ecoleId });
-    return `REC-${year}-${String(count + 1).padStart(5, '0')}`;
+    const counter = await this.counterModel
+      .findOneAndUpdate(
+        { _id: `numeroRecu:${ecoleId.toString()}:${year}` },
+        { $inc: { seq: 1 } },
+        { returnDocument: 'after', upsert: true, session },
+      )
+      .exec();
+    const seq = String(counter.seq).padStart(5, '0');
+    return `REC-${year}-${seq}`;
   }
 }

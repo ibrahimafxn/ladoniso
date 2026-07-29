@@ -20,6 +20,7 @@ import {
 } from '../../core/services/parent-api.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
 import { AnimationsApiService, Animation } from '../../core/services/animations-api.service';
+import { FraisApiService, PaiementHistorique } from '../../core/services/frais-api.service';
 import {
   SectionsApiService,
   Section,
@@ -58,6 +59,7 @@ export class ParentDashboardComponent implements OnInit {
   private parentApi = inject(ParentApiService);
   private notifApi = inject(NotificationsApiService);
   private animApi = inject(AnimationsApiService);
+  private fraisApi = inject(FraisApiService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly periode = currentSchoolYear();
@@ -90,6 +92,8 @@ export class ParentDashboardComponent implements OnInit {
   radarLightboxId = signal<string | null>(null);
   passeportEleveId = signal<string | null>(null);
   dernieresAnimations = signal<Animation[]>([]);
+  paiementsHistorique = signal<PaiementHistorique[]>([]);
+  telechargementRecuId = signal<string | null>(null);
   private readonly summaryCachePrefix = 'parent-summary';
   private readonly summaryCacheTtl = 5 * 60 * 1000;
 
@@ -128,6 +132,7 @@ export class ParentDashboardComponent implements OnInit {
           this.selectedChildId.set(firstChildId);
           this.saveSelectedChildId(firstChildId);
           this.loadChildSummary(firstChildId);
+          this.loadPaiements(firstChildId);
           this.prefetchOtherSummaries(enfants, firstChildId);
         } else {
           this.selectedChildId.set(null);
@@ -158,6 +163,46 @@ export class ParentDashboardComponent implements OnInit {
     this.selectedChildId.set(childId);
     this.saveSelectedChildId(childId);
     this.loadChildSummary(childId);
+    this.loadPaiements(childId);
+  }
+
+  private loadPaiements(childId: string): void {
+    this.fraisApi.listPaiementsEleve(childId).subscribe({
+      next: (paiements) => {
+        if (this.selectedChildId() === childId) this.paiementsHistorique.set(paiements);
+      },
+      error: () => {
+        if (this.selectedChildId() === childId) this.paiementsHistorique.set([]);
+      },
+    });
+  }
+
+  downloadRecuPaiement(paiement: PaiementHistorique): void {
+    this.telechargementRecuId.set(paiement._id);
+    this.fraisApi
+      .downloadRecu(paiement._id)
+      .pipe(finalize(() => this.telechargementRecuId.set(null)))
+      .subscribe({
+        next: (blob) => {
+          const url = URL.createObjectURL(blob as Blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `recu-${paiement.numeroRecu}.pdf`;
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+        error: () => {},
+      });
+  }
+
+  modePaiementLabel(mode: string): string {
+    const map: Record<string, string> = {
+      ESPECES: this.ts.t('parentDashboard.modeEspeces'),
+      MOBILE_MONEY: this.ts.t('parentDashboard.modeMobileMoney'),
+      VIREMENT: this.ts.t('parentDashboard.modeVirement'),
+      CHEQUE: this.ts.t('parentDashboard.modeCheque'),
+    };
+    return map[mode] ?? mode;
   }
 
   private loadChildSummary(childId: string, refreshInBackground = true): void {

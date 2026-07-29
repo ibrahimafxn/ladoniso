@@ -410,7 +410,7 @@
     "annuler": "Annuler",
     "sectionOptionnelle": "Classe (optionnel)",
     "touteEcole": "— Toute l'école —",
-    "photosMax": "Photos * (JPEG, PNG, WebP — max 10 Mo chacune)",
+    "photosMax": "Photos ou vidéos * (JPEG, PNG, WebP, GIF — max 10 Mo ; MP4, WebM, MOV — max 80 Mo)",
     "legendeOptionnelle": "photo(s) — ajoutez une légende pour chacune (optionnel)",
     "retirer": "Retirer",
     "tousAlbums": "Tous les albums",
@@ -662,6 +662,11 @@
     "aucunResponsable": "Aucun responsable légal enregistré.",
     "comptesParents": "Comptes parents",
     "ajouterCompte": "Ajouter un compte",
+    "choisirResponsable": "Choisir le responsable (père ou mère)",
+    "aucunResponsablePourCompte": "Aucun père ou mère renseigné. Ajoutez d'abord un responsable légal ci-dessus avant de créer ou lier un compte.",
+    "compteDejaLie": "Compte déjà lié",
+    "pourResponsable": "pour",
+    "remplaceCompteExistant": "Cela remplacera le compte actuellement lié à ce responsable.",
     "selectionnerParent": "Sélectionner un parent",
     "rechercherParent": "Rechercher par nom ou email...",
     "aucunResultatParent": "Aucun résultat",
@@ -778,6 +783,7 @@
     "comptes": "compte(s)",
     "sansNom": "Sans nom",
     "depuisLe": "Depuis le",
+    "aucunEnfantLie": "Aucun élève lié",
     "mdpActuel": "Nouveau mot de passe (min. 8 car.)",
     "confirmer": "Confirmer",
     "enregistrement": "Enregistrement...",
@@ -807,6 +813,10 @@
     "importerStandard": "Importer le référentiel standard",
     "importEnCours": "Import en cours…",
     "ajouterCompetence": "Ajouter une compétence",
+    "classeLabel": "Classe",
+    "choisirClasse": "-- Choisir une classe --",
+    "creerNouveauDomaine": "+ Créer un nouveau domaine",
+    "placeholderNouveauDomaine": "Ex : Éducation numérique",
     "niveauLabel": "Niveau",
     "domaineOpt": "Domaine (optionnel)",
     "choisir": "-- Choisir --",
@@ -2322,7 +2332,15 @@
     "confirmSupprimer": "Supprimer définitivement la note",
     "enMatiere": "en",
     "succesSupprimee": "Note supprimée.",
-    "erreurSupprimer": "Impossible de supprimer la note."
+    "erreurSupprimer": "Impossible de supprimer la note.",
+    "trimestreClotureStatut": "Trimestre clôturé : les notes ne sont plus modifiables.",
+    "trimestreOuvertStatut": "Trimestre ouvert : la saisie des notes est possible.",
+    "cloturerTrimestre": "Clôturer le trimestre",
+    "confirmCloture": "Clôturer ce trimestre bloquera la saisie et la correction des notes pour TOUS les enseignants de l'école, jusqu'à réouverture. Confirmer ?",
+    "rouvrirTrimestre": "Rouvrir le trimestre",
+    "trimestreCloture": "Trimestre clôturé : les notes ne sont plus modifiables.",
+    "trimestreRouvert": "Trimestre rouvert : la saisie des notes est de nouveau possible.",
+    "erreurCloture": "Impossible de modifier le statut du trimestre."
   },
   "appreciationEditor": {
     "nonRenseignee": "— Non renseignée —",
@@ -2543,7 +2561,8 @@
       "label": "Présences",
       "aujourdhui": "aujourd'hui",
       "presents": "présents",
-      "absents": "absents"
+      "absents": "absents",
+      "ecoleFermee": "École fermée aujourd'hui — pas de présence à relever"
     },
     "messagerie": {
       "label": "Messagerie",
@@ -2586,6 +2605,10 @@
       "orage": {
         "titre": "Orageux",
         "soustitre": "Situation critique — intervention urgente requise."
+      },
+      "ferme": {
+        "titre": "École fermée",
+        "soustitre": "Congé, vacances ou jour férié — pas de cours aujourd'hui."
       }
     }
   },

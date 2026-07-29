@@ -27,7 +27,7 @@ Nous appliquons les principes de **protection des données dès la conception** 
 | Information | Détail |
 |------------|--------|
 | **Responsable de traitement** | `[À compléter — MENET-FP / structure juridique]` |
-| **Délégué à la Protection des Données (DPO)** | `dpo@doniso.ci` |
+| **Délégué à la Protection des Données (DPO)** | `ibrahima.fxn@gmail.com` |
 | **Récépissé ARTCI** | `n° [à compléter dès obtention]` |
 | **Hébergement** | 100% en Côte d'Ivoire (souveraineté) |
 
@@ -68,12 +68,12 @@ Chaque donnée a une **finalité précise et limitée** :
 
 | Donnée | Pourquoi ? | Combien de temps ? |
 |--------|-----------|---------------------|
-| Identité élève | Identifier l'élève dans l'école | Durée scolarité + 10 ans (archives officielles) |
-| Contact parent | Communiquer en cas d'absence ou urgence | Durée scolarité |
-| Présences | Suivi scolaire + remontée ministère | Durée scolarité |
-| Notes/compétences | Évaluation pédagogique | Durée scolarité + 10 ans |
-| Photos | Documenter la vie de classe | Durée scolarité (suppression au départ) |
-| Santé (PAI) | Sécurité et bien-être enfant | Durée scolarité + 5 ans |
+| Identité élève | Identifier l'élève dans l'école | Durée scolarité, archivage 5 ans, puis suppression ou anonymisation |
+| Contact parent | Communiquer en cas d'absence ou urgence | Durée scolarité, archivage 5 ans, puis suppression ou anonymisation |
+| Présences | Suivi scolaire + remontée ministère | Durée scolarité, archivage 5 ans, puis suppression ou anonymisation |
+| Notes/compétences | Évaluation pédagogique | Durée scolarité, archivage 5 ans, puis suppression ou anonymisation |
+| Photos | Documenter la vie de classe | Durée scolarité, archivage 5 ans, puis suppression sauf opposition ou retrait du consentement |
+| Santé (PAI) | Sécurité et bien-être enfant | Durée scolarité, archivage 5 ans, puis suppression ou anonymisation |
 | Connexion (logs) | Sécurité du service | 1 an |
 
 ## 4. Qui voit quoi ?
@@ -105,9 +105,9 @@ Vous pouvez modifier les informations inexactes via l'application ou en contacta
 ### 🗑️ Droit à l'effacement
 Vous pouvez demander la suppression de vos données :
 - **Espace utilisateur** : auto-service immédiat pour les données non-obligatoires
-- **DPO** (`dpo@doniso.ci`) : pour suppression totale (délai max 1 mois)
+- **DPO** (`ibrahima.fxn@gmail.com`) : pour suppression totale (délai max 1 mois)
 
-⚠️ Exception : les données scolaires officielles (présences, bulletins) doivent être conservées pour des obligations légales d'archivage (10 ans).
+⚠️ Exception : les données nécessaires à une obligation légale ou à la défense des droits peuvent être archivées pendant 5 ans avant suppression ou anonymisation.
 
 ### 📦 Droit à la portabilité
 Vous pouvez télécharger toutes vos données en format JSON / CSV via l'espace **"Mes données"**.
@@ -122,7 +122,7 @@ Aucune décision concernant votre enfant n'est prise automatiquement par un algo
 
 ### 📋 Comment exercer vos droits ?
 - **Auto-service** : espace **"Mes données"** dans l'application.
-- **Email** : `dpo@doniso.ci`
+- **Email** : `ibrahima.fxn@gmail.com`
 - **Délai de réponse** : sous 1 mois maximum (souvent moins).
 
 ### ⚖️ Recours
@@ -213,9 +213,9 @@ Les changements majeurs vous sont notifiés au moins 30 jours à l'avance via :
 
 | Pour | Contactez |
 |------|-----------|
-| 💬 Question générale | `support@doniso.ci` |
-| 🛡️ Données personnelles | `dpo@doniso.ci` |
-| 🚨 Signalement sécurité | `security@doniso.ci` |
+| 💬 Question générale | `ibrahima.fxn@gmail.com` |
+| 🛡️ Données personnelles | `ibrahima.fxn@gmail.com` |
+| 🚨 Signalement sécurité | `ibrahima.fxn@gmail.com` — objet : « Signalement sécurité Donisô » |
 | 📞 Direction d'école | Voir contact dans l'application |
 | ⚖️ ARTCI | https://www.artci.ci |
 

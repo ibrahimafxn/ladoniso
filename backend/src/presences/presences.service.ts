@@ -3,6 +3,7 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -25,6 +26,7 @@ import {
 import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
 import { SmsService } from '../sms/sms.service';
+import { CalendrierScolaireService } from '../calendrier-scolaire/calendrier-scolaire.service';
 
 @Injectable()
 export class PresencesService {
@@ -36,6 +38,11 @@ export class PresencesService {
     private notificationRules: NotificationRulesService,
     private smsService: SmsService,
     private config?: ConfigService,
+    // Optionnel : évite de casser les tests unitaires qui instancient le
+    // service directement sans DI. En production, toujours fourni par
+    // CalendrierScolaireModule.
+    @Optional()
+    private calendrierScolaire?: CalendrierScolaireService,
   ) {}
 
   /**
@@ -658,6 +665,25 @@ export class PresencesService {
       date: { $gte: dateDebut, $lte: dateFin },
       statut: 'absent',
     };
+
+    // Rien n'empêche aujourd'hui la saisie d'une présence sur un jour de
+    // fermeture (congé/vacances/jour férié, ADR-013) — un « absent » qui s'y
+    // glisserait (import legacy, correction a posteriori) ne doit pas compter
+    // dans une alerte d'absences répétées.
+    if (this.calendrierScolaire) {
+      const periodesFermees =
+        await this.calendrierScolaire.getPeriodesFermeesDansPlage(
+          ecoleId,
+          dateDebut,
+          dateFin,
+        );
+      if (periodesFermees.length > 0) {
+        match.$nor = periodesFermees.map((p) => ({
+          date: { $gte: p.dateDebut, $lte: p.dateFin },
+        }));
+      }
+    }
+
     // ENSEIGNANT/ATSEM : alertes limitées aux élèves de leurs sections.
     const allowedSectionIds = await this.sectionAccess.getSectionIdsForUser(
       user.userId,

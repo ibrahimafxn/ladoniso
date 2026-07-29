@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Rapport d'audit de sécurité interne — Donisô</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{--o:#FF8200;--g:#009A44;--ink:#1a1a1a;--muted:#5a5a5a;--paper:#fdfdfb;--line:#e4e0d8;--og:#fff3e6;--gg:#e6f5ec;--bg:#eef5ff}
+  *{box-sizing:border-box} html,body{margin:0;padding:0;background:#f2f1ec;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.65}
+  .sheet{max-width:860px;margin:0 auto;background:var(--paper);box-shadow:0 0 0 1px var(--line),0 18px 40px -20px rgba(0,0,0,.35)}
+  .flag{display:flex;height:9px}.flag span{flex:1}.flag .o{background:var(--o)}.flag .w{background:#fff}.flag .g{background:var(--g)}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;padding:34px 44px 22px;border-bottom:3px solid var(--o)}
+  .brand{font-family:Georgia,'Times New Roman',serif;font-weight:700;font-size:30px;color:var(--ink)}.brand b{color:var(--o)}.brand small{display:block;font-family:-apple-system,sans-serif;font-size:10.5px;letter-spacing:2.2px;color:var(--g);font-weight:700;text-transform:uppercase;margin-top:4px}
+  .meta{text-align:right;font-size:12px;color:var(--muted);line-height:1.7}.meta b{color:var(--ink)}
+  .pill{display:inline-block;margin-top:6px;padding:3px 11px;border-radius:20px;background:var(--og);color:#b35c00;font-weight:700;font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;border:1px solid #ffd39a}
+  .title{padding:30px 44px 8px}.title h1{font-family:Georgia,'Times New Roman',serif;font-size:32px;margin:0 0 8px}.subtitle{color:var(--muted);font-size:14.5px;max-width:690px}
+  .content{padding:6px 44px 10px} h2{font-family:Georgia,'Times New Roman',serif;font-size:19px;margin:30px 0 10px;break-after:avoid} h2 .n{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--g);color:white;font:700 12px -apple-system,sans-serif;margin-right:12px;vertical-align:middle}
+  p{margin:9px 0} table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:13.2px} th{background:var(--g);color:#fff;text-align:left;padding:8px 11px} td{padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top} tr:nth-child(even) td{background:#f8f7f2}
+  .notice{background:var(--og);border-left:4px solid var(--o);padding:12px 16px;border-radius:0 6px 6px 0;margin:16px 0;font-size:13.8px}.note{background:var(--gg);border-left:4px solid var(--g);padding:12px 16px;border-radius:0 6px 6px 0;margin:16px 0;font-size:13.8px}.info{background:var(--bg);border-left:4px solid #3b82f6;padding:12px 16px;border-radius:0 6px 6px 0;margin:16px 0;font-size:13.8px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}.kpi{border:1px solid var(--line);border-radius:8px;background:#fff;text-align:center;padding:13px 10px}.kpi .v{font:700 25px Georgia,serif;color:var(--g)}.kpi .l{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:10.5px;font-weight:700;white-space:nowrap}.ok{background:var(--gg);color:#00753a;border:1px solid #9fe0bd}.reserve{background:var(--og);color:#b35c00;border:1px solid #ffd39a}
+  .footer{margin-top:36px;padding:26px 44px 34px;border-top:3px solid var(--g);display:flex;justify-content:space-between;align-items:center;background:#fafaf7;font-size:11.5px;color:var(--muted)}.mini{display:flex;width:34px;height:12px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #ddd}.mini span{flex:1}
+  @media print{body{background:#fff}.sheet{box-shadow:none;max-width:none} table,.kpis{break-inside:avoid} h2{break-after:avoid}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="flag"><span class="o"></span><span class="w"></span><span class="g"></span></div>
+  <div class="head">
+    <div class="brand">Donis<b>ô</b><small>Espace numérique de travail scolaire</small></div>
+    <div class="meta"><div><b>DPO :</b> Coulibaly Ibrahima</div><div><b>Version :</b> 1.2</div><div><b>Réf. :</b> AUDIT-INTERNE-2026-001</div><div class="pill">Audit interne</div></div>
+  </div>
+  <div class="title">
+    <h1>Rapport d'audit de sécurité interne</h1>
+    <p class="subtitle">Annexe technique au dossier ARTCI : revue interne de sécurité applicative et de conformité des traitements Donisô, portant sur la protection des données scolaires, familiales et de santé des mineurs.</p>
+  </div>
+  <div class="content">
+    <div class="notice"><b>Nature du rapport.</b> Ce document présente un audit interne réalisé sous la responsabilité du DPO, avec assistance Codex pour la revue du code et l'exécution de contrôles automatisés. Il ne constitue pas une certification externe ni un test d'intrusion indépendant.</div>
+
+    <h2><span class="n">1</span>Synthèse exécutive</h2>
+    <div class="kpis"><div class="kpi"><div class="v">9</div><div class="l">Domaines audités</div></div><div class="kpi"><div class="v">8</div><div class="l">Conformes</div></div><div class="kpi"><div class="v">1</div><div class="l">Réserve suivie</div></div><div class="kpi"><div class="v">40</div><div class="l">Tests ciblés OK</div></div></div>
+    <p>Les dispositifs vérifiés couvrent les exigences les plus importantes du formulaire ARTCI : confidentialité, contrôle d'accès, journalisation, sauvegarde, notification des violations, cloisonnement multi-établissement et politique d'authentification.</p>
+
+    <h2><span class="n">2</span>Périmètre contrôlé</h2>
+    <table>
+      <tr><th>Domaine</th><th>Mesure contrôlée</th><th>Statut</th></tr>
+      <tr><td>Cloisonnement multi-tenant</td><td>Isolation des données par école, TenantGuard, contrôles d'accès par ressource.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Journalisation</td><td>Journal d'audit des actions sensibles, chaîne de hachage et export DISI.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Authentification</td><td>Mots de passe hachés, politique de robustesse, MFA pour rôles sensibles.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Données sensibles</td><td>Chiffrement AES-256-GCM des données de santé / PAI et accès restreint.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Sauvegardes</td><td>Sauvegarde applicative, manifeste et test de restauration.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Violations de données</td><td>Registre technique, échéance ARTCI 72h, alerte DPO et escalade.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Droits des personnes</td><td>Export, effacement, opposition, rectification et purges planifiées.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Documentation conformité</td><td>ARTCI, RGPD, PSSI, procédure violations, politique de confidentialité et consentement.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Données de démonstration</td><td>Absence de DCP réelle hors CEDEAO à attester lors du passage en production.</td><td><span class="tag reserve">Réserve</span></td></tr>
+    </table>
+
+    <h2><span class="n">3</span>Preuves d'exécution</h2>
+    <table>
+      <tr><th>Contrôle</th><th>Commande ou preuve</th><th>Résultat</th></tr>
+      <tr><td>Cohérence documentaire</td><td><code>node --experimental-strip-types scripts/docs/check-docs-coherence.ts</code></td><td>255 fichiers Markdown analysés, aucune incohérence détectée.</td></tr>
+      <tr><td>Tests sécurité / conformité</td><td><code>npm test -- tenant-route-coverage audit.interceptor logs.service.audit-chain backup.service breach-notification strong-password</code></td><td>5 suites passées, 40 tests passés.</td></tr>
+      <tr><td>Révision contrôlée</td><td><code>1b3d3524f5a5411e64a62efbb812bc683054dfb1</code></td><td>Référence technique de l'état audité.</td></tr>
+    </table>
+
+    <h2><span class="n">4</span>Points forts à présenter à l'ARTCI</h2>
+    <table>
+      <tr><th>Point fort</th><th>Impact conformité</th></tr>
+      <tr><td>Isolation stricte par établissement</td><td>Réduit le risque de consultation croisée entre écoles et répond aux enjeux de confidentialité des mineurs.</td></tr>
+      <tr><td>Journal d'audit exploitable</td><td>Permet l'analyse des accès, l'export audit et la reconstitution d'actions sensibles.</td></tr>
+      <tr><td>Notification de violation structurée</td><td>Matérialise la capacité de réaction et de notification dans le délai de 72 heures.</td></tr>
+      <tr><td>Chiffrement des données sensibles</td><td>Protège les données de santé et les informations à fort impact pour les familles.</td></tr>
+      <tr><td>Documentation cohérente</td><td>Relie les engagements déclaratifs aux procédures, politiques et preuves techniques.</td></tr>
+    </table>
+
+    <h2><span class="n">5</span>Réserve et plan de suite</h2>
+    <div class="info">L'audit interne doit être complété par un audit externe ou un test d'intrusion indépendant lorsque l'environnement de production souverain sera stabilisé. La bascule vers l'hébergement ivoirien et l'attestation d'absence de données personnelles réelles hors CEDEAO restent les points à documenter avant traitement de données réelles.</div>
+
+    <h2><span class="n">6</span>Conclusion</h2>
+    <p>Les contrôles internes réalisés confirment que Donisô dispose d'une base technique sérieuse pour la protection des données personnelles : accès cloisonnés, journalisation, chiffrement des données sensibles, sauvegardes, notification des violations et cohérence documentaire. Ce rapport peut être joint en annexe du dossier ARTCI, en complément du justificatif d'audit interne assisté par Codex.</p>
+  </div>
+  <div class="footer"><div>Donisô — Rapport d'audit de sécurité interne v1.2 · Annexe ARTCI</div><div class="mini"><span style="background:#FF8200"></span><span style="background:#fff"></span><span style="background:#009A44"></span></div></div>
+</div>
+</body>
+</html>

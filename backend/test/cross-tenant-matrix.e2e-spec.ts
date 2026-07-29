@@ -8,6 +8,15 @@
  *
  * Spec autonome : utilise `mongodb-memory-server`, ne dépend d'aucun
  * Mongo externe. Démarre l'application Nest complète et tape via supertest.
+ *
+ * Réplica set à un nœud (et non `MongoMemoryServer` standalone) : plusieurs
+ * services (ex. `FraisService.deleteFrais`) utilisent des transactions
+ * MongoDB (`ClientSession.withTransaction`), qui exigent un replica set —
+ * sur un mongod standalone, Mongo rejette la transaction avec
+ * `Transaction numbers are only allowed on a replica set member or mongos`,
+ * transformant un 403/404 attendu en 500 côté test, sans rapport avec le
+ * cloisonnement testé. Un replica set à 1 nœud reproduit fidèlement le
+ * comportement de production (Atlas est toujours un replica set).
  */
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
@@ -16,14 +25,14 @@ import { App } from 'supertest/types';
 import { JwtService } from '@nestjs/jwt';
 import { getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
 // Variables d'env à fournir AVANT l'import du AppModule
 const JWT_SECRET = 'ci-test-secret-256-bits-minimum-length-here';
-let mongo: MongoMemoryServer;
+let mongo: MongoMemoryReplSet;
 
 beforeAll(async () => {
-  mongo = await MongoMemoryServer.create();
+  mongo = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   process.env['MONGO_URI'] = mongo.getUri();
   process.env['JWT_SECRET'] = JWT_SECRET;
   process.env['KEYCLOAK_AUTH_SERVER_URL'] = 'http://localhost:8080';
@@ -949,6 +958,49 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         .set('Authorization', `Bearer ${t}`);
       expect(res.status).toBe(403);
     });
+
+    // ── Photo de profil auto-service (ENSEIGNANT/ATSEM/PARENT…) ─────────────
+    it("ENSEIGNANT(A) ne peut PAS écraser la photo d'un compte de l'école B (403)", async () => {
+      const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .post(`/api/v1/users/${parentB.toHexString()}/photo`)
+        .set('Authorization', `Bearer ${t}`)
+        .attach('photo', Buffer.from('fake-jpeg'), {
+          filename: 'p.jpg',
+          contentType: 'image/jpeg',
+        })
+        .expect(403);
+    });
+
+    it("ENSEIGNANT(A) ne peut PAS écraser la photo d'un AUTRE compte de SA propre école (403)", async () => {
+      // Auto-service voulu : DIRECTEUR/ADMIN sur n'importe qui de leur école,
+      // les autres rôles seulement sur eux-mêmes. Ici l'enseignant vise le
+      // compte parent A — même école, mais pas lui-même.
+      const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .post(`/api/v1/users/${parentA.toHexString()}/photo`)
+        .set('Authorization', `Bearer ${t}`)
+        .attach('photo', Buffer.from('fake-jpeg'), {
+          filename: 'p.jpg',
+          contentType: 'image/jpeg',
+        })
+        .expect(403);
+    });
+
+    it('PARENT(A) peut changer SA PROPRE photo (non-régression auto-service)', async () => {
+      const t = tokenFor(['PARENT'], {
+        userId: parentA.toHexString(),
+        ecoleId: ecoleA.toHexString(),
+      });
+      await request(app.getHttpServer())
+        .post(`/api/v1/users/${parentA.toHexString()}/photo`)
+        .set('Authorization', `Bearer ${t}`)
+        .attach('photo', Buffer.from('fake-jpeg'), {
+          filename: 'p.jpg',
+          contentType: 'image/jpeg',
+        })
+        .expect(200);
+    });
   });
 
   /**
@@ -1165,6 +1217,83 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         .get(`/api/v1/facilities/summary/drena/${encodeURIComponent(REGION_A)}`)
         .set('Authorization', `Bearer ${t}`)
         .expect(200);
+    });
+  });
+
+  // ── Calendrier scolaire (ADR-013) : régression cross-tenant dès l'introduction ──
+  describe('Module Calendrier scolaire', () => {
+    const periodeB = new Types.ObjectId();
+
+    beforeAll(async () => {
+      const {
+        PeriodeFermeture,
+        TypeFermeture,
+      } = require('./../src/calendrier-scolaire/periode-fermeture.schema');
+      const model = app.get<Model<unknown>>(
+        getModelToken(PeriodeFermeture.name),
+      );
+      await model.create({
+        _id: periodeB,
+        ecoleId: ecoleB,
+        anneeScolaireCode: '2026-2027',
+        libelle: 'Vacances école B',
+        type: TypeFermeture.VACANCES,
+        dateDebut: new Date('2026-04-06'),
+        dateFin: new Date('2026-04-20'),
+        creePar: new Types.ObjectId(),
+      });
+    });
+
+    it("DIRECTEUR(A) ne peut PAS consulter la période de l'école B (403)", async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get(`/api/v1/calendrier-scolaire/${periodeB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect(403);
+    });
+
+    it("DIRECTEUR(A) ne peut PAS modifier la période de l'école B (403)", async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .put(`/api/v1/calendrier-scolaire/${periodeB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .send({ libelle: 'Piraté depuis A' })
+        .expect(403);
+    });
+
+    it("DIRECTEUR(A) ne peut PAS supprimer la période de l'école B (403)", async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .delete(`/api/v1/calendrier-scolaire/${periodeB.toHexString()}`)
+        .set('Authorization', `Bearer ${t}`)
+        .expect(403);
+    });
+
+    it("ENSEIGNANT(A) ne peut PAS créer de période (403 — réservé DIRECTEUR/ADMIN)", async () => {
+      const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .post('/api/v1/calendrier-scolaire')
+        .set('Authorization', `Bearer ${t}`)
+        .send({
+          anneeScolaireCode: '2026-2027',
+          libelle: 'Tentative enseignant',
+          type: 'VACANCES',
+          dateDebut: '2026-04-06',
+          dateFin: '2026-04-20',
+        })
+        .expect(403);
+    });
+
+    it('DIRECTEUR(A) liste bien SES périodes, sans fuite de l’école B (non-régression)', async () => {
+      const t = tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
+      await request(app.getHttpServer())
+        .get('/api/v1/calendrier-scolaire')
+        .set('Authorization', `Bearer ${t}`)
+        .expect(200)
+        .expect((res) => {
+          const ids = (res.body as Array<{ _id: string }>).map((p) => p._id);
+          expect(ids).not.toContain(periodeB.toHexString());
+        });
     });
   });
 

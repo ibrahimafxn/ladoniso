@@ -6,7 +6,7 @@ import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
-import { SchoolsApiService, SchoolProfile } from '../../core/services/schools-api.service';
+import { SchoolsApiService, SchoolProfileLeger } from '../../core/services/schools-api.service';
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
 import { PresencesApiService, PresenceStats } from '../../core/services/presences-api.service';
 import {
@@ -65,7 +65,7 @@ export class BulletinComponent implements OnInit {
 
   eleve = signal<Eleve | null>(null);
   section = signal<Section | null>(null);
-  ecole = signal<SchoolProfile | null>(null);
+  ecole = signal<SchoolProfileLeger | null>(null);
   /**
    * En-tête officiel selon le pays de l'école (ex. Ladonisô → Mali) ;
    * `null` = en-tête par défaut de l'application (i18n, Côte d'Ivoire).
@@ -199,7 +199,7 @@ export class BulletinComponent implements OnInit {
     forkJoin({
       eleves: this.elevesApi.getEleves(this.ecoleId),
       sections: this.sectionsApi.getByEcole(this.ecoleId),
-      ecole: this.schoolsApi.getMonEcole(),
+      ecole: this.schoolsApi.getMonEcoleProfil(),
       // Les acquis sont saisis par trimestre : on les agrège sur l'année
       // (dernier niveau par compétence) au lieu d'interroger une période annuelle
       // inexistante côté données.

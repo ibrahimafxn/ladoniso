@@ -23,6 +23,11 @@
         <strong>{{ agendaTotal }}</strong>
         <span>{{ ts.t('agenda.evenements') }}</span>
       </span>
+      @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+        <a class="btn-secondary" routerLink="/calendrier-scolaire">
+          📅 Congés &amp; vacances
+        </a>
+      }
       @if (!auth.hasRole('PARENT')) {
         <button
           class="btn-primary btn-action--new agenda-create-button"
@@ -76,14 +81,19 @@
           </div>
         </div>
 
-        <div class="agenda-template-strip">
-          @for (template of agendaTemplates; track template.id) {
-            <button class="agenda-template-card" type="button" (click)="applyTemplate(template)">
-              <span class="agenda-template-card__emoji">{{ template.emoji }}</span>
-              <span class="agenda-template-card__label">{{ template.label }}</span>
-            </button>
-          }
-        </div>
+        @if (!editingId()) {
+          <!-- Modèles rapides réservés à la création : en édition, un clic ici
+               écraserait silencieusement le type (et titre/description) déjà
+               chargés par `startEdit()`. -->
+          <div class="agenda-template-strip">
+            @for (template of agendaTemplates; track template.id) {
+              <button class="agenda-template-card" type="button" (click)="applyTemplate(template)">
+                <span class="agenda-template-card__emoji">{{ template.emoji }}</span>
+                <span class="agenda-template-card__label">{{ template.label }}</span>
+              </button>
+            }
+          </div>
+        }
 
         <div class="form-row">
           <div class="form-group form-group--wide">
@@ -97,9 +107,9 @@
           </div>
           <div class="form-group">
             <label>{{ ts.t('agenda.type') }}</label>
-            <select [value]="type()" (change)="type.set($any($event.target).value)">
-              @for (t of typeOptions; track t) {
-                <option [value]="t">{{ typeLabels[t] }}</option>
+            <select (change)="type.set($any($event.target).value)">
+              @for (t of formTypeOptions; track t) {
+                <option [value]="t" [selected]="t === type()">{{ typeLabels[t] }}</option>
               }
             </select>
           </div>
@@ -127,22 +137,21 @@
         <div class="form-row">
           <div class="form-group">
             <label>{{ ts.t('agenda.destinataires') }}</label>
-            <select
-              [value]="destinataires()"
-              (change)="destinataires.set($any($event.target).value)"
-            >
+            <select (change)="destinataires.set($any($event.target).value)">
               @for (d of destOptions; track d) {
-                <option [value]="d">{{ destLabels[d] }}</option>
+                <option [value]="d" [selected]="d === destinataires()">{{ destLabels[d] }}</option>
               }
             </select>
           </div>
           @if (destinataires() === 'section') {
             <div class="form-group">
               <label>{{ ts.t('agenda.sectionCiblee') }}</label>
-              <select [value]="sectionId()" (change)="sectionId.set($any($event.target).value)">
-                <option value="">{{ ts.t('agenda.toutes') }}</option>
+              <select (change)="sectionId.set($any($event.target).value)">
+                <option value="" [selected]="!sectionId()">{{ ts.t('agenda.toutes') }}</option>
                 @for (s of sections(); track s._id) {
-                  <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+                  <option [value]="s._id" [selected]="s._id === sectionId()">
+                    {{ s.nom }} ({{ s.niveau }})
+                  </option>
                 }
               </select>
             </div>

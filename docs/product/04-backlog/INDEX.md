@@ -1,11 +1,11 @@
 ---
 id: BACKLOG-INDEX
 titre: Index du backlog produit Doniso
-version: 1.0
-date: 2026-05-27
-total_epics: 16
-total_stories: 92
-total_points: 704
+version: 1.1
+date: 2026-07-26
+total_epics: 18
+total_stories: 99
+total_points: 746
 ---
 
 # 📋 Backlog produit — Doniso
@@ -52,7 +52,9 @@ est livré, partiel ou à construire avant présentation MENA / ARTCI.
 | 🟦 Mobile                               | [EPIC-MOB](epics/EPIC-MOB-mobile.md)                          | 3       | 34      | 🔴 Haute         | En cours                 |
 | 🎨 Design System & Ergonomie unifiée    | [EPIC-UX](epics/EPIC-UX-design-system-ergonomie.md)           | 8       | 76      | 🔴 Haute         | En cours                 |
 | 🧭 Parcours utilisateur parfait         | [EPIC-PAR](epics/EPIC-PAR-parcours-utilisateur-parfait.md)    | 8       | 71      | 🔴 Haute         | En cours                 |
-| **Total**                               | —                                                             | **92**  | **704** | —                | —                        |
+| 📅 Calendrier scolaire (congés/vacances) | [EPIC-CAL](epics/EPIC-CAL-calendrier-scolaire.md)             | 1       | 8       | 🟠 Moyenne       | En cours                 |
+| 🖼️ Galerie enrichie                     | [EPIC-GAL](epics/EPIC-GAL-galerie-enrichie.md)                 | 6       | 34      | 🟠 Moyenne       | Fait                     |
+| **Total**                               | —                                                             | **99**  | **746** | —                | —                        |
 
 ## 🎯 Priorités principales (priorité × valeur business)
 

@@ -3,6 +3,7 @@ import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import * as QRCode from 'qrcode';
 import { MfaApiService } from '../../core/services/mfa-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -10,9 +11,8 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 
 /**
  * Page d'enrôlement MFA — SEC-08.
- * Affiche un QR code (otpauth URL → QR rendu via service public api.qrserver.com
- * ou directement par l'URI otpauth saisie manuellement dans l'authenticator).
- * Le secret n'est activé qu'après validation d'un premier code TOTP.
+ * Affiche un QR code (otpauth URL, rendu localement dans le navigateur — voir
+ * `qrUrl()`). Le secret n'est activé qu'après validation d'un premier code TOTP.
  */
 @Component({
   selector: 'app-securite-mfa',

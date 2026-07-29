@@ -11,6 +11,7 @@ import {
 } from './paiement-mobile-settings.schema';
 import { Frais, FraisSchema } from '../frais/frais.schema';
 import { Paiement, PaiementSchema } from '../frais/paiement.schema';
+import { Counter, CounterSchema } from '../frais/counter.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { AuthModule } from '../auth/auth.module';
@@ -33,6 +34,7 @@ import { PaiementsMobileController } from './paiements-mobile.controller';
       },
       { name: Frais.name, schema: FraisSchema },
       { name: Paiement.name, schema: PaiementSchema },
+      { name: Counter.name, schema: CounterSchema },
       { name: Eleve.name, schema: EleveSchema },
       { name: User.name, schema: UserSchema },
     ]),

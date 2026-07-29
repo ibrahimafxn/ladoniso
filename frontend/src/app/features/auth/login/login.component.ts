@@ -90,6 +90,10 @@ export class LoginComponent {
   readonly loginPageClass = computed(() => (this.isSchoolLogin() ? 'school' : 'platform'));
 
   constructor() {
+    const cacheKey = this.schoolId() ?? this.slug;
+    if (cacheKey) {
+      this.schoolBranding.set(this.pwaBranding.getCachedLoginBranding(cacheKey));
+    }
     this.loadSchoolBranding();
   }
 
@@ -343,6 +347,10 @@ export class LoginComponent {
           this.schoolId.set(resolvedId);
           this.pwaBranding.rememberSchoolContext(resolvedId);
           this.pwaBranding.applySchoolBranding(resolvedId, branding ?? undefined);
+        }
+        if (branding) {
+          const cacheKey = knownSchoolId ?? this.slug ?? resolvedId;
+          if (cacheKey) this.pwaBranding.cacheLoginBranding(cacheKey, branding);
         }
       },
       error: () => {

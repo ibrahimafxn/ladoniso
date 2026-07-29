@@ -29,3 +29,48 @@
   color: var(--ios-orange);
   font-weight: 600;
 }
+
+.profil-avatar-btn {
+  position: relative;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.profil-avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profil-avatar-camera {
+  position: absolute;
+  right: -0.2rem;
+  bottom: -0.2rem;
+  width: 1.75rem;
+  height: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+}
+
+.profil-avatar-spinner {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 2px solid rgba(0, 0, 0, 0.15);
+  border-top-color: #333;
+  border-radius: 50%;
+  animation: profil-avatar-spin 0.7s linear infinite;
+}
+
+@keyframes profil-avatar-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

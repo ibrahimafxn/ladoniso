@@ -2,6 +2,7 @@ import {
   ForbiddenException,
   NotFoundException,
   UnauthorizedException,
+  BadRequestException,
 } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { GalerieService } from './galerie.service';
@@ -9,16 +10,21 @@ import { GalerieService } from './galerie.service';
 const ECOLE_ID = new Types.ObjectId().toHexString();
 const SECTION_ID = new Types.ObjectId().toHexString();
 const ELEVE_ID = new Types.ObjectId().toHexString();
-const USER = { userId: 'user-1', roles: ['ENSEIGNANT'] };
+const USER = {
+  userId: new Types.ObjectId().toHexString(),
+  roles: ['ENSEIGNANT'],
+};
 
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     find: jest.fn().mockReturnValue({
       sort: jest.fn().mockReturnThis(),
+      select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([]),
     }),
     create: jest.fn().mockResolvedValue({
+      _id: 'photo-1',
       toObject: () => ({ _id: 'photo-1', album: 'vacances' }),
     }),
     deleteMany: jest.fn().mockResolvedValue(undefined),
@@ -31,11 +37,30 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   } as any;
 }
 
+function makeSimpleModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    find: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([]),
+    }),
+    findOne: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(null),
+    }),
+    updateOne: jest.fn().mockResolvedValue(undefined),
+    deleteOne: jest.fn().mockResolvedValue(undefined),
+    deleteMany: jest.fn().mockResolvedValue(undefined),
+    ...overrides,
+  } as any;
+}
+
 function makeUpload(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     getSignedUrl: jest.fn().mockResolvedValue('https://signed.url'),
     uploadFile: jest.fn().mockResolvedValue(undefined),
     deletePhoto: jest.fn().mockResolvedValue(undefined),
+    getObjectStream: jest.fn().mockResolvedValue(undefined),
     ...overrides,
   } as any;
 }
@@ -47,12 +72,54 @@ function makeSectionAccess(result: string[] | null = [SECTION_ID]) {
   } as any;
 }
 
-const fakeFile = (mimetype = 'image/jpeg'): Express.Multer.File => ({
+function makeBlocklist() {
+  return {
+    isRevoked: jest.fn().mockResolvedValue(false),
+    revoke: jest.fn().mockResolvedValue(undefined),
+  } as any;
+}
+
+function makeNotificationRules() {
+  return {
+    dispatch: jest.fn().mockResolvedValue({ requested: 0, created: 0 }),
+  } as any;
+}
+
+function makeService(
+  opts: {
+    model?: any;
+    favoriModel?: any;
+    visiteModel?: any;
+    eleveModel?: any;
+    upload?: any;
+    jwtService?: any;
+    sectionAccess?: any;
+    blocklist?: any;
+    notificationRules?: any;
+  } = {},
+) {
+  return new GalerieService(
+    opts.model ?? makeModel(),
+    opts.favoriModel ?? makeSimpleModel(),
+    opts.visiteModel ?? makeSimpleModel(),
+    opts.eleveModel ?? makeSimpleModel(),
+    opts.upload ?? makeUpload(),
+    opts.jwtService ?? ({ sign: jest.fn().mockReturnValue('token') } as any),
+    opts.sectionAccess ?? makeSectionAccess(),
+    opts.blocklist ?? makeBlocklist(),
+    opts.notificationRules ?? makeNotificationRules(),
+  );
+}
+
+const fakeFile = (
+  mimetype = 'image/jpeg',
+  size = 100,
+): Express.Multer.File => ({
   fieldname: 'file',
   originalname: 'photo.jpg',
   encoding: '7bit',
   mimetype,
-  size: 100,
+  size,
   buffer: Buffer.from('test'),
   destination: '',
   filename: '',
@@ -74,12 +141,10 @@ describe('GalerieService', () => {
             ]),
         }),
       });
-      const service = new GalerieService(
+      const service = makeService({
         model,
-        makeUpload(),
-        { sign: jest.fn().mockReturnValue('token') } as any,
-        makeSectionAccess([SECTION_ID]),
-      );
+        sectionAccess: makeSectionAccess([SECTION_ID]),
+      });
       const result = await service.findByEcole(
         ECOLE_ID,
         SECTION_ID,
@@ -92,6 +157,7 @@ describe('GalerieService', () => {
         expect.objectContaining({ $or: expect.any(Array) }),
       );
       expect(result[0].url).toBe('https://signed.url');
+      expect(result[0].thumbnailUrl).toBeNull();
     });
 
     it('retourne uniquement les photos générales si section non autorisée', async () => {
@@ -104,12 +170,10 @@ describe('GalerieService', () => {
             .mockResolvedValue([{ minioPath: 'p2', sectionId: null }]),
         }),
       });
-      const service = new GalerieService(
+      const service = makeService({
         model,
-        makeUpload(),
-        { sign: jest.fn().mockReturnValue('token') } as any,
-        makeSectionAccess([SECTION_ID]),
-      );
+        sectionAccess: makeSectionAccess([SECTION_ID]),
+      });
       await service.findByEcole(
         ECOLE_ID,
         'other-section',
@@ -122,17 +186,35 @@ describe('GalerieService', () => {
         expect.objectContaining({ $or: [{ sectionId: null }] }),
       );
     });
+
+    it('résout la miniature en URL signée quand elle existe', async () => {
+      const model = makeModel({
+        find: jest.fn().mockReturnValue({
+          sort: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest
+            .fn()
+            .mockResolvedValue([
+              { minioPath: 'p1', thumbnailPath: 'thumb-1', sectionId: null },
+            ]),
+        }),
+      });
+      const service = makeService({
+        model,
+        sectionAccess: makeSectionAccess(null),
+      });
+      const result = await service.findByEcole(ECOLE_ID);
+      expect(result[0].thumbnailUrl).toBe('https://signed.url');
+    });
   });
 
   describe('addPhoto', () => {
     it('crée une photo et signe l’URL', async () => {
       const model = makeModel();
-      const service = new GalerieService(
+      const service = makeService({
         model,
-        makeUpload(),
-        { sign: jest.fn().mockReturnValue('token') } as any,
-        makeSectionAccess(),
-      );
+        sectionAccess: makeSectionAccess(),
+      });
       const result = await service.addPhoto(
         ECOLE_ID,
         'album',
@@ -143,7 +225,12 @@ describe('GalerieService', () => {
         ELEVE_ID,
       );
       expect(model.create).toHaveBeenCalledWith(
-        expect.objectContaining({ album: 'album', legende: 'Ma légende' }),
+        expect.objectContaining({
+          album: 'album',
+          legende: 'Ma légende',
+          type: 'photo',
+          mimeType: 'image/jpeg',
+        }),
       );
       expect(result.url).toBe('https://signed.url');
     });
@@ -153,15 +240,116 @@ describe('GalerieService', () => {
       sectionAccess.assertSectionAllowed.mockRejectedValue(
         new ForbiddenException('Accès refusé'),
       );
-      const service = new GalerieService(
-        makeModel(),
-        makeUpload(),
-        { sign: jest.fn().mockReturnValue('token') } as any,
-        sectionAccess,
-      );
+      const service = makeService({ sectionAccess });
       await expect(
         service.addPhoto(ECOLE_ID, 'album', fakeFile(), USER, SECTION_ID),
       ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('accepte une vidéo et la marque comme type video sans miniature', async () => {
+      const model = makeModel();
+      const service = makeService({
+        model,
+        sectionAccess: makeSectionAccess(),
+      });
+      await service.addPhoto(
+        ECOLE_ID,
+        'album',
+        fakeFile('video/mp4', 5_000_000),
+        USER,
+      );
+      expect(model.create).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'video', thumbnailPath: null }),
+      );
+    });
+
+    it('utilise l’extension .mov pour une vidéo video/quicktime', async () => {
+      const model = makeModel();
+      const service = makeService({ model, sectionAccess: makeSectionAccess() });
+      await service.addPhoto(
+        ECOLE_ID,
+        'album',
+        fakeFile('video/quicktime', 5_000_000),
+        USER,
+      );
+      expect(model.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          minioPath: expect.stringMatching(/\.mov$/),
+        }),
+      );
+    });
+
+    it('rejette une photo trop volumineuse', async () => {
+      const service = makeService({ sectionAccess: makeSectionAccess() });
+      await expect(
+        service.addPhoto(
+          ECOLE_ID,
+          'album',
+          fakeFile('image/jpeg', 11 * 1024 * 1024),
+          USER,
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('rejette une vidéo trop volumineuse', async () => {
+      const service = makeService({ sectionAccess: makeSectionAccess() });
+      await expect(
+        service.addPhoto(
+          ECOLE_ID,
+          'album',
+          fakeFile('video/mp4', 81 * 1024 * 1024),
+          USER,
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("n'échoue pas si la notification aux parents échoue", async () => {
+      const model = makeModel();
+      const eleveModel = makeSimpleModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockRejectedValue(new Error('mongo down')),
+        }),
+      });
+      const service = makeService({
+        model,
+        eleveModel,
+        sectionAccess: makeSectionAccess(),
+      });
+      await expect(
+        service.addPhoto(ECOLE_ID, 'album', fakeFile(), USER, SECTION_ID),
+      ).resolves.toBeDefined();
+    });
+
+    it('déduplique la notification par album et par jour', async () => {
+      const model = makeModel();
+      const parentId = new Types.ObjectId().toHexString();
+      const eleveModel = makeSimpleModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest
+            .fn()
+            .mockResolvedValue([{ parentIds: [new Types.ObjectId(parentId)] }]),
+        }),
+      });
+      const notificationRules = makeNotificationRules();
+      const service = makeService({
+        model,
+        eleveModel,
+        notificationRules,
+        sectionAccess: makeSectionAccess(),
+      });
+      await service.addPhoto(ECOLE_ID, 'album', fakeFile(), USER, SECTION_ID);
+      expect(notificationRules.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventId: expect.stringMatching(
+            new RegExp(`^galerie:${ECOLE_ID}:album:\\d{4}-\\d{2}-\\d{2}$`),
+          ),
+          recipients: { parents: [parentId] },
+        }),
+      );
     });
   });
 
@@ -176,12 +364,11 @@ describe('GalerieService', () => {
         }),
       } as any;
       const model = makeModel();
-      const service = new GalerieService(
+      const service = makeService({
         model,
-        makeUpload(),
         jwtService,
-        makeSectionAccess(null),
-      );
+        sectionAccess: makeSectionAccess(null),
+      });
 
       const tokenData = service.generatePartageToken(ECOLE_ID, 'album');
       expect(tokenData.token).toBe('share-token');
@@ -199,12 +386,10 @@ describe('GalerieService', () => {
           throw new Error('invalid');
         }),
       } as any;
-      const service = new GalerieService(
-        makeModel(),
-        makeUpload(),
+      const service = makeService({
         jwtService,
-        makeSectionAccess(null),
-      );
+        sectionAccess: makeSectionAccess(null),
+      });
       await expect(service.getAlbumByToken('bad-token')).rejects.toThrow(
         UnauthorizedException,
       );
@@ -214,12 +399,10 @@ describe('GalerieService', () => {
   describe('remove', () => {
     it('lève NotFoundException si la photo est introuvable', async () => {
       const model = makeModel();
-      const service = new GalerieService(
+      const service = makeService({
         model,
-        makeUpload(),
-        { sign: jest.fn() } as any,
-        makeSectionAccess(),
-      );
+        sectionAccess: makeSectionAccess(),
+      });
       await expect(service.remove('missing', ECOLE_ID, USER)).rejects.toThrow(
         NotFoundException,
       );
@@ -236,12 +419,10 @@ describe('GalerieService', () => {
           }),
         }),
       });
-      const service = new GalerieService(
+      const service = makeService({
         model,
-        makeUpload(),
-        { sign: jest.fn() } as any,
-        makeSectionAccess(),
-      );
+        sectionAccess: makeSectionAccess(),
+      });
       await expect(service.remove('1', ECOLE_ID, USER)).rejects.toThrow(
         ForbiddenException,
       );
@@ -263,12 +444,11 @@ describe('GalerieService', () => {
       const upload = makeUpload({
         deletePhoto: jest.fn().mockRejectedValue(new Error('MinIO down')),
       });
-      const service = new GalerieService(
+      const service = makeService({
         model,
         upload,
-        { sign: jest.fn() } as any,
-        makeSectionAccess([SECTION_ID]),
-      );
+        sectionAccess: makeSectionAccess([SECTION_ID]),
+      });
       const result = await service.remove(validId, ECOLE_ID, USER);
       expect(upload.deletePhoto).toHaveBeenCalledWith('p1');
       expect(model.deleteOne).toHaveBeenCalledWith({ _id: expect.any(Object) });
@@ -281,21 +461,19 @@ describe('GalerieService', () => {
       const model = makeModel({
         find: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue([
-            { minioPath: 'p1' },
-            { minioPath: 'p2' },
-          ]),
+          exec: jest
+            .fn()
+            .mockResolvedValue([{ minioPath: 'p1' }, { minioPath: 'p2' }]),
         }),
       });
       const upload = makeUpload({
         deletePhoto: jest.fn().mockResolvedValue(undefined),
       });
-      const service = new GalerieService(
+      const service = makeService({
         model,
         upload,
-        { sign: jest.fn() } as any,
-        makeSectionAccess(null),
-      );
+        sectionAccess: makeSectionAccess(null),
+      });
 
       const result = await service.removeAlbum('Sortie', ECOLE_ID, {
         userId: 'direction-1',
@@ -325,12 +503,11 @@ describe('GalerieService', () => {
         }),
       });
       const upload = makeUpload();
-      const service = new GalerieService(
+      const service = makeService({
         model,
         upload,
-        { sign: jest.fn() } as any,
-        makeSectionAccess([SECTION_ID]),
-      );
+        sectionAccess: makeSectionAccess([SECTION_ID]),
+      });
 
       const result = await service.removeAlbum('Sortie', ECOLE_ID, USER);
 
@@ -352,17 +529,207 @@ describe('GalerieService', () => {
         }),
       });
       const upload = makeUpload();
-      const service = new GalerieService(
+      const service = makeService({
         model,
         upload,
-        { sign: jest.fn() } as any,
-        makeSectionAccess([SECTION_ID]),
-      );
+        sectionAccess: makeSectionAccess([SECTION_ID]),
+      });
 
-      await expect(service.removeAlbum('Sortie', ECOLE_ID, USER)).rejects.toThrow(
+      await expect(
+        service.removeAlbum('Sortie', ECOLE_ID, USER),
+      ).rejects.toThrow(ForbiddenException);
+      expect(upload.deletePhoto).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('téléchargement', () => {
+    function makeRes() {
+      return {
+        setHeader: jest.fn(),
+        destroy: jest.fn(),
+      } as any;
+    }
+
+    it('refuse le téléchargement si la photo est introuvable', async () => {
+      const model = makeModel();
+      const service = makeService({
+        model,
+        sectionAccess: makeSectionAccess(),
+      });
+      await expect(
+        service.downloadPhoto('missing', ECOLE_ID, USER, makeRes()),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it("refuse le téléchargement d'une photo hors école", async () => {
+      const model = makeModel({
+        findById: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            ecoleId: new Types.ObjectId(),
+            minioPath: 'p1',
+          }),
+        }),
+      });
+      const service = makeService({
+        model,
+        sectionAccess: makeSectionAccess(),
+      });
+      await expect(
+        service.downloadPhoto('1', ECOLE_ID, USER, makeRes()),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it("refuse l'enseignant hors périmètre de section", async () => {
+      const model = makeModel({
+        findById: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            ecoleId: new Types.ObjectId(ECOLE_ID),
+            sectionId: new Types.ObjectId(),
+            minioPath: 'p1',
+          }),
+        }),
+      });
+      const service = makeService({
+        model,
+        sectionAccess: makeSectionAccess([SECTION_ID]),
+      });
+      await expect(
+        service.downloadPhoto('1', ECOLE_ID, USER, makeRes()),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('télécharge la photo dans son périmètre', async () => {
+      const fakeStream = { pipe: jest.fn() };
+      const model = makeModel({
+        findById: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            ecoleId: new Types.ObjectId(ECOLE_ID),
+            sectionId: new Types.ObjectId(SECTION_ID),
+            minioPath: 'ecole/galerie/album/p1.jpg',
+            mimeType: 'image/jpeg',
+          }),
+        }),
+      });
+      const upload = makeUpload({
+        getObjectStream: jest.fn().mockResolvedValue(fakeStream),
+      });
+      const service = makeService({
+        model,
+        upload,
+        sectionAccess: makeSectionAccess([SECTION_ID]),
+      });
+      const res = makeRes();
+      await service.downloadPhoto('1', ECOLE_ID, USER, res);
+      expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'image/jpeg');
+      expect(fakeStream.pipe).toHaveBeenCalledWith(res);
+    });
+  });
+
+  describe('favoris', () => {
+    it('liste les identifiants de photos favorites de l’utilisateur', async () => {
+      const favoriModel = makeSimpleModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest
+            .fn()
+            .mockResolvedValue([{ photoId: new Types.ObjectId(ELEVE_ID) }]),
+        }),
+      });
+      const service = makeService({ favoriModel });
+      const result = await service.listFavoris(ECOLE_ID, USER.userId);
+      expect(result).toEqual([ELEVE_ID]);
+    });
+
+    it('refuse d’ajouter un favori sur une photo introuvable', async () => {
+      const model = makeModel();
+      const service = makeService({ model });
+      await expect(
+        service.addFavori('missing', ECOLE_ID, USER),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('refuse d’ajouter un favori hors périmètre', async () => {
+      const model = makeModel({
+        findById: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            ecoleId: new Types.ObjectId(),
+            minioPath: 'p1',
+          }),
+        }),
+      });
+      const service = makeService({
+        model,
+        sectionAccess: makeSectionAccess(),
+      });
+      await expect(service.addFavori('1', ECOLE_ID, USER)).rejects.toThrow(
         ForbiddenException,
       );
-      expect(upload.deletePhoto).not.toHaveBeenCalled();
+    });
+
+    it('ajoute un favori sur une photo accessible', async () => {
+      const model = makeModel({
+        findById: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            ecoleId: new Types.ObjectId(ECOLE_ID),
+            sectionId: null,
+            minioPath: 'p1',
+          }),
+        }),
+      });
+      const favoriModel = makeSimpleModel();
+      const service = makeService({
+        model,
+        favoriModel,
+        sectionAccess: makeSectionAccess(null),
+      });
+      const photoId = new Types.ObjectId().toHexString();
+      const result = await service.addFavori(photoId, ECOLE_ID, USER);
+      expect(favoriModel.updateOne).toHaveBeenCalled();
+      expect(result).toEqual({ ok: true });
+    });
+
+    it('retire un favori', async () => {
+      const favoriModel = makeSimpleModel();
+      const service = makeService({ favoriModel });
+      const photoId = new Types.ObjectId().toHexString();
+      const result = await service.removeFavori(photoId, USER.userId);
+      expect(favoriModel.deleteOne).toHaveBeenCalled();
+      expect(result).toEqual({ ok: true });
+    });
+  });
+
+  describe('dernière visite', () => {
+    it('retourne null si jamais visité', async () => {
+      const service = makeService();
+      const result = await service.getDerniereVisite(ECOLE_ID, USER.userId);
+      expect(result).toEqual({ lastVisitAt: null });
+    });
+
+    it('retourne la date de dernière visite enregistrée', async () => {
+      const date = new Date('2026-07-20T10:00:00.000Z');
+      const visiteModel = makeSimpleModel({
+        findOne: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({ lastVisitAt: date }),
+        }),
+      });
+      const service = makeService({ visiteModel });
+      const result = await service.getDerniereVisite(ECOLE_ID, USER.userId);
+      expect(result).toEqual({ lastVisitAt: date.toISOString() });
+    });
+
+    it('marque la visite comme maintenant', async () => {
+      const visiteModel = makeSimpleModel();
+      const service = makeService({ visiteModel });
+      const result = await service.marquerVisite(ECOLE_ID, USER.userId);
+      expect(visiteModel.updateOne).toHaveBeenCalled();
+      expect(result.lastVisitAt).toBeDefined();
     });
   });
 });

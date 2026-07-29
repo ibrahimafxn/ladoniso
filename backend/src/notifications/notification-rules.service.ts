@@ -11,6 +11,7 @@ export enum NotificationBusinessEventType {
   NOUVEAU_MESSAGE = 'NOUVEAU_MESSAGE',
   EVENEMENT_AJOUTE = 'EVENEMENT_AJOUTE',
   JOURNAL_VIE_PUBLIE = 'JOURNAL_VIE_PUBLIE',
+  GALERIE_PUBLICATION = 'GALERIE_PUBLICATION',
   DEVOIR_AJOUTE = 'DEVOIR_AJOUTE',
   NOUVEAU_ACQUIS = 'NOUVEAU_ACQUIS',
   BULLETIN_PUBLIE = 'BULLETIN_PUBLIE',
@@ -199,7 +200,8 @@ export class NotificationRulesService {
             type: TypeNotification.EVENEMENT_AJOUTE,
             priorite: PrioriteNotification.NORMALE,
             titre: 'Nouvel événement agenda',
-            corps: message ?? 'Un nouvel événement est disponible dans l’agenda.',
+            corps:
+              message ?? 'Un nouvel événement est disponible dans l’agenda.',
           },
         ];
       case NotificationBusinessEventType.JOURNAL_VIE_PUBLIE:
@@ -210,6 +212,18 @@ export class NotificationRulesService {
             priorite: PrioriteNotification.NORMALE,
             titre: 'Nouvelle publication classe',
             corps: message ?? 'Une publication de classe est disponible.',
+          },
+        ];
+      case NotificationBusinessEventType.GALERIE_PUBLICATION:
+        return [
+          {
+            audience: 'parents',
+            type: TypeNotification.PHOTO_GALERIE_AJOUTEE,
+            priorite: PrioriteNotification.NORMALE,
+            titre: 'Nouvelles photos dans la galerie',
+            corps:
+              message ??
+              'De nouvelles photos sont disponibles dans la galerie.',
           },
         ];
       case NotificationBusinessEventType.DEVOIR_AJOUTE:

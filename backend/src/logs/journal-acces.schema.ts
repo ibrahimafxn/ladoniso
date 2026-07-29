@@ -19,6 +19,7 @@ export enum ActionLog {
   REVOKE_CONSENTEMENT = 'REVOKE_CONSENTEMENT',
   // Export / Delete générique
   EXPORT = 'EXPORT',
+  MUTATION = 'MUTATION',
   DELETE = 'DELETE',
   // Élèves
   CREATE_ELEVE = 'CREATE_ELEVE',

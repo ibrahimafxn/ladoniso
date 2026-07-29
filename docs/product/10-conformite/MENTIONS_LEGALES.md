@@ -25,7 +25,7 @@ statut: DRAFT — à finaliser avant publication R1.0 publique
 - **Numéro RCCM** : `[À compléter]`
 - **Adresse du siège social** : `[À compléter — Adresse postale en Côte d'Ivoire]`
 - **Téléphone** : `[À compléter]`
-- **Email contact général** : `contact@doniso.ci`
+- **Email contact général** : `ibrahima.fxn@gmail.com`
 - **Numéro de récépissé ARTCI** : `[À compléter dès obtention — cible 2026-10-31]`
 
 ## 2. Directeur de la publication
@@ -45,7 +45,7 @@ Le service Donisô est **hébergé en Côte d'Ivoire** (souveraineté nationale)
 ## 4. Délégué à la Protection des Données (DPO)
 
 - **Nom** : `[À compléter dès nomination formelle]`
-- **Email** : `dpo@doniso.ci`
+- **Email** : `ibrahima.fxn@gmail.com`
 - **Adresse postale (DPO)** : `[À compléter]`
 
 ## 5. Conditions d'utilisation
@@ -77,7 +77,7 @@ Le traitement des données personnelles par Donisô est encadré par :
 
 Voir la [Charte de protection des données](CHARTE_DONNEES.md) pour le détail.
 
-L'utilisateur dispose des droits prévus par la loi (accès, rectification, effacement, portabilité, opposition, limitation) qu'il peut exercer en contactant : `dpo@doniso.ci`.
+L'utilisateur dispose des droits prévus par la loi (accès, rectification, effacement, portabilité, opposition, limitation) qu'il peut exercer en contactant : `ibrahima.fxn@gmail.com`.
 
 En cas de litige non résolu, l'utilisateur peut saisir l'**ARTCI** : https://www.artci.ci.
 
@@ -150,10 +150,10 @@ Les modifications substantielles sont notifiées aux utilisateurs (email + push 
 
 | Type de demande | Contact |
 |-----------------|---------|
-| Support utilisateur | `support@doniso.ci` |
-| Données personnelles | `dpo@doniso.ci` |
-| Signalement sécurité | `security@doniso.ci` |
-| Presse / institutionnel | `contact@doniso.ci` |
+| Support utilisateur | `ibrahima.fxn@gmail.com` |
+| Données personnelles | `ibrahima.fxn@gmail.com` |
+| Signalement sécurité | `ibrahima.fxn@gmail.com` — objet : « Signalement sécurité Donisô » |
+| Presse / institutionnel | `ibrahima.fxn@gmail.com` |
 
 ---
 

@@ -234,7 +234,7 @@
   }
 }
 
-.ref-item-actions {
+.ref-actions {
   display: flex;
   gap: 0.3rem;
 }
@@ -289,6 +289,15 @@
       outline: none;
       border-color: var(--rf-teal);
     }
+  }
+}
+
+.form-inline {
+  display: flex;
+  gap: 0.5rem;
+  input {
+    flex: 1;
+    min-width: 0;
   }
 }
 
@@ -413,7 +422,13 @@
 
   .ref-libelle {
     min-width: 0;
-    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .ref-actions {
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
   }
 }
 
@@ -434,7 +449,7 @@
     padding: 0.6rem 0.75rem;
   }
 
-  .ref-item-actions {
+  .ref-actions {
     width: 100%;
     justify-content: flex-end;
   }

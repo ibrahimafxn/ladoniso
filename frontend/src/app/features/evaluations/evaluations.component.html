@@ -60,6 +60,31 @@
     </label>
   </section>
 
+  <!-- Statut de clôture du trimestre -->
+  <section class="card cloture-banner" [class.cloture-banner--fermee]="periodeCloturee()">
+    <span class="cloture-banner__statut">
+      @if (periodeCloturee()) {
+        🔒 {{ ts.t('evaluations.trimestreClotureStatut') }}
+      } @else {
+        🔓 {{ ts.t('evaluations.trimestreOuvertStatut') }}
+      }
+    </span>
+    @if (canGererCloture()) {
+      <button
+        class="btn btn-sm"
+        [class.btn-danger]="!periodeCloturee()"
+        [disabled]="cloturePending()"
+        (click)="toggleCloturePeriode()"
+      >
+        {{
+          periodeCloturee()
+            ? ts.t('evaluations.rouvrirTrimestre')
+            : ts.t('evaluations.cloturerTrimestre')
+        }}
+      </button>
+    }
+  </section>
+
   <!-- Liste élèves -->
   @if (selectedSection() && elevesSection().length > 0) {
     <section class="card eleves-card">
@@ -110,7 +135,13 @@
           }})
         </h2>
         @if (canEdit()) {
-          <button class="btn btn-primary" dnActionButton="new" (click)="openForm()">
+          <button
+            class="btn btn-primary"
+            dnActionButton="new"
+            (click)="openForm()"
+            [disabled]="periodeCloturee()"
+            [title]="periodeCloturee() ? ts.t('evaluations.trimestreClotureStatut') : ''"
+          >
             {{ ts.t('evaluations.saisirNote') }}
           </button>
         }
@@ -174,7 +205,8 @@
                               class="btn btn-danger btn-sm icon-btn"
                               dnActionButton="delete"
                               (click)="deleteEvaluation(ev)"
-                              [title]="ts.t('common.delete')"
+                              [disabled]="periodeCloturee()"
+                              [title]="periodeCloturee() ? ts.t('evaluations.trimestreClotureStatut') : ts.t('common.delete')"
                               [attr.aria-label]="ts.t('evaluations.supprimerNote')"
                             >
                               🗑

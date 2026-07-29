@@ -137,6 +137,23 @@ export interface UpdateMonEcoleDto {
   loginMarketingMinioPath?: string;
 }
 
+export interface SchoolProfileLeger {
+  _id: string;
+  nom: string;
+  ville: string;
+  pays: string;
+  telephone: string | null;
+  adresse: string | null;
+  quartier: string | null;
+  commune: string | null;
+  logoUrl: string | null;
+  anneeScolaireActive: string | null;
+  anneesScolaires: AnneeScolaireConfig[];
+  regionDrena: string | null;
+  numeroAgrement: string | null;
+  directeurNom: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SchoolsApiService {
   private http = inject(HttpClient);
@@ -144,6 +161,11 @@ export class SchoolsApiService {
 
   getMonEcole() {
     return this.http.get<SchoolProfile>(`${this.base}/mon-ecole`);
+  }
+
+  /** Profil non sensible de l'école, accessible à tout rôle du tenant (parent inclus). */
+  getMonEcoleProfil() {
+    return this.http.get<SchoolProfileLeger>(`${this.base}/mon-ecole/profil`);
   }
 
   getSchool(id: string) {

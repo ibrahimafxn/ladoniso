@@ -298,6 +298,31 @@
   color: var(--muted);
 }
 
+.user-enfants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0 1rem 0.85rem;
+}
+
+.user-enfant-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  &--vide {
+    color: var(--color-text-light);
+    font-style: italic;
+    font-weight: 400;
+  }
+}
+
 .user-card-actions {
   display: flex;
   gap: 0.4rem;

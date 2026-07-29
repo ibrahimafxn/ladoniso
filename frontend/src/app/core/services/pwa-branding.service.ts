@@ -9,6 +9,7 @@ export class PwaBrandingService {
   private readonly defaultManifest = 'manifest.webmanifest';
   private readonly defaultIcon = 'assets/icons/doniso-symbol.svg';
   private readonly schoolStorageKey = 'doniso-pwa-school-id';
+  private readonly loginBrandingStorageKey = 'doniso-login-branding';
   private readonly collinettesLogo = 'assets/images/les-collinettes-logo.jpg';
   private readonly ladonisoLogo = 'assets/icons/ladoniso-logo.jpg';
   private readonly ladonisoLoginVisual = 'assets/images/ladoniso_rentree_wide.png';
@@ -77,6 +78,37 @@ export class PwaBrandingService {
   preferredSchoolId(): string | null {
     try {
       return this.document.defaultView?.localStorage.getItem(this.schoolStorageKey) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Dernier branding connu pour une école/portail, gardé en cache local pour
+   * peindre le bon logo/nom dès le premier rendu d'un rafraîchissement — sans
+   * ce cache, l'écran de login affiche le « Portail École » générique le
+   * temps que l'appel réseau `login-branding` réponde.
+   */
+  cacheLoginBranding(key: string, branding: SchoolLoginBranding): void {
+    try {
+      const raw = this.document.defaultView?.localStorage.getItem(this.loginBrandingStorageKey);
+      const store: Record<string, SchoolLoginBranding> = raw ? JSON.parse(raw) : {};
+      store[key] = branding;
+      this.document.defaultView?.localStorage.setItem(
+        this.loginBrandingStorageKey,
+        JSON.stringify(store),
+      );
+    } catch {
+      // Storage can be unavailable in private browsing.
+    }
+  }
+
+  getCachedLoginBranding(key: string): SchoolLoginBranding | null {
+    try {
+      const raw = this.document.defaultView?.localStorage.getItem(this.loginBrandingStorageKey);
+      if (!raw) return null;
+      const store = JSON.parse(raw) as Record<string, SchoolLoginBranding>;
+      return store[key] ?? null;
     } catch {
       return null;
     }

@@ -57,6 +57,22 @@ export class FraisService {
   // ── Frais ──────────────────────────────────────────────────────────────
 
   async createFrais(ecoleId: string, dto: CreateFraisDto) {
+    // Sans ce contrôle, un DIRECTEUR pouvait créer un frais pour l'`eleveId`
+    // de N'IMPORTE QUELLE école (aucune vérification d'appartenance) : le
+    // frais restait certes cloisonné par `ecoleId` sur ses propres requêtes,
+    // mais `listFraisEcole`/`getImpayesParFamille` résolvent ensuite le nom
+    // de l'élève par un lookup non filtré par école — de quoi révéler le nom
+    // d'un élève d'un établissement tiers via un `eleveId` connu/deviné.
+    const eleve = await this.eleveModel
+      .findOne({
+        _id: new Types.ObjectId(dto.eleveId),
+        ecoleId: new Types.ObjectId(ecoleId),
+      })
+      .select('_id')
+      .lean()
+      .exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
     return this.fraisModel.create({
       ecoleId: new Types.ObjectId(ecoleId),
       eleveId: new Types.ObjectId(dto.eleveId),
@@ -103,8 +119,14 @@ export class FraisService {
       .lean();
 
     const eleveIds = [...new Set(fraisList.map((f) => f.eleveId.toString()))];
+    // Défense en profondeur : filtrer aussi par `ecoleId` ici, pour qu'un
+    // frais mal rattaché (bug, migration, ancienne donnée) ne révèle jamais
+    // le nom d'un élève d'un autre établissement.
     const eleves = await this.eleveModel
-      .find({ _id: { $in: eleveIds.map((id) => new Types.ObjectId(id)) } })
+      .find({
+        _id: { $in: eleveIds.map((id) => new Types.ObjectId(id)) },
+        ecoleId: new Types.ObjectId(ecoleId),
+      })
       .select('prenom nom')
       .lean();
     const eleveMap = new Map(
@@ -536,8 +558,12 @@ export class FraisService {
     }
 
     const eleveIds = [...grouped.keys()];
+    // Défense en profondeur (même raison que dans `listFraisEcole`).
     const eleves = await this.eleveModel
-      .find({ _id: { $in: eleveIds.map((id) => new Types.ObjectId(id)) } })
+      .find({
+        _id: { $in: eleveIds.map((id) => new Types.ObjectId(id)) },
+        ecoleId: new Types.ObjectId(ecoleId),
+      })
       .select('prenom nom')
       .lean();
     const eleveMap = new Map(

@@ -31,6 +31,7 @@ import {
 } from '../../../shared/utils/school-year';
 import { ConsentsApiService, Consentement } from '../../../core/services/consentements-api.service';
 import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
+import { AnneeScolaireActiveService } from '../../../core/services/annee-scolaire-active.service';
 
 @Component({
   selector: 'app-eleve-detail',
@@ -50,6 +51,7 @@ export class EleveDetailComponent implements OnInit {
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
   private appreciationsApi = inject(AppreciationsApiService);
+  private anneeActive = inject(AnneeScolaireActiveService);
   readonly ts = inject(TranslationService);
 
   eleve = signal<Eleve | null>(null);
@@ -95,10 +97,23 @@ export class EleveDetailComponent implements OnInit {
   showParentForm = signal(false);
   parentSearch = signal('');
   selectedParentId = signal<string | null>(null);
+  selectedResponsableId = signal<string | null>(null);
   parentEmail = signal('');
   parentPassword = signal('');
+  parentPrenom = signal('');
+  parentNom = signal('');
   parentLoading = signal(false);
   parentSuccess = signal<string | null>(null);
+
+  // Responsables père/mère éligibles à la liaison d'un compte. Identifiés
+  // par leur `id` stable (et non leur position dans le tableau) : un ajout
+  // ou une suppression concurrente d'un autre responsable ne doit pas
+  // risquer de faire pointer la sélection vers le mauvais responsable.
+  responsablesLiables = computed(() =>
+    this.responsables().filter((r) => r.type === 'pere' || r.type === 'mere'),
+  );
+
+  aucunResponsableLiable = computed(() => this.responsablesLiables().length === 0);
 
   filteredParents = computed(() => {
     const q = this.parentSearch().toLowerCase();
@@ -163,6 +178,16 @@ export class EleveDetailComponent implements OnInit {
 
   typeResponsableLabel(v: TypeResponsable): string {
     return this.tOr(`eleveDetail.typesResponsable.${v}`, v);
+  }
+
+  /** Icône visuelle pour distinguer père/mère/tuteur d'un coup d'œil. */
+  typeIcon(v: TypeResponsable): string {
+    return v === 'pere' ? '👨' : v === 'mere' ? '👩' : '🧑';
+  }
+
+  /** Classe CSS pour la coloration distincte père/mère/tuteur. */
+  typeClass(v: TypeResponsable): string {
+    return `ed-resp-type--${v}`;
   }
 
   nationaliteLabel(code: string): string {
@@ -531,8 +556,15 @@ export class EleveDetailComponent implements OnInit {
   showAppreciationForm = signal(false);
 
   loadAppreciations(): void {
-    this.appreciationsApi.getByEleve(this.id, this.appreciationPeriode()).subscribe({
+    // Appelée à la fois depuis `loadEleve()` et depuis la résolution de
+    // l'année active (ngOnInit) : deux requêtes peuvent être en vol en
+    // parallèle sur des périodes différentes (repli, puis corrigée). Si la
+    // réponse au repli arrive APRÈS celle de la période corrigée, elle ne
+    // doit pas écraser un état déjà à jour pour une autre période.
+    const periodeDemandee = this.appreciationPeriode();
+    this.appreciationsApi.getByEleve(this.id, periodeDemandee).subscribe({
       next: (list) => {
+        if (this.appreciationPeriode() !== periodeDemandee) return;
         this.appreciations.set(list);
         this.appreciationTexte.set(list[0]?.texte ?? '');
       },
@@ -560,6 +592,10 @@ export class EleveDetailComponent implements OnInit {
   }
 
   ngOnInit() {
+    this.anneeActive.resolve().subscribe((code) => {
+      this.appreciationPeriode.set(code);
+      this.loadAppreciations();
+    });
     this.loadEleve();
   }
 
@@ -681,6 +717,14 @@ export class EleveDetailComponent implements OnInit {
     });
   }
 
+  allerAjouterResponsable(): void {
+    this.showParentForm.set(false);
+    this.showResponsableForm.set(true);
+    document
+      .getElementById('ed-section-responsables')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   openParentForm() {
     this.showParentForm.set(!this.showParentForm());
     if (this.showParentForm() && this.allParents().length === 0) {
@@ -689,14 +733,31 @@ export class EleveDetailComponent implements OnInit {
         .subscribe({ next: (data) => this.allParents.set(data), error: () => {} });
     }
     this.selectedParentId.set(null);
+    this.selectedResponsableId.set(null);
     this.parentSearch.set('');
     this.parentEmail.set('');
     this.parentPassword.set('');
+    this.parentPrenom.set('');
+    this.parentNom.set('');
+  }
+
+  /**
+   * Choisit "créer un nouveau compte" et pré-remplit nom/prénom depuis le
+   * responsable déjà sélectionné : sans ça, les comptes créés ici n'avaient
+   * ni nom ni prénom (le formulaire ne demandait que l'email/mot de passe)
+   * et apparaissaient "sans nom" dans l'écran Utilisateurs.
+   */
+  chooseNewParent(): void {
+    this.selectedParentId.set('new');
+    const responsable = this.responsables().find((r) => r.id === this.selectedResponsableId());
+    this.parentPrenom.set(responsable?.prenom ?? '');
+    this.parentNom.set(responsable?.nom ?? '');
   }
 
   async createParent() {
     const sel = this.selectedParentId();
-    if (!sel) return;
+    const responsableId = this.selectedResponsableId();
+    if (!sel || !responsableId) return;
 
     let email: string;
     let label: string;
@@ -712,6 +773,11 @@ export class EleveDetailComponent implements OnInit {
       label = `${p.prenom ?? ''} ${p.nom ?? ''} (${p.email})`.trim();
     }
 
+    const responsable = this.responsables().find((r) => r.id === responsableId);
+    if (!responsable) return;
+    const responsableLabel = `${this.typeLabel(responsable.type)} (${responsable.prenom} ${responsable.nom})`;
+    const remplace = !!responsable.userId;
+
     const ok = await this.confirmSvc.confirm({
       title:
         sel === 'new'
@@ -721,13 +787,24 @@ export class EleveDetailComponent implements OnInit {
         sel === 'new'
           ? this.ts.t('eleveDetail.creerEtLierVerbe')
           : this.ts.t('eleveDetail.lierVerbe')
-      } ${label} ${this.ts.t('eleveDetail.aCetEleve')}`,
+      } ${label} ${this.ts.t('eleves.pourResponsable')} ${responsableLabel}.${
+        remplace ? ' ' + this.ts.t('eleves.remplaceCompteExistant') : ''
+      }`,
+      type: remplace ? 'danger' : undefined,
     });
     if (!ok) return;
 
     this.parentLoading.set(true);
     const dto =
-      sel === 'new' ? { email: this.parentEmail(), password: this.parentPassword() } : { email };
+      sel === 'new'
+        ? {
+            email: this.parentEmail(),
+            password: this.parentPassword(),
+            prenom: this.parentPrenom() || undefined,
+            nom: this.parentNom() || undefined,
+            responsableId,
+          }
+        : { email, responsableId };
 
     this.familleApi.createParent(this.id, dto).subscribe({
       next: (res) => {
@@ -738,15 +815,29 @@ export class EleveDetailComponent implements OnInit {
         );
         this.showParentForm.set(false);
         this.selectedParentId.set(null);
+        this.selectedResponsableId.set(null);
         this.parentEmail.set('');
         this.parentPassword.set('');
+        this.parentPrenom.set('');
+        this.parentNom.set('');
         this.loadParents();
+        this.loadResponsables();
         this.allParents.set([]);
         this.parentLoading.set(false);
       },
-      error: () => {
-        this.error.set('Impossible de lier le compte parent.');
+      error: (err: HttpErrorResponse) => {
+        const apiMessage = Array.isArray(err.error?.message)
+          ? err.error.message.join(' ')
+          : err.error?.message;
+        this.error.set(apiMessage || 'Impossible de lier le compte parent.');
         this.parentLoading.set(false);
+        // La liste des responsables affichée peut être périmée (ex: un autre
+        // utilisateur a modifié la fiche entre-temps, cf. contrôle backend
+        // sur `responsableId`) : on la recharge et on force un nouveau choix
+        // pour qu'un simple nouvel essai ne reproduise pas la même erreur en
+        // boucle.
+        this.selectedResponsableId.set(null);
+        this.loadResponsables();
       },
     });
   }
@@ -760,7 +851,10 @@ export class EleveDetailComponent implements OnInit {
     });
     if (!ok) return;
     this.familleApi.unlinkParent(this.id, userId).subscribe({
-      next: () => this.loadParents(),
+      next: () => {
+        this.loadParents();
+        this.loadResponsables();
+      },
       error: () => this.error.set(this.ts.t('eleveDetail.erreurDelier')),
     });
   }

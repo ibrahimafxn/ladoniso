@@ -131,6 +131,33 @@ describe('FraisService', () => {
     service = module.get<FraisService>(FraisService);
   });
 
+  describe('createFrais', () => {
+    const dto = {
+      eleveId: ELEVE_ID,
+      libelle: 'Frais cantine',
+      type: 'CANTINE' as const,
+      montantDu: 1000,
+      anneeScol: '2025-2026',
+    };
+
+    it("rejette si l'élève n'appartient pas à l'école de l'appelant", async () => {
+      eleveModel.findOne.mockReturnValue(makeSelectLeanExecQuery(null));
+      await expect(service.createFrais(ECOLE_ID, dto)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(fraisModel.create).not.toHaveBeenCalled();
+    });
+
+    it("crée le frais quand l'élève appartient bien à l'école", async () => {
+      eleveModel.findOne.mockReturnValue(
+        makeSelectLeanExecQuery({ _id: ELEVE_ID }),
+      );
+      fraisModel.create.mockResolvedValue({ _id: FRAIS_ID, ...dto });
+      await service.createFrais(ECOLE_ID, dto);
+      expect(fraisModel.create).toHaveBeenCalled();
+    });
+  });
+
   describe('listFraisEleve', () => {
     it('refuse l’accès si le parent n’est pas autorisé', async () => {
       eleveModel.findOne.mockReturnValue(makeSelectLeanExecQuery(null));

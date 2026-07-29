@@ -40,7 +40,7 @@ const STAFF = [
 
 describe('AnnuaireComponent', () => {
   let elevesApi: { getEleves: jest.Mock };
-  let utilisateursApi: { list: jest.Mock; listEnseignants: jest.Mock };
+  let utilisateursApi: { list: jest.Mock; listEnseignants: jest.Mock; getMe: jest.Mock };
   let sectionsApi: { getByEcole: jest.Mock };
   let authService: Partial<AuthService>;
 
@@ -49,6 +49,7 @@ describe('AnnuaireComponent', () => {
     utilisateursApi = {
       list: jest.fn().mockReturnValue(of([])),
       listEnseignants: jest.fn().mockReturnValue(of([])),
+      getMe: jest.fn().mockReturnValue(of({ photoUrl: null })),
     };
     sectionsApi = { getByEcole: jest.fn().mockReturnValue(of([])) };
     authService = {

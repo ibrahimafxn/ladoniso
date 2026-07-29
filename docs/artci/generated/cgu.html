@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Conditions Générales d'Utilisation — Donisô</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --ci-orange:#FF8200; --ci-green:#009A44; --ci-white:#ffffff;
+    --ink:#1a1a1a; --muted:#5a5a5a; --paper:#fdfdfb; --line:#e4e0d8;
+    --tint-orange:#fff3e6; --tint-green:#e6f5ec;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#f2f1ec;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;line-height:1.65}
+  .sheet{max-width:860px;margin:0 auto;background:var(--paper);
+    box-shadow:0 0 0 1px var(--line),0 18px 40px -20px rgba(0,0,0,.35)}
+  .flag-bar{display:flex;height:9px}
+  .flag-bar span{flex:1}
+  .flag-bar .o{background:var(--ci-orange)}
+  .flag-bar .w{background:#ffffff}
+  .flag-bar .g{background:var(--ci-green)}
+  .masthead{display:flex;justify-content:space-between;align-items:flex-end;
+    padding:34px 44px 22px;border-bottom:3px solid var(--ci-orange)}
+  .brand{font-family:Georgia,'Times New Roman',serif;font-weight:700;
+    font-size:30px;letter-spacing:.3px;color:var(--ink)}
+  .brand .dot{color:var(--ci-orange)}
+  .brand small{display:block;font-family:-apple-system,sans-serif;
+    font-size:10.5px;letter-spacing:2.2px;color:var(--ci-green);
+    font-weight:700;text-transform:uppercase;margin-top:4px}
+  .meta{text-align:right;font-size:12px;color:var(--muted);line-height:1.7}
+  .meta b{color:var(--ink)}
+  .status-pill{display:inline-block;margin-top:6px;padding:3px 11px;border-radius:20px;
+    background:var(--tint-orange);color:#b35c00;font-weight:700;font-size:10.5px;
+    letter-spacing:.8px;text-transform:uppercase;border:1px solid #ffd39a}
+  .titleblock{padding:30px 44px 8px}
+  h1.doctitle{font-family:Georgia,'Times New Roman',serif;font-size:32px;
+    margin:0 0 8px;color:var(--ink)}
+  .subtitle{color:var(--muted);font-size:14.5px;max-width:640px}
+  .content{padding:6px 44px 10px}
+  h2{font-family:Georgia,'Times New Roman',serif;font-size:19px;margin:30px 0 10px;
+    color:var(--ink);display:flex;align-items:center;gap:12px}
+  h2 .num{background:var(--ci-green);color:#fff;font-size:12.5px;font-weight:700;
+    width:26px;height:26px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;flex:none;font-family:-apple-system,sans-serif}
+  h3{font-size:14.5px;color:var(--ink);margin:16px 0 6px}
+  p{margin:9px 0}
+  ul{padding-left:22px;margin:9px 0}
+  li{margin:4px 0}
+  table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:13.3px}
+  th{background:var(--ci-green);color:#fff;text-align:left;padding:8px 11px;font-weight:600}
+  td{padding:8px 11px;border-bottom:1px solid var(--line)}
+  .note{background:var(--tint-green);border-left:4px solid var(--ci-green);
+    padding:11px 15px;border-radius:0 6px 6px 0;margin:14px 0;font-size:13.5px}
+  .warn{background:var(--tint-orange);border-left:4px solid var(--ci-orange);
+    padding:11px 15px;border-radius:0 6px 6px 0;margin:14px 0;font-size:13.5px}
+  .fill{background:var(--tint-orange);padding:1px 6px;border-radius:4px;color:#b35c00;font-weight:600}
+  .toc{background:#fbfaf6;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin:20px 0 8px}
+  .toc h4{margin:0 0 8px;font-size:12.5px;letter-spacing:1px;text-transform:uppercase;color:var(--ci-green)}
+  .toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;font-size:13px;color:var(--muted)}
+  .footer{margin-top:36px;padding:26px 44px 34px;border-top:3px solid var(--ci-green);
+    display:flex;justify-content:space-between;align-items:center;
+    background:#fafaf7;font-size:11.5px;color:var(--muted)}
+  .footer .flag-mini{display:flex;width:34px;height:12px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #ddd}
+  .footer .flag-mini span{flex:1}
+  .badge-draft{position:fixed;top:120px;right:-52px;background:var(--ci-orange);color:#fff;
+    padding:6px 60px;transform:rotate(45deg);font-size:11px;font-weight:700;
+    letter-spacing:1.5px;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:5}
+  @media print{ body{background:#fff} .sheet{box-shadow:none;max-width:none} .badge-draft{display:none}
+    h2{break-after:avoid} table{break-inside:avoid} }
+  @media (max-width:640px){ .masthead{flex-direction:column;align-items:flex-start;gap:10px}
+    .meta{text-align:left} .toc-grid{grid-template-columns:1fr}
+    .titleblock,.content,.masthead{padding-left:22px;padding-right:22px} }
+</style>
+</head>
+<body>
+<div class="badge-draft">DRAFT</div>
+<div class="sheet">
+  <div class="flag-bar"><span class="o"></span><span class="w"></span><span class="g"></span></div>
+
+  <div class="masthead">
+    <div class="brand">Donis<span class="dot">ô</span>
+      <small>Espace numérique de travail scolaire</small>
+    </div>
+    <div class="meta">
+      <div><b>Éditeur :</b> Coulibaly Ibrahima (Micro-entreprise)</div>
+      <div><b>Version :</b> 1.0</div>
+      <div><b>Réf. :</b> CGU-001</div>
+      <div class="status-pill">Document soumis à validation juridique</div>
+    </div>
+  </div>
+
+  <div class="titleblock">
+    <h1 class="doctitle">Conditions Générales d'Utilisation</h1>
+    <p class="subtitle">Régissent l'utilisation du service Donisô, Espace Numérique de Travail (ENT) scolaire édité par Coulibaly Ibrahima, à l'attention des parents, enseignants, directions d'école et autorités éducatives.</p>
+  </div>
+
+  <div class="content">
+
+    <div class="toc">
+      <h4>Sommaire</h4>
+      <div class="toc-grid">
+        <div>1. Objet</div><div>9. Tarification</div>
+        <div>2. Acceptation des CGU</div><div>10. Suspension et résiliation</div>
+        <div>3. Conditions d'accès</div><div>11. Responsabilité</div>
+        <div>4. Engagement de l'utilisateur</div><div>12. Communication</div>
+        <div>5. Contenus publiés</div><div>13. Médiation</div>
+        <div>6. Données personnelles</div><div>14. Loi applicable</div>
+        <div>7. Propriété intellectuelle</div><div>15. Dispositions finales</div>
+        <div>8. Disponibilité du service</div><div></div>
+      </div>
+    </div>
+
+    <h2><span class="num">1</span> Objet</h2>
+    <p>Les présentes Conditions Générales d'Utilisation (« CGU ») régissent l'utilisation du service <b>Donisô</b>, édité par <b>Coulibaly Ibrahima</b>. Donisô permet :</p>
+    <ul>
+      <li>aux <b>parents / responsables légaux</b> de suivre la scolarité de leurs enfants ;</li>
+      <li>aux <b>enseignants</b> de gérer leur classe et communiquer avec les parents ;</li>
+      <li>aux <b>directions d'école</b> de piloter leur établissement ;</li>
+      <li>aux <b>autorités éducatives</b> (IEPP, DREN, ministère) de consolider les indicateurs nationaux.</li>
+    </ul>
+
+    <h2><span class="num">2</span> Acceptation des CGU</h2>
+    <p>L'utilisation de Donisô implique l'acceptation pleine et entière des présentes CGU. Pour les utilisateurs mineurs, l'acceptation est donnée par leur(s) responsable(s) légal/légaux. Les modifications substantielles sont notifiées <b>30 jours à l'avance</b> par email, notification push et bandeau in-app.</p>
+
+    <h2><span class="num">3</span> Conditions d'accès</h2>
+    <h3>3.1 Compte utilisateur</h3>
+    <p>Le compte est créé par la direction d'école (enseignants, élèves, parents) ou par l'administrateur DISI (comptes institutionnels DREN, IEPP, ministère).</p>
+    <h3>3.2 Identifiants</h3>
+    <p>L'utilisateur est responsable de la confidentialité de ses identifiants. Le partage de compte est interdit et détecté par audit log.</p>
+    <h3>3.3 Authentification à deux facteurs (MFA)</h3>
+    <p>Obligatoire pour les rôles sensibles (ADMIN, DIRECTEUR, MINISTRE, DREN, DGPE) ; recommandée pour tous les autres utilisateurs.</p>
+    <h3>3.4 Capacité juridique</h3>
+    <p>Les utilisateurs mineurs de moins de 13 ans n'ont pas de compte personnel — leurs données sont accessibles à leur(s) responsable(s) légal/légaux, qui doivent en avoir donné l'autorisation préalable.</p>
+
+    <h2><span class="num">4</span> Engagement de l'utilisateur</h2>
+    <p>L'utilisateur s'engage à respecter les CGU et la loi, fournir des informations exactes, ne pas usurper l'identité d'un tiers, ne pas publier de contenu illicite, respecter le droit à l'image des autres utilisateurs (notamment des enfants), ne pas tenter d'accéder à des données qui ne lui sont pas destinées ni de contourner les mesures de sécurité, ne pas perturber le service, et ne pas utiliser Donisô à des fins commerciales non autorisées.</p>
+    <div class="warn">Le non-respect de ces engagements peut entraîner la suspension ou suppression du compte sans préavis.</div>
+
+    <h2><span class="num">5</span> Contenus publiés</h2>
+    <p><b>Photos d'enfants :</b> nécessitent le consentement explicite du/des responsable(s) légal/légaux, le respect du périmètre choisi (classe / école / aucune diffusion) et la validation par la direction d'école avant publication. Toute photo publiée sans consentement valide est retirée immédiatement.</p>
+    <p><b>Modération :</b> la direction d'école valide les publications du journal de vie avant diffusion.</p>
+    <p><b>Conservation :</b> les contenus restent visibles tant que l'enfant est scolarisé ; archivage 5 ans après la fin de scolarité puis suppression, sauf demande d'effacement immédiat.</p>
+
+    <h2><span class="num">6</span> Données personnelles</h2>
+    <p>Le traitement des données personnelles est encadré par la <a href="politique-confidentialite.html">Politique de confidentialité</a>. L'utilisateur dispose des droits d'accès, de rectification, d'effacement, de limitation, de portabilité et d'opposition, à exercer via <b>ibrahima.fxn@gmail.com</b> ou l'espace « Mes données ». Recours possible auprès de l'<b>ARTCI</b> (https://www.artci.ci).</p>
+
+    <h2><span class="num">7</span> Propriété intellectuelle</h2>
+    <p>La marque, le logo et l'identité visuelle de Donisô sont la propriété de <b>Coulibaly Ibrahima</b>, exerçant sous le régime de la <b>micro-entreprise</b>. Les utilisateurs restent propriétaires de leurs contenus et accordent à Donisô une licence d'usage limitée nécessaire à la fourniture du service. Les bulletins émis restent la propriété de l'école émettrice ; Donisô agit comme prestataire technique de génération.</p>
+
+    <h2><span class="num">8</span> Disponibilité du service</h2>
+    <p>Donisô s'engage à un taux de disponibilité de <b>99,5 %</b> sur 30 jours glissants. Les maintenances planifiées sont annoncées au moins 7 jours à l'avance et programmées hors heures de classe. Sont exclues les indisponibilités dues à un opérateur tiers, un cas de force majeure ou une attaque informatique externe.</p>
+
+    <h2><span class="num">9</span> Tarification</h2>
+    <p>Le service de base est <b>gratuit</b> pour les utilisateurs finaux (parents, enseignants, élèves). Les frais SMS engagés pour notifier les utilisateurs sont pris en charge par l'école, jamais par les parents.</p>
+
+    <h2><span class="num">10</span> Suspension et résiliation</h2>
+    <p>Suspension possible en cas de violation des CGU, d'activité suspecte ou de demande d'une autorité compétente. L'utilisateur peut résilier son compte à tout moment via l'espace « Mes données » ou en écrivant à <b>ibrahima.fxn@gmail.com</b> ; suppression des données personnelles sous 1 mois, sauf obligations légales d'archivage.</p>
+
+    <h2><span class="num">11</span> Responsabilité</h2>
+    <p>La responsabilité de Donisô est limitée aux dommages directs et prévisibles résultant d'un manquement aux CGU. Sont exclus les dommages indirects, ceux dus à un cas de force majeure et ceux résultant d'une utilisation non conforme par l'utilisateur.</p>
+
+    <h2><span class="num">12</span> Communication</h2>
+    <p>Les notifications sont envoyées selon les préférences de l'utilisateur (push en priorité, SMS en secours critique, email transactionnel). Les communications légales sont envoyées par email, push et bandeau in-app.</p>
+
+    <h2><span class="num">13</span> Médiation</h2>
+    <p>En cas de litige, contacter d'abord <b>ibrahima.fxn@gmail.com</b>. À défaut de solution amiable : médiation ARTCI pour les litiges données personnelles, médiation MENA pour les litiges scolaires, juridiction des tribunaux d'Abidjan à défaut.</p>
+
+    <h2><span class="num">14</span> Loi applicable</h2>
+    <p>Les présentes CGU sont régies par la <b>loi ivoirienne</b>.</p>
+
+    <h2><span class="num">15</span> Dispositions finales</h2>
+    <p>Les présentes CGU constituent l'intégralité de l'accord entre Donisô et l'utilisateur. La nullité d'une clause n'affecte pas les autres. Le fait de ne pas exercer un droit ne vaut pas renonciation.</p>
+
+    <div class="note">
+      Annexes : <a href="politique-confidentialite.html">Charte de protection des données</a> · Mentions légales · <a href="fiche-consentement.html">Fiche de recueil de consentement</a>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    <div>Donisô — CGU v1.0 · Document soumis à validation avant publication officielle</div>
+    <div class="flag-mini"><span style="background:#FF8200"></span><span style="background:#fff"></span><span style="background:#009A44"></span></div>
+  </div>
+</div>
+</body>
+</html>

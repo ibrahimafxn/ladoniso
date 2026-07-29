@@ -30,6 +30,7 @@ frontend/.env.*.local
 
 # Local generated data
 backend/backups/
+backend/scripts/data/private/
 
 # Logs
 *.log

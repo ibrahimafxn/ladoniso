@@ -1,0 +1,210 @@
+<div class="page-container np-page">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <h1 class="np-appbar__title">Calendrier scolaire</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
+  <header class="calendrier-hero">
+    <div class="calendrier-hero__identity">
+      <div class="calendrier-hero__icon" aria-hidden="true">📅</div>
+      <div class="calendrier-hero__copy">
+        <span class="calendrier-hero__eyebrow">Année scolaire {{ anneeScolaireCode() }}</span>
+        <h1>Congés &amp; vacances</h1>
+        <p>
+          Déclarez les périodes de fermeture de l'école : elles alimentent automatiquement
+          l'agenda et la météo de l'école.
+        </p>
+      </div>
+    </div>
+    <div class="calendrier-hero__actions">
+      @if (anneesScolaires().length > 1) {
+        <select
+          class="calendrier-annee-select"
+          (change)="selectAnnee($any($event.target).value)"
+          aria-label="Année scolaire"
+        >
+          @for (annee of anneesScolaires(); track annee.code) {
+            <option [value]="annee.code" [selected]="annee.code === anneeScolaireCode()">
+              {{ annee.code }}
+            </option>
+          }
+        </select>
+      }
+      @if (peutGerer()) {
+        <button
+          class="btn-primary btn-action--new"
+          type="button"
+          dnActionButton="new"
+          (click)="openForm()"
+        >
+          Nouvelle période
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="calendrier-scolaire">
+    @if (error()) {
+      <p class="feedback feedback--error" role="alert">
+        <span aria-hidden="true">!</span>{{ error() }}
+      </p>
+    }
+    @if (success()) {
+      <p class="feedback feedback--success" role="status">
+        <span aria-hidden="true">✓</span>{{ success() }}
+      </p>
+    }
+
+    @if (showForm() && peutGerer()) {
+      <section class="periode-form">
+        <div class="periode-form-heading">
+          <h2>{{ editingId() ? 'Modifier la période' : 'Nouvelle période' }}</h2>
+          <button
+            class="periode-form-close"
+            type="button"
+            (click)="showForm.set(false)"
+            aria-label="Fermer le formulaire"
+          >
+            ×
+          </button>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group form-group--wide">
+            <label>Libellé</label>
+            <input
+              type="text"
+              [value]="libelle()"
+              (input)="libelle.set($any($event.target).value)"
+              placeholder="Ex. Vacances de Pâques"
+            />
+          </div>
+          <div class="form-group">
+            <label>Type</label>
+            <select (change)="type.set($any($event.target).value)">
+              @for (t of typeOptions; track t) {
+                <option [value]="t" [selected]="t === type()">
+                  {{ typeEmojis[t] }} {{ typeLabels[t] }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Date de début</label>
+            <input
+              type="date"
+              [value]="dateDebut()"
+              (input)="dateDebut.set($any($event.target).value)"
+            />
+          </div>
+          <div class="form-group">
+            <label>Date de fin</label>
+            <input
+              type="date"
+              [value]="dateFin()"
+              (input)="dateFin.set($any($event.target).value)"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group form-check">
+            <label>
+              <input
+                type="checkbox"
+                [checked]="recurrenceAnnuelle()"
+                (change)="recurrenceAnnuelle.set($any($event.target).checked)"
+              />
+              Fête fixe (reconduire chaque année)
+            </label>
+          </div>
+          <div class="form-group form-check">
+            <label>
+              <input
+                type="checkbox"
+                [checked]="excluPresences()"
+                (change)="excluPresences.set($any($event.target).checked)"
+              />
+              Exclure des présences et de la météo de l'école
+            </label>
+          </div>
+          <div class="form-group form-check">
+            <label>
+              <input
+                type="checkbox"
+                [checked]="visibleAgenda()"
+                (change)="visibleAgenda.set($any($event.target).checked)"
+              />
+              Afficher sur l'agenda (parents)
+            </label>
+          </div>
+        </div>
+
+        <div class="periode-form-actions">
+          <button class="btn-secondary" type="button" (click)="showForm.set(false)">
+            Annuler
+          </button>
+          <button
+            class="btn-primary"
+            type="button"
+            [disabled]="loading()"
+            (click)="savePeriode()"
+          >
+            {{ editingId() ? 'Enregistrer' : 'Créer' }}
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (loading() && periodes().length === 0) {
+      <p class="periode-loading">Chargement du calendrier scolaire…</p>
+    } @else if (periodesTriees().length === 0) {
+      <p class="periode-empty">
+        Aucune période de congé ou de vacances déclarée pour {{ anneeScolaireCode() }}.
+      </p>
+    } @else {
+      <ul class="periode-list">
+        @for (periode of periodesTriees(); track periode._id) {
+          <li class="periode-card">
+            <span class="periode-card__emoji" aria-hidden="true">{{
+              typeEmojis[periode.type]
+            }}</span>
+            <div class="periode-card__body">
+              <strong>{{ periode.libelle }}</strong>
+              <span class="periode-card__plage">{{ formatPlage(periode) }}</span>
+              <span class="periode-card__tags">
+                <span class="periode-tag">{{ typeLabels[periode.type] }}</span>
+                @if (periode.recurrenceAnnuelle) {
+                  <span class="periode-tag periode-tag--recurrent">Récurrent</span>
+                }
+                @if (!periode.visibleAgenda) {
+                  <span class="periode-tag periode-tag--hidden">Masqué agenda</span>
+                }
+              </span>
+            </div>
+            @if (peutGerer()) {
+              <div class="periode-card__actions">
+                <button type="button" class="btn-icon" (click)="startEdit(periode)">
+                  Modifier
+                </button>
+                <button
+                  type="button"
+                  class="btn-icon btn-icon--danger"
+                  (click)="removePeriode(periode._id, periode.libelle)"
+                >
+                  Supprimer
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</div>

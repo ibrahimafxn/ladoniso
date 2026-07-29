@@ -3,7 +3,6 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { DashboardApiService, VueEnsemble } from '../../core/services/dashboard-api.service';
-import { InscriptionsApiService } from '../../core/services/inscriptions-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { PresencesApiService } from '../../core/services/presences-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -14,8 +13,7 @@ import {
   AnneesScolairesResponse,
   SchoolsApiService,
 } from '../../core/services/schools-api.service';
-import { ConfirmService } from '../../core/services/confirm.service';
-import { ToastService } from '../../core/services/toast.service';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { MeteoEcoleComponent } from '../meteo-ecole/meteo-ecole.component';
 
 @Component({
@@ -27,12 +25,10 @@ import { MeteoEcoleComponent } from '../meteo-ecole/meteo-ecole.component';
 })
 export class DashboardComponent implements OnInit {
   private dashboardApi = inject(DashboardApiService);
-  private inscriptionsApi = inject(InscriptionsApiService);
   private presencesApi = inject(PresencesApiService);
   private elevesApi = inject(ElevesApiService);
   private schoolsApi = inject(SchoolsApiService);
-  private confirm = inject(ConfirmService);
-  private toast = inject(ToastService);
+  private anneeActive = inject(AnneeScolaireActiveService);
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
 
@@ -41,7 +37,6 @@ export class DashboardComponent implements OnInit {
   readonly anneesScolaires = signal<AnneeScolaireConfig[]>([]);
   readonly anneeScolaireActive = signal(this.periode());
   readonly schoolYearsLoading = signal(false);
-  readonly schoolYearsSaving = signal(false);
   readonly schoolYearError = signal<string | null>(null);
   readonly canManageSchoolYear = computed(
     () => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'),
@@ -50,7 +45,6 @@ export class DashboardComponent implements OnInit {
     () =>
       this.anneesScolaires().find((annee) => annee.code === this.anneeScolaireActive()) ?? null,
   );
-  readonly nextSchoolYear = computed(() => this.shiftSchoolYear(this.anneeScolaireActive(), 1));
   readonly activeSchoolYearStatus = computed(() => {
     const statut = this.activeSchoolYearConfig()?.statut;
     if (statut === 'cloturee') return 'Clôturée';
@@ -58,15 +52,6 @@ export class DashboardComponent implements OnInit {
     if (statut === 'preparation') return 'En préparation';
     return 'Active';
   });
-  readonly canCloseActiveSchoolYear = computed(
-    () =>
-      this.canManageSchoolYear() &&
-      !this.schoolYearsSaving() &&
-      !this.schoolYearsLoading() &&
-      !!this.activeSchoolYearConfig() &&
-      this.activeSchoolYearConfig()?.statut !== 'cloturee' &&
-      this.activeSchoolYearConfig()?.statut !== 'archivee',
-  );
 
   readonly today = new Date().toLocaleDateString('fr-FR', {
     weekday: 'long',
@@ -184,7 +169,10 @@ export class DashboardComponent implements OnInit {
     if (this.canManageSchoolYear()) {
       this.loadSchoolYears();
     } else {
-      this.loadVueEnsemble();
+      this.anneeActive.resolve().subscribe((code) => {
+        this.periode.set(code);
+        this.loadVueEnsemble();
+      });
     }
     this.loadAlertes();
   }
@@ -205,51 +193,6 @@ export class DashboardComponent implements OnInit {
         error: () => {
           this.schoolYearError.set("Impossible de charger la configuration de l'année scolaire.");
           this.loadVueEnsemble();
-        },
-      });
-  }
-
-  /**
-   * Clôture l'année scolaire courante via le protocole complet du backend :
-   * archivage des classes, désaffectation des élèves puis bascule de la
-   * configuration (statuts + année active suivante) — en une seule action
-   * atomique côté serveur, au lieu d'un simple changement de statuts local.
-   */
-  async cloturerAnneeCourante(): Promise<void> {
-    if (!this.canCloseActiveSchoolYear()) return;
-    const current = this.anneeScolaireActive();
-    const next = this.nextSchoolYear();
-    const ok = await this.confirm.confirm({
-      title: `Clôturer ${current}`,
-      message:
-        `Cette action archive les classes de ${current}, désaffecte les élèves ` +
-        `(en attente de réinscription), verrouille l'année et active ${next}. ` +
-        `Confirmer la clôture ?`,
-      confirmLabel: 'Clôturer l’année',
-      type: 'danger',
-    });
-    if (!ok) return;
-
-    this.schoolYearsSaving.set(true);
-    this.schoolYearError.set(null);
-    this.inscriptionsApi
-      .cloturerAnnee(current)
-      .pipe(finalize(() => this.schoolYearsSaving.set(false)))
-      .subscribe({
-        next: (rapport) => {
-          this.applySchoolYearsConfig(rapport);
-          this.periode.set(rapport.anneeScolaireActive);
-          this.toast.success(
-            `Année ${rapport.anneeCloturee} clôturée : ${rapport.sectionsArchivees} classe(s) archivée(s), ` +
-              `${rapport.elevesDesaffectes} élève(s) désaffecté(s). ${rapport.anneeActivee} est active.`,
-          );
-          this.loadVueEnsemble();
-        },
-        error: (err) => {
-          const msg = err?.error?.message ?? "Impossible de clôturer l'année scolaire.";
-          const message = Array.isArray(msg) ? msg.join(' • ') : msg;
-          this.schoolYearError.set(message);
-          this.toast.error(message);
         },
       });
   }
@@ -287,11 +230,5 @@ export class DashboardComponent implements OnInit {
   private applySchoolYearsConfig(config: AnneesScolairesResponse): void {
     this.anneeScolaireActive.set(config.anneeScolaireActive || this.periode());
     this.anneesScolaires.set(config.anneesScolaires ?? []);
-  }
-
-  private shiftSchoolYear(code: string, delta: number): string {
-    const [start, end] = code.split('-').map(Number);
-    if (!Number.isFinite(start) || !Number.isFinite(end)) return code;
-    return `${start + delta}-${end + delta}`;
   }
 }

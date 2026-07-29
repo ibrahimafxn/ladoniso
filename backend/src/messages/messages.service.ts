@@ -302,14 +302,18 @@ export class MessagesService {
   }
 
   async countUnread(ecoleId: string, userId: string) {
-    const count = await this.messageModel
-      .countDocuments({
-        ecoleId: new Types.ObjectId(ecoleId),
-        destinataireId: new Types.ObjectId(userId),
-        lu: false,
-      })
-      .exec();
-    return { nonLus: count };
+    const baseFilter = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      destinataireId: new Types.ObjectId(userId),
+      lu: false,
+    };
+    const [count, countVocaux] = await Promise.all([
+      this.messageModel.countDocuments(baseFilter).exec(),
+      this.messageModel
+        .countDocuments({ ...baseFilter, type: TypeMessage.VOCAL })
+        .exec(),
+    ]);
+    return { nonLus: count, nonLusVocaux: countVocaux };
   }
 
   private async resolveUsers(ids: (string | undefined)[]) {

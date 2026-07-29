@@ -108,7 +108,9 @@
                           newDestinataires().includes(u._id) ? '✓' : '+'
                         }}</span>
                         <span class="recipient-main">
-                          <span class="parent-name">{{ u.prenom }} {{ u.nom }}</span>
+                          @if (u.prenom || u.nom) {
+                            <span class="parent-name">{{ u.prenom }} {{ u.nom }}</span>
+                          }
                           @if (u.reason) {
                             <span class="parent-reason">{{ u.reason }}</span>
                           }
@@ -133,10 +135,11 @@
                 <button
                   type="button"
                   class="bulk-recipient-actions__btn"
+                  [class.bulk-recipient-actions__btn--active]="allFilteredSelected()"
                   (click)="selectFilteredUsers()"
                   [disabled]="allFilteredSelected()"
                 >
-                  Tout sélectionner ({{ filteredUsers().length }})
+                  Tout sélectionner ({{ filteredUsers().length }} contacts)
                 </button>
                 @if (newDestinataires().length > 0) {
                   <button
@@ -184,9 +187,7 @@
         @if (selectedUsers().length > 0) {
           <p style="font-size: 0.85rem; color: var(--color-secondary); margin-top: 0.35rem">
             {{ selectedUsers().length }} destinataire(s) choisi(s) :
-            <strong
-              >{{ selectedUsers().map(u => (u.prenom || '') + ' ' + (u.nom || '')).join(', ') }}</strong
-            >
+            <strong>{{ selectedUsers().map(destinataireLabel).join(', ') }}</strong>
           </p>
         }
 
@@ -320,12 +321,17 @@
           />
         </div>
         <span class="result-count"
-          >{{ filteredInbox().length }} {{ ts.t('messages.messageCount') }}</span
+          >{{ inboxPageTotal() }} {{ ts.t('messages.messageCount') }}</span
         >
       </div>
       <div class="message-list">
         @for (msg of pagedInbox(); track msg._id) {
-          <div class="message-item" [class.unread]="!msg.lu">
+          <div
+            [id]="'msg-' + msg._id"
+            class="message-item"
+            [class.unread]="!msg.lu"
+            [class.message-item--highlighted]="msg._id === openedMessageId()"
+          >
             <div class="message-meta">
               <span class="message-from">
                 {{ ts.t('messages.de') }}
@@ -358,7 +364,18 @@
                 </div>
               </div>
             }
-            <div class="message-body">{{ msg.corps }}</div>
+            @if (!isVoiceMessage(msg)) {
+              @if (isExpanded(msg._id)) {
+                <div class="message-body">{{ msg.corps }}</div>
+              }
+              <button class="btn-sm message-read-toggle" (click)="toggleExpand(msg._id)">
+                {{
+                  isExpanded(msg._id)
+                    ? ts.t('messages.masquerLeMessage')
+                    : ts.t('messages.lireLeMessage')
+                }}
+              </button>
+            }
             <div class="message-actions">
               @if (!msg.lu) {
                 <button class="btn-sm" dnActionButton="validate" (click)="markRead(msg._id)">
@@ -383,10 +400,10 @@
         }
       </div>
       <app-pagination
-        [total]="filteredInbox().length"
+        [total]="inboxPageTotal()"
         [page]="inboxPage()"
         [pageSize]="PAGE_SIZE"
-        (pageChange)="inboxPage.set($event)"
+        (pageChange)="onInboxPageChange($event)"
       />
     }
 
@@ -401,7 +418,7 @@
           />
         </div>
         <span class="result-count"
-          >{{ filteredSent().length }} {{ ts.t('messages.messageCount') }}</span
+          >{{ sentPageTotal() }} {{ ts.t('messages.messageCount') }}</span
         >
       </div>
       <div class="message-list">
@@ -450,10 +467,10 @@
         }
       </div>
       <app-pagination
-        [total]="filteredSent().length"
+        [total]="sentPageTotal()"
         [page]="sentPage()"
         [pageSize]="PAGE_SIZE"
-        (pageChange)="sentPage.set($event)"
+        (pageChange)="onSentPageChange($event)"
       />
     }
   </div>

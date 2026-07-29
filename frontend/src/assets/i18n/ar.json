@@ -410,7 +410,7 @@
     "annuler": "إلغاء",
     "sectionOptionnelle": "القسم (اختياري)",
     "touteEcole": "— المدرسة بأكملها —",
-    "photosMax": "الصور * (JPEG، PNG، WebP — بحد أقصى 10 ميغابايت لكل صورة)",
+    "photosMax": "صور أو فيديوهات * (JPEG، PNG، WebP، GIF — 10 ميغابايت كحد أقصى؛ MP4، WebM، MOV — 80 ميغابايت كحد أقصى)",
     "legendeOptionnelle": "صورة/صور — أضف وصفاً لكل منها (اختياري)",
     "retirer": "إزالة",
     "tousAlbums": "جميع الألبومات",
@@ -662,6 +662,11 @@
     "aucunResponsable": "لا يوجد ولي أمر مسجَّل.",
     "comptesParents": "حسابات الأولياء",
     "ajouterCompte": "إضافة حساب",
+    "choisirResponsable": "اختر ولي الأمر (الأب أو الأم)",
+    "aucunResponsablePourCompte": "لم يتم تسجيل أب أو أم. أضف أولاً وليًا شرعيًا أعلاه قبل إنشاء أو ربط حساب.",
+    "compteDejaLie": "الحساب مرتبط بالفعل",
+    "pourResponsable": "لـ",
+    "remplaceCompteExistant": "سيؤدي هذا إلى استبدال الحساب المرتبط حاليًا بهذا الولي.",
     "selectionnerParent": "اختر ولي أمر",
     "rechercherParent": "البحث بالاسم أو البريد الإلكتروني...",
     "aucunResultatParent": "لا توجد نتائج",
@@ -778,6 +783,7 @@
     "comptes": "حساب/حسابات",
     "sansNom": "بدون اسم",
     "depuisLe": "منذ",
+    "aucunEnfantLie": "لا يوجد تلميذ مرتبط",
     "mdpActuel": "كلمة مرور جديدة (8 أحرف على الأقل)",
     "confirmer": "تأكيد",
     "enregistrement": "جارٍ الحفظ...",
@@ -807,6 +813,10 @@
     "importerStandard": "استيراد المرجع القياسي",
     "importEnCours": "جارٍ الاستيراد…",
     "ajouterCompetence": "إضافة كفاءة",
+    "classeLabel": "الفصل",
+    "choisirClasse": "-- اختر فصلاً --",
+    "creerNouveauDomaine": "+ إنشاء مجال جديد",
+    "placeholderNouveauDomaine": "مثال: التربية الرقمية",
     "niveauLabel": "المستوى",
     "domaineOpt": "المجال (اختياري)",
     "choisir": "-- اختر --",
@@ -2322,7 +2332,15 @@
     "confirmSupprimer": "حذف نهائي للنقطة",
     "enMatiere": "في",
     "succesSupprimee": "تم حذف النقطة.",
-    "erreurSupprimer": "تعذر حذف النقطة."
+    "erreurSupprimer": "تعذر حذف النقطة.",
+    "trimestreClotureStatut": "الفصل الدراسي مغلق: لم يعد بالإمكان تعديل النقاط.",
+    "trimestreOuvertStatut": "الفصل الدراسي مفتوح: يمكن إدخال النقاط.",
+    "cloturerTrimestre": "إغلاق الفصل الدراسي",
+    "confirmCloture": "سيؤدي إغلاق هذا الفصل الدراسي إلى منع جميع المعلمين في المدرسة من إدخال النقاط أو تعديلها إلى حين إعادة الفتح. تأكيد؟",
+    "rouvrirTrimestre": "إعادة فتح الفصل الدراسي",
+    "trimestreCloture": "الفصل الدراسي مغلق: لم يعد بالإمكان تعديل النقاط.",
+    "trimestreRouvert": "تمت إعادة فتح الفصل الدراسي: يمكن إدخال النقاط من جديد.",
+    "erreurCloture": "تعذر تغيير حالة الفصل الدراسي."
   },
   "appreciationEditor": {
     "nonRenseignee": "— غير مُدخل —",
@@ -2543,7 +2561,8 @@
       "label": "الحضور",
       "aujourdhui": "اليوم",
       "presents": "حاضرون",
-      "absents": "غائبون"
+      "absents": "غائبون",
+      "ecoleFermee": "المدرسة مغلقة اليوم — لا حضور يُسجَّل"
     },
     "messagerie": {
       "label": "المراسلة",
@@ -2586,6 +2605,10 @@
       "orage": {
         "titre": "عاصف",
         "soustitre": "وضع حرج — يتطلب تدخلًا عاجلًا."
+      },
+      "ferme": {
+        "titre": "المدرسة مغلقة",
+        "soustitre": "عطلة أو يوم عطلة رسمية — لا دروس اليوم."
       }
     }
   },

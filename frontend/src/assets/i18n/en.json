@@ -410,7 +410,7 @@
     "annuler": "Cancel",
     "sectionOptionnelle": "Class (optional)",
     "touteEcole": "— Whole school —",
-    "photosMax": "Photos * (JPEG, PNG, WebP — max 10 MB each)",
+    "photosMax": "Photos or videos * (JPEG, PNG, WebP, GIF — max 10 MB; MP4, WebM, MOV — max 80 MB)",
     "legendeOptionnelle": "photo(s) — add a caption for each (optional)",
     "retirer": "Remove",
     "tousAlbums": "All albums",
@@ -662,6 +662,11 @@
     "aucunResponsable": "No legal guardian recorded.",
     "comptesParents": "Parent accounts",
     "ajouterCompte": "Add account",
+    "choisirResponsable": "Choose the guardian (father or mother)",
+    "aucunResponsablePourCompte": "No father or mother recorded. Add a legal guardian above first before creating or linking an account.",
+    "compteDejaLie": "Account already linked",
+    "pourResponsable": "for",
+    "remplaceCompteExistant": "This will replace the account currently linked to this guardian.",
     "selectionnerParent": "Select a parent",
     "rechercherParent": "Search by name or email...",
     "aucunResultatParent": "No results",
@@ -778,6 +783,7 @@
     "comptes": "account(s)",
     "sansNom": "No name",
     "depuisLe": "Since",
+    "aucunEnfantLie": "No linked student",
     "mdpActuel": "New password (min. 8 char.)",
     "confirmer": "Confirm",
     "enregistrement": "Saving...",
@@ -807,6 +813,10 @@
     "importerStandard": "Import standard curriculum",
     "importEnCours": "Importing…",
     "ajouterCompetence": "Add a skill",
+    "classeLabel": "Class",
+    "choisirClasse": "-- Choose a class --",
+    "creerNouveauDomaine": "+ Create a new domain",
+    "placeholderNouveauDomaine": "Ex: Digital education",
     "niveauLabel": "Level",
     "domaineOpt": "Domain (optional)",
     "choisir": "-- Choose --",
@@ -2322,7 +2332,15 @@
     "confirmSupprimer": "Permanently delete the mark",
     "enMatiere": "in",
     "succesSupprimee": "Mark deleted.",
-    "erreurSupprimer": "Unable to delete the mark."
+    "erreurSupprimer": "Unable to delete the mark.",
+    "trimestreClotureStatut": "Term closed: marks can no longer be changed.",
+    "trimestreOuvertStatut": "Term open: marks can be entered.",
+    "cloturerTrimestre": "Close the term",
+    "confirmCloture": "Closing this term will block entering and correcting marks for ALL teachers at the school, until it is reopened. Confirm?",
+    "rouvrirTrimestre": "Reopen the term",
+    "trimestreCloture": "Term closed: marks can no longer be changed.",
+    "trimestreRouvert": "Term reopened: marks can be entered again.",
+    "erreurCloture": "Unable to change the term status."
   },
   "appreciationEditor": {
     "nonRenseignee": "— Not provided —",
@@ -2543,7 +2561,8 @@
       "label": "Attendance",
       "aujourdhui": "today",
       "presents": "present",
-      "absents": "absent"
+      "absents": "absent",
+      "ecoleFermee": "School closed today — no attendance to record"
     },
     "messagerie": {
       "label": "Messages",
@@ -2586,6 +2605,10 @@
       "orage": {
         "titre": "Stormy",
         "soustitre": "Critical situation — urgent action required."
+      },
+      "ferme": {
+        "titre": "School closed",
+        "soustitre": "Holiday, break or public holiday — no classes today."
       }
     }
   },

@@ -6,6 +6,10 @@ import { randomInt } from 'crypto';
 import * as ExcelJS from 'exceljs';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
+import {
+  isStrongPassword,
+  STRONG_PASSWORD_MIN_LENGTH,
+} from '../common/validators/strong-password.validator';
 
 const COLONNES = [
   'Prénom',
@@ -150,8 +154,10 @@ export class EnseignantsImportService {
         emailsFichier.add(email);
       }
 
-      if (pwdSaisi && pwdSaisi.length < 8) {
-        erreurs.push('Mot de passe trop court (8 caractères min.)');
+      if (pwdSaisi && !isStrongPassword(pwdSaisi)) {
+        erreurs.push(
+          `Mot de passe trop faible (${STRONG_PASSWORD_MIN_LENGTH} caractères min., avec majuscule, minuscule et chiffre)`,
+        );
       }
 
       lignes.push({
@@ -219,16 +225,20 @@ export class EnseignantsImportService {
   }
 
   /**
-   * Génère un mot de passe initial lisible : 4 lettres + tiret + 4 chiffres
-   * (ex : "kfra-7392"). Suffisant comme accès temporaire — l'enseignant
-   * activera la MFA dès la première connexion (SEC-08).
+   * Génère un mot de passe initial lisible et conforme à la politique de
+   * complexité (majuscule + minuscules + chiffres, 10 caractères min.) :
+   * 1 majuscule + 3 lettres + tiret + 5 chiffres (ex : "Kfra-73920").
+   * Accès temporaire — l'enseignant activera la MFA dès la première
+   * connexion (SEC-08).
    */
   private genererMotDePasse(): string {
+    const majuscules = 'ABCDEFGHJKMNPQRSTUVWXYZ';
     const lettres = 'abcdefghjkmnpqrstuvwxyz';
+    const partMajuscule = majuscules[randomInt(majuscules.length)];
     let partLettres = '';
-    for (let i = 0; i < 4; i++)
+    for (let i = 0; i < 3; i++)
       partLettres += lettres[randomInt(lettres.length)];
-    const partChiffres = String(randomInt(1000, 10000));
-    return `${partLettres}-${partChiffres}`;
+    const partChiffres = String(randomInt(10000, 100000));
+    return `${partMajuscule}${partLettres}-${partChiffres}`;
   }
 }

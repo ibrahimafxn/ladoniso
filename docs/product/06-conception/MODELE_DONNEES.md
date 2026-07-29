@@ -422,6 +422,26 @@ Les informations complètes du dossier papier Ladonisô sont chiffrées AES-256-
 | locale            | string    | langue du parcours                        |
 | source            | string    | web, mobile                               |
 
+### 3.15 `calendrier_scolaire`
+
+Source de vérité des congés/vacances saisis par la directrice (cf. [ADR-013](adr/ADR-013-calendrier-scolaire-conges.md)). Consommée par les modules présences, météo de l'école et notifications ; projetée automatiquement vers `Evenement(type=CONGE)` pour l'affichage agenda existant.
+
+| Champ              | Type      | Notes                                                                |
+| ------------------ | --------- | --------------------------------------------------------------------- |
+| ecoleId             | ObjectId  | isolation tenant, indexé                                             |
+| anneeScolaireCode   | string    | lien souple vers `ecoles.anneesScolaires[].code`, ex. `2026-2027`     |
+| libelle             | string    | "Vacances de Pâques", "Fête de l'Indépendance"                       |
+| type                | enum      | `VACANCES`, `JOUR_FERIE`, `PONT`, `FERMETURE_EXCEPTIONNELLE`          |
+| dateDebut           | Date      | inclusive                                                             |
+| dateFin             | Date      | inclusive                                                             |
+| recurrenceAnnuelle  | boolean   | fêtes fixes → pré-remplissage reconductible l'année suivante          |
+| excluPresences      | boolean   | par défaut `true` : exclut la période des taux/alertes de présence   |
+| visibleAgenda       | boolean   | par défaut `true` : projette un `Evenement(type=CONGE)` associé      |
+| origine             | enum      | `SAISIE_DIRECTION`, `CALENDRIER_NATIONAL` (import officiel, R2.0+)   |
+| creePar             | ObjectId  | User (DIRECTEUR/ADMIN)                                               |
+
+Index : `{ecoleId: 1, dateDebut: 1, dateFin: 1}`. Écriture réservée aux rôles `DIRECTEUR`/`ADMIN`, cohérent avec le contrôle déjà appliqué à `TypeEvenement.CONGE` dans `AgendaController`.
+
 ## 4. Stratégie multi-tenant — patterns
 
 ### 4.1 Lecture

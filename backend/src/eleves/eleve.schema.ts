@@ -45,8 +45,15 @@ export class PersonneAutoriseeRetrait {
   photoMinioPath: string | null;
 }
 
-@Schema({ _id: false })
+@Schema({ _id: true })
 export class ResponsableLegalSubdoc {
+  // Identifiant stable de ce responsable, indépendant de sa position dans
+  // le tableau : `_id: false` obligeait à référencer un responsable par
+  // index, ce qui devenait invalide dès qu'un autre responsable était
+  // ajouté/supprimé entre le chargement de la fiche et l'action (front) ou
+  // par un autre utilisateur (concurrence). Auto-généré par Mongoose.
+  _id?: Types.ObjectId;
+
   @Prop({ required: true, enum: TypeResponsable })
   type: TypeResponsable;
 
@@ -70,6 +77,10 @@ export class ResponsableLegalSubdoc {
 
   @Prop({ default: false })
   autoriteParentale: boolean;
+
+  // Compte utilisateur lié à ce responsable (un seul par responsable).
+  @Prop({ type: Types.ObjectId, default: null })
+  userId: Types.ObjectId | null;
 }
 
 /**

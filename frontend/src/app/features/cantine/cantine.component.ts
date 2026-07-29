@@ -13,6 +13,7 @@ import {
   StatutCantineMenu,
 } from '../../core/services/cantine-api.service';
 import { currentSchoolYearForContext, schoolYearBounds } from '../../shared/utils/school-year';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { smartFilter } from '../../shared/utils/smart-filter';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
@@ -80,11 +81,14 @@ export class CantineComponent implements OnInit {
   private readonly api = inject(CantineApiService);
   private readonly auth = inject(AuthService);
   private readonly confirmSvc = inject(ConfirmService);
+  private readonly anneeActive = inject(AnneeScolaireActiveService);
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly today = new Date().toISOString().slice(0, 10);
-  readonly schoolYear = currentSchoolYearForContext(this.auth.currentUser());
-  readonly bounds = schoolYearBounds(this.schoolYear);
+  // Repli le temps de résoudre l'année active réelle de l'école (voir ngOnInit).
+  private readonly fallbackBounds = schoolYearBounds(
+    currentSchoolYearForContext(this.auth.currentUser()),
+  );
 
   readonly activeTab = signal<ViewTab>('list');
   readonly menus = signal<CantineMenu[]>([]);
@@ -98,7 +102,7 @@ export class CantineComponent implements OnInit {
   readonly filterStatut = signal<StatutCantineMenu | ''>('');
   readonly historySearch = signal('');
 
-  readonly dateDebut = signal(this.bounds.dateDebut);
+  readonly dateDebut = signal(this.fallbackBounds.dateDebut);
   readonly dateFin = signal(this.today);
   readonly editingId = signal<string | null>(null);
   readonly draft = signal<CantineDraft>(this.emptyDraft());
@@ -154,8 +158,21 @@ export class CantineComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    // `dateDebut` démarre sur le repli (voir déclaration) : on lance le
+    // chargement tout de suite plutôt que d'attendre la résolution de
+    // l'année active, et on corrige/recharge en arrière-plan si l'année
+    // réelle diverge du repli.
     this.loadMenus();
     this.loadHistory();
+
+    this.anneeActive.resolve().subscribe((code) => {
+      const dateDebut = schoolYearBounds(code).dateDebut;
+      if (dateDebut !== this.dateDebut()) {
+        this.dateDebut.set(dateDebut);
+        this.loadMenus();
+        this.loadHistory();
+      }
+    });
   }
 
   setTab(tab: ViewTab): void {
@@ -168,22 +185,32 @@ export class CantineComponent implements OnInit {
   loadMenus(): void {
     this.loadingMenus.set(true);
     this.error.set(null);
+    // Capturé à l'appel : deux requêtes peuvent être en vol en parallèle
+    // (repli, puis correction dès que l'année active réelle est connue).
+    // Si la réponse au repli arrive APRÈS celle de la correction, elle ne
+    // doit pas écraser une liste déjà à jour pour une autre plage.
+    const dateDebutDemandee = this.dateDebut();
     this.api
-      .list({ dateDebut: this.bounds.dateDebut, dateFin: this.dateFin() || this.today })
+      .list({ dateDebut: dateDebutDemandee, dateFin: this.dateFin() || this.today })
       .pipe(finalize(() => this.loadingMenus.set(false)))
       .subscribe({
-        next: (items) => this.menus.set(items),
+        next: (items) => {
+          if (this.dateDebut() === dateDebutDemandee) this.menus.set(items);
+        },
         error: () => this.error.set(this.ts.t('cantine.erreurChargement')),
       });
   }
 
   loadHistory(): void {
     this.loadingHistory.set(true);
+    const dateDebutDemandee = this.dateDebut();
     this.api
-      .history({ dateDebut: this.dateDebut(), dateFin: this.dateFin() || this.today, limit: 300 })
+      .history({ dateDebut: dateDebutDemandee, dateFin: this.dateFin() || this.today, limit: 300 })
       .pipe(finalize(() => this.loadingHistory.set(false)))
       .subscribe({
-        next: (items) => this.history.set(items),
+        next: (items) => {
+          if (this.dateDebut() === dateDebutDemandee) this.history.set(items);
+        },
         error: () => this.error.set(this.ts.t('cantine.erreurHistorique')),
       });
   }

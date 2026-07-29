@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Politique de confidentialité — Donisô</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --ci-orange:#FF8200; --ci-green:#009A44; --ci-white:#ffffff;
+    --ink:#1a1a1a; --muted:#5a5a5a; --paper:#fdfdfb; --line:#e4e0d8;
+    --tint-orange:#fff3e6; --tint-green:#e6f5ec;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#f2f1ec;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;line-height:1.65}
+  .sheet{max-width:860px;margin:0 auto;background:var(--paper);
+    box-shadow:0 0 0 1px var(--line),0 18px 40px -20px rgba(0,0,0,.35)}
+  .flag-bar{display:flex;height:9px}
+  .flag-bar span{flex:1}
+  .flag-bar .o{background:var(--ci-orange)}
+  .flag-bar .w{background:#ffffff}
+  .flag-bar .g{background:var(--ci-green)}
+  .masthead{display:flex;justify-content:space-between;align-items:flex-end;
+    padding:34px 44px 22px;border-bottom:3px solid var(--ci-orange)}
+  .brand{font-family:Georgia,'Times New Roman',serif;font-weight:700;
+    font-size:30px;letter-spacing:.3px;color:var(--ink)}
+  .brand .dot{color:var(--ci-orange)}
+  .brand small{display:block;font-family:-apple-system,sans-serif;
+    font-size:10.5px;letter-spacing:2.2px;color:var(--ci-green);
+    font-weight:700;text-transform:uppercase;margin-top:4px}
+  .meta{text-align:right;font-size:12px;color:var(--muted);line-height:1.7}
+  .meta b{color:var(--ink)}
+  .status-pill{display:inline-block;margin-top:6px;padding:3px 11px;border-radius:20px;
+    background:var(--tint-orange);color:#b35c00;font-weight:700;font-size:10.5px;
+    letter-spacing:.8px;text-transform:uppercase;border:1px solid #ffd39a}
+  .titleblock{padding:30px 44px 8px}
+  h1.doctitle{font-family:Georgia,'Times New Roman',serif;font-size:32px;
+    margin:0 0 8px;color:var(--ink)}
+  .subtitle{color:var(--muted);font-size:14.5px;max-width:640px}
+  .content{padding:6px 44px 10px}
+  h2{font-family:Georgia,'Times New Roman',serif;font-size:20px;margin:34px 0 12px;
+    color:var(--ink);display:flex;align-items:center;gap:12px}
+  h2 .num{background:var(--ci-green);color:#fff;font-size:13px;font-weight:700;
+    width:28px;height:28px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;flex:none;font-family:-apple-system,sans-serif}
+  h3{font-size:15.5px;color:var(--ink);margin:20px 0 8px}
+  p{margin:10px 0}
+  table{width:100%;border-collapse:collapse;margin:14px 0 20px;font-size:13.6px}
+  th{background:var(--ci-green);color:#fff;text-align:left;padding:9px 12px;
+    font-weight:600;font-size:12.5px;letter-spacing:.2px}
+  td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:nth-child(even) td{background:#f8f7f2}
+  .note{background:var(--tint-green);border-left:4px solid var(--ci-green);
+    padding:12px 16px;border-radius:0 6px 6px 0;margin:16px 0;font-size:13.8px}
+  .warn{background:var(--tint-orange);border-left:4px solid var(--ci-orange);
+    padding:12px 16px;border-radius:0 6px 6px 0;margin:16px 0;font-size:13.8px}
+  .promise{margin:28px 0;padding:20px 24px;background:#fbfaf6;
+    border:1px solid var(--line);border-left:4px solid var(--ci-orange);
+    font-style:italic;color:#3a3a3a;border-radius:0 8px 8px 0}
+  ul{padding-left:22px;margin:10px 0}
+  li{margin:5px 0}
+  .rights-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  .right-card{border:1px solid var(--line);border-radius:8px;padding:14px 16px;background:#fff}
+  .right-card .ico{font-size:20px}
+  .right-card h4{margin:6px 0 4px;font-size:14px}
+  .right-card p{margin:0;font-size:13px;color:var(--muted)}
+  .contact-table td:first-child{font-weight:600;width:34%}
+  .footer{margin-top:40px;padding:26px 44px 34px;border-top:3px solid var(--ci-green);
+    display:flex;justify-content:space-between;align-items:center;
+    background:#fafaf7;font-size:11.5px;color:var(--muted)}
+  .footer .flag-mini{display:flex;width:34px;height:12px;border-radius:2px;overflow:hidden;
+    box-shadow:0 0 0 1px #ddd}
+  .footer .flag-mini span{flex:1}
+  .badge-draft{position:fixed;top:120px;right:-52px;background:var(--ci-orange);color:#fff;
+    padding:6px 60px;transform:rotate(45deg);font-size:11px;font-weight:700;
+    letter-spacing:1.5px;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:5}
+  @media print{
+    body{background:#fff}
+    .sheet{box-shadow:none;max-width:none}
+    .badge-draft{display:none}
+    h2{break-after:avoid}
+    table{break-inside:avoid}
+    .right-card{break-inside:avoid}
+  }
+  @media (max-width:640px){
+    .masthead{flex-direction:column;align-items:flex-start;gap:10px}
+    .meta{text-align:left}
+    .rights-grid{grid-template-columns:1fr}
+    .titleblock,.content,.masthead{padding-left:22px;padding-right:22px}
+  }
+</style>
+</head>
+<body>
+<div class="badge-draft">DRAFT</div>
+<div class="sheet">
+  <div class="flag-bar"><span class="o"></span><span class="w"></span><span class="g"></span></div>
+
+  <div class="masthead">
+    <div class="brand">Donis<span class="dot">ô</span>
+      <small>Espace numérique de travail scolaire</small>
+    </div>
+    <div class="meta">
+      <div><b>Éditeur :</b> Coulibaly Ibrahima (Micro-entreprise)</div>
+      <div><b>Version :</b> 1.0</div>
+      <div><b>Réf. :</b> CHARTE-DONNEES-001</div>
+      <div class="status-pill">Document soumis à validation DPO</div>
+    </div>
+  </div>
+
+  <div class="titleblock">
+    <h1 class="doctitle">Politique de confidentialité</h1>
+    <p class="subtitle">Charte de protection des données personnelles applicable au service Donisô — rédigée en langage accessible à l'attention des parents, enseignants, directions d'école et autorités éducatives, conformément à la loi ivoirienne n°2013-450 du 19 juin 2013 relative à la protection des données à caractère personnel et au RGPD comme cadre de référence.</p>
+  </div>
+
+  <div class="content">
+
+    <div class="promise">
+      « Nous comprenons que vous nous confiez les données les plus précieuses : celles de vos enfants. Nous nous engageons à les traiter avec respect, sécurité et transparence, comme si elles étaient celles de nos propres enfants. »
+    </div>
+
+    <h2><span class="num">1</span> Qui sommes-nous ?</h2>
+    <table>
+      <tr><td style="font-weight:600;width:38%">Responsable de traitement</td><td>Coulibaly Ibrahima — éditeur de la solution Donisô, en partenariat avec le Ministère de l'Éducation Nationale et de l'Alphabétisation (MENA) pour le déploiement pilote</td></tr>
+      <tr><td style="font-weight:600">Délégué à la Protection des Données (DPO)</td><td>ibrahima.fxn@gmail.com</td></tr>
+      <tr><td style="font-weight:600">Récépissé / Autorisation ARTCI</td><td><em>n° à compléter dès délivrance</em></td></tr>
+      <tr><td style="font-weight:600">Hébergement</td><td>100 % en Côte d'Ivoire — souveraineté nationale des données, aucun transfert hors zone CEDEAO</td></tr>
+    </table>
+
+    <h2><span class="num">2</span> Quelles données traitons-nous ?</h2>
+    <p>Nous traitons uniquement les données strictement nécessaires au fonctionnement de Donisô, selon un principe de minimisation :</p>
+    <table>
+      <tr><th>Catégorie</th><th>Détail</th><th>Particularité</th></tr>
+      <tr><td>Identité</td><td>Nom, prénom, date de naissance, sexe, matricule national élève, photo de profil (optionnelle)</td><td>—</td></tr>
+      <tr><td>Contact</td><td>Email, téléphone, adresse (parents/responsables)</td><td>—</td></tr>
+      <tr><td>Scolarité</td><td>École, classe, année scolaire, présences, notes, compétences, bulletins, évènements</td><td>—</td></tr>
+      <tr><td>Photos &amp; journal de vie</td><td>Photos d'activités scolaires</td><td>Consentement explicite du responsable légal requis</td></tr>
+      <tr><td>Santé (PAI)</td><td>Allergies, traitements, conduites à tenir en cas d'urgence</td><td>Consentement renforcé (art. 9 RGPD) — accès strictement limité</td></tr>
+      <tr><td>Connexion</td><td>Identifiants, mot de passe chiffré, horodatage des connexions</td><td>Finalité sécurité uniquement</td></tr>
+    </table>
+
+    <h2><span class="num">3</span> Pourquoi ces données, et pour combien de temps ?</h2>
+    <table>
+      <tr><th>Donnée</th><th>Finalité</th><th>Durée de conservation</th></tr>
+      <tr><td>Identité élève</td><td>Identifier l'élève au sein de l'établissement</td><td>Durée de scolarité, archivage 5 ans, puis suppression ou anonymisation</td></tr>
+      <tr><td>Contact parent</td><td>Communication en cas d'absence ou d'urgence</td><td>Durée de scolarité, archivage 5 ans, puis suppression ou anonymisation</td></tr>
+      <tr><td>Présences</td><td>Suivi scolaire et remontée ministérielle</td><td>Durée de scolarité, archivage 5 ans, puis suppression ou anonymisation</td></tr>
+      <tr><td>Notes / compétences</td><td>Évaluation pédagogique</td><td>Durée de scolarité, archivage 5 ans, puis suppression ou anonymisation</td></tr>
+      <tr><td>Photos</td><td>Documenter la vie de classe</td><td>Durée de scolarité, archivage 5 ans, puis suppression sauf opposition ou retrait du consentement</td></tr>
+      <tr><td>Santé (PAI)</td><td>Sécurité et bien-être de l'enfant</td><td>Durée de scolarité, archivage 5 ans, puis suppression ou anonymisation</td></tr>
+      <tr><td>Connexion (logs)</td><td>Sécurité du service</td><td>12 mois</td></tr>
+    </table>
+
+    <h2><span class="num">4</span> Qui voit quoi ?</h2>
+    <p>Donisô applique un <b>cloisonnement strict</b> des données, vérifié par une matrice de tests automatisés inter-établissements :</p>
+    <table>
+      <tr><th>Rôle</th><th>Périmètre visible</th></tr>
+      <tr><td>Parent</td><td>Uniquement les données de ses propres enfants</td></tr>
+      <tr><td>Enseignant</td><td>Uniquement ses classes</td></tr>
+      <tr><td>Directeur</td><td>Uniquement son école</td></tr>
+      <tr><td>IEPP</td><td>Uniquement sa circonscription</td></tr>
+      <tr><td>DREN</td><td>Uniquement sa région</td></tr>
+      <tr><td>Ministère</td><td>Données nationales, majoritairement agrégées</td></tr>
+    </table>
+    <div class="note"><b>Jamais</b> une école ne peut voir les données d'une autre école. <b>Jamais</b> un parent ne peut voir les données d'un autre enfant.</div>
+
+    <h2><span class="num">5</span> Vos droits</h2>
+    <div class="rights-grid">
+      <div class="right-card"><div class="ico">🔍</div><h4>Droit d'accès</h4><p>Consultez toutes les données vous concernant depuis l'espace « Mes données ».</p></div>
+      <div class="right-card"><div class="ico">✏️</div><h4>Droit de rectification</h4><p>Modifiez les informations inexactes via l'application ou la direction d'école.</p></div>
+      <div class="right-card"><div class="ico">🗑️</div><h4>Droit à l'effacement</h4><p>Demande de suppression sous 1 mois max, sauf données devant être archivées 5 ans avant suppression ou anonymisation.</p></div>
+      <div class="right-card"><div class="ico">📦</div><h4>Droit à la portabilité</h4><p>Téléchargez vos données au format JSON / CSV depuis l'espace « Mes données ».</p></div>
+      <div class="right-card"><div class="ico">⛔</div><h4>Droit d'opposition</h4><p>Opt-out des notifications à tout moment ; révocation du consentement image possible à tout instant.</p></div>
+      <div class="right-card"><div class="ico">🤖</div><h4>Pas de décision automatisée</h4><p>Aucune décision sur un enfant n'est prise par un algorithme sans intervention humaine.</p></div>
+    </div>
+    <table class="contact-table">
+      <tr><td>Exercice des droits</td><td>Espace « Mes données » (auto-service) ou <b>ibrahima.fxn@gmail.com</b> — réponse sous 1 mois maximum</td></tr>
+      <tr><td>Recours</td><td>Autorité de Régulation des Télécommunications/TIC de Côte d'Ivoire (<b>ARTCI</b>) — https://www.artci.ci</td></tr>
+    </table>
+
+    <h2><span class="num">6</span> Protection particulière des mineurs</h2>
+    <ul>
+      <li>Consentement du responsable légal obligatoire pour les comptes de mineurs de moins de 13 ans.</li>
+      <li>Les mineurs de plus de 13 ans peuvent disposer d'un compte propre, avec information du responsable légal.</li>
+      <li>Aucun profilage commercial ni publicité ciblée envers les mineurs.</li>
+      <li>Information adaptée à l'âge pour les élèves de plus de 13 ans.</li>
+      <li>Mesures de sécurité renforcées sur l'ensemble de leurs données.</li>
+    </ul>
+
+    <h2><span class="num">7</span> Photos et droit à l'image</h2>
+    <p>Traitées avec un soin particulier : consentement explicite préalable, choix du périmètre de diffusion (aucune diffusion / classe uniquement / école entière), révocation possible à tout moment, suppression automatique au départ de l'enfant, aucune indexation par moteurs de recherche, aucun usage publicitaire ou commercial.</p>
+
+    <h2><span class="num">8</span> Données de santé (PAI)</h2>
+    <p>Consentement écrit explicite du responsable légal ; accès strict (médecin scolaire, direction, enseignant principal, ATSEM si nécessaire) ; chiffrement renforcé au repos ; audit log systématique de chaque consultation ; retrait possible à tout moment.</p>
+
+    <h2><span class="num">9</span> Souveraineté et sécurité</h2>
+    <p>Toutes les données sont hébergées en <b>Côte d'Ivoire</b> et ne quittent jamais le territoire national. Mesures de sécurité : chiffrement AES-256 des données sensibles, authentification renforcée (MFA), audits annuels par tiers indépendant, sauvegardes chiffrées quotidiennes, journalisation exhaustive des accès.</p>
+    <div class="warn">En cas de violation de données : notification à l'<b>ARTCI sous 72 heures</b>, information sans délai des personnes concernées, mise en œuvre immédiate des mesures correctives.</div>
+
+    <h2><span class="num">10</span> Cookies et traceurs</h2>
+    <table>
+      <tr><th>Type</th><th>Finalité</th><th>Consentement</th></tr>
+      <tr><td>Connexion</td><td>Maintien de session</td><td>Non requis</td></tr>
+      <tr><td>Sécurité</td><td>Protection contre les attaques</td><td>Non requis</td></tr>
+      <tr><td>Préférences</td><td>Langue, thème</td><td>Non requis</td></tr>
+      <tr><td>Analytics anonymisé</td><td>Amélioration produit</td><td><b>Oui</b> (opt-in)</td></tr>
+    </table>
+    <p>Aucun cookie publicitaire ni traceur tiers commercial.</p>
+
+    <h2><span class="num">11</span> Contact</h2>
+    <table class="contact-table">
+      <tr><td>Question générale</td><td>ibrahima.fxn@gmail.com</td></tr>
+      <tr><td>Données personnelles</td><td>ibrahima.fxn@gmail.com</td></tr>
+      <tr><td>Signalement sécurité</td><td>ibrahima.fxn@gmail.com — objet : « Signalement sécurité Donisô »</td></tr>
+      <tr><td>Direction d'école</td><td>Contact affiché dans l'application</td></tr>
+      <tr><td>ARTCI</td><td>https://www.artci.ci</td></tr>
+    </table>
+
+  </div>
+
+  <div class="footer">
+    <div>Donisô — Politique de confidentialité v1.0 · Document soumis à validation avant publication officielle</div>
+    <div class="flag-mini"><span style="background:#FF8200"></span><span style="background:#fff"></span><span style="background:#009A44"></span></div>
+  </div>
+</div>
+</body>
+</html>

@@ -101,8 +101,12 @@ export class BulletinTrimestreComponent implements OnInit {
 
   visibleSections = computed(() => {
     const all = this.sections();
+    // Le filtre « sections de l'enseignant » ne concerne QUE ENSEIGNANT/ATSEM.
+    // Il ne doit jamais s'appliquer à PARENT : un parent n'est jamais titulaire
+    // d'une section, donc appliquer ce filtre avant celui du parent viderait
+    // systématiquement la liste, quelle que soit la classe réelle de l'enfant.
     const scoped =
-      this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
+      this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN') || this.isParent()
         ? all
         : all.filter((s) => s.enseignantId === this.auth.currentUser()?.userId);
     const sectionIdsAutorises = new Set(

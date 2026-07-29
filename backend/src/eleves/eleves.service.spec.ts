@@ -126,6 +126,54 @@ describe('ElevesService', () => {
       // résultat vide (mock par défaut retourne [])
       expect(Array.isArray(result)).toBe(true);
     });
+
+    it('filtre par sectionId pour ENSEIGNANT ayant des sections assignées', async () => {
+      const sectionId = new Types.ObjectId().toString();
+      mockSectionAccess.getSectionIdsForUser.mockResolvedValue([sectionId]);
+      mockEleveModel.find.mockReturnValue({ lean: () => ({ exec: () => [] }) });
+      await service.findAll(
+        { userId: mockUserId, roles: [Role.ENSEIGNANT] },
+        mockEcoleId,
+      );
+      expect(mockEleveModel.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sectionId: { $in: [expect.any(Types.ObjectId)] },
+        }),
+      );
+    });
+
+    it('retourne une fiche allégée pour le personnel de terrain (ENSEIGNANT)', async () => {
+      const eleveComplet = {
+        ...mockEleve,
+        contactsUrgence: ['secret'],
+        vulnerabilite: { amenagementRequis: true, situationHandicap: false },
+      };
+      mockEleveModel.find.mockReturnValue({
+        lean: () => ({ exec: () => [eleveComplet] }),
+      });
+      const result = await service.findAll(
+        { userId: mockUserId, roles: [Role.ENSEIGNANT] },
+        mockEcoleId,
+      );
+      expect(result[0]).not.toHaveProperty('contactsUrgence');
+      expect(result[0]).not.toHaveProperty('vulnerabilite');
+      expect(result[0].amenagementRequis).toBe(true);
+    });
+
+    it('ne réduit pas la fiche pour DIRECTEUR même avec vulnerabilite', async () => {
+      const eleveComplet = {
+        ...mockEleve,
+        vulnerabilite: { amenagementRequis: true },
+      };
+      mockEleveModel.find.mockReturnValue({
+        lean: () => ({ exec: () => [eleveComplet] }),
+      });
+      const result = await service.findAll(
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+        mockEcoleId,
+      );
+      expect(result[0].vulnerabilite).toEqual({ amenagementRequis: true });
+    });
   });
 
   // ── findOne ───────────────────────────────────────────────────────────────
@@ -268,6 +316,142 @@ describe('ElevesService', () => {
         }),
       ).rejects.toThrow(ForbiddenException);
     });
+
+    it('retire ecoleId/sectionId/parentIds/actif du patch pour un ENSEIGNANT', async () => {
+      mockEleveModel.findById.mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(mockEleve),
+      });
+      let patchRecu: Record<string, unknown> | undefined;
+      mockEleveModel.findByIdAndUpdate.mockImplementation((_id, patch) => {
+        patchRecu = patch as Record<string, unknown>;
+        return { lean: () => ({ exec: () => ({ ...mockEleve, ...patch }) }) };
+      });
+      await service.update(
+        mockEleveId,
+        {
+          prenom: 'Nouveau',
+          ecoleId: 'autre-ecole',
+          sectionId: 'autre-section',
+          parentIds: ['x'],
+          actif: false,
+        } as never,
+        mockEcoleId,
+        { userId: mockUserId, roles: [Role.ENSEIGNANT] },
+      );
+      expect(patchRecu).toEqual({ prenom: 'Nouveau' });
+    });
+
+    it('conserve ecoleId/sectionId/actif dans le patch pour un DIRECTEUR', async () => {
+      mockEleveModel.findById.mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(mockEleve),
+      });
+      let patchRecu: Record<string, unknown> | undefined;
+      mockEleveModel.findByIdAndUpdate.mockImplementation((_id, patch) => {
+        patchRecu = patch as Record<string, unknown>;
+        return { lean: () => ({ exec: () => ({ ...mockEleve, ...patch }) }) };
+      });
+      await service.update(
+        mockEleveId,
+        { actif: false } as never,
+        mockEcoleId,
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+      );
+      expect(patchRecu).toEqual({ actif: false });
+    });
+  });
+
+  // ── updateVulnerabilite ──────────────────────────────────────────────────
+
+  describe('updateVulnerabilite', () => {
+    it('met à jour les champs fournis avec un horodatage', async () => {
+      mockEleveModel.findById.mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(mockEleve),
+      });
+      const updateSpy = jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest
+          .fn()
+          .mockResolvedValue({ vulnerabilite: { amenagementRequis: true } }),
+      });
+      mockEleveModel.findByIdAndUpdate = updateSpy;
+      const result = await service.updateVulnerabilite(
+        mockEleveId,
+        { amenagementRequis: true, situationHandicap: undefined },
+        mockEcoleId,
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+      );
+      expect(updateSpy).toHaveBeenCalledWith(
+        mockEleveId,
+        {
+          $set: expect.objectContaining({
+            'vulnerabilite.amenagementRequis': true,
+            'vulnerabilite.miseAJour': expect.any(Date),
+          }),
+        },
+        { returnDocument: 'after' },
+      );
+      // Les clés `undefined` ne doivent pas être écrites.
+      const setArg = updateSpy.mock.calls[0][1].$set;
+      expect(setArg).not.toHaveProperty('vulnerabilite.situationHandicap');
+      expect(result.vulnerabilite.amenagementRequis).toBe(true);
+    });
+
+    it('lève NotFoundException si élève inexistant', async () => {
+      mockEleveModel.findById.mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(null),
+      });
+      await expect(
+        service.updateVulnerabilite(mockEleveId, {}, mockEcoleId, {
+          userId: mockUserId,
+          roles: [Role.DIRECTEUR],
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ── setCantine ────────────────────────────────────────────────────────────
+
+  describe('setCantine', () => {
+    it('inscrit un élève à la cantine', async () => {
+      mockEleveModel.findById.mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(mockEleve),
+      });
+      mockEleveModel.findByIdAndUpdate.mockReturnValue({
+        lean: () => ({ exec: () => ({ ...mockEleve, inscritCantine: true }) }),
+      });
+      const result = await service.setCantine(
+        mockEleveId,
+        true,
+        mockEcoleId,
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+      );
+      expect(result.inscritCantine).toBe(true);
+    });
+
+    it('lève NotFoundException si élève inexistant', async () => {
+      mockEleveModel.findById.mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(null),
+      });
+      await expect(
+        service.setCantine(mockEleveId, true, mockEcoleId, {
+          userId: mockUserId,
+          roles: [Role.DIRECTEUR],
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
   });
 
   // ── archive ───────────────────────────────────────────────────────────────
@@ -296,6 +480,235 @@ describe('ElevesService', () => {
       await expect(service.archive(mockEleveId, mockEcoleId)).rejects.toThrow(
         NotFoundException,
       );
+    });
+
+    it('lève ForbiddenException si l’élève appartient à une autre école', async () => {
+      const autreEcole = new Types.ObjectId().toString();
+      mockEleveModel.findById.mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest
+          .fn()
+          .mockResolvedValue({ ecoleId: { toString: () => autreEcole } }),
+      });
+      await expect(service.archive(mockEleveId, mockEcoleId)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+  });
+
+  // ── Personnes autorisées ─────────────────────────────────────────────────
+
+  describe('getPersonnesAutorisees', () => {
+    it('résout les URLs de photo des personnes autorisées', async () => {
+      mockEleveModel.findById.mockReturnValue({
+        lean: () => ({
+          exec: () => ({
+            ...mockEleve,
+            personnesAutorisees: [
+              { prenom: 'Awa', nom: 'Traoré', photoMinioPath: 'p1.jpg' },
+              { prenom: 'Sekou', nom: 'Camara', photoMinioPath: null },
+            ],
+          }),
+        }),
+      });
+      const result = await service.getPersonnesAutorisees(
+        mockEleveId,
+        mockEcoleId,
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+      );
+      expect(result[0].photoUrl).toBe('https://minio/signed-url');
+      expect(result[1].photoUrl).toBeNull();
+    });
+
+    it('lève NotFoundException si élève inexistant', async () => {
+      mockEleveModel.findById.mockReturnValue({ lean: () => ({ exec: () => null }) });
+      await expect(
+        service.getPersonnesAutorisees(mockEleveId, mockEcoleId, {
+          userId: mockUserId,
+          roles: [Role.DIRECTEUR],
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('addPersonneAutorisee', () => {
+    const dto = {
+      prenom: 'Awa',
+      nom: 'Traoré',
+      telephone: '70000000',
+      lienAvecEnfant: 'Tante',
+    };
+
+    it('ajoute une personne autorisée sans photo', async () => {
+      const doc = {
+        ...mockEleve,
+        personnesAutorisees: [] as unknown[],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      mockEleveModel.findById
+        .mockReturnValueOnce({ exec: () => doc })
+        .mockReturnValueOnce({ lean: () => ({ exec: () => doc }) });
+      const result = await service.addPersonneAutorisee(
+        mockEleveId,
+        dto,
+        undefined,
+        mockEcoleId,
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+      );
+      expect(doc.personnesAutorisees).toHaveLength(1);
+      expect(doc.personnesAutorisees[0]).toMatchObject({
+        prenom: 'Awa',
+        photoMinioPath: null,
+      });
+      expect(doc.save).toHaveBeenCalled();
+      expect(mockUploadService.uploadFile).not.toHaveBeenCalled();
+      expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('ajoute une personne autorisée avec photo', async () => {
+      const doc = {
+        ...mockEleve,
+        personnesAutorisees: [] as unknown[],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      mockEleveModel.findById
+        .mockReturnValueOnce({ exec: () => doc })
+        .mockReturnValueOnce({ lean: () => ({ exec: () => doc }) });
+      const file = {
+        buffer: Buffer.from('photo'),
+        mimetype: 'image/png',
+      } as Express.Multer.File;
+      await service.addPersonneAutorisee(mockEleveId, dto, file, mockEcoleId, {
+        userId: mockUserId,
+        roles: [Role.DIRECTEUR],
+      });
+      expect(mockUploadService.uploadFile).toHaveBeenCalledWith(
+        expect.stringContaining(`personnes-autorisees/${mockEleveId}/`),
+        file.buffer,
+        'image/png',
+      );
+      expect(doc.personnesAutorisees[0].photoMinioPath).toEqual(
+        expect.stringContaining('.png'),
+      );
+    });
+
+    it('lève NotFoundException si élève inexistant', async () => {
+      mockEleveModel.findById.mockReturnValue({ exec: () => null });
+      await expect(
+        service.addPersonneAutorisee(mockEleveId, dto, undefined, mockEcoleId, {
+          userId: mockUserId,
+          roles: [Role.DIRECTEUR],
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('removePersonneAutorisee', () => {
+    const personneId = new Types.ObjectId();
+
+    it('supprime la personne et sa photo', async () => {
+      const doc = {
+        ...mockEleve,
+        personnesAutorisees: [
+          { _id: personneId, photoMinioPath: 'p1.jpg' },
+          { _id: new Types.ObjectId(), photoMinioPath: null },
+        ],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      mockEleveModel.findById.mockReturnValue({ exec: () => doc });
+      const result = await service.removePersonneAutorisee(
+        mockEleveId,
+        personneId.toString(),
+        mockEcoleId,
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+      );
+      expect(mockUploadService.deletePhoto).toHaveBeenCalledWith('p1.jpg');
+      expect(doc.personnesAutorisees).toHaveLength(1);
+      expect(result).toEqual({ deleted: true });
+    });
+
+    it('lève NotFoundException si élève inexistant', async () => {
+      mockEleveModel.findById.mockReturnValue({ exec: () => null });
+      await expect(
+        service.removePersonneAutorisee(
+          mockEleveId,
+          personneId.toString(),
+          mockEcoleId,
+          { userId: mockUserId, roles: [Role.DIRECTEUR] },
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('uploadPhotoPersonne', () => {
+    const personneId = new Types.ObjectId();
+    const file = {
+      buffer: Buffer.from('photo'),
+      mimetype: 'image/jpeg',
+    } as Express.Multer.File;
+
+    it('met à jour la photo de la personne autorisée', async () => {
+      const doc = {
+        ...mockEleve,
+        personnesAutorisees: [{ _id: personneId, photoMinioPath: null }],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      mockEleveModel.findById.mockReturnValue({ exec: () => doc });
+      const result = await service.uploadPhotoPersonne(
+        mockEleveId,
+        personneId.toString(),
+        file,
+        mockEcoleId,
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+      );
+      expect(doc.save).toHaveBeenCalled();
+      expect(result.photoUrl).toBe('https://minio/signed-url');
+    });
+
+    it('continue même si la suppression de l’ancienne photo échoue', async () => {
+      mockUploadService.deletePhoto.mockRejectedValueOnce(new Error('minio down'));
+      const doc = {
+        ...mockEleve,
+        personnesAutorisees: [{ _id: personneId, photoMinioPath: 'old.jpg' }],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      mockEleveModel.findById.mockReturnValue({ exec: () => doc });
+      const result = await service.uploadPhotoPersonne(
+        mockEleveId,
+        personneId.toString(),
+        file,
+        mockEcoleId,
+        { userId: mockUserId, roles: [Role.DIRECTEUR] },
+      );
+      expect(result.photoUrl).toBe('https://minio/signed-url');
+    });
+
+    it('lève NotFoundException si la personne autorisée est introuvable', async () => {
+      const doc = { ...mockEleve, personnesAutorisees: [] };
+      mockEleveModel.findById.mockReturnValue({ exec: () => doc });
+      await expect(
+        service.uploadPhotoPersonne(
+          mockEleveId,
+          personneId.toString(),
+          file,
+          mockEcoleId,
+          { userId: mockUserId, roles: [Role.DIRECTEUR] },
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('lève NotFoundException si élève inexistant', async () => {
+      mockEleveModel.findById.mockReturnValue({ exec: () => null });
+      await expect(
+        service.uploadPhotoPersonne(
+          mockEleveId,
+          personneId.toString(),
+          file,
+          mockEcoleId,
+          { userId: mockUserId, roles: [Role.DIRECTEUR] },
+        ),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 

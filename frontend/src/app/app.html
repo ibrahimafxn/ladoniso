@@ -1,4 +1,6 @@
-<app-impersonation-banner />
+@if (!immersiveView.active()) {
+  <app-impersonation-banner />
+}
 <div
   class="app-body"
   [ngClass]="roleUi.profile().shellClass"
@@ -48,7 +50,9 @@
 @defer (on idle) {
   <app-pwa-install-prompt />
   <app-toast />
-  <app-offline-banner />
+  @if (!immersiveView.active()) {
+    <app-offline-banner />
+  }
   <app-confirm-modal />
 }
 <app-global-loading />

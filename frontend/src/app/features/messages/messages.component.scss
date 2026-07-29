@@ -411,12 +411,22 @@
   min-height: 40px;
   padding: 0.5rem 0.8rem;
   border-radius: 8px;
-  border: 1.5px solid #99f6e4;
-  background: #ccfbf1;
-  color: #0f766e;
+  // Neutre par défaut : un fond teal plein donnait l'impression trompeuse
+  // que tous les contacts affichés étaient déjà sélectionnés, alors que ce
+  // bouton ne fait que proposer de les sélectionner. Le style plein n'est
+  // repris que via --active, une fois la sélection réellement complète.
+  border: 1.5px solid var(--mg-slate-200);
+  background: #fff;
+  color: var(--mg-slate-600);
   font-size: 0.82rem;
   font-weight: 900;
   cursor: pointer;
+
+  &--active {
+    border-color: #99f6e4;
+    background: #ccfbf1;
+    color: #0f766e;
+  }
 
   &:disabled {
     cursor: not-allowed;
@@ -576,6 +586,21 @@
     border-left-color: var(--mg-indigo);
     background: #fafafe;
   }
+  &.message-item--highlighted {
+    border-left-color: var(--mg-indigo);
+    box-shadow: 0 0 0 2px var(--mg-indigo), 0 4px 20px rgba(15, 23, 42, 0.12);
+    animation: message-item-flash 1.6s ease-out;
+  }
+}
+
+@keyframes message-item-flash {
+  0%,
+  35% {
+    background: #ede9fe;
+  }
+  100% {
+    background: #fff;
+  }
 }
 
 .message-meta {
@@ -718,6 +743,17 @@
     border-color: #fecaca;
     &:hover {
       background: #fecaca;
+    }
+  }
+  &.message-read-toggle {
+    background: #ede9fe;
+    color: var(--mg-indigo);
+    border-color: #ddd6fe;
+    margin-top: 0.3rem;
+    &:hover {
+      background: #ddd6fe;
+      border-color: var(--mg-indigo);
+      color: var(--mg-indigo);
     }
   }
 }

@@ -11,7 +11,10 @@ export type CounterDocument = HydratedDocument<Counter>;
  */
 @Schema({ collection: 'counters' })
 export class Counter {
-  @Prop({ required: true, unique: true })
+  // `_id` porte déjà un index unique implicite : ajouter `unique: true` ici
+  // fait échouer la construction d'index au démarrage (Mongoose refuse un
+  // second index unique sur `_id`) et polluait les logs à chaque test/boot.
+  @Prop({ required: true })
   _id: string;
 
   @Prop({ required: true, default: 0 })

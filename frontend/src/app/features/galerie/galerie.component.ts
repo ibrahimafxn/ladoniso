@@ -3,6 +3,7 @@ import {
   inject,
   signal,
   computed,
+  effect,
   OnInit,
   OnDestroy,
   HostListener,
@@ -20,6 +21,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { AppendToBodyDirective } from '../../shared/append-to-body/append-to-body.directive';
 
 interface FileItem {
   file: File;
@@ -107,7 +109,7 @@ const CYCLE_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-galerie',
   standalone: true,
-  imports: [CommonModule, ActionButtonDirective],
+  imports: [CommonModule, ActionButtonDirective, AppendToBodyDirective],
   templateUrl: './galerie.component.html',
   styleUrls: ['./galerie.component.scss'],
 })
@@ -158,10 +160,9 @@ export class GalerieComponent implements OnInit, OnDestroy {
     })).filter((s) => s.photos.length > 0);
   });
 
-  // Polaroid : favoris stockés en localStorage
-  favorites = signal<Set<string>>(
-    new Set(JSON.parse(localStorage.getItem('galerie-favorites') ?? '[]') as string[]),
-  );
+  // Polaroid : favoris persistés côté serveur (par utilisateur)
+  favorites = signal<Set<string>>(new Set());
+  favoritesSyncing = signal<Set<string>>(new Set());
 
   // Blog : album ouvert en détail
   selectedAlbum = signal<string | null>(null);
@@ -258,6 +259,14 @@ export class GalerieComponent implements OnInit, OnDestroy {
     return this.lightboxContext()[idx] ?? null;
   });
 
+  // La photo affichée en plein écran (ouverture, précédent, suivant) sort
+  // immédiatement du décompte "nouveautés" — pas besoin d'attendre la
+  // prochaine visite pour que le badge se mette à jour.
+  private readonly markLightboxPhotoViewed = effect(() => {
+    const photo = this.lightboxPhoto();
+    if (photo) this.markPhotoAsViewed(photo);
+  });
+
   // Polaroid : angle rotatoire déterministe par photo (évite le recalcul)
   polaroidAngle(photoId: string): number {
     let hash = 0;
@@ -270,12 +279,41 @@ export class GalerieComponent implements OnInit, OnDestroy {
   }
 
   toggleFavorite(photoId: string): void {
+    if (this.favoritesSyncing().has(photoId)) return;
+    const wasFavorite = this.favorites().has(photoId);
+
+    // Optimiste : on reflète le changement immédiatement…
     this.favorites.update((set) => {
       const next = new Set(set);
-      next.has(photoId) ? next.delete(photoId) : next.add(photoId);
-      localStorage.setItem('galerie-favorites', JSON.stringify([...next]));
+      wasFavorite ? next.delete(photoId) : next.add(photoId);
       return next;
     });
+    this.favoritesSyncing.update((set) => new Set(set).add(photoId));
+
+    const request = wasFavorite
+      ? this.galerieApi.removeFavori(photoId)
+      : this.galerieApi.addFavori(photoId);
+
+    request
+      .pipe(
+        finalize(() => {
+          this.favoritesSyncing.update((set) => {
+            const next = new Set(set);
+            next.delete(photoId);
+            return next;
+          });
+        }),
+      )
+      .subscribe({
+        error: () => {
+          // …et on revient en arrière si le serveur refuse.
+          this.favorites.update((set) => {
+            const next = new Set(set);
+            wasFavorite ? next.add(photoId) : next.delete(photoId);
+            return next;
+          });
+        },
+      });
   }
 
   readonly favoritePhotos = computed(() =>
@@ -424,6 +462,8 @@ export class GalerieComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     if (this.isParent()) this.viewMode.set('polaroid');
     this.loadData();
+    this.loadFavoris();
+    this.loadDerniereVisite();
   }
 
   ngOnDestroy(): void {
@@ -444,6 +484,118 @@ export class GalerieComponent implements OnInit, OnDestroy {
         next: (photos) => this.photos.set(photos),
         error: () => this.error.set('Impossible de charger la galerie.'),
       });
+  }
+
+  private loadFavoris(): void {
+    this.galerieApi.listFavoris().subscribe({
+      next: (ids) => this.favorites.set(new Set(ids)),
+      error: () => {
+        /* les favoris ne sont pas bloquants pour l'affichage de la galerie */
+      },
+    });
+  }
+
+  // ── Badge nouveauté ─────────────────────────────────────────────────────
+
+  private previousVisitAt = signal<Date | null>(null);
+  // Photos "nouvelles" déjà consultées pendant cette session : elles sortent
+  // immédiatement du décompte, sans attendre la prochaine visite.
+  private viewedNewPhotoIds = signal<Set<string>>(new Set());
+
+  private loadDerniereVisite(): void {
+    this.galerieApi.getDerniereVisite().subscribe({
+      next: ({ lastVisitAt }) => {
+        this.previousVisitAt.set(lastVisitAt ? new Date(lastVisitAt) : null);
+        // On marque la visite maintenant : au prochain chargement, ces photos
+        // ne seront plus comptées comme nouvelles.
+        this.galerieApi.marquerVisite().subscribe();
+      },
+      error: () => {
+        /* le badge de nouveauté n'est pas bloquant */
+      },
+    });
+  }
+
+  private markPhotoAsViewed(photo: GaleriePhoto): void {
+    if (!this.isNewPhoto(photo)) return;
+    this.viewedNewPhotoIds.update((set) => new Set(set).add(photo._id));
+  }
+
+  isNewPhoto(photo: GaleriePhoto): boolean {
+    const since = this.previousVisitAt();
+    if (!since) return false;
+    if (this.viewedNewPhotoIds().has(photo._id)) return false;
+    return new Date(photo.createdAt) > since;
+  }
+
+  readonly nouveautesCount = computed(() => {
+    const since = this.previousVisitAt();
+    if (!since) return 0;
+    const viewed = this.viewedNewPhotoIds();
+    return this.photos().filter(
+      (p) => new Date(p.createdAt) > since && !viewed.has(p._id),
+    ).length;
+  });
+
+  // ── Vidéo ────────────────────────────────────────────────────────────
+
+  isVideo(photo: GaleriePhoto): boolean {
+    return photo.type === 'video';
+  }
+
+  mediaSrc(photo: GaleriePhoto): string {
+    return photo.thumbnailUrl ?? photo.url;
+  }
+
+  // ── Téléchargement ───────────────────────────────────────────────────
+
+  downloadPhoto(photo: GaleriePhoto): void {
+    this.galerieApi.downloadPhoto(photo._id).subscribe({
+      next: (res) => this.triggerDownload(res.body, this.suggestedFilename(photo)),
+      error: () => this.error.set('Impossible de télécharger ce média.'),
+    });
+  }
+
+  downloadingAlbum = signal<string | null>(null);
+
+  downloadAlbum(album: string): void {
+    if (this.downloadingAlbum()) return;
+    this.downloadingAlbum.set(album);
+    this.galerieApi
+      .downloadAlbum(album)
+      .pipe(finalize(() => this.downloadingAlbum.set(null)))
+      .subscribe({
+        next: (res) => this.triggerDownload(res.body, `${album}.zip`),
+        error: () => this.error.set("Impossible de télécharger l'album."),
+      });
+  }
+
+  private triggerDownload(blob: Blob | null, filename: string): void {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    // Révocation différée : certains navigateurs (Safari, mobile) démarrent
+    // le téléchargement de façon asynchrone après click() — révoquer trop tôt
+    // fait échouer le téléchargement silencieusement.
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  private suggestedFilename(photo: GaleriePhoto): string {
+    const ext = this.extensionFor(photo);
+    const base = (photo.legende || photo.album || 'media').replace(/[^\w\-]+/g, '-');
+    return `${base}.${ext}`;
+  }
+
+  private extensionFor(photo: GaleriePhoto): string {
+    const mime = photo.mimeType;
+    if (!mime) return photo.type === 'video' ? 'mp4' : 'jpg';
+    if (mime === 'video/quicktime') return 'mov';
+    return mime.split('/')[1] ?? (photo.type === 'video' ? 'mp4' : 'jpg');
   }
 
   // ── Diaporama ────────────────────────────────────────────────────────

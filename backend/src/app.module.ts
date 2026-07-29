@@ -25,6 +25,7 @@ import { RgpdModule } from './rgpd/rgpd.module';
 import { PurgeModule } from './purge/purge.module';
 import { SectionsModule } from './sections/sections.module';
 import { AgendaModule } from './agenda/agenda.module';
+import { CalendrierScolaireModule } from './calendrier-scolaire/calendrier-scolaire.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { InscriptionsModule } from './inscriptions/inscriptions.module';
 import { HealthModule } from './health/health.module';
@@ -65,6 +66,8 @@ import { DsarModule } from './dsar/dsar.module';
 import { InstitutionnelModule } from './institutionnel/institutionnel.module';
 import { PushModule } from './push/push.module';
 import { PoliciesModule } from './policies/policies.module';
+import { BackupModule } from './backup/backup.module';
+import { BreachNotificationModule } from './breach-notification/breach-notification.module';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 import { resolve } from 'node:path';
@@ -137,6 +140,7 @@ import { resolve } from 'node:path';
     PurgeModule,
     SectionsModule,
     AgendaModule,
+    CalendrierScolaireModule,
     DashboardModule,
     InscriptionsModule,
     HealthModule,
@@ -177,6 +181,8 @@ import { resolve } from 'node:path';
     InstitutionnelModule,
     PushModule,
     PoliciesModule,
+    BackupModule,
+    BreachNotificationModule,
   ],
   controllers: [AppController],
   providers: [

@@ -20,6 +20,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { ImmersiveViewService } from '../../core/services/immersive-view.service';
 
 interface FilePreview {
   file: File;
@@ -44,6 +45,7 @@ export class AnimationsComponent implements OnInit, OnDestroy {
   private confirmSvc = inject(ConfirmService);
   readonly ts = inject(TranslationService);
   private location = inject(Location);
+  private immersiveView = inject(ImmersiveViewService);
 
   /** Retour navigation (appbar mobile-first). */
   goBack(): void {
@@ -99,6 +101,7 @@ export class AnimationsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopPlayer();
+    this.immersiveView.exit();
     this.selectedFiles().forEach((f) => URL.revokeObjectURL(f.preview));
   }
 
@@ -124,6 +127,7 @@ export class AnimationsComponent implements OnInit, OnDestroy {
     this.playerAnim.set(anim);
     this.playerIndex.set(0);
     this.playerActive.set(true);
+    this.immersiveView.enter();
     this.pickKbClass();
     this.startPlayer();
   }
@@ -132,6 +136,7 @@ export class AnimationsComponent implements OnInit, OnDestroy {
     this.playerActive.set(false);
     this.stopPlayer();
     this.playerAnim.set(null);
+    this.immersiveView.exit();
   }
 
   startPlayer(): void {

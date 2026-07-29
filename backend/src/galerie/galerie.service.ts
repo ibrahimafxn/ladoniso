@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
   ForbiddenException,
@@ -10,12 +11,25 @@ import { Model, Types } from 'mongoose';
 import { v4 as uuidv4 } from 'uuid';
 import { randomUUID } from 'crypto';
 import { JwtService } from '@nestjs/jwt';
+import sharp from 'sharp';
+import archiver from 'archiver';
+import type { Response } from 'express';
 import { GaleriePhoto, GaleriePhotoDocument } from './galerie-photo.schema';
+import { GalerieFavori, GalerieFavoriDocument } from './galerie-favori.schema';
+import { GalerieVisite, GalerieVisiteDocument } from './galerie-visite.schema';
 import { UploadService } from '../upload/upload.service';
 import { SectionAccessService } from '../sections/section-access.service';
 import { TokenBlocklistService } from '../auth/token-blocklist.service';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import {
+  NotificationBusinessEventType,
+  NotificationRulesService,
+} from '../notifications/notification-rules.service';
 
 const PARTAGE_TTL_SECONDS = 7 * 24 * 3600; // 7 jours
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 Mo
+const MAX_VIDEO_BYTES = 80 * 1024 * 1024; // 80 Mo
+const THUMBNAIL_WIDTH = 480;
 
 /**
  * Type du jeton de partage. Volontairement DISTINCT d'un jeton d'accès : la
@@ -23,14 +37,27 @@ const PARTAGE_TTL_SECONDS = 7 * 24 * 3600; // 7 jours
  */
 const PARTAGE_TOKEN_TYPE = 'galerie-partage';
 
+interface RequestUser {
+  userId: string;
+  roles: string[];
+}
+
 @Injectable()
 export class GalerieService {
+  private readonly logger = new Logger(GalerieService.name);
+
   constructor(
     @InjectModel(GaleriePhoto.name) private model: Model<GaleriePhotoDocument>,
+    @InjectModel(GalerieFavori.name)
+    private favoriModel: Model<GalerieFavoriDocument>,
+    @InjectModel(GalerieVisite.name)
+    private visiteModel: Model<GalerieVisiteDocument>,
+    @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private readonly uploadService: UploadService,
     private readonly jwtService: JwtService,
     private readonly sectionAccess: SectionAccessService,
     private readonly blocklist: TokenBlocklistService,
+    private readonly notificationRules: NotificationRulesService,
   ) {}
 
   async findByEcole(
@@ -88,7 +115,15 @@ export class GalerieService {
     return Promise.all(
       photos.map(async (p) => ({
         ...p,
+        // .lean() ne rétro-applique pas les valeurs par défaut du schéma sur
+        // les documents créés avant leur ajout — on les explicite ici pour les
+        // photos historiques (type/mimeType absents en base).
+        type: p.type ?? 'photo',
+        mimeType: p.mimeType ?? null,
         url: await this.uploadService.getSignedUrl(p.minioPath),
+        thumbnailUrl: p.thumbnailPath
+          ? await this.uploadService.getSignedUrl(p.thumbnailPath)
+          : null,
       })),
     );
   }
@@ -112,9 +147,24 @@ export class GalerieService {
       );
     }
 
-    const ext = file.mimetype.split('/')[1] ?? 'jpg';
+    const type = this.detectType(file.mimetype);
+    const maxBytes = type === 'video' ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
+    if (file.size > maxBytes) {
+      throw new BadRequestException(
+        type === 'video'
+          ? 'Vidéo trop volumineuse (max 80 Mo)'
+          : 'Photo trop volumineuse (max 10 Mo)',
+      );
+    }
+
+    const ext = this.extensionFor(file.mimetype);
     const objectPath = `${ecoleId}/galerie/${album}/${uuidv4()}.${ext}`;
     await this.uploadService.uploadFile(objectPath, file.buffer, file.mimetype);
+
+    const thumbnailPath =
+      type === 'photo'
+        ? await this.generateThumbnail(ecoleId, album, file)
+        : null;
 
     const photo = await this.model.create({
       ecoleId: new Types.ObjectId(ecoleId),
@@ -122,12 +172,281 @@ export class GalerieService {
       eleveId: eleveId ? new Types.ObjectId(eleveId) : null,
       album,
       minioPath: objectPath,
+      type,
+      mimeType: file.mimetype,
+      thumbnailPath,
       legende: legende ?? null,
       uploadedBy: user.userId,
     });
 
+    await this.notifyParents(photo, ecoleId, sectionId, album);
+
     const url = await this.uploadService.getSignedUrl(objectPath);
-    return { ...photo.toObject(), url };
+    const thumbnailUrl = thumbnailPath
+      ? await this.uploadService.getSignedUrl(thumbnailPath)
+      : null;
+    return { ...photo.toObject(), url, thumbnailUrl };
+  }
+
+  private detectType(mimeType: string): 'photo' | 'video' {
+    return mimeType.startsWith('video/') ? 'video' : 'photo';
+  }
+
+  private extensionFor(mimeType: string): string {
+    if (mimeType === 'video/quicktime') return 'mov';
+    return mimeType.split('/')[1] ?? 'jpg';
+  }
+
+  private async generateThumbnail(
+    ecoleId: string,
+    album: string,
+    file: Express.Multer.File,
+  ): Promise<string | null> {
+    try {
+      const buffer = await sharp(file.buffer)
+        .resize({ width: THUMBNAIL_WIDTH, withoutEnlargement: true })
+        .webp({ quality: 70 })
+        .toBuffer();
+      const thumbnailPath = `${ecoleId}/galerie/${album}/thumb-${uuidv4()}.webp`;
+      await this.uploadService.uploadFile(thumbnailPath, buffer, 'image/webp');
+      return thumbnailPath;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Génération de miniature échouée : ${message}`);
+      return null;
+    }
+  }
+
+  // ── Notification "nouvelle publication" ──────────────────────────────────
+
+  private async notifyParents(
+    photo: GaleriePhotoDocument,
+    ecoleId: string,
+    sectionId: string | undefined,
+    album: string,
+  ): Promise<void> {
+    try {
+      const parentIds = await this.resolveConcernedParentIds(
+        ecoleId,
+        sectionId,
+      );
+      if (parentIds.length === 0) return;
+
+      const day = new Date().toISOString().slice(0, 10);
+      await this.notificationRules.dispatch({
+        ecoleId,
+        eventId: `galerie:${ecoleId}:${album}:${day}`,
+        type: NotificationBusinessEventType.GALERIE_PUBLICATION,
+        recipients: { parents: parentIds },
+        ressourceId: photo._id?.toString(),
+        message: `Nouvelles photos dans l'album « ${album} »`,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Notification galerie non envoyée : ${message}`);
+    }
+  }
+
+  private async resolveConcernedParentIds(
+    ecoleId: string,
+    sectionId?: string,
+  ): Promise<string[]> {
+    const filter: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      actif: true,
+      parentIds: { $exists: true, $ne: [] },
+    };
+    if (sectionId) {
+      filter.sectionId = new Types.ObjectId(sectionId);
+    }
+
+    const eleves = await this.eleveModel
+      .find(filter)
+      .select('parentIds')
+      .lean()
+      .exec();
+
+    return [
+      ...new Set(
+        eleves.flatMap((eleve) =>
+          (eleve.parentIds ?? []).map((id) => id.toString()),
+        ),
+      ),
+    ];
+  }
+
+  // ── Accès à une ressource par id ──────────────────────────────────────────
+
+  /**
+   * Angle mort connu : `TenantGuard` ne voit que `ecoleId` explicite, pas les
+   * routes par id de ressource. Toute route `:id` doit donc revérifier ici le
+   * périmètre (école + section ENSEIGNANT/ATSEM), jamais se reposer sur le
+   * seul guard — cf. remove().
+   */
+  private async assertPhotoAccessible(
+    photo: { ecoleId: Types.ObjectId; sectionId: Types.ObjectId | null },
+    ecoleId: string,
+    user: RequestUser,
+  ): Promise<void> {
+    if (photo.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
+      user.userId,
+      user.roles,
+      ecoleId,
+    );
+    if (sectionIds !== null) {
+      const sid = photo.sectionId?.toString();
+      if (sid && !sectionIds.includes(sid)) {
+        throw new ForbiddenException(
+          'Accès refusé : photo hors de votre périmètre',
+        );
+      }
+    }
+  }
+
+  // ── Téléchargement ────────────────────────────────────────────────────────
+
+  async downloadPhoto(
+    id: string,
+    ecoleId: string,
+    user: RequestUser,
+    res: Response,
+  ): Promise<void> {
+    const photo = await this.model.findById(id).lean().exec();
+    if (!photo) throw new NotFoundException('Photo introuvable');
+    await this.assertPhotoAccessible(photo, ecoleId, user);
+
+    const stream = await this.uploadService.getObjectStream(photo.minioPath);
+    const filename = photo.minioPath.split('/').pop() ?? 'media';
+    res.setHeader('Content-Type', photo.mimeType ?? 'application/octet-stream');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${filename.replace(/"/g, '')}"`,
+    );
+    stream.pipe(res);
+  }
+
+  async downloadAlbum(
+    album: string,
+    ecoleId: string,
+    user: RequestUser,
+    res: Response,
+  ): Promise<void> {
+    const photos = await this.findByEcole(
+      ecoleId,
+      undefined,
+      album,
+      undefined,
+      user.userId,
+      user.roles,
+    );
+    if (photos.length === 0) throw new NotFoundException('Album introuvable');
+
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${album.replace(/"/g, '')}.zip"`,
+    );
+
+    const archive = archiver('zip', { zlib: { level: 9 } });
+    archive.on('warning', (err: Error) =>
+      this.logger.warn(`Zip album ${album}: ${err.message}`),
+    );
+    archive.on('error', (err: Error) => {
+      this.logger.error(`Zip album ${album}: ${err.message}`);
+      res.destroy(err);
+    });
+    archive.pipe(res);
+
+    for (const photo of photos) {
+      const stream = await this.uploadService.getObjectStream(photo.minioPath);
+      const name = photo.minioPath.split('/').pop() ?? photo._id.toString();
+      archive.append(stream, { name });
+    }
+
+    await archive.finalize();
+  }
+
+  // ── Favoris ───────────────────────────────────────────────────────────────
+
+  async listFavoris(ecoleId: string, userId: string): Promise<string[]> {
+    const favoris = await this.favoriModel
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        userId: new Types.ObjectId(userId),
+      })
+      .select('photoId')
+      .lean()
+      .exec();
+    return favoris.map((f) => f.photoId.toString());
+  }
+
+  async addFavori(
+    photoId: string,
+    ecoleId: string,
+    user: RequestUser,
+  ): Promise<{ ok: true }> {
+    const photo = await this.model.findById(photoId).lean().exec();
+    if (!photo) throw new NotFoundException('Photo introuvable');
+    await this.assertPhotoAccessible(photo, ecoleId, user);
+
+    await this.favoriModel.updateOne(
+      {
+        userId: new Types.ObjectId(user.userId),
+        photoId: new Types.ObjectId(photoId),
+      },
+      {
+        $setOnInsert: {
+          ecoleId: new Types.ObjectId(ecoleId),
+          userId: new Types.ObjectId(user.userId),
+          photoId: new Types.ObjectId(photoId),
+        },
+      },
+      { upsert: true },
+    );
+    return { ok: true };
+  }
+
+  async removeFavori(photoId: string, userId: string): Promise<{ ok: true }> {
+    await this.favoriModel.deleteOne({
+      userId: new Types.ObjectId(userId),
+      photoId: new Types.ObjectId(photoId),
+    });
+    return { ok: true };
+  }
+
+  // ── Dernière visite (badge nouveauté) ───────────────────────────────────
+
+  async getDerniereVisite(
+    ecoleId: string,
+    userId: string,
+  ): Promise<{ lastVisitAt: string | null }> {
+    const visite = await this.visiteModel
+      .findOne({
+        ecoleId: new Types.ObjectId(ecoleId),
+        userId: new Types.ObjectId(userId),
+      })
+      .lean()
+      .exec();
+    return { lastVisitAt: visite?.lastVisitAt?.toISOString() ?? null };
+  }
+
+  async marquerVisite(
+    ecoleId: string,
+    userId: string,
+  ): Promise<{ lastVisitAt: string }> {
+    const now = new Date();
+    await this.visiteModel.updateOne(
+      {
+        ecoleId: new Types.ObjectId(ecoleId),
+        userId: new Types.ObjectId(userId),
+      },
+      { $set: { lastVisitAt: now } },
+      { upsert: true },
+    );
+    return { lastVisitAt: now.toISOString() };
   }
 
   // ── Partage sécurisé ──────────────────────────────────────────────────────
@@ -212,10 +531,7 @@ export class GalerieService {
         'Ce lien est antérieur à la révocation : laissez-le expirer.',
       );
     }
-    const ttl = Math.max(
-      0,
-      (payload.exp ?? 0) - Math.floor(Date.now() / 1000),
-    );
+    const ttl = Math.max(0, (payload.exp ?? 0) - Math.floor(Date.now() / 1000));
     await this.blocklist.revoke(payload.jti, ttl);
   }
 
@@ -249,10 +565,14 @@ export class GalerieService {
 
     try {
       await this.uploadService.deletePhoto(photo.minioPath);
+      if (photo.thumbnailPath) {
+        await this.uploadService.deletePhoto(photo.thumbnailPath);
+      }
     } catch {
       /* MinIO peut être indisponible */
     }
     await this.model.deleteOne({ _id: new Types.ObjectId(id) });
+    await this.favoriModel.deleteMany({ photoId: new Types.ObjectId(id) });
     return { deleted: true };
   }
 
@@ -296,12 +616,18 @@ export class GalerieService {
       photos.map(async (photo) => {
         try {
           await this.uploadService.deletePhoto(photo.minioPath);
+          if (photo.thumbnailPath) {
+            await this.uploadService.deletePhoto(photo.thumbnailPath);
+          }
         } catch {
           /* MinIO peut être indisponible */
         }
       }),
     );
     await this.model.deleteMany(filter);
+    await this.favoriModel.deleteMany({
+      photoId: { $in: photos.map((p) => p._id) },
+    });
     return { deleted: true, count: photos.length };
   }
 

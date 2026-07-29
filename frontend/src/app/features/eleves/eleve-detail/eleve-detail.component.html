@@ -617,7 +617,7 @@
     }
 
     <!-- ── Responsables légaux ── -->
-    <div class="ed-section">
+    <div class="ed-section" id="ed-section-responsables">
       <div class="ed-section-header">
         <div class="ed-section-title"><span>👨‍👩‍👧</span> {{ ts.t('eleves.responsables') }}</div>
         @if (!auth.hasRole('PARENT')) {
@@ -733,33 +733,47 @@
         <div class="ed-resp-list">
           @for (r of responsables(); track $index) {
             <div class="ed-resp-card">
-              <div class="ed-resp-avatar">{{ respInitiales(r) }}</div>
+              <div class="ed-resp-avatar" [class]="typeClass(r.type)">{{ respInitiales(r) }}</div>
               <div class="ed-resp-info">
                 <div class="ed-resp-name">
                   {{ r.prenom }} {{ r.nom }}
-                  <span class="ed-resp-type">{{ typeLabel(r.type) }}</span>
+                  <span class="ed-resp-type" [class]="typeClass(r.type)"
+                    >{{ typeIcon(r.type) }} {{ typeLabel(r.type) }}</span
+                  >
                   @if (r.autoriteParentale) {
                     <span class="ed-badge-autorite">⚖️ {{ ts.t('eleves.autoriteParentale') }}</span>
                   }
                 </div>
-                <div class="ed-resp-chips">
-                  @if (r.telephone) {
-                    <span class="ed-chip">📞 {{ r.telephone }}</span>
-                  }
-                  @if (r.email) {
-                    <span class="ed-chip">✉️ {{ r.email }}</span>
-                  }
-                  @if (r.adresse) {
-                    <span class="ed-chip">📍 {{ r.adresse }}</span>
-                  }
-                  @if (r.situationFamiliale) {
-                    <span class="ed-chip">👨‍👩‍👧 {{ r.situationFamiliale }}</span>
-                  }
-                </div>
+              </div>
+              <div class="ed-resp-details">
+                @if (r.telephone) {
+                  <div class="ed-resp-detail-row">
+                    <span class="ed-resp-detail-icon">📞</span>
+                    <span class="ed-resp-detail-text">{{ r.telephone }}</span>
+                  </div>
+                }
+                @if (r.email) {
+                  <div class="ed-resp-detail-row">
+                    <span class="ed-resp-detail-icon">✉️</span>
+                    <span class="ed-resp-detail-text">{{ r.email }}</span>
+                  </div>
+                }
+                @if (r.adresse) {
+                  <div class="ed-resp-detail-row">
+                    <span class="ed-resp-detail-icon">📍</span>
+                    <span class="ed-resp-detail-text">{{ r.adresse }}</span>
+                  </div>
+                }
+                @if (r.situationFamiliale) {
+                  <div class="ed-resp-detail-row">
+                    <span class="ed-resp-detail-icon">👨‍👩‍👧</span>
+                    <span class="ed-resp-detail-text">{{ r.situationFamiliale }}</span>
+                  </div>
+                }
               </div>
               @if (!auth.hasRole('PARENT')) {
                 <button
-                  class="btn-sm btn-danger"
+                  class="btn-sm btn-danger ed-resp-delete"
                   dnActionButton="delete"
                   (click)="removeResponsable($index)"
                 >
@@ -807,41 +821,92 @@
 
       @if (showParentForm()) {
         <div class="parent-form">
-          <div class="form-group">
-            <label>{{ ts.t('eleves.selectionnerParent') }}</label>
-            <input
-              type="text"
-              [value]="parentSearch()"
-              (input)="parentSearch.set($any($event.target).value)"
-              [placeholder]="ts.t('eleves.rechercherParent')"
-            />
-          </div>
-          <div class="parent-picker">
-            @for (p of filteredParents(); track p._id) {
+          @if (aucunResponsableLiable()) {
+            <p class="ed-empty">{{ ts.t('eleves.aucunResponsablePourCompte') }}</p>
+            <button class="btn-secondary btn-sm" type="button" (click)="allerAjouterResponsable()">
+              {{ ts.t('eleves.ajouterResponsable') }}
+            </button>
+          } @else {
+            <div class="form-group">
+              <label>{{ ts.t('eleves.choisirResponsable') }}</label>
+              <div class="parent-picker">
+                @for (r of responsablesLiables(); track r.id) {
+                  <div
+                    class="parent-pick-item"
+                    [class]="typeClass(r.type)"
+                    [class.selected]="selectedResponsableId() === r.id"
+                    (click)="selectedResponsableId.set(r.id ?? null)"
+                  >
+                    <span class="parent-name">
+                      <span class="ed-resp-type" [class]="typeClass(r.type)"
+                        >{{ typeIcon(r.type) }} {{ typeLabel(r.type) }}</span
+                      >
+                      — {{ r.prenom }} {{ r.nom }}
+                    </span>
+                    @if (r.userId) {
+                      <span class="parent-email">{{ ts.t('eleves.compteDejaLie') }}</span>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          @if (!aucunResponsableLiable() && selectedResponsableId() !== null) {
+            <div class="form-group">
+              <label>{{ ts.t('eleves.selectionnerParent') }}</label>
+              <input
+                type="text"
+                [value]="parentSearch()"
+                (input)="parentSearch.set($any($event.target).value)"
+                [placeholder]="ts.t('eleves.rechercherParent')"
+              />
+            </div>
+            <div class="parent-picker">
+              @for (p of filteredParents(); track p._id) {
+                <div
+                  class="parent-pick-item"
+                  [class.selected]="selectedParentId() === p._id"
+                  (click)="selectedParentId.set(p._id)"
+                >
+                  <span class="parent-name">{{ p.prenom }} {{ p.nom }}</span>
+                  <span class="parent-email">{{ p.email }}</span>
+                </div>
+              }
+              @if (filteredParents().length === 0 && parentSearch().length > 0) {
+                <div class="parent-pick-item" style="color: var(--color-text-light); cursor: default">
+                  {{ ts.t('eleves.aucunResultatParent') }}
+                </div>
+              }
               <div
                 class="parent-pick-item"
-                [class.selected]="selectedParentId() === p._id"
-                (click)="selectedParentId.set(p._id)"
+                [class.selected]="selectedParentId() === 'new'"
+                (click)="chooseNewParent()"
               >
-                <span class="parent-name">{{ p.prenom }} {{ p.nom }}</span>
-                <span class="parent-email">{{ p.email }}</span>
+                <span class="parent-name">{{ ts.t('eleves.creerNouveauCompte') }}</span>
               </div>
-            }
-            @if (filteredParents().length === 0 && parentSearch().length > 0) {
-              <div class="parent-pick-item" style="color: var(--color-text-light); cursor: default">
-                {{ ts.t('eleves.aucunResultatParent') }}
-              </div>
-            }
-            <div
-              class="parent-pick-item"
-              [class.selected]="selectedParentId() === 'new'"
-              (click)="selectedParentId.set('new')"
-            >
-              <span class="parent-name">{{ ts.t('eleves.creerNouveauCompte') }}</span>
             </div>
-          </div>
+          }
           @if (isNewParent()) {
             <div class="form-row" style="margin-top: 0.75rem">
+              <div class="form-group">
+                <label>{{ ts.t('eleves.prenom') }}</label>
+                <input
+                  type="text"
+                  [value]="parentPrenom()"
+                  (input)="parentPrenom.set($any($event.target).value)"
+                />
+              </div>
+              <div class="form-group">
+                <label>{{ ts.t('eleves.nom') }}</label>
+                <input
+                  type="text"
+                  [value]="parentNom()"
+                  (input)="parentNom.set($any($event.target).value)"
+                />
+              </div>
+            </div>
+            <div class="form-row">
               <div class="form-group">
                 <label>{{ ts.t('eleves.email') }}</label>
                 <input
@@ -866,7 +931,7 @@
             class="btn-primary"
             [dnActionButton]="isNewParent() ? 'new' : 'validate'"
             (click)="createParent()"
-            [disabled]="parentLoading() || !selectedParentId()"
+            [disabled]="parentLoading() || !selectedParentId() || !selectedResponsableId()"
           >
             {{
               parentLoading()
@@ -887,6 +952,11 @@
               <div class="ed-resp-info">
                 <div class="ed-resp-name">
                   {{ p.prenom ?? '' }} {{ p.nom ?? '' }}
+                  @if (p.responsableType) {
+                    <span class="ed-resp-type" [class]="typeClass(p.responsableType)"
+                      >{{ typeIcon(p.responsableType) }} {{ typeLabel(p.responsableType) }}</span
+                    >
+                  }
                   @if (!p.prenom && !p.nom) {
                     <span style="color: var(--color-text-light)">—</span>
                   }

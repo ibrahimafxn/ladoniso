@@ -12,6 +12,8 @@ export interface UtilisateurStaff {
   roles: string[];
   createdAt: string;
   photoUrl: string | null;
+  /** Élèves rattachés — présent uniquement pour les comptes du rôle PARENT. */
+  enfants?: { _id: string; prenom: string; nom: string }[];
 }
 
 export interface CreateUtilisateurDto {
@@ -26,6 +28,11 @@ export interface CreateUtilisateurDto {
 @Injectable({ providedIn: 'root' })
 export class UtilisateursApiService {
   private http = inject(HttpClient);
+
+  /** Profil du compte connecté (dont photoUrl), pour l'en-tête d'accueil. */
+  getMe() {
+    return this.http.get<{ photoUrl: string | null }>(`${environment.apiUrl}/users/me`);
+  }
 
   list(role?: string) {
     const url = `${environment.apiUrl}/users${role ? '?role=' + role : ''}`;

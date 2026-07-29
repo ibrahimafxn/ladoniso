@@ -114,6 +114,17 @@ export class DashboardService {
       (p) => p.statut === StatutPresence.CANTINE,
     ).length;
 
+    // Un jour de congé/vacances (calendrier scolaire saisi par la direction)
+    // a un total à 0 sans que ce soit un signal de tendance à la baisse :
+    // on l'expose explicitement plutôt que de laisser les consommateurs
+    // (météo de l'école, etc.) déduire un jour férié de `total === 0`. On
+    // récupère directement le détail (libellé + dates) plutôt qu'un simple
+    // booléen : même requête, et `getVueEnsemble` n'a ainsi plus besoin d'un
+    // second aller-retour pour l'afficher dans la météo.
+    const fermeture = this.calendrierScolaire
+      ? await this.calendrierScolaire.getFermetureDuJour(ecoleId, jour)
+      : null;
+
     return {
       date,
       total,
@@ -121,6 +132,8 @@ export class DashboardService {
       absent,
       justifie,
       cantine,
+      jourFerme: fermeture !== null,
+      fermeture,
       tauxPresence:
         total > 0 ? Math.round(((present + cantine) / total) * 100) : 0,
     };
@@ -439,8 +452,12 @@ export class DashboardService {
         .exec(),
       this.verifyEffectifsIntegrity(ecoleId, anneeScolaire),
     ]);
+
     return {
       compteurs,
+      // `presencesAujourdhui.fermeture` (libellé + dates, ADR-013) est déjà
+      // porté par `getPresencesJour` — pas besoin d'un second aller-retour
+      // au calendrier scolaire ici.
       presencesAujourdhui,
       acquis,
       presences7jours,

@@ -305,7 +305,8 @@ export class AuditInterceptor implements NestInterceptor {
         return rule.action;
       }
     }
-    return null;
+
+    return method === 'DELETE' ? ActionLog.DELETE : ActionLog.MUTATION;
   }
 
   private extractResourceId(url: string): string | null {

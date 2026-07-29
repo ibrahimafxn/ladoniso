@@ -533,6 +533,15 @@ export const routes: Routes = [
           import('./features/agenda/agenda.component').then((m) => m.AgendaComponent),
       },
       {
+        path: 'calendrier-scolaire',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/calendrier-scolaire/calendrier-scolaire.component').then(
+            (m) => m.CalendrierScolaireComponent,
+          ),
+      },
+      {
         path: 'inscriptions',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['DIRECTEUR', 'ADMIN'] },

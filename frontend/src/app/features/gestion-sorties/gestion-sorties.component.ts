@@ -7,6 +7,7 @@ import { ElevesApiService, Eleve, PersonneAutorisee } from '../../core/services/
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 
 interface EleveAvecPersonnes extends Eleve {
   personnesAutorisees: PersonneAutorisee[];
@@ -25,13 +26,15 @@ export class GestionSortiesComponent implements OnInit {
   private auth = inject(AuthService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
+  private anneeActive = inject(AnneeScolaireActiveService);
 
   sections = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
   eleves = signal<EleveAvecPersonnes[]>([]);
   loading = signal(false);
   error = signal<string | null>(null);
-  readonly anneeScolaireCourante = computed(() =>
+  // Repli le temps de résoudre l'année active réelle de l'école (voir ngOnInit).
+  readonly anneeScolaireCourante = signal(
     currentSchoolYearForContext(this.auth.currentUser()),
   );
 
@@ -42,7 +45,10 @@ export class GestionSortiesComponent implements OnInit {
   ngOnInit(): void {
     const ecoleId = this.auth.currentUser()?.ecoleId;
     if (!ecoleId) return;
-    this.loadSections(ecoleId);
+    this.anneeActive.resolve().subscribe((code) => {
+      this.anneeScolaireCourante.set(code);
+      this.loadSections(ecoleId);
+    });
   }
 
   /** Charge uniquement les classes actives créées sur l'année scolaire courante. */
