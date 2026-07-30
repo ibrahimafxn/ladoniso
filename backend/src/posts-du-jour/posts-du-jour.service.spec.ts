@@ -4,6 +4,10 @@ import { PostsDuJourService } from './posts-du-jour.service';
 
 const ECOLE_ID = new Types.ObjectId().toString();
 const SECTION_ID = new Types.ObjectId().toString();
+const AUTRE_SECTION_ID = new Types.ObjectId().toString();
+
+const DIRECTEUR = { userId: new Types.ObjectId().toString(), roles: ['DIRECTEUR'] };
+const ENSEIGNANT = { userId: new Types.ObjectId().toString(), roles: ['ENSEIGNANT'] };
 
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
@@ -39,6 +43,22 @@ function makeUploadService(overrides: Partial<Record<string, jest.Mock>> = {}) {
   };
 }
 
+/**
+ * Par défaut la section est autorisée : ce sont les tests dédiés au
+ * cloisonnement ci-dessous qui font échouer `assertSectionAllowed` pour
+ * exercer le rejet.
+ */
+function makeSectionAccess(
+  overrides: Partial<Record<string, jest.Mock>> = {},
+) {
+  return {
+    assertSectionAllowed: jest.fn().mockResolvedValue(undefined),
+    getSectionIdsForUser: jest.fn().mockResolvedValue(null),
+    resolveAllowedSections: jest.fn().mockResolvedValue(null),
+    ...overrides,
+  };
+}
+
 const file = {
   buffer: Buffer.from('photo'),
   mimetype: 'image/jpeg',
@@ -49,13 +69,18 @@ describe('PostsDuJourService', () => {
     it('crée un nouveau post du jour (aucun existant)', async () => {
       const model = makeModel();
       const upload = makeUploadService();
-      const service = new PostsDuJourService(model as never, upload as never);
+      const service = new PostsDuJourService(
+        model as never,
+        upload as never,
+        makeSectionAccess() as never,
+      );
       const result = await service.upsert({
         ecoleId: ECOLE_ID,
         sectionId: SECTION_ID,
         date: '2026-03-21',
         file,
         auteurId: 'user-1',
+        user: DIRECTEUR,
       });
       expect(upload.deletePhoto).not.toHaveBeenCalled();
       expect(upload.uploadFile).toHaveBeenCalledWith(
@@ -74,13 +99,18 @@ describe('PostsDuJourService', () => {
         }),
       });
       const upload = makeUploadService();
-      const service = new PostsDuJourService(model as never, upload as never);
+      const service = new PostsDuJourService(
+        model as never,
+        upload as never,
+        makeSectionAccess() as never,
+      );
       await service.upsert({
         ecoleId: ECOLE_ID,
         sectionId: SECTION_ID,
         date: '2026-03-21',
         file,
         auteurId: 'user-1',
+        user: DIRECTEUR,
       });
       expect(upload.deletePhoto).toHaveBeenCalledWith('old/photo.jpg');
     });
@@ -95,13 +125,18 @@ describe('PostsDuJourService', () => {
       const upload = makeUploadService({
         deletePhoto: jest.fn().mockRejectedValue(new Error('minio down')),
       });
-      const service = new PostsDuJourService(model as never, upload as never);
+      const service = new PostsDuJourService(
+        model as never,
+        upload as never,
+        makeSectionAccess() as never,
+      );
       const result = await service.upsert({
         ecoleId: ECOLE_ID,
         sectionId: SECTION_ID,
         date: '2026-03-21',
         file,
         auteurId: 'user-1',
+        user: DIRECTEUR,
       });
       expect(result.url).toBe('https://minio/signed-url');
     });
@@ -111,6 +146,7 @@ describe('PostsDuJourService', () => {
       const service = new PostsDuJourService(
         model as never,
         makeUploadService() as never,
+        makeSectionAccess() as never,
       );
       await service.upsert({
         ecoleId: ECOLE_ID,
@@ -118,11 +154,37 @@ describe('PostsDuJourService', () => {
         date: '2026-03-21',
         file,
         auteurId: 'user-1',
+        user: DIRECTEUR,
       });
       const updateArg = model.findOneAndUpdate.mock.calls[0][1] as {
         $set: { legende: unknown };
       };
       expect(updateArg.$set.legende).toBeNull();
+    });
+
+    it("lève ForbiddenException si l'enseignant publie sur une section hors de son périmètre", async () => {
+      const sectionAccess = makeSectionAccess({
+        assertSectionAllowed: jest
+          .fn()
+          .mockRejectedValue(
+            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+          ),
+      });
+      const service = new PostsDuJourService(
+        makeModel() as never,
+        makeUploadService() as never,
+        sectionAccess as never,
+      );
+      await expect(
+        service.upsert({
+          ecoleId: ECOLE_ID,
+          sectionId: AUTRE_SECTION_ID,
+          date: '2026-03-21',
+          file,
+          auteurId: ENSEIGNANT.userId,
+          user: ENSEIGNANT,
+        }),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -141,8 +203,9 @@ describe('PostsDuJourService', () => {
       const service = new PostsDuJourService(
         model as never,
         makeUploadService() as never,
+        makeSectionAccess() as never,
       );
-      const result = await service.getBySection(ECOLE_ID, SECTION_ID);
+      const result = await service.getBySection(ECOLE_ID, SECTION_ID, DIRECTEUR);
       expect(result[0].url).toBe('https://minio/signed-url');
     });
 
@@ -152,14 +215,33 @@ describe('PostsDuJourService', () => {
       const service = new PostsDuJourService(
         model as never,
         makeUploadService() as never,
+        makeSectionAccess() as never,
       );
-      await service.getBySection(ECOLE_ID, SECTION_ID);
+      await service.getBySection(ECOLE_ID, SECTION_ID, DIRECTEUR);
       expect(findChain.limit).toHaveBeenCalledWith(30);
+    });
+
+    it("lève ForbiddenException si l'enseignant consulte une section hors de son périmètre", async () => {
+      const sectionAccess = makeSectionAccess({
+        assertSectionAllowed: jest
+          .fn()
+          .mockRejectedValue(
+            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+          ),
+      });
+      const service = new PostsDuJourService(
+        makeModel() as never,
+        makeUploadService() as never,
+        sectionAccess as never,
+      );
+      await expect(
+        service.getBySection(ECOLE_ID, AUTRE_SECTION_ID, ENSEIGNANT),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
   describe('getByEcoleDate', () => {
-    it('retourne les posts du jour pour une date donnée', async () => {
+    it('retourne les posts du jour pour une date donnée (sans restriction pour un directeur)', async () => {
       const model = makeModel({
         find: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
@@ -171,10 +253,44 @@ describe('PostsDuJourService', () => {
       const service = new PostsDuJourService(
         model as never,
         makeUploadService() as never,
+        makeSectionAccess() as never,
       );
-      const result = await service.getByEcoleDate(ECOLE_ID, '2026-03-21');
+      const result = await service.getByEcoleDate(
+        ECOLE_ID,
+        '2026-03-21',
+        DIRECTEUR,
+      );
       expect(result).toHaveLength(1);
       expect(result[0].url).toBe('https://minio/signed-url');
+      const filterArg = model.find.mock.calls[0][0] as Record<
+        string,
+        unknown
+      >;
+      expect(filterArg).not.toHaveProperty('sectionId');
+    });
+
+    it("restreint aux sections de l'enseignant", async () => {
+      const model = makeModel({
+        find: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([]),
+        }),
+      });
+      const sectionAccess = makeSectionAccess({
+        getSectionIdsForUser: jest.fn().mockResolvedValue([SECTION_ID]),
+      });
+      const service = new PostsDuJourService(
+        model as never,
+        makeUploadService() as never,
+        sectionAccess as never,
+      );
+      await service.getByEcoleDate(ECOLE_ID, '2026-03-21', ENSEIGNANT);
+      const filterArg = model.find.mock.calls[0][0] as {
+        sectionId: { $in: Types.ObjectId[] };
+      };
+      expect(filterArg.sectionId.$in.map((id) => id.toString())).toEqual([
+        SECTION_ID,
+      ]);
     });
   });
 
@@ -186,13 +302,22 @@ describe('PostsDuJourService', () => {
           exec: jest.fn().mockResolvedValue({
             _id: 'p1',
             ecoleId: { toString: () => ECOLE_ID },
+            sectionId: { toString: () => SECTION_ID },
             minioPath: 'a.jpg',
           }),
         }),
       });
       const upload = makeUploadService();
-      const service = new PostsDuJourService(model as never, upload as never);
-      const result = await service.remove(new Types.ObjectId().toString(), ECOLE_ID);
+      const service = new PostsDuJourService(
+        model as never,
+        upload as never,
+        makeSectionAccess() as never,
+      );
+      const result = await service.remove(
+        new Types.ObjectId().toString(),
+        ECOLE_ID,
+        DIRECTEUR,
+      );
       expect(upload.deletePhoto).toHaveBeenCalledWith('a.jpg');
       expect(model.deleteOne).toHaveBeenCalled();
       expect(result).toEqual({ deleted: true });
@@ -205,6 +330,7 @@ describe('PostsDuJourService', () => {
           exec: jest.fn().mockResolvedValue({
             _id: 'p1',
             ecoleId: { toString: () => ECOLE_ID },
+            sectionId: { toString: () => SECTION_ID },
             minioPath: 'a.jpg',
           }),
         }),
@@ -212,8 +338,16 @@ describe('PostsDuJourService', () => {
       const upload = makeUploadService({
         deletePhoto: jest.fn().mockRejectedValue(new Error('minio down')),
       });
-      const service = new PostsDuJourService(model as never, upload as never);
-      const result = await service.remove(new Types.ObjectId().toString(), ECOLE_ID);
+      const service = new PostsDuJourService(
+        model as never,
+        upload as never,
+        makeSectionAccess() as never,
+      );
+      const result = await service.remove(
+        new Types.ObjectId().toString(),
+        ECOLE_ID,
+        DIRECTEUR,
+      );
       expect(result).toEqual({ deleted: true });
     });
 
@@ -221,10 +355,11 @@ describe('PostsDuJourService', () => {
       const service = new PostsDuJourService(
         makeModel() as never,
         makeUploadService() as never,
+        makeSectionAccess() as never,
       );
-      await expect(service.remove(new Types.ObjectId().toString(), ECOLE_ID)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.remove(new Types.ObjectId().toString(), ECOLE_ID, DIRECTEUR),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it("lève ForbiddenException si le post appartient à une autre école", async () => {
@@ -234,6 +369,7 @@ describe('PostsDuJourService', () => {
           exec: jest.fn().mockResolvedValue({
             _id: 'p1',
             ecoleId: { toString: () => new Types.ObjectId().toString() },
+            sectionId: { toString: () => SECTION_ID },
             minioPath: 'a.jpg',
           }),
         }),
@@ -241,10 +377,40 @@ describe('PostsDuJourService', () => {
       const service = new PostsDuJourService(
         model as never,
         makeUploadService() as never,
+        makeSectionAccess() as never,
       );
-      await expect(service.remove(new Types.ObjectId().toString(), ECOLE_ID)).rejects.toThrow(
-        ForbiddenException,
+      await expect(
+        service.remove(new Types.ObjectId().toString(), ECOLE_ID, DIRECTEUR),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it("lève ForbiddenException si l'enseignant supprime un post hors de ses sections", async () => {
+      const model = makeModel({
+        findById: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: 'p1',
+            ecoleId: { toString: () => ECOLE_ID },
+            sectionId: { toString: () => AUTRE_SECTION_ID },
+            minioPath: 'a.jpg',
+          }),
+        }),
+      });
+      const sectionAccess = makeSectionAccess({
+        assertSectionAllowed: jest
+          .fn()
+          .mockRejectedValue(
+            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+          ),
+      });
+      const service = new PostsDuJourService(
+        model as never,
+        makeUploadService() as never,
+        sectionAccess as never,
       );
+      await expect(
+        service.remove(new Types.ObjectId().toString(), ECOLE_ID, ENSEIGNANT),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 });

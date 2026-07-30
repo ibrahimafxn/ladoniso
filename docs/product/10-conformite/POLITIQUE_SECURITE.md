@@ -53,6 +53,9 @@ statut: PROPOSED — validation COPIL prévue 2026-08
 - RBAC strict : 11 rôles documentés ([RACI](../00-pilotage-projet/RACI.md)).
 - Principe du moindre privilège.
 - TenantGuard sur 100% des routes school-scope.
+- Cloisonnement fin par section/élève pour les rôles de terrain (ENSEIGNANT,
+  ATSEM) : voir la matrice de permissions détaillée
+  ([PERMISSIONS_ENSEIGNANT](../06-conception/PERMISSIONS_ENSEIGNANT.md)).
 - Revue trimestrielle des droits par RSSI.
 
 ### 4.3 Chiffrement

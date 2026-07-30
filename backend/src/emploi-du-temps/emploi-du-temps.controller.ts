@@ -7,6 +7,7 @@ import {
   Param,
   Body,
   Query,
+  Request,
   UseGuards,
   HttpCode,
   HttpStatus,
@@ -22,6 +23,7 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/emploi-du-temps')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
@@ -33,9 +35,10 @@ export class EmploiDuTempsController {
   findBySection(
     @CurrentEcole() ecoleId: string,
     @Query('sectionId') sectionId: string,
+    @Request() req: AuthRequest,
     @Query('semaine') semaine?: string,
   ) {
-    return this.svc.findBySection(ecoleId, sectionId, semaine);
+    return this.svc.findBySection(ecoleId, sectionId, req.user, semaine);
   }
 
   @Get('conformite')
@@ -51,16 +54,22 @@ export class EmploiDuTempsController {
   getConformite(
     @CurrentEcole() ecoleId: string,
     @Query('sectionId') sectionId: string,
+    @Request() req: AuthRequest,
     @Query('semaine') semaine?: string,
   ): Promise<ConformiteRapport> {
-    return this.svc.getConformiteBySection(ecoleId, sectionId, semaine);
+    return this.svc.getConformiteBySection(
+      ecoleId,
+      sectionId,
+      req.user,
+      semaine,
+    );
   }
 
   @Post()
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() dto: CreateCreneauDto) {
-    return this.svc.create(dto);
+  create(@Body() dto: CreateCreneauDto, @Request() req: AuthRequest) {
+    return this.svc.create(dto, req.user);
   }
 
   @Patch(':id')
@@ -70,14 +79,19 @@ export class EmploiDuTempsController {
     @Param('id') id: string,
     @Body() dto: Partial<CreateCreneauDto>,
     @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
   ) {
-    return this.svc.update(id, dto, ecoleId);
+    return this.svc.update(id, dto, ecoleId, req.user);
   }
 
   @Delete(':id')
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
-    return this.svc.remove(id, ecoleId);
+  remove(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.svc.remove(id, ecoleId, req.user);
   }
 }
