@@ -99,6 +99,14 @@ export class SuiviJournalierComponent implements OnInit {
   readonly SIESTE_OPTS = SIESTE_OPTS;
   readonly HUMEUR_OPTS = HUMEUR_OPTS;
 
+  /**
+   * L'ENSEIGNANT ne doit pas voir/saisir le suivi des repas (information
+   * relevant de la restauration scolaire, réservée à ATSEM/DIRECTEUR/ADMIN).
+   * Restriction côté interface uniquement — voir
+   * docs/product/06-conception/PERMISSIONS_ENSEIGNANT.md.
+   */
+  readonly canSeeRepas = computed(() => !this.auth.hasRole('ENSEIGNANT'));
+
   eleves = signal<Eleve[]>([]);
   sections = signal<Section[]>([]);
   rows = signal<Record<string, RowState>>({});
@@ -223,12 +231,13 @@ export class SuiviJournalierComponent implements OnInit {
     }
 
     const t = (k: string) => this.ts.t(k);
+    const seeRepas = this.canSeeRepas();
     const rows = entries.map((entry) => ({
       [t('presences.colDate')]: new Date(entry.date).toLocaleDateString(this.locale()),
       [t('presences.csvPrenom')]: entry.elevePrenom,
       [t('presences.csvNom')]: entry.eleveNom,
       [t('evaluations.section')]: this.sectionName(entry.sectionId),
-      [t('vieQuotidienne.repas')]: this.repasLabel(entry.repas),
+      ...(seeRepas ? { [t('vieQuotidienne.repas')]: this.repasLabel(entry.repas) } : {}),
       [t('vieQuotidienne.sieste')]: this.siesteLabel(entry.sieste),
       [t('vieQuotidienne.humeur')]: this.humeurLabel(entry.humeur),
       [t('suiviJournalier.medicament')]: entry.medicamentAdministre

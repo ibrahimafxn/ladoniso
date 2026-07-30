@@ -148,10 +148,12 @@
                 </div>
 
                 <div class="sj-history-card__grid">
-                  <div class="sj-history-card__item">
-                    <span class="sj-history-card__label">{{ ts.t('vieQuotidienne.repas') }}</span>
-                    <strong>{{ repasLabel(entry.repas) }}</strong>
-                  </div>
+                  @if (canSeeRepas()) {
+                    <div class="sj-history-card__item">
+                      <span class="sj-history-card__label">{{ ts.t('vieQuotidienne.repas') }}</span>
+                      <strong>{{ repasLabel(entry.repas) }}</strong>
+                    </div>
+                  }
                   <div class="sj-history-card__item">
                     <span class="sj-history-card__label">{{ ts.t('vieQuotidienne.sieste') }}</span>
                     <strong>{{ siesteLabel(entry.sieste) }}</strong>
@@ -217,12 +219,14 @@
     @if (!loading() && elevesDeSection().length > 0) {
       <div class="sj-quick-fill">
         <span class="sj-quick-label">{{ ts.t('suiviJournalier.remplissageRapide') }} :</span>
-        <button class="sj-quick-btn" (click)="quickFill('repas', 'tout')">
-          😄 {{ ts.t('suiviJournalier.quickTousTout') }}
-        </button>
-        <button class="sj-quick-btn" (click)="quickFill('repas', 'bien')">
-          😊 {{ ts.t('suiviJournalier.quickTousBien') }}
-        </button>
+        @if (canSeeRepas()) {
+          <button class="sj-quick-btn" (click)="quickFill('repas', 'tout')">
+            😄 {{ ts.t('suiviJournalier.quickTousTout') }}
+          </button>
+          <button class="sj-quick-btn" (click)="quickFill('repas', 'bien')">
+            😊 {{ ts.t('suiviJournalier.quickTousBien') }}
+          </button>
+        }
         <button class="sj-quick-btn" (click)="quickFill('sieste', 'normale')">
           😌 {{ ts.t('suiviJournalier.quickSiesteNormale') }}
         </button>
@@ -257,7 +261,9 @@
           <thead>
             <tr>
               <th class="sj-th sj-th--enfant">{{ ts.t('parentAideMaison.enfant') }}</th>
-              <th class="sj-th">🍽️ {{ ts.t('vieQuotidienne.repas') }}</th>
+              @if (canSeeRepas()) {
+                <th class="sj-th">🍽️ {{ ts.t('vieQuotidienne.repas') }}</th>
+              }
               <th class="sj-th">😴 {{ ts.t('vieQuotidienne.sieste') }}</th>
               <th class="sj-th">😊 {{ ts.t('vieQuotidienne.humeur') }}</th>
               <th class="sj-th sj-th--med">💊 {{ ts.t('suiviJournalier.medicament') }}</th>
@@ -277,21 +283,23 @@
                 </td>
 
                 <!-- Repas -->
-                <td class="sj-td">
-                  <div class="sj-pill-group">
-                    @for (opt of REPAS_OPTS; track opt.value) {
-                      <button
-                        class="sj-pill"
-                        [class.sj-pill--active]="row?.repas === opt.value"
-                        [title]="repasLabel(opt.value)"
-                        (click)="setRepas(eleve._id, opt.value)"
-                        type="button"
-                      >
-                        {{ opt.icon }}
-                      </button>
-                    }
-                  </div>
-                </td>
+                @if (canSeeRepas()) {
+                  <td class="sj-td">
+                    <div class="sj-pill-group">
+                      @for (opt of REPAS_OPTS; track opt.value) {
+                        <button
+                          class="sj-pill"
+                          [class.sj-pill--active]="row?.repas === opt.value"
+                          [title]="repasLabel(opt.value)"
+                          (click)="setRepas(eleve._id, opt.value)"
+                          type="button"
+                        >
+                          {{ opt.icon }}
+                        </button>
+                      }
+                    </div>
+                  </td>
+                }
 
                 <!-- Sieste -->
                 <td class="sj-td">

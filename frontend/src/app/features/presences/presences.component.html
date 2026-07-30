@@ -268,7 +268,9 @@
                   <th>✅ {{ ts.t('presences.presents') }}</th>
                   <th>❌ {{ ts.t('presences.absents') }}</th>
                   <th>📋 {{ ts.t('presences.justifies') }}</th>
-                  <th>🍽️ {{ ts.t('presences.cantine') }}</th>
+                  @if (canSeeCantine()) {
+                    <th>🍽️ {{ ts.t('presences.cantine') }}</th>
+                  }
                   <th>{{ ts.t('presences.total') }}</th>
                   <th>% {{ ts.t('presences.pctPresence') }}</th>
                   <th>% {{ ts.t('presences.pctAbsence') }}</th>
@@ -283,7 +285,9 @@
                     <td>{{ row.present }}</td>
                     <td>{{ row.absent }}</td>
                     <td>{{ row.justifie }}</td>
-                    <td>{{ row.cantine }}</td>
+                    @if (canSeeCantine()) {
+                      <td>{{ row.cantine }}</td>
+                    }
                     <td>
                       <strong>{{ row.total }}</strong>
                     </td>
@@ -317,9 +321,11 @@
                   <span class="pr-stats-card__chip pr-stats-card__chip--justifie"
                     >📋 {{ row.justifie }}</span
                   >
-                  <span class="pr-stats-card__chip pr-stats-card__chip--cantine"
-                    >🍽️ {{ row.cantine }}</span
-                  >
+                  @if (canSeeCantine()) {
+                    <span class="pr-stats-card__chip pr-stats-card__chip--cantine"
+                      >🍽️ {{ row.cantine }}</span
+                    >
+                  }
                 </div>
                 <div class="pr-stats-card__metrics">
                   <div class="pr-stats-card__metric">
@@ -367,9 +373,11 @@
               >{{ draftStats().absent + draftStats().justifie }}
               {{ ts.t('presences.aVerifier') }}</span
             >
-            <span class="pr-session-banner__stat"
-              >{{ draftStats().cantine }} {{ ts.t('presences.cantineMot') }}</span
-            >
+            @if (canSeeCantine()) {
+              <span class="pr-session-banner__stat"
+                >{{ draftStats().cantine }} {{ ts.t('presences.cantineMot') }}</span
+              >
+            }
           </div>
         </div>
         <div class="pr-session-banner__meta">
@@ -431,7 +439,9 @@
           </header>
           @if (qrToken(); as token) {
             <div class="pr-qr-card__body">
-              <img [src]="qrImageUrl(token)" [alt]="ts.t('presences.qrAlt')" />
+              @if (qrDataUrl(); as dataUrl) {
+                <img [src]="dataUrl" [alt]="ts.t('presences.qrAlt')" />
+              }
               <div class="pr-qr-card__meta">
                 <span
                   >{{ ts.t('presences.qrExpireLe') }}
@@ -461,10 +471,12 @@
             <span class="pr-kpi__val">{{ s.justifie }}</span>
             <span class="pr-kpi__lbl">{{ ts.t('presences.justifies') }}</span>
           </div>
-          <div class="pr-kpi pr-kpi--cantine">
-            <span class="pr-kpi__val">{{ s.cantine }}</span>
-            <span class="pr-kpi__lbl">{{ ts.t('presences.cantine') }}</span>
-          </div>
+          @if (canSeeCantine()) {
+            <div class="pr-kpi pr-kpi--cantine">
+              <span class="pr-kpi__val">{{ s.cantine }}</span>
+              <span class="pr-kpi__lbl">{{ ts.t('presences.cantine') }}</span>
+            </div>
+          }
         </div>
       }
 
@@ -490,13 +502,15 @@
           >
             ❌ {{ ts.t('presences.tousAbsents') }}
           </button>
-          <button
-            class="pr-bulk-btn pr-bulk-btn--cantine"
-            dnActionButton="validate"
-            (click)="setAllStatut('cantine')"
-          >
-            🍽️ {{ ts.t('presences.cantine') }}
-          </button>
+          @if (canSeeCantine()) {
+            <button
+              class="pr-bulk-btn pr-bulk-btn--cantine"
+              dnActionButton="validate"
+              (click)="setAllStatut('cantine')"
+            >
+              🍽️ {{ ts.t('presences.cantine') }}
+            </button>
+          }
         </div>
 
         <app-section-accordion
@@ -550,7 +564,7 @@
                   }}</span>
                 </div>
                 <div class="pr-statut-btns">
-                  @for (statut of statutOptions; track statut) {
+                  @for (statut of statutOptions(); track statut) {
                     <button
                       class="pr-statut-btn pr-statut-btn--{{ statut }}"
                       [dnActionButton]="statut === 'absent' ? 'cancel' : 'validate'"

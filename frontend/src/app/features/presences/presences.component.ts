@@ -2,6 +2,7 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
+import * as QRCode from 'qrcode';
 import {
   PresencesApiService,
   PresenceStats,
@@ -178,7 +179,9 @@ export class PresencesComponent implements OnInit {
       ];
       if (absent > 0) badges.push({ label: `${absent} abs.`, tone: 'danger' });
       if (justifie > 0) badges.push({ label: `${justifie} just.`, tone: 'warning' });
-      if (cantine > 0) badges.push({ label: `${cantine} cantine`, tone: 'success' });
+      if (cantine > 0 && this.canSeeCantine()) {
+        badges.push({ label: `${cantine} cantine`, tone: 'success' });
+      }
       if (pai > 0) badges.push({ label: `${pai} PAI`, tone: 'warning' });
 
       return {
@@ -227,6 +230,13 @@ export class PresencesComponent implements OnInit {
   qrEleve = signal<Eleve | null>(null);
   qrToken = signal<string | null>(null);
   qrExpiresAt = signal<string | null>(null);
+  /**
+   * Data URL (PNG base64) du QR de présence, généré localement. Le token
+   * encode `ecoleId`/`eleveId` en clair (signé HMAC, pas chiffré) : l'envoyer
+   * à un service tiers de rendu QR exposerait ces identifiants à un serveur
+   * externe non maîtrisé.
+   */
+  qrDataUrl = signal<string | null>(null);
   qrScanToken = signal('');
   qrLoading = signal(false);
   qrError = signal<string | null>(null);
@@ -236,7 +246,18 @@ export class PresencesComponent implements OnInit {
   private cardPointerStart: { eleveId: string; x: number; y: number } | null = null;
   private sessionPointerStart: { x: number; y: number } | null = null;
 
-  readonly statutOptions = ['present', 'absent', 'justifie', 'cantine'] as const;
+  /**
+   * L'ENSEIGNANT ne doit pas voir/saisir le statut "cantine" (réservé à
+   * ATSEM/DIRECTEUR/ADMIN qui gèrent la restauration scolaire). Restriction
+   * côté interface uniquement — voir docs/product/06-conception/PERMISSIONS_ENSEIGNANT.md.
+   */
+  readonly canSeeCantine = computed(() => !this.auth.hasRole('ENSEIGNANT'));
+
+  readonly statutOptions = computed<
+    readonly ('present' | 'absent' | 'justifie' | 'cantine')[]
+  >(() =>
+    this.canSeeCantine() ? ['present', 'absent', 'justifie', 'cantine'] : ['present', 'absent', 'justifie'],
+  );
 
   ngOnInit(): void {
     this.loadEleves();
@@ -270,7 +291,7 @@ export class PresencesComponent implements OnInit {
   }
 
   nextStatut(statut: string, direction = 1): 'present' | 'absent' | 'justifie' | 'cantine' {
-    const order = this.statutOptions;
+    const order = this.statutOptions();
     const current = Math.max(0, order.indexOf(statut as (typeof order)[number]));
     return order[(current + direction + order.length) % order.length];
   }
@@ -555,6 +576,7 @@ export class PresencesComponent implements OnInit {
 
   exportStats(): void {
     const c = this.csvHeaders();
+    const seeCantine = this.canSeeCantine();
     const rows = this.statsRowsEnriched.flatMap((g) =>
       g.rows.map((r) => ({
         [c.classe]: g.sectionNom,
@@ -563,7 +585,7 @@ export class PresencesComponent implements OnInit {
         [c.presents]: r.present,
         [c.absents]: r.absent,
         [c.justifies]: r.justifie,
-        [c.cantine]: r.cantine,
+        ...(seeCantine ? { [c.cantine]: r.cantine } : {}),
         [c.total]: r.total,
         [c.pctPresence]: r.pctPresent,
         [c.pctAbsence]: r.pctAbsent,
@@ -578,6 +600,7 @@ export class PresencesComponent implements OnInit {
     this.qrEleve.set(eleve);
     this.qrToken.set(null);
     this.qrExpiresAt.set(null);
+    this.qrDataUrl.set(null);
     this.presencesApi
       .generateQr(eleve._id, this.ecoleId)
       .pipe(finalize(() => this.qrLoading.set(false)))
@@ -585,6 +608,9 @@ export class PresencesComponent implements OnInit {
         next: (res) => {
           this.qrToken.set(res.token);
           this.qrExpiresAt.set(res.expiresAt);
+          QRCode.toDataURL(res.token, { width: 260, margin: 1 })
+            .then((dataUrl) => this.qrDataUrl.set(dataUrl))
+            .catch(() => this.qrDataUrl.set(null));
         },
         error: () => this.qrError.set(this.ts.t('presences.qrErreurGenerer')),
       });
@@ -594,11 +620,8 @@ export class PresencesComponent implements OnInit {
     this.qrEleve.set(null);
     this.qrToken.set(null);
     this.qrExpiresAt.set(null);
+    this.qrDataUrl.set(null);
     this.qrError.set(null);
-  }
-
-  qrImageUrl(token: string): string {
-    return `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(token)}`;
   }
 
   setQrScanToken(value: string): void {

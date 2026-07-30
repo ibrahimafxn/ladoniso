@@ -110,6 +110,26 @@ describe('PresencesComponent', () => {
     expect(component.nextStatut('present', -1)).toBe('cantine');
   });
 
+  it("masque le statut cantine pour un ENSEIGNANT", () => {
+    (authService.hasRole as jest.Mock).mockImplementation((role: string) => role === 'ENSEIGNANT');
+    const fixture = TestBed.createComponent(PresencesComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.canSeeCantine()).toBe(false);
+    expect(component.statutOptions()).toEqual(['present', 'absent', 'justifie']);
+    expect(component.nextStatut('justifie')).toBe('present');
+    expect(component.nextStatut('present', -1)).toBe('justifie');
+  });
+
+  it('conserve le statut cantine pour un ATSEM/DIRECTEUR/ADMIN', () => {
+    (authService.hasRole as jest.Mock).mockReturnValue(false);
+    const fixture = TestBed.createComponent(PresencesComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.canSeeCantine()).toBe(true);
+    expect(component.statutOptions()).toEqual(['present', 'absent', 'justifie', 'cantine']);
+  });
+
   it('active le tap rapide uniquement après un contact tactile', () => {
     const fixture = TestBed.createComponent(PresencesComponent);
     fixture.detectChanges();
