@@ -278,12 +278,48 @@ export class PresencesComponent implements OnInit {
           this.sections.set(sections);
           const actifs = eleves.filter((e) => e.actif);
           this.eleves.set(actifs);
-          const initial: Record<string, string> = {};
-          actifs.forEach((e) => (initial[e._id] = 'present'));
-          this.presences.set(initial);
+          this.loadPresencesDuJour();
         },
         error: () => this.error.set(this.ts.t('presences.erreurEleves')),
       });
+  }
+
+  /**
+   * (Re)charge les statuts déjà enregistrés pour la date/session en cours.
+   * Sans cet appel, la saisie repartait toujours de 'present' pour tout le
+   * monde : changer la date ne rechargeait rien, et « Enregistrer » écrasait
+   * silencieusement tout statut déjà en base (absent/justifié/cantine, saisi
+   * par n'importe quel rôle) pour chaque élève non retouché manuellement.
+   */
+  loadPresencesDuJour(): void {
+    const actifs = this.eleves();
+    this.presencesApi
+      .getByDate(this.ecoleId, this.selectedDate(), this.selectedSession())
+      .subscribe({
+        next: (records) => {
+          const byEleve = new Map(records.map((r) => [r.eleveId, r]));
+          const initial: Record<string, string> = {};
+          const initialNotes: Record<string, string | undefined> = {};
+          actifs.forEach((e) => {
+            const rec = byEleve.get(e._id);
+            initial[e._id] = rec?.statut ?? 'present';
+            initialNotes[e._id] = rec?.note ?? undefined;
+          });
+          this.presences.set(initial);
+          this.notes.set(initialNotes);
+        },
+        error: () => {
+          const initial: Record<string, string> = {};
+          actifs.forEach((e) => (initial[e._id] = 'present'));
+          this.presences.set(initial);
+          this.notes.set({});
+        },
+      });
+  }
+
+  onDateChange(value: string): void {
+    this.selectedDate.set(value);
+    this.loadPresencesDuJour();
   }
 
   setStatut(eleveId: string, statut: string): void {
@@ -300,6 +336,7 @@ export class PresencesComponent implements OnInit {
     if (session === this.selectedSession()) return;
     this.selectedSession.set(session);
     void this.nativeUi.impact('medium');
+    this.loadPresencesDuJour();
   }
 
   nextSession(session: SessionPresence, direction = 1): SessionPresence {
@@ -462,6 +499,24 @@ export class PresencesComponent implements OnInit {
     return map[statut] ?? statut;
   }
 
+  /**
+   * Statut à afficher dans l'Historique/export : un enseignant ne doit pas
+   * voir qu'un élève a été marqué "cantine" (saisi par ATSEM/DIRECTEUR/ADMIN).
+   * On retombe sur "présent" — le fait réel (l'élève était à l'école) reste
+   * juste, sans révéler l'information restreinte.
+   */
+  private displayStatut(statut: string): string {
+    return statut === 'cantine' && !this.canSeeCantine() ? 'present' : statut;
+  }
+
+  displayStatutLabel(statut: string): string {
+    return this.statutLabel(this.displayStatut(statut));
+  }
+
+  displayStatutClass(statut: string): string {
+    return this.displayStatut(statut);
+  }
+
   eleveNom(eleveId: string): string {
     const e = this.eleves().find((el) => el._id === eleveId);
     return e ? `${e.prenom} ${e.nom}` : eleveId;
@@ -567,7 +622,7 @@ export class PresencesComponent implements OnInit {
         r.session === 'matin' ? this.ts.t('presences.matin') : this.ts.t('presences.apresMidi'),
       [c.prenom]: r.prenom,
       [c.nom]: r.nom,
-      [c.statut]: this.statutLabel(r.statut),
+      [c.statut]: this.displayStatutLabel(r.statut),
       [c.note]: r.note ?? '',
       [c.saisiPar]: r.saisiPar,
     }));

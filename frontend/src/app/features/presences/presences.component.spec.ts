@@ -44,7 +44,7 @@ describe('PresencesComponent', () => {
 
   beforeEach(async () => {
     presencesApi = {
-      getByDate: jest.fn().mockReturnValue(of({})),
+      getByDate: jest.fn().mockReturnValue(of([])),
       getStats: jest.fn().mockReturnValue(of(null)),
       save: jest.fn().mockReturnValue(of({})),
       getHistory: jest.fn().mockReturnValue(of([])),
@@ -99,6 +99,70 @@ describe('PresencesComponent', () => {
 
     expect(fixture.componentInstance.error()).toBe('Impossible de charger la liste des élèves.');
     expect(fixture.componentInstance.loading()).toBe(false);
+  });
+
+  it('recharge les statuts déjà enregistrés au lieu de toujours repartir de "present"', () => {
+    presencesApi.getByDate.mockReturnValue(
+      of([
+        {
+          _id: 'p1',
+          eleveId: 'el1',
+          ecoleId: 'e1',
+          date: '2026-01-01',
+          session: 'matin',
+          statut: 'cantine',
+          note: 'RAS',
+          saisiPar: 'atsem1',
+        },
+      ]),
+    );
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.presences()['el1']).toBe('cantine');
+    expect(fixture.componentInstance.notes()['el1']).toBe('RAS');
+  });
+
+  it('recharge les statuts quand la date change', () => {
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    presencesApi.getByDate.mockClear();
+
+    fixture.componentInstance.onDateChange('2026-02-02');
+
+    expect(presencesApi.getByDate).toHaveBeenCalledWith('e1', '2026-02-02', 'matin');
+  });
+
+  it('recharge les statuts quand la session change', () => {
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    presencesApi.getByDate.mockClear();
+
+    fixture.componentInstance.setSession('apres_midi');
+
+    expect(presencesApi.getByDate).toHaveBeenCalledWith(
+      'e1',
+      fixture.componentInstance.selectedDate(),
+      'apres_midi',
+    );
+  });
+
+  it('masque le statut cantine dans l\'historique pour un ENSEIGNANT', () => {
+    (authService.hasRole as jest.Mock).mockImplementation((role: string) => role === 'ENSEIGNANT');
+    const fixture = TestBed.createComponent(PresencesComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.displayStatutLabel('cantine')).toBe(component.statutLabel('present'));
+    expect(component.displayStatutClass('cantine')).toBe('present');
+  });
+
+  it('conserve le statut cantine dans l\'historique pour un ATSEM/DIRECTEUR/ADMIN', () => {
+    (authService.hasRole as jest.Mock).mockReturnValue(false);
+    const fixture = TestBed.createComponent(PresencesComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.displayStatutLabel('cantine')).toBe(component.statutLabel('cantine'));
+    expect(component.displayStatutClass('cantine')).toBe('cantine');
   });
 
   it('fait tourner les statuts dans le bon ordre', () => {

@@ -30,7 +30,7 @@
           type="date"
           class="pr-date-input"
           [value]="selectedDate()"
-          (input)="selectedDate.set($any($event.target).value)"
+          (input)="onDateChange($any($event.target).value)"
         />
         <div class="pr-session-toggle">
           <button
@@ -164,8 +164,8 @@
                       <strong>{{ r.prenom }} {{ r.nom }}</strong>
                     </td>
                     <td>
-                      <span class="pr-statut-badge pr-statut-badge--{{ r.statut }}">
-                        {{ statutLabel(r.statut) }}
+                      <span class="pr-statut-badge pr-statut-badge--{{ displayStatutClass(r.statut) }}">
+                        {{ displayStatutLabel(r.statut) }}
                       </span>
                     </td>
                     <td>{{ r.note ?? '—' }}</td>
@@ -188,8 +188,8 @@
                         : '🌤 ' + ts.t('presences.apresMidi')
                     }}
                   </span>
-                  <span class="pr-statut-badge pr-statut-badge--{{ r.statut }}">
-                    {{ statutLabel(r.statut) }}
+                  <span class="pr-statut-badge pr-statut-badge--{{ displayStatutClass(r.statut) }}">
+                    {{ displayStatutLabel(r.statut) }}
                   </span>
                 </div>
 
@@ -392,69 +392,7 @@
       @if (success()) {
         <div class="pr-feedback pr-feedback--success">{{ success() }}</div>
       }
-      @if (qrError()) {
-        <div class="pr-feedback pr-feedback--error">{{ qrError() }}</div>
-      }
-
-      <section class="pr-qr-panel pr-session-animated">
-        <div class="pr-qr-panel__main">
-          <span class="pr-qr-panel__eyebrow">{{ ts.t('presences.qrEyebrow') }}</span>
-          <strong class="pr-qr-panel__title">{{ ts.t('presences.qrTitre') }}</strong>
-          <span class="pr-qr-panel__hint">{{ ts.t('presences.qrHint') }}</span>
-        </div>
-        <div class="pr-qr-panel__scan">
-          <input
-            class="pr-qr-input"
-            type="text"
-            [value]="qrScanToken()"
-            (input)="setQrScanToken($any($event.target).value)"
-            [placeholder]="ts.t('presences.qrPlaceholder')"
-          />
-          <button
-            class="pr-ctrl-btn pr-ctrl-btn--primary"
-            dnActionButton="validate"
-            (click)="scannerQr()"
-            [disabled]="qrLoading()"
-          >
-            {{ qrLoading() ? ts.t('presences.qrValidation') : ts.t('presences.qrValider') }}
-          </button>
-        </div>
-      </section>
-
-      @if (qrEleve(); as qe) {
-        <section class="pr-qr-card">
-          <header>
-            <div>
-              <span class="pr-qr-card__eyebrow">{{ ts.t('presences.qrEleveLabel') }}</span>
-              <h3>{{ qe.prenom }} {{ qe.nom }}</h3>
-            </div>
-            <button
-              class="pr-qr-card__close"
-              type="button"
-              (click)="fermerQr()"
-              [attr.aria-label]="ts.t('common.close')"
-            >
-              ×
-            </button>
-          </header>
-          @if (qrToken(); as token) {
-            <div class="pr-qr-card__body">
-              @if (qrDataUrl(); as dataUrl) {
-                <img [src]="dataUrl" [alt]="ts.t('presences.qrAlt')" />
-              }
-              <div class="pr-qr-card__meta">
-                <span
-                  >{{ ts.t('presences.qrExpireLe') }}
-                  {{ qrExpiresAt() | date: 'dd/MM/yyyy HH:mm' }}</span
-                >
-                <code>{{ token }}</code>
-              </div>
-            </div>
-          } @else if (qrLoading()) {
-            <div class="pr-loading">{{ ts.t('presences.qrGeneration') }}</div>
-          }
-        </section>
-      }
+      <!-- Module QR masqué temporairement (à la demande) — scanner + carte QR. -->
 
       <!-- KPI strip si stats chargées -->
       @if (stats(); as s) {
@@ -593,14 +531,7 @@
                   (input)="setNote(eleve._id, $any($event.target).value)"
                   [placeholder]="ts.t('presences.notePlaceholder')"
                 />
-                <button
-                  type="button"
-                  class="pr-qr-btn"
-                  (click)="genererQr(eleve)"
-                  [disabled]="qrLoading()"
-                >
-                  {{ ts.t('presences.qrBouton') }}
-                </button>
+                <!-- Bouton « générer QR » masqué temporairement (module QR masqué à la demande). -->
               </div>
             }
           </div>
