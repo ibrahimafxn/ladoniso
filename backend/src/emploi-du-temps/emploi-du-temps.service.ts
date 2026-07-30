@@ -1,8 +1,18 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
 import { EmploiDuTemps, EmploiDuTempsDocument } from './emploi-du-temps.schema';
-import { assertOwnedByEcole } from '../common/tenant-scope';
+import { SectionAccessService } from '../sections/section-access.service';
+
+/** Identité minimale de l'appelant pour les contrôles d'accès. */
+export interface RequestUser {
+  userId: string;
+  roles: string[];
+}
 
 export type EmploiDuTempsCategory =
   | 'langues'
@@ -48,6 +58,7 @@ export class EmploiDuTempsService {
   constructor(
     @InjectModel(EmploiDuTemps.name)
     private model: Model<EmploiDuTempsDocument>,
+    private sectionAccess: SectionAccessService,
   ) {}
 
   /** Convertit un identifiant d'enseignant en ObjectId, ou null si vide/invalide. */
@@ -63,11 +74,51 @@ export class EmploiDuTempsService {
   }
 
   /**
+   * Charge un créneau en vérifiant qu'il appartient bien à `ecoleId`.
+   * Même politique fail-closed que `assertOwnedByEcole` (voir
+   * `common/tenant-scope.ts`), mais renvoie aussi `sectionId` : les appelants
+   * en ont besoin pour le cloisonnement par section ENSEIGNANT/ATSEM.
+   */
+  private async findCreneauOwned(id: string, ecoleId: string) {
+    if (!ecoleId) {
+      throw new ForbiddenException('Aucune école associée à ce compte');
+    }
+    if (!isValidObjectId(id)) {
+      throw new NotFoundException('Créneau introuvable');
+    }
+    const doc = await this.model
+      .findById(id)
+      .select('ecoleId sectionId')
+      .lean()
+      .exec();
+    if (!doc) throw new NotFoundException('Créneau introuvable');
+    if (doc.ecoleId.toString() !== ecoleId.toString()) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+    return doc;
+  }
+
+  /**
    * Créneaux d'une section.
    *  - `semaine` fourni  → modèle récurrent + séances propres à cette semaine ;
    *  - `semaine` absent  → uniquement le modèle récurrent.
    */
-  async findBySection(ecoleId: string, sectionId: string, semaine?: string) {
+  async findBySection(
+    ecoleId: string,
+    sectionId: string,
+    user: RequestUser,
+    semaine?: string,
+  ) {
+    // ENSEIGNANT/ATSEM : ne peut consulter que l'emploi du temps de ses
+    // propres sections, sinon un enseignant pouvait lire celui de n'importe
+    // quelle classe de l'école via un simple `?sectionId=`.
+    await this.sectionAccess.assertSectionAllowed(
+      user.userId,
+      user.roles,
+      ecoleId,
+      sectionId,
+    );
+
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
       sectionId: new Types.ObjectId(sectionId),
@@ -84,7 +135,16 @@ export class EmploiDuTempsService {
       .exec();
   }
 
-  async create(dto: CreateCreneauDto) {
+  async create(dto: CreateCreneauDto, user: RequestUser) {
+    // ENSEIGNANT/ATSEM : ne peut créer un créneau que sur l'une de ses
+    // propres sections (sinon il pouvait planifier n'importe quelle classe).
+    await this.sectionAccess.assertSectionAllowed(
+      user.userId,
+      user.roles,
+      dto.ecoleId,
+      dto.sectionId,
+    );
+
     return this.model.create({
       ecoleId: new Types.ObjectId(dto.ecoleId),
       sectionId: new Types.ObjectId(dto.sectionId),
@@ -160,9 +220,15 @@ export class EmploiDuTempsService {
   async getConformiteBySection(
     ecoleId: string,
     sectionId: string,
+    user: RequestUser,
     semaine?: string,
   ) {
-    const creneaux = await this.findBySection(ecoleId, sectionId, semaine);
+    const creneaux = await this.findBySection(
+      ecoleId,
+      sectionId,
+      user,
+      semaine,
+    );
     const totals: Record<EmploiDuTempsCategory, number> = {
       langues: 0,
       mathsSciences: 0,
@@ -246,11 +312,26 @@ export class EmploiDuTempsService {
     };
   }
 
-  async update(id: string, dto: Partial<CreateCreneauDto>, ecoleId: string) {
+  async update(
+    id: string,
+    dto: Partial<CreateCreneauDto>,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
     // La route est indexée par `:id` : le TenantGuard n'y voit aucun `ecoleId`
     // et laisse tout passer. Sans ce contrôle, un enseignant modifiait les
     // créneaux de n'importe quel établissement.
-    await assertOwnedByEcole(this.model, id, ecoleId, 'Créneau');
+    const existing = await this.findCreneauOwned(id, ecoleId);
+
+    // ENSEIGNANT/ATSEM : ne peut corriger que les créneaux de ses propres
+    // sections (le créneau ne change jamais de section via cette route :
+    // `sectionId` est ignoré du patch ci-dessous).
+    await this.sectionAccess.assertSectionAllowed(
+      user.userId,
+      user.roles,
+      ecoleId,
+      existing.sectionId.toString(),
+    );
 
     // Normaliser : '' / valeur invalide → null (sinon CastError ou créneau orphelin).
     const patch: Record<string, unknown> = { ...dto };
@@ -261,9 +342,11 @@ export class EmploiDuTempsService {
     if ('semaine' in patch)
       patch.semaine = this.toNullableString(patch.semaine);
 
-    // Un créneau ne change jamais d'école : ignorer un `ecoleId` du body évite
-    // de le faire migrer vers un autre tenant.
+    // Un créneau ne change jamais d'école ni de section via cette route :
+    // ignorer ces champs du body évite de le faire migrer hors du périmètre
+    // vérifié ci-dessus.
     delete patch.ecoleId;
+    delete patch.sectionId;
 
     const updated = await this.model
       .findByIdAndUpdate(id, { $set: patch }, { returnDocument: 'after' })
@@ -273,8 +356,18 @@ export class EmploiDuTempsService {
     return updated;
   }
 
-  async remove(id: string, ecoleId: string) {
-    await assertOwnedByEcole(this.model, id, ecoleId, 'Créneau');
+  async remove(id: string, ecoleId: string, user: RequestUser) {
+    const existing = await this.findCreneauOwned(id, ecoleId);
+
+    // ENSEIGNANT/ATSEM : ne peut supprimer que les créneaux de ses propres
+    // sections.
+    await this.sectionAccess.assertSectionAllowed(
+      user.userId,
+      user.roles,
+      ecoleId,
+      existing.sectionId.toString(),
+    );
+
     await this.model.deleteOne({ _id: new Types.ObjectId(id) });
     return { deleted: true };
   }

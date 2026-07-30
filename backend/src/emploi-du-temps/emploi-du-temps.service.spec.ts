@@ -4,6 +4,10 @@ import { EmploiDuTempsService } from './emploi-du-temps.service';
 
 const ECOLE_ID = new Types.ObjectId().toString();
 const SECTION_ID = new Types.ObjectId().toString();
+const AUTRE_SECTION_ID = new Types.ObjectId().toString();
+
+const DIRECTEUR = { userId: new Types.ObjectId().toString(), roles: ['DIRECTEUR'] };
+const ENSEIGNANT = { userId: new Types.ObjectId().toString(), roles: ['ENSEIGNANT'] };
 
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
@@ -27,6 +31,22 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   };
 }
 
+/**
+ * Par défaut la section est autorisée : ce sont les tests dédiés au
+ * cloisonnement ci-dessous qui font échouer `assertSectionAllowed` pour
+ * exercer le rejet.
+ */
+function makeSectionAccess(
+  overrides: Partial<Record<string, jest.Mock>> = {},
+) {
+  return {
+    assertSectionAllowed: jest.fn().mockResolvedValue(undefined),
+    getSectionIdsForUser: jest.fn().mockResolvedValue(null),
+    resolveAllowedSections: jest.fn().mockResolvedValue(null),
+    ...overrides,
+  };
+}
+
 const baseDto = {
   ecoleId: ECOLE_ID,
   sectionId: SECTION_ID,
@@ -40,8 +60,11 @@ describe('EmploiDuTempsService', () => {
   describe('findBySection', () => {
     it('filtre sur semaine=null quand aucune semaine fournie', async () => {
       const model = makeModel();
-      const service = new EmploiDuTempsService(model as never);
-      await service.findBySection(ECOLE_ID, SECTION_ID);
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
+      await service.findBySection(ECOLE_ID, SECTION_ID, DIRECTEUR);
       expect(model.find).toHaveBeenCalledWith(
         expect.objectContaining({ semaine: null }),
       );
@@ -49,21 +72,47 @@ describe('EmploiDuTempsService', () => {
 
     it('combine modèle récurrent + semaine spécifique quand fournie', async () => {
       const model = makeModel();
-      const service = new EmploiDuTempsService(model as never);
-      await service.findBySection(ECOLE_ID, SECTION_ID, '2026-S12');
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
+      await service.findBySection(ECOLE_ID, SECTION_ID, DIRECTEUR, '2026-S12');
       expect(model.find).toHaveBeenCalledWith(
         expect.objectContaining({
           $or: [{ semaine: null }, { semaine: '2026-S12' }],
         }),
       );
     });
+
+    it("lève ForbiddenException si l'enseignant demande une section hors de son périmètre", async () => {
+      const sectionAccess = makeSectionAccess({
+        assertSectionAllowed: jest
+          .fn()
+          .mockRejectedValue(
+            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+          ),
+      });
+      const service = new EmploiDuTempsService(
+        makeModel() as never,
+        sectionAccess as never,
+      );
+      await expect(
+        service.findBySection(ECOLE_ID, AUTRE_SECTION_ID, ENSEIGNANT),
+      ).rejects.toThrow(ForbiddenException);
+    });
   });
 
   describe('create', () => {
     it('normalise enseignantId invalide en null', async () => {
       const model = makeModel();
-      const service = new EmploiDuTempsService(model as never);
-      await service.create({ ...baseDto, enseignantId: 'not-an-object-id' });
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
+      await service.create(
+        { ...baseDto, enseignantId: 'not-an-object-id' },
+        DIRECTEUR,
+      );
       expect(model.create).toHaveBeenCalledWith(
         expect.objectContaining({ enseignantId: null }),
       );
@@ -72,8 +121,11 @@ describe('EmploiDuTempsService', () => {
     it('convertit un enseignantId valide en ObjectId', async () => {
       const model = makeModel();
       const enseignantId = new Types.ObjectId().toString();
-      const service = new EmploiDuTempsService(model as never);
-      await service.create({ ...baseDto, enseignantId });
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
+      await service.create({ ...baseDto, enseignantId }, DIRECTEUR);
       expect(model.create).toHaveBeenCalledWith(
         expect.objectContaining({ enseignantId: expect.any(Types.ObjectId) }),
       );
@@ -81,8 +133,11 @@ describe('EmploiDuTempsService', () => {
 
     it('applique la couleur par défaut', async () => {
       const model = makeModel();
-      const service = new EmploiDuTempsService(model as never);
-      await service.create(baseDto);
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
+      await service.create(baseDto, DIRECTEUR);
       expect(model.create).toHaveBeenCalledWith(
         expect.objectContaining({ couleur: '#1565c0' }),
       );
@@ -90,11 +145,37 @@ describe('EmploiDuTempsService', () => {
 
     it('nettoie salle et semaine vides en null', async () => {
       const model = makeModel();
-      const service = new EmploiDuTempsService(model as never);
-      await service.create({ ...baseDto, salle: '  ', semaine: '' });
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
+      await service.create(
+        { ...baseDto, salle: '  ', semaine: '' },
+        DIRECTEUR,
+      );
       expect(model.create).toHaveBeenCalledWith(
         expect.objectContaining({ salle: null, semaine: null }),
       );
+    });
+
+    it("lève ForbiddenException si l'enseignant crée un créneau hors de ses sections", async () => {
+      const sectionAccess = makeSectionAccess({
+        assertSectionAllowed: jest
+          .fn()
+          .mockRejectedValue(
+            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+          ),
+      });
+      const service = new EmploiDuTempsService(
+        makeModel() as never,
+        sectionAccess as never,
+      );
+      await expect(
+        service.create(
+          { ...baseDto, sectionId: AUTRE_SECTION_ID },
+          ENSEIGNANT,
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -104,8 +185,15 @@ describe('EmploiDuTempsService', () => {
     }
 
     it('avertit si aucun créneau enregistré', async () => {
-      const service = new EmploiDuTempsService(makeModel() as never);
-      const result = await service.getConformiteBySection(ECOLE_ID, SECTION_ID);
+      const service = new EmploiDuTempsService(
+        makeModel() as never,
+        makeSectionAccess() as never,
+      );
+      const result = await service.getConformiteBySection(
+        ECOLE_ID,
+        SECTION_ID,
+        DIRECTEUR,
+      );
       expect(result.totalMinutes).toBe(0);
       expect(result.warnings).toContain(
         'Aucun créneau enregistré pour cette semaine.',
@@ -125,8 +213,15 @@ describe('EmploiDuTempsService', () => {
           ]),
         }),
       });
-      const service = new EmploiDuTempsService(model as never);
-      const result = await service.getConformiteBySection(ECOLE_ID, SECTION_ID);
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
+      const result = await service.getConformiteBySection(
+        ECOLE_ID,
+        SECTION_ID,
+        DIRECTEUR,
+      );
       expect(result.totalMinutes).toBe(180);
       expect(result.domaines.langues.minutes).toBe(60);
       expect(result.domaines.mathsSciences.minutes).toBe(60);
@@ -149,8 +244,15 @@ describe('EmploiDuTempsService', () => {
           ]),
         }),
       });
-      const service = new EmploiDuTempsService(model as never);
-      const result = await service.getConformiteBySection(ECOLE_ID, SECTION_ID);
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
+      const result = await service.getConformiteBySection(
+        ECOLE_ID,
+        SECTION_ID,
+        DIRECTEUR,
+      );
       expect(result.dicteeSessions).toBe(1);
       expect(result.lectureSessions).toBe(1);
       expect(result.warnings).not.toContain('Aucune séance de dictée détectée.');
@@ -169,8 +271,15 @@ describe('EmploiDuTempsService', () => {
           ]),
         }),
       });
-      const service = new EmploiDuTempsService(model as never);
-      const result = await service.getConformiteBySection(ECOLE_ID, SECTION_ID);
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
+      const result = await service.getConformiteBySection(
+        ECOLE_ID,
+        SECTION_ID,
+        DIRECTEUR,
+      );
       expect(result.domaines.langues.compliant).toBe(true);
       expect(result.domaines.mathsSciences.compliant).toBe(true);
       expect(result.domaines.autres.compliant).toBe(true);
@@ -179,23 +288,37 @@ describe('EmploiDuTempsService', () => {
 
   describe('update', () => {
     it('lève ForbiddenException si aucune école associée', async () => {
-      const service = new EmploiDuTempsService(makeModel() as never);
+      const service = new EmploiDuTempsService(
+        makeModel() as never,
+        makeSectionAccess() as never,
+      );
       await expect(
-        service.update('c1', {}, ''),
+        service.update('c1', {}, '', DIRECTEUR),
       ).rejects.toThrow(ForbiddenException);
     });
 
     it('lève NotFoundException si id invalide', async () => {
-      const service = new EmploiDuTempsService(makeModel() as never);
+      const service = new EmploiDuTempsService(
+        makeModel() as never,
+        makeSectionAccess() as never,
+      );
       await expect(
-        service.update('id-invalide', {}, ECOLE_ID),
+        service.update('id-invalide', {}, ECOLE_ID, DIRECTEUR),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('lève NotFoundException si créneau inexistant', async () => {
-      const service = new EmploiDuTempsService(makeModel() as never);
+      const service = new EmploiDuTempsService(
+        makeModel() as never,
+        makeSectionAccess() as never,
+      );
       await expect(
-        service.update(new Types.ObjectId().toString(), {}, ECOLE_ID),
+        service.update(
+          new Types.ObjectId().toString(),
+          {},
+          ECOLE_ID,
+          DIRECTEUR,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -206,41 +329,94 @@ describe('EmploiDuTempsService', () => {
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue({
             ecoleId: new Types.ObjectId(),
+            sectionId: new Types.ObjectId(SECTION_ID),
           }),
         }),
       });
-      const service = new EmploiDuTempsService(model as never);
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
       await expect(
-        service.update(new Types.ObjectId().toString(), {}, ECOLE_ID),
+        service.update(
+          new Types.ObjectId().toString(),
+          {},
+          ECOLE_ID,
+          DIRECTEUR,
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('met à jour un créneau dans le périmètre et ignore ecoleId du patch', async () => {
+    it("lève ForbiddenException si l'enseignant corrige un créneau hors de ses sections", async () => {
+      const model = makeModel({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            ecoleId: new Types.ObjectId(ECOLE_ID),
+            sectionId: new Types.ObjectId(AUTRE_SECTION_ID),
+          }),
+        }),
+      });
+      const sectionAccess = makeSectionAccess({
+        assertSectionAllowed: jest
+          .fn()
+          .mockRejectedValue(
+            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+          ),
+      });
+      const service = new EmploiDuTempsService(
+        model as never,
+        sectionAccess as never,
+      );
+      await expect(
+        service.update(
+          new Types.ObjectId().toString(),
+          { matiere: 'Maths' },
+          ECOLE_ID,
+          ENSEIGNANT,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('met à jour un créneau dans le périmètre et ignore ecoleId/sectionId du patch', async () => {
       const creneauId = new Types.ObjectId().toString();
       const model = makeModel({
         findById: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
-          exec: jest
-            .fn()
-            .mockResolvedValue({ ecoleId: new Types.ObjectId(ECOLE_ID) }),
+          exec: jest.fn().mockResolvedValue({
+            ecoleId: new Types.ObjectId(ECOLE_ID),
+            sectionId: new Types.ObjectId(SECTION_ID),
+          }),
         }),
         findByIdAndUpdate: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue({ _id: creneauId, matiere: 'Maths' }),
         }),
       });
-      const service = new EmploiDuTempsService(model as never);
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
       const result = await service.update(
         creneauId,
-        { matiere: 'Maths', ecoleId: 'autre-ecole', salle: '', enseignantId: 'bad' },
+        {
+          matiere: 'Maths',
+          ecoleId: 'autre-ecole',
+          sectionId: AUTRE_SECTION_ID,
+          salle: '',
+          enseignantId: 'bad',
+        },
         ECOLE_ID,
+        DIRECTEUR,
       );
       expect(result.matiere).toBe('Maths');
       const patchArg = model.findByIdAndUpdate.mock.calls[0][1] as {
         $set: Record<string, unknown>;
       };
       expect(patchArg.$set).not.toHaveProperty('ecoleId');
+      expect(patchArg.$set).not.toHaveProperty('sectionId');
       expect(patchArg.$set.salle).toBeNull();
       expect(patchArg.$set.enseignantId).toBeNull();
     });
@@ -253,13 +429,17 @@ describe('EmploiDuTempsService', () => {
         findById: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
-          exec: jest
-            .fn()
-            .mockResolvedValue({ ecoleId: new Types.ObjectId(ECOLE_ID) }),
+          exec: jest.fn().mockResolvedValue({
+            ecoleId: new Types.ObjectId(ECOLE_ID),
+            sectionId: new Types.ObjectId(SECTION_ID),
+          }),
         }),
       });
-      const service = new EmploiDuTempsService(model as never);
-      const result = await service.remove(creneauId, ECOLE_ID);
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
+      const result = await service.remove(creneauId, ECOLE_ID, DIRECTEUR);
       expect(result).toEqual({ deleted: true });
       expect(model.deleteOne).toHaveBeenCalled();
     });
@@ -271,12 +451,43 @@ describe('EmploiDuTempsService', () => {
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue({
             ecoleId: new Types.ObjectId(),
+            sectionId: new Types.ObjectId(SECTION_ID),
           }),
         }),
       });
-      const service = new EmploiDuTempsService(model as never);
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+      );
       await expect(
-        service.remove(new Types.ObjectId().toString(), ECOLE_ID),
+        service.remove(new Types.ObjectId().toString(), ECOLE_ID, DIRECTEUR),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it("lève ForbiddenException si l'enseignant supprime un créneau hors de ses sections", async () => {
+      const model = makeModel({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            ecoleId: new Types.ObjectId(ECOLE_ID),
+            sectionId: new Types.ObjectId(AUTRE_SECTION_ID),
+          }),
+        }),
+      });
+      const sectionAccess = makeSectionAccess({
+        assertSectionAllowed: jest
+          .fn()
+          .mockRejectedValue(
+            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+          ),
+      });
+      const service = new EmploiDuTempsService(
+        model as never,
+        sectionAccess as never,
+      );
+      await expect(
+        service.remove(new Types.ObjectId().toString(), ECOLE_ID, ENSEIGNANT),
       ).rejects.toThrow(ForbiddenException);
     });
   });

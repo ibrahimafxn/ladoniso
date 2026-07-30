@@ -4,6 +4,7 @@ import { PostDuJour, PostDuJourSchema } from './post-du-jour.schema';
 import { PostsDuJourService } from './posts-du-jour.service';
 import { PostsDuJourController } from './posts-du-jour.controller';
 import { UploadModule } from '../upload/upload.module';
+import { SectionsModule } from '../sections/sections.module';
 
 @Module({
   imports: [
@@ -11,6 +12,7 @@ import { UploadModule } from '../upload/upload.module';
       { name: PostDuJour.name, schema: PostDuJourSchema },
     ]),
     UploadModule,
+    SectionsModule,
   ],
   controllers: [PostsDuJourController],
   providers: [PostsDuJourService],
