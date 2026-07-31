@@ -105,12 +105,7 @@ export class PaiementsMobileService {
       );
     }
 
-    // 2bis. Empêcher deux transactions concurrentes sur les mêmes frais : sans
-    // ce garde-fou, un double-clic (ou deux onglets) crée deux transactions
-    // `pending` distinctes ; si les deux sont payées, la seconde confirmation
-    // ne peut plus rien créditer (frais déjà soldés par la première) et se
-    // retrouvait marquée `success` sans aucun `Paiement` associé — un
-    // paiement réellement encaissé mais invisible côté comptabilité.
+    // 2bis. Empêcher deux transactions concurrentes sur les mêmes frais
     const dejaEnCours = await this.cpModel.countDocuments({
       ecoleId: ecoleObjectId,
       statut: 'pending',
@@ -182,7 +177,7 @@ export class PaiementsMobileService {
         const init = await this.paystack.initierTransaction(
           {
             email: parent?.email ?? dto.emailContact ?? 'parent@doniso.ci',
-            amount: frais.totalParent * 100, // Paystack utilise la plus petite unité
+            amount: frais.totalParent * 100,
             currency: 'XOF',
             reference: transactionId,
             callback_url: returnUrl,
@@ -273,7 +268,6 @@ export class PaiementsMobileService {
 
   /**
    * Traite une notification IPN CinetPay.
-   * Source de vérité = re-call /payment/check, pas le payload IPN.
    */
   async handleNotify(
     payload: Record<string, string | number>,
@@ -286,33 +280,26 @@ export class PaiementsMobileService {
 
     const tx = await this.cpModel.findOne({ transactionId }).exec();
     if (!tx) {
-      this.logger.warn(
-        `IPN reçue pour transaction inconnue : ${transactionId}`,
-      );
+      this.logger.warn(`IPN reçue pour transaction inconnue : ${transactionId}`);
       return { accepted: false };
     }
 
     const credentials = await this.settings.getCredentialsForVerification(
       tx.ecoleId.toString(),
     );
-    if (!credentials) {
-      // Les identifiants ont été entièrement supprimés/remplacés depuis
-      // l'initiation (rotation de compte marchand) : impossible de
-      // ré-interroger CinetPay pour cette transaction. Cas rare — la
-      // désactivation simple (`actif: false`) n'entre pas dans ce cas, cf.
-      // `getCredentialsForVerification`.
+    if (!credentials || !credentials.cinetpay) {
       this.logger.warn(
-        `IPN reçue mais identifiants CinetPay introuvables pour cette école : ${transactionId}`,
+        `IPN reçue mais identifiants CinetPay introuvables : ${transactionId}`,
       );
       return { accepted: false };
     }
 
     // Signature optionnelle si secret défini
-    if (credentials.secretKey) {
+    if (credentials.cinetpay.secretKey) {
       const ok = this.cinetpay.verifierSignatureIpn(
         payload,
         signature,
-        credentials.secretKey,
+        credentials.cinetpay.secretKey,
       );
       if (!ok) {
         this.logger.warn(`IPN signature invalide pour ${transactionId}`);
@@ -329,7 +316,7 @@ export class PaiementsMobileService {
     // Re-vérifier auprès de CinetPay (source de vérité)
     const check = await this.cinetpay.verifierTransaction(
       transactionId,
-      credentials,
+      credentials.cinetpay,
     );
     tx.providerCode = check.code;
     tx.providerMessage = check.message;
@@ -351,9 +338,7 @@ export class PaiementsMobileService {
   }
 
   /**
-   * Vérification "pull" au retour navigateur — pratique quand l'IPN n'est
-   * pas encore arrivée. N'est pas autoritaire en soi : la source de vérité
-   * reste le check CinetPay/Paystack.
+   * Vérification "pull" au retour navigateur.
    */
   async verifierAuRetour(
     transactionId: string,
@@ -375,20 +360,22 @@ export class PaiementsMobileService {
     let check: { status: string; amount: number; currency: string; code?: string; message?: string };
 
     if (tx.provider === 'paystack') {
+      if (!credentials.paystack) return { statut: tx.statut };
       const psCheck = await this.paystack.verifierTransaction(
         transactionId,
-        credentials.paystack!,
+        credentials.paystack,
       );
       check = {
         status: psCheck.status === 'success' ? 'ACCEPTED' : psCheck.status.toUpperCase(),
-        amount: psCheck.amount / 100, // Centimes -> Unité
+        amount: psCheck.amount / 100,
         currency: psCheck.currency,
         message: psCheck.gateway_response,
       };
     } else {
+      if (!credentials.cinetpay) return { statut: tx.statut };
       const cpCheck = await this.cinetpay.verifierTransaction(
         transactionId,
-        credentials.cinetpay!,
+        credentials.cinetpay,
       );
       check = {
         status: cpCheck.status,
@@ -432,7 +419,6 @@ export class PaiementsMobileService {
     );
     if (!credentials || !credentials.paystack) return { accepted: false };
 
-    // Vérification signature
     const secret = credentials.paystack.secretKey;
     if (
       !this.paystack.verifierSignature(JSON.stringify(payload), signature, secret)
@@ -463,15 +449,6 @@ export class PaiementsMobileService {
     return { accepted: true };
   }
 
-  /** Historique des paiements Mobile Money initiés par un parent. */
-  /**
-   * Historique des paiements d'un parent, TOUJOURS borné à une école.
-   *
-   * La route est clé par `:parentId` (aucun `ecoleId` : le TenantGuard n'y voit
-   * rien). Un DIRECTEUR, considéré « privilégié » par le contrôleur, pouvait
-   * donc passer le `parentId` d'une famille d'un AUTRE établissement et lire
-   * son historique financier.
-   */
   async listForParent(parentId: string, ecoleId: string) {
     if (!ecoleId) {
       throw new ForbiddenException('Aucune école associée à ce compte');
@@ -489,24 +466,6 @@ export class PaiementsMobileService {
       .exec();
   }
 
-  // ── Helpers ─────────────────────────────────────────────────────────────
-
-  /**
-   * Marque la transaction CinetPay comme acceptée ET répartit son montant
-   * sur les frais ciblés, dans une seule transaction Mongo.
-   *
-   * Avant cette version, `appliquerPaiementsAuxFrais` lisait `montantPaye`
-   * puis écrivait le total recalculé dans une requête séparée, sans
-   * transaction — exactement le défaut déjà identifié et corrigé côté
-   * paiement manuel (`FraisService.enregistrerPaiement`) : un paiement
-   * concurrent sur le même frais pouvait être silencieusement écrasé. Pire,
-   * `tx.save()` (qui marque la transaction CinetPay `success`) intervenait
-   * APRÈS coup, hors transaction : un échec en cours de boucle laissait des
-   * frais déjà crédités alors que la transaction restait `pending` — un
-   * retry IPN (CinetPay en émet) rejouait alors la boucle et doublait les
-   * paiements déjà appliqués. Tout se fait maintenant dans une unique
-   * transaction Mongo : soit tout est appliqué et sauvegardé, soit rien.
-   */
   private async accepterTransaction(tx: PaiementCinetpayDocument): Promise<void> {
     const session = await this.connection.startSession();
     try {
@@ -529,11 +488,6 @@ export class PaiementsMobileService {
               : nouveauPaye > 0
                 ? 'PARTIEL'
                 : 'IMPAYE';
-          // Écriture conditionnée à `montantPaye` inchangé depuis la lecture :
-          // sous transaction Mongo, un concurrent ayant modifié le document
-          // entre-temps fait échouer ce match (write conflict), et
-          // `withTransaction` réessaie automatiquement plutôt que d'écraser
-          // silencieusement le paiement concurrent.
           const updated = await this.fraisModel
             .findOneAndUpdate(
               { _id: frais._id, montantPaye: frais.montantPaye },
@@ -568,20 +522,6 @@ export class PaiementsMobileService {
           restantTransaction -= aPayer;
         }
 
-        if (!premierPaiementId) {
-          // Rien à créditer (tous les frais ciblés sont déjà soldés, cf. le
-          // garde-fou anti-doublon dans `initier`) : ne pas fabriquer de
-          // `paiementId` fantôme — un ObjectId ne pointant vers aucun
-          // `Paiement` casserait toute résolution ultérieure du reçu. On
-          // marque tout de même `success` (l'argent a bien été débité côté
-          // CinetPay) mais avec `paiementId: null`, pour signaler un
-          // paiement à réconcilier manuellement plutôt que de le faire
-          // disparaître silencieusement.
-          this.logger.warn(
-            `Transaction CinetPay ${tx.transactionId} confirmée mais aucun frais crédité (déjà soldés) — à réconcilier manuellement.`,
-          );
-        }
-
         tx.statut = 'success';
         tx.paidAt = new Date();
         tx.paiementId = premierPaiementId;
@@ -592,13 +532,6 @@ export class PaiementsMobileService {
     }
   }
 
-  /**
-   * Vérifie que le montant/devise confirmés par CinetPay (`payment/check`,
-   * source de vérité) correspondent bien à ce qui était attendu à
-   * l'initiation. Sans ce contrôle, un statut `ACCEPTED` créditerait
-   * aveuglément `tx.montant`, même si le montant réellement confirmé par
-   * CinetPay diverge (bug côté provider, arrondi d'un opérateur, etc.).
-   */
   private montantConfirmeCorrespond(
     tx: PaiementCinetpayDocument,
     check: { amount: number; currency: string },
@@ -607,29 +540,19 @@ export class PaiementsMobileService {
     return check.currency === 'XOF' && check.amount === montantAttendu;
   }
 
-  /** Journalise et rejette une confirmation CinetPay dont le montant ne correspond pas. */
   private async rejeterPourMontantIncoherent(
     tx: PaiementCinetpayDocument,
     check: { amount: number; currency: string },
   ): Promise<void> {
     const montantAttendu = tx.totalParent ?? tx.montant;
     this.logger.error(
-      `Transaction CinetPay ${tx.transactionId} : montant confirmé (${check.amount} ${check.currency}) différent du montant attendu (${montantAttendu} XOF) — NON créditée, à vérifier manuellement.`,
+      `Transaction ${tx.transactionId} : montant confirmé (${check.amount} ${check.currency}) différent du montant attendu (${montantAttendu} XOF)`,
     );
     tx.statut = 'failed';
     tx.providerMessage = `Montant confirmé (${check.amount} ${check.currency}) différent du montant attendu (${montantAttendu} XOF)`;
     await tx.save();
   }
 
-  /**
-   * Numéro de reçu séquentiel via un compteur atomique partagé avec les
-   * paiements saisis manuellement (`FraisService`) — même compteur, même
-   * espace de numérotation `numeroRecu:<ecoleId>:<année>`, pour qu'un
-   * paiement Mobile Money et un paiement en espèces ne puissent jamais
-   * produire le même numéro. Un `countDocuments()` post-hoc (ancienne
-   * version) pouvait à la fois entrer en collision sous concurrence et
-   * réémettre un numéro déjà archivé après une suppression de frais.
-   */
   private async generateNumeroRecu(
     ecoleId: Types.ObjectId,
     session: ClientSession,

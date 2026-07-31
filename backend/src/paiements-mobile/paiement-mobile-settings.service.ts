@@ -260,20 +260,8 @@ export class PaiementMobileSettingsService {
     };
   }
 
-  private masquerApiKey(apiKey: string): string {
-    const visibles =
-      apiKey.length > LONGUEUR_MIN_POUR_APERCU
-        ? apiKey.slice(-APERCU_CARACTERES_VISIBLES)
-        : '';
-    return `••••${visibles}`;
-  }
-}
-
   /**
-   * Masque une clé API pour affichage. Ne révèle les derniers caractères
-   * que si la clé est assez longue pour qu'une part significative reste
-   * cachée — sinon une clé courte (ex. 4 caractères, minimum accepté par
-   * le DTO) serait entièrement exposée par son « aperçu ».
+   * Masque une clé API pour affichage.
    */
   private masquerApiKey(apiKey: string): string {
     const visibles =
