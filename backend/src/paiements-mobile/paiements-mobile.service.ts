@@ -81,6 +81,13 @@ export class PaiementsMobileService {
     if (!eleve) throw new ForbiddenException('Accès refusé à cet élève.');
 
     // 2. Charger les frais ciblés et vérifier qu'ils sont bien dus
+    const school = await this.eleveModel.db
+      .model('School')
+      .findById(ecoleObjectId)
+      .select('pays')
+      .lean()
+      .exec();
+
     const fraisList = await this.fraisModel
       .find({
         _id: { $in: fraisObjectIds },
@@ -209,6 +216,7 @@ export class PaiementsMobileService {
               surname: parent?.prenom ?? '',
               email: dto.emailContact ?? parent?.email,
               phone: dto.telephone,
+              country: (school as any)?.pays ?? 'CI',
             },
             returnUrl,
             notifyUrl,

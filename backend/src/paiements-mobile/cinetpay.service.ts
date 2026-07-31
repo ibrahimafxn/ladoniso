@@ -17,6 +17,7 @@ export interface CinetpayInitParams {
     phone: string;
     address?: string;
     city?: string;
+    country?: string; // ISO Code (CI, ML, etc.)
   };
   returnUrl: string;
   notifyUrl: string;
@@ -88,8 +89,8 @@ export class CinetpayService {
       customer_phone_number: p.customer.phone,
       customer_address: p.customer.address ?? '',
       customer_city: p.customer.city ?? '',
-      customer_country: 'CI',
-      customer_state: 'CI',
+      customer_country: p.customer.country ?? 'CI',
+      customer_state: p.customer.country ?? 'CI',
       customer_zip_code: '00225',
       return_url: p.returnUrl,
       notify_url: p.notifyUrl,
