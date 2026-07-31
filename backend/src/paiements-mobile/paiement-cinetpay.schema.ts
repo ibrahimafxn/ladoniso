@@ -10,8 +10,10 @@ export type StatutCinetpay =
   | 'cancelled'
   | 'expired';
 
+export type PaiementMobileProvider = 'cinetpay' | 'paystack';
+
 /**
- * Trace l'état d'une transaction Mobile Money initiée via CinetPay.
+ * Trace l'état d'une transaction Mobile Money initiée via CinetPay ou Paystack.
  * Indépendant du modèle `Paiement` (qui ne stocke que les paiements
  * confirmés). Lorsqu'une transaction passe à `success`, on crée
  * un Paiement classique (mode MOBILE_MONEY) qui met à jour Frais.
@@ -46,17 +48,20 @@ export class PaiementCinetpay {
   @Prop({ required: true, default: true })
   fraisSupportesParParents: boolean;
 
-  /** Identifiant interne envoyé à CinetPay comme `transaction_id`. */
+  /** Identifiant interne envoyé au provider comme reference/transaction_id. */
   @Prop({ required: true, unique: true, index: true })
   transactionId: string;
 
-  /** Token retourné par CinetPay à l'initiation (utilisé pour le check). */
+  /** Token ou ID retourné par le provider à l'initiation. */
   @Prop({ type: String, default: null })
   providerToken: string | null;
 
-  /** URL hébergée CinetPay vers laquelle le parent est redirigé. */
+  /** URL hébergée vers laquelle le parent est redirigé. */
   @Prop({ type: String, default: null })
   providerCheckoutUrl: string | null;
+
+  @Prop({ type: String, default: 'cinetpay', enum: ['cinetpay', 'paystack'] })
+  provider: PaiementMobileProvider;
 
   @Prop({
     required: true,
@@ -70,14 +75,14 @@ export class PaiementCinetpay {
   @Prop({ required: true, enum: ['sandbox', 'production'], default: 'sandbox' })
   mode: 'sandbox' | 'production';
 
-  /** Code/message renvoyé par CinetPay lors du check final (audit). */
+  /** Code/message renvoyé par le provider lors du check final (audit). */
   @Prop({ type: String, default: null })
   providerCode: string | null;
 
   @Prop({ type: String, default: null })
   providerMessage: string | null;
 
-  /** Payload IPN brut (audit). */
+  /** Payload IPN/Webhook brut (audit). */
   @Prop({ type: Object, default: null })
   notifyPayload: Record<string, unknown> | null;
 

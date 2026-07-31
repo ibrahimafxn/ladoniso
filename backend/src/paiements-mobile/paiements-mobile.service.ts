@@ -20,6 +20,7 @@ import { Counter, CounterDocument } from '../frais/counter.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { CinetpayService } from './cinetpay.service';
+import { PaystackService } from './paystack.service';
 import { PaiementMobileSettingsService } from './paiement-mobile-settings.service';
 import { InitierPaiementMobileDto } from './dto/initier-paiement-mobile.dto';
 import { calculerTotalCinetPay, CinetpayFeeBreakdown } from './cinetpay-fees';
@@ -37,6 +38,7 @@ export class PaiementsMobileService {
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     private readonly cinetpay: CinetpayService,
+    private readonly paystack: PaystackService,
     private readonly settings: PaiementMobileSettingsService,
     private readonly config: ConfigService,
     @InjectConnection() private readonly connection: Connection,
@@ -62,7 +64,7 @@ export class PaiementsMobileService {
     const credentials = await this.settings.getCredentialsForEcole(ecoleId);
     if (!credentials) {
       throw new BadRequestException(
-        "Le paiement en ligne n'est pas encore activé pour cet établissement. La direction doit renseigner le Site ID et la clé API CinetPay, puis activer le paiement mobile.",
+        "Le paiement en ligne n'est pas encore activé pour cet établissement. La direction doit configurer Paystack ou CinetPay dans les réglages.",
       );
     }
 
@@ -119,13 +121,14 @@ export class PaiementsMobileService {
       0,
     );
     if (montant <= 0) throw new BadRequestException('Montant total nul.');
+
     const frais = calculerTotalCinetPay(
       montant,
-      credentials.tauxCommissionCinetpay,
+      credentials.tauxCommission,
       credentials.fraisSupportesParParents,
     );
 
-    // 4. Récupérer le parent pour info contact CinetPay
+    // 4. Récupérer le parent pour info contact
     const parent = await this.userModel
       .findById(parentId)
       .select('nom prenom email')
@@ -135,30 +138,17 @@ export class PaiementsMobileService {
     // 5. Créer la trace pending
     const transactionId = `DON-${Date.now()}-${randomBytes(4).toString('hex').toUpperCase()}`;
 
-    // 6. Appeler CinetPay pour obtenir l'URL de redirection
+    // 6. Configurer les URLs
     const base = this.config.get<string>(
-      'CINETPAY_RETURN_BASE_URL',
-      this.config.get<string>('APP_URL', 'http://localhost:4200'),
+      'APP_URL',
+      'https://ladoniso.vercel.app',
     );
     const apiBase = this.config.get<string>(
       'APP_API_URL',
-      'http://localhost:3000',
+      'https://ladoniso-1.onrender.com',
     );
-    const notifyUrl = this.config.get<string>(
-      'CINETPAY_NOTIFY_URL',
-      `${apiBase}/api/v1/paiements-mobile/notify`,
-    );
-    const description = `Frais scolaires — ${eleve.prenom} ${eleve.nom}`.slice(
-      0,
-      130,
-    );
+    const returnUrl = this.buildReturnUrl(base, transactionId, ecoleSlug);
 
-    // La trace locale est créée AVANT l'appel CinetPay : si l'écriture Mongo
-    // échouait après un appel CinetPay réussi (blip réseau, crash du
-    // process), une session de paiement existerait chez CinetPay sans
-    // aucune trace locale — l'IPN correspondante serait ensuite rejetée
-    // comme « transaction inconnue » (voir `handleNotify`) et le paiement
-    // resterait à jamais non réconcilié, alors même que le parent a payé.
     const cpTx = await this.cpModel.create({
       ecoleId: ecoleObjectId,
       eleveId: eleveObjectId,
@@ -170,31 +160,64 @@ export class PaiementsMobileService {
       tauxCommission: frais.tauxCommission,
       fraisSupportesParParents: frais.fraisSupportesParParents,
       transactionId,
+      provider: credentials.provider,
       providerToken: null,
       providerCheckoutUrl: null,
       statut: 'pending' as StatutCinetpay,
       mode: credentials.mode,
     });
 
-    let init: { paymentToken: string; paymentUrl: string };
+    let paymentUrl: string;
+    let providerToken: string;
+
     try {
-      init = await this.cinetpay.initierTransaction(
-        {
-          transactionId,
-          amount: frais.totalParent,
-          currency: 'XOF',
-          description,
-          customer: {
-            name: parent?.nom ?? 'Parent',
-            surname: parent?.prenom ?? '',
-            email: dto.emailContact ?? parent?.email,
-            phone: dto.telephone,
+      if (credentials.provider === 'paystack') {
+        const init = await this.paystack.initierTransaction(
+          {
+            email: parent?.email ?? dto.emailContact ?? 'parent@doniso.ci',
+            amount: frais.totalParent * 100, // Paystack utilise la plus petite unité
+            currency: 'XOF',
+            reference: transactionId,
+            callback_url: returnUrl,
+            metadata: {
+              eleveId: dto.eleveId,
+              parentId,
+              ecoleId,
+            },
           },
-          returnUrl: this.buildReturnUrl(base, transactionId, ecoleSlug),
-          notifyUrl,
-        },
-        credentials,
-      );
+          credentials.paystack!,
+        );
+        paymentUrl = init.authorization_url;
+        providerToken = init.access_code;
+      } else {
+        const notifyUrl = this.config.get<string>(
+          'CINETPAY_NOTIFY_URL',
+          `${apiBase}/api/v1/paiements-mobile/notify`,
+        );
+        const description = `Frais scolaires — ${eleve.prenom} ${eleve.nom}`.slice(
+          0,
+          130,
+        );
+        const init = await this.cinetpay.initierTransaction(
+          {
+            transactionId,
+            amount: frais.totalParent,
+            currency: 'XOF',
+            description,
+            customer: {
+              name: parent?.nom ?? 'Parent',
+              surname: parent?.prenom ?? '',
+              email: dto.emailContact ?? parent?.email,
+              phone: dto.telephone,
+            },
+            returnUrl,
+            notifyUrl,
+          },
+          credentials.cinetpay!,
+        );
+        paymentUrl = init.paymentUrl;
+        providerToken = init.paymentToken;
+      }
     } catch (err) {
       cpTx.statut = 'failed';
       cpTx.providerMessage = err instanceof Error ? err.message : String(err);
@@ -202,18 +225,21 @@ export class PaiementsMobileService {
       throw err;
     }
 
-    cpTx.providerToken = init.paymentToken;
-    cpTx.providerCheckoutUrl = init.paymentUrl;
+    cpTx.providerToken = providerToken;
+    cpTx.providerCheckoutUrl = paymentUrl;
     await cpTx.save();
 
-    return { paymentUrl: init.paymentUrl, transactionId, ...frais };
+    return { paymentUrl, transactionId, ...frais };
   }
 
   async getTarification(ecoleId: string) {
     const settings = await this.settings.getSettings(ecoleId);
     return {
       fraisSupportesParParents: settings.fraisSupportesParParents,
-      tauxCommissionCinetpay: settings.tauxCommissionCinetpay,
+      tauxCommission:
+        settings.provider === 'paystack'
+          ? settings.tauxCommissionPaystack
+          : settings.tauxCommissionCinetpay,
       arrondiMultiple: 5,
     };
   }
@@ -319,7 +345,7 @@ export class PaiementsMobileService {
   /**
    * Vérification "pull" au retour navigateur — pratique quand l'IPN n'est
    * pas encore arrivée. N'est pas autoritaire en soi : la source de vérité
-   * reste le check CinetPay.
+   * reste le check CinetPay/Paystack.
    */
   async verifierAuRetour(
     transactionId: string,
@@ -327,9 +353,6 @@ export class PaiementsMobileService {
   ): Promise<{ statut: StatutCinetpay }> {
     const parentObjectId = this.toObjectId(parentId, 'Parent invalide.');
 
-    // Borné au parent qui a initié la transaction : sans ce filtre, tout
-    // utilisateur authentifié énumérait le statut des transactions d'autrui en
-    // devinant un `transactionId`.
     const tx = await this.cpModel
       .findOne({ transactionId, parentId: parentObjectId })
       .exec();
@@ -339,20 +362,37 @@ export class PaiementsMobileService {
     const credentials = await this.settings.getCredentialsForVerification(
       tx.ecoleId.toString(),
     );
-    if (!credentials) {
-      // Identifiants CinetPay introuvables (rotation de compte marchand
-      // depuis l'initiation) : on ne peut pas interroger CinetPay, mais la
-      // transaction existe bel et bien — renvoyer son statut réel plutôt
-      // qu'un 404 trompeur. L'IPN reste la source de vérité autoritaire.
-      return { statut: tx.statut };
+    if (!credentials) return { statut: tx.statut };
+
+    let check: { status: string; amount: number; currency: string; code?: string; message?: string };
+
+    if (tx.provider === 'paystack') {
+      const psCheck = await this.paystack.verifierTransaction(
+        transactionId,
+        credentials.paystack!,
+      );
+      check = {
+        status: psCheck.status === 'success' ? 'ACCEPTED' : psCheck.status.toUpperCase(),
+        amount: psCheck.amount / 100, // Centimes -> Unité
+        currency: psCheck.currency,
+        message: psCheck.gateway_response,
+      };
+    } else {
+      const cpCheck = await this.cinetpay.verifierTransaction(
+        transactionId,
+        credentials.cinetpay!,
+      );
+      check = {
+        status: cpCheck.status,
+        amount: cpCheck.amount,
+        currency: cpCheck.currency,
+        code: cpCheck.code,
+        message: cpCheck.message,
+      };
     }
 
-    const check = await this.cinetpay.verifierTransaction(
-      transactionId,
-      credentials,
-    );
-    tx.providerCode = check.code;
-    tx.providerMessage = check.message;
+    tx.providerCode = check.code ?? null;
+    tx.providerMessage = check.message ?? null;
 
     if (
       check.status === 'ACCEPTED' &&
@@ -362,11 +402,57 @@ export class PaiementsMobileService {
     } else if (check.status === 'ACCEPTED') {
       await this.rejeterPourMontantIncoherent(tx, check);
     } else {
-      if (check.status === 'REFUSED') tx.statut = 'failed';
+      if (['REFUSED', 'FAILED'].includes(check.status)) tx.statut = 'failed';
       else if (check.status === 'CANCELLED') tx.statut = 'cancelled';
       await tx.save();
     }
     return { statut: tx.statut };
+  }
+
+  async handlePaystackWebhook(
+    payload: any,
+    signature: string,
+  ): Promise<{ accepted: boolean }> {
+    const reference = payload.data?.reference;
+    if (!reference) return { accepted: false };
+
+    const tx = await this.cpModel.findOne({ transactionId: reference }).exec();
+    if (!tx) return { accepted: false };
+
+    const credentials = await this.settings.getCredentialsForVerification(
+      tx.ecoleId.toString(),
+    );
+    if (!credentials || !credentials.paystack) return { accepted: false };
+
+    // Vérification signature
+    const secret = credentials.paystack.secretKey;
+    if (
+      !this.paystack.verifierSignature(JSON.stringify(payload), signature, secret)
+    ) {
+      this.logger.warn(`Paystack signature invalide pour ${reference}`);
+      return { accepted: false };
+    }
+
+    if (tx.statut !== 'pending') return { accepted: true };
+
+    if (payload.event === 'charge.success') {
+      const check = {
+        status: 'ACCEPTED',
+        amount: payload.data.amount / 100,
+        currency: payload.data.currency,
+      };
+      if (this.montantConfirmeCorrespond(tx, check)) {
+        await this.accepterTransaction(tx);
+      } else {
+        await this.rejeterPourMontantIncoherent(tx, check);
+      }
+    } else if (['charge.failed'].includes(payload.event)) {
+      tx.statut = 'failed';
+      tx.providerMessage = payload.data?.gateway_response;
+      await tx.save();
+    }
+
+    return { accepted: true };
   }
 
   /** Historique des paiements Mobile Money initiés par un parent. */

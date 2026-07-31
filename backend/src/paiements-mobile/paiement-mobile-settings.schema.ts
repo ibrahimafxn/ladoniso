@@ -4,8 +4,10 @@ import { HydratedDocument, Types } from 'mongoose';
 export type PaiementMobileSettingsDocument =
   HydratedDocument<PaiementMobileSettings>;
 
+export type PaiementMobileProvider = 'cinetpay' | 'paystack';
+
 /**
- * Identifiants CinetPay propres à chaque établissement — permet à chaque
+ * Identifiants CinetPay ou Paystack propres à chaque établissement — permet à chaque
  * école d'encaisser directement sur son propre compte marchand (Orange
  * Money, MTN, Moov, Wave) au lieu de faire transiter les paiements par un
  * compte partagé de la plateforme. Les secrets sont chiffrés au repos via
@@ -22,13 +24,19 @@ export class PaiementMobileSettings {
   @Prop({ required: true, enum: ['sandbox', 'production'], default: 'sandbox' })
   mode: 'sandbox' | 'production';
 
+  @Prop({ required: true, enum: ['cinetpay', 'paystack'], default: 'cinetpay' })
+  provider: PaiementMobileProvider;
+
   @Prop({ default: true })
   fraisSupportesParParents: boolean;
 
   @Prop({ default: 2.5, min: 0, max: 99 })
   tauxCommissionCinetpay: number;
 
-  /** Chiffrés (format `<iv>:<tag>:<ciphertext>` produit par CryptoService). */
+  @Prop({ default: 1.5, min: 0, max: 99 })
+  tauxCommissionPaystack: number;
+
+  /** CinetPay — Chiffrés (format `<iv>:<tag>:<ciphertext>` produit par CryptoService). */
   @Prop({ type: String, default: null })
   cinetpayApiKeyChiffre: string | null;
 
@@ -41,6 +49,17 @@ export class PaiementMobileSettings {
   /** 4 derniers caractères de l'API key, pour affichage sans exposer le secret. */
   @Prop({ type: String, default: null })
   cinetpayApiKeyApercu: string | null;
+
+  /** Paystack — Chiffrés. */
+  @Prop({ type: String, default: null })
+  paystackSecretKeyChiffre: string | null;
+
+  @Prop({ type: String, default: null })
+  paystackPublicKeyChiffre: string | null;
+
+  /** 4 derniers caractères de la Secret Key Paystack. */
+  @Prop({ type: String, default: null })
+  paystackSecretKeyApercu: string | null;
 }
 
 export const PaiementMobileSettingsSchema = SchemaFactory.createForClass(

@@ -92,6 +92,16 @@ export class PaiementsMobileController {
     return this.service.handleNotify(payload, signature);
   }
 
+  /** Webhook Paystack (public). */
+  @Post('paystack-webhook')
+  @HttpCode(HttpStatus.OK)
+  paystackWebhook(
+    @Body() payload: any,
+    @Headers('x-paystack-signature') signature: string,
+  ) {
+    return this.service.handlePaystackWebhook(payload, signature);
+  }
+
   /**
    * Callback navigateur après redirection CinetPay (return_url). Le front
    * appelle ce endpoint pour rafraîchir le statut sans attendre l'IPN.

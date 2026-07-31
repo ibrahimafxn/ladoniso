@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export type StatutCinetpay = 'pending' | 'success' | 'failed' | 'cancelled' | 'expired';
+export type PaiementMobileProvider = 'cinetpay' | 'paystack';
 
 export interface PaiementMobileInitResult {
   paymentUrl: string;
@@ -27,6 +28,7 @@ export interface PaiementMobileHistorique {
   transactionId: string;
   statut: StatutCinetpay;
   mode: 'sandbox' | 'production';
+  provider: PaiementMobileProvider;
   providerMessage: string | null;
   paidAt: string | null;
   createdAt: string;
@@ -35,26 +37,33 @@ export interface PaiementMobileHistorique {
 export interface PaiementMobileSettings {
   actif: boolean;
   mode: 'sandbox' | 'production';
+  provider: PaiementMobileProvider;
   configure: boolean;
   cinetpaySiteId: string | null;
   cinetpayApiKeyApercu: string | null;
+  paystackSecretKeyApercu: string | null;
   fraisSupportesParParents: boolean;
   tauxCommissionCinetpay: number;
+  tauxCommissionPaystack: number;
 }
 
 export interface UpdatePaiementMobileSettings {
   actif?: boolean;
   mode?: 'sandbox' | 'production';
+  provider?: PaiementMobileProvider;
   fraisSupportesParParents?: boolean;
   tauxCommissionCinetpay?: number;
+  tauxCommissionPaystack?: number;
   cinetpayApiKey?: string;
   cinetpaySiteId?: string;
   cinetpaySecretKey?: string;
+  paystackSecretKey?: string;
+  paystackPublicKey?: string;
 }
 
 export interface PaiementMobileTarification {
   fraisSupportesParParents: boolean;
-  tauxCommissionCinetpay: number;
+  tauxCommission: number;
   arrondiMultiple: number;
 }
 

@@ -19,6 +19,10 @@ export class UpdatePaiementMobileSettingsDto {
   mode?: 'sandbox' | 'production';
 
   @IsOptional()
+  @IsEnum(['cinetpay', 'paystack'])
+  provider?: 'cinetpay' | 'paystack';
+
+  @IsOptional()
   @IsBoolean()
   fraisSupportesParParents?: boolean;
 
@@ -28,7 +32,13 @@ export class UpdatePaiementMobileSettingsDto {
   @Max(99)
   tauxCommissionCinetpay?: number;
 
-  /** Fournis uniquement pour changer la valeur — omis pour la conserver telle quelle. */
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(99)
+  tauxCommissionPaystack?: number;
+
+  /** CinetPay — Fournis uniquement pour changer la valeur — omis pour la conserver telle quelle. */
   @IsOptional()
   @IsString()
   @Length(4, 200)
@@ -43,4 +53,15 @@ export class UpdatePaiementMobileSettingsDto {
   @IsString()
   @Length(4, 200)
   cinetpaySecretKey?: string;
+
+  /** Paystack — Fournis uniquement pour changer la valeur. */
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paystackSecretKey?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paystackPublicKey?: string;
 }
