@@ -15,6 +15,8 @@ const CREDENTIALS = {
   siteId: 'site',
   secretKey: 'secret',
   mode: 'sandbox' as const,
+  fraisSupportesParParents: true,
+  tauxCommissionCinetpay: 2.5,
 };
 
 function makeCpModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
@@ -108,12 +110,23 @@ function makeSettings(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     getCredentialsForEcole: jest.fn().mockResolvedValue(CREDENTIALS),
     getCredentialsForVerification: jest.fn().mockResolvedValue(CREDENTIALS),
+    getSettings: jest.fn().mockResolvedValue({
+      fraisSupportesParParents: true,
+      tauxCommissionCinetpay: 2.5,
+    }),
     ...overrides,
   };
 }
 
 function makeConfig() {
   return {
+    get: jest.fn((key: string, fallback?: string) => {
+      if (key === 'CINETPAY_RETURN_BASE_URL') return 'https://app.doniso.ci';
+      if (key === 'CINETPAY_NOTIFY_URL') return 'https://api.doniso.ci/ipn';
+      if (key === 'APP_URL') return 'https://app.doniso.ci';
+      if (key === 'APP_API_URL') return 'https://api.doniso.ci';
+      return fallback;
+    }),
     getOrThrow: jest.fn((key: string) => {
       if (key === 'CINETPAY_RETURN_BASE_URL') return 'https://app.doniso.ci';
       if (key === 'CINETPAY_NOTIFY_URL') return 'https://api.doniso.ci/ipn';
@@ -152,7 +165,14 @@ describe('PaiementsMobileService', () => {
   describe('initier', () => {
     const dto = { eleveId: ELEVE_ID, fraisIds: [] as string[], telephone: '70000000' };
 
-    it("refuse si Mobile Money n'est pas configuré", async () => {
+    it('refuse avec 400 si un identifiant reçu est invalide', async () => {
+      const service = makeService();
+      await expect(
+        service.initier(PARENT_ID, 'ecole-invalide', dto),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("refuse si le paiement en ligne n'est pas configuré", async () => {
       const service = makeService({
         settings: makeSettings({
           getCredentialsForEcole: jest.fn().mockResolvedValue(null),
@@ -160,7 +180,9 @@ describe('PaiementsMobileService', () => {
       });
       await expect(
         service.initier(PARENT_ID, ECOLE_ID, dto),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(
+        "Le paiement en ligne n'est pas encore activé pour cet établissement.",
+      );
     });
 
     it("refuse si l'élève n'appartient pas au parent", async () => {
@@ -246,12 +268,139 @@ describe('PaiementsMobileService', () => {
         fraisIds: [fraisId.toString()],
       });
       expect(result.paymentUrl).toBe('https://cinetpay/pay/tok');
+      expect(result).toEqual(
+        expect.objectContaining({
+          montantEcole: 4000,
+          totalParent: 4105,
+          fraisPaiement: 105,
+          tauxCommission: 2.5,
+          fraisSupportesParParents: true,
+        }),
+      );
       expect(cinetpay.initierTransaction).toHaveBeenCalledWith(
-        expect.objectContaining({ amount: 4000, currency: 'XOF' }),
+        expect.objectContaining({ amount: 4105, currency: 'XOF' }),
         CREDENTIALS,
       );
       expect(cpModel.create).toHaveBeenCalledWith(
-        expect.objectContaining({ montant: 4000, statut: 'pending' }),
+        expect.objectContaining({
+          montant: 4000,
+          totalParent: 4105,
+          fraisPaiement: 105,
+          tauxCommission: 2.5,
+          fraisSupportesParParents: true,
+          statut: 'pending',
+        }),
+      );
+    });
+
+    it('refuse une nouvelle initiation si une transaction pending existe déjà sur ces frais', async () => {
+      const fraisId = new Types.ObjectId();
+      const cpModel = makeCpModel({
+        countDocuments: jest.fn().mockResolvedValue(1),
+      });
+      const service = makeService({
+        eleve: makeEleveModel({
+          findOne: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue({ prenom: 'Aya', nom: 'K.' }),
+          }),
+        }),
+        frais: makeFraisModel({
+          find: jest.fn().mockReturnValue({
+            lean: () => ({
+              exec: () => [
+                { _id: fraisId, montantDu: 5000, montantPaye: 1000 },
+              ],
+            }),
+          }),
+        }),
+        cp: cpModel,
+      });
+      await expect(
+        service.initier(PARENT_ID, ECOLE_ID, {
+          ...dto,
+          fraisIds: [fraisId.toString()],
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(cpModel.create).not.toHaveBeenCalled();
+    });
+
+    it("renvoie le parent vers l'espace école slugifié après paiement", async () => {
+      const fraisId = new Types.ObjectId();
+      const cinetpay = makeCinetpay();
+      const service = makeService({
+        eleve: makeEleveModel({
+          findOne: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue({ prenom: 'Aya', nom: 'K.' }),
+          }),
+        }),
+        frais: makeFraisModel({
+          find: jest.fn().mockReturnValue({
+            lean: () => ({
+              exec: () => [{ _id: fraisId, montantDu: 5000, montantPaye: 1000 }],
+            }),
+          }),
+        }),
+        cinetpay,
+      });
+
+      await service.initier(
+        PARENT_ID,
+        ECOLE_ID,
+        { ...dto, fraisIds: [fraisId.toString()] },
+        'ladoniso',
+      );
+
+      expect(cinetpay.initierTransaction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          returnUrl: expect.stringContaining(
+            '/ladoniso/logiciel/paiements/retour?transaction_id=',
+          ),
+        }),
+        CREDENTIALS,
+      );
+    });
+
+    it("envoie le montant net si l'établissement supporte les frais CinetPay", async () => {
+      const fraisId = new Types.ObjectId();
+      const cinetpay = makeCinetpay();
+      const service = makeService({
+        settings: makeSettings({
+          getCredentialsForEcole: jest.fn().mockResolvedValue({
+            ...CREDENTIALS,
+            fraisSupportesParParents: false,
+          }),
+        }),
+        eleve: makeEleveModel({
+          findOne: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue({ prenom: 'Aya', nom: 'K.' }),
+          }),
+        }),
+        frais: makeFraisModel({
+          find: jest.fn().mockReturnValue({
+            lean: () => ({
+              exec: () => [{ _id: fraisId, montantDu: 5000, montantPaye: 1000 }],
+            }),
+          }),
+        }),
+        cinetpay,
+      });
+
+      const result = await service.initier(PARENT_ID, ECOLE_ID, {
+        ...dto,
+        fraisIds: [fraisId.toString()],
+      });
+
+      expect(result.fraisPaiement).toBe(0);
+      expect(result.totalParent).toBe(4000);
+      expect(cinetpay.initierTransaction).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 4000 }),
+        expect.objectContaining({ fraisSupportesParParents: false }),
       );
     });
 
@@ -420,9 +569,13 @@ describe('PaiementsMobileService', () => {
           findOne: jest.fn().mockReturnValue({ exec: () => tx }),
         }),
         cinetpay: makeCinetpay({
-          verifierTransaction: jest
-            .fn()
-            .mockResolvedValue({ status: 'ACCEPTED', code: '00', message: 'OK' }),
+          verifierTransaction: jest.fn().mockResolvedValue({
+            status: 'ACCEPTED',
+            code: '00',
+            message: 'OK',
+            amount: 3000,
+            currency: 'XOF',
+          }),
         }),
         frais: fraisModel,
       });
@@ -438,6 +591,49 @@ describe('PaiementsMobileService', () => {
         }),
         expect.objectContaining({ session: expect.anything() }),
       );
+    });
+
+    it('rejette (sans créditer) une confirmation ACCEPTED dont le montant diffère du montant attendu', async () => {
+      const fraisId = new Types.ObjectId();
+      const tx: Record<string, unknown> = {
+        transactionId: 'TX1',
+        statut: 'pending',
+        ecoleId: new Types.ObjectId(),
+        eleveId: new Types.ObjectId(),
+        parentId: new Types.ObjectId(),
+        montant: 3000,
+        totalParent: 3075,
+        fraisIds: [fraisId],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      const fraisModel = makeFraisModel({
+        findById: jest.fn().mockReturnValue({
+          session: jest.fn().mockResolvedValue({
+            _id: fraisId,
+            montantDu: 5000,
+            montantPaye: 1000,
+          }),
+        }),
+      });
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => tx }),
+        }),
+        cinetpay: makeCinetpay({
+          verifierTransaction: jest.fn().mockResolvedValue({
+            status: 'ACCEPTED',
+            code: '00',
+            message: 'OK',
+            amount: 500,
+            currency: 'XOF',
+          }),
+        }),
+        frais: fraisModel,
+      });
+      const result = await service.handleNotify({ cpm_trans_id: 'TX1' });
+      expect(result).toEqual({ accepted: true });
+      expect(tx.statut).toBe('failed');
+      expect(fraisModel.findOneAndUpdate).not.toHaveBeenCalled();
     });
 
     it('rejoue (write conflict) puis échoue proprement si le frais a changé entre lecture et écriture', async () => {
@@ -470,9 +666,13 @@ describe('PaiementsMobileService', () => {
           findOne: jest.fn().mockReturnValue({ exec: () => tx }),
         }),
         cinetpay: makeCinetpay({
-          verifierTransaction: jest
-            .fn()
-            .mockResolvedValue({ status: 'ACCEPTED', code: '00', message: 'OK' }),
+          verifierTransaction: jest.fn().mockResolvedValue({
+            status: 'ACCEPTED',
+            code: '00',
+            message: 'OK',
+            amount: 3000,
+            currency: 'XOF',
+          }),
         }),
         frais: fraisModel,
         session,
@@ -590,9 +790,13 @@ describe('PaiementsMobileService', () => {
           }),
         }),
         cinetpay: makeCinetpay({
-          verifierTransaction: jest
-            .fn()
-            .mockResolvedValue({ status: 'ACCEPTED', code: '00', message: 'OK' }),
+          verifierTransaction: jest.fn().mockResolvedValue({
+            status: 'ACCEPTED',
+            code: '00',
+            message: 'OK',
+            amount: 2000,
+            currency: 'XOF',
+          }),
         }),
       });
       const result = await service.verifierAuRetour('TX1', PARENT_ID);
