@@ -1,6 +1,7 @@
 import { HttpException, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import axios from 'axios';
+import axios, { AxiosInstance } from 'axios';
+import * as https from 'https';
 import { createHmac } from 'crypto';
 import type { CinetpayCredentials } from './paiement-mobile-settings.service';
 
@@ -58,8 +59,16 @@ const DEFAULT_CHECKOUT_API_BASE_URL = 'https://api-checkout.cinetpay.com';
 @Injectable()
 export class CinetpayService {
   private readonly logger = new Logger(CinetpayService.name);
+  private readonly axiosInstance: AxiosInstance;
 
-  constructor(@Optional() private readonly config?: ConfigService) {}
+  constructor(@Optional() private readonly config?: ConfigService) {
+    // Configuration d'axios pour forcer l'IPv4 (famille: 4)
+    // Cela évite les erreurs ENOTFOUND sur Render dues à l'IPv6.
+    this.axiosInstance = axios.create({
+      httpsAgent: new https.Agent({ family: 4 }),
+      timeout: 15000,
+    });
+  }
 
   /** Initialise une transaction CinetPay et renvoie l'URL de redirection. */
   async initierTransaction(
@@ -90,14 +99,13 @@ export class CinetpayService {
 
     const url = this.endpoint('/v2/payment');
     try {
-      const { data: json, status } = await axios.post<{
+      const { data: json } = await this.axiosInstance.post<{
         code?: string;
         message?: string;
         description?: string;
         data?: { payment_token?: string; payment_url?: string };
       }>(url, body, {
         headers: { 'Content-Type': 'application/json' },
-        timeout: 15000,
       });
 
       if (json.code !== '201' || !json.data?.payment_url) {
@@ -133,7 +141,7 @@ export class CinetpayService {
   ): Promise<CinetpayCheckResult> {
     const url = this.endpoint('/v2/payment/check');
     try {
-      const { data: json } = await axios.post<{
+      const { data: json } = await this.axiosInstance.post<{
         code?: string;
         message?: string;
         data?: {
@@ -152,7 +160,6 @@ export class CinetpayService {
         },
         {
           headers: { 'Content-Type': 'application/json' },
-          timeout: 15000,
         },
       );
 
@@ -228,7 +235,7 @@ export class CinetpayService {
 
   private endpoint(path: string): string {
     const baseUrl =
-      this.config?.get<string>('CINETPAY_CHECKOUT_API_BASE_URL') ??
+      this.config?.get<string>('CINETPAY_CHECKOUT_API_BASE_URL')?.trim() ??
       DEFAULT_CHECKOUT_API_BASE_URL;
     return `${baseUrl.replace(/\/+$/, '')}${path}`;
   }
