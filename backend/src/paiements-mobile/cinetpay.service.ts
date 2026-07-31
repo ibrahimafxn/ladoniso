@@ -94,7 +94,7 @@ export class CinetpayService {
       customer_zip_code: '00225',
       return_url: p.returnUrl,
       notify_url: p.notifyUrl,
-      channels: 'MOBILE_MONEY',
+      channels: 'ALL',
       lang: 'FR',
     };
 
