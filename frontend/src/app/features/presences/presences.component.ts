@@ -245,6 +245,13 @@ export class PresencesComponent implements OnInit {
   private touchQuickTapEnabled = false;
   /** Jeton anti-réponse-obsolète pour loadPresencesDuJour() (voir plus bas). */
   private presencesRequestId = 0;
+  /**
+   * Élèves modifiés (statut ou note) depuis le début du rechargement en
+   * cours. Sans ce suivi, une saisie faite pendant la fenêtre réseau de
+   * loadPresencesDuJour() (changement de date/session) serait écrasée sans
+   * prévenir dès que la réponse serveur arrive.
+   */
+  private touchedEleveIds = new Set<string>();
   private cardPointerStart: { eleveId: string; x: number; y: number } | null = null;
   private sessionPointerStart: { x: number; y: number } | null = null;
 
@@ -306,6 +313,7 @@ export class PresencesComponent implements OnInit {
   loadPresencesDuJour(): void {
     const actifs = this.eleves();
     const requestId = ++this.presencesRequestId;
+    this.touchedEleveIds.clear();
     this.loading.set(true);
 
     this.presencesApi
@@ -320,25 +328,46 @@ export class PresencesComponent implements OnInit {
           if (requestId !== this.presencesRequestId) return; // réponse obsolète
           this.error.set(null);
           const byEleve = new Map(records.map((r) => [r.eleveId, r]));
-          const initial: Record<string, string> = {};
-          const initialNotes: Record<string, string | undefined> = {};
-          actifs.forEach((e) => {
+          this.applyLoadedPresences(actifs, (e) => {
             const rec = byEleve.get(e._id);
-            initial[e._id] = rec?.statut ?? 'present';
-            initialNotes[e._id] = rec?.note ?? undefined;
+            return { statut: rec?.statut ?? 'present', note: rec?.note };
           });
-          this.presences.set(initial);
-          this.notes.set(initialNotes);
         },
         error: () => {
           if (requestId !== this.presencesRequestId) return; // réponse obsolète
           this.error.set(this.ts.t('presences.erreurChargementStatuts'));
-          const initial: Record<string, string> = {};
-          actifs.forEach((e) => (initial[e._id] = 'present'));
-          this.presences.set(initial);
-          this.notes.set({});
+          this.applyLoadedPresences(actifs, () => ({ statut: 'present', note: undefined }));
         },
       });
+  }
+
+  /**
+   * Applique un statut/note « chargés du serveur » pour chaque élève, sauf
+   * pour ceux modifiés par l'utilisateur depuis le début de ce rechargement
+   * (`touchedEleveIds`) : leur saisie en cours est préservée telle quelle.
+   */
+  private applyLoadedPresences(
+    actifs: Eleve[],
+    loaded: (eleve: Eleve) => { statut: string; note?: string },
+  ): void {
+    const currentPresences = this.presences();
+    const currentNotes = this.notes();
+    const initial: Record<string, string> = {};
+    const initialNotes: Record<string, string | undefined> = {};
+
+    actifs.forEach((e) => {
+      if (this.touchedEleveIds.has(e._id)) {
+        initial[e._id] = currentPresences[e._id] ?? 'present';
+        initialNotes[e._id] = currentNotes[e._id];
+        return;
+      }
+      const { statut, note } = loaded(e);
+      initial[e._id] = statut;
+      initialNotes[e._id] = note;
+    });
+
+    this.presences.set(initial);
+    this.notes.set(initialNotes);
   }
 
   onDateChange(value: string): void {
@@ -347,6 +376,7 @@ export class PresencesComponent implements OnInit {
   }
 
   setStatut(eleveId: string, statut: string): void {
+    this.touchedEleveIds.add(eleveId);
     this.presences.update((p) => ({ ...p, [eleveId]: statut }));
   }
 
@@ -434,6 +464,7 @@ export class PresencesComponent implements OnInit {
 
   setAllStatut(statut: string, eleveIds?: string[]): void {
     const ids = eleveIds ?? this.eleves().map((e) => e._id);
+    ids.forEach((id) => this.touchedEleveIds.add(id));
     this.presences.update((p) => {
       const updated = { ...p };
       ids.forEach((id) => (updated[id] = statut));
@@ -442,6 +473,7 @@ export class PresencesComponent implements OnInit {
   }
 
   setNote(eleveId: string, note: string): void {
+    this.touchedEleveIds.add(eleveId);
     this.notes.update((n) => ({ ...n, [eleveId]: note }));
   }
 
@@ -730,6 +762,7 @@ export class PresencesComponent implements OnInit {
       .pipe(finalize(() => this.qrLoading.set(false)))
       .subscribe({
         next: (res) => {
+          this.touchedEleveIds.add(res.eleve._id);
           this.presences.update((p) => ({ ...p, [res.eleve._id]: res.presence.statut }));
           this.success.set(`Présence QR enregistrée pour ${res.eleve.prenom} ${res.eleve.nom}.`);
           this.qrScanToken.set('');

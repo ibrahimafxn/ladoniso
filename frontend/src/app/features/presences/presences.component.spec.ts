@@ -213,6 +213,39 @@ describe('PresencesComponent', () => {
     expect(component.loading()).toBe(false);
   });
 
+  it("préserve la saisie de l'utilisateur faite pendant le rechargement de la date/session", () => {
+    const pending$ = new Subject<unknown[]>();
+    presencesApi.getByDate
+      .mockReturnValueOnce(of([])) // ngOnInit → loadEleves → loadPresencesDuJour
+      .mockReturnValueOnce(of([])) // ngOnInit → loadHistory
+      .mockReturnValueOnce(pending$); // onDateChange, encore en cours (réseau lent)
+
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.onDateChange('2026-04-04');
+    // Saisie utilisateur pendant que la requête ci-dessus est encore en vol.
+    component.setStatut('el1', 'absent');
+
+    // La réponse serveur arrive avec un autre statut pour ce même élève.
+    pending$.next([
+      {
+        _id: 'p1',
+        eleveId: 'el1',
+        ecoleId: 'e1',
+        date: '2026-04-04',
+        session: 'matin',
+        statut: 'justifie',
+        saisiPar: 'x',
+      },
+    ]);
+    pending$.complete();
+
+    // La saisie de l'utilisateur n'est pas écrasée par la réponse serveur.
+    expect(component.presences()['el1']).toBe('absent');
+  });
+
   it('masque le statut cantine dans l\'historique pour un ENSEIGNANT', () => {
     (authService.hasRole as jest.Mock).mockImplementation((role: string) => role === 'ENSEIGNANT');
     const fixture = TestBed.createComponent(PresencesComponent);
