@@ -113,7 +113,6 @@ describe('app routes access rules', () => {
       'parametres-ecole',
       'sms-settings',
       'paiement-mobile-settings',
-      'cantine',
       'frais',
       'journal',
       'abonnement',
@@ -123,6 +122,13 @@ describe('app routes access rules', () => {
     ]) {
       expectGuards(path, [authGuard, schoolOnlyGuard, rolesGuard]);
       expect(roles(path)).toEqual(['DIRECTEUR', 'ADMIN']);
+    }
+  });
+
+  it('réserve les pages de cantine à DIRECTEUR/ADMIN et au gestionnaire cantine', () => {
+    for (const path of ['cantine', 'cantine-repas']) {
+      expectGuards(path, [authGuard, schoolOnlyGuard, rolesGuard]);
+      expect(roles(path)).toEqual(['DIRECTEUR', 'ADMIN', 'GESTIONNAIRE_CANTINE']);
     }
   });
 
