@@ -50,6 +50,28 @@
         </div>
 
         <div class="field-row">
+          <label>{{ ts.t('paiementMobileSettings.providerLabel') }}</label>
+          <div class="mode-switch">
+            <button
+              type="button"
+              class="mode-btn"
+              [class.active]="provider === 'paystack'"
+              (click)="setProvider('paystack')"
+            >
+              {{ ts.t('paiementMobileSettings.providerPaystack') }}
+            </button>
+            <button
+              type="button"
+              class="mode-btn"
+              [class.active]="provider === 'cinetpay'"
+              (click)="setProvider('cinetpay')"
+            >
+              {{ ts.t('paiementMobileSettings.providerCinetpay') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="field-row">
           <label>{{ ts.t('paiementMobileSettings.modeLabel') }}</label>
           <div class="mode-switch">
             <button
@@ -96,49 +118,82 @@
             max="99"
             step="0.01"
             inputmode="decimal"
-            [(ngModel)]="tauxCommissionCinetpay"
+            [(ngModel)]="tauxCommission"
           />
           <span class="hint">{{ ts.t('paiementMobileSettings.tauxCommissionHint') }}</span>
         </div>
 
-        <div class="field-row">
-          <label for="pm-site-id">{{ ts.t('paiementMobileSettings.siteIdLabel') }}</label>
-          <input
-            id="pm-site-id"
-            type="text"
-            [(ngModel)]="cinetpaySiteId"
-            placeholder="ex : 105890"
-          />
-          <span class="hint">{{ ts.t('paiementMobileSettings.siteIdHint') }}</span>
-        </div>
+        <!-- Paystack Fields -->
+        @if (provider === 'paystack') {
+          <div class="field-row">
+            <label for="ps-secret-key">{{ ts.t('paiementMobileSettings.secretKeyLabel') }}</label>
+            <input
+              id="ps-secret-key"
+              type="password"
+              autocomplete="new-password"
+              [(ngModel)]="paystackSecretKey"
+              [placeholder]="
+                settings()!.paystackSecretKeyApercu
+                  ? settings()!.paystackSecretKeyApercu!
+                  : ts.t('paiementMobileSettings.apiKeyPlaceholder')
+              "
+            />
+            <span class="hint">{{ ts.t('paiementMobileSettings.secretKeyHint') }}</span>
+          </div>
+          <div class="field-row">
+            <label for="ps-public-key">{{ ts.t('paiementMobileSettings.publicKeyLabel') }}</label>
+            <input
+              id="ps-public-key"
+              type="password"
+              autocomplete="new-password"
+              [(ngModel)]="paystackPublicKey"
+              [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
+            />
+            <span class="hint">{{ ts.t('paiementMobileSettings.publicKeyHint') }}</span>
+          </div>
+        }
 
-        <div class="field-row">
-          <label for="pm-api-key">{{ ts.t('paiementMobileSettings.apiKeyLabel') }}</label>
-          <input
-            id="pm-api-key"
-            type="password"
-            autocomplete="new-password"
-            [(ngModel)]="cinetpayApiKey"
-            [placeholder]="
-              settings()!.cinetpayApiKeyApercu
-                ? settings()!.cinetpayApiKeyApercu!
-                : ts.t('paiementMobileSettings.apiKeyPlaceholder')
-            "
-          />
-          <span class="hint">{{ ts.t('paiementMobileSettings.apiKeyHint') }}</span>
-        </div>
+        <!-- CinetPay Fields -->
+        @if (provider === 'cinetpay') {
+          <div class="field-row">
+            <label for="pm-site-id">{{ ts.t('paiementMobileSettings.siteIdLabel') }}</label>
+            <input
+              id="pm-site-id"
+              type="text"
+              [(ngModel)]="cinetpaySiteId"
+              placeholder="ex : 105890"
+            />
+            <span class="hint">{{ ts.t('paiementMobileSettings.siteIdHint') }}</span>
+          </div>
 
-        <div class="field-row">
-          <label for="pm-secret-key">{{ ts.t('paiementMobileSettings.secretKeyLabel') }}</label>
-          <input
-            id="pm-secret-key"
-            type="password"
-            autocomplete="new-password"
-            [(ngModel)]="cinetpaySecretKey"
-            [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
-          />
-          <span class="hint">{{ ts.t('paiementMobileSettings.secretKeyHint') }}</span>
-        </div>
+          <div class="field-row">
+            <label for="pm-api-key">{{ ts.t('paiementMobileSettings.apiKeyLabel') }}</label>
+            <input
+              id="pm-api-key"
+              type="password"
+              autocomplete="new-password"
+              [(ngModel)]="cinetpayApiKey"
+              [placeholder]="
+                settings()!.cinetpayApiKeyApercu
+                  ? settings()!.cinetpayApiKeyApercu!
+                  : ts.t('paiementMobileSettings.apiKeyPlaceholder')
+              "
+            />
+            <span class="hint">{{ ts.t('paiementMobileSettings.apiKeyHint') }}</span>
+          </div>
+
+          <div class="field-row">
+            <label for="pm-secret-key">{{ ts.t('paiementMobileSettings.secretKeyLabel') }}</label>
+            <input
+              id="pm-secret-key"
+              type="password"
+              autocomplete="new-password"
+              [(ngModel)]="cinetpaySecretKey"
+              [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
+            />
+            <span class="hint">{{ ts.t('paiementMobileSettings.secretKeyHint') }}</span>
+          </div>
+        }
 
         <p class="aide-pas">{{ ts.t('paiementMobileSettings.aidePas') }}</p>
 

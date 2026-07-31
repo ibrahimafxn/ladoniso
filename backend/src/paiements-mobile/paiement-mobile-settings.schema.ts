@@ -24,7 +24,7 @@ export class PaiementMobileSettings {
   @Prop({ required: true, enum: ['sandbox', 'production'], default: 'sandbox' })
   mode: 'sandbox' | 'production';
 
-  @Prop({ required: true, enum: ['cinetpay', 'paystack'], default: 'cinetpay' })
+  @Prop({ required: true, enum: ['cinetpay', 'paystack'], default: 'paystack' })
   provider: PaiementMobileProvider;
 
   @Prop({ default: true })

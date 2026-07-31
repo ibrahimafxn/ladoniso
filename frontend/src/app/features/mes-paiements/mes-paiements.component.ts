@@ -68,7 +68,7 @@ export class MesPaiementsComponent implements OnInit {
   historique = signal<PaiementMobileHistorique[]>([]);
   tarification = signal<PaiementMobileTarification>({
     fraisSupportesParParents: true,
-    tauxCommissionCinetpay: 2.5,
+    tauxCommission: 1.5,
     arrondiMultiple: 5,
   });
 
@@ -93,14 +93,14 @@ export class MesPaiementsComponent implements OnInit {
     if (montantEcole <= 0 || !tarification) {
       return { montantEcole, fraisPaiement: 0, totalParent: montantEcole };
     }
-    if (!tarification.fraisSupportesParParents || tarification.tauxCommissionCinetpay === 0) {
+    if (!tarification.fraisSupportesParParents || tarification.tauxCommission === 0) {
       return {
         montantEcole,
         fraisPaiement: 0,
         totalParent: this.roundUpToMultiple(montantEcole, tarification.arrondiMultiple),
       };
     }
-    const totalBrut = montantEcole / (1 - tarification.tauxCommissionCinetpay / 100);
+    const totalBrut = montantEcole / (1 - tarification.tauxCommission / 100);
     const totalParent = this.roundUpToMultiple(totalBrut, tarification.arrondiMultiple);
     return { montantEcole, fraisPaiement: totalParent - montantEcole, totalParent };
   });
@@ -195,7 +195,7 @@ export class MesPaiementsComponent implements OnInit {
       .pipe(finalize(() => this.initLoading.set(false)))
       .subscribe({
         next: (res) => {
-          // Redirection vers CinetPay
+          // Redirection vers le fournisseur (Paystack ou CinetPay)
           window.location.assign(res.paymentUrl);
         },
         error: (err) => {
