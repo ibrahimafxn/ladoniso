@@ -177,7 +177,7 @@ export class PaiementsMobileService {
         const init = await this.paystack.initierTransaction(
           {
             email: parent?.email ?? dto.emailContact ?? 'parent@doniso.ci',
-            amount: frais.totalParent * 100,
+            amount: frais.totalParent,
             currency: 'XOF',
             reference: transactionId,
             callback_url: returnUrl,

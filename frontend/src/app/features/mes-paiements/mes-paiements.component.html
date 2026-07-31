@@ -86,50 +86,59 @@
     @if (fraisAPayer().length > 0) {
       <section class="np-section">
         <div class="np-section__header">{{ ts.t('mesPaiements.paiementMobile') }}</div>
-        <div class="np-list">
-          <div class="np-field">
-            <span class="np-field__label">{{ ts.t('importEnseignants.colTelephone') }}</span>
+
+        <div class="np-card pay-methods-card">
+          <div class="pay-methods-icons">
+            <span class="pay-method-tag">Orange</span>
+            <span class="pay-method-tag">MTN</span>
+            <span class="pay-method-tag">Moov</span>
+            <span class="pay-method-tag">Wave</span>
+            <span class="pay-method-tag">Visa / MasterCard</span>
+          </div>
+
+          <div class="np-field p-16">
+            <span class="np-field__label">{{ ts.t('importEnseignants.colTelephone') }} (Contact)</span>
             <input
               type="tel"
               inputmode="tel"
-              placeholder="07 07 07 07 07"
+              placeholder="ex: 07 07 07 07 07"
               [value]="telephone()"
               (input)="telephone.set($any($event.target).value)"
             />
           </div>
-          <div class="np-row pay-total">
-            <div class="np-row__body">
-              <span class="np-row__title">{{ ts.t('mesPaiements.fraisScolarite') }}</span>
-            </div>
-            <span class="pay-total__value">{{ devisPaiement().montantEcole | number: '1.0-0' }} FCFA</span>
-          </div>
-          <div class="np-row pay-total">
-            <div class="np-row__body">
-              <span class="np-row__title">{{ ts.t('mesPaiements.fraisPaiement') }}</span>
-            </div>
-            <span class="pay-total__value">{{ devisPaiement().fraisPaiement | number: '1.0-0' }} FCFA</span>
-          </div>
-          <div class="np-row pay-total pay-total--grand">
-            <div class="np-row__body">
-              <span class="np-row__title">{{ ts.t('mesPaiements.totalAPayer') }}</span>
-            </div>
-            <span class="pay-total__value">{{ devisPaiement().totalParent | number: '1.0-0' }} FCFA</span>
-          </div>
-        </div>
 
-        <div class="np-body pay-cta">
-          <button
-            class="np-btn np-btn--success"
-            dnActionButton="validate"
-            [disabled]="initLoading() || totalSelectionne() === 0"
-            (click)="payerMobile()"
-          >
-            {{
-              initLoading()
-                ? ts.t('abonnement.redirection')
-                : '📱 ' + ts.t('mesPaiements.payerMobile')
-            }}
-          </button>
+          <div class="pay-summary">
+            <div class="pay-summary-row">
+              <span>{{ ts.t('mesPaiements.fraisScolarite') }}</span>
+              <span>{{ devisPaiement().montantEcole | number: '1.0-0' }} FCFA</span>
+            </div>
+            <div class="pay-summary-row">
+              <span>{{ ts.t('mesPaiements.fraisPaiement') }}</span>
+              <span>{{ devisPaiement().fraisPaiement | number: '1.0-0' }} FCFA</span>
+            </div>
+            <div class="pay-summary-row total">
+              <span>{{ ts.t('mesPaiements.totalAPayer') }}</span>
+              <span>{{ devisPaiement().totalParent | number: '1.0-0' }} FCFA</span>
+            </div>
+          </div>
+
+          <div class="p-16">
+            <button
+              class="np-btn np-btn--success w-full"
+              dnActionButton="validate"
+              [disabled]="initLoading() || totalSelectionne() === 0"
+              (click)="payerMobile()"
+            >
+              {{
+                initLoading()
+                  ? ts.t('abonnement.redirection')
+                  : '💳 ' + ts.t('mesPaiements.payerMobile')
+              }}
+            </button>
+            <p class="pay-security-note">
+              🔒 Redirection vers une interface de paiement sécurisée.
+            </p>
+          </div>
         </div>
       </section>
     }

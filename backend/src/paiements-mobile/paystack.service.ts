@@ -62,7 +62,6 @@ export class PaystackService {
           reference: p.reference,
           callback_url: p.callback_url,
           metadata: p.metadata,
-          channels: ['mobile_money', 'card'],
         },
         {
           headers: {
