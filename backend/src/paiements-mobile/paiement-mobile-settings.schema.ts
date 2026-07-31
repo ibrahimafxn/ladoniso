@@ -22,6 +22,12 @@ export class PaiementMobileSettings {
   @Prop({ required: true, enum: ['sandbox', 'production'], default: 'sandbox' })
   mode: 'sandbox' | 'production';
 
+  @Prop({ default: true })
+  fraisSupportesParParents: boolean;
+
+  @Prop({ default: 2.5, min: 0, max: 99 })
+  tauxCommissionCinetpay: number;
+
   /** Chiffrés (format `<iv>:<tag>:<ciphertext>` produit par CryptoService). */
   @Prop({ type: String, default: null })
   cinetpayApiKeyChiffre: string | null;

@@ -26,7 +26,7 @@ import { StatutCantineMenu } from './cantine.schema';
 
 @Controller('api/v1/cantine')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
-@Roles(Role.DIRECTEUR, Role.ADMIN)
+@Roles(Role.DIRECTEUR, Role.ADMIN, Role.GESTIONNAIRE_CANTINE)
 export class CantineController {
   constructor(private readonly service: CantineService) {}
 

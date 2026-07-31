@@ -7,11 +7,13 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 import {
   PaiementsMobileApiService,
   PaiementMobileHistorique,
+  PaiementMobileTarification,
 } from '../../core/services/paiements-mobile-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-mes-paiements',
@@ -64,6 +66,11 @@ export class MesPaiementsComponent implements OnInit {
   telephone = signal('');
 
   historique = signal<PaiementMobileHistorique[]>([]);
+  tarification = signal<PaiementMobileTarification>({
+    fraisSupportesParParents: true,
+    tauxCommissionCinetpay: 2.5,
+    arrondiMultiple: 5,
+  });
 
   loading = signal(false);
   initLoading = signal(false);
@@ -80,6 +87,24 @@ export class MesPaiementsComponent implements OnInit {
       .reduce((s, f) => s + (f.montantDu - f.montantPaye), 0);
   });
 
+  devisPaiement = computed(() => {
+    const montantEcole = this.totalSelectionne();
+    const tarification = this.tarification();
+    if (montantEcole <= 0 || !tarification) {
+      return { montantEcole, fraisPaiement: 0, totalParent: montantEcole };
+    }
+    if (!tarification.fraisSupportesParParents || tarification.tauxCommissionCinetpay === 0) {
+      return {
+        montantEcole,
+        fraisPaiement: 0,
+        totalParent: this.roundUpToMultiple(montantEcole, tarification.arrondiMultiple),
+      };
+    }
+    const totalBrut = montantEcole / (1 - tarification.tauxCommissionCinetpay / 100);
+    const totalParent = this.roundUpToMultiple(totalBrut, tarification.arrondiMultiple);
+    return { montantEcole, fraisPaiement: totalParent - montantEcole, totalParent };
+  });
+
   ngOnInit(): void {
     this.elevesApi.getEleves(this.ecoleId).subscribe({
       next: (list) => {
@@ -92,6 +117,12 @@ export class MesPaiementsComponent implements OnInit {
       },
     });
     this.loadHistorique();
+    if (environment.paiementMobileTarificationEndpoint) {
+      this.paiementsMobile.getTarification().subscribe({
+        next: (tarification) => this.tarification.set(tarification),
+        error: () => {},
+      });
+    }
   }
 
   onSelectEleve(eleveId: string): void {
@@ -147,7 +178,7 @@ export class MesPaiementsComponent implements OnInit {
     const ok = await this.confirm.confirm({
       title: this.ts.t('mesPaiements.confirmTitre'),
       message:
-        `${this.ts.t('mesPaiements.confirmMsg1')} ${this.totalSelectionne().toLocaleString(this.locale())} FCFA. ` +
+        `${this.ts.t('mesPaiements.confirmMsg1')} ${this.devisPaiement().totalParent.toLocaleString(this.locale())} FCFA. ` +
         `${this.ts.t('mesPaiements.confirmMsg2')} ${tel}.`,
       confirmLabel: this.ts.t('mesPaiements.payer'),
     });
@@ -185,5 +216,9 @@ export class MesPaiementsComponent implements OnInit {
   eleveLabel(eleveId: string): string {
     const e = this.eleves().find((x) => x._id === eleveId);
     return e ? `${e.prenom} ${e.nom}` : eleveId;
+  }
+
+  private roundUpToMultiple(amount: number, multiple: number): number {
+    return Math.ceil(amount / multiple) * multiple;
   }
 }

@@ -6,6 +6,11 @@ export enum Role {
   DIRECTEUR = 'DIRECTEUR',
   ADMIN = 'ADMIN',
 
+  // Gestion de la cantine scolaire — menus, saisie journalière des repas
+  // pris par les élèves. Cloisonné au périmètre cantine (voir CantineModule),
+  // sans accès aux autres modules (notes, finances, dossier santé...).
+  GESTIONNAIRE_CANTINE = 'GESTIONNAIRE_CANTINE',
+
   // Concepteur / éditeur SaaS Doniso — accès console multi-écoles, gestion
   // abonnements, création/suspension d'écoles, audit de la plateforme.
   // Distinct de Role.ADMIN (qui n'est que l'administrateur d'UNE école).

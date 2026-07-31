@@ -1,0 +1,279 @@
+<div class="page-container extra-page">
+  <header class="extra-appbar">
+    <button type="button" class="icon-button" (click)="goBack()" aria-label="Retour">‹</button>
+    <h1>Extra-scolaire</h1>
+    <button type="button" class="icon-button" (click)="startCreate()" aria-label="Ajouter">
+      +
+    </button>
+  </header>
+
+  <section class="stats-strip" aria-label="Statistiques extra-scolaires">
+    <article>
+      <span>{{ dashboard()?.activitesCount ?? 0 }}</span>
+      <small>activités</small>
+    </article>
+    <article>
+      <span>{{ dashboard()?.inscritsCount ?? 0 }}</span>
+      <small>inscrits</small>
+    </article>
+    <article>
+      <span>{{ dashboard()?.listeAttenteCount ?? 0 }}</span>
+      <small>attente</small>
+    </article>
+    <article>
+      <span>{{ dashboard()?.tauxRemplissage ?? 0 }}%</span>
+      <small>rempli</small>
+    </article>
+  </section>
+
+  @if (error()) {
+    <p class="error-message">{{ error() }}</p>
+  }
+
+  @if (showForm()) {
+    <section class="form-panel">
+      <div class="panel-title">
+        <h2>{{ editingId() ? 'Modifier une activité' : 'Nouvelle activité' }}</h2>
+        <button type="button" class="ghost-button" (click)="showForm.set(false)">Fermer</button>
+      </div>
+
+      <form (ngSubmit)="saveActivite()" class="activity-form">
+        <label>
+          Nom
+          <input
+            name="nom"
+            [(ngModel)]="form.nom"
+            placeholder="Football, Taekwondo, Arabe..."
+            required
+          />
+        </label>
+
+        <div class="form-grid">
+          <label>
+            Catégorie
+            <select name="categorie" [(ngModel)]="form.categorie">
+              @for (categorie of categories; track categorie.value) {
+                <option [value]="categorie.value">{{ categorie.label }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            Capacité
+            <input name="capacite" type="number" min="1" max="500" [(ngModel)]="form.capacite" />
+          </label>
+        </div>
+
+        <label>
+          Description
+          <textarea name="description" rows="3" [(ngModel)]="form.description"></textarea>
+        </label>
+
+        <div class="form-grid">
+          <label>
+            Lieu
+            <input name="lieu" [(ngModel)]="form.lieu" />
+          </label>
+          <label>
+            Encadrant
+            <input name="encadrant" [(ngModel)]="form.encadrant" />
+          </label>
+        </div>
+
+        <div class="schedule-editor">
+          <div class="schedule-editor__header">
+            <strong>Créneaux horaires</strong>
+            <button type="button" class="ghost-button" (click)="addCreneau()">Ajouter</button>
+          </div>
+
+          @for (creneau of form.creneaux; track $index; let i = $index) {
+            <div class="slot-row">
+              <label>
+                Jour
+                <select
+                  [name]="'creneauJour' + i"
+                  [ngModel]="creneau.jour"
+                  (ngModelChange)="updateCreneau(i, 'jour', $event)"
+                >
+                  @for (jour of joursOptions; track jour) {
+                    <option [value]="jour">{{ jour }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                Début
+                <input
+                  [name]="'creneauDebut' + i"
+                  type="time"
+                  [ngModel]="creneau.heureDebut"
+                  (ngModelChange)="updateCreneau(i, 'heureDebut', $event)"
+                />
+              </label>
+              <label>
+                Fin
+                <input
+                  [name]="'creneauFin' + i"
+                  type="time"
+                  [ngModel]="creneau.heureFin"
+                  (ngModelChange)="updateCreneau(i, 'heureFin', $event)"
+                />
+              </label>
+              <button
+                type="button"
+                class="slot-remove"
+                [disabled]="form.creneaux.length === 1"
+                (click)="removeCreneau(i)"
+                aria-label="Supprimer le créneau"
+              >
+                ×
+              </button>
+            </div>
+          }
+        </div>
+
+        <div class="form-grid">
+          <label>
+            Coût
+            <input name="cout" type="number" min="0" [(ngModel)]="form.cout" />
+          </label>
+          @if (editingId()) {
+            <label>
+              Statut
+              <select name="statut" [(ngModel)]="form.statut">
+                @for (statut of statuts; track statut) {
+                  <option [value]="statut">{{ statut }}</option>
+                }
+              </select>
+            </label>
+          }
+        </div>
+
+        <button type="submit" class="primary-button" [disabled]="saving() || !form.nom.trim()">
+          {{ saving() ? 'Enregistrement...' : 'Enregistrer' }}
+        </button>
+      </form>
+    </section>
+  }
+
+  <section class="filters">
+    <input
+      type="search"
+      placeholder="Rechercher une activité"
+      [ngModel]="filtreRecherche()"
+      (ngModelChange)="filtreRecherche.set($event); load()"
+    />
+    <select [ngModel]="filtreCategorie()" (ngModelChange)="filtreCategorie.set($event); load()">
+      <option value="">Toutes catégories</option>
+      @for (categorie of categories; track categorie.value) {
+        <option [value]="categorie.value">{{ categorie.label }}</option>
+      }
+    </select>
+    <select [ngModel]="filtreStatut()" (ngModelChange)="filtreStatut.set($event); load()">
+      <option value="">Tous statuts</option>
+      @for (statut of statuts; track statut) {
+        <option [value]="statut">{{ statut }}</option>
+      }
+    </select>
+  </section>
+
+  @if (loading()) {
+    <p class="loading-spinner">Chargement...</p>
+  }
+
+  <main class="workspace">
+    <section class="activity-list" aria-label="Activités">
+      @for (activite of activites(); track activite._id) {
+        <article
+          class="activity-card"
+          [class.selected]="selectedActivite()?._id === activite._id"
+          (click)="selectActivite(activite)"
+        >
+          <div>
+            <span class="category">{{ labelCategorie(activite.categorie) }}</span>
+            <h2>{{ activite.nom }}</h2>
+            <p>{{ formatCreneaux(activite) }}</p>
+          </div>
+          <div class="card-footer">
+            <span>{{ activite.inscritsCount ?? 0 }}/{{ activite.capacite }}</span>
+            @if ((activite.listeAttenteCount ?? 0) > 0) {
+              <small>{{ activite.listeAttenteCount }} attente</small>
+            }
+          </div>
+          <div class="card-actions">
+            <button type="button" (click)="startEdit(activite); $event.stopPropagation()">
+              Modifier
+            </button>
+            <button
+              type="button"
+              class="danger"
+              (click)="archive(activite); $event.stopPropagation()"
+            >
+              Archiver
+            </button>
+          </div>
+        </article>
+      } @empty {
+        <div class="empty-state">
+          <p>Aucune activité extra-scolaire pour ces filtres.</p>
+          <button type="button" class="primary-button" (click)="startCreate()">
+            Créer une activité
+          </button>
+        </div>
+      }
+    </section>
+
+    <aside class="enrollment-panel">
+      @if (selectedActivite(); as activite) {
+        <div class="panel-title">
+          <div>
+            <span class="category">{{ labelCategorie(activite.categorie) }}</span>
+            <h2>{{ activite.nom }}</h2>
+          </div>
+          <span class="capacity">{{ activite.inscritsCount ?? 0 }}/{{ activite.capacite }}</span>
+        </div>
+
+        <div class="enroll-form">
+          <select [ngModel]="newEleveId()" (ngModelChange)="newEleveId.set($event)">
+            <option value="">Choisir un élève</option>
+            @for (eleve of availableEleves(); track eleve._id) {
+              <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
+            }
+          </select>
+          <input
+            type="text"
+            placeholder="Note optionnelle"
+            [ngModel]="newNotes()"
+            (ngModelChange)="newNotes.set($event)"
+          />
+          <button
+            type="button"
+            class="primary-button"
+            [disabled]="!newEleveId()"
+            (click)="inscrire()"
+          >
+            Inscrire
+          </button>
+        </div>
+
+        <div class="enrollment-list">
+          @for (inscription of inscriptions(); track inscription._id) {
+            <article>
+              <div>
+                <strong>{{ eleveFromInscription(inscription) }}</strong>
+                <small>{{
+                  inscription.statut === 'liste_attente' ? 'Liste d’attente' : 'Inscrit'
+                }}</small>
+              </div>
+              <button type="button" class="danger" (click)="retirer(inscription)">Retirer</button>
+            </article>
+          } @empty {
+            <p class="muted">Aucun élève inscrit.</p>
+          }
+        </div>
+      } @else {
+        <div class="empty-state">
+          <p>Sélectionnez une activité pour gérer les inscriptions.</p>
+        </div>
+      }
+    </aside>
+  </main>
+</div>

@@ -284,6 +284,16 @@ export class ParentDashboardComponent implements OnInit {
     }
   }
 
+  invalidateSelectedChildSummaryCache(): void {
+    const childId = this.selectedChildId();
+    if (!childId) return;
+    try {
+      localStorage.removeItem(this.getSummaryCacheKey(childId));
+    } catch {
+      // ignore storage failures
+    }
+  }
+
   private restoreSelectedChildId(enfants: Eleve[]): string | null {
     try {
       const stored = localStorage.getItem(this.getSelectedChildStorageKey());

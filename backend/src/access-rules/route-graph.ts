@@ -97,7 +97,7 @@ function basePaths(controller: Ctor): string[] {
   return arr.map((p) => p.replace(/^\/+|\/+$/g, ''));
 }
 
-function guardNames(target: object | Function): string[] {
+function guardNames(target: object): string[] {
   const guards = (Reflect.getMetadata(GUARDS_METADATA, target) ?? []) as Array<{
     name: string;
   }>;
@@ -126,11 +126,9 @@ export function enumerateRoutes(controllers: Ctor[]): RouteInfo[] {
       if (methodPath === undefined || httpMethod === undefined) continue;
 
       const sub = methodPath.replace(/^\/+|\/+$/g, '');
-      const methodGuards = guardNames(handler as Function);
-      const methodRoles = (Reflect.getMetadata(
-        ROLES_KEY,
-        handler as Function,
-      ) ?? []) as Role[];
+      const methodGuards = guardNames(handler);
+      const methodRoles = (Reflect.getMetadata(ROLES_KEY, handler) ??
+        []) as Role[];
 
       for (const base of bases) {
         const fullPath = [base, sub].filter((s) => s !== '').join('/');

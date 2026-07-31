@@ -75,6 +75,32 @@ export class GalerieService {
     if (eleveId) filter.eleveId = new Types.ObjectId(eleveId);
 
     if (userId && roles) {
+      if (roles.includes('PARENT')) {
+        const ownedEleves = await this.eleveModel
+          .find({
+            ecoleId: new Types.ObjectId(ecoleId),
+            actif: true,
+            parentIds: new Types.ObjectId(userId),
+          })
+          .select('_id')
+          .lean()
+          .exec();
+        const ownedIds = ownedEleves.map((eleve) => eleve._id.toString());
+
+        if (eleveId) {
+          if (!ownedIds.includes(eleveId)) {
+            throw new ForbiddenException(
+              'Accès refusé : élève hors de votre périmètre',
+            );
+          }
+          filter.eleveId = new Types.ObjectId(eleveId);
+        } else {
+          filter.eleveId = {
+            $in: ownedIds.map((id) => new Types.ObjectId(id)),
+          };
+        }
+      }
+
       const sectionIds = await this.sectionAccess.getSectionIdsForUser(
         userId,
         roles,
@@ -137,15 +163,12 @@ export class GalerieService {
     legende?: string,
     eleveId?: string,
   ) {
-    // ENSEIGNANT/ATSEM : ne peut publier dans une section que si c'est l'une des leurs.
-    if (sectionId) {
-      await this.sectionAccess.assertSectionAllowed(
-        user.userId,
-        user.roles,
-        ecoleId,
-        sectionId,
-      );
-    }
+    const resolvedSectionId = await this.resolveUploadSectionId(
+      ecoleId,
+      user,
+      sectionId,
+      eleveId,
+    );
 
     const type = this.detectType(file.mimetype);
     const maxBytes = type === 'video' ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;
@@ -168,7 +191,7 @@ export class GalerieService {
 
     const photo = await this.model.create({
       ecoleId: new Types.ObjectId(ecoleId),
-      sectionId: sectionId ? new Types.ObjectId(sectionId) : null,
+      sectionId: resolvedSectionId ? new Types.ObjectId(resolvedSectionId) : null,
       eleveId: eleveId ? new Types.ObjectId(eleveId) : null,
       album,
       minioPath: objectPath,
@@ -179,13 +202,57 @@ export class GalerieService {
       uploadedBy: user.userId,
     });
 
-    await this.notifyParents(photo, ecoleId, sectionId, album);
+    await this.notifyParents(photo, ecoleId, resolvedSectionId, album, eleveId);
 
     const url = await this.uploadService.getSignedUrl(objectPath);
     const thumbnailUrl = thumbnailPath
       ? await this.uploadService.getSignedUrl(thumbnailPath)
       : null;
     return { ...photo.toObject(), url, thumbnailUrl };
+  }
+
+  private async resolveUploadSectionId(
+    ecoleId: string,
+    user: RequestUser,
+    sectionId?: string,
+    eleveId?: string,
+  ): Promise<string | undefined> {
+    let resolvedSectionId = sectionId;
+
+    if (eleveId) {
+      const eleve = await this.eleveModel
+        .findOne({
+          _id: new Types.ObjectId(eleveId),
+          ecoleId: new Types.ObjectId(ecoleId),
+          actif: true,
+        })
+        .select('sectionId')
+        .lean()
+        .exec();
+      if (!eleve) {
+        throw new BadRequestException('Élève introuvable dans cette école');
+      }
+
+      const eleveSectionId = eleve.sectionId?.toString();
+      if (sectionId && eleveSectionId && sectionId !== eleveSectionId) {
+        throw new BadRequestException(
+          "La section fournie ne correspond pas à la section de l'élève",
+        );
+      }
+      resolvedSectionId = resolvedSectionId ?? eleveSectionId;
+    }
+
+    // ENSEIGNANT/ATSEM : ne peut publier dans une section que si c'est l'une des leurs.
+    if (resolvedSectionId) {
+      await this.sectionAccess.assertSectionAllowed(
+        user.userId,
+        user.roles,
+        ecoleId,
+        resolvedSectionId,
+      );
+    }
+
+    return resolvedSectionId;
   }
 
   private detectType(mimeType: string): 'photo' | 'video' {
@@ -224,11 +291,13 @@ export class GalerieService {
     ecoleId: string,
     sectionId: string | undefined,
     album: string,
+    eleveId?: string,
   ): Promise<void> {
     try {
       const parentIds = await this.resolveConcernedParentIds(
         ecoleId,
         sectionId,
+        eleveId,
       );
       if (parentIds.length === 0) return;
 
@@ -250,13 +319,16 @@ export class GalerieService {
   private async resolveConcernedParentIds(
     ecoleId: string,
     sectionId?: string,
+    eleveId?: string,
   ): Promise<string[]> {
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
       actif: true,
       parentIds: { $exists: true, $ne: [] },
     };
-    if (sectionId) {
+    if (eleveId) {
+      filter._id = new Types.ObjectId(eleveId);
+    } else if (sectionId) {
       filter.sectionId = new Types.ObjectId(sectionId);
     }
 

@@ -57,6 +57,14 @@ export class PaiementsMobileController {
     return this.settingsService.upsertSettings(ecoleId, dto);
   }
 
+  /** Tarification exposable au parent pour afficher le devis avant paiement. */
+  @Get('tarification')
+  @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
+  @Roles(Role.PARENT)
+  getTarification(@CurrentEcole() ecoleId: string) {
+    return this.service.getTarification(ecoleId);
+  }
+
   /** Initie une transaction Mobile Money (parent connecté). */
   @Post('initier')
   @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
@@ -67,7 +75,7 @@ export class PaiementsMobileController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    return this.service.initier(req.user.userId, ecoleId, dto);
+    return this.service.initier(req.user.userId, ecoleId, dto, req.user.ecoleSlug);
   }
 
   /**

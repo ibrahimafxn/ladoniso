@@ -202,7 +202,7 @@
         <select
           class="galerie-filter-select galerie-filter-select--child"
           [value]="filterEleve()"
-          (change)="filterEleve.set($any($event.target).value)"
+          (change)="onEleveFilterChange($any($event.target).value)"
         >
           <option value="">Tous mes enfants</option>
           @for (e of eleves(); track e._id) {
@@ -341,7 +341,7 @@
             <select
               class="galerie-filter-select galerie-filter-select--child"
               [value]="filterEleve()"
-              (change)="filterEleve.set($any($event.target).value)"
+              (change)="onEleveFilterChange($any($event.target).value)"
             >
               <option value="">Tous mes enfants</option>
               @for (e of eleves(); track e._id) {

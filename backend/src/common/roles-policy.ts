@@ -20,6 +20,7 @@ export const SCHOOL_ASSIGNABLE_ROLES: Role[] = [
   Role.SURVEILLANT,
   Role.DIRECTEUR,
   Role.ADMIN,
+  Role.GESTIONNAIRE_CANTINE,
 ];
 
 /** Vrai si l'appelant peut attribuer l'intégralité des rôles demandés. */

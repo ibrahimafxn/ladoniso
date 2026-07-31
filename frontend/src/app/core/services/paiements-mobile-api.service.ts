@@ -7,6 +7,11 @@ export type StatutCinetpay = 'pending' | 'success' | 'failed' | 'cancelled' | 'e
 export interface PaiementMobileInitResult {
   paymentUrl: string;
   transactionId: string;
+  montantEcole: number;
+  fraisPaiement: number;
+  totalParent: number | null;
+  tauxCommission: number;
+  fraisSupportesParParents: boolean;
 }
 
 export interface PaiementMobileHistorique {
@@ -15,6 +20,10 @@ export interface PaiementMobileHistorique {
   parentId: string;
   fraisIds: string[];
   montant: number;
+  totalParent: number;
+  fraisPaiement: number;
+  tauxCommission: number;
+  fraisSupportesParParents: boolean;
   transactionId: string;
   statut: StatutCinetpay;
   mode: 'sandbox' | 'production';
@@ -29,14 +38,24 @@ export interface PaiementMobileSettings {
   configure: boolean;
   cinetpaySiteId: string | null;
   cinetpayApiKeyApercu: string | null;
+  fraisSupportesParParents: boolean;
+  tauxCommissionCinetpay: number;
 }
 
 export interface UpdatePaiementMobileSettings {
   actif?: boolean;
   mode?: 'sandbox' | 'production';
+  fraisSupportesParParents?: boolean;
+  tauxCommissionCinetpay?: number;
   cinetpayApiKey?: string;
   cinetpaySiteId?: string;
   cinetpaySecretKey?: string;
+}
+
+export interface PaiementMobileTarification {
+  fraisSupportesParParents: boolean;
+  tauxCommissionCinetpay: number;
+  arrondiMultiple: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -56,6 +75,10 @@ export class PaiementsMobileApiService {
 
   listForParent(parentId: string) {
     return this.http.get<PaiementMobileHistorique[]>(`${this.base}/parent/${parentId}`);
+  }
+
+  getTarification() {
+    return this.http.get<PaiementMobileTarification>(`${this.base}/tarification`);
   }
 
   getSettings() {

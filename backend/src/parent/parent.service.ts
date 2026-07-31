@@ -73,7 +73,6 @@ export class ParentService {
       photos,
       inbox,
       unreadMessages,
-      unreadNotifications,
       events,
       vieQuotidienne,
     ] = await Promise.all([
@@ -97,11 +96,6 @@ export class ParentService {
       ),
       this.messagesService.findInbox(ecoleId, parentId, 1, 3),
       this.messagesService.countUnread(ecoleId, parentId),
-      this.notificationsService.countUnreadForResource(
-        ecoleId,
-        parentId,
-        eleveId,
-      ),
       this.agendaService.findByEcole(
         ecoleId,
         todayIso,
@@ -115,6 +109,16 @@ export class ParentService {
         18,
       ),
     ]);
+    const unreadNotifications =
+      await this.notificationsService.countUnreadForResources(
+        ecoleId,
+        parentId,
+        photos
+          .map((photo) =>
+            String((photo as Record<string, unknown>)['_id'] ?? ''),
+          )
+          .filter(Boolean),
+      );
 
     const presentCount = presences.filter((p) => p.statut === 'present').length;
     const cantineCount = presences.filter((p) => p.statut === 'cantine').length;

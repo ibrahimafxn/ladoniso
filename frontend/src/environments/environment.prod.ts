@@ -7,5 +7,6 @@ export const environment = {
   keycloakRealm: 'ent-maternelle',
   keycloakClientId: 'ent-frontend',
   pushNotificationsEnabled: true,
+  paiementMobileTarificationEndpoint: true,
   nativeSchoolSlug: NATIVE_SCHOOL_SLUG,
 };

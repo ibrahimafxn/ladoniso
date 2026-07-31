@@ -146,7 +146,12 @@
             </div>
 
             <div class="p-parent-feed">
-              <a routerLink="/galerie" class="p-feed-card p-feed-card--photos">
+              <a
+                routerLink="/galerie"
+                [queryParams]="selectedChildId() ? { eleveId: selectedChildId() } : null"
+                class="p-feed-card p-feed-card--photos"
+                (click)="invalidateSelectedChildSummaryCache()"
+              >
                 <div class="p-feed-card__head">
                   <span>{{ ts.t('parentDashboard.dernieresPhotos') }}</span>
                   <strong>{{ summary.latestPhotos.length }}</strong>

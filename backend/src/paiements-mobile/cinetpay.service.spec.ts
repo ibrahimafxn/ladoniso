@@ -1,4 +1,5 @@
 import { createHmac } from 'crypto';
+import { ConfigService } from '@nestjs/config';
 import { CinetpayService } from './cinetpay.service';
 import type { CinetpayCredentials } from './paiement-mobile-settings.service';
 
@@ -115,6 +116,91 @@ describe('CinetpayService', () => {
       );
 
       expect(calls[0]).toContain('api-checkout.cinetpay.com');
+    });
+
+    it('renvoie une 502 lisible si CinetPay répond avec un JSON invalide', async () => {
+      global.fetch = jest.fn(async () => ({
+        ok: false,
+        json: async () => {
+          throw new SyntaxError('Unexpected token < in JSON');
+        },
+      })) as unknown as typeof fetch;
+
+      const s = new CinetpayService();
+      await expect(
+        s.initierTransaction(
+          {
+            transactionId: 'DON-1',
+            amount: 1000,
+            currency: 'XOF',
+            description: 'Frais',
+            customer: { name: 'A', surname: 'B', phone: '0700000000' },
+            returnUrl: 'https://app.example/retour',
+            notifyUrl: 'https://api.example/notify',
+          },
+          makeCredentials(),
+        ),
+      ).rejects.toMatchObject({ status: 502 });
+    });
+
+    it('renvoie une erreur lisible si CinetPay est injoignable', async () => {
+      global.fetch = jest.fn(async () => {
+        throw Object.assign(new TypeError('fetch failed'), {
+          cause: new Error('getaddrinfo ENOTFOUND api-checkout.cinetpay.com'),
+        });
+      }) as unknown as typeof fetch;
+
+      const s = new CinetpayService();
+      await expect(
+        s.initierTransaction(
+          {
+            transactionId: 'DON-1',
+            amount: 1000,
+            currency: 'XOF',
+            description: 'Frais',
+            customer: { name: 'A', surname: 'B', phone: '0700000000' },
+            returnUrl: 'https://app.example/retour',
+            notifyUrl: 'https://api.example/notify',
+          },
+          makeCredentials(),
+        ),
+      ).rejects.toThrow('Impossible de joindre CinetPay');
+    });
+
+    it("permet de surcharger l'URL de base Checkout CinetPay par configuration", async () => {
+      const calls: string[] = [];
+      global.fetch = jest.fn(async (url: string) => {
+        calls.push(url);
+        return {
+          ok: true,
+          json: async () => ({
+            code: '201',
+            data: { payment_token: 't', payment_url: 'https://pay.example' },
+          }),
+        } as Response;
+      }) as unknown as typeof fetch;
+
+      const s = new CinetpayService({
+        get: jest.fn((key: string) =>
+          key === 'CINETPAY_CHECKOUT_API_BASE_URL'
+            ? 'https://api.cinetpay.com'
+            : undefined,
+        ),
+      } as unknown as ConfigService);
+      await s.initierTransaction(
+        {
+          transactionId: 'DON-1',
+          amount: 1000,
+          currency: 'XOF',
+          description: 'Frais',
+          customer: { name: 'A', surname: 'B', phone: '0700000000' },
+          returnUrl: 'https://app.example/retour',
+          notifyUrl: 'https://api.example/notify',
+        },
+        makeCredentials(),
+      );
+
+      expect(calls[0]).toBe('https://api.cinetpay.com/v2/payment');
     });
   });
 });

@@ -34,6 +34,18 @@ export class PaiementCinetpay {
   @Prop({ required: true, min: 1 })
   montant: number;
 
+  @Prop({ type: Number, default: null, min: 1 })
+  totalParent: number | null;
+
+  @Prop({ required: true, min: 0, default: 0 })
+  fraisPaiement: number;
+
+  @Prop({ required: true, min: 0, default: 0 })
+  tauxCommission: number;
+
+  @Prop({ required: true, default: true })
+  fraisSupportesParParents: boolean;
+
   /** Identifiant interne envoyé à CinetPay comme `transaction_id`. */
   @Prop({ required: true, unique: true, index: true })
   transactionId: string;

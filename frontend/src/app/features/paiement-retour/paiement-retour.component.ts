@@ -5,6 +5,7 @@ import {
   PaiementsMobileApiService,
   StatutCinetpay,
 } from '../../core/services/paiements-mobile-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 const LABELS: Record<StatutCinetpay, { titre: string; icone: string; couleur: string }> = {
   success: { titre: 'Paiement confirmé !', icone: '✅', couleur: '#2e7d32' },
@@ -22,7 +23,7 @@ const LABELS: Record<StatutCinetpay, { titre: string; icone: string; couleur: st
     <div class="retour">
       <header class="np-appbar">
         <div class="np-appbar__row">
-          <a routerLink="/mes-paiements" class="np-appbar__back">Retour</a>
+          <a [routerLink]="retourPaiementsLink()" class="np-appbar__back">Retour</a>
           <h1 class="np-appbar__title">Paiement</h1>
           <span class="np-appbar__spacer" aria-hidden="true"></span>
         </div>
@@ -116,6 +117,7 @@ const LABELS: Record<StatutCinetpay, { titre: string; icone: string; couleur: st
 export class PaiementRetourComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private api = inject(PaiementsMobileApiService);
+  private auth = inject(AuthService);
 
   transactionId = signal<string>('');
   statut = signal<StatutCinetpay>('pending');
@@ -124,6 +126,10 @@ export class PaiementRetourComponent implements OnInit {
   titre = () => LABELS[this.statut()].titre;
   icone = () => LABELS[this.statut()].icone;
   couleur = () => LABELS[this.statut()].couleur;
+  retourPaiementsLink = () => {
+    const slug = this.auth.currentUser()?.ecoleSlug;
+    return slug ? `/${slug}/logiciel/mes-paiements` : '/mes-paiements';
+  };
 
   ngOnInit(): void {
     const tid = this.route.snapshot.queryParamMap.get('transaction_id') ?? '';

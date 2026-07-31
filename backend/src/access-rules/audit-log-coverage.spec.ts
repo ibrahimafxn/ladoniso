@@ -44,8 +44,7 @@ function makeHandler(): CallHandler {
  *    `AdminAuditService` (chaîne de hachage dédiée), pas par ce mécanisme
  *    par-`ecoleId`.
  */
-const NOT_AUDITED = new Set<string>([
-]);
+const NOT_AUDITED = new Set<string>([]);
 
 describe('Complétude de la journalisation (SEC — audit log)', () => {
   const controllers = collectControllers(AppModule as never);
@@ -91,7 +90,7 @@ describe('Complétude de la journalisation (SEC — audit log)', () => {
     expect(nonCouvertes).toEqual([]);
   });
 
-  it("chaque exemption de NOT_AUDITED correspond à une route qui existe réellement", () => {
+  it('chaque exemption de NOT_AUDITED correspond à une route qui existe réellement', () => {
     const existing = new Set(mutatingAuthRoutes.map(routeKey));
     for (const exempted of NOT_AUDITED) {
       expect(existing.has(exempted)).toBe(true);

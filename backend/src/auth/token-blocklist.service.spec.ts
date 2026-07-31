@@ -142,9 +142,9 @@ describe('TokenBlocklistService — client Redis injecté', () => {
 describe('TokenBlocklistService — création interne du client Redis', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it('crée et connecte son propre client si REDIS_URL est défini', async () => {
+  it('crée et connecte son propre client si Redis est explicitement activé', async () => {
     const svc = new TokenBlocklistService(
-      makeConfig({ REDIS_URL: 'redis://localhost:6379' }),
+      makeConfig({ REDIS_ENABLED: 'true', REDIS_URL: 'redis://localhost:6379' }),
       null,
     );
     await svc.onModuleInit();
@@ -153,7 +153,7 @@ describe('TokenBlocklistService — création interne du client Redis', () => {
 
   it('déconnecte le client possédé à la destruction du module', async () => {
     const svc = new TokenBlocklistService(
-      makeConfig({ REDIS_URL: 'redis://localhost:6379' }),
+      makeConfig({ REDIS_ENABLED: 'true', REDIS_URL: 'redis://localhost:6379' }),
       null,
     );
     await svc.onModuleInit();
@@ -164,7 +164,7 @@ describe('TokenBlocklistService — création interne du client Redis', () => {
   it('bascule en fallback mémoire si la connexion Redis échoue', async () => {
     mockRedisInstance.connect.mockRejectedValueOnce(new Error('ECONNREFUSED'));
     const svc = new TokenBlocklistService(
-      makeConfig({ REDIS_URL: 'redis://localhost:6379' }),
+      makeConfig({ REDIS_ENABLED: 'true', REDIS_URL: 'redis://localhost:6379' }),
       null,
     );
     await svc.onModuleInit();

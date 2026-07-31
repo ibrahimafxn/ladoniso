@@ -13,6 +13,8 @@ export interface CinetpayCredentials {
   siteId: string;
   secretKey: string | null;
   mode: 'sandbox' | 'production';
+  fraisSupportesParParents: boolean;
+  tauxCommissionCinetpay: number;
 }
 
 export interface PaiementMobileSettingsView {
@@ -21,6 +23,8 @@ export interface PaiementMobileSettingsView {
   configure: boolean;
   cinetpaySiteId: string | null;
   cinetpayApiKeyApercu: string | null;
+  fraisSupportesParParents: boolean;
+  tauxCommissionCinetpay: number;
 }
 
 /** Nombre de caractères visibles à la fin de l'aperçu — seulement si la clé
@@ -32,6 +36,8 @@ type SettingsDoc = Pick<
   PaiementMobileSettings,
   | 'actif'
   | 'mode'
+  | 'fraisSupportesParParents'
+  | 'tauxCommissionCinetpay'
   | 'cinetpayApiKeyChiffre'
   | 'cinetpaySiteIdChiffre'
   | 'cinetpaySecretKeyChiffre'
@@ -82,6 +88,12 @@ export class PaiementMobileSettingsService {
     const $set: Record<string, unknown> = {};
     if (dto.actif !== undefined) $set['actif'] = dto.actif;
     if (dto.mode !== undefined) $set['mode'] = dto.mode;
+    if (dto.fraisSupportesParParents !== undefined) {
+      $set['fraisSupportesParParents'] = dto.fraisSupportesParParents;
+    }
+    if (dto.tauxCommissionCinetpay !== undefined) {
+      $set['tauxCommissionCinetpay'] = dto.tauxCommissionCinetpay;
+    }
     if (dto.cinetpayApiKey !== undefined) {
       $set['cinetpayApiKeyChiffre'] = this.crypto.encrypt(dto.cinetpayApiKey);
       $set['cinetpayApiKeyApercu'] = this.masquerApiKey(dto.cinetpayApiKey);
@@ -99,7 +111,7 @@ export class PaiementMobileSettingsService {
       .findOneAndUpdate(
         { ecoleId: new Types.ObjectId(ecoleId) },
         { $set, $setOnInsert: { ecoleId: new Types.ObjectId(ecoleId) } },
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: 'after' },
       )
       .lean()
       .exec();
@@ -157,6 +169,8 @@ export class PaiementMobileSettingsService {
       siteId: this.crypto.decryptIfPresent(doc.cinetpaySiteIdChiffre)!,
       secretKey: this.crypto.decryptIfPresent(doc.cinetpaySecretKeyChiffre),
       mode: doc.mode,
+      fraisSupportesParParents: doc.fraisSupportesParParents ?? true,
+      tauxCommissionCinetpay: doc.tauxCommissionCinetpay ?? 2.5,
     };
   }
 
@@ -168,6 +182,8 @@ export class PaiementMobileSettingsService {
         configure: false,
         cinetpaySiteId: null,
         cinetpayApiKeyApercu: null,
+        fraisSupportesParParents: true,
+        tauxCommissionCinetpay: 2.5,
       };
     }
     return {
@@ -176,6 +192,8 @@ export class PaiementMobileSettingsService {
       configure: !!(doc.cinetpayApiKeyChiffre && doc.cinetpaySiteIdChiffre),
       cinetpaySiteId: this.crypto.decryptIfPresent(doc.cinetpaySiteIdChiffre),
       cinetpayApiKeyApercu: doc.cinetpayApiKeyApercu,
+      fraisSupportesParParents: doc.fraisSupportesParParents ?? true,
+      tauxCommissionCinetpay: doc.tauxCommissionCinetpay ?? 2.5,
     };
   }
 

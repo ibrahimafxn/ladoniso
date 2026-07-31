@@ -9,6 +9,7 @@ import {
   HostListener,
 } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom, finalize } from 'rxjs';
 import { GalerieApiService, GaleriePhoto } from '../../core/services/galerie-api.service';
 import {
@@ -20,6 +21,7 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { NotificationsApiService } from '../../core/services/notifications-api.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 import { AppendToBodyDirective } from '../../shared/append-to-body/append-to-body.directive';
 
@@ -120,7 +122,9 @@ export class GalerieComponent implements OnInit, OnDestroy {
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
   readonly ts = inject(TranslationService);
+  private notifApi = inject(NotificationsApiService);
   private location = inject(Location);
+  private route = inject(ActivatedRoute);
 
   goBack(): void {
     this.location.back();
@@ -170,6 +174,7 @@ export class GalerieComponent implements OnInit, OnDestroy {
   // Diaporama
   slideshowIndex = signal<number>(0);
   private slideshowTimer: ReturnType<typeof setInterval> | null = null;
+  private notificationReadPhotoIds = new Set<string>();
 
   // Lightbox
   lightboxIndex = signal<number>(-1);
@@ -475,15 +480,45 @@ export class GalerieComponent implements OnInit, OnDestroy {
     this.loading.set(true);
     this.sectionsApi.getByEcole(this.ecoleId).subscribe({ next: (s) => this.sections.set(s) });
     if (this.isEditor() || this.isParent()) {
-      this.elevesApi.getEleves(this.ecoleId).subscribe({ next: (e) => this.eleves.set(e) });
+      this.elevesApi.getEleves(this.ecoleId).subscribe({
+        next: (e) => {
+          this.eleves.set(e);
+          if (this.isParent()) {
+            const requestedEleveId = this.route.snapshot.queryParamMap.get('eleveId') ?? '';
+            const selectedEleveId = e.some((eleve) => eleve._id === requestedEleveId)
+              ? requestedEleveId
+              : '';
+            this.filterEleve.set(selectedEleveId);
+            this.loadPhotos(selectedEleveId || undefined);
+          }
+        },
+        error: () => {
+          if (this.isParent()) this.loadPhotos();
+        },
+      });
     }
+    if (this.isParent()) return;
+
+    this.loadPhotos();
+  }
+
+  private loadPhotos(eleveId?: string): void {
+    this.loading.set(true);
     this.galerieApi
-      .getByEcole(this.ecoleId)
+      .getByEcole(this.ecoleId, undefined, eleveId)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (photos) => this.photos.set(photos),
         error: () => this.error.set('Impossible de charger la galerie.'),
       });
+  }
+
+  onEleveFilterChange(eleveId: string): void {
+    this.filterEleve.set(eleveId);
+    this.closeAlbum();
+    if (this.isParent()) {
+      this.loadPhotos(eleveId || undefined);
+    }
   }
 
   private loadFavoris(): void {
@@ -517,8 +552,27 @@ export class GalerieComponent implements OnInit, OnDestroy {
   }
 
   private markPhotoAsViewed(photo: GaleriePhoto): void {
-    if (!this.isNewPhoto(photo)) return;
-    this.viewedNewPhotoIds.update((set) => new Set(set).add(photo._id));
+    if (this.isNewPhoto(photo)) {
+      this.viewedNewPhotoIds.update((set) => new Set(set).add(photo._id));
+    }
+    if (this.isParent()) {
+      const ids = this.filteredPhotos()
+        .filter((p) => p.album === photo.album)
+        .map((p) => p._id)
+        .filter((id) => !this.notificationReadPhotoIds.has(id));
+      if (ids.length === 0) return;
+      ids.forEach((id) => this.notificationReadPhotoIds.add(id));
+      this.notifApi.markResourcesAsRead(ids).subscribe({
+        next: ({ updated }) => {
+          if (updated > 0) {
+            this.notifApi.unreadCount.update((count) => Math.max(0, count - updated));
+          }
+        },
+        error: () => {
+          ids.forEach((id) => this.notificationReadPhotoIds.delete(id));
+        },
+      });
+    }
   }
 
   isNewPhoto(photo: GaleriePhoto): boolean {

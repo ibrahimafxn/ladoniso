@@ -70,6 +70,16 @@
   white-space: nowrap;
 }
 
+.pay-total--grand {
+  border-top: 1px solid var(--ios-separator);
+  margin-top: 0.15rem;
+  padding-top: 0.85rem;
+
+  .pay-total__value {
+    font-size: 1.2rem;
+  }
+}
+
 .pay-cta {
   padding-top: 0.25rem;
 }

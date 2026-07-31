@@ -128,6 +128,7 @@ export class UtilisateursComponent implements OnInit {
     { value: 'SURVEILLANT', label: 'Surveillant entrée' },
     { value: 'DIRECTEUR', label: 'Directeur / Directrice' },
     { value: 'ADMIN', label: 'Administrateur' },
+    { value: 'GESTIONNAIRE_CANTINE', label: 'Gestionnaire cantine' },
   ];
 
   readonly roleFilterOptions = [
@@ -137,6 +138,7 @@ export class UtilisateursComponent implements OnInit {
     { value: 'SURVEILLANT', label: 'Surveillants' },
     { value: 'DIRECTEUR', label: 'Directeurs' },
     { value: 'ADMIN', label: 'Admins' },
+    { value: 'GESTIONNAIRE_CANTINE', label: 'Cantine' },
     { value: 'PARENT', label: 'Parents' },
   ];
 
@@ -147,6 +149,7 @@ export class UtilisateursComponent implements OnInit {
       ENSEIGNANT: 'Enseignant',
       ATSEM: 'ATSEM',
       SURVEILLANT: 'Surveillant',
+      GESTIONNAIRE_CANTINE: 'Gestionnaire cantine',
       PARENT: 'Parent',
     };
     return roles.map((r) => map[r] ?? r).join(', ');
@@ -158,6 +161,7 @@ export class UtilisateursComponent implements OnInit {
     if (roles.includes('ENSEIGNANT')) return '#2e7d32';
     if (roles.includes('ATSEM')) return '#6a1b9a';
     if (roles.includes('SURVEILLANT')) return '#0f766e';
+    if (roles.includes('GESTIONNAIRE_CANTINE')) return '#ef6c00';
     return '#546e7a';
   }
 

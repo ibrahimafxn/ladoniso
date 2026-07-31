@@ -31,6 +31,7 @@ export class PaiementMobileSettingsComponent implements OnInit {
   cinetpaySiteId = '';
   cinetpayApiKey = '';
   cinetpaySecretKey = '';
+  tauxCommissionCinetpay = 2.5;
 
   goBack(): void {
     this.location.back();
@@ -46,6 +47,7 @@ export class PaiementMobileSettingsComponent implements OnInit {
       next: (s) => {
         this.settings.set(s);
         this.cinetpaySiteId = s.cinetpaySiteId ?? '';
+        this.tauxCommissionCinetpay = s.tauxCommissionCinetpay;
         this.loading.set(false);
       },
       error: () => {
@@ -67,6 +69,12 @@ export class PaiementMobileSettingsComponent implements OnInit {
     this.settings.set({ ...s, mode });
   }
 
+  setFraisSupportesParParents(value: boolean) {
+    const s = this.settings();
+    if (!s) return;
+    this.settings.set({ ...s, fraisSupportesParParents: value });
+  }
+
   save() {
     const s = this.settings();
     if (!s || this.saving()) return;
@@ -85,6 +93,8 @@ export class PaiementMobileSettingsComponent implements OnInit {
       .updateSettings({
         actif: s.actif,
         mode: s.mode,
+        fraisSupportesParParents: s.fraisSupportesParParents,
+        tauxCommissionCinetpay: Number(this.tauxCommissionCinetpay),
         cinetpaySiteId: this.cinetpaySiteId.trim(),
         ...(this.cinetpayApiKey.trim() ? { cinetpayApiKey: this.cinetpayApiKey.trim() } : {}),
         ...(this.cinetpaySecretKey.trim()
@@ -95,6 +105,7 @@ export class PaiementMobileSettingsComponent implements OnInit {
         next: (updated) => {
           this.settings.set(updated);
           this.cinetpaySiteId = updated.cinetpaySiteId ?? '';
+          this.tauxCommissionCinetpay = updated.tauxCommissionCinetpay;
           this.cinetpayApiKey = '';
           this.cinetpaySecretKey = '';
           this.saving.set(false);

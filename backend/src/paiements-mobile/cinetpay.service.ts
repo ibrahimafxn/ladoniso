@@ -1,4 +1,5 @@
-import { HttpException, Injectable, Logger } from '@nestjs/common';
+import { HttpException, Injectable, Logger, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { createHmac } from 'crypto';
 import type { CinetpayCredentials } from './paiement-mobile-settings.service';
 
@@ -39,16 +40,7 @@ export interface CinetpayCheckResult {
   paymentMethod?: string;
 }
 
-const ENDPOINTS = {
-  sandbox: {
-    init: 'https://api-checkout.cinetpay.com/v2/payment',
-    check: 'https://api-checkout.cinetpay.com/v2/payment/check',
-  },
-  production: {
-    init: 'https://api-checkout.cinetpay.com/v2/payment',
-    check: 'https://api-checkout.cinetpay.com/v2/payment/check',
-  },
-};
+const DEFAULT_CHECKOUT_API_BASE_URL = 'https://api-checkout.cinetpay.com';
 
 /**
  * Adapter HTTP CinetPay. Couvre les opérateurs Mobile Money de la zone
@@ -65,6 +57,8 @@ const ENDPOINTS = {
 @Injectable()
 export class CinetpayService {
   private readonly logger = new Logger(CinetpayService.name);
+
+  constructor(@Optional() private readonly config?: ConfigService) {}
 
   /** Initialise une transaction CinetPay et renvoie l'URL de redirection. */
   async initierTransaction(
@@ -93,17 +87,17 @@ export class CinetpayService {
       lang: 'FR',
     };
 
-    const res = await fetch(ENDPOINTS[credentials.mode].init, {
+    const res = await this.fetchCinetpay(this.endpoint('/v2/payment'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
-    const json = (await res.json()) as {
+    const json = await this.parseJson<{
       code?: string;
       message?: string;
       description?: string;
       data?: { payment_token?: string; payment_url?: string };
-    };
+    }>(res, 'initiation');
 
     if (!res.ok || json.code !== '201' || !json.data?.payment_url) {
       this.logger.warn(
@@ -126,7 +120,7 @@ export class CinetpayService {
     transactionId: string,
     credentials: CinetpayCredentials,
   ): Promise<CinetpayCheckResult> {
-    const res = await fetch(ENDPOINTS[credentials.mode].check, {
+    const res = await this.fetchCinetpay(this.endpoint('/v2/payment/check'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -135,7 +129,7 @@ export class CinetpayService {
         transaction_id: transactionId,
       }),
     });
-    const json = (await res.json()) as {
+    const json = await this.parseJson<{
       code?: string;
       message?: string;
       data?: {
@@ -145,7 +139,7 @@ export class CinetpayService {
         operator_id?: string;
         payment_method?: string;
       };
-    };
+    }>(res, 'verification');
 
     if (!res.ok || !json.data) {
       throw new HttpException(
@@ -206,5 +200,47 @@ export class CinetpayService {
       .update(concat)
       .digest('hex');
     return signature.toLowerCase() === computed.toLowerCase();
+  }
+
+  private async parseJson<T>(res: Response, action: string): Promise<T> {
+    try {
+      return (await res.json()) as T;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(`Réponse CinetPay non JSON pendant ${action}: ${message}`);
+      throw new HttpException(
+        `Réponse CinetPay invalide pendant ${action}. Réessayez plus tard.`,
+        502,
+      );
+    }
+  }
+
+  private async fetchCinetpay(url: string, init: RequestInit): Promise<Response> {
+    try {
+      return await fetch(url, init);
+    } catch (error) {
+      const cause =
+        error instanceof Error && 'cause' in error
+          ? (error as Error & { cause?: unknown }).cause
+          : undefined;
+      const causeMessage =
+        cause instanceof Error
+          ? cause.message
+          : error instanceof Error
+            ? error.message
+            : String(error);
+      this.logger.error(`CinetPay réseau indisponible: ${causeMessage}`);
+      throw new HttpException(
+        "Impossible de joindre CinetPay pour le moment. Vérifiez la connexion Internet/DNS du serveur, puis réessayez.",
+        502,
+      );
+    }
+  }
+
+  private endpoint(path: string): string {
+    const baseUrl =
+      this.config?.get<string>('CINETPAY_CHECKOUT_API_BASE_URL') ??
+      DEFAULT_CHECKOUT_API_BASE_URL;
+    return `${baseUrl.replace(/\/+$/, '')}${path}`;
   }
 }

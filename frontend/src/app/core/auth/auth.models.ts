@@ -5,6 +5,7 @@ export type Role =
   | 'SURVEILLANT'
   | 'DIRECTEUR'
   | 'ADMIN'
+  | 'GESTIONNAIRE_CANTINE'
   | 'SUPER_ADMIN'
   | 'SUPERVISEUR_IEPP'
   | 'SUPERVISEUR_DRENA'

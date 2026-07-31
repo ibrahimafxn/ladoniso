@@ -133,7 +133,9 @@ describe('NotificationsService', () => {
       expect(arg.lue).toBe(false);
       expect(arg.priorite).toBe(PrioriteNotification.NORMALE);
       expect(arg.expireAt.getTime()).toBeGreaterThan(Date.now());
-      expect(fcm.send).toHaveBeenCalledWith(expect.objectContaining({ badgeCount: 3 }));
+      expect(fcm.send).toHaveBeenCalledWith(
+        expect.objectContaining({ badgeCount: 3 }),
+      );
       expect(gateway.notifyNewNotification).toHaveBeenCalled();
     });
 
@@ -266,6 +268,48 @@ describe('NotificationsService', () => {
       );
       expect(model.findOneAndUpdate).toHaveBeenCalled();
       expect(result).toHaveProperty('lue', true);
+    });
+  });
+
+  describe('markResourcesAsRead', () => {
+    it('marque les notifications de plusieurs ressources valides comme lues', async () => {
+      const photoA = new Types.ObjectId().toHexString();
+      const photoB = new Types.ObjectId().toHexString();
+      const model = makeModel({
+        updateMany: jest.fn().mockResolvedValue({ modifiedCount: 2 }),
+      });
+      const { service } = makeService(model);
+
+      const result = await service.markResourcesAsRead(
+        ECOLE_ID.toHexString(),
+        USER_ID.toHexString(),
+        [photoA, photoB, photoA, 'id-invalide'],
+      );
+
+      expect(model.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ressourceId: {
+            $in: [expect.any(Types.ObjectId), expect.any(Types.ObjectId)],
+          },
+          lue: false,
+        }),
+        { lue: true },
+      );
+      expect(result.updated).toBe(2);
+    });
+
+    it("n'interroge pas Mongo si aucune ressource valide n'est fournie", async () => {
+      const model = makeModel();
+      const { service } = makeService(model);
+
+      const result = await service.markResourcesAsRead(
+        ECOLE_ID.toHexString(),
+        USER_ID.toHexString(),
+        ['id-invalide'],
+      );
+
+      expect(model.updateMany).not.toHaveBeenCalled();
+      expect(result.updated).toBe(0);
     });
   });
 

@@ -72,6 +72,17 @@
                   "with": "src/environments/environment.android-local.ts"
                 }
               ]
+            },
+            "render": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.render.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -84,6 +95,9 @@
             },
             "development": {
               "buildTarget": "frontend:build:development"
+            },
+            "render": {
+              "buildTarget": "frontend:build:render"
             }
           },
           "defaultConfiguration": "development"

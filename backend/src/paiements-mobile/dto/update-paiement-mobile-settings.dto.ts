@@ -1,9 +1,12 @@
 import {
   IsBoolean,
   IsEnum,
+  IsNumber,
   IsOptional,
   IsString,
   Length,
+  Max,
+  Min,
 } from 'class-validator';
 
 export class UpdatePaiementMobileSettingsDto {
@@ -14,6 +17,16 @@ export class UpdatePaiementMobileSettingsDto {
   @IsOptional()
   @IsEnum(['sandbox', 'production'])
   mode?: 'sandbox' | 'production';
+
+  @IsOptional()
+  @IsBoolean()
+  fraisSupportesParParents?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(99)
+  tauxCommissionCinetpay?: number;
 
   /** Fournis uniquement pour changer la valeur — omis pour la conserver telle quelle. */
   @IsOptional()
