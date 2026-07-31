@@ -73,6 +73,14 @@
                 }
               ]
             },
+            "ios-local": {
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.ios-local.ts"
+                }
+              ]
+            },
             "render": {
               "optimization": false,
               "extractLicenses": false,

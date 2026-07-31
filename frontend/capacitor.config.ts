@@ -32,6 +32,9 @@ const config: CapacitorConfig = {
       keystoreAlias: 'doniso',
     },
   },
+  ios: {
+    contentInset: 'automatic',
+  },
 };
 
 export default config;

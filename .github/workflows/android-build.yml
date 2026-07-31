@@ -1,11 +1,6 @@
 name: Android APK Build
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'frontend/**'
-      - '.github/workflows/android-build.yml'
   workflow_dispatch:
 
 jobs:
