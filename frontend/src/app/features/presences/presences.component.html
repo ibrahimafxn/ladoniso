@@ -484,7 +484,7 @@
             </div>
 
             @for (eleve of sectionGroup.data.eleves; track eleve._id) {
-              <div class="pr-eleve-card pr-eleve-card--{{ presences()[eleve._id] }}">
+              <div class="pr-eleve-card pr-eleve-card--{{ displayStatutClass(presences()[eleve._id]) }}">
                 <div
                   class="pr-eleve-avatar pr-eleve-avatar--{{
                     eleve.genre === 'Fille' ? 'fille' : 'garcon'
@@ -498,7 +498,7 @@
                     >{{ sessionMeta().icon }} {{ sessionMeta().label }}</span
                   >
                   <span class="pr-eleve-current-status">{{
-                    statutLabel(presences()[eleve._id])
+                    displayStatutLabel(presences()[eleve._id])
                   }}</span>
                 </div>
                 <div class="pr-statut-btns">
@@ -506,7 +506,7 @@
                     <button
                       class="pr-statut-btn pr-statut-btn--{{ statut }}"
                       [dnActionButton]="statut === 'absent' ? 'cancel' : 'validate'"
-                      [class.active]="presences()[eleve._id] === statut"
+                      [class.active]="displayStatutClass(presences()[eleve._id]) === statut"
                       (click)="setStatut(eleve._id, statut)"
                     >
                       @if (statut === 'present') {

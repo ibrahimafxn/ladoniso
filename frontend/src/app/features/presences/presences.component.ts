@@ -243,6 +243,8 @@ export class PresencesComponent implements OnInit {
   sessionSwipePreview = signal(0);
 
   private touchQuickTapEnabled = false;
+  /** Jeton anti-réponse-obsolète pour loadPresencesDuJour() (voir plus bas). */
+  private presencesRequestId = 0;
   private cardPointerStart: { eleveId: string; x: number; y: number } | null = null;
   private sessionPointerStart: { x: number; y: number } | null = null;
 
@@ -271,17 +273,21 @@ export class PresencesComponent implements OnInit {
     forkJoin({
       eleves: this.elevesApi.getEleves(this.ecoleId),
       sections: this.sectionsApi.getByEcole(this.ecoleId),
-    })
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: ({ eleves, sections }) => {
-          this.sections.set(sections);
-          const actifs = eleves.filter((e) => e.actif);
-          this.eleves.set(actifs);
-          this.loadPresencesDuJour();
-        },
-        error: () => this.error.set(this.ts.t('presences.erreurEleves')),
-      });
+    }).subscribe({
+      next: ({ eleves, sections }) => {
+        this.sections.set(sections);
+        const actifs = eleves.filter((e) => e.actif);
+        this.eleves.set(actifs);
+        // loadPresencesDuJour() reste responsable de repasser loading à false :
+        // le faire ici relancerait `loading` à false pendant que cet appel est
+        // encore en cours (fenêtre d'affichage instable, cartes sans statut).
+        this.loadPresencesDuJour();
+      },
+      error: () => {
+        this.error.set(this.ts.t('presences.erreurEleves'));
+        this.loading.set(false);
+      },
+    });
   }
 
   /**
@@ -290,13 +296,29 @@ export class PresencesComponent implements OnInit {
    * monde : changer la date ne rechargeait rien, et « Enregistrer » écrasait
    * silencieusement tout statut déjà en base (absent/justifié/cantine, saisi
    * par n'importe quel rôle) pour chaque élève non retouché manuellement.
+   *
+   * `presencesRequestId` protège contre les réponses obsolètes/désordonnées :
+   * un changement rapide de date/session déclenche un nouvel appel sans
+   * attendre le précédent (même garde que `loadHistory()` un peu plus bas,
+   * mais par jeton plutôt que par comparaison de date, pour couvrir aussi le
+   * cas d'un même date/session redemandé deux fois de suite).
    */
   loadPresencesDuJour(): void {
     const actifs = this.eleves();
+    const requestId = ++this.presencesRequestId;
+    this.loading.set(true);
+
     this.presencesApi
       .getByDate(this.ecoleId, this.selectedDate(), this.selectedSession())
+      .pipe(
+        finalize(() => {
+          if (requestId === this.presencesRequestId) this.loading.set(false);
+        }),
+      )
       .subscribe({
         next: (records) => {
+          if (requestId !== this.presencesRequestId) return; // réponse obsolète
+          this.error.set(null);
           const byEleve = new Map(records.map((r) => [r.eleveId, r]));
           const initial: Record<string, string> = {};
           const initialNotes: Record<string, string | undefined> = {};
@@ -309,6 +331,8 @@ export class PresencesComponent implements OnInit {
           this.notes.set(initialNotes);
         },
         error: () => {
+          if (requestId !== this.presencesRequestId) return; // réponse obsolète
+          this.error.set(this.ts.t('presences.erreurChargementStatuts'));
           const initial: Record<string, string> = {};
           actifs.forEach((e) => (initial[e._id] = 'present'));
           this.presences.set(initial);
@@ -347,7 +371,7 @@ export class PresencesComponent implements OnInit {
 
   handleCardTap(eleveId: string, event: MouseEvent): void {
     if (!this.touchQuickTapEnabled || this.isInteractiveTarget(event.target)) return;
-    const current = this.presences()[eleveId] ?? 'present';
+    const current = this.displayStatutClass(this.presences()[eleveId] ?? 'present');
     this.setStatut(eleveId, this.nextStatut(current));
     void this.nativeUi.impact('light');
   }
@@ -365,7 +389,7 @@ export class PresencesComponent implements OnInit {
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    const current = this.presences()[eleveId] ?? 'present';
+    const current = this.displayStatutClass(this.presences()[eleveId] ?? 'present');
     this.setStatut(eleveId, this.nextStatut(current, dx < 0 ? 1 : -1));
     void this.nativeUi.impact('light');
   }

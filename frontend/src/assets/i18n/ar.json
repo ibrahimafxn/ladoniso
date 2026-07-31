@@ -68,6 +68,8 @@
     "importEnseignants": "استيراد المعلمين",
     "parametresEcole": "إعدادات المدرسة",
     "cantine": "المقصف",
+    "cantineMenus": "قوائم المقصف",
+    "cantineRepas": "تسجيل الوجبات",
     "evaluations": "التقييمات",
     "notificationsSms": "إشعارات SMS",
     "pilotageStatmen": "القيادة و STATMEN",
@@ -225,6 +227,7 @@
     "confirmSaisie2": "لـ",
     "succesEnregistre": "تم حفظ الحضور.",
     "erreurEleves": "تعذر تحميل قائمة التلاميذ.",
+    "erreurChargementStatuts": "تعذر تحميل الحالات المسجلة مسبقًا لهذا التاريخ. تحقق قبل الحفظ.",
     "erreurEnregistrer": "تعذر حفظ الحضور.",
     "qrErreurGenerer": "تعذر إنشاء رمز QR للحضور.",
     "qrErreurJeton": "الصق أو امسح رمز QR قبل التحقق.",
@@ -2707,6 +2710,23 @@
       "publish": "نشر",
       "archive": "أرشفة",
       "restore": "استعادة"
+    }
+  },
+  "cantineRepas": {
+    "titre": "تسجيل الوجبات",
+    "saisieDuJour": "تسجيل اليوم",
+    "tousLesEleves": "جميع التلاميذ",
+    "tabHistorique": "السجل",
+    "notesPlaceholder": "ملاحظة (حساسية اليوم، رفض الوجبة...)",
+    "selectionnerPlage": "اختر فترة زمنية ثم انقر على تحميل.",
+    "erreurChargement": "تعذر تحميل تسجيل الوجبات.",
+    "erreurHistorique": "تعذر تحميل سجل الوجبات.",
+    "aucunEleve": "لا يوجد تلاميذ في هذا القسم.",
+    "etats": {
+      "mange": "أكل",
+      "partiel": "أكل جزئيًا",
+      "non_mange": "لم يأكل",
+      "absent": "غائب"
     }
   },
   "suiviJournalier": {
