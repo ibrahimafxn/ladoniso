@@ -1,5 +1,6 @@
 import { HttpException, Injectable, Logger, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import axios from 'axios';
 import { createHmac } from 'crypto';
 import type { CinetpayCredentials } from './paiement-mobile-settings.service';
 
@@ -87,32 +88,42 @@ export class CinetpayService {
       lang: 'FR',
     };
 
-    const res = await this.fetchCinetpay(this.endpoint('/v2/payment'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const json = await this.parseJson<{
-      code?: string;
-      message?: string;
-      description?: string;
-      data?: { payment_token?: string; payment_url?: string };
-    }>(res, 'initiation');
+    const url = this.endpoint('/v2/payment');
+    try {
+      const { data: json, status } = await axios.post<{
+        code?: string;
+        message?: string;
+        description?: string;
+        data?: { payment_token?: string; payment_url?: string };
+      }>(url, body, {
+        headers: { 'Content-Type': 'application/json' },
+        timeout: 15000,
+      });
 
-    if (!res.ok || json.code !== '201' || !json.data?.payment_url) {
-      this.logger.warn(
-        `CinetPay init KO: ${json.code} ${json.message} ${json.description}`,
-      );
+      if (json.code !== '201' || !json.data?.payment_url) {
+        this.logger.warn(
+          `CinetPay init KO: ${json.code} ${json.message} ${json.description}`,
+        );
+        throw new HttpException(
+          `Échec initiation CinetPay : ${json.message ?? json.description ?? 'erreur inconnue'}`,
+          502,
+        );
+      }
+
+      return {
+        paymentToken: json.data.payment_token ?? '',
+        paymentUrl: json.data.payment_url,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`CinetPay réseau indisponible (${url}): ${message}`);
       throw new HttpException(
-        `Échec initiation CinetPay : ${json.message ?? json.description ?? 'erreur inconnue'}`,
+        `Impossible de joindre CinetPay pour le moment. Vérifiez la connexion Internet/DNS du serveur (${message}).`,
         502,
       );
     }
-
-    return {
-      paymentToken: json.data.payment_token ?? '',
-      paymentUrl: json.data.payment_url,
-    };
   }
 
   /** Vérifie l'état réel d'une transaction (source de vérité côté CinetPay). */
@@ -120,46 +131,59 @@ export class CinetpayService {
     transactionId: string,
     credentials: CinetpayCredentials,
   ): Promise<CinetpayCheckResult> {
-    const res = await this.fetchCinetpay(this.endpoint('/v2/payment/check'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        apikey: credentials.apiKey,
-        site_id: credentials.siteId,
-        transaction_id: transactionId,
-      }),
-    });
-    const json = await this.parseJson<{
-      code?: string;
-      message?: string;
-      data?: {
-        amount?: number;
-        currency?: string;
-        status?: string;
-        operator_id?: string;
-        payment_method?: string;
-      };
-    }>(res, 'verification');
+    const url = this.endpoint('/v2/payment/check');
+    try {
+      const { data: json } = await axios.post<{
+        code?: string;
+        message?: string;
+        data?: {
+          amount?: number;
+          currency?: string;
+          status?: string;
+          operator_id?: string;
+          payment_method?: string;
+        };
+      }>(
+        url,
+        {
+          apikey: credentials.apiKey,
+          site_id: credentials.siteId,
+          transaction_id: transactionId,
+        },
+        {
+          headers: { 'Content-Type': 'application/json' },
+          timeout: 15000,
+        },
+      );
 
-    if (!res.ok || !json.data) {
+      if (!json.data) {
+        throw new HttpException(
+          `Vérification CinetPay échouée : ${json.message ?? 'no data'}`,
+          502,
+        );
+      }
+
+      const status = (
+        json.data.status ?? ''
+      ).toUpperCase() as CinetpayCheckResult['status'];
+      return {
+        status,
+        code: json.code ?? '',
+        message: json.message ?? '',
+        amount: json.data.amount ?? 0,
+        currency: json.data.currency ?? 'XOF',
+        operatorId: json.data.operator_id,
+        paymentMethod: json.data.payment_method,
+      };
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`CinetPay vérification réseau KO (${url}): ${message}`);
       throw new HttpException(
-        `Vérification CinetPay échouée : ${json.message ?? 'no data'}`,
+        `Vérification CinetPay échouée (réseau) : ${message}`,
         502,
       );
     }
-
-    const status = (
-      json.data.status ?? ''
-    ).toUpperCase() as CinetpayCheckResult['status'];
-    return {
-      status,
-      code: json.code ?? '',
-      message: json.message ?? '',
-      amount: json.data.amount ?? 0,
-      currency: json.data.currency ?? 'XOF',
-      operatorId: json.data.operator_id,
-      paymentMethod: json.data.payment_method,
-    };
   }
 
   /**
@@ -200,41 +224,6 @@ export class CinetpayService {
       .update(concat)
       .digest('hex');
     return signature.toLowerCase() === computed.toLowerCase();
-  }
-
-  private async parseJson<T>(res: Response, action: string): Promise<T> {
-    try {
-      return (await res.json()) as T;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.warn(`Réponse CinetPay non JSON pendant ${action}: ${message}`);
-      throw new HttpException(
-        `Réponse CinetPay invalide pendant ${action}. Réessayez plus tard.`,
-        502,
-      );
-    }
-  }
-
-  private async fetchCinetpay(url: string, init: RequestInit): Promise<Response> {
-    try {
-      return await fetch(url, init);
-    } catch (error) {
-      const cause =
-        error instanceof Error && 'cause' in error
-          ? (error as Error & { cause?: unknown }).cause
-          : undefined;
-      const causeMessage =
-        cause instanceof Error
-          ? cause.message
-          : error instanceof Error
-            ? error.message
-            : String(error);
-      this.logger.error(`CinetPay réseau indisponible: ${causeMessage}`);
-      throw new HttpException(
-        "Impossible de joindre CinetPay pour le moment. Vérifiez la connexion Internet/DNS du serveur, puis réessayez.",
-        502,
-      );
-    }
   }
 
   private endpoint(path: string): string {
