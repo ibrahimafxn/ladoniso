@@ -12,6 +12,7 @@ import { CreateEvaluationDto } from './dto/create-evaluation.dto';
 import { UpdateEvaluationDto } from './dto/update-evaluation.dto';
 import { Role } from '../common/enums/roles.enum';
 import { SectionAccessService } from '../sections/section-access.service';
+import { PeriodeClotureService } from './periode-cloture.service';
 
 export interface MoyenneMatiere {
   matiere: string;
@@ -42,6 +43,7 @@ export class EvaluationsService {
     @InjectModel(Evaluation.name) private evalModel: Model<EvaluationDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private sectionAccess: SectionAccessService,
+    private periodeCloture: PeriodeClotureService,
   ) {}
 
   // ── CRUD ────────────────────────────────────────────────────────────────
@@ -78,6 +80,14 @@ export class EvaluationsService {
       sectionEleve,
     );
 
+    // Le trimestre clôturé par le DIRECTEUR n'accepte plus de nouvelle note
+    // (le bulletin envoyé aux parents doit rester fiable).
+    await this.periodeCloture.assertPeriodeOuverte(
+      ecoleId,
+      dto.anneeScol,
+      dto.trimestre,
+    );
+
     const bareme = dto.bareme ?? 20;
     if (dto.note > bareme) {
       throw new BadRequestException('La note ne peut pas dépasser le barème');
@@ -108,7 +118,7 @@ export class EvaluationsService {
   ) {
     const evalu = await this.evalModel
       .findById(id)
-      .select('ecoleId sectionId bareme')
+      .select('ecoleId sectionId bareme anneeScol trimestre')
       .lean()
       .exec();
     if (!evalu) throw new NotFoundException('Évaluation introuvable');
@@ -124,6 +134,13 @@ export class EvaluationsService {
       evalu.sectionId.toString(),
     );
 
+    // Une note d'un trimestre clôturé ne peut plus être corrigée.
+    await this.periodeCloture.assertPeriodeOuverte(
+      ecoleId,
+      evalu.anneeScol,
+      evalu.trimestre,
+    );
+
     const newBareme = dto.bareme ?? evalu.bareme;
     if (dto.note !== undefined && dto.note > newBareme) {
       throw new BadRequestException('La note ne peut pas dépasser le barème');
@@ -137,13 +154,20 @@ export class EvaluationsService {
   async remove(id: string, ecoleId: string) {
     const evalu = await this.evalModel
       .findById(id)
-      .select('ecoleId')
+      .select('ecoleId anneeScol trimestre')
       .lean()
       .exec();
     if (!evalu) throw new NotFoundException('Évaluation introuvable');
     if (evalu.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
+    // Un trimestre clôturé est immuable : la suppression doit passer par une
+    // réouverture explicite, comme la création/correction.
+    await this.periodeCloture.assertPeriodeOuverte(
+      ecoleId,
+      evalu.anneeScol,
+      evalu.trimestre,
+    );
     await this.evalModel.findByIdAndDelete(id).exec();
     return { deleted: true };
   }

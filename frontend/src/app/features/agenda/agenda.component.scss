@@ -1166,6 +1166,43 @@
 }
 
 /* ════════════════════════════════════════════════════════════════
+ * TABLETTE — Étend le stack vertical des boutons du hero (compteur,
+ * congés & vacances, nouvel événement) sous le titre, comme sur mobile,
+ * avant que le vrai breakpoint mobile ne prenne le relais.
+ * ════════════════════════════════════════════════════════════════ */
+@media (min-width: 769px) and (max-width: 1190px) {
+  .agenda-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .agenda-hero__actions {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: wrap;
+    row-gap: 0.6rem;
+  }
+
+  .agenda-hero__count {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .agenda-hero__actions .btn-secondary,
+  .agenda-create-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 42px;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
  * MOBILE — Densification & réduction des tailles.
  *   - Header allégé (titre plus petit, bouton compact)
  *   - Templates en chips scroll-X au lieu de grille en colonnes
@@ -1209,11 +1246,13 @@
   }
 
   .agenda-hero__actions {
-    justify-content: space-between;
+    flex-wrap: wrap;
+    row-gap: 0.6rem;
   }
 
   .agenda-hero__count {
     display: flex;
+    flex: 1 1 100%;
     align-items: baseline;
     gap: 0.35rem;
     min-width: 0;
@@ -1224,7 +1263,19 @@
     }
   }
 
+  .agenda-hero__actions .btn-secondary {
+    display: flex;
+    align-items: center;
+    flex: 1 1 100%;
+    justify-content: center;
+    min-height: 42px;
+    padding: 0.55rem 0.85rem;
+    font-size: 0.78rem;
+  }
+
   .agenda-create-button {
+    flex: 1 1 100%;
+    justify-content: center;
     min-height: 42px;
     padding: 0.55rem 0.85rem;
     font-size: 0.78rem;

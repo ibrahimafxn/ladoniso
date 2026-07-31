@@ -35,6 +35,17 @@ function makeSectionAccess(overrides: Partial<Record<string, jest.Mock>> = {}) {
   };
 }
 
+/** PeriodeCloture factice — aucun trimestre clôturé par défaut. */
+function makePeriodeCloture(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    estCloturee: jest.fn().mockResolvedValue(false),
+    assertPeriodeOuverte: jest.fn().mockResolvedValue(undefined),
+    cloturer: jest.fn(),
+    rouvrir: jest.fn(),
+    ...overrides,
+  };
+}
+
 function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     findById: jest.fn().mockReturnValue({
@@ -105,6 +116,7 @@ describe('EvaluationsService', () => {
         evalModel as never,
         eleveModel as never,
         makeSectionAccess() as never,
+        makePeriodeCloture() as never,
       );
       const result = await service.create(
         ECOLE_ID.toHexString(),
@@ -120,6 +132,7 @@ describe('EvaluationsService', () => {
         makeEvalModel() as never,
         makeEleveModel() as never,
         makeSectionAccess() as never,
+        makePeriodeCloture() as never,
       );
       await expect(
         service.create(ECOLE_ID.toHexString(), STAFF, {
@@ -134,6 +147,7 @@ describe('EvaluationsService', () => {
         makeEvalModel() as never,
         makeEleveModel() as never,
         makeSectionAccess() as never,
+        makePeriodeCloture() as never,
       );
       await expect(
         service.create(ECOLE_ID.toHexString(), STAFF, {
@@ -156,6 +170,7 @@ describe('EvaluationsService', () => {
         makeEvalModel() as never,
         eleveModel as never,
         makeSectionAccess() as never,
+        makePeriodeCloture() as never,
       );
       await expect(
         service.create(ECOLE_ID.toHexString(), STAFF, baseCreateDto),
@@ -174,10 +189,64 @@ describe('EvaluationsService', () => {
         makeEvalModel() as never,
         eleveModel as never,
         makeSectionAccess() as never,
+        makePeriodeCloture() as never,
       );
       await expect(
         service.create(ECOLE_ID.toHexString(), STAFF, baseCreateDto),
       ).rejects.toThrow(NotFoundException);
+    });
+
+    it('rejette la création si le trimestre est clôturé', async () => {
+      const service = new EvaluationsService(
+        makeEvalModel() as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+        makePeriodeCloture({
+          assertPeriodeOuverte: jest
+            .fn()
+            .mockRejectedValue(new ForbiddenException('Trimestre clôturé')),
+        }) as never,
+      );
+      await expect(
+        service.create(ECOLE_ID.toHexString(), STAFF, baseCreateDto),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('update', () => {
+    it('rejette la correction si le trimestre est clôturé', async () => {
+      const evalModel = makeEvalModel({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: new Types.ObjectId(),
+            ecoleId: ECOLE_ID,
+            sectionId: SECTION_ID,
+            bareme: 20,
+            anneeScol: '2025-2026',
+            trimestre: Trimestre.T1,
+          }),
+        }),
+      });
+      const service = new EvaluationsService(
+        evalModel as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+        makePeriodeCloture({
+          assertPeriodeOuverte: jest
+            .fn()
+            .mockRejectedValue(new ForbiddenException('Trimestre clôturé')),
+        }) as never,
+      );
+      await expect(
+        service.update(
+          new Types.ObjectId().toHexString(),
+          ECOLE_ID.toHexString(),
+          STAFF,
+          { note: 10 },
+        ),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
@@ -224,6 +293,7 @@ describe('EvaluationsService', () => {
         evalModel as never,
         makeEleveModel() as never,
         makeSectionAccess() as never,
+        makePeriodeCloture() as never,
       );
       const bulletin = await service.getBulletinTrimestre(
         ELEVE_ID.toHexString(),
@@ -268,6 +338,7 @@ describe('EvaluationsService', () => {
         evalModel as never,
         makeEleveModel() as never,
         makeSectionAccess() as never,
+        makePeriodeCloture() as never,
       );
       const bulletin = await service.getBulletinTrimestre(
         ELEVE_ID.toHexString(),
@@ -286,6 +357,7 @@ describe('EvaluationsService', () => {
         makeEvalModel() as never,
         makeEleveModel() as never,
         makeSectionAccess() as never,
+        makePeriodeCloture() as never,
       );
       const bulletin = await service.getBulletinTrimestre(
         ELEVE_ID.toHexString(),
@@ -351,6 +423,7 @@ describe('EvaluationsService', () => {
         evalModel as never,
         eleveModel as never,
         makeSectionAccess() as never,
+        makePeriodeCloture() as never,
       );
       const rangs = await service.classementSection(
         SECTION_ID.toHexString(),
@@ -389,6 +462,7 @@ describe('EvaluationsService', () => {
         evalModel as never,
         makeEleveModel() as never,
         makeSectionAccess() as never,
+        makePeriodeCloture() as never,
       );
       await expect(
         service.update('eval-id', ECOLE_ID.toHexString(), STAFF, { note: 10 }),
@@ -411,6 +485,35 @@ describe('EvaluationsService', () => {
         evalModel as never,
         makeEleveModel() as never,
         makeSectionAccess() as never,
+        makePeriodeCloture() as never,
+      );
+      await expect(
+        service.remove('eval-id', ECOLE_ID.toHexString()),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('rejette remove si le trimestre est clôturé', async () => {
+      const evalModel = makeEvalModel({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: new Types.ObjectId(),
+            ecoleId: ECOLE_ID,
+            anneeScol: '2025-2026',
+            trimestre: Trimestre.T1,
+          }),
+        }),
+      });
+      const service = new EvaluationsService(
+        evalModel as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+        makePeriodeCloture({
+          assertPeriodeOuverte: jest
+            .fn()
+            .mockRejectedValue(new ForbiddenException('Trimestre clôturé')),
+        }) as never,
       );
       await expect(
         service.remove('eval-id', ECOLE_ID.toHexString()),
@@ -435,6 +538,7 @@ describe('EvaluationsService', () => {
         makeEvalModel() as never,
         eleveModel as never,
         makeSectionAccess() as never,
+        makePeriodeCloture() as never,
       );
       await expect(
         service.findByEleve(

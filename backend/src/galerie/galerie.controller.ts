@@ -7,6 +7,7 @@ import {
   Body,
   Query,
   Request,
+  Res,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -15,6 +16,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { GalerieService } from './galerie.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -64,15 +66,19 @@ export class GalerieController {
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @UseInterceptors(
     FileInterceptor('photo', {
-      limits: { fileSize: 10 * 1024 * 1024 },
+      limits: { fileSize: 80 * 1024 * 1024 },
       fileFilter: (
         _: unknown,
         file: { mimetype: string },
         cb: (e: Error | null, ok: boolean) => void,
       ) => {
-        if (!file.mimetype.match(/^image\/(jpeg|png|webp|gif)$/)) {
+        const isImage = file.mimetype.match(/^image\/(jpeg|png|webp|gif)$/);
+        const isVideo = file.mimetype.match(/^video\/(mp4|webm|quicktime)$/);
+        if (!isImage && !isVideo) {
           return cb(
-            new BadRequestException('Format accepté : JPEG, PNG, WebP, GIF'),
+            new BadRequestException(
+              'Format accepté : JPEG, PNG, WebP, GIF, MP4, WebM, MOV',
+            ),
             false,
           );
         }
@@ -104,6 +110,89 @@ export class GalerieController {
       body.sectionId,
       body.legende,
       body.eleveId,
+    );
+  }
+
+  // ── Favoris personnels ────────────────────────────────────────────────────
+
+  @Get('favoris')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  listFavoris(@CurrentEcole() ecoleId: string, @Request() req: AuthRequest) {
+    return this.svc.listFavoris(ecoleId, req.user.userId);
+  }
+
+  @Post(':id/favoris')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  @HttpCode(HttpStatus.CREATED)
+  addFavori(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.svc.addFavori(id, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
+  }
+
+  @Delete(':id/favoris')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  @HttpCode(HttpStatus.OK)
+  removeFavori(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.svc.removeFavori(id, req.user.userId);
+  }
+
+  // ── Badge nouveauté (dernière visite) ────────────────────────────────────
+
+  @Get('derniere-visite')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  getDerniereVisite(
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.svc.getDerniereVisite(ecoleId, req.user.userId);
+  }
+
+  @Post('derniere-visite')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  marquerVisite(@CurrentEcole() ecoleId: string, @Request() req: AuthRequest) {
+    return this.svc.marquerVisite(ecoleId, req.user.userId);
+  }
+
+  // ── Téléchargement ────────────────────────────────────────────────────────
+
+  @Get(':id/download')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  downloadPhoto(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+    @Res() res: Response,
+  ) {
+    return this.svc.downloadPhoto(
+      id,
+      ecoleId,
+      { userId: req.user.userId, roles: req.user.roles },
+      res,
+    );
+  }
+
+  @Get('albums/:album/download')
+  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
+  downloadAlbum(
+    @Param('album') album: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+    @Res() res: Response,
+  ) {
+    return this.svc.downloadAlbum(
+      album,
+      ecoleId,
+      { userId: req.user.userId, roles: req.user.roles },
+      res,
     );
   }
 

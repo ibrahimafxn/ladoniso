@@ -2,7 +2,7 @@ import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, throwError, Subject } from 'rxjs';
 import { PresencesComponent } from './presences.component';
 import { PresencesApiService } from '../../core/services/presences-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -44,7 +44,7 @@ describe('PresencesComponent', () => {
 
   beforeEach(async () => {
     presencesApi = {
-      getByDate: jest.fn().mockReturnValue(of({})),
+      getByDate: jest.fn().mockReturnValue(of([])),
       getStats: jest.fn().mockReturnValue(of(null)),
       save: jest.fn().mockReturnValue(of({})),
       getHistory: jest.fn().mockReturnValue(of([])),
@@ -101,6 +101,169 @@ describe('PresencesComponent', () => {
     expect(fixture.componentInstance.loading()).toBe(false);
   });
 
+  it('recharge les statuts déjà enregistrés au lieu de toujours repartir de "present"', () => {
+    presencesApi.getByDate.mockReturnValue(
+      of([
+        {
+          _id: 'p1',
+          eleveId: 'el1',
+          ecoleId: 'e1',
+          date: '2026-01-01',
+          session: 'matin',
+          statut: 'cantine',
+          note: 'RAS',
+          saisiPar: 'atsem1',
+        },
+      ]),
+    );
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.presences()['el1']).toBe('cantine');
+    expect(fixture.componentInstance.notes()['el1']).toBe('RAS');
+  });
+
+  it('recharge les statuts quand la date change', () => {
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    presencesApi.getByDate.mockClear();
+
+    fixture.componentInstance.onDateChange('2026-02-02');
+
+    expect(presencesApi.getByDate).toHaveBeenCalledWith('e1', '2026-02-02', 'matin');
+  });
+
+  it('recharge les statuts quand la session change', () => {
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    presencesApi.getByDate.mockClear();
+
+    fixture.componentInstance.setSession('apres_midi');
+
+    expect(presencesApi.getByDate).toHaveBeenCalledWith(
+      'e1',
+      fixture.componentInstance.selectedDate(),
+      'apres_midi',
+    );
+  });
+
+  it('ignore une réponse getByDate obsolète arrivée en retard (changement rapide de session)', () => {
+    // ngOnInit déclenche déjà deux appels getByDate('matin') (loadEleves→
+    // loadPresencesDuJour, et loadHistory) : on les laisse résoudre à vide et
+    // on ne cible que le rechargement délibéré déclenché par setSession().
+    const apresMidi$ = new Subject<unknown[]>();
+    const matinRecharge$ = new Subject<unknown[]>();
+    let matinCalls = 0;
+    presencesApi.getByDate.mockImplementation((_ecoleId: string, _date: string, session?: string) => {
+      if (session === 'apres_midi') return apresMidi$;
+      matinCalls += 1;
+      return matinCalls <= 2 ? of([]) : matinRecharge$;
+    });
+
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.setSession('apres_midi');
+    component.setSession('matin');
+
+    // La requête la plus récente (retour à matin) répond d'abord.
+    matinRecharge$.next([
+      {
+        _id: 'p-matin',
+        eleveId: 'el1',
+        ecoleId: 'e1',
+        date: component.selectedDate(),
+        session: 'matin',
+        statut: 'absent',
+        saisiPar: 'x',
+      },
+    ]);
+    matinRecharge$.complete();
+
+    // La requête obsolète (après-midi) répond ensuite : elle doit être ignorée.
+    apresMidi$.next([
+      {
+        _id: 'p-apresmidi',
+        eleveId: 'el1',
+        ecoleId: 'e1',
+        date: component.selectedDate(),
+        session: 'apres_midi',
+        statut: 'cantine',
+        saisiPar: 'x',
+      },
+    ]);
+    apresMidi$.complete();
+
+    expect(component.presences()['el1']).toBe('absent');
+  });
+
+  it('signale une erreur si le chargement des statuts déjà enregistrés échoue', () => {
+    presencesApi.getByDate.mockImplementation((_ecoleId: string, date: string) =>
+      date === '2026-03-03' ? throwError(() => new Error('500')) : of([]),
+    );
+
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.onDateChange('2026-03-03');
+
+    expect(component.error()).toBe(component.ts.t('presences.erreurChargementStatuts'));
+    expect(component.loading()).toBe(false);
+  });
+
+  it("préserve la saisie de l'utilisateur faite pendant le rechargement de la date/session", () => {
+    const pending$ = new Subject<unknown[]>();
+    presencesApi.getByDate
+      .mockReturnValueOnce(of([])) // ngOnInit → loadEleves → loadPresencesDuJour
+      .mockReturnValueOnce(of([])) // ngOnInit → loadHistory
+      .mockReturnValueOnce(pending$); // onDateChange, encore en cours (réseau lent)
+
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.onDateChange('2026-04-04');
+    // Saisie utilisateur pendant que la requête ci-dessus est encore en vol.
+    component.setStatut('el1', 'absent');
+
+    // La réponse serveur arrive avec un autre statut pour ce même élève.
+    pending$.next([
+      {
+        _id: 'p1',
+        eleveId: 'el1',
+        ecoleId: 'e1',
+        date: '2026-04-04',
+        session: 'matin',
+        statut: 'justifie',
+        saisiPar: 'x',
+      },
+    ]);
+    pending$.complete();
+
+    // La saisie de l'utilisateur n'est pas écrasée par la réponse serveur.
+    expect(component.presences()['el1']).toBe('absent');
+  });
+
+  it('masque le statut cantine dans l\'historique pour un ENSEIGNANT', () => {
+    (authService.hasRole as jest.Mock).mockImplementation((role: string) => role === 'ENSEIGNANT');
+    const fixture = TestBed.createComponent(PresencesComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.displayStatutLabel('cantine')).toBe(component.statutLabel('present'));
+    expect(component.displayStatutClass('cantine')).toBe('present');
+  });
+
+  it('conserve le statut cantine dans l\'historique pour un ATSEM/DIRECTEUR/ADMIN', () => {
+    (authService.hasRole as jest.Mock).mockReturnValue(false);
+    const fixture = TestBed.createComponent(PresencesComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.displayStatutLabel('cantine')).toBe(component.statutLabel('cantine'));
+    expect(component.displayStatutClass('cantine')).toBe('cantine');
+  });
+
   it('fait tourner les statuts dans le bon ordre', () => {
     const fixture = TestBed.createComponent(PresencesComponent);
     const component = fixture.componentInstance;
@@ -108,6 +271,66 @@ describe('PresencesComponent', () => {
     expect(component.nextStatut('present')).toBe('absent');
     expect(component.nextStatut('cantine')).toBe('present');
     expect(component.nextStatut('present', -1)).toBe('cantine');
+  });
+
+  it("masque le statut cantine pour un ENSEIGNANT", () => {
+    (authService.hasRole as jest.Mock).mockImplementation((role: string) => role === 'ENSEIGNANT');
+    const fixture = TestBed.createComponent(PresencesComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.canSeeCantine()).toBe(false);
+    expect(component.statutOptions()).toEqual(['present', 'absent', 'justifie']);
+    expect(component.nextStatut('justifie')).toBe('present');
+    expect(component.nextStatut('present', -1)).toBe('justifie');
+  });
+
+  it('conserve le statut cantine pour un ATSEM/DIRECTEUR/ADMIN', () => {
+    (authService.hasRole as jest.Mock).mockReturnValue(false);
+    const fixture = TestBed.createComponent(PresencesComponent);
+    const component = fixture.componentInstance;
+
+    expect(component.canSeeCantine()).toBe(true);
+    expect(component.statutOptions()).toEqual(['present', 'absent', 'justifie', 'cantine']);
+  });
+
+  it('un ENSEIGNANT ne voit jamais "cantine" sur la carte élève, même si le statut réel l\'est', () => {
+    (authService.hasRole as jest.Mock).mockImplementation((role: string) => role === 'ENSEIGNANT');
+    presencesApi.getByDate.mockReturnValue(
+      of([
+        {
+          _id: 'p1',
+          eleveId: 'el1',
+          ecoleId: 'e1',
+          date: '2026-01-01',
+          session: 'matin',
+          statut: 'cantine',
+          saisiPar: 'atsem1',
+        },
+      ]),
+    );
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    // La donnée brute reste 'cantine' (pour ne pas la perdre à l'enregistrement)...
+    expect(component.presences()['el1']).toBe('cantine');
+    // ...mais tout ce qui est affiché/utilisé pour l'interaction la traite comme 'present'.
+    expect(component.displayStatutLabel(component.presences()['el1'])).toBe(
+      component.statutLabel('present'),
+    );
+    expect(component.displayStatutClass(component.presences()['el1'])).toBe('present');
+
+    component.onCardPointerDown(
+      {
+        pointerType: 'touch',
+        clientX: 100,
+        clientY: 100,
+        target: document.createElement('div'),
+      } as PointerEvent,
+      'el1',
+    );
+    component.handleCardTap('el1', { target: document.createElement('div') } as MouseEvent);
+    expect(component.presences()['el1']).toBe('absent');
   });
 
   it('active le tap rapide uniquement après un contact tactile', () => {

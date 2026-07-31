@@ -5,9 +5,9 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
+import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
-import { Model, Types } from 'mongoose';
+import { ClientSession, Connection, Model, Types } from 'mongoose';
 import { randomBytes } from 'crypto';
 import {
   PaiementCinetpay,
@@ -16,11 +16,14 @@ import {
 } from './paiement-cinetpay.schema';
 import { Frais, FraisDocument, StatutFrais } from '../frais/frais.schema';
 import { Paiement, PaiementDocument } from '../frais/paiement.schema';
+import { Counter, CounterDocument } from '../frais/counter.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { CinetpayService } from './cinetpay.service';
+import { PaystackService } from './paystack.service';
 import { PaiementMobileSettingsService } from './paiement-mobile-settings.service';
 import { InitierPaiementMobileDto } from './dto/initier-paiement-mobile.dto';
+import { calculerTotalCinetPay, CinetpayFeeBreakdown } from './cinetpay-fees';
 
 @Injectable()
 export class PaiementsMobileService {
@@ -31,11 +34,14 @@ export class PaiementsMobileService {
     private cpModel: Model<PaiementCinetpayDocument>,
     @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
     @InjectModel(Paiement.name) private paiementModel: Model<PaiementDocument>,
+    @InjectModel(Counter.name) private counterModel: Model<CounterDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     private readonly cinetpay: CinetpayService,
+    private readonly paystack: PaystackService,
     private readonly settings: PaiementMobileSettingsService,
     private readonly config: ConfigService,
+    @InjectConnection() private readonly connection: Connection,
   ) {}
 
   /**
@@ -46,20 +52,28 @@ export class PaiementsMobileService {
     parentId: string,
     ecoleId: string,
     dto: InitierPaiementMobileDto,
-  ): Promise<{ paymentUrl: string; transactionId: string }> {
+    ecoleSlug?: string | null,
+  ): Promise<{ paymentUrl: string; transactionId: string } & CinetpayFeeBreakdown> {
+    const ecoleObjectId = this.toObjectId(ecoleId, 'École invalide.');
+    const parentObjectId = this.toObjectId(parentId, 'Parent invalide.');
+    const eleveObjectId = this.toObjectId(dto.eleveId, 'Élève invalide.');
+    const fraisObjectIds = dto.fraisIds.map((id) =>
+      this.toObjectId(id, 'Frais invalide.'),
+    );
+
     const credentials = await this.settings.getCredentialsForEcole(ecoleId);
     if (!credentials) {
       throw new BadRequestException(
-        "Orange Money / Mobile Money n'est pas configuré pour cet établissement.",
+        "Le paiement en ligne n'est pas encore activé pour cet établissement. La direction doit configurer Paystack ou CinetPay dans les réglages.",
       );
     }
 
     // 1. Vérifier l'autorisation parent → élève
     const eleve = await this.eleveModel
       .findOne({
-        _id: new Types.ObjectId(dto.eleveId),
-        ecoleId: new Types.ObjectId(ecoleId),
-        parentIds: new Types.ObjectId(parentId),
+        _id: eleveObjectId,
+        ecoleId: ecoleObjectId,
+        parentIds: parentObjectId,
       })
       .select('prenom nom')
       .lean()
@@ -67,11 +81,18 @@ export class PaiementsMobileService {
     if (!eleve) throw new ForbiddenException('Accès refusé à cet élève.');
 
     // 2. Charger les frais ciblés et vérifier qu'ils sont bien dus
+    const school = await this.eleveModel.db
+      .model('School')
+      .findById(ecoleObjectId)
+      .select('pays')
+      .lean()
+      .exec();
+
     const fraisList = await this.fraisModel
       .find({
-        _id: { $in: dto.fraisIds.map((id) => new Types.ObjectId(id)) },
-        ecoleId: new Types.ObjectId(ecoleId),
-        eleveId: new Types.ObjectId(dto.eleveId),
+        _id: { $in: fraisObjectIds },
+        ecoleId: ecoleObjectId,
+        eleveId: eleveObjectId,
         statut: { $in: ['IMPAYE', 'PARTIEL'] },
       })
       .lean()
@@ -84,6 +105,18 @@ export class PaiementsMobileService {
       );
     }
 
+    // 2bis. Empêcher deux transactions concurrentes sur les mêmes frais
+    const dejaEnCours = await this.cpModel.countDocuments({
+      ecoleId: ecoleObjectId,
+      statut: 'pending',
+      fraisIds: { $in: fraisList.map((f) => f._id) },
+    });
+    if (dejaEnCours > 0) {
+      throw new BadRequestException(
+        'Un paiement est déjà en cours pour ces frais. Vérifiez son statut avant d’en lancer un nouveau.',
+      );
+    }
+
     // 3. Calcul du montant total restant dû
     const montant = fraisList.reduce(
       (s, f) => s + (f.montantDu - f.montantPaye),
@@ -91,7 +124,13 @@ export class PaiementsMobileService {
     );
     if (montant <= 0) throw new BadRequestException('Montant total nul.');
 
-    // 4. Récupérer le parent pour info contact CinetPay
+    const frais = calculerTotalCinetPay(
+      montant,
+      credentials.tauxCommission,
+      credentials.fraisSupportesParParents,
+    );
+
+    // 4. Récupérer le parent pour info contact
     const parent = await this.userModel
       .findById(parentId)
       .select('nom prenom email')
@@ -101,51 +140,134 @@ export class PaiementsMobileService {
     // 5. Créer la trace pending
     const transactionId = `DON-${Date.now()}-${randomBytes(4).toString('hex').toUpperCase()}`;
 
-    // 6. Appeler CinetPay pour obtenir l'URL de redirection
-    const base = this.config.getOrThrow<string>('CINETPAY_RETURN_BASE_URL');
-    const notifyUrl = this.config.getOrThrow<string>('CINETPAY_NOTIFY_URL');
-    const description = `Frais scolaires — ${eleve.prenom} ${eleve.nom}`.slice(
-      0,
-      130,
+    // 6. Configurer les URLs
+    const base = this.config.get<string>(
+      'APP_URL',
+      'https://ladoniso.vercel.app',
     );
-
-    const init = await this.cinetpay.initierTransaction(
-      {
-        transactionId,
-        amount: montant,
-        currency: 'XOF',
-        description,
-        customer: {
-          name: parent?.nom ?? 'Parent',
-          surname: parent?.prenom ?? '',
-          email: parent?.email,
-          phone: dto.telephone,
-        },
-        returnUrl: `${base}/paiements/retour?transaction_id=${encodeURIComponent(transactionId)}`,
-        notifyUrl,
-      },
-      credentials,
+    const apiBase = this.config.get<string>(
+      'APP_API_URL',
+      'https://ladoniso-1.onrender.com',
     );
+    const returnUrl = this.buildReturnUrl(base, transactionId, ecoleSlug);
 
-    await this.cpModel.create({
-      ecoleId: new Types.ObjectId(ecoleId),
-      eleveId: new Types.ObjectId(dto.eleveId),
-      parentId: new Types.ObjectId(parentId),
+    const cpTx = await this.cpModel.create({
+      ecoleId: ecoleObjectId,
+      eleveId: eleveObjectId,
+      parentId: parentObjectId,
       fraisIds: fraisList.map((f) => f._id),
       montant,
+      totalParent: frais.totalParent,
+      fraisPaiement: frais.fraisPaiement,
+      tauxCommission: frais.tauxCommission,
+      fraisSupportesParParents: frais.fraisSupportesParParents,
       transactionId,
-      providerToken: init.paymentToken,
-      providerCheckoutUrl: init.paymentUrl,
+      provider: credentials.provider,
+      providerToken: null,
+      providerCheckoutUrl: null,
       statut: 'pending' as StatutCinetpay,
       mode: credentials.mode,
     });
 
-    return { paymentUrl: init.paymentUrl, transactionId };
+    let paymentUrl: string;
+    let providerToken: string;
+
+    try {
+      if (credentials.provider === 'paystack') {
+        const init = await this.paystack.initierTransaction(
+          {
+            email: parent?.email ?? dto.emailContact ?? 'parent@doniso.ci',
+            amount: frais.totalParent * 100,
+            currency: 'XOF',
+            reference: transactionId,
+            callback_url: returnUrl,
+            metadata: {
+              eleveId: dto.eleveId,
+              parentId,
+              ecoleId,
+            },
+          },
+          credentials.paystack!,
+        );
+        paymentUrl = init.authorization_url;
+        providerToken = init.access_code;
+      } else {
+        const notifyUrl = this.config.get<string>(
+          'CINETPAY_NOTIFY_URL',
+          `${apiBase}/api/v1/paiements-mobile/notify`,
+        );
+        const description = `Frais scolaires — ${eleve.prenom} ${eleve.nom}`.slice(
+          0,
+          130,
+        );
+        const init = await this.cinetpay.initierTransaction(
+          {
+            transactionId,
+            amount: frais.totalParent,
+            currency: 'XOF',
+            description,
+            customer: {
+              name: parent?.nom ?? 'Parent',
+              surname: parent?.prenom ?? '',
+              email: dto.emailContact ?? parent?.email,
+              phone: dto.telephone,
+              country: (school as any)?.pays ?? 'CI',
+            },
+            returnUrl,
+            notifyUrl,
+          },
+          credentials.cinetpay!,
+        );
+        paymentUrl = init.paymentUrl;
+        providerToken = init.paymentToken;
+      }
+    } catch (err) {
+      cpTx.statut = 'failed';
+      cpTx.providerMessage = err instanceof Error ? err.message : String(err);
+      await cpTx.save();
+      throw err;
+    }
+
+    cpTx.providerToken = providerToken;
+    cpTx.providerCheckoutUrl = paymentUrl;
+    await cpTx.save();
+
+    return { paymentUrl, transactionId, ...frais };
+  }
+
+  async getTarification(ecoleId: string) {
+    const settings = await this.settings.getSettings(ecoleId);
+    return {
+      fraisSupportesParParents: settings.fraisSupportesParParents,
+      tauxCommission:
+        settings.provider === 'paystack'
+          ? settings.tauxCommissionPaystack
+          : settings.tauxCommissionCinetpay,
+      arrondiMultiple: 5,
+    };
+  }
+
+  private toObjectId(value: string, message: string): Types.ObjectId {
+    if (!Types.ObjectId.isValid(value)) {
+      throw new BadRequestException(message);
+    }
+    return new Types.ObjectId(value);
+  }
+
+  private buildReturnUrl(
+    base: string,
+    transactionId: string,
+    ecoleSlug?: string | null,
+  ): string {
+    const cleanBase = base.replace(/\/+$/, '');
+    const retourPath = ecoleSlug
+      ? `/${encodeURIComponent(ecoleSlug)}/logiciel/paiements/retour`
+      : '/paiements/retour';
+    return `${cleanBase}${retourPath}?transaction_id=${encodeURIComponent(transactionId)}`;
   }
 
   /**
    * Traite une notification IPN CinetPay.
-   * Source de vérité = re-call /payment/check, pas le payload IPN.
    */
   async handleNotify(
     payload: Record<string, string | number>,
@@ -158,33 +280,26 @@ export class PaiementsMobileService {
 
     const tx = await this.cpModel.findOne({ transactionId }).exec();
     if (!tx) {
-      this.logger.warn(
-        `IPN reçue pour transaction inconnue : ${transactionId}`,
-      );
+      this.logger.warn(`IPN reçue pour transaction inconnue : ${transactionId}`);
       return { accepted: false };
     }
 
     const credentials = await this.settings.getCredentialsForVerification(
       tx.ecoleId.toString(),
     );
-    if (!credentials) {
-      // Les identifiants ont été entièrement supprimés/remplacés depuis
-      // l'initiation (rotation de compte marchand) : impossible de
-      // ré-interroger CinetPay pour cette transaction. Cas rare — la
-      // désactivation simple (`actif: false`) n'entre pas dans ce cas, cf.
-      // `getCredentialsForVerification`.
+    if (!credentials || !credentials.cinetpay) {
       this.logger.warn(
-        `IPN reçue mais identifiants CinetPay introuvables pour cette école : ${transactionId}`,
+        `IPN reçue mais identifiants CinetPay introuvables : ${transactionId}`,
       );
       return { accepted: false };
     }
 
     // Signature optionnelle si secret défini
-    if (credentials.secretKey) {
+    if (credentials.cinetpay.secretKey) {
       const ok = this.cinetpay.verifierSignatureIpn(
         payload,
         signature,
-        credentials.secretKey,
+        credentials.cinetpay.secretKey,
       );
       if (!ok) {
         this.logger.warn(`IPN signature invalide pour ${transactionId}`);
@@ -201,40 +316,38 @@ export class PaiementsMobileService {
     // Re-vérifier auprès de CinetPay (source de vérité)
     const check = await this.cinetpay.verifierTransaction(
       transactionId,
-      credentials,
+      credentials.cinetpay,
     );
     tx.providerCode = check.code;
     tx.providerMessage = check.message;
     tx.notifyPayload = payload;
 
-    if (check.status === 'ACCEPTED') {
-      tx.statut = 'success';
-      tx.paidAt = new Date();
-      const paiementId = await this.appliquerPaiementsAuxFrais(tx);
-      tx.paiementId = paiementId;
-    } else if (check.status === 'REFUSED') {
-      tx.statut = 'failed';
-    } else if (check.status === 'CANCELLED') {
-      tx.statut = 'cancelled';
+    if (
+      check.status === 'ACCEPTED' &&
+      this.montantConfirmeCorrespond(tx, check)
+    ) {
+      await this.accepterTransaction(tx);
+    } else if (check.status === 'ACCEPTED') {
+      await this.rejeterPourMontantIncoherent(tx, check);
+    } else {
+      if (check.status === 'REFUSED') tx.statut = 'failed';
+      else if (check.status === 'CANCELLED') tx.statut = 'cancelled';
+      await tx.save();
     }
-    await tx.save();
     return { accepted: true };
   }
 
   /**
-   * Vérification "pull" au retour navigateur — pratique quand l'IPN n'est
-   * pas encore arrivée. N'est pas autoritaire en soi : la source de vérité
-   * reste le check CinetPay.
+   * Vérification "pull" au retour navigateur.
    */
   async verifierAuRetour(
     transactionId: string,
     parentId: string,
   ): Promise<{ statut: StatutCinetpay }> {
-    // Borné au parent qui a initié la transaction : sans ce filtre, tout
-    // utilisateur authentifié énumérait le statut des transactions d'autrui en
-    // devinant un `transactionId`.
+    const parentObjectId = this.toObjectId(parentId, 'Parent invalide.');
+
     const tx = await this.cpModel
-      .findOne({ transactionId, parentId: new Types.ObjectId(parentId) })
+      .findOne({ transactionId, parentId: parentObjectId })
       .exec();
     if (!tx) throw new NotFoundException('Transaction introuvable');
     if (tx.statut !== 'pending') return { statut: tx.statut };
@@ -242,111 +355,217 @@ export class PaiementsMobileService {
     const credentials = await this.settings.getCredentialsForVerification(
       tx.ecoleId.toString(),
     );
-    if (!credentials) {
-      // Identifiants CinetPay introuvables (rotation de compte marchand
-      // depuis l'initiation) : on ne peut pas interroger CinetPay, mais la
-      // transaction existe bel et bien — renvoyer son statut réel plutôt
-      // qu'un 404 trompeur. L'IPN reste la source de vérité autoritaire.
-      return { statut: tx.statut };
+    if (!credentials) return { statut: tx.statut };
+
+    let check: { status: string; amount: number; currency: string; code?: string; message?: string };
+
+    if (tx.provider === 'paystack') {
+      if (!credentials.paystack) return { statut: tx.statut };
+      const psCheck = await this.paystack.verifierTransaction(
+        transactionId,
+        credentials.paystack,
+      );
+      check = {
+        status: psCheck.status === 'success' ? 'ACCEPTED' : psCheck.status.toUpperCase(),
+        amount: psCheck.amount / 100,
+        currency: psCheck.currency,
+        message: psCheck.gateway_response,
+      };
+    } else {
+      if (!credentials.cinetpay) return { statut: tx.statut };
+      const cpCheck = await this.cinetpay.verifierTransaction(
+        transactionId,
+        credentials.cinetpay,
+      );
+      check = {
+        status: cpCheck.status,
+        amount: cpCheck.amount,
+        currency: cpCheck.currency,
+        code: cpCheck.code,
+        message: cpCheck.message,
+      };
     }
 
-    const check = await this.cinetpay.verifierTransaction(
-      transactionId,
-      credentials,
-    );
-    tx.providerCode = check.code;
-    tx.providerMessage = check.message;
+    tx.providerCode = check.code ?? null;
+    tx.providerMessage = check.message ?? null;
 
-    if (check.status === 'ACCEPTED') {
-      tx.statut = 'success';
-      tx.paidAt = new Date();
-      tx.paiementId = await this.appliquerPaiementsAuxFrais(tx);
-    } else if (check.status === 'REFUSED') {
-      tx.statut = 'failed';
-    } else if (check.status === 'CANCELLED') {
-      tx.statut = 'cancelled';
+    if (
+      check.status === 'ACCEPTED' &&
+      this.montantConfirmeCorrespond(tx, check)
+    ) {
+      await this.accepterTransaction(tx);
+    } else if (check.status === 'ACCEPTED') {
+      await this.rejeterPourMontantIncoherent(tx, check);
+    } else {
+      if (['REFUSED', 'FAILED'].includes(check.status)) tx.statut = 'failed';
+      else if (check.status === 'CANCELLED') tx.statut = 'cancelled';
+      await tx.save();
     }
-    await tx.save();
     return { statut: tx.statut };
   }
 
-  /** Historique des paiements Mobile Money initiés par un parent. */
-  /**
-   * Historique des paiements d'un parent, TOUJOURS borné à une école.
-   *
-   * La route est clé par `:parentId` (aucun `ecoleId` : le TenantGuard n'y voit
-   * rien). Un DIRECTEUR, considéré « privilégié » par le contrôleur, pouvait
-   * donc passer le `parentId` d'une famille d'un AUTRE établissement et lire
-   * son historique financier.
-   */
+  async handlePaystackWebhook(
+    payload: any,
+    signature: string,
+  ): Promise<{ accepted: boolean }> {
+    const reference = payload.data?.reference;
+    if (!reference) return { accepted: false };
+
+    const tx = await this.cpModel.findOne({ transactionId: reference }).exec();
+    if (!tx) return { accepted: false };
+
+    const credentials = await this.settings.getCredentialsForVerification(
+      tx.ecoleId.toString(),
+    );
+    if (!credentials || !credentials.paystack) return { accepted: false };
+
+    const secret = credentials.paystack.secretKey;
+    if (
+      !this.paystack.verifierSignature(JSON.stringify(payload), signature, secret)
+    ) {
+      this.logger.warn(`Paystack signature invalide pour ${reference}`);
+      return { accepted: false };
+    }
+
+    if (tx.statut !== 'pending') return { accepted: true };
+
+    if (payload.event === 'charge.success') {
+      const check = {
+        status: 'ACCEPTED',
+        amount: payload.data.amount / 100,
+        currency: payload.data.currency,
+      };
+      if (this.montantConfirmeCorrespond(tx, check)) {
+        await this.accepterTransaction(tx);
+      } else {
+        await this.rejeterPourMontantIncoherent(tx, check);
+      }
+    } else if (['charge.failed'].includes(payload.event)) {
+      tx.statut = 'failed';
+      tx.providerMessage = payload.data?.gateway_response;
+      await tx.save();
+    }
+
+    return { accepted: true };
+  }
+
   async listForParent(parentId: string, ecoleId: string) {
     if (!ecoleId) {
       throw new ForbiddenException('Aucune école associée à ce compte');
     }
+    const parentObjectId = this.toObjectId(parentId, 'Parent invalide.');
+    const ecoleObjectId = this.toObjectId(ecoleId, 'École invalide.');
+
     return this.cpModel
       .find({
-        parentId: new Types.ObjectId(parentId),
-        ecoleId: new Types.ObjectId(ecoleId),
+        parentId: parentObjectId,
+        ecoleId: ecoleObjectId,
       })
       .sort({ createdAt: -1 })
       .lean()
       .exec();
   }
 
-  // ── Helpers ─────────────────────────────────────────────────────────────
+  private async accepterTransaction(tx: PaiementCinetpayDocument): Promise<void> {
+    const session = await this.connection.startSession();
+    try {
+      await session.withTransaction(async () => {
+        let premierPaiementId: Types.ObjectId | null = null;
+        let restantTransaction = tx.montant;
 
-  /**
-   * Crée un Paiement (classique) par frais ciblé et met à jour
-   * montantPaye + statut de chaque Frais. Renvoie l'_id du premier
-   * Paiement créé (référence rapide pour le reçu).
-   */
-  private async appliquerPaiementsAuxFrais(
-    tx: PaiementCinetpayDocument,
-  ): Promise<Types.ObjectId> {
-    let premierPaiementId: Types.ObjectId | null = null;
-    let restantTransaction = tx.montant;
+        for (const fraisId of tx.fraisIds) {
+          const frais = await this.fraisModel.findById(fraisId).session(session);
+          if (!frais) continue;
+          const restant = frais.montantDu - frais.montantPaye;
+          if (restant <= 0) continue;
+          const aPayer = Math.min(restant, restantTransaction);
+          if (aPayer <= 0) break;
 
-    for (const fraisId of tx.fraisIds) {
-      const frais = await this.fraisModel.findById(fraisId);
-      if (!frais) continue;
-      const restant = frais.montantDu - frais.montantPaye;
-      if (restant <= 0) continue;
-      const aPayer = Math.min(restant, restantTransaction);
-      if (aPayer <= 0) break;
+          const nouveauPaye = frais.montantPaye + aPayer;
+          const statut: StatutFrais =
+            nouveauPaye >= frais.montantDu
+              ? 'SOLDE'
+              : nouveauPaye > 0
+                ? 'PARTIEL'
+                : 'IMPAYE';
+          const updated = await this.fraisModel
+            .findOneAndUpdate(
+              { _id: frais._id, montantPaye: frais.montantPaye },
+              { $set: { montantPaye: nouveauPaye, statut } },
+              { session },
+            )
+            .exec();
+          if (!updated) {
+            throw new Error(
+              `Conflit de concurrence sur le frais ${fraisId.toString()}`,
+            );
+          }
 
-      const numero = await this.generateNumeroRecu(tx.ecoleId);
-      const paiement = await this.paiementModel.create({
-        ecoleId: tx.ecoleId,
-        fraisId: frais._id,
-        eleveId: tx.eleveId,
-        montant: aPayer,
-        modePaiement: 'MOBILE_MONEY',
-        reference: tx.transactionId,
-        saisiPar: tx.parentId.toString(),
-        numeroRecu: numero,
+          const numero = await this.generateNumeroRecu(tx.ecoleId, session);
+          const [paiement] = await this.paiementModel.create(
+            [
+              {
+                ecoleId: tx.ecoleId,
+                fraisId: frais._id,
+                eleveId: tx.eleveId,
+                montant: aPayer,
+                modePaiement: 'MOBILE_MONEY',
+                reference: tx.transactionId,
+                saisiPar: tx.parentId.toString(),
+                numeroRecu: numero,
+              },
+            ],
+            { session },
+          );
+          if (!premierPaiementId) premierPaiementId = paiement._id;
+
+          restantTransaction -= aPayer;
+        }
+
+        tx.statut = 'success';
+        tx.paidAt = new Date();
+        tx.paiementId = premierPaiementId;
+        await tx.save({ session });
       });
-      if (!premierPaiementId) premierPaiementId = paiement._id;
-
-      const nouveauPaye = frais.montantPaye + aPayer;
-      const statut: StatutFrais =
-        nouveauPaye >= frais.montantDu
-          ? 'SOLDE'
-          : nouveauPaye > 0
-            ? 'PARTIEL'
-            : 'IMPAYE';
-      await this.fraisModel.findByIdAndUpdate(frais._id, {
-        $set: { montantPaye: nouveauPaye, statut },
-      });
-
-      restantTransaction -= aPayer;
+    } finally {
+      await session.endSession();
     }
-
-    return premierPaiementId ?? new Types.ObjectId();
   }
 
-  private async generateNumeroRecu(ecoleId: Types.ObjectId): Promise<string> {
+  private montantConfirmeCorrespond(
+    tx: PaiementCinetpayDocument,
+    check: { amount: number; currency: string },
+  ): boolean {
+    const montantAttendu = tx.totalParent ?? tx.montant;
+    return check.currency === 'XOF' && check.amount === montantAttendu;
+  }
+
+  private async rejeterPourMontantIncoherent(
+    tx: PaiementCinetpayDocument,
+    check: { amount: number; currency: string },
+  ): Promise<void> {
+    const montantAttendu = tx.totalParent ?? tx.montant;
+    this.logger.error(
+      `Transaction ${tx.transactionId} : montant confirmé (${check.amount} ${check.currency}) différent du montant attendu (${montantAttendu} XOF)`,
+    );
+    tx.statut = 'failed';
+    tx.providerMessage = `Montant confirmé (${check.amount} ${check.currency}) différent du montant attendu (${montantAttendu} XOF)`;
+    await tx.save();
+  }
+
+  private async generateNumeroRecu(
+    ecoleId: Types.ObjectId,
+    session: ClientSession,
+  ): Promise<string> {
     const year = new Date().getFullYear();
-    const count = await this.paiementModel.countDocuments({ ecoleId });
-    return `REC-${year}-${String(count + 1).padStart(5, '0')}`;
+    const counter = await this.counterModel
+      .findOneAndUpdate(
+        { _id: `numeroRecu:${ecoleId.toString()}:${year}` },
+        { $inc: { seq: 1 } },
+        { returnDocument: 'after', upsert: true, session },
+      )
+      .exec();
+    const seq = String(counter.seq).padStart(5, '0');
+    return `REC-${year}-${seq}`;
   }
 }

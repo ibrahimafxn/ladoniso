@@ -483,6 +483,7 @@
 .ed-resp-card {
   display: grid;
   grid-template-columns: auto 1fr auto;
+  justify-items: start;
   gap: 0.95rem;
   align-items: start;
   padding: 1.05rem 1.25rem;
@@ -490,11 +491,22 @@
   background: #fff;
   border: 1px solid var(--ed-slate-200);
   box-shadow: 0 12px 35px rgba(15, 23, 42, 0.06);
+  text-align: left;
+}
+
+.ed-resp-delete {
+  grid-column: 1 / -1;
+  justify-self: end;
+  margin-top: 0.65rem;
 }
 
 @media (max-width: 680px) {
   .ed-resp-card {
     grid-template-columns: auto 1fr;
+  }
+  .ed-resp-delete {
+    justify-self: stretch;
+    text-align: center;
   }
   .ed-resp-actions {
     grid-column: 1 / -1;
@@ -537,6 +549,8 @@
 
 .ed-resp-info {
   min-width: 0;
+  width: 100%;
+  text-align: left;
 }
 
 .ed-resp-name {
@@ -545,6 +559,7 @@
   color: var(--ed-slate-900);
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 0.55rem;
   flex-wrap: wrap;
   margin-bottom: 0.4rem;
@@ -553,6 +568,7 @@
 .ed-resp-type {
   display: inline-flex;
   align-items: center;
+  gap: 0.3rem;
   padding: 0.22rem 0.65rem;
   border-radius: 999px;
   background: #eef2ff;
@@ -561,6 +577,67 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+
+// Distinction visuelle père/mère/tuteur — même déclinaison de couleurs que
+// le badge (--pere = indigo, --mere = rose) réutilisée sur l'avatar rond et
+// la ligne du sélecteur "Choisir le responsable" pour repérer d'un coup
+// d'œil qui est qui.
+span.ed-resp-type.ed-resp-type--pere {
+  background: #eef2ff;
+  color: var(--ed-indigo);
+}
+span.ed-resp-type.ed-resp-type--mere {
+  background: #fce7f3;
+  color: var(--ed-pink);
+}
+span.ed-resp-type.ed-resp-type--tuteur {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.ed-resp-avatar.ed-resp-type--pere {
+  background: linear-gradient(135deg, var(--ed-indigo), #312e81);
+}
+.ed-resp-avatar.ed-resp-type--mere {
+  background: linear-gradient(135deg, var(--ed-pink), #831843);
+}
+.ed-resp-avatar.ed-resp-type--tuteur {
+  background: linear-gradient(135deg, #10b981, #047857);
+}
+
+.parent-pick-item.ed-resp-type--pere {
+  border-left: 3px solid var(--ed-indigo);
+}
+.parent-pick-item.ed-resp-type--mere {
+  border-left: 3px solid var(--ed-pink);
+}
+.parent-pick-item.ed-resp-type--tuteur {
+  border-left: 3px solid #10b981;
+}
+
+// `.ed-resp-chips`/`.ed-chip` : utilisés dans le template (téléphone,
+// email d'un compte lié) mais sans règle CSS jusqu'ici — le contenu
+// s'affichait en texte brut non stylé, sans pastille ni contraste propre.
+.ed-resp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+}
+
+.ed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  background: var(--ed-slate-50);
+  border: 1px solid var(--ed-slate-200);
+  color: var(--ed-slate-600);
+  font-size: 0.8rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .ed-badge-autorite {
@@ -576,28 +653,44 @@
   font-weight: 700;
 }
 
-.ed-resp-chips {
+.ed-resp-details {
+  grid-column: 1 / -1;
   display: flex;
-  gap: 0.55rem;
-  flex-wrap: wrap;
-  margin-top: 0.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin-top: 0.65rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid var(--ed-slate-100);
+  text-align: left;
 }
 
-.ed-chip {
-  font-size: 0.8rem;
-  background: #f8fafc;
-  border: 1px solid var(--ed-slate-200);
-  padding: 0.4rem 0.75rem;
-  border-radius: 20px;
+.ed-resp-detail-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.55rem;
+  width: 100%;
+  font-size: 0.85rem;
+  text-align: left;
   // --ed-slate-600 : token DÉFINI dans :host (l'ancien --ed-slate-700
   // n'existait pas → couleur au petit bonheur de l'héritage, illisible).
   color: var(--ed-slate-600);
-  // Troncature (rapatriée du .ed-chip legacy global supprimé) : un email
-  // long ne doit pas déborder de la carte.
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 260px;
+}
+
+.ed-resp-detail-icon {
+  flex-shrink: 0;
+  width: 1.2rem;
+  text-align: center;
+}
+
+.ed-resp-detail-text {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+  // Texte complet, jamais tronqué (email/adresse doivent rester lisibles) :
+  // il peut passer à la ligne au lieu de finir en "...".
+  overflow-wrap: anywhere;
 }
 
 // ── Parent picker ─────────────────────────────────────────────────────────────
@@ -627,7 +720,11 @@
   }
   &.selected {
     background: #f0fdfa;
-    border-left: 2px solid var(--ed-teal);
+    // `outline` plutôt que `border-left` : ne rentre pas en conflit avec la
+    // bordure gauche colorée par type (père/mère/tuteur, voir plus bas), les
+    // deux indicateurs restent visibles simultanément.
+    outline: 2px solid var(--ed-teal);
+    outline-offset: -2px;
   }
 }
 

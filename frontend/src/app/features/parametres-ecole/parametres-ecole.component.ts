@@ -15,6 +15,7 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
+import { InscriptionsApiService } from '../../core/services/inscriptions-api.service';
 import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 import { TranslationService } from '../../core/services/translation.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
@@ -77,6 +78,7 @@ export class ParametresEcoleComponent implements OnInit {
   private api = inject(SchoolsApiService);
   private confirm = inject(ConfirmService);
   private toast = inject(ToastService);
+  private inscriptionsApi = inject(InscriptionsApiService);
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
   private location = inject(Location);
@@ -127,6 +129,7 @@ export class ParametresEcoleComponent implements OnInit {
   logoUploading = signal(false);
   visualUploading = signal(false);
   schoolYearsSaving = signal(false);
+  closingSchoolYear = signal(false);
   geoLocating = signal(false);
   geoMessage = signal<string | null>(null);
   error = signal<string | null>(null);
@@ -157,6 +160,18 @@ export class ParametresEcoleComponent implements OnInit {
     if (this.branding.isLadonisoSchool(this.branding.currentBranding())) return false;
     return (school?.pays ?? 'CI').toUpperCase() === 'CI';
   });
+
+  readonly activeSchoolYearConfig = computed(
+    () => this.anneesScolaires().find((annee) => annee.code === this.anneeScolaireActive()) ?? null,
+  );
+  readonly canCloseActiveSchoolYear = computed(
+    () =>
+      !this.closingSchoolYear() &&
+      !this.loading() &&
+      !!this.activeSchoolYearConfig() &&
+      this.activeSchoolYearConfig()?.statut !== 'cloturee' &&
+      this.activeSchoolYearConfig()?.statut !== 'archivee',
+  );
 
   ngOnInit(): void {
     this.charger();
@@ -314,6 +329,49 @@ export class ParametresEcoleComponent implements OnInit {
         },
         error: (err) => {
           const msg = err?.error?.message ?? this.ts.t('parametresEcole.annees.erreur');
+          const message = Array.isArray(msg) ? msg.join(' • ') : msg;
+          this.error.set(message);
+          this.toast.error(message);
+        },
+      });
+  }
+
+  /**
+   * Clôture l'année scolaire courante via le protocole complet du backend :
+   * archivage des classes, désaffectation des élèves puis bascule de la
+   * configuration (statuts + année active suivante) — en une seule action
+   * atomique côté serveur, au lieu d'un simple changement de statuts local.
+   */
+  async cloturerAnneeCourante(): Promise<void> {
+    if (!this.canCloseActiveSchoolYear()) return;
+    const current = this.anneeScolaireActive();
+    const next = this.nextSchoolYear(current);
+    const ok = await this.confirm.confirm({
+      title: `Clôturer ${current}`,
+      message:
+        `Cette action archive les classes de ${current}, désaffecte les élèves ` +
+        `(en attente de réinscription), verrouille l'année et active ${next}. ` +
+        `Confirmer la clôture ?`,
+      confirmLabel: 'Clôturer l’année',
+      type: 'danger',
+    });
+    if (!ok) return;
+
+    this.closingSchoolYear.set(true);
+    this.error.set(null);
+    this.inscriptionsApi
+      .cloturerAnnee(current)
+      .pipe(finalize(() => this.closingSchoolYear.set(false)))
+      .subscribe({
+        next: (rapport) => {
+          this.syncSchoolYears(rapport);
+          this.toast.success(
+            `Année ${rapport.anneeCloturee} clôturée : ${rapport.sectionsArchivees} classe(s) archivée(s), ` +
+              `${rapport.elevesDesaffectes} élève(s) désaffecté(s). ${rapport.anneeActivee} est active.`,
+          );
+        },
+        error: (err) => {
+          const msg = err?.error?.message ?? "Impossible de clôturer l'année scolaire.";
           const message = Array.isArray(msg) ? msg.join(' • ') : msg;
           this.error.set(message);
           this.toast.error(message);

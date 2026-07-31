@@ -28,6 +28,8 @@ import { Role } from '../common/enums/roles.enum';
 import { ParseObjectIdPipe } from '../common/pipes/parse-object-id.pipe';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 import { BulletinScolaireService } from './bulletin-scolaire.service';
+import { PeriodeClotureService } from './periode-cloture.service';
+import { PeriodeClotureDto } from './dto/periode-cloture.dto';
 
 @Controller([
   'api/v1/evaluations',
@@ -40,7 +42,51 @@ export class EvaluationsController {
     private readonly evalService: EvaluationsService,
     private readonly bulletinScolaire: BulletinScolaireService,
     private readonly bulletinPdf: BulletinPdfService,
+    private readonly periodeCloture: PeriodeClotureService,
   ) {}
+
+  /** GET /periode/statut — Le trimestre est-il clôturé ? */
+  @Get('periode/statut')
+  @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
+  async statutPeriode(
+    @CurrentEcole() ecoleId: string,
+    @Query() { anneeScol, trimestre }: PeriodeClotureDto,
+  ) {
+    const cloturee = await this.periodeCloture.estCloturee(
+      ecoleId,
+      anneeScol,
+      trimestre,
+    );
+    return { anneeScol, trimestre, cloturee };
+  }
+
+  /** POST /periode/cloture — Clôturer un trimestre (DIRECTEUR, ADMIN) */
+  @Post('periode/cloture')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  cloturerPeriode(
+    @CurrentEcole() ecoleId: string,
+    @Body() { anneeScol, trimestre }: PeriodeClotureDto,
+    @Request() req: AuthRequest,
+  ) {
+    return this.periodeCloture.cloturer(
+      ecoleId,
+      anneeScol,
+      trimestre,
+      req.user.userId,
+    );
+  }
+
+  /** DELETE /periode/cloture — Rouvrir un trimestre (DIRECTEUR, ADMIN) */
+  @Delete('periode/cloture')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  rouvrirPeriode(
+    @CurrentEcole() ecoleId: string,
+    @Query() { anneeScol, trimestre }: PeriodeClotureDto,
+  ) {
+    return this.periodeCloture.rouvrir(ecoleId, anneeScol, trimestre);
+  }
 
   /** POST — Saisir une note (ENSEIGNANT, DIRECTEUR, ADMIN) */
   @Post()

@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
 import { of, throwError, Subject } from 'rxjs';
@@ -49,8 +50,8 @@ describe('MessagesComponent', () => {
 
   beforeEach(async () => {
     messagesApi = {
-      getInbox: jest.fn().mockReturnValue(of([])),
-      getSent: jest.fn().mockReturnValue(of([])),
+      getInbox: jest.fn().mockReturnValue(of({ items: [], total: 0 })),
+      getSent: jest.fn().mockReturnValue(of({ items: [], total: 0 })),
       send: jest.fn().mockReturnValue(of({})),
       markRead: jest.fn().mockReturnValue(of({})),
       remove: jest.fn().mockReturnValue(of({})),
@@ -74,7 +75,16 @@ describe('MessagesComponent', () => {
         { provide: FamilleApiService, useValue: { listUsers: jest.fn().mockReturnValue(of([])) } },
         { provide: AuthService, useValue: authService },
         { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
-        { provide: UnreadMessagesService, useValue: { refresh: jest.fn(), increment: jest.fn() } },
+        {
+          provide: UnreadMessagesService,
+          useValue: {
+            count: signal(0),
+            voiceCount: signal(0),
+            refresh: jest.fn(),
+            increment: jest.fn(),
+            decrement: jest.fn(),
+          },
+        },
         {
           provide: ChatSocketService,
           useValue: { newMessage$: new Subject(), messageRead$: new Subject() },
@@ -90,16 +100,16 @@ describe('MessagesComponent', () => {
   });
 
   it('charge la boîte de réception au démarrage', () => {
-    messagesApi.getInbox.mockReturnValue(of(INBOX));
+    messagesApi.getInbox.mockReturnValue(of({ items: INBOX, total: INBOX.length }));
     const fixture = TestBed.createComponent(MessagesComponent);
     fixture.detectChanges();
 
-    expect(messagesApi.getInbox).toHaveBeenCalledWith('e1');
+    expect(messagesApi.getInbox).toHaveBeenCalledWith('e1', 1, 10);
     expect(fixture.componentInstance.inbox()).toEqual(INBOX);
   });
 
   it('filteredInbox filtre par texte de recherche', () => {
-    messagesApi.getInbox.mockReturnValue(of(INBOX));
+    messagesApi.getInbox.mockReturnValue(of({ items: INBOX, total: INBOX.length }));
     const fixture = TestBed.createComponent(MessagesComponent);
     fixture.detectChanges();
 
@@ -123,6 +133,6 @@ describe('MessagesComponent', () => {
     fixture.detectChanges();
 
     fixture.componentInstance.switchTab('sent');
-    expect(messagesApi.getSent).toHaveBeenCalledWith('e1');
+    expect(messagesApi.getSent).toHaveBeenCalledWith('e1', 1, 10);
   });
 });

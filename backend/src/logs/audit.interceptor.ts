@@ -298,6 +298,28 @@ export class AuditInterceptor implements NestInterceptor {
         },
         // Export
         { pattern: /^\/export/, method: 'POST', action: ActionLog.EXPORT },
+        // Cantine — menus
+        {
+          pattern: /^\/cantine$/,
+          method: 'POST',
+          action: ActionLog.CREATE_CANTINE,
+        },
+        {
+          pattern: /^\/cantine\/[^/]+$/,
+          method: 'PATCH',
+          action: ActionLog.UPDATE_CANTINE,
+        },
+        {
+          pattern: /^\/cantine\/[^/]+$/,
+          method: 'DELETE',
+          action: ActionLog.DELETE_CANTINE,
+        },
+        // Cantine — saisie journalière des repas
+        {
+          pattern: /^\/cantine\/repas\/[^/]+$/,
+          method: 'PATCH',
+          action: ActionLog.SAISIE_REPAS_CANTINE,
+        },
       ];
 
     for (const rule of rules) {
@@ -305,7 +327,8 @@ export class AuditInterceptor implements NestInterceptor {
         return rule.action;
       }
     }
-    return null;
+
+    return method === 'DELETE' ? ActionLog.DELETE : ActionLog.MUTATION;
   }
 
   private extractResourceId(url: string): string | null {

@@ -318,6 +318,87 @@ describe('PresencesService', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
+    it("rejette si l'élève ne relève pas des sections de l'enseignant", async () => {
+      const sectionAccess = makeSectionAccess({
+        getSectionIdsForUser: jest
+          .fn()
+          .mockResolvedValue([new Types.ObjectId().toString()]),
+      });
+      const eleveModel = makeEleveModel({
+        find: findReturning([
+          {
+            _id: ELEVE_ID,
+            ecoleId: ECOLE_ID,
+            sectionId: new Types.ObjectId(), // section différente
+            parentIds: [],
+          },
+        ]),
+      });
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        sectionAccess as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      await expect(
+        service.bulkUpsert(
+          {
+            ecoleId: ECOLE_ID,
+            date: '2026-03-21',
+            presences: [{ eleveId: ELEVE_ID, statut: StatutPresence.PRESENT }],
+          },
+          USER_ID,
+          [Role.ENSEIGNANT],
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('notifie et envoie un SMS aux parents en cas d’absence', async () => {
+      const notificationRules = makeNotificationRules();
+      const smsService = makeSmsService();
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        makeEleveModel({
+          find: findReturning([
+            {
+              _id: ELEVE_ID,
+              ecoleId: ECOLE_ID,
+              sectionId: null,
+              prenom: 'Aya',
+              nom: 'Kouamé',
+              parentIds: [PARENT_ID],
+            },
+          ]),
+        }) as never,
+        makeSectionAccess() as never,
+        notificationRules as never,
+        smsService as never,
+      );
+      await service.bulkUpsert(
+        {
+          ecoleId: ECOLE_ID,
+          date: '2026-03-21',
+          presences: [{ eleveId: ELEVE_ID, statut: StatutPresence.ABSENT }],
+        },
+        USER_ID,
+      );
+      expect(notificationRules.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: NotificationBusinessEventType.ABSENCE_ENREGISTREE,
+        }),
+      );
+      expect(smsService.triggerAbsence).toHaveBeenCalledWith(
+        ECOLE_ID,
+        PARENT_ID.toHexString(),
+        'Aya',
+        'Kouamé',
+        expect.any(String),
+      );
+    });
+
     it('rejette si un élève visé est introuvable', async () => {
       const service = makeService({}, { find: findReturning([]) });
       await expect(
@@ -423,6 +504,583 @@ describe('PresencesService', () => {
       expect(result.absent).toBe(3);
       expect(result.cantine).toBe(8);
       expect(result.total).toBe(26);
+    });
+
+    it('scope aux enfants du parent', async () => {
+      const eleveModel = makeEleveModel({
+        find: findReturning([{ _id: new Types.ObjectId(ELEVE_ID) }]),
+      });
+      const presenceModel = makePresenceModel();
+      const service = new PresencesService(
+        presenceModel as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      await service.getStats(ECOLE_ID, '2026-03-01', '2026-03-31', undefined, {
+        userId: PARENT_ID.toHexString(),
+        roles: [Role.PARENT],
+      });
+      expect(eleveModel.find).toHaveBeenCalledWith(
+        expect.objectContaining({ parentIds: expect.any(Types.ObjectId) }),
+      );
+    });
+
+    it('retourne vide si le parent n’a aucun enfant', async () => {
+      const eleveModel = makeEleveModel({ find: findReturning([]) });
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      const result = await service.getStats(
+        ECOLE_ID,
+        '2026-03-01',
+        '2026-03-31',
+        undefined,
+        { userId: PARENT_ID.toHexString(), roles: [Role.PARENT] },
+      );
+      expect(result.total).toBe(0);
+    });
+
+    it('retourne vide si eleveIds demandé est un tableau vide (sans restriction de rôle)', async () => {
+      const service = makeService();
+      const result = await service.getStats(
+        ECOLE_ID,
+        '2026-03-01',
+        '2026-03-31',
+        [],
+        STAFF,
+      );
+      expect(result.total).toBe(0);
+    });
+
+    it("restreint à l'intersection élève demandé / sections autorisées pour un enseignant", async () => {
+      const sectionId = new Types.ObjectId().toString();
+      const eleveObjId = new Types.ObjectId();
+      const sectionAccess = makeSectionAccess({
+        getSectionIdsForUser: jest.fn().mockResolvedValue([sectionId]),
+      });
+      const eleveModel = makeEleveModel({
+        find: findReturning([{ _id: eleveObjId }]),
+      });
+      const presenceModel = makePresenceModel();
+      const service = new PresencesService(
+        presenceModel as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        sectionAccess as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      await service.getStats(
+        ECOLE_ID,
+        '2026-03-01',
+        '2026-03-31',
+        [eleveObjId.toString()],
+        { userId: USER_ID, roles: [Role.ENSEIGNANT] },
+      );
+      expect(presenceModel.aggregate).toHaveBeenCalled();
+    });
+  });
+
+  describe('getStatsEleves', () => {
+    it('agrège les stats par élève avec pourcentages', async () => {
+      const eleveObjId = new Types.ObjectId();
+      const service = makeService({
+        aggregate: jest.fn().mockResolvedValue([
+          { _id: { eleveId: eleveObjId, statut: 'present' }, count: 8 },
+          { _id: { eleveId: eleveObjId, statut: 'absent' }, count: 2 },
+        ]),
+      });
+      const result = await service.getStatsEleves(
+        ECOLE_ID,
+        '2026-03-01',
+        '2026-03-31',
+        USER_ID,
+        [Role.DIRECTEUR],
+      );
+      expect(result).toHaveLength(1);
+      expect(result[0].total).toBe(10);
+      expect(result[0].pctPresent).toBe(80);
+      expect(result[0].pctAbsent).toBe(20);
+    });
+
+    it('retourne [] si aucune section assignée', async () => {
+      const sectionAccess = makeSectionAccess({
+        resolveAllowedSections: jest.fn().mockResolvedValue([]),
+      });
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        makeEleveModel() as never,
+        sectionAccess as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      const result = await service.getStatsEleves(
+        ECOLE_ID,
+        '2026-03-01',
+        '2026-03-31',
+        USER_ID,
+        [Role.ENSEIGNANT],
+      );
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('findByEleveRange / findByEleveMonth', () => {
+    it("retourne les présences d'un enfant pour le bon parent", async () => {
+      const eleveModel = makeEleveModel({
+        findById: undefined,
+        find: undefined,
+      });
+      eleveModel.findOne = jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({ _id: ELEVE_ID }),
+      }) as never;
+      const presenceModel = makePresenceModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          sort: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([{ statut: 'present' }]),
+        }),
+      });
+      const service = new PresencesService(
+        presenceModel as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      const result = await service.findByEleveMonth(
+        ELEVE_ID,
+        2026,
+        3,
+        PARENT_ID.toHexString(),
+      );
+      expect(result).toHaveLength(1);
+    });
+
+    it("lève ForbiddenException si l'enfant n'appartient pas au parent", async () => {
+      const eleveModel = makeEleveModel();
+      eleveModel.findOne = jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(null),
+      }) as never;
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      await expect(
+        service.findByEleveRange(
+          ELEVE_ID,
+          new Date('2026-03-01'),
+          new Date('2026-03-31'),
+          PARENT_ID.toHexString(),
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('findHistorique', () => {
+    it('retourne les présences enrichies (nom élève, email saisisseur)', async () => {
+      const eleveObjId = new Types.ObjectId();
+      const presenceModel = makePresenceModel({
+        find: jest.fn().mockReturnValue({
+          sort: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest
+            .fn()
+            .mockResolvedValue([
+              { eleveId: eleveObjId, saisiPar: USER_ID, statut: 'present' },
+            ]),
+        }),
+      });
+      const eleveModel = makeEleveModel({
+        find: findReturning([
+          { _id: eleveObjId, prenom: 'Aya', nom: 'Kouamé' },
+        ]),
+      });
+      const userModel = {
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest
+            .fn()
+            .mockResolvedValue([{ _id: USER_ID, email: 'ens@ecole.ml' }]),
+        }),
+      };
+      const service = new PresencesService(
+        presenceModel as never,
+        userModel as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      const result = await service.findHistorique(
+        ECOLE_ID,
+        '2026-03-01',
+        '2026-03-31',
+        USER_ID,
+        [Role.DIRECTEUR],
+      );
+      expect(result[0].prenom).toBe('Aya');
+      expect(result[0].saisiPar).toBe('ens@ecole.ml');
+    });
+
+    it('retourne [] si enseignant sans section', async () => {
+      const sectionAccess = makeSectionAccess({
+        getSectionIdsForUser: jest.fn().mockResolvedValue([]),
+      });
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        makeEleveModel() as never,
+        sectionAccess as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      const result = await service.findHistorique(
+        ECOLE_ID,
+        '2026-03-01',
+        '2026-03-31',
+        USER_ID,
+        [Role.ENSEIGNANT],
+      );
+      expect(result).toEqual([]);
+    });
+
+    it('retourne [] si aucun élève dans les sections autorisées', async () => {
+      const sectionId = new Types.ObjectId().toString();
+      const sectionAccess = makeSectionAccess({
+        getSectionIdsForUser: jest.fn().mockResolvedValue([sectionId]),
+      });
+      const eleveModel = makeEleveModel({ find: findReturning([]) });
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        sectionAccess as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      const result = await service.findHistorique(
+        ECOLE_ID,
+        '2026-03-01',
+        '2026-03-31',
+        USER_ID,
+        [Role.ENSEIGNANT],
+      );
+      expect(result).toEqual([]);
+    });
+  });
+
+  describe('getAlertes', () => {
+    it("retourne les élèves dépassant le seuil d'absences", async () => {
+      const eleveObjId = new Types.ObjectId();
+      const service = makeService({
+        aggregate: jest
+          .fn()
+          .mockResolvedValue([{ _id: eleveObjId, absences: 4 }]),
+      });
+      const result = await service.getAlertes(ECOLE_ID, 3, 30, STAFF);
+      expect(result).toEqual([
+        { eleveId: eleveObjId.toString(), absences: 4 },
+      ]);
+    });
+
+    it('retourne [] si enseignant sans section', async () => {
+      const sectionAccess = makeSectionAccess({
+        getSectionIdsForUser: jest.fn().mockResolvedValue([]),
+      });
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        makeEleveModel() as never,
+        sectionAccess as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      const result = await service.getAlertes(ECOLE_ID, 3, 30, {
+        userId: USER_ID,
+        roles: [Role.ENSEIGNANT],
+      });
+      expect(result).toEqual([]);
+    });
+
+    it('exclut les jours de fermeture (ADR-013) du filtre agrégation', async () => {
+      const presenceModel = makePresenceModel({
+        aggregate: jest.fn().mockResolvedValue([]),
+      });
+      const periodeFermee = {
+        dateDebut: new Date('2026-03-10'),
+        dateFin: new Date('2026-03-15'),
+      };
+      const calendrierScolaire = {
+        getPeriodesFermeesDansPlage: jest
+          .fn()
+          .mockResolvedValue([periodeFermee]),
+      };
+      const service = new PresencesService(
+        presenceModel as never,
+        makeUserModel() as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+        undefined,
+        calendrierScolaire as never,
+      );
+
+      await service.getAlertes(ECOLE_ID, 3, 30, STAFF);
+
+      expect(calendrierScolaire.getPeriodesFermeesDansPlage).toHaveBeenCalledWith(
+        ECOLE_ID,
+        expect.any(Date),
+        expect.any(Date),
+      );
+      const pipeline = (presenceModel.aggregate as jest.Mock).mock.calls[0][0];
+      const match = pipeline[0].$match;
+      expect(match.$nor).toEqual([
+        {
+          date: { $gte: periodeFermee.dateDebut, $lte: periodeFermee.dateFin },
+        },
+      ]);
+    });
+
+    it("n'ajoute pas de $nor quand aucune période fermée ne chevauche la plage", async () => {
+      const presenceModel = makePresenceModel({
+        aggregate: jest.fn().mockResolvedValue([]),
+      });
+      const calendrierScolaire = {
+        getPeriodesFermeesDansPlage: jest.fn().mockResolvedValue([]),
+      };
+      const service = new PresencesService(
+        presenceModel as never,
+        makeUserModel() as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+        undefined,
+        calendrierScolaire as never,
+      );
+
+      await service.getAlertes(ECOLE_ID, 3, 30, STAFF);
+
+      const pipeline = (presenceModel.aggregate as jest.Mock).mock.calls[0][0];
+      expect(pipeline[0].$match.$nor).toBeUndefined();
+    });
+  });
+
+  describe('QR code (generateQrToken / scanQr)', () => {
+    function eleveAccessible() {
+      return makeEleveModel({
+        findById: undefined,
+        find: undefined,
+      });
+    }
+
+    it('génère un token QR signé pour un élève accessible', async () => {
+      const eleveModel = eleveAccessible();
+      eleveModel.findOne = jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({
+          _id: new Types.ObjectId(ELEVE_ID),
+          prenom: 'Aya',
+          nom: 'Kouamé',
+          sectionId: null,
+        }),
+      }) as never;
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      const result = await service.generateQrToken(ECOLE_ID, ELEVE_ID, STAFF);
+      expect(result.token.split('.')).toHaveLength(2);
+      expect(result.eleve.prenom).toBe('Aya');
+    });
+
+    it('lève NotFoundException si élève introuvable ou inactif', async () => {
+      const eleveModel = eleveAccessible();
+      eleveModel.findOne = jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(null),
+      }) as never;
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      await expect(
+        service.generateQrToken(ECOLE_ID, ELEVE_ID, STAFF),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it("lève ForbiddenException si l'enseignant n'a pas accès à la section de l'élève", async () => {
+      const eleveModel = eleveAccessible();
+      eleveModel.findOne = jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({
+          _id: new Types.ObjectId(ELEVE_ID),
+          sectionId: new Types.ObjectId(),
+        }),
+      }) as never;
+      const sectionAccess = makeSectionAccess({
+        getSectionIdsForUser: jest
+          .fn()
+          .mockResolvedValue([new Types.ObjectId().toString()]),
+      });
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        sectionAccess as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      await expect(
+        service.generateQrToken(ECOLE_ID, ELEVE_ID, {
+          userId: USER_ID,
+          roles: [Role.ENSEIGNANT],
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('scanne un QR valide et enregistre la présence', async () => {
+      const eleveModel = eleveAccessible();
+      eleveModel.findOne = jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({
+          _id: new Types.ObjectId(ELEVE_ID),
+          prenom: 'Aya',
+          nom: 'Kouamé',
+          sectionId: null,
+        }),
+      }) as never;
+      const presenceModel = makePresenceModel({
+        findOneAndUpdate: jest.fn().mockReturnValue({
+          lean: () => ({
+            exec: jest.fn().mockResolvedValue({ statut: 'present' }),
+          }),
+        }),
+      });
+      const service = new PresencesService(
+        presenceModel as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      const { token } = await service.generateQrToken(
+        ECOLE_ID,
+        ELEVE_ID,
+        STAFF,
+      );
+      const result = await service.scanQr(ECOLE_ID, token, STAFF);
+      expect(result.mode).toBe('qr');
+      expect(presenceModel.findOneAndUpdate).toHaveBeenCalled();
+    });
+
+    it("lève ForbiddenException si le QR ne correspond pas à l'école appelante", async () => {
+      const eleveModel = eleveAccessible();
+      eleveModel.findOne = jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({
+          _id: new Types.ObjectId(ELEVE_ID),
+          sectionId: null,
+        }),
+      }) as never;
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      const { token } = await service.generateQrToken(
+        ECOLE_ID,
+        ELEVE_ID,
+        STAFF,
+      );
+      const autreEcole = new Types.ObjectId().toString();
+      await expect(service.scanQr(autreEcole, token, STAFF)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('lève BadRequestException pour un token malformé', async () => {
+      const service = makeService();
+      await expect(
+        service.scanQr(ECOLE_ID, 'token-invalide-sans-point', STAFF),
+      ).rejects.toThrow('QR invalide');
+    });
+
+    it('lève BadRequestException pour une signature falsifiée', async () => {
+      const service = makeService();
+      await expect(
+        service.scanQr(ECOLE_ID, 'corps.signature-fausse', STAFF),
+      ).rejects.toThrow('QR invalide');
+    });
+
+    it('lève BadRequestException pour un token expiré', async () => {
+      const eleveModel = eleveAccessible();
+      eleveModel.findOne = jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({
+          _id: new Types.ObjectId(ELEVE_ID),
+          sectionId: null,
+        }),
+      }) as never;
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+      );
+      const realNow = Date.now;
+      Date.now = () => new Date('2020-01-01').getTime();
+      const { token } = await service.generateQrToken(
+        ECOLE_ID,
+        ELEVE_ID,
+        STAFF,
+      );
+      Date.now = realNow;
+      await expect(service.scanQr(ECOLE_ID, token, STAFF)).rejects.toThrow(
+        'QR expiré',
+      );
     });
   });
 });

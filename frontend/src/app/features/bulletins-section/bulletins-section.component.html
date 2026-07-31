@@ -29,10 +29,10 @@
         [attr.aria-label]="ts.t('bulletinsSection.trimestre')"
       >
         @for (t of trimestres; track t.key) {
-        <button
-          class="bs-trim-btn"
-          data-button-action-ignore
-          [class.bs-trim-btn--active]="trimestre() === t.key"
+          <button
+            class="bs-trim-btn"
+            data-button-action-ignore
+            [class.bs-trim-btn--active]="trimestre() === t.key"
             (click)="changerTrimestre(t.key)"
           >
             {{ t.key }}
@@ -82,9 +82,7 @@
         <div class="bs-bulletin" [attr.data-eleve-id]="b.eleve._id">
           <!-- Actions individuelles : imprimer / télécharger CE bulletin -->
           <div class="bs-bulletin-actions no-print">
-            <span class="bs-bulletin-actions__eleve">
-              {{ b.eleve.prenom }} {{ b.eleve.nom }}
-            </span>
+            <span class="bs-bulletin-actions__eleve"> {{ b.eleve.prenom }} {{ b.eleve.nom }} </span>
             <button
               type="button"
               class="bs-action-btn"
@@ -93,13 +91,13 @@
             >
               🖨 {{ ts.t('bulletin.imprimer') }}
             </button>
-    <button
-      type="button"
-      class="bs-action-btn bs-action-btn--primary"
-      dnActionButton="export"
-      (click)="downloadPdf(b)"
-      [disabled]="downloadingId() === b.eleve._id"
-    >
+            <button
+              type="button"
+              class="bs-action-btn bs-action-btn--primary"
+              dnActionButton="export"
+              (click)="downloadPdf(b)"
+              [disabled]="downloadingId() === b.eleve._id"
+            >
               {{ downloadingId() === b.eleve._id ? '⏳' : '⬇ PDF' }}
             </button>
           </div>
@@ -107,7 +105,7 @@
           <!-- État civil réglementaire — en-tête officiel du pays de l'école
                (ex. Ladonisô → Mali) ; repli i18n : Côte d'Ivoire. -->
           <div class="bulletin-nation">
-            <span>{{ (entete()?.republique ?? ts.t('entete.republique')) | uppercase }}</span>
+            <span>{{ entete()?.republique ?? ts.t('entete.republique') | uppercase }}</span>
             <span class="bulletin-devise">{{ entete()?.devise ?? ts.t('entete.devise') }}</span>
             <span>{{ entete()?.ministere ?? ts.t('entete.ministere') }}</span>
           </div>

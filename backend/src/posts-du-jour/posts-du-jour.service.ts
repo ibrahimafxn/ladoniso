@@ -8,6 +8,13 @@ import { Model, Types } from 'mongoose';
 import { randomUUID } from 'crypto';
 import { PostDuJour, PostDuJourDocument } from './post-du-jour.schema';
 import { UploadService } from '../upload/upload.service';
+import { SectionAccessService } from '../sections/section-access.service';
+
+/** Identité minimale de l'appelant pour les contrôles d'accès. */
+export interface RequestUser {
+  userId: string;
+  roles: string[];
+}
 
 @Injectable()
 export class PostsDuJourService {
@@ -15,6 +22,7 @@ export class PostsDuJourService {
     @InjectModel(PostDuJour.name)
     private readonly model: Model<PostDuJourDocument>,
     private readonly uploadService: UploadService,
+    private readonly sectionAccess: SectionAccessService,
   ) {}
 
   async upsert(opts: {
@@ -24,7 +32,18 @@ export class PostsDuJourService {
     file: Express.Multer.File;
     legende?: string;
     auteurId: string;
+    user: RequestUser;
   }): Promise<Record<string, unknown> & { url: string }> {
+    // ENSEIGNANT/ATSEM : ne peut publier le post du jour que sur l'une de
+    // ses propres sections (sinon il pouvait écraser la photo de n'importe
+    // quelle autre classe de l'école).
+    await this.sectionAccess.assertSectionAllowed(
+      opts.user.userId,
+      opts.user.roles,
+      opts.ecoleId,
+      opts.sectionId,
+    );
+
     const ext = opts.file.mimetype.split('/')[1] ?? 'jpg';
     const objectPath = `${opts.ecoleId}/posts-du-jour/${opts.sectionId}/${opts.date}-${randomUUID().slice(0, 8)}.${ext}`;
 
@@ -75,8 +94,18 @@ export class PostsDuJourService {
   async getBySection(
     ecoleId: string,
     sectionId: string,
+    user: RequestUser,
     limit = 30,
   ): Promise<Array<Record<string, unknown> & { url: string }>> {
+    // ENSEIGNANT/ATSEM : ne peut consulter que le post du jour de ses
+    // propres sections.
+    await this.sectionAccess.assertSectionAllowed(
+      user.userId,
+      user.roles,
+      ecoleId,
+      sectionId,
+    );
+
     const posts = (await this.model
       .find({
         ecoleId: new Types.ObjectId(ecoleId),
@@ -100,9 +129,28 @@ export class PostsDuJourService {
   async getByEcoleDate(
     ecoleId: string,
     date: string,
+    user: RequestUser,
   ): Promise<Array<Record<string, unknown> & { url: string }>> {
+    // ENSEIGNANT/ATSEM : la vue "toute l'école pour une date" ne doit
+    // remonter que ses propres sections, pas celles de ses collègues.
+    const allowedSectionIds = await this.sectionAccess.getSectionIdsForUser(
+      user.userId,
+      user.roles,
+      ecoleId,
+    );
+
+    const filter: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      date,
+    };
+    if (allowedSectionIds !== null) {
+      filter.sectionId = {
+        $in: allowedSectionIds.map((id) => new Types.ObjectId(id)),
+      };
+    }
+
     const posts = (await this.model
-      .find({ ecoleId: new Types.ObjectId(ecoleId), date })
+      .find(filter)
       .lean()
       .exec()) as unknown as Array<
       Record<string, unknown> & { minioPath: string }
@@ -116,11 +164,25 @@ export class PostsDuJourService {
     );
   }
 
-  async remove(id: string, ecoleId: string): Promise<{ deleted: boolean }> {
+  async remove(
+    id: string,
+    ecoleId: string,
+    user: RequestUser,
+  ): Promise<{ deleted: boolean }> {
     const post = await this.model.findById(id).lean().exec();
     if (!post) throw new NotFoundException('Post introuvable');
     if (post.ecoleId.toString() !== ecoleId)
       throw new ForbiddenException('Accès refusé');
+
+    // ENSEIGNANT : ne peut supprimer que le post du jour de ses propres
+    // sections.
+    await this.sectionAccess.assertSectionAllowed(
+      user.userId,
+      user.roles,
+      ecoleId,
+      post.sectionId.toString(),
+    );
+
     try {
       await this.uploadService.deletePhoto(post.minioPath);
     } catch {

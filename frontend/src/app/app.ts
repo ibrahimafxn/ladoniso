@@ -31,6 +31,7 @@ import { PwaBrandingService } from './core/services/pwa-branding.service';
 import { ViewportService } from './core/services/viewport.service';
 import { RoleUiService } from './core/services/role-ui.service';
 import { AppBadgeService } from './core/services/app-badge.service';
+import { ImmersiveViewService } from './core/services/immersive-view.service';
 
 @Component({
   selector: 'app-root',
@@ -73,6 +74,7 @@ export class App implements OnInit {
   );
   readonly viewport = inject(ViewportService);
   readonly roleUi = inject(RoleUiService);
+  readonly immersiveView = inject(ImmersiveViewService);
   private manifestSchoolId = '';
   // Capturé à l'injection pour pouvoir être passé à takeUntilDestroyed()
   // depuis ngOnInit (qui n'est pas un contexte d'injection — cf. NG0203).
@@ -83,7 +85,7 @@ export class App implements OnInit {
     return url.startsWith('/login') || url.startsWith('/super-admin/login');
   });
   readonly showAuthenticatedChrome = computed(
-    () => this.auth.isAuthenticated() && !this.isLoginRoute(),
+    () => this.auth.isAuthenticated() && !this.isLoginRoute() && !this.immersiveView.active(),
   );
 
   constructor() {

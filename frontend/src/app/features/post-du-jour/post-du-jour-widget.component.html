@@ -49,7 +49,12 @@
             </button>
           } @else {
             <span class="pdj-confirm-text">{{ ts.t('postDuJour.confirmer') }}</span>
-            <button class="pdj-btn pdj-btn--danger" dnActionButton="delete" (click)="supprimer()" type="button">
+            <button
+              class="pdj-btn pdj-btn--danger"
+              dnActionButton="delete"
+              (click)="supprimer()"
+              type="button"
+            >
               {{ ts.t('suiviJournalier.oui') }}
             </button>
             <button

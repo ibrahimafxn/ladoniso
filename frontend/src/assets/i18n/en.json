@@ -68,6 +68,8 @@
     "importEnseignants": "Import teachers",
     "parametresEcole": "School settings",
     "cantine": "Canteen",
+    "cantineMenus": "Canteen menus",
+    "cantineRepas": "Meal check-in",
     "evaluations": "Assessments",
     "notificationsSms": "SMS notifications",
     "pilotageStatmen": "Steering & STATMEN",
@@ -225,6 +227,7 @@
     "confirmSaisie2": "for",
     "succesEnregistre": "Attendance saved.",
     "erreurEleves": "Unable to load the student list.",
+    "erreurChargementStatuts": "Unable to load the statuses already recorded for this date. Check before saving.",
     "erreurEnregistrer": "Unable to save the attendance.",
     "qrErreurGenerer": "Unable to generate the attendance QR code.",
     "qrErreurJeton": "Paste or scan a QR token before validating.",
@@ -410,7 +413,7 @@
     "annuler": "Cancel",
     "sectionOptionnelle": "Class (optional)",
     "touteEcole": "— Whole school —",
-    "photosMax": "Photos * (JPEG, PNG, WebP — max 10 MB each)",
+    "photosMax": "Photos or videos * (JPEG, PNG, WebP, GIF — max 10 MB; MP4, WebM, MOV — max 80 MB)",
     "legendeOptionnelle": "photo(s) — add a caption for each (optional)",
     "retirer": "Remove",
     "tousAlbums": "All albums",
@@ -662,6 +665,11 @@
     "aucunResponsable": "No legal guardian recorded.",
     "comptesParents": "Parent accounts",
     "ajouterCompte": "Add account",
+    "choisirResponsable": "Choose the guardian (father or mother)",
+    "aucunResponsablePourCompte": "No father or mother recorded. Add a legal guardian above first before creating or linking an account.",
+    "compteDejaLie": "Account already linked",
+    "pourResponsable": "for",
+    "remplaceCompteExistant": "This will replace the account currently linked to this guardian.",
     "selectionnerParent": "Select a parent",
     "rechercherParent": "Search by name or email...",
     "aucunResultatParent": "No results",
@@ -778,6 +786,7 @@
     "comptes": "account(s)",
     "sansNom": "No name",
     "depuisLe": "Since",
+    "aucunEnfantLie": "No linked student",
     "mdpActuel": "New password (min. 8 char.)",
     "confirmer": "Confirm",
     "enregistrement": "Saving...",
@@ -807,6 +816,10 @@
     "importerStandard": "Import standard curriculum",
     "importEnCours": "Importing…",
     "ajouterCompetence": "Add a skill",
+    "classeLabel": "Class",
+    "choisirClasse": "-- Choose a class --",
+    "creerNouveauDomaine": "+ Create a new domain",
+    "placeholderNouveauDomaine": "Ex: Digital education",
     "niveauLabel": "Level",
     "domaineOpt": "Domain (optional)",
     "choisir": "-- Choose --",
@@ -905,6 +918,8 @@
     "moi": "Me",
     "a": "To:",
     "marquerLu": "Mark as read",
+    "lireLeMessage": "Read message",
+    "masquerLeMessage": "Hide",
     "supprimer": "Delete",
     "aucunMessageInbox": "No messages in inbox.",
     "aucunMessageEnvoye": "No sent messages.",
@@ -924,6 +939,7 @@
     "aEcouter": "To listen",
     "errBoite": "Unable to load the inbox.",
     "errEnvoyes": "Unable to load the sent messages.",
+    "errMarquerLu": "Could not mark the message as read. Please try again.",
     "succesVocal": "Voice message sent.",
     "succesEnvoye": "Message sent.",
     "errAucunSon": "No sound recorded.",
@@ -1121,6 +1137,13 @@
     "acquisSecondaireDesc": "Skills are not shown for secondary classes. Please check assessments, report cards, and the timetable instead.",
     "platsRecents": "Recently eaten meals",
     "historique": "History",
+    "frais": "School fees",
+    "historiqueTransactions": "Transaction history",
+    "recu": "Receipt",
+    "modeEspeces": "Cash",
+    "modeMobileMoney": "Mobile Money",
+    "modeVirement": "Bank transfer",
+    "modeCheque": "Cheque",
     "carnet": "Journal",
     "competences": "Skills",
     "exportEnCours": "Exporting…",
@@ -1173,7 +1196,8 @@
   "notifications": {
     "title": "Notifications",
     "aucune": "No notifications yet.",
-    "toutMarquerLu": "Mark all as read"
+    "toutMarquerLu": "Mark all as read",
+    "erreurMarquage": "Could not mark the notification as read. Please try again."
   },
   "tdb": {
     "mesClasses": "My classes",
@@ -1519,12 +1543,13 @@
   "paiementMobileSettings": {
     "title": "Mobile payment",
     "subtitle": "Collect school fees via Orange Money, MTN, Moov and Wave through CinetPay",
-    "infoBanner": "Each school collects payments on its OWN CinetPay merchant account — money never passes through a shared platform account.",
+    "infoBanner": "This page lets management enter the school's CinetPay merchant account. Parent payments are sent to that account: DONISÔ does not collect the money.",
     "activerLabel": "Enable mobile payment",
     "activerHint": "Parents will be able to pay school fees via Orange Money and other mobile operators.",
-    "modeLabel": "Environment",
-    "modeSandbox": "Test (sandbox)",
-    "modeProduction": "Production",
+    "modeLabel": "CinetPay account type",
+    "modeSandbox": "Trial without real debit",
+    "modeProduction": "Validated LADONISÔ merchant account",
+    "modeHint": "Use trial mode while configuring. Switch to the validated merchant account only once CinetPay confirms the school can collect directly.",
     "siteIdLabel": "CinetPay Site ID",
     "siteIdHint": "Your CinetPay merchant account identifier.",
     "siteIdRequis": "The CinetPay Site ID is required.",
@@ -1534,6 +1559,12 @@
     "apiKeyPlaceholder": "••••••••",
     "secretKeyLabel": "Secret key (optional)",
     "secretKeyHint": "Used to verify the authenticity of CinetPay payment notifications.",
+    "fraisPriseEnChargeLabel": "Payment fee coverage",
+    "fraisParents": "Add payment fees to the total paid by the parent",
+    "fraisEtablissement": "Fees paid by the school",
+    "fraisPriseEnChargeHint": "If this box is unchecked, CinetPay fees remain paid by the school.",
+    "tauxCommissionLabel": "CinetPay commission rate (%)",
+    "tauxCommissionHint": "Confirm this in the school's merchant contract. Public example for Orange Money Mali: 2.5%.",
     "aidePas": "Don't have a CinetPay account yet? Create one at cinetpay.com then enter your credentials here.",
     "statutConfigure": "Configured",
     "statutNonConfigure": "Not configured",
@@ -1696,6 +1727,8 @@
     "kpiEncaisse": "Collected",
     "kpiRestant": "Left to collect",
     "kpiTauxRecouvrement": "Collection rate",
+    "integriteFiable": "Data verified",
+    "integriteAnomalies": "discrepancy/discrepancies detected — under review",
     "fraisMot": "fees",
     "filtreTous": "All",
     "colDu": "Due",
@@ -2309,7 +2342,15 @@
     "confirmSupprimer": "Permanently delete the mark",
     "enMatiere": "in",
     "succesSupprimee": "Mark deleted.",
-    "erreurSupprimer": "Unable to delete the mark."
+    "erreurSupprimer": "Unable to delete the mark.",
+    "trimestreClotureStatut": "Term closed: marks can no longer be changed.",
+    "trimestreOuvertStatut": "Term open: marks can be entered.",
+    "cloturerTrimestre": "Close the term",
+    "confirmCloture": "Closing this term will block entering and correcting marks for ALL teachers at the school, until it is reopened. Confirm?",
+    "rouvrirTrimestre": "Reopen the term",
+    "trimestreCloture": "Term closed: marks can no longer be changed.",
+    "trimestreRouvert": "Term reopened: marks can be entered again.",
+    "erreurCloture": "Unable to change the term status."
   },
   "appreciationEditor": {
     "nonRenseignee": "— Not provided —",
@@ -2530,7 +2571,8 @@
       "label": "Attendance",
       "aujourdhui": "today",
       "presents": "present",
-      "absents": "absent"
+      "absents": "absent",
+      "ecoleFermee": "School closed today — no attendance to record"
     },
     "messagerie": {
       "label": "Messages",
@@ -2573,6 +2615,10 @@
       "orage": {
         "titre": "Stormy",
         "soustitre": "Critical situation — urgent action required."
+      },
+      "ferme": {
+        "titre": "School closed",
+        "soustitre": "Holiday, break or public holiday — no classes today."
       }
     }
   },
@@ -2671,6 +2717,23 @@
       "publish": "Published",
       "archive": "Archived",
       "restore": "Restored"
+    }
+  },
+  "cantineRepas": {
+    "titre": "Meal check-in",
+    "saisieDuJour": "Today's check-in",
+    "tousLesEleves": "All students",
+    "tabHistorique": "History",
+    "notesPlaceholder": "Note (allergy today, refused meal, etc.)",
+    "selectionnerPlage": "Select a date range and click Load.",
+    "erreurChargement": "Could not load the meal check-in.",
+    "erreurHistorique": "Could not load the meal history.",
+    "aucunEleve": "No students in this section.",
+    "etats": {
+      "mange": "Ate",
+      "partiel": "Partially ate",
+      "non_mange": "Did not eat",
+      "absent": "Absent"
     }
   },
   "suiviJournalier": {
@@ -2846,6 +2909,8 @@
     "fraisARegler": "Fees to pay",
     "aucunFrais": "No pending fees.",
     "paiementMobile": "Mobile Money payment",
+    "fraisScolarite": "School fees",
+    "fraisPaiement": "Payment fees",
     "totalAPayer": "Total to pay",
     "payerMobile": "Pay with Mobile Money",
     "mesTransactions": "My transactions",

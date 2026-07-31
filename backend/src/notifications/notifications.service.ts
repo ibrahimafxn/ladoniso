@@ -1,6 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model, Types, isValidObjectId } from 'mongoose';
 import {
   Notification,
   NotificationDocument,
@@ -177,6 +177,24 @@ export class NotificationsService {
     return { nonLues: count };
   }
 
+  async countUnreadForResources(
+    ecoleId: string,
+    userId: string,
+    resourceIds: string[],
+  ) {
+    const validIds = this.toValidObjectIds(resourceIds);
+    if (validIds.length === 0) return { nonLues: 0 };
+    const count = await this.notifModel
+      .countDocuments({
+        ecoleId: new Types.ObjectId(ecoleId),
+        destinataireId: new Types.ObjectId(userId),
+        ressourceId: { $in: validIds },
+        lue: false,
+      })
+      .exec();
+    return { nonLues: count };
+  }
+
   async markAsRead(id: string, userId: string) {
     const notif = await this.notifModel
       .findOneAndUpdate(
@@ -191,6 +209,39 @@ export class NotificationsService {
       .exec();
     if (!notif) return { message: 'Notification introuvable ou accès refusé' };
     return notif;
+  }
+
+  async markResourceAsRead(
+    ecoleId: string,
+    userId: string,
+    resourceId: string,
+  ) {
+    return this.markResourcesAsRead(ecoleId, userId, [resourceId]);
+  }
+
+  async markResourcesAsRead(
+    ecoleId: string,
+    userId: string,
+    resourceIds: string[],
+  ) {
+    const validIds = this.toValidObjectIds(resourceIds);
+    if (validIds.length === 0) return { updated: 0 };
+    const result = await this.notifModel.updateMany(
+      {
+        ecoleId: new Types.ObjectId(ecoleId),
+        destinataireId: new Types.ObjectId(userId),
+        ressourceId: { $in: validIds },
+        lue: false,
+      },
+      { lue: true },
+    );
+    return { updated: result.modifiedCount };
+  }
+
+  private toValidObjectIds(ids: string[]): Types.ObjectId[] {
+    return [...new Set(ids)]
+      .filter(isValidObjectId)
+      .map((id) => new Types.ObjectId(id));
   }
 
   async markAllAsRead(ecoleId: string, userId: string) {
@@ -263,6 +314,7 @@ export class NotificationsService {
       case TypeNotification.JUSTIFICATION_DEMANDEE:
         return 'absence';
       case TypeNotification.PHOTO_AJOUTEE:
+      case TypeNotification.PHOTO_GALERIE_AJOUTEE:
         return 'photo';
       case TypeNotification.NOUVEAU_MESSAGE:
         return 'message';

@@ -19,9 +19,18 @@
 
   <div class="np-large-title premium-page-header" data-page-icon="🖼️">
     <h1>Galerie</h1>
+    @if (nouveautesCount() > 0) {
+      <span class="gal-new-badge">✨ {{ nouveautesCount() }} nouvelle(s)</span>
+    }
     @if (photos().length > 0) {
       <div class="gal-rewind-row">
-        <button class="np-btn np-btn--ghost gal-rewind-btn" data-button-action-ignore (click)="openRewind()">▶ Rewind</button>
+        <button
+          class="np-btn np-btn--ghost gal-rewind-btn"
+          data-button-action-ignore
+          (click)="openRewind()"
+        >
+          ▶ Rewind
+        </button>
         <button
           class="np-btn np-btn--ghost gal-rewind-btn"
           data-button-action-ignore
@@ -111,7 +120,7 @@
         <label>{{ ts.t('galerie.photosMax') }}</label>
         <input
           type="file"
-          accept="image/jpeg,image/png,image/webp,image/gif"
+          accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime"
           multiple
           (change)="onFileSelect($event)"
         />
@@ -193,7 +202,7 @@
         <select
           class="galerie-filter-select galerie-filter-select--child"
           [value]="filterEleve()"
-          (change)="filterEleve.set($any($event.target).value)"
+          (change)="onEleveFilterChange($any($event.target).value)"
         >
           <option value="">Tous mes enfants</option>
           @for (e of eleves(); track e._id) {
@@ -250,12 +259,26 @@
               class="galerie-item galerie-item--{{ niveauTone(photoNiveau(p)) }}"
               (click)="openLightbox(p)"
             >
-              <img
-                [src]="p.url"
-                [alt]="p.legende ?? p.album"
-                class="galerie-thumb"
-                loading="lazy"
-              />
+              @if (isVideo(p)) {
+                <video
+                  [src]="mediaSrc(p)"
+                  class="galerie-thumb"
+                  preload="metadata"
+                  muted
+                  playsinline
+                ></video>
+                <span class="gal-video-badge">▶</span>
+              } @else {
+                <img
+                  [src]="mediaSrc(p)"
+                  [alt]="p.legende ?? p.album"
+                  class="galerie-thumb"
+                  loading="lazy"
+                />
+              }
+              @if (isNewPhoto(p)) {
+                <span class="gal-new-dot"></span>
+              }
               <div class="galerie-level-badges">
                 <span class="galerie-class-badge">{{ photoSectionLabel(p) }}</span>
                 <span class="galerie-cycle-badge">{{ photoCycleLabel(p) }}</span>
@@ -263,6 +286,13 @@
               @if (p.legende) {
                 <div class="galerie-legende">{{ p.legende }}</div>
               }
+              <button
+                class="gal-download-btn"
+                (click)="$event.stopPropagation(); downloadPhoto(p)"
+                title="Télécharger"
+              >
+                ⬇
+              </button>
               @if (isEditor()) {
                 <button
                   class="galerie-delete-btn"
@@ -311,7 +341,7 @@
             <select
               class="galerie-filter-select galerie-filter-select--child"
               [value]="filterEleve()"
-              (change)="filterEleve.set($any($event.target).value)"
+              (change)="onEleveFilterChange($any($event.target).value)"
             >
               <option value="">Tous mes enfants</option>
               @for (e of eleves(); track e._id) {
@@ -331,11 +361,21 @@
       <!-- Album à la une -->
       @if (blogFeatured()) {
         <div class="blog-hero" (click)="openAlbum(blogFeatured()!.album)">
-          <img
-            [src]="blogFeatured()!.photos[0].url"
-            [alt]="blogFeatured()!.album"
-            class="blog-hero-img"
-          />
+          @if (isVideo(blogFeatured()!.photos[0])) {
+            <video
+              [src]="mediaSrc(blogFeatured()!.photos[0])"
+              class="blog-hero-img"
+              preload="metadata"
+              muted
+              playsinline
+            ></video>
+          } @else {
+            <img
+              [src]="mediaSrc(blogFeatured()!.photos[0])"
+              [alt]="blogFeatured()!.album"
+              class="blog-hero-img"
+            />
+          }
           <div class="blog-hero-overlay">
             <span class="blog-hero-badge">{{ ts.t('galerie.albumUne') }}</span>
             <h2 class="blog-hero-title">{{ blogFeatured()!.album }}</h2>
@@ -390,7 +430,22 @@
               [style.animation-delay]="i * 0.07 + 's'"
             >
               <div class="blog-album-cover-wrap">
-                <img [src]="a.cover.url" [alt]="a.album" class="blog-album-cover" loading="lazy" />
+                @if (isVideo(a.cover)) {
+                  <video
+                    [src]="mediaSrc(a.cover)"
+                    class="blog-album-cover"
+                    preload="metadata"
+                    muted
+                    playsinline
+                  ></video>
+                } @else {
+                  <img
+                    [src]="mediaSrc(a.cover)"
+                    [alt]="a.album"
+                    class="blog-album-cover"
+                    loading="lazy"
+                  />
+                }
                 <div class="blog-album-overlay">
                   <span class="blog-album-count">{{ a.count }} {{ ts.t('galerie.photos') }}</span>
                   <button
@@ -399,6 +454,14 @@
                     title="Animer cet album"
                   >
                     ▶
+                  </button>
+                  <button
+                    class="blog-album-rewind-btn"
+                    (click)="$event.stopPropagation(); downloadAlbum(a.album)"
+                    [disabled]="downloadingAlbum() === a.album"
+                    title="Télécharger l'album"
+                  >
+                    {{ downloadingAlbum() === a.album ? '⏳' : '⬇' }}
                   </button>
                   @if (canDeleteAlbum()) {
                     <button
@@ -445,6 +508,14 @@
               {{ partageLoading() ? '⏳' : '🔗' }} {{ ts.t('nav.partagerAlbum') }}
             </button>
           }
+          <button
+            class="btn-partage"
+            dnActionButton="export"
+            (click)="downloadAlbum(selectedAlbum()!)"
+            [disabled]="downloadingAlbum() === selectedAlbum()"
+          >
+            {{ downloadingAlbum() === selectedAlbum() ? '⏳' : '⬇' }} Télécharger
+          </button>
           @if (canDeleteAlbum()) {
             <button
               class="btn-delete-album"
@@ -464,12 +535,16 @@
           <!-- Slides -->
           @for (p of albumDetailPhotos(); track p._id; let i = $index) {
             <div class="slideshow-slide" [class.active]="i === slideshowIndex()">
-              <img
-                [src]="p.url"
-                [alt]="p.legende ?? p.album"
-                class="slideshow-img"
-                (click)="openLightbox(p)"
-              />
+              @if (isVideo(p)) {
+                <video [src]="p.url" class="slideshow-img" controls playsinline></video>
+              } @else {
+                <img
+                  [src]="p.url"
+                  [alt]="p.legende ?? p.album"
+                  class="slideshow-img"
+                  (click)="openLightbox(p)"
+                />
+              }
               <div class="slideshow-caption">
                 <p class="slideshow-legende">{{ p.legende ?? p.album }}</p>
                 <span class="slideshow-counter"
@@ -510,7 +585,11 @@
         <div class="slideshow-strip">
           @for (p of albumDetailPhotos(); track p._id; let i = $index) {
             <div class="strip-thumb" [class.active]="i === slideshowIndex()" (click)="goToSlide(i)">
-              <img [src]="p.url" [alt]="p.legende ?? ''" loading="lazy" />
+              @if (isVideo(p)) {
+                <video [src]="mediaSrc(p)" preload="metadata" muted playsinline></video>
+              } @else {
+                <img [src]="mediaSrc(p)" [alt]="p.legende ?? ''" loading="lazy" />
+              }
               @if (isEditor()) {
                 <button
                   class="galerie-delete-btn"
@@ -550,7 +629,22 @@
               [style.transform]="'rotate(' + polaroidAngle(p._id) + 'deg)'"
               (click)="openLightbox(p)"
             >
-              <img [src]="p.url" [alt]="p.legende ?? p.album" class="polaroid-img" loading="lazy" />
+              @if (isVideo(p)) {
+                <video
+                  [src]="mediaSrc(p)"
+                  class="polaroid-img"
+                  preload="metadata"
+                  muted
+                  playsinline
+                ></video>
+              } @else {
+                <img
+                  [src]="mediaSrc(p)"
+                  [alt]="p.legende ?? p.album"
+                  class="polaroid-img"
+                  loading="lazy"
+                />
+              }
               <div class="polaroid-caption">{{ p.legende ?? p.album }}</div>
               <button
                 class="polaroid-fav-btn polaroid-fav-btn--active"
@@ -578,7 +672,22 @@
               [style.transform]="'rotate(' + polaroidAngle(p._id) + 'deg)'"
               (click)="openLightbox(p)"
             >
-              <img [src]="p.url" [alt]="p.legende ?? p.album" class="polaroid-img" loading="lazy" />
+              @if (isVideo(p)) {
+                <video
+                  [src]="mediaSrc(p)"
+                  class="polaroid-img"
+                  preload="metadata"
+                  muted
+                  playsinline
+                ></video>
+              } @else {
+                <img
+                  [src]="mediaSrc(p)"
+                  [alt]="p.legende ?? p.album"
+                  class="polaroid-img"
+                  loading="lazy"
+                />
+              }
               <div class="polaroid-caption">{{ p.legende ?? p.album }}</div>
               <button
                 class="polaroid-fav-btn"
@@ -651,7 +760,22 @@
               [class.saison-photo--tall]="i % 7 === 3"
               (click)="openLightbox(p)"
             >
-              <img [src]="p.url" [alt]="p.legende ?? p.album" class="saison-img" loading="lazy" />
+              @if (isVideo(p)) {
+                <video
+                  [src]="mediaSrc(p)"
+                  class="saison-img"
+                  preload="metadata"
+                  muted
+                  playsinline
+                ></video>
+              } @else {
+                <img
+                  [src]="mediaSrc(p)"
+                  [alt]="p.legende ?? p.album"
+                  class="saison-img"
+                  loading="lazy"
+                />
+              }
               <div class="saison-overlay">
                 @if (p.legende) {
                   <span class="saison-legende">{{ p.legende }}</span>
@@ -682,7 +806,7 @@
 
 <!-- ── Modale partage sécurisé ──────────────────────────────────────────── -->
 @if (partageModal()) {
-  <div class="partage-backdrop" (click)="closePartageModal()">
+  <div class="partage-backdrop" appAppendToBody (click)="closePartageModal()">
     <div class="partage-modal" (click)="$event.stopPropagation()">
       <button class="partage-close" (click)="closePartageModal()">×</button>
       <div class="partage-icon">🔗</div>
@@ -708,12 +832,22 @@
 
 <!-- ── Rewind de l'année ─────────────────────────────────────────────── -->
 @if (rewindActive()) {
-  <div class="rewind-overlay" (keydown.escape)="closeRewind()">
+  <div class="rewind-overlay" appAppendToBody (keydown.escape)="closeRewind()">
     <!-- Fond Ken Burns -->
     @for (p of rewindPhotos(); track p._id; let i = $index) {
       @if (i === rewindIndex()) {
         <div class="rewind-bg" [class.rewind-bg--new-chapter]="rewindIsNewChapter()">
-          <img [src]="p.url" alt="" class="rewind-bg-img" />
+          @if (isVideo(p)) {
+            <video
+              [src]="mediaSrc(p)"
+              class="rewind-bg-img"
+              preload="metadata"
+              muted
+              playsinline
+            ></video>
+          } @else {
+            <img [src]="mediaSrc(p)" alt="" class="rewind-bg-img" />
+          }
         </div>
       }
     }
@@ -777,7 +911,7 @@
 
 <!-- ── Lightbox ──────────────────────────────────────────────────────── -->
 @if (lightboxPhoto()) {
-  <div class="lightbox-overlay" (click)="closeLightbox()">
+  <div class="lightbox-overlay" appAppendToBody (click)="closeLightbox()">
     @if (lightboxContext().length > 1) {
       <button class="lightbox-nav lightbox-prev" (click)="$event.stopPropagation(); prevPhoto()">
         ‹
@@ -785,11 +919,28 @@
     }
     <div class="lightbox-content" (click)="$event.stopPropagation()">
       <button class="lightbox-close" (click)="closeLightbox()">×</button>
-      <img
-        [src]="lightboxPhoto()!.url"
-        [alt]="lightboxPhoto()!.legende ?? ''"
-        class="lightbox-img"
-      />
+      <button
+        class="polaroid-fav-btn"
+        data-button-action-ignore
+        [class.polaroid-fav-btn--active]="isFavorite(lightboxPhoto()!._id)"
+        (click)="toggleFavorite(lightboxPhoto()!._id)"
+        [title]="
+          isFavorite(lightboxPhoto()!._id)
+            ? ts.t('galerie.retirerFavoris')
+            : ts.t('galerie.ajouterFavoris')
+        "
+      >
+        {{ isFavorite(lightboxPhoto()!._id) ? '❤️' : '🤍' }}
+      </button>
+      @if (isVideo(lightboxPhoto()!)) {
+        <video [src]="lightboxPhoto()!.url" class="lightbox-img" controls playsinline></video>
+      } @else {
+        <img
+          [src]="lightboxPhoto()!.url"
+          [alt]="lightboxPhoto()!.legende ?? ''"
+          class="lightbox-img"
+        />
+      }
       @if (lightboxPhoto()!.legende) {
         <p class="lightbox-legende">{{ lightboxPhoto()!.legende }}</p>
       }
@@ -803,6 +954,13 @@
             >{{ lightboxIndex() + 1 }} / {{ lightboxContext().length }}</span
           >
         }
+        <button
+          class="gal-download-btn gal-download-btn--inline"
+          (click)="$event.stopPropagation(); downloadPhoto(lightboxPhoto()!)"
+          title="Télécharger"
+        >
+          ⬇
+        </button>
       </p>
     </div>
     @if (lightboxContext().length > 1) {

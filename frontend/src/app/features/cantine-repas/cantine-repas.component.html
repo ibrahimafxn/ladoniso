@@ -1,0 +1,228 @@
+<div class="cr-page">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      @if (!isLandingPage) {
+        <button type="button" class="np-appbar__back" (click)="goBack()">
+          {{ ts.t('common.back') }}
+        </button>
+      } @else {
+        <span class="np-appbar__spacer" aria-hidden="true"></span>
+      }
+      <h1 class="np-appbar__title">{{ ts.t('cantineRepas.titre') }}</h1>
+      <span class="np-appbar__spacer" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  <div class="cr-header">
+    <div class="cr-header-main">
+      <div>
+        <h2 class="cr-title">🍽️ {{ ts.t('cantineRepas.saisieDuJour') }}</h2>
+        <p class="cr-date">{{ today() }}</p>
+      </div>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="error-message" role="alert">{{ error() }}</div>
+  }
+
+  <!-- ── Mode tabs ── -->
+  <div class="cr-mode-tabs">
+    <button
+      class="cr-mode-tab"
+      [class.cr-mode-tab--active]="activeTab() === 'saisie'"
+      (click)="activeTab.set('saisie')"
+    >
+      🍽️ {{ ts.t('cantineRepas.saisieDuJour') }}
+    </button>
+    <button
+      class="cr-mode-tab"
+      [class.cr-mode-tab--active]="activeTab() === 'historique'"
+      (click)="activeTab.set('historique'); loadHistorique()"
+    >
+      📋 {{ ts.t('cantineRepas.tabHistorique') }}
+    </button>
+  </div>
+
+  <!-- ── Onglets sections ── -->
+  <div class="cr-tabs">
+    @for (s of sections(); track s._id) {
+      <button
+        class="cr-tab"
+        [class.cr-tab--active]="selectedSectionId() === s._id"
+        (click)="selectSection(s._id)"
+      >
+        {{ s.nom }} <span class="cr-tab-niv">{{ s.niveau }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- ══ ONGLET HISTORIQUE ════════════════════════════════════════════════════ -->
+  @if (activeTab() === 'historique') {
+    <div class="cr-histo-card">
+      <div class="cr-histo-header">
+        <div class="cr-histo-controls">
+          <input
+            type="date"
+            class="cr-histo-input"
+            [value]="hDateDebut()"
+            (input)="hDateDebut.set($any($event.target).value)"
+          />
+          <span class="cr-histo-sep">→</span>
+          <input
+            type="date"
+            class="cr-histo-input"
+            [value]="hDateFin()"
+            (input)="hDateFin.set($any($event.target).value)"
+          />
+          <button
+            class="cr-histo-btn cr-histo-btn--primary"
+            dnActionButton="load"
+            (click)="loadHistorique()"
+            [disabled]="hLoading()"
+          >
+            {{ ts.t('presences.charger') }}
+          </button>
+          @if (hRecords().length > 0) {
+            <button class="cr-histo-btn" (click)="exportHistorique()">📥 CSV</button>
+          }
+        </div>
+        <span class="cr-histo-count"
+          >{{ hRecords().length }} {{ ts.t('presences.enregistrements') }}</span
+        >
+      </div>
+
+      @if (hError()) {
+        <div class="cr-histo-error">{{ hError() }}</div>
+      }
+      @if (hLoading()) {
+        <div class="cr-histo-loading">{{ ts.t('common.loading') }}</div>
+      }
+
+      @if (!hLoading() && hRecords().length > 0) {
+        <div class="cr-histo-table-wrap">
+          <table class="cr-histo-table">
+            <thead>
+              <tr>
+                <th>{{ ts.t('presences.colDate') }}</th>
+                <th>{{ ts.t('presences.eleve') }}</th>
+                <th>{{ ts.t('cantineRepas.titre') }}</th>
+                <th>{{ ts.t('cantine.notes') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of hRecords(); track r._id) {
+                <tr>
+                  <td>{{ r.date }}</td>
+                  <td>
+                    <strong>{{ r.prenom }} {{ r.nom }}</strong>
+                  </td>
+                  <td>
+                    <span class="cr-hbadge" [class]="'cr-hbadge--' + r.etat">{{
+                      etatLabel(r.etat)
+                    }}</span>
+                  </td>
+                  <td>{{ r.notes || '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else if (!hLoading() && hRecords().length === 0) {
+        <p class="cr-empty">{{ ts.t('cantineRepas.selectionnerPlage') }}</p>
+      }
+    </div>
+  }
+
+  <!-- ══ ONGLET SAISIE DU JOUR ════════════════════════════════════════════════ -->
+  @if (activeTab() === 'saisie') {
+    <!-- ── Stats rapides ── -->
+    @if (!loading() && entries().length > 0) {
+      <div class="cr-stats">
+        <div class="cr-stat cr-stat--mange">
+          <span class="cr-stat-val">{{ nbMange }}</span>
+          <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.mange') }}</span>
+        </div>
+        <div class="cr-stat cr-stat--partiel">
+          <span class="cr-stat-val">{{ nbPartiel }}</span>
+          <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.partiel') }}</span>
+        </div>
+        <div class="cr-stat cr-stat--nonmange">
+          <span class="cr-stat-val">{{ nbNonMange }}</span>
+          <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.non_mange') }}</span>
+        </div>
+        <div class="cr-stat cr-stat--attente">
+          <span class="cr-stat-val">{{ nbNonSaisis }}</span>
+          <span class="cr-stat-label">—</span>
+        </div>
+      </div>
+    }
+
+    <div class="cr-search">
+      <input
+        type="search"
+        class="cr-search-input"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+        [placeholder]="ts.t('cantineRepas.tousLesEleves')"
+        autocomplete="off"
+      />
+      @if (search()) {
+        <button class="cr-search-clear" type="button" (click)="search.set('')">×</button>
+      }
+    </div>
+
+    <!-- ── Liste ── -->
+    @if (loading()) {
+      <div class="cr-skeleton-list">
+        @for (i of [1, 2, 3, 4, 5]; track i) {
+          <div class="cr-skeleton-row"></div>
+        }
+      </div>
+    } @else if (filteredEntries().length === 0) {
+      <p class="cr-empty">{{ ts.t('cantineRepas.aucunEleve') }}</p>
+    } @else {
+      <div class="cr-list">
+        @for (e of filteredEntries(); track e.eleveId) {
+          <div class="cr-row">
+            <div class="cr-row-top">
+              <div class="cr-avatar" [class.cr-avatar--fille]="e.genre === 'Fille'">
+                {{ initiales(e) }}
+              </div>
+              <div class="cr-name">
+                <strong>{{ e.prenom }} {{ e.nom }}</strong>
+                <span class="cr-etat-badge" [class]="'cr-etat-badge--' + (e.etat ?? 'attente')">
+                  {{ etatLabel(e.etat) }}
+                </span>
+              </div>
+            </div>
+
+            <div class="cr-actions">
+              @for (etat of etats; track etat) {
+                <button
+                  class="cr-btn"
+                  [class]="'cr-btn--' + etat"
+                  [class.cr-btn--active]="e.etat === etat"
+                  dnActionButton="validate"
+                  (click)="saisir(e.eleveId, etat)"
+                  [disabled]="isSaving(e.eleveId)"
+                >
+                  {{ ts.t('cantineRepas.etats.' + etat) }}
+                </button>
+              }
+            </div>
+
+            <input
+              type="text"
+              class="cr-notes-input"
+              [value]="noteFor(e.eleveId)"
+              (input)="setNote(e.eleveId, $any($event.target).value)"
+              [placeholder]="ts.t('cantineRepas.notesPlaceholder')"
+            />
+          </div>
+        }
+      </div>
+    }
+  }
+  <!-- fin @if saisie -->
+</div>

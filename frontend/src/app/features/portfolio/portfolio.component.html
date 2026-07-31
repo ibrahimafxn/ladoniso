@@ -222,7 +222,11 @@
 
             @if (!isParent()) {
               @if (canValidate()) {
-                <button class="btn-sm" dnActionButton="validate" (click)="validateItem(item, 'valide')">
+                <button
+                  class="btn-sm"
+                  dnActionButton="validate"
+                  (click)="validateItem(item, 'valide')"
+                >
                   Valider
                 </button>
                 <button
@@ -233,7 +237,11 @@
                   Rejeter
                 </button>
               }
-              <button class="btn-sm btn-danger" dnActionButton="delete" (click)="deleteItem(item._id)">
+              <button
+                class="btn-sm btn-danger"
+                dnActionButton="delete"
+                (click)="deleteItem(item._id)"
+              >
                 {{ ts.t('portfolio.supprimer') }}
               </button>
             }

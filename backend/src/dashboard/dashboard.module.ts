@@ -15,10 +15,12 @@ import {
 } from '../inscriptions/reinscription.schema';
 import { School, SchoolSchema } from '../schools/school.schema';
 import { CryptoModule } from '../crypto/crypto.module';
+import { CalendrierScolaireModule } from '../calendrier-scolaire/calendrier-scolaire.module';
 
 @Module({
   imports: [
     CryptoModule,
+    CalendrierScolaireModule,
     MongooseModule.forFeature([
       { name: Eleve.name, schema: EleveSchema },
       { name: Presence.name, schema: PresenceSchema },

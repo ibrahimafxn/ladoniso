@@ -2,6 +2,7 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
+import * as QRCode from 'qrcode';
 import {
   PresencesApiService,
   PresenceStats,
@@ -178,7 +179,9 @@ export class PresencesComponent implements OnInit {
       ];
       if (absent > 0) badges.push({ label: `${absent} abs.`, tone: 'danger' });
       if (justifie > 0) badges.push({ label: `${justifie} just.`, tone: 'warning' });
-      if (cantine > 0) badges.push({ label: `${cantine} cantine`, tone: 'success' });
+      if (cantine > 0 && this.canSeeCantine()) {
+        badges.push({ label: `${cantine} cantine`, tone: 'success' });
+      }
       if (pai > 0) badges.push({ label: `${pai} PAI`, tone: 'warning' });
 
       return {
@@ -227,16 +230,43 @@ export class PresencesComponent implements OnInit {
   qrEleve = signal<Eleve | null>(null);
   qrToken = signal<string | null>(null);
   qrExpiresAt = signal<string | null>(null);
+  /**
+   * Data URL (PNG base64) du QR de présence, généré localement. Le token
+   * encode `ecoleId`/`eleveId` en clair (signé HMAC, pas chiffré) : l'envoyer
+   * à un service tiers de rendu QR exposerait ces identifiants à un serveur
+   * externe non maîtrisé.
+   */
+  qrDataUrl = signal<string | null>(null);
   qrScanToken = signal('');
   qrLoading = signal(false);
   qrError = signal<string | null>(null);
   sessionSwipePreview = signal(0);
 
   private touchQuickTapEnabled = false;
+  /** Jeton anti-réponse-obsolète pour loadPresencesDuJour() (voir plus bas). */
+  private presencesRequestId = 0;
+  /**
+   * Élèves modifiés (statut ou note) depuis le début du rechargement en
+   * cours. Sans ce suivi, une saisie faite pendant la fenêtre réseau de
+   * loadPresencesDuJour() (changement de date/session) serait écrasée sans
+   * prévenir dès que la réponse serveur arrive.
+   */
+  private touchedEleveIds = new Set<string>();
   private cardPointerStart: { eleveId: string; x: number; y: number } | null = null;
   private sessionPointerStart: { x: number; y: number } | null = null;
 
-  readonly statutOptions = ['present', 'absent', 'justifie', 'cantine'] as const;
+  /**
+   * L'ENSEIGNANT ne doit pas voir/saisir le statut "cantine" (réservé à
+   * ATSEM/DIRECTEUR/ADMIN qui gèrent la restauration scolaire). Restriction
+   * côté interface uniquement — voir docs/product/06-conception/PERMISSIONS_ENSEIGNANT.md.
+   */
+  readonly canSeeCantine = computed(() => !this.auth.hasRole('ENSEIGNANT'));
+
+  readonly statutOptions = computed<
+    readonly ('present' | 'absent' | 'justifie' | 'cantine')[]
+  >(() =>
+    this.canSeeCantine() ? ['present', 'absent', 'justifie', 'cantine'] : ['present', 'absent', 'justifie'],
+  );
 
   ngOnInit(): void {
     this.loadEleves();
@@ -250,27 +280,108 @@ export class PresencesComponent implements OnInit {
     forkJoin({
       eleves: this.elevesApi.getEleves(this.ecoleId),
       sections: this.sectionsApi.getByEcole(this.ecoleId),
-    })
-      .pipe(finalize(() => this.loading.set(false)))
+    }).subscribe({
+      next: ({ eleves, sections }) => {
+        this.sections.set(sections);
+        const actifs = eleves.filter((e) => e.actif);
+        this.eleves.set(actifs);
+        // loadPresencesDuJour() reste responsable de repasser loading à false :
+        // le faire ici relancerait `loading` à false pendant que cet appel est
+        // encore en cours (fenêtre d'affichage instable, cartes sans statut).
+        this.loadPresencesDuJour();
+      },
+      error: () => {
+        this.error.set(this.ts.t('presences.erreurEleves'));
+        this.loading.set(false);
+      },
+    });
+  }
+
+  /**
+   * (Re)charge les statuts déjà enregistrés pour la date/session en cours.
+   * Sans cet appel, la saisie repartait toujours de 'present' pour tout le
+   * monde : changer la date ne rechargeait rien, et « Enregistrer » écrasait
+   * silencieusement tout statut déjà en base (absent/justifié/cantine, saisi
+   * par n'importe quel rôle) pour chaque élève non retouché manuellement.
+   *
+   * `presencesRequestId` protège contre les réponses obsolètes/désordonnées :
+   * un changement rapide de date/session déclenche un nouvel appel sans
+   * attendre le précédent (même garde que `loadHistory()` un peu plus bas,
+   * mais par jeton plutôt que par comparaison de date, pour couvrir aussi le
+   * cas d'un même date/session redemandé deux fois de suite).
+   */
+  loadPresencesDuJour(): void {
+    const actifs = this.eleves();
+    const requestId = ++this.presencesRequestId;
+    this.touchedEleveIds.clear();
+    this.loading.set(true);
+
+    this.presencesApi
+      .getByDate(this.ecoleId, this.selectedDate(), this.selectedSession())
+      .pipe(
+        finalize(() => {
+          if (requestId === this.presencesRequestId) this.loading.set(false);
+        }),
+      )
       .subscribe({
-        next: ({ eleves, sections }) => {
-          this.sections.set(sections);
-          const actifs = eleves.filter((e) => e.actif);
-          this.eleves.set(actifs);
-          const initial: Record<string, string> = {};
-          actifs.forEach((e) => (initial[e._id] = 'present'));
-          this.presences.set(initial);
+        next: (records) => {
+          if (requestId !== this.presencesRequestId) return; // réponse obsolète
+          this.error.set(null);
+          const byEleve = new Map(records.map((r) => [r.eleveId, r]));
+          this.applyLoadedPresences(actifs, (e) => {
+            const rec = byEleve.get(e._id);
+            return { statut: rec?.statut ?? 'present', note: rec?.note };
+          });
         },
-        error: () => this.error.set(this.ts.t('presences.erreurEleves')),
+        error: () => {
+          if (requestId !== this.presencesRequestId) return; // réponse obsolète
+          this.error.set(this.ts.t('presences.erreurChargementStatuts'));
+          this.applyLoadedPresences(actifs, () => ({ statut: 'present', note: undefined }));
+        },
       });
   }
 
+  /**
+   * Applique un statut/note « chargés du serveur » pour chaque élève, sauf
+   * pour ceux modifiés par l'utilisateur depuis le début de ce rechargement
+   * (`touchedEleveIds`) : leur saisie en cours est préservée telle quelle.
+   */
+  private applyLoadedPresences(
+    actifs: Eleve[],
+    loaded: (eleve: Eleve) => { statut: string; note?: string },
+  ): void {
+    const currentPresences = this.presences();
+    const currentNotes = this.notes();
+    const initial: Record<string, string> = {};
+    const initialNotes: Record<string, string | undefined> = {};
+
+    actifs.forEach((e) => {
+      if (this.touchedEleveIds.has(e._id)) {
+        initial[e._id] = currentPresences[e._id] ?? 'present';
+        initialNotes[e._id] = currentNotes[e._id];
+        return;
+      }
+      const { statut, note } = loaded(e);
+      initial[e._id] = statut;
+      initialNotes[e._id] = note;
+    });
+
+    this.presences.set(initial);
+    this.notes.set(initialNotes);
+  }
+
+  onDateChange(value: string): void {
+    this.selectedDate.set(value);
+    this.loadPresencesDuJour();
+  }
+
   setStatut(eleveId: string, statut: string): void {
+    this.touchedEleveIds.add(eleveId);
     this.presences.update((p) => ({ ...p, [eleveId]: statut }));
   }
 
   nextStatut(statut: string, direction = 1): 'present' | 'absent' | 'justifie' | 'cantine' {
-    const order = this.statutOptions;
+    const order = this.statutOptions();
     const current = Math.max(0, order.indexOf(statut as (typeof order)[number]));
     return order[(current + direction + order.length) % order.length];
   }
@@ -279,6 +390,7 @@ export class PresencesComponent implements OnInit {
     if (session === this.selectedSession()) return;
     this.selectedSession.set(session);
     void this.nativeUi.impact('medium');
+    this.loadPresencesDuJour();
   }
 
   nextSession(session: SessionPresence, direction = 1): SessionPresence {
@@ -289,7 +401,7 @@ export class PresencesComponent implements OnInit {
 
   handleCardTap(eleveId: string, event: MouseEvent): void {
     if (!this.touchQuickTapEnabled || this.isInteractiveTarget(event.target)) return;
-    const current = this.presences()[eleveId] ?? 'present';
+    const current = this.displayStatutClass(this.presences()[eleveId] ?? 'present');
     this.setStatut(eleveId, this.nextStatut(current));
     void this.nativeUi.impact('light');
   }
@@ -307,7 +419,7 @@ export class PresencesComponent implements OnInit {
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    const current = this.presences()[eleveId] ?? 'present';
+    const current = this.displayStatutClass(this.presences()[eleveId] ?? 'present');
     this.setStatut(eleveId, this.nextStatut(current, dx < 0 ? 1 : -1));
     void this.nativeUi.impact('light');
   }
@@ -352,6 +464,7 @@ export class PresencesComponent implements OnInit {
 
   setAllStatut(statut: string, eleveIds?: string[]): void {
     const ids = eleveIds ?? this.eleves().map((e) => e._id);
+    ids.forEach((id) => this.touchedEleveIds.add(id));
     this.presences.update((p) => {
       const updated = { ...p };
       ids.forEach((id) => (updated[id] = statut));
@@ -360,6 +473,7 @@ export class PresencesComponent implements OnInit {
   }
 
   setNote(eleveId: string, note: string): void {
+    this.touchedEleveIds.add(eleveId);
     this.notes.update((n) => ({ ...n, [eleveId]: note }));
   }
 
@@ -439,6 +553,24 @@ export class PresencesComponent implements OnInit {
       cantine: this.ts.t('presences.cantine'),
     };
     return map[statut] ?? statut;
+  }
+
+  /**
+   * Statut à afficher dans l'Historique/export : un enseignant ne doit pas
+   * voir qu'un élève a été marqué "cantine" (saisi par ATSEM/DIRECTEUR/ADMIN).
+   * On retombe sur "présent" — le fait réel (l'élève était à l'école) reste
+   * juste, sans révéler l'information restreinte.
+   */
+  private displayStatut(statut: string): string {
+    return statut === 'cantine' && !this.canSeeCantine() ? 'present' : statut;
+  }
+
+  displayStatutLabel(statut: string): string {
+    return this.statutLabel(this.displayStatut(statut));
+  }
+
+  displayStatutClass(statut: string): string {
+    return this.displayStatut(statut);
   }
 
   eleveNom(eleveId: string): string {
@@ -546,7 +678,7 @@ export class PresencesComponent implements OnInit {
         r.session === 'matin' ? this.ts.t('presences.matin') : this.ts.t('presences.apresMidi'),
       [c.prenom]: r.prenom,
       [c.nom]: r.nom,
-      [c.statut]: this.statutLabel(r.statut),
+      [c.statut]: this.displayStatutLabel(r.statut),
       [c.note]: r.note ?? '',
       [c.saisiPar]: r.saisiPar,
     }));
@@ -555,6 +687,7 @@ export class PresencesComponent implements OnInit {
 
   exportStats(): void {
     const c = this.csvHeaders();
+    const seeCantine = this.canSeeCantine();
     const rows = this.statsRowsEnriched.flatMap((g) =>
       g.rows.map((r) => ({
         [c.classe]: g.sectionNom,
@@ -563,7 +696,7 @@ export class PresencesComponent implements OnInit {
         [c.presents]: r.present,
         [c.absents]: r.absent,
         [c.justifies]: r.justifie,
-        [c.cantine]: r.cantine,
+        ...(seeCantine ? { [c.cantine]: r.cantine } : {}),
         [c.total]: r.total,
         [c.pctPresence]: r.pctPresent,
         [c.pctAbsence]: r.pctAbsent,
@@ -578,6 +711,7 @@ export class PresencesComponent implements OnInit {
     this.qrEleve.set(eleve);
     this.qrToken.set(null);
     this.qrExpiresAt.set(null);
+    this.qrDataUrl.set(null);
     this.presencesApi
       .generateQr(eleve._id, this.ecoleId)
       .pipe(finalize(() => this.qrLoading.set(false)))
@@ -585,6 +719,9 @@ export class PresencesComponent implements OnInit {
         next: (res) => {
           this.qrToken.set(res.token);
           this.qrExpiresAt.set(res.expiresAt);
+          QRCode.toDataURL(res.token, { width: 260, margin: 1 })
+            .then((dataUrl) => this.qrDataUrl.set(dataUrl))
+            .catch(() => this.qrDataUrl.set(null));
         },
         error: () => this.qrError.set(this.ts.t('presences.qrErreurGenerer')),
       });
@@ -594,11 +731,8 @@ export class PresencesComponent implements OnInit {
     this.qrEleve.set(null);
     this.qrToken.set(null);
     this.qrExpiresAt.set(null);
+    this.qrDataUrl.set(null);
     this.qrError.set(null);
-  }
-
-  qrImageUrl(token: string): string {
-    return `https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=${encodeURIComponent(token)}`;
   }
 
   setQrScanToken(value: string): void {
@@ -628,6 +762,7 @@ export class PresencesComponent implements OnInit {
       .pipe(finalize(() => this.qrLoading.set(false)))
       .subscribe({
         next: (res) => {
+          this.touchedEleveIds.add(res.eleve._id);
           this.presences.update((p) => ({ ...p, [res.eleve._id]: res.presence.statut }));
           this.success.set(`Présence QR enregistrée pour ${res.eleve.prenom} ${res.eleve.nom}.`);
           this.qrScanToken.set('');

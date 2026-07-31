@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Conditions Générales de Vente — Donisô</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --ci-orange:#FF8200; --ci-green:#009A44; --ci-white:#ffffff;
+    --ink:#1a1a1a; --muted:#5a5a5a; --paper:#fdfdfb; --line:#e4e0d8;
+    --tint-orange:#fff3e6; --tint-green:#e6f5ec;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#f2f1ec;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;line-height:1.65}
+  .sheet{max-width:860px;margin:0 auto;background:var(--paper);
+    box-shadow:0 0 0 1px var(--line),0 18px 40px -20px rgba(0,0,0,.35)}
+  .flag-bar{display:flex;height:9px}
+  .flag-bar span{flex:1}
+  .flag-bar .o{background:var(--ci-orange)}
+  .flag-bar .w{background:#ffffff}
+  .flag-bar .g{background:var(--ci-green)}
+  .masthead{display:flex;justify-content:space-between;align-items:flex-end;
+    padding:34px 44px 22px;border-bottom:3px solid var(--ci-orange)}
+  .brand{font-family:Georgia,'Times New Roman',serif;font-weight:700;
+    font-size:30px;letter-spacing:.3px;color:var(--ink)}
+  .brand .dot{color:var(--ci-orange)}
+  .brand small{display:block;font-family:-apple-system,sans-serif;
+    font-size:10.5px;letter-spacing:2.2px;color:var(--ci-green);
+    font-weight:700;text-transform:uppercase;margin-top:4px}
+  .meta{text-align:right;font-size:12px;color:var(--muted);line-height:1.7}
+  .meta b{color:var(--ink)}
+  .status-pill{display:inline-block;margin-top:6px;padding:3px 11px;border-radius:20px;
+    background:var(--tint-orange);color:#b35c00;font-weight:700;font-size:10.5px;
+    letter-spacing:.8px;text-transform:uppercase;border:1px solid #ffd39a}
+  .titleblock{padding:30px 44px 8px}
+  h1.doctitle{font-family:Georgia,'Times New Roman',serif;font-size:32px;
+    margin:0 0 8px;color:var(--ink)}
+  .subtitle{color:var(--muted);font-size:14.5px;max-width:680px}
+  .content{padding:6px 44px 10px}
+  h2{font-family:Georgia,'Times New Roman',serif;font-size:19px;margin:30px 0 10px;
+    color:var(--ink);display:block}
+  h2 .num{background:var(--ci-green);color:#fff;font-size:12.5px;font-weight:700;
+    width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;
+    justify-content:center;font-family:-apple-system,sans-serif;margin-right:12px;vertical-align:middle}
+  h3{font-size:14.5px;color:var(--ink);margin:16px 0 6px}
+  p{margin:9px 0}
+  ul{padding-left:22px;margin:9px 0}
+  li{margin:4px 0}
+  table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:13.3px}
+  th{background:var(--ci-green);color:#fff;text-align:left;padding:8px 11px;font-weight:600}
+  td{padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+  .note{background:var(--tint-green);border-left:4px solid var(--ci-green);
+    padding:11px 15px;border-radius:0 6px 6px 0;margin:14px 0;font-size:13.5px}
+  .warn{background:var(--tint-orange);border-left:4px solid var(--ci-orange);
+    padding:11px 15px;border-radius:0 6px 6px 0;margin:14px 0;font-size:13.5px}
+  .toc{background:#fbfaf6;border:1px solid var(--line);border-radius:8px;padding:16px 22px;margin:20px 0 8px}
+  .toc h4{margin:0 0 8px;font-size:12.5px;letter-spacing:1px;text-transform:uppercase;color:var(--ci-green)}
+  .toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;font-size:13px;color:var(--muted)}
+  .footer{margin-top:36px;padding:26px 44px 34px;border-top:3px solid var(--ci-green);
+    display:flex;justify-content:space-between;align-items:center;
+    background:#fafaf7;font-size:11.5px;color:var(--muted)}
+  .footer .flag-mini{display:flex;width:34px;height:12px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #ddd}
+  .footer .flag-mini span{flex:1}
+  .badge-draft{position:fixed;top:120px;right:-52px;background:var(--ci-orange);color:#fff;
+    padding:6px 60px;transform:rotate(45deg);font-size:11px;font-weight:700;
+    letter-spacing:1.5px;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:5}
+  @media print{
+    body{background:#fff}
+    html,body{font-size:12.2px;line-height:1.38}
+    .sheet{box-shadow:none;max-width:none}
+    .badge-draft{display:none}
+    .masthead{padding-top:28px;padding-bottom:18px}
+    .titleblock{padding-top:24px}
+    .content{padding-top:4px}
+    h2{font-size:16px;margin:18px 0 5px;break-after:avoid;break-inside:avoid;page-break-after:avoid;page-break-inside:avoid}
+    h2 .num{width:24px;height:24px;font-size:11.5px}
+    h2 + p,h2 + table{break-before:avoid;page-break-before:avoid}
+    h3{font-size:13.5px;margin:12px 0 4px}
+    p{margin:5px 0}
+    ul{margin:5px 0}
+    li{margin:2px 0}
+    table{font-size:11.4px;margin:7px 0 9px;break-inside:avoid}
+    th,td{padding:5px 8px}
+    .toc{padding:11px 16px;margin:12px 0 4px}
+    .toc-grid{font-size:11.4px}
+    .warn,.note{padding:8px 12px;margin:9px 0;font-size:11.8px}
+    .footer{margin-top:20px;padding-top:18px;padding-bottom:22px}
+  }
+  @media (max-width:640px){ .masthead{flex-direction:column;align-items:flex-start;gap:10px}
+    .meta{text-align:left} .toc-grid{grid-template-columns:1fr}
+    .titleblock,.content,.masthead{padding-left:22px;padding-right:22px} }
+</style>
+</head>
+<body>
+<div class="badge-draft">DRAFT</div>
+<div class="sheet">
+  <div class="flag-bar"><span class="o"></span><span class="w"></span><span class="g"></span></div>
+
+  <div class="masthead">
+    <div class="brand">Donis<span class="dot">ô</span>
+      <small>Espace numérique de travail scolaire</small>
+    </div>
+    <div class="meta">
+      <div><b>Éditeur :</b> Coulibaly Ibrahima</div>
+      <div><b>DPO :</b> Coulibaly Ibrahima</div>
+      <div><b>Version :</b> 1.1</div>
+      <div><b>Réf. :</b> CGV-001</div>
+      <div class="status-pill">Document soumis à validation juridique</div>
+    </div>
+  </div>
+
+  <div class="titleblock">
+    <h1 class="doctitle">Conditions Générales de Vente</h1>
+    <p class="subtitle">Régissent les prestations payantes optionnelles proposées autour du service Donisô. Le socle de suivi scolaire reste gratuit pour les parents, élèves, enseignants et directions d'établissement.</p>
+  </div>
+
+  <div class="content">
+    <div class="warn">
+      <b>Portée commerciale limitée.</b> Donisô ne facture pas l'accès au service de base aux utilisateurs finaux. Les présentes CGV s'appliquent uniquement aux prestations payantes commandées par des établissements, institutions, collectivités, partenaires ou clients professionnels : déploiement, paramétrage, formation, support renforcé, migration, hébergement dédié, intégration, développement spécifique ou option premium.
+    </div>
+
+    <div class="toc">
+      <h4>Sommaire</h4>
+      <div class="toc-grid">
+        <div>1. Objet</div><div>11. Prestations et livrables</div>
+        <div>2. Parties contractantes</div><div>12. Données personnelles</div>
+        <div>3. Documents contractuels</div><div>13. Sécurité et hébergement</div>
+        <div>4. Commande</div><div>14. Propriété intellectuelle</div>
+        <div>5. Prix et taxes</div><div>15. Confidentialité</div>
+        <div>6. Paiement</div><div>16. Responsabilité</div>
+        <div>7. Retard de paiement</div><div>17. Force majeure</div>
+        <div>8. Gratuité du socle</div><div>18. Résiliation</div>
+        <div>9. Exécution et recette</div><div>19. Réversibilité</div>
+        <div>10. Obligations des parties</div><div>20. Litiges</div>
+      </div>
+    </div>
+
+    <h2><span class="num">1</span> Objet</h2>
+    <p>Les présentes Conditions Générales de Vente (« CGV ») définissent les conditions de commande, d'exécution, de paiement, de responsabilité et de résiliation applicables aux prestations payantes liées à Donisô.</p>
+    <p>Elles complètent les Conditions Générales d'Utilisation, la Politique de confidentialité, les documents de conformité ARTCI, le contrat de sous-traitance éventuel et tout devis ou contrat spécifique signé avec le client.</p>
+
+    <h2><span class="num">2</span> Parties contractantes</h2>
+    <table>
+      <tr><th>Partie</th><th>Définition</th><th>Rôle</th></tr>
+      <tr><td>Vendeur / prestataire</td><td>Coulibaly Ibrahima, exploitant du service Donisô et DPO déclaré dans les pièces de conformité.</td><td>Fourniture des prestations payantes convenues.</td></tr>
+      <tr><td>Client</td><td>Établissement scolaire, institution, collectivité, partenaire ou personne morale commandant une prestation.</td><td>Commande, validation, paiement et fourniture des prérequis.</td></tr>
+      <tr><td>Utilisateurs finaux</td><td>Parents, élèves, enseignants, directions, agents habilités.</td><td>Bénéficiaires du service, sans facturation du socle de base.</td></tr>
+    </table>
+
+    <h2><span class="num">3</span> Documents contractuels</h2>
+    <p>En cas de contradiction entre documents, l'ordre de priorité est le suivant : contrat spécifique signé, devis accepté, bon de commande, contrat de sous-traitance, présentes CGV, CGU, documentation commerciale ou technique.</p>
+    <p>Toute condition générale d'achat ou clause du client non acceptée expressément par écrit est inopposable à Donisô.</p>
+
+    <h2><span class="num">4</span> Commande</h2>
+    <p>Toute prestation payante doit faire l'objet d'un devis, bon de commande ou contrat écrit. Ce document précise le périmètre, les livrables, le calendrier, le prix, les modalités de paiement, les prérequis techniques, les responsabilités de chaque partie et les conditions de recette.</p>
+    <p>La commande devient ferme après acceptation écrite du devis ou signature du contrat. Toute demande hors périmètre fait l'objet d'un devis complémentaire.</p>
+
+    <h2><span class="num">5</span> Prix et taxes</h2>
+    <p>Les prix sont indiqués en francs CFA ou dans la devise prévue au devis, hors taxes ou toutes taxes comprises selon la mention portée au document commercial. Les frais éventuels de déplacement, d'hébergement, de télécommunication ou d'achat de services tiers sont indiqués séparément lorsqu'ils sont refacturables.</p>
+    <p>Aucune prestation non prévue au devis initial ne peut être facturée sans accord préalable du client.</p>
+
+    <h2><span class="num">6</span> Modalités de paiement</h2>
+    <p>Sauf stipulation contraire, les factures sont payables à 30 jours calendaires à compter de leur émission, par virement, chèque, mobile money professionnel ou tout autre moyen accepté dans le devis. Les frais bancaires, frais d'opérateur ou commissions de paiement restent à la charge du client.</p>
+    <p>Pour les prestations longues, un échéancier peut prévoir un acompte au démarrage, un paiement intermédiaire et un solde à la recette.</p>
+
+    <h2><span class="num">7</span> Retard de paiement</h2>
+    <p>En cas de retard, Donisô peut suspendre les prestations payantes après mise en demeure restée sans effet pendant 10 jours. Cette suspension ne doit pas, autant que techniquement possible, empêcher les utilisateurs finaux d'accéder au socle gratuit déjà mis à disposition.</p>
+    <p>Les sommes dues restent exigibles, y compris en cas de suspension pour non-paiement.</p>
+
+    <h2><span class="num">8</span> Gratuité du socle</h2>
+    <p>Les parents, élèves, enseignants et directions ne paient pas l'accès au socle de suivi scolaire. Une prestation payante ne peut pas avoir pour effet de restreindre l'accès aux fonctionnalités essentielles déjà fournies gratuitement.</p>
+    <p>Les frais SMS ou coûts de communication engagés pour notifier les utilisateurs sont supportés par l'établissement ou le client institutionnel lorsque cette modalité a été activée, jamais directement par les parents.</p>
+
+    <h2><span class="num">9</span> Exécution et recette</h2>
+    <p>Les délais d'exécution commencent lorsque le client a transmis les accès, données, validations et prérequis nécessaires. Tout retard du client reporte d'autant les délais convenus.</p>
+    <p>Les livrables sont réputés acceptés si aucune réserve motivée n'est notifiée par écrit dans les 10 jours ouvrés suivant leur mise à disposition. Les réserves doivent être précises, vérifiables et liées au périmètre commandé.</p>
+
+    <h2><span class="num">10</span> Obligations des parties</h2>
+    <table>
+      <tr><th>Partie</th><th>Obligations principales</th></tr>
+      <tr><td>Client</td><td>Fournir des informations exactes, désigner un référent, valider les livrables, respecter la confidentialité, contrôler les habilitations, ne pas introduire de données personnelles réelles dans un environnement non autorisé.</td></tr>
+      <tr><td>Donisô</td><td>Exécuter les prestations avec diligence professionnelle, préserver la confidentialité, appliquer les mesures de sécurité documentées, alerter le client en cas d'incident pertinent ou de blocage majeur.</td></tr>
+    </table>
+
+    <h2><span class="num">11</span> Prestations et livrables</h2>
+    <table>
+      <tr><th>Prestation</th><th>Contenu indicatif</th><th>Livrable ou preuve</th></tr>
+      <tr><td>Déploiement</td><td>Paramétrage école, comptes, rôles, modules, année scolaire, tests d'accès.</td><td>Compte rendu de mise en service.</td></tr>
+      <tr><td>Formation</td><td>Sessions direction, enseignants, support administratif ou institutionnel.</td><td>Support, feuille de présence ou PV.</td></tr>
+      <tr><td>Migration</td><td>Import élèves, familles, classes, données autorisées et contrôles d'anomalies.</td><td>Rapport d'import.</td></tr>
+      <tr><td>Support renforcé</td><td>Assistance priorisée selon plage horaire, canal et délai convenus.</td><td>Tickets ou compte rendu de résolution.</td></tr>
+      <tr><td>Développement spécifique</td><td>Fonctionnalité hors standard validée par cahier des charges.</td><td>Recette client ou validation écrite.</td></tr>
+    </table>
+
+    <h2><span class="num">12</span> Données personnelles</h2>
+    <p>Les traitements de données personnelles sont encadrés par la Politique de confidentialité, le registre des traitements, les AIPD pertinentes, les procédures de violation de données et, lorsqu'applicable, le contrat de sous-traitance.</p>
+    <p>Le client reste responsable de la licéité des données qu'il transmet, de l'information des personnes concernées, de la vérification des consentements nécessaires et de la bonne attribution des habilitations.</p>
+
+    <h2><span class="num">13</span> Sécurité et hébergement</h2>
+    <p>Les mesures de sécurité comprennent, selon le périmètre activé : authentification, contrôle des rôles, journalisation, cloisonnement multi-tenant, chiffrement des données sensibles, sauvegardes, procédure de notification des violations et revues de conformité.</p>
+    <p>Les conditions d'hébergement, de sauvegarde, de localisation des données et de réversibilité sont précisées dans le contrat, la note d'hébergement ou les annexes de conformité applicables au projet.</p>
+
+    <h2><span class="num">14</span> Propriété intellectuelle</h2>
+    <p>Donisô, ses interfaces, codes, documents, modèles, bases de paramétrage, marques, méthodes, supports et contenus techniques restent la propriété de leur titulaire. Le client reçoit uniquement un droit d'usage non exclusif, non cessible, limité à ses besoins internes et à la durée convenue.</p>
+    <p>Les contenus, données et documents fournis par le client restent sa propriété, sous réserve des droits nécessaires à l'exécution du service.</p>
+
+    <h2><span class="num">15</span> Confidentialité</h2>
+    <p>Chaque partie s'engage à protéger les informations confidentielles reçues dans le cadre des prestations. Cette obligation couvre notamment les données personnelles, configurations techniques, accès, devis, documents internes, procédures, informations financières et éléments non publics du projet.</p>
+    <p>L'obligation de confidentialité demeure pendant 5 ans après la fin de la relation contractuelle, sauf obligation légale plus longue.</p>
+
+    <h2><span class="num">16</span> Responsabilité</h2>
+    <p>La responsabilité de Donisô est limitée aux dommages directs prouvés, dans la limite du montant payé par le client pour la prestation concernée sur les 12 derniers mois. Sont exclus les pertes indirectes, pertes d'exploitation, pertes de chance, atteintes à l'image non directement imputables, pertes de données causées par le client ou par un tiers, et indisponibilités relevant d'un fournisseur externe non maîtrisé.</p>
+
+    <h2><span class="num">17</span> Force majeure</h2>
+    <p>Aucune partie n'est responsable d'un manquement dû à un événement imprévisible, irrésistible ou extérieur : panne opérateur majeure, coupure réseau nationale, décision administrative, crise sanitaire, catastrophe naturelle, conflit, attaque informatique d'ampleur ou incident d'infrastructure hors contrôle raisonnable.</p>
+
+    <h2><span class="num">18</span> Résiliation</h2>
+    <p>Chaque partie peut résilier une prestation en cas de manquement grave non corrigé 30 jours après notification écrite. Les sommes dues pour les prestations déjà exécutées restent exigibles.</p>
+    <p>En cas de résiliation, Donisô peut accompagner la clôture technique, l'export des données autorisées et la désactivation des accès selon les conditions prévues au contrat.</p>
+
+    <h2><span class="num">19</span> Réversibilité</h2>
+    <p>À la fin d'une prestation, Donisô peut fournir au client, sur demande légitime, les données exportables dans un format usuel, sous réserve du respect des règles de protection des données, de confidentialité, d'habilitation et de conservation légale.</p>
+
+    <h2><span class="num">20</span> Droit applicable et litiges</h2>
+    <p>Les présentes CGV sont régies par le droit ivoirien. Les parties recherchent d'abord une solution amiable. À défaut, le litige relève des juridictions compétentes d'Abidjan, sous réserve des compétences particulières d'une autorité administrative ou de contrôle.</p>
+
+    <div class="note">
+      Documents associés : Conditions Générales d'Utilisation, Politique de confidentialité, fiche de consentement, contrat de sous-traitance, procédure de notification des violations et justificatif d'audit interne.
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>Donisô — CGV v1.1 · Document soumis à validation avant publication officielle</div>
+    <div class="flag-mini"><span style="background:#FF8200"></span><span style="background:#fff"></span><span style="background:#009A44"></span></div>
+  </div>
+</div>
+</body>
+</html>

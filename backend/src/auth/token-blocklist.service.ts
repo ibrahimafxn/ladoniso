@@ -57,7 +57,15 @@ export class TokenBlocklistService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit(): Promise<void> {
     if (this.redis) return;
+    const redisEnabled =
+      this.config.get<string>('REDIS_ENABLED')?.trim().toLowerCase() === 'true';
     const url = this.config.get<string>('REDIS_URL');
+    if (!redisEnabled) {
+      this.logger.warn(
+        'Redis désactivé par configuration (REDIS_ENABLED=true absent) — blocklist en fallback mémoire.',
+      );
+      return;
+    }
     if (!url) {
       this.logger.warn(
         'REDIS_URL absent — blocklist en fallback mémoire (les révocations ne survivent pas au redémarrage).',

@@ -99,9 +99,7 @@ export class RechercheComponent implements OnInit {
       sections: this.sectionsApi
         .getByEcole(this.ecoleId)
         .pipe(catchError(() => of([] as Section[]))),
-      parents: this.familleApi
-        .listAllParents()
-        .pipe(catchError(() => of([] as ParentCompte[]))),
+      parents: this.familleApi.listAllParents().pipe(catchError(() => of([] as ParentCompte[]))),
     }).subscribe({
       next: ({ eleves, sections, parents }) => {
         this.eleves.set(eleves);

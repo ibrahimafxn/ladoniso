@@ -70,15 +70,22 @@ export class RappelsService {
       if (!eleve?.parentIds?.length) continue;
       const eleveNom = `${eleve.prenom} ${eleve.nom}`;
       for (const parentId of eleve.parentIds) {
-        await this.smsService
+        // `envoyes` doit refléter des envois réellement mis en file, pas de
+        // simples tentatives : `triggerPaiementRetard` renvoie `false` sans
+        // lever d'exception quand le rappel est silencieusement ignoré (type
+        // désactivé pour l'école, parent sans téléphone, désabonnement) —
+        // compter ces cas ferait croire à une relance qui n'a jamais eu lieu.
+        // L'envoi réel du SMS est ensuite asynchrone (file Bull + retries) ;
+        // ce chiffre mesure la mise en file, pas la livraison confirmée.
+        const envoye = await this.smsService
           .triggerPaiementRetard(
             ecoleId,
             parentId.toString(),
             eleveNom,
             restant,
           )
-          .catch(() => {});
-        envoyes++;
+          .catch(() => false);
+        if (envoye) envoyes++;
       }
     }
 

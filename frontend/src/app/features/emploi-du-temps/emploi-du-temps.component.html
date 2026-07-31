@@ -10,523 +10,537 @@
   </header>
 
   <div class="edt-content">
-  <div class="page-header premium-page-header" data-page-icon="🗓️">
-    <h1>{{ ts.t('emploiDuTemps.title') }}</h1>
-    @if (isEditor() && selectedSection()) {
-      <button class="btn-primary" dnActionButton="new" (click)="openForm()">
-        {{ ts.t('emploiDuTemps.creneauLabel') }}
-      </button>
-    }
-  </div>
-
-  @if (error()) {
-    <div class="error-message">{{ error() }}</div>
-  }
-
-  <!-- Sélecteur de section -->
-  <div class="filter-tabs" style="margin-bottom: 1rem">
-    @for (s of sections(); track s._id) {
-      <button
-        class="tab-btn"
-        [class.active]="selectedSection()?._id === s._id"
-        (click)="selectSection(s)"
-      >
-        <span class="niveau-badge niveau-{{ s.niveau | lowercase }}">{{ s.niveau }}</span>
-        {{ s.nom }}
-      </button>
-    }
-  </div>
-
-  <!-- Bandeau : classe + enseignant principal -->
-  @if (selectedSection(); as section) {
-    <div class="edt-header-band">
-      <div class="edt-header-item">
-        <span class="edt-header-icon">📚</span>
-        <div>
-          <span class="edt-header-label">{{ ts.t('emploiDuTemps.classe') }}</span>
-          <span class="edt-header-value">
-            {{ section.nom }}
-            <span class="edt-header-niveau"
-              >{{ section.niveau }}
-              @if (section.serie) {
-                · {{ section.serie }}
-              }
-              · {{ cycleLabel(section) }}</span
-            >
-          </span>
-        </div>
-      </div>
-      <div class="edt-header-item">
-        <span class="edt-header-icon">👤</span>
-        <div>
-          <span class="edt-header-label">{{ ts.t('emploiDuTemps.profPrincipal') }}</span>
-          <span class="edt-header-value">{{ enseignantNom(section.enseignantId) }}</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="edt-summary-panel">
-      <div
-        class="edt-summary-banner"
-        [class.edt-summary-banner--good]="compliance().allDomainsCompliant"
-        [class.edt-summary-banner--warn]="!compliance().allDomainsCompliant"
-      >
-        <div>
-          <strong>{{ ts.t('emploiDuTemps.conformiteTitle') }}</strong>
-          <p>{{ ts.t('emploiDuTemps.conformiteSubtitle') }}</p>
-        </div>
-        <span class="edt-summary-status">
-          {{
-            compliance().allDomainsCompliant
-              ? ts.t('emploiDuTemps.conforme')
-              : ts.t('emploiDuTemps.nonConforme')
-          }}
-        </span>
-      </div>
-
-      <div class="edt-summary-grid">
-        @for (key of ['langues', 'mathsSciences', 'autres']; track key) {
-          @let cat = $any(compliance().categories)[key];
-          <div class="edt-summary-card" [class.edt-summary-card--ok]="cat.compliant">
-            <div class="edt-summary-card-label">{{ cat.label }}</div>
-            <div class="edt-summary-card-detail">
-              <span>{{ cat.ratio * 100 | number: '1.0-0' }}%</span>
-              <span
-                >{{ ts.t('emploiDuTemps.objectif') }}
-                {{ cat.target * 100 | number: '1.0-0' }}%</span
-              >
-            </div>
-            <div class="edt-progress-bar">
-              <div
-                class="edt-progress-fill"
-                [style.width.%]="cat.ratio * 100 > 100 ? 100 : cat.ratio * 100"
-              ></div>
-            </div>
-          </div>
-        }
-      </div>
-
-      <div class="edt-summary-meta">
-        <div class="edt-summary-meta-item">
-          <span>{{ ts.t('emploiDuTemps.dictée') }}</span>
-          <strong>{{
-            compliance().dicteeRequired
-              ? ts.t('emploiDuTemps.requise')
-              : ts.t('emploiDuTemps.nonRequise')
-          }}</strong>
-          <span>{{
-            compliance().dicteePresent
-              ? ts.t('emploiDuTemps.presenceOk')
-              : ts.t('emploiDuTemps.presenceMissing')
-          }}</span>
-        </div>
-        <div class="edt-summary-meta-item">
-          <span>{{ ts.t('emploiDuTemps.animationLecture') }}</span>
-          <strong>{{
-            compliance().lecturePresent
-              ? ts.t('emploiDuTemps.presenceOk')
-              : ts.t('emploiDuTemps.presenceMissing')
-          }}</strong>
-        </div>
-      </div>
-      @if (compliance().warnings.length) {
-        <div class="edt-summary-warnings">
-          @for (warning of compliance().warnings; track warning) {
-            <div class="edt-warning">• {{ warning }}</div>
-          }
-        </div>
-      }
-    </div>
-  }
-
-  <!-- Navigation jour (mobile) -->
-  @if (selectedSection()) {
-    <div class="edt-day-nav">
-      <button
-        class="edt-day-btn"
-        (click)="prevDay()"
-        [title]="ts.t('emploiDuTemps.semainePrecedente')"
-      >
-        ‹
-      </button>
-      <div class="edt-day-current">
-        <span class="edt-day-label">{{ ts.t('emploiDuTemps.' + mobileCurrentDay().key) }}</span>
-        <span class="edt-day-date"
-          >{{ mobileCurrentDay().dayNum }} {{ mobileCurrentDay().monthShort }}</span
-        >
-        @if (mobileCurrentDay().isToday) {
-          <span class="edt-week-badge edt-day-badge">{{ ts.t('emploiDuTemps.aujourdhui') }}</span>
-        } @else {
-          <button class="edt-week-today edt-day-today" (click)="goTodayMobile()">
-            {{ ts.t('emploiDuTemps.aujourdhui') }}
-          </button>
-        }
-      </div>
-      <button
-        class="edt-day-btn"
-        (click)="nextDay()"
-        [title]="ts.t('emploiDuTemps.semaineSuivante')"
-      >
-        ›
-      </button>
-    </div>
-
-    <!-- Navigation par semaine (desktop) -->
-    <div class="edt-week-nav">
-      <button
-        class="edt-week-btn"
-        (click)="prevWeek()"
-        [title]="ts.t('emploiDuTemps.semainePrecedente')"
-      >
-        ‹
-      </button>
-      <div class="edt-week-current">
-        <span class="edt-week-label">{{ ts.t('emploiDuTemps.semaineDu') }} {{ weekLabel() }}</span>
-        @if (isCurrentWeek()) {
-          <span class="edt-week-badge">{{ ts.t('emploiDuTemps.semaineEnCours') }}</span>
-        } @else {
-          <button class="edt-week-today" (click)="goToday()">
-            {{ ts.t('emploiDuTemps.aujourdhui') }}
-          </button>
-        }
-      </div>
-      <button
-        class="edt-week-btn"
-        (click)="nextWeek()"
-        [title]="ts.t('emploiDuTemps.semaineSuivante')"
-      >
-        ›
-      </button>
-    </div>
-  }
-
-  @if (loading()) {
-    <p class="loading">{{ ts.t('common.loading') }}</p>
-  }
-
-  <!-- Formulaire ajout/édition -->
-  @if (showForm()) {
-    <div class="form-card edt-form">
-      <h3>
-        {{
-          editingId() ? ts.t('emploiDuTemps.modifierCreneau') : ts.t('emploiDuTemps.nouveauCreneau')
-        }}
-      </h3>
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ ts.t('emploiDuTemps.jour') }}</label>
-          <select [value]="formJour()" (change)="formJour.set(+$any($event.target).value)">
-            @for (jk of JOURS_KEYS; track jk; let i = $index) {
-              <option [value]="i">{{ ts.t('emploiDuTemps.' + jk) }}</option>
-            }
-          </select>
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('emploiDuTemps.heureDebut') }}</label>
-          <input
-            type="time"
-            [value]="formDebut()"
-            (change)="formDebut.set($any($event.target).value)"
-          />
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('emploiDuTemps.heureFin') }}</label>
-          <input
-            type="time"
-            [value]="formFin()"
-            (change)="formFin.set($any($event.target).value)"
-          />
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ ts.t('emploiDuTemps.matiere') }}</label>
-          <select [value]="formMatiere()" (change)="onMatiereChange($any($event.target).value)">
-            @for (m of MATIERES; track m) {
-              <option [value]="m">{{ m }}</option>
-            }
-          </select>
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('emploiDuTemps.enseignantOpt') }}</label>
-          <select
-            [value]="formEnseignantId()"
-            (change)="formEnseignantId.set($any($event.target).value)"
-          >
-            <option value="">{{ ts.t('emploiDuTemps.aucunEnseignant') }}</option>
-            @for (e of enseignants(); track e._id) {
-              <option [value]="e._id">{{ enseignantNom(e._id) }}</option>
-            }
-          </select>
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('emploiDuTemps.salleOpt') }}</label>
-          <input
-            type="text"
-            [value]="formSalle()"
-            (input)="formSalle.set($any($event.target).value)"
-            placeholder="Ex: Salle 12"
-          />
-        </div>
-        <div class="form-group">
-          <label>{{ ts.t('emploiDuTemps.couleur') }}</label>
-          <input
-            type="color"
-            [value]="formCouleur()"
-            (input)="formCouleur.set($any($event.target).value)"
-            style="height: 2.2rem; padding: 2px"
-          />
-        </div>
-        <div class="form-group" style="flex: 2">
-          <label>{{ ts.t('emploiDuTemps.descriptionOpt') }}</label>
-          <input
-            type="text"
-            [value]="formDesc()"
-            (input)="formDesc.set($any($event.target).value)"
-            placeholder="Ex: Lecture en binôme…"
-          />
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group" style="flex: 1">
-          <label>{{ ts.t('emploiDuTemps.portee') }}</label>
-          <select
-            [value]="formExceptionnel() ? 'exception' : 'recurrent'"
-            (change)="formExceptionnel.set($any($event.target).value === 'exception')"
-          >
-            <option value="recurrent">{{ ts.t('emploiDuTemps.porteeRecurrent') }}</option>
-            <option value="exception">
-              {{ ts.t('emploiDuTemps.porteeException') }} — {{ weekLabel() }}
-            </option>
-          </select>
-        </div>
-      </div>
-      <div class="form-actions">
-        <button
-          class="btn-primary"
-          [dnActionButton]="editingId() ? 'save' : 'new'"
-          (click)="saveCreneau()"
-          [disabled]="saving()"
-        >
-          {{
-            saving()
-              ? ts.t('emploiDuTemps.enregistrement')
-              : editingId()
-                ? ts.t('emploiDuTemps.mettreAJour')
-                : ts.t('emploiDuTemps.ajouter')
-          }}
-        </button>
-        <button class="btn-secondary" dnActionButton="cancel" (click)="showForm.set(false)">
-          {{ ts.t('common.cancel') }}
-        </button>
-      </div>
-    </div>
-  }
-
-  <!-- ── Vue mobile : un jour à la fois ───────────────────────────────────── -->
-  @if (!loading() && selectedSection()) {
-    <div class="edt-day-view">
-      @let dayCreneaux = creneauxOfDay(mobileDayIndex());
-
-      @if (dayCreneaux.length === 0) {
-        <div class="edt-day-empty">
-          <span class="edt-day-empty-icon">📅</span>
-          <p>{{ ts.t('emploiDuTemps.aucunCreneau') }}</p>
-        </div>
-      } @else {
-        <ul class="edt-day-list">
-          @for (c of dayCreneaux; track c._id) {
-            <li
-              class="edt-day-card"
-              [class.edt-day-card--annule]="isAnnule(c)"
-              [class.edt-day-card--exception]="isExceptionnel(c)"
-              [style.border-left-color]="c.couleur"
-              [style.background]="c.couleur + '0d'"
-            >
-              <div class="edt-day-card-time">
-                <span class="edt-day-card-hdebut">{{ c.heureDebut }}</span>
-                <span class="edt-day-card-sep">↓</span>
-                <span class="edt-day-card-hfin">{{ c.heureFin }}</span>
-              </div>
-              <div class="edt-day-card-body">
-                @if (isExceptionnel(c) || isAnnule(c)) {
-                  <div class="edt-day-card-badges">
-                    @if (isExceptionnel(c)) {
-                      <span class="edt-block-badge edt-block-badge--exception">{{
-                        ts.t('emploiDuTemps.exceptionnel')
-                      }}</span>
-                    }
-                    @if (isAnnule(c)) {
-                      <span class="edt-block-badge edt-block-badge--annule">{{
-                        ts.t('emploiDuTemps.annule')
-                      }}</span>
-                    }
-                  </div>
-                }
-                <h3 class="edt-day-card-matiere" [style.color]="c.couleur">{{ c.matiere }}</h3>
-                @if (c.salle) {
-                  <p class="edt-day-card-info">📍 {{ c.salle }}</p>
-                }
-                @if (c.enseignantId) {
-                  <p class="edt-day-card-info">👤 {{ enseignantNom(c.enseignantId) }}</p>
-                }
-                @if (c.description) {
-                  <p class="edt-day-card-desc">{{ c.description }}</p>
-                }
-                @if (isEditor()) {
-                  <div class="edt-day-card-actions">
-                    <button class="btn-sm" dnActionButton="edit" (click)="startEdit(c)">
-                      ✏️ {{ ts.t('common.edit') }}
-                    </button>
-                    @if (!isExceptionnel(c)) {
-                      <button class="btn-sm" dnActionButton="cancel" (click)="toggleAnnulation(c)">
-                        {{
-                          isAnnule(c)
-                            ? '↺ ' + ts.t('emploiDuTemps.retablir')
-                            : '🚫 ' + ts.t('emploiDuTemps.annulerSemaine')
-                        }}
-                      </button>
-                    }
-                    <button class="btn-sm btn-danger" dnActionButton="delete" (click)="deleteCreneau(c)">
-                      × {{ ts.t('common.delete') }}
-                    </button>
-                  </div>
-                }
-              </div>
-            </li>
-          }
-        </ul>
-      }
-
-      @if (isEditor()) {
-        <button class="edt-day-add" dnActionButton="new" (click)="openForm(mobileDayIndex())">
+    <div class="page-header premium-page-header" data-page-icon="🗓️">
+      <h1>{{ ts.t('emploiDuTemps.title') }}</h1>
+      @if (isEditor() && selectedSection()) {
+        <button class="btn-primary" dnActionButton="new" (click)="openForm()">
           {{ ts.t('emploiDuTemps.creneauLabel') }}
         </button>
       }
     </div>
-  }
 
-  <!-- Grille hebdomadaire (desktop) -->
-  @if (!loading() && selectedSection()) {
-    <div class="edt-week-view">
-      <div class="edt-grid-wrapper">
-        <table class="edt-grid">
-          <thead>
-            <tr>
-              <th class="edt-th-time"></th>
-              @for (day of weekDays(); track day.key; let i = $index) {
-                <th class="edt-th-day" [class.edt-th-today]="day.isToday">
-                  <span class="edt-th-dayname">{{ ts.t('emploiDuTemps.' + day.key) }}</span>
-                  <span class="edt-th-daydate">{{ day.dayNum }} {{ day.monthShort }}</span>
-                  @if (isEditor()) {
-                    <button
-                      class="btn-sm edt-add-btn"
-                      dnActionButton="new"
-                      (click)="openForm(i)"
-                      [title]="ts.t('common.add')"
-                    >
-                      +
-                    </button>
-                  }
-                </th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (slot of SLOTS; track slot; let last = $last) {
-              @if (!last) {
-                <tr class="edt-row" [class.edt-row-hour]="slot.endsWith(':00')">
-                  <td class="edt-time">{{ slot }}</td>
-                  @for (jour of [0, 1, 2, 3, 4]; track jour) {
-                    <td class="edt-cell">
-                      @for (c of grille()[jour][slot] ?? []; track c._id) {
-                        @if (c.heureDebut === slot || slot === SLOTS[0]) {
-                          <div
-                            class="edt-block"
-                            [class.edt-block--annule]="isAnnule(c)"
-                            [class.edt-block--exception]="isExceptionnel(c)"
-                            [style.background]="c.couleur + '22'"
-                            [style.border-left]="'3px solid ' + c.couleur"
-                            [style.height.px]="blockHeightPx(c)"
-                            [style.top.px]="blockOffsetPx(c) + 2"
-                            [title]="
-                              c.matiere +
-                              (c.salle ? ' — ' + c.salle : '') +
-                              (c.description ? ' — ' + c.description : '')
-                            "
-                          >
-                            @if (isExceptionnel(c)) {
-                              <span class="edt-block-badge edt-block-badge--exception">{{
-                                ts.t('emploiDuTemps.exceptionnel')
-                              }}</span>
-                            }
-                            @if (isAnnule(c)) {
-                              <span class="edt-block-badge edt-block-badge--annule">{{
-                                ts.t('emploiDuTemps.annule')
-                              }}</span>
-                            }
-                            <span class="edt-block-matiere" [style.color]="c.couleur">{{
-                              c.matiere
-                            }}</span>
-                            <span class="edt-block-hours">{{ c.heureDebut }}–{{ c.heureFin }}</span>
-                            @if (c.salle) {
-                              <span class="edt-block-salle">📍 {{ c.salle }}</span>
-                            }
-                            @if (c.enseignantId) {
-                              <span class="edt-block-prof"
-                                >👤 {{ enseignantNom(c.enseignantId) }}</span
-                              >
-                            }
-                            @if (isEditor()) {
-                              <div class="edt-block-actions">
-                                <button
-                                  class="btn-sm"
-                                  dnActionButton="edit"
-                                  (click)="startEdit(c)"
-                                  [title]="ts.t('common.edit')"
-                                >
-                                  ✏️
-                                </button>
-                                @if (!isExceptionnel(c)) {
-                                  <button
-                                    class="btn-sm"
-                                    dnActionButton="cancel"
-                                    (click)="toggleAnnulation(c)"
-                                    [title]="
-                                      isAnnule(c)
-                                        ? ts.t('emploiDuTemps.retablir')
-                                        : ts.t('emploiDuTemps.annulerSemaine')
-                                    "
-                                  >
-                                    {{ isAnnule(c) ? '↺' : '🚫' }}
-                                  </button>
-                                }
-                                <button
-                                  class="btn-sm btn-danger"
-                                  dnActionButton="delete"
-                                  (click)="deleteCreneau(c)"
-                                  [title]="ts.t('common.delete')"
-                                >
-                                  ×
-                                </button>
-                              </div>
-                            }
-                          </div>
-                        }
-                      }
-                    </td>
-                  }
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
+    @if (error()) {
+      <div class="error-message">{{ error() }}</div>
+    }
 
-      @if (creneaux().length === 0) {
-        <p class="empty" style="margin-top: 1rem">{{ ts.t('emploiDuTemps.aucunCreneau') }}</p>
+    <!-- Sélecteur de section -->
+    <div class="filter-tabs" style="margin-bottom: 1rem">
+      @for (s of sections(); track s._id) {
+        <button
+          class="tab-btn"
+          [class.active]="selectedSection()?._id === s._id"
+          (click)="selectSection(s)"
+        >
+          <span class="niveau-badge niveau-{{ s.niveau | lowercase }}">{{ s.niveau }}</span>
+          {{ s.nom }}
+        </button>
       }
     </div>
-  }
-</div>
+
+    <!-- Bandeau : classe + enseignant principal -->
+    @if (selectedSection(); as section) {
+      <div class="edt-header-band">
+        <div class="edt-header-item">
+          <span class="edt-header-icon">📚</span>
+          <div>
+            <span class="edt-header-label">{{ ts.t('emploiDuTemps.classe') }}</span>
+            <span class="edt-header-value">
+              {{ section.nom }}
+              <span class="edt-header-niveau"
+                >{{ section.niveau }}
+                @if (section.serie) {
+                  · {{ section.serie }}
+                }
+                · {{ cycleLabel(section) }}</span
+              >
+            </span>
+          </div>
+        </div>
+        <div class="edt-header-item">
+          <span class="edt-header-icon">👤</span>
+          <div>
+            <span class="edt-header-label">{{ ts.t('emploiDuTemps.profPrincipal') }}</span>
+            <span class="edt-header-value">{{ enseignantNom(section.enseignantId) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="edt-summary-panel">
+        <div
+          class="edt-summary-banner"
+          [class.edt-summary-banner--good]="compliance().allDomainsCompliant"
+          [class.edt-summary-banner--warn]="!compliance().allDomainsCompliant"
+        >
+          <div>
+            <strong>{{ ts.t('emploiDuTemps.conformiteTitle') }}</strong>
+            <p>{{ ts.t('emploiDuTemps.conformiteSubtitle') }}</p>
+          </div>
+          <span class="edt-summary-status">
+            {{
+              compliance().allDomainsCompliant
+                ? ts.t('emploiDuTemps.conforme')
+                : ts.t('emploiDuTemps.nonConforme')
+            }}
+          </span>
+        </div>
+
+        <div class="edt-summary-grid">
+          @for (key of ['langues', 'mathsSciences', 'autres']; track key) {
+            @let cat = $any(compliance().categories)[key];
+            <div class="edt-summary-card" [class.edt-summary-card--ok]="cat.compliant">
+              <div class="edt-summary-card-label">{{ cat.label }}</div>
+              <div class="edt-summary-card-detail">
+                <span>{{ cat.ratio * 100 | number: '1.0-0' }}%</span>
+                <span
+                  >{{ ts.t('emploiDuTemps.objectif') }}
+                  {{ cat.target * 100 | number: '1.0-0' }}%</span
+                >
+              </div>
+              <div class="edt-progress-bar">
+                <div
+                  class="edt-progress-fill"
+                  [style.width.%]="cat.ratio * 100 > 100 ? 100 : cat.ratio * 100"
+                ></div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="edt-summary-meta">
+          <div class="edt-summary-meta-item">
+            <span>{{ ts.t('emploiDuTemps.dictée') }}</span>
+            <strong>{{
+              compliance().dicteeRequired
+                ? ts.t('emploiDuTemps.requise')
+                : ts.t('emploiDuTemps.nonRequise')
+            }}</strong>
+            <span>{{
+              compliance().dicteePresent
+                ? ts.t('emploiDuTemps.presenceOk')
+                : ts.t('emploiDuTemps.presenceMissing')
+            }}</span>
+          </div>
+          <div class="edt-summary-meta-item">
+            <span>{{ ts.t('emploiDuTemps.animationLecture') }}</span>
+            <strong>{{
+              compliance().lecturePresent
+                ? ts.t('emploiDuTemps.presenceOk')
+                : ts.t('emploiDuTemps.presenceMissing')
+            }}</strong>
+          </div>
+        </div>
+        @if (compliance().warnings.length) {
+          <div class="edt-summary-warnings">
+            @for (warning of compliance().warnings; track warning) {
+              <div class="edt-warning">• {{ warning }}</div>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Navigation jour (mobile) -->
+    @if (selectedSection()) {
+      <div class="edt-day-nav">
+        <button
+          class="edt-day-btn"
+          (click)="prevDay()"
+          [title]="ts.t('emploiDuTemps.semainePrecedente')"
+        >
+          ‹
+        </button>
+        <div class="edt-day-current">
+          <span class="edt-day-label">{{ ts.t('emploiDuTemps.' + mobileCurrentDay().key) }}</span>
+          <span class="edt-day-date"
+            >{{ mobileCurrentDay().dayNum }} {{ mobileCurrentDay().monthShort }}</span
+          >
+          @if (mobileCurrentDay().isToday) {
+            <span class="edt-week-badge edt-day-badge">{{ ts.t('emploiDuTemps.aujourdhui') }}</span>
+          } @else {
+            <button class="edt-week-today edt-day-today" (click)="goTodayMobile()">
+              {{ ts.t('emploiDuTemps.aujourdhui') }}
+            </button>
+          }
+        </div>
+        <button
+          class="edt-day-btn"
+          (click)="nextDay()"
+          [title]="ts.t('emploiDuTemps.semaineSuivante')"
+        >
+          ›
+        </button>
+      </div>
+
+      <!-- Navigation par semaine (desktop) -->
+      <div class="edt-week-nav">
+        <button
+          class="edt-week-btn"
+          (click)="prevWeek()"
+          [title]="ts.t('emploiDuTemps.semainePrecedente')"
+        >
+          ‹
+        </button>
+        <div class="edt-week-current">
+          <span class="edt-week-label"
+            >{{ ts.t('emploiDuTemps.semaineDu') }} {{ weekLabel() }}</span
+          >
+          @if (isCurrentWeek()) {
+            <span class="edt-week-badge">{{ ts.t('emploiDuTemps.semaineEnCours') }}</span>
+          } @else {
+            <button class="edt-week-today" (click)="goToday()">
+              {{ ts.t('emploiDuTemps.aujourdhui') }}
+            </button>
+          }
+        </div>
+        <button
+          class="edt-week-btn"
+          (click)="nextWeek()"
+          [title]="ts.t('emploiDuTemps.semaineSuivante')"
+        >
+          ›
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      <p class="loading">{{ ts.t('common.loading') }}</p>
+    }
+
+    <!-- Formulaire ajout/édition -->
+    @if (showForm()) {
+      <div class="form-card edt-form">
+        <h3>
+          {{
+            editingId()
+              ? ts.t('emploiDuTemps.modifierCreneau')
+              : ts.t('emploiDuTemps.nouveauCreneau')
+          }}
+        </h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>{{ ts.t('emploiDuTemps.jour') }}</label>
+            <select [value]="formJour()" (change)="formJour.set(+$any($event.target).value)">
+              @for (jk of JOURS_KEYS; track jk; let i = $index) {
+                <option [value]="i">{{ ts.t('emploiDuTemps.' + jk) }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('emploiDuTemps.heureDebut') }}</label>
+            <input
+              type="time"
+              [value]="formDebut()"
+              (change)="formDebut.set($any($event.target).value)"
+            />
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('emploiDuTemps.heureFin') }}</label>
+            <input
+              type="time"
+              [value]="formFin()"
+              (change)="formFin.set($any($event.target).value)"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>{{ ts.t('emploiDuTemps.matiere') }}</label>
+            <select [value]="formMatiere()" (change)="onMatiereChange($any($event.target).value)">
+              @for (m of MATIERES; track m) {
+                <option [value]="m">{{ m }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('emploiDuTemps.enseignantOpt') }}</label>
+            <select
+              [value]="formEnseignantId()"
+              (change)="formEnseignantId.set($any($event.target).value)"
+            >
+              <option value="">{{ ts.t('emploiDuTemps.aucunEnseignant') }}</option>
+              @for (e of enseignants(); track e._id) {
+                <option [value]="e._id">{{ enseignantNom(e._id) }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('emploiDuTemps.salleOpt') }}</label>
+            <input
+              type="text"
+              [value]="formSalle()"
+              (input)="formSalle.set($any($event.target).value)"
+              placeholder="Ex: Salle 12"
+            />
+          </div>
+          <div class="form-group">
+            <label>{{ ts.t('emploiDuTemps.couleur') }}</label>
+            <input
+              type="color"
+              [value]="formCouleur()"
+              (input)="formCouleur.set($any($event.target).value)"
+              style="height: 2.2rem; padding: 2px"
+            />
+          </div>
+          <div class="form-group" style="flex: 2">
+            <label>{{ ts.t('emploiDuTemps.descriptionOpt') }}</label>
+            <input
+              type="text"
+              [value]="formDesc()"
+              (input)="formDesc.set($any($event.target).value)"
+              placeholder="Ex: Lecture en binôme…"
+            />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group" style="flex: 1">
+            <label>{{ ts.t('emploiDuTemps.portee') }}</label>
+            <select
+              [value]="formExceptionnel() ? 'exception' : 'recurrent'"
+              (change)="formExceptionnel.set($any($event.target).value === 'exception')"
+            >
+              <option value="recurrent">{{ ts.t('emploiDuTemps.porteeRecurrent') }}</option>
+              <option value="exception">
+                {{ ts.t('emploiDuTemps.porteeException') }} — {{ weekLabel() }}
+              </option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button
+            class="btn-primary"
+            [dnActionButton]="editingId() ? 'save' : 'new'"
+            (click)="saveCreneau()"
+            [disabled]="saving()"
+          >
+            {{
+              saving()
+                ? ts.t('emploiDuTemps.enregistrement')
+                : editingId()
+                  ? ts.t('emploiDuTemps.mettreAJour')
+                  : ts.t('emploiDuTemps.ajouter')
+            }}
+          </button>
+          <button class="btn-secondary" dnActionButton="cancel" (click)="showForm.set(false)">
+            {{ ts.t('common.cancel') }}
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- ── Vue mobile : un jour à la fois ───────────────────────────────────── -->
+    @if (!loading() && selectedSection()) {
+      <div class="edt-day-view">
+        @let dayCreneaux = creneauxOfDay(mobileDayIndex());
+
+        @if (dayCreneaux.length === 0) {
+          <div class="edt-day-empty">
+            <span class="edt-day-empty-icon">📅</span>
+            <p>{{ ts.t('emploiDuTemps.aucunCreneau') }}</p>
+          </div>
+        } @else {
+          <ul class="edt-day-list">
+            @for (c of dayCreneaux; track c._id) {
+              <li
+                class="edt-day-card"
+                [class.edt-day-card--annule]="isAnnule(c)"
+                [class.edt-day-card--exception]="isExceptionnel(c)"
+                [style.border-left-color]="c.couleur"
+                [style.background]="c.couleur + '0d'"
+              >
+                <div class="edt-day-card-time">
+                  <span class="edt-day-card-hdebut">{{ c.heureDebut }}</span>
+                  <span class="edt-day-card-sep">↓</span>
+                  <span class="edt-day-card-hfin">{{ c.heureFin }}</span>
+                </div>
+                <div class="edt-day-card-body">
+                  @if (isExceptionnel(c) || isAnnule(c)) {
+                    <div class="edt-day-card-badges">
+                      @if (isExceptionnel(c)) {
+                        <span class="edt-block-badge edt-block-badge--exception">{{
+                          ts.t('emploiDuTemps.exceptionnel')
+                        }}</span>
+                      }
+                      @if (isAnnule(c)) {
+                        <span class="edt-block-badge edt-block-badge--annule">{{
+                          ts.t('emploiDuTemps.annule')
+                        }}</span>
+                      }
+                    </div>
+                  }
+                  <h3 class="edt-day-card-matiere" [style.color]="c.couleur">{{ c.matiere }}</h3>
+                  @if (c.salle) {
+                    <p class="edt-day-card-info">📍 {{ c.salle }}</p>
+                  }
+                  @if (c.enseignantId) {
+                    <p class="edt-day-card-info">👤 {{ enseignantNom(c.enseignantId) }}</p>
+                  }
+                  @if (c.description) {
+                    <p class="edt-day-card-desc">{{ c.description }}</p>
+                  }
+                  @if (isEditor()) {
+                    <div class="edt-day-card-actions">
+                      <button class="btn-sm" dnActionButton="edit" (click)="startEdit(c)">
+                        ✏️ {{ ts.t('common.edit') }}
+                      </button>
+                      @if (!isExceptionnel(c)) {
+                        <button
+                          class="btn-sm"
+                          dnActionButton="cancel"
+                          (click)="toggleAnnulation(c)"
+                        >
+                          {{
+                            isAnnule(c)
+                              ? '↺ ' + ts.t('emploiDuTemps.retablir')
+                              : '🚫 ' + ts.t('emploiDuTemps.annulerSemaine')
+                          }}
+                        </button>
+                      }
+                      <button
+                        class="btn-sm btn-danger"
+                        dnActionButton="delete"
+                        (click)="deleteCreneau(c)"
+                      >
+                        × {{ ts.t('common.delete') }}
+                      </button>
+                    </div>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (isEditor()) {
+          <button class="edt-day-add" dnActionButton="new" (click)="openForm(mobileDayIndex())">
+            {{ ts.t('emploiDuTemps.creneauLabel') }}
+          </button>
+        }
+      </div>
+    }
+
+    <!-- Grille hebdomadaire (desktop) -->
+    @if (!loading() && selectedSection()) {
+      <div class="edt-week-view">
+        <div class="edt-grid-wrapper">
+          <table class="edt-grid">
+            <thead>
+              <tr>
+                <th class="edt-th-time"></th>
+                @for (day of weekDays(); track day.key; let i = $index) {
+                  <th class="edt-th-day" [class.edt-th-today]="day.isToday">
+                    <span class="edt-th-dayname">{{ ts.t('emploiDuTemps.' + day.key) }}</span>
+                    <span class="edt-th-daydate">{{ day.dayNum }} {{ day.monthShort }}</span>
+                    @if (isEditor()) {
+                      <button
+                        class="btn-sm edt-add-btn"
+                        dnActionButton="new"
+                        (click)="openForm(i)"
+                        [title]="ts.t('common.add')"
+                      >
+                        +
+                      </button>
+                    }
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (slot of SLOTS; track slot; let last = $last) {
+                @if (!last) {
+                  <tr class="edt-row" [class.edt-row-hour]="slot.endsWith(':00')">
+                    <td class="edt-time">{{ slot }}</td>
+                    @for (jour of [0, 1, 2, 3, 4]; track jour) {
+                      <td class="edt-cell">
+                        @for (c of grille()[jour][slot] ?? []; track c._id) {
+                          @if (c.heureDebut === slot || slot === SLOTS[0]) {
+                            <div
+                              class="edt-block"
+                              [class.edt-block--annule]="isAnnule(c)"
+                              [class.edt-block--exception]="isExceptionnel(c)"
+                              [style.background]="c.couleur + '22'"
+                              [style.border-left]="'3px solid ' + c.couleur"
+                              [style.height.px]="blockHeightPx(c)"
+                              [style.top.px]="blockOffsetPx(c) + 2"
+                              [title]="
+                                c.matiere +
+                                (c.salle ? ' — ' + c.salle : '') +
+                                (c.description ? ' — ' + c.description : '')
+                              "
+                            >
+                              @if (isExceptionnel(c)) {
+                                <span class="edt-block-badge edt-block-badge--exception">{{
+                                  ts.t('emploiDuTemps.exceptionnel')
+                                }}</span>
+                              }
+                              @if (isAnnule(c)) {
+                                <span class="edt-block-badge edt-block-badge--annule">{{
+                                  ts.t('emploiDuTemps.annule')
+                                }}</span>
+                              }
+                              <span class="edt-block-matiere" [style.color]="c.couleur">{{
+                                c.matiere
+                              }}</span>
+                              <span class="edt-block-hours"
+                                >{{ c.heureDebut }}–{{ c.heureFin }}</span
+                              >
+                              @if (c.salle) {
+                                <span class="edt-block-salle">📍 {{ c.salle }}</span>
+                              }
+                              @if (c.enseignantId) {
+                                <span class="edt-block-prof"
+                                  >👤 {{ enseignantNom(c.enseignantId) }}</span
+                                >
+                              }
+                              @if (isEditor()) {
+                                <div class="edt-block-actions">
+                                  <button
+                                    class="btn-sm"
+                                    dnActionButton="edit"
+                                    (click)="startEdit(c)"
+                                    [title]="ts.t('common.edit')"
+                                  >
+                                    ✏️
+                                  </button>
+                                  @if (!isExceptionnel(c)) {
+                                    <button
+                                      class="btn-sm"
+                                      dnActionButton="cancel"
+                                      (click)="toggleAnnulation(c)"
+                                      [title]="
+                                        isAnnule(c)
+                                          ? ts.t('emploiDuTemps.retablir')
+                                          : ts.t('emploiDuTemps.annulerSemaine')
+                                      "
+                                    >
+                                      {{ isAnnule(c) ? '↺' : '🚫' }}
+                                    </button>
+                                  }
+                                  <button
+                                    class="btn-sm btn-danger"
+                                    dnActionButton="delete"
+                                    (click)="deleteCreneau(c)"
+                                    [title]="ts.t('common.delete')"
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              }
+                            </div>
+                          }
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (creneaux().length === 0) {
+          <p class="empty" style="margin-top: 1rem">{{ ts.t('emploiDuTemps.aucunCreneau') }}</p>
+        }
+      </div>
+    }
+  </div>
 </div>

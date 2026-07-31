@@ -6,6 +6,7 @@ export interface RequestUser {
   roles: string[];
   mfaVerified?: boolean;
   ecoleId?: string;
+  ecoleSlug?: string | null;
   scopeIepp?: string | null;
   scopeRegion?: string | null;
   institutionalProfileCode?: string | null;

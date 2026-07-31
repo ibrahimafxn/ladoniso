@@ -56,28 +56,35 @@ export class SmsService {
     elevePrenom: string,
     eleveNom: string,
     date: string,
-  ) {
+  ): Promise<boolean> {
     const msg = `Doniso: Absence enregistrée pour ${elevePrenom} ${eleveNom} le ${date}. Contactez l'école pour plus d'infos.`;
-    await this.enqueueIfEnabled(ecoleId, parentId, 'ABSENCE', msg);
+    return this.enqueueIfEnabled(ecoleId, parentId, 'ABSENCE', msg);
   }
 
   async triggerMessage(
     ecoleId: string,
     destinataireId: string,
     expediteurNom: string,
-  ) {
+  ): Promise<boolean> {
     const msg = `Doniso: Nouveau message de ${expediteurNom}. Connectez-vous pour le lire.`;
-    await this.enqueueIfEnabled(ecoleId, destinataireId, 'MESSAGE', msg);
+    return this.enqueueIfEnabled(ecoleId, destinataireId, 'MESSAGE', msg);
   }
 
+  /**
+   * Renvoie `true` seulement si un job a réellement été empilé dans la file
+   * d'envoi. `enqueueIfEnabled` peut se terminer sans rien empiler (type de
+   * rappel désactivé pour l'école, parent sans téléphone, parent
+   * désabonné) — un appelant qui compte des « rappels envoyés » sur la seule
+   * résolution de la promesse compterait aussi ces cas silencieux.
+   */
   async triggerPaiementRetard(
     ecoleId: string,
     parentId: string,
     eleveNom: string,
     montant: number,
-  ) {
+  ): Promise<boolean> {
     const msg = `Doniso: Rappel frais scolaires — ${eleveNom}. Solde restant : ${montant.toLocaleString('fr-FR')} FCFA. Merci de régulariser auprès de l'école.`;
-    await this.enqueueIfEnabled(ecoleId, parentId, 'PAIEMENT_RETARD', msg);
+    return this.enqueueIfEnabled(ecoleId, parentId, 'PAIEMENT_RETARD', msg);
   }
 
   async triggerBulletin(
@@ -85,9 +92,9 @@ export class SmsService {
     parentId: string,
     elevePrenom: string,
     periode: string,
-  ) {
+  ): Promise<boolean> {
     const msg = `Doniso: Le bulletin de ${elevePrenom} (${periode}) est disponible. Connectez-vous pour le consulter.`;
-    await this.enqueueIfEnabled(ecoleId, parentId, 'BULLETIN', msg);
+    return this.enqueueIfEnabled(ecoleId, parentId, 'BULLETIN', msg);
   }
 
   async triggerCompteCreé(
@@ -205,12 +212,18 @@ export class SmsService {
     );
   }
 
+  /** `true` si un job a réellement été empilé, `false` si le rappel a été
+   *  silencieusement ignoré (type désactivé, destinataire sans téléphone,
+   *  désabonnement). Cette distinction est ce qui permet aux appelants
+   *  (ex. rappels de frais impayés) de compter des envois réels plutôt que
+   *  des tentatives.
+   */
   private async enqueueIfEnabled(
     ecoleId: string,
     destinataireId: string,
     trigger: SmsTrigger,
     message: string,
-  ) {
+  ): Promise<boolean> {
     const settings = await this.getSettings(ecoleId);
     const flagMap: Record<SmsTrigger, keyof SmsSettings> = {
       ABSENCE: 'absenceEnabled',
@@ -220,12 +233,12 @@ export class SmsService {
       COMPTE_CREE: 'compteCreéEnabled',
       AGENDA_J1: 'agendaJ1Enabled',
     };
-    if (settings && !settings[flagMap[trigger]]) return;
+    if (settings && !settings[flagMap[trigger]]) return false;
     const user = await this.userModel
       .findById(destinataireId)
       .select('telephone smsOptIn')
       .lean();
-    if (!user?.telephone || user.smsOptIn === false) return;
+    if (!user?.telephone || user.smsOptIn === false) return false;
     await this.enqueueJob({
       ecoleId,
       destinataireId,
@@ -233,6 +246,7 @@ export class SmsService {
       message,
       trigger,
     });
+    return true;
   }
 
   private async enqueueJob(data: SendSmsJobData) {

@@ -1,5 +1,6 @@
 import { NotFoundException, ForbiddenException } from '@nestjs/common';
 import { MessagesService } from './messages.service';
+import { TypeMessage } from './message.schema';
 import { CryptoService } from '../crypto/crypto.service';
 import { ConfigService } from '@nestjs/config';
 import { Types } from 'mongoose';
@@ -695,6 +696,25 @@ describe('MessagesService', () => {
         USER_B.toHexString(),
       );
       expect(result.nonLus).toBe(3);
+    });
+
+    it('distingue le compteur global du compteur des vocaux non lus', async () => {
+      const countDocuments = jest
+        .fn()
+        .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(5) })
+        .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(2) });
+      const model = makeModel({ countDocuments });
+      const service = makeService(model);
+      const result = await service.countUnread(
+        ECOLE_ID.toHexString(),
+        USER_B.toHexString(),
+      );
+      expect(result.nonLus).toBe(5);
+      expect(result.nonLusVocaux).toBe(2);
+      expect(countDocuments).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({ type: TypeMessage.VOCAL }),
+      );
     });
   });
 });

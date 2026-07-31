@@ -30,6 +30,16 @@
   gap: 2px;
 }
 
+// `.np-segmented` (native.scss) a un fond gris clair fixe (#efeff4) et un
+// onglet actif sur fond blanc fixe, pensés pour un texte toujours sombre.
+// Mais le texte suit `--ios-label`, que styles.scss aligne sur `--color-text`
+// (clair en thème sombre) — en dark mode le texte devient quasi blanc sur ces
+// fonds clairs fixes, donc illisible. On fixe la couleur explicitement ici
+// pour ne pas dépendre du thème (le fond reste clair à toutes les tailles).
+.np-segmented.gal-view-seg button {
+  color: #1f3a75;
+}
+
 // Scoped overrides for the galerie page — global page-container / page-header
 // styles live in styles.scss; we only add galerie-specific refinements here.
 
@@ -2133,4 +2143,94 @@
       height: 44px;
     }
   }
+}
+
+// ── Vidéos, favoris, téléchargement, badge nouveauté ─────────────────────
+
+.gal-video-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.55);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  pointer-events: none;
+}
+
+.gal-new-dot {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gl-violet);
+  box-shadow: 0 0 0 2px #fff;
+  z-index: 1;
+}
+
+.gal-new-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: #fff;
+  background: var(--gl-violet);
+  width: fit-content;
+}
+
+.gal-download-btn {
+  position: absolute;
+  bottom: 0.4rem;
+  right: 0.4rem;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.6);
+  border: none;
+  color: #fff;
+  font-size: 0.9rem;
+  cursor: pointer;
+  opacity: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+  &:hover {
+    background: rgba(15, 23, 42, 0.85);
+  }
+  &:active {
+    transform: scale(0.92);
+  }
+  &--inline {
+    position: static;
+    display: inline-flex;
+    width: 26px;
+    height: 26px;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+  }
+}
+
+// Le bouton favori réutilisé dans le lightbox doit rester visible sans hover
+// (pas de `.polaroid-card` ancestor pour déclencher la règle d'origine).
+.lightbox-content > .polaroid-fav-btn {
+  opacity: 1 !important;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 30px;
+  height: 30px;
+  font-size: 1rem;
+  z-index: 1;
 }

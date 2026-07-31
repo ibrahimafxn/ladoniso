@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Justificatif d'audit interne assisté par Codex — Donisô</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --ci-orange:#FF8200; --ci-green:#009A44; --ci-white:#ffffff;
+    --ink:#1a1a1a; --muted:#5a5a5a; --paper:#fdfdfb; --line:#e4e0d8;
+    --tint-orange:#fff3e6; --tint-green:#e6f5ec; --tint-blue:#eef5ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#f2f1ec;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;line-height:1.65}
+  .sheet{max-width:860px;margin:0 auto;background:var(--paper);
+    box-shadow:0 0 0 1px var(--line),0 18px 40px -20px rgba(0,0,0,.35)}
+  .flag-bar{display:flex;height:9px}
+  .flag-bar span{flex:1}
+  .flag-bar .o{background:var(--ci-orange)}
+  .flag-bar .w{background:#ffffff}
+  .flag-bar .g{background:var(--ci-green)}
+  .masthead{display:flex;justify-content:space-between;align-items:flex-end;
+    padding:34px 44px 22px;border-bottom:3px solid var(--ci-orange)}
+  .brand{font-family:Georgia,'Times New Roman',serif;font-weight:700;
+    font-size:30px;letter-spacing:.3px;color:var(--ink)}
+  .brand .dot{color:var(--ci-orange)}
+  .brand small{display:block;font-family:-apple-system,sans-serif;
+    font-size:10.5px;letter-spacing:2.2px;color:var(--ci-green);
+    font-weight:700;text-transform:uppercase;margin-top:4px}
+  .meta{text-align:right;font-size:12px;color:var(--muted);line-height:1.7}
+  .meta b{color:var(--ink)}
+  .status-pill{display:inline-block;margin-top:6px;padding:3px 11px;border-radius:20px;
+    background:var(--tint-orange);color:#b35c00;font-weight:700;font-size:10.5px;
+    letter-spacing:.8px;text-transform:uppercase;border:1px solid #ffd39a}
+  .titleblock{padding:30px 44px 8px}
+  h1.doctitle{font-family:Georgia,'Times New Roman',serif;font-size:32px;
+    margin:0 0 8px;color:var(--ink)}
+  .subtitle{color:var(--muted);font-size:14.5px;max-width:680px}
+  .content{padding:6px 44px 10px}
+  h2{font-family:Georgia,'Times New Roman',serif;font-size:19px;margin:30px 0 10px;
+    color:var(--ink);display:block}
+  h2 .num{background:var(--ci-green);color:#fff;font-size:12.5px;font-weight:700;
+    width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;
+    justify-content:center;font-family:-apple-system,sans-serif;margin-right:12px;vertical-align:middle}
+  h3{font-size:14.5px;color:var(--ink);margin:16px 0 6px}
+  p{margin:9px 0}
+  code{background:#eee9de;padding:1px 5px;border-radius:4px;font-size:12.5px;color:#5a3d00}
+  table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:13.2px}
+  th{background:var(--ci-green);color:#fff;text-align:left;padding:8px 11px;font-weight:600}
+  td{padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:nth-child(even) td{background:#f8f7f2}
+  .notice{background:var(--tint-orange);border-left:4px solid var(--ci-orange);
+    padding:12px 16px;border-radius:0 6px 6px 0;margin:16px 0;font-size:13.8px}
+  .note{background:var(--tint-green);border-left:4px solid var(--ci-green);
+    padding:12px 16px;border-radius:0 6px 6px 0;margin:16px 0;font-size:13.8px}
+  .info{background:var(--tint-blue);border-left:4px solid #3b82f6;
+    padding:12px 16px;border-radius:0 6px 6px 0;margin:16px 0;font-size:13.8px}
+  .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+  .kpi{border:1px solid var(--line);border-radius:8px;padding:13px 12px;background:#fff;text-align:center}
+  .kpi .n{font-size:25px;font-weight:700;font-family:Georgia,serif;color:var(--ci-green)}
+  .kpi .l{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-top:2px}
+  .tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:10.5px;font-weight:700;
+    letter-spacing:.4px;text-transform:uppercase;white-space:nowrap}
+  .tag.ok{background:var(--tint-green);color:#00753a;border:1px solid #9fe0bd}
+  .tag.info{background:var(--tint-blue);color:#1d4ed8;border:1px solid #bfdbfe}
+  .tag.reserve{background:var(--tint-orange);color:#b35c00;border:1px solid #ffd39a}
+  .proof-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+  .proof{border:1px solid var(--line);border-radius:8px;background:#fff;padding:12px 14px}
+  .proof h4{margin:0 0 5px;font-size:13.5px;color:var(--ink)}
+  .proof p{margin:0;color:var(--muted);font-size:12.8px}
+  .command{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    background:#fbfaf6;border:1px solid var(--line);padding:9px 12px;border-radius:6px;
+    overflow-wrap:anywhere;font-size:12.3px;color:#3b3328;break-inside:avoid;page-break-inside:avoid}
+  .footer{margin-top:36px;padding:26px 44px 34px;border-top:3px solid var(--ci-green);
+    display:flex;justify-content:space-between;align-items:center;
+    background:#fafaf7;font-size:11.5px;color:var(--muted)}
+  .footer .flag-mini{display:flex;width:34px;height:12px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #ddd}
+  .footer .flag-mini span{flex:1}
+  .badge-draft{position:fixed;top:120px;right:-52px;background:var(--ci-orange);color:#fff;
+    padding:6px 60px;transform:rotate(45deg);font-size:11px;font-weight:700;
+    letter-spacing:1.5px;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:5}
+  @media print{
+    body{background:#fff}
+    .sheet{box-shadow:none;max-width:none}
+    .badge-draft{display:none}
+    h2{break-after:avoid;break-inside:avoid}
+    h2 + p,h2 + table,.proof,.kpi-row{break-before:avoid}
+    table,.proof,.kpi-row{break-inside:avoid}
+  }
+  @media (max-width:640px){
+    .masthead{flex-direction:column;align-items:flex-start;gap:10px}
+    .meta{text-align:left}
+    .kpi-row,.proof-grid{grid-template-columns:1fr}
+    .titleblock,.content,.masthead{padding-left:22px;padding-right:22px}
+  }
+</style>
+</head>
+<body>
+<div class="badge-draft">INTERNE</div>
+<div class="sheet">
+  <div class="flag-bar"><span class="o"></span><span class="w"></span><span class="g"></span></div>
+
+  <div class="masthead">
+    <div class="brand">Donis<span class="dot">ô</span>
+      <small>Espace numérique de travail scolaire</small>
+    </div>
+    <div class="meta">
+      <div><b>DPO :</b> Coulibaly Ibrahima</div>
+      <div><b>Version :</b> 1.1</div>
+      <div><b>Réf. :</b> JUSTIF-AUDIT-CODEX-2026-001</div>
+      <div class="status-pill">Justificatif d'audit interne</div>
+    </div>
+  </div>
+
+  <div class="titleblock">
+    <h1 class="doctitle">Justificatif d'audit interne assisté par Codex</h1>
+    <p class="subtitle">Pièce de synthèse destinée au dossier ARTCI Certinum APDP. Elle résume les contrôles internes réalisés sur Donisô, les résultats obtenus et les preuves techniques associées.</p>
+  </div>
+
+  <div class="content">
+    <div class="notice">
+      <b>Nature du document.</b> Ce justificatif atteste une revue interne de sécurité et de conformité applicative, assistée par OpenAI Codex, sous la responsabilité du DPO. Il ne remplace pas une certification externe ni un test d'intrusion indépendant. Le rapport d'audit détaillé est joint séparément au dossier.
+    </div>
+
+    <h2><span class="num">1</span> Identification de l'audit</h2>
+    <table>
+      <tr><th>Élément</th><th>Information</th></tr>
+      <tr><td>Projet audité</td><td>Donisô — espace numérique de travail scolaire</td></tr>
+      <tr><td>Responsable DPO</td><td>Coulibaly Ibrahima</td></tr>
+      <tr><td>Type d'audit</td><td>Audit interne de sécurité et de conformité applicative, assisté par Codex</td></tr>
+      <tr><td>Méthode</td><td>Revue statique du code source, vérification documentaire et exécution de tests automatisés ciblés</td></tr>
+      <tr><td>Révision analysée</td><td><code>1b3d3524f5a5411e64a62efbb812bc683054dfb1</code></td></tr>
+      <tr><td>Date d'exécution</td><td>29 juillet 2026</td></tr>
+    </table>
+
+    <h2><span class="num">2</span> Résultat exécutif</h2>
+    <div class="kpi-row">
+      <div class="kpi"><div class="n">6</div><div class="l">Domaines contrôlés</div></div>
+      <div class="kpi"><div class="n">5</div><div class="l">Suites de tests</div></div>
+      <div class="kpi"><div class="n">40</div><div class="l">Tests passés</div></div>
+      <div class="kpi"><div class="n">255</div><div class="l">Fichiers doc vérifiés</div></div>
+    </div>
+    <div class="note">
+      Les contrôles exécutés n'ont pas relevé de blocage technique restant sur les points vérifiés : cloisonnement multi-tenant, journalisation, sauvegardes, notification des violations, politique de mot de passe et cohérence documentaire.
+    </div>
+
+    <h2><span class="num">3</span> Contrôles réalisés</h2>
+    <table>
+      <tr><th>Domaine</th><th>Ce qui a été vérifié</th><th>Résultat</th></tr>
+      <tr><td>Cloisonnement multi-tenant</td><td>Routes soumises au périmètre école, garde tenant, prévention des accès inter-établissements.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Journalisation des accès</td><td>Audit interceptor, journalisation des actions sensibles et chaîne de hachage des journaux.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Notification des violations</td><td>Registre technique d'incident, calcul de l'échéance ARTCI 72h, alerte et escalade.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Sauvegardes et restauration</td><td>Sauvegarde applicative, manifeste, contrôle de restauration et traçabilité.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Politique de mot de passe</td><td>Règles de robustesse et tests associés sur les voies de création/réinitialisation.</td><td><span class="tag ok">Conforme</span></td></tr>
+      <tr><td>Documentation conformité</td><td>Liens internes, références ADR, frontmatter et cohérence du référentiel produit.</td><td><span class="tag ok">Conforme</span></td></tr>
+    </table>
+
+    <h2><span class="num">4</span> Preuves d'exécution</h2>
+    <div class="proof-grid">
+      <div class="proof">
+        <h4>Contrôle documentaire</h4>
+        <p>Commande exécutée avec succès sur le référentiel produit.</p>
+      </div>
+      <div class="proof">
+        <h4>Tests sécurité / conformité</h4>
+        <p>Suites ciblées exécutées sur le backend NestJS.</p>
+      </div>
+    </div>
+    <p class="command">node --experimental-strip-types scripts/docs/check-docs-coherence.ts<br>Résultat : 255 fichiers Markdown analysés, aucune incohérence détectée.</p>
+    <p class="command">npm test -- tenant-route-coverage audit.interceptor logs.service.audit-chain backup.service breach-notification strong-password<br>Résultat : 5 suites passées, 40 tests passés, 0 snapshot.</p>
+
+    <h2><span class="num">5</span> Éléments importants pour l'ARTCI</h2>
+    <table>
+      <tr><th>Exigence attendue</th><th>Élément Donisô mis en avant</th></tr>
+      <tr><td>Confidentialité des données personnelles</td><td>RBAC, TenantGuard, cloisonnement école par école, accès limités par rôle et périmètre.</td></tr>
+      <tr><td>Traçabilité des accès et actions sensibles</td><td>Journal d'audit applicatif, actions sensibles capturées, chaîne de hachage pour détecter les altérations.</td></tr>
+      <tr><td>Disponibilité et intégrité</td><td>Sauvegardes, manifeste, test de restauration et journalisation des opérations de backup.</td></tr>
+      <tr><td>Gestion des incidents</td><td>Module de notification des violations avec échéance ARTCI 72h et escalade automatique.</td></tr>
+      <tr><td>Authentification sécurisée</td><td>Mots de passe hachés, politique de robustesse, MFA pour rôles sensibles.</td></tr>
+      <tr><td>Responsabilité documentaire</td><td>Référentiel conformité maintenu : ARTCI, RGPD, PSSI, procédure violations, charte données.</td></tr>
+    </table>
+
+    <h2><span class="num">6</span> Pièces de preuve associées</h2>
+    <table>
+      <tr><th>Pièce</th><th>Rôle dans le dossier</th></tr>
+      <tr><td>Rapport d'audit de sécurité interne</td><td>Détail des constats, correctifs et limites de l'audit.</td></tr>
+      <tr><td>Politique de confidentialité</td><td>Information des personnes concernées et droits applicables.</td></tr>
+      <tr><td>Procédure de notification des violations</td><td>Cadre de réaction et de notification ARTCI en cas d'incident.</td></tr>
+      <tr><td>Politique de sécurité</td><td>Mesures techniques et organisationnelles de protection.</td></tr>
+      <tr><td>CGU, CGV, fiche de consentement</td><td>Encadrement utilisateur, commercial et consentement image / données sensibles.</td></tr>
+    </table>
+
+    <h2><span class="num">7</span> Réserve et suite recommandée</h2>
+    <div class="info">
+      L'audit interne assisté par Codex couvre les éléments vérifiables depuis le dépôt et les tests automatisés exécutés localement. Il doit être complété, lorsque l'environnement de production souverain sera stabilisé, par un audit externe ou un test d'intrusion indépendant portant sur l'infrastructure, le réseau, la configuration serveur et les procédures opérationnelles.
+    </div>
+
+    <h2><span class="num">8</span> Conclusion</h2>
+    <p>Au vu des contrôles exécutés le 29 juillet 2026, les dispositifs de cloisonnement, journalisation, sauvegarde, notification de violation, contrôle de mot de passe et cohérence documentaire sont opérationnels et couverts par des tests automatisés. Ce justificatif peut être joint au champ « justificatif(s) pour l'audit réalisé » du formulaire Certinum APDP.</p>
+  </div>
+
+  <div class="footer">
+    <div>Donisô — Justificatif d'audit interne assisté par Codex v1.1 · Pièce ARTCI Certinum APDP</div>
+    <div class="flag-mini"><span style="background:#FF8200"></span><span style="background:#fff"></span><span style="background:#009A44"></span></div>
+  </div>
+</div>
+</body>
+</html>

@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import {
   PaiementsMobileApiService,
   PaiementMobileSettings,
+  PaiementMobileProvider,
 } from '../../core/services/paiements-mobile-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -28,9 +29,15 @@ export class PaiementMobileSettingsComponent implements OnInit {
   errorMsg = signal<string | null>(null);
 
   /** Champs de secrets — jamais pré-remplis avec la valeur existante. */
+  provider: PaiementMobileProvider = 'paystack';
   cinetpaySiteId = '';
   cinetpayApiKey = '';
   cinetpaySecretKey = '';
+
+  paystackSecretKey = '';
+  paystackPublicKey = '';
+
+  tauxCommission = 1.5;
 
   goBack(): void {
     this.location.back();
@@ -45,7 +52,9 @@ export class PaiementMobileSettingsComponent implements OnInit {
     this.api.getSettings().subscribe({
       next: (s) => {
         this.settings.set(s);
+        this.provider = s.provider;
         this.cinetpaySiteId = s.cinetpaySiteId ?? '';
+        this.tauxCommission = s.provider === 'paystack' ? s.tauxCommissionPaystack : s.tauxCommissionCinetpay;
         this.loading.set(false);
       },
       error: () => {
@@ -67,16 +76,25 @@ export class PaiementMobileSettingsComponent implements OnInit {
     this.settings.set({ ...s, mode });
   }
 
+  setProvider(p: PaiementMobileProvider) {
+    this.provider = p;
+    if (this.settings()) {
+        this.tauxCommission = p === 'paystack' ? this.settings()!.tauxCommissionPaystack : this.settings()!.tauxCommissionCinetpay;
+    }
+  }
+
+  setFraisSupportesParParents(value: boolean) {
+    const s = this.settings();
+    if (!s) return;
+    this.settings.set({ ...s, fraisSupportesParParents: value });
+  }
+
   save() {
     const s = this.settings();
     if (!s || this.saving()) return;
-    if (!this.cinetpaySiteId.trim()) {
+
+    if (this.provider === 'cinetpay' && !this.cinetpaySiteId.trim()) {
       this.toast.show(this.ts.t('paiementMobileSettings.siteIdRequis'), 'error');
-      return;
-    }
-    const auraUneApiKey = !!this.cinetpayApiKey.trim() || !!s.cinetpayApiKeyApercu;
-    if (s.actif && !auraUneApiKey) {
-      this.toast.show(this.ts.t('paiementMobileSettings.apiKeyRequisPourActiver'), 'error');
       return;
     }
 
@@ -85,18 +103,26 @@ export class PaiementMobileSettingsComponent implements OnInit {
       .updateSettings({
         actif: s.actif,
         mode: s.mode,
+        provider: this.provider,
+        fraisSupportesParParents: s.fraisSupportesParParents,
+        tauxCommissionPaystack: this.provider === 'paystack' ? Number(this.tauxCommission) : undefined,
+        tauxCommissionCinetpay: this.provider === 'cinetpay' ? Number(this.tauxCommission) : undefined,
         cinetpaySiteId: this.cinetpaySiteId.trim(),
         ...(this.cinetpayApiKey.trim() ? { cinetpayApiKey: this.cinetpayApiKey.trim() } : {}),
-        ...(this.cinetpaySecretKey.trim()
-          ? { cinetpaySecretKey: this.cinetpaySecretKey.trim() }
-          : {}),
+        ...(this.cinetpaySecretKey.trim() ? { cinetpaySecretKey: this.cinetpaySecretKey.trim() } : {}),
+        ...(this.paystackSecretKey.trim() ? { paystackSecretKey: this.paystackSecretKey.trim() } : {}),
+        ...(this.paystackPublicKey.trim() ? { paystackPublicKey: this.paystackPublicKey.trim() } : {}),
       })
       .subscribe({
         next: (updated) => {
           this.settings.set(updated);
+          this.provider = updated.provider;
           this.cinetpaySiteId = updated.cinetpaySiteId ?? '';
+          this.tauxCommission = updated.provider === 'paystack' ? updated.tauxCommissionPaystack : updated.tauxCommissionCinetpay;
           this.cinetpayApiKey = '';
           this.cinetpaySecretKey = '';
+          this.paystackSecretKey = '';
+          this.paystackPublicKey = '';
           this.saving.set(false);
           this.toast.show(this.ts.t('paiementMobileSettings.toastEnregistre'), 'success');
         },

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Fiche de recueil de consentement — Donisô</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --ci-orange:#FF8200; --ci-green:#009A44; --ci-white:#ffffff;
+    --ink:#1a1a1a; --muted:#5a5a5a; --paper:#fdfdfb; --line:#e4e0d8;
+    --tint-orange:#fff3e6; --tint-green:#e6f5ec;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#f2f1ec;color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;line-height:1.65}
+  .sheet{max-width:860px;margin:0 auto;background:var(--paper);
+    box-shadow:0 0 0 1px var(--line),0 18px 40px -20px rgba(0,0,0,.35)}
+  .flag-bar{display:flex;height:9px}
+  .flag-bar span{flex:1}
+  .flag-bar .o{background:var(--ci-orange)}
+  .flag-bar .w{background:#ffffff}
+  .flag-bar .g{background:var(--ci-green)}
+  .masthead{display:flex;justify-content:space-between;align-items:flex-end;
+    padding:34px 44px 22px;border-bottom:3px solid var(--ci-orange)}
+  .brand{font-family:Georgia,'Times New Roman',serif;font-weight:700;
+    font-size:30px;letter-spacing:.3px;color:var(--ink)}
+  .brand .dot{color:var(--ci-orange)}
+  .brand small{display:block;font-family:-apple-system,sans-serif;
+    font-size:10.5px;letter-spacing:2.2px;color:var(--ci-green);
+    font-weight:700;text-transform:uppercase;margin-top:4px}
+  .meta{text-align:right;font-size:12px;color:var(--muted);line-height:1.7}
+  .meta b{color:var(--ink)}
+  .status-pill{display:inline-block;margin-top:6px;padding:3px 11px;border-radius:20px;
+    background:var(--tint-orange);color:#b35c00;font-weight:700;font-size:10.5px;
+    letter-spacing:.8px;text-transform:uppercase;border:1px solid #ffd39a}
+  .titleblock{padding:30px 44px 8px}
+  h1.doctitle{font-family:Georgia,'Times New Roman',serif;font-size:32px;
+    margin:0 0 8px;color:var(--ink)}
+  .subtitle{color:var(--muted);font-size:14.5px;max-width:640px}
+  .content{padding:6px 44px 10px}
+  h2{font-family:Georgia,'Times New Roman',serif;font-size:19px;margin:30px 0 10px;
+    color:var(--ink);display:flex;align-items:center;gap:12px}
+  h2 .num{background:var(--ci-green);color:#fff;font-size:12.5px;font-weight:700;
+    width:26px;height:26px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;flex:none;font-family:-apple-system,sans-serif}
+  p{margin:9px 0}
+  .note{background:var(--tint-green);border-left:4px solid var(--ci-green);
+    padding:11px 15px;border-radius:0 6px 6px 0;margin:14px 0;font-size:13.5px}
+  .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;margin:14px 0}
+  .field{border-bottom:1px solid #b7b3a6;padding:6px 2px;font-size:13.6px;color:var(--muted)}
+  .field b{display:block;color:var(--ink);font-size:11.5px;text-transform:uppercase;
+    letter-spacing:.5px;margin-bottom:10px}
+  .consent-card{border:1px solid var(--line);border-radius:10px;margin:16px 0;overflow:hidden;background:#fff}
+  .consent-card .head{background:#fbfaf6;padding:12px 18px;border-bottom:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center}
+  .consent-card .head h3{margin:0;font-size:15px}
+  .consent-card .head .req{font-size:10.5px;font-weight:700;letter-spacing:.6px;
+    text-transform:uppercase;padding:3px 9px;border-radius:12px}
+  .req.oblig{background:var(--tint-orange);color:#b35c00;border:1px solid #ffd39a}
+  .req.option{background:var(--tint-green);color:#00753a;border:1px solid #9fe0bd}
+  .consent-card .body{padding:14px 18px}
+  .consent-card .body p{margin:6px 0;font-size:13.6px;color:var(--muted)}
+  .choices{display:flex;gap:22px;margin-top:10px;flex-wrap:wrap}
+  .choice{display:flex;align-items:center;gap:8px;font-size:13.6px}
+  .box{width:16px;height:16px;border:2px solid var(--ink);border-radius:3px;flex:none;display:inline-block}
+  .signblock{margin-top:36px;display:grid;grid-template-columns:1fr 1fr;gap:30px}
+  .signcol{padding-top:44px;border-top:1px solid var(--ink);font-size:12.5px;color:var(--muted)}
+  .signcol b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+  .footer{margin-top:36px;padding:26px 44px 34px;border-top:3px solid var(--ci-green);
+    display:flex;justify-content:space-between;align-items:center;
+    background:#fafaf7;font-size:11.5px;color:var(--muted)}
+  .footer .flag-mini{display:flex;width:34px;height:12px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px #ddd}
+  .footer .flag-mini span{flex:1}
+  .badge-draft{position:fixed;top:120px;right:-52px;background:var(--ci-orange);color:#fff;
+    padding:6px 60px;transform:rotate(45deg);font-size:11px;font-weight:700;
+    letter-spacing:1.5px;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:5}
+  @media print{ body{background:#fff} .sheet{box-shadow:none;max-width:none} .badge-draft{display:none}
+    h2{break-after:avoid} .consent-card{break-inside:avoid} }
+  @media (max-width:640px){ .masthead{flex-direction:column;align-items:flex-start;gap:10px}
+    .meta{text-align:left} .field-grid,.signblock{grid-template-columns:1fr}
+    .titleblock,.content,.masthead{padding-left:22px;padding-right:22px} }
+</style>
+</head>
+<body>
+<div class="badge-draft">MODÈLE</div>
+<div class="sheet">
+  <div class="flag-bar"><span class="o"></span><span class="w"></span><span class="g"></span></div>
+
+  <div class="masthead">
+    <div class="brand">Donis<span class="dot">ô</span>
+      <small>Espace numérique de travail scolaire</small>
+    </div>
+    <div class="meta">
+      <div><b>Éditeur :</b> Coulibaly Ibrahima (Micro-entreprise)</div>
+      <div><b>Version :</b> 1.0</div>
+      <div><b>Réf. :</b> CONSENT-001</div>
+      <div class="status-pill">Modèle à faire signer par établissement</div>
+    </div>
+  </div>
+
+  <div class="titleblock">
+    <h1 class="doctitle">Fiche de recueil de consentement</h1>
+    <p class="subtitle">À l'attention du responsable légal de l'élève. Ce document formalise, conformément à la loi ivoirienne n°2013-450 et à l'article 9 du RGPD, les consentements nécessaires à certains traitements de données réalisés par l'établissement scolaire via Donisô.</p>
+  </div>
+
+  <div class="content">
+
+    <h2><span class="num">1</span> Identification</h2>
+    <div class="field-grid">
+      <div class="field"><b>Nom de l'établissement</b>&nbsp;</div>
+      <div class="field"><b>Année scolaire</b>&nbsp;</div>
+      <div class="field"><b>Nom et prénom de l'élève</b>&nbsp;</div>
+      <div class="field"><b>Classe</b>&nbsp;</div>
+      <div class="field"><b>Nom et prénom du responsable légal</b>&nbsp;</div>
+      <div class="field"><b>Lien avec l'élève</b>&nbsp;</div>
+      <div class="field"><b>Téléphone</b>&nbsp;</div>
+      <div class="field"><b>Email</b>&nbsp;</div>
+    </div>
+
+    <h2><span class="num">2</span> Consentements demandés</h2>
+    <p>Chaque consentement ci-dessous est <b>indépendant, spécifique et révocable à tout moment</b> depuis l'espace « Mes données » de l'application ou en écrivant à <b>ibrahima.fxn@gmail.com</b>.</p>
+
+    <div class="consent-card">
+      <div class="head"><h3>📸 Photos et journal de vie</h3><span class="req option">Optionnel</span></div>
+      <div class="body">
+        <p>J'autorise la prise et la publication de photos de mon enfant lors des activités scolaires, selon le périmètre choisi ci-dessous.</p>
+        <div class="choices">
+          <div class="choice"><span class="box"></span> J'accepte</div>
+          <div class="choice"><span class="box"></span> Je refuse</div>
+        </div>
+        <p style="margin-top:12px"><b>Périmètre de diffusion souhaité (si acceptation) :</b></p>
+        <div class="choices">
+          <div class="choice"><span class="box"></span> Classe uniquement</div>
+          <div class="choice"><span class="box"></span> École entière</div>
+          <div class="choice"><span class="box"></span> Aucune diffusion (usage archivage interne seul)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="consent-card">
+      <div class="head"><h3>🩺 Données de santé (Projet d'Accueil Individualisé — PAI)</h3><span class="req option">Optionnel — requis si PAI</span></div>
+      <div class="body">
+        <p>J'autorise l'enregistrement des informations relatives à la santé de mon enfant (allergies, traitements, conduites à tenir en cas d'urgence), à l'accès strictement limité au médecin scolaire, à la direction et au personnel habilité.</p>
+        <div class="choices">
+          <div class="choice"><span class="box"></span> J'accepte</div>
+          <div class="choice"><span class="box"></span> Je refuse</div>
+          <div class="choice"><span class="box"></span> Sans objet (pas de PAI)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="consent-card">
+      <div class="head"><h3>📩 Notifications (push, SMS, email)</h3><span class="req option">Optionnel</span></div>
+      <div class="body">
+        <p>J'accepte de recevoir des notifications concernant la scolarité de mon enfant (absences, résultats, messages de l'école, évènements).</p>
+        <div class="choices">
+          <div class="choice"><span class="box"></span> Push</div>
+          <div class="choice"><span class="box"></span> SMS</div>
+          <div class="choice"><span class="box"></span> Email</div>
+          <div class="choice"><span class="box"></span> Aucune (hors communications légales obligatoires)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="consent-card">
+      <div class="head"><h3>🎓 Compte élève personnel (13 ans et plus)</h3><span class="req option">Optionnel — selon âge</span></div>
+      <div class="body">
+        <p>J'autorise la création d'un compte personnel pour mon enfant (accès à ses propres notes, emploi du temps et messagerie encadrée), en plus de mon accès responsable légal.</p>
+        <div class="choices">
+          <div class="choice"><span class="box"></span> J'accepte</div>
+          <div class="choice"><span class="box"></span> Je refuse</div>
+          <div class="choice"><span class="box"></span> Sans objet (élève de moins de 13 ans)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="consent-card">
+      <div class="head"><h3>🏫 Traitement des données de scolarité de base</h3><span class="req oblig">Obligatoire</span></div>
+      <div class="body">
+        <p>Ce traitement (identité, présences, notes, bulletins) est nécessaire à l'exécution de la mission de service public d'éducation et ne requiert pas de consentement au sens strict — il repose sur une base légale distincte (obligation légale / mission d'intérêt public). Il est rappelé ici à titre informatif, conformément à l'obligation de transparence.</p>
+      </div>
+    </div>
+
+    <h2><span class="num">3</span> Information du responsable légal</h2>
+    <p>Le responsable légal reconnaît avoir pris connaissance de la <a href="politique-confidentialite.html">Politique de confidentialité</a> Donisô et des <a href="cgu.html">Conditions Générales d'Utilisation</a>, et avoir été informé de ses droits d'accès, de rectification, d'effacement, de limitation, de portabilité et d'opposition, exerçables via l'espace « Mes données » ou à <b>ibrahima.fxn@gmail.com</b>, ainsi que de son droit de recours auprès de l'<b>ARTCI</b> (https://www.artci.ci).</p>
+
+    <div class="note">Ce consentement peut être révoqué à tout moment, sans effet rétroactif sur les traitements déjà réalisés, et sans conséquence sur la scolarisation de l'enfant.</div>
+
+    <h2><span class="num">4</span> Signatures</h2>
+    <div class="signblock">
+      <div class="signcol"><b>Le responsable légal</b>Nom, date et signature</div>
+      <div class="signcol"><b>La direction d'établissement</b>Nom, date, cachet et signature</div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    <div>Donisô — Fiche de recueil de consentement v1.0 · Modèle à dupliquer par établissement</div>
+    <div class="flag-mini"><span style="background:#FF8200"></span><span style="background:#fff"></span><span style="background:#009A44"></span></div>
+  </div>
+</div>
+</body>
+</html>

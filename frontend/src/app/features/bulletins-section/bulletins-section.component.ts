@@ -15,10 +15,7 @@ import { PresencesApiService, PresenceStats } from '../../core/services/presence
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
-import {
-  EnteteOfficielle,
-  enteteOfficiellePourEcole,
-} from '../../shared/utils/entete-officielle';
+import { EnteteOfficielle, enteteOfficiellePourEcole } from '../../shared/utils/entete-officielle';
 import { TranslationService } from '../../core/services/translation.service';
 import { openPrintWindow } from '../../shared/utils/print-window';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
@@ -63,9 +60,7 @@ export class BulletinsSectionComponent implements OnInit {
    * Initialisé depuis le contexte utilisateur, affiné une fois le profil
    * établissement chargé (champ `pays`).
    */
-  entete = signal<EnteteOfficielle | null>(
-    enteteOfficiellePourEcole(this.auth.currentUser()),
-  );
+  entete = signal<EnteteOfficielle | null>(enteteOfficiellePourEcole(this.auth.currentUser()));
   sections = signal<Section[]>([]);
   selectedSectionId = signal<string | null>(null);
   periode = signal(currentSchoolYearForContext(this.auth.currentUser()));
@@ -132,7 +127,10 @@ export class BulletinsSectionComponent implements OnInit {
   ngOnInit(): void {
     const ecoleId = this.ecoleId();
     if (!ecoleId) return;
-    this.schoolsApi.getMonEcole().subscribe({
+    // `getMonEcoleProfil` (pas `getMonEcole`, réservé DIRECTEUR/ADMIN) : cette
+    // page est aussi accessible aux ENSEIGNANT, qui recevaient sinon un 403
+    // silencieux ici — ni le nom d'école ni l'année active n'étaient corrigés.
+    this.schoolsApi.getMonEcoleProfil().subscribe({
       next: (e) => {
         this.ecoleNom.set(e?.nom ?? '');
         // Le profil établissement fait autorité pour l'en-tête officiel
@@ -198,6 +196,15 @@ export class BulletinsSectionComponent implements OnInit {
           ),
         }).subscribe({
           next: ({ acquis, appreciations, stats }) => {
+            // `load()` peut être appelé deux fois en parallèle sur une
+            // période différente (repli, puis correction dès que l'année
+            // active réelle est connue via ngOnInit) : si la réponse au
+            // repli arrive APRÈS celle de la période corrigée, elle ne doit
+            // pas écraser des bulletins déjà à jour pour une autre période.
+            if (this.selectedSectionId() !== sectionId || this.trimestrePeriode() !== per) {
+              this.loading.set(false);
+              return;
+            }
             this.bulletins.set(
               eleves.map((e, i) => ({
                 eleve: e,

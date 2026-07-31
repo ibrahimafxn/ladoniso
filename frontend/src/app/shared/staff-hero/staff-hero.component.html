@@ -61,7 +61,9 @@
         </div>
       } @else if (isSchoolAdmin) {
         <div class="sh-admin-brand">
-          @if (schoolLogoUrl(); as logoUrl) {
+          @if (photoUrl(); as photo) {
+            <img [src]="photo" [alt]="prenom" />
+          } @else if (schoolLogoUrl(); as logoUrl) {
             <img [src]="logoUrl" [alt]="displaySchoolName()" />
           }
           <span>{{ ts.t('staffHero.direction') }}</span>
@@ -84,6 +86,9 @@
         }
 
         <h2 class="sh-title">
+          @if (!isSchoolAdmin && photoUrl(); as photo) {
+            <img class="sh-user-avatar" [src]="photo" [alt]="prenom" />
+          }
           @if (prenom) {
             <span class="sh-hello">{{ ts.t('hero.bonjour') }},&nbsp;</span
             ><span class="sh-name">{{ prenom }}&nbsp;!</span>

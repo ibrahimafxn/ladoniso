@@ -64,6 +64,14 @@ export class NotificationsApiService {
     return this.http.patch<AppNotification>(`${this.base}/${id}/lue`, {});
   }
 
+  markResourceAsRead(id: string) {
+    return this.http.patch<{ updated: number }>(`${this.base}/ressource/${id}/lue`, {});
+  }
+
+  markResourcesAsRead(ids: string[]) {
+    return this.http.patch<{ updated: number }>(`${this.base}/ressources/lue`, { ids });
+  }
+
   markAllAsRead(ecoleId: string) {
     const params = new HttpParams().set('ecoleId', ecoleId);
     return this.http.patch<{ updated: number }>(`${this.base}/lue-tout`, {}, { params });

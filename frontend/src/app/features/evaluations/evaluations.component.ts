@@ -2,7 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { catchError, finalize, forkJoin, of, type Observable } from 'rxjs';
 import {
   EvaluationsApiService,
   Evaluation,
@@ -24,6 +24,7 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
@@ -51,6 +52,7 @@ export class EvaluationsComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
   private refCiApi = inject(ReferentielCiApiService);
   private confirm = inject(ConfirmService);
+  private anneeActive = inject(AnneeScolaireActiveService);
   readonly auth = inject(AuthService);
   private readonly alphaSorter = new Intl.Collator('fr', {
     sensitivity: 'base',
@@ -67,6 +69,15 @@ export class EvaluationsComponent implements OnInit {
       this.auth.hasRole('DIRECTEUR') ||
       this.auth.hasRole('ADMIN'),
   );
+
+  /** Seul le directeur/admin peut clôturer ou rouvrir un trimestre. */
+  readonly canGererCloture = computed(
+    () => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'),
+  );
+
+  /** Trimestre courant clôturé : plus aucune saisie/correction possible. */
+  periodeCloturee = signal(false);
+  cloturePending = signal(false);
 
   // Référentiels
   sections = signal<Section[]>([]);
@@ -186,7 +197,61 @@ export class EvaluationsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.anneeActive.resolve().subscribe((code) => {
+      this.anneeScol.set(code);
+      this.loadStatutPeriode();
+    });
     this.loadReferentiels();
+  }
+
+  private loadStatutPeriode(): void {
+    this.api
+      .statutPeriode(this.anneeScol(), this.selectedTrimestre())
+      .pipe(
+        catchError(() =>
+          of({ anneeScol: this.anneeScol(), trimestre: this.selectedTrimestre(), cloturee: false }),
+        ),
+      )
+      .subscribe((statut) => this.periodeCloturee.set(statut.cloturee));
+  }
+
+  async toggleCloturePeriode(): Promise<void> {
+    if (!this.periodeCloturee()) {
+      const ok = await this.confirm.confirm({
+        title: this.tOr('evaluations.cloturerTrimestre', 'Clôturer le trimestre'),
+        message: this.tOr(
+          'evaluations.confirmCloture',
+          "Clôturer ce trimestre bloquera la saisie et la correction des notes pour TOUS les enseignants de l'école, jusqu'à réouverture. Confirmer ?",
+        ),
+        type: 'danger',
+      });
+      if (!ok) return;
+    }
+    this.cloturePending.set(true);
+    this.error.set(null);
+    const action$: Observable<unknown> = this.periodeCloturee()
+      ? this.api.rouvrirPeriode(this.anneeScol(), this.selectedTrimestre())
+      : this.api.cloturerPeriode(this.anneeScol(), this.selectedTrimestre());
+    action$.pipe(finalize(() => this.cloturePending.set(false))).subscribe({
+      next: () => {
+        this.periodeCloturee.set(!this.periodeCloturee());
+        this.success.set(
+          this.periodeCloturee()
+            ? this.tOr(
+                'evaluations.trimestreCloture',
+                'Trimestre clôturé : les notes ne sont plus modifiables.',
+              )
+            : this.tOr(
+                'evaluations.trimestreRouvert',
+                'Trimestre rouvert : la saisie des notes est de nouveau possible.',
+              ),
+        );
+      },
+      error: () =>
+        this.error.set(
+          this.tOr('evaluations.erreurCloture', 'Impossible de modifier le statut du trimestre.'),
+        ),
+    });
   }
 
   private loadReferentiels(): void {
@@ -254,6 +319,7 @@ export class EvaluationsComponent implements OnInit {
 
   onTrimestreChange(t: Trimestre): void {
     this.selectedTrimestre.set(t);
+    this.loadStatutPeriode();
     if (this.selectedEleve()) this.loadEvaluations();
   }
 
@@ -277,7 +343,7 @@ export class EvaluationsComponent implements OnInit {
   }
 
   openForm(): void {
-    if (!this.selectedEleve()) return;
+    if (!this.selectedEleve() || this.periodeCloturee()) return;
     this.form.set({
       eleveId: this.selectedEleve(),
       matiere: this.suggestedMatiere(),
@@ -347,6 +413,7 @@ export class EvaluationsComponent implements OnInit {
   }
 
   async deleteEvaluation(ev: Evaluation): Promise<void> {
+    if (this.periodeCloturee()) return;
     const ok = await this.confirm.confirm({
       title: this.ts.t('evaluations.supprimerNote'),
       message: `${this.ts.t('evaluations.confirmSupprimer')} ${ev.note}/${ev.bareme} ${this.ts.t('evaluations.enMatiere')} ${ev.matiere} ?`,

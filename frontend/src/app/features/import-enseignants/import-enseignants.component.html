@@ -60,9 +60,9 @@
             <p class="fichier-taille">
               {{ (f.size / 1024).toFixed(0) }} {{ ts.t('importEnseignants.ko') }}
             </p>
-          <button class="btn-lien" dnActionButton="cancel" (click)="fichier.set(null)">
-            {{ ts.t('importEnseignants.changerFichier') }}
-          </button>
+            <button class="btn-lien" dnActionButton="cancel" (click)="fichier.set(null)">
+              {{ ts.t('importEnseignants.changerFichier') }}
+            </button>
           } @else {
             <p class="dz-titre">{{ ts.t('importEnseignants.glisserFichier') }}</p>
             <p class="dz-sub">{{ ts.t('importEnseignants.ou') }}</p>

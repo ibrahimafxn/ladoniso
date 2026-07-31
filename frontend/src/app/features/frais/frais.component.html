@@ -142,6 +142,24 @@
           </div>
         </div>
 
+        <!-- Signal de fiabilité des chiffres de recouvrement ci-dessus -->
+        @if (d.integrite; as integrite) {
+          <div
+            class="integrite-banner"
+            [class.integrite-banner--ok]="integrite.fiable"
+            [class.integrite-banner--warn]="!integrite.fiable"
+          >
+            @if (integrite.fiable) {
+              <span>✓ {{ ts.t('frais.integriteFiable') }}</span>
+            } @else {
+              <span>
+                ⚠️ {{ integrite.anomaliesDetectees }}
+                {{ ts.t('frais.integriteAnomalies') }}
+              </span>
+            }
+          </div>
+        }
+
         <!-- Détail par statut -->
         <div class="statut-grid">
           <div class="statut-card statut-solde">
@@ -229,16 +247,16 @@
                 </td>
                 <td class="td-actions">
                   @if (f.statut !== 'SOLDE') {
-              <button class="btn-pay" dnActionButton="validate" (click)="openPaiement(f)">
-                💳 {{ ts.t('frais.encaisser') }}
-              </button>
+                    <button class="btn-pay" dnActionButton="validate" (click)="openPaiement(f)">
+                      💳 {{ ts.t('frais.encaisser') }}
+                    </button>
                   }
-                <button
-                  class="btn-del"
-                  dnActionButton="delete"
-                  (click)="deleteFrais(f)"
-                  [attr.aria-label]="ts.t('common.delete')"
-                >
+                  <button
+                    class="btn-del"
+                    dnActionButton="delete"
+                    (click)="deleteFrais(f)"
+                    [attr.aria-label]="ts.t('common.delete')"
+                  >
                     🗑
                   </button>
                 </td>
@@ -257,12 +275,12 @@
     @if (activeTab() === 'impayes') {
       <div class="rappels-bar">
         <p class="rappels-desc">{{ ts.t('frais.rappelsDesc') }} {{ anneeScol() }}.</p>
-            <button
-              class="btn-rappels"
-              dnActionButton="export"
-              (click)="sendRappels()"
-              [disabled]="sendingRappels() || impayes().length === 0"
-            >
+        <button
+          class="btn-rappels"
+          dnActionButton="export"
+          (click)="sendRappels()"
+          [disabled]="sendingRappels() || impayes().length === 0"
+        >
           {{
             sendingRappels()
               ? '📤 ' + ts.t('frais.envoiEnCours')

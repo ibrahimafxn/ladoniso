@@ -25,9 +25,16 @@
           />
         </svg>
         <div class="me-gauge__center">
-          <span class="me-gauge__emoji">{{ m.emoji }}</span>
-          <span class="me-gauge__score" [style.color]="m.couleur">{{ m.score }}</span>
-          <span class="me-gauge__max">/ 100</span>
+          @if (m.temps === 'ferme') {
+            <!-- École fermée : un score chiffré à côté de « École fermée »
+                 serait trompeur (il ne reflète que messagerie/sécurité/tendance
+                 passée, pas la journée en cours) — on ne montre que l'icône. -->
+            <span class="me-gauge__emoji me-gauge__emoji--seul">{{ m.emoji }}</span>
+          } @else {
+            <span class="me-gauge__emoji">{{ m.emoji }}</span>
+            <span class="me-gauge__score" [style.color]="m.couleur">{{ m.score }}</span>
+            <span class="me-gauge__max">/ 100</span>
+          }
         </div>
       </div>
     </div>

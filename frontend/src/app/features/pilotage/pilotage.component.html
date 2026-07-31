@@ -11,9 +11,18 @@
 
     <div class="hero-actions">
       <div class="pilotage-year">
-        <button type="button" class="btn-icon" data-button-action-ignore (click)="previousSchoolYear()">←</button>
+        <button
+          type="button"
+          class="btn-icon"
+          data-button-action-ignore
+          (click)="previousSchoolYear()"
+        >
+          ←
+        </button>
         <span>{{ anneeScol() }}</span>
-        <button type="button" class="btn-icon" data-button-action-ignore (click)="nextSchoolYear()">→</button>
+        <button type="button" class="btn-icon" data-button-action-ignore (click)="nextSchoolYear()">
+          →
+        </button>
       </div>
       <button
         type="button"
@@ -41,7 +50,9 @@
       >
         {{ exportingSigeLocaux() ? 'Export en cours…' : 'Exporter SIGE locaux' }}
       </button>
-      <a routerLink="/cantine" class="btn-outline" data-button-action-ignore>{{ ts.t('pilotage.cantine') }}</a>
+      <a routerLink="/cantine" class="btn-outline" data-button-action-ignore>{{
+        ts.t('pilotage.cantine')
+      }}</a>
     </div>
   </header>
 

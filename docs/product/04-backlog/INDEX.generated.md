@@ -1,7 +1,7 @@
 ---
 id: BACKLOG-INDEX-GENERATED
 titre: Index automatique du backlog Donisô
-date_génération: 2026-07-11
+date_génération: 2026-07-30
 généré_par: scripts/docs/sync-backlog.ts
 note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 ---
@@ -15,23 +15,26 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 
 | Indicateur | Valeur |
 |------------|--------|
-| Épics totaux | **16** |
-| User stories | **92** |
-| Points totaux | **704 pts** |
-| Points livrés | **21 pts** (3%) |
+| Épics totaux | **19** |
+| User stories | **103** |
+| Points totaux | **761 pts** |
+| Points livrés | **52 pts** (7%) |
 | Points faits partiels | **13 pts** |
 | Points en recette | **118 pts** |
-| Points en cours | **338 pts** |
-| Issues détectées | 0 (0 erreurs / 0 warnings) |
+| Points en cours | **364 pts** |
+| Issues détectées | 1 (0 erreurs / 1 warnings) |
 
 ## Épics
 
 | ID | Titre | Priorité | Statut | Stories | Points |
 |----|-------|----------|--------|---------|--------|
 | [EPIC-ADM](epics/EPIC-ADM-console-administration-plateforme.md) | Console d'administration plateforme (super-admin) | 🟠 Haute | 🟡 En cours | 8 | 63 |
+| [EPIC-CAL](epics/EPIC-CAL-calendrier-scolaire.md) | Calendrier scolaire (congés & vacances) | 🟡 Moyenne | 🟡 En cours | 1 | 8 |
 | [EPIC-CART](epics/EPIC-CART-cartographie-infrastructures.md) | Cartographie nationale & infrastructures | 🟠 Haute | ⚪ À démarrer | 3 | 29 |
 | [EPIC-CN](epics/EPIC-CN-carnet-numerique.md) | Carnet numérique de l'élève | 🟠 Haute | 🧪 En recette | 3 | 16 |
 | [EPIC-ENS](epics/EPIC-ENS-ux-enseignant.md) | UX enseignant quotidienne | 🔴 Critique | 🟡 En cours | 6 | 39 |
+| [EPIC-EXT](epics/EPIC-EXT-extra-scolaire.md) | Gestion des activités extra-scolaires | 🟠 Haute | 🟡 En cours | 4 | 18 |
+| [EPIC-GAL](epics/EPIC-GAL-galerie-enrichie.md) | Galerie enrichie (médias, engagement parents) | 🟡 Moyenne | 🟡 En cours | 6 | 34 |
 | [EPIC-GOV](epics/EPIC-GOV-profils-institutionnels-menanet.md) | Profils institutionnels MENANET | 🟠 Haute | 🟡 En cours | 4 | 31 |
 | [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | IA & Analyses avancées | 🟠 Haute | 🟡 En cours | 11 | 88 |
 | [EPIC-JV](epics/EPIC-JV-journal-vie.md) | Journal de vie pédagogique | 🟡 Moyenne | 🟡 En cours | 3 | 11 |
@@ -60,6 +63,12 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-ADM-07](user-stories/US-ADM-07-securite-garde-fous-super-admin.md) | Sécurité & garde-fous super-admin (MFA, portail) | 🔴 Critique | 5 | ⚪ À démarrer | PERSONA-08 |
 | [US-ADM-08](user-stories/US-ADM-08-design-premium-console-ui.md) | Design premium & console UI system | 🟠 Haute | 5 | ⚪ À démarrer | PERSONA-08 |
 
+### EPIC-CAL — Calendrier scolaire (congés & vacances)
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-CAL-01](user-stories/US-CAL-01-configuration-conges-vacances.md) | Configuration des congés/vacances scolaires | 🟡 Moyenne | 8 | 🟡 En cours | PERSONA-03 |
+
 ### EPIC-CART — Cartographie nationale & infrastructures
 
 | ID | Titre | Priorité | Pts | Statut | Persona |
@@ -86,6 +95,26 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-ENS-04](user-stories/US-ENS-04-bulletins-automatiques.md) | Bulletins automatiques | 🟠 Haute | 5 | ⚪ À démarrer | PERSONA-02 |
 | [US-ENS-05](user-stories/US-ENS-05-communication-whatsapp-like.md) | Communication WhatsApp-like | 🟠 Haute | 5 | ⚪ À démarrer | PERSONA-02 |
 | [US-ENS-06](user-stories/US-ENS-06-hors-ligne-enseignant.md) | Hors-ligne enseignant | 🔴 Critique | 8 | ⚪ À démarrer | PERSONA-02 |
+
+### EPIC-EXT — Gestion des activités extra-scolaires
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-EXT-01](user-stories/US-EXT-01-creer-activite.md) | Créer et maintenir une activité extra-scolaire | 🟠 Haute | 5 | 🟡 En cours | PERSONA-03 |
+| [US-EXT-02](user-stories/US-EXT-02-inscrire-eleves.md) | Inscrire les élèves aux activités extra-scolaires | 🟠 Haute | 5 | 🟡 En cours | PERSONA-03 |
+| [US-EXT-03](user-stories/US-EXT-03-tableau-bord.md) | Tableau de bord extra-scolaire établissement | 🟡 Moyenne | 3 | 🟡 En cours | PERSONA-03 |
+| [US-EXT-04](user-stories/US-EXT-04-cloisonnement-rbac.md) | Cloisonnement et accès admin/directeur | 🟠 Haute | 5 | 🟡 En cours | PERSONA-03 |
+
+### EPIC-GAL — Galerie enrichie (médias, engagement parents)
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-GAL-01](user-stories/US-GAL-01-videos-courtes.md) | Vidéos courtes dans la galerie | 🟡 Moyenne | 8 | ✅ Fait | PERSONA-02 |
+| [US-GAL-02](user-stories/US-GAL-02-miniatures-optimisees.md) | Miniatures optimisées | 🟡 Moyenne | 5 | ✅ Fait | PERSONA-01 |
+| [US-GAL-03](user-stories/US-GAL-03-notification-nouvel-album.md) | Notification push nouvel album | 🟡 Moyenne | 5 | ✅ Fait | PERSONA-01 |
+| [US-GAL-04](user-stories/US-GAL-04-telechargement.md) | Téléchargement photo / album | 🟢 Basse | 5 | ✅ Fait | PERSONA-01 |
+| [US-GAL-05](user-stories/US-GAL-05-favoris-serveur.md) | Favoris persistés côté serveur | 🟢 Basse | 5 | ✅ Fait | PERSONA-01 |
+| [US-GAL-06](user-stories/US-GAL-06-badge-nouveaute.md) | Badge « nouveau depuis ta dernière visite » | 🟢 Basse | 3 | ✅ Fait | PERSONA-01 |
 
 ### EPIC-GOV — Profils institutionnels MENANET
 
@@ -218,3 +247,9 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-UX-06](user-stories/US-UX-06-decoupage-itcss.md) | Découpage ITCSS de styles.scss | 🟡 Moyenne | 13 | ⚪ À démarrer | PERSONA-03 |
 | [US-UX-07](user-stories/US-UX-07-gouvernance-garde-fous.md) | Gouvernance et garde-fous design system | 🟠 Haute | 8 | ⚪ À démarrer | PERSONA-08 |
 | [US-UX-08](user-stories/US-UX-08-migration-styles-inline.md) | Migration des styles inline | 🟡 Moyenne | 13 | ⚪ À démarrer | PERSONA-02 |
+
+## ⚠️ Issues de cohérence
+
+### Warnings (1)
+
+- ⚠️ Epic EPIC-GAL déclare points_total=34 mais 31 points cumulés (sur les stories rattachées)

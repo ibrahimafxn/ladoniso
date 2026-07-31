@@ -176,7 +176,7 @@ describe('FamilleService — cloisonnement de l’administration de comptes', ()
 
       await service.resetPassword(
         target._id.toString(),
-        'motdepasse123',
+        'MotDePasse123',
         DIRECTEUR_A,
       );
 

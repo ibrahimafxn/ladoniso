@@ -14,9 +14,7 @@ describe('RechercheComponent search helpers', () => {
   });
 
   it('matche un parent par prénom, nom ou email', () => {
-    expect(matchesSearch('fatou kone', ['Fatou', 'Koné', 'fatou.kone@example.test'])).toBe(
-      true,
-    );
+    expect(matchesSearch('fatou kone', ['Fatou', 'Koné', 'fatou.kone@example.test'])).toBe(true);
     expect(matchesSearch('example.test', ['Fatou', 'Koné', 'fatou.kone@example.test'])).toBe(true);
   });
 });

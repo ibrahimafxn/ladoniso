@@ -8,6 +8,7 @@ import { FamilleService } from './famille.service';
 import { CryptoService } from '../crypto/crypto.service';
 import { ConfigService } from '@nestjs/config';
 import { TypeResponsable } from '../eleves/eleve.schema';
+import { Role } from '../common/enums/roles.enum';
 
 const VALID_KEY = 'a'.repeat(64);
 
@@ -219,6 +220,106 @@ describe('FamilleService', () => {
       };
       expect(stored.situationFamiliale).toBeNull();
     });
+
+    it('délie le compte du responsable supprimé de la liste', async () => {
+      const uid = new Types.ObjectId();
+      const otherUid = new Types.ObjectId();
+      const save = jest.fn().mockResolvedValue(undefined);
+      const eleveDoc = {
+        _id: '1',
+        parentIds: [uid, otherUid],
+        responsablesLegaux: [
+          { ...baseResponsable, userId: uid },
+          { ...baseResponsable, type: 'mere', userId: otherUid },
+        ] as unknown[],
+        save,
+      };
+      const model = {
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }),
+      };
+      const service = new FamilleService(
+        model as never,
+        {} as never,
+        crypto,
+        {} as never,
+        mockEleveAccess as never,
+      );
+
+      // Le responsable "mère" (lié à otherUid) est retiré de la liste.
+      await service.updateFamille('1', {
+        responsablesLegaux: [{ ...baseResponsable, userId: uid.toHexString() }],
+      });
+
+      expect(eleveDoc.parentIds).toEqual([uid]);
+      expect(save).toHaveBeenCalled();
+    });
+
+    it('ignore un userId forgé qui ne correspond à aucun lien déjà établi', async () => {
+      const idEtranger = new Types.ObjectId();
+      const save = jest.fn().mockResolvedValue(undefined);
+      const eleveDoc = {
+        _id: '1',
+        parentIds: [] as any[],
+        responsablesLegaux: [] as unknown[],
+        save,
+      };
+      const model = {
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }),
+      };
+      const service = new FamilleService(
+        model as never,
+        {} as never,
+        crypto,
+        {} as never,
+        mockEleveAccess as never,
+      );
+
+      const result = await service.updateFamille('1', {
+        responsablesLegaux: [
+          { ...baseResponsable, userId: idEtranger.toHexString() },
+        ],
+      });
+
+      expect(result[0].userId).toBeNull();
+      expect(eleveDoc.parentIds).toEqual([]);
+    });
+
+    it('ignore un id de responsable forgé qui ne correspond à aucun responsable existant', async () => {
+      const save = jest.fn().mockResolvedValue(undefined);
+      const eleveDoc = {
+        _id: '1',
+        parentIds: [] as any[],
+        responsablesLegaux: [] as unknown[],
+        save,
+      };
+      const model = {
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }),
+      };
+      const service = new FamilleService(
+        model as never,
+        {} as never,
+        crypto,
+        {} as never,
+        mockEleveAccess as never,
+      );
+
+      const result = await service.updateFamille('1', {
+        responsablesLegaux: [
+          { ...baseResponsable, id: new Types.ObjectId().toHexString() },
+        ],
+      });
+
+      // L'id forgé (qui ne correspondait à aucun responsable déjà présent)
+      // est ignoré : en conditions réelles, Mongoose en attribuera un
+      // nouveau au moment de l'assignation (non simulé par ce mock).
+      expect(result[0].id).toBeNull();
+    });
   });
 
   describe('getParents', () => {
@@ -268,7 +369,7 @@ describe('FamilleService', () => {
       );
 
       await expect(service.getParents('1')).resolves.toEqual([
-        { _id: parentId, email: 'p@example.com' },
+        { _id: parentId, email: 'p@example.com', responsableType: null },
       ]);
     });
   });
@@ -276,7 +377,22 @@ describe('FamilleService', () => {
   describe('createParent', () => {
     it('lie un compte parent existant s’il n’est pas encore lié', async () => {
       const uid = new Types.ObjectId();
-      const eleveDoc = { _id: '1', parentIds: [] as any[], save: jest.fn() };
+      const responsableId = new Types.ObjectId();
+      const eleveDoc = {
+        _id: '1',
+        parentIds: [] as any[],
+        responsablesLegaux: [
+          {
+            _id: responsableId,
+            type: 'pere',
+            nom: 'Diallo',
+            prenom: 'Amadou',
+            userId: null,
+          },
+        ],
+        save: jest.fn(),
+        markModified: jest.fn(),
+      };
       const eleveModel = {
         findById: jest
           .fn()
@@ -301,7 +417,10 @@ describe('FamilleService', () => {
 
       const result = await service.createParent(
         '1',
-        { email: 'p@example.com' } as any,
+        {
+          email: 'p@example.com',
+          responsableId: responsableId.toHexString(),
+        } as any,
         'ecole',
       );
 
@@ -311,16 +430,120 @@ describe('FamilleService', () => {
         email: 'p@example.com',
       });
       expect(eleveDoc.parentIds).toContain(uid);
+      expect(eleveDoc.responsablesLegaux[0].userId).toEqual(uid);
       expect(eleveDoc.save).toHaveBeenCalled();
     });
 
+    it('lève ConflictException si le compte est déjà lié à un autre responsable', async () => {
+      const uid = new Types.ObjectId();
+      const idPere = new Types.ObjectId();
+      const idMere = new Types.ObjectId();
+      const eleveDoc = {
+        _id: '1',
+        parentIds: [uid] as any[],
+        responsablesLegaux: [
+          {
+            _id: idPere,
+            type: 'pere',
+            nom: 'Diallo',
+            prenom: 'Amadou',
+            userId: uid,
+          },
+          {
+            _id: idMere,
+            type: 'mere',
+            nom: 'Diallo',
+            prenom: 'Fatoumata',
+            userId: null,
+          },
+        ],
+        save: jest.fn(),
+        markModified: jest.fn(),
+      };
+      const eleveModel = {
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }),
+      } as any;
+      const userModel = {
+        findOne: jest.fn().mockResolvedValue({
+          _id: uid,
+          email: 'p@example.com',
+          nom: 'P',
+          prenom: 'Parent',
+          ecoleId: 'ecole',
+        }),
+      } as any;
+      const service = new FamilleService(
+        eleveModel,
+        userModel,
+        crypto,
+        {} as any,
+        mockEleveAccess as any,
+      );
+
+      // Tentative de lier ce même compte (déjà "père") à la "mère"
+      await expect(
+        service.createParent(
+          '1',
+          { email: 'p@example.com', responsableId: idMere.toHexString() } as any,
+          'ecole',
+        ),
+      ).rejects.toThrow(ConflictException);
+      expect(eleveDoc.save).not.toHaveBeenCalled();
+    });
+
+    it('lève NotFoundException si le responsableId est introuvable (supprimé entre-temps)', async () => {
+      const eleveDoc = {
+        _id: '1',
+        parentIds: [] as any[],
+        responsablesLegaux: [] as any[],
+        save: jest.fn(),
+        markModified: jest.fn(),
+      };
+      const eleveModel = {
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }),
+      } as any;
+      const service = new FamilleService(
+        eleveModel,
+        {} as any,
+        crypto,
+        {} as any,
+        mockEleveAccess as any,
+      );
+
+      await expect(
+        service.createParent(
+          '1',
+          {
+            email: 'p@example.com',
+            responsableId: new Types.ObjectId().toHexString(),
+          } as any,
+          'ecole',
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+
     it('lève ConflictException si création d’un nouveau parent sans mot de passe', async () => {
+      const responsableId = new Types.ObjectId();
       const eleveModel = {
         findById: jest.fn().mockReturnValue({
           exec: jest.fn().mockResolvedValue({
             _id: '1',
             parentIds: [] as any[],
+            responsablesLegaux: [
+              {
+                _id: responsableId,
+                type: 'pere',
+                nom: 'Diallo',
+                prenom: 'Amadou',
+                userId: null,
+              },
+            ],
             save: jest.fn(),
+            markModified: jest.fn(),
           }),
         }),
       } as any;
@@ -336,7 +559,14 @@ describe('FamilleService', () => {
       );
 
       await expect(
-        service.createParent('1', { email: 'new@example.com' } as any, 'ecole'),
+        service.createParent(
+          '1',
+          {
+            email: 'new@example.com',
+            responsableId: responsableId.toHexString(),
+          } as any,
+          'ecole',
+        ),
       ).rejects.toThrow(ConflictException);
     });
   });
@@ -357,7 +587,10 @@ describe('FamilleService', () => {
       );
 
       await expect(
-        service.uploadUserPhoto('u1', 'ecole', Buffer.from('x'), 'image/jpeg'),
+        service.uploadUserPhoto('u1', 'ecole', Buffer.from('x'), 'image/jpeg', {
+          userId: 'admin1',
+          roles: [Role.DIRECTEUR],
+        }),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -377,8 +610,65 @@ describe('FamilleService', () => {
       );
 
       await expect(
-        service.uploadUserPhoto('u1', 'ecole', Buffer.from('x'), 'image/png'),
+        service.uploadUserPhoto('u1', 'ecole', Buffer.from('x'), 'image/png', {
+          userId: 'admin1',
+          roles: [Role.DIRECTEUR],
+        }),
       ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('lève ForbiddenException si un enseignant tente de modifier la photo d’un autre compte', async () => {
+      const user = { _id: 'u2', ecoleId: 'ecole', save: jest.fn() };
+      const userModel = {
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(user) }),
+      } as any;
+      const service = new FamilleService(
+        {} as any,
+        userModel,
+        crypto,
+        {} as any,
+        mockEleveAccess as any,
+      );
+
+      await expect(
+        service.uploadUserPhoto('u2', 'ecole', Buffer.from('x'), 'image/png', {
+          userId: 'enseignant1',
+          roles: [Role.ENSEIGNANT],
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('permet à un enseignant de modifier sa propre photo', async () => {
+      const save = jest.fn().mockResolvedValue(undefined);
+      const user = { _id: 'ens1', ecoleId: 'ecole', photoMinioPath: null, save };
+      const userModel = {
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(user) }),
+      } as any;
+      const uploadService = {
+        uploadFile: jest.fn().mockResolvedValue(undefined),
+        getSignedUrl: jest.fn().mockResolvedValue('https://signed.url'),
+      } as any;
+      const service = new FamilleService(
+        {} as any,
+        userModel,
+        crypto,
+        uploadService,
+        mockEleveAccess as any,
+      );
+
+      const result = await service.uploadUserPhoto(
+        'ens1',
+        'ecole',
+        Buffer.from('x'),
+        'image/jpeg',
+        { userId: 'ens1', roles: [Role.ENSEIGNANT] },
+      );
+
+      expect(result).toEqual({ photoUrl: 'https://signed.url' });
     });
 
     it('upload la photo et retourne l’URL signée', async () => {
@@ -406,6 +696,7 @@ describe('FamilleService', () => {
         'ecole',
         Buffer.from('x'),
         'image/jpeg',
+        { userId: 'admin1', roles: [Role.DIRECTEUR] },
       );
 
       expect(uploadService.uploadFile).toHaveBeenCalledWith(
@@ -427,7 +718,9 @@ describe('FamilleService', () => {
       const eleveDoc = {
         _id: '1',
         parentIds: [parentId, new Types.ObjectId()],
+        responsablesLegaux: [{ type: 'pere', userId: parentId }],
         save: jest.fn().mockResolvedValue(undefined),
+        markModified: jest.fn(),
       };
       const eleveModel = {
         findById: jest
@@ -445,6 +738,7 @@ describe('FamilleService', () => {
       const result = await service.unlinkParent('1', parentId.toHexString());
 
       expect(eleveDoc.parentIds).toHaveLength(1);
+      expect(eleveDoc.responsablesLegaux[0].userId).toBeNull();
       expect(result).toEqual({ message: 'Compte parent délié.' });
       expect(eleveDoc.save).toHaveBeenCalled();
     });

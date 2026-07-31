@@ -19,6 +19,7 @@ import { TranslationService } from '../../core/services/translation.service';
 import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { RadarClasseComponent } from '../radar-classe/radar-classe.component';
 import { AlertesPedagogiquesComponent } from '../alertes-pedagogiques/alertes-pedagogiques.component';
 
@@ -39,6 +40,7 @@ export class TableauDeBordEnseignantComponent implements OnInit {
   private acquisApi = inject(AcquisApiService);
   private referentielApi = inject(ReferentielApiService);
   private confirmSvc = inject(ConfirmService);
+  private anneeActive = inject(AnneeScolaireActiveService);
   readonly ts = inject(TranslationService);
   readonly schoolLogoUrl = inject(PwaBrandingService).schoolLogoUrl;
 
@@ -102,6 +104,8 @@ export class TableauDeBordEnseignantComponent implements OnInit {
   );
 
   ngOnInit(): void {
+    this.anneeActive.resolve().subscribe((code) => this.quickPeriode.set(code));
+
     const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10);
 
     forkJoin({

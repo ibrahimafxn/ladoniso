@@ -9,6 +9,13 @@ import {
 import { TypeResponsable } from '../../eleves/eleve.schema';
 
 export class ResponsableLegalDto {
+  // Identifiant stable du responsable. Renseigné par le backend (GET),
+  // restitué tel quel par le front lors des mises à jour. Absent pour un
+  // responsable nouvellement ajouté : Mongoose lui attribuera un `_id`.
+  @IsOptional()
+  @IsString()
+  id?: string | null;
+
   @IsEnum(TypeResponsable)
   type: TypeResponsable;
 
@@ -39,4 +46,11 @@ export class ResponsableLegalDto {
   @IsOptional()
   @IsBoolean()
   autoriteParentale?: boolean;
+
+  // Renseigné par le backend, restitué tel quel par le front lors des
+  // mises à jour (ajout/suppression d'un autre responsable) pour ne pas
+  // perdre le lien vers le compte utilisateur déjà associé.
+  @IsOptional()
+  @IsString()
+  userId?: string | null;
 }

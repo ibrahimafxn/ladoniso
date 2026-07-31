@@ -24,7 +24,35 @@
   @if (user(); as u) {
     <!-- Identité -->
     <section class="np-hero">
-      <div class="np-hero__avatar">{{ initiales() }}</div>
+      @if (canManageOwnPhoto) {
+        <button
+          type="button"
+          class="np-hero__avatar profil-avatar-btn"
+          (click)="triggerPhotoUpload()"
+          [title]="ts.t('annuaire.changerPhoto')"
+        >
+          @if (photoUrl(); as photo) {
+            <img class="profil-avatar-img" [src]="photo" [alt]="u.prenom ?? ''" />
+          } @else {
+            {{ initiales() }}
+          }
+          <span class="profil-avatar-camera">
+            @if (uploadingPhoto()) {
+              <span class="profil-avatar-spinner"></span>
+            } @else {
+              📷
+            }
+          </span>
+        </button>
+      } @else {
+        <div class="np-hero__avatar">
+          @if (photoUrl(); as photo) {
+            <img class="profil-avatar-img" [src]="photo" [alt]="u.prenom ?? ''" />
+          } @else {
+            {{ initiales() }}
+          }
+        </div>
+      }
       <h2 class="np-hero__title">
         {{ u.prenom ?? '' }} {{ u.nom ?? '' }}
         @if (!u.prenom && !u.nom) {

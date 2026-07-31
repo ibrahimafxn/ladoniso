@@ -287,6 +287,9 @@ export class PushService implements OnModuleInit {
     if (payload.type === TypeNotification.NOUVEAU_MESSAGE) {
       return 'Vous avez reçu un nouveau message école.';
     }
+    if (payload.type === TypeNotification.PHOTO_GALERIE_AJOUTEE) {
+      return 'De nouvelles photos sont disponibles dans la galerie.';
+    }
     return payload.corps.slice(0, 120);
   }
 
@@ -302,6 +305,8 @@ export class PushService implements OnModuleInit {
         return '/parent/dashboard';
       case TypeNotification.PHOTO_AJOUTEE:
         return '/journal-de-vie';
+      case TypeNotification.PHOTO_GALERIE_AJOUTEE:
+        return '/galerie';
       case TypeNotification.EVENEMENT_AJOUTE:
         return '/agenda';
       case TypeNotification.DEVOIR_AJOUTE:

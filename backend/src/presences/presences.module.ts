@@ -8,6 +8,7 @@ import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { SectionsModule } from '../sections/sections.module';
 import { SmsModule } from '../sms/sms.module';
+import { CalendrierScolaireModule } from '../calendrier-scolaire/calendrier-scolaire.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { SmsModule } from '../sms/sms.module';
     NotificationsModule,
     SectionsModule,
     SmsModule,
+    CalendrierScolaireModule,
   ],
   providers: [PresencesService],
   controllers: [PresencesController],

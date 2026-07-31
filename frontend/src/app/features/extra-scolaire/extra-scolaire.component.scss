@@ -1,0 +1,381 @@
+.extra-page {
+  --extra-text: #152033;
+  --extra-muted: #526071;
+  --extra-surface: #ffffff;
+  --extra-border: #d7dee8;
+  --extra-bg: #f8fafc;
+
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 1rem 4rem;
+  color: var(--extra-text);
+}
+
+.extra-appbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  background: var(--extra-bg);
+  color: var(--extra-text);
+
+  h1 {
+    margin: 0;
+    font-size: 1.15rem;
+    text-align: center;
+  }
+}
+
+.icon-button,
+.ghost-button,
+.card-actions button,
+.danger,
+.primary-button {
+  min-height: 40px;
+  border-radius: 8px;
+  border: 1px solid var(--extra-border);
+  background: var(--extra-surface);
+  color: var(--extra-text);
+  font-weight: 700;
+}
+
+.icon-button {
+  font-size: 1.4rem;
+}
+
+.primary-button {
+  border-color: #116149;
+  background: #116149;
+  color: #fff;
+  padding: 0 1rem;
+}
+
+.danger {
+  color: #b42318;
+}
+
+.stats-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0 1rem;
+
+  article {
+    padding: 0.9rem;
+    border: 1px solid var(--extra-border);
+    border-radius: 8px;
+    background: var(--extra-surface);
+    color: var(--extra-text);
+  }
+
+  span {
+    display: block;
+    font-size: 1.35rem;
+    font-weight: 800;
+  }
+
+  small {
+    color: var(--extra-muted);
+  }
+}
+
+.error-message {
+  padding: 0.75rem;
+  border-radius: 8px;
+  background: #fef3f2;
+  color: #b42318;
+}
+
+.form-panel,
+.activity-card,
+.enrollment-panel {
+  border: 1px solid var(--color-border, #d7dee8);
+  border-radius: 8px;
+  background: var(--extra-surface);
+  color: var(--extra-text);
+}
+
+.form-panel {
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.panel-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+
+  h2 {
+    margin: 0.15rem 0 0;
+    font-size: 1rem;
+    color: var(--extra-text);
+  }
+}
+
+.activity-form {
+  display: grid;
+  gap: 0.85rem;
+
+  label {
+    display: grid;
+    gap: 0.35rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--extra-text);
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 42px;
+    border: 1px solid var(--color-border, #d7dee8);
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    font: inherit;
+    background: var(--extra-surface);
+    color: var(--extra-text);
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+}
+
+.days-group {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.1rem;
+
+  button {
+    min-width: 48px;
+    min-height: 40px;
+    border: 1px solid var(--extra-border);
+    border-radius: 8px;
+    background: var(--extra-surface);
+    color: var(--extra-text);
+    font-weight: 700;
+  }
+
+  .active {
+    border-color: #116149;
+    background: #e7f6ef;
+    color: #116149;
+  }
+}
+
+.schedule-editor {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.schedule-editor__header,
+.slot-row {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.schedule-editor__header {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+
+  strong {
+    color: var(--extra-text);
+  }
+}
+
+.slot-row {
+  grid-template-columns: minmax(82px, 1fr) minmax(88px, 1fr) minmax(88px, 1fr) 42px;
+  align-items: end;
+  padding: 0.65rem;
+  border: 1px solid var(--extra-border);
+  border-radius: 8px;
+  background: #f9fbfd;
+
+  label {
+    min-width: 0;
+  }
+}
+
+.slot-remove {
+  width: 42px;
+  min-height: 42px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fff;
+  color: #b42318;
+  font-size: 1.25rem;
+  font-weight: 800;
+
+  &:disabled {
+    opacity: 0.35;
+  }
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+
+  input,
+  select {
+    min-height: 42px;
+    border: 1px solid var(--color-border, #d7dee8);
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    background: var(--extra-surface);
+    color: var(--extra-text);
+  }
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+.activity-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.activity-card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+
+  &.selected {
+    border-color: #116149;
+    box-shadow: 0 0 0 2px #d1fadf;
+  }
+
+  h2 {
+    margin: 0.25rem 0;
+    font-size: 1rem;
+    color: var(--extra-text);
+  }
+
+  p {
+    margin: 0;
+    color: var(--extra-muted);
+  }
+}
+
+.category {
+  display: inline-block;
+  color: #116149;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.card-footer,
+.card-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.card-actions button {
+  padding: 0 0.75rem;
+}
+
+.enrollment-panel {
+  padding: 1rem;
+}
+
+.capacity {
+  padding: 0.35rem 0.55rem;
+  border-radius: 8px;
+  background: #eef4ff;
+  color: #1849a9;
+  font-weight: 800;
+}
+
+.enroll-form {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+
+  select,
+  input {
+    min-height: 42px;
+    border: 1px solid var(--extra-border);
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    background: var(--extra-surface);
+    color: var(--extra-text);
+  }
+}
+
+.enrollment-list {
+  display: grid;
+  gap: 0.55rem;
+
+  article {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--color-border, #d7dee8);
+  }
+
+  small,
+  .muted {
+    color: var(--extra-muted);
+  }
+}
+
+.empty-state {
+  padding: 1rem;
+  text-align: center;
+  color: var(--extra-muted);
+}
+
+@media (min-width: 720px) {
+  .extra-appbar h1 {
+    font-size: 1.35rem;
+  }
+
+  .stats-strip,
+  .filters,
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .slot-row {
+    grid-template-columns: 140px 1fr 1fr 42px;
+  }
+
+  .workspace {
+    grid-template-columns: minmax(0, 1.2fr) minmax(320px, 0.8fr);
+    align-items: start;
+  }
+
+  .enrollment-panel {
+    position: sticky;
+    top: 72px;
+  }
+}
+
+@media (min-width: 980px) {
+  .stats-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .filters {
+    grid-template-columns: minmax(240px, 1fr) 180px 160px;
+  }
+}

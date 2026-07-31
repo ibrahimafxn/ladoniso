@@ -125,6 +125,69 @@ describe('AgendaComponent', () => {
     expect(component.description()).toContain('🎯');
   });
 
+  it("affiche dans le DOM le type réel de l'événement édité, pas le premier de la liste", () => {
+    // Piège Angular : un `<select [value]>` combiné à des `<option>` générées
+    // par `@for` s'évalue AVANT que les options n'existent dans le DOM au
+    // premier rendu — le navigateur retombe alors sur la 1ère option
+    // (`ACTIVITE`) quel que soit le type réel. Le binding correct passe par
+    // `[selected]` sur chaque `<option>`.
+    agendaApi.getByEcole.mockReturnValue(of(EVENEMENTS));
+    const fixture = TestBed.createComponent(AgendaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.startEdit({ ...EVENEMENTS[1], type: 'REUNION' });
+    fixture.detectChanges();
+
+    const select: HTMLSelectElement = fixture.nativeElement.querySelector('.form-group select');
+    expect(select.value).toBe('REUNION');
+  });
+
+  it("ne propose jamais « Congé / fermeture », ni en création ni en édition d'un événement déjà projeté", () => {
+    // Ce type n'est fiable que produit par le calendrier scolaire
+    // (`PeriodeFermeture` → `getFermetureDuJour`), qui alimente aussi la météo de
+    // l'école. Le sélectionner ici — même pour un événement déjà `CONGE` —
+    // resterait un simple libellé sans jamais fermer l'école pour la météo.
+    agendaApi.getByEcole.mockReturnValue(of(EVENEMENTS));
+    const fixture = TestBed.createComponent(AgendaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    expect(component.formTypeOptions).not.toContain('CONGE');
+
+    component.openForm();
+    fixture.detectChanges();
+    let options: HTMLOptionElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.form-group select option'),
+    );
+    expect(options.some((o) => o.value === 'CONGE')).toBe(false);
+
+    component.startEdit({ ...EVENEMENTS[1], type: 'CONGE' });
+    fixture.detectChanges();
+    options = Array.from(fixture.nativeElement.querySelectorAll('.form-group select option'));
+    expect(options.some((o) => o.value === 'CONGE')).toBe(false);
+  });
+
+  it("conserve le type de l'événement édité et masque les modèles rapides en édition", () => {
+    agendaApi.getByEcole.mockReturnValue(of(EVENEMENTS));
+    const fixture = TestBed.createComponent(AgendaComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    // En création, les modèles rapides sont bien proposés.
+    component.openForm();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.agenda-template-strip')).toBeTruthy();
+
+    // En édition, le type chargé doit rester celui de l'événement — et les
+    // modèles rapides (qui l'écraseraient via `applyTemplate`) disparaissent.
+    component.startEdit(EVENEMENTS[1]);
+    fixture.detectChanges();
+
+    expect(component.type()).toBe('SORTIE');
+    expect(fixture.nativeElement.querySelector('.agenda-template-strip')).toBeNull();
+  });
+
   it('affiche une erreur si le chargement échoue', () => {
     agendaApi.getByEcole.mockReturnValue(throwError(() => new Error('500')));
     const fixture = TestBed.createComponent(AgendaComponent);

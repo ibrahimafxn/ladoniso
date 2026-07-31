@@ -68,6 +68,12 @@ export interface BulletinTrimestriel {
   effectifClasse: number | null;
 }
 
+export interface StatutPeriode {
+  anneeScol: string;
+  trimestre: Trimestre;
+  cloturee: boolean;
+}
+
 export interface ClassementRow {
   eleveId: string;
   moyenne: number;
@@ -143,5 +149,25 @@ export class EvaluationsApiService {
       params,
       responseType: 'blob',
     });
+  }
+
+  /** Le trimestre est-il clôturé (verrouillé par le directeur) ? */
+  statutPeriode(anneeScol: string, trimestre: Trimestre) {
+    const params = new HttpParams().set('anneeScol', anneeScol).set('trimestre', trimestre);
+    return this.http.get<StatutPeriode>(`${this.base}/periode/statut`, { params });
+  }
+
+  /** Clôture le trimestre : plus aucune note ne pourra être créée/corrigée. Réservé DIRECTEUR/ADMIN. */
+  cloturerPeriode(anneeScol: string, trimestre: Trimestre) {
+    return this.http.post<{ _id: string }>(`${this.base}/periode/cloture`, {
+      anneeScol,
+      trimestre,
+    });
+  }
+
+  /** Rouvre un trimestre clôturé. Réservé DIRECTEUR/ADMIN. */
+  rouvrirPeriode(anneeScol: string, trimestre: Trimestre) {
+    const params = new HttpParams().set('anneeScol', anneeScol).set('trimestre', trimestre);
+    return this.http.delete<{ rouvert: boolean }>(`${this.base}/periode/cloture`, { params });
   }
 }

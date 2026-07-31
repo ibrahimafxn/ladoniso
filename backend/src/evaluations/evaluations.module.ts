@@ -10,6 +10,11 @@ import { SectionsModule } from '../sections/sections.module';
 import { BulletinPdfService } from './bulletin-pdf.service';
 import { Acquis, AcquisSchema } from '../acquis/acquis.schema';
 import { BulletinScolaireService } from './bulletin-scolaire.service';
+import {
+  PeriodeCloture,
+  PeriodeClotureSchema,
+} from './periode-cloture.schema';
+import { PeriodeClotureService } from './periode-cloture.service';
 
 @Module({
   imports: [
@@ -19,10 +24,16 @@ import { BulletinScolaireService } from './bulletin-scolaire.service';
       { name: Section.name, schema: SectionSchema },
       { name: School.name, schema: SchoolSchema },
       { name: Acquis.name, schema: AcquisSchema },
+      { name: PeriodeCloture.name, schema: PeriodeClotureSchema },
     ]),
     SectionsModule,
   ],
-  providers: [EvaluationsService, BulletinScolaireService, BulletinPdfService],
+  providers: [
+    EvaluationsService,
+    BulletinScolaireService,
+    BulletinPdfService,
+    PeriodeClotureService,
+  ],
   controllers: [EvaluationsController],
   exports: [EvaluationsService],
 })

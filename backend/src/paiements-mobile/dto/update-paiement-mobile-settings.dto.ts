@@ -1,9 +1,12 @@
 import {
   IsBoolean,
   IsEnum,
+  IsNumber,
   IsOptional,
   IsString,
   Length,
+  Max,
+  Min,
 } from 'class-validator';
 
 export class UpdatePaiementMobileSettingsDto {
@@ -15,7 +18,27 @@ export class UpdatePaiementMobileSettingsDto {
   @IsEnum(['sandbox', 'production'])
   mode?: 'sandbox' | 'production';
 
-  /** Fournis uniquement pour changer la valeur — omis pour la conserver telle quelle. */
+  @IsOptional()
+  @IsEnum(['cinetpay', 'paystack'])
+  provider?: 'cinetpay' | 'paystack';
+
+  @IsOptional()
+  @IsBoolean()
+  fraisSupportesParParents?: boolean;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(99)
+  tauxCommissionCinetpay?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(99)
+  tauxCommissionPaystack?: number;
+
+  /** CinetPay — Fournis uniquement pour changer la valeur — omis pour la conserver telle quelle. */
   @IsOptional()
   @IsString()
   @Length(4, 200)
@@ -30,4 +53,15 @@ export class UpdatePaiementMobileSettingsDto {
   @IsString()
   @Length(4, 200)
   cinetpaySecretKey?: string;
+
+  /** Paystack — Fournis uniquement pour changer la valeur. */
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paystackSecretKey?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paystackPublicKey?: string;
 }

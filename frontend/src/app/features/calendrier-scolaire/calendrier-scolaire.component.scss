@@ -1,0 +1,177 @@
+.calendrier-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+
+  &__identity {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  &__icon {
+    font-size: 2rem;
+    line-height: 1;
+  }
+
+  &__eyebrow {
+    display: block;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.65;
+    margin-bottom: 0.25rem;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  h1 {
+    margin: 0 0 0.25rem;
+    font-size: 1.25rem;
+  }
+
+  p {
+    margin: 0;
+    opacity: 0.75;
+    max-width: 42ch;
+  }
+}
+
+.calendrier-annee-select {
+  border-radius: 8px;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border-color, #e2e8f0);
+  background: var(--surface-bg, #fff);
+  font-size: 0.9rem;
+}
+
+.calendrier-scolaire {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 0 1rem 2rem;
+}
+
+.periode-form {
+  border-radius: 12px;
+  padding: 1rem;
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+
+.periode-form-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+}
+
+.periode-form-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.periode-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.periode-loading,
+.periode-empty {
+  opacity: 0.7;
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+.periode-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.periode-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--border-color, #e2e8f0);
+
+  &__emoji {
+    font-size: 1.5rem;
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__plage {
+    font-size: 0.85rem;
+    opacity: 0.7;
+  }
+
+  &__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-top: 0.25rem;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+}
+
+.periode-tag {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--chip-bg, #eef2ff);
+  opacity: 0.85;
+
+  &--recurrent {
+    background: #fef3c7;
+  }
+
+  &--hidden {
+    background: #f1f5f9;
+  }
+}
+
+@media (max-width: 480px) {
+  .calendrier-hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .periode-card {
+    flex-wrap: wrap;
+  }
+}

@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as Minio from 'minio';
+import type { Readable } from 'stream';
 
 @Injectable()
 export class UploadService implements OnModuleInit {
@@ -103,5 +104,9 @@ export class UploadService implements OnModuleInit {
 
   async deletePhoto(objectPath: string): Promise<void> {
     await this.client.removeObject(this.bucket, objectPath);
+  }
+
+  async getObjectStream(objectPath: string): Promise<Readable> {
+    return this.client.getObject(this.bucket, objectPath);
   }
 }

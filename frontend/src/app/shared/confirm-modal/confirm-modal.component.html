@@ -10,7 +10,9 @@
       </div>
 
       <div class="modal-footer">
-        <button class="btn-secondary" dnActionButton="cancel" (click)="svc.cancel()">Annuler</button>
+        <button class="btn-secondary" dnActionButton="cancel" (click)="svc.cancel()">
+          Annuler
+        </button>
         <button
           [class]="m.type === 'danger' ? 'btn-danger' : 'btn-primary'"
           [dnActionButton]="m.type === 'danger' ? 'delete' : 'validate'"

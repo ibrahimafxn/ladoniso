@@ -5,12 +5,13 @@
 # ============================================================
 
 # ── Stage 1 : builder ────────────────────────────────────────
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
 # Copie des manifestes en premier (cache layer)
 COPY package*.json ./
+RUN npm install -g npm@11.16.0
 RUN npm ci --ignore-scripts
 
 # Copie des sources et compilation TypeScript
@@ -23,12 +24,12 @@ RUN npm ci --omit=dev --ignore-scripts
 
 
 # ── Stage 2 : production ─────────────────────────────────────
-FROM node:20-alpine AS production
+FROM node:22-alpine AS production
 
 # Métadonnées OCI
 LABEL org.opencontainers.image.title="Doniso — Backend"
 LABEL org.opencontainers.image.description="API NestJS — ENT scolaire, Côte d'Ivoire"
-LABEL org.opencontainers.image.source="https://github.com/coulibaly/Ladoniso"
+LABEL org.opencontainers.image.source="https://github.com/ibrahimafxn/ladoniso"
 
 # Sécurité : utilisateur non-root
 RUN addgroup -S ent && adduser -S ent -G ent
@@ -47,6 +48,6 @@ USER ent
 
 # Healthcheck interne (utilisé aussi par Docker/Kubernetes)
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=3 \
-  CMD wget -qO- http://localhost:${NEST_PORT:-3000}/api/health/liveness || exit 1
+  CMD wget -qO- http://127.0.0.1:${NEST_PORT:-3000}/api/health/liveness || exit 1
 
 CMD ["node", "dist/main"]

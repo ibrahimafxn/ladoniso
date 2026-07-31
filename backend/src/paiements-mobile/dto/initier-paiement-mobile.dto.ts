@@ -2,6 +2,7 @@ import {
   ArrayMinSize,
   ArrayMaxSize,
   IsArray,
+  IsEmail,
   IsMongoId,
   IsOptional,
   IsString,
@@ -23,7 +24,8 @@ export class InitierPaiementMobileDto {
   @Length(8, 20)
   telephone: string;
 
+  /** Email à transmettre à CinetPay pour la confirmation — remplace celui du compte parent si fourni. */
   @IsOptional()
-  @IsString()
+  @IsEmail()
   emailContact?: string;
 }

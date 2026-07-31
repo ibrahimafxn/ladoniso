@@ -66,13 +66,8 @@
     }
 
     @case ('activate') {
-      <section class="np-section">
-        <div class="np-section__header">{{ ts.t('securiteMfa.scanner') }}</div>
-        <div class="np-card mfa-qr-card">
-          <img class="mfa-qr" [src]="qrUrl()" [alt]="ts.t('securiteMfa.qrAlt')" />
-          <p class="mfa-qr-hint">{{ ts.t('securiteMfa.qrHint') }}</p>
-        </div>
-      </section>
+      <!-- Module QR masqué temporairement (à la demande) — la clé manuelle
+           ci-dessous reste le chemin d'enrôlement MFA fonctionnel. -->
 
       <section class="np-section">
         <div class="np-section__header">{{ ts.t('securiteMfa.cleManuelle') }}</div>

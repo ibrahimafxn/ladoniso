@@ -9,6 +9,7 @@ import {
 import { NotificationsRealtimeService } from '../../core/services/notifications-realtime.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ToastService } from '../../core/services/toast.service';
 
 const TYPE_ICONS: Record<string, string> = {
   NOUVEAU_MESSAGE: '✉️',
@@ -42,6 +43,7 @@ export class NotificationsComponent implements OnInit, OnDestroy {
   private auth = inject(AuthService);
   readonly ts = inject(TranslationService);
   private location = inject(Location);
+  private toast = inject(ToastService);
 
   goBack(): void {
     this.location.back();
@@ -91,10 +93,18 @@ export class NotificationsComponent implements OnInit, OnDestroy {
 
   markRead(n: AppNotification): void {
     if (n.lue) return;
+    this.notifications.update((list) =>
+      list.map((x) => (x._id === n._id ? { ...x, lue: true } : x)),
+    );
+    this.notifApi.unreadCount.update((count) => Math.max(0, count - 1));
     this.notifApi.markAsRead(n._id).subscribe({
       next: (updated) => {
         this.notifications.update((list) => list.map((x) => (x._id === updated._id ? updated : x)));
+      },
+      error: () => {
         this.notifApi.refresh(this.ecoleId);
+        this.load();
+        this.toast.error(this.ts.t('notifications.erreurMarquage'));
       },
     });
   }
@@ -108,6 +118,9 @@ export class NotificationsComponent implements OnInit, OnDestroy {
         next: () => {
           this.notifications.update((list) => list.map((n) => ({ ...n, lue: true })));
           this.notifApi.unreadCount.set(0);
+        },
+        error: () => {
+          this.toast.error(this.ts.t('notifications.erreurMarquage'));
         },
       });
   }

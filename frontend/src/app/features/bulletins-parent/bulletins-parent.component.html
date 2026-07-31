@@ -53,6 +53,8 @@
             <div class="blp-score-wrap">
               @if (row.loading) {
                 <span class="blp-score-loading">…</span>
+              } @else if (row.acquis.length === 0 && row.appreciation) {
+                <p class="blp-appreciation">{{ row.appreciation }}</p>
               } @else if (row.acquis.length === 0) {
                 <span class="blp-score-empty">{{ ts.t('bulletins.aucunAcquis') }}</span>
               } @else {

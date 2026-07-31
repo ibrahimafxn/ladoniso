@@ -100,6 +100,52 @@ export class NotificationsController {
     );
   }
 
+  /** PATCH /ressources/lue — marque plusieurs notifications liées à des ressources comme lues */
+  @Patch('ressources/lue')
+  @Roles(
+    Role.PARENT,
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SURVEILLANT,
+    Role.DIRECTEUR,
+    Role.ADMIN,
+  )
+  @HttpCode(HttpStatus.OK)
+  markResourcesAsRead(
+    @Body() body: { ids?: string[] },
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.notificationsService.markResourcesAsRead(
+      ecoleId,
+      req.user.userId,
+      body.ids ?? [],
+    );
+  }
+
+  /** PATCH /ressource/:id/lue — marque les notifications liées à une ressource comme lues */
+  @Patch('ressource/:id/lue')
+  @Roles(
+    Role.PARENT,
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SURVEILLANT,
+    Role.DIRECTEUR,
+    Role.ADMIN,
+  )
+  @HttpCode(HttpStatus.OK)
+  markResourceAsRead(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.notificationsService.markResourceAsRead(
+      ecoleId,
+      req.user.userId,
+      id,
+    );
+  }
+
   /** PATCH /:id/lue — marquer une notification comme lue (vérification ownership) */
   @Patch(':id/lue')
   @Roles(

@@ -103,7 +103,7 @@ L'utilisateur dispose des droits :
 - **Opposition** (art. 21)
 - **Pas de décision automatisée** (art. 22)
 
-À exercer via : `dpo@doniso.ci` ou l'espace **"Mes données"** dans l'application.
+À exercer via : `ibrahima.fxn@gmail.com` ou l'espace **"Mes données"** dans l'application.
 
 Recours possible auprès de l'**ARTCI** : https://www.artci.ci.
 
@@ -154,7 +154,7 @@ Donisô peut suspendre un compte en cas de :
 ### 10.2 Résiliation par l'utilisateur
 L'utilisateur peut résilier son compte à tout moment via :
 - L'espace **"Mes données"** de l'application
-- Une demande à `dpo@doniso.ci`
+- Une demande à `ibrahima.fxn@gmail.com`
 
 Effets : suppression des données personnelles dans un délai de 1 mois (RGPD art. 17), sauf obligations légales d'archivage.
 
@@ -194,7 +194,7 @@ Les communications légales (modifications CGU, violations de données, etc.) so
 
 ## Article 13 — Médiation
 
-En cas de litige, l'utilisateur est invité à contacter Donisô (`support@doniso.ci`) pour rechercher une solution amiable.
+En cas de litige, l'utilisateur est invité à contacter Donisô (`ibrahima.fxn@gmail.com`) pour rechercher une solution amiable.
 
 À défaut de résolution amiable :
 - **Médiation ARTCI** pour les litiges données personnelles

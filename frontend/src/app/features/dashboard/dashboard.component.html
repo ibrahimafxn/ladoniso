@@ -3,7 +3,6 @@
   <header class="d-hero">
     <div class="d-hero__top">
       <div>
-        <p class="d-hero__greeting">{{ ts.t('dashboard.bienvenue') }}</p>
         <h1 class="d-hero__title">{{ ts.t('dashboard.titreDirecteur') }}</h1>
       </div>
       <div class="d-hero__meta">
@@ -16,23 +15,13 @@
     </div>
 
     @if (canManageSchoolYear()) {
-      <section class="d-school-year" aria-label="Année scolaire active">
+      <section class="d-school-year d-school-year--compact" aria-label="Année scolaire active">
         <div class="d-school-year__main">
           <span class="d-school-year__eyebrow">Pilotage annuel</span>
           <strong>{{ anneeScolaireActive() }}</strong>
           <span class="d-school-year__status">{{ activeSchoolYearStatus() }}</span>
         </div>
-        <div class="d-school-year__actions">
-          <span class="d-school-year__next">Prochaine année : {{ nextSchoolYear() }}</span>
-          <button
-            type="button"
-            class="d-school-year__close"
-            [disabled]="!canCloseActiveSchoolYear()"
-            (click)="cloturerAnneeCourante()"
-          >
-            {{ schoolYearsSaving() ? 'Clôture en cours…' : 'Clôturer l’année courante' }}
-          </button>
-        </div>
+        <a class="d-school-year__link" routerLink="/parametres-ecole">Gérer →</a>
       </section>
       @if (schoolYearError()) {
         <p class="d-school-year__error">{{ schoolYearError() }}</p>

@@ -3,6 +3,7 @@ import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import * as QRCode from 'qrcode';
 import { MfaApiService } from '../../core/services/mfa-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -10,9 +11,8 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 
 /**
  * Page d'enrôlement MFA — SEC-08.
- * Affiche un QR code (otpauth URL → QR rendu via service public api.qrserver.com
- * ou directement par l'URI otpauth saisie manuellement dans l'authenticator).
- * Le secret n'est activé qu'après validation d'un premier code TOTP.
+ * Affiche un QR code (otpauth URL, rendu localement dans le navigateur — voir
+ * `qrDataUrl`). Le secret n'est activé qu'après validation d'un premier code TOTP.
  */
 @Component({
   selector: 'app-securite-mfa',
@@ -39,13 +39,14 @@ export class SecuriteMfaComponent {
   loading = signal(false);
   error = signal<string | null>(null);
 
-  /** URL d'un QR code SVG pour l'otpauth — gen côté navigateur via service tiers. */
-  qrUrl(): string | null {
-    const url = this.otpauthUrl();
-    if (!url) return null;
-    // Service public qrserver — peut être remplacé par un rendu local (qrcode lib).
-    return `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(url)}`;
-  }
+  /**
+   * Data URL (PNG base64) du QR code, généré localement dans le navigateur.
+   * L'URI otpauth contient le secret TOTP en clair : l'envoyer à un service
+   * tiers de rendu QR (ex. api.qrserver.com) exfiltrerait ce secret — n'importe
+   * qui capturant cette requête (logs du tiers, MITM) pourrait ensuite générer
+   * des codes 2FA valides indéfiniment pour ce compte.
+   */
+  qrDataUrl = signal<string | null>(null);
 
   demarrer(): void {
     this.step.set('enroll');
@@ -59,6 +60,9 @@ export class SecuriteMfaComponent {
           this.otpauthUrl.set(r.otpauthUrl);
           this.manualKey.set(r.manualKey);
           this.step.set('activate');
+          QRCode.toDataURL(r.otpauthUrl, { width: 240, margin: 1 })
+            .then((dataUrl) => this.qrDataUrl.set(dataUrl))
+            .catch(() => this.qrDataUrl.set(null));
         },
         error: (err) => {
           this.error.set(err?.error?.message ?? this.ts.t('securiteMfa.erreurEnrolement'));

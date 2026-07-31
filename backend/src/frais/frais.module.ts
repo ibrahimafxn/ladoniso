@@ -2,6 +2,11 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Frais, FraisSchema } from './frais.schema';
 import { Paiement, PaiementSchema } from './paiement.schema';
+import { Counter, CounterSchema } from './counter.schema';
+import {
+  FraisIntegriteCache,
+  FraisIntegriteCacheSchema,
+} from './frais-integrite-cache.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { School, SchoolSchema } from '../schools/school.schema';
 import { FraisService } from './frais.service';
@@ -14,6 +19,8 @@ import { SmsModule } from '../sms/sms.module';
     MongooseModule.forFeature([
       { name: Frais.name, schema: FraisSchema },
       { name: Paiement.name, schema: PaiementSchema },
+      { name: Counter.name, schema: CounterSchema },
+      { name: FraisIntegriteCache.name, schema: FraisIntegriteCacheSchema },
       { name: Eleve.name, schema: EleveSchema },
       { name: School.name, schema: SchoolSchema },
     ]),

@@ -388,24 +388,24 @@
                   {{ ts.t('common.edit') }}
                 </button>
                 @if (menu.statut !== 'publie') {
-                <button
-                  type="button"
-                  class="btn-mini btn-mini--primary"
-                  dnActionButton="save"
-                  (click)="setStatut(menu, 'publie')"
-                >
+                  <button
+                    type="button"
+                    class="btn-mini btn-mini--primary"
+                    dnActionButton="save"
+                    (click)="setStatut(menu, 'publie')"
+                  >
                     {{ ts.t('cantine.publier') }}
                   </button>
                 }
                 @if (menu.statut !== 'archive') {
-                <button
-                  type="button"
-                  class="btn-mini btn-mini--danger"
-                  dnActionButton="delete"
-                  (click)="remove(menu)"
-                >
-                  {{ ts.t('eleves.archiver') }}
-                </button>
+                  <button
+                    type="button"
+                    class="btn-mini btn-mini--danger"
+                    dnActionButton="delete"
+                    (click)="remove(menu)"
+                  >
+                    {{ ts.t('eleves.archiver') }}
+                  </button>
                 }
               </div>
             </article>

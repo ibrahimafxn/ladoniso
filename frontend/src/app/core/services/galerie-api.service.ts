@@ -9,6 +9,9 @@ export interface GaleriePhoto {
   eleveId: string | null;
   album: string;
   url: string;
+  thumbnailUrl: string | null;
+  type: 'photo' | 'video';
+  mimeType: string | null;
   legende: string | null;
   uploadedBy: string;
   createdAt: string;
@@ -50,5 +53,45 @@ export class GalerieApiService {
   getAlbumPartage(token: string) {
     const base = `${environment.apiUrl}/galerie-partage`;
     return this.http.get<GaleriePhoto[]>(`${base}/${token}`);
+  }
+
+  // ── Favoris ────────────────────────────────────────────────────────────
+
+  listFavoris() {
+    return this.http.get<string[]>(`${this.base}/favoris`);
+  }
+
+  addFavori(id: string) {
+    return this.http.post<{ ok: true }>(`${this.base}/${id}/favoris`, {});
+  }
+
+  removeFavori(id: string) {
+    return this.http.delete<{ ok: true }>(`${this.base}/${id}/favoris`);
+  }
+
+  // ── Badge nouveauté ────────────────────────────────────────────────────
+
+  getDerniereVisite() {
+    return this.http.get<{ lastVisitAt: string | null }>(`${this.base}/derniere-visite`);
+  }
+
+  marquerVisite() {
+    return this.http.post<{ lastVisitAt: string }>(`${this.base}/derniere-visite`, {});
+  }
+
+  // ── Téléchargement ────────────────────────────────────────────────────
+
+  downloadPhoto(id: string) {
+    return this.http.get(`${this.base}/${id}/download`, {
+      responseType: 'blob',
+      observe: 'response',
+    });
+  }
+
+  downloadAlbum(album: string) {
+    return this.http.get(`${this.base}/albums/${encodeURIComponent(album)}/download`, {
+      responseType: 'blob',
+      observe: 'response',
+    });
   }
 }

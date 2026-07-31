@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
+import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
@@ -26,7 +27,9 @@ interface BeforeInstallPromptEvent extends Event {
         <div class="pwa-install__actions">
           <button type="button" class="pwa-install__dismiss" (click)="dismiss()">Plus tard</button>
           @if (canInstall()) {
-            <button type="button" class="pwa-install__primary" (click)="install()">Installer</button>
+            <button type="button" class="pwa-install__primary" (click)="install()">
+              Installer
+            </button>
           }
         </div>
       </section>
@@ -118,6 +121,7 @@ interface BeforeInstallPromptEvent extends Event {
 export class PwaInstallPromptComponent {
   private readonly dismissedKey = 'doniso-pwa-install-dismissed';
   private readonly router = inject(Router);
+  private readonly pwaBranding = inject(PwaBrandingService);
   private deferredPrompt: BeforeInstallPromptEvent | null = null;
   private readonly promptAvailable = signal(false);
   private readonly currentUrl = signal('');
@@ -125,6 +129,7 @@ export class PwaInstallPromptComponent {
   readonly visible = computed(
     () =>
       this.isSchoolLoginRoute() &&
+      this.hasSchoolManifest() &&
       !this.isStandalone() &&
       !this.dismissed() &&
       (this.promptAvailable() || this.needsManualInstallHint()),
@@ -142,9 +147,13 @@ export class PwaInstallPromptComponent {
       .subscribe((event) => this.currentUrl.set(event.urlAfterRedirects));
 
     window.addEventListener('beforeinstallprompt', (event) => {
-      if (this.isStandalone() || this.wasDismissed()) return;
-
       event.preventDefault();
+
+      if (this.isStandalone() || this.wasDismissed() || !this.hasSchoolManifest()) {
+        this.hide();
+        return;
+      }
+
       this.deferredPrompt = event as BeforeInstallPromptEvent;
       this.promptAvailable.set(true);
     });
@@ -189,6 +198,16 @@ export class PwaInstallPromptComponent {
 
   private needsManualInstallHint(): boolean {
     return this.isIosDevice();
+  }
+
+  private hasSchoolManifest(): boolean {
+    return this.pwaBranding.isSchoolManifestActive(this.schoolIdFromRoute());
+  }
+
+  private schoolIdFromRoute(): string | null {
+    const path = this.currentUrl().split('?')[0].split('#')[0];
+    const match = path.match(/^\/login\/ecole\/([^/]+)$/);
+    return match?.[1] ? decodeURIComponent(match[1]) : null;
   }
 
   private isIosDevice(): boolean {

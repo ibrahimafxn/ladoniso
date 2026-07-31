@@ -533,6 +533,15 @@ export const routes: Routes = [
           import('./features/agenda/agenda.component').then((m) => m.AgendaComponent),
       },
       {
+        path: 'calendrier-scolaire',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/calendrier-scolaire/calendrier-scolaire.component').then(
+            (m) => m.CalendrierScolaireComponent,
+          ),
+      },
+      {
         path: 'inscriptions',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['DIRECTEUR', 'ADMIN'] },
@@ -628,6 +637,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'paiements/retour',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT'] },
+        loadComponent: () =>
+          import('./features/paiement-retour/paiement-retour.component').then(
+            (m) => m.PaiementRetourComponent,
+          ),
+      },
+      {
         path: 'sms-settings',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['DIRECTEUR', 'ADMIN'] },
@@ -655,9 +673,27 @@ export const routes: Routes = [
       {
         path: 'cantine',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        data: { roles: ['DIRECTEUR', 'ADMIN', 'GESTIONNAIRE_CANTINE'] },
         loadComponent: () =>
           import('./features/cantine/cantine.component').then((m) => m.CantineComponent),
+      },
+      {
+        path: 'cantine-repas',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN', 'GESTIONNAIRE_CANTINE'] },
+        loadComponent: () =>
+          import('./features/cantine-repas/cantine-repas.component').then(
+            (m) => m.CantineRepasComponent,
+          ),
+      },
+      {
+        path: 'extra-scolaire',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/extra-scolaire/extra-scolaire.component').then(
+            (m) => m.ExtraScolaireComponent,
+          ),
       },
       {
         path: 'emploi-du-temps',

@@ -49,9 +49,7 @@ describe('schoolPortalGuard', () => {
   });
 
   it('renvoie une 404 si le backend rejette le slug (404 HTTP)', (done) => {
-    schools.getPublicLoginBrandingBySlug.mockReturnValue(
-      throwError(() => new Error('Not Found')),
-    );
+    schools.getPublicLoginBrandingBySlug.mockReturnValue(throwError(() => new Error('Not Found')));
 
     (run('ecole-fantome') as Observable<unknown>).subscribe((resultat) => {
       expect(resultat).toEqual(router.parseUrl('/introuvable'));

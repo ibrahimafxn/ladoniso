@@ -172,6 +172,26 @@ export class SchoolsController {
     return this.schoolsService.updateMonEcole(ecoleId, dto);
   }
 
+  /**
+   * GET /mon-ecole/profil — sous-ensemble non sensible du profil de
+   * l'établissement (nom, logo, localisation, année scolaire active),
+   * accessible à tout utilisateur authentifié du tenant (parent, staff…).
+   * Contrairement à `mon-ecole`, n'expose ni adminEmail ni coordonnées
+   * du directeur.
+   */
+  @Get('mon-ecole/profil')
+  @Roles(
+    Role.PARENT,
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SURVEILLANT,
+    Role.DIRECTEUR,
+    Role.ADMIN,
+  )
+  getProfilLeger(@CurrentEcole() ecoleId: string) {
+    return this.schoolsService.getProfilLeger(ecoleId);
+  }
+
   @Get('mon-ecole/annees-scolaires')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   getAnneesScolaires(@CurrentEcole() ecoleId: string) {

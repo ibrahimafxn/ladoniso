@@ -30,7 +30,7 @@
           type="date"
           class="pr-date-input"
           [value]="selectedDate()"
-          (input)="selectedDate.set($any($event.target).value)"
+          (input)="onDateChange($any($event.target).value)"
         />
         <div class="pr-session-toggle">
           <button
@@ -164,8 +164,8 @@
                       <strong>{{ r.prenom }} {{ r.nom }}</strong>
                     </td>
                     <td>
-                      <span class="pr-statut-badge pr-statut-badge--{{ r.statut }}">
-                        {{ statutLabel(r.statut) }}
+                      <span class="pr-statut-badge pr-statut-badge--{{ displayStatutClass(r.statut) }}">
+                        {{ displayStatutLabel(r.statut) }}
                       </span>
                     </td>
                     <td>{{ r.note ?? '—' }}</td>
@@ -188,8 +188,8 @@
                         : '🌤 ' + ts.t('presences.apresMidi')
                     }}
                   </span>
-                  <span class="pr-statut-badge pr-statut-badge--{{ r.statut }}">
-                    {{ statutLabel(r.statut) }}
+                  <span class="pr-statut-badge pr-statut-badge--{{ displayStatutClass(r.statut) }}">
+                    {{ displayStatutLabel(r.statut) }}
                   </span>
                 </div>
 
@@ -268,7 +268,9 @@
                   <th>✅ {{ ts.t('presences.presents') }}</th>
                   <th>❌ {{ ts.t('presences.absents') }}</th>
                   <th>📋 {{ ts.t('presences.justifies') }}</th>
-                  <th>🍽️ {{ ts.t('presences.cantine') }}</th>
+                  @if (canSeeCantine()) {
+                    <th>🍽️ {{ ts.t('presences.cantine') }}</th>
+                  }
                   <th>{{ ts.t('presences.total') }}</th>
                   <th>% {{ ts.t('presences.pctPresence') }}</th>
                   <th>% {{ ts.t('presences.pctAbsence') }}</th>
@@ -283,7 +285,9 @@
                     <td>{{ row.present }}</td>
                     <td>{{ row.absent }}</td>
                     <td>{{ row.justifie }}</td>
-                    <td>{{ row.cantine }}</td>
+                    @if (canSeeCantine()) {
+                      <td>{{ row.cantine }}</td>
+                    }
                     <td>
                       <strong>{{ row.total }}</strong>
                     </td>
@@ -317,9 +321,11 @@
                   <span class="pr-stats-card__chip pr-stats-card__chip--justifie"
                     >📋 {{ row.justifie }}</span
                   >
-                  <span class="pr-stats-card__chip pr-stats-card__chip--cantine"
-                    >🍽️ {{ row.cantine }}</span
-                  >
+                  @if (canSeeCantine()) {
+                    <span class="pr-stats-card__chip pr-stats-card__chip--cantine"
+                      >🍽️ {{ row.cantine }}</span
+                    >
+                  }
                 </div>
                 <div class="pr-stats-card__metrics">
                   <div class="pr-stats-card__metric">
@@ -367,9 +373,11 @@
               >{{ draftStats().absent + draftStats().justifie }}
               {{ ts.t('presences.aVerifier') }}</span
             >
-            <span class="pr-session-banner__stat"
-              >{{ draftStats().cantine }} {{ ts.t('presences.cantineMot') }}</span
-            >
+            @if (canSeeCantine()) {
+              <span class="pr-session-banner__stat"
+                >{{ draftStats().cantine }} {{ ts.t('presences.cantineMot') }}</span
+              >
+            }
           </div>
         </div>
         <div class="pr-session-banner__meta">
@@ -384,67 +392,7 @@
       @if (success()) {
         <div class="pr-feedback pr-feedback--success">{{ success() }}</div>
       }
-      @if (qrError()) {
-        <div class="pr-feedback pr-feedback--error">{{ qrError() }}</div>
-      }
-
-      <section class="pr-qr-panel pr-session-animated">
-        <div class="pr-qr-panel__main">
-          <span class="pr-qr-panel__eyebrow">{{ ts.t('presences.qrEyebrow') }}</span>
-          <strong class="pr-qr-panel__title">{{ ts.t('presences.qrTitre') }}</strong>
-          <span class="pr-qr-panel__hint">{{ ts.t('presences.qrHint') }}</span>
-        </div>
-        <div class="pr-qr-panel__scan">
-          <input
-            class="pr-qr-input"
-            type="text"
-            [value]="qrScanToken()"
-            (input)="setQrScanToken($any($event.target).value)"
-            [placeholder]="ts.t('presences.qrPlaceholder')"
-          />
-          <button
-            class="pr-ctrl-btn pr-ctrl-btn--primary"
-            dnActionButton="validate"
-            (click)="scannerQr()"
-            [disabled]="qrLoading()"
-          >
-            {{ qrLoading() ? ts.t('presences.qrValidation') : ts.t('presences.qrValider') }}
-          </button>
-        </div>
-      </section>
-
-      @if (qrEleve(); as qe) {
-        <section class="pr-qr-card">
-          <header>
-            <div>
-              <span class="pr-qr-card__eyebrow">{{ ts.t('presences.qrEleveLabel') }}</span>
-              <h3>{{ qe.prenom }} {{ qe.nom }}</h3>
-            </div>
-            <button
-              class="pr-qr-card__close"
-              type="button"
-              (click)="fermerQr()"
-              [attr.aria-label]="ts.t('common.close')"
-            >
-              ×
-            </button>
-          </header>
-          @if (qrToken(); as token) {
-            <div class="pr-qr-card__body">
-              <img [src]="qrImageUrl(token)" [alt]="ts.t('presences.qrAlt')" />
-              <div class="pr-qr-card__meta">
-                <span
-                  >{{ ts.t('presences.qrExpireLe') }}
-                  {{ qrExpiresAt() | date: 'dd/MM/yyyy HH:mm' }}</span
-                >
-                <code>{{ token }}</code>
-              </div>
-            </div>
-          } @else if (qrLoading()) {
-            <div class="pr-loading">{{ ts.t('presences.qrGeneration') }}</div>
-          }
-        </section>
-      }
+      <!-- Module QR masqué temporairement (à la demande) — scanner + carte QR. -->
 
       <!-- KPI strip si stats chargées -->
       @if (stats(); as s) {
@@ -461,10 +409,12 @@
             <span class="pr-kpi__val">{{ s.justifie }}</span>
             <span class="pr-kpi__lbl">{{ ts.t('presences.justifies') }}</span>
           </div>
-          <div class="pr-kpi pr-kpi--cantine">
-            <span class="pr-kpi__val">{{ s.cantine }}</span>
-            <span class="pr-kpi__lbl">{{ ts.t('presences.cantine') }}</span>
-          </div>
+          @if (canSeeCantine()) {
+            <div class="pr-kpi pr-kpi--cantine">
+              <span class="pr-kpi__val">{{ s.cantine }}</span>
+              <span class="pr-kpi__lbl">{{ ts.t('presences.cantine') }}</span>
+            </div>
+          }
         </div>
       }
 
@@ -476,15 +426,29 @@
         <!-- Bulk global -->
         <div class="pr-bulk pr-session-animated">
           <span class="pr-bulk__label">{{ ts.t('presences.toutMarquerSimple') }}</span>
-          <button class="pr-bulk-btn pr-bulk-btn--present" dnActionButton="validate" (click)="setAllStatut('present')">
+          <button
+            class="pr-bulk-btn pr-bulk-btn--present"
+            dnActionButton="validate"
+            (click)="setAllStatut('present')"
+          >
             ✅ {{ ts.t('presences.tousPresents') }}
           </button>
-          <button class="pr-bulk-btn pr-bulk-btn--absent" dnActionButton="cancel" (click)="setAllStatut('absent')">
+          <button
+            class="pr-bulk-btn pr-bulk-btn--absent"
+            dnActionButton="cancel"
+            (click)="setAllStatut('absent')"
+          >
             ❌ {{ ts.t('presences.tousAbsents') }}
           </button>
-          <button class="pr-bulk-btn pr-bulk-btn--cantine" dnActionButton="validate" (click)="setAllStatut('cantine')">
-            🍽️ {{ ts.t('presences.cantine') }}
-          </button>
+          @if (canSeeCantine()) {
+            <button
+              class="pr-bulk-btn pr-bulk-btn--cantine"
+              dnActionButton="validate"
+              (click)="setAllStatut('cantine')"
+            >
+              🍽️ {{ ts.t('presences.cantine') }}
+            </button>
+          }
         </div>
 
         <app-section-accordion
@@ -520,7 +484,7 @@
             </div>
 
             @for (eleve of sectionGroup.data.eleves; track eleve._id) {
-              <div class="pr-eleve-card pr-eleve-card--{{ presences()[eleve._id] }}">
+              <div class="pr-eleve-card pr-eleve-card--{{ displayStatutClass(presences()[eleve._id]) }}">
                 <div
                   class="pr-eleve-avatar pr-eleve-avatar--{{
                     eleve.genre === 'Fille' ? 'fille' : 'garcon'
@@ -534,15 +498,15 @@
                     >{{ sessionMeta().icon }} {{ sessionMeta().label }}</span
                   >
                   <span class="pr-eleve-current-status">{{
-                    statutLabel(presences()[eleve._id])
+                    displayStatutLabel(presences()[eleve._id])
                   }}</span>
                 </div>
                 <div class="pr-statut-btns">
-                  @for (statut of statutOptions; track statut) {
+                  @for (statut of statutOptions(); track statut) {
                     <button
                       class="pr-statut-btn pr-statut-btn--{{ statut }}"
                       [dnActionButton]="statut === 'absent' ? 'cancel' : 'validate'"
-                      [class.active]="presences()[eleve._id] === statut"
+                      [class.active]="displayStatutClass(presences()[eleve._id]) === statut"
                       (click)="setStatut(eleve._id, statut)"
                     >
                       @if (statut === 'present') {
@@ -567,14 +531,7 @@
                   (input)="setNote(eleve._id, $any($event.target).value)"
                   [placeholder]="ts.t('presences.notePlaceholder')"
                 />
-                <button
-                  type="button"
-                  class="pr-qr-btn"
-                  (click)="genererQr(eleve)"
-                  [disabled]="qrLoading()"
-                >
-                  {{ ts.t('presences.qrBouton') }}
-                </button>
+                <!-- Bouton « générer QR » masqué temporairement (module QR masqué à la demande). -->
               </div>
             }
           </div>

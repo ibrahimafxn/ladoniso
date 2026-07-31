@@ -1,5 +1,6 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
@@ -36,7 +37,7 @@ type AgendaTemplate = {
 @Component({
   selector: 'app-agenda',
   standalone: true,
-  imports: [CommonModule, PaginationComponent, ActionButtonDirective],
+  imports: [CommonModule, RouterLink, PaginationComponent, ActionButtonDirective],
   templateUrl: './agenda.component.html',
   styleUrls: ['./agenda.component.scss'],
 })
@@ -92,6 +93,15 @@ export class AgendaComponent implements OnInit {
     'RYTHME',
     'AUTRE',
   ];
+  // `CONGE` est exclu du choix dans le formulaire de création/modification,
+  // y compris pour un événement déjà de ce type : ce type n'est fiable que
+  // produit par le calendrier scolaire (`PeriodeFermeture` → `getFermetureDuJour`),
+  // qui alimente aussi la météo de l'école. Un événement « Congé / fermeture »
+  // créé/modifié ici resterait un simple libellé d'affichage, sans jamais
+  // fermer l'école pour la météo/les présences — source de confusion. On
+  // garde `CONGE` dans `typeOptions` (filtre + badges) pour que les
+  // événements déjà projetés restent visibles et filtrables dans la liste.
+  readonly formTypeOptions: TypeEvenement[] = this.typeOptions.filter((t) => t !== 'CONGE');
   readonly destOptions: Destinataires[] = ['ecole', 'section', 'familles'];
   readonly typeLabels = TYPE_LABELS;
   readonly destLabels = DESTINATAIRES_LABELS;

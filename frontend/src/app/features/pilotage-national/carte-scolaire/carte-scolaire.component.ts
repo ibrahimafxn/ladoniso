@@ -685,9 +685,7 @@ export class CarteScolaireComponent implements OnInit {
   }
 
   localisationLabel(ecole: CartographieEcole): string {
-    return this.ts.t(
-      `parametresEcole.statutsGeo.${ecole.localisation.statut ?? 'non_renseignee'}`,
-    );
+    return this.ts.t(`parametresEcole.statutsGeo.${ecole.localisation.statut ?? 'non_renseignee'}`);
   }
 
   hasCoords(ecole: CartographieEcole): boolean {

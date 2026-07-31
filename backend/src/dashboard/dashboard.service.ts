@@ -22,6 +22,22 @@ import {
 } from '../inscriptions/reinscription.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { CryptoService } from '../crypto/crypto.service';
+import { CalendrierScolaireService } from '../calendrier-scolaire/calendrier-scolaire.service';
+
+/** Anomalie de rattachement détectée entre élèves actifs et sections. */
+export interface EleveOrphelin {
+  eleveId: string;
+  nom: string;
+  sectionId: string;
+}
+
+export interface IntegriteEffectifs {
+  fiable: boolean;
+  elevesActifs: number;
+  sommeElevesParSection: number;
+  elevesSansClasse: number;
+  elevesOrphelins: EleveOrphelin[];
+}
 
 @Injectable()
 export class DashboardService {
@@ -40,6 +56,11 @@ export class DashboardService {
     @Optional()
     @InjectModel(School.name)
     private schoolModel?: Model<SchoolDocument>,
+    // Optionnel : évite de casser les tests unitaires qui instancient le
+    // service directement sans DI. En production, toujours fourni par
+    // CalendrierScolaireModule.
+    @Optional()
+    private calendrierScolaire?: CalendrierScolaireService,
   ) {}
 
   /** Compteurs généraux de l'école */
@@ -93,6 +114,17 @@ export class DashboardService {
       (p) => p.statut === StatutPresence.CANTINE,
     ).length;
 
+    // Un jour de congé/vacances (calendrier scolaire saisi par la direction)
+    // a un total à 0 sans que ce soit un signal de tendance à la baisse :
+    // on l'expose explicitement plutôt que de laisser les consommateurs
+    // (météo de l'école, etc.) déduire un jour férié de `total === 0`. On
+    // récupère directement le détail (libellé + dates) plutôt qu'un simple
+    // booléen : même requête, et `getVueEnsemble` n'a ainsi plus besoin d'un
+    // second aller-retour pour l'afficher dans la météo.
+    const fermeture = this.calendrierScolaire
+      ? await this.calendrierScolaire.getFermetureDuJour(ecoleId, jour)
+      : null;
+
     return {
       date,
       total,
@@ -100,6 +132,8 @@ export class DashboardService {
       absent,
       justifie,
       cantine,
+      jourFerme: fermeture !== null,
+      fermeture,
       tauxPresence:
         total > 0 ? Math.round(((present + cantine) / total) * 100) : 0,
     };
@@ -155,8 +189,7 @@ export class DashboardService {
       : null;
     const active =
       school?.anneeScolaireActive ??
-      school?.anneesScolaires?.find((annee) => annee.statut === 'active')
-        ?.code;
+      school?.anneesScolaires?.find((annee) => annee.statut === 'active')?.code;
     if (active) return active;
 
     const now = new Date();
@@ -220,6 +253,74 @@ export class DashboardService {
         };
       }),
     );
+  }
+
+  /**
+   * Réconcilie l'effectif total (`Eleve.actif`) avec sa répartition par
+   * section pour l'année scolaire donnée.
+   *
+   * `getElevesParSection` ne compte que les élèves rattachés à une section
+   * `active: true` de l'année en cours ; `elevesSansClasse` (dans
+   * `getVueEnsemble`) ne détecte que les élèves sans `sectionId` du tout.
+   * Un élève dont le `sectionId` pointe vers une section supprimée,
+   * archivée, ou d'une autre année scolaire (référence pendante — jamais
+   * nettoyée lors d'une clôture d'année ou d'une suppression de section)
+   * n'est signalé nulle part : il est compté dans `elevesActifs` mais
+   * invisible dans toute répartition par classe. Ce contrôle rend ces
+   * écarts explicites au lieu de laisser les totaux du dashboard ne pas
+   * s'additionner silencieusement.
+   */
+  async verifyEffectifsIntegrity(
+    ecoleId: string,
+    anneeScol: string,
+  ): Promise<IntegriteEffectifs> {
+    const id = new Types.ObjectId(ecoleId);
+
+    const [eleves, sectionsValides] = await Promise.all([
+      this.eleveModel
+        .find({ ecoleId: id, actif: true })
+        .select('prenom nom sectionId')
+        .lean()
+        .exec(),
+      this.sectionModel
+        .find({ ecoleId: id, anneeScol, active: true })
+        .select('_id')
+        .lean()
+        .exec(),
+    ]);
+
+    const sectionIdsValides = new Set(
+      sectionsValides.map((s) => s._id.toString()),
+    );
+
+    let sommeElevesParSection = 0;
+    let elevesSansClasse = 0;
+    const elevesOrphelins: EleveOrphelin[] = [];
+
+    for (const e of eleves) {
+      if (!e.sectionId) {
+        elevesSansClasse++;
+        continue;
+      }
+      const sectionId = e.sectionId.toString();
+      if (sectionIdsValides.has(sectionId)) {
+        sommeElevesParSection++;
+      } else {
+        elevesOrphelins.push({
+          eleveId: e._id.toString(),
+          nom: `${e.prenom} ${e.nom}`,
+          sectionId,
+        });
+      }
+    }
+
+    return {
+      fiable: elevesOrphelins.length === 0,
+      elevesActifs: eleves.length,
+      sommeElevesParSection,
+      elevesSansClasse,
+      elevesOrphelins,
+    };
   }
 
   /** Statistiques pointage du jour */
@@ -308,6 +409,7 @@ export class DashboardService {
       alertesSecurite,
       elevesSansClasse,
       reinscriptionsEnAttente,
+      integriteEffectifs,
     ] = await Promise.all([
       this.getCompteurs(ecoleId, userId),
       this.getPresencesJour(ecoleId, today),
@@ -348,9 +450,14 @@ export class DashboardService {
           statut: 'soumise',
         })
         .exec(),
+      this.verifyEffectifsIntegrity(ecoleId, anneeScolaire),
     ]);
+
     return {
       compteurs,
+      // `presencesAujourdhui.fermeture` (libellé + dates, ADR-013) est déjà
+      // porté par `getPresencesJour` — pas besoin d'un second aller-retour
+      // au calendrier scolaire ici.
       presencesAujourdhui,
       acquis,
       presences7jours,
@@ -362,6 +469,13 @@ export class DashboardService {
       alertesSecurite,
       elevesSansClasse,
       reinscriptionsEnAttente,
+      // Signal de fiabilité des effectifs affichés — le détail des élèves
+      // orphelins (référence de section pendante) s'obtient via
+      // GET /dashboard/integrite-effectifs, réservé à un usage d'investigation.
+      integrite: {
+        effectifsFiables: integriteEffectifs.fiable,
+        elevesOrphelins: integriteEffectifs.elevesOrphelins.length,
+      },
     };
   }
 }

@@ -62,6 +62,8 @@ describe('LoginComponent', () => {
             isHillsViewSchool: jest.fn().mockReturnValue(false),
             logoUrlFor: jest.fn().mockReturnValue(null),
             loginVisualUrlFor: jest.fn().mockReturnValue(null),
+            getCachedLoginBranding: jest.fn().mockReturnValue(null),
+            cacheLoginBranding: jest.fn(),
           },
         },
         {

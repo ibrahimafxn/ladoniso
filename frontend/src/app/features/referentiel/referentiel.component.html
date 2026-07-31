@@ -238,21 +238,24 @@
         <h2>{{ ts.t('referentiel.ajouterCompetence') }}</h2>
         <div class="form-row">
           <div class="form-group">
-            <label>{{ ts.t('referentiel.niveauLabel') }}</label>
-            <select [value]="newNiveau()" (change)="newNiveau.set($any($event.target).value)">
-              @for (n of niveaux(); track n) {
-                <option [value]="n">{{ n }}</option>
+            <label
+              >{{ ts.t('referentiel.classeLabel') }} <span class="required-star">*</span></label
+            >
+            <select [value]="newClasseId()" (change)="onClasseChange($any($event.target).value)">
+              <option value="">{{ ts.t('referentiel.choisirClasse') }}</option>
+              @for (c of classesOptions(); track c._id) {
+                <option [value]="c._id">{{ c.nom }} ({{ c.niveau }})</option>
               }
             </select>
           </div>
           <div class="form-group">
-            <label
-              >{{ ts.t('referentiel.domaineLabel') }} <span class="required-star">*</span></label
-            >
-            <select [value]="newDomaine()" (change)="newDomaine.set($any($event.target).value)">
-              <option value="">{{ ts.t('referentiel.choisirDomaine') }}</option>
-              @for (d of domaines(); track d.value) {
-                <option [value]="d.value">{{ d.label }}</option>
+            <label>{{ ts.t('referentiel.niveauLabel') }}</label>
+            <select [value]="newNiveau()" disabled>
+              @if (!newNiveau()) {
+                <option value="">—</option>
+              }
+              @for (n of niveaux(); track n) {
+                <option [value]="n">{{ n }}</option>
               }
             </select>
           </div>
@@ -265,6 +268,37 @@
               min="0"
             />
           </div>
+        </div>
+        <div class="form-group">
+          <label>{{ ts.t('referentiel.domaineLabel') }} <span class="required-star">*</span></label>
+          @if (newDomaineMode() === 'select') {
+            <select
+              [value]="newDomaine()"
+              (change)="onDomaineSelectChange($any($event.target).value)"
+            >
+              <option value="">{{ ts.t('referentiel.choisirDomaine') }}</option>
+              @for (d of domaines(); track d.value) {
+                <option [value]="d.value">{{ d.label }}</option>
+              }
+              <option value="__new__">{{ ts.t('referentiel.creerNouveauDomaine') }}</option>
+            </select>
+          } @else {
+            <div class="form-inline">
+              <input
+                type="text"
+                [value]="newDomaine()"
+                (input)="newDomaine.set($any($event.target).value)"
+                [placeholder]="ts.t('referentiel.placeholderNouveauDomaine')"
+              />
+              <button
+                type="button"
+                class="btn-secondary btn-sm"
+                (click)="newDomaineMode.set('select'); newDomaine.set('')"
+              >
+                {{ ts.t('referentiel.annuler') }}
+              </button>
+            </div>
+          }
         </div>
         <div class="form-group">
           <label
@@ -282,7 +316,7 @@
           class="btn-primary"
           dnActionButton="new"
           (click)="create()"
-          [disabled]="loading() || !newLibelle().trim() || !newDomaine()"
+          [disabled]="loading() || !newClasseId() || !newLibelle().trim() || !newDomaine()"
         >
           {{ ts.t('referentiel.ajouter') }}
         </button>

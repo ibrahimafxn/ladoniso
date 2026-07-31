@@ -5,6 +5,7 @@ import { environment } from '../../../environments/environment';
 export type TypeResponsable = 'pere' | 'mere' | 'tuteur';
 
 export interface ResponsableLegal {
+  id?: string | null;
   type: TypeResponsable;
   prenom: string;
   nom: string;
@@ -13,6 +14,7 @@ export interface ResponsableLegal {
   adresse?: string | null;
   situationFamiliale?: string | null;
   autoriteParentale: boolean;
+  userId?: string | null;
 }
 
 export interface ParentCompte {
@@ -22,6 +24,7 @@ export interface ParentCompte {
   prenom: string | null;
   roles: string[];
   createdAt: string;
+  responsableType?: TypeResponsable | null;
 }
 
 export interface CreateParentDto {
@@ -29,6 +32,7 @@ export interface CreateParentDto {
   nom?: string;
   email: string;
   password?: string;
+  responsableId: string;
 }
 
 @Injectable({ providedIn: 'root' })

@@ -83,6 +83,31 @@
     }
   }
 
+  .cloture-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    background: #ecfdf5;
+    border-color: rgba(16, 185, 129, 0.25);
+
+    &__statut {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #065f46;
+    }
+
+    &--fermee {
+      background: #fef2f2;
+      border-color: rgba(220, 38, 38, 0.25);
+
+      .cloture-banner__statut {
+        color: #991b1b;
+      }
+    }
+  }
+
   .filters {
     display: flex;
     gap: 1rem;

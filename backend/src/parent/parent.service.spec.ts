@@ -72,6 +72,7 @@ function makeService(overrides: Partial<Record<string, unknown>> = {}) {
   };
   const notificationsService = {
     countUnreadForResource: jest.fn().mockResolvedValue({ nonLues: 2 }),
+    countUnreadForResources: jest.fn().mockResolvedValue({ nonLues: 2 }),
   };
   const vieQuotidienneService = {
     getByEleve: jest.fn().mockResolvedValue([
@@ -153,6 +154,15 @@ describe('ParentService', () => {
     expect(result.nextEvent?.titre).toBe('Atelier lecture');
     expect(result.todayActivities).toHaveLength(1);
     expect(result.notificationCount).toBe(2);
+    expect(
+      deps.notificationsService.countUnreadForResources,
+    ).toHaveBeenCalledWith(ECOLE_ID, PARENT_ID, [
+      'photo-1',
+      'photo-2',
+      'photo-3',
+      'photo-4',
+      'photo-5',
+    ]);
     expect(result.acquisSummary.acquis).toBe(1);
     expect(deps.vieQuotidienneService.getByEleve).toHaveBeenCalledWith(
       ELEVE_ID,

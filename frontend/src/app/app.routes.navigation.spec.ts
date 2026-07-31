@@ -68,9 +68,7 @@ describe('Navigation — refus d’accès aux pages non autorisées (SEC)', () =
           // masquerait le garde qu'on veut réellement éprouver.
           provide: SchoolsApiService,
           useValue: {
-            getPublicLoginBrandingBySlug: jest
-              .fn()
-              .mockReturnValue(of({ nom: 'École' })),
+            getPublicLoginBrandingBySlug: jest.fn().mockReturnValue(of({ nom: 'École' })),
           },
         },
         {
@@ -133,9 +131,7 @@ describe('Navigation — refus d’accès aux pages non autorisées (SEC)', () =
 
   // ── Cloisonnement d'école au niveau URL ─────────────────────────────────
   it('un DIRECTEUR de l’école A n’atteint pas l’espace de l’école B', async () => {
-    setUser(
-      makeUser({ roles: ['DIRECTEUR'] as User['roles'], ecoleSlug: 'ecole-a' }),
-    );
+    setUser(makeUser({ roles: ['DIRECTEUR'] as User['roles'], ecoleSlug: 'ecole-a' }));
     await router.navigateByUrl('/ecole-b/logiciel/dashboard');
     // Renvoyé vers SON espace, jamais celui de l'école B.
     expect(router.url).not.toContain('/ecole-b/');
@@ -143,9 +139,7 @@ describe('Navigation — refus d’accès aux pages non autorisées (SEC)', () =
   });
 
   it('un PARENT de l’école A n’atteint pas l’espace de l’école B', async () => {
-    setUser(
-      makeUser({ roles: ['PARENT'] as User['roles'], ecoleSlug: 'ecole-a' }),
-    );
+    setUser(makeUser({ roles: ['PARENT'] as User['roles'], ecoleSlug: 'ecole-a' }));
     await router.navigateByUrl('/ecole-b/logiciel/parent/dashboard');
     expect(router.url).not.toContain('/ecole-b/');
   });
@@ -158,9 +152,7 @@ describe('Navigation — refus d’accès aux pages non autorisées (SEC)', () =
   });
 
   it('une URL inconnue SOUS l’espace école ne boucle pas et mène à la 404', async () => {
-    setUser(
-      makeUser({ roles: ['DIRECTEUR'] as User['roles'], ecoleSlug: 'ecole-a' }),
-    );
+    setUser(makeUser({ roles: ['DIRECTEUR'] as User['roles'], ecoleSlug: 'ecole-a' }));
     await router.navigateByUrl('/ecole-a/logiciel/page-qui-nexiste-pas');
     expect(router.url).toContain('introuvable');
     // Pas de re-préfixage en cascade.

@@ -70,6 +70,7 @@ export class PostsDuJourController {
       file,
       legende: body.legende,
       auteurId: req.user.userId,
+      user: req.user,
     });
   }
 
@@ -78,15 +79,19 @@ export class PostsDuJourController {
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
   getBySection(
     @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
     @Query('sectionId') sectionId?: string,
     @Query('date') date?: string,
     @Query('limit') limit?: string,
   ) {
-    if (date && !sectionId) return this.svc.getByEcoleDate(ecoleId, date);
+    if (date && !sectionId) {
+      return this.svc.getByEcoleDate(ecoleId, date, req.user);
+    }
     if (!sectionId) throw new BadRequestException('sectionId ou date requis');
     return this.svc.getBySection(
       ecoleId,
       sectionId,
+      req.user,
       limit ? parseInt(limit, 10) : 30,
     );
   }
@@ -95,7 +100,11 @@ export class PostsDuJourController {
   @Delete(':id')
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
-    return this.svc.remove(id, ecoleId);
+  remove(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.svc.remove(id, ecoleId, req.user);
   }
 }

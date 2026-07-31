@@ -124,15 +124,17 @@
                     <span>{{ formatDate(summary.nextEvent.dateDebut) }}</span>
                   </div>
                 } @else {
-                  <span class="p-critical-card__label">{{
-                    ts.t('parentDashboard.prochainEvenement')
-                  }}</span>
-                  <strong>{{ ts.t('parentDashboard.aucunEvenementCard') }}</strong>
-                  <span>{{ ts.t('parentDashboard.rienAPreparer') }}</span>
+                  <div class="p-critical-card__content">
+                    <span class="p-critical-card__label">{{
+                      ts.t('parentDashboard.prochainEvenement')
+                    }}</span>
+                    <strong>{{ ts.t('parentDashboard.aucunEvenementCard') }}</strong>
+                    <span>{{ ts.t('parentDashboard.rienAPreparer') }}</span>
+                  </div>
                 }
               </article>
 
-              <article class="p-critical-card">
+              <article class="p-critical-card p-critical-card--messages">
                 <span class="p-critical-card__label">{{ ts.t('nav.messages') }}</span>
                 <strong>{{ summary.unreadMessages }}</strong>
                 <span>{{
@@ -144,7 +146,12 @@
             </div>
 
             <div class="p-parent-feed">
-              <a routerLink="/galerie" class="p-feed-card">
+              <a
+                routerLink="/galerie"
+                [queryParams]="selectedChildId() ? { eleveId: selectedChildId() } : null"
+                class="p-feed-card p-feed-card--photos"
+                (click)="invalidateSelectedChildSummaryCache()"
+              >
                 <div class="p-feed-card__head">
                   <span>{{ ts.t('parentDashboard.dernieresPhotos') }}</span>
                   <strong>{{ summary.latestPhotos.length }}</strong>
@@ -164,21 +171,27 @@
                 }
               </a>
 
-              <a routerLink="/messages" class="p-feed-card">
-                <div class="p-feed-card__head">
+              <div class="p-feed-card p-feed-card--messages">
+                <a routerLink="/messages" class="p-feed-card__head">
                   <span>{{ ts.t('parentDashboard.derniersMessages') }}</span>
                   <strong>{{ summary.latestMessages.length }}</strong>
-                </div>
+                </a>
                 @if (summary.latestMessages.length > 0) {
                   @for (message of summary.latestMessages.slice(0, 2); track message._id) {
-                    <p class="p-message-line">{{ message.sujet }}</p>
+                    <a
+                      [routerLink]="['/messages']"
+                      [queryParams]="{ open: message._id }"
+                      class="p-message-line"
+                    >
+                      {{ message.sujet }}
+                    </a>
                   }
                 } @else {
                   <p>{{ ts.t('parentDashboard.aucunMessage') }}</p>
                 }
-              </a>
+              </div>
 
-              <a routerLink="/agenda" class="p-feed-card">
+              <a routerLink="/agenda" class="p-feed-card p-feed-card--agenda">
                 <div class="p-feed-card__head">
                   <span>{{ ts.t('parentDashboard.activitesJour') }}</span>
                   <strong>{{ summary.todayActivities.length }}</strong>
@@ -400,6 +413,46 @@
             </div>
           }
 
+          <!-- Historique des transactions -->
+          @if (selectedChildId() === enfant._id && paiementsHistorique().length > 0) {
+            <div class="p-paiements-history">
+              <div class="p-paiements-history__head">
+                <div>
+                  <span class="p-paiements-history__eyebrow">{{
+                    ts.t('parentDashboard.frais')
+                  }}</span>
+                  <strong>{{ ts.t('parentDashboard.historiqueTransactions') }}</strong>
+                </div>
+              </div>
+              <div class="p-paiements-history__list">
+                @for (paiement of paiementsHistorique().slice(0, 5); track paiement._id) {
+                  <div class="p-paiements-history__item">
+                    <div class="p-paiements-history__date">
+                      <span>{{ formatDateDay(paiement.date) }}</span>
+                      <small>{{ formatDateMonth(paiement.date) }}</small>
+                    </div>
+                    <div class="p-paiements-history__detail">
+                      <strong>{{ paiement.libelle }}</strong>
+                      <span>{{ modePaiementLabel(paiement.modePaiement) }}</span>
+                    </div>
+                    <div class="p-paiements-history__amount">
+                      <strong>{{ paiement.montant.toLocaleString('fr-FR') }} FCFA</strong>
+                      <button
+                        type="button"
+                        class="p-paiements-history__recu"
+                        [disabled]="telechargementRecuId() === paiement._id"
+                        (click)="downloadRecuPaiement(paiement)"
+                        data-button-action-ignore
+                      >
+                        {{ ts.t('parentDashboard.recu') }}
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
           <!-- Actions rapides -->
           <div class="p-actions">
             <a
@@ -445,19 +498,19 @@
               }}
             </button>
             @if (!isSecondaryChild(enfant._id) && getAcquisFor(enfant._id).length > 0) {
-            <button
-              class="p-action-btn p-action-btn--radar"
-              data-button-action-ignore
-              (click)="radarLightboxId.set(enfant._id)"
+              <button
+                class="p-action-btn p-action-btn--radar"
+                data-button-action-ignore
+                (click)="radarLightboxId.set(enfant._id)"
               >
                 🕸️ {{ ts.t('parentDashboard.radar') }}
               </button>
             }
             @if (!isSecondaryChild(enfant._id)) {
-            <button
-              class="p-action-btn p-action-btn--passeport"
-              data-button-action-ignore
-              (click)="passeportEleveId.set(enfant._id)"
+              <button
+                class="p-action-btn p-action-btn--passeport"
+                data-button-action-ignore
+                (click)="passeportEleveId.set(enfant._id)"
               >
                 📖 {{ ts.t('parentDashboard.passeport') }}
               </button>

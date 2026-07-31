@@ -10,16 +10,18 @@
 
 .policy-page {
   width: min(980px, 100%);
+  max-width: 100%;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 0.75rem;
+  overflow-x: hidden;
 }
 
 .policy-hero {
   position: relative;
   overflow: hidden;
   border: 1px solid rgba(6, 36, 23, 0.08);
-  border-radius: 28px;
-  padding: 1.25rem;
+  border-radius: 20px;
+  padding: 1rem;
   background: rgba(255, 255, 255, 0.76);
   box-shadow: 0 22px 70px rgba(6, 36, 23, 0.12);
   backdrop-filter: blur(18px);
@@ -37,10 +39,11 @@
 
   h1 {
     margin: 0.7rem 0 0.45rem;
-    max-width: 13ch;
-    font-size: clamp(2.1rem, 10vw, 4.8rem);
-    line-height: 0.9;
-    letter-spacing: -0.07em;
+    max-width: 18ch;
+    font-size: 2rem;
+    line-height: 1;
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
   }
 
   p {
@@ -101,19 +104,20 @@
 .policy-state,
 .policy-error {
   border: 1px solid rgba(6, 36, 23, 0.08);
-  border-radius: 24px;
+  border-radius: 18px;
   background: rgba(255, 255, 255, 0.88);
   box-shadow: 0 14px 44px rgba(6, 36, 23, 0.08);
 }
 
 .policy-card {
-  padding: 0.9rem;
+  min-width: 0;
+  padding: 0.8rem;
 }
 
 .policy-card__head {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 0.75rem;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  gap: 0.65rem;
   width: 100%;
   border: 0;
   padding: 0;
@@ -124,10 +128,10 @@
 
 .policy-card__index {
   display: grid;
-  width: 2.4rem;
-  height: 2.4rem;
+  width: 2.25rem;
+  height: 2.25rem;
   place-items: center;
-  border-radius: 16px;
+  border-radius: 12px;
   background: #063d2b;
   color: white;
   font-weight: 900;
@@ -136,18 +140,25 @@
 .policy-card__title {
   display: grid;
   gap: 0.18rem;
+  min-width: 0;
 
   strong {
     font-size: 1rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
   }
 
   small {
     color: #65766d;
     font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
   }
 }
 
 .policy-card__status {
+  grid-column: 2;
+  justify-self: start;
   align-self: start;
   border-radius: 999px;
   padding: 0.38rem 0.65rem;
@@ -161,6 +172,7 @@
 .policy-card__content {
   color: #43584c;
   line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
 .policy-card__summary {
@@ -178,15 +190,16 @@
   color: #7b8d83;
   font-size: 0.78rem;
   font-weight: 800;
+  overflow-wrap: anywhere;
 }
 
 .policy-confirm {
   position: sticky;
-  bottom: 0.7rem;
+  bottom: max(0.6rem, env(safe-area-inset-bottom));
   display: grid;
   gap: 1rem;
   margin-top: 1rem;
-  padding: 1rem;
+  padding: 0.85rem;
 }
 
 .policy-check {
@@ -195,8 +208,15 @@
   align-items: flex-start;
   color: #32483b;
   line-height: 1.45;
+  min-width: 0;
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 
   input {
+    flex: 0 0 auto;
     width: 1.2rem;
     height: 1.2rem;
     margin-top: 0.1rem;
@@ -205,12 +225,14 @@
 }
 
 .policy-submit {
+  width: 100%;
   min-height: 3.25rem;
   border: 0;
-  border-radius: 18px;
+  border-radius: 14px;
   background: linear-gradient(135deg, #063d2b, #007e56);
   color: white;
   font-weight: 950;
+  overflow-wrap: anywhere;
   box-shadow: 0 16px 32px rgba(0, 126, 86, 0.28);
 
   &:disabled {
@@ -238,15 +260,52 @@
   }
 
   .policy-hero {
+    border-radius: 28px;
     padding: 2rem;
+
+    h1 {
+      max-width: 13ch;
+      font-size: 4.8rem;
+      line-height: 0.9;
+    }
+  }
+
+  .policy-card,
+  .policy-confirm,
+  .policy-state,
+  .policy-error {
+    border-radius: 24px;
+  }
+
+  .policy-card {
+    padding: 0.9rem;
+  }
+
+  .policy-card__head {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.75rem;
+  }
+
+  .policy-card__index {
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 16px;
+  }
+
+  .policy-card__status {
+    grid-column: auto;
+    justify-self: auto;
   }
 
   .policy-confirm {
     grid-template-columns: 1fr auto;
     align-items: center;
+    padding: 1rem;
   }
 
   .policy-submit {
+    width: auto;
     min-width: 18rem;
+    border-radius: 18px;
   }
 }

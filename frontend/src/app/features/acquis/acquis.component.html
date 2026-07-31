@@ -377,10 +377,10 @@
                       @if (editingId() === acquis._id) {
                         <div class="niveau-choices">
                           @for (n of niveauOptions; track n) {
-                      <button
-                        class="btn-niveau-choice"
-                        data-button-action-ignore
-                        [class.active]="n === acquis.niveau"
+                            <button
+                              class="btn-niveau-choice"
+                              data-button-action-ignore
+                              [class.active]="n === acquis.niveau"
                               [disabled]="loading()"
                               (click)="saveNiveau(acquis, n)"
                             >

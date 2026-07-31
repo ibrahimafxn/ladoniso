@@ -19,6 +19,7 @@ export enum ActionLog {
   REVOKE_CONSENTEMENT = 'REVOKE_CONSENTEMENT',
   // Export / Delete générique
   EXPORT = 'EXPORT',
+  MUTATION = 'MUTATION',
   DELETE = 'DELETE',
   // Élèves
   CREATE_ELEVE = 'CREATE_ELEVE',
@@ -72,6 +73,11 @@ export enum ActionLog {
   CREATE_OBSERVATION = 'CREATE_OBSERVATION',
   VALIDATE_OBSERVATION = 'VALIDATE_OBSERVATION',
   DELETE_OBSERVATION = 'DELETE_OBSERVATION',
+  // Cantine
+  CREATE_CANTINE = 'CREATE_CANTINE',
+  UPDATE_CANTINE = 'UPDATE_CANTINE',
+  DELETE_CANTINE = 'DELETE_CANTINE',
+  SAISIE_REPAS_CANTINE = 'SAISIE_REPAS_CANTINE',
 }
 
 export enum AuditCategorie {
@@ -94,6 +100,7 @@ export const DISI_ACTIONS: ReadonlySet<ActionLog> = new Set<ActionLog>([
   ActionLog.REVOKE_CONSENTEMENT,
   ActionLog.ACCESS_MESSAGE,
   ActionLog.EXPORT,
+  ActionLog.MUTATION,
   ActionLog.DELETE,
   ActionLog.DELETE_ELEVE,
   ActionLog.DELETE_SECTION,

@@ -29,7 +29,7 @@ function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 
 function makeSms(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
-    triggerPaiementRetard: jest.fn().mockResolvedValue(undefined),
+    triggerPaiementRetard: jest.fn().mockResolvedValue(true),
     ...overrides,
   } as any;
 }
@@ -147,5 +147,48 @@ describe('RappelsService', () => {
     const result = await service.envoyerRappelsEcole(ECOLE_ID, '2025-2026');
     expect(result.envoyes).toBe(0);
     expect(sms.triggerPaiementRetard).not.toHaveBeenCalled();
+  });
+
+  it("ne compte pas un rappel comme envoyé si le SMS a été silencieusement ignoré (pas d'exception, mais false)", async () => {
+    const frais = [
+      {
+        ecoleId: new Types.ObjectId(ECOLE_ID),
+        anneeScol: '2025-2026',
+        statut: 'IMPAYE',
+        montantDu: 100,
+        montantPaye: 0,
+        eleveId: new Types.ObjectId(ELEVE_ID),
+      },
+    ];
+    const eleve = {
+      _id: new Types.ObjectId(ELEVE_ID),
+      prenom: 'Amina',
+      nom: 'Diallo',
+      parentIds: [new Types.ObjectId(PARENT_ID)],
+    };
+    const model = makeModel({
+      find: jest.fn().mockReturnValue({
+        lean: jest.fn().mockResolvedValue(frais),
+      }),
+    });
+    // Ex. type de rappel désactivé pour l'école, ou parent sans téléphone :
+    // `triggerPaiementRetard` résout `false` sans lever d'exception.
+    const sms = makeSms({
+      triggerPaiementRetard: jest.fn().mockResolvedValue(false),
+    });
+    const service = new RappelsService(
+      model,
+      makeEleveModel({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockResolvedValue(eleve),
+        }),
+      }) as any,
+      makeModel() as any,
+      sms,
+    );
+    const result = await service.envoyerRappelsEcole(ECOLE_ID, '2025-2026');
+    expect(sms.triggerPaiementRetard).toHaveBeenCalledTimes(1);
+    expect(result.envoyes).toBe(0);
   });
 });

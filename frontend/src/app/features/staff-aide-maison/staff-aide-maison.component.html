@@ -9,603 +9,613 @@
     </div>
   </header>
 
-<section class="sam">
-  <header class="sam-hero">
-    <div>
-      <span class="sam-kicker">{{ ts.t('staffAideMaison.kicker') }}</span>
-      <h1>{{ ts.t('staffAideMaison.titre') }}</h1>
-      <p>
-        {{ ts.t('staffAideMaison.sousTitre') }}
-      </p>
-    </div>
-    <button
-      type="button"
-      class="sam-refresh"
-      dnActionButton="load"
-      (click)="loadAll()"
-      [disabled]="loading()"
-    >
-      {{ loading() ? ts.t('common.loading') : ts.t('staffAideMaison.actualiser') }}
-    </button>
-  </header>
-
-  @if (error()) {
-    <div class="sam-alert sam-alert--error">{{ error() }}</div>
-  }
-  @if (success()) {
-    <div class="sam-alert sam-alert--success">{{ success() }}</div>
-  }
-
-  <div class="sam-stats" [attr.aria-label]="ts.t('staffAideMaison.resume')">
-    <article>
-      <span>{{ ts.t('staffAideMaison.guidesValides') }}</span>
-      <strong>{{ stats().guidesValides }}</strong>
-    </article>
-    <article>
-      <span>{{ ts.t('staffAideMaison.aValider') }}</span>
-      <strong>{{ stats().candidates }}</strong>
-    </article>
-    <article>
-      <span>{{ ts.t('staffAideMaison.publiees') }}</span>
-      <strong>{{ stats().publiees }}</strong>
-    </article>
-    <article>
-      <span>{{ ts.t('staffAideMaison.elevesSuivis') }}</span>
-      <strong>{{ stats().elevesSuivis }}</strong>
-    </article>
-  </div>
-
-  <nav class="sam-tabs" [attr.aria-label]="ts.t('staffAideMaison.sections')">
-    <button
-      type="button"
-      [class.is-active]="activeTab() === 'assistant'"
-      (click)="setTab('assistant')"
-    >
-      {{ ts.t('staffAideMaison.tabAssistant') }}
-    </button>
-    <button
-      type="button"
-      [class.is-active]="activeTab() === 'diagnostics'"
-      (click)="setTab('diagnostics')"
-    >
-      {{ ts.t('staffAideMaison.tabDiagnostic') }}
-    </button>
-    <button
-      type="button"
-      [class.is-active]="activeTab() === 'recommandations'"
-      (click)="setTab('recommandations')"
-    >
-      {{ ts.t('staffAideMaison.tabRecommandations') }}
-    </button>
-    <button type="button" [class.is-active]="activeTab() === 'guides'" (click)="setTab('guides')">
-      {{ ts.t('staffAideMaison.tabGuides') }}
-    </button>
-    @if (canManage()) {
-      <button type="button" [class.is-active]="activeTab() === 'impact'" (click)="setTab('impact')">
-        {{ ts.t('staffAideMaison.tabImpact') }}
+  <section class="sam">
+    <header class="sam-hero">
+      <div>
+        <span class="sam-kicker">{{ ts.t('staffAideMaison.kicker') }}</span>
+        <h1>{{ ts.t('staffAideMaison.titre') }}</h1>
+        <p>
+          {{ ts.t('staffAideMaison.sousTitre') }}
+        </p>
+      </div>
+      <button
+        type="button"
+        class="sam-refresh"
+        dnActionButton="load"
+        (click)="loadAll()"
+        [disabled]="loading()"
+      >
+        {{ loading() ? ts.t('common.loading') : ts.t('staffAideMaison.actualiser') }}
       </button>
+    </header>
+
+    @if (error()) {
+      <div class="sam-alert sam-alert--error">{{ error() }}</div>
     }
-  </nav>
+    @if (success()) {
+      <div class="sam-alert sam-alert--success">{{ success() }}</div>
+    }
 
-  @if (loading()) {
-    <div class="sam-loading">{{ ts.t('staffAideMaison.chargementEspace') }}</div>
-  } @else {
-    @if (activeTab() === 'assistant') {
-      <section class="sam-panel">
-        <div class="sam-panel__head">
-          <div>
-            <h2>{{ ts.t('staffAideMaison.assistantTitre') }}</h2>
-            <p>{{ ts.t('staffAideMaison.assistantSousTitre') }}</p>
-          </div>
-          @if (aiResponse(); as ai) {
-            <span class="sam-ai-mode" [class.sam-ai-mode--external]="ai.externalCall">{{
-              aiModeLabel(ai)
-            }}</span>
-          }
-        </div>
+    <div class="sam-stats" [attr.aria-label]="ts.t('staffAideMaison.resume')">
+      <article>
+        <span>{{ ts.t('staffAideMaison.guidesValides') }}</span>
+        <strong>{{ stats().guidesValides }}</strong>
+      </article>
+      <article>
+        <span>{{ ts.t('staffAideMaison.aValider') }}</span>
+        <strong>{{ stats().candidates }}</strong>
+      </article>
+      <article>
+        <span>{{ ts.t('staffAideMaison.publiees') }}</span>
+        <strong>{{ stats().publiees }}</strong>
+      </article>
+      <article>
+        <span>{{ ts.t('staffAideMaison.elevesSuivis') }}</span>
+        <strong>{{ stats().elevesSuivis }}</strong>
+      </article>
+    </div>
 
-        <div class="sam-form-grid">
-          <label>
-            {{ ts.t('bulletin.eleve') }}
-            <select [ngModel]="selectedEleveId()" (ngModelChange)="selectedEleveId.set($event)">
-              @for (eleve of eleves(); track eleve._id) {
-                <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
-              }
-            </select>
-          </label>
-          <label>
-            {{ ts.t('staffAideMaison.objectifIa') }}
-            <select [ngModel]="aiObjectif()" (ngModelChange)="aiObjectif.set($event)">
-              <option value="resume_enseignant">
-                {{ ts.t('staffAideMaison.objectifs.resume_enseignant') }}
-              </option>
-              @if (canManage()) {
-                <option value="priorites_direction">
-                  {{ ts.t('staffAideMaison.objectifs.priorites_direction') }}
-                </option>
-              }
-              <option value="plan_etude">{{ ts.t('staffAideMaison.objectifs.plan_etude') }}</option>
-              <option value="analyse_bulletin">
-                {{ ts.t('staffAideMaison.objectifs.analyse_bulletin') }}
-              </option>
-            </select>
-          </label>
-          <label class="sam-field-wide">
-            {{ ts.t('staffAideMaison.questionOptionnelle') }}
-            <textarea
-              rows="3"
-              maxlength="500"
-              [ngModel]="aiQuestion()"
-              (ngModelChange)="aiQuestion.set($event)"
-              [placeholder]="ts.t('staffAideMaison.questionPlaceholder')"
-            ></textarea>
-          </label>
-          <div
-            class="sam-field-wide sam-ai-prompts"
-            [attr.aria-label]="ts.t('staffAideMaison.questionsRapides')"
-          >
-            @for (question of aiQuestionTemplates(); track question) {
-              <button type="button" (click)="useQuestionTemplate(question)">
-                {{ question }}
-              </button>
+    <nav class="sam-tabs" [attr.aria-label]="ts.t('staffAideMaison.sections')">
+      <button
+        type="button"
+        [class.is-active]="activeTab() === 'assistant'"
+        (click)="setTab('assistant')"
+      >
+        {{ ts.t('staffAideMaison.tabAssistant') }}
+      </button>
+      <button
+        type="button"
+        [class.is-active]="activeTab() === 'diagnostics'"
+        (click)="setTab('diagnostics')"
+      >
+        {{ ts.t('staffAideMaison.tabDiagnostic') }}
+      </button>
+      <button
+        type="button"
+        [class.is-active]="activeTab() === 'recommandations'"
+        (click)="setTab('recommandations')"
+      >
+        {{ ts.t('staffAideMaison.tabRecommandations') }}
+      </button>
+      <button type="button" [class.is-active]="activeTab() === 'guides'" (click)="setTab('guides')">
+        {{ ts.t('staffAideMaison.tabGuides') }}
+      </button>
+      @if (canManage()) {
+        <button
+          type="button"
+          [class.is-active]="activeTab() === 'impact'"
+          (click)="setTab('impact')"
+        >
+          {{ ts.t('staffAideMaison.tabImpact') }}
+        </button>
+      }
+    </nav>
+
+    @if (loading()) {
+      <div class="sam-loading">{{ ts.t('staffAideMaison.chargementEspace') }}</div>
+    } @else {
+      @if (activeTab() === 'assistant') {
+        <section class="sam-panel">
+          <div class="sam-panel__head">
+            <div>
+              <h2>{{ ts.t('staffAideMaison.assistantTitre') }}</h2>
+              <p>{{ ts.t('staffAideMaison.assistantSousTitre') }}</p>
+            </div>
+            @if (aiResponse(); as ai) {
+              <span class="sam-ai-mode" [class.sam-ai-mode--external]="ai.externalCall">{{
+                aiModeLabel(ai)
+              }}</span>
             }
           </div>
-          <button
-            type="button"
-            class="sam-primary sam-field-wide"
-            (click)="askAssistant()"
-            [disabled]="!selectedEleveId() || actionLoading() === 'assistant'"
-          >
-            {{
-              actionLoading() === 'assistant'
-                ? ts.t('staffAideMaison.analyseIa')
-                : ts.t('staffAideMaison.demanderAssistant')
-            }}
-          </button>
-        </div>
 
-        @if (aiResponse(); as ai) {
-          <article class="sam-ai-result">
-            <div class="sam-ai-summary">
-              <p>{{ ai.reponse.resume }}</p>
-              @if (
-                canManage() && (ai.reponse.brouillonGuide || ai.reponse.conseilsParent.length > 0)
-              ) {
-                <button type="button" (click)="fillGuideFromAssistant(ai)">
-                  {{ ts.t('staffAideMaison.preremplirGuide') }}
+          <div class="sam-form-grid">
+            <label>
+              {{ ts.t('bulletin.eleve') }}
+              <select [ngModel]="selectedEleveId()" (ngModelChange)="selectedEleveId.set($event)">
+                @for (eleve of eleves(); track eleve._id) {
+                  <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              {{ ts.t('staffAideMaison.objectifIa') }}
+              <select [ngModel]="aiObjectif()" (ngModelChange)="aiObjectif.set($event)">
+                <option value="resume_enseignant">
+                  {{ ts.t('staffAideMaison.objectifs.resume_enseignant') }}
+                </option>
+                @if (canManage()) {
+                  <option value="priorites_direction">
+                    {{ ts.t('staffAideMaison.objectifs.priorites_direction') }}
+                  </option>
+                }
+                <option value="plan_etude">
+                  {{ ts.t('staffAideMaison.objectifs.plan_etude') }}
+                </option>
+                <option value="analyse_bulletin">
+                  {{ ts.t('staffAideMaison.objectifs.analyse_bulletin') }}
+                </option>
+              </select>
+            </label>
+            <label class="sam-field-wide">
+              {{ ts.t('staffAideMaison.questionOptionnelle') }}
+              <textarea
+                rows="3"
+                maxlength="500"
+                [ngModel]="aiQuestion()"
+                (ngModelChange)="aiQuestion.set($event)"
+                [placeholder]="ts.t('staffAideMaison.questionPlaceholder')"
+              ></textarea>
+            </label>
+            <div
+              class="sam-field-wide sam-ai-prompts"
+              [attr.aria-label]="ts.t('staffAideMaison.questionsRapides')"
+            >
+              @for (question of aiQuestionTemplates(); track question) {
+                <button type="button" (click)="useQuestionTemplate(question)">
+                  {{ question }}
                 </button>
               }
             </div>
-
-            @if (ai.reponse.forces.length > 0) {
-              <div>
-                <strong>{{ ts.t('staffAideMaison.forces') }}</strong>
-                <ul>
-                  @for (force of ai.reponse.forces.slice(0, 3); track force) {
-                    <li>{{ force }}</li>
-                  }
-                </ul>
-              </div>
-            }
-
-            @if (ai.reponse.pointsAttention.length > 0) {
-              <div>
-                <strong>{{ ts.t('staffAideMaison.pointsAttention') }}</strong>
-                <ul>
-                  @for (point of ai.reponse.pointsAttention.slice(0, 4); track point) {
-                    <li>{{ point }}</li>
-                  }
-                </ul>
-              </div>
-            }
-
-            @if (ai.reponse.preuvesUtilisees.length > 0) {
-              <div>
-                <strong>{{ ts.t('staffAideMaison.preuves') }}</strong>
-                <ul>
-                  @for (preuve of ai.reponse.preuvesUtilisees.slice(0, 4); track preuve) {
-                    <li>{{ preuve }}</li>
-                  }
-                </ul>
-              </div>
-            }
-
-            @if (ai.reponse.conseilsParent.length > 0) {
-              <strong class="sam-ai-section-title">{{
-                ts.t('staffAideMaison.actionsProposees')
-              }}</strong>
-              <div class="sam-ai-actions">
-                @for (conseil of ai.reponse.conseilsParent.slice(0, 3); track conseil.titre) {
-                  <section>
-                    <strong>{{ conseil.titre }}</strong>
-                    <span
-                      >{{ conseil.dureeMinutes }} {{ ts.t('parentAideMaison.min') }} ·
-                      {{ conseil.frequence }}</span
-                    >
-                    <p>{{ conseil.action }}</p>
-                  </section>
-                }
-              </div>
-            }
-
-            @if (ai.reponse.prochainsPas.length > 0) {
-              <strong class="sam-ai-section-title">{{
-                ts.t('staffAideMaison.prochainsPas')
-              }}</strong>
-              <div class="sam-ai-next">
-                @for (step of ai.reponse.prochainsPas; track step.acteur + step.action) {
-                  <section>
-                    <span>{{ step.acteur }}</span>
-                    <strong>{{ step.action }}</strong>
-                    <p>{{ step.echeance }} · {{ step.critereReussite }}</p>
-                  </section>
-                }
-              </div>
-            }
-
-            @if (ai.reponse.planEtude7Jours.length > 0) {
-              <details class="sam-ai-plan">
-                <summary>{{ ts.t('staffAideMaison.objectifs.plan_etude') }}</summary>
-                <div>
-                  @for (jour of ai.reponse.planEtude7Jours; track jour.jour) {
-                    <p>
-                      <strong>{{ jour.jour }}</strong>
-                      <span>{{ jour.activite }}</span>
-                      <em>{{ jour.dureeMinutes }} {{ ts.t('parentAideMaison.min') }}</em>
-                    </p>
-                  }
-                </div>
-              </details>
-            }
-
-            @if (ai.reponse.alertes.length > 0) {
-              <div>
-                <strong>{{ ts.t('staffAideMaison.alertes') }}</strong>
-                <ul>
-                  @for (alerte of ai.reponse.alertes.slice(0, 3); track alerte.message) {
-                    <li>{{ alerte.message }} · {{ alerte.actionRecommandee }}</li>
-                  }
-                </ul>
-              </div>
-            }
-
-            @if (ai.reponse.messageParentPret) {
-              <div class="sam-ai-message">
-                <strong>{{ ts.t('staffAideMaison.messageParentPret') }}</strong>
-                <p>{{ ai.reponse.messageParentPret }}</p>
-              </div>
-            }
-
-            @if (ai.reponse.limites.length > 0) {
-              <small>{{ ai.reponse.limites[0] }}</small>
-            }
-          </article>
-        }
-      </section>
-    }
-
-    @if (activeTab() === 'diagnostics') {
-      <section class="sam-panel">
-        <div class="sam-panel__head">
-          <div>
-            <h2>{{ ts.t('staffAideMaison.diagnosticTitre') }}</h2>
-            <p>{{ ts.t('staffAideMaison.diagnosticSousTitre') }}</p>
-          </div>
-        </div>
-
-        <div class="sam-form-grid">
-          <label>
-            {{ ts.t('bulletin.eleve') }}
-            <select [ngModel]="selectedEleveId()" (ngModelChange)="selectedEleveId.set($event)">
-              @for (eleve of eleves(); track eleve._id) {
-                <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
-              }
-            </select>
-          </label>
-          <button
-            type="button"
-            class="sam-primary"
-            (click)="runDiagnostic()"
-            [disabled]="!selectedEleveId() || actionLoading() === 'diagnostic'"
-          >
-            {{
-              actionLoading() === 'diagnostic'
-                ? ts.t('staffAideMaison.analyse')
-                : ts.t('staffAideMaison.lancerDiagnostic')
-            }}
-          </button>
-        </div>
-
-        <p class="sam-note">
-          {{ ts.t('staffAideMaison.diagnosticNote') }}
-        </p>
-      </section>
-    }
-
-    @if (activeTab() === 'recommandations') {
-      <section class="sam-panel">
-        <div class="sam-panel__head">
-          <div>
-            <h2>{{ ts.t('staffAideMaison.fileRecoTitre') }}</h2>
-            <p>{{ ts.t('staffAideMaison.fileRecoSousTitre') }}</p>
-          </div>
-          <label class="sam-filter">
-            {{ ts.t('frais.colStatut') }}
-            <select [ngModel]="recoFilter()" (ngModelChange)="recoFilter.set($event)">
-              <option value="">{{ ts.t('frais.filtreTous') }}</option>
-              <option value="candidate">{{ ts.t('staffAideMaison.statutsReco.candidate') }}</option>
-              <option value="validee">{{ ts.t('staffAideMaison.statutsReco.validee') }}</option>
-              <option value="publiee">{{ ts.t('staffAideMaison.statutsReco.publiee') }}</option>
-              <option value="refusee">{{ ts.t('staffAideMaison.statutsReco.refusee') }}</option>
-            </select>
-          </label>
-        </div>
-
-        <div class="sam-list">
-          @for (reco of recommandationsFiltrees(); track reco._id) {
-            <article class="sam-card">
-              <div class="sam-card__top">
-                <div>
-                  <span class="sam-chip" [attr.data-status]="reco.statut">{{
-                    statutRecoLabel(reco.statut)
-                  }}</span>
-                  <h3>{{ reco.matiere || reco.domaine }}</h3>
-                  <p>
-                    {{ eleveLabel(reco.eleveId) }} · {{ ts.t('staffAideMaison.priorite') }}
-                    {{ reco.scorePriorite }}/100
-                  </p>
-                </div>
-                <strong>{{ guideLabel(reco.guideId) }}</strong>
-              </div>
-              <p class="sam-card__body">{{ reco.motif }}</p>
-              @if (reco.competence) {
-                <p class="sam-skill">
-                  {{ ts.t('staffAideMaison.competence') }} : {{ reco.competence }}
-                </p>
-              }
-
-              @if (canManage()) {
-                <div class="sam-actions">
-                  <button
-                    type="button"
-                    (click)="validateRecommendation(reco)"
-                    [disabled]="reco.statut !== 'candidate' || actionLoading()?.startsWith('reco:')"
-                  >
-                    {{ ts.t('staffAideMaison.valider') }}
-                  </button>
-                  <button
-                    type="button"
-                    class="sam-action--publish"
-                    (click)="publishRecommendation(reco)"
-                    [disabled]="reco.statut === 'publiee' || actionLoading()?.startsWith('reco:')"
-                  >
-                    {{ ts.t('staffAideMaison.publierParent') }}
-                  </button>
-                  <button
-                    type="button"
-                    class="sam-action--danger"
-                    (click)="refuseRecommendation(reco)"
-                    [disabled]="reco.statut === 'refusee' || actionLoading()?.startsWith('reco:')"
-                  >
-                    {{ ts.t('staffAideMaison.refuser') }}
-                  </button>
-                </div>
-              }
-            </article>
-          } @empty {
-            <div class="sam-empty">{{ ts.t('staffAideMaison.aucuneReco') }}</div>
-          }
-        </div>
-      </section>
-    }
-
-    @if (activeTab() === 'guides') {
-      <section class="sam-panel">
-        <div class="sam-panel__head">
-          <div>
-            <h2>{{ ts.t('staffAideMaison.bibliothequeTitre') }}</h2>
-            <p>{{ ts.t('staffAideMaison.bibliothequeSousTitre') }}</p>
-          </div>
-          <label class="sam-filter">
-            {{ ts.t('frais.colStatut') }}
-            <select [ngModel]="guideFilter()" (ngModelChange)="guideFilter.set($event)">
-              <option value="">{{ ts.t('frais.filtreTous') }}</option>
-              <option value="brouillon">
-                {{ ts.t('staffAideMaison.statutsGuide.brouillon') }}
-              </option>
-              <option value="valide">{{ ts.t('staffAideMaison.statutsGuide.valide') }}</option>
-              <option value="archive">{{ ts.t('staffAideMaison.statutsGuide.archive') }}</option>
-            </select>
-          </label>
-        </div>
-
-        @if (canManage()) {
-          <form class="sam-guide-form" (ngSubmit)="createGuide()">
-            <label>
-              {{ ts.t('staffAideMaison.titreGuide') }}
-              <input
-                name="titre"
-                [(ngModel)]="guideDraft.titre"
-                [placeholder]="ts.t('staffAideMaison.titrePlaceholder')"
-              />
-            </label>
-            <label>
-              {{ ts.t('staffAideMaison.domaine') }}
-              <input
-                name="domaine"
-                [(ngModel)]="guideDraft.domaine"
-                [placeholder]="ts.t('staffAideMaison.domainePlaceholder')"
-              />
-            </label>
-            <label>
-              {{ ts.t('bulletinTrimestre.matiere') }}
-              <input
-                name="matiere"
-                [(ngModel)]="guideDraft.matiere"
-                [placeholder]="ts.t('staffAideMaison.matierePlaceholder')"
-              />
-            </label>
-            <label>
-              {{ ts.t('staffAideMaison.competence') }}
-              <input
-                name="competence"
-                [(ngModel)]="guideDraft.competence"
-                [placeholder]="ts.t('staffAideMaison.competencePlaceholder')"
-              />
-            </label>
-            <label>
-              {{ ts.t('parentAideMaison.duree') }}
-              <input
-                name="dureeMinutes"
-                type="number"
-                min="1"
-                max="90"
-                [(ngModel)]="guideDraft.dureeMinutes"
-              />
-            </label>
-            <label>
-              {{ ts.t('parentAideMaison.materiel') }}
-              <input
-                name="materiel"
-                [(ngModel)]="materielText"
-                [placeholder]="ts.t('staffAideMaison.materielPlaceholder')"
-              />
-            </label>
-            <label class="sam-field-wide">
-              {{ ts.t('staffAideMaison.objectifParent') }}
-              <textarea
-                name="objectifParent"
-                [(ngModel)]="guideDraft.objectifParent"
-                rows="2"
-                [placeholder]="ts.t('staffAideMaison.objectifParentPlaceholder')"
-              ></textarea>
-            </label>
-
-            <div class="sam-field-wide sam-activities">
-              <div class="sam-activities__head">
-                <strong>{{ ts.t('parentAideMaison.activites') }}</strong>
-                <button type="button" (click)="addActivity()">{{ ts.t('common.add') }}</button>
-              </div>
-              @for (activite of guideDraft.activites; track $index) {
-                <div class="sam-activity">
-                  <input
-                    [name]="'activiteTitre' + $index"
-                    [(ngModel)]="activite.titre"
-                    [placeholder]="ts.t('staffAideMaison.activiteTitrePlaceholder')"
-                  />
-                  <input
-                    [name]="'activiteDuree' + $index"
-                    type="number"
-                    min="1"
-                    max="60"
-                    [(ngModel)]="activite.dureeMinutes"
-                    [attr.aria-label]="ts.t('parentAideMaison.duree')"
-                  />
-                  <textarea
-                    [name]="'activiteConsigne' + $index"
-                    [(ngModel)]="activite.consigne"
-                    rows="2"
-                    [placeholder]="ts.t('staffAideMaison.consignePlaceholder')"
-                  ></textarea>
-                  <button type="button" class="sam-remove" (click)="removeActivity($index)">
-                    {{ ts.t('staffAideMaison.retirer') }}
-                  </button>
-                </div>
-              }
-            </div>
-
             <button
-              type="submit"
+              type="button"
               class="sam-primary sam-field-wide"
-              [disabled]="actionLoading() === 'create-guide'"
+              (click)="askAssistant()"
+              [disabled]="!selectedEleveId() || actionLoading() === 'assistant'"
             >
               {{
-                actionLoading() === 'create-guide'
-                  ? ts.t('frais.creationEnCours')
-                  : ts.t('staffAideMaison.creerGuide')
+                actionLoading() === 'assistant'
+                  ? ts.t('staffAideMaison.analyseIa')
+                  : ts.t('staffAideMaison.demanderAssistant')
               }}
             </button>
-          </form>
-        }
+          </div>
 
-        <div class="sam-list sam-list--guides">
-          @for (guide of guidesFiltres(); track guide._id) {
-            <article class="sam-card">
-              <div class="sam-card__top">
-                <div>
-                  <span class="sam-chip" [attr.data-status]="guide.statut">{{
-                    statutGuideLabel(guide.statut)
-                  }}</span>
-                  <h3>{{ guide.titre }}</h3>
-                  <p>
-                    {{ guide.matiere || guide.domaine || ts.t('staffAideMaison.domaineGeneral') }} ·
-                    {{ guide.dureeMinutes }} {{ ts.t('parentAideMaison.min') }}
-                  </p>
-                </div>
-                @if (canManage() && guide.statut === 'brouillon') {
-                  <button
-                    type="button"
-                    class="sam-validate"
-                    (click)="validateGuide(guide)"
-                    [disabled]="actionLoading() === 'guide:' + guide._id"
-                  >
-                    {{ ts.t('staffAideMaison.valider') }}
+          @if (aiResponse(); as ai) {
+            <article class="sam-ai-result">
+              <div class="sam-ai-summary">
+                <p>{{ ai.reponse.resume }}</p>
+                @if (
+                  canManage() && (ai.reponse.brouillonGuide || ai.reponse.conseilsParent.length > 0)
+                ) {
+                  <button type="button" (click)="fillGuideFromAssistant(ai)">
+                    {{ ts.t('staffAideMaison.preremplirGuide') }}
                   </button>
                 }
               </div>
-              <p class="sam-card__body">{{ guide.objectifParent }}</p>
-              <ol>
-                @for (activite of guide.activites; track activite.titre) {
-                  <li>
-                    {{ activite.titre }} · {{ activite.dureeMinutes }}
-                    {{ ts.t('parentAideMaison.min') }}
-                  </li>
-                }
-              </ol>
-            </article>
-          } @empty {
-            <div class="sam-empty">{{ ts.t('staffAideMaison.aucunGuideFiltre') }}</div>
-          }
-        </div>
-      </section>
-    }
 
-    @if (activeTab() === 'impact' && canManage()) {
-      <section class="sam-panel">
-        <div class="sam-panel__head">
-          <div>
-            <h2>{{ ts.t('staffAideMaison.impactTitre') }}</h2>
-            <p>{{ ts.t('staffAideMaison.impactSousTitre') }}</p>
+              @if (ai.reponse.forces.length > 0) {
+                <div>
+                  <strong>{{ ts.t('staffAideMaison.forces') }}</strong>
+                  <ul>
+                    @for (force of ai.reponse.forces.slice(0, 3); track force) {
+                      <li>{{ force }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              @if (ai.reponse.pointsAttention.length > 0) {
+                <div>
+                  <strong>{{ ts.t('staffAideMaison.pointsAttention') }}</strong>
+                  <ul>
+                    @for (point of ai.reponse.pointsAttention.slice(0, 4); track point) {
+                      <li>{{ point }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              @if (ai.reponse.preuvesUtilisees.length > 0) {
+                <div>
+                  <strong>{{ ts.t('staffAideMaison.preuves') }}</strong>
+                  <ul>
+                    @for (preuve of ai.reponse.preuvesUtilisees.slice(0, 4); track preuve) {
+                      <li>{{ preuve }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              @if (ai.reponse.conseilsParent.length > 0) {
+                <strong class="sam-ai-section-title">{{
+                  ts.t('staffAideMaison.actionsProposees')
+                }}</strong>
+                <div class="sam-ai-actions">
+                  @for (conseil of ai.reponse.conseilsParent.slice(0, 3); track conseil.titre) {
+                    <section>
+                      <strong>{{ conseil.titre }}</strong>
+                      <span
+                        >{{ conseil.dureeMinutes }} {{ ts.t('parentAideMaison.min') }} ·
+                        {{ conseil.frequence }}</span
+                      >
+                      <p>{{ conseil.action }}</p>
+                    </section>
+                  }
+                </div>
+              }
+
+              @if (ai.reponse.prochainsPas.length > 0) {
+                <strong class="sam-ai-section-title">{{
+                  ts.t('staffAideMaison.prochainsPas')
+                }}</strong>
+                <div class="sam-ai-next">
+                  @for (step of ai.reponse.prochainsPas; track step.acteur + step.action) {
+                    <section>
+                      <span>{{ step.acteur }}</span>
+                      <strong>{{ step.action }}</strong>
+                      <p>{{ step.echeance }} · {{ step.critereReussite }}</p>
+                    </section>
+                  }
+                </div>
+              }
+
+              @if (ai.reponse.planEtude7Jours.length > 0) {
+                <details class="sam-ai-plan">
+                  <summary>{{ ts.t('staffAideMaison.objectifs.plan_etude') }}</summary>
+                  <div>
+                    @for (jour of ai.reponse.planEtude7Jours; track jour.jour) {
+                      <p>
+                        <strong>{{ jour.jour }}</strong>
+                        <span>{{ jour.activite }}</span>
+                        <em>{{ jour.dureeMinutes }} {{ ts.t('parentAideMaison.min') }}</em>
+                      </p>
+                    }
+                  </div>
+                </details>
+              }
+
+              @if (ai.reponse.alertes.length > 0) {
+                <div>
+                  <strong>{{ ts.t('staffAideMaison.alertes') }}</strong>
+                  <ul>
+                    @for (alerte of ai.reponse.alertes.slice(0, 3); track alerte.message) {
+                      <li>{{ alerte.message }} · {{ alerte.actionRecommandee }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              @if (ai.reponse.messageParentPret) {
+                <div class="sam-ai-message">
+                  <strong>{{ ts.t('staffAideMaison.messageParentPret') }}</strong>
+                  <p>{{ ai.reponse.messageParentPret }}</p>
+                </div>
+              }
+
+              @if (ai.reponse.limites.length > 0) {
+                <small>{{ ai.reponse.limites[0] }}</small>
+              }
+            </article>
+          }
+        </section>
+      }
+
+      @if (activeTab() === 'diagnostics') {
+        <section class="sam-panel">
+          <div class="sam-panel__head">
+            <div>
+              <h2>{{ ts.t('staffAideMaison.diagnosticTitre') }}</h2>
+              <p>{{ ts.t('staffAideMaison.diagnosticSousTitre') }}</p>
+            </div>
           </div>
-        </div>
-        @if (impact(); as i) {
-          <div class="sam-impact">
-            <article>
-              <span>{{ ts.t('staffAideMaison.guidesPublies') }}</span
-              ><strong>{{ i.guidesPublies }}</strong>
-            </article>
-            <article>
-              <span>{{ ts.t('staffAideMaison.vus') }}</span
-              ><strong>{{ i.guidesVus }}</strong>
-            </article>
-            <article>
-              <span>{{ ts.t('staffAideMaison.termines') }}</span
-              ><strong>{{ i.activitesTerminees }}</strong>
-            </article>
-            <article>
-              <span>{{ ts.t('staffAideMaison.utiles') }}</span
-              ><strong>{{ i.guidesJugesUtiles }}</strong>
-            </article>
-            <article>
-              <span>{{ ts.t('staffAideMaison.difficiles') }}</span
-              ><strong>{{ i.guidesDifficiles }}</strong>
-            </article>
+
+          <div class="sam-form-grid">
+            <label>
+              {{ ts.t('bulletin.eleve') }}
+              <select [ngModel]="selectedEleveId()" (ngModelChange)="selectedEleveId.set($event)">
+                @for (eleve of eleves(); track eleve._id) {
+                  <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
+                }
+              </select>
+            </label>
+            <button
+              type="button"
+              class="sam-primary"
+              (click)="runDiagnostic()"
+              [disabled]="!selectedEleveId() || actionLoading() === 'diagnostic'"
+            >
+              {{
+                actionLoading() === 'diagnostic'
+                  ? ts.t('staffAideMaison.analyse')
+                  : ts.t('staffAideMaison.lancerDiagnostic')
+              }}
+            </button>
           </div>
-        } @else {
-          <div class="sam-empty">{{ ts.t('staffAideMaison.impactIndisponible') }}</div>
-        }
-      </section>
+
+          <p class="sam-note">
+            {{ ts.t('staffAideMaison.diagnosticNote') }}
+          </p>
+        </section>
+      }
+
+      @if (activeTab() === 'recommandations') {
+        <section class="sam-panel">
+          <div class="sam-panel__head">
+            <div>
+              <h2>{{ ts.t('staffAideMaison.fileRecoTitre') }}</h2>
+              <p>{{ ts.t('staffAideMaison.fileRecoSousTitre') }}</p>
+            </div>
+            <label class="sam-filter">
+              {{ ts.t('frais.colStatut') }}
+              <select [ngModel]="recoFilter()" (ngModelChange)="recoFilter.set($event)">
+                <option value="">{{ ts.t('frais.filtreTous') }}</option>
+                <option value="candidate">
+                  {{ ts.t('staffAideMaison.statutsReco.candidate') }}
+                </option>
+                <option value="validee">{{ ts.t('staffAideMaison.statutsReco.validee') }}</option>
+                <option value="publiee">{{ ts.t('staffAideMaison.statutsReco.publiee') }}</option>
+                <option value="refusee">{{ ts.t('staffAideMaison.statutsReco.refusee') }}</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="sam-list">
+            @for (reco of recommandationsFiltrees(); track reco._id) {
+              <article class="sam-card">
+                <div class="sam-card__top">
+                  <div>
+                    <span class="sam-chip" [attr.data-status]="reco.statut">{{
+                      statutRecoLabel(reco.statut)
+                    }}</span>
+                    <h3>{{ reco.matiere || reco.domaine }}</h3>
+                    <p>
+                      {{ eleveLabel(reco.eleveId) }} · {{ ts.t('staffAideMaison.priorite') }}
+                      {{ reco.scorePriorite }}/100
+                    </p>
+                  </div>
+                  <strong>{{ guideLabel(reco.guideId) }}</strong>
+                </div>
+                <p class="sam-card__body">{{ reco.motif }}</p>
+                @if (reco.competence) {
+                  <p class="sam-skill">
+                    {{ ts.t('staffAideMaison.competence') }} : {{ reco.competence }}
+                  </p>
+                }
+
+                @if (canManage()) {
+                  <div class="sam-actions">
+                    <button
+                      type="button"
+                      (click)="validateRecommendation(reco)"
+                      [disabled]="
+                        reco.statut !== 'candidate' || actionLoading()?.startsWith('reco:')
+                      "
+                    >
+                      {{ ts.t('staffAideMaison.valider') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="sam-action--publish"
+                      (click)="publishRecommendation(reco)"
+                      [disabled]="reco.statut === 'publiee' || actionLoading()?.startsWith('reco:')"
+                    >
+                      {{ ts.t('staffAideMaison.publierParent') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="sam-action--danger"
+                      (click)="refuseRecommendation(reco)"
+                      [disabled]="reco.statut === 'refusee' || actionLoading()?.startsWith('reco:')"
+                    >
+                      {{ ts.t('staffAideMaison.refuser') }}
+                    </button>
+                  </div>
+                }
+              </article>
+            } @empty {
+              <div class="sam-empty">{{ ts.t('staffAideMaison.aucuneReco') }}</div>
+            }
+          </div>
+        </section>
+      }
+
+      @if (activeTab() === 'guides') {
+        <section class="sam-panel">
+          <div class="sam-panel__head">
+            <div>
+              <h2>{{ ts.t('staffAideMaison.bibliothequeTitre') }}</h2>
+              <p>{{ ts.t('staffAideMaison.bibliothequeSousTitre') }}</p>
+            </div>
+            <label class="sam-filter">
+              {{ ts.t('frais.colStatut') }}
+              <select [ngModel]="guideFilter()" (ngModelChange)="guideFilter.set($event)">
+                <option value="">{{ ts.t('frais.filtreTous') }}</option>
+                <option value="brouillon">
+                  {{ ts.t('staffAideMaison.statutsGuide.brouillon') }}
+                </option>
+                <option value="valide">{{ ts.t('staffAideMaison.statutsGuide.valide') }}</option>
+                <option value="archive">{{ ts.t('staffAideMaison.statutsGuide.archive') }}</option>
+              </select>
+            </label>
+          </div>
+
+          @if (canManage()) {
+            <form class="sam-guide-form" (ngSubmit)="createGuide()">
+              <label>
+                {{ ts.t('staffAideMaison.titreGuide') }}
+                <input
+                  name="titre"
+                  [(ngModel)]="guideDraft.titre"
+                  [placeholder]="ts.t('staffAideMaison.titrePlaceholder')"
+                />
+              </label>
+              <label>
+                {{ ts.t('staffAideMaison.domaine') }}
+                <input
+                  name="domaine"
+                  [(ngModel)]="guideDraft.domaine"
+                  [placeholder]="ts.t('staffAideMaison.domainePlaceholder')"
+                />
+              </label>
+              <label>
+                {{ ts.t('bulletinTrimestre.matiere') }}
+                <input
+                  name="matiere"
+                  [(ngModel)]="guideDraft.matiere"
+                  [placeholder]="ts.t('staffAideMaison.matierePlaceholder')"
+                />
+              </label>
+              <label>
+                {{ ts.t('staffAideMaison.competence') }}
+                <input
+                  name="competence"
+                  [(ngModel)]="guideDraft.competence"
+                  [placeholder]="ts.t('staffAideMaison.competencePlaceholder')"
+                />
+              </label>
+              <label>
+                {{ ts.t('parentAideMaison.duree') }}
+                <input
+                  name="dureeMinutes"
+                  type="number"
+                  min="1"
+                  max="90"
+                  [(ngModel)]="guideDraft.dureeMinutes"
+                />
+              </label>
+              <label>
+                {{ ts.t('parentAideMaison.materiel') }}
+                <input
+                  name="materiel"
+                  [(ngModel)]="materielText"
+                  [placeholder]="ts.t('staffAideMaison.materielPlaceholder')"
+                />
+              </label>
+              <label class="sam-field-wide">
+                {{ ts.t('staffAideMaison.objectifParent') }}
+                <textarea
+                  name="objectifParent"
+                  [(ngModel)]="guideDraft.objectifParent"
+                  rows="2"
+                  [placeholder]="ts.t('staffAideMaison.objectifParentPlaceholder')"
+                ></textarea>
+              </label>
+
+              <div class="sam-field-wide sam-activities">
+                <div class="sam-activities__head">
+                  <strong>{{ ts.t('parentAideMaison.activites') }}</strong>
+                  <button type="button" (click)="addActivity()">{{ ts.t('common.add') }}</button>
+                </div>
+                @for (activite of guideDraft.activites; track $index) {
+                  <div class="sam-activity">
+                    <input
+                      [name]="'activiteTitre' + $index"
+                      [(ngModel)]="activite.titre"
+                      [placeholder]="ts.t('staffAideMaison.activiteTitrePlaceholder')"
+                    />
+                    <input
+                      [name]="'activiteDuree' + $index"
+                      type="number"
+                      min="1"
+                      max="60"
+                      [(ngModel)]="activite.dureeMinutes"
+                      [attr.aria-label]="ts.t('parentAideMaison.duree')"
+                    />
+                    <textarea
+                      [name]="'activiteConsigne' + $index"
+                      [(ngModel)]="activite.consigne"
+                      rows="2"
+                      [placeholder]="ts.t('staffAideMaison.consignePlaceholder')"
+                    ></textarea>
+                    <button type="button" class="sam-remove" (click)="removeActivity($index)">
+                      {{ ts.t('staffAideMaison.retirer') }}
+                    </button>
+                  </div>
+                }
+              </div>
+
+              <button
+                type="submit"
+                class="sam-primary sam-field-wide"
+                [disabled]="actionLoading() === 'create-guide'"
+              >
+                {{
+                  actionLoading() === 'create-guide'
+                    ? ts.t('frais.creationEnCours')
+                    : ts.t('staffAideMaison.creerGuide')
+                }}
+              </button>
+            </form>
+          }
+
+          <div class="sam-list sam-list--guides">
+            @for (guide of guidesFiltres(); track guide._id) {
+              <article class="sam-card">
+                <div class="sam-card__top">
+                  <div>
+                    <span class="sam-chip" [attr.data-status]="guide.statut">{{
+                      statutGuideLabel(guide.statut)
+                    }}</span>
+                    <h3>{{ guide.titre }}</h3>
+                    <p>
+                      {{ guide.matiere || guide.domaine || ts.t('staffAideMaison.domaineGeneral') }}
+                      · {{ guide.dureeMinutes }} {{ ts.t('parentAideMaison.min') }}
+                    </p>
+                  </div>
+                  @if (canManage() && guide.statut === 'brouillon') {
+                    <button
+                      type="button"
+                      class="sam-validate"
+                      (click)="validateGuide(guide)"
+                      [disabled]="actionLoading() === 'guide:' + guide._id"
+                    >
+                      {{ ts.t('staffAideMaison.valider') }}
+                    </button>
+                  }
+                </div>
+                <p class="sam-card__body">{{ guide.objectifParent }}</p>
+                <ol>
+                  @for (activite of guide.activites; track activite.titre) {
+                    <li>
+                      {{ activite.titre }} · {{ activite.dureeMinutes }}
+                      {{ ts.t('parentAideMaison.min') }}
+                    </li>
+                  }
+                </ol>
+              </article>
+            } @empty {
+              <div class="sam-empty">{{ ts.t('staffAideMaison.aucunGuideFiltre') }}</div>
+            }
+          </div>
+        </section>
+      }
+
+      @if (activeTab() === 'impact' && canManage()) {
+        <section class="sam-panel">
+          <div class="sam-panel__head">
+            <div>
+              <h2>{{ ts.t('staffAideMaison.impactTitre') }}</h2>
+              <p>{{ ts.t('staffAideMaison.impactSousTitre') }}</p>
+            </div>
+          </div>
+          @if (impact(); as i) {
+            <div class="sam-impact">
+              <article>
+                <span>{{ ts.t('staffAideMaison.guidesPublies') }}</span
+                ><strong>{{ i.guidesPublies }}</strong>
+              </article>
+              <article>
+                <span>{{ ts.t('staffAideMaison.vus') }}</span
+                ><strong>{{ i.guidesVus }}</strong>
+              </article>
+              <article>
+                <span>{{ ts.t('staffAideMaison.termines') }}</span
+                ><strong>{{ i.activitesTerminees }}</strong>
+              </article>
+              <article>
+                <span>{{ ts.t('staffAideMaison.utiles') }}</span
+                ><strong>{{ i.guidesJugesUtiles }}</strong>
+              </article>
+              <article>
+                <span>{{ ts.t('staffAideMaison.difficiles') }}</span
+                ><strong>{{ i.guidesDifficiles }}</strong>
+              </article>
+            </div>
+          } @else {
+            <div class="sam-empty">{{ ts.t('staffAideMaison.impactIndisponible') }}</div>
+          }
+        </section>
+      }
     }
-  }
-</section>
+  </section>
 </div>

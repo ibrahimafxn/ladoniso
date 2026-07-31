@@ -68,6 +68,8 @@
     "importEnseignants": "استيراد المعلمين",
     "parametresEcole": "إعدادات المدرسة",
     "cantine": "المقصف",
+    "cantineMenus": "قوائم المقصف",
+    "cantineRepas": "تسجيل الوجبات",
     "evaluations": "التقييمات",
     "notificationsSms": "إشعارات SMS",
     "pilotageStatmen": "القيادة و STATMEN",
@@ -225,6 +227,7 @@
     "confirmSaisie2": "لـ",
     "succesEnregistre": "تم حفظ الحضور.",
     "erreurEleves": "تعذر تحميل قائمة التلاميذ.",
+    "erreurChargementStatuts": "تعذر تحميل الحالات المسجلة مسبقًا لهذا التاريخ. تحقق قبل الحفظ.",
     "erreurEnregistrer": "تعذر حفظ الحضور.",
     "qrErreurGenerer": "تعذر إنشاء رمز QR للحضور.",
     "qrErreurJeton": "الصق أو امسح رمز QR قبل التحقق.",
@@ -410,7 +413,7 @@
     "annuler": "إلغاء",
     "sectionOptionnelle": "القسم (اختياري)",
     "touteEcole": "— المدرسة بأكملها —",
-    "photosMax": "الصور * (JPEG، PNG، WebP — بحد أقصى 10 ميغابايت لكل صورة)",
+    "photosMax": "صور أو فيديوهات * (JPEG، PNG، WebP، GIF — 10 ميغابايت كحد أقصى؛ MP4، WebM، MOV — 80 ميغابايت كحد أقصى)",
     "legendeOptionnelle": "صورة/صور — أضف وصفاً لكل منها (اختياري)",
     "retirer": "إزالة",
     "tousAlbums": "جميع الألبومات",
@@ -662,6 +665,11 @@
     "aucunResponsable": "لا يوجد ولي أمر مسجَّل.",
     "comptesParents": "حسابات الأولياء",
     "ajouterCompte": "إضافة حساب",
+    "choisirResponsable": "اختر ولي الأمر (الأب أو الأم)",
+    "aucunResponsablePourCompte": "لم يتم تسجيل أب أو أم. أضف أولاً وليًا شرعيًا أعلاه قبل إنشاء أو ربط حساب.",
+    "compteDejaLie": "الحساب مرتبط بالفعل",
+    "pourResponsable": "لـ",
+    "remplaceCompteExistant": "سيؤدي هذا إلى استبدال الحساب المرتبط حاليًا بهذا الولي.",
     "selectionnerParent": "اختر ولي أمر",
     "rechercherParent": "البحث بالاسم أو البريد الإلكتروني...",
     "aucunResultatParent": "لا توجد نتائج",
@@ -778,6 +786,7 @@
     "comptes": "حساب/حسابات",
     "sansNom": "بدون اسم",
     "depuisLe": "منذ",
+    "aucunEnfantLie": "لا يوجد تلميذ مرتبط",
     "mdpActuel": "كلمة مرور جديدة (8 أحرف على الأقل)",
     "confirmer": "تأكيد",
     "enregistrement": "جارٍ الحفظ...",
@@ -807,6 +816,10 @@
     "importerStandard": "استيراد المرجع القياسي",
     "importEnCours": "جارٍ الاستيراد…",
     "ajouterCompetence": "إضافة كفاءة",
+    "classeLabel": "الفصل",
+    "choisirClasse": "-- اختر فصلاً --",
+    "creerNouveauDomaine": "+ إنشاء مجال جديد",
+    "placeholderNouveauDomaine": "مثال: التربية الرقمية",
     "niveauLabel": "المستوى",
     "domaineOpt": "المجال (اختياري)",
     "choisir": "-- اختر --",
@@ -905,6 +918,8 @@
     "moi": "أنا",
     "a": "إلى:",
     "marquerLu": "تحديد كمقروء",
+    "lireLeMessage": "قراءة الرسالة",
+    "masquerLeMessage": "إخفاء",
     "supprimer": "حذف",
     "aucunMessageInbox": "لا توجد رسائل في صندوق الوارد.",
     "aucunMessageEnvoye": "لا توجد رسائل مرسَلة.",
@@ -924,6 +939,7 @@
     "aEcouter": "للاستماع",
     "errBoite": "تعذر تحميل صندوق الوارد.",
     "errEnvoyes": "تعذر تحميل الرسائل المرسلة.",
+    "errMarquerLu": "تعذر تحديد الرسالة كمقروءة. حاول مرة أخرى.",
     "succesVocal": "تم إرسال الرسالة الصوتية.",
     "succesEnvoye": "تم إرسال الرسالة.",
     "errAucunSon": "لم يُسجَّل أي صوت.",
@@ -1121,6 +1137,13 @@
     "acquisSecondaireDesc": "لا تُعرض المكتسبات لأقسام الثانوي. يُرجى الاطلاع على التقييمات وكشوف الدرجات والجدول الزمني.",
     "platsRecents": "وجبات أُكلت مؤخرًا",
     "historique": "السجل",
+    "frais": "الرسوم المدرسية",
+    "historiqueTransactions": "سجل المعاملات",
+    "recu": "الإيصال",
+    "modeEspeces": "نقدًا",
+    "modeMobileMoney": "الدفع عبر الهاتف",
+    "modeVirement": "تحويل بنكي",
+    "modeCheque": "شيك",
     "carnet": "الدفتر",
     "competences": "المهارات",
     "exportEnCours": "جارٍ التصدير…",
@@ -1173,7 +1196,8 @@
   "notifications": {
     "title": "الإشعارات",
     "aucune": "لا توجد إشعارات حتى الآن.",
-    "toutMarquerLu": "تحديد الكل كمقروء"
+    "toutMarquerLu": "تحديد الكل كمقروء",
+    "erreurMarquage": "تعذر تحديد الإشعار كمقروء. حاول مرة أخرى."
   },
   "tdb": {
     "mesClasses": "أقسامي",
@@ -1696,6 +1720,8 @@
     "kpiEncaisse": "المحصَّل",
     "kpiRestant": "المتبقي للتحصيل",
     "kpiTauxRecouvrement": "نسبة التحصيل",
+    "integriteFiable": "بيانات موثوقة",
+    "integriteAnomalies": "حالة (حالات) تباين مكتشفة — قيد المراجعة",
     "fraisMot": "رسوم",
     "filtreTous": "الكل",
     "colDu": "المستحق",
@@ -2309,7 +2335,15 @@
     "confirmSupprimer": "حذف نهائي للنقطة",
     "enMatiere": "في",
     "succesSupprimee": "تم حذف النقطة.",
-    "erreurSupprimer": "تعذر حذف النقطة."
+    "erreurSupprimer": "تعذر حذف النقطة.",
+    "trimestreClotureStatut": "الفصل الدراسي مغلق: لم يعد بالإمكان تعديل النقاط.",
+    "trimestreOuvertStatut": "الفصل الدراسي مفتوح: يمكن إدخال النقاط.",
+    "cloturerTrimestre": "إغلاق الفصل الدراسي",
+    "confirmCloture": "سيؤدي إغلاق هذا الفصل الدراسي إلى منع جميع المعلمين في المدرسة من إدخال النقاط أو تعديلها إلى حين إعادة الفتح. تأكيد؟",
+    "rouvrirTrimestre": "إعادة فتح الفصل الدراسي",
+    "trimestreCloture": "الفصل الدراسي مغلق: لم يعد بالإمكان تعديل النقاط.",
+    "trimestreRouvert": "تمت إعادة فتح الفصل الدراسي: يمكن إدخال النقاط من جديد.",
+    "erreurCloture": "تعذر تغيير حالة الفصل الدراسي."
   },
   "appreciationEditor": {
     "nonRenseignee": "— غير مُدخل —",
@@ -2530,7 +2564,8 @@
       "label": "الحضور",
       "aujourdhui": "اليوم",
       "presents": "حاضرون",
-      "absents": "غائبون"
+      "absents": "غائبون",
+      "ecoleFermee": "المدرسة مغلقة اليوم — لا حضور يُسجَّل"
     },
     "messagerie": {
       "label": "المراسلة",
@@ -2573,6 +2608,10 @@
       "orage": {
         "titre": "عاصف",
         "soustitre": "وضع حرج — يتطلب تدخلًا عاجلًا."
+      },
+      "ferme": {
+        "titre": "المدرسة مغلقة",
+        "soustitre": "عطلة أو يوم عطلة رسمية — لا دروس اليوم."
       }
     }
   },
@@ -2671,6 +2710,23 @@
       "publish": "نشر",
       "archive": "أرشفة",
       "restore": "استعادة"
+    }
+  },
+  "cantineRepas": {
+    "titre": "تسجيل الوجبات",
+    "saisieDuJour": "تسجيل اليوم",
+    "tousLesEleves": "جميع التلاميذ",
+    "tabHistorique": "السجل",
+    "notesPlaceholder": "ملاحظة (حساسية اليوم، رفض الوجبة...)",
+    "selectionnerPlage": "اختر فترة زمنية ثم انقر على تحميل.",
+    "erreurChargement": "تعذر تحميل تسجيل الوجبات.",
+    "erreurHistorique": "تعذر تحميل سجل الوجبات.",
+    "aucunEleve": "لا يوجد تلاميذ في هذا القسم.",
+    "etats": {
+      "mange": "أكل",
+      "partiel": "أكل جزئيًا",
+      "non_mange": "لم يأكل",
+      "absent": "غائب"
     }
   },
   "suiviJournalier": {

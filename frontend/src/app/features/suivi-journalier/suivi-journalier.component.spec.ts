@@ -90,6 +90,17 @@ describe('SuiviJournalierComponent', () => {
     expect(fixture.componentInstance.loading()).toBe(false);
   });
 
+  it('masque le suivi des repas pour un ENSEIGNANT', () => {
+    const fixture = TestBed.createComponent(SuiviJournalierComponent);
+    expect(fixture.componentInstance.canSeeRepas()).toBe(false);
+  });
+
+  it('conserve le suivi des repas pour un ATSEM/DIRECTEUR/ADMIN', () => {
+    (authService.hasRole as jest.Mock).mockReturnValue(false);
+    const fixture = TestBed.createComponent(SuiviJournalierComponent);
+    expect(fixture.componentInstance.canSeeRepas()).toBe(true);
+  });
+
   it('charge l’historique complet quand on ouvre le panneau', () => {
     const fixture = TestBed.createComponent(SuiviJournalierComponent);
     fixture.detectChanges();

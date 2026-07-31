@@ -132,9 +132,9 @@ describe('UserJourneyService — canonicalHomeRouteFor', () => {
   const service = new UserJourneyService();
 
   it('préfixe la route école avec le slug de l’établissement', () => {
-    expect(
-      service.canonicalHomeRouteFor({ roles: ['DIRECTEUR'], ecoleSlug: 'ecole-a' }),
-    ).toBe('/ecole-a/logiciel/dashboard');
+    expect(service.canonicalHomeRouteFor({ roles: ['DIRECTEUR'], ecoleSlug: 'ecole-a' })).toBe(
+      '/ecole-a/logiciel/dashboard',
+    );
   });
 
   it('préfixe aussi le parent', () => {

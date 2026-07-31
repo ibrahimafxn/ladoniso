@@ -10,6 +10,11 @@ interface PagedMessages {
   limit: number;
 }
 
+export interface MessagesPage {
+  items: Message[];
+  total: number;
+}
+
 export interface Message {
   _id: string;
   expediteurId: string;
@@ -52,21 +57,25 @@ export class MessagesApiService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/messages`;
 
-  getInbox(ecoleId: string, page = 1) {
-    const params = new HttpParams().set('ecoleId', ecoleId).set('page', page);
-    return this.http.get<PagedMessages>(`${this.base}/inbox`, { params }).pipe(map((r) => r.items));
+  getInbox(ecoleId: string, page = 1, limit = 20) {
+    const params = new HttpParams().set('ecoleId', ecoleId).set('page', page).set('limit', limit);
+    return this.http
+      .get<PagedMessages>(`${this.base}/inbox`, { params })
+      .pipe(map((r): MessagesPage => ({ items: r.items, total: r.total })));
   }
 
-  getSent(ecoleId: string, page = 1) {
-    const params = new HttpParams().set('ecoleId', ecoleId).set('page', page);
+  getSent(ecoleId: string, page = 1, limit = 20) {
+    const params = new HttpParams().set('ecoleId', ecoleId).set('page', page).set('limit', limit);
     return this.http
       .get<PagedMessages>(`${this.base}/envoyes`, { params })
-      .pipe(map((r) => r.items));
+      .pipe(map((r): MessagesPage => ({ items: r.items, total: r.total })));
   }
 
   countUnread(ecoleId: string) {
     const params = new HttpParams().set('ecoleId', ecoleId);
-    return this.http.get<{ nonLus: number }>(`${this.base}/non-lus`, { params });
+    return this.http.get<{ nonLus: number; nonLusVocaux: number }>(`${this.base}/non-lus`, {
+      params,
+    });
   }
 
   getAllowedRecipients() {

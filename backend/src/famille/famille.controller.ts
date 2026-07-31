@@ -128,6 +128,12 @@ export class UsersListController {
     });
   }
 
+  /** GET /users/me — profil du compte connecté (photo incluse), pour l'en-tête d'accueil. */
+  @Get('me')
+  getMe(@Request() req: AuthRequest) {
+    return this.familleService.getOwnProfile(req.user.userId);
+  }
+
   @Get('enseignants')
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT, Role.ATSEM, Role.PARENT)
   listEnseignants(@Request() req: AuthRequest) {
@@ -155,9 +161,23 @@ export class UsersListController {
     });
   }
 
-  /** POST /users/:userId/photo — change la photo de profil d'un membre du personnel. */
+  /**
+   * POST /users/:userId/photo — change la photo de profil d'un membre du
+   * personnel ou d'un parent. DIRECTEUR/ADMIN peuvent viser n'importe quel
+   * compte de leur école ; les autres rôles (dont SUPER_ADMIN, qui n'a pas
+   * d'ecoleId) ne peuvent viser qu'eux-mêmes (vérifié dans
+   * FamilleService.uploadUserPhoto).
+   */
   @Post(':userId/photo')
-  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @Roles(
+    Role.DIRECTEUR,
+    Role.ADMIN,
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SURVEILLANT,
+    Role.PARENT,
+    Role.SUPER_ADMIN,
+  )
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FileInterceptor('photo', {
@@ -176,6 +196,7 @@ export class UsersListController {
       req.user.ecoleId ?? '',
       file.buffer,
       file.mimetype,
+      { userId: req.user.userId, roles: req.user.roles ?? [] },
     );
   }
 

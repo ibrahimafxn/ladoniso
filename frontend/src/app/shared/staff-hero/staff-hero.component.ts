@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/auth/auth.service';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
+import { ProfilePhotoService } from '../../core/services/profile-photo.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import type { Role } from '../../core/auth/auth.models';
@@ -34,12 +35,14 @@ const MINISTRY_ROLES: Role[] = [
 export class StaffHeroComponent {
   readonly auth = inject(AuthService);
   private readonly schoolsApi = inject(SchoolsApiService);
+  private readonly profilePhoto = inject(ProfilePhotoService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly pwaBranding = inject(PwaBrandingService);
   readonly ts = inject(TranslationService);
   readonly schoolLogoUrl = this.pwaBranding.schoolLogoUrl;
   readonly schoolName = signal<string>('');
   readonly directeurNom = signal<string>('');
+  readonly photoUrl = this.profilePhoto.photoUrl;
   readonly displaySchoolName = computed(() => {
     const fromSchool = this.schoolName().trim();
     if (fromSchool) return fromSchool;
@@ -53,7 +56,14 @@ export class StaffHeroComponent {
   readonly isCoccinelleSchool = computed(() => /coccinelle/i.test(this.displaySchoolName()));
 
   constructor() {
+    // La photo de profil (this.photoUrl) est tenue à jour par
+    // ProfilePhotoService lui-même, qui réagit aux changements d'identité
+    // (login/logout/incarnation) — rien à déclencher ici.
     if (!this.auth.isAuthenticated() || this.auth.hasRole('PARENT')) return;
+
+    // GET /mon-ecole est réservé à DIRECTEUR/ADMIN côté backend (RolesGuard) ;
+    // les autres rôles se contentent du branding public déjà chargé au login.
+    if (!this.isAdmin) return;
     this.schoolsApi
       .getMonEcole()
       .pipe(takeUntilDestroyed(this.destroyRef))

@@ -99,9 +99,21 @@
           </div>
           <div class="np-row pay-total">
             <div class="np-row__body">
+              <span class="np-row__title">{{ ts.t('mesPaiements.fraisScolarite') }}</span>
+            </div>
+            <span class="pay-total__value">{{ devisPaiement().montantEcole | number: '1.0-0' }} FCFA</span>
+          </div>
+          <div class="np-row pay-total">
+            <div class="np-row__body">
+              <span class="np-row__title">{{ ts.t('mesPaiements.fraisPaiement') }}</span>
+            </div>
+            <span class="pay-total__value">{{ devisPaiement().fraisPaiement | number: '1.0-0' }} FCFA</span>
+          </div>
+          <div class="np-row pay-total pay-total--grand">
+            <div class="np-row__body">
               <span class="np-row__title">{{ ts.t('mesPaiements.totalAPayer') }}</span>
             </div>
-            <span class="pay-total__value">{{ totalSelectionne() | number: '1.0-0' }} FCFA</span>
+            <span class="pay-total__value">{{ devisPaiement().totalParent | number: '1.0-0' }} FCFA</span>
           </div>
         </div>
 
@@ -136,8 +148,14 @@
         @for (h of historique(); track h._id) {
           <div class="np-row">
             <div class="np-row__body">
-              <span class="np-row__title">{{ h.montant | number: '1.0-0' }} FCFA</span>
+              <span class="np-row__title">{{ h.totalParent || h.montant | number: '1.0-0' }} FCFA</span>
               <span class="np-row__subtitle">{{ h.createdAt | date: 'short' }} · {{ h.mode }}</span>
+              @if (h.fraisPaiement > 0) {
+                <span class="np-row__subtitle">
+                  {{ ts.t('mesPaiements.fraisScolarite') }} {{ h.montant | number: '1.0-0' }} FCFA ·
+                  {{ ts.t('mesPaiements.fraisPaiement') }} {{ h.fraisPaiement | number: '1.0-0' }} FCFA
+                </span>
+              }
               <span class="pay-ref">{{ h.transactionId }}</span>
             </div>
             <span class="np-badge" [class]="statutBadge(h.statut)">

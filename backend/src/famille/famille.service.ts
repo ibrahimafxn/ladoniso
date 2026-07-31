@@ -25,6 +25,10 @@ import {
 } from '../eleves/eleve-access.service';
 import { rolesNonAttribuables } from '../common/roles-policy';
 import { TokenBlocklistService } from '../auth/token-blocklist.service';
+import {
+  isStrongPassword,
+  STRONG_PASSWORD_MIN_LENGTH,
+} from '../common/validators/strong-password.validator';
 
 /** Appelant d'une opération d'administration de compte (`/users/:userId`). */
 export interface AccountCaller {
@@ -66,9 +70,58 @@ export class FamilleService {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
-    eleve.responsablesLegaux = dto.responsablesLegaux.map((r) =>
-      this.encrypt(r),
+    const previousUserIds = new Set(
+      (eleve.responsablesLegaux ?? [])
+        .filter((r) => r.userId)
+        .map((r) => r.userId!.toString()),
     );
+    // Les `_id` déjà attribués par Mongoose à ce document : un `id` envoyé
+    // par le client qui n'en fait pas partie est ignoré (nouveau responsable
+    // ou valeur forgée), pour laisser Mongoose lui attribuer un `_id` propre
+    // plutôt que d'imposer une valeur arbitraire.
+    const previousIds = new Set(
+      (eleve.responsablesLegaux ?? [])
+        .filter((r) => r._id)
+        .map((r) => r._id!.toString()),
+    );
+
+    // Le lien responsable↔compte ne peut être établi que par `createParent`
+    // (qui vérifie l'école et l'absence de doublon père/mère). Le client se
+    // contente de faire écho au `userId` reçu via GET ; un `userId` qui ne
+    // correspond à AUCUN lien déjà présent sur ce document est donc ignoré,
+    // pour empêcher un appelant de forger un lien vers un compte arbitraire.
+    eleve.responsablesLegaux = dto.responsablesLegaux.map((r) => {
+      if (r.id && !previousIds.has(r.id)) {
+        r = { ...r, id: undefined };
+      }
+      const encrypted = this.encrypt(r);
+      if (
+        encrypted.userId &&
+        !previousUserIds.has(encrypted.userId.toString())
+      ) {
+        encrypted.userId = null;
+      }
+      return encrypted;
+    });
+
+    // Un responsable supprimé (ou dont le lien est retiré) ne doit plus
+    // laisser son compte accéder au dossier de l'élève : sans ce nettoyage,
+    // le compte restait dans `parentIds` alors qu'aucun responsable légal
+    // ne le justifie plus.
+    const remainingUserIds = new Set(
+      eleve.responsablesLegaux
+        .filter((r) => r.userId)
+        .map((r) => r.userId!.toString()),
+    );
+    const dropped = new Set(
+      [...previousUserIds].filter((id) => !remainingUserIds.has(id)),
+    );
+    if (dropped.size > 0) {
+      eleve.parentIds = eleve.parentIds.filter(
+        (id) => !dropped.has(id.toString()),
+      );
+    }
+
     await eleve.save();
 
     return eleve.responsablesLegaux.map((r) => this.decrypt(r));
@@ -86,7 +139,17 @@ export class FamilleService {
       .lean()
       .exec();
 
-    return parents;
+    // Indique, pour chaque compte, le responsable légal (père/mère/tuteur)
+    // auquel il est rattaché, pour affichage côté fiche élève.
+    const typeByUserId = new Map<string, string>();
+    for (const r of eleve.responsablesLegaux ?? []) {
+      if (r.userId) typeByUserId.set(r.userId.toString(), r.type);
+    }
+
+    return parents.map((p) => ({
+      ...p,
+      responsableType: typeByUserId.get(p._id.toString()) ?? null,
+    }));
   }
 
   async createParent(
@@ -100,9 +163,33 @@ export class FamilleService {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
+    // Recherche par `_id` stable plutôt que par position dans le tableau :
+    // un ajout/suppression concurrent d'un autre responsable (par un autre
+    // utilisateur, entre le chargement de la fiche et cette requête) décale
+    // les index sans invalider les `_id`, qui restent donc fiables.
+    const responsable = (eleve.responsablesLegaux ?? []).find(
+      (r) => r._id?.toString() === dto.responsableId,
+    );
+    if (!responsable) {
+      throw new NotFoundException(
+        'Responsable légal introuvable pour cet élève (la fiche a peut-être changé, merci de rafraîchir la page).',
+      );
+    }
+    const previousUserId = responsable.userId;
+
     const existing = await this.userModel.findOne({
       email: dto.email.toLowerCase(),
     });
+
+    let result: {
+      userId: string;
+      email: string;
+      nom: string | null;
+      prenom: string | null;
+      linked: boolean;
+    };
+    let uid: Types.ObjectId;
+
     if (existing) {
       // Rattacher un compte d'une AUTRE école à cet élève le ferait entrer
       // dans deux tenants à la fois — et lui donnerait accès au dossier.
@@ -111,47 +198,71 @@ export class FamilleService {
           'Ce compte appartient à un autre établissement.',
         );
       }
-      // Le compte existe déjà : on le lie simplement s'il ne l'est pas encore
-      const uid = existing._id;
+      uid = existing._id;
+
+      // Un même compte ne peut pas être le père ET la mère (ou tout autre
+      // doublon) d'un même élève : un responsable = un compte, un compte =
+      // un seul rôle de responsable par élève.
+      const autreResponsable = (eleve.responsablesLegaux ?? []).find(
+        (r) => r._id?.toString() !== dto.responsableId && r.userId?.equals(uid),
+      );
+      if (autreResponsable) {
+        throw new ConflictException(
+          `Ce compte est déjà lié comme ${autreResponsable.type === 'pere' ? 'père' : autreResponsable.type === 'mere' ? 'mère' : 'tuteur'} de cet élève.`,
+        );
+      }
+
       if (!eleve.parentIds.some((id) => id.equals(uid))) {
         eleve.parentIds.push(uid);
-        await eleve.save();
       }
-      return {
+      result = {
         userId: uid.toString(),
         email: existing.email,
         nom: existing.nom,
         prenom: existing.prenom,
         linked: true,
       };
+    } else {
+      if (!dto.password)
+        throw new ConflictException(
+          'Un mot de passe est requis pour créer un nouveau compte.',
+        );
+
+      const passwordHash = await hash(dto.password, 12);
+      const createdParent = await this.userModel.create({
+        email: dto.email.toLowerCase(),
+        passwordHash,
+        roles: [Role.PARENT],
+        ecoleId,
+        nom: dto.nom ?? null,
+        prenom: dto.prenom ?? null,
+        mfaSecret: null,
+      });
+
+      uid = createdParent._id;
+      eleve.parentIds.push(uid);
+      result = {
+        userId: uid.toString(),
+        email: createdParent.email,
+        nom: createdParent.nom,
+        prenom: createdParent.prenom,
+        linked: false,
+      };
     }
 
-    if (!dto.password)
-      throw new ConflictException(
-        'Un mot de passe est requis pour créer un nouveau compte.',
+    // Un seul compte lié par responsable : si ce responsable pointait déjà
+    // vers un autre compte, on le délie (l'ancien compte n'est plus rattaché
+    // à cet élève via ce responsable).
+    if (previousUserId && !previousUserId.equals(uid)) {
+      eleve.parentIds = eleve.parentIds.filter(
+        (id) => !id.equals(previousUserId),
       );
-
-    const passwordHash = await hash(dto.password, 12);
-    const createdParent = await this.userModel.create({
-      email: dto.email.toLowerCase(),
-      passwordHash,
-      roles: [Role.PARENT],
-      ecoleId,
-      nom: dto.nom ?? null,
-      prenom: dto.prenom ?? null,
-      mfaSecret: null,
-    });
-
-    eleve.parentIds.push(createdParent._id);
+    }
+    responsable.userId = uid;
+    eleve.markModified('responsablesLegaux');
     await eleve.save();
 
-    return {
-      userId: createdParent._id.toString(),
-      email: createdParent.email,
-      nom: createdParent.nom,
-      prenom: createdParent.prenom,
-      linked: false,
-    };
+    return result;
   }
 
   async listAllParents(ecoleId: string) {
@@ -207,12 +318,16 @@ export class FamilleService {
     newPassword: string,
     caller: AccountCaller,
   ) {
-    if (!newPassword || newPassword.length < 8) {
+    // L'autorisation doit être vérifiée AVANT toute validation du mot de
+    // passe : un appelant non habilité (autre école, cible privilégiée...)
+    // ne doit recevoir qu'un refus d'accès, jamais un signal sur la
+    // validité de l'entrée qu'il a soumise.
+    await this.assertCanAdministerUser(userId, caller);
+    if (!isStrongPassword(newPassword)) {
       throw new ConflictException(
-        'Le mot de passe doit contenir au moins 8 caractères.',
+        `Le mot de passe doit contenir au moins ${STRONG_PASSWORD_MIN_LENGTH} caractères, avec une majuscule, une minuscule et un chiffre.`,
       );
     }
-    await this.assertCanAdministerUser(userId, caller);
 
     // Le champ de connexion lu par AuthService est `passwordHash` — écrire
     // dans `password` laissait le hash inopérant (réinitialisation sans effet).
@@ -413,32 +528,91 @@ export class FamilleService {
       .select('_id email nom prenom roles ecoleId createdAt photoMinioPath')
       .lean()
       .exec();
+
+    // Pour les comptes PARENT affichés : la liste "Utilisateurs" ne montrait
+    // jusqu'ici que nom/prénom/email/rôle, sans dire à quel(s) élève(s) le
+    // compte est rattaché — impossible de vérifier un compte parent sans
+    // rouvrir la fiche de chaque élève un par un.
+    const parentIds = users
+      .filter((u) => (u.roles ?? []).includes(Role.PARENT))
+      .map((u) => u._id);
+    const enfantsByParentId = new Map<
+      string,
+      { _id: string; prenom: string; nom: string }[]
+    >();
+    if (parentIds.length > 0) {
+      const eleves = await this.eleveModel
+        .find({ parentIds: { $in: parentIds } })
+        .select('prenom nom parentIds')
+        .lean()
+        .exec();
+      for (const e of eleves) {
+        const enfant = { _id: e._id.toString(), prenom: e.prenom, nom: e.nom };
+        for (const pid of e.parentIds ?? []) {
+          const key = pid.toString();
+          if (!enfantsByParentId.has(key)) enfantsByParentId.set(key, []);
+          enfantsByParentId.get(key)!.push(enfant);
+        }
+      }
+    }
+
     return Promise.all(
       users.map(async (u) => ({
         ...u,
         photoUrl: u.photoMinioPath
           ? await this.uploadService.getSignedUrl(u.photoMinioPath)
           : null,
+        enfants: (u.roles ?? []).includes(Role.PARENT)
+          ? (enfantsByParentId.get(u._id.toString()) ?? [])
+          : undefined,
       })),
     );
   }
 
+  /** Profil du compte connecté (dont photoUrl signée), pour l'en-tête d'accueil. */
+  async getOwnProfile(userId: string) {
+    const u = await this.userModel
+      .findById(userId)
+      .select('_id email nom prenom roles photoMinioPath')
+      .lean()
+      .exec();
+    if (!u) throw new NotFoundException('Utilisateur introuvable');
+    return {
+      ...u,
+      photoUrl: u.photoMinioPath
+        ? await this.uploadService.getSignedUrl(u.photoMinioPath)
+        : null,
+    };
+  }
+
   /**
-   * Téléverse/remplace la photo de profil d'un utilisateur (typiquement
-   * un enseignant). Restreint à l'école de l'appelant pour éviter les
-   * accès cross-tenant.
+   * Téléverse/remplace la photo de profil d'un utilisateur. Autorisé pour
+   * DIRECTEUR/ADMIN sur n'importe quel compte de leur école, ou pour
+   * n'importe quel utilisateur sur son propre compte (auto-service).
+   * Restreint à l'école de l'appelant pour éviter les accès cross-tenant.
    */
   async uploadUserPhoto(
     userId: string,
     callerEcoleId: string,
     buffer: Buffer,
     mimeType: string,
+    caller: { userId: string; roles: string[] },
   ): Promise<{ photoUrl: string }> {
     const user = await this.userModel.findById(userId).exec();
     if (!user) throw new NotFoundException('Utilisateur introuvable');
     if (user.ecoleId && callerEcoleId && user.ecoleId !== callerEcoleId) {
       throw new ForbiddenException(
         'Cet utilisateur appartient à une autre école',
+      );
+    }
+
+    const isSelf = caller.userId === userId;
+    const isAdmin =
+      caller.roles.includes(Role.DIRECTEUR) ||
+      caller.roles.includes(Role.ADMIN);
+    if (!isSelf && !isAdmin) {
+      throw new ForbiddenException(
+        'Vous ne pouvez modifier que votre propre photo',
       );
     }
 
@@ -465,15 +639,21 @@ export class FamilleService {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
 
-    eleve.parentIds = eleve.parentIds.filter(
-      (id) => !id.equals(new Types.ObjectId(userId)),
-    );
+    const uidObj = new Types.ObjectId(userId);
+    eleve.parentIds = eleve.parentIds.filter((id) => !id.equals(uidObj));
+    for (const r of eleve.responsablesLegaux ?? []) {
+      if (r.userId?.equals(uidObj)) r.userId = null;
+    }
+    eleve.markModified('responsablesLegaux');
     await eleve.save();
     return { message: 'Compte parent délié.' };
   }
 
   private encrypt(r: ResponsableLegalDto): ResponsableLegalSubdoc {
     return {
+      // Omis (undefined) si absent : Mongoose attribue alors un `_id` neuf
+      // au moment de l'assignation à `eleve.responsablesLegaux`.
+      _id: r.id ? new Types.ObjectId(r.id) : undefined,
       type: r.type,
       prenom: r.prenom,
       nom: r.nom,
@@ -484,16 +664,20 @@ export class FamilleService {
         r.situationFamiliale ?? null,
       ),
       autoriteParentale: r.autoriteParentale ?? false,
+      userId: r.userId ? new Types.ObjectId(r.userId) : null,
     };
   }
 
   private decrypt(r: ResponsableLegalSubdoc): Omit<
     ResponsableLegalSubdoc,
-    'situationFamiliale'
+    'situationFamiliale' | 'userId' | '_id'
   > & {
+    id: string | null;
     situationFamiliale: string | null;
+    userId: string | null;
   } {
     return {
+      id: r._id ? r._id.toString() : null,
       type: r.type,
       prenom: r.prenom,
       nom: r.nom,
@@ -502,6 +686,7 @@ export class FamilleService {
       adresse: r.adresse,
       situationFamiliale: this.crypto.decryptIfPresent(r.situationFamiliale),
       autoriteParentale: r.autoriteParentale,
+      userId: r.userId ? r.userId.toString() : null,
     };
   }
 }

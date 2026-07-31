@@ -1,14 +1,13 @@
 import 'reflect-metadata';
-import {
-  PATH_METADATA,
-  METHOD_METADATA,
-  GUARDS_METADATA,
-  MODULE_METADATA,
-} from '@nestjs/common/constants';
-import { RequestMethod } from '@nestjs/common';
-import { ROLES_KEY } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { AppModule } from '../app.module';
+import {
+  Ctor,
+  RouteInfo,
+  collectControllers,
+  enumerateRoutes,
+  routeKey,
+} from './route-graph';
 
 /**
  * COMPLÉTUDE DU CLOISONNEMENT — « aucune donnée d'une autre école ».
@@ -33,135 +32,6 @@ import { AppModule } from '../app.module';
  * en v1 ET v2 ne soit listée qu'une fois. Une route non classée fait ÉCHOUER le
  * test : impossible d'ajouter une route clé par ressource sans la trianger.
  */
-
-type Ctor = new (...args: unknown[]) => unknown;
-
-const METHOD_NAME: Record<number, string> = {
-  [RequestMethod.GET]: 'GET',
-  [RequestMethod.POST]: 'POST',
-  [RequestMethod.PUT]: 'PUT',
-  [RequestMethod.PATCH]: 'PATCH',
-  [RequestMethod.DELETE]: 'DELETE',
-  [RequestMethod.ALL]: 'ALL',
-  [RequestMethod.OPTIONS]: 'OPTIONS',
-  [RequestMethod.HEAD]: 'HEAD',
-};
-
-/** Déréférence forwardRef / DynamicModule / Promise-less module entries. */
-function resolveModule(entry: unknown): Ctor | null {
-  if (!entry) return null;
-  if (typeof entry === 'function') {
-    // Peut être un module classe, ou un forwardRef `() => Module`.
-    const asFwd = entry as { forwardRef?: () => unknown };
-    if (typeof asFwd.forwardRef === 'function') {
-      const inner = asFwd.forwardRef();
-      return typeof inner === 'function' ? (inner as Ctor) : null;
-    }
-    return entry as Ctor;
-  }
-  if (typeof entry === 'object') {
-    const dyn = entry as { module?: Ctor };
-    if (dyn.module) return dyn.module;
-  }
-  return null;
-}
-
-/** Collecte tous les contrôleurs du graphe de modules, sans doublon. */
-function collectControllers(root: Ctor): Ctor[] {
-  const seenModules = new Set<Ctor>();
-  const controllers = new Set<Ctor>();
-  const stack: Ctor[] = [root];
-
-  while (stack.length) {
-    const mod = stack.pop()!;
-    if (seenModules.has(mod)) continue;
-    seenModules.add(mod);
-
-    const ctrls =
-      (Reflect.getMetadata(MODULE_METADATA.CONTROLLERS, mod) as
-        | Ctor[]
-        | undefined) ?? [];
-    for (const c of ctrls) controllers.add(c);
-
-    const imports =
-      (Reflect.getMetadata(MODULE_METADATA.IMPORTS, mod) as
-        | unknown[]
-        | undefined) ?? [];
-    for (const imp of imports) {
-      const resolved = resolveModule(imp);
-      if (resolved) stack.push(resolved);
-    }
-  }
-  return [...controllers];
-}
-
-interface RouteInfo {
-  controller: string;
-  method: string;
-  fullPath: string;
-  params: string[];
-  guards: string[];
-  roles: Role[];
-}
-
-function basePaths(controller: Ctor): string[] {
-  const raw = Reflect.getMetadata(PATH_METADATA, controller) as
-    | string
-    | string[]
-    | undefined;
-  const arr = Array.isArray(raw) ? raw : raw ? [raw] : [''];
-  return arr.map((p) => p.replace(/^\/+|\/+$/g, ''));
-}
-
-function guardNames(target: object | Function): string[] {
-  const guards = (Reflect.getMetadata(GUARDS_METADATA, target) ?? []) as Array<{
-    name: string;
-  }>;
-  return guards.map((g) => g.name);
-}
-
-function enumerateRoutes(controllers: Ctor[]): RouteInfo[] {
-  const routes: RouteInfo[] = [];
-  for (const controller of controllers) {
-    const bases = basePaths(controller);
-    const proto = controller.prototype as Record<string, unknown>;
-    const classGuards = guardNames(controller);
-    const classRoles = (Reflect.getMetadata(ROLES_KEY, controller) ??
-      []) as Role[];
-
-    for (const name of Object.getOwnPropertyNames(proto)) {
-      if (name === 'constructor') continue;
-      const handler = proto[name];
-      if (typeof handler !== 'function') continue;
-      const methodPath = Reflect.getMetadata(PATH_METADATA, handler) as
-        | string
-        | undefined;
-      const httpMethod = Reflect.getMetadata(METHOD_METADATA, handler) as
-        | number
-        | undefined;
-      if (methodPath === undefined || httpMethod === undefined) continue;
-
-      const sub = methodPath.replace(/^\/+|\/+$/g, '');
-      const methodGuards = guardNames(handler as Function);
-      const methodRoles = (Reflect.getMetadata(ROLES_KEY, handler as Function) ??
-        []) as Role[];
-
-      for (const base of bases) {
-        const fullPath = [base, sub].filter((s) => s !== '').join('/');
-        const params = [...fullPath.matchAll(/:(\w+)/g)].map((m) => m[1]);
-        routes.push({
-          controller: controller.name,
-          method: METHOD_NAME[httpMethod] ?? String(httpMethod),
-          fullPath,
-          params,
-          guards: [...new Set([...classGuards, ...methodGuards])],
-          roles: methodRoles.length ? methodRoles : classRoles,
-        });
-      }
-    }
-  }
-  return routes;
-}
 
 // ── Registres de classification ──────────────────────────────────────────────
 
@@ -231,6 +101,9 @@ const SERVICE_SCOPED = new Set<string>([
   'DELETE agenda/:id',
   'POST eleves/:id/photo',
   'GET paiements-mobile/parent/:parentId',
+  // BreachNotificationService.findAccessible : fail-closed sur
+  // incident.ecoleId vs caller.ecoleId (SUPER_ADMIN bypass explicite).
+  'PATCH breach-notifications/:id/notifier-personnes',
 ]);
 
 describe('Complétude du cloisonnement tenant (SEC — données inter-écoles)', () => {
@@ -243,10 +116,7 @@ describe('Complétude du cloisonnement tenant (SEC — données inter-écoles)',
     (r) => r.params.length > 0 && r.params.some((p) => p !== 'ecoleId'),
   );
 
-  // Clé normalisée : le préfixe `api/vN/` est retiré pour qu'une route montée
-  // en v1 et v2 ne compte qu'une fois.
-  const key = (r: RouteInfo) =>
-    `${r.method} ${r.fullPath.replace(/^api\/v\d+\//, '')}`;
+  const key = routeKey;
 
   function classify(
     r: RouteInfo,
@@ -325,7 +195,7 @@ describe('Complétude du cloisonnement tenant (SEC — données inter-écoles)',
     const uniques = new Map(resourceRoutes.map((r) => [key(r), r]));
     for (const r of uniques.values()) parRegime[classify(r)]++;
     // Trace lisible dans la sortie de test — utile en revue de sécurité.
-    // eslint-disable-next-line no-console
+
     console.log('Régimes de cloisonnement (routes uniques) :', parRegime);
     expect(uniques.size).toBeGreaterThan(80);
   });

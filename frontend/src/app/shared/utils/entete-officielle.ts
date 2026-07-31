@@ -41,9 +41,7 @@ export interface EnteteContext extends SchoolYearContext {
  * Retourne l'en-tête officiel à afficher, ou `null` pour utiliser l'en-tête
  * par défaut de l'application (i18n `entete.*` — Côte d'Ivoire).
  */
-export function enteteOfficiellePourEcole(
-  context?: EnteteContext | null,
-): EnteteOfficielle | null {
+export function enteteOfficiellePourEcole(context?: EnteteContext | null): EnteteOfficielle | null {
   const pays = context?.pays?.trim().toUpperCase();
   if (pays && ENTETES_PAR_PAYS[pays]) return ENTETES_PAR_PAYS[pays];
   // École malienne même si `pays` n'est pas (encore) renseigné en base.

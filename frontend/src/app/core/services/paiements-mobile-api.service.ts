@@ -3,10 +3,16 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export type StatutCinetpay = 'pending' | 'success' | 'failed' | 'cancelled' | 'expired';
+export type PaiementMobileProvider = 'cinetpay' | 'paystack';
 
 export interface PaiementMobileInitResult {
   paymentUrl: string;
   transactionId: string;
+  montantEcole: number;
+  fraisPaiement: number;
+  totalParent: number | null;
+  tauxCommission: number;
+  fraisSupportesParParents: boolean;
 }
 
 export interface PaiementMobileHistorique {
@@ -15,9 +21,14 @@ export interface PaiementMobileHistorique {
   parentId: string;
   fraisIds: string[];
   montant: number;
+  totalParent: number;
+  fraisPaiement: number;
+  tauxCommission: number;
+  fraisSupportesParParents: boolean;
   transactionId: string;
   statut: StatutCinetpay;
   mode: 'sandbox' | 'production';
+  provider: PaiementMobileProvider;
   providerMessage: string | null;
   paidAt: string | null;
   createdAt: string;
@@ -26,17 +37,34 @@ export interface PaiementMobileHistorique {
 export interface PaiementMobileSettings {
   actif: boolean;
   mode: 'sandbox' | 'production';
+  provider: PaiementMobileProvider;
   configure: boolean;
   cinetpaySiteId: string | null;
   cinetpayApiKeyApercu: string | null;
+  paystackSecretKeyApercu: string | null;
+  fraisSupportesParParents: boolean;
+  tauxCommissionCinetpay: number;
+  tauxCommissionPaystack: number;
 }
 
 export interface UpdatePaiementMobileSettings {
   actif?: boolean;
   mode?: 'sandbox' | 'production';
+  provider?: PaiementMobileProvider;
+  fraisSupportesParParents?: boolean;
+  tauxCommissionCinetpay?: number;
+  tauxCommissionPaystack?: number;
   cinetpayApiKey?: string;
   cinetpaySiteId?: string;
   cinetpaySecretKey?: string;
+  paystackSecretKey?: string;
+  paystackPublicKey?: string;
+}
+
+export interface PaiementMobileTarification {
+  fraisSupportesParParents: boolean;
+  tauxCommission: number;
+  arrondiMultiple: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -56,6 +84,10 @@ export class PaiementsMobileApiService {
 
   listForParent(parentId: string) {
     return this.http.get<PaiementMobileHistorique[]>(`${this.base}/parent/${parentId}`);
+  }
+
+  getTarification() {
+    return this.http.get<PaiementMobileTarification>(`${this.base}/tarification`);
   }
 
   getSettings() {

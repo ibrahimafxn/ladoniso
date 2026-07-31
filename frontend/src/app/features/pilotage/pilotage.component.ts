@@ -14,6 +14,7 @@ import {
 } from '../../core/services/statmen-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
@@ -29,7 +30,9 @@ export class PilotageComponent implements OnInit {
   private schoolsApi = inject(SchoolsApiService);
   private statmenApi = inject(StatmenApiService);
   private auth = inject(AuthService);
+  private anneeActive = inject(AnneeScolaireActiveService);
 
+  // Repli le temps de résoudre l'année active réelle de l'école (voir ngOnInit).
   readonly anneeScol = signal(currentSchoolYearForContext(this.auth.currentUser()));
 
   readonly school = signal<SchoolProfile | null>(null);
@@ -66,6 +69,12 @@ export class PilotageComponent implements OnInit {
     this.exportError.set(null);
     this.exportSuccess.set(null);
 
+    // `anneeScol` démarre sur le repli (voir déclaration) : on lance l'aperçu
+    // STATMEN tout de suite avec cette valeur, en parallèle de `getMonEcole`
+    // plutôt que d'attendre sa résolution — et on corrige/recharge en
+    // arrière-plan si l'année réellement active diverge du repli.
+    const anneeUtilisee = this.anneeScol();
+
     let pending = 2;
     const done = () => {
       pending -= 1;
@@ -75,6 +84,11 @@ export class PilotageComponent implements OnInit {
     this.schoolsApi.getMonEcole().subscribe({
       next: (school) => {
         this.school.set(school);
+        const anneeReelle = this.anneeActive.resolveFromProfil(school);
+        if (anneeReelle !== anneeUtilisee) {
+          this.anneeScol.set(anneeReelle);
+          this.chargerStatmen(anneeReelle);
+        }
         done();
       },
       error: () => {
@@ -83,21 +97,31 @@ export class PilotageComponent implements OnInit {
       },
     });
 
-    this.statmenApi.preview(this.anneeScol()).subscribe({
+    this.chargerStatmen(anneeUtilisee, done);
+  }
+
+  private chargerStatmen(annee: string, onDone?: () => void): void {
+    this.statmenApi.preview(annee).subscribe({
       next: (preview) => {
-        this.statmen.set(preview);
-        done();
+        // Deux requêtes peuvent être en vol en parallèle (repli, puis
+        // correction dès que l'année réelle est connue) : si la réponse au
+        // repli arrive APRÈS celle de la correction, elle ne doit pas
+        // écraser un état déjà à jour pour une autre année.
+        if (this.anneeScol() === annee) this.statmen.set(preview);
+        onDone?.();
       },
       error: () => {
         this.error.set("Impossible de charger l'aperçu STATMEN.");
-        done();
+        onDone?.();
       },
     });
   }
 
   reloadWithCurrentYear(): void {
-    this.anneeScol.set(currentSchoolYearForContext(this.auth.currentUser()));
-    this.loadConsole();
+    this.anneeActive.resolve().subscribe((code) => {
+      this.anneeScol.set(code);
+      this.loadConsole();
+    });
   }
 
   previousSchoolYear(): void {

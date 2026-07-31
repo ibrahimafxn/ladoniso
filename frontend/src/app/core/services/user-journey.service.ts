@@ -100,6 +100,7 @@ export class UserJourneyService {
     if (this.hasAny(roles, DIRECTION_CENTRALE_ROLES)) return '/institutionnel';
     if (this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])) return '/dashboard';
     if (this.has(roles, 'SURVEILLANT')) return '/surveillance';
+    if (this.has(roles, 'GESTIONNAIRE_CANTINE')) return '/cantine-repas';
     if (this.hasAny(roles, ['ENSEIGNANT', 'ATSEM'])) return '/tableau-de-bord-enseignant';
     if (this.has(roles, 'PARENT')) return '/parent/dashboard';
     return '/login';
@@ -155,6 +156,10 @@ export class UserJourneyService {
       return [{ route: '/surveillance', icon: '🚪', label: 'Accueil surveillance' }];
     }
 
+    if (this.has(roles, 'GESTIONNAIRE_CANTINE')) {
+      return [{ route: '/cantine-repas', icon: '🍽️', labelKey: 'menu.cantineRepas' }];
+    }
+
     if (this.hasAny(roles, ['ENSEIGNANT', 'ATSEM'])) {
       return [{ route: '/tableau-de-bord-enseignant', icon: '📊', labelKey: 'menu.accueil' }];
     }
@@ -173,6 +178,12 @@ export class UserJourneyService {
       !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])
     ) {
       return this.teacherGroups();
+    }
+    if (
+      this.has(roles, 'GESTIONNAIRE_CANTINE') &&
+      !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])
+    ) {
+      return this.cantineGroups();
     }
     return this.schoolAdminGroups(options);
   }
@@ -300,6 +311,34 @@ export class UserJourneyService {
     ];
   }
 
+  private cantineGroups(): JourneyNavGroup[] {
+    return [
+      {
+        id: 'cantine-gestion',
+        labelKey: 'menu.cantine',
+        icon: '🍽️',
+        links: [
+          { route: '/cantine-repas', icon: '🍽️', labelKey: 'menu.cantineRepas' },
+          { route: '/cantine', icon: '📋', labelKey: 'menu.cantineMenus' },
+        ],
+      },
+      {
+        id: 'cantine-communication',
+        labelKey: 'menu.communication',
+        icon: '✉️',
+        links: [
+          { route: '/messages', icon: '✉️', labelKey: 'nav.messages', badge: 'messages' },
+          {
+            route: '/notifications',
+            icon: '🔔',
+            labelKey: 'nav.notifications',
+            badge: 'notifications',
+          },
+        ],
+      },
+    ];
+  }
+
   private schoolAdminGroups(options: JourneyMenuOptions = {}): JourneyNavGroup[] {
     // Préscolaire : évaluation par compétences/acquis, pas de notes /20.
     const bulletinLink: JourneyNavLink = options.preschoolOnly
@@ -331,7 +370,9 @@ export class UserJourneyService {
           { route: '/suivi-journalier', icon: '📸', labelKey: 'menu.suiviJournalier' },
           { route: '/agenda', icon: '📅', labelKey: 'nav.agenda' },
           { route: '/sante', icon: '🏥', labelKey: 'nav.sante' },
-          { route: '/cantine', icon: '🍽️', labelKey: 'menu.cantine' },
+          { route: '/cantine', icon: '🍽️', labelKey: 'menu.cantineMenus' },
+          { route: '/cantine-repas', icon: '🍽️', labelKey: 'menu.cantineRepas' },
+          { route: '/extra-scolaire', icon: '🏅', label: 'Extra-scolaire' },
         ],
       },
       {

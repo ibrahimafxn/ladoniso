@@ -417,9 +417,9 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-07-12._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-07-31._
 
-**Synthèse** : 95 endpoints répartis sur 20 controllers.
+**Synthèse** : 110 endpoints répartis sur 24 controllers.
 
 ### AdminController
 
@@ -449,11 +449,25 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `POST` | `/api/v2/alerting/traitement` | `traiter` | — | — |
 | `POST` | `/api/v2/alerting/traitement/reouvrir` | `reouvrir` | — | — |
 
+### AllParentsController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `GET` | `/api/v1/parents/me` | `getMe` | — | — |
+
 ### AppController
 
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
 | `GET` | `/api` | `getHello` | — | — |
+
+### BreachNotificationController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `POST` | `/api/v1/breach-notifications` | `declarer` | — | — |
+| `GET` | `/api/v1/breach-notifications` | `lister` | — | — |
+| `PATCH` | `/api/v1/breach-notifications/:id/notifier-personnes` | `notifierPersonnes` | — | — |
 
 ### CantineController
 
@@ -463,6 +477,13 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `GET` | `/api/v1/cantine/:id` | `getById` | — | — |
 | `PATCH` | `/api/v1/cantine/:id` | `update` | — | — |
 | `GET` | `/api/v1/cantine/historique` | `historique` | — | — |
+
+### CantineRepasController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `GET` | `/api/v1/cantine/repas` | `getBySection` | — | — |
+| `GET` | `/api/v1/cantine/repas/historique` | `getHistorique` | — | — |
 
 ### ConnecteurSigeController
 
@@ -505,6 +526,20 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `PATCH` | `/api/v1/dsar/:id` | `traiter` | — | — |
 | `GET` | `/api/v2/dsar` | `liste` | — | — |
 | `PATCH` | `/api/v2/dsar/:id` | `traiter` | — | — |
+
+### ExtraScolaireController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `GET` | `/api/v1/extra-scolaire/activites` | `findActivites` | — | — |
+| `POST` | `/api/v1/extra-scolaire/activites` | `createActivite` | — | — |
+| `GET` | `/api/v1/extra-scolaire/activites/:id` | `findActiviteById` | — | — |
+| `PATCH` | `/api/v1/extra-scolaire/activites/:id` | `updateActivite` | — | — |
+| `DELETE` | `/api/v1/extra-scolaire/activites/:id` | `archiveActivite` | — | — |
+| `GET` | `/api/v1/extra-scolaire/activites/:id/inscriptions` | `findInscriptions` | — | — |
+| `POST` | `/api/v1/extra-scolaire/activites/:id/inscriptions` | `inscrireEleve` | — | — |
+| `DELETE` | `/api/v1/extra-scolaire/activites/:id/inscriptions/:eleveId` | `retirerEleve` | — | — |
+| `GET` | `/api/v1/extra-scolaire/dashboard` | `dashboard` | — | — |
 
 ### GaleriePartagePublicController
 

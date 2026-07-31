@@ -20,6 +20,15 @@ export class GaleriePhoto {
   @Prop({ required: true })
   minioPath: string;
 
+  @Prop({ type: String, enum: ['photo', 'video'], default: 'photo' })
+  type: 'photo' | 'video';
+
+  @Prop({ type: String, default: null })
+  mimeType: string | null;
+
+  @Prop({ type: String, default: null })
+  thumbnailPath: string | null;
+
   @Prop({ type: String, default: null })
   legende: string | null;
 

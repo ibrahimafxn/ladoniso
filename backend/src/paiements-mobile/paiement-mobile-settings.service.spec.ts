@@ -47,6 +47,8 @@ describe('PaiementMobileSettingsService', () => {
       configure: false,
       cinetpaySiteId: null,
       cinetpayApiKeyApercu: null,
+      fraisSupportesParParents: true,
+      tauxCommissionCinetpay: 2.5,
     });
   });
 
@@ -68,8 +70,24 @@ describe('PaiementMobileSettingsService', () => {
     expect(result.configure).toBe(true);
     expect(result.cinetpaySiteId).toBe('999888');
     expect(result.cinetpayApiKeyApercu).toBe('••••1234');
+    expect(result.fraisSupportesParParents).toBe(true);
+    expect(result.tauxCommissionCinetpay).toBe(2.5);
     expect(JSON.stringify(model.store.doc)).not.toContain('ma-cle-secrete');
     expect(JSON.stringify(model.store.doc)).not.toContain('signature-secret');
+  });
+
+  it('upsertSettings conserve les paramètres de commission par établissement', async () => {
+    const model = buildModel(null);
+    const service = new PaiementMobileSettingsService(model as any, crypto);
+    const ecoleId = new Types.ObjectId().toString();
+
+    const result = await service.upsertSettings(ecoleId, {
+      fraisSupportesParParents: false,
+      tauxCommissionCinetpay: 2.5,
+    });
+
+    expect(result.fraisSupportesParParents).toBe(false);
+    expect(result.tauxCommissionCinetpay).toBe(2.5);
   });
 
   it("upsertSettings masque entièrement une clé API courte (pas d'aperçu exploitable)", async () => {
@@ -170,6 +188,8 @@ describe('PaiementMobileSettingsService', () => {
       siteId: 'site-123',
       secretKey: 'secret-xyz',
       mode: 'production',
+      fraisSupportesParParents: true,
+      tauxCommissionCinetpay: 2.5,
     });
   });
 
@@ -191,6 +211,8 @@ describe('PaiementMobileSettingsService', () => {
         siteId: 'site-123',
         secretKey: null,
         mode: 'production',
+        fraisSupportesParParents: true,
+        tauxCommissionCinetpay: 2.5,
       });
     });
 

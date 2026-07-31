@@ -345,4 +345,62 @@ export class MailService {
       );
     }
   }
+
+  /**
+   * Alerte de violation de données (loi 2013-450, notification ARTCI sous
+   * 72h). `kind: 'DECLARATION'` part au moment où l'incident est déclaré ;
+   * `kind: 'ECHEANCE_DEPASSEE'` est l'escalade envoyée par le job planifié
+   * si les 72h s'écoulent sans notification ARTCI enregistrée.
+   */
+  async sendBreachAlert(opts: {
+    to: string;
+    kind: 'DECLARATION' | 'ECHEANCE_DEPASSEE';
+    incidentId: string;
+    description: string;
+    gravite: string;
+    echeanceArtci: Date;
+  }): Promise<void> {
+    const echeanceStr = opts.echeanceArtci.toLocaleString('fr-CI');
+    const isEscalade = opts.kind === 'ECHEANCE_DEPASSEE';
+    const subject = isEscalade
+      ? `🚨 Échéance ARTCI dépassée — incident ${opts.incidentId}`
+      : `🚨 Violation de données déclarée — notification ARTCI sous 72h`;
+    const html = `
+<!DOCTYPE html>
+<html lang="fr">
+<body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
+  <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
+    <div style="background:#c0392b;padding:32px;text-align:center">
+      <h1 style="color:#fff;margin:0">Donisô</h1>
+      <p style="color:#f5b7b1;margin:8px 0 0;font-size:14px">${isEscalade ? 'Échéance de notification dépassée' : 'Violation de données déclarée'}</p>
+    </div>
+    <div style="padding:40px">
+      <h2 style="color:#c0392b">${isEscalade ? "L'échéance ARTCI de 72h est dépassée" : 'Une violation de données a été déclarée'}</h2>
+      <p style="color:#333;line-height:1.6"><strong>Incident :</strong> ${opts.incidentId}</p>
+      <p style="color:#333;line-height:1.6"><strong>Gravité :</strong> ${opts.gravite}</p>
+      <p style="color:#333;line-height:1.6"><strong>Description :</strong> ${opts.description}</p>
+      <p style="color:#333;line-height:1.6"><strong>Échéance légale de notification ARTCI :</strong> ${echeanceStr}</p>
+      <p style="color:#666;font-size:13px;margin-top:24px">
+        Conformément à la loi ivoirienne n°2013-450, toute violation de données susceptible de présenter un risque
+        pour les personnes concernées doit être notifiée à l'ARTCI sous 72 heures.
+        ${isEscalade ? 'Ce délai est désormais dépassé sans notification enregistrée : traiter en urgence.' : ''}
+      </p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+    try {
+      await this.transporter.sendMail({
+        from: this.from,
+        to: opts.to,
+        subject,
+        html,
+      });
+    } catch (err) {
+      this.logger.error(
+        `Échec email alerte violation (${opts.incidentId}) à ${opts.to}: ${(err as Error).message}`,
+      );
+    }
+  }
 }

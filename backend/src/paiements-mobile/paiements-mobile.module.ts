@@ -11,11 +11,13 @@ import {
 } from './paiement-mobile-settings.schema';
 import { Frais, FraisSchema } from '../frais/frais.schema';
 import { Paiement, PaiementSchema } from '../frais/paiement.schema';
+import { Counter, CounterSchema } from '../frais/counter.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { AuthModule } from '../auth/auth.module';
 import { CryptoModule } from '../crypto/crypto.module';
 import { CinetpayService } from './cinetpay.service';
+import { PaystackService } from './paystack.service';
 import { PaiementMobileSettingsService } from './paiement-mobile-settings.service';
 import { PaiementsMobileService } from './paiements-mobile.service';
 import { PaiementsMobileController } from './paiements-mobile.controller';
@@ -33,12 +35,14 @@ import { PaiementsMobileController } from './paiements-mobile.controller';
       },
       { name: Frais.name, schema: FraisSchema },
       { name: Paiement.name, schema: PaiementSchema },
+      { name: Counter.name, schema: CounterSchema },
       { name: Eleve.name, schema: EleveSchema },
       { name: User.name, schema: UserSchema },
     ]),
   ],
   providers: [
     CinetpayService,
+    PaystackService,
     PaiementMobileSettingsService,
     PaiementsMobileService,
   ],

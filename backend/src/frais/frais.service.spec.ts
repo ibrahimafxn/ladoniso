@@ -4,11 +4,13 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { getModelToken } from '@nestjs/mongoose';
+import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { FraisService } from './frais.service';
 import { Frais } from './frais.schema';
 import { Paiement } from './paiement.schema';
+import { Counter } from './counter.schema';
+import { FraisIntegriteCache } from './frais-integrite-cache.schema';
 import { Eleve } from '../eleves/eleve.schema';
 import { School } from '../schools/school.schema';
 
@@ -38,11 +40,37 @@ const makeLeanQuery = (result: unknown) => ({
   lean: jest.fn().mockResolvedValue(result),
 });
 
+const makeSessionLeanQuery = (result: unknown) => ({
+  session: jest.fn().mockReturnThis(),
+  lean: jest.fn().mockResolvedValue(result),
+});
+
+// Simule `query.session(session)` directement awaité (sans `.exec()`), tel
+// qu'utilisé par les chemins transactionnels (deleteFrais, enregistrerPaiement).
+const makeSessionQuery = (result: unknown) => ({
+  session: jest.fn().mockResolvedValue(result),
+});
+
+const makeExecQuery = (result: unknown) => ({
+  exec: jest.fn().mockResolvedValue(result),
+});
+
+const makeLeanExecQuery = (result: unknown) => ({
+  lean: jest.fn().mockReturnThis(),
+  exec: jest.fn().mockResolvedValue(result),
+});
+
+const makeSession = () => ({
+  withTransaction: jest.fn(async (fn: () => Promise<unknown>) => fn()),
+  endSession: jest.fn().mockResolvedValue(undefined),
+});
+
 type MockModel = Partial<Record<keyof Model<unknown>, jest.Mock>> & {
   findOne?: jest.Mock;
   find?: jest.Mock;
   findById?: jest.Mock;
   findByIdAndUpdate?: jest.Mock;
+  findOneAndUpdate?: jest.Mock;
   findOneAndDelete?: jest.Mock;
   create?: jest.Mock;
   countDocuments?: jest.Mock;
@@ -54,6 +82,7 @@ const makeModel = (overrides: MockModel = {}) => ({
   find: jest.fn(),
   findById: jest.fn(),
   findByIdAndUpdate: jest.fn(),
+  findOneAndUpdate: jest.fn(),
   findOneAndDelete: jest.fn(),
   create: jest.fn(),
   countDocuments: jest.fn(),
@@ -66,26 +95,67 @@ describe('FraisService', () => {
   let service: FraisService;
   let fraisModel: ReturnType<typeof makeModel>;
   let paiementModel: ReturnType<typeof makeModel>;
+  let counterModel: ReturnType<typeof makeModel>;
+  let integriteCacheModel: ReturnType<typeof makeModel>;
   let eleveModel: ReturnType<typeof makeModel>;
   let schoolModel: ReturnType<typeof makeModel>;
+  let session: ReturnType<typeof makeSession>;
+  let connection: { startSession: jest.Mock };
 
   beforeEach(async () => {
     fraisModel = makeModel();
     paiementModel = makeModel();
+    counterModel = makeModel();
+    integriteCacheModel = makeModel();
     eleveModel = makeModel();
     schoolModel = makeModel();
+    session = makeSession();
+    connection = { startSession: jest.fn().mockResolvedValue(session) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FraisService,
         { provide: getModelToken(Frais.name), useValue: fraisModel },
         { provide: getModelToken(Paiement.name), useValue: paiementModel },
+        { provide: getModelToken(Counter.name), useValue: counterModel },
+        {
+          provide: getModelToken(FraisIntegriteCache.name),
+          useValue: integriteCacheModel,
+        },
         { provide: getModelToken(Eleve.name), useValue: eleveModel },
         { provide: getModelToken(School.name), useValue: schoolModel },
+        { provide: getConnectionToken(), useValue: connection },
       ],
     }).compile();
 
     service = module.get<FraisService>(FraisService);
+  });
+
+  describe('createFrais', () => {
+    const dto = {
+      eleveId: ELEVE_ID,
+      libelle: 'Frais cantine',
+      type: 'CANTINE' as const,
+      montantDu: 1000,
+      anneeScol: '2025-2026',
+    };
+
+    it("rejette si l'élève n'appartient pas à l'école de l'appelant", async () => {
+      eleveModel.findOne.mockReturnValue(makeSelectLeanExecQuery(null));
+      await expect(service.createFrais(ECOLE_ID, dto)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(fraisModel.create).not.toHaveBeenCalled();
+    });
+
+    it("crée le frais quand l'élève appartient bien à l'école", async () => {
+      eleveModel.findOne.mockReturnValue(
+        makeSelectLeanExecQuery({ _id: ELEVE_ID }),
+      );
+      fraisModel.create.mockResolvedValue({ _id: FRAIS_ID, ...dto });
+      await service.createFrais(ECOLE_ID, dto);
+      expect(fraisModel.create).toHaveBeenCalled();
+    });
   });
 
   describe('listFraisEleve', () => {
@@ -123,9 +193,13 @@ describe('FraisService', () => {
   });
 
   describe('deleteFrais', () => {
-    it('supprime le frais et ses paiements associés', async () => {
-      fraisModel.findOneAndDelete.mockResolvedValue({ _id: 'frais-1' });
-      paiementModel.deleteMany.mockResolvedValue({ deletedCount: 1 });
+    it('supprime le frais et ses paiements associés dans une transaction', async () => {
+      fraisModel.findOneAndDelete.mockReturnValue(
+        makeSessionQuery({ _id: 'frais-1' }),
+      );
+      paiementModel.deleteMany.mockReturnValue(
+        makeSessionQuery({ deletedCount: 1 }),
+      );
 
       const result = await service.deleteFrais(ECOLE_ID, FRAIS_ID);
 
@@ -133,13 +207,16 @@ describe('FraisService', () => {
       expect(paiementModel.deleteMany).toHaveBeenCalledWith({
         fraisId: expect.anything(),
       });
+      expect(session.withTransaction).toHaveBeenCalled();
+      expect(session.endSession).toHaveBeenCalled();
     });
 
     it('lève NotFoundException lorsque le frais est introuvable', async () => {
-      fraisModel.findOneAndDelete.mockResolvedValue(null);
+      fraisModel.findOneAndDelete.mockReturnValue(makeSessionQuery(null));
       await expect(
         service.deleteFrais(ECOLE_ID, new Types.ObjectId().toHexString()),
       ).rejects.toThrow(NotFoundException);
+      expect(session.endSession).toHaveBeenCalled();
     });
   });
 
@@ -152,8 +229,7 @@ describe('FraisService', () => {
       montantPaye: 0,
     };
 
-    it('lève BadRequestException pour un montant invalide', async () => {
-      fraisModel.findOne.mockResolvedValue(fraisMock);
+    it('lève BadRequestException pour un montant invalide sans ouvrir de transaction', async () => {
       await expect(
         service.enregistrerPaiement(ECOLE_ID, 'user-1', {
           fraisId: FRAIS_ID,
@@ -161,28 +237,43 @@ describe('FraisService', () => {
           modePaiement: 'ESPECES',
         }),
       ).rejects.toThrow(BadRequestException);
+      expect(connection.startSession).not.toHaveBeenCalled();
     });
 
-    it('lève BadRequestException lorsque le montant dépasse le restant dû', async () => {
-      fraisModel.findOne.mockResolvedValue(fraisMock);
+    it('lève BadRequestException lorsque la mise à jour atomique ne trouve pas de restant suffisant', async () => {
+      fraisModel.findOne.mockReturnValue(makeSessionQuery(fraisMock));
+      // La garde $expr n'a matché aucun document : dépassement détecté au
+      // moment précis de l'écriture (concurrence ou incohérence).
+      fraisModel.findOneAndUpdate.mockReturnValue(makeExecQuery(null));
+      // Le restant annoncé dans l'erreur doit refléter une relecture fraîche,
+      // pas l'état lu avant la tentative d'écriture.
+      fraisModel.findById.mockReturnValue(
+        makeSessionLeanQuery({ montantDu: 1000, montantPaye: 700 }),
+      );
+
       await expect(
         service.enregistrerPaiement(ECOLE_ID, 'user-1', {
           fraisId: FRAIS_ID,
           montant: 1500,
           modePaiement: 'ESPECES',
         }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow('Montant dépasse le restant dû (300 FCFA)');
+      expect(session.endSession).toHaveBeenCalled();
     });
 
-    it('enregistre un paiement partiel et met à jour le statut', async () => {
-      fraisModel.findOne.mockResolvedValue(fraisMock);
-      paiementModel.countDocuments.mockResolvedValue(0);
-      paiementModel.create.mockResolvedValue({
-        montant: 250,
-        modePaiement: 'ESPECES',
-        numeroRecu: 'REC-2026-00001',
-      });
-      fraisModel.findByIdAndUpdate.mockResolvedValue({});
+    it('enregistre un paiement partiel de façon atomique et transactionnelle', async () => {
+      fraisModel.findOne.mockReturnValue(makeSessionQuery(fraisMock));
+      fraisModel.findOneAndUpdate.mockReturnValue(
+        makeExecQuery({ ...fraisMock, montantPaye: 250, statut: 'PARTIEL' }),
+      );
+      counterModel.findOneAndUpdate.mockReturnValue(makeExecQuery({ seq: 1 }));
+      paiementModel.create.mockResolvedValue([
+        {
+          montant: 250,
+          modePaiement: 'ESPECES',
+          numeroRecu: 'REC-2026-00001',
+        },
+      ]);
 
       const result = await service.enregistrerPaiement(ECOLE_ID, 'user-1', {
         fraisId: FRAIS_ID,
@@ -192,19 +283,105 @@ describe('FraisService', () => {
       });
 
       expect(result).toMatchObject({ montant: 250, modePaiement: 'ESPECES' });
-      expect(fraisModel.findByIdAndUpdate).toHaveBeenCalledWith('frais-1', {
-        $set: { montantPaye: 250, statut: 'PARTIEL' },
+      expect(fraisModel.findOneAndUpdate).toHaveBeenCalled();
+      expect(paiementModel.create).toHaveBeenCalledWith(
+        [expect.objectContaining({ numeroRecu: 'REC-2026-00001' })],
+        { session },
+      );
+      expect(session.withTransaction).toHaveBeenCalled();
+      expect(session.endSession).toHaveBeenCalled();
+    });
+  });
+
+  describe('verifyFraisIntegrity', () => {
+    it('ne signale aucune anomalie quand le cache correspond aux paiements réels', async () => {
+      fraisModel.find.mockReturnValue(
+        makeLeanQuery([
+          {
+            _id: 'frais-1',
+            eleveId: { toString: () => ELEVE_ID },
+            libelle: 'Cantine',
+            montantDu: 1000,
+            montantPaye: 400,
+            statut: 'PARTIEL',
+          },
+        ]),
+      );
+      paiementModel.aggregate.mockResolvedValue([
+        { _id: { toString: () => 'frais-1' }, total: 400 },
+      ]);
+
+      const anomalies = await service.verifyFraisIntegrity(ECOLE_ID);
+      expect(anomalies).toEqual([]);
+    });
+
+    it('détecte un écart entre montantPaye en cache et la somme réelle des paiements', async () => {
+      fraisModel.find.mockReturnValue(
+        makeLeanQuery([
+          {
+            _id: 'frais-1',
+            eleveId: { toString: () => ELEVE_ID },
+            libelle: 'Cantine',
+            montantDu: 1000,
+            montantPaye: 400,
+            statut: 'PARTIEL',
+          },
+        ]),
+      );
+      // Somme réelle des paiements (650) désynchronisée du cache (400) —
+      // ex. correction manuelle en base hors du chemin applicatif.
+      paiementModel.aggregate.mockResolvedValue([
+        { _id: { toString: () => 'frais-1' }, total: 650 },
+      ]);
+
+      const anomalies = await service.verifyFraisIntegrity(ECOLE_ID);
+      expect(anomalies).toHaveLength(1);
+      expect(anomalies[0]).toMatchObject({
+        fraisId: 'frais-1',
+        montantPayeEnregistre: 400,
+        montantPayeReel: 650,
+        ecart: -250,
+        statutEnregistre: 'PARTIEL',
+        statutAttendu: 'PARTIEL',
       });
     });
   });
 
+  describe('getIntegriteRecouvrement', () => {
+    it('ignore un cache périmé (au-delà du TTL) et recalcule', async () => {
+      const perime = new Date(Date.now() - 31 * 60 * 1000); // 31 min > TTL 30 min
+      integriteCacheModel.findOne.mockReturnValue(
+        makeLeanExecQuery({
+          fiable: true,
+          anomaliesDetectees: 0,
+          verifieLe: perime,
+        }),
+      );
+      integriteCacheModel.findOneAndUpdate.mockReturnValue(makeExecQuery({}));
+      fraisModel.find.mockReturnValue(makeLeanQuery([]));
+      paiementModel.aggregate.mockResolvedValue([]);
+
+      await service.getIntegriteRecouvrement(ECOLE_ID, '2025-2026');
+
+      expect(fraisModel.find).toHaveBeenCalled();
+      expect(integriteCacheModel.findOneAndUpdate).toHaveBeenCalled();
+    });
+  });
+
   describe('getDashboard', () => {
-    it('calcule les indicateurs de recouvrement correctement', async () => {
+    it('calcule les indicateurs de recouvrement et le signal d’intégrité', async () => {
       fraisModel.aggregate.mockResolvedValue([
         { _id: 'IMPAYE', count: 1, totalDu: 1000, totalPaye: 0 },
         { _id: 'PARTIEL', count: 1, totalDu: 400, totalPaye: 200 },
         { _id: 'SOLDE', count: 1, totalDu: 600, totalPaye: 600 },
       ]);
+      // Pas de cache d'intégrité encore calculé pour cette année : le
+      // chemin rapide de getIntegriteRecouvrement retombe sur un calcul
+      // complet (verifyFraisIntegrity), qui ne trouve ici aucune anomalie.
+      integriteCacheModel.findOne.mockReturnValue(makeLeanExecQuery(null));
+      integriteCacheModel.findOneAndUpdate.mockReturnValue(makeExecQuery({}));
+      fraisModel.find.mockReturnValue(makeLeanQuery([]));
+      paiementModel.aggregate.mockResolvedValue([]);
 
       const result = await service.getDashboard(ECOLE_ID, '2025-2026');
 
@@ -212,6 +389,30 @@ describe('FraisService', () => {
       expect(result.totalEncaisse).toBe(800);
       expect(result.tauxRecouvrement).toBe(40);
       expect(result.IMPAYE.count).toBe(1);
+      expect(result.integrite.fiable).toBe(true);
+      expect(result.integrite.anomaliesDetectees).toBe(0);
+    });
+
+    it('sert le signal d’intégrité depuis le cache quand il est encore frais (évite le scan complet)', async () => {
+      fraisModel.aggregate.mockResolvedValue([]);
+      integriteCacheModel.findOne.mockReturnValue(
+        makeLeanExecQuery({
+          fiable: false,
+          anomaliesDetectees: 2,
+          verifieLe: new Date(),
+        }),
+      );
+
+      const result = await service.getDashboard(ECOLE_ID, '2025-2026');
+
+      expect(result.integrite).toEqual({
+        fiable: false,
+        anomaliesDetectees: 2,
+        verifieLe: expect.any(Date),
+      });
+      // Le cache est frais : aucun recalcul complet ne doit être déclenché.
+      expect(fraisModel.find).not.toHaveBeenCalled();
+      expect(paiementModel.aggregate).not.toHaveBeenCalled();
     });
   });
 

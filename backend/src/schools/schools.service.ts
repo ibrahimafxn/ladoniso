@@ -240,6 +240,40 @@ export class SchoolsService {
     return this.findById(ecoleId);
   }
 
+  /**
+   * Profil « léger » de l'établissement, sans champs sensibles
+   * (adminEmail, coordonnées du directeur, géolocalisation…) — destiné à
+   * tout utilisateur authentifié du tenant (parent, enseignant…), là où
+   * `mon-ecole` reste réservé à DIRECTEUR/ADMIN.
+   */
+  async getProfilLeger(ecoleId: string) {
+    const school = await this.schoolModel
+      .findById(ecoleId)
+      .select(
+        'nom ville pays telephone adresse quartier commune logoMinioPath anneeScolaireActive anneesScolaires regionDrena numeroAgrement directeurNom',
+      )
+      .lean()
+      .exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    const enriched = await this.enrichSchool(school);
+    return {
+      _id: enriched._id,
+      nom: enriched.nom,
+      ville: enriched.ville,
+      pays: enriched.pays,
+      telephone: enriched.telephone ?? null,
+      adresse: enriched.adresse ?? null,
+      quartier: enriched.quartier ?? null,
+      commune: enriched.commune ?? null,
+      logoUrl: enriched.logoUrl ?? null,
+      anneeScolaireActive: enriched.anneeScolaireActive ?? null,
+      anneesScolaires: enriched.anneesScolaires ?? [],
+      regionDrena: enriched.regionDrena ?? null,
+      numeroAgrement: enriched.numeroAgrement ?? null,
+      directeurNom: enriched.directeurNom ?? null,
+    };
+  }
+
   async getAnneesScolaires(ecoleId: string) {
     const school = await this.schoolModel.findById(ecoleId).lean().exec();
     if (!school) throw new NotFoundException('Établissement introuvable');

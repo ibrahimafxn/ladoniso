@@ -9,6 +9,7 @@ import {
   UtilisateurStaff,
 } from '../../core/services/utilisateurs-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { ProfilePhotoService } from '../../core/services/profile-photo.service';
 import { TranslationService } from '../../core/services/translation.service';
 
 export type CardType = 'eleve' | 'staff';
@@ -65,6 +66,7 @@ export class AnnuaireComponent implements OnInit {
   private elevesApi = inject(ElevesApiService);
   private utilisateursApi = inject(UtilisateursApiService);
   private sectionsApi = inject(SectionsApiService);
+  private profilePhoto = inject(ProfilePhotoService);
 
   roleLabel(role: string): string {
     if (role === 'all') return this.ts.t('annuaire.tous');
@@ -129,9 +131,19 @@ export class AnnuaireComponent implements OnInit {
     return this.auth.hasRole('PARENT');
   }
 
-  /** Seuls DIRECTEUR/ADMIN peuvent changer la photo d'un membre du personnel. */
+  /** DIRECTEUR/ADMIN peuvent changer la photo de n'importe quel membre du personnel. */
   get canEditStaffPhoto(): boolean {
     return this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN');
+  }
+
+  /**
+   * DIRECTEUR/ADMIN peuvent changer la photo de n'importe quelle carte staff ;
+   * les autres rôles (ENSEIGNANT/ATSEM…) ne peuvent changer que la leur.
+   */
+  canEditPhoto(card: AnnuaireCard): boolean {
+    if (card.type !== 'staff') return false;
+    if (this.canEditStaffPhoto) return true;
+    return card.id === this.auth.currentUser()?.userId;
   }
 
   /** Erreur d'upload affichée transitoirement sur la carte concernée. */
@@ -248,12 +260,13 @@ export class AnnuaireComponent implements OnInit {
 
   /**
    * Déclenche la boîte de dialogue OS de sélection de fichier pour un membre
-   * du personnel. Appelée par le bouton 📷 sur la carte (DIRECTEUR/ADMIN).
+   * du personnel. Appelée par le bouton 📷 sur la carte (DIRECTEUR/ADMIN, ou
+   * l'intéressé lui-même sur sa propre carte).
    */
   triggerPhotoUpload(card: AnnuaireCard, ev: Event): void {
     ev.preventDefault();
     ev.stopPropagation();
-    if (!this.canEditStaffPhoto || card.type !== 'staff') return;
+    if (!this.canEditPhoto(card)) return;
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/jpeg,image/png,image/webp';
@@ -276,6 +289,11 @@ export class AnnuaireComponent implements OnInit {
         this.allCards.update((cards) =>
           cards.map((c) => (c.id === card.id ? { ...c, photoUrl } : c)),
         );
+        // Si l'utilisateur vient de changer sa propre photo, on met aussi à
+        // jour le header (staff-hero) et la page Profil sans rechargement.
+        if (card.id === this.auth.currentUser()?.userId) {
+          this.profilePhoto.set(photoUrl);
+        }
         this.uploadingId.set(null);
       },
       error: () => {

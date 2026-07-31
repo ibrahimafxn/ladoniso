@@ -2,6 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
+/** Détail de la période de fermeture couvrant le jour (ADR-013). */
+export interface FermetureJour {
+  libelle: string;
+  dateDebut: string;
+  dateFin: string;
+}
+
 export interface PresenceJour {
   date: string;
   present: number;
@@ -10,6 +17,10 @@ export interface PresenceJour {
   cantine: number;
   total: number;
   tauxPresence: number;
+  /** Jour de congé/vacances déclaré au calendrier scolaire (ADR-013). */
+  jourFerme: boolean;
+  /** Renseigné uniquement sur `presencesAujourdhui` quand `jourFerme` est vrai. */
+  fermeture?: FermetureJour | null;
 }
 
 export interface SectionStat {

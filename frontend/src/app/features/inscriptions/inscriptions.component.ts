@@ -16,6 +16,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 
 /** Filtre d'affichage de la liste des dossiers de réinscription. */
 type ReinscriptionFiltre = 'toutes' | ReinscriptionStatut;
@@ -34,6 +35,7 @@ export class InscriptionsComponent implements OnInit {
   private toast = inject(ToastService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
+  private anneeActive = inject(AnneeScolaireActiveService);
   readonly ts = inject(TranslationService);
   private location = inject(Location);
 
@@ -104,6 +106,7 @@ export class InscriptionsComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.anneeActive.resolve().subscribe((code) => this.anneeScol.set(code));
     this.loadEleves();
     this.loadSections();
     this.loadReinscriptions();

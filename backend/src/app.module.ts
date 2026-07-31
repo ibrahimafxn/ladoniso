@@ -25,6 +25,7 @@ import { RgpdModule } from './rgpd/rgpd.module';
 import { PurgeModule } from './purge/purge.module';
 import { SectionsModule } from './sections/sections.module';
 import { AgendaModule } from './agenda/agenda.module';
+import { CalendrierScolaireModule } from './calendrier-scolaire/calendrier-scolaire.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { InscriptionsModule } from './inscriptions/inscriptions.module';
 import { HealthModule } from './health/health.module';
@@ -65,9 +66,22 @@ import { DsarModule } from './dsar/dsar.module';
 import { InstitutionnelModule } from './institutionnel/institutionnel.module';
 import { PushModule } from './push/push.module';
 import { PoliciesModule } from './policies/policies.module';
+import { BackupModule } from './backup/backup.module';
+import { BreachNotificationModule } from './breach-notification/breach-notification.module';
+import { ExtraScolaireModule } from './extra-scolaire/extra-scolaire.module';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 import { resolve } from 'node:path';
+import { config as loadEnv } from 'dotenv';
+
+loadEnv({ path: resolve(process.cwd(), '.env') });
+loadEnv({ path: resolve(process.cwd(), 'backend', '.env') });
+
+function envFlag(name: string): boolean {
+  return process.env[name]?.trim().toLowerCase() === 'true';
+}
+
+const redisQueuesEnabled = envFlag('REDIS_ENABLED') && envFlag('SMS_ENABLED');
 
 @Module({
   imports: [
@@ -82,17 +96,28 @@ import { resolve } from 'node:path';
       ],
     }),
     ScheduleModule.forRoot(),
-    BullModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        redis: {
-          host: config.get<string>('REDIS_HOST', 'localhost'),
-          port: config.get<number>('REDIS_PORT', 6379),
-          password: config.get<string>('REDIS_PASSWORD'),
-        },
-      }),
-    }),
+    ...(redisQueuesEnabled
+      ? [
+          BullModule.forRootAsync({
+            imports: [ConfigModule],
+            inject: [ConfigService],
+            useFactory: (config: ConfigService) => {
+              const url = config.get<string>('REDIS_URL');
+              if (url) {
+                return { redis: url };
+              }
+
+              return {
+                redis: {
+                  host: config.get<string>('REDIS_HOST', 'localhost'),
+                  port: Number(config.get<string>('REDIS_PORT', '6379')),
+                  password: config.get<string>('REDIS_PASSWORD'),
+                },
+              };
+            },
+          }),
+        ]
+      : []),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -137,6 +162,7 @@ import { resolve } from 'node:path';
     PurgeModule,
     SectionsModule,
     AgendaModule,
+    CalendrierScolaireModule,
     DashboardModule,
     InscriptionsModule,
     HealthModule,
@@ -177,6 +203,9 @@ import { resolve } from 'node:path';
     InstitutionnelModule,
     PushModule,
     PoliciesModule,
+    BackupModule,
+    BreachNotificationModule,
+    ExtraScolaireModule,
   ],
   controllers: [AppController],
   providers: [

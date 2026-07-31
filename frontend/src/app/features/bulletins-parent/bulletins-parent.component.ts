@@ -6,12 +6,14 @@ import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
+import { AppreciationsApiService } from '../../core/services/appreciations-api.service';
 import { currentSchoolYear, schoolYearOptions } from '../../shared/utils/school-year';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 interface EnfantBulletin {
   enfant: Eleve;
   acquis: Acquis[];
+  appreciation: string | null;
   loading: boolean;
 }
 
@@ -27,6 +29,7 @@ export class BulletinsParentComponent implements OnInit {
   readonly ts = inject(TranslationService);
   private elevesApi = inject(ElevesApiService);
   private acquisApi = inject(AcquisApiService);
+  private appreciationsApi = inject(AppreciationsApiService);
   private location = inject(Location);
 
   goBack(): void {
@@ -52,6 +55,7 @@ export class BulletinsParentComponent implements OnInit {
         const rows: EnfantBulletin[] = enfants.map((e) => ({
           enfant: e,
           acquis: [],
+          appreciation: null,
           loading: true,
         }));
         this.rows.set(rows);
@@ -64,16 +68,34 @@ export class BulletinsParentComponent implements OnInit {
 
   loadAcquis(): void {
     const p = this.periode();
-    this.rows.update((rows) => rows.map((r) => ({ ...r, acquis: [], loading: true })));
+    this.rows.update((rows) =>
+      rows.map((r) => ({ ...r, acquis: [], appreciation: null, loading: true })),
+    );
     this.rows().forEach((row, i) => {
       this.acquisApi.getByEleve(row.enfant._id, p).subscribe({
-        next: (acquis) =>
+        next: (acquis) => {
           this.rows.update((rs) =>
             rs.map((r, j) => (j === i ? { ...r, acquis, loading: false } : r)),
-          ),
-        error: () =>
-          this.rows.update((rs) => rs.map((r, j) => (j === i ? { ...r, loading: false } : r))),
+          );
+          if (acquis.length === 0) this.loadAppreciation(row.enfant._id, p, i);
+        },
+        error: () => {
+          this.rows.update((rs) => rs.map((r, j) => (j === i ? { ...r, loading: false } : r)));
+          this.loadAppreciation(row.enfant._id, p, i);
+        },
       });
+    });
+  }
+
+  private loadAppreciation(eleveId: string, periode: string, index: number): void {
+    this.appreciationsApi.getByEleve(eleveId, periode).subscribe({
+      next: (appreciations) => {
+        const texte = appreciations[0]?.texte ?? null;
+        this.rows.update((rs) =>
+          rs.map((r, j) => (j === index ? { ...r, appreciation: texte } : r)),
+        );
+      },
+      error: () => {},
     });
   }
 
