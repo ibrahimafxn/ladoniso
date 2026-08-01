@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
 import { FraisApiService, Frais } from '../../core/services/frais-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
+import { Section, SectionsApiService } from '../../core/services/sections-api.service';
 import {
   PaiementsMobileApiService,
   PaiementMobileHistorique,
@@ -26,6 +27,7 @@ export class MesPaiementsComponent implements OnInit {
   readonly ts = inject(TranslationService);
   private fraisApi = inject(FraisApiService);
   private elevesApi = inject(ElevesApiService);
+  private sectionsApi = inject(SectionsApiService);
   private paiementsMobile = inject(PaiementsMobileApiService);
   private auth = inject(AuthService);
   private location = inject(Location);
@@ -59,6 +61,7 @@ export class MesPaiementsComponent implements OnInit {
   readonly userId = this.auth.currentUser()?.userId ?? '';
 
   eleves = signal<Eleve[]>([]);
+  sections = signal<Section[]>([]);
   selectedEleve = signal<string>('');
 
   fraisList = signal<Frais[]>([]);
@@ -116,6 +119,9 @@ export class MesPaiementsComponent implements OnInit {
         }
       },
     });
+    this.sectionsApi
+      .getByEcole(this.ecoleId)
+      .subscribe({ next: (sections) => this.sections.set(sections) });
     this.loadHistorique();
     if (environment.paiementMobileTarificationEndpoint) {
       this.paiementsMobile.getTarification().subscribe({
@@ -213,9 +219,16 @@ export class MesPaiementsComponent implements OnInit {
         : 'np-badge--red';
   }
 
+  /** "JJ/MM/AAAA - Prénom Nom · Classe (Niveau)" — classe omise si l'élève n'en a pas. */
   eleveLabel(eleveId: string): string {
     const e = this.eleves().find((x) => x._id === eleveId);
-    return e ? `${e.prenom} ${e.nom}` : eleveId;
+    if (!e) return '—';
+    const section = e.sectionId
+      ? this.sections().find((s) => s._id === e.sectionId)
+      : undefined;
+    const naissance = new Date(e.dateNaissance).toLocaleDateString(this.locale());
+    const nom = `${naissance} - ${e.prenom} ${e.nom}`;
+    return section ? `${nom} · ${section.nom} (${section.niveau})` : nom;
   }
 
   private roundUpToMultiple(amount: number, multiple: number): number {

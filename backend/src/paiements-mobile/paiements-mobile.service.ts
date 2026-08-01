@@ -55,7 +55,9 @@ export class PaiementsMobileService {
     ecoleId: string,
     dto: InitierPaiementMobileDto,
     ecoleSlug?: string | null,
-  ): Promise<{ paymentUrl: string; transactionId: string } & CinetpayFeeBreakdown> {
+  ): Promise<
+    { paymentUrl: string; transactionId: string } & CinetpayFeeBreakdown
+  > {
     const ecoleObjectId = this.toObjectId(ecoleId, 'École invalide.');
     const parentObjectId = this.toObjectId(parentId, 'Parent invalide.');
     const eleveObjectId = this.toObjectId(dto.eleveId, 'Élève invalide.');
@@ -198,10 +200,8 @@ export class PaiementsMobileService {
           'PAYDUNYA_NOTIFY_URL',
           `${apiBase}/api/v1/paiements-mobile/paydunya-webhook`,
         );
-        const description = `Frais scolaires — ${eleve.prenom} ${eleve.nom}`.slice(
-          0,
-          255,
-        );
+        const description =
+          `Frais scolaires — ${eleve.prenom} ${eleve.nom}`.slice(0, 255);
         const init = await this.paydunya.initierTransaction(
           {
             transactionId,
@@ -227,10 +227,8 @@ export class PaiementsMobileService {
           'CINETPAY_NOTIFY_URL',
           `${apiBase}/api/v1/paiements-mobile/notify`,
         );
-        const description = `Frais scolaires — ${eleve.prenom} ${eleve.nom}`.slice(
-          0,
-          130,
-        );
+        const description =
+          `Frais scolaires — ${eleve.prenom} ${eleve.nom}`.slice(0, 130);
         const init = await this.cinetpay.initierTransaction(
           {
             transactionId,
@@ -313,12 +311,15 @@ export class PaiementsMobileService {
 
     const tx = await this.cpModel.findOne({ transactionId }).exec();
     if (!tx) {
-      this.logger.warn(`IPN reçue pour transaction inconnue : ${transactionId}`);
+      this.logger.warn(
+        `IPN reçue pour transaction inconnue : ${transactionId}`,
+      );
       return { accepted: false };
     }
 
     const credentials = await this.settings.getCredentialsForVerification(
       tx.ecoleId.toString(),
+      { provider: 'cinetpay', mode: tx.mode },
     );
     if (!credentials || !credentials.cinetpay) {
       this.logger.warn(
@@ -387,10 +388,17 @@ export class PaiementsMobileService {
 
     const credentials = await this.settings.getCredentialsForVerification(
       tx.ecoleId.toString(),
+      { provider: tx.provider, mode: tx.mode },
     );
     if (!credentials) return { statut: tx.statut };
 
-    let check: { status: string; amount: number; currency: string; code?: string; message?: string };
+    let check: {
+      status: string;
+      amount: number;
+      currency: string;
+      code?: string;
+      message?: string;
+    };
 
     if (tx.provider === 'paystack') {
       if (!credentials.paystack) return { statut: tx.statut };
@@ -399,13 +407,17 @@ export class PaiementsMobileService {
         credentials.paystack,
       );
       check = {
-        status: psCheck.status === 'success' ? 'ACCEPTED' : psCheck.status.toUpperCase(),
+        status:
+          psCheck.status === 'success'
+            ? 'ACCEPTED'
+            : psCheck.status.toUpperCase(),
         amount: psCheck.amount / 100,
         currency: psCheck.currency,
         message: psCheck.gateway_response,
       };
     } else if (tx.provider === 'paydunya') {
-      if (!credentials.paydunya || !tx.providerToken) return { statut: tx.statut };
+      if (!credentials.paydunya || !tx.providerToken)
+        return { statut: tx.statut };
       const pdCheck = await this.paydunya.verifierTransaction(
         tx.providerToken,
         credentials.paydunya,
@@ -462,12 +474,17 @@ export class PaiementsMobileService {
 
     const credentials = await this.settings.getCredentialsForVerification(
       tx.ecoleId.toString(),
+      { provider: 'paystack', mode: tx.mode },
     );
     if (!credentials || !credentials.paystack) return { accepted: false };
 
     const secret = credentials.paystack.secretKey;
     if (
-      !this.paystack.verifierSignature(JSON.stringify(payload), signature, secret)
+      !this.paystack.verifierSignature(
+        JSON.stringify(payload),
+        signature,
+        secret,
+      )
     ) {
       this.logger.warn(`Paystack signature invalide pour ${reference}`);
       return { accepted: false };
@@ -496,46 +513,53 @@ export class PaiementsMobileService {
   }
 
   /**
-   * Traite le callback PayDunya (`actions.callback_url`). Le corps reçu
-   * n'est jamais fait confiance pour le statut/montant : il ne sert qu'à
-   * retrouver la transaction via `custom_data.transactionId`, puis on
-   * revérifie systématiquement auprès de PayDunya (GET confirm), seule
-   * source de vérité — même logique que l'IPN CinetPay.
+   * Traite le callback PayDunya (`actions.callback_url`). Le payload sert à
+   * retrouver la transaction et à vérifier le hash IPN ; le statut/montant
+   * sont toujours revérifiés auprès de PayDunya avant validation locale.
    */
   async handlePaydunyaWebhook(
     payload: Record<string, unknown>,
   ): Promise<{ accepted: boolean }> {
-    let body: any = payload;
-    if (typeof payload?.['data'] === 'string') {
-      try {
-        body = JSON.parse(payload['data'] as string);
-      } catch {
-        body = payload;
-      }
-    }
-
+    const body = this.extrairePaydunyaData(payload);
     const transactionId = String(
       body?.custom_data?.transactionId ?? body?.transactionId ?? '',
-    );
-    if (!transactionId) {
-      throw new BadRequestException('transactionId manquant');
+    ).trim();
+    const token = String(
+      body?.invoice?.token ?? body?.token ?? body?.invoice_token ?? '',
+    ).trim();
+
+    if (!transactionId && !token) {
+      throw new BadRequestException('transaction PayDunya manquante');
     }
 
-    const tx = await this.cpModel.findOne({ transactionId }).exec();
+    const tx = await this.cpModel
+      .findOne(
+        transactionId
+          ? { transactionId, provider: 'paydunya' }
+          : { providerToken: token, provider: 'paydunya' },
+      )
+      .exec();
+    const reference = transactionId || token;
     if (!tx || !tx.providerToken) {
       this.logger.warn(
-        `Webhook PayDunya reçu pour transaction inconnue : ${transactionId}`,
+        `Webhook PayDunya reçu pour transaction inconnue : ${reference}`,
       );
       return { accepted: false };
     }
 
     const credentials = await this.settings.getCredentialsForVerification(
       tx.ecoleId.toString(),
+      { provider: 'paydunya', mode: tx.mode },
     );
     if (!credentials || !credentials.paydunya) {
       this.logger.warn(
-        `Webhook PayDunya reçu mais identifiants introuvables : ${transactionId}`,
+        `Webhook PayDunya reçu mais identifiants introuvables : ${reference}`,
       );
+      return { accepted: false };
+    }
+
+    if (!this.paydunya.verifierSignatureIpn(body?.hash, credentials.paydunya)) {
+      this.logger.warn(`Webhook PayDunya hash invalide pour ${reference}`);
       return { accepted: false };
     }
 
@@ -549,7 +573,7 @@ export class PaiementsMobileService {
       tx.mode,
     );
     tx.providerMessage = check.message;
-    tx.notifyPayload = payload;
+    tx.notifyPayload = body;
 
     const mapped = {
       status: this.mapPaydunyaStatus(check.status),
@@ -557,7 +581,10 @@ export class PaiementsMobileService {
       currency: 'XOF',
     };
 
-    if (mapped.status === 'ACCEPTED' && this.montantConfirmeCorrespond(tx, mapped)) {
+    if (
+      mapped.status === 'ACCEPTED' &&
+      this.montantConfirmeCorrespond(tx, mapped)
+    ) {
       await this.accepterTransaction(tx);
     } else if (mapped.status === 'ACCEPTED') {
       await this.rejeterPourMontantIncoherent(tx, mapped);
@@ -567,6 +594,47 @@ export class PaiementsMobileService {
       await tx.save();
     }
     return { accepted: true };
+  }
+
+  private extrairePaydunyaData(payload: Record<string, unknown>): any {
+    const rawData = payload?.['data'];
+    if (rawData && typeof rawData === 'object') return rawData;
+    if (typeof rawData === 'string') {
+      try {
+        return JSON.parse(rawData);
+      } catch {
+        return payload;
+      }
+    }
+
+    // Fallback si body-parser reçoit un formulaire avec notation data[x][y].
+    const bracketPayload = this.extrairePaydunyaBracketPayload(payload);
+    return bracketPayload ?? payload;
+  }
+
+  private extrairePaydunyaBracketPayload(
+    payload: Record<string, unknown>,
+  ): Record<string, unknown> | null {
+    const hash = payload['data[hash]'];
+    const status = payload['data[status]'];
+    const token =
+      payload['data[invoice][token]'] ?? payload['data[token]'] ?? undefined;
+    const totalAmount = payload['data[invoice][total_amount]'];
+    const transactionId = payload['data[custom_data][transactionId]'];
+
+    if (!hash && !status && !token && !transactionId) return null;
+
+    return {
+      hash,
+      status,
+      invoice: {
+        token,
+        total_amount: totalAmount,
+      },
+      custom_data: {
+        transactionId,
+      },
+    };
   }
 
   private mapPaydunyaStatus(
@@ -601,7 +669,9 @@ export class PaiementsMobileService {
       .exec();
   }
 
-  private async accepterTransaction(tx: PaiementCinetpayDocument): Promise<void> {
+  private async accepterTransaction(
+    tx: PaiementCinetpayDocument,
+  ): Promise<void> {
     const session = await this.connection.startSession();
     try {
       await session.withTransaction(async () => {
@@ -609,7 +679,9 @@ export class PaiementsMobileService {
         let restantTransaction = tx.montant;
 
         for (const fraisId of tx.fraisIds) {
-          const frais = await this.fraisModel.findById(fraisId).session(session);
+          const frais = await this.fraisModel
+            .findById(fraisId)
+            .session(session);
           if (!frais) continue;
           const restant = frais.montantDu - frais.montantPaye;
           if (restant <= 0) continue;

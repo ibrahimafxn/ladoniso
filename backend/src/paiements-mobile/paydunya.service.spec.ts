@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { createHash } from 'crypto';
 import { PaydunyaService, PaydunyaInitParams } from './paydunya.service';
 import type { PaydunyaCredentials } from './paiement-mobile-settings.service';
 
@@ -11,7 +12,9 @@ function makeCredentials(
   return { masterKey: 'mk', privateKey: 'pk', token: 'tok', ...overrides };
 }
 
-function makeParams(overrides: Partial<PaydunyaInitParams> = {}): PaydunyaInitParams {
+function makeParams(
+  overrides: Partial<PaydunyaInitParams> = {},
+): PaydunyaInitParams {
   return {
     transactionId: 'DON-1',
     amount: 1000,
@@ -91,12 +94,25 @@ describe('PaydunyaService', () => {
     });
 
     it('renvoie une erreur lisible si PayDunya est injoignable', async () => {
-      post.mockRejectedValue(new Error('getaddrinfo ENOTFOUND app.paydunya.com'));
+      post.mockRejectedValue(
+        new Error('getaddrinfo ENOTFOUND app.paydunya.com'),
+      );
 
       const s = new PaydunyaService();
       await expect(
         s.initierTransaction(makeParams(), makeCredentials(), 'production'),
       ).rejects.toThrow('Impossible de joindre PayDunya');
+    });
+  });
+
+  describe('verifierSignatureIpn', () => {
+    it('valide le hash SHA-512 de la Master Key', () => {
+      const s = new PaydunyaService();
+      const hash = createHash('sha512').update('mk').digest('hex');
+
+      expect(s.verifierSignatureIpn(hash, makeCredentials())).toBe(true);
+      expect(s.verifierSignatureIpn('deadbeef', makeCredentials())).toBe(false);
+      expect(s.verifierSignatureIpn(undefined, makeCredentials())).toBe(false);
     });
   });
 
@@ -129,7 +145,9 @@ describe('PaydunyaService', () => {
     });
 
     it('renvoie une 502 lisible si la réponse est incohérente', async () => {
-      get.mockResolvedValue({ data: { response_code: '01', response_text: 'Not found' } });
+      get.mockResolvedValue({
+        data: { response_code: '01', response_text: 'Not found' },
+      });
 
       const s = new PaydunyaService();
       await expect(

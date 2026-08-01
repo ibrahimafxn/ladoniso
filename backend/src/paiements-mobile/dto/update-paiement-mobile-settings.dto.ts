@@ -86,4 +86,36 @@ export class UpdatePaiementMobileSettingsDto {
   @IsString()
   @Length(4, 200)
   paydunyaToken?: string;
+
+  /** PayDunya sandbox/test — séparé du compte production. */
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paydunyaSandboxMasterKey?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paydunyaSandboxPrivateKey?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paydunyaSandboxToken?: string;
+
+  /** PayDunya production/live — compte marchand validé. */
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paydunyaProductionMasterKey?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paydunyaProductionPrivateKey?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paydunyaProductionToken?: string;
 }

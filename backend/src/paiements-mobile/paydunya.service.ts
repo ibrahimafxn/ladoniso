@@ -1,7 +1,11 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
 import axios, { AxiosInstance } from 'axios';
+import { createHash, timingSafeEqual } from 'crypto';
 import * as https from 'https';
-import type { PaydunyaCredentials } from './paiement-mobile-settings.service';
+import type {
+  PaiementMobileMode,
+  PaydunyaCredentials,
+} from './paiement-mobile-settings.service';
 
 export interface PaydunyaInitParams {
   transactionId: string;
@@ -32,14 +36,9 @@ export interface PaydunyaCheckResult {
 }
 
 /**
- * Adapter HTTP PayDunya. Couvre Orange Money Mali, Moov Money Mali et les
- * cartes bancaires via une page de paiement hébergée (Checkout Invoice),
- * sur le même principe redirect-based que CinetpayService/PaystackService.
- *
- * Contrat vérifié directement dans le SDK Node officiel PayDunya
- * (github.com/paydunyadev/paydunya-node-master/lib/{index,invoice,checkout-invoice}.js)
- * — la documentation web (developers.paydunya.com) bloquait les requêtes
- * automatisées au moment de l'implémentation.
+ * Adapter HTTP PayDunya. Couvre Orange Money, MTN, Moov, Wave et cartes via
+ * la page de paiement hébergée PayDunya (Checkout Invoice), sur le même
+ * principe redirect-based que CinetpayService/PaystackService.
  */
 @Injectable()
 export class PaydunyaService {
@@ -57,18 +56,26 @@ export class PaydunyaService {
   async initierTransaction(
     p: PaydunyaInitParams,
     credentials: PaydunyaCredentials,
-    mode: 'sandbox' | 'production',
+    mode: PaiementMobileMode,
   ): Promise<PaydunyaInitResult> {
+    const totalAmount = Math.round(p.amount);
+    const description = p.description.slice(0, 255);
     const body = {
       invoice: {
-        total_amount: p.amount,
-        description: p.description.slice(0, 255),
+        items: {
+          frais_scolaires: {
+            name: 'Frais scolaires DONISO',
+            quantity: 1,
+            unit_price: totalAmount,
+            total_price: totalAmount,
+            description,
+          },
+        },
+        total_amount: totalAmount,
+        description,
       },
       store: {
-        name: p.storeName,
-        return_url: p.returnUrl,
-        cancel_url: p.cancelUrl,
-        callback_url: p.notifyUrl,
+        name: p.storeName.slice(0, 80),
       },
       actions: {
         return_url: p.returnUrl,
@@ -77,6 +84,10 @@ export class PaydunyaService {
       },
       custom_data: {
         transactionId: p.transactionId,
+        app: 'DONISO',
+        customerPhone: p.customer.phone,
+        customerName: p.customer.name,
+        ...(p.customer.email ? { customerEmail: p.customer.email } : {}),
       },
     };
 
@@ -89,7 +100,9 @@ export class PaydunyaService {
       }>(url, body, { headers: this.headers(credentials) });
 
       if (json.response_code !== '00' || !json.response_text || !json.token) {
-        this.logger.warn(`PayDunya init KO: ${json.response_code} ${json.response_text}`);
+        this.logger.warn(
+          `PayDunya init KO: ${json.response_code} ${json.response_text}`,
+        );
         throw new HttpException(
           `Échec initiation PayDunya : ${json.response_text ?? 'erreur inconnue'}`,
           502,
@@ -113,7 +126,7 @@ export class PaydunyaService {
   async verifierTransaction(
     token: string,
     credentials: PaydunyaCredentials,
-    mode: 'sandbox' | 'production',
+    mode: PaiementMobileMode,
   ): Promise<PaydunyaCheckResult> {
     const url = `${this.baseUrl(mode)}/checkout-invoice/confirm/${encodeURIComponent(token)}`;
     try {
@@ -121,7 +134,7 @@ export class PaydunyaService {
         response_code?: string;
         response_text?: string;
         status?: string;
-        invoice?: { total_amount?: number };
+        invoice?: { total_amount?: number | string };
       }>(url, { headers: this.headers(credentials) });
 
       if (json.response_code !== '00' || !json.status) {
@@ -133,7 +146,7 @@ export class PaydunyaService {
 
       return {
         status: json.status as PaydunyaStatut,
-        amount: json.invoice?.total_amount ?? 0,
+        amount: Number(json.invoice?.total_amount ?? 0),
         message: json.response_text ?? '',
       };
     } catch (error) {
@@ -147,6 +160,18 @@ export class PaydunyaService {
     }
   }
 
+  /** Vérifie le hash IPN PayDunya : SHA-512 de la Master Key du mode utilisé. */
+  verifierSignatureIpn(
+    hashRecu: unknown,
+    credentials: PaydunyaCredentials,
+  ): boolean {
+    if (typeof hashRecu !== 'string' || !hashRecu.trim()) return false;
+    const attendu = createHash('sha512')
+      .update(credentials.masterKey)
+      .digest('hex');
+    return this.safeCompare(hashRecu.trim().toLowerCase(), attendu);
+  }
+
   private headers(credentials: PaydunyaCredentials): Record<string, string> {
     return {
       'PAYDUNYA-MASTER-KEY': credentials.masterKey,
@@ -156,9 +181,18 @@ export class PaydunyaService {
     };
   }
 
-  private baseUrl(mode: 'sandbox' | 'production'): string {
+  private baseUrl(mode: PaiementMobileMode): string {
     return mode === 'sandbox'
       ? 'https://app.paydunya.com/sandbox-api/v1'
       : 'https://app.paydunya.com/api/v1';
+  }
+
+  private safeCompare(recu: string, attendu: string): boolean {
+    const recuBuffer = Buffer.from(recu);
+    const attenduBuffer = Buffer.from(attendu);
+    return (
+      recuBuffer.length === attenduBuffer.length &&
+      timingSafeEqual(recuBuffer, attenduBuffer)
+    );
   }
 }

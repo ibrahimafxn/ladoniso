@@ -454,6 +454,17 @@
   color: var(--an-slate-600);
 }
 
+/* Repère visible seulement en cas d'homonyme, pour ne pas alourdir les cartes. */
+.ann-card-detail {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #92400e;
+  background: #fef3c7;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+
 .ann-card-link {
   display: inline-flex;
   align-items: center;

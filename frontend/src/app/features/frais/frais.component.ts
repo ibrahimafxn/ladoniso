@@ -294,12 +294,18 @@ export class FraisComponent implements OnInit {
     return this.tOr(`frais.statuts.${s}`, s);
   }
 
-  /** "Prénom Nom · Classe (Niveau)" — classe omise si l'élève n'en a pas. */
-  eleveLabel(eleve: Pick<Eleve, 'prenom' | 'nom' | 'sectionId'>): string {
+  /** "JJ/MM/AAAA - Prénom Nom · Classe (Niveau)" — classe omise si l'élève n'en a pas. */
+  eleveLabel(eleve: Pick<Eleve, 'prenom' | 'nom' | 'sectionId' | 'dateNaissance'>): string {
     const section = eleve.sectionId
       ? this.sections().find((s) => s._id === eleve.sectionId)
       : undefined;
-    const nom = `${eleve.prenom} ${eleve.nom}`;
+    const locale = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
+    const naissance = eleve.dateNaissance
+      ? new Date(eleve.dateNaissance).toLocaleDateString(locale)
+      : '';
+    const nom = naissance
+      ? `${naissance} - ${eleve.prenom} ${eleve.nom}`
+      : `${eleve.prenom} ${eleve.nom}`;
     return section ? `${nom} · ${section.nom} (${section.niveau})` : nom;
   }
 

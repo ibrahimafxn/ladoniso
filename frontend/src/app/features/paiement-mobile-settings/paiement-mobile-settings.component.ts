@@ -37,9 +37,12 @@ export class PaiementMobileSettingsComponent implements OnInit {
   paystackSecretKey = '';
   paystackPublicKey = '';
 
-  paydunyaMasterKey = '';
-  paydunyaPrivateKey = '';
-  paydunyaToken = '';
+  paydunyaSandboxMasterKey = '';
+  paydunyaSandboxPrivateKey = '';
+  paydunyaSandboxToken = '';
+  paydunyaProductionMasterKey = '';
+  paydunyaProductionPrivateKey = '';
+  paydunyaProductionToken = '';
 
   tauxCommission = 1.5;
 
@@ -105,12 +108,39 @@ export class PaiementMobileSettingsComponent implements OnInit {
     this.settings.set({ ...s, fraisSupportesParParents: value });
   }
 
+  private paydunyaModePret(mode: 'sandbox' | 'production', s: PaiementMobileSettings): boolean {
+    if (mode === 'sandbox') {
+      return (
+        s.paydunyaSandboxConfigure ||
+        !!(
+          this.paydunyaSandboxMasterKey.trim() &&
+          this.paydunyaSandboxPrivateKey.trim() &&
+          this.paydunyaSandboxToken.trim()
+        )
+      );
+    }
+
+    return (
+      s.paydunyaProductionConfigure ||
+      !!(
+        this.paydunyaProductionMasterKey.trim() &&
+        this.paydunyaProductionPrivateKey.trim() &&
+        this.paydunyaProductionToken.trim()
+      )
+    );
+  }
+
   save() {
     const s = this.settings();
     if (!s || this.saving()) return;
 
     if (this.provider === 'cinetpay' && !this.cinetpaySiteId.trim()) {
       this.toast.show(this.ts.t('paiementMobileSettings.siteIdRequis'), 'error');
+      return;
+    }
+
+    if (this.provider === 'paydunya' && s.actif && !this.paydunyaModePret(s.mode, s)) {
+      this.toast.show(this.ts.t('paiementMobileSettings.paydunyaCredentialsRequis'), 'error');
       return;
     }
 
@@ -121,17 +151,41 @@ export class PaiementMobileSettingsComponent implements OnInit {
         mode: s.mode,
         provider: this.provider,
         fraisSupportesParParents: s.fraisSupportesParParents,
-        tauxCommissionPaystack: this.provider === 'paystack' ? Number(this.tauxCommission) : undefined,
-        tauxCommissionCinetpay: this.provider === 'cinetpay' ? Number(this.tauxCommission) : undefined,
-        tauxCommissionPaydunya: this.provider === 'paydunya' ? Number(this.tauxCommission) : undefined,
+        tauxCommissionPaystack:
+          this.provider === 'paystack' ? Number(this.tauxCommission) : undefined,
+        tauxCommissionCinetpay:
+          this.provider === 'cinetpay' ? Number(this.tauxCommission) : undefined,
+        tauxCommissionPaydunya:
+          this.provider === 'paydunya' ? Number(this.tauxCommission) : undefined,
         cinetpaySiteId: this.cinetpaySiteId.trim(),
         ...(this.cinetpayApiKey.trim() ? { cinetpayApiKey: this.cinetpayApiKey.trim() } : {}),
-        ...(this.cinetpaySecretKey.trim() ? { cinetpaySecretKey: this.cinetpaySecretKey.trim() } : {}),
-        ...(this.paystackSecretKey.trim() ? { paystackSecretKey: this.paystackSecretKey.trim() } : {}),
-        ...(this.paystackPublicKey.trim() ? { paystackPublicKey: this.paystackPublicKey.trim() } : {}),
-        ...(this.paydunyaMasterKey.trim() ? { paydunyaMasterKey: this.paydunyaMasterKey.trim() } : {}),
-        ...(this.paydunyaPrivateKey.trim() ? { paydunyaPrivateKey: this.paydunyaPrivateKey.trim() } : {}),
-        ...(this.paydunyaToken.trim() ? { paydunyaToken: this.paydunyaToken.trim() } : {}),
+        ...(this.cinetpaySecretKey.trim()
+          ? { cinetpaySecretKey: this.cinetpaySecretKey.trim() }
+          : {}),
+        ...(this.paystackSecretKey.trim()
+          ? { paystackSecretKey: this.paystackSecretKey.trim() }
+          : {}),
+        ...(this.paystackPublicKey.trim()
+          ? { paystackPublicKey: this.paystackPublicKey.trim() }
+          : {}),
+        ...(this.paydunyaSandboxMasterKey.trim()
+          ? { paydunyaSandboxMasterKey: this.paydunyaSandboxMasterKey.trim() }
+          : {}),
+        ...(this.paydunyaSandboxPrivateKey.trim()
+          ? { paydunyaSandboxPrivateKey: this.paydunyaSandboxPrivateKey.trim() }
+          : {}),
+        ...(this.paydunyaSandboxToken.trim()
+          ? { paydunyaSandboxToken: this.paydunyaSandboxToken.trim() }
+          : {}),
+        ...(this.paydunyaProductionMasterKey.trim()
+          ? { paydunyaProductionMasterKey: this.paydunyaProductionMasterKey.trim() }
+          : {}),
+        ...(this.paydunyaProductionPrivateKey.trim()
+          ? { paydunyaProductionPrivateKey: this.paydunyaProductionPrivateKey.trim() }
+          : {}),
+        ...(this.paydunyaProductionToken.trim()
+          ? { paydunyaProductionToken: this.paydunyaProductionToken.trim() }
+          : {}),
       })
       .subscribe({
         next: (updated) => {
@@ -143,9 +197,12 @@ export class PaiementMobileSettingsComponent implements OnInit {
           this.cinetpaySecretKey = '';
           this.paystackSecretKey = '';
           this.paystackPublicKey = '';
-          this.paydunyaMasterKey = '';
-          this.paydunyaPrivateKey = '';
-          this.paydunyaToken = '';
+          this.paydunyaSandboxMasterKey = '';
+          this.paydunyaSandboxPrivateKey = '';
+          this.paydunyaSandboxToken = '';
+          this.paydunyaProductionMasterKey = '';
+          this.paydunyaProductionPrivateKey = '';
+          this.paydunyaProductionToken = '';
           this.saving.set(false);
           this.toast.show(this.ts.t('paiementMobileSettings.toastEnregistre'), 'success');
         },

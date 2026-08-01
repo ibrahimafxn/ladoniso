@@ -32,7 +32,7 @@
               [class.is-active]="selectedEleve() === e._id"
               (click)="onSelectEleve(e._id)"
             >
-              {{ e.prenom }} {{ e.nom }}
+              {{ eleveLabel(e._id) }}
             </button>
           }
         </div>

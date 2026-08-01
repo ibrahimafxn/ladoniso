@@ -50,6 +50,10 @@ describe('PaiementMobileSettingsService', () => {
       cinetpayApiKeyApercu: null,
       paystackSecretKeyApercu: null,
       paydunyaMasterKeyApercu: null,
+      paydunyaSandboxMasterKeyApercu: null,
+      paydunyaProductionMasterKeyApercu: null,
+      paydunyaSandboxConfigure: false,
+      paydunyaProductionConfigure: false,
       fraisSupportesParParents: true,
       tauxCommissionCinetpay: 2.5,
       tauxCommissionPaystack: 1.5,
@@ -174,6 +178,73 @@ describe('PaiementMobileSettingsService', () => {
       new Types.ObjectId().toString(),
     );
     expect(credentials).toBeNull();
+  });
+
+  it('upsertSettings conserve des identifiants PayDunya séparés pour test et production', async () => {
+    const model = buildModel(null);
+    const service = new PaiementMobileSettingsService(model as any, crypto);
+    const ecoleId = new Types.ObjectId().toString();
+
+    const sandboxView = await service.upsertSettings(ecoleId, {
+      actif: true,
+      provider: 'paydunya',
+      mode: 'sandbox',
+      paydunyaSandboxMasterKey: 'test_master_1234',
+      paydunyaSandboxPrivateKey: 'test_private_1234',
+      paydunyaSandboxToken: 'test_token_1234',
+      paydunyaProductionMasterKey: 'live_master_5678',
+      paydunyaProductionPrivateKey: 'live_private_5678',
+      paydunyaProductionToken: 'live_token_5678',
+    });
+
+    expect(sandboxView.configure).toBe(true);
+    expect(sandboxView.paydunyaSandboxConfigure).toBe(true);
+    expect(sandboxView.paydunyaProductionConfigure).toBe(true);
+    expect(sandboxView.paydunyaSandboxMasterKeyApercu).toBe('••••1234');
+    expect(JSON.stringify(model.store.doc)).not.toContain('test_master_1234');
+    expect(JSON.stringify(model.store.doc)).not.toContain('live_master_5678');
+
+    await expect(service.getCredentialsForEcole(ecoleId)).resolves.toEqual(
+      expect.objectContaining({
+        provider: 'paydunya',
+        mode: 'sandbox',
+        paydunya: {
+          masterKey: 'test_master_1234',
+          privateKey: 'test_private_1234',
+          token: 'test_token_1234',
+        },
+      }),
+    );
+
+    await service.upsertSettings(ecoleId, { mode: 'production' });
+    await expect(service.getCredentialsForEcole(ecoleId)).resolves.toEqual(
+      expect.objectContaining({
+        provider: 'paydunya',
+        mode: 'production',
+        paydunya: {
+          masterKey: 'live_master_5678',
+          privateKey: 'live_private_5678',
+          token: 'live_token_5678',
+        },
+      }),
+    );
+  });
+
+  it("refuse d'activer PayDunya en production avec seulement les clés test", async () => {
+    const model = buildModel(null);
+    const service = new PaiementMobileSettingsService(model as any, crypto);
+    const ecoleId = new Types.ObjectId().toString();
+
+    await expect(
+      service.upsertSettings(ecoleId, {
+        actif: true,
+        provider: 'paydunya',
+        mode: 'production',
+        paydunyaSandboxMasterKey: 'test_master_1234',
+        paydunyaSandboxPrivateKey: 'test_private_1234',
+        paydunyaSandboxToken: 'test_token_1234',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 
   it('getCredentialsForEcole déchiffre les identifiants quand actif', async () => {

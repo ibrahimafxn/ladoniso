@@ -145,7 +145,7 @@ export class FraisService {
         _id: { $in: eleveIds.map((id) => new Types.ObjectId(id)) },
         ecoleId: ecoleObjectId,
       })
-      .select('prenom nom sectionId')
+      .select('prenom nom sectionId dateNaissance')
       .lean();
 
     const sectionIds = [
@@ -173,10 +173,19 @@ export class FraisService {
         const classe = e.sectionId
           ? sectionMap.get(e.sectionId.toString())
           : undefined;
-        const nom = `${e.prenom} ${e.nom}`;
+        const naissance = this.formatDateFr(e.dateNaissance);
+        const nom = naissance
+          ? `${naissance} - ${e.prenom} ${e.nom}`
+          : `${e.prenom} ${e.nom}`;
         return [e._id.toString(), classe ? `${nom} · ${classe}` : nom];
       }),
     );
+  }
+
+  /** "JJ/MM/AAAA", vide si la date est absente. */
+  private formatDateFr(date: Date | string | null | undefined): string {
+    if (!date) return '';
+    return new Date(date).toLocaleDateString('fr-FR');
   }
 
   async deleteFrais(ecoleId: string, fraisId: string) {

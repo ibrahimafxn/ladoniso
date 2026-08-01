@@ -242,7 +242,7 @@ export class ExtraScolaireService {
           ],
         },
       })
-      .populate('eleveId', 'prenom nom sectionId actif')
+      .populate('eleveId', 'prenom nom sectionId actif dateNaissance')
       .sort({ statut: 1, createdAt: -1 })
       .lean()
       .exec();

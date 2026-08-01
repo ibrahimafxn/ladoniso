@@ -222,6 +222,11 @@
                     card.prenom
                   }}</span>
                 </div>
+                @if (card.homonyme && card.detail) {
+                  <span class="ann-card-detail" [title]="ts.t('annuaire.homonymeHint')">{{
+                    card.detail
+                  }}</span>
+                }
 
                 @if (card.type === 'eleve') {
                   <a

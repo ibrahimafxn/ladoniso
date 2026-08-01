@@ -118,7 +118,9 @@
         </div>
 
         <div class="field-row">
-          <label for="pm-commission">{{ ts.t('paiementMobileSettings.tauxCommissionLabel') }}</label>
+          <label for="pm-commission">{{
+            ts.t('paiementMobileSettings.tauxCommissionLabel')
+          }}</label>
           <input
             id="pm-commission"
             type="number"
@@ -205,44 +207,131 @@
 
         <!-- PayDunya Fields -->
         @if (provider === 'paydunya') {
-          <div class="field-row">
-            <label for="pd-master-key">{{ ts.t('paiementMobileSettings.masterKeyLabel') }}</label>
-            <input
-              id="pd-master-key"
-              type="password"
-              autocomplete="new-password"
-              [(ngModel)]="paydunyaMasterKey"
-              [placeholder]="
-                settings()!.paydunyaMasterKeyApercu
-                  ? settings()!.paydunyaMasterKeyApercu!
-                  : ts.t('paiementMobileSettings.apiKeyPlaceholder')
-              "
-            />
-            <span class="hint">{{ ts.t('paiementMobileSettings.masterKeyHint') }}</span>
+          <div class="paydunya-env-group" [class.active-mode]="settings()!.mode === 'sandbox'">
+            <div class="paydunya-env-group__head">
+              <div>
+                <strong>{{ ts.t('paiementMobileSettings.paydunyaSandboxTitre') }}</strong>
+                <span class="hint">{{ ts.t('paiementMobileSettings.paydunyaSandboxHint') }}</span>
+              </div>
+              <span class="statut-badge" [class.configured]="settings()!.paydunyaSandboxConfigure">
+                {{
+                  settings()!.paydunyaSandboxConfigure
+                    ? ts.t('paiementMobileSettings.statutConfigure')
+                    : ts.t('paiementMobileSettings.statutNonConfigure')
+                }}
+              </span>
+            </div>
+
+            <div class="field-row">
+              <label for="pd-sandbox-master-key">{{
+                ts.t('paiementMobileSettings.masterKeyLabel')
+              }}</label>
+              <input
+                id="pd-sandbox-master-key"
+                type="password"
+                autocomplete="new-password"
+                [(ngModel)]="paydunyaSandboxMasterKey"
+                [placeholder]="
+                  settings()!.paydunyaSandboxMasterKeyApercu
+                    ? settings()!.paydunyaSandboxMasterKeyApercu!
+                    : ts.t('paiementMobileSettings.apiKeyPlaceholder')
+                "
+              />
+              <span class="hint">{{ ts.t('paiementMobileSettings.masterKeyHint') }}</span>
+            </div>
+
+            <div class="field-row">
+              <label for="pd-sandbox-private-key">{{
+                ts.t('paiementMobileSettings.privateKeyLabel')
+              }}</label>
+              <input
+                id="pd-sandbox-private-key"
+                type="password"
+                autocomplete="new-password"
+                [(ngModel)]="paydunyaSandboxPrivateKey"
+                [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
+              />
+              <span class="hint">{{ ts.t('paiementMobileSettings.privateKeyHint') }}</span>
+            </div>
+
+            <div class="field-row">
+              <label for="pd-sandbox-token">{{ ts.t('paiementMobileSettings.tokenLabel') }}</label>
+              <input
+                id="pd-sandbox-token"
+                type="password"
+                autocomplete="new-password"
+                [(ngModel)]="paydunyaSandboxToken"
+                [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
+              />
+              <span class="hint">{{ ts.t('paiementMobileSettings.tokenHint') }}</span>
+            </div>
           </div>
 
-          <div class="field-row">
-            <label for="pd-private-key">{{ ts.t('paiementMobileSettings.privateKeyLabel') }}</label>
-            <input
-              id="pd-private-key"
-              type="password"
-              autocomplete="new-password"
-              [(ngModel)]="paydunyaPrivateKey"
-              [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
-            />
-            <span class="hint">{{ ts.t('paiementMobileSettings.privateKeyHint') }}</span>
-          </div>
+          <div class="paydunya-env-group" [class.active-mode]="settings()!.mode === 'production'">
+            <div class="paydunya-env-group__head">
+              <div>
+                <strong>{{ ts.t('paiementMobileSettings.paydunyaProductionTitre') }}</strong>
+                <span class="hint">{{
+                  ts.t('paiementMobileSettings.paydunyaProductionHint')
+                }}</span>
+              </div>
+              <span
+                class="statut-badge"
+                [class.configured]="settings()!.paydunyaProductionConfigure"
+              >
+                {{
+                  settings()!.paydunyaProductionConfigure
+                    ? ts.t('paiementMobileSettings.statutConfigure')
+                    : ts.t('paiementMobileSettings.statutNonConfigure')
+                }}
+              </span>
+            </div>
 
-          <div class="field-row">
-            <label for="pd-token">{{ ts.t('paiementMobileSettings.tokenLabel') }}</label>
-            <input
-              id="pd-token"
-              type="password"
-              autocomplete="new-password"
-              [(ngModel)]="paydunyaToken"
-              [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
-            />
-            <span class="hint">{{ ts.t('paiementMobileSettings.tokenHint') }}</span>
+            <div class="field-row">
+              <label for="pd-production-master-key">{{
+                ts.t('paiementMobileSettings.masterKeyLabel')
+              }}</label>
+              <input
+                id="pd-production-master-key"
+                type="password"
+                autocomplete="new-password"
+                [(ngModel)]="paydunyaProductionMasterKey"
+                [placeholder]="
+                  settings()!.paydunyaProductionMasterKeyApercu
+                    ? settings()!.paydunyaProductionMasterKeyApercu!
+                    : ts.t('paiementMobileSettings.apiKeyPlaceholder')
+                "
+              />
+              <span class="hint">{{ ts.t('paiementMobileSettings.masterKeyHint') }}</span>
+            </div>
+
+            <div class="field-row">
+              <label for="pd-production-private-key">{{
+                ts.t('paiementMobileSettings.privateKeyLabel')
+              }}</label>
+              <input
+                id="pd-production-private-key"
+                type="password"
+                autocomplete="new-password"
+                [(ngModel)]="paydunyaProductionPrivateKey"
+                [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
+              />
+              <span class="hint">{{ ts.t('paiementMobileSettings.privateKeyHint') }}</span>
+            </div>
+
+            <div class="field-row">
+              <label for="pd-production-token">{{
+                ts.t('paiementMobileSettings.tokenLabel')
+              }}</label>
+              <input
+                id="pd-production-token"
+                type="password"
+                autocomplete="new-password"
+                [(ngModel)]="paydunyaProductionToken"
+                [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
+              />
+              <span class="hint">{{ ts.t('paiementMobileSettings.tokenHint') }}</span>
+            </div>
           </div>
         }
 

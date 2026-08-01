@@ -343,10 +343,16 @@ export class ExtraScolaireComponent implements OnInit {
     return this.eleveLabel(inscription.eleveId);
   }
 
-  /** "Prénom Nom · Classe (Niveau)" — classe omise si l'élève n'en a pas. */
-  eleveLabel(eleve: Pick<Eleve, 'prenom' | 'nom' | 'sectionId'>): string {
+  /** "JJ/MM/AAAA - Prénom Nom · Classe (Niveau)" — classe omise si l'élève n'en a pas. */
+  eleveLabel(eleve: Pick<Eleve, 'prenom' | 'nom' | 'sectionId' | 'dateNaissance'>): string {
     const classe = this.sectionLabel(eleve.sectionId);
-    return classe ? `${eleve.prenom} ${eleve.nom} · ${classe}` : `${eleve.prenom} ${eleve.nom}`;
+    const naissance = eleve.dateNaissance
+      ? new Date(eleve.dateNaissance).toLocaleDateString('fr-FR')
+      : '';
+    const nom = naissance
+      ? `${naissance} - ${eleve.prenom} ${eleve.nom}`
+      : `${eleve.prenom} ${eleve.nom}`;
+    return classe ? `${nom} · ${classe}` : nom;
   }
 
   private sectionLabel(sectionId?: string | null): string | null {

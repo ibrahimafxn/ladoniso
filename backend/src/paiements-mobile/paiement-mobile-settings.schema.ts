@@ -7,11 +7,11 @@ export type PaiementMobileSettingsDocument =
 export type PaiementMobileProvider = 'cinetpay' | 'paystack' | 'paydunya';
 
 /**
- * Identifiants CinetPay ou Paystack propres à chaque établissement — permet à chaque
- * école d'encaisser directement sur son propre compte marchand (Orange
- * Money, MTN, Moov, Wave) au lieu de faire transiter les paiements par un
- * compte partagé de la plateforme. Les secrets sont chiffrés au repos via
- * `CryptoService` (AES-256-GCM) ; jamais renvoyés en clair au front.
+ * Identifiants CinetPay, Paystack ou PayDunya propres à chaque établissement.
+ * Chaque école encaisse directement sur son compte marchand, au lieu de faire
+ * transiter les paiements par un compte partagé de la plateforme. Les secrets
+ * sont chiffrés au repos via `CryptoService` (AES-256-GCM) ; jamais renvoyés
+ * en clair au front.
  */
 @Schema({ timestamps: true, collection: 'paiement_mobile_settings' })
 export class PaiementMobileSettings {
@@ -68,7 +68,7 @@ export class PaiementMobileSettings {
   @Prop({ type: String, default: null })
   paystackSecretKeyApercu: string | null;
 
-  /** PayDunya — Chiffrés. */
+  /** PayDunya — anciens champs uniques, conservés pour migration douce. */
   @Prop({ type: String, default: null })
   paydunyaMasterKeyChiffre: string | null;
 
@@ -81,6 +81,34 @@ export class PaiementMobileSettings {
   /** 4 derniers caractères de la Master Key PayDunya. */
   @Prop({ type: String, default: null })
   paydunyaMasterKeyApercu: string | null;
+
+  /** PayDunya sandbox — Chiffrés. */
+  @Prop({ type: String, default: null })
+  paydunyaSandboxMasterKeyChiffre: string | null;
+
+  @Prop({ type: String, default: null })
+  paydunyaSandboxPrivateKeyChiffre: string | null;
+
+  @Prop({ type: String, default: null })
+  paydunyaSandboxTokenChiffre: string | null;
+
+  /** 4 derniers caractères de la Master Key PayDunya sandbox. */
+  @Prop({ type: String, default: null })
+  paydunyaSandboxMasterKeyApercu: string | null;
+
+  /** PayDunya production — Chiffrés. */
+  @Prop({ type: String, default: null })
+  paydunyaProductionMasterKeyChiffre: string | null;
+
+  @Prop({ type: String, default: null })
+  paydunyaProductionPrivateKeyChiffre: string | null;
+
+  @Prop({ type: String, default: null })
+  paydunyaProductionTokenChiffre: string | null;
+
+  /** 4 derniers caractères de la Master Key PayDunya production. */
+  @Prop({ type: String, default: null })
+  paydunyaProductionMasterKeyApercu: string | null;
 }
 
 export const PaiementMobileSettingsSchema = SchemaFactory.createForClass(

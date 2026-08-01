@@ -22,6 +22,8 @@ export interface AnnuaireCard {
   role: string;
   roleLabel: string;
   detail?: string; // section name for students, email for staff
+  /** true si un autre `type` identique partage le même prénom+nom (accents/casse ignorés). */
+  homonyme: boolean;
   color: string;
   photoUrl: string | null;
 }
@@ -186,7 +188,7 @@ export class AnnuaireComponent implements OnInit {
 
     const done = () => {
       if (--pending === 0) {
-        this.allCards.set(cards);
+        this.allCards.set(this.marquerHomonymes(cards));
         this.loading.set(false);
       }
     };
@@ -203,6 +205,7 @@ export class AnnuaireComponent implements OnInit {
             role: 'ELEVE',
             roleLabel: this.roleLabel('ELEVE'),
             detail: e.sectionId ? (sectionMap.get(e.sectionId) ?? '—') : '—',
+            homonyme: false,
             color: colorFor(e._id),
             photoUrl: e.photoUrl ?? null,
           });
@@ -229,6 +232,7 @@ export class AnnuaireComponent implements OnInit {
             role: mainRole,
             roleLabel: this.roleLabel(mainRole),
             detail: u.email,
+            homonyme: false,
             color: colorFor(u._id),
             photoUrl: u.photoUrl ?? null,
           });
@@ -237,6 +241,32 @@ export class AnnuaireComponent implements OnInit {
       },
       error: () => done(),
     });
+  }
+
+  /**
+   * Marque `homonyme: true` sur les cartes dont le prénom+nom (accents/casse
+   * ignorés) est partagé par au moins une autre carte du même type — c'est
+   * uniquement dans ce cas que la classe/l'email est affichée sur la carte,
+   * pour ne pas alourdir l'annuaire quand ce n'est pas nécessaire.
+   */
+  private marquerHomonymes(cards: AnnuaireCard[]): AnnuaireCard[] {
+    const counts = new Map<string, number>();
+    const keyOf = (c: AnnuaireCard) =>
+      `${c.type}:${this.normaliserNom(`${c.prenom} ${c.nom}`)}`;
+    for (const c of cards) {
+      const key = keyOf(c);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return cards.map((c) => ({ ...c, homonyme: (counts.get(keyOf(c)) ?? 0) > 1 }));
+  }
+
+  private normaliserNom(nom: string): string {
+    return nom
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, ' ');
   }
 
   initiales(card: AnnuaireCard): string {

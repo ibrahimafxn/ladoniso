@@ -43,6 +43,10 @@ export interface PaiementMobileSettings {
   cinetpayApiKeyApercu: string | null;
   paystackSecretKeyApercu: string | null;
   paydunyaMasterKeyApercu: string | null;
+  paydunyaSandboxMasterKeyApercu: string | null;
+  paydunyaProductionMasterKeyApercu: string | null;
+  paydunyaSandboxConfigure: boolean;
+  paydunyaProductionConfigure: boolean;
   fraisSupportesParParents: boolean;
   tauxCommissionCinetpay: number;
   tauxCommissionPaystack: number;
@@ -65,6 +69,12 @@ export interface UpdatePaiementMobileSettings {
   paydunyaMasterKey?: string;
   paydunyaPrivateKey?: string;
   paydunyaToken?: string;
+  paydunyaSandboxMasterKey?: string;
+  paydunyaSandboxPrivateKey?: string;
+  paydunyaSandboxToken?: string;
+  paydunyaProductionMasterKey?: string;
+  paydunyaProductionPrivateKey?: string;
+  paydunyaProductionToken?: string;
 }
 
 export interface PaiementMobileTarification {
