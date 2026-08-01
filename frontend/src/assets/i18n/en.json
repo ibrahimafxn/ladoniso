@@ -2759,6 +2759,11 @@
     "erreurChargement": "Could not load the meal check-in.",
     "erreurHistorique": "Could not load the meal history.",
     "aucunEleve": "No students in this section.",
+    "tousOntBienMange": "Everyone ate well",
+    "confirmMarquerTitre": "Mark the class",
+    "confirmMarquerAvant": "Mark the",
+    "confirmMarquerApres": "student(s) not yet checked in today as having eaten well?",
+    "erreurMarquer": "Could not mark the class.",
     "etats": {
       "mange": "Ate",
       "partiel": "Partially ate",

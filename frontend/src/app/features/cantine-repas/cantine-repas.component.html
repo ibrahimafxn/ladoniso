@@ -156,6 +156,21 @@
           <span class="cr-stat-label">—</span>
         </div>
       </div>
+
+      <div class="cr-mark-all">
+        <button
+          type="button"
+          class="cr-mark-all-btn"
+          dnActionButton="validate"
+          (click)="marquerTousMange()"
+          [disabled]="markingAll() || nbNonSaisis === 0"
+        >
+          🍽️ {{ ts.t('cantineRepas.tousOntBienMange') }}
+          @if (nbNonSaisis > 0) {
+            <span class="cr-mark-all-count">({{ nbNonSaisis }})</span>
+          }
+        </button>
+      </div>
     }
 
     <div class="cr-search">
@@ -210,11 +225,20 @@
                   class="cr-btn"
                   [class]="'cr-btn--' + etat"
                   [class.cr-btn--active]="e.etat === etat"
+                  [class.cr-btn--long]="etat === 'partiel' || etat === 'non_mange'"
                   dnActionButton="validate"
                   (click)="saisir(e.eleveId, etat)"
                   [disabled]="isSaving(e.eleveId)"
+                  [attr.aria-label]="etatLabel(etat)"
+                  [title]="etatLabel(etat)"
                 >
-                  {{ ts.t('cantineRepas.etats.' + etat) }}
+                  <span class="cr-btn-label">
+                    @for (line of etatButtonLines(etat); track $index) {
+                      <span class="cr-btn-label__line" [class.cr-btn-label__line--main]="$last">
+                        {{ line }}
+                      </span>
+                    }
+                  </span>
                 </button>
               }
             </div>

@@ -37,8 +37,19 @@ export class CantineRepasApiService {
   }
 
   saisir(eleveId: string, date: string, etat: EtatRepas, notes: string | null) {
-    return this.http.patch(`${this.base}/${eleveId}`, { etat, notes }, {
-      params: new HttpParams().set('date', date),
+    return this.http.patch(
+      `${this.base}/${eleveId}`,
+      { etat, notes },
+      {
+        params: new HttpParams().set('date', date),
+      },
+    );
+  }
+
+  marquerSectionMange(sectionId: string, date: string) {
+    return this.http.patch<{ marques: number }>(`${this.base}/marquer-section-mange`, {
+      sectionId,
+      date,
     });
   }
 

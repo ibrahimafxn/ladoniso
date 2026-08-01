@@ -19,7 +19,11 @@ import { SectionsModule } from '../sections/sections.module';
     SectionsModule,
   ],
   providers: [CantineService, CantineRepasService],
-  controllers: [CantineController, CantineRepasController],
+  // CantineRepasController AVANT CantineController : sinon la route
+  // générique `GET /api/v1/cantine/:id` de ce dernier intercepte
+  // `GET /api/v1/cantine/repas` (id='repas') avant que CantineRepasController
+  // n'ait la moindre chance de matcher son propre chemin littéral.
+  controllers: [CantineRepasController, CantineController],
   exports: [CantineService, CantineRepasService],
 })
 export class CantineModule {}

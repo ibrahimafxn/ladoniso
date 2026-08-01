@@ -8,8 +8,8 @@
   --op-slate-200: var(--color-border);
   --op-slate-400: var(--color-text-light);
   --op-slate-900: var(--color-text);
-  --op-radius: 12px;
-  --op-shadow: 0 1px 4px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.08);
+  --op-radius: 8px;
+  --op-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 3px 10px rgba(15, 23, 42, 0.06);
 }
 
 .cr-page {
@@ -33,7 +33,7 @@
   font-size: 1.5rem;
   font-weight: 900;
   margin: 0 0 0.2rem;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   color: #fff;
 }
 
@@ -150,7 +150,7 @@
   font-size: 1.6rem;
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: 0;
 }
 
 .cr-stat-label {
@@ -161,6 +161,40 @@
   letter-spacing: 0.04em;
   margin-top: 0.2rem;
   text-align: center;
+}
+
+.cr-mark-all {
+  max-width: var(--page-max-width-narrow);
+  margin: 0.6rem auto 0;
+  padding: 0 1.5rem;
+}
+
+.cr-mark-all-btn {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--op-radius);
+  background: var(--op-mange);
+  color: #fff;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  box-shadow: var(--op-shadow);
+  transition: opacity 0.15s;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.cr-mark-all-count {
+  font-weight: 700;
+  opacity: 0.85;
 }
 
 .cr-search {
@@ -501,5 +535,343 @@
   .cr-stats,
   .cr-actions {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Compact mobile first — page de pointage repas dense et fluide. */
+.cr-page {
+  padding-bottom: calc(1.2rem + env(safe-area-inset-bottom));
+}
+
+.cr-page .np-appbar__row {
+  min-height: 48px;
+}
+
+.cr-header {
+  padding: 0.7rem 0.85rem 1.2rem;
+  background: linear-gradient(135deg, #0f766e 0%, #ea580c 100%);
+}
+
+.cr-title {
+  font-size: 1.05rem;
+  line-height: 1.16;
+  letter-spacing: 0;
+}
+
+.cr-date {
+  margin-top: 0.12rem;
+  font-size: 0.72rem;
+}
+
+.cr-mode-tabs {
+  gap: 0.35rem;
+  margin-top: -0.62rem;
+  padding-inline: 0.85rem;
+}
+
+.cr-mode-tab {
+  min-height: 38px;
+  border-radius: 8px;
+  padding: 0.42rem 0.55rem;
+  font-size: 0.72rem;
+  line-height: 1.15;
+}
+
+.cr-tabs {
+  flex-wrap: nowrap;
+  gap: 0.35rem;
+  overflow-x: auto;
+  margin-top: 0.55rem;
+  padding: 0 0.85rem 0.1rem;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.cr-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.cr-tab {
+  flex: 0 0 auto;
+  min-height: 36px;
+  border-radius: 8px;
+  padding: 0.38rem 0.62rem;
+  font-size: 0.74rem;
+  line-height: 1.1;
+}
+
+.cr-tab-niv {
+  font-size: 0.6rem;
+}
+
+.cr-stats {
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+  padding-inline: 0.85rem;
+}
+
+.cr-stat {
+  min-height: 56px;
+  border-radius: 8px;
+  border-top-width: 2px;
+  padding: 0.45rem 0.25rem;
+}
+
+.cr-stat-val {
+  font-size: 1.08rem;
+  letter-spacing: 0;
+}
+
+.cr-stat-label {
+  margin-top: 0.1rem;
+  font-size: 0.56rem;
+  line-height: 1.05;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.cr-mark-all {
+  margin-top: 0.45rem;
+  padding-inline: 0.85rem;
+}
+
+.cr-mark-all-btn {
+  min-height: 40px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+}
+
+.cr-search {
+  margin-top: 0.55rem;
+  padding-inline: 0.85rem;
+}
+
+.cr-search-input {
+  min-height: 40px;
+  border-radius: 8px;
+  padding: 0 2.45rem 0 0.75rem;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.cr-search-clear {
+  right: 1.18rem;
+  width: 28px;
+  height: 28px;
+  font-size: 1.05rem;
+}
+
+.cr-list,
+.cr-skeleton-list {
+  gap: 0.42rem;
+  margin-top: 0.55rem;
+  padding-inline: 0.85rem;
+}
+
+.cr-skeleton-row {
+  height: 76px;
+  border-radius: 8px;
+}
+
+.cr-row {
+  border-radius: 8px;
+  padding: 0.55rem;
+  gap: 0.45rem;
+}
+
+.cr-row-top {
+  gap: 0.5rem;
+}
+
+.cr-avatar {
+  width: 32px;
+  height: 32px;
+  font-size: 0.72rem;
+}
+
+.cr-name {
+  gap: 0.08rem;
+}
+
+.cr-name strong {
+  font-size: 0.86rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.cr-etat-badge {
+  border-radius: 7px;
+  padding: 0.08rem 0.38rem;
+  font-size: 0.6rem;
+  line-height: 1.15;
+}
+
+.cr-actions {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.28rem;
+}
+
+.cr-btn {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  border-radius: 7px;
+  padding: 0.25rem 0.16rem;
+  font-size: 0.62rem;
+  line-height: 1;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.cr-btn-label {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  align-content: center;
+  justify-items: center;
+  gap: 0.02rem;
+}
+
+.cr-btn-label__line {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: inherit;
+  font-weight: 700;
+  line-height: 0.98;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cr-btn-label__line--main {
+  font-weight: 900;
+}
+
+.cr-btn--long .cr-btn-label__line {
+  font-size: 0.58rem;
+}
+
+.cr-notes-input {
+  min-height: 36px;
+  border-radius: 7px;
+  padding: 0.35rem 0.5rem;
+  font-size: 16px;
+}
+
+.cr-empty {
+  padding: 1rem 0.85rem;
+  font-size: 0.78rem;
+}
+
+.error-message {
+  margin: 0.55rem 0.85rem 0;
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+  font-size: 0.78rem;
+}
+
+.cr-histo-card {
+  margin-top: 0.7rem;
+  padding-inline: 0.85rem;
+}
+
+.cr-histo-header {
+  align-items: stretch;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.cr-histo-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 0.3rem;
+  width: 100%;
+}
+
+.cr-histo-input {
+  min-height: 36px;
+  border-radius: 7px;
+  padding: 0.32rem 0.45rem;
+  font-size: 0.72rem;
+}
+
+.cr-histo-btn {
+  min-height: 36px;
+  border-radius: 7px;
+  padding: 0.32rem 0.55rem;
+  font-size: 0.72rem;
+}
+
+.cr-histo-btn--primary {
+  grid-column: 1 / 3;
+}
+
+.cr-histo-controls .cr-histo-btn:not(.cr-histo-btn--primary) {
+  grid-column: 3;
+}
+
+.cr-histo-count {
+  font-size: 0.7rem;
+}
+
+.cr-histo-table-wrap {
+  border-radius: 8px;
+}
+
+.cr-histo-table {
+  font-size: 0.74rem;
+}
+
+.cr-histo-table th,
+.cr-histo-table td {
+  padding: 0.42rem 0.52rem;
+}
+
+.cr-histo-table th {
+  font-size: 0.62rem;
+  letter-spacing: 0;
+}
+
+.cr-hbadge {
+  border-radius: 7px;
+  padding: 0.12rem 0.42rem;
+  font-size: 0.62rem;
+}
+
+@media (max-width: 380px) {
+  .cr-stats,
+  .cr-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 700px) {
+  .cr-header {
+    padding: 0.95rem 1.25rem 1.5rem;
+  }
+
+  .cr-title {
+    font-size: 1.22rem;
+  }
+
+  .cr-mode-tabs,
+  .cr-tabs,
+  .cr-stats,
+  .cr-search,
+  .cr-list,
+  .cr-skeleton-list,
+  .cr-histo-card {
+    padding-inline: 1rem;
+  }
+
+  .cr-row {
+    display: grid;
+    grid-template-columns: minmax(190px, 1.1fr) minmax(280px, 1.7fr) minmax(170px, 1fr);
+    align-items: center;
+  }
+
+  .cr-notes-input {
+    min-width: 0;
   }
 }

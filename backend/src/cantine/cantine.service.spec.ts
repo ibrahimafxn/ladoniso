@@ -69,6 +69,15 @@ describe('CantineService', () => {
         NotFoundException,
       );
     });
+
+    it("lève NotFoundException (pas une erreur BSON) si l'id n'est pas un ObjectId valide", async () => {
+      const model = { findOne: jest.fn() };
+      const service = new CantineService(model as never);
+      await expect(
+        service.getById(ECOLE_ID, 'not-an-object-id'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(model.findOne).not.toHaveBeenCalled();
+    });
   });
 
   describe('historique()', () => {
@@ -198,6 +207,17 @@ describe('CantineService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
+    it("lève NotFoundException (pas une erreur BSON) si l'id n'est pas un ObjectId valide", async () => {
+      const model = { findOne: jest.fn() };
+      const service = new CantineService(model as never);
+      await expect(
+        service.update(ECOLE_ID, 'not-an-object-id', USER, {
+          titre: 'Nouveau',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(model.findOne).not.toHaveBeenCalled();
+    });
+
     it('rejette la mise à jour en cas de date en doublon', async () => {
       const current = {
         _id: MENU_ID,
@@ -270,6 +290,15 @@ describe('CantineService', () => {
 
       expect(await service.remove(ECOLE_ID, MENU_ID, USER)).toEqual(current);
       expect(current.save).not.toHaveBeenCalled();
+    });
+
+    it("lève NotFoundException (pas une erreur BSON) si l'id n'est pas un ObjectId valide", async () => {
+      const model = { findOne: jest.fn() };
+      const service = new CantineService(model as never);
+      await expect(
+        service.remove(ECOLE_ID, 'not-an-object-id', USER),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(model.findOne).not.toHaveBeenCalled();
     });
 
     it('archive le menu actif et ajoute un historique', async () => {

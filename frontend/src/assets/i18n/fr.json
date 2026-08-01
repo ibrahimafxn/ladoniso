@@ -2759,6 +2759,11 @@
     "erreurChargement": "Impossible de charger la saisie des repas.",
     "erreurHistorique": "Impossible de charger l'historique des repas.",
     "aucunEleve": "Aucun élève dans cette section.",
+    "tousOntBienMange": "Tous ont bien mangé",
+    "confirmMarquerTitre": "Marquer la classe",
+    "confirmMarquerAvant": "Marquer les",
+    "confirmMarquerApres": "élève(s) non encore saisi(s) aujourd'hui comme ayant bien mangé ?",
+    "erreurMarquer": "Impossible de marquer la classe.",
     "etats": {
       "mange": "A mangé",
       "partiel": "A partiellement mangé",

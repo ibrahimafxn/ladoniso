@@ -12,6 +12,7 @@ import {
 import { exportCsv } from '../../shared/utils/export-csv';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { ConfirmService } from '../../core/services/confirm.service';
 
 @Component({
   selector: 'app-cantine-repas',
@@ -27,6 +28,7 @@ export class CantineRepasComponent implements OnInit {
   private location = inject(Location);
   private sectionsApi = inject(SectionsApiService);
   private repasApi = inject(CantineRepasApiService);
+  private confirmSvc = inject(ConfirmService);
 
   readonly etats: EtatRepas[] = ['mange', 'partiel', 'non_mange', 'absent'];
 
@@ -49,6 +51,7 @@ export class CantineRepasComponent implements OnInit {
 
   private saving = new Set<string>();
   private notesDraft = new Map<string, string>();
+  markingAll = signal(false);
 
   filteredEntries = computed(() => {
     const query = this.normalize(this.search());
@@ -92,7 +95,9 @@ export class CantineRepasComponent implements OnInit {
   }
 
   noteFor(eleveId: string): string {
-    return this.notesDraft.get(eleveId) ?? this.entries().find((e) => e.eleveId === eleveId)?.notes ?? '';
+    return (
+      this.notesDraft.get(eleveId) ?? this.entries().find((e) => e.eleveId === eleveId)?.notes ?? ''
+    );
   }
 
   setNote(eleveId: string, value: string): void {
@@ -120,6 +125,37 @@ export class CantineRepasComponent implements OnInit {
     return this.saving.has(eleveId);
   }
 
+  /**
+   * Bouton « Tous ont bien mangé » : ne marque que les élèves de la
+   * classe active qui n'ont pas encore de saisie aujourd'hui (`nbNonSaisis`)
+   * — une saisie individuelle déjà faite (partiel, non mangé, absent...)
+   * n'est jamais écrasée, quel que soit l'ordre de saisie.
+   */
+  async marquerTousMange(): Promise<void> {
+    const sectionId = this.selectedSectionId();
+    if (!sectionId || this.markingAll()) return;
+    const nb = this.nbNonSaisis;
+    if (nb === 0) return;
+
+    const ok = await this.confirmSvc.confirm({
+      title: this.ts.t('cantineRepas.confirmMarquerTitre'),
+      message: `${this.ts.t('cantineRepas.confirmMarquerAvant')} ${nb} ${this.ts.t('cantineRepas.confirmMarquerApres')}`,
+    });
+    if (!ok) return;
+
+    this.markingAll.set(true);
+    this.repasApi.marquerSectionMange(sectionId, this.today()).subscribe({
+      next: () => {
+        this.markingAll.set(false);
+        this.load();
+      },
+      error: () => {
+        this.markingAll.set(false);
+        this.error.set(this.ts.t('cantineRepas.erreurMarquer'));
+      },
+    });
+  }
+
   initiales(e: CantineRepasEntry): string {
     return `${e.prenom?.[0] ?? ''}${e.nom?.[0] ?? ''}`.toUpperCase();
   }
@@ -127,6 +163,13 @@ export class CantineRepasComponent implements OnInit {
   etatLabel(etat: EtatRepas | null): string {
     if (!etat) return '—';
     return this.ts.t(`cantineRepas.etats.${etat}`);
+  }
+
+  etatButtonLines(etat: EtatRepas): string[] {
+    const words = this.etatLabel(etat).trim().split(/\s+/).filter(Boolean);
+    if (words.length <= 2) return words;
+    if (etat === 'non_mange') return [words.slice(0, -1).join(' '), words.at(-1) ?? ''];
+    return words;
   }
 
   get nbMange(): number {

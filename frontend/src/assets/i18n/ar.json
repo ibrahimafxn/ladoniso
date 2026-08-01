@@ -2759,6 +2759,11 @@
     "erreurChargement": "تعذر تحميل تسجيل الوجبات.",
     "erreurHistorique": "تعذر تحميل سجل الوجبات.",
     "aucunEleve": "لا يوجد تلاميذ في هذا القسم.",
+    "tousOntBienMange": "الجميع أكل جيدًا",
+    "confirmMarquerTitre": "تحديد القسم",
+    "confirmMarquerAvant": "تحديد",
+    "confirmMarquerApres": "تلميذ(ة) لم يُسجَّل بعد اليوم على أنهم أكلوا جيدًا؟",
+    "erreurMarquer": "تعذر تحديد القسم.",
     "etats": {
       "mange": "أكل",
       "partiel": "أكل جزئيًا",

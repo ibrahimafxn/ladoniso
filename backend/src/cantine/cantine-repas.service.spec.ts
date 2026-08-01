@@ -5,10 +5,15 @@ import { EtatRepas } from './cantine-repas.schema';
 
 const ECOLE_ID = new Types.ObjectId().toHexString();
 const ELEVE_ID = new Types.ObjectId().toHexString();
+const SECTION_ID = new Types.ObjectId().toHexString();
 const USER: JwtUserLike = { userId: 'user-1', email: 'cantine@example.ci' };
 
 function leanExec<T>(value: T) {
   return { lean: () => ({ exec: () => Promise.resolve(value) }) };
+}
+
+function selectLeanExec<T>(value: T) {
+  return { select: jest.fn().mockReturnValue(leanExec(value)) };
 }
 
 describe('CantineRepasService', () => {
@@ -22,7 +27,13 @@ describe('CantineRepasService', () => {
       );
 
       await expect(
-        service.saisir(ECOLE_ID, ELEVE_ID, '2026-06-10', { etat: EtatRepas.MANGE }, USER),
+        service.saisir(
+          ECOLE_ID,
+          ELEVE_ID,
+          '2026-06-10',
+          { etat: EtatRepas.MANGE },
+          USER,
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(repasModel.findOneAndUpdate).not.toHaveBeenCalled();
     });
@@ -31,18 +42,26 @@ describe('CantineRepasService', () => {
       // Bug corrigé : un simple changement de statut sans note dans le DTO
       // écrasait silencieusement une note déjà enregistrée (mise à `null`).
       const eleve = { sectionId: null };
-      const eleveModel = { findOne: jest.fn().mockReturnValue(leanExec(eleve)) };
+      const eleveModel = {
+        findOne: jest.fn().mockReturnValue(leanExec(eleve)),
+      };
       const repasModel = {
-        findOneAndUpdate: jest
-          .fn()
-          .mockReturnValue({ exec: jest.fn().mockResolvedValue({ etat: EtatRepas.MANGE }) }),
+        findOneAndUpdate: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue({ etat: EtatRepas.MANGE }),
+        }),
       };
       const service = new CantineRepasService(
         repasModel as never,
         eleveModel as never,
       );
 
-      await service.saisir(ECOLE_ID, ELEVE_ID, '2026-06-10', { etat: EtatRepas.MANGE }, USER);
+      await service.saisir(
+        ECOLE_ID,
+        ELEVE_ID,
+        '2026-06-10',
+        { etat: EtatRepas.MANGE },
+        USER,
+      );
 
       const [, update] = repasModel.findOneAndUpdate.mock.calls[0];
       expect(update.$set.etat).toBe(EtatRepas.MANGE);
@@ -51,7 +70,9 @@ describe('CantineRepasService', () => {
 
     it('efface la note quand le DTO fournit explicitement null', async () => {
       const eleve = { sectionId: null };
-      const eleveModel = { findOne: jest.fn().mockReturnValue(leanExec(eleve)) };
+      const eleveModel = {
+        findOne: jest.fn().mockReturnValue(leanExec(eleve)),
+      };
       const repasModel = {
         findOneAndUpdate: jest
           .fn()
@@ -76,7 +97,9 @@ describe('CantineRepasService', () => {
 
     it('normalise (trim) une note fournie', async () => {
       const eleve = { sectionId: null };
-      const eleveModel = { findOne: jest.fn().mockReturnValue(leanExec(eleve)) };
+      const eleveModel = {
+        findOne: jest.fn().mockReturnValue(leanExec(eleve)),
+      };
       const repasModel = {
         findOneAndUpdate: jest
           .fn()
@@ -109,9 +132,118 @@ describe('CantineRepasService', () => {
         eleveModel as never,
       );
 
-      const result = await service.getBySection(ECOLE_ID, undefined, '2026-06-10', []);
+      const result = await service.getBySection(
+        ECOLE_ID,
+        undefined,
+        '2026-06-10',
+        [],
+      );
       expect(result).toEqual([]);
       expect(eleveModel.find).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('marquerSectionMange()', () => {
+    it("retourne { marques: 0 } sans écrire si la section n'a aucun élève actif", async () => {
+      const eleveModel = {
+        find: jest.fn().mockReturnValue(selectLeanExec([])),
+      };
+      const repasModel = { find: jest.fn(), bulkWrite: jest.fn() };
+      const service = new CantineRepasService(
+        repasModel as never,
+        eleveModel as never,
+      );
+
+      const result = await service.marquerSectionMange(
+        ECOLE_ID,
+        SECTION_ID,
+        '2026-06-10',
+        USER,
+      );
+
+      expect(result).toEqual({ marques: 0 });
+      expect(repasModel.find).not.toHaveBeenCalled();
+      expect(repasModel.bulkWrite).not.toHaveBeenCalled();
+    });
+
+    it('retourne { marques: 0 } sans écrire si tous les élèves ont déjà une saisie du jour', async () => {
+      const eleveA = { _id: new Types.ObjectId() };
+      const eleveB = { _id: new Types.ObjectId() };
+      const eleveModel = {
+        find: jest.fn().mockReturnValue(selectLeanExec([eleveA, eleveB])),
+      };
+      const repasModel = {
+        find: jest
+          .fn()
+          .mockReturnValue(
+            selectLeanExec([{ eleveId: eleveA._id }, { eleveId: eleveB._id }]),
+          ),
+        bulkWrite: jest.fn(),
+      };
+      const service = new CantineRepasService(
+        repasModel as never,
+        eleveModel as never,
+      );
+
+      const result = await service.marquerSectionMange(
+        ECOLE_ID,
+        SECTION_ID,
+        '2026-06-10',
+        USER,
+      );
+
+      expect(result).toEqual({ marques: 0 });
+      expect(repasModel.bulkWrite).not.toHaveBeenCalled();
+    });
+
+    it("ne marque que les élèves SANS saisie existante (n'écrase jamais une saisie déjà faite)", async () => {
+      const dejaSaisi = { _id: new Types.ObjectId() };
+      const nonSaisi1 = { _id: new Types.ObjectId() };
+      const nonSaisi2 = { _id: new Types.ObjectId() };
+      const eleveModel = {
+        find: jest
+          .fn()
+          .mockReturnValue(selectLeanExec([dejaSaisi, nonSaisi1, nonSaisi2])),
+      };
+      const repasModel = {
+        find: jest
+          .fn()
+          .mockReturnValue(selectLeanExec([{ eleveId: dejaSaisi._id }])),
+        bulkWrite: jest.fn().mockResolvedValue({}),
+      };
+      const service = new CantineRepasService(
+        repasModel as never,
+        eleveModel as never,
+      );
+
+      const result = await service.marquerSectionMange(
+        ECOLE_ID,
+        SECTION_ID,
+        '2026-06-10',
+        USER,
+      );
+
+      expect(result).toEqual({ marques: 2 });
+      const [ops] = repasModel.bulkWrite.mock.calls[0];
+      expect(ops).toHaveLength(2);
+      const eleveIdsEcrits = ops.map(
+        (op: { updateOne: { filter: { eleveId: Types.ObjectId } } }) =>
+          op.updateOne.filter.eleveId.toString(),
+      );
+      expect(eleveIdsEcrits).toEqual(
+        expect.arrayContaining([
+          nonSaisi1._id.toString(),
+          nonSaisi2._id.toString(),
+        ]),
+      );
+      expect(eleveIdsEcrits).not.toContain(dejaSaisi._id.toString());
+      expect(ops[0].updateOne.update.$set).toEqual({
+        etat: EtatRepas.MANGE,
+        sectionId: expect.any(Types.ObjectId),
+        saisiParId: USER.userId,
+        saisiParEmail: USER.email,
+      });
+      expect(ops[0].updateOne.upsert).toBe(true);
     });
   });
 

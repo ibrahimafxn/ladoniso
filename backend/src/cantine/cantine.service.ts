@@ -88,6 +88,7 @@ export class CantineService {
   }
 
   async getById(ecoleId: string, id: string) {
+    this.assertObjectId(id, 'Menu cantine introuvable');
     const doc = await this.model
       .findOne({
         _id: new Types.ObjectId(id),
@@ -169,6 +170,7 @@ export class CantineService {
     user: JwtUserLike,
     dto: UpdateCantineMenuDto,
   ) {
+    this.assertObjectId(id, 'Menu cantine introuvable');
     const current = await this.model
       .findOne({
         _id: new Types.ObjectId(id),
@@ -210,6 +212,7 @@ export class CantineService {
   }
 
   async remove(ecoleId: string, id: string, user: JwtUserLike) {
+    this.assertObjectId(id, 'Menu cantine introuvable');
     const current = await this.model
       .findOne({
         _id: new Types.ObjectId(id),
@@ -323,5 +326,9 @@ export class CantineService {
 
   private escapeRegex(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  private assertObjectId(id: string, message: string): void {
+    if (!Types.ObjectId.isValid(id)) throw new NotFoundException(message);
   }
 }

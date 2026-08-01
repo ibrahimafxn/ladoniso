@@ -1,7 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { CantineRepas, CantineRepasDocument } from './cantine-repas.schema';
+import {
+  CantineRepas,
+  CantineRepasDocument,
+  EtatRepas,
+} from './cantine-repas.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { SaisirRepasDto } from './dto/saisir-repas.dto';
 
@@ -108,6 +112,67 @@ export class CantineRepasService {
         { upsert: true, returnDocument: 'after', lean: true },
       )
       .exec();
+  }
+
+  /**
+   * Bouton « Tous ont bien mangé » : marque `mange` tous les élèves actifs
+   * de la section qui n'ont PAS ENCORE de saisie ce jour-là. Ne touche
+   * jamais un élève déjà saisi (partiel/non_mange/absent compris) — l'ordre
+   * dans lequel le gestionnaire saisit les exceptions (avant ou après avoir
+   * cliqué le bouton) ne doit jamais effacer une saisie individuelle.
+   */
+  async marquerSectionMange(
+    ecoleId: string,
+    sectionId: string,
+    date: string,
+    user: JwtUserLike,
+  ): Promise<{ marques: number }> {
+    const eleves = await this.eleveModel
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        sectionId: new Types.ObjectId(sectionId),
+        actif: true,
+      })
+      .select('_id')
+      .lean()
+      .exec();
+    if (eleves.length === 0) return { marques: 0 };
+
+    const existing = await this.repasModel
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        date,
+        eleveId: { $in: eleves.map((e) => e._id) },
+      })
+      .select('eleveId')
+      .lean()
+      .exec();
+    const dejaSaisis = new Set(existing.map((r) => r.eleveId.toString()));
+    const aMarquer = eleves.filter((e) => !dejaSaisis.has(e._id.toString()));
+    if (aMarquer.length === 0) return { marques: 0 };
+
+    await this.repasModel.bulkWrite(
+      aMarquer.map((e) => ({
+        updateOne: {
+          filter: {
+            ecoleId: new Types.ObjectId(ecoleId),
+            eleveId: e._id,
+            date,
+          },
+          update: {
+            $set: {
+              etat: EtatRepas.MANGE,
+              sectionId: new Types.ObjectId(sectionId),
+              saisiParId: user.userId ?? null,
+              saisiParEmail: user.email ?? null,
+            },
+          },
+          upsert: true,
+        },
+      })),
+    );
+
+    return { marques: aMarquer.length };
   }
 
   async getHistorique(

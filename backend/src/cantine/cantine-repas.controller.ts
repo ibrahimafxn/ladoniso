@@ -20,6 +20,7 @@ import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { SectionAccessService } from '../sections/section-access.service';
 import { SaisirRepasDto } from './dto/saisir-repas.dto';
+import { MarquerSectionMangeDto } from './dto/marquer-section-mange.dto';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 
 @Controller('api/v1/cantine/repas')
@@ -44,7 +45,12 @@ export class CantineRepasController {
       ecoleId,
       sectionId,
     );
-    return this.repasService.getBySection(ecoleId, sectionId, date, allowedSectionIds);
+    return this.repasService.getBySection(
+      ecoleId,
+      sectionId,
+      date,
+      allowedSectionIds,
+    );
   }
 
   @Get('historique')
@@ -66,6 +72,30 @@ export class CantineRepasController {
       dateDebut,
       dateFin,
       allowedSectionIds,
+    );
+  }
+
+  // Route littérale AVANT `:eleveId` : sinon `PATCH .../marquer-section-mange`
+  // matcherait le wildcard `:eleveId` (cf. l'incident de shadowing corrigé
+  // sur GET /cantine/repas dans CantineModule).
+  @Patch('marquer-section-mange')
+  @HttpCode(HttpStatus.OK)
+  async marquerSectionMange(
+    @CurrentEcole() ecoleId: string,
+    @Body() dto: MarquerSectionMangeDto,
+    @Request() req: AuthRequest,
+  ) {
+    await this.sectionAccess.assertSectionAllowed(
+      req.user.userId,
+      req.user.roles,
+      ecoleId,
+      dto.sectionId,
+    );
+    return this.repasService.marquerSectionMange(
+      ecoleId,
+      dto.sectionId,
+      dto.date,
+      { userId: req.user.userId, email: req.user.email },
     );
   }
 
