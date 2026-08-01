@@ -1,4 +1,16 @@
 <main class="inst-page">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">
+        {{ home()?.profile?.nom || ts.t('institutionnel.directionDefaut') }}
+      </h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
   <header class="inst-hero">
     <span class="inst-kicker">{{ ts.t('institutionnel.portail') }}</span>
     <h1>{{ home()?.profile?.nom || ts.t('institutionnel.directionDefaut') }}</h1>

@@ -185,7 +185,8 @@ export class MesPaiementsComponent implements OnInit {
       title: this.ts.t('mesPaiements.confirmTitre'),
       message:
         `${this.ts.t('mesPaiements.confirmMsg1')} ${this.devisPaiement().totalParent.toLocaleString(this.locale())} FCFA. ` +
-        `${this.ts.t('mesPaiements.confirmMsg2')} ${tel}.`,
+        `${this.ts.t('mesPaiements.confirmMsg2')} ${tel}. ` +
+        this.ts.t('mesPaiements.confirmSecurite'),
       confirmLabel: this.ts.t('mesPaiements.payer'),
     });
     if (!ok) return;
@@ -223,9 +224,7 @@ export class MesPaiementsComponent implements OnInit {
   eleveLabel(eleveId: string): string {
     const e = this.eleves().find((x) => x._id === eleveId);
     if (!e) return '—';
-    const section = e.sectionId
-      ? this.sections().find((s) => s._id === e.sectionId)
-      : undefined;
+    const section = e.sectionId ? this.sections().find((s) => s._id === e.sectionId) : undefined;
     const naissance = new Date(e.dateNaissance).toLocaleDateString(this.locale());
     const nom = `${naissance} - ${e.prenom} ${e.nom}`;
     return section ? `${nom} · ${section.nom} (${section.niveau})` : nom;

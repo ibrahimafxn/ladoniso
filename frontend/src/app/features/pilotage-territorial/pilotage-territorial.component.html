@@ -1,4 +1,14 @@
 <div class="page pilotage-territorial" [class.is-drena]="modeScope() === 'drena'">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ interfaceTitle() }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
   <header class="territory-hero">
     <div class="hero-copy">
       <span class="eyebrow">{{ ts.t('pilotageTerritorial.pilotageScolaireTerritorial') }}</span>
@@ -618,39 +628,42 @@
 
           <section class="rapport-bloc">
             <h2>{{ ts.t('pilotageTerritorial.2EffectifsAmpScolarisation') }}</h2>
-            <table class="rapport-table">
-              <thead>
-                <tr>
-                  <th>{{ ts.t('pilotageTerritorial.cycle') }}</th>
-                  <th>{{ ts.t('pilotageTerritorial.eleves3') }}</th>
-                  <th>{{ ts.t('pilotageTerritorial.filles2') }}</th>
-                  <th>{{ ts.t('pilotageTerritorial.garcons') }}</th>
-                  <th>% {{ ts.t('pilotageTerritorial.filles3') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (s of c.parCycle; track s.cycle) {
+            <div class="rapport-table-wrap">
+              <table class="rapport-table">
+                <thead>
                   <tr>
-                    <td>{{ cycleLabel(s.cycle) }}</td>
-                    <td>{{ s.nbEleves | number: '1.0-0' }}</td>
-                    <td>{{ s.filles | number: '1.0-0' }}</td>
-                    <td>{{ s.garcons | number: '1.0-0' }}</td>
-                    <td>
-                      {{ s.nbEleves > 0 ? ((s.filles / s.nbEleves) * 100 | number: '1.0-1') : 0 }} %
-                    </td>
+                    <th>{{ ts.t('pilotageTerritorial.cycle') }}</th>
+                    <th>{{ ts.t('pilotageTerritorial.eleves3') }}</th>
+                    <th>{{ ts.t('pilotageTerritorial.filles2') }}</th>
+                    <th>{{ ts.t('pilotageTerritorial.garcons') }}</th>
+                    <th>% {{ ts.t('pilotageTerritorial.filles3') }}</th>
                   </tr>
-                }
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td>{{ ts.t('pilotageTerritorial.total') }}</td>
-                  <td>{{ c.totalEleves | number: '1.0-0' }}</td>
-                  <td>{{ c.totalFilles | number: '1.0-0' }}</td>
-                  <td>{{ c.totalGarcons | number: '1.0-0' }}</td>
-                  <td>{{ pctFilles() }} %</td>
-                </tr>
-              </tfoot>
-            </table>
+                </thead>
+                <tbody>
+                  @for (s of c.parCycle; track s.cycle) {
+                    <tr>
+                      <td>{{ cycleLabel(s.cycle) }}</td>
+                      <td>{{ s.nbEleves | number: '1.0-0' }}</td>
+                      <td>{{ s.filles | number: '1.0-0' }}</td>
+                      <td>{{ s.garcons | number: '1.0-0' }}</td>
+                      <td>
+                        {{ s.nbEleves > 0 ? ((s.filles / s.nbEleves) * 100 | number: '1.0-1') : 0 }}
+                        %
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td>{{ ts.t('pilotageTerritorial.total') }}</td>
+                    <td>{{ c.totalEleves | number: '1.0-0' }}</td>
+                    <td>{{ c.totalFilles | number: '1.0-0' }}</td>
+                    <td>{{ c.totalGarcons | number: '1.0-0' }}</td>
+                    <td>{{ pctFilles() }} %</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           </section>
 
           <section class="rapport-bloc">
@@ -676,26 +689,28 @@
           <section class="rapport-bloc">
             <h2>{{ ts.t('pilotageTerritorial.4PointsCritiquesAmp') }}</h2>
             @if (priorites().length > 0) {
-              <table class="rapport-table">
-                <thead>
-                  <tr>
-                    <th>{{ ts.t('pilotageTerritorial.etablissement') }}</th>
-                    <th>{{ ts.t('pilotageTerritorial.localite') }}</th>
-                    <th>{{ ts.t('pilotageTerritorial.pointDAttention') }}</th>
-                    <th>{{ ts.t('pilotageTerritorial.valeur') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (p of priorites(); track p.ecole.ecoleId + p.libelle) {
+              <div class="rapport-table-wrap">
+                <table class="rapport-table">
+                  <thead>
                     <tr>
-                      <td>{{ p.ecole.nom }}</td>
-                      <td>{{ p.ecole.ville }}</td>
-                      <td>{{ p.libelle }}</td>
-                      <td>{{ p.valeur }}</td>
+                      <th>{{ ts.t('pilotageTerritorial.etablissement') }}</th>
+                      <th>{{ ts.t('pilotageTerritorial.localite') }}</th>
+                      <th>{{ ts.t('pilotageTerritorial.pointDAttention') }}</th>
+                      <th>{{ ts.t('pilotageTerritorial.valeur') }}</th>
                     </tr>
-                  }
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    @for (p of priorites(); track p.ecole.ecoleId + p.libelle) {
+                      <tr>
+                        <td>{{ p.ecole.nom }}</td>
+                        <td>{{ p.ecole.ville }}</td>
+                        <td>{{ p.libelle }}</td>
+                        <td>{{ p.valeur }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
             } @else {
               <p>{{ ts.t('pilotageTerritorial.aucunPointCritiqueDetecte2') }}</p>
             }

@@ -97,7 +97,9 @@
           </div>
 
           <div class="np-field p-16">
-            <span class="np-field__label">{{ ts.t('importEnseignants.colTelephone') }} (Contact)</span>
+            <span class="np-field__label"
+              >{{ ts.t('importEnseignants.colTelephone') }} (Contact)</span
+            >
             <input
               type="tel"
               inputmode="tel"
@@ -136,7 +138,7 @@
               }}
             </button>
             <p class="pay-security-note">
-              🔒 Redirection vers une interface de paiement sécurisée.
+              {{ ts.t('mesPaiements.noteSecuritePaiement') }}
             </p>
           </div>
         </div>
@@ -157,12 +159,15 @@
         @for (h of historique(); track h._id) {
           <div class="np-row">
             <div class="np-row__body">
-              <span class="np-row__title">{{ h.totalParent || h.montant | number: '1.0-0' }} FCFA</span>
+              <span class="np-row__title"
+                >{{ h.totalParent || h.montant | number: '1.0-0' }} FCFA</span
+              >
               <span class="np-row__subtitle">{{ h.createdAt | date: 'short' }} · {{ h.mode }}</span>
               @if (h.fraisPaiement > 0) {
                 <span class="np-row__subtitle">
                   {{ ts.t('mesPaiements.fraisScolarite') }} {{ h.montant | number: '1.0-0' }} FCFA ·
-                  {{ ts.t('mesPaiements.fraisPaiement') }} {{ h.fraisPaiement | number: '1.0-0' }} FCFA
+                  {{ ts.t('mesPaiements.fraisPaiement') }}
+                  {{ h.fraisPaiement | number: '1.0-0' }} FCFA
                 </span>
               }
               <span class="pay-ref">{{ h.transactionId }}</span>

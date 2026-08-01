@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize, forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -29,6 +29,11 @@ export const SMILEYS = [
   styleUrl: './portfolio.component.scss',
 })
 export class PortfolioComponent implements OnInit {
+  private location = inject(Location);
+
+  goBack(): void {
+    this.location.back();
+  }
   private portfolioApi = inject(PortfolioApiService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);

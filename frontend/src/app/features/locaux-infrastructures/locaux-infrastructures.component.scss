@@ -274,7 +274,6 @@
 .checkbox-field {
   align-self: end;
   display: flex !important;
-  grid-template-columns: auto minmax(0, 1fr) !important;
   gap: 0.55rem !important;
   align-items: center;
   min-height: 3.05rem;

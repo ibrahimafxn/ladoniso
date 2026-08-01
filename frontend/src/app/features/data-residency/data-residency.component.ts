@@ -1,5 +1,5 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { finalize } from 'rxjs';
 import {
   DataResidencyApiService,
@@ -22,6 +22,11 @@ import { TranslationService } from '../../core/services/translation.service';
 })
 export class DataResidencyComponent implements OnInit {
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  goBack(): void {
+    this.location.back();
+  }
   private api = inject(DataResidencyApiService);
 
   tableau = signal<TableauResidence | null>(null);

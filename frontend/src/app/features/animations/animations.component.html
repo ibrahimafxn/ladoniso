@@ -248,7 +248,13 @@
   <div class="anim-player" (click)="closePlayer()">
     <div class="anim-player-inner" (click)="$event.stopPropagation()">
       <!-- Bouton fermer -->
-      <button class="anim-player-close" (click)="closePlayer()">✕</button>
+      <button
+        class="anim-player-close"
+        (click)="closePlayer()"
+        [attr.aria-label]="ts.t('common.close')"
+      >
+        ✕
+      </button>
 
       <!-- Titre -->
       <div class="anim-player-header">
@@ -286,10 +292,22 @@
 
         <!-- Flèches -->
         @if (playerIndex() > 0) {
-          <button class="anim-arrow anim-arrow-left" (click)="prevMedia()">‹</button>
+          <button
+            class="anim-arrow anim-arrow-left"
+            (click)="prevMedia()"
+            [attr.aria-label]="ts.t('animations.mediaPrecedent')"
+          >
+            ‹
+          </button>
         }
         @if (playerIndex() < playerAnim()!.medias.length - 1) {
-          <button class="anim-arrow anim-arrow-right" (click)="nextMedia()">›</button>
+          <button
+            class="anim-arrow anim-arrow-right"
+            (click)="nextMedia()"
+            [attr.aria-label]="ts.t('animations.mediaSuivant')"
+          >
+            ›
+          </button>
         }
       </div>
 

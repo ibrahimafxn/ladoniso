@@ -1182,8 +1182,15 @@
     }
   }
 
+  .rapport-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
   .rapport-table {
     width: 100%;
+    min-width: 480px;
     border-collapse: collapse;
     font-size: 0.86rem;
 

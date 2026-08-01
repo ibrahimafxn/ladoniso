@@ -168,7 +168,14 @@
         autocomplete="off"
       />
       @if (search()) {
-        <button class="cr-search-clear" type="button" (click)="search.set('')">×</button>
+        <button
+          class="cr-search-clear"
+          type="button"
+          (click)="search.set('')"
+          [attr.aria-label]="ts.t('common.effacerRecherche')"
+        >
+          ×
+        </button>
       }
     </div>
 

@@ -290,6 +290,7 @@
                 class="gal-download-btn"
                 (click)="$event.stopPropagation(); downloadPhoto(p)"
                 title="Télécharger"
+                [attr.aria-label]="ts.t('galerie.telechargerPhoto')"
               >
                 ⬇
               </button>
@@ -565,8 +566,20 @@
 
           <!-- Boutons prev / next -->
           @if (albumDetailPhotos().length > 1) {
-            <button class="slideshow-btn slideshow-prev" (click)="prevSlide()">‹</button>
-            <button class="slideshow-btn slideshow-next" (click)="nextSlide()">›</button>
+            <button
+              class="slideshow-btn slideshow-prev"
+              (click)="prevSlide()"
+              [attr.aria-label]="ts.t('galerie.photoPrecedente')"
+            >
+              ‹
+            </button>
+            <button
+              class="slideshow-btn slideshow-next"
+              (click)="nextSlide()"
+              [attr.aria-label]="ts.t('galerie.photoSuivante')"
+            >
+              ›
+            </button>
 
             <!-- Indicateurs -->
             <div class="slideshow-dots">
@@ -808,7 +821,13 @@
 @if (partageModal()) {
   <div class="partage-backdrop" appAppendToBody (click)="closePartageModal()">
     <div class="partage-modal" (click)="$event.stopPropagation()">
-      <button class="partage-close" (click)="closePartageModal()">×</button>
+      <button
+        class="partage-close"
+        (click)="closePartageModal()"
+        [attr.aria-label]="ts.t('common.close')"
+      >
+        ×
+      </button>
       <div class="partage-icon">🔗</div>
       <h3 class="partage-title">{{ ts.t('galerie.partagerAlbumTitre') }}</h3>
       <p class="partage-album-name">📁 {{ partageAlbum() }}</p>
@@ -883,10 +902,20 @@
 
     <!-- Contrôles -->
     <div class="rewind-controls">
-      <button class="rewind-ctrl" (click)="rewindPrev()" [disabled]="rewindIndex() === 0">‹</button>
+      <button
+        class="rewind-ctrl"
+        (click)="rewindPrev()"
+        [disabled]="rewindIndex() === 0"
+        [attr.aria-label]="ts.t('galerie.photoPrecedente')"
+      >
+        ‹
+      </button>
       <button
         class="rewind-ctrl rewind-ctrl--play"
         (click)="rewindPlaying() ? stopRewind() : startRewind()"
+        [attr.aria-label]="
+          rewindPlaying() ? ts.t('galerie.pauseRewind') : ts.t('galerie.lireRewind')
+        "
       >
         {{ rewindPlaying() ? '⏸' : '▶' }}
       </button>
@@ -894,13 +923,16 @@
         class="rewind-ctrl"
         (click)="rewindNext()"
         [disabled]="rewindIndex() === rewindPhotos().length - 1"
+        [attr.aria-label]="ts.t('galerie.photoSuivante')"
       >
         ›
       </button>
     </div>
 
     <!-- Fermer -->
-    <button class="rewind-close" (click)="closeRewind()">×</button>
+    <button class="rewind-close" (click)="closeRewind()" [attr.aria-label]="ts.t('common.close')">
+      ×
+    </button>
 
     <!-- Badge Rewind -->
     <div class="rewind-badge">
@@ -913,18 +945,33 @@
 @if (lightboxPhoto()) {
   <div class="lightbox-overlay" appAppendToBody (click)="closeLightbox()">
     @if (lightboxContext().length > 1) {
-      <button class="lightbox-nav lightbox-prev" (click)="$event.stopPropagation(); prevPhoto()">
+      <button
+        class="lightbox-nav lightbox-prev"
+        (click)="$event.stopPropagation(); prevPhoto()"
+        [attr.aria-label]="ts.t('galerie.photoPrecedente')"
+      >
         ‹
       </button>
     }
     <div class="lightbox-content" (click)="$event.stopPropagation()">
-      <button class="lightbox-close" (click)="closeLightbox()">×</button>
+      <button
+        class="lightbox-close"
+        (click)="closeLightbox()"
+        [attr.aria-label]="ts.t('common.close')"
+      >
+        ×
+      </button>
       <button
         class="polaroid-fav-btn"
         data-button-action-ignore
         [class.polaroid-fav-btn--active]="isFavorite(lightboxPhoto()!._id)"
         (click)="toggleFavorite(lightboxPhoto()!._id)"
         [title]="
+          isFavorite(lightboxPhoto()!._id)
+            ? ts.t('galerie.retirerFavoris')
+            : ts.t('galerie.ajouterFavoris')
+        "
+        [attr.aria-label]="
           isFavorite(lightboxPhoto()!._id)
             ? ts.t('galerie.retirerFavoris')
             : ts.t('galerie.ajouterFavoris')
@@ -958,13 +1005,18 @@
           class="gal-download-btn gal-download-btn--inline"
           (click)="$event.stopPropagation(); downloadPhoto(lightboxPhoto()!)"
           title="Télécharger"
+          [attr.aria-label]="ts.t('galerie.telechargerPhoto')"
         >
           ⬇
         </button>
       </p>
     </div>
     @if (lightboxContext().length > 1) {
-      <button class="lightbox-nav lightbox-next" (click)="$event.stopPropagation(); nextPhoto()">
+      <button
+        class="lightbox-nav lightbox-next"
+        (click)="$event.stopPropagation(); nextPhoto()"
+        [attr.aria-label]="ts.t('galerie.photoSuivante')"
+      >
         ›
       </button>
     }

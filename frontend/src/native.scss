@@ -71,6 +71,32 @@
 }
 
 /* ─────────────────────────────────────────────
+ * Accessibilité globale
+ * ─────────────────────────────────────────────── */
+/* Anneau de focus clavier — jamais affiché au clic souris/tactile
+   (`:focus-visible` s'en charge nativement), réutilise le token déjà
+   défini pour les boutons afin de rester cohérent partout. */
+:focus-visible {
+  outline: 3px solid var(--focus-ring, var(--ios-blue));
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Respecte la préférence système de réduction des animations —
+   nécessite !important pour primer sur les transitions/animations
+   spécifiques déclarées par chaque composant (pratique standard WCAG). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─────────────────────────────────────────────
  * Page native : conteneur racine
  * ─────────────────────────────────────────────── */
 .np-page {

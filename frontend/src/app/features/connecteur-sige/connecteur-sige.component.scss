@@ -409,3 +409,11 @@
     letter-spacing: 0.04em;
   }
 }
+
+/* 3 colonnes trop serrées sur petit mobile — .totaux passe à 1 colonne
+   en dessous de 480px (aucun autre point de rupture dans ce fichier). */
+@media (max-width: 480px) {
+  .totaux {
+    grid-template-columns: 1fr;
+  }
+}

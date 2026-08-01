@@ -1,5 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import {
@@ -29,6 +29,11 @@ import { TranslationService } from '../../core/services/translation.service';
 })
 export class EwsComponent implements OnInit {
   readonly ts = inject(TranslationService);
+  private location = inject(Location);
+
+  goBack(): void {
+    this.location.back();
+  }
   private api = inject(EwsApiService);
 
   anneeScol = signal(currentSchoolYear());

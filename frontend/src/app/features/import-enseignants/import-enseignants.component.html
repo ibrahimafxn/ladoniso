@@ -216,26 +216,28 @@
               📋 {{ ts.t('importEnseignants.copierListe') }}
             </button>
           </div>
-          <table class="table-acces">
-            <thead>
-              <tr>
-                <th>{{ ts.t('importEnseignants.colEnseignant') }}</th>
-                <th>{{ ts.t('importEnseignants.colEmail') }}</th>
-                <th>{{ ts.t('importEnseignants.colMotDePasse') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (l of comptesCrees(); track l.email) {
+          <div class="table-wrap">
+            <table class="table-acces">
+              <thead>
                 <tr>
-                  <td>{{ l.prenom }} {{ l.nom }}</td>
-                  <td>{{ l.email }}</td>
-                  <td>
-                    <code>{{ l.motDePasse }}</code>
-                  </td>
+                  <th>{{ ts.t('importEnseignants.colEnseignant') }}</th>
+                  <th>{{ ts.t('importEnseignants.colEmail') }}</th>
+                  <th>{{ ts.t('importEnseignants.colMotDePasse') }}</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (l of comptesCrees(); track l.email) {
+                  <tr>
+                    <td>{{ l.prenom }} {{ l.nom }}</td>
+                    <td>{{ l.email }}</td>
+                    <td>
+                      <code>{{ l.motDePasse }}</code>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
           <p class="avertissement">⚠️ {{ ts.t('importEnseignants.avertissement') }}</p>
         </div>
 

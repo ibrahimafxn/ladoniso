@@ -672,7 +672,13 @@
   @if (lbEnfant && getAcquisFor(lbEnfant._id).length > 0) {
     <div class="p-lightbox" (click)="radarLightboxId.set(null)">
       <div class="p-lightbox-card" (click)="$event.stopPropagation()">
-        <button class="p-lightbox-close" (click)="radarLightboxId.set(null)">✕</button>
+        <button
+          class="p-lightbox-close"
+          (click)="radarLightboxId.set(null)"
+          [attr.aria-label]="ts.t('common.close')"
+        >
+          ✕
+        </button>
         <div class="p-lightbox-title">
           🕸️ {{ ts.t('parentDashboard.competences') }} — {{ lbEnfant.prenom }}
         </div>

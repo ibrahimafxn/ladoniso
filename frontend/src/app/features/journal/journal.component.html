@@ -89,11 +89,30 @@
       <!-- Pagination -->
       @if (pages() > 1) {
         <div class="pagination">
-          <button [disabled]="page() === 1" (click)="goPage(page() - 1)">←</button>
+          <button
+            [disabled]="page() === 1"
+            (click)="goPage(page() - 1)"
+            [attr.aria-label]="ts.t('common.pagePrecedente')"
+          >
+            ←
+          </button>
           @for (p of pageRange(); track p) {
-            <button [class.active]="p === page()" (click)="goPage(p)">{{ p }}</button>
+            <button
+              [class.active]="p === page()"
+              (click)="goPage(p)"
+              [attr.aria-current]="p === page() ? 'page' : null"
+              [attr.aria-label]="'Page ' + p"
+            >
+              {{ p }}
+            </button>
           }
-          <button [disabled]="page() === pages()" (click)="goPage(page() + 1)">→</button>
+          <button
+            [disabled]="page() === pages()"
+            (click)="goPage(page() + 1)"
+            [attr.aria-label]="ts.t('common.pageSuivante')"
+          >
+            →
+          </button>
         </div>
       }
     }

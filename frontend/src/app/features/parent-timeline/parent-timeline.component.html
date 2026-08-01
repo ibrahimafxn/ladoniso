@@ -268,7 +268,13 @@
 <!-- ══ LIGHTBOX ═══════════════════════════════════════════════════════════════ -->
 @if (lightboxUrl()) {
   <div class="j-lightbox" (click)="lightboxUrl.set(null)">
-    <button class="j-lightbox-close" (click)="lightboxUrl.set(null)">✕</button>
+    <button
+      class="j-lightbox-close"
+      (click)="lightboxUrl.set(null)"
+      [attr.aria-label]="ts.t('common.close')"
+    >
+      ✕
+    </button>
     <img
       [src]="lightboxUrl()!"
       class="j-lightbox-img"

@@ -185,7 +185,9 @@
 
   &:focus {
     border-color: var(--op-teal);
-    box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.16), var(--op-shadow);
+    box-shadow:
+      0 0 0 4px rgba(234, 88, 12, 0.16),
+      var(--op-shadow);
   }
   &::placeholder {
     color: var(--op-slate-400);
@@ -490,5 +492,14 @@
   &--absent {
     background: color-mix(in srgb, var(--op-nonmange) 14%, white);
     color: var(--op-nonmange);
+  }
+}
+
+/* 4 colonnes trop serrées sur petit mobile (iPhone SE et similaires) —
+   .cr-stats et .cr-actions passent à 2 colonnes en dessous de 480px. */
+@media (max-width: 480px) {
+  .cr-stats,
+  .cr-actions {
+    grid-template-columns: repeat(2, 1fr);
   }
 }

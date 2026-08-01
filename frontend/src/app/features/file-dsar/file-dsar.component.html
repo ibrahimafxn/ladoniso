@@ -1,4 +1,14 @@
 <div class="page file-dsar">
+  <header class="np-appbar no-print">
+    <div class="np-appbar__row">
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
+      <h1 class="np-appbar__title">{{ ts.t('fileDsar.titre') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
   <header class="hero premium-page-header" data-page-icon="🗂️">
     <span class="eyebrow">{{ ts.t('fileDsar.eyebrow') }}</span>
     <h1>{{ ts.t('fileDsar.titre') }}</h1>
