@@ -195,7 +195,7 @@ export class MesPaiementsComponent implements OnInit {
       .pipe(finalize(() => this.initLoading.set(false)))
       .subscribe({
         next: (res) => {
-          // Redirection vers le fournisseur (Paystack ou CinetPay)
+          // Redirection vers le fournisseur (Paystack, CinetPay ou PayDunya)
           window.location.assign(res.paymentUrl);
         },
         error: (err) => {

@@ -20,6 +20,12 @@ export interface PaystackCredentials {
   publicKey: string | null;
 }
 
+export interface PaydunyaCredentials {
+  masterKey: string;
+  privateKey: string;
+  token: string;
+}
+
 export interface PaiementMobileCredentials {
   provider: PaiementMobileProvider;
   mode: 'sandbox' | 'production';
@@ -27,6 +33,7 @@ export interface PaiementMobileCredentials {
   tauxCommission: number;
   cinetpay?: CinetpayCredentials;
   paystack?: PaystackCredentials;
+  paydunya?: PaydunyaCredentials;
 }
 
 export interface PaiementMobileSettingsView {
@@ -37,9 +44,11 @@ export interface PaiementMobileSettingsView {
   cinetpaySiteId: string | null;
   cinetpayApiKeyApercu: string | null;
   paystackSecretKeyApercu: string | null;
+  paydunyaMasterKeyApercu: string | null;
   fraisSupportesParParents: boolean;
   tauxCommissionCinetpay: number;
   tauxCommissionPaystack: number;
+  tauxCommissionPaydunya: number;
 }
 
 /** Nombre de caractères visibles à la fin de l'aperçu — seulement si la clé
@@ -55,6 +64,7 @@ type SettingsDoc = Pick<
   | 'fraisSupportesParParents'
   | 'tauxCommissionCinetpay'
   | 'tauxCommissionPaystack'
+  | 'tauxCommissionPaydunya'
   | 'cinetpayApiKeyChiffre'
   | 'cinetpaySiteIdChiffre'
   | 'cinetpaySecretKeyChiffre'
@@ -62,6 +72,10 @@ type SettingsDoc = Pick<
   | 'paystackSecretKeyChiffre'
   | 'paystackPublicKeyChiffre'
   | 'paystackSecretKeyApercu'
+  | 'paydunyaMasterKeyChiffre'
+  | 'paydunyaPrivateKeyChiffre'
+  | 'paydunyaTokenChiffre'
+  | 'paydunyaMasterKeyApercu'
 > | null;
 
 @Injectable()
@@ -109,6 +123,20 @@ export class PaiementMobileSettingsService {
             "Impossible d'activer Paystack sans renseigner la Secret Key.",
           );
         }
+      } else if (provider === 'paydunya') {
+        const auraUneMasterKey =
+          dto.paydunyaMasterKey !== undefined ||
+          !!existing?.paydunyaMasterKeyChiffre;
+        const auraUnePrivateKey =
+          dto.paydunyaPrivateKey !== undefined ||
+          !!existing?.paydunyaPrivateKeyChiffre;
+        const auraUnToken =
+          dto.paydunyaToken !== undefined || !!existing?.paydunyaTokenChiffre;
+        if (!auraUneMasterKey || !auraUnePrivateKey || !auraUnToken) {
+          throw new BadRequestException(
+            "Impossible d'activer PayDunya sans renseigner la Master Key, la Private Key et le Token.",
+          );
+        }
       }
     }
 
@@ -124,6 +152,9 @@ export class PaiementMobileSettingsService {
     }
     if (dto.tauxCommissionPaystack !== undefined) {
       $set['tauxCommissionPaystack'] = dto.tauxCommissionPaystack;
+    }
+    if (dto.tauxCommissionPaydunya !== undefined) {
+      $set['tauxCommissionPaydunya'] = dto.tauxCommissionPaydunya;
     }
 
     // CinetPay
@@ -153,6 +184,24 @@ export class PaiementMobileSettingsService {
       $set['paystackPublicKeyChiffre'] = this.crypto.encrypt(
         dto.paystackPublicKey,
       );
+    }
+
+    // PayDunya
+    if (dto.paydunyaMasterKey !== undefined) {
+      $set['paydunyaMasterKeyChiffre'] = this.crypto.encrypt(
+        dto.paydunyaMasterKey,
+      );
+      $set['paydunyaMasterKeyApercu'] = this.masquerApiKey(
+        dto.paydunyaMasterKey,
+      );
+    }
+    if (dto.paydunyaPrivateKey !== undefined) {
+      $set['paydunyaPrivateKeyChiffre'] = this.crypto.encrypt(
+        dto.paydunyaPrivateKey,
+      );
+    }
+    if (dto.paydunyaToken !== undefined) {
+      $set['paydunyaTokenChiffre'] = this.crypto.encrypt(dto.paydunyaToken);
     }
 
     const updated = await this.model
@@ -210,7 +259,7 @@ export class PaiementMobileSettingsService {
           secretKey: this.crypto.decryptIfPresent(doc.cinetpaySecretKeyChiffre),
         },
       };
-    } else {
+    } else if (provider === 'paystack') {
       if (!doc.paystackSecretKeyChiffre) return null;
       return {
         provider: 'paystack',
@@ -220,6 +269,26 @@ export class PaiementMobileSettingsService {
         paystack: {
           secretKey: this.crypto.decryptIfPresent(doc.paystackSecretKeyChiffre)!,
           publicKey: this.crypto.decryptIfPresent(doc.paystackPublicKeyChiffre),
+        },
+      };
+    } else {
+      if (
+        !doc.paydunyaMasterKeyChiffre ||
+        !doc.paydunyaPrivateKeyChiffre ||
+        !doc.paydunyaTokenChiffre
+      )
+        return null;
+      return {
+        provider: 'paydunya',
+        mode: doc.mode,
+        fraisSupportesParParents: doc.fraisSupportesParParents ?? true,
+        tauxCommission: doc.tauxCommissionPaydunya ?? 2,
+        paydunya: {
+          masterKey: this.crypto.decryptIfPresent(doc.paydunyaMasterKeyChiffre)!,
+          privateKey: this.crypto.decryptIfPresent(
+            doc.paydunyaPrivateKeyChiffre,
+          )!,
+          token: this.crypto.decryptIfPresent(doc.paydunyaTokenChiffre)!,
         },
       };
     }
@@ -235,16 +304,24 @@ export class PaiementMobileSettingsService {
         cinetpaySiteId: null,
         cinetpayApiKeyApercu: null,
         paystackSecretKeyApercu: null,
+        paydunyaMasterKeyApercu: null,
         fraisSupportesParParents: true,
         tauxCommissionCinetpay: 2.5,
         tauxCommissionPaystack: 1.5,
+        tauxCommissionPaydunya: 2,
       };
     }
     const provider = doc.provider ?? 'cinetpay';
     const configure =
       provider === 'cinetpay'
         ? !!(doc.cinetpayApiKeyChiffre && doc.cinetpaySiteIdChiffre)
-        : !!doc.paystackSecretKeyChiffre;
+        : provider === 'paystack'
+          ? !!doc.paystackSecretKeyChiffre
+          : !!(
+              doc.paydunyaMasterKeyChiffre &&
+              doc.paydunyaPrivateKeyChiffre &&
+              doc.paydunyaTokenChiffre
+            );
 
     return {
       actif: doc.actif,
@@ -254,9 +331,11 @@ export class PaiementMobileSettingsService {
       cinetpaySiteId: this.crypto.decryptIfPresent(doc.cinetpaySiteIdChiffre),
       cinetpayApiKeyApercu: doc.cinetpayApiKeyApercu,
       paystackSecretKeyApercu: doc.paystackSecretKeyApercu,
+      paydunyaMasterKeyApercu: doc.paydunyaMasterKeyApercu,
       fraisSupportesParParents: doc.fraisSupportesParParents ?? true,
       tauxCommissionCinetpay: doc.tauxCommissionCinetpay ?? 2.5,
       tauxCommissionPaystack: doc.tauxCommissionPaystack ?? 1.5,
+      tauxCommissionPaydunya: doc.tauxCommissionPaydunya ?? 2,
     };
   }
 

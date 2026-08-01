@@ -34,11 +34,17 @@ export class Paiement {
   @Prop({ required: true })
   saisiPar: string; // userId
 
-  @Prop({ required: true, unique: true })
-  numeroRecu: string; // ECO-2026-00001
+  @Prop({ required: true })
+  numeroRecu: string; // REC-2026-00001
 
   date: Date;
 }
 
 export const PaiementSchema = SchemaFactory.createForClass(Paiement);
 PaiementSchema.index({ ecoleId: 1, date: -1 });
+// Unicité par école, pas globale : le compteur qui génère numeroRecu est
+// scopé par ecoleId (multi-tenant), donc deux écoles émettent chacune un
+// "REC-2026-00001" indépendant. Un index unique global sur numeroRecu seul
+// faisait échouer le paiement de la 2e école à recevoir son 1er reçu de
+// l'année (voir migration migrate-numerorecu-index.ts).
+PaiementSchema.index({ ecoleId: 1, numeroRecu: 1 }, { unique: true });

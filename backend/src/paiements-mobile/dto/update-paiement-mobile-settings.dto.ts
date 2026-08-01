@@ -19,8 +19,8 @@ export class UpdatePaiementMobileSettingsDto {
   mode?: 'sandbox' | 'production';
 
   @IsOptional()
-  @IsEnum(['cinetpay', 'paystack'])
-  provider?: 'cinetpay' | 'paystack';
+  @IsEnum(['cinetpay', 'paystack', 'paydunya'])
+  provider?: 'cinetpay' | 'paystack' | 'paydunya';
 
   @IsOptional()
   @IsBoolean()
@@ -37,6 +37,12 @@ export class UpdatePaiementMobileSettingsDto {
   @Min(0)
   @Max(99)
   tauxCommissionPaystack?: number;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(99)
+  tauxCommissionPaydunya?: number;
 
   /** CinetPay — Fournis uniquement pour changer la valeur — omis pour la conserver telle quelle. */
   @IsOptional()
@@ -64,4 +70,20 @@ export class UpdatePaiementMobileSettingsDto {
   @IsString()
   @Length(4, 200)
   paystackPublicKey?: string;
+
+  /** PayDunya — Fournis uniquement pour changer la valeur. */
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paydunyaMasterKey?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paydunyaPrivateKey?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(4, 200)
+  paydunyaToken?: string;
 }

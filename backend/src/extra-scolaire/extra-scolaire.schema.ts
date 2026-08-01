@@ -112,7 +112,7 @@ export class InscriptionActiviteExtraScolaire {
   @Prop({ type: Types.ObjectId, required: true, index: true })
   activiteId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, required: true, index: true })
+  @Prop({ type: Types.ObjectId, required: true, index: true, ref: 'Eleve' })
   eleveId: Types.ObjectId;
 
   @Prop({

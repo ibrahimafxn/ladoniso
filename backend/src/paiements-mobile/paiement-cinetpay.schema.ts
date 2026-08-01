@@ -10,7 +10,7 @@ export type StatutCinetpay =
   | 'cancelled'
   | 'expired';
 
-export type PaiementMobileProvider = 'cinetpay' | 'paystack';
+export type PaiementMobileProvider = 'cinetpay' | 'paystack' | 'paydunya';
 
 /**
  * Trace l'état d'une transaction Mobile Money initiée via CinetPay ou Paystack.
@@ -60,7 +60,11 @@ export class PaiementCinetpay {
   @Prop({ type: String, default: null })
   providerCheckoutUrl: string | null;
 
-  @Prop({ type: String, default: 'cinetpay', enum: ['cinetpay', 'paystack'] })
+  @Prop({
+    type: String,
+    default: 'cinetpay',
+    enum: ['cinetpay', 'paystack', 'paydunya'],
+  })
   provider: PaiementMobileProvider;
 
   @Prop({

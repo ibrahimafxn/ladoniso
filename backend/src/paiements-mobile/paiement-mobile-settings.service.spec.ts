@@ -44,11 +44,16 @@ describe('PaiementMobileSettingsService', () => {
     expect(settings).toEqual({
       actif: false,
       mode: 'sandbox',
+      provider: 'cinetpay',
       configure: false,
       cinetpaySiteId: null,
       cinetpayApiKeyApercu: null,
+      paystackSecretKeyApercu: null,
+      paydunyaMasterKeyApercu: null,
       fraisSupportesParParents: true,
       tauxCommissionCinetpay: 2.5,
+      tauxCommissionPaystack: 1.5,
+      tauxCommissionPaydunya: 2,
     });
   });
 
@@ -184,12 +189,15 @@ describe('PaiementMobileSettingsService', () => {
       new Types.ObjectId().toString(),
     );
     expect(credentials).toEqual({
-      apiKey: 'ma-cle',
-      siteId: 'site-123',
-      secretKey: 'secret-xyz',
+      provider: 'cinetpay',
       mode: 'production',
       fraisSupportesParParents: true,
-      tauxCommissionCinetpay: 2.5,
+      tauxCommission: 2.5,
+      cinetpay: {
+        apiKey: 'ma-cle',
+        siteId: 'site-123',
+        secretKey: 'secret-xyz',
+      },
     });
   });
 
@@ -207,12 +215,15 @@ describe('PaiementMobileSettingsService', () => {
         new Types.ObjectId().toString(),
       );
       expect(credentials).toEqual({
-        apiKey: 'ma-cle',
-        siteId: 'site-123',
-        secretKey: null,
+        provider: 'cinetpay',
         mode: 'production',
         fraisSupportesParParents: true,
-        tauxCommissionCinetpay: 2.5,
+        tauxCommission: 2.5,
+        cinetpay: {
+          apiKey: 'ma-cle',
+          siteId: 'site-123',
+          secretKey: null,
+        },
       });
     });
 

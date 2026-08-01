@@ -394,6 +394,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'parent/extra-scolaire',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT'] },
+        loadComponent: () =>
+          import('./features/parent-extra-scolaire/parent-extra-scolaire.component').then(
+            (m) => m.ParentExtraScolaireComponent,
+          ),
+      },
+      {
         path: 'parent/carnet',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['PARENT'] },

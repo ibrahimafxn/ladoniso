@@ -44,7 +44,7 @@
             <select [ngModel]="fEleveId()" (ngModelChange)="fEleveId.set($event)">
               <option value="">{{ ts.t('frais.choisirEleve') }}</option>
               @for (e of eleves(); track e._id) {
-                <option [value]="e._id">{{ e.prenom }} {{ e.nom }}</option>
+                <option [value]="e._id">{{ eleveLabel(e) }}</option>
               }
             </select>
           </div>

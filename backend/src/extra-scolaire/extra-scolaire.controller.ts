@@ -51,6 +51,18 @@ export class ExtraScolaireController {
     });
   }
 
+  @Get('parent/activites')
+  @Roles(Role.PARENT)
+  findParentActivites(
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.extraScolaireService.findParentActivites(
+      ecoleId,
+      req.user.userId,
+    );
+  }
+
   @Get('activites/:id')
   findActiviteById(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
     return this.extraScolaireService.findActiviteById(id, ecoleId);

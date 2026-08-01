@@ -58,6 +58,12 @@ export interface ExtraScolaireDashboard {
   tauxRemplissage: number;
 }
 
+export interface ParentActiviteExtraScolaire {
+  inscription: InscriptionActiviteExtraScolaire;
+  activite: ActiviteExtraScolaire;
+  eleve: Pick<Eleve, '_id' | 'prenom' | 'nom'>;
+}
+
 export interface CreateActivitePayload {
   nom: string;
   categorie: CategorieActiviteExtraScolaire;
@@ -79,6 +85,10 @@ export class ExtraScolaireApiService {
 
   dashboard() {
     return this.http.get<ExtraScolaireDashboard>(`${this.base}/dashboard`);
+  }
+
+  getParentActivites() {
+    return this.http.get<ParentActiviteExtraScolaire[]>(`${this.base}/parent/activites`);
   }
 
   getActivites(

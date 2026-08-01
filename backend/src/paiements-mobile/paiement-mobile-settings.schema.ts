@@ -4,7 +4,7 @@ import { HydratedDocument, Types } from 'mongoose';
 export type PaiementMobileSettingsDocument =
   HydratedDocument<PaiementMobileSettings>;
 
-export type PaiementMobileProvider = 'cinetpay' | 'paystack';
+export type PaiementMobileProvider = 'cinetpay' | 'paystack' | 'paydunya';
 
 /**
  * Identifiants CinetPay ou Paystack propres à chaque établissement — permet à chaque
@@ -24,7 +24,11 @@ export class PaiementMobileSettings {
   @Prop({ required: true, enum: ['sandbox', 'production'], default: 'sandbox' })
   mode: 'sandbox' | 'production';
 
-  @Prop({ required: true, enum: ['cinetpay', 'paystack'], default: 'paystack' })
+  @Prop({
+    required: true,
+    enum: ['cinetpay', 'paystack', 'paydunya'],
+    default: 'paystack',
+  })
   provider: PaiementMobileProvider;
 
   @Prop({ default: true })
@@ -35,6 +39,9 @@ export class PaiementMobileSettings {
 
   @Prop({ default: 1.5, min: 0, max: 99 })
   tauxCommissionPaystack: number;
+
+  @Prop({ default: 2, min: 0, max: 99 })
+  tauxCommissionPaydunya: number;
 
   /** CinetPay — Chiffrés (format `<iv>:<tag>:<ciphertext>` produit par CryptoService). */
   @Prop({ type: String, default: null })
@@ -60,6 +67,20 @@ export class PaiementMobileSettings {
   /** 4 derniers caractères de la Secret Key Paystack. */
   @Prop({ type: String, default: null })
   paystackSecretKeyApercu: string | null;
+
+  /** PayDunya — Chiffrés. */
+  @Prop({ type: String, default: null })
+  paydunyaMasterKeyChiffre: string | null;
+
+  @Prop({ type: String, default: null })
+  paydunyaPrivateKeyChiffre: string | null;
+
+  @Prop({ type: String, default: null })
+  paydunyaTokenChiffre: string | null;
+
+  /** 4 derniers caractères de la Master Key PayDunya. */
+  @Prop({ type: String, default: null })
+  paydunyaMasterKeyApercu: string | null;
 }
 
 export const PaiementMobileSettingsSchema = SchemaFactory.createForClass(

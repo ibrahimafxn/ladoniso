@@ -12,6 +12,7 @@ import {
   ModePaiement,
 } from '../../core/services/frais-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
+import { Section, SectionsApiService } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -19,6 +20,7 @@ import {
   schoolYearOptionsForContext,
   currentSchoolYearForContext,
 } from '../../shared/utils/school-year';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
@@ -34,9 +36,11 @@ type Tab = 'dashboard' | 'frais' | 'impayes';
 export class FraisComponent implements OnInit {
   private fraisApi = inject(FraisApiService);
   private elevesApi = inject(ElevesApiService);
+  private sectionsApi = inject(SectionsApiService);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
   private confirm = inject(ConfirmService);
+  private anneeActive = inject(AnneeScolaireActiveService);
   readonly ts = inject(TranslationService);
   private location = inject(Location);
 
@@ -59,8 +63,9 @@ export class FraisComponent implements OnInit {
   readonly STATUT_FILTERS: ('' | StatutFrais)[] = ['', 'IMPAYE', 'PARTIEL', 'SOLDE'];
 
   activeTab = signal<Tab>('dashboard');
-  /* Année par défaut : l'année scolaire COURANTE, pas la précédente.
-     `schoolYearOptions()` retourne [prev, current, next] dans cet ordre. */
+  /* Valeur initiale = repli contexte, corrigée dans ngOnInit() par
+     AnneeScolaireActiveService.resolve() vers l'année réellement active
+     en base (School.anneeScolaireActive) avant le premier chargement. */
   anneeScol = signal(currentSchoolYearForContext(this.auth.currentUser()));
   filterStatut = signal('');
 
@@ -68,6 +73,7 @@ export class FraisComponent implements OnInit {
   impayes = signal<ImpayeFamille[]>([]);
   fraisList = signal<Frais[]>([]);
   eleves = signal<Eleve[]>([]);
+  sections = signal<Section[]>([]);
 
   loading = signal(false);
   errorMsg = signal<string | null>(null);
@@ -106,7 +112,10 @@ export class FraisComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.loadAll();
+    this.anneeActive.resolve().subscribe((code) => {
+      this.anneeScol.set(code);
+      this.loadAll();
+    });
   }
 
   setTab(t: Tab) {
@@ -119,6 +128,11 @@ export class FraisComponent implements OnInit {
     this.loadFrais();
     this.loadImpayes();
     if (!this.eleves().length) this.loadEleves();
+    if (!this.sections().length) {
+      this.sectionsApi
+        .getByEcole(this.ecoleId)
+        .subscribe({ next: (sections) => this.sections.set(sections) });
+    }
   }
 
   loadDashboard() {
@@ -278,6 +292,15 @@ export class FraisComponent implements OnInit {
 
   statutLabel(s: StatutFrais): string {
     return this.tOr(`frais.statuts.${s}`, s);
+  }
+
+  /** "Prénom Nom · Classe (Niveau)" — classe omise si l'élève n'en a pas. */
+  eleveLabel(eleve: Pick<Eleve, 'prenom' | 'nom' | 'sectionId'>): string {
+    const section = eleve.sectionId
+      ? this.sections().find((s) => s._id === eleve.sectionId)
+      : undefined;
+    const nom = `${eleve.prenom} ${eleve.nom}`;
+    return section ? `${nom} · ${section.nom} (${section.niveau})` : nom;
   }
 
   typeLabel(t: TypeFrais): string {

@@ -86,6 +86,7 @@ describe('app routes access rules', () => {
       'parent/dashboard',
       'parent-dashboard',
       'parent/cantine',
+      'parent/extra-scolaire',
       'mes-paiements',
       'bulletins',
       'journal-de-vie',
@@ -113,7 +114,6 @@ describe('app routes access rules', () => {
       'parametres-ecole',
       'sms-settings',
       'paiement-mobile-settings',
-      'cantine',
       'frais',
       'journal',
       'abonnement',
@@ -124,6 +124,9 @@ describe('app routes access rules', () => {
       expectGuards(path, [authGuard, schoolOnlyGuard, rolesGuard]);
       expect(roles(path)).toEqual(['DIRECTEUR', 'ADMIN']);
     }
+
+    expectGuards('cantine', [authGuard, schoolOnlyGuard, rolesGuard]);
+    expect(roles('cantine')).toEqual(['DIRECTEUR', 'ADMIN', 'GESTIONNAIRE_CANTINE']);
   });
 
   it('autorise Résidence des données depuis le menu école et les profils conformité', () => {

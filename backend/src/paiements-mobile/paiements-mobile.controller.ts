@@ -103,6 +103,17 @@ export class PaiementsMobileController {
   }
 
   /**
+   * Webhook PayDunya (`actions.callback_url`, public). Le corps n'est
+   * jamais fait confiance directement : le service revérifie toujours
+   * auprès de PayDunya avant d'accepter la transaction.
+   */
+  @Post('paydunya-webhook')
+  @HttpCode(HttpStatus.OK)
+  paydunyaWebhook(@Body() payload: Record<string, unknown>) {
+    return this.service.handlePaydunyaWebhook(payload);
+  }
+
+  /**
    * Callback navigateur après redirection CinetPay (return_url). Le front
    * appelle ce endpoint pour rafraîchir le statut sans attendre l'IPN.
    */

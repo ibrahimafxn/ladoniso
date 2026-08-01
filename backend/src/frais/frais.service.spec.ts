@@ -13,6 +13,7 @@ import { Counter } from './counter.schema';
 import { FraisIntegriteCache } from './frais-integrite-cache.schema';
 import { Eleve } from '../eleves/eleve.schema';
 import { School } from '../schools/school.schema';
+import { Section } from '../sections/section.schema';
 
 const ECOLE_ID = new Types.ObjectId().toHexString();
 const ELEVE_ID = new Types.ObjectId().toHexString();
@@ -99,6 +100,7 @@ describe('FraisService', () => {
   let integriteCacheModel: ReturnType<typeof makeModel>;
   let eleveModel: ReturnType<typeof makeModel>;
   let schoolModel: ReturnType<typeof makeModel>;
+  let sectionModel: ReturnType<typeof makeModel>;
   let session: ReturnType<typeof makeSession>;
   let connection: { startSession: jest.Mock };
 
@@ -109,6 +111,7 @@ describe('FraisService', () => {
     integriteCacheModel = makeModel();
     eleveModel = makeModel();
     schoolModel = makeModel();
+    sectionModel = makeModel();
     session = makeSession();
     connection = { startSession: jest.fn().mockResolvedValue(session) };
 
@@ -124,6 +127,7 @@ describe('FraisService', () => {
         },
         { provide: getModelToken(Eleve.name), useValue: eleveModel },
         { provide: getModelToken(School.name), useValue: schoolModel },
+        { provide: getModelToken(Section.name), useValue: sectionModel },
         { provide: getConnectionToken(), useValue: connection },
       ],
     }).compile();

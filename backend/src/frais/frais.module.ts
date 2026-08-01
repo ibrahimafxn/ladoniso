@@ -9,6 +9,7 @@ import {
 } from './frais-integrite-cache.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { School, SchoolSchema } from '../schools/school.schema';
+import { Section, SectionSchema } from '../sections/section.schema';
 import { FraisService } from './frais.service';
 import { FraisController } from './frais.controller';
 import { RappelsService } from './rappels.service';
@@ -23,6 +24,7 @@ import { SmsModule } from '../sms/sms.module';
       { name: FraisIntegriteCache.name, schema: FraisIntegriteCacheSchema },
       { name: Eleve.name, schema: EleveSchema },
       { name: School.name, schema: SchoolSchema },
+      { name: Section.name, schema: SectionSchema },
     ]),
     SmsModule,
   ],

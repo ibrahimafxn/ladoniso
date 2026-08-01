@@ -392,7 +392,7 @@
 
 .p-parent-feed {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.65rem;
 }
 
@@ -435,6 +435,16 @@
 
     .p-feed-card__head strong {
       color: var(--p-amber);
+    }
+  }
+
+  &--extra {
+    border-left-color: #1d4ed8;
+    background: linear-gradient(135deg, #eff6ff, #f0fdfa);
+
+    .p-feed-card__head strong {
+      color: #1d4ed8;
+      font-size: 1.35rem;
     }
   }
 

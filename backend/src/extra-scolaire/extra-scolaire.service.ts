@@ -29,6 +29,16 @@ interface ActiviteFilter {
   recherche?: string;
 }
 
+export interface ParentActiviteExtraScolaire {
+  inscription: InscriptionActiviteExtraScolaire & {
+    _id: Types.ObjectId;
+    activiteId: Types.ObjectId;
+    eleveId: Types.ObjectId;
+  };
+  activite: ActiviteExtraScolaire & { _id: Types.ObjectId };
+  eleve: Pick<Eleve, 'prenom' | 'nom'> & { _id: Types.ObjectId };
+}
+
 @Injectable()
 export class ExtraScolaireService {
   constructor(
@@ -236,6 +246,74 @@ export class ExtraScolaireService {
       .sort({ statut: 1, createdAt: -1 })
       .lean()
       .exec();
+  }
+
+  async findParentActivites(
+    ecoleId: string,
+    parentId: string,
+  ): Promise<ParentActiviteExtraScolaire[]> {
+    this.assertEcole(ecoleId);
+    this.assertObjectId(parentId, 'Parent introuvable');
+
+    const ecoleObjectId = new Types.ObjectId(ecoleId);
+    const parentObjectId = new Types.ObjectId(parentId);
+    const enfants = await this.eleveModel
+      .find({
+        ecoleId: ecoleObjectId,
+        parentIds: parentObjectId,
+        actif: true,
+      })
+      .select('_id prenom nom')
+      .lean()
+      .exec();
+
+    if (enfants.length === 0) return [];
+
+    const enfantIds = enfants.map((enfant) => enfant._id);
+    const inscriptions = await this.inscriptionModel
+      .find({
+        ecoleId: ecoleObjectId,
+        eleveId: { $in: enfantIds },
+        statut: {
+          $in: [
+            StatutInscriptionActivite.INSCRIT,
+            StatutInscriptionActivite.LISTE_ATTENTE,
+          ],
+        },
+      })
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+
+    if (inscriptions.length === 0) return [];
+
+    const activiteIds = inscriptions.map((inscription) => inscription.activiteId);
+    const activites = await this.activiteModel
+      .find({
+        _id: { $in: activiteIds },
+        ecoleId: ecoleObjectId,
+        statut: { $ne: StatutActiviteExtraScolaire.ARCHIVEE },
+      })
+      .lean()
+      .exec();
+
+    const activiteById = new Map(
+      activites.map((activite) => [activite._id.toString(), activite]),
+    );
+    const enfantById = new Map(enfants.map((enfant) => [enfant._id.toString(), enfant]));
+
+    const result: ParentActiviteExtraScolaire[] = [];
+    for (const inscription of inscriptions) {
+      const activite = activiteById.get(inscription.activiteId.toString());
+      const eleve = enfantById.get(inscription.eleveId.toString());
+      if (!activite || !eleve) continue;
+      result.push({
+        inscription: inscription as ParentActiviteExtraScolaire['inscription'],
+        activite: activite as ParentActiviteExtraScolaire['activite'],
+        eleve: eleve as ParentActiviteExtraScolaire['eleve'],
+      });
+    }
+    return result;
   }
 
   async inscrireEleve(

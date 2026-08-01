@@ -15,6 +15,7 @@ import {
 } from './frais-integrite-cache.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
+import { Section, SectionDocument } from '../sections/section.schema';
 import { CreateFraisDto } from './dto/create-frais.dto';
 import { CreatePaiementDto } from './dto/create-paiement.dto';
 import PDFDocument from 'pdfkit';
@@ -51,6 +52,7 @@ export class FraisService {
     private integriteCacheModel: Model<FraisIntegriteCacheDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
+    @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectConnection() private connection: Connection,
   ) {}
 
@@ -119,24 +121,62 @@ export class FraisService {
       .lean();
 
     const eleveIds = [...new Set(fraisList.map((f) => f.eleveId.toString()))];
-    // Défense en profondeur : filtrer aussi par `ecoleId` ici, pour qu'un
-    // frais mal rattaché (bug, migration, ancienne donnée) ne révèle jamais
-    // le nom d'un élève d'un autre établissement.
-    const eleves = await this.eleveModel
-      .find({
-        _id: { $in: eleveIds.map((id) => new Types.ObjectId(id)) },
-        ecoleId: new Types.ObjectId(ecoleId),
-      })
-      .select('prenom nom')
-      .lean();
-    const eleveMap = new Map(
-      eleves.map((e) => [e._id.toString(), `${e.prenom} ${e.nom}`]),
-    );
+    const eleveMap = await this.buildEleveNomMap(ecoleId, eleveIds);
 
     return fraisList.map((f) => ({
       ...f,
       eleveNom: eleveMap.get(f.eleveId.toString()) ?? '—',
     }));
+  }
+
+  /**
+   * "Prénom Nom · Classe (Niveau)" par élève — classe omise si l'élève n'en
+   * a pas. Défense en profondeur : élèves ET sections filtrés par `ecoleId`,
+   * pour qu'un `eleveId`/`sectionId` mal rattaché (bug, migration, donnée
+   * d'un autre établissement) ne révèle jamais d'info hors tenant.
+   */
+  private async buildEleveNomMap(
+    ecoleId: string,
+    eleveIds: string[],
+  ): Promise<Map<string, string>> {
+    const ecoleObjectId = new Types.ObjectId(ecoleId);
+    const eleves = await this.eleveModel
+      .find({
+        _id: { $in: eleveIds.map((id) => new Types.ObjectId(id)) },
+        ecoleId: ecoleObjectId,
+      })
+      .select('prenom nom sectionId')
+      .lean();
+
+    const sectionIds = [
+      ...new Set(
+        eleves
+          .map((e) => e.sectionId?.toString())
+          .filter((id): id is string => !!id),
+      ),
+    ];
+    const sections = sectionIds.length
+      ? await this.sectionModel
+          .find({
+            _id: { $in: sectionIds.map((id) => new Types.ObjectId(id)) },
+            ecoleId: ecoleObjectId,
+          })
+          .select('nom niveau')
+          .lean()
+      : [];
+    const sectionMap = new Map(
+      sections.map((s) => [s._id.toString(), `${s.nom} (${s.niveau})`]),
+    );
+
+    return new Map(
+      eleves.map((e) => {
+        const classe = e.sectionId
+          ? sectionMap.get(e.sectionId.toString())
+          : undefined;
+        const nom = `${e.prenom} ${e.nom}`;
+        return [e._id.toString(), classe ? `${nom} · ${classe}` : nom];
+      }),
+    );
   }
 
   async deleteFrais(ecoleId: string, fraisId: string) {
@@ -558,17 +598,7 @@ export class FraisService {
     }
 
     const eleveIds = [...grouped.keys()];
-    // Défense en profondeur (même raison que dans `listFraisEcole`).
-    const eleves = await this.eleveModel
-      .find({
-        _id: { $in: eleveIds.map((id) => new Types.ObjectId(id)) },
-        ecoleId: new Types.ObjectId(ecoleId),
-      })
-      .select('prenom nom')
-      .lean();
-    const eleveMap = new Map(
-      eleves.map((e) => [e._id.toString(), `${e.prenom} ${e.nom}`]),
-    );
+    const eleveMap = await this.buildEleveNomMap(ecoleId, eleveIds);
 
     return [...grouped.values()]
       .map((g) => ({ ...g, eleveNom: eleveMap.get(g.eleveId) ?? '—' }))

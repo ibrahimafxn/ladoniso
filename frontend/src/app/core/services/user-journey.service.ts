@@ -233,6 +233,7 @@ export class UserJourneyService {
           bulletinLink,
           { route: '/agenda', icon: '📅', labelKey: 'nav.agenda', badge: 'agenda' },
           { route: '/parent/aide-maison', icon: '🏠', labelKey: 'menu.aideMaison' },
+          { route: '/parent/extra-scolaire', icon: '🏅', labelKey: 'menu.extraScolaire' },
         ],
       },
       {

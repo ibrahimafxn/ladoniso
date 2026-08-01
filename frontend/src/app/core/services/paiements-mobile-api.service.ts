@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export type StatutCinetpay = 'pending' | 'success' | 'failed' | 'cancelled' | 'expired';
-export type PaiementMobileProvider = 'cinetpay' | 'paystack';
+export type PaiementMobileProvider = 'cinetpay' | 'paystack' | 'paydunya';
 
 export interface PaiementMobileInitResult {
   paymentUrl: string;
@@ -42,9 +42,11 @@ export interface PaiementMobileSettings {
   cinetpaySiteId: string | null;
   cinetpayApiKeyApercu: string | null;
   paystackSecretKeyApercu: string | null;
+  paydunyaMasterKeyApercu: string | null;
   fraisSupportesParParents: boolean;
   tauxCommissionCinetpay: number;
   tauxCommissionPaystack: number;
+  tauxCommissionPaydunya: number;
 }
 
 export interface UpdatePaiementMobileSettings {
@@ -54,11 +56,15 @@ export interface UpdatePaiementMobileSettings {
   fraisSupportesParParents?: boolean;
   tauxCommissionCinetpay?: number;
   tauxCommissionPaystack?: number;
+  tauxCommissionPaydunya?: number;
   cinetpayApiKey?: string;
   cinetpaySiteId?: string;
   cinetpaySecretKey?: string;
   paystackSecretKey?: string;
   paystackPublicKey?: string;
+  paydunyaMasterKey?: string;
+  paydunyaPrivateKey?: string;
+  paydunyaToken?: string;
 }
 
 export interface PaiementMobileTarification {

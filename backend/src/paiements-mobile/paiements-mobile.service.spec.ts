@@ -11,12 +11,15 @@ const PARENT_ID = new Types.ObjectId().toString();
 const ELEVE_ID = new Types.ObjectId().toString();
 
 const CREDENTIALS = {
-  apiKey: 'key',
-  siteId: 'site',
-  secretKey: 'secret',
+  provider: 'cinetpay' as const,
   mode: 'sandbox' as const,
   fraisSupportesParParents: true,
-  tauxCommissionCinetpay: 2.5,
+  tauxCommission: 2.5,
+  cinetpay: {
+    apiKey: 'key',
+    siteId: 'site',
+    secretKey: 'secret',
+  },
 };
 
 function makeCpModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
@@ -72,6 +75,15 @@ function makeConnection(session: ReturnType<typeof makeSession>) {
 
 function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
+    db: {
+      model: jest.fn().mockReturnValue({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({ pays: 'CI', nom: 'Doniso' }),
+        }),
+      }),
+    },
     findOne: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
@@ -106,13 +118,30 @@ function makeCinetpay(overrides: Partial<Record<string, jest.Mock>> = {}) {
   };
 }
 
+function makePaystack(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    initierTransaction: jest.fn(),
+    verifierTransaction: jest.fn(),
+    ...overrides,
+  };
+}
+
+function makePaydunya(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    initierTransaction: jest.fn(),
+    verifierTransaction: jest.fn(),
+    normaliserStatut: jest.fn(),
+    ...overrides,
+  };
+}
+
 function makeSettings(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     getCredentialsForEcole: jest.fn().mockResolvedValue(CREDENTIALS),
     getCredentialsForVerification: jest.fn().mockResolvedValue(CREDENTIALS),
     getSettings: jest.fn().mockResolvedValue({
       fraisSupportesParParents: true,
-      tauxCommissionCinetpay: 2.5,
+      tauxCommission: 2.5,
     }),
     ...overrides,
   };
@@ -143,6 +172,8 @@ function makeService(deps: {
   eleve?: ReturnType<typeof makeEleveModel>;
   user?: ReturnType<typeof makeUserModel>;
   cinetpay?: ReturnType<typeof makeCinetpay>;
+  paystack?: ReturnType<typeof makePaystack>;
+  paydunya?: ReturnType<typeof makePaydunya>;
   settings?: ReturnType<typeof makeSettings>;
   session?: ReturnType<typeof makeSession>;
 } = {}) {
@@ -155,6 +186,8 @@ function makeService(deps: {
     (deps.eleve ?? makeEleveModel()) as never,
     (deps.user ?? makeUserModel()) as never,
     (deps.cinetpay ?? makeCinetpay()) as never,
+    (deps.paystack ?? makePaystack()) as never,
+    (deps.paydunya ?? makePaydunya()) as never,
     (deps.settings ?? makeSettings()) as never,
     makeConfig() as never,
     makeConnection(session) as never,
@@ -279,7 +312,7 @@ describe('PaiementsMobileService', () => {
       );
       expect(cinetpay.initierTransaction).toHaveBeenCalledWith(
         expect.objectContaining({ amount: 4105, currency: 'XOF' }),
-        CREDENTIALS,
+        CREDENTIALS.cinetpay,
       );
       expect(cpModel.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -360,7 +393,7 @@ describe('PaiementsMobileService', () => {
             '/ladoniso/logiciel/paiements/retour?transaction_id=',
           ),
         }),
-        CREDENTIALS,
+        CREDENTIALS.cinetpay,
       );
     });
 
@@ -400,7 +433,7 @@ describe('PaiementsMobileService', () => {
       expect(result.totalParent).toBe(4000);
       expect(cinetpay.initierTransaction).toHaveBeenCalledWith(
         expect.objectContaining({ amount: 4000 }),
-        expect.objectContaining({ fraisSupportesParParents: false }),
+        CREDENTIALS.cinetpay,
       );
     });
 

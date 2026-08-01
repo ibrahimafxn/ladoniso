@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { finalize, firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { Eleve, ElevesApiService } from '../../core/services/eleves-api.service';
+import { Section, SectionsApiService } from '../../core/services/sections-api.service';
 import {
   ActiviteExtraScolaire,
   CategorieActiviteExtraScolaire,
@@ -14,6 +15,7 @@ import {
   StatutActiviteExtraScolaire,
 } from '../../core/services/extra-scolaire-api.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 const CATEGORIES: Array<{ value: CategorieActiviteExtraScolaire; label: string }> = [
   { value: 'sport', label: 'Sport' },
@@ -25,16 +27,32 @@ const CATEGORIES: Array<{ value: CategorieActiviteExtraScolaire; label: string }
   { value: 'autre', label: 'Autre' },
 ];
 
+const CATEGORY_META: Record<CategorieActiviteExtraScolaire, { icon: string; color: string }> = {
+  sport: { icon: '⚽', color: '#16a34a' },
+  langue: { icon: '🗣️', color: '#0284c7' },
+  culture: { icon: '🎭', color: '#7c3aed' },
+  art: { icon: '🎨', color: '#db2777' },
+  science: { icon: '🔬', color: '#0891b2' },
+  religion: { icon: '📖', color: '#b45309' },
+  autre: { icon: '✨', color: '#64748b' },
+};
+
+type PlanningDay = {
+  jour: string;
+  items: { activite: ActiviteExtraScolaire; creneau: CreneauActiviteExtraScolaire }[];
+};
+
 @Component({
   selector: 'app-extra-scolaire',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './extra-scolaire.component.html',
   styleUrl: './extra-scolaire.component.scss',
 })
 export class ExtraScolaireComponent implements OnInit {
   private api = inject(ExtraScolaireApiService);
   private elevesApi = inject(ElevesApiService);
+  private sectionsApi = inject(SectionsApiService);
   private auth = inject(AuthService);
   private location = inject(Location);
   private confirm = inject(ConfirmService);
@@ -45,13 +63,20 @@ export class ExtraScolaireComponent implements OnInit {
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
   activites = signal<ActiviteExtraScolaire[]>([]);
+  /* Activités actives, non filtrées par les contrôles de recherche — sert
+     uniquement au calcul du KPI "revenu potentiel", pour qu'il reste stable
+     quand on change le filtre de statut/catégorie de la liste principale. */
+  activitesActives = signal<ActiviteExtraScolaire[]>([]);
   inscriptions = signal<InscriptionActiviteExtraScolaire[]>([]);
   eleves = signal<Eleve[]>([]);
+  sections = signal<Section[]>([]);
   dashboard = signal<ExtraScolaireDashboard | null>(null);
   selectedActivite = signal<ActiviteExtraScolaire | null>(null);
   loading = signal(false);
   saving = signal(false);
   error = signal<string | null>(null);
+
+  activeTab = signal<'planning' | 'activites'>('planning');
 
   filtreRecherche = signal('');
   filtreCategorie = signal<CategorieActiviteExtraScolaire | ''>('');
@@ -88,6 +113,27 @@ export class ExtraScolaireComponent implements OnInit {
     return this.eleves().filter((eleve) => !enrolled.has(eleve._id));
   });
 
+  /** Emploi du temps hebdomadaire : chaque activité peut apparaître sur plusieurs jours. */
+  readonly planning = computed<PlanningDay[]>(() => {
+    const parJour = new Map<string, PlanningDay['items']>(
+      this.joursOptions.map((jour) => [jour, []]),
+    );
+    for (const activite of this.activites()) {
+      for (const creneau of this.resolveCreneaux(activite)) {
+        parJour.get(creneau.jour)?.push({ activite, creneau });
+      }
+    }
+    for (const items of parJour.values()) {
+      items.sort((a, b) => a.creneau.heureDebut.localeCompare(b.creneau.heureDebut));
+    }
+    return this.joursOptions.map((jour) => ({ jour, items: parJour.get(jour) ?? [] }));
+  });
+
+  /** Somme (coût × inscrits) des activités actives — indicateur financier. */
+  readonly revenuPotentiel = computed(() =>
+    this.activitesActives().reduce((sum, a) => sum + (a.cout ?? 0) * (a.inscritsCount ?? 0), 0),
+  );
+
   ngOnInit(): void {
     this.load();
   }
@@ -118,6 +164,19 @@ export class ExtraScolaireComponent implements OnInit {
       });
     this.api.dashboard().subscribe({ next: (stats) => this.dashboard.set(stats) });
     this.elevesApi.getEleves(this.ecoleId).subscribe({ next: (eleves) => this.eleves.set(eleves) });
+    this.api
+      .getActivites({ statut: 'active' })
+      .subscribe({ next: (list) => this.activitesActives.set(list) });
+    if (!this.sections().length) {
+      this.sectionsApi
+        .getByEcole(this.ecoleId)
+        .subscribe({ next: (sections) => this.sections.set(sections) });
+    }
+  }
+
+  openFromPlanning(activite: ActiviteExtraScolaire): void {
+    this.activeTab.set('activites');
+    this.selectActivite(activite);
   }
 
   selectActivite(activite: ActiviteExtraScolaire): void {
@@ -174,8 +233,9 @@ export class ExtraScolaireComponent implements OnInit {
   async saveActivite(): Promise<void> {
     if (!this.form.nom.trim()) return;
     this.saving.set(true);
+    const { statut, ...rest } = this.form;
     const payload = {
-      ...this.form,
+      ...rest,
       nom: this.form.nom.trim(),
       jours: this.uniqueJours(this.form.creneaux),
       creneaux: this.form.creneaux.filter(
@@ -188,15 +248,17 @@ export class ExtraScolaireComponent implements OnInit {
     try {
       const id = this.editingId();
       if (id) {
-        await firstValueFrom(this.api.updateActivite(id, payload));
+        // statut n'est acceptable que sur la mise à jour — CreateActiviteExtraScolaireDto
+        // ne le whiteliste pas, et le rejette (400) si on l'envoie à la création.
+        await firstValueFrom(this.api.updateActivite(id, { ...payload, statut }));
       } else {
         await firstValueFrom(this.api.createActivite(payload));
       }
       this.showForm.set(false);
       this.resetForm();
       this.load();
-    } catch {
-      this.error.set("L'activité n'a pas pu être enregistrée.");
+    } catch (err: any) {
+      this.error.set(err?.error?.message ?? "L'activité n'a pas pu être enregistrée.");
     } finally {
       this.saving.set(false);
     }
@@ -252,6 +314,19 @@ export class ExtraScolaireComponent implements OnInit {
     return this.categories.find((categorie) => categorie.value === value)?.label ?? value;
   }
 
+  categorieMeta(value: CategorieActiviteExtraScolaire): { icon: string; color: string } {
+    return CATEGORY_META[value] ?? CATEGORY_META['autre'];
+  }
+
+  formatFCFA(n: number): string {
+    return `${n.toLocaleString('fr-FR')} FCFA`;
+  }
+
+  fillPct(activite: ActiviteExtraScolaire): number {
+    if (!activite.capacite) return 0;
+    return Math.min(100, Math.round(((activite.inscritsCount ?? 0) / activite.capacite) * 100));
+  }
+
   formatCreneaux(activite: ActiviteExtraScolaire): string {
     const creneaux = this.resolveCreneaux(activite);
     if (!creneaux.length) return 'Créneaux à préciser';
@@ -261,8 +336,23 @@ export class ExtraScolaireComponent implements OnInit {
   }
 
   eleveFromInscription(inscription: InscriptionActiviteExtraScolaire): string {
-    if (typeof inscription.eleveId === 'string') return inscription.eleveId;
-    return `${inscription.eleveId.prenom} ${inscription.eleveId.nom}`;
+    if (typeof inscription.eleveId === 'string') {
+      const eleve = this.eleves().find((e) => e._id === inscription.eleveId);
+      return eleve ? this.eleveLabel(eleve) : inscription.eleveId;
+    }
+    return this.eleveLabel(inscription.eleveId);
+  }
+
+  /** "Prénom Nom · Classe (Niveau)" — classe omise si l'élève n'en a pas. */
+  eleveLabel(eleve: Pick<Eleve, 'prenom' | 'nom' | 'sectionId'>): string {
+    const classe = this.sectionLabel(eleve.sectionId);
+    return classe ? `${eleve.prenom} ${eleve.nom} · ${classe}` : `${eleve.prenom} ${eleve.nom}`;
+  }
+
+  private sectionLabel(sectionId?: string | null): string | null {
+    if (!sectionId) return null;
+    const section = this.sections().find((s) => s._id === sectionId);
+    return section ? `${section.nom} (${section.niveau})` : null;
   }
 
   private resetForm(): void {

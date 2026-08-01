@@ -68,6 +68,14 @@
             >
               {{ ts.t('paiementMobileSettings.providerCinetpay') }}
             </button>
+            <button
+              type="button"
+              class="mode-btn"
+              [class.active]="provider === 'paydunya'"
+              (click)="setProvider('paydunya')"
+            >
+              {{ ts.t('paiementMobileSettings.providerPaydunya') }}
+            </button>
           </div>
         </div>
 
@@ -192,6 +200,49 @@
               [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
             />
             <span class="hint">{{ ts.t('paiementMobileSettings.secretKeyHint') }}</span>
+          </div>
+        }
+
+        <!-- PayDunya Fields -->
+        @if (provider === 'paydunya') {
+          <div class="field-row">
+            <label for="pd-master-key">{{ ts.t('paiementMobileSettings.masterKeyLabel') }}</label>
+            <input
+              id="pd-master-key"
+              type="password"
+              autocomplete="new-password"
+              [(ngModel)]="paydunyaMasterKey"
+              [placeholder]="
+                settings()!.paydunyaMasterKeyApercu
+                  ? settings()!.paydunyaMasterKeyApercu!
+                  : ts.t('paiementMobileSettings.apiKeyPlaceholder')
+              "
+            />
+            <span class="hint">{{ ts.t('paiementMobileSettings.masterKeyHint') }}</span>
+          </div>
+
+          <div class="field-row">
+            <label for="pd-private-key">{{ ts.t('paiementMobileSettings.privateKeyLabel') }}</label>
+            <input
+              id="pd-private-key"
+              type="password"
+              autocomplete="new-password"
+              [(ngModel)]="paydunyaPrivateKey"
+              [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
+            />
+            <span class="hint">{{ ts.t('paiementMobileSettings.privateKeyHint') }}</span>
+          </div>
+
+          <div class="field-row">
+            <label for="pd-token">{{ ts.t('paiementMobileSettings.tokenLabel') }}</label>
+            <input
+              id="pd-token"
+              type="password"
+              autocomplete="new-password"
+              [(ngModel)]="paydunyaToken"
+              [placeholder]="ts.t('paiementMobileSettings.apiKeyPlaceholder')"
+            />
+            <span class="hint">{{ ts.t('paiementMobileSettings.tokenHint') }}</span>
           </div>
         }
 
