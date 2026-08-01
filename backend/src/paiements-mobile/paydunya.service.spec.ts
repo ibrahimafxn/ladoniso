@@ -82,6 +82,38 @@ describe('PaydunyaService', () => {
       );
     });
 
+    it("ajoute l'habillage du store dans la facture hébergée", async () => {
+      post.mockResolvedValue({
+        data: { response_code: '00', response_text: 'https://x', token: 't' },
+      });
+
+      const s = new PaydunyaService();
+      await s.initierTransaction(
+        makeParams({
+          storeName: ' École DONISO ',
+          store: {
+            tagline: 'Paiement sécurisé des frais scolaires',
+            phone: '+225 01 02 03 04 05',
+            postalAddress: 'Cocody, Abidjan',
+            websiteUrl: 'https://ecole.doniso.ci',
+            logoUrl: 'https://cdn.doniso.ci/logo.png',
+          },
+        }),
+        makeCredentials(),
+        'sandbox',
+      );
+
+      const body = post.mock.calls[0][1];
+      expect(body.store).toEqual({
+        name: 'École DONISO',
+        tagline: 'Paiement sécurisé des frais scolaires',
+        phone: '+225 01 02 03 04 05',
+        postal_address: 'Cocody, Abidjan',
+        website_url: 'https://ecole.doniso.ci/',
+        logo_url: 'https://cdn.doniso.ci/logo.png',
+      });
+    });
+
     it('renvoie une 502 lisible si PayDunya répond en échec', async () => {
       post.mockResolvedValue({
         data: { response_code: '01', response_text: 'Invalid credentials' },

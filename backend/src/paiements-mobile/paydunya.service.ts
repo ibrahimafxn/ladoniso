@@ -12,6 +12,7 @@ export interface PaydunyaInitParams {
   amount: number;
   description: string;
   storeName: string;
+  store?: PaydunyaStoreBranding;
   customer: {
     name: string;
     email?: string;
@@ -20,6 +21,23 @@ export interface PaydunyaInitParams {
   returnUrl: string;
   cancelUrl: string;
   notifyUrl: string;
+}
+
+export interface PaydunyaStoreBranding {
+  tagline?: string | null;
+  phone?: string | null;
+  postalAddress?: string | null;
+  websiteUrl?: string | null;
+  logoUrl?: string | null;
+}
+
+interface PaydunyaStorePayload {
+  name: string;
+  tagline?: string;
+  phone?: string;
+  postal_address?: string;
+  website_url?: string;
+  logo_url?: string;
 }
 
 export interface PaydunyaInitResult {
@@ -74,9 +92,7 @@ export class PaydunyaService {
         total_amount: totalAmount,
         description,
       },
-      store: {
-        name: p.storeName.slice(0, 80),
-      },
+      store: this.buildStore(p.storeName, p.store),
       actions: {
         return_url: p.returnUrl,
         cancel_url: p.cancelUrl,
@@ -185,6 +201,50 @@ export class PaydunyaService {
     return mode === 'sandbox'
       ? 'https://app.paydunya.com/sandbox-api/v1'
       : 'https://app.paydunya.com/api/v1';
+  }
+
+  private buildStore(
+    storeName: string,
+    branding?: PaydunyaStoreBranding,
+  ): PaydunyaStorePayload {
+    const store: PaydunyaStorePayload = {
+      name: this.cleanText(storeName, 80) ?? 'Doniso',
+    };
+
+    const tagline = this.cleanText(branding?.tagline, 160);
+    const phone = this.cleanText(branding?.phone, 30);
+    const postalAddress = this.cleanText(branding?.postalAddress, 160);
+    const websiteUrl = this.cleanUrl(branding?.websiteUrl);
+    const logoUrl = this.cleanUrl(branding?.logoUrl);
+
+    if (tagline) store.tagline = tagline;
+    if (phone) store.phone = phone;
+    if (postalAddress) store.postal_address = postalAddress;
+    if (websiteUrl) store.website_url = websiteUrl;
+    if (logoUrl) store.logo_url = logoUrl;
+
+    return store;
+  }
+
+  private cleanText(value: unknown, maxLength: number): string | null {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    return trimmed ? trimmed.slice(0, maxLength) : null;
+  }
+
+  private cleanUrl(value: unknown): string | null {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+
+    try {
+      const url = new URL(trimmed);
+      return url.protocol === 'https:' || url.protocol === 'http:'
+        ? url.toString()
+        : null;
+    } catch {
+      return null;
+    }
   }
 
   private safeCompare(recu: string, attendu: string): boolean {

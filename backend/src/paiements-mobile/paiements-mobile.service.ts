@@ -21,7 +21,11 @@ import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { CinetpayService } from './cinetpay.service';
 import { PaystackService } from './paystack.service';
-import { PaydunyaService, PaydunyaStatut } from './paydunya.service';
+import {
+  PaydunyaService,
+  PaydunyaStatut,
+  PaydunyaStoreBranding,
+} from './paydunya.service';
 import { PaiementMobileSettingsService } from './paiement-mobile-settings.service';
 import { InitierPaiementMobileDto } from './dto/initier-paiement-mobile.dto';
 import { calculerTotalCinetPay, CinetpayFeeBreakdown } from './cinetpay-fees';
@@ -88,7 +92,7 @@ export class PaiementsMobileService {
     const school = await this.eleveModel.db
       .model('School')
       .findById(ecoleObjectId)
-      .select('pays nom')
+      .select('pays nom telephone adresse siteWeb logoMinioPath')
       .lean()
       .exec();
 
@@ -208,6 +212,7 @@ export class PaiementsMobileService {
             amount: frais.totalParent,
             description,
             storeName: (school as any)?.nom ?? 'Doniso',
+            store: this.buildPaydunyaStoreBranding(school, base),
             customer: {
               name: `${parent?.prenom ?? 'Parent'} ${parent?.nom ?? ''}`.trim(),
               email: dto.emailContact ?? parent?.email,
@@ -295,6 +300,102 @@ export class PaiementsMobileService {
       ? `/${encodeURIComponent(ecoleSlug)}/logiciel/paiements/retour`
       : '/paiements/retour';
     return `${cleanBase}${retourPath}?transaction_id=${encodeURIComponent(transactionId)}`;
+  }
+
+  private buildPaydunyaStoreBranding(
+    school: unknown,
+    appBaseUrl: string,
+  ): PaydunyaStoreBranding {
+    const schoolData = school as
+      | {
+          telephone?: string | null;
+          adresse?: string | null;
+          siteWeb?: string | null;
+          logoMinioPath?: string | null;
+        }
+      | null
+      | undefined;
+
+    return {
+      tagline:
+        this.getOptionalConfig('PAYDUNYA_STORE_TAGLINE') ??
+        'Paiement sécurisé des frais scolaires DONISO',
+      phone:
+        this.getOptionalConfig('PAYDUNYA_STORE_PHONE') ??
+        schoolData?.telephone ??
+        null,
+      postalAddress:
+        this.getOptionalConfig('PAYDUNYA_STORE_ADDRESS') ??
+        schoolData?.adresse ??
+        null,
+      websiteUrl:
+        this.publicRemoteUrlOrNull(
+          this.getOptionalConfig('PAYDUNYA_STORE_WEBSITE_URL'),
+        ) ??
+        this.publicRemoteUrlOrNull(schoolData?.siteWeb) ??
+        this.publicRemoteUrlOrNull(appBaseUrl),
+      logoUrl:
+        this.publicRemoteUrlOrNull(
+          this.getOptionalConfig('PAYDUNYA_STORE_LOGO_URL'),
+        ) ??
+        this.buildPublicSchoolLogoUrl(schoolData?.logoMinioPath) ??
+        this.publicRemoteUrlOrNull(
+          this.getOptionalConfig('PAYDUNYA_STORE_FALLBACK_LOGO_URL'),
+        ) ??
+        this.buildDefaultPaydunyaLogoUrl(appBaseUrl),
+    };
+  }
+
+  private buildPublicSchoolLogoUrl(objectPath: unknown): string | null {
+    const publicBase = this.publicRemoteUrlOrNull(
+      this.getOptionalConfig('MINIO_PUBLIC_URL'),
+    );
+    if (!publicBase || typeof objectPath !== 'string') return null;
+
+    const cleanPath = objectPath.trim().replace(/^\/+/, '');
+    if (!cleanPath || cleanPath.includes('..') || cleanPath.includes('\\')) {
+      return null;
+    }
+
+    const encodedPath = cleanPath
+      .split('/')
+      .filter(Boolean)
+      .map((part) => encodeURIComponent(part))
+      .join('/');
+    return this.publicRemoteUrlOrNull(
+      `${publicBase.replace(/\/+$/, '')}/${encodedPath}`,
+    );
+  }
+
+  private buildDefaultPaydunyaLogoUrl(appBaseUrl: string): string | null {
+    const base = this.publicRemoteUrlOrNull(appBaseUrl);
+    return base
+      ? `${base.replace(/\/+$/, '')}/assets/icons/ladoniso-logo.jpg`
+      : null;
+  }
+
+  private getOptionalConfig(key: string): string | null {
+    const value = this.config.get<string>(key);
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    return trimmed ? trimmed : null;
+  }
+
+  private publicRemoteUrlOrNull(value: unknown): string | null {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+
+    try {
+      const url = new URL(trimmed);
+      if (url.protocol !== 'https:') return null;
+      if (['localhost', '127.0.0.1', '0.0.0.0'].includes(url.hostname)) {
+        return null;
+      }
+      return url.toString();
+    } catch {
+      return null;
+    }
   }
 
   /**

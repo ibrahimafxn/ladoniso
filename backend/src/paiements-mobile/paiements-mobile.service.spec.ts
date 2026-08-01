@@ -22,6 +22,18 @@ const CREDENTIALS = {
   },
 };
 
+const PAYDUNYA_CREDENTIALS = {
+  provider: 'paydunya' as const,
+  mode: 'sandbox' as const,
+  fraisSupportesParParents: true,
+  tauxCommission: 2,
+  paydunya: {
+    masterKey: 'mk',
+    privateKey: 'pk',
+    token: 'tok',
+  },
+};
+
 function makeCpModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     create: jest.fn().mockResolvedValue({
@@ -156,6 +168,10 @@ function makeConfig() {
       if (key === 'CINETPAY_NOTIFY_URL') return 'https://api.doniso.ci/ipn';
       if (key === 'APP_URL') return 'https://app.doniso.ci';
       if (key === 'APP_API_URL') return 'https://api.doniso.ci';
+      if (key === 'MINIO_PUBLIC_URL') return 'https://cdn.doniso.ci/media/';
+      if (key === 'PAYDUNYA_STORE_FALLBACK_LOGO_URL') {
+        return 'https://ladoniso.vercel.app/assets/icons/ladoniso-logo.jpg';
+      }
       return fallback;
     }),
     getOrThrow: jest.fn((key: string) => {
@@ -329,6 +345,85 @@ describe('PaiementsMobileService', () => {
           fraisSupportesParParents: true,
           statut: 'pending',
         }),
+      );
+    });
+
+    it("initie une transaction PayDunya avec l'habillage de l'école", async () => {
+      const fraisId = new Types.ObjectId();
+      const schoolQuery = {
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({
+          pays: 'CI',
+          nom: 'Complexe Scolaire DONISO',
+          telephone: '+225 01 02 03 04 05',
+          adresse: 'Cocody, Abidjan',
+          siteWeb: 'https://ecole.doniso.ci',
+          logoMinioPath: 'schools/school-id-1/branding/logo.webp',
+        }),
+      };
+      const paydunya = makePaydunya({
+        initierTransaction: jest.fn().mockResolvedValue({
+          token: 'pd-token',
+          paymentUrl: 'https://paydunya.com/sandbox-checkout/invoice/pd-token',
+        }),
+      });
+      const service = makeService({
+        settings: makeSettings({
+          getCredentialsForEcole: jest
+            .fn()
+            .mockResolvedValue(PAYDUNYA_CREDENTIALS),
+        }),
+        eleve: makeEleveModel({
+          db: {
+            model: jest.fn().mockReturnValue({
+              findById: jest.fn().mockReturnValue(schoolQuery),
+            }),
+          },
+          findOne: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue({ prenom: 'Aya', nom: 'K.' }),
+          }),
+        }),
+        frais: makeFraisModel({
+          find: jest.fn().mockReturnValue({
+            lean: () => ({
+              exec: () => [
+                { _id: fraisId, montantDu: 5000, montantPaye: 1000 },
+              ],
+            }),
+          }),
+        }),
+        paydunya,
+      });
+
+      const result = await service.initier(PARENT_ID, ECOLE_ID, {
+        ...dto,
+        fraisIds: [fraisId.toString()],
+      });
+
+      expect(result.paymentUrl).toBe(
+        'https://paydunya.com/sandbox-checkout/invoice/pd-token',
+      );
+      expect(schoolQuery.select).toHaveBeenCalledWith(
+        'pays nom telephone adresse siteWeb logoMinioPath',
+      );
+      expect(paydunya.initierTransaction).toHaveBeenCalledWith(
+        expect.objectContaining({
+          amount: 4085,
+          storeName: 'Complexe Scolaire DONISO',
+          store: {
+            tagline: 'Paiement sécurisé des frais scolaires DONISO',
+            phone: '+225 01 02 03 04 05',
+            postalAddress: 'Cocody, Abidjan',
+            websiteUrl: 'https://ecole.doniso.ci/',
+            logoUrl:
+              'https://cdn.doniso.ci/media/schools/school-id-1/branding/logo.webp',
+          },
+        }),
+        PAYDUNYA_CREDENTIALS.paydunya,
+        'sandbox',
       );
     });
 
@@ -712,13 +807,11 @@ describe('PaiementsMobileService', () => {
       };
       const fraisModel = makeFraisModel({
         findById: jest.fn().mockReturnValue({
-          session: jest
-            .fn()
-            .mockResolvedValue({
-              _id: fraisId,
-              montantDu: 5000,
-              montantPaye: 1000,
-            }),
+          session: jest.fn().mockResolvedValue({
+            _id: fraisId,
+            montantDu: 5000,
+            montantPaye: 1000,
+          }),
         }),
         // Un autre paiement a modifié `montantPaye` entre la lecture et
         // l'écriture : le filtre `{ montantPaye: 1000 }` ne matche plus rien.
@@ -764,13 +857,11 @@ describe('PaiementsMobileService', () => {
           findOne: jest.fn().mockReturnValue({ exec: () => tx }),
         }),
         cinetpay: makeCinetpay({
-          verifierTransaction: jest
-            .fn()
-            .mockResolvedValue({
-              status: 'REFUSED',
-              code: '01',
-              message: 'KO',
-            }),
+          verifierTransaction: jest.fn().mockResolvedValue({
+            status: 'REFUSED',
+            code: '01',
+            message: 'KO',
+          }),
         }),
       });
       await service.handleNotify({ cpm_trans_id: 'TX1' });
@@ -789,13 +880,11 @@ describe('PaiementsMobileService', () => {
           findOne: jest.fn().mockReturnValue({ exec: () => tx }),
         }),
         cinetpay: makeCinetpay({
-          verifierTransaction: jest
-            .fn()
-            .mockResolvedValue({
-              status: 'CANCELLED',
-              code: '02',
-              message: 'Annulé',
-            }),
+          verifierTransaction: jest.fn().mockResolvedValue({
+            status: 'CANCELLED',
+            code: '02',
+            message: 'Annulé',
+          }),
         }),
       });
       await service.handleNotify({ cpm_trans_id: 'TX1' });
@@ -887,13 +976,11 @@ describe('PaiementsMobileService', () => {
       });
       const fraisModel = makeFraisModel({
         findById: jest.fn().mockReturnValue({
-          session: jest
-            .fn()
-            .mockResolvedValue({
-              _id: fraisId,
-              montantDu: 3000,
-              montantPaye: 0,
-            }),
+          session: jest.fn().mockResolvedValue({
+            _id: fraisId,
+            montantDu: 3000,
+            montantPaye: 0,
+          }),
         }),
       });
       const service = makeService({
@@ -986,13 +1073,11 @@ describe('PaiementsMobileService', () => {
         }),
         frais: makeFraisModel({
           findById: jest.fn().mockReturnValue({
-            session: jest
-              .fn()
-              .mockResolvedValue({
-                _id: fraisId,
-                montantDu: 2000,
-                montantPaye: 0,
-              }),
+            session: jest.fn().mockResolvedValue({
+              _id: fraisId,
+              montantDu: 2000,
+              montantPaye: 0,
+            }),
           }),
         }),
         cinetpay: makeCinetpay({
