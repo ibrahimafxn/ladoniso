@@ -39,6 +39,15 @@ export interface IntegriteRecouvrement {
   verifieLe: Date;
 }
 
+export interface EleveFraisOption {
+  _id: string;
+  prenom: string;
+  nom: string;
+  sectionId: string | null;
+  actif: boolean;
+  classe: string | null;
+}
+
 @Injectable()
 export class FraisService {
   /** Fraîcheur acceptable du signal d'intégrité affiché sur le dashboard. */
@@ -88,11 +97,58 @@ export class FraisService {
     });
   }
 
+  async listElevesPourFrais(ecoleId: string): Promise<EleveFraisOption[]> {
+    const ecoleObjectId = new Types.ObjectId(ecoleId);
+    const eleves = await this.eleveModel
+      .find({ ecoleId: ecoleObjectId, actif: true })
+      .select('_id prenom nom sectionId actif')
+      .sort({ nom: 1, prenom: 1 })
+      .lean()
+      .exec();
+
+    const sectionIds = [
+      ...new Set(
+        eleves
+          .map((eleve) => eleve.sectionId?.toString())
+          .filter((id): id is string => !!id),
+      ),
+    ];
+    const sections = sectionIds.length
+      ? await this.sectionModel
+          .find({
+            _id: { $in: sectionIds.map((id) => new Types.ObjectId(id)) },
+            ecoleId: ecoleObjectId,
+          })
+          .select('nom niveau')
+          .lean()
+          .exec()
+      : [];
+    const sectionMap = new Map(
+      sections.map((section) => [
+        section._id.toString(),
+        `${section.nom} (${section.niveau})`,
+      ]),
+    );
+
+    return eleves.map((eleve) => {
+      const sectionId = eleve.sectionId?.toString() ?? null;
+      return {
+        _id: eleve._id.toString(),
+        prenom: eleve.prenom,
+        nom: eleve.nom,
+        sectionId,
+        actif: Boolean(eleve.actif),
+        classe: sectionId ? (sectionMap.get(sectionId) ?? null) : null,
+      };
+    });
+  }
+
   async listFraisEleve(ecoleId: string, eleveId: string, parentId?: string) {
     if (parentId) {
       const eleve = await this.eleveModel
         .findOne({
           _id: new Types.ObjectId(eleveId),
+          ecoleId: new Types.ObjectId(ecoleId),
           parentIds: new Types.ObjectId(parentId),
         })
         .select('_id')
@@ -506,6 +562,7 @@ export class FraisService {
       const eleve = await this.eleveModel
         .findOne({
           _id: new Types.ObjectId(eleveId),
+          ecoleId: new Types.ObjectId(ecoleId),
           parentIds: new Types.ObjectId(parentId),
         })
         .select('_id')
@@ -633,6 +690,7 @@ export class FraisService {
       const eleve = await this.eleveModel
         .findOne({
           _id: paiement.eleveId,
+          ecoleId: new Types.ObjectId(ecoleId),
           parentIds: new Types.ObjectId(parentId),
         })
         .select('_id')

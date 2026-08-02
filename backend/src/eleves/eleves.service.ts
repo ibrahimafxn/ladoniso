@@ -12,10 +12,7 @@ import { UpdateEleveDto } from './dto/update-eleve.dto';
 import { Role } from '../common/enums/roles.enum';
 import { UploadService } from '../upload/upload.service';
 import { SectionAccessService } from '../sections/section-access.service';
-import {
-  EleveAccessService,
-  EleveScopeFields,
-} from './eleve-access.service';
+import { EleveAccessService, EleveScopeFields } from './eleve-access.service';
 
 interface RequestUser {
   userId: string;
@@ -161,7 +158,13 @@ export class ElevesService {
     return this.isFieldStaffOnly(user) ? this.toLightFiche(withUrl) : withUrl;
   }
 
-  async create(dto: CreateEleveDto) {
+  async create(dto: CreateEleveDto & { ecoleId: string }) {
+    if (dto.sectionId) {
+      await this.sectionAccessService.assertSectionBelongsToEcole(
+        dto.ecoleId,
+        dto.sectionId,
+      );
+    }
     const eleve = new this.eleveModel({
       ...dto,
       ecoleId: new Types.ObjectId(dto.ecoleId),
@@ -187,11 +190,17 @@ export class ElevesService {
     // Un enseignant ne peut pas réaffecter un élève (école / section / parents /
     // archivage) : ces opérations relèvent de la direction.
     const patch: Record<string, unknown> = { ...dto };
+    delete patch.ecoleId;
     if (this.isTeacherOnly(user)) {
-      delete patch.ecoleId;
       delete patch.sectionId;
       delete patch.parentIds;
       delete patch.actif;
+    }
+    if (patch.sectionId) {
+      await this.sectionAccessService.assertSectionBelongsToEcole(
+        ecoleId,
+        String(patch.sectionId),
+      );
     }
 
     const eleve = await this.eleveModel

@@ -124,6 +124,67 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
     expect(blocklist.revoke.mock.calls[0][1] as number).toBeGreaterThan(0);
   });
 
+  it("ne réutilise pas un mfa_verified issu d'un ancien rôle non MFA", async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    jwtService.verify.mockReturnValue({
+      sub: 'user-1',
+      type: 'refresh',
+      jti: 'jti-parent',
+      iat: nowSec,
+      exp: nowSec + 3600,
+      mfa_required: false,
+      mfa_verified: true,
+    });
+    userModel.findById.mockResolvedValueOnce({
+      _id: { toString: () => 'user-1' },
+      email: 'u@doniso.ci',
+      roles: ['ENSEIGNANT'],
+      ecoleId: 'ecole-1',
+      mfaSecret: 'SECRET',
+      nom: 'Diallo',
+      prenom: 'Aya',
+    });
+
+    await svc.refresh({ refresh_token: 'whatever' });
+
+    const accessPayload = jwtService.sign.mock.calls[0][0] as Record<
+      string,
+      unknown
+    >;
+    expect(accessPayload['mfa_setup_required']).toBe(false);
+    expect(accessPayload['mfa_verified']).toBe(false);
+  });
+
+  it('préserve mfa_verified quand le refresh vient d’une session MFA réellement vérifiée', async () => {
+    const nowSec = Math.floor(Date.now() / 1000);
+    jwtService.verify.mockReturnValue({
+      sub: 'user-1',
+      type: 'refresh',
+      jti: 'jti-mfa',
+      iat: nowSec,
+      exp: nowSec + 3600,
+      mfa_required: true,
+      mfa_verified: true,
+    });
+    userModel.findById.mockResolvedValueOnce({
+      _id: { toString: () => 'user-1' },
+      email: 'u@doniso.ci',
+      roles: ['ENSEIGNANT'],
+      ecoleId: 'ecole-1',
+      mfaSecret: 'SECRET',
+      nom: 'Diallo',
+      prenom: 'Aya',
+    });
+
+    await svc.refresh({ refresh_token: 'whatever' });
+
+    const accessPayload = jwtService.sign.mock.calls[0][0] as Record<
+      string,
+      unknown
+    >;
+    expect(accessPayload['mfa_verified']).toBe(true);
+  });
+
   it('logout : blocklist le JTI du refresh token transmis', async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     jwtService.verify.mockReturnValue({
@@ -243,9 +304,9 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
       jwtService.verify.mockReturnValue(tokenIncarnation());
       comptes(['ENSEIGNANT']); // rétrogradé depuis l'entrée en incarnation
 
-      await expect(svc.refresh({ refresh_token: 'imp' } as never)).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(
+        svc.refresh({ refresh_token: 'imp' } as never),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     it("REFUSE le refresh si le compte de l'incarnant a disparu", async () => {
@@ -259,9 +320,9 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
         })
         .mockResolvedValueOnce(null); // compte supprimé
 
-      await expect(svc.refresh({ refresh_token: 'imp' } as never)).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(
+        svc.refresh({ refresh_token: 'imp' } as never),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     /**
@@ -277,9 +338,9 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
       );
       comptes(['SUPER_ADMIN']); // incarnant toujours habilité, mais session trop vieille
 
-      await expect(svc.refresh({ refresh_token: 'imp' } as never)).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(
+        svc.refresh({ refresh_token: 'imp' } as never),
+      ).rejects.toThrow(UnauthorizedException);
     });
 
     it('conserve la date de début de session à travers la rotation', async () => {
@@ -293,8 +354,12 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
 
       // Si la rotation repartait de « maintenant », la borne de session ne
       // serait jamais atteinte.
-      const payloads = jwtService.sign.mock.calls.map((c) => c[0] as Record<string, unknown>);
-      expect(payloads.every((p) => p['impersonation_started_at'] === debut)).toBe(true);
+      const payloads = jwtService.sign.mock.calls.map(
+        (c) => c[0] as Record<string, unknown>,
+      );
+      expect(
+        payloads.every((p) => p['impersonation_started_at'] === debut),
+      ).toBe(true);
     });
 
     it("recharge impersonated_by_roles depuis la base (piste d'audit préservée)", async () => {
@@ -305,7 +370,10 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
 
       // Le refresh token ne portait pas `impersonated_by_roles` : la rotation
       // les perdait, et l'audit voyait une incarnation « sans rôles ».
-      const accessPayload = jwtService.sign.mock.calls[0][0] as Record<string, unknown>;
+      const accessPayload = jwtService.sign.mock.calls[0][0] as Record<
+        string,
+        unknown
+      >;
       expect(accessPayload['impersonated_by_roles']).toEqual(['SUPER_ADMIN']);
       expect(accessPayload['impersonated_by_user_id']).toBe('super-admin-9');
     });

@@ -33,16 +33,27 @@ export class AnimationsController {
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
   findByEcole(
     @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
     @Query('sectionId') sectionId?: string,
     @Query('eleveId') eleveId?: string,
   ) {
-    return this.svc.findByEcole(ecoleId, sectionId, eleveId);
+    return this.svc.findByEcole(ecoleId, sectionId, eleveId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   @Get(':id')
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN, Role.PARENT)
-  findById(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
-    return this.svc.findById(id, ecoleId);
+  findById(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.svc.findById(id, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   @Post()

@@ -64,6 +64,9 @@ export class SectionAccessService {
     const owned = await this.getSectionIdsForUser(userId, roles, ecoleId);
 
     if (owned === null) {
+      if (requestedSectionId) {
+        await this.assertSectionBelongsToEcole(ecoleId, requestedSectionId);
+      }
       return requestedSectionId ? [requestedSectionId] : null;
     }
 
@@ -81,7 +84,8 @@ export class SectionAccessService {
 
   /**
    * Lève `ForbiddenException` si un enseignant/ATSEM agit sur une section qui
-   * n'est pas la sienne. Sans effet pour les autres rôles.
+   * n'est pas la sienne. Vérifie aussi que la section appartient à l'école du
+   * JWT, y compris pour DIRECTEUR/ADMIN.
    */
   async assertSectionAllowed(
     userId: string,
@@ -89,11 +93,39 @@ export class SectionAccessService {
     ecoleId: string,
     sectionId: string,
   ): Promise<void> {
+    await this.assertSectionBelongsToEcole(ecoleId, sectionId);
+
     const owned = await this.getSectionIdsForUser(userId, roles, ecoleId);
     if (owned === null) return;
     if (!sectionId || !owned.includes(sectionId)) {
       throw new ForbiddenException(
         'Accès refusé : section hors de votre périmètre',
+      );
+    }
+  }
+
+  async assertSectionBelongsToEcole(
+    ecoleId: string,
+    sectionId: string,
+  ): Promise<void> {
+    if (!isValidObjectId(ecoleId) || !isValidObjectId(sectionId)) {
+      throw new ForbiddenException(
+        'Accès refusé : section hors de votre établissement',
+      );
+    }
+
+    const section = await this.sectionModel
+      .findOne({
+        _id: new Types.ObjectId(sectionId),
+        ecoleId: new Types.ObjectId(ecoleId),
+      })
+      .select('_id')
+      .lean()
+      .exec();
+
+    if (!section) {
+      throw new ForbiddenException(
+        'Accès refusé : section hors de votre établissement',
       );
     }
   }

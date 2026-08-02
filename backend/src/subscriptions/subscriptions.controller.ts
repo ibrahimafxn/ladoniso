@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { Role } from '../common/enums/roles.enum';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
@@ -32,8 +33,7 @@ export class WebhooksController {
   @HttpCode(HttpStatus.OK)
   async cinetpay(@Body() body: Record<string, unknown>) {
     const transactionId = (body['cpm_trans_id'] ?? body['transaction_id']) as
-      | string
-      | undefined;
+      string | undefined;
 
     if (!transactionId) {
       this.logger.warn('Webhook CinetPay sans transaction_id');
@@ -52,14 +52,14 @@ export class WebhooksController {
   }
 }
 
-// ── Subscriptions (authentifié DIRECTEUR) ────────────────────────────────────
+// ── Subscriptions (authentifié DIRECTEUR/ADMIN d'école) ────────────────────────
 @Controller('api/v1/subscriptions')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class SubscriptionsController {
   constructor(private readonly subscriptionsService: SubscriptionsService) {}
 
   @Post('initier')
-  @Roles(Role.DIRECTEUR)
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   async initier(
     @CurrentEcole() ecoleId: string,
@@ -73,14 +73,14 @@ export class SubscriptionsController {
   }
 
   @Get('statut')
-  @Roles(Role.DIRECTEUR)
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   async statut(@CurrentEcole() ecoleId: string) {
     const sub = await this.subscriptionsService.getStatut(ecoleId);
     return sub ?? { statut: 'aucun', message: 'Aucun abonnement actif' };
   }
 
   @Get('historique')
-  @Roles(Role.DIRECTEUR)
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
   async historique(@CurrentEcole() ecoleId: string) {
     return this.subscriptionsService.getHistorique(ecoleId);
   }

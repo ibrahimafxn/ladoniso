@@ -69,14 +69,21 @@ describe('ElevesController', () => {
   describe('create', () => {
     it('appelle elevesService.create', async () => {
       const dto = {
-        ecoleId: 'eid',
         prenom: 'Ali',
         nom: 'Coulibaly',
         dateNaissance: '2021-01-01',
+        genre: 'Garçon' as const,
       };
-      mockElevesService.create.mockResolvedValueOnce({ _id: 'new-id', ...dto });
-      await controller.create(dto);
-      expect(mockElevesService.create).toHaveBeenCalledWith(dto);
+      mockElevesService.create.mockResolvedValueOnce({
+        _id: 'new-id',
+        ...dto,
+        ecoleId: 'eid',
+      });
+      await controller.create(dto, 'eid');
+      expect(mockElevesService.create).toHaveBeenCalledWith({
+        ...dto,
+        ecoleId: 'eid',
+      });
     });
   });
 

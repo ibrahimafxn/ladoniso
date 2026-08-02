@@ -37,6 +37,13 @@ const makeSelectLeanExecQuery = (result: unknown) => ({
   exec: jest.fn().mockResolvedValue(result),
 });
 
+const makeSelectSortLeanExecQuery = (result: unknown) => ({
+  select: jest.fn().mockReturnThis(),
+  sort: jest.fn().mockReturnThis(),
+  lean: jest.fn().mockReturnThis(),
+  exec: jest.fn().mockResolvedValue(result),
+});
+
 const makeLeanQuery = (result: unknown) => ({
   lean: jest.fn().mockResolvedValue(result),
 });
@@ -162,12 +169,60 @@ describe('FraisService', () => {
     });
   });
 
+  describe('listElevesPourFrais', () => {
+    it('renvoie les élèves actifs avec leur classe, filtrés par école', async () => {
+      const sectionId = new Types.ObjectId();
+      eleveModel.find.mockReturnValue(
+        makeSelectSortLeanExecQuery([
+          {
+            _id: new Types.ObjectId(ELEVE_ID),
+            prenom: 'Awa',
+            nom: 'Kone',
+            sectionId,
+            actif: true,
+          },
+        ]),
+      );
+      sectionModel.find.mockReturnValue(
+        makeSelectLeanExecQuery([
+          { _id: sectionId, nom: 'CP1 A', niveau: 'CP1' },
+        ]),
+      );
+
+      const result = await service.listElevesPourFrais(ECOLE_ID);
+
+      expect(eleveModel.find).toHaveBeenCalledWith({
+        ecoleId: expect.any(Types.ObjectId),
+        actif: true,
+      });
+      expect(sectionModel.find).toHaveBeenCalledWith({
+        _id: { $in: [expect.any(Types.ObjectId)] },
+        ecoleId: expect.any(Types.ObjectId),
+      });
+      expect(result).toEqual([
+        {
+          _id: ELEVE_ID,
+          prenom: 'Awa',
+          nom: 'Kone',
+          sectionId: sectionId.toString(),
+          actif: true,
+          classe: 'CP1 A (CP1)',
+        },
+      ]);
+    });
+  });
+
   describe('listFraisEleve', () => {
     it('refuse l’accès si le parent n’est pas autorisé', async () => {
       eleveModel.findOne.mockReturnValue(makeSelectLeanExecQuery(null));
       await expect(
         service.listFraisEleve(ECOLE_ID, ELEVE_ID, PARENT_ID),
       ).rejects.toThrow(ForbiddenException);
+      expect(eleveModel.findOne).toHaveBeenCalledWith({
+        _id: expect.any(Types.ObjectId),
+        ecoleId: expect.any(Types.ObjectId),
+        parentIds: expect.any(Types.ObjectId),
+      });
     });
   });
 
@@ -496,6 +551,32 @@ describe('FraisService', () => {
       await expect(
         service.generateRecu(ECOLE_ID, new Types.ObjectId().toHexString()),
       ).rejects.toThrow(NotFoundException);
+    });
+
+    it('refuse le reçu parent avec un filtre élève borné à l’école', async () => {
+      paiementModel.findOne.mockReturnValue(
+        makeLeanQuery({
+          _id: PAIEMENT_ID,
+          ecoleId: ECOLE_ID,
+          fraisId: FRAIS_ID,
+          eleveId: new Types.ObjectId(ELEVE_ID),
+          montant: 1000,
+          modePaiement: 'ESPECES',
+          numeroRecu: 'REC-2026-00002',
+          date: new Date().toISOString(),
+          reference: null,
+        }),
+      );
+      eleveModel.findOne.mockReturnValue(makeSelectLeanExecQuery(null));
+
+      await expect(
+        service.generateRecu(ECOLE_ID, PAIEMENT_ID, PARENT_ID),
+      ).rejects.toThrow(ForbiddenException);
+      expect(eleveModel.findOne).toHaveBeenCalledWith({
+        _id: expect.any(Types.ObjectId),
+        ecoleId: expect.any(Types.ObjectId),
+        parentIds: expect.any(Types.ObjectId),
+      });
     });
   });
 });

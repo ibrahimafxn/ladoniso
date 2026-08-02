@@ -5,6 +5,7 @@ import { SectionAccessService } from './section-access.service';
 describe('SectionAccessService', () => {
   const userId = new Types.ObjectId().toHexString();
   const ecoleId = new Types.ObjectId().toHexString();
+  const sectionId = new Types.ObjectId().toHexString();
 
   function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
     return {
@@ -12,6 +13,11 @@ describe('SectionAccessService', () => {
         select: jest.fn().mockReturnThis(),
         lean: jest.fn().mockReturnThis(),
         exec: jest.fn().mockResolvedValue([]),
+      }),
+      findOne: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({ _id: new Types.ObjectId() }),
       }),
       ...overrides,
     } as any;
@@ -53,8 +59,8 @@ describe('SectionAccessService', () => {
       service.resolveAllowedSections(userId, ['DIRECTEUR'], ecoleId),
     ).resolves.toBeNull();
     await expect(
-      service.resolveAllowedSections(userId, ['DIRECTEUR'], ecoleId, 'sec'),
-    ).resolves.toEqual(['sec']);
+      service.resolveAllowedSections(userId, ['DIRECTEUR'], ecoleId, sectionId),
+    ).resolves.toEqual([sectionId]);
   });
 
   it('rejette si la section demandée n’est pas autorisée', async () => {
@@ -67,7 +73,12 @@ describe('SectionAccessService', () => {
     });
     const service = new SectionAccessService(model);
     await expect(
-      service.resolveAllowedSections(userId, ['ENSEIGNANT'], ecoleId, 'sec'),
+      service.resolveAllowedSections(
+        userId,
+        ['ENSEIGNANT'],
+        ecoleId,
+        sectionId,
+      ),
     ).rejects.toThrow(ForbiddenException);
   });
 
@@ -76,12 +87,12 @@ describe('SectionAccessService', () => {
       find: jest.fn().mockReturnValue({
         select: jest.fn().mockReturnThis(),
         lean: jest.fn().mockReturnThis(),
-        exec: jest.fn().mockResolvedValue([{ _id: 'sec' }]),
+        exec: jest.fn().mockResolvedValue([{ _id: sectionId }]),
       }),
     });
     const service = new SectionAccessService(model);
     await expect(
-      service.assertSectionAllowed(userId, ['ENSEIGNANT'], ecoleId, 'sec'),
+      service.assertSectionAllowed(userId, ['ENSEIGNANT'], ecoleId, sectionId),
     ).resolves.toBeUndefined();
   });
 
@@ -95,7 +106,7 @@ describe('SectionAccessService', () => {
     });
     const service = new SectionAccessService(model);
     await expect(
-      service.assertSectionAllowed(userId, ['ENSEIGNANT'], ecoleId, 'sec'),
+      service.assertSectionAllowed(userId, ['ENSEIGNANT'], ecoleId, sectionId),
     ).rejects.toThrow(ForbiddenException);
   });
 });

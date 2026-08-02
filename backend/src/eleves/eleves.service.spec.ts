@@ -36,6 +36,7 @@ const mockUploadService = {
 
 const mockSectionAccess = {
   getSectionIdsForUser: jest.fn().mockResolvedValue(null), // null = pas de restriction
+  assertSectionBelongsToEcole: jest.fn().mockResolvedValue(undefined),
 };
 
 const mockEleveAccess = {
@@ -69,6 +70,7 @@ describe('ElevesService', () => {
     jest.clearAllMocks();
     mockEleveModel.find.mockReturnValue({ lean: () => ({ exec: () => [] }) });
     mockSectionAccess.getSectionIdsForUser.mockResolvedValue(null);
+    mockSectionAccess.assertSectionBelongsToEcole.mockResolvedValue(undefined);
     mockEleveAccess.assertScopedAccess.mockResolvedValue(undefined);
   });
 
@@ -430,12 +432,10 @@ describe('ElevesService', () => {
       mockEleveModel.findByIdAndUpdate.mockReturnValue({
         lean: () => ({ exec: () => ({ ...mockEleve, inscritCantine: true }) }),
       });
-      const result = await service.setCantine(
-        mockEleveId,
-        true,
-        mockEcoleId,
-        { userId: mockUserId, roles: [Role.DIRECTEUR] },
-      );
+      const result = await service.setCantine(mockEleveId, true, mockEcoleId, {
+        userId: mockUserId,
+        roles: [Role.DIRECTEUR],
+      });
       expect(result.inscritCantine).toBe(true);
     });
 
@@ -522,7 +522,9 @@ describe('ElevesService', () => {
     });
 
     it('lève NotFoundException si élève inexistant', async () => {
-      mockEleveModel.findById.mockReturnValue({ lean: () => ({ exec: () => null }) });
+      mockEleveModel.findById.mockReturnValue({
+        lean: () => ({ exec: () => null }),
+      });
       await expect(
         service.getPersonnesAutorisees(mockEleveId, mockEcoleId, {
           userId: mockUserId,
@@ -667,7 +669,9 @@ describe('ElevesService', () => {
     });
 
     it('continue même si la suppression de l’ancienne photo échoue', async () => {
-      mockUploadService.deletePhoto.mockRejectedValueOnce(new Error('minio down'));
+      mockUploadService.deletePhoto.mockRejectedValueOnce(
+        new Error('minio down'),
+      );
       const doc = {
         ...mockEleve,
         personnesAutorisees: [{ _id: personneId, photoMinioPath: 'old.jpg' }],

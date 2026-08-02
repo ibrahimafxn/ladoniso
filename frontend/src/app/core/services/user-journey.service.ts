@@ -179,10 +179,7 @@ export class UserJourneyService {
     ) {
       return this.teacherGroups();
     }
-    if (
-      this.has(roles, 'GESTIONNAIRE_CANTINE') &&
-      !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])
-    ) {
+    if (this.has(roles, 'GESTIONNAIRE_CANTINE') && !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])) {
       return this.cantineGroups();
     }
     return this.schoolAdminGroups(options);
@@ -234,6 +231,7 @@ export class UserJourneyService {
           { route: '/agenda', icon: '📅', labelKey: 'nav.agenda', badge: 'agenda' },
           { route: '/parent/aide-maison', icon: '🏠', labelKey: 'menu.aideMaison' },
           { route: '/parent/extra-scolaire', icon: '🏅', labelKey: 'menu.extraScolaire' },
+          { route: '/parent/sante', icon: '🏥', labelKey: 'nav.sante' },
         ],
       },
       {

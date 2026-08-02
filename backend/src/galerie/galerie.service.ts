@@ -60,6 +60,25 @@ export class GalerieService {
     private readonly notificationRules: NotificationRulesService,
   ) {}
 
+  private applyOrFilter(
+    filter: Record<string, unknown>,
+    clause: Record<string, unknown>[],
+  ): void {
+    const existingOr = filter.$or as Record<string, unknown>[] | undefined;
+    if (!existingOr) {
+      filter.$or = clause;
+      return;
+    }
+
+    delete filter.$or;
+    const existingAnd = filter.$and as Record<string, unknown>[] | undefined;
+    filter.$and = [
+      ...(existingAnd ?? []),
+      { $or: existingOr },
+      { $or: clause },
+    ];
+  }
+
   async findByEcole(
     ecoleId: string,
     sectionId?: string,
@@ -71,21 +90,41 @@ export class GalerieService {
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
     };
+    if (sectionId && !Types.ObjectId.isValid(sectionId)) {
+      throw new BadRequestException('Section invalide');
+    }
     if (album) filter.album = album;
-    if (eleveId) filter.eleveId = new Types.ObjectId(eleveId);
+    if (eleveId) {
+      if (!Types.ObjectId.isValid(eleveId)) {
+        throw new BadRequestException('Élève invalide');
+      }
+      filter.eleveId = new Types.ObjectId(eleveId);
+    }
 
     if (userId && roles) {
-      if (roles.includes('PARENT')) {
+      const hasSchoolWideRole = roles.some((role) =>
+        ['SUPER_ADMIN', 'DIRECTEUR', 'ADMIN'].includes(role),
+      );
+      if (roles.includes('PARENT') && !hasSchoolWideRole) {
         const ownedEleves = await this.eleveModel
           .find({
             ecoleId: new Types.ObjectId(ecoleId),
             actif: true,
             parentIds: new Types.ObjectId(userId),
           })
-          .select('_id')
+          .select('_id sectionId')
           .lean()
           .exec();
         const ownedIds = ownedEleves.map((eleve) => eleve._id.toString());
+        const ownedSectionIds = [
+          ...new Set(
+            ownedEleves
+              .map((eleve) => eleve.sectionId?.toString())
+              .filter((id): id is string => !!id),
+          ),
+        ];
+
+        if (ownedIds.length === 0) return [];
 
         if (eleveId) {
           if (!ownedIds.includes(eleveId)) {
@@ -95,9 +134,22 @@ export class GalerieService {
           }
           filter.eleveId = new Types.ObjectId(eleveId);
         } else {
-          filter.eleveId = {
-            $in: ownedIds.map((id) => new Types.ObjectId(id)),
-          };
+          this.applyOrFilter(filter, [
+            { eleveId: { $in: ownedIds.map((id) => new Types.ObjectId(id)) } },
+            {
+              eleveId: null,
+              sectionId: {
+                $in: ownedSectionIds.map((id) => new Types.ObjectId(id)),
+              },
+            },
+            { eleveId: null, sectionId: null },
+          ]);
+        }
+
+        if (sectionId && !ownedSectionIds.includes(sectionId)) {
+          throw new ForbiddenException(
+            'Accès refusé : section hors de votre périmètre',
+          );
         }
       }
 
@@ -108,25 +160,46 @@ export class GalerieService {
       );
       if (sectionIds !== null) {
         // Enseignant/ATSEM : photos sans section (événements école) + photos de ses sections
-        if (sectionIds.length === 0) {
+        if (eleveId) {
+          const eleve = await this.eleveModel
+            .findOne({
+              _id: new Types.ObjectId(eleveId),
+              ecoleId: new Types.ObjectId(ecoleId),
+              actif: true,
+            })
+            .select('sectionId')
+            .lean()
+            .exec();
+          const eleveSectionId = eleve?.sectionId?.toString();
+          if (!eleveSectionId || !sectionIds.includes(eleveSectionId)) {
+            throw new ForbiddenException(
+              'Accès refusé : élève hors de votre périmètre de section',
+            );
+          }
+        }
+        if (sectionId) {
+          await this.sectionAccess.assertSectionAllowed(
+            userId,
+            roles,
+            ecoleId,
+            sectionId,
+          );
+          filter.sectionId = new Types.ObjectId(sectionId);
+        } else if (sectionIds.length === 0) {
           // Aucune section assignée → uniquement photos générales (sectionId = null)
           filter.sectionId = null;
         } else {
           const allowedIds = sectionIds.map((id) => new Types.ObjectId(id));
-          filter.$or = [
+          this.applyOrFilter(filter, [
             { sectionId: null },
             { sectionId: { $in: allowedIds } },
-          ];
-          // Si le front a demandé un sectionId spécifique, on vérifie qu'il est bien autorisé
-          if (sectionId) {
-            const isAllowed = sectionIds.includes(sectionId);
-            filter.$or = isAllowed
-              ? [{ sectionId: new Types.ObjectId(sectionId) }]
-              : [{ sectionId: null }]; // section non autorisée → photos générales seulement
-          }
+          ]);
         }
       } else if (sectionId) {
-        // Admin/directeur avec filtre explicite
+        await this.sectionAccess.assertSectionBelongsToEcole(
+          ecoleId,
+          sectionId,
+        );
         filter.sectionId = new Types.ObjectId(sectionId);
       }
     } else if (sectionId) {
@@ -163,6 +236,13 @@ export class GalerieService {
     legende?: string,
     eleveId?: string,
   ) {
+    if (sectionId && !Types.ObjectId.isValid(sectionId)) {
+      throw new BadRequestException('Section invalide');
+    }
+    if (eleveId && !Types.ObjectId.isValid(eleveId)) {
+      throw new BadRequestException('Élève invalide');
+    }
+
     const resolvedSectionId = await this.resolveUploadSectionId(
       ecoleId,
       user,
@@ -191,7 +271,9 @@ export class GalerieService {
 
     const photo = await this.model.create({
       ecoleId: new Types.ObjectId(ecoleId),
-      sectionId: resolvedSectionId ? new Types.ObjectId(resolvedSectionId) : null,
+      sectionId: resolvedSectionId
+        ? new Types.ObjectId(resolvedSectionId)
+        : null,
       eleveId: eleveId ? new Types.ObjectId(eleveId) : null,
       album,
       minioPath: objectPath,
@@ -356,13 +438,61 @@ export class GalerieService {
    * seul guard — cf. remove().
    */
   private async assertPhotoAccessible(
-    photo: { ecoleId: Types.ObjectId; sectionId: Types.ObjectId | null },
+    photo: {
+      ecoleId: Types.ObjectId;
+      sectionId: Types.ObjectId | null;
+      eleveId?: Types.ObjectId | null;
+    },
     ecoleId: string,
     user: RequestUser,
   ): Promise<void> {
     if (photo.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
+
+    const hasSchoolWideRole = user.roles.some((role) =>
+      ['SUPER_ADMIN', 'DIRECTEUR', 'ADMIN'].includes(role),
+    );
+    if (user.roles.includes('PARENT') && !hasSchoolWideRole) {
+      const ownedEleves = await this.eleveModel
+        .find({
+          ecoleId: new Types.ObjectId(ecoleId),
+          actif: true,
+          parentIds: new Types.ObjectId(user.userId),
+        })
+        .select('_id sectionId')
+        .lean()
+        .exec();
+      const ownedIds = new Set(
+        ownedEleves.map((eleve) => eleve._id.toString()),
+      );
+      const ownedSectionIds = new Set(
+        ownedEleves
+          .map((eleve) => eleve.sectionId?.toString())
+          .filter((id): id is string => !!id),
+      );
+      if (ownedIds.size === 0) {
+        throw new ForbiddenException(
+          'Accès refusé : aucun enfant rattaché à ce compte',
+        );
+      }
+
+      const photoEleveId = photo.eleveId?.toString();
+      const photoSectionId = photo.sectionId?.toString();
+      const isGeneral = !photoEleveId && !photoSectionId;
+      const isOwnedEleve = !!photoEleveId && ownedIds.has(photoEleveId);
+      const isChildSection =
+        !photoEleveId &&
+        !!photoSectionId &&
+        ownedSectionIds.has(photoSectionId);
+
+      if (!isGeneral && !isOwnedEleve && !isChildSection) {
+        throw new ForbiddenException(
+          'Accès refusé : photo hors de votre périmètre familial',
+        );
+      }
+    }
+
     const sectionIds = await this.sectionAccess.getSectionIdsForUser(
       user.userId,
       user.roles,
@@ -538,6 +668,7 @@ export class GalerieService {
   generatePartageToken(
     ecoleId: string,
     album: string,
+    user: RequestUser,
   ): { token: string; expiresAt: string; jti: string } {
     const jti = randomUUID();
     const payload = {
@@ -545,6 +676,8 @@ export class GalerieService {
       album,
       type: PARTAGE_TOKEN_TYPE,
       jti,
+      sharedByUserId: user.userId,
+      sharedByRoles: user.roles,
     };
     const token = this.jwtService.sign(payload, {
       expiresIn: PARTAGE_TTL_SECONDS,
@@ -562,6 +695,8 @@ export class GalerieService {
       type: string;
       jti?: string;
       exp?: number;
+      sharedByUserId?: string | null;
+      sharedByRoles?: string[];
     };
     try {
       payload = this.jwtService.verify(token);
@@ -576,7 +711,17 @@ export class GalerieService {
     if (payload.jti && (await this.blocklist.isRevoked(payload.jti))) {
       throw new UnauthorizedException('Lien de partage révoqué');
     }
-    return this.findByEcole(payload.sub, undefined, payload.album);
+    if (!payload.sharedByUserId || !payload.sharedByRoles?.length) {
+      throw new UnauthorizedException('Lien de partage obsolète');
+    }
+    return this.findByEcole(
+      payload.sub,
+      undefined,
+      payload.album,
+      undefined,
+      payload.sharedByUserId ?? undefined,
+      payload.sharedByRoles ?? undefined,
+    );
   }
 
   /**

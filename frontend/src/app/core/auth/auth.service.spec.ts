@@ -222,6 +222,27 @@ describe('AuthService', () => {
     });
   });
 
+  describe('completeMfa', () => {
+    it('envoie le code TOTP avec le refresh courant et remplace les tokens', () => {
+      tokenStorage.setTokens(MOCK_JWT, 'old-refresh');
+      service.completeMfa('123456').subscribe();
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/mfa/verify'));
+      expect(req.request.body).toEqual({
+        totp_code: '123456',
+        refresh_token: 'old-refresh',
+      });
+      req.flush({
+        access_token: MOCK_JWT,
+        refresh_token: 'new-refresh',
+        expires_in: 900,
+      });
+
+      expect(tokenStorage.getRefreshToken()).toBe('new-refresh');
+      expect(service.isAuthenticated()).toBe(true);
+    });
+  });
+
   describe('refreshToken', () => {
     it('retourne une erreur si pas de refresh token', (done) => {
       service.refreshToken().subscribe({

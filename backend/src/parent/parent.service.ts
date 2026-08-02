@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ElevesService } from '../eleves/eleves.service';
 import { AcquisService } from '../acquis/acquis.service';
 import { FamilleService } from '../famille/famille.service';
@@ -36,6 +36,8 @@ type CantineLike = {
 
 @Injectable()
 export class ParentService {
+  private readonly logger = new Logger(ParentService.name);
+
   constructor(
     private readonly elevesService: ElevesService,
     private readonly acquisService: AcquisService,
@@ -76,41 +78,88 @@ export class ParentService {
       events,
       vieQuotidienne,
     ] = await Promise.all([
-      this.familleService.getFamille(
-        eleveId,
-        { userId: parentId, roles: [Role.PARENT] },
-        ecoleId,
+      this.optional(
+        'responsables légaux',
+        this.familleService.getFamille(
+          eleveId,
+          { userId: parentId, roles: [Role.PARENT] },
+          ecoleId,
+        ),
+        [],
       ),
-      this.acquisService.findByEleve(eleveId, ecoleId, {
-        userId: parentId,
-        roles: [Role.PARENT],
-      }),
-      this.presencesService.findByEleveMonth(eleveId, annee, mois, parentId),
-      this.galerieService.findByEcole(
-        ecoleId,
-        undefined,
-        undefined,
-        eleveId,
-        parentId,
-        [Role.PARENT],
+      this.optional(
+        'acquis',
+        this.acquisService.findByEleve(eleveId, ecoleId, {
+          userId: parentId,
+          roles: [Role.PARENT],
+        }),
+        [],
       ),
-      this.messagesService.findInbox(ecoleId, parentId, 1, 3),
-      this.messagesService.countUnread(ecoleId, parentId),
-      this.agendaService.findByEcole(
-        ecoleId,
-        todayIso,
-        in30.toISOString().slice(0, 10),
-        { userId: parentId, roles: [Role.PARENT] },
+      this.optional(
+        'présences',
+        this.presencesService.findByEleveMonth(
+          eleveId,
+          annee,
+          mois,
+          parentId,
+          ecoleId,
+        ),
+        [],
       ),
-      this.vieQuotidienneService.getByEleve(
-        eleveId,
-        ecoleId,
-        { userId: parentId, roles: [Role.PARENT] },
-        18,
+      this.optional(
+        'galerie',
+        this.galerieService.findByEcole(
+          ecoleId,
+          undefined,
+          undefined,
+          eleveId,
+          parentId,
+          [Role.PARENT],
+        ),
+        [],
+      ),
+      this.optional(
+        'boîte de réception',
+        this.messagesService.findInbox(ecoleId, parentId, 1, 3),
+        {
+          items: [],
+          total: 0,
+          page: 1,
+          limit: 3,
+        },
+      ),
+      this.optional(
+        'messages non lus',
+        this.messagesService.countUnread(ecoleId, parentId),
+        {
+          nonLus: 0,
+          nonLusVocaux: 0,
+        },
+      ),
+      this.optional(
+        'agenda',
+        this.agendaService.findByEcole(
+          ecoleId,
+          todayIso,
+          in30.toISOString().slice(0, 10),
+          { userId: parentId, roles: [Role.PARENT] },
+        ),
+        [],
+      ),
+      this.optional(
+        'vie quotidienne',
+        this.vieQuotidienneService.getByEleve(
+          eleveId,
+          ecoleId,
+          { userId: parentId, roles: [Role.PARENT] },
+          18,
+        ),
+        [],
       ),
     ]);
-    const unreadNotifications =
-      await this.notificationsService.countUnreadForResources(
+    const unreadNotifications = await this.optional(
+      'notifications galerie',
+      this.notificationsService.countUnreadForResources(
         ecoleId,
         parentId,
         photos
@@ -118,7 +167,9 @@ export class ParentService {
             String((photo as Record<string, unknown>)['_id'] ?? ''),
           )
           .filter(Boolean),
-      );
+      ),
+      { nonLues: 0 },
+    );
 
     const presentCount = presences.filter((p) => p.statut === 'present').length;
     const cantineCount = presences.filter((p) => p.statut === 'cantine').length;
@@ -206,24 +257,46 @@ export class ParentService {
     in30.setDate(in30.getDate() + 30);
 
     const [presencesSemaine, allAcquis, photos, events] = await Promise.all([
-      this.presencesService.findByEleveRange(eleveId, debut, fin, parentId),
-      this.acquisService.findByEleve(eleveId, ecoleId, {
-        userId: parentId,
-        roles: [Role.PARENT],
-      }),
-      this.galerieService.findByEcole(
-        ecoleId,
-        undefined,
-        undefined,
-        eleveId,
-        parentId,
-        [Role.PARENT],
+      this.optional(
+        'présences semaine',
+        this.presencesService.findByEleveRange(
+          eleveId,
+          debut,
+          fin,
+          parentId,
+          ecoleId,
+        ),
+        [],
       ),
-      this.agendaService.findByEcole(
-        ecoleId,
-        todayIso,
-        in30.toISOString().slice(0, 10),
-        { userId: parentId, roles: [Role.PARENT] },
+      this.optional(
+        'acquis semaine',
+        this.acquisService.findByEleve(eleveId, ecoleId, {
+          userId: parentId,
+          roles: [Role.PARENT],
+        }),
+        [],
+      ),
+      this.optional(
+        'galerie semaine',
+        this.galerieService.findByEcole(
+          ecoleId,
+          undefined,
+          undefined,
+          eleveId,
+          parentId,
+          [Role.PARENT],
+        ),
+        [],
+      ),
+      this.optional(
+        'agenda semaine',
+        this.agendaService.findByEcole(
+          ecoleId,
+          todayIso,
+          in30.toISOString().slice(0, 10),
+          { userId: parentId, roles: [Role.PARENT] },
+        ),
+        [],
       ),
     ]);
 
@@ -277,6 +350,22 @@ export class ParentService {
     };
   }
 
+  private async optional<T>(
+    label: string,
+    promise: Promise<T>,
+    fallback: T,
+  ): Promise<T> {
+    try {
+      return await promise;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Résumé parent partiel : ${label} indisponible (${message}).`,
+      );
+      return fallback;
+    }
+  }
+
   private buildCantineHistory(entries: CantineLike[]) {
     return entries
       .filter(
@@ -325,10 +414,16 @@ export class ParentService {
     else if (statuses.includes('present')) status = 'present';
     else if (statuses.includes('justifie')) status = 'justifie';
     else if (statuses.includes('cantine')) status = 'cantine';
+    const latestDate = records.reduce<Date | null>((latest, record) => {
+      const current = new Date(record.date);
+      if (Number.isNaN(current.getTime())) return latest;
+      return !latest || current > latest ? current : latest;
+    }, null);
+
     return {
       status,
       records,
-      updatedAt: records.length > 0 ? new Date().toISOString() : null,
+      updatedAt: latestDate ? latestDate.toISOString() : null,
     };
   }
 

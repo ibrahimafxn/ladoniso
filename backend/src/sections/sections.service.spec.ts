@@ -64,6 +64,7 @@ function makeSectionModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     find: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([]),
     }),
@@ -81,6 +82,17 @@ function makeSchoolModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
         _id: ECOLE_ID,
         typeEtablissement: 'maternelle_primaire',
       }),
+    }),
+    ...overrides,
+  };
+}
+
+function makeUserModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    findOne: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue({ _id: new Types.ObjectId() }),
     }),
     ...overrides,
   };
@@ -105,11 +117,13 @@ function makeService(
   eleveModel = makeEleveModel(),
   sectionAccess = makeSectionAccess(),
   schoolModel = makeSchoolModel(),
+  userModel = makeUserModel(),
 ) {
   return new SectionsService(
     sectionModel as never,
     eleveModel as never,
     schoolModel as never,
+    userModel as never,
     sectionAccess as never,
   );
 }
@@ -135,6 +149,47 @@ describe('SectionsService', () => {
       await service.findByEcole(ECOLE_ID.toHexString(), '2025-2026');
       const filter = model.find.mock.calls[0][0] as { anneeScol: string };
       expect(filter.anneeScol).toBe('2025-2026');
+    });
+
+    it('filtre les sections par enfants actifs du parent', async () => {
+      const parentId = new Types.ObjectId().toHexString();
+      const model = makeSectionModel({
+        find: jest.fn().mockReturnValue({
+          sort: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([baseSection]),
+        }),
+      });
+      const eleveModel = makeEleveModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest
+            .fn()
+            .mockResolvedValue([
+              { sectionId: SECTION_ID },
+              { sectionId: SECTION_ID },
+            ]),
+        }),
+      });
+      const service = makeService(model, eleveModel);
+
+      await service.findByEcole(ECOLE_ID.toHexString(), '2025-2026', {
+        parentId,
+      });
+
+      expect(eleveModel.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ecoleId: expect.any(Types.ObjectId),
+          parentIds: expect.any(Types.ObjectId),
+          actif: true,
+        }),
+      );
+      const filter = model.find.mock.calls[0][0] as {
+        _id: { $in: Types.ObjectId[] };
+      };
+      expect(filter._id.$in).toHaveLength(1);
+      expect(filter._id.$in[0].toString()).toBe(SECTION_ID.toHexString());
     });
   });
 

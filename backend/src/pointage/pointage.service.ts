@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Pointage, PointageDocument } from './pointage.schema';
@@ -7,6 +12,7 @@ import {
   NotificationBusinessEventType,
   NotificationRulesService,
 } from '../notifications/notification-rules.service';
+import { SectionAccessService } from '../sections/section-access.service';
 
 function nowHHMM(): string {
   const d = new Date();
@@ -21,6 +27,7 @@ export class PointageService {
     @InjectModel(Pointage.name) private pointageModel: Model<PointageDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private readonly notificationRules: NotificationRulesService,
+    private readonly sectionAccess: SectionAccessService,
   ) {}
 
   async getBySection(
@@ -43,10 +50,7 @@ export class PointageService {
     };
     if (sectionId) {
       filter.sectionId = new Types.ObjectId(sectionId);
-    } else if (
-      allowedSectionIds !== undefined &&
-      allowedSectionIds !== null
-    ) {
+    } else if (allowedSectionIds !== undefined && allowedSectionIds !== null) {
       filter.sectionId = {
         $in: allowedSectionIds.map((id) => new Types.ObjectId(id)),
       };
@@ -76,7 +80,12 @@ export class PointageService {
     }));
   }
 
-  async pointerArrivee(ecoleId: string, eleveId: string, date: string) {
+  async pointerArrivee(
+    ecoleId: string,
+    eleveId: string,
+    date: string,
+    user: { userId: string; roles: string[] },
+  ) {
     const eleve = await this.eleveModel
       .findOne({
         _id: new Types.ObjectId(eleveId),
@@ -86,6 +95,7 @@ export class PointageService {
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+    await this.assertElevePointageAllowed(ecoleId, eleve, user);
 
     const pointage = await this.pointageModel
       .findOneAndUpdate(
@@ -116,7 +126,12 @@ export class PointageService {
     return pointage;
   }
 
-  async pointerDepart(ecoleId: string, eleveId: string, date: string) {
+  async pointerDepart(
+    ecoleId: string,
+    eleveId: string,
+    date: string,
+    user: { userId: string; roles: string[] },
+  ) {
     const eleve = await this.eleveModel
       .findOne({
         _id: new Types.ObjectId(eleveId),
@@ -126,6 +141,7 @@ export class PointageService {
       .lean()
       .exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
+    await this.assertElevePointageAllowed(ecoleId, eleve, user);
 
     const pointage = await this.pointageModel
       .findOneAndUpdate(
@@ -206,6 +222,26 @@ export class PointageService {
       })
       .exec();
     return { reset: true };
+  }
+
+  private async assertElevePointageAllowed(
+    ecoleId: string,
+    eleve: { sectionId?: Types.ObjectId | null },
+    user: { userId: string; roles: string[] },
+  ): Promise<void> {
+    const allowedSectionIds = await this.sectionAccess.getSectionIdsForUser(
+      user.userId,
+      user.roles,
+      ecoleId,
+    );
+    if (allowedSectionIds === null) return;
+
+    const sectionId = eleve.sectionId?.toString();
+    if (!sectionId || !allowedSectionIds.includes(sectionId)) {
+      throw new ForbiddenException(
+        'Accès refusé : élève hors de votre périmètre de section',
+      );
+    }
   }
 
   private async notifyPointageParents(

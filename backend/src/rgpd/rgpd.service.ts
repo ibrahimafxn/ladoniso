@@ -8,7 +8,11 @@ const PDFDocument = require('pdfkit') as typeof import('pdfkit');
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
-import { Presence, PresenceDocument } from '../presences/presence.schema';
+import {
+  Presence,
+  PresenceDocument,
+  StatutPresence,
+} from '../presences/presence.schema';
 import { Acquis, AcquisDocument } from '../acquis/acquis.schema';
 import {
   PortfolioItem,
@@ -153,11 +157,38 @@ export class RgpdService {
         : null,
     };
 
+    const eleveEcoleId = new Types.ObjectId(String(eleve.ecoleId));
+    const parentIds = (eleve.parentIds ?? [])
+      .map((parentId) => parentId.toString())
+      .filter((parentId) => Types.ObjectId.isValid(parentId))
+      .map((parentId) => new Types.ObjectId(parentId));
+    const messagesQuery = parentIds.length
+      ? this.messageModel
+          .find({
+            ecoleId: eleveEcoleId,
+            $or: [
+              { expediteurId: { $in: parentIds } },
+              { destinataireId: { $in: parentIds } },
+            ],
+          })
+          .lean()
+          .exec()
+      : Promise.resolve([]);
+
     const [presences, acquis, portfolio, messages] = await Promise.all([
-      this.presenceModel.find({ eleveId: id }).lean().exec(),
-      this.acquisModel.find({ eleveId: id }).lean().exec(),
-      this.portfolioModel.find({ eleveId: id }).lean().exec(),
-      this.messageModel.find({ expediteurId: id }).lean().exec(),
+      this.presenceModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.acquisModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.portfolioModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      messagesQuery,
     ]);
 
     return {
@@ -266,8 +297,7 @@ export class RgpdService {
       // ── 2. Responsables légaux ────────────────────────────────────────
       section('2. Responsables légaux');
       const responsables = eleve['responsablesLegaux'] as
-        | Record<string, unknown>[]
-        | undefined;
+        Record<string, unknown>[] | undefined;
       if (responsables?.length) {
         for (const r of responsables) {
           doc
@@ -288,9 +318,7 @@ export class RgpdService {
       // ── 3. Consentement droit à l'image ───────────────────────────────
       section("3. Consentement — droit à l'image");
       const consent = eleve['consentementImage'] as
-        | Record<string, unknown>
-        | null
-        | undefined;
+        Record<string, unknown> | null | undefined;
       if (consent) {
         row('Accord :', consent['accord'] ? 'Accordé' : 'Refusé');
         row('Date de signature :', fmt(consent['dateSignature']));
@@ -303,9 +331,7 @@ export class RgpdService {
       // ── 4. Données de santé / PAI ─────────────────────────────────────
       section('4. Données de santé / PAI');
       const sante = eleve['sante'] as
-        | Record<string, unknown>
-        | null
-        | undefined;
+        Record<string, unknown> | null | undefined;
       if (sante) {
         row('Allergies :', String(sante['allergies'] ?? 'Néant'));
         row('Pathologies :', String(sante['pathologies'] ?? 'Néant'));
@@ -324,20 +350,44 @@ export class RgpdService {
       if (presences.length === 0) {
         doc.text('Aucune présence enregistrée.');
       } else {
-        const presents = presences.filter((p) => p['present'] === true).length;
+        const statutPresence = (p: Record<string, unknown>) =>
+          typeof p['statut'] === 'string'
+            ? String(p['statut'])
+            : p['present'] === true
+              ? StatutPresence.PRESENT
+              : StatutPresence.ABSENT;
+        const presents = presences.filter((p) =>
+          [StatutPresence.PRESENT, StatutPresence.CANTINE].includes(
+            statutPresence(p) as StatutPresence,
+          ),
+        ).length;
+        const justifies = presences.filter(
+          (p) => statutPresence(p) === StatutPresence.JUSTIFIE,
+        ).length;
+        const cantine = presences.filter(
+          (p) => statutPresence(p) === StatutPresence.CANTINE,
+        ).length;
         row('Total enregistrements :', String(presences.length));
         row('Présent :', String(presents));
         row('Absent :', String(presences.length - presents));
+        row('Absences justifiées :', String(justifies));
+        row('Présences cantine :', String(cantine));
         // Détail des 15 dernières
         doc
           .moveDown(0.3)
           .font('Helvetica-Bold')
           .text('Dernières entrées :')
           .font('Helvetica');
+        const labels: Record<string, string> = {
+          [StatutPresence.PRESENT]: 'P',
+          [StatutPresence.ABSENT]: 'A',
+          [StatutPresence.JUSTIFIE]: 'J',
+          [StatutPresence.CANTINE]: 'C',
+        };
         for (const p of presences.slice(-15)) {
-          const statut = p['present'] ? 'P' : 'A';
-          const motif = p['motif'] ? ` (${String(p['motif'])})` : '';
-          doc.text(`  ${fmt(p['date'])}  [${statut}]${motif}`);
+          const statut = labels[statutPresence(p)] ?? '?';
+          const note = p['note'] ? ` (${String(p['note'])})` : '';
+          doc.text(`  ${fmt(p['date'])}  [${statut}]${note}`);
         }
         if (presences.length > 15)
           doc.text(`  … et ${presences.length - 15} entrée(s) antérieure(s).`);

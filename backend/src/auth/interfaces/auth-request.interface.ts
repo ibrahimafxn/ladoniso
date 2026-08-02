@@ -5,6 +5,7 @@ export interface RequestUser {
   nom?: string | null;
   roles: string[];
   mfaVerified?: boolean;
+  mfaSetupRequired?: boolean;
   ecoleId?: string;
   ecoleSlug?: string | null;
   scopeIepp?: string | null;

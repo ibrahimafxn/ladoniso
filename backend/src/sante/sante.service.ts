@@ -4,11 +4,42 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { CryptoService } from '../crypto/crypto.service';
 import { UpdateSanteDto } from './dto/update-sante.dto';
 import { SectionAccessService } from '../sections/section-access.service';
+import { Role } from '../common/enums/roles.enum';
+
+type SanteFieldKey =
+  'allergies' | 'pathologies' | 'traitements' | 'medecinContact';
+
+type SanteStored = Record<SanteFieldKey, string | null> & {
+  updatedAt?: Date | string | null;
+};
+
+type SanteDemandeStored = Record<SanteFieldKey, string | null> & {
+  submittedBy?: Types.ObjectId | string;
+  submittedAt?: Date | string | null;
+  statut?: 'en_attente';
+};
+
+type SanteDto = Record<SanteFieldKey, string | null> & {
+  updatedAt?: Date | string | null;
+  demandeParent?: SanteDemandeDto | null;
+};
+
+type SanteDemandeDto = Record<SanteFieldKey, string | null> & {
+  submittedAt: Date | string | null;
+  statut: 'en_attente';
+};
+
+const SANTE_FIELDS: SanteFieldKey[] = [
+  'allergies',
+  'pathologies',
+  'traitements',
+  'medecinContact',
+];
 
 @Injectable()
 export class SanteService {
@@ -22,77 +53,189 @@ export class SanteService {
     eleveId: string,
     ecoleId: string,
     user: { userId: string; roles: string[] },
-  ) {
+  ): Promise<SanteDto | null> {
     const eleve = await this.eleveModel.findById(eleveId).lean().exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     if (eleve.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
 
-    // ENSEIGNANT/ATSEM : la fiche santé n'est lisible que pour les élèves
-    // de leurs propres sections.
-    const sectionIds = await this.sectionAccess.getSectionIdsForUser(
-      user.userId,
-      user.roles,
-      ecoleId,
-    );
-    if (sectionIds !== null) {
-      const sid = eleve.sectionId?.toString();
-      if (!sid || !sectionIds.includes(sid)) {
-        throw new ForbiddenException(
-          'Accès refusé : élève hors de votre périmètre de section',
-        );
+    if (this.usesParentScope(user.roles)) {
+      this.assertParentOwnsEleve(eleve, user.userId);
+    } else {
+      // ENSEIGNANT/ATSEM : la fiche santé n'est lisible que pour les élèves
+      // de leurs propres sections.
+      const sectionIds = await this.sectionAccess.getSectionIdsForUser(
+        user.userId,
+        user.roles,
+        ecoleId,
+      );
+      if (sectionIds !== null) {
+        const sid = eleve.sectionId?.toString();
+        if (!sid || !sectionIds.includes(sid)) {
+          throw new ForbiddenException(
+            'Accès refusé : élève hors de votre périmètre de section',
+          );
+        }
       }
     }
 
-    if (!eleve.sante) return null;
+    const official = eleve.sante
+      ? this.toOfficialDto(eleve.sante as SanteStored)
+      : null;
+    const demandeParent = eleve.santeDemandeParent
+      ? this.toDemandeParentDto(eleve.santeDemandeParent as SanteDemandeStored)
+      : null;
+
+    if (!official && !demandeParent) return null;
 
     return {
-      allergies: this.normalizeSensitiveValue(
-        this.crypto.decryptIfPresent(eleve.sante.allergies),
-      ),
-      pathologies: this.normalizeSensitiveValue(
-        this.crypto.decryptIfPresent(eleve.sante.pathologies),
-      ),
-      traitements: this.normalizeSensitiveValue(
-        this.crypto.decryptIfPresent(eleve.sante.traitements),
-      ),
-      medecinContact: this.normalizeSensitiveValue(
-        this.crypto.decryptIfPresent(eleve.sante.medecinContact),
-      ),
-      updatedAt: eleve.sante.updatedAt,
+      allergies: official?.allergies ?? null,
+      pathologies: official?.pathologies ?? null,
+      traitements: official?.traitements ?? null,
+      medecinContact: official?.medecinContact ?? null,
+      updatedAt: official?.updatedAt ?? null,
+      demandeParent,
     };
   }
 
-  async updateSante(eleveId: string, dto: UpdateSanteDto, ecoleId?: string) {
+  async updateSante(
+    eleveId: string,
+    dto: UpdateSanteDto,
+    ecoleId?: string,
+  ): Promise<SanteDto> {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     if (ecoleId && eleve.ecoleId.toString() !== ecoleId) {
       throw new ForbiddenException('Accès refusé : école non autorisée');
     }
 
-    const allergies = this.normalizeSensitiveValue(dto.allergies);
-    const pathologies = this.normalizeSensitiveValue(dto.pathologies);
-    const traitements = this.normalizeSensitiveValue(dto.traitements);
-    const medecinContact = this.normalizeSensitiveValue(dto.medecinContact);
-
+    const normalized = this.normalizeDto(dto);
     eleve.sante = {
-      allergies: this.crypto.encryptIfPresent(allergies),
-      pathologies: this.crypto.encryptIfPresent(pathologies),
-      traitements: this.crypto.encryptIfPresent(traitements),
-      medecinContact: this.crypto.encryptIfPresent(medecinContact),
+      allergies: this.crypto.encryptIfPresent(normalized.allergies),
+      pathologies: this.crypto.encryptIfPresent(normalized.pathologies),
+      traitements: this.crypto.encryptIfPresent(normalized.traitements),
+      medecinContact: this.crypto.encryptIfPresent(normalized.medecinContact),
       updatedAt: new Date(),
+    };
+    eleve.santeDemandeParent = null;
+
+    await eleve.save();
+
+    return {
+      ...normalized,
+      updatedAt: eleve.sante.updatedAt,
+      demandeParent: null,
+    };
+  }
+
+  async proposerCorrectionParent(
+    eleveId: string,
+    dto: UpdateSanteDto,
+    ecoleId: string,
+    parentId: string,
+  ): Promise<SanteDemandeDto> {
+    const eleve = await this.eleveModel
+      .findOne({
+        _id: new Types.ObjectId(eleveId),
+        ecoleId: new Types.ObjectId(ecoleId),
+        parentIds: new Types.ObjectId(parentId),
+      })
+      .exec();
+    if (!eleve) {
+      throw new ForbiddenException(
+        'Accès refusé : élève hors périmètre parent',
+      );
+    }
+
+    const normalized = this.normalizeDto(dto);
+    const submittedAt = new Date();
+    eleve.santeDemandeParent = {
+      allergies: this.crypto.encryptIfPresent(normalized.allergies),
+      pathologies: this.crypto.encryptIfPresent(normalized.pathologies),
+      traitements: this.crypto.encryptIfPresent(normalized.traitements),
+      medecinContact: this.crypto.encryptIfPresent(normalized.medecinContact),
+      submittedBy: new Types.ObjectId(parentId),
+      submittedAt,
+      statut: 'en_attente',
     };
 
     await eleve.save();
 
     return {
-      allergies,
-      pathologies,
-      traitements,
-      medecinContact,
-      updatedAt: eleve.sante.updatedAt,
+      ...normalized,
+      submittedAt,
+      statut: 'en_attente',
     };
+  }
+
+  private normalizeDto(
+    dto: UpdateSanteDto,
+  ): Record<SanteFieldKey, string | null> {
+    return {
+      allergies: this.normalizeSensitiveValue(dto.allergies),
+      pathologies: this.normalizeSensitiveValue(dto.pathologies),
+      traitements: this.normalizeSensitiveValue(dto.traitements),
+      medecinContact: this.normalizeSensitiveValue(dto.medecinContact),
+    };
+  }
+
+  private toOfficialDto(data: SanteStored): SanteDto {
+    const values = this.decryptSanteFields(data);
+    return {
+      ...values,
+      updatedAt: data.updatedAt ?? null,
+    };
+  }
+
+  private toDemandeParentDto(data: SanteDemandeStored): SanteDemandeDto {
+    const values = this.decryptSanteFields(data);
+    return {
+      ...values,
+      submittedAt: data.submittedAt ?? null,
+      statut: 'en_attente',
+    };
+  }
+
+  private decryptSanteFields(
+    data: Partial<Record<SanteFieldKey, string | null>>,
+  ): Record<SanteFieldKey, string | null> {
+    return SANTE_FIELDS.reduce(
+      (acc, field) => {
+        acc[field] = this.normalizeSensitiveValue(
+          this.crypto.decryptIfPresent(data[field] ?? null),
+        );
+        return acc;
+      },
+      {} as Record<SanteFieldKey, string | null>,
+    );
+  }
+
+  private assertParentOwnsEleve(
+    eleve: { parentIds?: unknown[] },
+    parentId: string,
+  ): void {
+    const ownsEleve = (eleve.parentIds ?? []).some(
+      (id) => id?.toString() === parentId,
+    );
+    if (!ownsEleve) {
+      throw new ForbiddenException(
+        'Accès refusé : élève hors périmètre parent',
+      );
+    }
+  }
+
+  private usesParentScope(roles: string[]): boolean {
+    const staffRoles = [
+      Role.DIRECTEUR,
+      Role.ADMIN,
+      Role.ENSEIGNANT,
+      Role.ATSEM,
+    ];
+    return (
+      roles.includes(Role.PARENT) &&
+      !staffRoles.some((role) => roles.includes(role))
+    );
   }
 
   private normalizeSensitiveValue(value?: string | null): string | null {

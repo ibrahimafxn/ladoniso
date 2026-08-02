@@ -73,6 +73,7 @@ function makeSectionAccess(result: string[] | null = [SECTION_ID]) {
   return {
     getSectionIdsForUser: jest.fn().mockResolvedValue(result),
     assertSectionAllowed: jest.fn().mockResolvedValue(undefined),
+    assertSectionBelongsToEcole: jest.fn().mockResolvedValue(undefined),
   } as any;
 }
 
@@ -158,37 +159,47 @@ describe('GalerieService', () => {
         USER.roles,
       );
       expect(model.find).toHaveBeenCalledWith(
-        expect.objectContaining({ $or: expect.any(Array) }),
+        expect.objectContaining({ sectionId: expect.any(Types.ObjectId) }),
       );
       expect(result[0].url).toBe('https://signed.url');
       expect(result[0].thumbnailUrl).toBeNull();
     });
 
-    it('retourne uniquement les photos générales si section non autorisée', async () => {
-      const model = makeModel({
-        find: jest.fn().mockReturnValue({
-          sort: jest.fn().mockReturnThis(),
-          lean: jest.fn().mockReturnThis(),
-          exec: jest
-            .fn()
-            .mockResolvedValue([{ minioPath: 'p2', sectionId: null }]),
-        }),
-      });
-      const service = makeService({
-        model,
-        sectionAccess: makeSectionAccess([SECTION_ID]),
-      });
-      await service.findByEcole(
-        ECOLE_ID,
-        'other-section',
-        'album',
-        undefined,
-        USER.userId,
-        USER.roles,
+    it('rejette un identifiant section invalide', async () => {
+      const model = makeModel();
+      const service = makeService({ model });
+
+      await expect(
+        service.findByEcole(
+          ECOLE_ID,
+          'section-invalide',
+          'album',
+          undefined,
+          USER.userId,
+          USER.roles,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(model.find).not.toHaveBeenCalled();
+    });
+
+    it('refuse une section non autorisée', async () => {
+      const model = makeModel();
+      const sectionAccess = makeSectionAccess([SECTION_ID]);
+      sectionAccess.assertSectionAllowed.mockRejectedValue(
+        new ForbiddenException('Accès refusé'),
       );
-      expect(model.find).toHaveBeenCalledWith(
-        expect.objectContaining({ $or: [{ sectionId: null }] }),
-      );
+      const service = makeService({ model, sectionAccess });
+      await expect(
+        service.findByEcole(
+          ECOLE_ID,
+          new Types.ObjectId().toHexString(),
+          'album',
+          undefined,
+          USER.userId,
+          USER.roles,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(model.find).not.toHaveBeenCalled();
     });
 
     it('résout la miniature en URL signée quand elle existe', async () => {
@@ -238,9 +249,72 @@ describe('GalerieService', () => {
       );
 
       expect(model.find).toHaveBeenCalledWith(
-        expect.objectContaining({
-          eleveId: { $in: [expect.any(Types.ObjectId)] },
+        expect.objectContaining({ $or: expect.any(Array) }),
+      );
+    });
+
+    it('ne bride pas un compte parent qui possède aussi un rôle administrateur', async () => {
+      const eleveModel = makeSimpleModel();
+      const model = makeModel();
+      const service = makeService({
+        model,
+        eleveModel,
+        sectionAccess: makeSectionAccess(null),
+      });
+
+      await service.findByEcole(
+        ECOLE_ID,
+        undefined,
+        undefined,
+        undefined,
+        PARENT.userId,
+        ['PARENT', 'ADMIN'],
+      );
+
+      expect(eleveModel.find).not.toHaveBeenCalled();
+      expect(model.find).toHaveBeenCalledWith(
+        expect.not.objectContaining({ $or: expect.any(Array) }),
+      );
+    });
+
+    it('cumule les restrictions parent et enseignant sur un compte multi-rôle', async () => {
+      const teacherSectionId = new Types.ObjectId().toHexString();
+      const eleveModel = makeSimpleModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            {
+              _id: new Types.ObjectId(ELEVE_ID),
+              sectionId: new Types.ObjectId(SECTION_ID),
+            },
+          ]),
         }),
+      });
+      const model = makeModel();
+      const service = makeService({
+        model,
+        eleveModel,
+        sectionAccess: makeSectionAccess([teacherSectionId]),
+      });
+
+      await service.findByEcole(
+        ECOLE_ID,
+        undefined,
+        undefined,
+        undefined,
+        PARENT.userId,
+        ['PARENT', 'ENSEIGNANT'],
+      );
+
+      const filter = model.find.mock.calls[0][0] as {
+        $and?: Array<{ $or: unknown[] }>;
+        $or?: unknown[];
+      };
+      expect(filter.$or).toBeUndefined();
+      expect(filter.$and).toHaveLength(2);
+      expect(filter.$and?.every((clause) => Array.isArray(clause.$or))).toBe(
+        true,
       );
     });
 
@@ -306,6 +380,34 @@ describe('GalerieService', () => {
         }),
       );
       expect(result.url).toBe('https://signed.url');
+    });
+
+    it('rejette une photo si la section fournie est invalide', async () => {
+      const model = makeModel();
+      const service = makeService({ model });
+
+      await expect(
+        service.addPhoto(ECOLE_ID, 'album', fakeFile(), USER, 'bad-section'),
+      ).rejects.toThrow(BadRequestException);
+      expect(model.create).not.toHaveBeenCalled();
+    });
+
+    it("rejette une photo nominative si l'identifiant élève est invalide", async () => {
+      const model = makeModel();
+      const service = makeService({ model });
+
+      await expect(
+        service.addPhoto(
+          ECOLE_ID,
+          'album',
+          fakeFile(),
+          USER,
+          undefined,
+          undefined,
+          'bad-eleve',
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(model.create).not.toHaveBeenCalled();
     });
 
     it("rejette une photo nominative si l'élève est introuvable dans l'école", async () => {
@@ -375,10 +477,11 @@ describe('GalerieService', () => {
           }),
         }),
       });
-      const service = makeService({
-        eleveModel,
-        sectionAccess: makeSectionAccess([SECTION_ID]),
-      });
+      const sectionAccess = makeSectionAccess([SECTION_ID]);
+      sectionAccess.assertSectionAllowed.mockRejectedValue(
+        new ForbiddenException('Accès refusé'),
+      );
+      const service = makeService({ eleveModel, sectionAccess });
 
       await expect(
         service.addPhoto(
@@ -573,6 +676,8 @@ describe('GalerieService', () => {
           sub: ECOLE_ID,
           album: 'album',
           type: 'galerie-partage',
+          sharedByUserId: USER.userId,
+          sharedByRoles: ['DIRECTEUR'],
         }),
       } as any;
       const model = makeModel();
@@ -582,7 +687,10 @@ describe('GalerieService', () => {
         sectionAccess: makeSectionAccess(null),
       });
 
-      const tokenData = service.generatePartageToken(ECOLE_ID, 'album');
+      const tokenData = service.generatePartageToken(ECOLE_ID, 'album', {
+        userId: USER.userId,
+        roles: ['DIRECTEUR'],
+      });
       expect(tokenData.token).toBe('share-token');
       expect(tokenData.expiresAt).toBeDefined();
 
@@ -590,6 +698,24 @@ describe('GalerieService', () => {
       expect(jwtService.verify).toHaveBeenCalledWith('share-token');
       expect(model.find).toHaveBeenCalled();
       expect(result).toEqual([]);
+    });
+
+    it('rejette un ancien token sans périmètre de créateur', async () => {
+      const jwtService = {
+        verify: jest.fn().mockReturnValue({
+          sub: ECOLE_ID,
+          album: 'album',
+          type: 'galerie-partage',
+        }),
+      } as any;
+      const service = makeService({
+        jwtService,
+        sectionAccess: makeSectionAccess(null),
+      });
+
+      await expect(service.getAlbumByToken('legacy-token')).rejects.toThrow(
+        UnauthorizedException,
+      );
     });
 
     it('rejette un token invalide', async () => {

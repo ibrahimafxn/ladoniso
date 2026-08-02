@@ -21,6 +21,30 @@ export class SanteSubdoc {
   updatedAt: Date | null;
 }
 
+@Schema({ _id: false })
+export class SanteDemandeParentSubdoc {
+  @Prop({ type: String, default: null })
+  allergies: string | null; // chiffré AES-256
+
+  @Prop({ type: String, default: null })
+  pathologies: string | null; // chiffré AES-256
+
+  @Prop({ type: String, default: null })
+  traitements: string | null; // chiffré AES-256
+
+  @Prop({ type: String, default: null })
+  medecinContact: string | null; // chiffré AES-256
+
+  @Prop({ type: Types.ObjectId, required: true })
+  submittedBy: Types.ObjectId;
+
+  @Prop({ type: Date, default: Date.now })
+  submittedAt: Date;
+
+  @Prop({ type: String, enum: ['en_attente'], default: 'en_attente' })
+  statut: 'en_attente';
+}
+
 export enum TypeResponsable {
   PERE = 'pere',
   MERE = 'mere',
@@ -209,6 +233,9 @@ export class Eleve {
 
   @Prop({ type: SanteSubdoc, default: null })
   sante: SanteSubdoc | null;
+
+  @Prop({ type: SanteDemandeParentSubdoc, default: null })
+  santeDemandeParent: SanteDemandeParentSubdoc | null;
 
   @Prop({ type: VulnerabiliteSubdoc, default: null })
   vulnerabilite: VulnerabiliteSubdoc | null;

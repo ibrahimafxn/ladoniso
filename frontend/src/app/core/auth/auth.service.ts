@@ -88,14 +88,16 @@ export class AuthService {
   login(email: string, password: string, context?: LoginContext) {
     return this.http
       .post<TokenResponse>(`${environment.apiUrl}/auth/login`, { email, password, ...context })
-      .pipe(
-        tap((tokens) => {
-          this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
-          this._currentUser.set(this.decodeUser(tokens.access_token));
-          this.connectChatSocketSafely();
-          this.connectNotificationsSocketSafely();
-        }),
-      );
+      .pipe(tap((tokens) => this.applyTokenResponse(tokens)));
+  }
+
+  completeMfa(totpCode: string) {
+    return this.http
+      .post<TokenResponse>(`${environment.apiUrl}/auth/mfa/verify`, {
+        totp_code: totpCode,
+        refresh_token: this.tokenStorage.getRefreshToken(),
+      })
+      .pipe(tap((tokens) => this.applyTokenResponse(tokens)));
   }
 
   refreshToken(): Observable<TokenResponse> {
@@ -114,9 +116,7 @@ export class AuthService {
       })
       .pipe(
         tap((tokens) => {
-          this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
-          this._currentUser.set(this.decodeUser(tokens.access_token));
-          this.connectNotificationsSocketSafely();
+          this.applyTokenResponse(tokens);
           this._refreshDone$.next('success');
         }),
         catchError((err) => {
@@ -187,6 +187,13 @@ export class AuthService {
 
   hasRole(role: string): boolean {
     return this._currentUser()?.roles.includes(role as User['roles'][number]) ?? false;
+  }
+
+  private applyTokenResponse(tokens: TokenResponse): void {
+    this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
+    this._currentUser.set(this.decodeUser(tokens.access_token));
+    this.connectChatSocketSafely();
+    this.connectNotificationsSocketSafely();
   }
 
   private decodeUser(token: string): User | null {

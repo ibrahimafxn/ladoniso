@@ -125,8 +125,10 @@ export class ElevesController {
 
   @Post()
   @Roles(Role.DIRECTEUR, Role.ADMIN)
-  create(@Body() dto: CreateEleveDto) {
-    return this.elevesService.create(dto);
+  create(@Body() dto: CreateEleveDto, @CurrentEcole() ecoleId: string) {
+    if (!ecoleId)
+      throw new BadRequestException('Aucune école associée à ce compte');
+    return this.elevesService.create({ ...dto, ecoleId });
   }
 
   @Put(':id')

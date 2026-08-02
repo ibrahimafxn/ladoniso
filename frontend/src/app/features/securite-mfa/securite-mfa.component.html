@@ -65,6 +65,41 @@
       </section>
     }
 
+    @case ('verify') {
+      <section class="np-section">
+        <div class="np-section__header">{{ ts.t('securiteMfa.verification') }}</div>
+        <div class="np-list">
+          <div class="np-row mfa-code-row">
+            <input
+              type="text"
+              class="mfa-code-input"
+              [ngModel]="code()"
+              (ngModelChange)="code.set($event)"
+              placeholder="000000"
+              maxlength="6"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              [disabled]="loading()"
+            />
+          </div>
+        </div>
+        <div class="np-section__footer">{{ ts.t('securiteMfa.verificationSous') }}</div>
+      </section>
+
+      <section class="np-section">
+        <div class="np-body">
+          <button
+            class="np-btn np-btn--success"
+            dnActionButton="validate"
+            (click)="verifier()"
+            [disabled]="loading()"
+          >
+            {{ loading() ? ts.t('securiteMfa.validation') : 'Vérifier le code' }}
+          </button>
+        </div>
+      </section>
+    }
+
     @case ('activate') {
       <!-- Module QR masqué temporairement (à la demande) — la clé manuelle
            ci-dessous reste le chemin d'enrôlement MFA fonctionnel. -->
@@ -118,9 +153,15 @@
       <section class="np-empty">
         <div class="np-empty__icon mfa-success-icon">✓</div>
         <p>
-          <strong>{{ ts.t('securiteMfa.mfaActivee') }}</strong>
+          <strong>{{
+            verificationDone() ? 'Code MFA validé' : ts.t('securiteMfa.mfaActivee')
+          }}</strong>
         </p>
-        <p>{{ ts.t('securiteMfa.redirectionLogin') }}</p>
+        <p>
+          {{
+            verificationDone() ? 'Retour à votre espace...' : ts.t('securiteMfa.redirectionLogin')
+          }}
+        </p>
       </section>
     }
   }

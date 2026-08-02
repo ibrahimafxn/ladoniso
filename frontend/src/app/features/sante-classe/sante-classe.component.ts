@@ -68,8 +68,9 @@ export class SanteClasseComponent implements OnInit {
     if (!ecoleId) return;
     this.sectionsApi.getByEcole(ecoleId).subscribe({
       next: (list) => {
-        this.sections.set(list.filter((s) => s.active));
-        if (list.length > 0) this.selectSection(list[0]._id);
+        const activeSections = list.filter((s) => s.active);
+        this.sections.set(activeSections);
+        if (activeSections.length > 0) this.selectSection(activeSections[0]._id);
       },
     });
   }
@@ -79,6 +80,7 @@ export class SanteClasseComponent implements OnInit {
     this.expandedId.set(null);
     const ecoleId = this.auth.currentUser()?.ecoleId ?? '';
     this.loading.set(true);
+    this.error.set(null);
     this.elevesApi.getEleves(ecoleId).subscribe({
       next: (all) => {
         const filtered = all.filter((e) => e.sectionId === sectionId && e.actif);
@@ -93,7 +95,8 @@ export class SanteClasseComponent implements OnInit {
             this.loading.set(false);
           },
           error: () => {
-            this.eleves.set(filtered.map((e) => ({ ...e, sante: null })));
+            this.error.set('Impossible de charger les informations de santé.');
+            this.eleves.set([]);
             this.loading.set(false);
           },
         });

@@ -6,6 +6,7 @@ import { SectionAccessService } from './section-access.service';
 import { Section, SectionSchema } from './section.schema';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { School, SchoolSchema } from '../schools/school.schema';
+import { User, UserSchema } from '../auth/user.schema';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { School, SchoolSchema } from '../schools/school.schema';
       { name: Section.name, schema: SectionSchema },
       { name: Eleve.name, schema: EleveSchema },
       { name: School.name, schema: SchoolSchema },
+      { name: User.name, schema: UserSchema },
     ]),
   ],
   controllers: [SectionsController],

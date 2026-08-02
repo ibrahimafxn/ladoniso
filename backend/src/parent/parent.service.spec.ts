@@ -139,6 +139,7 @@ describe('ParentService', () => {
       2026,
       5,
       PARENT_ID,
+      ECOLE_ID,
     );
     expect(deps.galerieService.findByEcole).toHaveBeenCalledWith(
       ECOLE_ID,
@@ -196,6 +197,33 @@ describe('ParentService', () => {
     await expect(
       service.getChildSummary(ELEVE_ID, PARENT_ID, ECOLE_ID, 2026, 5),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('renvoie un résumé partiel si un service secondaire est indisponible', async () => {
+    const { service } = makeService({
+      galerieService: {
+        findByEcole: jest
+          .fn()
+          .mockRejectedValue(new Error('MinIO indisponible')),
+      },
+      notificationsService: {
+        countUnreadForResources: jest
+          .fn()
+          .mockRejectedValue(new Error('Notifications indisponibles')),
+      },
+    });
+
+    const result = await service.getChildSummary(
+      ELEVE_ID,
+      PARENT_ID,
+      ECOLE_ID,
+      2026,
+      5,
+    );
+
+    expect(result.latestPhotos).toEqual([]);
+    expect(result.notificationCount).toBe(0);
+    expect(result.latestMessages).toHaveLength(1);
   });
 
   it('calcule les statistiques de présence parent avec cantine comme présence effective', async () => {
@@ -257,6 +285,7 @@ describe('ParentService', () => {
       new Date('2026-06-29'),
       new Date('2026-07-03T23:59:59'),
       PARENT_ID,
+      ECOLE_ID,
     );
     expect(deps.presencesService.findByEleveMonth).not.toHaveBeenCalled();
     expect(result.presences).toEqual({ present: 2, absent: 1, total: 3 });

@@ -24,7 +24,10 @@ import {
   CategorieActiviteExtraScolaire,
   StatutActiviteExtraScolaire,
 } from './extra-scolaire.schema';
-import { ExtraScolaireService } from './extra-scolaire.service';
+import {
+  ExtraScolaireService,
+  type ParentActiviteExtraScolaire,
+} from './extra-scolaire.service';
 
 @Controller('api/v1/extra-scolaire')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
@@ -56,7 +59,7 @@ export class ExtraScolaireController {
   findParentActivites(
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
-  ) {
+  ): Promise<ParentActiviteExtraScolaire[]> {
     return this.extraScolaireService.findParentActivites(
       ecoleId,
       req.user.userId,

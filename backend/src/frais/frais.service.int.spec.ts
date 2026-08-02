@@ -25,6 +25,11 @@ import {
 } from './frais-integrite-cache.schema';
 import { Eleve, EleveDocument, EleveSchema } from '../eleves/eleve.schema';
 import { School, SchoolDocument, SchoolSchema } from '../schools/school.schema';
+import {
+  Section,
+  SectionDocument,
+  SectionSchema,
+} from '../sections/section.schema';
 
 describe('FraisService — paiements transactionnels (intégration)', () => {
   jest.setTimeout(60_000);
@@ -59,6 +64,10 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
       School.name,
       SchoolSchema,
     );
+    const sectionModel = mongoose.model<SectionDocument>(
+      Section.name,
+      SectionSchema,
+    );
 
     service = new FraisService(
       fraisModel,
@@ -67,6 +76,7 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
       integriteCacheModel,
       eleveModel,
       schoolModel,
+      sectionModel,
       mongoose.connection,
     );
   });

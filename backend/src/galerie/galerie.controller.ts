@@ -202,11 +202,15 @@ export class GalerieController {
   createPartageToken(
     @Body() body: { album: string },
     @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
   ) {
     if (!ecoleId)
       throw new BadRequestException('Aucune école associée à ce compte');
     if (!body.album) throw new BadRequestException('album requis');
-    return this.svc.generatePartageToken(ecoleId, body.album);
+    return this.svc.generatePartageToken(ecoleId, body.album, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   /**

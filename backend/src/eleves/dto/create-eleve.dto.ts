@@ -7,8 +7,9 @@ import {
 } from 'class-validator';
 
 export class CreateEleveDto {
+  @IsOptional()
   @IsMongoId()
-  ecoleId: string;
+  ecoleId?: string;
 
   @IsString()
   prenom: string;

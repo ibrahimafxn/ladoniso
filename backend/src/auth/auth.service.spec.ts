@@ -234,6 +234,26 @@ describe('AuthService', () => {
       expect(result.expires_in).toBe(900);
     });
 
+    it('émet un token non vérifié et setup requis quand un rôle MFA n’a pas encore de secret', async () => {
+      userModel.findOne.mockResolvedValue({
+        ...mockUser,
+        roles: [Role.DIRECTEUR],
+        mfaSecret: null,
+      });
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      await service.login({ email: 'test@test.com', password: 'pass' });
+
+      expect(jwtService.sign).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          mfa_verified: false,
+          mfa_setup_required: true,
+        }),
+        expect.objectContaining({ expiresIn: '15m' }),
+      );
+    });
+
     it('inclut le slug existant de l’école dans le token, sans backfill', async () => {
       userModel.findOne.mockResolvedValue(mockUser);
       (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
@@ -434,6 +454,39 @@ describe('AuthService', () => {
       expect(() =>
         service.verifyTotp({ totp_code: '000000' }, 'SECRET'),
       ).toThrow(BadRequestException);
+    });
+  });
+
+  describe('verifyMfaForUser', () => {
+    it('réémet des tokens avec mfa_verified=true après code valide', async () => {
+      mockedVerify.mockReturnValueOnce(true as ReturnType<typeof totpVerify>);
+      userModel.findById.mockResolvedValueOnce({
+        ...mockUser,
+        mfaSecret: 'SECRET',
+      });
+
+      const result = await service.verifyMfaForUser(USER_ID, {
+        totp_code: '123456',
+      });
+
+      expect(result).toEqual({
+        access_token: 'mock-token',
+        refresh_token: 'mock-token',
+        expires_in: 900,
+      });
+      expect(jwtService.sign).toHaveBeenCalledWith(
+        expect.objectContaining({ mfa_verified: true }),
+        expect.objectContaining({ expiresIn: '15m' }),
+      );
+    });
+
+    it('rejette un user_id différent de la session JWT', async () => {
+      await expect(
+        service.verifyMfaForUser(USER_ID, {
+          totp_code: '123456',
+          user_id: 'autre-user',
+        }),
+      ).rejects.toThrow(ForbiddenException);
     });
   });
 
