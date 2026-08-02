@@ -129,6 +129,7 @@ export class UtilisateursComponent implements OnInit {
     { value: 'DIRECTEUR', label: 'Directeur / Directrice' },
     { value: 'ADMIN', label: 'Administrateur' },
     { value: 'GESTIONNAIRE_CANTINE', label: 'Gestionnaire cantine' },
+    { value: 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE', label: 'Responsable activité extra-scolaire' },
   ];
 
   readonly roleFilterOptions = [
@@ -139,6 +140,7 @@ export class UtilisateursComponent implements OnInit {
     { value: 'DIRECTEUR', label: 'Directeurs' },
     { value: 'ADMIN', label: 'Admins' },
     { value: 'GESTIONNAIRE_CANTINE', label: 'Cantine' },
+    { value: 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE', label: 'Activités extra-scolaires' },
     { value: 'PARENT', label: 'Parents' },
   ];
 
@@ -150,6 +152,7 @@ export class UtilisateursComponent implements OnInit {
       ATSEM: 'ATSEM',
       SURVEILLANT: 'Surveillant',
       GESTIONNAIRE_CANTINE: 'Gestionnaire cantine',
+      RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE: 'Responsable activité',
       PARENT: 'Parent',
     };
     return roles.map((r) => map[r] ?? r).join(', ');
@@ -162,6 +165,7 @@ export class UtilisateursComponent implements OnInit {
     if (roles.includes('ATSEM')) return '#6a1b9a';
     if (roles.includes('SURVEILLANT')) return '#0f766e';
     if (roles.includes('GESTIONNAIRE_CANTINE')) return '#ef6c00';
+    if (roles.includes('RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE')) return '#00838f';
     return '#546e7a';
   }
 
@@ -192,7 +196,14 @@ export class UtilisateursComponent implements OnInit {
     this.formEmail.set(u.email);
     this.formPassword.set('');
     const staffRole = u.roles.find((r): r is RoleStaff =>
-      ['ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'].includes(r),
+      [
+        'ENSEIGNANT',
+        'ATSEM',
+        'SURVEILLANT',
+        'DIRECTEUR',
+        'ADMIN',
+        'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE',
+      ].includes(r),
     );
     this.formRole.set(staffRole ?? 'ENSEIGNANT');
     this.showForm.set(false);

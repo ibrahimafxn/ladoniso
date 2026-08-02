@@ -59,6 +59,14 @@ export class ActiviteExtraScolaire {
   @Prop({ type: String, default: null, trim: true })
   encadrant: string | null;
 
+  // Compte utilisateur (Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE) affecté par
+  // la direction à CETTE activité. Distinct d'`encadrant` (texte libre affiché
+  // sur la fiche) : c'est ce champ qui pilote le cloisonnement d'accès dans
+  // ActiviteAccessService. Un responsable n'est jamais affecté qu'à une seule
+  // activité (contrainte applicative, voir ExtraScolaireService).
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  responsableId: Types.ObjectId | null;
+
   @Prop({ type: [String], default: [] })
   jours: string[];
 
@@ -144,6 +152,16 @@ export const InscriptionActiviteExtraScolaireSchema =
 
 ActiviteExtraScolaireSchema.index({ ecoleId: 1, statut: 1, nom: 1 });
 ActiviteExtraScolaireSchema.index({ ecoleId: 1, nom: 1 }, { unique: true });
+// Résolution rapide "quelle activité pour ce responsable" (ActiviteAccessService).
+// Un responsable n'a qu'une seule activité active à la fois : partialFilterExpression
+// pour ne pas bloquer la réaffectation d'une activité archivée à un nouveau responsable.
+ActiviteExtraScolaireSchema.index(
+  { ecoleId: 1, responsableId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { responsableId: { $type: 'objectId' } },
+  },
+);
 
 InscriptionActiviteExtraScolaireSchema.index({
   ecoleId: 1,

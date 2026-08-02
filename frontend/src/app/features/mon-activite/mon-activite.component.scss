@@ -1,0 +1,243 @@
+:host {
+  --brand: var(--color-primary, #116149);
+  --success: var(--color-success, #16a34a);
+  --warn: var(--color-warning, #d97706);
+  --danger: var(--color-danger, #b42318);
+  --muted: var(--color-text-light, #526071);
+  --border: var(--color-border, #d7dee8);
+  --radius: 14px;
+}
+
+.ma-page {
+  max-width: var(--page-max-width, 720px);
+  margin: 0 auto;
+  padding: 0 1rem 5rem;
+}
+
+.ma-loading,
+.ma-empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 2rem 1rem;
+}
+
+.ma-empty {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  margin-top: 1rem;
+}
+
+.ma-header {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem 1.15rem;
+  margin-top: 1rem;
+
+  h2 {
+    margin: 0.35rem 0 0.5rem;
+    font-size: 1.3rem;
+  }
+}
+
+.ma-category-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--brand);
+  background: color-mix(in srgb, var(--brand) 12%, transparent);
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+}
+
+.ma-meta {
+  margin: 0.25rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.ma-success {
+  color: var(--success);
+  font-weight: 600;
+  margin: 0.75rem 0 0;
+}
+
+.ma-tabs {
+  display: flex;
+  gap: 0.4rem;
+  margin: 1rem 0;
+  overflow-x: auto;
+}
+
+.ma-tab {
+  flex: 1;
+  min-height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 0 0.5rem;
+}
+
+.ma-tab--active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.ma-date-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+
+  label {
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  input {
+    min-height: 40px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0 0.6rem;
+  }
+}
+
+.ma-eleve-list {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.ma-eleve-row {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.ma-eleve-row--readonly {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ma-eleve-nom {
+  font-size: 0.95rem;
+}
+
+.ma-statut-buttons {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.ma-statut-btn {
+  flex: 1;
+  min-height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 600;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.ma-statut-btn--active.ma-statut-btn--present {
+  background: var(--success);
+  border-color: var(--success);
+  color: #fff;
+}
+
+.ma-statut-btn--active.ma-statut-btn--absent {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.ma-statut-btn--active.ma-statut-btn--justifie {
+  background: var(--warn);
+  border-color: var(--warn);
+  color: #fff;
+}
+
+.ma-note-input {
+  min-height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 0.6rem;
+  font-size: 0.85rem;
+}
+
+.ma-save-btn {
+  width: 100%;
+  margin-top: 0.85rem;
+}
+
+.ma-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+}
+
+.ma-badge--inscrit,
+.ma-badge--present {
+  color: var(--success);
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+}
+
+.ma-badge--attente,
+.ma-badge--justifie {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+
+.ma-badge--absent {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+.ma-historique {
+  display: grid;
+  gap: 1rem;
+}
+
+.ma-histo-groupe {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.95rem;
+    text-transform: capitalize;
+  }
+}
+
+.ma-histo-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--border);
+
+  &:first-of-type {
+    border-top: none;
+  }
+}
+
+.ma-histo-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-style: italic;
+}

@@ -8,6 +8,8 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { User, UserDocument } from '../auth/user.schema';
+import { Role } from '../common/enums/roles.enum';
 import { assertOwnedByEcole } from '../common/tenant-scope';
 import { CreateActiviteExtraScolaireDto } from './dto/create-activite-extra-scolaire.dto';
 import { InscrireEleveActiviteDto } from './dto/inscrire-eleve-activite.dto';
@@ -48,6 +50,8 @@ export class ExtraScolaireService {
     private readonly inscriptionModel: Model<InscriptionActiviteExtraScolaireDocument>,
     @InjectModel(Eleve.name)
     private readonly eleveModel: Model<EleveDocument>,
+    @InjectModel(User.name)
+    private readonly userModel: Model<UserDocument>,
   ) {}
 
   async findActivites(ecoleId: string, filter: ActiviteFilter = {}) {
@@ -147,6 +151,11 @@ export class ExtraScolaireService {
       );
     }
 
+    const responsableId = await this.resolveResponsableId(
+      dto.responsableId,
+      ecoleId,
+    );
+
     return this.activiteModel.create({
       ecoleId: new Types.ObjectId(ecoleId),
       nom,
@@ -154,6 +163,7 @@ export class ExtraScolaireService {
       description: this.optionalText(dto.description),
       lieu: this.optionalText(dto.lieu),
       encadrant: this.optionalText(dto.encadrant),
+      responsableId,
       jours: dto.jours ?? [],
       creneaux: this.normalizeCreneaux(dto.creneaux),
       heureDebut: this.optionalText(dto.heureDebut),
@@ -190,6 +200,13 @@ export class ExtraScolaireService {
     if (dto.lieu !== undefined) update.lieu = this.optionalText(dto.lieu);
     if (dto.encadrant !== undefined)
       update.encadrant = this.optionalText(dto.encadrant);
+    if (dto.responsableId !== undefined) {
+      update.responsableId = await this.resolveResponsableId(
+        dto.responsableId,
+        ecoleId,
+        id,
+      );
+    }
     if (dto.jours !== undefined) update.jours = dto.jours;
     if (dto.creneaux !== undefined)
       update.creneaux = this.normalizeCreneaux(dto.creneaux);
@@ -501,6 +518,55 @@ export class ExtraScolaireService {
         { sort: { createdAt: 1 } },
       )
       .exec();
+  }
+
+  /**
+   * Valide et normalise le `responsableId` reçu d'un DTO create/update.
+   * - `undefined` (non fourni) : géré par l'appelant, jamais transmis ici.
+   * - `null` : désaffecte explicitement le responsable actuel.
+   * - Sinon : le compte doit exister, appartenir à la même école et porter
+   *   le rôle `RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE`, et n'être affecté à
+   *   aucune AUTRE activité (un responsable = une seule activité).
+   */
+  private async resolveResponsableId(
+    responsableId: string | null | undefined,
+    ecoleId: string,
+    excludeActiviteId?: string,
+  ): Promise<Types.ObjectId | null> {
+    if (!responsableId) return null;
+    if (!Types.ObjectId.isValid(responsableId)) {
+      throw new BadRequestException('Responsable invalide');
+    }
+
+    const user = await this.userModel
+      .findOne({ _id: responsableId, ecoleId })
+      .select('roles')
+      .lean()
+      .exec();
+    if (!user || !user.roles?.includes(Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE)) {
+      throw new BadRequestException(
+        'Ce compte ne porte pas le rôle Responsable d’activité extra-scolaire dans cette école',
+      );
+    }
+
+    const autreActivite = await this.activiteModel
+      .findOne({
+        ecoleId: new Types.ObjectId(ecoleId),
+        responsableId: new Types.ObjectId(responsableId),
+        ...(excludeActiviteId
+          ? { _id: { $ne: new Types.ObjectId(excludeActiviteId) } }
+          : {}),
+      })
+      .select('_id')
+      .lean()
+      .exec();
+    if (autreActivite) {
+      throw new ConflictException(
+        'Ce responsable est déjà affecté à une autre activité',
+      );
+    }
+
+    return new Types.ObjectId(responsableId);
   }
 
   private optionalText(value?: string | null): string | null {

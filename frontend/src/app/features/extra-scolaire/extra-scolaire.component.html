@@ -109,6 +109,22 @@
             </div>
           </div>
 
+          <div class="form-group">
+            <label>Responsable (accès à l'application)</label>
+            <select name="responsableId" [(ngModel)]="form.responsableId">
+              <option value="">Aucun responsable affecté</option>
+              @for (responsable of responsables(); track responsable._id) {
+                <option [value]="responsable._id">
+                  {{ responsable.prenom }} {{ responsable.nom }} ({{ responsable.email }})
+                </option>
+              }
+            </select>
+            <small class="muted"
+              >Seul ce compte pourra voir cette activité et signer la présence des élèves.
+              Créez-le d'abord dans Utilisateurs si besoin.</small
+            >
+          </div>
+
           <div class="schedule-editor">
             <div class="schedule-editor__header">
               <strong>Créneaux horaires</strong>

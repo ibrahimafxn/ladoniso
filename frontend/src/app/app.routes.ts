@@ -718,6 +718,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'mon-activite',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE'] },
+        loadComponent: () =>
+          import('./features/mon-activite/mon-activite.component').then(
+            (m) => m.MonActiviteComponent,
+          ),
+      },
+      {
         path: 'emploi-du-temps',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },

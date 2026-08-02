@@ -13,6 +13,7 @@ export type CategorieActiviteExtraScolaire =
   | 'autre';
 export type StatutActiviteExtraScolaire = 'active' | 'suspendue' | 'archivee';
 export type StatutInscriptionActivite = 'inscrit' | 'liste_attente' | 'annule';
+export type StatutPresenceActivite = 'present' | 'absent' | 'justifie';
 
 export interface CreneauActiviteExtraScolaire {
   jour: string;
@@ -28,6 +29,8 @@ export interface ActiviteExtraScolaire {
   description: string | null;
   lieu: string | null;
   encadrant: string | null;
+  /** Compte Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE affecté par la direction. */
+  responsableId: string | null;
   jours: string[];
   creneaux?: CreneauActiviteExtraScolaire[];
   heureDebut: string | null;
@@ -70,12 +73,33 @@ export interface CreateActivitePayload {
   description?: string;
   lieu?: string;
   encadrant?: string;
+  responsableId?: string | null;
   jours?: string[];
   creneaux?: CreneauActiviteExtraScolaire[];
   heureDebut?: string;
   heureFin?: string;
   capacite?: number;
   cout?: number;
+}
+
+export interface ActiviteExtraScolaireDetail extends ActiviteExtraScolaire {
+  inscriptions: InscriptionActiviteExtraScolaire[];
+}
+
+export interface PresenceActiviteExtraScolaire {
+  _id: string;
+  activiteId: string;
+  eleveId: Eleve | string;
+  date: string;
+  statut: StatutPresenceActivite;
+  note: string | null;
+  saisiPar: string;
+}
+
+export interface PresenceActiviteEntry {
+  eleveId: string;
+  statut: StatutPresenceActivite;
+  note?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -136,6 +160,27 @@ export class ExtraScolaireApiService {
   retirerEleve(activiteId: string, eleveId: string) {
     return this.http.delete<{ removed: boolean }>(
       `${this.base}/activites/${activiteId}/inscriptions/${eleveId}`,
+    );
+  }
+
+  /** L'activité affectée au responsable connecté (Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE). */
+  getMonActivite() {
+    return this.http.get<ActiviteExtraScolaireDetail>(`${this.base}/activites/mon-activite`);
+  }
+
+  getPresences(activiteId: string, date?: string) {
+    let params = new HttpParams();
+    if (date) params = params.set('date', date);
+    return this.http.get<PresenceActiviteExtraScolaire[]>(
+      `${this.base}/activites/${activiteId}/presences`,
+      { params },
+    );
+  }
+
+  signerPresences(activiteId: string, date: string, entries: PresenceActiviteEntry[]) {
+    return this.http.post<{ upserted: number; modified: number; total: number }>(
+      `${this.base}/activites/${activiteId}/presences`,
+      { date, entries },
     );
   }
 }

@@ -8,7 +8,8 @@ export type RoleStaff =
   | 'SURVEILLANT'
   | 'DIRECTEUR'
   | 'ADMIN'
-  | 'GESTIONNAIRE_CANTINE';
+  | 'GESTIONNAIRE_CANTINE'
+  | 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE';
 
 export interface UtilisateurStaff {
   _id: string;

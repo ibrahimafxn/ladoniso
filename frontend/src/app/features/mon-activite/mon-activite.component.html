@@ -1,0 +1,187 @@
+<div class="ma-page">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      @if (!isLandingPage) {
+        <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      } @else {
+        <span class="np-appbar__spacer" aria-hidden="true"></span>
+      }
+      <h1 class="np-appbar__title">Mon activité</h1>
+      <span class="np-appbar__spacer" aria-hidden="true"></span>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <p class="ma-loading">Chargement...</p>
+  } @else if (error() && !activite()) {
+    <div class="ma-empty">
+      <p>{{ error() }}</p>
+    </div>
+  } @else if (activite(); as activite) {
+    <!-- ── En-tête activité ── -->
+    <div class="ma-header">
+      <span class="ma-category-badge"
+        >{{ categorieMeta(activite.categorie).icon }} {{ categorieMeta(activite.categorie).label }}</span
+      >
+      <h2>{{ activite.nom }}</h2>
+      @if (activite.lieu) {
+        <p class="ma-meta">📍 {{ activite.lieu }}</p>
+      }
+      <p class="ma-meta">🕒 {{ formatCreneaux() }}</p>
+      <p class="ma-meta">
+        👥 {{ elevesInscrits().length }}/{{ activite.capacite }} inscrit(s)
+        @if (elevesListeAttente().length > 0) {
+          · {{ elevesListeAttente().length }} en liste d'attente
+        }
+      </p>
+    </div>
+
+    @if (error()) {
+      <p class="error-message">{{ error() }}</p>
+    }
+    @if (success()) {
+      <p class="ma-success">✓ {{ success() }}</p>
+    }
+
+    <!-- ── Tabs ── -->
+    <div class="ma-tabs">
+      <button
+        class="ma-tab"
+        [class.ma-tab--active]="activeTab() === 'signer'"
+        (click)="activeTab.set('signer')"
+      >
+        ✅ Signer la présence
+      </button>
+      <button
+        class="ma-tab"
+        [class.ma-tab--active]="activeTab() === 'eleves'"
+        (click)="activeTab.set('eleves')"
+      >
+        👥 Élèves inscrits
+      </button>
+      <button
+        class="ma-tab"
+        [class.ma-tab--active]="activeTab() === 'historique'"
+        (click)="activeTab.set('historique'); loadHistorique()"
+      >
+        📋 Historique
+      </button>
+    </div>
+
+    <!-- ══ ONGLET SIGNER LA PRÉSENCE ══ -->
+    @if (activeTab() === 'signer') {
+      <div class="ma-signer">
+        <div class="ma-date-picker">
+          <label for="ma-date">Séance du</label>
+          <input
+            id="ma-date"
+            type="date"
+            [value]="signDate()"
+            (change)="onSignDateChange($any($event.target).value)"
+          />
+        </div>
+
+        @if (chargementSignature()) {
+          <p class="ma-loading">Chargement des présences...</p>
+        } @else if (elevesInscrits().length === 0) {
+          <div class="ma-empty">
+            <p>Aucun élève inscrit à cette activité pour le moment.</p>
+          </div>
+        } @else {
+          <div class="ma-eleve-list">
+            @for (inscription of elevesInscrits(); track inscription._id) {
+              <div class="ma-eleve-row">
+                <strong class="ma-eleve-nom">{{ eleveNom(inscription.eleveId) }}</strong>
+                <div class="ma-statut-buttons">
+                  @for (statut of statuts; track statut.value) {
+                    <button
+                      type="button"
+                      class="ma-statut-btn"
+                      [class]="'ma-statut-btn--' + statut.value"
+                      [class.ma-statut-btn--active]="
+                        statutFor(eleveId(inscription.eleveId)) === statut.value
+                      "
+                      (click)="setStatut(eleveId(inscription.eleveId), statut.value)"
+                    >
+                      {{ statut.label }}
+                    </button>
+                  }
+                </div>
+                <input
+                  type="text"
+                  class="ma-note-input"
+                  placeholder="Note optionnelle"
+                  [value]="noteFor(eleveId(inscription.eleveId))"
+                  (input)="setNote(eleveId(inscription.eleveId), $any($event.target).value)"
+                />
+              </div>
+            }
+          </div>
+
+          <button
+            type="button"
+            class="btn-primary ma-save-btn"
+            [disabled]="saving()"
+            (click)="signer()"
+          >
+            {{ saving() ? 'Enregistrement...' : '✓ Enregistrer la présence' }}
+          </button>
+        }
+      </div>
+    }
+
+    <!-- ══ ONGLET ÉLÈVES INSCRITS ══ -->
+    @if (activeTab() === 'eleves') {
+      <div class="ma-eleve-list">
+        @for (inscription of elevesInscrits(); track inscription._id) {
+          <div class="ma-eleve-row ma-eleve-row--readonly">
+            <strong class="ma-eleve-nom">{{ eleveNom(inscription.eleveId) }}</strong>
+            <span class="ma-badge ma-badge--inscrit">Inscrit</span>
+          </div>
+        } @empty {
+          <div class="ma-empty">
+            <p>Aucun élève inscrit à cette activité pour le moment.</p>
+          </div>
+        }
+        @for (inscription of elevesListeAttente(); track inscription._id) {
+          <div class="ma-eleve-row ma-eleve-row--readonly">
+            <strong class="ma-eleve-nom">{{ eleveNom(inscription.eleveId) }}</strong>
+            <span class="ma-badge ma-badge--attente">Liste d'attente</span>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ══ ONGLET HISTORIQUE ══ -->
+    @if (activeTab() === 'historique') {
+      @if (hLoading()) {
+        <p class="ma-loading">Chargement...</p>
+      } @else if (hError()) {
+        <p class="error-message">{{ hError() }}</p>
+      } @else if (historiqueParDate().length === 0) {
+        <div class="ma-empty">
+          <p>Aucune présence enregistrée pour cette activité.</p>
+        </div>
+      } @else {
+        <div class="ma-historique">
+          @for (groupe of historiqueParDate(); track groupe.date) {
+            <div class="ma-histo-groupe">
+              <h3>{{ formatDate(groupe.date) }}</h3>
+              @for (record of groupe.records; track record._id) {
+                <div class="ma-histo-row">
+                  <span>{{ eleveNom(record.eleveId) }}</span>
+                  <span class="ma-badge" [class]="'ma-badge--' + record.statut">{{
+                    statutLabel(record.statut)
+                  }}</span>
+                  @if (record.note) {
+                    <span class="ma-histo-note">{{ record.note }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+  }
+</div>
