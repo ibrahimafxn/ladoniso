@@ -813,6 +813,8 @@
     "modifier": "Modifier",
     "motDePasse": "Mot de passe",
     "supprimer": "Supprimer",
+    "mfaActivee": "🛡️ MFA activée",
+    "mfaNonActivee": "⚠️ MFA non activée",
     "tousStaff": "Tous le staff",
     "enseignants": "Enseignants",
     "atsem": "ATSEM",

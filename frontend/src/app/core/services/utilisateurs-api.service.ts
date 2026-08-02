@@ -21,6 +21,10 @@ export interface UtilisateurStaff {
   photoUrl: string | null;
   /** Élèves rattachés — présent uniquement pour les comptes du rôle PARENT. */
   enfants?: { _id: string; prenom: string; nom: string }[];
+  /** Vrai si le rôle exige la double authentification (SEC-08). */
+  mfaRequired: boolean;
+  /** Vrai si un secret TOTP est configuré et actif sur ce compte. */
+  mfaEnabled: boolean;
 }
 
 export interface CreateUtilisateurDto {

@@ -220,6 +220,9 @@
               <span class="role-badge" [style.background]="roleColor(u.roles)">{{
                 roleLabel(u.roles)
               }}</span>
+              @if (mfaBadge(u); as badge) {
+                <span [class]="badge.className">{{ badge.label }}</span>
+              }
               <span class="user-since"
                 >{{ ts.t('utilisateurs.depuisLe') }} {{ u.createdAt | date: 'dd/MM/yyyy' }}</span
               >

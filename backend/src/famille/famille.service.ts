@@ -25,6 +25,7 @@ import {
 } from '../eleves/eleve-access.service';
 import { rolesNonAttribuables } from '../common/roles-policy';
 import { TokenBlocklistService } from '../auth/token-blocklist.service';
+import { MFA_REQUIRED_ROLES } from '../auth/guards/mfa.guard';
 import {
   isStrongPassword,
   STRONG_PASSWORD_MIN_LENGTH,
@@ -531,7 +532,9 @@ export class FamilleService {
 
     const users = await this.userModel
       .find(filter)
-      .select('_id email nom prenom roles ecoleId createdAt photoMinioPath')
+      .select(
+        '_id email nom prenom roles ecoleId createdAt photoMinioPath mfaSecret',
+      )
       .lean()
       .exec();
 
@@ -563,15 +566,24 @@ export class FamilleService {
     }
 
     return Promise.all(
-      users.map(async (u) => ({
-        ...u,
-        photoUrl: u.photoMinioPath
-          ? await this.uploadService.getSignedUrl(u.photoMinioPath)
-          : null,
-        enfants: (u.roles ?? []).includes(Role.PARENT)
-          ? (enfantsByParentId.get(u._id.toString()) ?? [])
-          : undefined,
-      })),
+      users.map(async (u) => {
+        // `mfaSecret` n'est lu que pour dériver un booléen : le secret TOTP
+        // brut ne doit jamais quitter le backend (fiche « Utilisateurs »).
+        const { mfaSecret, ...rest } = u;
+        return {
+          ...rest,
+          mfaEnabled: !!mfaSecret,
+          mfaRequired: (u.roles ?? []).some((r) =>
+            MFA_REQUIRED_ROLES.includes(r),
+          ),
+          photoUrl: u.photoMinioPath
+            ? await this.uploadService.getSignedUrl(u.photoMinioPath)
+            : null,
+          enfants: (u.roles ?? []).includes(Role.PARENT)
+            ? (enfantsByParentId.get(u._id.toString()) ?? [])
+            : undefined,
+        };
+      }),
     );
   }
 

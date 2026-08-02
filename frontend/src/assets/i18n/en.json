@@ -813,6 +813,8 @@
     "modifier": "Edit",
     "motDePasse": "Password",
     "supprimer": "Delete",
+    "mfaActivee": "🛡️ 2FA enabled",
+    "mfaNonActivee": "⚠️ 2FA not enabled",
     "tousStaff": "All staff",
     "enseignants": "Teachers",
     "atsem": "ATSEM",

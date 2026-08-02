@@ -813,6 +813,8 @@
     "modifier": "تعديل",
     "motDePasse": "كلمة المرور",
     "supprimer": "حذف",
+    "mfaActivee": "🛡️ المصادقة الثنائية مفعّلة",
+    "mfaNonActivee": "⚠️ المصادقة الثنائية غير مفعّلة",
     "tousStaff": "جميع الموظفين",
     "enseignants": "المعلمون",
     "atsem": "ATSEM",

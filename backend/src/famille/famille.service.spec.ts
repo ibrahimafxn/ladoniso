@@ -374,6 +374,107 @@ describe('FamilleService', () => {
     });
   });
 
+  describe('listUsersByRole — statut MFA', () => {
+    function makeUserModelWith(users: Record<string, unknown>[]) {
+      return {
+        find: jest.fn().mockReturnValue({
+          select: () => ({
+            lean: () => ({ exec: () => Promise.resolve(users) }),
+          }),
+        }),
+      } as any;
+    }
+
+    it('mfaRequired=true et mfaEnabled=false pour une directrice sans MFA configurée', async () => {
+      const directriceId = new Types.ObjectId();
+      const userModel = makeUserModelWith([
+        {
+          _id: directriceId,
+          email: 'directrice@ecole.ci',
+          roles: [Role.DIRECTEUR],
+          mfaSecret: null,
+          photoMinioPath: null,
+        },
+      ]);
+      const service = new FamilleService(
+        {} as any,
+        userModel,
+        crypto,
+        {} as any,
+        mockEleveAccess as any,
+        {} as any,
+      );
+
+      const result = await service.listUsersByRole('ecole-1');
+
+      expect(result).toEqual([
+        expect.objectContaining({ mfaRequired: true, mfaEnabled: false }),
+      ]);
+      expect(result[0]).not.toHaveProperty('mfaSecret');
+    });
+
+    it('mfaEnabled=true dès que mfaSecret est renseigné, sans jamais le renvoyer', async () => {
+      const directeurId = new Types.ObjectId();
+      const userModel = makeUserModelWith([
+        {
+          _id: directeurId,
+          email: 'directeur@ecole.ci',
+          roles: [Role.DIRECTEUR],
+          mfaSecret: 'SECRET-TOTP',
+          photoMinioPath: null,
+        },
+      ]);
+      const service = new FamilleService(
+        {} as any,
+        userModel,
+        crypto,
+        {} as any,
+        mockEleveAccess as any,
+        {} as any,
+      );
+
+      const result = await service.listUsersByRole('ecole-1');
+
+      expect(result).toEqual([
+        expect.objectContaining({ mfaRequired: true, mfaEnabled: true }),
+      ]);
+      expect(result[0]).not.toHaveProperty('mfaSecret');
+    });
+
+    it('mfaRequired=false pour un rôle non soumis à la MFA (PARENT)', async () => {
+      const parentId = new Types.ObjectId();
+      const userModel = makeUserModelWith([
+        {
+          _id: parentId,
+          email: 'parent@example.com',
+          roles: [Role.PARENT],
+          mfaSecret: null,
+          photoMinioPath: null,
+        },
+      ]);
+      // Un compte PARENT déclenche la recherche des enfants rattachés.
+      const eleveModel = {
+        find: jest.fn().mockReturnValue({
+          select: () => ({ lean: () => ({ exec: () => Promise.resolve([]) }) }),
+        }),
+      } as any;
+      const service = new FamilleService(
+        eleveModel,
+        userModel,
+        crypto,
+        {} as any,
+        mockEleveAccess as any,
+        {} as any,
+      );
+
+      const result = await service.listUsersByRole('ecole-1');
+
+      expect(result).toEqual([
+        expect.objectContaining({ mfaRequired: false, mfaEnabled: false }),
+      ]);
+    });
+  });
+
   describe('createParent', () => {
     it('lie un compte parent existant s’il n’est pas encore lié', async () => {
       const uid = new Types.ObjectId();

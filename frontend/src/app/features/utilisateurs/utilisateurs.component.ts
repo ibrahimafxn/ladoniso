@@ -169,6 +169,18 @@ export class UtilisateursComponent implements OnInit {
     return '#546e7a';
   }
 
+  /**
+   * Badge MFA de la fiche utilisateur : `null` si le rôle n'exige pas la
+   * double authentification (ex. PARENT) — pas de bruit visuel inutile.
+   * Sinon, distingue activée (vert) vs non activée (rouge, à relancer).
+   */
+  mfaBadge(u: UtilisateurStaff): { label: string; className: string } | null {
+    if (!u.mfaRequired) return null;
+    return u.mfaEnabled
+      ? { label: this.ts.t('utilisateurs.mfaActivee'), className: 'mfa-badge mfa-badge--on' }
+      : { label: this.ts.t('utilisateurs.mfaNonActivee'), className: 'mfa-badge mfa-badge--off' };
+  }
+
   initiales(u: UtilisateurStaff): string {
     if (u.prenom && u.nom) return (u.prenom[0] + u.nom[0]).toUpperCase();
     return u.email[0].toUpperCase();

@@ -278,6 +278,8 @@
 .user-card-body {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
   justify-content: space-between;
   padding: 0 1rem 0.75rem;
 }
@@ -296,6 +298,25 @@
 .user-since {
   font-size: 0.75rem;
   color: var(--muted);
+}
+
+.mfa-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mfa-badge--on {
+  background: rgba(46, 125, 50, 0.14);
+  color: #2e7d32;
+}
+
+.mfa-badge--off {
+  background: rgba(198, 40, 40, 0.14);
+  color: #c62828;
 }
 
 .user-enfants {
