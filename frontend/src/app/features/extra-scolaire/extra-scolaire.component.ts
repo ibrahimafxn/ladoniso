@@ -6,6 +6,10 @@ import { AuthService } from '../../core/auth/auth.service';
 import { Eleve, ElevesApiService } from '../../core/services/eleves-api.service';
 import { Section, SectionsApiService } from '../../core/services/sections-api.service';
 import {
+  UtilisateursApiService,
+  UtilisateurStaff,
+} from '../../core/services/utilisateurs-api.service';
+import {
   ActiviteExtraScolaire,
   CategorieActiviteExtraScolaire,
   CreneauActiviteExtraScolaire,
@@ -53,6 +57,7 @@ export class ExtraScolaireComponent implements OnInit {
   private api = inject(ExtraScolaireApiService);
   private elevesApi = inject(ElevesApiService);
   private sectionsApi = inject(SectionsApiService);
+  private utilisateursApi = inject(UtilisateursApiService);
   private auth = inject(AuthService);
   private location = inject(Location);
   private confirm = inject(ConfirmService);
@@ -70,6 +75,8 @@ export class ExtraScolaireComponent implements OnInit {
   inscriptions = signal<InscriptionActiviteExtraScolaire[]>([]);
   eleves = signal<Eleve[]>([]);
   sections = signal<Section[]>([]);
+  /** Comptes Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE de l'école — pour l'affectation. */
+  responsables = signal<UtilisateurStaff[]>([]);
   dashboard = signal<ExtraScolaireDashboard | null>(null);
   selectedActivite = signal<ActiviteExtraScolaire | null>(null);
   loading = signal(false);
@@ -93,6 +100,7 @@ export class ExtraScolaireComponent implements OnInit {
     description: '',
     lieu: '',
     encadrant: '',
+    responsableId: '',
     jours: [] as string[],
     creneaux: [
       { jour: 'Lun', heureDebut: '08:00', heureFin: '12:00' },
@@ -172,6 +180,11 @@ export class ExtraScolaireComponent implements OnInit {
         .getByEcole(this.ecoleId)
         .subscribe({ next: (sections) => this.sections.set(sections) });
     }
+    if (!this.responsables().length) {
+      this.utilisateursApi
+        .list('RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE')
+        .subscribe({ next: (list) => this.responsables.set(list) });
+    }
   }
 
   openFromPlanning(activite: ActiviteExtraScolaire): void {
@@ -201,6 +214,7 @@ export class ExtraScolaireComponent implements OnInit {
       description: activite.description ?? '',
       lieu: activite.lieu ?? '',
       encadrant: activite.encadrant ?? '',
+      responsableId: activite.responsableId ?? '',
       jours: [...(activite.jours ?? [])],
       creneaux: this.resolveCreneaux(activite),
       heureDebut: '',
@@ -237,6 +251,7 @@ export class ExtraScolaireComponent implements OnInit {
     const payload = {
       ...rest,
       nom: this.form.nom.trim(),
+      responsableId: this.form.responsableId || null,
       jours: this.uniqueJours(this.form.creneaux),
       creneaux: this.form.creneaux.filter(
         (creneau) => creneau.jour && creneau.heureDebut && creneau.heureFin,
@@ -369,6 +384,7 @@ export class ExtraScolaireComponent implements OnInit {
       description: '',
       lieu: '',
       encadrant: '',
+      responsableId: '',
       jours: [],
       creneaux: [{ jour: 'Lun', heureDebut: '08:00', heureFin: '12:00' }],
       heureDebut: '',

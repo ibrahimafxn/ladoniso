@@ -3,6 +3,7 @@ import {
   IsArray,
   IsEnum,
   IsInt,
+  IsMongoId,
   IsNumber,
   IsOptional,
   IsString,
@@ -37,6 +38,11 @@ export class UpdateActiviteExtraScolaireDto {
   @IsOptional()
   @IsString()
   encadrant?: string | null;
+
+  /** Compte Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE affecté à cette activité. */
+  @IsOptional()
+  @IsMongoId()
+  responsableId?: string | null;
 
   @IsOptional()
   @IsArray()

@@ -11,6 +11,13 @@ export enum Role {
   // sans accès aux autres modules (notes, finances, dossier santé...).
   GESTIONNAIRE_CANTINE = 'GESTIONNAIRE_CANTINE',
 
+  // Responsable d'UNE activité extra-scolaire (sport, club, atelier...),
+  // affecté par la direction (voir ActiviteExtraScolaire.responsableId).
+  // Cloisonné à sa seule activité : voit ses élèves inscrits, l'historique
+  // de présence, et signe la présence par séance — sans accès au reste de
+  // l'ENT ni aux autres activités, même de la même école.
+  RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE = 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE',
+
   // Concepteur / éditeur SaaS Doniso — accès console multi-écoles, gestion
   // abonnements, création/suspension d'écoles, audit de la plateforme.
   // Distinct de Role.ADMIN (qui n'est que l'administrateur d'UNE école).

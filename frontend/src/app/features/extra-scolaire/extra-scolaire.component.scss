@@ -178,6 +178,11 @@
 .activity-form {
   display: grid;
   gap: 0.85rem;
+
+  .muted {
+    color: #64748b;
+    font-size: 0.8rem;
+  }
 }
 
 .form-row {

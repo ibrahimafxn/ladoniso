@@ -101,6 +101,7 @@ export class UserJourneyService {
     if (this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])) return '/dashboard';
     if (this.has(roles, 'SURVEILLANT')) return '/surveillance';
     if (this.has(roles, 'GESTIONNAIRE_CANTINE')) return '/cantine-repas';
+    if (this.has(roles, 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE')) return '/mon-activite';
     if (this.hasAny(roles, ['ENSEIGNANT', 'ATSEM'])) return '/tableau-de-bord-enseignant';
     if (this.has(roles, 'PARENT')) return '/parent/dashboard';
     return '/login';
@@ -160,6 +161,10 @@ export class UserJourneyService {
       return [{ route: '/cantine-repas', icon: '🍽️', labelKey: 'menu.cantineRepas' }];
     }
 
+    if (this.has(roles, 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE')) {
+      return [{ route: '/mon-activite', icon: '🏅', label: 'Mon activité' }];
+    }
+
     if (this.hasAny(roles, ['ENSEIGNANT', 'ATSEM'])) {
       return [{ route: '/tableau-de-bord-enseignant', icon: '📊', labelKey: 'menu.accueil' }];
     }
@@ -184,6 +189,12 @@ export class UserJourneyService {
       !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])
     ) {
       return this.cantineGroups();
+    }
+    if (
+      this.has(roles, 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE') &&
+      !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])
+    ) {
+      return this.activiteResponsableGroups();
     }
     return this.schoolAdminGroups(options);
   }
@@ -336,6 +347,23 @@ export class UserJourneyService {
             badge: 'notifications',
           },
         ],
+      },
+    ];
+  }
+
+  /**
+   * Un seul lien : le backend (NotificationsController, MessagesController)
+   * n'ouvre ni /messages ni /notifications à ce rôle, contrairement au menu
+   * cantine dont il aurait été tentant de copier la forme — mieux vaut un
+   * menu réduit à ce qui fonctionne réellement qu'un lien mort.
+   */
+  private activiteResponsableGroups(): JourneyNavGroup[] {
+    return [
+      {
+        id: 'activite-responsable',
+        label: 'Mon activité',
+        icon: '🏅',
+        links: [{ route: '/mon-activite', icon: '🏅', label: 'Mon activité' }],
       },
     ];
   }

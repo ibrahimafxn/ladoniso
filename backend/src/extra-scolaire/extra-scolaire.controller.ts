@@ -19,18 +19,25 @@ import { Role } from '../common/enums/roles.enum';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 import { CreateActiviteExtraScolaireDto } from './dto/create-activite-extra-scolaire.dto';
 import { InscrireEleveActiviteDto } from './dto/inscrire-eleve-activite.dto';
+import { SignerPresencesActiviteDto } from './dto/signer-presences-activite.dto';
 import { UpdateActiviteExtraScolaireDto } from './dto/update-activite-extra-scolaire.dto';
 import {
   CategorieActiviteExtraScolaire,
   StatutActiviteExtraScolaire,
 } from './extra-scolaire.schema';
+import { ActiviteAccessService } from './activite-access.service';
 import { ExtraScolaireService } from './extra-scolaire.service';
+import { PresenceActiviteService } from './presence-activite.service';
 
 @Controller('api/v1/extra-scolaire')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 @Roles(Role.DIRECTEUR, Role.ADMIN)
 export class ExtraScolaireController {
-  constructor(private readonly extraScolaireService: ExtraScolaireService) {}
+  constructor(
+    private readonly extraScolaireService: ExtraScolaireService,
+    private readonly activiteAccessService: ActiviteAccessService,
+    private readonly presenceActiviteService: PresenceActiviteService,
+  ) {}
 
   @Get('dashboard')
   dashboard(@CurrentEcole() ecoleId: string) {
@@ -63,8 +70,36 @@ export class ExtraScolaireController {
     );
   }
 
+  /**
+   * L'activité affectée au responsable connecté. Déclarée AVANT
+   * `activites/:id` : Nest matche les routes dans l'ordre de déclaration, un
+   * ordre inverse ferait passer "mon-activite" pour une valeur de `:id`.
+   */
+  @Get('activites/mon-activite')
+  @Roles(Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE)
+  async findMonActivite(
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    const id = await this.activiteAccessService.getOwnActiviteId(
+      req.user.userId,
+      ecoleId,
+    );
+    return this.extraScolaireService.findActiviteById(id, ecoleId);
+  }
+
   @Get('activites/:id')
-  findActiviteById(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE)
+  async findActiviteById(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    await this.activiteAccessService.assertActiviteAllowed(
+      id,
+      { userId: req.user.userId, roles: req.user.roles },
+      ecoleId,
+    );
     return this.extraScolaireService.findActiviteById(id, ecoleId);
   }
 
@@ -110,8 +145,55 @@ export class ExtraScolaireController {
   }
 
   @Get('activites/:id/inscriptions')
-  findInscriptions(@Param('id') id: string, @CurrentEcole() ecoleId: string) {
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE)
+  async findInscriptions(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    await this.activiteAccessService.assertActiviteAllowed(
+      id,
+      { userId: req.user.userId, roles: req.user.roles },
+      ecoleId,
+    );
     return this.extraScolaireService.findInscriptions(id, ecoleId);
+  }
+
+  @Get('activites/:id/presences')
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE)
+  async findPresences(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+    @Query('date') date?: string,
+  ) {
+    await this.activiteAccessService.assertActiviteAllowed(
+      id,
+      { userId: req.user.userId, roles: req.user.roles },
+      ecoleId,
+    );
+    return this.presenceActiviteService.findByActivite(id, ecoleId, date);
+  }
+
+  @Post('activites/:id/presences')
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE)
+  async signerPresences(
+    @Param('id') id: string,
+    @Body() dto: SignerPresencesActiviteDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    await this.activiteAccessService.assertActiviteAllowed(
+      id,
+      { userId: req.user.userId, roles: req.user.roles },
+      ecoleId,
+    );
+    return this.presenceActiviteService.signer(
+      id,
+      ecoleId,
+      dto,
+      req.user.userId,
+    );
   }
 
   @Post('activites/:id/inscriptions')
