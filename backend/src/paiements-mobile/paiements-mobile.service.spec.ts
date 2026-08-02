@@ -36,10 +36,15 @@ const PAYDUNYA_CREDENTIALS = {
 
 function makeCpModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
-    create: jest.fn().mockResolvedValue({
-      _id: new Types.ObjectId(),
-      save: jest.fn().mockResolvedValue(undefined),
-    }),
+    // `initier()` appelle `create([{...}], { session })` — Mongoose renvoie
+    // alors un TABLEAU de documents créés (pas un document unique).
+    create: jest.fn().mockResolvedValue([
+      {
+        _id: new Types.ObjectId(),
+        fraisIds: [] as Types.ObjectId[],
+        save: jest.fn().mockResolvedValue(undefined),
+      },
+    ]),
     findOne: jest.fn(),
     countDocuments: jest.fn().mockResolvedValue(0),
     ...overrides,
@@ -55,6 +60,7 @@ function makeFraisModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
     findOneAndUpdate: jest.fn().mockReturnValue({
       exec: jest.fn().mockResolvedValue({ _id: new Types.ObjectId() }),
     }),
+    updateMany: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
     ...overrides,
   };
 }
@@ -161,9 +167,10 @@ function makeSettings(overrides: Partial<Record<string, jest.Mock>> = {}) {
   };
 }
 
-function makeConfig() {
+function makeConfig(configOverrides: Record<string, string> = {}) {
   return {
     get: jest.fn((key: string, fallback?: string) => {
+      if (key in configOverrides) return configOverrides[key];
       if (key === 'CINETPAY_RETURN_BASE_URL') return 'https://app.doniso.ci';
       if (key === 'CINETPAY_NOTIFY_URL') return 'https://api.doniso.ci/ipn';
       if (key === 'APP_URL') return 'https://app.doniso.ci';
@@ -175,6 +182,7 @@ function makeConfig() {
       return fallback;
     }),
     getOrThrow: jest.fn((key: string) => {
+      if (key in configOverrides) return configOverrides[key];
       if (key === 'CINETPAY_RETURN_BASE_URL') return 'https://app.doniso.ci';
       if (key === 'CINETPAY_NOTIFY_URL') return 'https://api.doniso.ci/ipn';
       return 'x';
@@ -195,6 +203,7 @@ function makeService(
     paydunya?: ReturnType<typeof makePaydunya>;
     settings?: ReturnType<typeof makeSettings>;
     session?: ReturnType<typeof makeSession>;
+    configOverrides?: Record<string, string>;
   } = {},
 ) {
   const session = deps.session ?? makeSession();
@@ -209,7 +218,7 @@ function makeService(
     (deps.paystack ?? makePaystack()) as never,
     (deps.paydunya ?? makePaydunya()) as never,
     (deps.settings ?? makeSettings()) as never,
-    makeConfig() as never,
+    makeConfig(deps.configOverrides) as never,
     makeConnection(session) as never,
   );
 }
@@ -337,15 +346,100 @@ describe('PaiementsMobileService', () => {
         CREDENTIALS.cinetpay,
       );
       expect(cpModel.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          montant: 4000,
-          totalParent: 4105,
-          fraisPaiement: 105,
-          tauxCommission: 2.5,
-          fraisSupportesParParents: true,
-          statut: 'pending',
-        }),
+        [
+          expect.objectContaining({
+            montant: 4000,
+            totalParent: 4105,
+            fraisPaiement: 105,
+            tauxCommission: 2.5,
+            fraisSupportesParParents: true,
+            statut: 'pending',
+          }),
+        ],
+        expect.objectContaining({ session: expect.anything() }),
       );
+    });
+
+    it('verrouille atomiquement chaque frais ciblé avant de créer la transaction (anti double-paiement)', async () => {
+      const fraisId = new Types.ObjectId();
+      const lockUpdate = {
+        exec: jest.fn().mockResolvedValue({ _id: fraisId }),
+      };
+      const findOneAndUpdate = jest.fn().mockReturnValue(lockUpdate);
+      const fraisModel = makeFraisModel({
+        find: jest.fn().mockReturnValue({
+          lean: () => ({
+            exec: () => [{ _id: fraisId, montantDu: 5000, montantPaye: 1000 }],
+          }),
+        }),
+        findOneAndUpdate,
+      });
+      const service = makeService({
+        eleve: makeEleveModel({
+          findOne: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue({ prenom: 'Aya', nom: 'K.' }),
+          }),
+        }),
+        frais: fraisModel,
+      });
+
+      await service.initier(PARENT_ID, ECOLE_ID, {
+        ...dto,
+        fraisIds: [fraisId.toString()],
+      });
+
+      expect(findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: fraisId, verrouPaiementId: null },
+        { $set: { verrouPaiementId: expect.any(Types.ObjectId) } },
+        expect.objectContaining({ session: expect.anything() }),
+      );
+    });
+
+    it('ne crée aucune transaction si le verrouillage échoue sur un frais parmi plusieurs ciblés', async () => {
+      // Deux frais ciblés en une seule transaction : le premier se verrouille,
+      // le second est déjà pris par un autre paiement en cours — aucune
+      // transaction ne doit être créée (tout ou rien).
+      const fraisId1 = new Types.ObjectId();
+      const fraisId2 = new Types.ObjectId();
+      const findOneAndUpdate = jest
+        .fn()
+        .mockReturnValueOnce({
+          exec: jest.fn().mockResolvedValue({ _id: fraisId1 }),
+        })
+        .mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(null) });
+      const cpModel = makeCpModel();
+      const fraisModel = makeFraisModel({
+        find: jest.fn().mockReturnValue({
+          lean: () => ({
+            exec: () => [
+              { _id: fraisId1, montantDu: 5000, montantPaye: 0 },
+              { _id: fraisId2, montantDu: 3000, montantPaye: 0 },
+            ],
+          }),
+        }),
+        findOneAndUpdate,
+      });
+      const service = makeService({
+        eleve: makeEleveModel({
+          findOne: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue({ prenom: 'Aya', nom: 'K.' }),
+          }),
+        }),
+        frais: fraisModel,
+        cp: cpModel,
+      });
+
+      await expect(
+        service.initier(PARENT_ID, ECOLE_ID, {
+          ...dto,
+          fraisIds: [fraisId1.toString(), fraisId2.toString()],
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(cpModel.create).not.toHaveBeenCalled();
     });
 
     it("initie une transaction PayDunya avec l'habillage de l'école", async () => {
@@ -427,12 +521,25 @@ describe('PaiementsMobileService', () => {
       );
     });
 
-    it('refuse une nouvelle initiation si une transaction pending existe déjà sur ces frais', async () => {
+    it("refuse d'initier en production si l'URL de notification PayDunya n'est pas joignable publiquement", async () => {
+      // Un webhook cassé (localhost, http, config oubliée) ne fait jamais
+      // échouer visiblement côté PayDunya : le parent paierait quand même,
+      // et la confirmation ne reviendrait jamais côté app.
       const fraisId = new Types.ObjectId();
-      const cpModel = makeCpModel({
-        countDocuments: jest.fn().mockResolvedValue(1),
-      });
+      const paydunya = makePaydunya();
+      const cpModel = makeCpModel();
       const service = makeService({
+        cp: cpModel,
+        configOverrides: {
+          PAYDUNYA_NOTIFY_URL:
+            'http://localhost:3000/api/v1/paiements-mobile/paydunya-webhook',
+        },
+        settings: makeSettings({
+          getCredentialsForEcole: jest.fn().mockResolvedValue({
+            ...PAYDUNYA_CREDENTIALS,
+            mode: 'production' as const,
+          }),
+        }),
         eleve: makeEleveModel({
           findOne: jest.fn().mockReturnValue({
             select: jest.fn().mockReturnThis(),
@@ -449,6 +556,91 @@ describe('PaiementsMobileService', () => {
             }),
           }),
         }),
+        paydunya,
+      });
+
+      await expect(
+        service.initier(PARENT_ID, ECOLE_ID, {
+          ...dto,
+          fraisIds: [fraisId.toString()],
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(paydunya.initierTransaction).not.toHaveBeenCalled();
+      expect(cpModel.create).not.toHaveBeenCalled();
+    });
+
+    it('laisse passer en sandbox une URL de notification PayDunya en localhost (dev local légitime)', async () => {
+      const fraisId = new Types.ObjectId();
+      const paydunya = makePaydunya({
+        initierTransaction: jest.fn().mockResolvedValue({
+          token: 'pd-token',
+          paymentUrl: 'https://paydunya.com/sandbox-checkout/invoice/pd-token',
+        }),
+      });
+      const service = makeService({
+        configOverrides: {
+          PAYDUNYA_NOTIFY_URL:
+            'http://localhost:3000/api/v1/paiements-mobile/paydunya-webhook',
+        },
+        settings: makeSettings({
+          getCredentialsForEcole: jest
+            .fn()
+            .mockResolvedValue(PAYDUNYA_CREDENTIALS),
+        }),
+        eleve: makeEleveModel({
+          findOne: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue({ prenom: 'Aya', nom: 'K.' }),
+          }),
+        }),
+        frais: makeFraisModel({
+          find: jest.fn().mockReturnValue({
+            lean: () => ({
+              exec: () => [
+                { _id: fraisId, montantDu: 5000, montantPaye: 1000 },
+              ],
+            }),
+          }),
+        }),
+        paydunya,
+      });
+
+      const result = await service.initier(PARENT_ID, ECOLE_ID, {
+        ...dto,
+        fraisIds: [fraisId.toString()],
+      });
+      expect(result.paymentUrl).toBe(
+        'https://paydunya.com/sandbox-checkout/invoice/pd-token',
+      );
+      expect(paydunya.initierTransaction).toHaveBeenCalled();
+    });
+
+    it('refuse une nouvelle initiation si une transaction pending existe déjà sur ces frais (verrou déjà posé)', async () => {
+      // `findOneAndUpdate` renvoie null : un autre paiement détient déjà le
+      // verrou (`verrouPaiementId` non null) sur ce frais — c'est le même
+      // signal, atomique, que l'ancien countDocuments non-atomique.
+      const fraisId = new Types.ObjectId();
+      const cpModel = makeCpModel();
+      const fraisModel = makeFraisModel({
+        find: jest.fn().mockReturnValue({
+          lean: () => ({
+            exec: () => [{ _id: fraisId, montantDu: 5000, montantPaye: 1000 }],
+          }),
+        }),
+        findOneAndUpdate: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+      });
+      const service = makeService({
+        eleve: makeEleveModel({
+          findOne: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue({ prenom: 'Aya', nom: 'K.' }),
+          }),
+        }),
+        frais: fraisModel,
         cp: cpModel,
       });
       await expect(
@@ -574,10 +766,11 @@ describe('PaiementsMobileService', () => {
       const fraisId = new Types.ObjectId();
       const cpTx = {
         _id: new Types.ObjectId(),
+        fraisIds: [fraisId],
         save: jest.fn().mockResolvedValue(undefined),
       };
       const cpModel = makeCpModel({
-        create: jest.fn().mockResolvedValue(cpTx),
+        create: jest.fn().mockResolvedValue([cpTx]),
       });
       const cinetpay = makeCinetpay({
         initierTransaction: jest
@@ -890,6 +1083,37 @@ describe('PaiementsMobileService', () => {
       await service.handleNotify({ cpm_trans_id: 'TX1' });
       expect(tx.statut).toBe('cancelled');
     });
+
+    it('ne relâche PAS le verrou si le statut CinetPay reste ambigu (ni ACCEPTED, ni REFUSED, ni CANCELLED)', async () => {
+      // Relâcher le verrou alors que la transaction est encore en cours
+      // rouvrirait exactement la fenêtre de course que le verrou ferme.
+      const fraisId = new Types.ObjectId();
+      const tx: Record<string, unknown> = {
+        _id: new Types.ObjectId(),
+        transactionId: 'TX1',
+        statut: 'pending',
+        ecoleId: new Types.ObjectId(),
+        fraisIds: [fraisId],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      const updateMany = jest.fn().mockResolvedValue({ modifiedCount: 0 });
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => tx }),
+        }),
+        frais: makeFraisModel({ updateMany }),
+        cinetpay: makeCinetpay({
+          verifierTransaction: jest.fn().mockResolvedValue({
+            status: 'WAITING_CUSTOMER_ACTION',
+            code: '99',
+            message: 'En attente',
+          }),
+        }),
+      });
+      await service.handleNotify({ cpm_trans_id: 'TX1' });
+      expect(tx.statut).toBe('pending');
+      expect(updateMany).not.toHaveBeenCalled();
+    });
   });
 
   describe('handlePaydunyaWebhook', () => {
@@ -983,6 +1207,9 @@ describe('PaiementsMobileService', () => {
           }),
         }),
       });
+      const createPaiement = jest
+        .fn()
+        .mockResolvedValue([{ _id: new Types.ObjectId() }]);
       const service = makeService({
         cp: makeCpModel({
           findOne: jest.fn().mockReturnValue({ exec: () => tx }),
@@ -990,6 +1217,7 @@ describe('PaiementsMobileService', () => {
         settings,
         paydunya,
         frais: fraisModel,
+        paiement: makePaiementModel({ create: createPaiement }),
       });
 
       const result = await service.handlePaydunyaWebhook({
@@ -1010,7 +1238,167 @@ describe('PaiementsMobileService', () => {
         paydunyaCredentials.paydunya,
         'sandbox',
       );
+      expect(createPaiement).toHaveBeenCalledWith(
+        [
+          expect.objectContaining({
+            fraisId,
+            montant: 3000,
+            modePaiement: 'MOBILE_MONEY',
+            reference: 'PayDunya DON-1 / token pd-token',
+          }),
+        ],
+        expect.objectContaining({ session: expect.anything() }),
+      );
       expect(tx.statut).toBe('success');
+    });
+
+    it('renvoie accepted=false pour une transaction PayDunya inconnue (sans crash)', async () => {
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => null }),
+        }),
+      });
+
+      const result = await service.handlePaydunyaWebhook({
+        data: {
+          hash: 'whatever',
+          custom_data: { transactionId: 'DON-INCONNU' },
+        },
+      });
+
+      expect(result).toEqual({ accepted: false });
+    });
+
+    it('est idempotent : ne retraite pas une transaction PayDunya déjà finalisée', async () => {
+      const tx: Record<string, unknown> = {
+        transactionId: 'DON-1',
+        provider: 'paydunya',
+        providerToken: 'pd-token',
+        statut: 'success',
+        mode: 'sandbox',
+        ecoleId: new Types.ObjectId(),
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      const paydunya = makePaydunya({
+        verifierSignatureIpn: jest.fn().mockReturnValue(true),
+        verifierTransaction: jest.fn(),
+      });
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => tx }),
+        }),
+        paydunya,
+        settings: makeSettings({
+          getCredentialsForVerification: jest
+            .fn()
+            .mockResolvedValue(paydunyaCredentials),
+        }),
+      });
+
+      const result = await service.handlePaydunyaWebhook({
+        data: {
+          hash: 'valid',
+          custom_data: { transactionId: 'DON-1' },
+          invoice: { token: 'pd-token' },
+        },
+      });
+
+      expect(result).toEqual({ accepted: true });
+      expect(paydunya.verifierTransaction).not.toHaveBeenCalled();
+      expect(tx.save).not.toHaveBeenCalled();
+    });
+
+    it('rejette la transaction PayDunya si le montant confirmé ne correspond pas au montant attendu', async () => {
+      // Coeur de la défense anti-fraude : même avec un hash valide, un
+      // montant confirmé inférieur au montant attendu ne doit JAMAIS
+      // déclencher la validation des frais.
+      const fraisId = new Types.ObjectId();
+      const tx: Record<string, unknown> = {
+        transactionId: 'DON-1',
+        provider: 'paydunya',
+        providerToken: 'pd-token',
+        statut: 'pending',
+        mode: 'sandbox',
+        ecoleId: new Types.ObjectId(),
+        eleveId: new Types.ObjectId(),
+        parentId: new Types.ObjectId(),
+        montant: 3000,
+        totalParent: 3000,
+        fraisIds: [fraisId],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      const paydunya = makePaydunya({
+        verifierSignatureIpn: jest.fn().mockReturnValue(true),
+        verifierTransaction: jest.fn().mockResolvedValue({
+          status: 'completed',
+          amount: 500, // Bien en dessous des 3000 attendus.
+          message: 'Transaction Found',
+        }),
+      });
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => tx }),
+        }),
+        paydunya,
+        settings: makeSettings({
+          getCredentialsForVerification: jest
+            .fn()
+            .mockResolvedValue(paydunyaCredentials),
+        }),
+      });
+
+      const result = await service.handlePaydunyaWebhook({
+        data: {
+          hash: 'valid',
+          custom_data: { transactionId: 'DON-1' },
+          invoice: { token: 'pd-token', total_amount: 500 },
+        },
+      });
+
+      expect(result).toEqual({ accepted: true });
+      expect(tx.statut).toBe('failed');
+      expect(tx.providerMessage).toContain('500');
+    });
+
+    it('marque cancelled une transaction PayDunya annulée par le client', async () => {
+      const tx: Record<string, unknown> = {
+        transactionId: 'DON-1',
+        provider: 'paydunya',
+        providerToken: 'pd-token',
+        statut: 'pending',
+        mode: 'sandbox',
+        ecoleId: new Types.ObjectId(),
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      const paydunya = makePaydunya({
+        verifierSignatureIpn: jest.fn().mockReturnValue(true),
+        verifierTransaction: jest.fn().mockResolvedValue({
+          status: 'cancelled',
+          amount: 0,
+          message: 'Cancelled by customer',
+        }),
+      });
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => tx }),
+        }),
+        paydunya,
+        settings: makeSettings({
+          getCredentialsForVerification: jest
+            .fn()
+            .mockResolvedValue(paydunyaCredentials),
+        }),
+      });
+
+      const result = await service.handlePaydunyaWebhook({
+        data: {
+          hash: 'valid',
+          custom_data: { transactionId: 'DON-1' },
+        },
+      });
+
+      expect(result).toEqual({ accepted: true });
+      expect(tx.statut).toBe('cancelled');
     });
   });
 
@@ -1092,6 +1480,177 @@ describe('PaiementsMobileService', () => {
       });
       const result = await service.verifierAuRetour('TX1', PARENT_ID);
       expect(result).toEqual({ statut: 'success' });
+    });
+
+    it('relâche le verrou de TOUS les frais visés, y compris ceux sautés par la boucle (introuvable)', async () => {
+      // fraisId2 est introuvable (`findById` renvoie null → `continue`) :
+      // son verrou doit quand même être relâché, sinon il resterait
+      // verrouillé indéfiniment malgré une transaction réussie.
+      const fraisId1 = new Types.ObjectId();
+      const fraisId2 = new Types.ObjectId();
+      const txId = new Types.ObjectId();
+      const tx: Record<string, unknown> = {
+        _id: txId,
+        transactionId: 'TX1',
+        statut: 'pending',
+        ecoleId: new Types.ObjectId(),
+        eleveId: new Types.ObjectId(),
+        parentId: new Types.ObjectId(),
+        montant: 2000,
+        fraisIds: [fraisId1, fraisId2],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      const updateMany = jest.fn().mockResolvedValue({ modifiedCount: 2 });
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => tx }),
+        }),
+        frais: makeFraisModel({
+          findById: jest.fn((id: Types.ObjectId) => ({
+            session: jest
+              .fn()
+              .mockResolvedValue(
+                id.toString() === fraisId1.toString()
+                  ? { _id: fraisId1, montantDu: 2000, montantPaye: 0 }
+                  : null,
+              ),
+          })),
+          updateMany,
+        }),
+        cinetpay: makeCinetpay({
+          verifierTransaction: jest.fn().mockResolvedValue({
+            status: 'ACCEPTED',
+            code: '00',
+            message: 'OK',
+            amount: 2000,
+            currency: 'XOF',
+          }),
+        }),
+      });
+
+      await service.verifierAuRetour('TX1', PARENT_ID);
+
+      expect(updateMany).toHaveBeenCalledWith(
+        { _id: { $in: [fraisId1, fraisId2] }, verrouPaiementId: txId },
+        { $set: { verrouPaiementId: null } },
+        expect.objectContaining({ session: expect.anything() }),
+      );
+    });
+
+    it('re-vérifie auprès de PayDunya et applique les paiements si ACCEPTED', async () => {
+      const fraisId = new Types.ObjectId();
+      const tx: Record<string, unknown> = {
+        transactionId: 'TX1',
+        provider: 'paydunya',
+        providerToken: 'pd-token',
+        mode: 'sandbox',
+        statut: 'pending',
+        ecoleId: new Types.ObjectId(),
+        eleveId: new Types.ObjectId(),
+        parentId: new Types.ObjectId(),
+        montant: 2000,
+        totalParent: 2000,
+        fraisIds: [fraisId],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      const paydunya = makePaydunya({
+        verifierTransaction: jest.fn().mockResolvedValue({
+          status: 'completed',
+          amount: 2000,
+          message: 'Transaction Found',
+        }),
+      });
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => tx }),
+        }),
+        frais: makeFraisModel({
+          findById: jest.fn().mockReturnValue({
+            session: jest.fn().mockResolvedValue({
+              _id: fraisId,
+              montantDu: 2000,
+              montantPaye: 0,
+            }),
+          }),
+        }),
+        settings: makeSettings({
+          getCredentialsForVerification: jest
+            .fn()
+            .mockResolvedValue(PAYDUNYA_CREDENTIALS),
+        }),
+        paydunya,
+      });
+      const result = await service.verifierAuRetour('TX1', PARENT_ID);
+      expect(paydunya.verifierTransaction).toHaveBeenCalledWith(
+        'pd-token',
+        expect.anything(),
+        'sandbox',
+      );
+      expect(result).toEqual({ statut: 'success' });
+    });
+
+    it('renvoie le statut existant sans crasher si providerToken PayDunya est absent', async () => {
+      const tx = {
+        transactionId: 'TX1',
+        provider: 'paydunya',
+        providerToken: null,
+        mode: 'sandbox',
+        statut: 'pending',
+        ecoleId: new Types.ObjectId(),
+      };
+      const paydunya = makePaydunya({ verifierTransaction: jest.fn() });
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => tx }),
+        }),
+        settings: makeSettings({
+          getCredentialsForVerification: jest
+            .fn()
+            .mockResolvedValue(PAYDUNYA_CREDENTIALS),
+        }),
+        paydunya,
+      });
+      const result = await service.verifierAuRetour('TX1', PARENT_ID);
+      expect(result).toEqual({ statut: 'pending' });
+      expect(paydunya.verifierTransaction).not.toHaveBeenCalled();
+    });
+
+    it('rejette (montant incohérent) si PayDunya confirme un montant différent au retour navigateur', async () => {
+      const fraisId = new Types.ObjectId();
+      const tx: Record<string, unknown> = {
+        transactionId: 'TX1',
+        provider: 'paydunya',
+        providerToken: 'pd-token',
+        mode: 'sandbox',
+        statut: 'pending',
+        ecoleId: new Types.ObjectId(),
+        eleveId: new Types.ObjectId(),
+        parentId: new Types.ObjectId(),
+        montant: 2000,
+        totalParent: 2000,
+        fraisIds: [fraisId],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      const paydunya = makePaydunya({
+        verifierTransaction: jest.fn().mockResolvedValue({
+          status: 'completed',
+          amount: 1000,
+          message: 'Transaction Found',
+        }),
+      });
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => tx }),
+        }),
+        settings: makeSettings({
+          getCredentialsForVerification: jest
+            .fn()
+            .mockResolvedValue(PAYDUNYA_CREDENTIALS),
+        }),
+        paydunya,
+      });
+      const result = await service.verifierAuRetour('TX1', PARENT_ID);
+      expect(result).toEqual({ statut: 'failed' });
     });
   });
 

@@ -34,7 +34,7 @@ export interface PaydunyaStoreBranding {
 interface PaydunyaStorePayload {
   name: string;
   tagline?: string;
-  phone?: string;
+  phone_number?: string;
   postal_address?: string;
   website_url?: string;
   logo_url?: string;
@@ -128,13 +128,7 @@ export class PaydunyaService {
       return { token: json.token, paymentUrl: json.response_text };
     } catch (error) {
       if (error instanceof HttpException) throw error;
-
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`PayDunya réseau indisponible (${url}): ${message}`);
-      throw new HttpException(
-        `Impossible de joindre PayDunya pour le moment. Vérifiez la connexion Internet/DNS du serveur (${message}).`,
-        502,
-      );
+      throw this.wrapTransportError(error, url, 'initiation');
     }
   }
 
@@ -167,13 +161,45 @@ export class PaydunyaService {
       };
     } catch (error) {
       if (error instanceof HttpException) throw error;
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`PayDunya vérification réseau KO (${url}): ${message}`);
-      throw new HttpException(
-        `Vérification PayDunya échouée (réseau) : ${message}`,
+      throw this.wrapTransportError(error, url, 'vérification');
+    }
+  }
+
+  /**
+   * Distingue une vraie panne réseau/DNS d'une réponse d'erreur PayDunya
+   * (401/400/5xx...) : dans ce dernier cas axios lève aussi, mais
+   * `error.response` porte la VRAIE cause (ex. identifiants invalides) —
+   * la confondre avec "pas de réseau" masquait ce genre d'erreur de config
+   * derrière un message qui pousse à vérifier la connexion Internet.
+   */
+  private wrapTransportError(
+    error: unknown,
+    url: string,
+    etape: 'initiation' | 'vérification',
+  ): HttpException {
+    if (axios.isAxiosError(error) && error.response) {
+      const { status, data } = error.response;
+      const detail =
+        (data && typeof data === 'object' && 'response_text' in data
+          ? String((data as { response_text?: unknown }).response_text)
+          : undefined) ?? JSON.stringify(data);
+      this.logger.error(
+        `PayDunya a répondu en erreur (étape : ${etape}, ${url}) : HTTP ${status} — ${detail}`,
+      );
+      return new HttpException(
+        `PayDunya a refusé la requête (HTTP ${status}) : ${detail}`,
         502,
       );
     }
+
+    const message = error instanceof Error ? error.message : String(error);
+    this.logger.error(
+      `PayDunya injoignable (étape : ${etape}, ${url}) : ${message}`,
+    );
+    return new HttpException(
+      `Impossible de joindre PayDunya pour le moment. Vérifiez la connexion Internet/DNS du serveur (${message}).`,
+      502,
+    );
   }
 
   /** Vérifie le hash IPN PayDunya : SHA-512 de la Master Key du mode utilisé. */
@@ -218,7 +244,7 @@ export class PaydunyaService {
     const logoUrl = this.cleanUrl(branding?.logoUrl);
 
     if (tagline) store.tagline = tagline;
-    if (phone) store.phone = phone;
+    if (phone) store.phone_number = phone;
     if (postalAddress) store.postal_address = postalAddress;
     if (websiteUrl) store.website_url = websiteUrl;
     if (logoUrl) store.logo_url = logoUrl;

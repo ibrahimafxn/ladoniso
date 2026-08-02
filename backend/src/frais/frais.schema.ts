@@ -55,6 +55,16 @@ export class Frais {
 
   @Prop({ type: Date, default: null })
   dateEcheance: Date | null;
+
+  /**
+   * Verrou anti-double-paiement : posé atomiquement (via une transaction
+   * Mongo, `findOneAndUpdate` conditionné sur `null`) à l'ID de la
+   * transaction Mobile Money `pending` qui cible ce frais, puis relâché dès
+   * qu'elle atteint un état terminal (succès, échec, annulation). Empêche
+   * deux paiements concurrents sur le même frais — cf. PaiementsMobileService.
+   */
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  verrouPaiementId: Types.ObjectId | null;
 }
 
 export const FraisSchema = SchemaFactory.createForClass(Frais);

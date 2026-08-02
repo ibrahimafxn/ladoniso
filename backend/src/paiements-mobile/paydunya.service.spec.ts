@@ -36,6 +36,7 @@ describe('PaydunyaService', () => {
     post = jest.fn();
     get = jest.fn();
     mockedAxios.create.mockReturnValue({ post, get } as any);
+    mockedAxios.isAxiosError.mockReturnValue(false);
   });
 
   describe('initierTransaction', () => {
@@ -107,7 +108,7 @@ describe('PaydunyaService', () => {
       expect(body.store).toEqual({
         name: 'École DONISO',
         tagline: 'Paiement sécurisé des frais scolaires',
-        phone: '+225 01 02 03 04 05',
+        phone_number: '+225 01 02 03 04 05',
         postal_address: 'Cocody, Abidjan',
         website_url: 'https://ecole.doniso.ci/',
         logo_url: 'https://cdn.doniso.ci/logo.png',
@@ -134,6 +135,40 @@ describe('PaydunyaService', () => {
       await expect(
         s.initierTransaction(makeParams(), makeCredentials(), 'production'),
       ).rejects.toThrow('Impossible de joindre PayDunya');
+    });
+
+    it("distingue une erreur HTTP PayDunya (ex. identifiants invalides) d'une vraie panne réseau", async () => {
+      // Une 401/400 provoque aussi un rejet côté axios, mais ce n'est PAS un
+      // problème réseau : confondre les deux masquait la vraie cause
+      // (identifiants invalides) derrière un message qui pousse à tort à
+      // vérifier la connexion Internet/DNS du serveur.
+      const axiosError = Object.assign(
+        new Error('Request failed with status code 401'),
+        {
+          response: {
+            status: 401,
+            data: {
+              response_code: '4001',
+              response_text: 'Invalid credentials',
+            },
+          },
+        },
+      );
+      mockedAxios.isAxiosError.mockReturnValue(true);
+      post.mockRejectedValue(axiosError);
+
+      const s = new PaydunyaService();
+      await expect(
+        s.initierTransaction(makeParams(), makeCredentials(), 'production'),
+      ).rejects.toMatchObject({
+        status: 502,
+        message: expect.stringContaining('Invalid credentials'),
+      });
+      await expect(
+        s.initierTransaction(makeParams(), makeCredentials(), 'production'),
+      ).rejects.not.toMatchObject({
+        message: expect.stringContaining('Vérifiez la connexion Internet'),
+      });
     });
   });
 
@@ -185,6 +220,39 @@ describe('PaydunyaService', () => {
       await expect(
         s.verifierTransaction('tok123', makeCredentials(), 'production'),
       ).rejects.toMatchObject({ status: 502 });
+    });
+
+    it('renvoie une erreur réseau lisible si PayDunya est injoignable', async () => {
+      get.mockRejectedValue(
+        new Error('getaddrinfo ENOTFOUND app.paydunya.com'),
+      );
+
+      const s = new PaydunyaService();
+      await expect(
+        s.verifierTransaction('tok123', makeCredentials(), 'production'),
+      ).rejects.toThrow('Impossible de joindre PayDunya');
+    });
+
+    it("distingue une erreur HTTP PayDunya d'une vraie panne réseau", async () => {
+      const axiosError = Object.assign(
+        new Error('Request failed with status code 500'),
+        {
+          response: {
+            status: 500,
+            data: { response_code: '9999', response_text: 'Internal error' },
+          },
+        },
+      );
+      mockedAxios.isAxiosError.mockReturnValue(true);
+      get.mockRejectedValue(axiosError);
+
+      const s = new PaydunyaService();
+      await expect(
+        s.verifierTransaction('tok123', makeCredentials(), 'production'),
+      ).rejects.toMatchObject({
+        status: 502,
+        message: expect.stringContaining('Internal error'),
+      });
     });
   });
 });

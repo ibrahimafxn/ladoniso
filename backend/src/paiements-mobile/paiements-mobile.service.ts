@@ -113,18 +113,6 @@ export class PaiementsMobileService {
       );
     }
 
-    // 2bis. Empêcher deux transactions concurrentes sur les mêmes frais
-    const dejaEnCours = await this.cpModel.countDocuments({
-      ecoleId: ecoleObjectId,
-      statut: 'pending',
-      fraisIds: { $in: fraisList.map((f) => f._id) },
-    });
-    if (dejaEnCours > 0) {
-      throw new BadRequestException(
-        'Un paiement est déjà en cours pour ces frais. Vérifiez son statut avant d’en lancer un nouveau.',
-      );
-    }
-
     // 3. Calcul du montant total restant dû
     const montant = fraisList.reduce(
       (s, f) => s + (f.montantDu - f.montantPaye),
@@ -158,24 +146,103 @@ export class PaiementsMobileService {
       'https://ladoniso-1.onrender.com',
     );
     const returnUrl = this.buildReturnUrl(base, transactionId, ecoleSlug);
+    // Paystack n'utilise pas de notifyUrl séparée (son callback_url = returnUrl) ;
+    // on calcule quand même une valeur pour ce cas afin de garder un type
+    // `string` unique en aval — elle reste simplement inutilisée.
+    const notifyUrl =
+      credentials.provider === 'paydunya'
+        ? this.config.get<string>(
+            'PAYDUNYA_NOTIFY_URL',
+            `${apiBase}/api/v1/paiements-mobile/paydunya-webhook`,
+          )
+        : this.config.get<string>(
+            'CINETPAY_NOTIFY_URL',
+            `${apiBase}/api/v1/paiements-mobile/notify`,
+          );
 
-    const cpTx = await this.cpModel.create({
-      ecoleId: ecoleObjectId,
-      eleveId: eleveObjectId,
-      parentId: parentObjectId,
-      fraisIds: fraisList.map((f) => f._id),
-      montant,
-      totalParent: frais.totalParent,
-      fraisPaiement: frais.fraisPaiement,
-      tauxCommission: frais.tauxCommission,
-      fraisSupportesParParents: frais.fraisSupportesParParents,
-      transactionId,
-      provider: credentials.provider,
-      providerToken: null,
-      providerCheckoutUrl: null,
-      statut: 'pending' as StatutCinetpay,
-      mode: credentials.mode,
-    });
+    // En production, un webhook non joignable publiquement (localhost, http,
+    // config oubliée...) ne fait JAMAIS échouer visiblement — PayDunya/CinetPay
+    // accepteraient quand même l'appel de création, le parent paierait, et la
+    // confirmation ne reviendrait jamais : seule une visite manuelle sur
+    // /retour rattraperait le paiement. On refuse d'initier plutôt que de
+    // laisser courir ce risque avec de l'argent réel. Permissif en
+    // sandbox : tester en local avec APP_API_URL=localhost est légitime.
+    if (
+      credentials.mode === 'production' &&
+      credentials.provider !== 'paystack' &&
+      !this.publicRemoteUrlOrNull(notifyUrl)
+    ) {
+      this.logger.error(
+        `URL de notification ${credentials.provider} invalide en production : ${notifyUrl}`,
+      );
+      throw new BadRequestException(
+        "Configuration de paiement invalide : l'URL de notification n'est pas joignable publiquement. Contactez l'administrateur.",
+      );
+    }
+
+    // 2bis. Réserver atomiquement les frais ciblés puis créer la trace
+    // pending, dans UNE MÊME transaction Mongo.
+    //
+    // L'ancien contrôle (countDocuments PUIS create, deux opérations
+    // séparées) laissait une fenêtre de course : deux requêtes simultanées
+    // pouvaient toutes deux lire "aucun paiement en cours" avant qu'aucune
+    // n'ait encore posé la sienne, et créer chacune une transaction pending
+    // sur les mêmes frais.
+    //
+    // Ici, le verrou est posé document par document (`findOneAndUpdate`
+    // conditionné sur `verrouPaiementId: null`) DANS une transaction Mongo :
+    // si deux requêtes ciblent le même frais en même temps, MongoDB détecte
+    // le conflit d'écriture sur CE document et sérialise les deux
+    // tentatives — celle qui rejoue en second retrouve alors le verrou déjà
+    // posé et échoue proprement, avant même de créer sa propre transaction.
+    const cpTxId = new Types.ObjectId();
+    let cpTx!: PaiementCinetpayDocument;
+    const lockSession = await this.connection.startSession();
+    try {
+      await lockSession.withTransaction(async () => {
+        for (const f of fraisList) {
+          const verrouille = await this.fraisModel
+            .findOneAndUpdate(
+              { _id: f._id, verrouPaiementId: null },
+              { $set: { verrouPaiementId: cpTxId } },
+              { session: lockSession },
+            )
+            .exec();
+          if (!verrouille) {
+            throw new BadRequestException(
+              'Un paiement est déjà en cours pour ces frais. Vérifiez son statut avant d’en lancer un nouveau.',
+            );
+          }
+        }
+
+        const [created] = await this.cpModel.create(
+          [
+            {
+              _id: cpTxId,
+              ecoleId: ecoleObjectId,
+              eleveId: eleveObjectId,
+              parentId: parentObjectId,
+              fraisIds: fraisList.map((f) => f._id),
+              montant,
+              totalParent: frais.totalParent,
+              fraisPaiement: frais.fraisPaiement,
+              tauxCommission: frais.tauxCommission,
+              fraisSupportesParParents: frais.fraisSupportesParParents,
+              transactionId,
+              provider: credentials.provider,
+              providerToken: null,
+              providerCheckoutUrl: null,
+              statut: 'pending' as StatutCinetpay,
+              mode: credentials.mode,
+            },
+          ],
+          { session: lockSession },
+        );
+        cpTx = created;
+      });
+    } finally {
+      await lockSession.endSession();
+    }
 
     let paymentUrl: string;
     let providerToken: string;
@@ -200,10 +267,6 @@ export class PaiementsMobileService {
         paymentUrl = init.authorization_url;
         providerToken = init.access_code;
       } else if (credentials.provider === 'paydunya') {
-        const notifyUrl = this.config.get<string>(
-          'PAYDUNYA_NOTIFY_URL',
-          `${apiBase}/api/v1/paiements-mobile/paydunya-webhook`,
-        );
         const description =
           `Frais scolaires — ${eleve.prenom} ${eleve.nom}`.slice(0, 255);
         const init = await this.paydunya.initierTransaction(
@@ -228,10 +291,6 @@ export class PaiementsMobileService {
         paymentUrl = init.paymentUrl;
         providerToken = init.token;
       } else {
-        const notifyUrl = this.config.get<string>(
-          'CINETPAY_NOTIFY_URL',
-          `${apiBase}/api/v1/paiements-mobile/notify`,
-        );
         const description =
           `Frais scolaires — ${eleve.prenom} ${eleve.nom}`.slice(0, 130);
         const init = await this.cinetpay.initierTransaction(
@@ -259,6 +318,7 @@ export class PaiementsMobileService {
       cpTx.statut = 'failed';
       cpTx.providerMessage = err instanceof Error ? err.message : String(err);
       await cpTx.save();
+      await this.libererVerrouFrais(cpTx);
       throw err;
     }
 
@@ -288,6 +348,23 @@ export class PaiementsMobileService {
       throw new BadRequestException(message);
     }
     return new Types.ObjectId(value);
+  }
+
+  /**
+   * Relâche le verrou anti-double-paiement posé sur les frais d'une
+   * transaction ayant atteint un état terminal (succès, échec, annulation).
+   * À appeler UNIQUEMENT quand `tx.statut !== 'pending'` : le relâcher trop
+   * tôt rouvrirait la fenêtre de course qu'il sert justement à fermer.
+   */
+  private async libererVerrouFrais(
+    tx: PaiementCinetpayDocument,
+    session?: ClientSession,
+  ): Promise<void> {
+    await this.fraisModel.updateMany(
+      { _id: { $in: tx.fraisIds }, verrouPaiementId: tx._id },
+      { $set: { verrouPaiementId: null } },
+      session ? { session } : undefined,
+    );
   }
 
   private buildReturnUrl(
@@ -441,6 +518,7 @@ export class PaiementsMobileService {
         tx.statut = 'failed';
         tx.providerMessage = 'invalid_signature';
         await tx.save();
+        await this.libererVerrouFrais(tx);
         return { accepted: false };
       }
     }
@@ -468,6 +546,7 @@ export class PaiementsMobileService {
       if (check.status === 'REFUSED') tx.statut = 'failed';
       else if (check.status === 'CANCELLED') tx.statut = 'cancelled';
       await tx.save();
+      if (tx.statut !== 'pending') await this.libererVerrouFrais(tx);
     }
     return { accepted: true };
   }
@@ -559,6 +638,7 @@ export class PaiementsMobileService {
       if (['REFUSED', 'FAILED'].includes(check.status)) tx.statut = 'failed';
       else if (check.status === 'CANCELLED') tx.statut = 'cancelled';
       await tx.save();
+      if (tx.statut !== 'pending') await this.libererVerrouFrais(tx);
     }
     return { statut: tx.statut };
   }
@@ -608,6 +688,7 @@ export class PaiementsMobileService {
       tx.statut = 'failed';
       tx.providerMessage = payload.data?.gateway_response;
       await tx.save();
+      await this.libererVerrouFrais(tx);
     }
 
     return { accepted: true };
@@ -693,6 +774,7 @@ export class PaiementsMobileService {
       if (mapped.status === 'REFUSED') tx.statut = 'failed';
       else if (mapped.status === 'CANCELLED') tx.statut = 'cancelled';
       await tx.save();
+      if (tx.statut !== 'pending') await this.libererVerrouFrais(tx);
     }
     return { accepted: true };
   }
@@ -818,7 +900,7 @@ export class PaiementsMobileService {
                 eleveId: tx.eleveId,
                 montant: aPayer,
                 modePaiement: 'MOBILE_MONEY',
-                reference: tx.transactionId,
+                reference: this.buildReferencePaiementMobile(tx),
                 saisiPar: tx.parentId.toString(),
                 numeroRecu: numero,
               },
@@ -830,6 +912,12 @@ export class PaiementsMobileService {
           restantTransaction -= aPayer;
         }
 
+        // Relâche le verrou pour TOUS les frais visés, y compris ceux
+        // sautés par la boucle (introuvable, déjà soldé, `break` anticipé) —
+        // sinon ils resteraient verrouillés indéfiniment malgré une
+        // transaction terminée avec succès.
+        await this.libererVerrouFrais(tx, session);
+
         tx.statut = 'success';
         tx.paidAt = new Date();
         tx.paiementId = premierPaiementId;
@@ -837,6 +925,32 @@ export class PaiementsMobileService {
       });
     } finally {
       await session.endSession();
+    }
+  }
+
+  private buildReferencePaiementMobile(tx: PaiementCinetpayDocument): string {
+    const providerLabel = this.labelProviderPaiementMobile(tx.provider);
+    const transactionId = tx.transactionId.trim();
+    const providerToken =
+      typeof tx.providerToken === 'string' ? tx.providerToken.trim() : '';
+
+    if (providerToken && providerToken !== transactionId) {
+      return `${providerLabel} ${transactionId} / token ${providerToken}`;
+    }
+
+    return `${providerLabel} ${transactionId}`;
+  }
+
+  private labelProviderPaiementMobile(
+    provider: PaiementCinetpay['provider'],
+  ): string {
+    switch (provider) {
+      case 'paydunya':
+        return 'PayDunya';
+      case 'paystack':
+        return 'Paystack';
+      default:
+        return 'CinetPay';
     }
   }
 
@@ -859,6 +973,7 @@ export class PaiementsMobileService {
     tx.statut = 'failed';
     tx.providerMessage = `Montant confirmé (${check.amount} ${check.currency}) différent du montant attendu (${montantAttendu} XOF)`;
     await tx.save();
+    await this.libererVerrouFrais(tx);
   }
 
   private async generateNumeroRecu(
