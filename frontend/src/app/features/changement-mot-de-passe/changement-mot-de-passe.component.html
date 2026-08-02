@@ -1,0 +1,134 @@
+<div class="page-container np-page pwd-page">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      @if (!forced) {
+        <button type="button" class="np-appbar__back" (click)="goBack()">
+          {{ ts.t('common.back') }}
+        </button>
+      } @else {
+        <span class="np-appbar__back"></span>
+      }
+      <h1 class="np-appbar__title">{{ ts.t('changementMotDePasse.title') }}</h1>
+      <span class="np-appbar__action"></span>
+    </div>
+  </header>
+
+  <div class="np-large-title premium-page-header" data-page-icon="🔐">
+    <h1>{{ ts.t('changementMotDePasse.heroTitle') }}</h1>
+    <p>
+      {{
+        forced
+          ? ts.t('changementMotDePasse.heroSubtitleForced')
+          : ts.t('changementMotDePasse.heroSubtitleVoluntaire')
+      }}
+    </p>
+  </div>
+
+  @if (error()) {
+    <section class="np-section">
+      <div class="np-card pwd-banner-error">{{ error() }}</div>
+    </section>
+  }
+
+  @if (done()) {
+    <section class="np-empty">
+      <div class="np-empty__icon pwd-success-icon">✓</div>
+      <p><strong>{{ ts.t('changementMotDePasse.succes') }}</strong></p>
+      <p>{{ ts.t('changementMotDePasse.redirection') }}</p>
+    </section>
+  } @else {
+    <section class="np-section">
+      <div class="np-section__header">{{ ts.t('changementMotDePasse.motDePasseActuel') }}</div>
+      <div class="np-list">
+        <div class="np-row pwd-row">
+          <input
+            [type]="showPasswords() ? 'text' : 'password'"
+            class="pwd-input"
+            [ngModel]="currentPassword()"
+            (ngModelChange)="currentPassword.set($event)"
+            name="currentPassword"
+            autocomplete="current-password"
+            [placeholder]="ts.t('changementMotDePasse.motDePasseActuelPlaceholder')"
+            [disabled]="loading()"
+          />
+        </div>
+      </div>
+    </section>
+
+    <section class="np-section">
+      <div class="np-section__header">{{ ts.t('changementMotDePasse.nouveauMotDePasse') }}</div>
+      <div class="np-list">
+        <div class="np-row pwd-row">
+          <input
+            [type]="showPasswords() ? 'text' : 'password'"
+            class="pwd-input"
+            [ngModel]="newPassword()"
+            (ngModelChange)="newPassword.set($event)"
+            name="newPassword"
+            autocomplete="new-password"
+            [placeholder]="ts.t('changementMotDePasse.nouveauMotDePassePlaceholder')"
+            [disabled]="loading()"
+          />
+        </div>
+        <div class="np-row pwd-row">
+          <input
+            [type]="showPasswords() ? 'text' : 'password'"
+            class="pwd-input"
+            [ngModel]="confirmPassword()"
+            (ngModelChange)="confirmPassword.set($event)"
+            name="confirmPassword"
+            autocomplete="new-password"
+            [placeholder]="ts.t('changementMotDePasse.confirmerPlaceholder')"
+            [disabled]="loading()"
+          />
+        </div>
+      </div>
+      <div class="np-section__footer">
+        {{ ts.t('changementMotDePasse.reglePolitique') }}
+        @if (newPassword().length > 0 && sameAsCurrent()) {
+          <br />
+          <span class="pwd-warning">{{ ts.t('changementMotDePasse.erreurIdentique') }}</span>
+        }
+        @if (confirmPassword().length > 0 && !passwordsMatch()) {
+          <br />
+          <span class="pwd-warning">{{ ts.t('changementMotDePasse.erreurConfirmation') }}</span>
+        }
+      </div>
+    </section>
+
+    <section class="np-section">
+      <div class="np-body">
+        <label class="pwd-toggle">
+          <input
+            type="checkbox"
+            [checked]="showPasswords()"
+            (change)="showPasswords.set(!showPasswords())"
+          />
+          <span>{{ ts.t('changementMotDePasse.afficher') }}</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="np-section">
+      <div class="np-body">
+        <button
+          class="np-btn np-btn--success"
+          dnActionButton="validate"
+          [disabled]="!canSubmit()"
+          (click)="submit()"
+        >
+          {{
+            loading() ? ts.t('changementMotDePasse.enCours') : ts.t('changementMotDePasse.valider')
+          }}
+        </button>
+      </div>
+    </section>
+  }
+
+  <section class="np-section">
+    <div class="np-section__footer pwd-warning">
+      <strong>{{ ts.t('changementMotDePasse.avertissementTitre') }}</strong>
+      {{ ts.t('changementMotDePasse.avertissementTexte') }}
+    </div>
+  </section>
+</div>

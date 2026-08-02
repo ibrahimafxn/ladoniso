@@ -41,6 +41,7 @@ describe('JwtStrategy', () => {
         roles: ['DIRECTEUR'],
         mfaVerified: true,
         mfaSetupRequired: false,
+        mustChangePassword: false,
         prenom: null,
         nom: null,
         ecoleId: undefined,

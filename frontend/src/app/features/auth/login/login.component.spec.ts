@@ -162,6 +162,54 @@ describe('LoginComponent', () => {
     });
   });
 
+  it('redirige vers le changement de mot de passe obligatoire quand mustChangePassword est vrai', async () => {
+    authService.login.mockReturnValue(of({}));
+    authService.currentUser.mockReturnValue({
+      roles: ['ENSEIGNANT'],
+      mustChangePassword: true,
+      mfaVerified: true,
+      mfaSetupRequired: false,
+    });
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('enseignant@test.com');
+    comp.password.set('pass');
+    comp.onSubmit();
+
+    await fixture.whenStable();
+    expect(navigateSpy).toHaveBeenCalledWith(['/securite/mot-de-passe'], {
+      queryParams: { returnUrl: '/dashboard' },
+      replaceUrl: true,
+    });
+  });
+
+  it('chaîne le changement de mot de passe puis le MFA quand les deux sont requis', async () => {
+    authService.login.mockReturnValue(of({}));
+    authService.currentUser.mockReturnValue({
+      roles: ['ENSEIGNANT'],
+      mustChangePassword: true,
+      mfaVerified: false,
+      mfaSetupRequired: true,
+    });
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('enseignant@test.com');
+    comp.password.set('pass');
+    comp.onSubmit();
+
+    await fixture.whenStable();
+    expect(navigateSpy).toHaveBeenCalledWith(['/securite/mot-de-passe'], {
+      queryParams: { returnUrl: `/securite/mfa?returnUrl=${encodeURIComponent('/dashboard')}` },
+      replaceUrl: true,
+    });
+  });
+
   it('redirige une direction centrale vers le portail institutionnel', async () => {
     authService.login.mockReturnValue(of({}));
     authService.currentUser.mockReturnValue({ roles: ['DRH'] });

@@ -8,6 +8,7 @@ import { ministereIndexGuard } from './core/guards/ministere-index.guard';
 import { redirectIfAuthenticatedGuard } from './core/guards/redirect-if-authenticated.guard';
 import { schoolPortalGuard } from './core/guards/school-portal.guard';
 import { policiesGuard } from './core/guards/policies.guard';
+import { passwordChangeGuard } from './core/guards/password-change.guard';
 import { INSTITUTION_ROLES } from './core/services/user-journey.service';
 
 // ── Module de redirection multi-tenant ──────────────────────────────────────
@@ -126,6 +127,14 @@ export const routes: Routes = [
       import('./features/securite-mfa/securite-mfa.component').then((m) => m.SecuriteMfaComponent),
   },
   {
+    path: 'securite/mot-de-passe',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/changement-mot-de-passe/changement-mot-de-passe.component').then(
+        (m) => m.ChangementMotDePasseComponent,
+      ),
+  },
+  {
     path: 'profil',
     canActivate: [authGuard],
     loadComponent: () =>
@@ -141,14 +150,14 @@ export const routes: Routes = [
   },
   {
     path: 'registre-ia',
-    canActivate: [authGuard, rolesGuard, policiesGuard],
+    canActivate: [authGuard, rolesGuard, passwordChangeGuard, policiesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN', 'SUPERVISEUR_MENA'] },
     loadComponent: () =>
       import('./features/registre-ia/registre-ia.component').then((m) => m.RegistreIaComponent),
   },
   {
     path: 'residence-donnees',
-    canActivate: [authGuard, rolesGuard, policiesGuard],
+    canActivate: [authGuard, rolesGuard, passwordChangeGuard, policiesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN', 'DISI', 'SUPERVISEUR_MENA'] },
     loadComponent: () =>
       import('./features/data-residency/data-residency.component').then(
@@ -157,7 +166,7 @@ export const routes: Routes = [
   },
   {
     path: 'utilisateurs',
-    canActivate: [authGuard, rolesGuard, policiesGuard],
+    canActivate: [authGuard, rolesGuard, passwordChangeGuard, policiesGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN'] },
     loadComponent: () =>
       import('./features/utilisateurs/utilisateurs.component').then((m) => m.UtilisateursComponent),
@@ -348,7 +357,7 @@ export const routes: Routes = [
   // ── Espace établissement — ladoniso.ci/:schoolSlug/logiciel/** ──────────
   {
     path: ':schoolSlug/logiciel',
-    canActivate: [authGuard, schoolContextGuard, policiesGuard],
+    canActivate: [authGuard, schoolContextGuard, passwordChangeGuard, policiesGuard],
     children: [
       {
         path: 'parent/dashboard',

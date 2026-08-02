@@ -178,6 +178,21 @@ export class LoginComponent {
     this.auth.login(this.email(), this.password(), this.loginContext()).subscribe({
       next: () => {
         const landing = this.landingRouteForUser();
+
+        // Mot de passe imposé (création, import, réinitialisation admin) :
+        // priorité sur le MFA — pas d'usage du compte avec un mot de passe
+        // choisi par quelqu'un d'autre. Le retour chaîne vers le MFA si
+        // celui-ci est également requis.
+        if (this.needsPasswordChange()) {
+          const next = this.needsMfa()
+            ? `/securite/mfa?returnUrl=${encodeURIComponent(landing)}`
+            : landing;
+          void this.router.navigate(['/securite/mot-de-passe'], {
+            queryParams: { returnUrl: next },
+            replaceUrl: true,
+          });
+          return;
+        }
         if (this.needsMfa()) {
           void this.router.navigate(['/securite/mfa'], {
             queryParams: { returnUrl: landing },
@@ -206,6 +221,11 @@ export class LoginComponent {
   private needsMfa(): boolean {
     const user = this.auth.currentUser();
     return !!user && (user.mfaSetupRequired === true || user.mfaVerified === false);
+  }
+
+  private needsPasswordChange(): boolean {
+    const user = this.auth.currentUser();
+    return !!user && user.mustChangePassword === true;
   }
 
   private landingRouteForUser(): string {

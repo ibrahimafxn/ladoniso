@@ -490,6 +490,73 @@ describe('AuthService', () => {
     });
   });
 
+  // ── changePassword ───────────────────────────────────────────────────────
+
+  describe('changePassword', () => {
+    it('change le mot de passe, fait retomber mustChangePassword et réémet des tokens', async () => {
+      const save = jest.fn().mockResolvedValue(undefined);
+      const user = { ...mockUser, mustChangePassword: true, save };
+      userModel.findById.mockResolvedValueOnce(user);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      const result = await service.changePassword(
+        USER_ID,
+        { currentPassword: 'AncienMdp1', newPassword: 'NouveauMdp2' },
+        { mfaVerified: true },
+      );
+
+      expect(save).toHaveBeenCalled();
+      expect(user.mustChangePassword).toBe(false);
+      expect(result.access_token).toBe('mock-token');
+      expect(jwtService.sign).toHaveBeenCalledWith(
+        expect.objectContaining({ must_change_password: false }),
+        expect.objectContaining({ expiresIn: '15m' }),
+      );
+    });
+
+    it('lève UnauthorizedException si le mot de passe actuel est incorrect', async () => {
+      const user = { ...mockUser, save: jest.fn() };
+      userModel.findById.mockResolvedValueOnce(user);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(false);
+
+      await expect(
+        service.changePassword(
+          USER_ID,
+          { currentPassword: 'Faux12345', newPassword: 'NouveauMdp2' },
+          { mfaVerified: true },
+        ),
+      ).rejects.toThrow(UnauthorizedException);
+      expect(user.save).not.toHaveBeenCalled();
+    });
+
+    it('lève ConflictException si le nouveau mot de passe est identique à l’actuel', async () => {
+      const user = { ...mockUser, save: jest.fn() };
+      userModel.findById.mockResolvedValueOnce(user);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      await expect(
+        service.changePassword(
+          USER_ID,
+          { currentPassword: 'MemeMdp123', newPassword: 'MemeMdp123' },
+          { mfaVerified: true },
+        ),
+      ).rejects.toThrow(ConflictException);
+      expect(user.save).not.toHaveBeenCalled();
+    });
+
+    it('lève UnauthorizedException si l’utilisateur est introuvable', async () => {
+      userModel.findById.mockResolvedValueOnce(null);
+
+      await expect(
+        service.changePassword(
+          USER_ID,
+          { currentPassword: 'x', newPassword: 'NouveauMdp2' },
+          { mfaVerified: true },
+        ),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+  });
+
   // ── generateTotpSecret ────────────────────────────────────────────────────
 
   describe('generateTotpSecret', () => {

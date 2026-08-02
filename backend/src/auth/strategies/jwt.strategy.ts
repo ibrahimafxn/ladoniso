@@ -19,6 +19,7 @@ export interface JwtPayload {
   realm_access?: { roles: string[] };
   mfa_verified?: boolean;
   mfa_setup_required?: boolean;
+  must_change_password?: boolean;
   ecole_id?: string;
   ecole_slug?: string | null;
   scope_iepp?: string | null;
@@ -98,6 +99,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       roles: payload.realm_access?.roles ?? [],
       mfaVerified: payload.mfa_verified ?? false,
       mfaSetupRequired: payload.mfa_setup_required ?? false,
+      mustChangePassword: payload.must_change_password ?? false,
       ecoleId: payload.ecole_id,
       ecoleSlug: payload.ecole_slug ?? null,
       scopeIepp: payload.scope_iepp ?? null,

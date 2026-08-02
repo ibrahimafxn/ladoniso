@@ -1,0 +1,49 @@
+/* Changement de mot de passe — overrides natifs */
+.pwd-banner-error {
+  background: rgba(255, 59, 48, 0.1);
+  color: var(--ios-red);
+  font-weight: 600;
+  text-align: center;
+}
+
+.pwd-row {
+  padding: 0.25rem 0.25rem;
+}
+
+.pwd-input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font-size: 1rem;
+  color: var(--ios-label);
+  outline: none;
+  padding: 0.6rem 0;
+
+  &::placeholder {
+    color: var(--ios-tertiary);
+  }
+}
+
+.pwd-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.92rem;
+  color: var(--ios-secondary);
+
+  input {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+}
+
+.pwd-warning {
+  color: var(--ios-orange);
+}
+
+.pwd-success-icon {
+  background: var(--ios-green) !important;
+  color: #fff;
+  font-size: 1.7rem;
+  font-weight: 800;
+}

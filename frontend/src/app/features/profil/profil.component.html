@@ -105,13 +105,14 @@
     <section class="np-section">
       <div class="np-section__header">{{ ts.t('securiteMfa.title') }}</div>
       <div class="np-list">
-        <div class="np-row">
+        <a class="np-row" routerLink="/securite/mot-de-passe">
           <span class="np-row__icon np-row__icon--gray">🔐</span>
           <div class="np-row__body">
             <span class="np-row__title">{{ ts.t('profil.motDePasse') }}</span>
-            <span class="np-row__subtitle">{{ ts.t('profil.gereParDirection') }}</span>
+            <span class="np-row__subtitle">{{ ts.t('profil.changerMotDePasse') }}</span>
           </div>
-        </div>
+          <span class="np-row__chevron"></span>
+        </a>
         <a class="np-row" routerLink="/securite/mfa">
           <span class="np-row__icon np-row__icon--green">🛡</span>
           <div class="np-row__body">
@@ -119,9 +120,6 @@
           </div>
           <span class="np-row__chevron"></span>
         </a>
-      </div>
-      <div class="np-section__footer">
-        {{ ts.t('profil.changerMotDePasse') }}
       </div>
     </section>
 

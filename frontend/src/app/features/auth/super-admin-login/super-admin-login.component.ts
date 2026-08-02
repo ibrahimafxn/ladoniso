@@ -37,7 +37,18 @@ export class SuperAdminLoginComponent {
           this.auth.logout();
           return;
         }
-        if (user.mfaSetupRequired === true || user.mfaVerified === false) {
+        const needsMfa = user.mfaSetupRequired === true || user.mfaVerified === false;
+        if (user.mustChangePassword === true) {
+          const next = needsMfa
+            ? `/securite/mfa?returnUrl=${encodeURIComponent('/supervision')}`
+            : '/supervision';
+          void this.router.navigate(['/securite/mot-de-passe'], {
+            queryParams: { returnUrl: next },
+            replaceUrl: true,
+          });
+          return;
+        }
+        if (needsMfa) {
           void this.router.navigate(['/securite/mfa'], {
             queryParams: { returnUrl: '/supervision' },
             replaceUrl: true,

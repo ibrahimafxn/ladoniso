@@ -19,6 +19,7 @@ import { genererSlugUniqueUtil } from '../schools/slug.util';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { RegisterDto } from './dto/register.dto';
 import { TokenBlocklistService } from './token-blocklist.service';
 import { MFA_REQUIRED_ROLES } from './guards/mfa.guard';
@@ -157,6 +158,9 @@ export class AuthService {
       nom: dto.nom ?? null,
       prenom: dto.prenom ?? null,
       mfaSecret: null,
+      // Le mot de passe est choisi par l'appelant (ADMIN/DIRECTEUR/SUPER_ADMIN),
+      // pas par le titulaire du compte : changement forcé à la 1ère connexion.
+      mustChangePassword: true,
     });
 
     return {
@@ -237,9 +241,11 @@ export class AuthService {
       nom: adminUser.nom ?? null,
       realm_access: { roles: adminUser.roles },
       // Le SUPER_ADMIN qui incarne est déjà authentifié + habilité en amont ;
-      // on ne réimpose pas un parcours MFA sur le compte incarné.
+      // on ne réimpose pas un parcours MFA ni un changement de mot de passe
+      // sur le compte incarné (session de support, transitoire).
       mfa_verified: true,
       mfa_setup_required: false,
+      must_change_password: false,
       ecole_id: adminUser.ecoleId,
       ecole_slug: ecoleSlug,
       scope_iepp: null,
@@ -477,6 +483,44 @@ export class AuthService {
     return this.issueTokens(user, { mfaVerified: true });
   }
 
+  /**
+   * POST /auth/change-password — self-service. Sert à la fois au changement
+   * volontaire ET au parcours de réinitialisation forcée à la 1ère connexion
+   * (`mustChangePassword`, cf. User.mustChangePassword) : c'est le SEUL
+   * endpoint qui fait retomber ce flag à false.
+   *
+   * Le mot de passe actuel est revérifié ici même si l'appelant vient de
+   * s'authentifier : défense en profondeur sur un appareil resté connecté.
+   */
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+    context: { mfaVerified: boolean },
+  ): Promise<AuthTokenResponse> {
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new UnauthorizedException('Utilisateur introuvable');
+
+    const valid = await compare(dto.currentPassword, user.passwordHash);
+    if (!valid) {
+      throw new UnauthorizedException('Mot de passe actuel incorrect');
+    }
+    if (dto.currentPassword === dto.newPassword) {
+      throw new ConflictException(
+        'Le nouveau mot de passe doit être différent de l’actuel.',
+      );
+    }
+
+    user.passwordHash = await hash(dto.newPassword, SALT_ROUNDS);
+    user.mustChangePassword = false;
+    await user.save();
+
+    // Rotation du refresh token présenté : la session en cours continue,
+    // avec des jetons frais (must_change_password=false), sans nouvelle
+    // saisie des identifiants.
+    await this.revokePresentedRefreshToken(dto.refresh_token, userId);
+    return this.issueTokens(user, { mfaVerified: context.mfaVerified });
+  }
+
   private async revokePresentedRefreshToken(
     refreshToken: string | undefined,
     userId: string,
@@ -602,6 +646,7 @@ export class AuthService {
       realm_access: { roles: rolesArr },
       mfa_verified: mfaVerified,
       mfa_setup_required: mfaSetupRequired, // flag pour le frontend
+      must_change_password: user.mustChangePassword ?? false,
       ecole_id: user.ecoleId,
       ecole_slug: ecoleSlug,
       scope_iepp: user.scopeIepp ?? null,
@@ -661,6 +706,7 @@ export class AuthService {
       realm_access: { roles: adminUser.roles },
       mfa_verified: true,
       mfa_setup_required: false,
+      must_change_password: false,
       ecole_id: adminUser.ecoleId,
       ecole_slug: ecoleSlug,
       scope_iepp: null,

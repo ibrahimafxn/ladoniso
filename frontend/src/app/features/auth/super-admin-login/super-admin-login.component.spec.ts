@@ -68,6 +68,50 @@ describe('SuperAdminLoginComponent', () => {
     });
   });
 
+  it('redirige un SUPER_ADMIN avec mot de passe imposé vers /securite/mot-de-passe', () => {
+    auth.login.mockReturnValue(of({}));
+    auth.currentUser.mockReturnValue({
+      roles: ['SUPER_ADMIN'],
+      mustChangePassword: true,
+      mfaVerified: true,
+    });
+    const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(SuperAdminLoginComponent);
+    const component = fixture.componentInstance;
+
+    component.email.set('super@doniso.ci');
+    component.password.set('Secret123!');
+    component.onSubmit();
+
+    expect(navigate).toHaveBeenCalledWith(['/securite/mot-de-passe'], {
+      queryParams: { returnUrl: '/supervision' },
+      replaceUrl: true,
+    });
+  });
+
+  it('chaîne le mot de passe puis le MFA quand les deux sont requis', () => {
+    auth.login.mockReturnValue(of({}));
+    auth.currentUser.mockReturnValue({
+      roles: ['SUPER_ADMIN'],
+      mustChangePassword: true,
+      mfaVerified: false,
+    });
+    const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(SuperAdminLoginComponent);
+    const component = fixture.componentInstance;
+
+    component.email.set('super@doniso.ci');
+    component.password.set('Secret123!');
+    component.onSubmit();
+
+    expect(navigate).toHaveBeenCalledWith(['/securite/mot-de-passe'], {
+      queryParams: {
+        returnUrl: `/securite/mfa?returnUrl=${encodeURIComponent('/supervision')}`,
+      },
+      replaceUrl: true,
+    });
+  });
+
   it('refuse un compte institutionnel non SUPER_ADMIN', () => {
     auth.login.mockReturnValue(of({}));
     auth.currentUser.mockReturnValue({ roles: ['DISI'] });

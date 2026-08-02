@@ -69,6 +69,17 @@ export class User {
   /** Compte seedé pour démonstration ou recette, jamais compte officiel nominatif. */
   @Prop({ type: Boolean, default: false, index: true })
   isDemo: boolean;
+
+  /**
+   * Mot de passe imposé par un tiers (création de compte, import en masse,
+   * réinitialisation admin) et jamais encore choisi par le titulaire du
+   * compte. Le compte reste bloqué en amont de tout usage réel (même
+   * principe que les politiques de confidentialité/sécurité, cf.
+   * PoliciesService) tant que ce flag n'est pas retombé à false via
+   * POST /auth/change-password.
+   */
+  @Prop({ type: Boolean, default: false })
+  mustChangePassword: boolean;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

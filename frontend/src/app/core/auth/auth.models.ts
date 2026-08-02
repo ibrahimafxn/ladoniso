@@ -36,6 +36,8 @@ export interface User {
   mfaVerified: boolean;
   /** SEC-08 : un rôle sensible n'a pas encore configuré sa MFA. */
   mfaSetupRequired?: boolean;
+  /** Mot de passe imposé (création, import, réinitialisation admin) — changement obligatoire avant tout usage du compte. */
+  mustChangePassword?: boolean;
   ecoleId: string;
   /** Slug d'URL de l'école (ex. « epv-les-collinettes ») — module de redirection multi-tenant. */
   ecoleSlug?: string | null;

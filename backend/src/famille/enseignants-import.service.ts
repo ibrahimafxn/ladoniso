@@ -199,6 +199,9 @@ export class EnseignantsImportService {
           prenom: ligne.prenom,
           telephone: ligne.telephone || null,
           mfaSecret: null,
+          // Mot de passe saisi dans le fichier ou généré automatiquement,
+          // jamais choisi par l'enseignant : changement forcé à la 1ère connexion.
+          mustChangePassword: true,
         });
         ligne.motDePasse = motDePasse;
         importes++;

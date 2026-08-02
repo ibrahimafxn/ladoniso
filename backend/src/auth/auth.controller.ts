@@ -16,6 +16,7 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { ImpersonateDto } from './dto/impersonate.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
@@ -92,6 +93,31 @@ export class AuthController {
     @Body() body: { telephone?: string; smsOptIn?: boolean },
   ) {
     return this.authService.updateMe(req.user.userId, body);
+  }
+
+  /**
+   * POST /change-password — self-service. Sert aussi bien au changement
+   * volontaire qu'à la réinitialisation obligatoire imposée à la 1ère
+   * connexion (`mustChangePassword`) : cf. AuthService.changePassword.
+   * Throttle « login » : le mot de passe actuel est un secret brute-forçable.
+   */
+  @Post('change-password')
+  @Throttle({ login: { limit: 5, ttl: 60_000 } })
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  async changePassword(
+    @Body() dto: ChangePasswordDto,
+    @Request() req: AuthRequest,
+  ) {
+    const result = await this.authService.changePassword(req.user.userId, dto, {
+      mfaVerified: req.user.mfaVerified ?? false,
+    });
+    await this.audit.log({
+      ...auditContext(req as unknown as ExpressRequest),
+      action: 'AUTH.PASSWORD_CHANGE',
+      targetId: req.user.userId,
+    });
+    return result;
   }
 
   /**

@@ -102,6 +102,9 @@ export class SchoolsService {
           nom: adminNom ?? null,
           prenom: adminPrenom ?? null,
           mfaSecret: null,
+          // Mot de passe choisi par l'appelant (super-admin), pas par
+          // l'admin d'école lui-même : changement forcé à la 1ère connexion.
+          mustChangePassword: true,
         });
       } catch (err) {
         // Rollback : pas d'école orpheline sans compte.

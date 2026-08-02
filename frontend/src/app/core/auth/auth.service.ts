@@ -27,6 +27,7 @@ interface JwtPayload {
   realm_access?: { roles: string[] };
   mfa_verified?: boolean;
   mfa_setup_required?: boolean;
+  must_change_password?: boolean;
   ecole_id?: string;
   ecole_slug?: string | null;
   scope_iepp?: string | null;
@@ -95,6 +96,22 @@ export class AuthService {
     return this.http
       .post<TokenResponse>(`${environment.apiUrl}/auth/mfa/verify`, {
         totp_code: totpCode,
+        refresh_token: this.tokenStorage.getRefreshToken(),
+      })
+      .pipe(tap((tokens) => this.applyTokenResponse(tokens)));
+  }
+
+  /**
+   * Réinitialisation obligatoire à la 1ère connexion (mot de passe imposé
+   * par l'école/l'admin) OU changement volontaire. Réémet des jetons frais
+   * (`must_change_password=false`) : la session en cours continue sans
+   * ressaisie des identifiants.
+   */
+  changePassword(currentPassword: string, newPassword: string) {
+    return this.http
+      .post<TokenResponse>(`${environment.apiUrl}/auth/change-password`, {
+        currentPassword,
+        newPassword,
         refresh_token: this.tokenStorage.getRefreshToken(),
       })
       .pipe(tap((tokens) => this.applyTokenResponse(tokens)));
@@ -207,6 +224,7 @@ export class AuthService {
         roles: (payload.realm_access?.roles ?? []) as User['roles'],
         mfaVerified: payload.mfa_verified ?? false,
         mfaSetupRequired: payload.mfa_setup_required ?? false,
+        mustChangePassword: payload.must_change_password ?? false,
         ecoleId: payload.ecole_id ?? '',
         ecoleSlug: payload.ecole_slug ?? null,
         scopeIepp: payload.scope_iepp ?? null,

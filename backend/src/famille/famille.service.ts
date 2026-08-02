@@ -237,6 +237,9 @@ export class FamilleService {
         nom: dto.nom ?? null,
         prenom: dto.prenom ?? null,
         mfaSecret: null,
+        // Mot de passe saisi par l'école pour le compte du responsable,
+        // pas par le parent lui-même : changement forcé à la 1ère connexion.
+        mustChangePassword: true,
       });
 
       uid = createdParent._id;
@@ -335,7 +338,10 @@ export class FamilleService {
     const updated = await this.userModel
       .findByIdAndUpdate(
         userId,
-        { $set: { passwordHash } },
+        // Le nouveau mot de passe est choisi par l'admin/directeur, pas par
+        // le titulaire du compte : celui-ci devra en choisir un à lui dès
+        // sa prochaine connexion.
+        { $set: { passwordHash, mustChangePassword: true } },
         { returnDocument: 'after' },
       )
       .lean()
