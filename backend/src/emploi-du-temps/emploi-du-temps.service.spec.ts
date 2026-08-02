@@ -1,13 +1,31 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
+import { validate } from 'class-validator';
 import { Types } from 'mongoose';
-import { EmploiDuTempsService } from './emploi-du-temps.service';
+import {
+  CreateCreneauDto,
+  EmploiDuTempsService,
+} from './emploi-du-temps.service';
 
 const ECOLE_ID = new Types.ObjectId().toString();
 const SECTION_ID = new Types.ObjectId().toString();
 const AUTRE_SECTION_ID = new Types.ObjectId().toString();
 
-const DIRECTEUR = { userId: new Types.ObjectId().toString(), roles: ['DIRECTEUR'] };
-const ENSEIGNANT = { userId: new Types.ObjectId().toString(), roles: ['ENSEIGNANT'] };
+const DIRECTEUR = {
+  userId: new Types.ObjectId().toString(),
+  roles: ['DIRECTEUR'],
+};
+const ENSEIGNANT = {
+  userId: new Types.ObjectId().toString(),
+  roles: ['ENSEIGNANT'],
+};
+const PARENT = {
+  userId: new Types.ObjectId().toString(),
+  roles: ['PARENT'],
+};
 
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
@@ -36,14 +54,32 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
  * cloisonnement ci-dessous qui font échouer `assertSectionAllowed` pour
  * exercer le rejet.
  */
-function makeSectionAccess(
-  overrides: Partial<Record<string, jest.Mock>> = {},
-) {
+function makeSectionAccess(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     assertSectionAllowed: jest.fn().mockResolvedValue(undefined),
     getSectionIdsForUser: jest.fn().mockResolvedValue(null),
     resolveAllowedSections: jest.fn().mockResolvedValue(null),
     ...overrides,
+  };
+}
+
+function makeUserModel(result: unknown) {
+  return {
+    findOne: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(result),
+    }),
+  };
+}
+
+function makeEleveModel(result: unknown) {
+  return {
+    findOne: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(result),
+    }),
   };
 }
 
@@ -55,6 +91,19 @@ const baseDto = {
   heureFin: '09:00',
   matiere: 'Français',
 };
+
+describe('CreateCreneauDto', () => {
+  it('accepte les jours 0 à 4 utilisés par le frontend', async () => {
+    const dto = Object.assign(new CreateCreneauDto(), { ...baseDto, jour: 0 });
+    await expect(validate(dto)).resolves.toHaveLength(0);
+  });
+
+  it('rejette un jour hors semaine scolaire', async () => {
+    const dto = Object.assign(new CreateCreneauDto(), { ...baseDto, jour: 5 });
+    const errors = await validate(dto);
+    expect(errors.some((error) => error.property === 'jour')).toBe(true);
+  });
+});
 
 describe('EmploiDuTempsService', () => {
   describe('findBySection', () => {
@@ -89,7 +138,9 @@ describe('EmploiDuTempsService', () => {
         assertSectionAllowed: jest
           .fn()
           .mockRejectedValue(
-            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+            new ForbiddenException(
+              'Accès refusé : section hors de votre périmètre',
+            ),
           ),
       });
       const service = new EmploiDuTempsService(
@@ -99,6 +150,29 @@ describe('EmploiDuTempsService', () => {
       await expect(
         service.findBySection(ECOLE_ID, AUTRE_SECTION_ID, ENSEIGNANT),
       ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('refuse un parent si la section ne contient aucun de ses enfants actifs', async () => {
+      const eleveModel = makeEleveModel(null);
+      const service = new EmploiDuTempsService(
+        makeModel() as never,
+        makeSectionAccess() as never,
+        undefined as never,
+        eleveModel as never,
+      );
+
+      await expect(
+        service.findBySection(ECOLE_ID, SECTION_ID, PARENT),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(eleveModel.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ecoleId: expect.any(Types.ObjectId),
+          sectionId: expect.any(Types.ObjectId),
+          parentIds: expect.any(Types.ObjectId),
+          actif: true,
+        }),
+      );
     });
   });
 
@@ -131,6 +205,26 @@ describe('EmploiDuTempsService', () => {
       );
     });
 
+    it("rejette un enseignantId valide qui n'appartient pas au tenant", async () => {
+      const model = makeModel();
+      const userModel = makeUserModel(null);
+      const enseignantId = new Types.ObjectId().toString();
+      const service = new EmploiDuTempsService(
+        model as never,
+        makeSectionAccess() as never,
+        userModel as never,
+      );
+
+      await expect(
+        service.create({ ...baseDto, enseignantId }, DIRECTEUR),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(model.create).not.toHaveBeenCalled();
+      expect(userModel.findOne).toHaveBeenCalledWith(
+        expect.objectContaining({ ecoleId: ECOLE_ID }),
+      );
+    });
+
     it('applique la couleur par défaut', async () => {
       const model = makeModel();
       const service = new EmploiDuTempsService(
@@ -149,10 +243,7 @@ describe('EmploiDuTempsService', () => {
         model as never,
         makeSectionAccess() as never,
       );
-      await service.create(
-        { ...baseDto, salle: '  ', semaine: '' },
-        DIRECTEUR,
-      );
+      await service.create({ ...baseDto, salle: '  ', semaine: '' }, DIRECTEUR);
       expect(model.create).toHaveBeenCalledWith(
         expect.objectContaining({ salle: null, semaine: null }),
       );
@@ -163,7 +254,9 @@ describe('EmploiDuTempsService', () => {
         assertSectionAllowed: jest
           .fn()
           .mockRejectedValue(
-            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+            new ForbiddenException(
+              'Accès refusé : section hors de votre périmètre',
+            ),
           ),
       });
       const service = new EmploiDuTempsService(
@@ -171,10 +264,7 @@ describe('EmploiDuTempsService', () => {
         sectionAccess as never,
       );
       await expect(
-        service.create(
-          { ...baseDto, sectionId: AUTRE_SECTION_ID },
-          ENSEIGNANT,
-        ),
+        service.create({ ...baseDto, sectionId: AUTRE_SECTION_ID }, ENSEIGNANT),
       ).rejects.toThrow(ForbiddenException);
     });
   });
@@ -228,9 +318,7 @@ describe('EmploiDuTempsService', () => {
       expect(result.domaines.autres.minutes).toBe(30);
       expect(result.domaines.inconnu.minutes).toBe(30);
       expect(result.warnings).toContain('Aucune séance de dictée détectée.');
-      expect(result.warnings).toContain(
-        'Aucune animation lecture détectée.',
-      );
+      expect(result.warnings).toContain('Aucune animation lecture détectée.');
     });
 
     it('détecte les séances de dictée et de lecture', async () => {
@@ -238,10 +326,12 @@ describe('EmploiDuTempsService', () => {
         find: jest.fn().mockReturnValue({
           sort: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue([
-            creneau('Dictée', '08:00', '08:30'),
-            creneau('Animation lecture', '08:30', '09:00'),
-          ]),
+          exec: jest
+            .fn()
+            .mockResolvedValue([
+              creneau('Dictée', '08:00', '08:30'),
+              creneau('Animation lecture', '08:30', '09:00'),
+            ]),
         }),
       });
       const service = new EmploiDuTempsService(
@@ -255,7 +345,9 @@ describe('EmploiDuTempsService', () => {
       );
       expect(result.dicteeSessions).toBe(1);
       expect(result.lectureSessions).toBe(1);
-      expect(result.warnings).not.toContain('Aucune séance de dictée détectée.');
+      expect(result.warnings).not.toContain(
+        'Aucune séance de dictée détectée.',
+      );
     });
 
     it('marque un domaine conforme si le ratio est dans la marge de 10%', async () => {
@@ -292,9 +384,9 @@ describe('EmploiDuTempsService', () => {
         makeModel() as never,
         makeSectionAccess() as never,
       );
-      await expect(
-        service.update('c1', {}, '', DIRECTEUR),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.update('c1', {}, '', DIRECTEUR)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('lève NotFoundException si id invalide', async () => {
@@ -322,7 +414,7 @@ describe('EmploiDuTempsService', () => {
       ).rejects.toThrow(NotFoundException);
     });
 
-    it("lève ForbiddenException si le créneau appartient à une autre école", async () => {
+    it('lève ForbiddenException si le créneau appartient à une autre école', async () => {
       const model = makeModel({
         findById: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
@@ -362,7 +454,9 @@ describe('EmploiDuTempsService', () => {
         assertSectionAllowed: jest
           .fn()
           .mockRejectedValue(
-            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+            new ForbiddenException(
+              'Accès refusé : section hors de votre périmètre',
+            ),
           ),
       });
       const service = new EmploiDuTempsService(
@@ -392,7 +486,9 @@ describe('EmploiDuTempsService', () => {
         }),
         findByIdAndUpdate: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue({ _id: creneauId, matiere: 'Maths' }),
+          exec: jest
+            .fn()
+            .mockResolvedValue({ _id: creneauId, matiere: 'Maths' }),
         }),
       });
       const service = new EmploiDuTempsService(
@@ -444,7 +540,7 @@ describe('EmploiDuTempsService', () => {
       expect(model.deleteOne).toHaveBeenCalled();
     });
 
-    it("lève ForbiddenException si le créneau appartient à une autre école", async () => {
+    it('lève ForbiddenException si le créneau appartient à une autre école', async () => {
       const model = makeModel({
         findById: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
@@ -479,7 +575,9 @@ describe('EmploiDuTempsService', () => {
         assertSectionAllowed: jest
           .fn()
           .mockRejectedValue(
-            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+            new ForbiddenException(
+              'Accès refusé : section hors de votre périmètre',
+            ),
           ),
       });
       const service = new EmploiDuTempsService(

@@ -10,6 +10,7 @@ const mockAuthService = {
   refresh: jest.fn(),
   logout: jest.fn(),
   verifyTotp: jest.fn(),
+  verifyMfaForUser: jest.fn(),
   impersonateEcoleAdmin: jest.fn(),
   register: jest.fn(),
   revokeAllForUser: jest.fn(),
@@ -146,10 +147,9 @@ describe('AuthController', () => {
   describe('logout', () => {
     it('appelle authService.logout', async () => {
       mockAuthService.logout.mockResolvedValueOnce(undefined);
-      await controller.logout(
-        { refresh_token: 'ref' },
-        { user: { tokenJti: 'access-jti', tokenExp: 123456 } } as never,
-      );
+      await controller.logout({ refresh_token: 'ref' }, {
+        user: { tokenJti: 'access-jti', tokenExp: 123456 },
+      } as never);
       expect(mockAuthService.logout).toHaveBeenCalledWith('ref', {
         jti: 'access-jti',
         exp: 123456,
@@ -158,28 +158,23 @@ describe('AuthController', () => {
   });
 
   describe('verifyMfa', () => {
-    it('appelle authService.verifyTotp avec le secret du user', () => {
-      mockAuthService.verifyTotp.mockReturnValueOnce(true);
-      const req = { user: { mfaSecret: 'SECRET' } };
+    it("vérifie le code MFA avec l'utilisateur authentifié", () => {
+      const tokens = {
+        access_token: 'access-mfa',
+        refresh_token: 'refresh-mfa',
+        expires_in: 900,
+      };
+      mockAuthService.verifyMfaForUser.mockReturnValueOnce(tokens);
+      const req = { user: { userId: 'uid' } };
       const result = controller.verifyMfa(
-        { totp_code: '123456', user_id: 'uid' },
-        req,
+        { totp_code: '123456', refresh_token: 'refresh-old' },
+        req as never,
       );
-      expect(result).toBe(true);
-      expect(mockAuthService.verifyTotp).toHaveBeenCalledWith(
-        { totp_code: '123456', user_id: 'uid' },
-        'SECRET',
-      );
-    });
-
-    it('utilise une chaîne vide si mfaSecret absent', () => {
-      mockAuthService.verifyTotp.mockReturnValueOnce(true);
-      const req = { user: {} };
-      controller.verifyMfa({ totp_code: '123456', user_id: 'uid' }, req);
-      expect(mockAuthService.verifyTotp).toHaveBeenCalledWith(
-        { totp_code: '123456', user_id: 'uid' },
-        '',
-      );
+      expect(result).toEqual(tokens);
+      expect(mockAuthService.verifyMfaForUser).toHaveBeenCalledWith('uid', {
+        totp_code: '123456',
+        refresh_token: 'refresh-old',
+      });
     });
   });
 

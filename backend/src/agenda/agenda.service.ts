@@ -122,7 +122,10 @@ export class AgendaService {
     return this.toDto(ev);
   }
 
-  async create(dto: CreateEvenementDto, user: RequestUser) {
+  async create(
+    dto: CreateEvenementDto & { ecoleId: string },
+    user: RequestUser,
+  ) {
     // ENSEIGNANT/ATSEM : ne peut créer un événement de section que pour ses sections.
     if (dto.sectionId) {
       await this.sectionAccess.assertSectionAllowed(

@@ -403,6 +403,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'parent/sante',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT'] },
+        loadComponent: () =>
+          import('./features/sante/sante.component').then((m) => m.SanteComponent),
+      },
+      {
         path: 'parent/carnet',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['PARENT'] },
@@ -467,7 +474,8 @@ export const routes: Routes = [
       },
       {
         path: 'notifications/preferences',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/notification-settings/notification-settings.component').then(
             (m) => m.NotificationSettingsComponent,
@@ -475,7 +483,8 @@ export const routes: Routes = [
       },
       {
         path: 'notifications',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/notifications/notifications.component').then(
             (m) => m.NotificationsComponent,
@@ -483,7 +492,8 @@ export const routes: Routes = [
       },
       {
         path: 'messages',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/messages/messages.component').then((m) => m.MessagesComponent),
       },
@@ -496,7 +506,8 @@ export const routes: Routes = [
       },
       {
         path: 'acquis',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/acquis/acquis.component').then((m) => m.AcquisComponent),
       },
@@ -520,7 +531,8 @@ export const routes: Routes = [
       },
       {
         path: 'bulletin-trimestre',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['ENSEIGNANT', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/bulletin-trimestre/bulletin-trimestre.component').then(
             (m) => m.BulletinTrimestreComponent,
@@ -537,7 +549,8 @@ export const routes: Routes = [
       },
       {
         path: 'agenda',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/agenda/agenda.component').then((m) => m.AgendaComponent),
       },
@@ -715,7 +728,8 @@ export const routes: Routes = [
       },
       {
         path: 'emploi-du-temps',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/emploi-du-temps/emploi-du-temps.component').then(
             (m) => m.EmploiDuTempsComponent,
@@ -723,7 +737,8 @@ export const routes: Routes = [
       },
       {
         path: 'galerie',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/galerie/galerie.component').then((m) => m.GalerieComponent),
       },
@@ -745,13 +760,15 @@ export const routes: Routes = [
       },
       {
         path: 'recherche',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT'] },
         loadComponent: () =>
           import('./features/recherche/recherche.component').then((m) => m.RechercheComponent),
       },
       {
         path: 'annuaire',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT'] },
         loadComponent: () =>
           import('./features/annuaire/annuaire.component').then((m) => m.AnnuaireComponent),
       },
@@ -773,7 +790,8 @@ export const routes: Routes = [
       },
       {
         path: 'consentements',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/consentements/consentements.component').then(
             (m) => m.ConsentsComponent,
@@ -781,7 +799,8 @@ export const routes: Routes = [
       },
       {
         path: 'vie-quotidienne',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/vie-quotidienne/vie-quotidienne-page.component').then(
             (m) => m.VieQuotidiennePageComponent,
@@ -850,7 +869,8 @@ export const routes: Routes = [
       },
       {
         path: 'animations',
-        canActivate: [authGuard, schoolOnlyGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/animations/animations.component').then((m) => m.AnimationsComponent),
       },

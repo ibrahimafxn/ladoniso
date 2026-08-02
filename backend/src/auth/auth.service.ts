@@ -88,6 +88,12 @@ export interface RegisterCaller {
   ecoleId?: string | null;
 }
 
+export interface AuthTokenResponse {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+}
+
 export interface ImpersonationCaller {
   userId: string;
   email: string;
@@ -297,6 +303,8 @@ export class AuthService {
       impersonation_started_at?: number | null;
       iat?: number;
       exp?: number;
+      mfa_verified?: boolean;
+      mfa_required?: boolean;
     };
     try {
       payload = this.jwtService.verify(dto.refresh_token as string, {
@@ -368,7 +376,19 @@ export class AuthService {
       });
     }
 
-    return this.issueTokens(user);
+    const currentRoles = user.roles ?? [];
+    const currentRequiresMfa = currentRoles.some((role) =>
+      MFA_REQUIRED_ROLES.includes(role),
+    );
+    const preserveVerifiedMfa =
+      currentRequiresMfa &&
+      payload.mfa_required === true &&
+      payload.mfa_verified === true;
+
+    return this.issueTokens(
+      user,
+      currentRequiresMfa ? { mfaVerified: preserveVerifiedMfa } : {},
+    );
   }
 
   /**
@@ -437,6 +457,46 @@ export class AuthService {
     const result = totpVerify({ token: dto.totp_code, secret });
     if (!result) throw new BadRequestException('Code TOTP invalide');
     return { mfaVerified: true };
+  }
+
+  async verifyMfaForUser(
+    userId: string,
+    dto: MfaVerifyDto,
+  ): Promise<AuthTokenResponse> {
+    if (dto.user_id && dto.user_id !== userId) {
+      throw new ForbiddenException('Code MFA non valide pour ce compte');
+    }
+
+    const user = await this.userModel.findById(userId);
+    if (!user?.mfaSecret) {
+      throw new BadRequestException('MFA non configurée pour ce compte');
+    }
+
+    this.verifyTotp(dto, user.mfaSecret);
+    await this.revokePresentedRefreshToken(dto.refresh_token, userId);
+    return this.issueTokens(user, { mfaVerified: true });
+  }
+
+  private async revokePresentedRefreshToken(
+    refreshToken: string | undefined,
+    userId: string,
+  ): Promise<void> {
+    if (!refreshToken) return;
+
+    let payload: { sub?: string; type?: string; jti?: string; exp?: number };
+    try {
+      payload = this.jwtService.verify(refreshToken, {
+        secret: this.jwtSecret,
+      });
+    } catch {
+      return;
+    }
+
+    if (payload.type !== 'refresh' || payload.sub !== userId) return;
+    if (!payload.jti || !payload.exp) return;
+
+    const ttl = Math.max(0, payload.exp - Math.floor(Date.now() / 1000));
+    await this.blocklist.revoke(payload.jti, ttl);
   }
 
   generateTotpSecret(): { secret: string; otpauthUrl: string } {
@@ -513,19 +573,21 @@ export class AuthService {
   }
 
   // ── Méthode privée — émission des tokens ─────────────────────────────────
-  private async issueTokens(user: UserDocument) {
+  private async issueTokens(
+    user: UserDocument,
+    options: { mfaVerified?: boolean } = {},
+  ): Promise<AuthTokenResponse> {
     const userId = user._id.toString();
 
     // SEC-08 : si le rôle exige MFA et que le secret n'est PAS configuré,
-    // on marque le setup comme requis (le frontend force un onboarding).
-    // mfa_verified reste true tant que le secret est absent pour laisser
-    // l'utilisateur se connecter à la page de configuration ; les endpoints
-    // sensibles protégés par MfaGuard refuseront tant que le setup
-    // n'est pas terminé (cf. ci-dessous, on bascule mfa_verified à false
-    // dès qu'un secret existe).
+    // le JWT indique explicitement que l'onboarding MFA est requis. Les
+    // endpoints sensibles protégés par MfaGuard restent bloqués tant que
+    // l'enrôlement et la vérification TOTP ne sont pas terminés.
     const rolesArr = user.roles ?? [];
     const requiresMfa = rolesArr.some((r) => MFA_REQUIRED_ROLES.includes(r));
     const mfaConfigured = !!user.mfaSecret;
+    const mfaSetupRequired = requiresMfa && !mfaConfigured;
+    const mfaVerified = options.mfaVerified ?? !requiresMfa;
     const ecoleSlug = await this.resolveEcoleSlug(user.ecoleId);
 
     const accessPayload = {
@@ -538,8 +600,8 @@ export class AuthService {
       prenom: user.prenom ?? null,
       nom: user.nom ?? null,
       realm_access: { roles: rolesArr },
-      mfa_verified: !mfaConfigured, // true si pas encore configuré ou validé par TOTP
-      mfa_setup_required: requiresMfa && !mfaConfigured, // flag pour le frontend
+      mfa_verified: mfaVerified,
+      mfa_setup_required: mfaSetupRequired, // flag pour le frontend
       ecole_id: user.ecoleId,
       ecole_slug: ecoleSlug,
       scope_iepp: user.scopeIepp ?? null,
@@ -557,6 +619,12 @@ export class AuthService {
     const refreshPayload = {
       sub: userId,
       type: 'refresh',
+      // mfa_verified n'est réutilisable au refresh que si ce token a été
+      // émis dans une session où le MFA était réellement requis. Sinon un
+      // compte non sensible promu ensuite vers un rôle sensible pourrait
+      // hériter d'un ancien verified purement UX.
+      mfa_required: requiresMfa,
+      mfa_verified: mfaVerified,
       jti: randomUUID(),
     };
 

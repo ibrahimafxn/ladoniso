@@ -61,12 +61,51 @@ describe('SanteClasseComponent', () => {
     expect(fixture.componentInstance.sections()).toEqual(SECTIONS);
   });
 
+  it('sélectionne la première section active, pas une section inactive', () => {
+    sectionsApi.getByEcole.mockReturnValue(
+      of([
+        { ...SECTIONS[0], _id: 'inactive', active: false },
+        { ...SECTIONS[0], _id: 'active', active: true },
+      ]),
+    );
+
+    const fixture = TestBed.createComponent(SanteClasseComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.sections().map((section) => section._id)).toEqual(['active']);
+    expect(fixture.componentInstance.selectedSectionId()).toBe('active');
+  });
+
   it('affiche une erreur si le chargement des élèves échoue', () => {
     elevesApi.getEleves.mockReturnValue(throwError(() => new Error('500')));
     const fixture = TestBed.createComponent(SanteClasseComponent);
     fixture.detectChanges();
     // ngOnInit charge les sections puis appelle selectSection(s1) → getEleves échoue
     expect(fixture.componentInstance.error()).toBe('Impossible de charger les élèves.');
+    expect(fixture.componentInstance.loading()).toBe(false);
+  });
+
+  it('affiche une erreur si une fiche santé de la section échoue', () => {
+    const eleves: Eleve[] = [
+      {
+        _id: 'el1',
+        ecoleId: 'e1',
+        prenom: 'Awa',
+        nom: 'Kone',
+        sectionId: 's1',
+        actif: true,
+      },
+    ];
+    elevesApi.getEleves.mockReturnValue(of(eleves));
+    santeApi.getSante.mockReturnValue(throwError(() => new Error('decrypt')));
+
+    const fixture = TestBed.createComponent(SanteClasseComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.error()).toBe(
+      'Impossible de charger les informations de santé.',
+    );
+    expect(fixture.componentInstance.eleves()).toEqual([]);
     expect(fixture.componentInstance.loading()).toBe(false);
   });
 

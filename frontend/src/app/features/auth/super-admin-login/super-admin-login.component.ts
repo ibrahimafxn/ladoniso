@@ -37,6 +37,13 @@ export class SuperAdminLoginComponent {
           this.auth.logout();
           return;
         }
+        if (user.mfaSetupRequired === true || user.mfaVerified === false) {
+          void this.router.navigate(['/securite/mfa'], {
+            queryParams: { returnUrl: '/supervision' },
+            replaceUrl: true,
+          });
+          return;
+        }
         void this.router.navigate(['/supervision'], { replaceUrl: true });
       },
       error: (err: unknown) => {

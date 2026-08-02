@@ -35,6 +35,50 @@ function makeUpload(overrides: Partial<Record<string, jest.Mock>> = {}) {
   } as any;
 }
 
+function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    find: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([]),
+    }),
+    findOne: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue({
+        _id: new Types.ObjectId(ELEVE_ID),
+        sectionId: new Types.ObjectId(SECTION_ID),
+      }),
+    }),
+    ...overrides,
+  } as any;
+}
+
+function makeSectionAccess(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    getSectionIdsForUser: jest.fn().mockResolvedValue(null),
+    assertSectionAllowed: jest.fn().mockResolvedValue(undefined),
+    assertSectionBelongsToEcole: jest.fn().mockResolvedValue(undefined),
+    ...overrides,
+  } as any;
+}
+
+function makeService(
+  opts: {
+    model?: any;
+    eleveModel?: any;
+    upload?: any;
+    sectionAccess?: any;
+  } = {},
+) {
+  return new AnimationsService(
+    opts.model ?? makeModel(),
+    opts.eleveModel ?? makeEleveModel(),
+    opts.upload ?? makeUpload(),
+    opts.sectionAccess ?? makeSectionAccess(),
+  );
+}
+
 const fakeFile = (mimetype = 'image/jpeg'): Express.Multer.File => ({
   fieldname: 'file',
   originalname: 'test.jpg',
@@ -64,7 +108,7 @@ describe('AnimationsService', () => {
       }),
     });
     const upload = makeUpload();
-    const service = new AnimationsService(model, upload);
+    const service = makeService({ model, upload });
     const result = await service.findByEcole(ECOLE_ID, SECTION_ID, ELEVE_ID);
     expect(result[0].medias[0].url).toBe('https://signed.url');
     expect(model.find).toHaveBeenCalledWith({
@@ -75,7 +119,7 @@ describe('AnimationsService', () => {
   });
 
   it('lève NotFoundException si l’animation est introuvable', async () => {
-    const service = new AnimationsService(makeModel(), makeUpload());
+    const service = makeService({ model: makeModel(), upload: makeUpload() });
     await expect(service.findById('missing', ECOLE_ID)).rejects.toThrow(
       NotFoundException,
     );
@@ -100,7 +144,7 @@ describe('AnimationsService', () => {
         }),
       }),
     });
-    const service = new AnimationsService(model, makeUpload());
+    const service = makeService({ model, upload: makeUpload() });
 
     await expect(service.findById(animationId, ECOLE_ID)).rejects.toThrow(
       ForbiddenException,
@@ -108,7 +152,7 @@ describe('AnimationsService', () => {
   });
 
   it('refuse la lecture si le compte n’a aucune école (fail-closed)', async () => {
-    const service = new AnimationsService(makeModel(), makeUpload());
+    const service = makeService({ model: makeModel(), upload: makeUpload() });
     await expect(
       service.findById(new Types.ObjectId().toString(), ''),
     ).rejects.toThrow(ForbiddenException);
@@ -127,7 +171,7 @@ describe('AnimationsService', () => {
         }),
       }),
     });
-    const service = new AnimationsService(model, upload);
+    const service = makeService({ model, upload });
     const result = await service.create(
       ECOLE_ID,
       'Titre',
@@ -156,7 +200,7 @@ describe('AnimationsService', () => {
     const upload = makeUpload({
       deletePhoto: jest.fn().mockRejectedValue(new Error('not found')),
     });
-    const service = new AnimationsService(model, upload);
+    const service = makeService({ model, upload });
     const result = await service.remove(id, ECOLE_ID);
     expect(upload.deletePhoto).toHaveBeenCalledWith('x.jpg');
     expect(model.deleteOne).toHaveBeenCalledWith({ _id: expect.any(Object) });
@@ -174,7 +218,7 @@ describe('AnimationsService', () => {
         }),
       }),
     });
-    const service = new AnimationsService(model, makeUpload());
+    const service = makeService({ model, upload: makeUpload() });
     await expect(service.remove(id, ECOLE_ID)).rejects.toThrow(
       ForbiddenException,
     );
@@ -194,7 +238,7 @@ describe('AnimationsService', () => {
       deleteOne: jest.fn().mockResolvedValue(undefined),
     });
     const upload = makeUpload();
-    const service = new AnimationsService(model, upload);
+    const service = makeService({ model, upload });
     const count = await service.purgeExpired();
     expect(count).toBe(1);
     expect(upload.deletePhoto).toHaveBeenCalledWith('expired.jpg');

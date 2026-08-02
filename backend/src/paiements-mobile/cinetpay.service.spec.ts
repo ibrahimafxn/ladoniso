@@ -1,7 +1,18 @@
 import { createHmac } from 'crypto';
 import { ConfigService } from '@nestjs/config';
+import axios from 'axios';
 import { CinetpayService } from './cinetpay.service';
 import type { CinetpayCredentials } from './paiement-mobile-settings.service';
+
+jest.mock('axios', () => ({
+  __esModule: true,
+  default: {
+    create: jest.fn(),
+  },
+}));
+
+const mockedAxios = axios as jest.Mocked<typeof axios>;
+const post = jest.fn();
 
 function makeCredentials(
   overrides: Partial<CinetpayCredentials> = {},
@@ -16,6 +27,11 @@ function makeCredentials(
 }
 
 describe('CinetpayService', () => {
+  beforeEach(() => {
+    post.mockReset();
+    mockedAxios.create.mockReturnValue({ post } as never);
+  });
+
   describe('verifierSignatureIpn', () => {
     it('false si pas de signature fournie', () => {
       const s = new CinetpayService();
@@ -83,35 +99,31 @@ describe('CinetpayService', () => {
   });
 
   describe('initierTransaction', () => {
-    const originalFetch = global.fetch;
-    afterEach(() => {
-      global.fetch = originalFetch;
-    });
+    const params = {
+      transactionId: 'DON-1',
+      amount: 1000,
+      currency: 'XOF' as const,
+      description: 'Frais',
+      customer: { name: 'A', surname: 'B', phone: '0700000000' },
+      returnUrl: 'https://app.example/retour',
+      notifyUrl: 'https://api.example/notify',
+    };
 
-    it("utilise l'endpoint sandbox ou production selon les credentials de l'école", async () => {
+    it("utilise l'endpoint Checkout CinetPay par défaut", async () => {
       const calls: string[] = [];
-      global.fetch = jest.fn(async (url: string) => {
-        calls.push(url as string);
+      post.mockImplementation(async (url: string) => {
+        calls.push(url);
         return {
-          ok: true,
-          json: async () => ({
+          data: {
             code: '201',
             data: { payment_token: 't', payment_url: 'https://pay.example' },
-          }),
-        } as Response;
-      }) as unknown as typeof fetch;
+          },
+        };
+      });
 
       const s = new CinetpayService();
       await s.initierTransaction(
-        {
-          transactionId: 'DON-1',
-          amount: 1000,
-          currency: 'XOF',
-          description: 'Frais',
-          customer: { name: 'A', surname: 'B', phone: '0700000000' },
-          returnUrl: 'https://app.example/retour',
-          notifyUrl: 'https://api.example/notify',
-        },
+        params,
         makeCredentials({ mode: 'production' }),
       );
 
@@ -119,66 +131,36 @@ describe('CinetpayService', () => {
     });
 
     it('renvoie une 502 lisible si CinetPay répond avec un JSON invalide', async () => {
-      global.fetch = jest.fn(async () => ({
-        ok: false,
-        json: async () => {
-          throw new SyntaxError('Unexpected token < in JSON');
-        },
-      })) as unknown as typeof fetch;
+      post.mockRejectedValueOnce(new SyntaxError('Unexpected token < in JSON'));
 
       const s = new CinetpayService();
       await expect(
-        s.initierTransaction(
-          {
-            transactionId: 'DON-1',
-            amount: 1000,
-            currency: 'XOF',
-            description: 'Frais',
-            customer: { name: 'A', surname: 'B', phone: '0700000000' },
-            returnUrl: 'https://app.example/retour',
-            notifyUrl: 'https://api.example/notify',
-          },
-          makeCredentials(),
-        ),
+        s.initierTransaction(params, makeCredentials()),
       ).rejects.toMatchObject({ status: 502 });
     });
 
     it('renvoie une erreur lisible si CinetPay est injoignable', async () => {
-      global.fetch = jest.fn(async () => {
-        throw Object.assign(new TypeError('fetch failed'), {
-          cause: new Error('getaddrinfo ENOTFOUND api-checkout.cinetpay.com'),
-        });
-      }) as unknown as typeof fetch;
+      post.mockRejectedValueOnce(
+        new Error('getaddrinfo ENOTFOUND api-checkout.cinetpay.com'),
+      );
 
       const s = new CinetpayService();
       await expect(
-        s.initierTransaction(
-          {
-            transactionId: 'DON-1',
-            amount: 1000,
-            currency: 'XOF',
-            description: 'Frais',
-            customer: { name: 'A', surname: 'B', phone: '0700000000' },
-            returnUrl: 'https://app.example/retour',
-            notifyUrl: 'https://api.example/notify',
-          },
-          makeCredentials(),
-        ),
+        s.initierTransaction(params, makeCredentials()),
       ).rejects.toThrow('Impossible de joindre CinetPay');
     });
 
     it("permet de surcharger l'URL de base Checkout CinetPay par configuration", async () => {
       const calls: string[] = [];
-      global.fetch = jest.fn(async (url: string) => {
+      post.mockImplementation(async (url: string) => {
         calls.push(url);
         return {
-          ok: true,
-          json: async () => ({
+          data: {
             code: '201',
             data: { payment_token: 't', payment_url: 'https://pay.example' },
-          }),
-        } as Response;
-      }) as unknown as typeof fetch;
+          },
+        };
+      });
 
       const s = new CinetpayService({
         get: jest.fn((key: string) =>
@@ -187,18 +169,7 @@ describe('CinetpayService', () => {
             : undefined,
         ),
       } as unknown as ConfigService);
-      await s.initierTransaction(
-        {
-          transactionId: 'DON-1',
-          amount: 1000,
-          currency: 'XOF',
-          description: 'Frais',
-          customer: { name: 'A', surname: 'B', phone: '0700000000' },
-          returnUrl: 'https://app.example/retour',
-          notifyUrl: 'https://api.example/notify',
-        },
-        makeCredentials(),
-      );
+      await s.initierTransaction(params, makeCredentials());
 
       expect(calls[0]).toBe('https://api.cinetpay.com/v2/payment');
     });

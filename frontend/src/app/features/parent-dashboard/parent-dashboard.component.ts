@@ -96,6 +96,7 @@ export class ParentDashboardComponent implements OnInit {
   telechargementRecuId = signal<string | null>(null);
   private readonly summaryCachePrefix = 'parent-summary';
   private readonly summaryCacheTtl = 5 * 60 * 1000;
+  private readonly maxPrefetchedChildren = 3;
 
   readonly moisActuel = new Date().getMonth() + 1;
   readonly anneeActuelle = new Date().getFullYear();
@@ -312,8 +313,10 @@ export class ParentDashboardComponent implements OnInit {
   }
 
   private prefetchOtherSummaries(enfants: Eleve[], selectedChildId: string): void {
-    for (const enfant of enfants) {
-      if (enfant._id === selectedChildId) continue;
+    const toPrefetch = enfants
+      .filter((enfant) => enfant._id !== selectedChildId)
+      .slice(0, this.maxPrefetchedChildren);
+    for (const enfant of toPrefetch) {
       const cached = this.loadSummaryFromCache(enfant._id);
       if (cached) {
         this.updateChildBadge(enfant._id, cached.notificationCount);

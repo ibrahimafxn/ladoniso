@@ -46,10 +46,19 @@ export class SectionsController {
     const { userId, roles } = req.user;
     const isTeacher =
       roles.includes(Role.ENSEIGNANT) || roles.includes(Role.ATSEM);
+    const isParentOnly =
+      roles.includes(Role.PARENT) &&
+      !roles.some((role) =>
+        [Role.SUPER_ADMIN, Role.DIRECTEUR, Role.ADMIN].includes(role as Role),
+      );
     return this.sectionsService.findByEcole(
       ecoleId,
       anneeScol,
-      isTeacher ? userId : undefined,
+      isTeacher
+        ? { enseignantId: userId }
+        : isParentOnly
+          ? { parentId: userId }
+          : undefined,
     );
   }
 

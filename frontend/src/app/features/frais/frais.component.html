@@ -39,14 +39,69 @@
       <section class="form-card">
         <h2>{{ ts.t('frais.creerFrais') }}</h2>
         <div class="form-row">
-          <div class="form-group">
-            <label>{{ ts.t('frais.eleve') }}</label>
-            <select [ngModel]="fEleveId()" (ngModelChange)="fEleveId.set($event)">
-              <option value="">{{ ts.t('frais.choisirEleve') }}</option>
-              @for (e of eleves(); track e._id) {
-                <option [value]="e._id">{{ eleveLabel(e) }}</option>
+          <div class="form-group fg-student">
+            <label id="frais-eleve-label">{{ ts.t('frais.eleve') }}</label>
+            <div class="student-picker">
+              @if (selectedEleve(); as selected) {
+                <button
+                  type="button"
+                  class="student-selected"
+                  (click)="clearSelectedEleve()"
+                  [attr.aria-label]="ts.t('frais.changerEleve')"
+                >
+                  <span class="student-selected__avatar">{{ eleveInitiales(selected) }}</span>
+                  <span class="student-selected__body">
+                    <strong>{{ eleveNameLabel(selected) }}</strong>
+                    <span>{{ eleveClasseLabel(selected) }}</span>
+                  </span>
+                  <span class="student-selected__change">{{ ts.t('frais.changerEleve') }}</span>
+                </button>
+              } @else {
+                <input
+                  type="search"
+                  class="student-search"
+                  autocomplete="off"
+                  [ngModel]="eleveSearch()"
+                  (ngModelChange)="eleveSearch.set($event)"
+                  [placeholder]="ts.t('frais.rechercherEleve')"
+                  aria-labelledby="frais-eleve-label"
+                />
+
+                @if (elevesLoading()) {
+                  <p class="student-picker__state">{{ ts.t('common.loading') }}</p>
+                } @else if (elevesError()) {
+                  <p class="student-picker__state student-picker__state--error">
+                    {{ elevesError() }}
+                  </p>
+                } @else if (filteredElevesForCreate().length === 0) {
+                  <p class="student-picker__state">
+                    {{
+                      eleves().length === 0
+                        ? ts.t('frais.listeElevesVide')
+                        : ts.t('frais.aucunEleveTrouve')
+                    }}
+                  </p>
+                } @else {
+                  <div class="student-options" role="listbox" aria-labelledby="frais-eleve-label">
+                    @for (e of filteredElevesForCreate(); track e._id) {
+                      <button
+                        type="button"
+                        class="student-option"
+                        role="option"
+                        [attr.aria-selected]="fEleveId() === e._id"
+                        (click)="selectEleve(e)"
+                      >
+                        <span class="student-option__avatar">{{ eleveInitiales(e) }}</span>
+                        <span class="student-option__body">
+                          <strong>{{ eleveNameLabel(e) }}</strong>
+                          <span>{{ eleveClasseLabel(e) }}</span>
+                        </span>
+                      </button>
+                    }
+                  </div>
+                }
               }
-            </select>
+            </div>
           </div>
           <div class="form-group">
             <label>{{ ts.t('frais.type') }}</label>
@@ -395,7 +450,12 @@
                 <span class="history-montant">{{ formatFCFA(p.montant) }}</span>
                 <span class="history-mode">{{ modeLabel(p.modePaiement) }}</span>
                 <span class="history-date">{{ p.date | date: 'dd/MM/yy' }}</span>
-                <span class="history-recu">{{ p.numeroRecu }}</span>
+                <span class="history-recu">{{ ts.t('frais.recuCourt') }} {{ p.numeroRecu }}</span>
+                @if (p.reference) {
+                  <span class="history-reference" [title]="p.reference">
+                    {{ ts.t('frais.referenceTransaction') }} {{ p.reference }}
+                  </span>
+                }
               </div>
               <button
                 class="btn-recu"

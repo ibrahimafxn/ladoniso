@@ -13,10 +13,8 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { EmploiDuTempsService } from './emploi-du-temps.service';
-import type {
-  ConformiteRapport,
-  CreateCreneauDto,
-} from './emploi-du-temps.service';
+import { CreateCreneauDto } from './emploi-du-temps.service';
+import type { ConformiteRapport } from './emploi-du-temps.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -42,15 +40,7 @@ export class EmploiDuTempsController {
   }
 
   @Get('conformite')
-  @Roles(
-    Role.DIRECTEUR,
-    Role.ADMIN,
-    Role.ENSEIGNANT,
-    Role.SUPER_ADMIN,
-    Role.SUPERVISEUR_MENA,
-    Role.SUPERVISEUR_DRENA,
-    Role.SUPERVISEUR_IEPP,
-  )
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
   getConformite(
     @CurrentEcole() ecoleId: string,
     @Query('sectionId') sectionId: string,
@@ -68,8 +58,12 @@ export class EmploiDuTempsController {
   @Post()
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.ENSEIGNANT)
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() dto: CreateCreneauDto, @Request() req: AuthRequest) {
-    return this.svc.create(dto, req.user);
+  create(
+    @Body() dto: CreateCreneauDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.svc.create({ ...dto, ecoleId }, req.user);
   }
 
   @Patch(':id')

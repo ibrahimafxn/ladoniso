@@ -35,6 +35,8 @@ describe('SanteComponent', () => {
     getByEleve: jest.Mock;
     getSante: jest.Mock;
     save: jest.Mock;
+    updateSante: jest.Mock;
+    proposerCorrectionParent: jest.Mock;
   };
   let elevesApi: { getEleves: jest.Mock };
   let sectionsApi: { getByEcole: jest.Mock };
@@ -50,6 +52,8 @@ describe('SanteComponent', () => {
           of({ allergies: '', pathologies: '', traitements: '', medecinContact: '' }),
         ),
       save: jest.fn().mockReturnValue(of({})),
+      updateSante: jest.fn().mockReturnValue(of({})),
+      proposerCorrectionParent: jest.fn().mockReturnValue(of({ statut: 'en_attente' })),
     };
     elevesApi = { getEleves: jest.fn().mockReturnValue(of(ELEVES)) };
     sectionsApi = { getByEcole: jest.fn().mockReturnValue(of([])) };
@@ -83,6 +87,32 @@ describe('SanteComponent', () => {
 
     expect(elevesApi.getEleves).toHaveBeenCalledWith('e1');
     expect(fixture.componentInstance.eleves()).toEqual(ELEVES);
+  });
+
+  it('affiche aussi les élèves sans dossier santé renseigné', () => {
+    santeApi.getSante
+      .mockReturnValueOnce(of(null))
+      .mockReturnValueOnce(
+        of({ allergies: '', pathologies: 'Asthme', traitements: '', medecinContact: '' }),
+      );
+
+    const fixture = TestBed.createComponent(SanteComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.eleves()).toEqual(ELEVES);
+    expect(fixture.componentInstance.stats().total).toBe(2);
+    expect(fixture.componentInstance.stats().avecPathologies).toBe(1);
+  });
+
+  it('continue la liste si une fiche santé individuelle ne peut pas être lue', () => {
+    santeApi.getSante.mockReturnValueOnce(throwError(() => new Error('decrypt')));
+    const fixture = TestBed.createComponent(SanteComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.error()).toBeNull();
+    expect(fixture.componentInstance.rows()).toHaveLength(2);
+    expect(fixture.componentInstance.rows()[0].sante.allergies).toBe('');
+    expect(fixture.componentInstance.loading()).toBe(false);
   });
 
   it('affiche une erreur si le chargement des élèves échoue', () => {

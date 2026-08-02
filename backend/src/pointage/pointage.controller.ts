@@ -53,7 +53,13 @@ export class PointageController {
   }
 
   @Get()
-  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.SURVEILLANT, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SURVEILLANT,
+    Role.DIRECTEUR,
+    Role.ADMIN,
+  )
   async getBySection(
     @CurrentEcole() ecoleId: string,
     @Query('sectionId') sectionId: string | undefined,
@@ -66,29 +72,54 @@ export class PointageController {
       ecoleId,
       sectionId,
     );
-    return this.pointageService.getBySection(ecoleId, sectionId, date, allowedSectionIds);
+    return this.pointageService.getBySection(
+      ecoleId,
+      sectionId,
+      date,
+      allowedSectionIds,
+    );
   }
 
   @Patch(':eleveId/arrivee')
-  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.SURVEILLANT, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SURVEILLANT,
+    Role.DIRECTEUR,
+    Role.ADMIN,
+  )
   @HttpCode(HttpStatus.OK)
   pointerArrivee(
     @CurrentEcole() ecoleId: string,
     @Param('eleveId') eleveId: string,
+    @Request() req: AuthRequest,
     @Query('date') date: string,
   ) {
-    return this.pointageService.pointerArrivee(ecoleId, eleveId, date);
+    return this.pointageService.pointerArrivee(ecoleId, eleveId, date, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   @Patch(':eleveId/depart')
-  @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.SURVEILLANT, Role.DIRECTEUR, Role.ADMIN)
+  @Roles(
+    Role.ENSEIGNANT,
+    Role.ATSEM,
+    Role.SURVEILLANT,
+    Role.DIRECTEUR,
+    Role.ADMIN,
+  )
   @HttpCode(HttpStatus.OK)
   pointerDepart(
     @CurrentEcole() ecoleId: string,
     @Param('eleveId') eleveId: string,
+    @Request() req: AuthRequest,
     @Query('date') date: string,
   ) {
-    return this.pointageService.pointerDepart(ecoleId, eleveId, date);
+    return this.pointageService.pointerDepart(ecoleId, eleveId, date, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   @Delete(':eleveId')

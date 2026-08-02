@@ -1,8 +1,7 @@
 import { CommonModule, Location } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, forkJoin } from 'rxjs';
 import { Eleve, ElevesApiService } from '../../core/services/eleves-api.service';
 import {
   ActiviteExtraScolaire,
@@ -17,7 +16,10 @@ import { AuthService } from '../../core/auth/auth.service';
 type ParentExtraItem = ParentActiviteExtraScolaire;
 type PlanningDay = { jour: string; items: ParentExtraItem[] };
 
-const CATEGORY_META: Record<CategorieActiviteExtraScolaire, { icon: string; label: string; color: string }> = {
+const CATEGORY_META: Record<
+  CategorieActiviteExtraScolaire,
+  { icon: string; label: string; color: string }
+> = {
   sport: { icon: '⚽', label: 'Sport', color: '#0f766e' },
   langue: { icon: '🗣️', label: 'Langue', color: '#2563eb' },
   culture: { icon: '🎭', label: 'Culture', color: '#7c3aed' },
@@ -30,7 +32,7 @@ const CATEGORY_META: Record<CategorieActiviteExtraScolaire, { icon: string; labe
 @Component({
   selector: 'app-parent-extra-scolaire',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, RouterLink],
   templateUrl: './parent-extra-scolaire.component.html',
   styleUrl: './parent-extra-scolaire.component.scss',
 })
@@ -57,6 +59,14 @@ export class ParentExtraScolaireComponent implements OnInit {
     const childId = this.selectedChildId();
     if (!childId) return this.parentActivites();
     return this.parentActivites().filter((item) => item.eleve._id === childId);
+  });
+
+  childActivityCounts = computed(() => {
+    const counts = new Map<string, number>();
+    for (const item of this.parentActivites()) {
+      counts.set(item.eleve._id, (counts.get(item.eleve._id) ?? 0) + 1);
+    }
+    return counts;
   });
 
   activeItems = computed(() =>
@@ -97,22 +107,27 @@ export class ParentExtraScolaireComponent implements OnInit {
   load(): void {
     this.loading.set(true);
     this.error.set(null);
-    this.elevesApi.getEleves(this.ecoleId).subscribe({
-      next: (enfants) => {
-        this.enfants.set(enfants);
-        this.selectedChildId.set(enfants[0]?._id ?? '');
-      },
-      error: () => this.error.set('Impossible de charger les enfants rattaches a ce compte.'),
-    });
 
-    this.api
-      .getParentActivites()
+    forkJoin({
+      enfants: this.elevesApi.getEleves(this.ecoleId),
+      items: this.api.getParentActivites(),
+    })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (items) => this.parentActivites.set(items),
+        next: ({ enfants, items }) => {
+          this.enfants.set(enfants);
+          this.parentActivites.set(items);
+          const current = this.selectedChildId();
+          const selected = enfants.some((enfant) => enfant._id === current)
+            ? current
+            : (enfants[0]?._id ?? '');
+          this.selectedChildId.set(selected);
+        },
         error: () => {
+          this.enfants.set([]);
           this.parentActivites.set([]);
-          this.error.set('Impossible de charger les activites extra-scolaires.');
+          this.selectedChildId.set('');
+          this.error.set('Impossible de charger le suivi extra-scolaire.');
         },
       });
   }
@@ -133,6 +148,11 @@ export class ParentExtraScolaireComponent implements OnInit {
 
   childLabel(item: ParentExtraItem): string {
     return `${item.eleve.prenom} ${item.eleve.nom}`.trim();
+  }
+
+  childActivityCountLabel(childId: string): string {
+    const count = this.childActivityCounts().get(childId) ?? 0;
+    return `${count} activite${count > 1 ? 's' : ''}`;
   }
 
   scheduleLabel(activite: ActiviteExtraScolaire): string {

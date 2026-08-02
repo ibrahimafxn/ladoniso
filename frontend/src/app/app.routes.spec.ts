@@ -129,6 +129,13 @@ describe('app routes access rules', () => {
     expect(roles('cantine')).toEqual(['DIRECTEUR', 'ADMIN', 'GESTIONNAIRE_CANTINE']);
   });
 
+  it('réserve les pages de cantine à DIRECTEUR/ADMIN et au gestionnaire cantine', () => {
+    for (const path of ['cantine', 'cantine-repas']) {
+      expectGuards(path, [authGuard, schoolOnlyGuard, rolesGuard]);
+      expect(roles(path)).toEqual(['DIRECTEUR', 'ADMIN', 'GESTIONNAIRE_CANTINE']);
+    }
+  });
+
   it('autorise Résidence des données depuis le menu école et les profils conformité', () => {
     expectGuards('residence-donnees', [authGuard, rolesGuard]);
     expect(roles('residence-donnees')).toEqual([

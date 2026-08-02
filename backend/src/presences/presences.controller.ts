@@ -34,6 +34,7 @@ export class PresencesController {
   @Roles(Role.PARENT)
   findByEleveMonth(
     @Param('eleveId') eleveId: string,
+    @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
     @Query('annee') annee?: string,
     @Query('mois') mois?: string,
@@ -45,6 +46,7 @@ export class PresencesController {
       a,
       m,
       req.user.userId,
+      ecoleId,
     );
   }
 

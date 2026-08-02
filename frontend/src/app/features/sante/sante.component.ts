@@ -74,6 +74,18 @@ export class SanteComponent implements OnInit {
   traitements = signal('');
   medecinContact = signal('');
   editMode = signal(false);
+  readonly canEditSante = computed(
+    () => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'),
+  );
+  readonly canProposeSante = computed(
+    () =>
+      this.auth.hasRole('PARENT') &&
+      !this.auth.hasRole('DIRECTEUR') &&
+      !this.auth.hasRole('ADMIN') &&
+      !this.auth.hasRole('ENSEIGNANT') &&
+      !this.auth.hasRole('ATSEM'),
+  );
+  readonly canOpenEdit = computed(() => this.canEditSante() || this.canProposeSante());
 
   // ── États UI ───────────────────────────────────────────
   loading = signal(false);
@@ -180,23 +192,14 @@ export class SanteComponent implements OnInit {
 
         forkJoin(
           eleves.map((e) =>
-            this.santeApi.getSante(e._id).pipe(
-              catchError(() =>
-                of<SanteDto>({
-                  allergies: '',
-                  pathologies: '',
-                  traitements: '',
-                  medecinContact: '',
-                }),
-              ),
-            ),
+            this.santeApi.getSante(e._id).pipe(catchError(() => of<SanteDto | null>(null))),
           ),
         )
           .pipe(finalize(() => this.loading.set(false)))
           .subscribe({
             next: (santes) => {
               const rows: SanteRow[] = eleves.map((eleve, i) => {
-                const sante = santes[i];
+                const sante = this.normalizeSante(santes[i]);
                 const section = eleve.sectionId ? (sectionMap.get(eleve.sectionId) ?? null) : null;
                 const hasA = !!sante.allergies?.trim();
                 const hasP = !!sante.pathologies?.trim();
@@ -211,19 +214,7 @@ export class SanteComponent implements OnInit {
                   hasTraitements: hasT,
                   hasMedecin: hasM,
                   risques: [hasA, hasP, hasT].filter(Boolean).length,
-                  searchBlob: [
-                    eleve.prenom,
-                    eleve.nom,
-                    section?.nom,
-                    section?.niveau,
-                    sante.allergies,
-                    sante.pathologies,
-                    sante.traitements,
-                    sante.medecinContact,
-                  ]
-                    .filter(Boolean)
-                    .join(' ')
-                    .toLowerCase(),
+                  searchBlob: this.buildSearchBlob(eleve, section, sante),
                 };
               });
               this.rows.set(rows);
@@ -293,25 +284,64 @@ export class SanteComponent implements OnInit {
 
   // ── Édition ────────────────────────────────────────────
   enableEdit(): void {
+    if (!this.canOpenEdit()) return;
     const row = this.selectedRow();
-    if (row) this.populateForm(row.sante);
+    if (row) this.populateForm(this.formSourceFor(row));
     this.editMode.set(true);
     this.success.set(null);
   }
 
   private populateForm(data: SanteDto): void {
-    this.allergies.set(data.allergies);
-    this.pathologies.set(data.pathologies);
-    this.traitements.set(data.traitements);
-    this.medecinContact.set(data.medecinContact);
+    const sante = this.normalizeSante(data);
+    this.allergies.set(sante.allergies ?? '');
+    this.pathologies.set(sante.pathologies ?? '');
+    this.traitements.set(sante.traitements ?? '');
+    this.medecinContact.set(sante.medecinContact ?? '');
+  }
+
+  private formSourceFor(row: SanteRow): SanteDto {
+    if (!this.canProposeSante() || !row.sante.demandeParent) return row.sante;
+    return {
+      ...row.sante,
+      allergies: row.sante.demandeParent.allergies,
+      pathologies: row.sante.demandeParent.pathologies,
+      traitements: row.sante.demandeParent.traitements,
+      medecinContact: row.sante.demandeParent.medecinContact,
+    };
+  }
+
+  private normalizeSante(data: SanteDto | null | undefined): SanteDto {
+    const demande = data?.demandeParent;
+    return {
+      allergies: data?.allergies ?? '',
+      pathologies: data?.pathologies ?? '',
+      traitements: data?.traitements ?? '',
+      medecinContact: data?.medecinContact ?? '',
+      updatedAt: data?.updatedAt ?? null,
+      demandeParent: demande
+        ? {
+            allergies: demande.allergies ?? '',
+            pathologies: demande.pathologies ?? '',
+            traitements: demande.traitements ?? '',
+            medecinContact: demande.medecinContact ?? '',
+            submittedAt: demande.submittedAt ?? null,
+            statut: 'en_attente',
+          }
+        : null,
+    };
   }
 
   async saveSante(): Promise<void> {
+    if (!this.canOpenEdit()) return;
     const eleveId = this.selectedEleveId();
     if (!eleveId) return;
+
+    const officialUpdate = this.canEditSante();
     const ok = await this.confirmSvc.confirm({
-      title: this.ts.t('sante.confirmTitre'),
-      message: this.ts.t('sante.confirmMessage'),
+      title: this.ts.t(officialUpdate ? 'sante.confirmTitre' : 'sante.confirmDemandeParentTitre'),
+      message: this.ts.t(
+        officialUpdate ? 'sante.confirmMessage' : 'sante.confirmDemandeParentMessage',
+      ),
     });
     if (!ok) return;
 
@@ -326,47 +356,90 @@ export class SanteComponent implements OnInit {
       medecinContact: this.medecinContact(),
     };
 
+    if (officialUpdate) {
+      this.santeApi
+        .updateSante(eleveId, dto)
+        .pipe(finalize(() => this.saving.set(false)))
+        .subscribe({
+          next: (data) => {
+            this.applySanteToRow(eleveId, this.normalizeSante(data));
+            this.success.set(this.ts.t('sante.succesSauvegarde'));
+            this.editMode.set(false);
+          },
+          error: () => this.error.set(this.ts.t('sante.erreurSauvegarde')),
+        });
+      return;
+    }
+
     this.santeApi
-      .updateSante(eleveId, dto)
+      .proposerCorrectionParent(eleveId, dto)
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: (data) => {
-          // Mise à jour locale de la row sans recharger toute la liste
-          this.rows.update((list) =>
-            list.map((r) => {
-              if (r.eleve._id !== eleveId) return r;
-              const hasA = !!data.allergies?.trim();
-              const hasP = !!data.pathologies?.trim();
-              const hasT = !!data.traitements?.trim();
-              const hasM = !!data.medecinContact?.trim();
-              return {
-                ...r,
-                sante: data,
-                hasAllergies: hasA,
-                hasPathologies: hasP,
-                hasTraitements: hasT,
-                hasMedecin: hasM,
-                risques: [hasA, hasP, hasT].filter(Boolean).length,
-                searchBlob: [
-                  r.eleve.prenom,
-                  r.eleve.nom,
-                  r.section?.nom,
-                  r.section?.niveau,
-                  data.allergies,
-                  data.pathologies,
-                  data.traitements,
-                  data.medecinContact,
-                ]
-                  .filter(Boolean)
-                  .join(' ')
-                  .toLowerCase(),
-              };
-            }),
-          );
-          this.success.set(this.ts.t('sante.succesSauvegarde'));
+        next: (demandeParent) => {
+          this.applyDemandeParentToRow(eleveId, demandeParent);
+          this.success.set(this.ts.t('sante.succesDemandeParent'));
           this.editMode.set(false);
         },
-        error: () => this.error.set(this.ts.t('sante.erreurSauvegarde')),
+        error: () => this.error.set(this.ts.t('sante.erreurDemandeParent')),
       });
+  }
+
+  private applySanteToRow(eleveId: string, sante: SanteDto): void {
+    this.rows.update((list) =>
+      list.map((row) => (row.eleve._id === eleveId ? this.rebuildRow(row, sante) : row)),
+    );
+  }
+
+  private applyDemandeParentToRow(
+    eleveId: string,
+    demandeParent: NonNullable<SanteDto['demandeParent']>,
+  ): void {
+    this.rows.update((list) =>
+      list.map((row) => {
+        if (row.eleve._id !== eleveId) return row;
+        const sante = this.normalizeSante({
+          ...row.sante,
+          demandeParent,
+        });
+        return this.rebuildRow(row, sante);
+      }),
+    );
+  }
+
+  private rebuildRow(row: SanteRow, sante: SanteDto): SanteRow {
+    const hasA = !!sante.allergies?.trim();
+    const hasP = !!sante.pathologies?.trim();
+    const hasT = !!sante.traitements?.trim();
+    const hasM = !!sante.medecinContact?.trim();
+    return {
+      ...row,
+      sante,
+      hasAllergies: hasA,
+      hasPathologies: hasP,
+      hasTraitements: hasT,
+      hasMedecin: hasM,
+      risques: [hasA, hasP, hasT].filter(Boolean).length,
+      searchBlob: this.buildSearchBlob(row.eleve, row.section, sante),
+    };
+  }
+
+  private buildSearchBlob(eleve: Eleve, section: Section | null, sante: SanteDto): string {
+    return [
+      eleve.prenom,
+      eleve.nom,
+      section?.nom,
+      section?.niveau,
+      sante.allergies,
+      sante.pathologies,
+      sante.traitements,
+      sante.medecinContact,
+      sante.demandeParent?.allergies,
+      sante.demandeParent?.pathologies,
+      sante.demandeParent?.traitements,
+      sante.demandeParent?.medecinContact,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
   }
 }

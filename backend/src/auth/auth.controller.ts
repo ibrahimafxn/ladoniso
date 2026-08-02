@@ -88,10 +88,10 @@ export class AuthController {
   @Patch('me')
   @UseGuards(JwtAuthGuard)
   updateMe(
-    @Request() req: { user: { sub: string } },
+    @Request() req: AuthRequest,
     @Body() body: { telephone?: string; smsOptIn?: boolean },
   ) {
-    return this.authService.updateMe(req.user.sub, body);
+    return this.authService.updateMe(req.user.userId, body);
   }
 
   /**
@@ -172,11 +172,8 @@ export class AuthController {
   @Throttle({ login: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
-  verifyMfa(
-    @Body() dto: MfaVerifyDto,
-    @Request() req: { user: { mfaSecret?: string } },
-  ) {
-    return this.authService.verifyTotp(dto, req.user.mfaSecret ?? '');
+  verifyMfa(@Body() dto: MfaVerifyDto, @Request() req: AuthRequest) {
+    return this.authService.verifyMfaForUser(req.user.userId, dto);
   }
 
   /**
@@ -186,12 +183,12 @@ export class AuthController {
   @Post('mfa/enroll')
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
-  async enrollMfa(@Request() req: ExpressRequest & { user: { sub: string } }) {
-    const result = await this.authService.enrollMfa(req.user.sub);
+  async enrollMfa(@Request() req: AuthRequest) {
+    const result = await this.authService.enrollMfa(req.user.userId);
     await this.audit.log({
-      ...auditContext(req),
+      ...auditContext(req as unknown as ExpressRequest),
       action: 'AUTH.MFA_ENROLL',
-      targetId: req.user.sub,
+      targetId: req.user.userId,
     });
     return result;
   }
@@ -206,13 +203,16 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async activateMfa(
     @Body() body: { code: string },
-    @Request() req: ExpressRequest & { user: { sub: string } },
+    @Request() req: AuthRequest,
   ) {
-    const result = await this.authService.activateMfa(req.user.sub, body.code);
+    const result = await this.authService.activateMfa(
+      req.user.userId,
+      body.code,
+    );
     await this.audit.log({
-      ...auditContext(req),
+      ...auditContext(req as unknown as ExpressRequest),
       action: 'AUTH.MFA_ACTIVATE',
-      targetId: req.user.sub,
+      targetId: req.user.userId,
     });
     return result;
   }

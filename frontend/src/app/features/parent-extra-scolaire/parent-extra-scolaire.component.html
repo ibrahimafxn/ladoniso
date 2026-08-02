@@ -19,14 +19,23 @@
     }
 
     @if (enfants().length > 1) {
-      <label class="pe-child-select">
-        <span>Enfant</span>
-        <select [ngModel]="selectedChildId()" (ngModelChange)="onChildChange($event)">
+      <section class="pe-child-tabs" aria-label="Enfants">
+        <div class="pe-child-tabs__track" role="tablist">
           @for (enfant of enfants(); track enfant._id) {
-            <option [value]="enfant._id">{{ enfant.prenom }} {{ enfant.nom }}</option>
+            <button
+              type="button"
+              class="pe-child-tab"
+              role="tab"
+              [class.pe-child-tab--active]="selectedChildId() === enfant._id"
+              [attr.aria-selected]="selectedChildId() === enfant._id"
+              (click)="onChildChange(enfant._id)"
+            >
+              <span class="pe-child-tab__name">{{ enfant.prenom }} {{ enfant.nom }}</span>
+              <span class="pe-child-tab__count">{{ childActivityCountLabel(enfant._id) }}</span>
+            </button>
           }
-        </select>
-      </label>
+        </div>
+      </section>
     }
 
     <section class="pe-stats" aria-label="Resume extra-scolaire">
@@ -43,6 +52,21 @@
         <span>prochains creneaux</span>
       </article>
     </section>
+
+    @if (!loading() && nextSlots().length > 0) {
+      <section class="pe-upcoming" aria-label="Prochains creneaux">
+        @for (
+          slot of nextSlots();
+          track slot.item.inscription._id + slot.creneau.jour + slot.creneau.heureDebut
+        ) {
+          <article [style.--activity-color]="categorieMeta(slot.item.activite.categorie).color">
+            <strong>{{ slot.creneau.jour }}</strong>
+            <span>{{ slot.creneau.heureDebut }}-{{ slot.creneau.heureFin }}</span>
+            <em>{{ slot.item.activite.nom }}</em>
+          </article>
+        }
+      </section>
+    }
 
     @if (loading()) {
       <p class="pe-loading">Chargement des activites...</p>
@@ -74,7 +98,10 @@
 
       <section class="pe-list">
         @for (item of filteredItems(); track item.inscription._id) {
-          <article class="pe-card" [style.--activity-color]="categorieMeta(item.activite.categorie).color">
+          <article
+            class="pe-card"
+            [style.--activity-color]="categorieMeta(item.activite.categorie).color"
+          >
             <div class="pe-card__top">
               <div class="pe-card__icon">{{ categorieMeta(item.activite.categorie).icon }}</div>
               <div>

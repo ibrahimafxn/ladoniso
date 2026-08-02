@@ -10,9 +10,8 @@ import {
   TypeFrais,
   StatutFrais,
   ModePaiement,
+  EleveFraisOption,
 } from '../../core/services/frais-api.service';
-import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import { Section, SectionsApiService } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -35,8 +34,6 @@ type Tab = 'dashboard' | 'frais' | 'impayes';
 })
 export class FraisComponent implements OnInit {
   private fraisApi = inject(FraisApiService);
-  private elevesApi = inject(ElevesApiService);
-  private sectionsApi = inject(SectionsApiService);
   private auth = inject(AuthService);
   private toast = inject(ToastService);
   private confirm = inject(ConfirmService);
@@ -72,8 +69,10 @@ export class FraisComponent implements OnInit {
   dashboard = signal<DashboardFrais | null>(null);
   impayes = signal<ImpayeFamille[]>([]);
   fraisList = signal<Frais[]>([]);
-  eleves = signal<Eleve[]>([]);
-  sections = signal<Section[]>([]);
+  eleves = signal<EleveFraisOption[]>([]);
+  elevesLoading = signal(false);
+  elevesError = signal<string | null>(null);
+  eleveSearch = signal('');
 
   loading = signal(false);
   errorMsg = signal<string | null>(null);
@@ -107,6 +106,24 @@ export class FraisComponent implements OnInit {
     return s ? this.fraisList().filter((f) => f.statut === s) : this.fraisList();
   });
 
+  readonly selectedEleve = computed(
+    () => this.eleves().find((eleve) => eleve._id === this.fEleveId()) ?? null,
+  );
+
+  readonly filteredElevesForCreate = computed(() => {
+    const query = this.normalizeSearch(this.eleveSearch());
+    const eleves = [...this.eleves()]
+      .filter((eleve) => eleve.actif)
+      .sort((a, b) => this.eleveNameLabel(a).localeCompare(this.eleveNameLabel(b), this.ts.lang()));
+
+    if (!query) return eleves;
+
+    return eleves.filter((eleve) => {
+      const label = `${this.eleveNameLabel(eleve)} ${this.eleveClasseLabel(eleve)}`;
+      return this.normalizeSearch(label).includes(query);
+    });
+  });
+
   get ecoleId() {
     return this.auth.currentUser()?.ecoleId ?? '';
   }
@@ -128,11 +145,6 @@ export class FraisComponent implements OnInit {
     this.loadFrais();
     this.loadImpayes();
     if (!this.eleves().length) this.loadEleves();
-    if (!this.sections().length) {
-      this.sectionsApi
-        .getByEcole(this.ecoleId)
-        .subscribe({ next: (sections) => this.sections.set(sections) });
-    }
   }
 
   loadDashboard() {
@@ -163,9 +175,28 @@ export class FraisComponent implements OnInit {
   }
 
   loadEleves() {
-    this.elevesApi.getEleves(this.ecoleId).subscribe({
-      next: (list) => this.eleves.set(list),
-      error: () => {},
+    if (!this.ecoleId) {
+      this.eleves.set([]);
+      this.elevesError.set(
+        this.tOr('frais.elevesChargementErreur', 'Impossible de charger les élèves.'),
+      );
+      return;
+    }
+
+    this.elevesLoading.set(true);
+    this.elevesError.set(null);
+    this.fraisApi.listElevesPourFrais().subscribe({
+      next: (list) => {
+        this.eleves.set(list.filter((eleve) => eleve.actif));
+        this.elevesLoading.set(false);
+      },
+      error: () => {
+        this.eleves.set([]);
+        this.elevesLoading.set(false);
+        this.elevesError.set(
+          this.tOr('frais.elevesChargementErreur', 'Impossible de charger les élèves.'),
+        );
+      },
     });
   }
 
@@ -204,6 +235,7 @@ export class FraisComponent implements OnInit {
 
   resetCreateForm() {
     this.fEleveId.set('');
+    this.eleveSearch.set('');
     this.fLibelle.set('');
     this.fType.set('MENSUALITE');
     this.fMontant.set(null);
@@ -294,19 +326,38 @@ export class FraisComponent implements OnInit {
     return this.tOr(`frais.statuts.${s}`, s);
   }
 
-  /** "JJ/MM/AAAA - Prénom Nom · Classe (Niveau)" — classe omise si l'élève n'en a pas. */
-  eleveLabel(eleve: Pick<Eleve, 'prenom' | 'nom' | 'sectionId' | 'dateNaissance'>): string {
-    const section = eleve.sectionId
-      ? this.sections().find((s) => s._id === eleve.sectionId)
-      : undefined;
-    const locale = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
-    const naissance = eleve.dateNaissance
-      ? new Date(eleve.dateNaissance).toLocaleDateString(locale)
-      : '';
-    const nom = naissance
-      ? `${naissance} - ${eleve.prenom} ${eleve.nom}`
-      : `${eleve.prenom} ${eleve.nom}`;
-    return section ? `${nom} · ${section.nom} (${section.niveau})` : nom;
+  selectEleve(eleve: EleveFraisOption): void {
+    this.fEleveId.set(eleve._id);
+    this.eleveSearch.set('');
+  }
+
+  clearSelectedEleve(): void {
+    this.fEleveId.set('');
+    this.eleveSearch.set('');
+  }
+
+  eleveNameLabel(eleve: Pick<EleveFraisOption, 'prenom' | 'nom'>): string {
+    return `${eleve.nom.toLocaleUpperCase()} ${eleve.prenom}`.trim();
+  }
+
+  eleveClasseLabel(eleve: Pick<EleveFraisOption, 'classe'>): string {
+    return eleve.classe ?? this.tOr('frais.classeNonAffectee', 'Sans classe');
+  }
+
+  eleveInitiales(eleve: Pick<EleveFraisOption, 'prenom' | 'nom'>): string {
+    return `${eleve.prenom[0] ?? ''}${eleve.nom[0] ?? ''}`.toLocaleUpperCase();
+  }
+
+  eleveLabel(eleve: Pick<EleveFraisOption, 'prenom' | 'nom' | 'classe'>): string {
+    return `${this.eleveNameLabel(eleve)} · ${this.eleveClasseLabel(eleve)}`;
+  }
+
+  private normalizeSearch(value: string): string {
+    return value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLocaleLowerCase()
+      .trim();
   }
 
   typeLabel(t: TypeFrais): string {

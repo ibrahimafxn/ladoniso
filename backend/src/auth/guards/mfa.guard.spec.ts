@@ -1,10 +1,14 @@
 import { MfaGuard } from './mfa.guard';
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 
-const mockContext = (roles: string[], mfaVerified: boolean) =>
+const mockContext = (
+  roles: string[],
+  mfaVerified: boolean,
+  mfaSetupRequired = false,
+) =>
   ({
     switchToHttp: () => ({
-      getRequest: () => ({ user: { roles, mfaVerified } }),
+      getRequest: () => ({ user: { roles, mfaVerified, mfaSetupRequired } }),
     }),
   }) as unknown as ExecutionContext;
 
@@ -27,6 +31,12 @@ describe('MfaGuard', () => {
     expect(() => guard.canActivate(mockContext(['ENSEIGNANT'], false))).toThrow(
       ForbiddenException,
     );
+  });
+
+  it('refuse un rôle MFA dont l’enrôlement TOTP est encore requis', () => {
+    expect(() =>
+      guard.canActivate(mockContext(['ENSEIGNANT'], true, true)),
+    ).toThrow(ForbiddenException);
   });
 
   it('refuse DIRECTEUR sans MFA vérifié', () => {

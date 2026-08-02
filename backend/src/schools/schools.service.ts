@@ -842,15 +842,19 @@ export class SchoolsService {
   }
 
   // ── Renvoi du lien d'activation ─────────────────────────────────────────
-  async resendSetupEmail(adminEmail: string): Promise<{ message: string }> {
+  async resendSetupEmail(adminEmail: unknown): Promise<{ message: string }> {
+    const response = {
+      message:
+        'Si un compte en attente existe pour cet email, un nouveau lien de configuration a été envoyé.',
+    };
+    const normalizedEmail =
+      typeof adminEmail === 'string' ? adminEmail.trim().toLowerCase() : '';
+    if (!normalizedEmail) return response;
+
     const school = await this.schoolModel.findOne({
-      adminEmail: adminEmail.toLowerCase(),
+      adminEmail: normalizedEmail,
     });
-    if (!school)
-      throw new NotFoundException('Aucun établissement trouvé pour cet email');
-    if (school.adminCompteActif) {
-      throw new BadRequestException('Ce compte est déjà activé');
-    }
+    if (!school || school.adminCompteActif) return response;
 
     const setupToken = randomUUID();
     const setupTokenExpiresAt = new Date(Date.now() + SETUP_TOKEN_TTL_MS);
@@ -867,7 +871,7 @@ export class SchoolsService {
       typeEtablissement: school.typeEtablissement,
     });
 
-    return { message: 'Email de configuration renvoyé.' };
+    return response;
   }
 
   private async enrichSchool<T extends Record<string, any>>(

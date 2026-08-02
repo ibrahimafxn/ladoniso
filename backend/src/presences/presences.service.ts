@@ -548,10 +548,11 @@ export class PresencesService {
     annee: number,
     mois: number,
     parentId?: string,
+    ecoleId?: string,
   ) {
     const debut = new Date(annee, mois - 1, 1);
     const fin = new Date(annee, mois, 0, 23, 59, 59);
-    return this.findByEleveRange(eleveId, debut, fin, parentId);
+    return this.findByEleveRange(eleveId, debut, fin, parentId, ecoleId);
   }
 
   /** GET présences d'un enfant sur une période exacte — accès PARENT uniquement pour ses enfants */
@@ -560,23 +561,29 @@ export class PresencesService {
     dateDebut: Date,
     dateFin: Date,
     parentId?: string,
+    ecoleId?: string,
   ) {
+    const scopedEcoleId = ecoleId ? new Types.ObjectId(ecoleId) : undefined;
     if (parentId) {
+      const eleveFilter: Record<string, unknown> = {
+        _id: new Types.ObjectId(eleveId),
+        parentIds: new Types.ObjectId(parentId),
+      };
+      if (scopedEcoleId) eleveFilter.ecoleId = scopedEcoleId;
       const eleve = await this.eleveModel
-        .findOne({
-          _id: new Types.ObjectId(eleveId),
-          parentIds: new Types.ObjectId(parentId),
-        })
+        .findOne(eleveFilter)
         .select('_id')
         .lean()
         .exec();
       if (!eleve) throw new ForbiddenException('Accès refusé à cet élève');
     }
+    const filter: Record<string, unknown> = {
+      eleveId: new Types.ObjectId(eleveId),
+      date: { $gte: dateDebut, $lte: dateFin },
+    };
+    if (scopedEcoleId) filter.ecoleId = scopedEcoleId;
     return this.presenceModel
-      .find({
-        eleveId: new Types.ObjectId(eleveId),
-        date: { $gte: dateDebut, $lte: dateFin },
-      })
+      .find(filter)
       .select('date session statut note')
       .sort({ date: 1, session: 1 })
       .lean()

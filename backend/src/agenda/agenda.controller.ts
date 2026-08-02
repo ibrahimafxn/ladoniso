@@ -80,11 +80,20 @@ export class AgendaController {
   @Post()
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  create(@Body() dto: CreateEvenementDto, @Request() req: AuthRequest) {
-    return this.agendaService.create(dto, {
-      userId: req.user.userId,
-      roles: req.user.roles,
-    });
+  create(
+    @Body() dto: CreateEvenementDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    if (!ecoleId)
+      throw new BadRequestException('Aucune école associée à ce compte');
+    return this.agendaService.create(
+      { ...dto, ecoleId },
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
+    );
   }
 
   /** POST /cover — téléverser une image de couverture avant création/édition */

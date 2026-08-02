@@ -45,6 +45,12 @@ export class FraisController {
     return this.fraisService.createFrais(req.user.ecoleId, dto);
   }
 
+  @Get('eleves')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  listElevesPourFrais(@Request() req: { user: JwtUser }) {
+    return this.fraisService.listElevesPourFrais(req.user.ecoleId);
+  }
+
   @Get('ecole')
   @Roles(Role.DIRECTEUR, Role.ADMIN)
   listEcole(

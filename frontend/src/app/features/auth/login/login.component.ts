@@ -176,7 +176,17 @@ export class LoginComponent {
     this.error.set(null);
 
     this.auth.login(this.email(), this.password(), this.loginContext()).subscribe({
-      next: () => void this.router.navigateByUrl(this.landingRouteForUser()),
+      next: () => {
+        const landing = this.landingRouteForUser();
+        if (this.needsMfa()) {
+          void this.router.navigate(['/securite/mfa'], {
+            queryParams: { returnUrl: landing },
+            replaceUrl: true,
+          });
+          return;
+        }
+        void this.router.navigateByUrl(landing);
+      },
       error: (err: unknown) => {
         this.error.set(this.getErrorMessage(err));
         this.loading.set(false);
@@ -193,6 +203,11 @@ export class LoginComponent {
    * vise l'atterrissage canonique — déjà préfixé, donc sans rebond par le
    * filet `**`.
    */
+  private needsMfa(): boolean {
+    const user = this.auth.currentUser();
+    return !!user && (user.mfaSetupRequired === true || user.mfaVerified === false);
+  }
+
   private landingRouteForUser(): string {
     const demande = sanitizeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
     if (demande) return demande;

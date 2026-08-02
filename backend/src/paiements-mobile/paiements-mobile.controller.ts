@@ -75,7 +75,12 @@ export class PaiementsMobileController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    return this.service.initier(req.user.userId, ecoleId, dto, req.user.ecoleSlug);
+    return this.service.initier(
+      req.user.userId,
+      ecoleId,
+      dto,
+      req.user.ecoleSlug,
+    );
   }
 
   /**
@@ -128,7 +133,7 @@ export class PaiementsMobileController {
 
   /** Historique des transactions Mobile Money d'un parent. */
   @Get('parent/:parentId')
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
   @Roles(Role.PARENT, Role.DIRECTEUR, Role.ADMIN)
   listForParent(
     @Param('parentId') parentId: string,

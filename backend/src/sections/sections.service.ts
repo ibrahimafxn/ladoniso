@@ -13,11 +13,16 @@ import { School, SchoolDocument } from '../schools/school.schema';
 import { CreateSectionDto } from './dto/create-section.dto';
 import { UpdateSectionDto } from './dto/update-section.dto';
 import { SectionAccessService } from './section-access.service';
+import { User, UserDocument } from '../auth/user.schema';
+import { Role } from '../common/enums/roles.enum';
 
 interface RequestUser {
   userId: string;
   roles: string[];
 }
+
+export type SectionListScope =
+  string | { enseignantId?: string; parentId?: string } | undefined;
 
 @Injectable()
 export class SectionsService {
@@ -25,13 +30,14 @@ export class SectionsService {
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
     private sectionAccess: SectionAccessService,
   ) {}
 
   async findByEcole(
     ecoleId: string,
     anneeScol?: string,
-    enseignantId?: string,
+    scope?: SectionListScope,
   ) {
     const activeYear =
       anneeScol ?? (await this.resolveActiveSchoolYear(ecoleId));
@@ -39,7 +45,35 @@ export class SectionsService {
       ecoleId: new Types.ObjectId(ecoleId),
       anneeScol: anneeScol ?? activeYear,
     };
+
+    const enseignantId =
+      typeof scope === 'string' ? scope : scope?.enseignantId;
+    const parentId = typeof scope === 'object' ? scope.parentId : undefined;
+
     if (enseignantId) filter.enseignantId = new Types.ObjectId(enseignantId);
+    if (parentId) {
+      if (!Types.ObjectId.isValid(parentId)) return [];
+      const enfants = await this.eleveModel
+        .find({
+          ecoleId: new Types.ObjectId(ecoleId),
+          parentIds: new Types.ObjectId(parentId),
+          actif: true,
+          sectionId: { $exists: true, $ne: null },
+        })
+        .select('sectionId')
+        .lean()
+        .exec();
+      const sectionIds = [
+        ...new Set(
+          enfants
+            .map((enfant) => enfant.sectionId?.toString())
+            .filter((id): id is string => !!id),
+        ),
+      ];
+      if (sectionIds.length === 0) return [];
+      filter._id = { $in: sectionIds.map((id) => new Types.ObjectId(id)) };
+    }
+
     return this.sectionModel
       .find(filter)
       .sort({ niveau: 1, nom: 1 })
@@ -79,6 +113,9 @@ export class SectionsService {
     }
 
     await this.assertSectionAllowedForSchool(ecoleId, dto.niveau);
+    if (dto.enseignantId) {
+      await this.assertAssignableTeacher(ecoleId, dto.enseignantId);
+    }
     const exists = await this.sectionModel
       .findOne({
         ecoleId: new Types.ObjectId(ecoleId),
@@ -123,6 +160,9 @@ export class SectionsService {
     if (dto.serie !== undefined) update.serie = dto.serie ?? null;
 
     if (dto.enseignantId !== undefined) {
+      if (dto.enseignantId) {
+        await this.assertAssignableTeacher(ecoleId, dto.enseignantId);
+      }
       update.enseignantId = dto.enseignantId
         ? new Types.ObjectId(dto.enseignantId)
         : null;
@@ -177,6 +217,29 @@ export class SectionsService {
       .find({ sectionId: new Types.ObjectId(id), actif: true })
       .lean()
       .exec();
+  }
+
+  private async assertAssignableTeacher(
+    ecoleId: string,
+    enseignantId: string,
+  ): Promise<void> {
+    if (!Types.ObjectId.isValid(enseignantId)) {
+      throw new BadRequestException('Enseignant invalide.');
+    }
+    const user = await this.userModel
+      .findOne({
+        _id: new Types.ObjectId(enseignantId),
+        ecoleId,
+        roles: { $in: [Role.ENSEIGNANT, Role.ATSEM] },
+      })
+      .select('_id')
+      .lean()
+      .exec();
+    if (!user) {
+      throw new BadRequestException(
+        "L'enseignant affecté n'appartient pas à cet établissement.",
+      );
+    }
   }
 
   private async assertSectionAllowedForSchool(

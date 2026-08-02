@@ -1,13 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import * as QRCode from 'qrcode';
 import { MfaApiService } from '../../core/services/mfa-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { sanitizeReturnUrl } from '../../core/auth/return-url';
 
 /**
  * Page d'enrôlement MFA — SEC-08.
@@ -25,6 +26,7 @@ export class SecuriteMfaComponent {
   private api = inject(MfaApiService);
   private auth = inject(AuthService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private location = inject(Location);
   readonly ts = inject(TranslationService);
 
@@ -32,12 +34,13 @@ export class SecuriteMfaComponent {
     this.location.back();
   }
 
-  step = signal<'idle' | 'enroll' | 'activate' | 'done'>('idle');
+  step = signal<'idle' | 'enroll' | 'activate' | 'verify' | 'done'>(this.initialStep());
   otpauthUrl = signal<string | null>(null);
   manualKey = signal<string | null>(null);
   code = signal('');
   loading = signal(false);
   error = signal<string | null>(null);
+  verificationDone = signal(false);
 
   /**
    * Data URL (PNG base64) du QR code, généré localement dans le navigateur.
@@ -71,6 +74,30 @@ export class SecuriteMfaComponent {
       });
   }
 
+  verifier(): void {
+    const c = this.code().trim();
+    if (!/^\d{6}$/.test(c)) {
+      this.error.set(this.ts.t('securiteMfa.erreurFormatCode'));
+      return;
+    }
+    this.loading.set(true);
+    this.error.set(null);
+    this.auth
+      .completeMfa(c)
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe({
+        next: () => {
+          this.verificationDone.set(true);
+          this.step.set('done');
+          setTimeout(() => {
+            void this.router.navigateByUrl(this.returnUrl(), { replaceUrl: true });
+          }, 600);
+        },
+        error: (err) =>
+          this.error.set(err?.error?.message ?? this.ts.t('securiteMfa.erreurCodeInvalide')),
+      });
+  }
+
   valider(): void {
     const c = this.code().trim();
     if (!/^\d{6}$/.test(c)) {
@@ -84,6 +111,7 @@ export class SecuriteMfaComponent {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: () => {
+          this.verificationDone.set(false);
           this.step.set('done');
           // Forcer un re-login pour rafraîchir le payload JWT (mfa_setup_required → false).
           setTimeout(() => {
@@ -94,5 +122,14 @@ export class SecuriteMfaComponent {
         error: (err) =>
           this.error.set(err?.error?.message ?? this.ts.t('securiteMfa.erreurCodeInvalide')),
       });
+  }
+
+  private initialStep(): 'idle' | 'verify' {
+    const user = this.auth.currentUser();
+    return user && !user.mfaVerified && user.mfaSetupRequired !== true ? 'verify' : 'idle';
+  }
+
+  private returnUrl(): string {
+    return sanitizeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')) ?? '/';
   }
 }

@@ -244,13 +244,13 @@
           {{ ts.t('sante.liste') }}
         </button>
         <h1 class="np-appbar__title">{{ ts.t('sante.dossierSante') }}</h1>
-        @if (selectedRow() && !editMode()) {
+        @if (canOpenEdit() && selectedRow() && !editMode()) {
           <button
             type="button"
             class="np-appbar__action np-appbar__action--bold"
             (click)="enableEdit()"
           >
-            {{ ts.t('common.edit') }}
+            {{ canEditSante() ? ts.t('common.edit') : ts.t('sante.proposerCorrection') }}
           </button>
         } @else {
           <span class="np-appbar__action"></span>
@@ -334,10 +334,48 @@
             </div>
           </div>
         </section>
+
+        @if (row.sante.demandeParent; as demande) {
+          <section class="np-section sante-pending">
+            <div class="np-section__header">{{ ts.t('sante.demandeParentTitre') }}</div>
+            <div class="np-list">
+              <div class="np-row sante-row-static">
+                <span class="np-row__icon np-row__icon--blue">i</span>
+                <div class="np-row__body">
+                  <span class="np-row__title">{{ ts.t('sante.demandeParentInfo') }}</span>
+                  <span class="np-row__subtitle">
+                    {{ ts.t('sante.demandeParentSoumiseLe') }}
+                    {{
+                      demande.submittedAt ? (demande.submittedAt | date: 'dd/MM/yyyy HH:mm') : '-'
+                    }}
+                  </span>
+                </div>
+              </div>
+              <div class="sante-pending__grid">
+                <div>
+                  <span>{{ ts.t('sante.allergies') }}</span>
+                  <strong>{{ demande.allergies || ts.t('sante.aucune') }}</strong>
+                </div>
+                <div>
+                  <span>{{ ts.t('sante.pathologies') }}</span>
+                  <strong>{{ demande.pathologies || ts.t('sante.aucune') }}</strong>
+                </div>
+                <div>
+                  <span>{{ ts.t('sante.traitements') }}</span>
+                  <strong>{{ demande.traitements || ts.t('sante.aucun') }}</strong>
+                </div>
+                <div>
+                  <span>{{ ts.t('sante.medecinContact') }}</span>
+                  <strong>{{ demande.medecinContact || ts.t('sante.nonRenseigne') }}</strong>
+                </div>
+              </div>
+            </div>
+          </section>
+        }
       } @else {
-        <section class="np-section">
+        <section class="np-section sante-edit-section">
           <div class="np-section__header">{{ ts.t('sante.allergies') }}</div>
-          <div class="np-list">
+          <div class="np-list sante-edit-list">
             <div class="np-field sante-field-textarea">
               <textarea
                 rows="3"
@@ -349,9 +387,9 @@
           </div>
         </section>
 
-        <section class="np-section">
+        <section class="np-section sante-edit-section">
           <div class="np-section__header">{{ ts.t('sante.pathologies') }}</div>
-          <div class="np-list">
+          <div class="np-list sante-edit-list">
             <div class="np-field sante-field-textarea">
               <textarea
                 rows="3"
@@ -363,9 +401,9 @@
           </div>
         </section>
 
-        <section class="np-section">
+        <section class="np-section sante-edit-section">
           <div class="np-section__header">{{ ts.t('sante.traitements') }}</div>
-          <div class="np-list">
+          <div class="np-list sante-edit-list">
             <div class="np-field sante-field-textarea">
               <textarea
                 rows="3"
@@ -377,10 +415,10 @@
           </div>
         </section>
 
-        <section class="np-section">
+        <section class="np-section sante-edit-section">
           <div class="np-section__header">{{ ts.t('sante.medecinContact') }}</div>
-          <div class="np-list">
-            <div class="np-field">
+          <div class="np-list sante-edit-list">
+            <div class="np-field sante-field-compact">
               <input
                 type="text"
                 [value]="medecinContact()"
@@ -399,7 +437,13 @@
               (click)="saveSante()"
               [disabled]="saving()"
             >
-              {{ saving() ? ts.t('eleves.enregistrement') : ts.t('common.save') }}
+              {{
+                saving()
+                  ? ts.t('eleves.enregistrement')
+                  : canEditSante()
+                    ? ts.t('common.save')
+                    : ts.t('sante.envoyerDemande')
+              }}
             </button>
             <button
               class="np-btn np-btn--gray"

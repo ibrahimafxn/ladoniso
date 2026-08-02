@@ -18,7 +18,10 @@ describe('JwtStrategy', () => {
     jest.clearAllMocks();
     mockBlocklist.isRevoked.mockResolvedValue(false);
     mockBlocklist.getUserRevocationCutoff.mockResolvedValue(0);
-    strategy = new JwtStrategy(mockConfig as ConfigService, mockBlocklist as never);
+    strategy = new JwtStrategy(
+      mockConfig as ConfigService,
+      mockBlocklist as never,
+    );
   });
 
   describe('validate', () => {
@@ -37,6 +40,7 @@ describe('JwtStrategy', () => {
         email: 'test@test.com',
         roles: ['DIRECTEUR'],
         mfaVerified: true,
+        mfaSetupRequired: false,
         prenom: null,
         nom: null,
         ecoleId: undefined,
@@ -74,15 +78,21 @@ describe('JwtStrategy', () => {
     });
 
     it('retourne des rôles vides si realm_access absent', async () => {
-      const payload = { sub: 'uid',
-        token_use: 'access', email: 'test@test.com' };
+      const payload = {
+        sub: 'uid',
+        token_use: 'access',
+        email: 'test@test.com',
+      };
       const result = await strategy.validate(payload);
       expect(result.roles).toEqual([]);
     });
 
     it('retourne mfaVerified false si absent', async () => {
-      const payload = { sub: 'uid',
-        token_use: 'access', email: 'test@test.com' };
+      const payload = {
+        sub: 'uid',
+        token_use: 'access',
+        email: 'test@test.com',
+      };
       const result = await strategy.validate(payload);
       expect(result.mfaVerified).toBe(false);
     });
@@ -103,6 +113,17 @@ describe('JwtStrategy', () => {
       const result = await strategy.validate(payload);
       expect(result.mfaVerified).toBe(true);
     });
+
+    it('expose mfaSetupRequired quand le payload demande un enrôlement MFA', async () => {
+      const payload = {
+        sub: 'uid',
+        token_use: 'access',
+        email: 'test@test.com',
+        mfa_setup_required: true,
+      };
+      const result = await strategy.validate(payload);
+      expect(result.mfaSetupRequired).toBe(true);
+    });
   });
 
   /**
@@ -120,7 +141,7 @@ describe('JwtStrategy', () => {
       await expect(
         strategy.validate({
           sub: 'uid',
-        token_use: 'access',
+          token_use: 'access',
           email: 'test@test.com',
           jti: 'jti-revoque',
         }),
@@ -137,8 +158,12 @@ describe('JwtStrategy', () => {
       const iat = Math.floor((cutoff - 60_000) / 1000);
 
       await expect(
-        strategy.validate({ sub: 'uid',
-        token_use: 'access', email: 'test@test.com', iat }),
+        strategy.validate({
+          sub: 'uid',
+          token_use: 'access',
+          email: 'test@test.com',
+          iat,
+        }),
       ).rejects.toThrow(UnauthorizedException);
     });
 

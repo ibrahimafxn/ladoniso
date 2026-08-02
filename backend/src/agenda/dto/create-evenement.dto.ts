@@ -10,8 +10,9 @@ import {
 import { Destinataires, TypeEvenement } from '../evenement.schema';
 
 export class CreateEvenementDto {
+  @IsOptional()
   @IsMongoId()
-  ecoleId: string;
+  ecoleId?: string;
 
   @IsString()
   @IsNotEmpty()

@@ -1,12 +1,27 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import {
+  IsArray,
+  IsInt,
+  IsMongoId,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
 import { EmploiDuTemps, EmploiDuTempsDocument } from './emploi-du-temps.schema';
 import { SectionAccessService } from '../sections/section-access.service';
+import { User, UserDocument } from '../auth/user.schema';
+import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { Role } from '../common/enums/roles.enum';
 
 /** Identité minimale de l'appelant pour les contrôles d'accès. */
 export interface RequestUser {
@@ -15,10 +30,7 @@ export interface RequestUser {
 }
 
 export type EmploiDuTempsCategory =
-  | 'langues'
-  | 'mathsSciences'
-  | 'autres'
-  | 'inconnu';
+  'langues' | 'mathsSciences' | 'autres' | 'inconnu';
 
 export interface ConformiteDomain {
   label: string;
@@ -38,18 +50,55 @@ export interface ConformiteRapport {
   warnings: string[];
 }
 
-export interface CreateCreneauDto {
-  ecoleId: string;
+const HEURE_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+
+export class CreateCreneauDto {
+  @IsOptional()
+  @IsMongoId()
+  ecoleId?: string;
+
+  @IsMongoId()
   sectionId: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(4)
   jour: number;
+
+  @Matches(HEURE_RE)
   heureDebut: string;
+
+  @Matches(HEURE_RE)
   heureFin: string;
+
+  @IsString()
+  @IsNotEmpty()
   matiere: string;
+
+  @IsOptional()
+  @IsMongoId()
   enseignantId?: string | null;
+
+  @IsOptional()
+  @IsString()
   salle?: string | null;
+
+  @IsOptional()
+  @IsString()
   semaine?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
   semainesAnnulees?: string[];
+
+  @IsOptional()
+  @IsString()
   description?: string;
+
+  @IsOptional()
+  @Matches(HEX_COLOR_RE)
   couleur?: string;
 }
 
@@ -59,13 +108,78 @@ export class EmploiDuTempsService {
     @InjectModel(EmploiDuTemps.name)
     private model: Model<EmploiDuTempsDocument>,
     private sectionAccess: SectionAccessService,
+    @InjectModel(User.name) private userModel?: Model<UserDocument>,
+    @InjectModel(Eleve.name) private eleveModel?: Model<EleveDocument>,
   ) {}
 
   /** Convertit un identifiant d'enseignant en ObjectId, ou null si vide/invalide. */
-  private toEnseignantObjectId(value: unknown): Types.ObjectId | null {
-    return typeof value === 'string' && isValidObjectId(value)
-      ? new Types.ObjectId(value)
-      : null;
+  private async resolveEnseignantObjectId(
+    value: unknown,
+    ecoleId: string,
+  ): Promise<Types.ObjectId | null> {
+    if (typeof value !== 'string' || !isValidObjectId(value)) return null;
+
+    const enseignantId = new Types.ObjectId(value);
+    if (!this.userModel) return enseignantId;
+
+    const user = await this.userModel
+      .findOne({
+        _id: enseignantId,
+        ecoleId,
+        roles: { $in: [Role.ENSEIGNANT, Role.ATSEM] },
+      })
+      .select('_id')
+      .lean()
+      .exec();
+
+    if (!user) {
+      throw new BadRequestException(
+        "L'enseignant affecté n'appartient pas à cet établissement.",
+      );
+    }
+
+    return enseignantId;
+  }
+
+  private async assertParentSectionAllowed(
+    user: RequestUser,
+    ecoleId: string,
+    sectionId: string,
+  ): Promise<void> {
+    const isParentOnly =
+      user.roles.includes(Role.PARENT) &&
+      !user.roles.some((role) =>
+        [Role.SUPER_ADMIN, Role.DIRECTEUR, Role.ADMIN].includes(role as Role),
+      );
+    if (!isParentOnly) return;
+
+    if (
+      !this.eleveModel ||
+      !isValidObjectId(user.userId) ||
+      !isValidObjectId(ecoleId) ||
+      !isValidObjectId(sectionId)
+    ) {
+      throw new ForbiddenException(
+        'Accès refusé : section hors de votre périmètre familial',
+      );
+    }
+
+    const ownedChild = await this.eleveModel
+      .findOne({
+        ecoleId: new Types.ObjectId(ecoleId),
+        sectionId: new Types.ObjectId(sectionId),
+        parentIds: new Types.ObjectId(user.userId),
+        actif: true,
+      })
+      .select('_id')
+      .lean()
+      .exec();
+
+    if (!ownedChild) {
+      throw new ForbiddenException(
+        'Accès refusé : section hors de votre périmètre familial',
+      );
+    }
   }
 
   /** Renvoie la chaîne nettoyée, ou null si vide/non-chaîne. */
@@ -118,6 +232,7 @@ export class EmploiDuTempsService {
       ecoleId,
       sectionId,
     );
+    await this.assertParentSectionAllowed(user, ecoleId, sectionId);
 
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
@@ -135,7 +250,7 @@ export class EmploiDuTempsService {
       .exec();
   }
 
-  async create(dto: CreateCreneauDto, user: RequestUser) {
+  async create(dto: CreateCreneauDto & { ecoleId: string }, user: RequestUser) {
     // ENSEIGNANT/ATSEM : ne peut créer un créneau que sur l'une de ses
     // propres sections (sinon il pouvait planifier n'importe quelle classe).
     await this.sectionAccess.assertSectionAllowed(
@@ -152,7 +267,10 @@ export class EmploiDuTempsService {
       heureDebut: dto.heureDebut,
       heureFin: dto.heureFin,
       matiere: dto.matiere,
-      enseignantId: this.toEnseignantObjectId(dto.enseignantId),
+      enseignantId: await this.resolveEnseignantObjectId(
+        dto.enseignantId,
+        dto.ecoleId,
+      ),
       salle: this.toNullableString(dto.salle),
       semaine: this.toNullableString(dto.semaine),
       semainesAnnulees: Array.isArray(dto.semainesAnnulees)
@@ -336,7 +454,10 @@ export class EmploiDuTempsService {
     // Normaliser : '' / valeur invalide → null (sinon CastError ou créneau orphelin).
     const patch: Record<string, unknown> = { ...dto };
     if ('enseignantId' in patch) {
-      patch.enseignantId = this.toEnseignantObjectId(patch.enseignantId);
+      patch.enseignantId = await this.resolveEnseignantObjectId(
+        patch.enseignantId,
+        ecoleId,
+      );
     }
     if ('salle' in patch) patch.salle = this.toNullableString(patch.salle);
     if ('semaine' in patch)

@@ -156,7 +156,7 @@ export class PilotageTerritorialService {
       .exec();
     if (!user) throw new ForbiddenException('Utilisateur introuvable.');
     const roles = user.roles ?? [];
-    if (roles.includes(Role.ADMIN)) return;
+    if (roles.includes(Role.ADMIN) || roles.includes(Role.SUPER_ADMIN)) return;
     if (!roles.includes(Role.SUPERVISEUR_IEPP)) {
       throw new ForbiddenException('Accès réservé aux superviseurs IEPP.');
     }
@@ -176,7 +176,7 @@ export class PilotageTerritorialService {
       .exec();
     if (!user) throw new ForbiddenException('Utilisateur introuvable.');
     const roles = user.roles ?? [];
-    if (roles.includes(Role.ADMIN)) return;
+    if (roles.includes(Role.ADMIN) || roles.includes(Role.SUPER_ADMIN)) return;
     if (!roles.includes(Role.SUPERVISEUR_DRENA) && !roles.includes(Role.DREN)) {
       throw new ForbiddenException('Accès réservé aux superviseurs DRENA.');
     }

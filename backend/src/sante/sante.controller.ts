@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   Put,
+  Post,
   Param,
   Body,
   UseGuards,
@@ -31,10 +32,10 @@ export class SanteController {
   ) {}
 
   /**
-   * GET — Directeur et Enseignant uniquement (isolation par école)
+   * GET — Personnel autorisé et parent rattaché (isolation par école)
    */
   @Get()
-  @Roles(Role.DIRECTEUR, Role.ENSEIGNANT, Role.ADMIN)
+  @Roles(Role.DIRECTEUR, Role.ENSEIGNANT, Role.ADMIN, Role.PARENT)
   async getSante(
     @Param('id', ParseObjectIdPipe) id: string,
     @CurrentEcole() ecoleId: string,
@@ -46,6 +47,44 @@ export class SanteController {
     });
     this.logsService
       .log(ActionLog.ACCESS_SANTE, `eleve:${id}`, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? 'unknown',
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
+      })
+      .catch(() => {
+        /* non-bloquant */
+      });
+    return result;
+  }
+
+  /**
+   * POST — Parent uniquement : propose une correction sans remplacer la fiche
+   * officielle. La direction reste responsable de la validation médicale.
+   */
+  @Post('proposition-parent')
+  @Roles(Role.PARENT)
+  @HttpCode(HttpStatus.OK)
+  async proposerCorrectionParent(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: UpdateSanteDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    const result = await this.santeService.proposerCorrectionParent(
+      id,
+      dto,
+      ecoleId,
+      req.user.userId,
+    );
+    this.logsService
+      .log(ActionLog.UPDATE_SANTE, 'eleve:' + id + ':proposition-parent', {
         userId: req.user.userId,
         userEmail: req.user.email,
         ecoleId: req.user.ecoleId ?? 'unknown',

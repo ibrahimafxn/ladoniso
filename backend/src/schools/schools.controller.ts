@@ -30,6 +30,7 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
 import { Role } from '../common/enums/roles.enum';
+import { Throttle } from '@nestjs/throttler';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { auditContext } from '../admin/audit-context';
 
@@ -76,8 +77,9 @@ export class SchoolsPublicController {
    * POST /resend-setup — renvoi de l'email d'activation.
    */
   @Post('resend-setup')
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
-  resendSetup(@Body('adminEmail') adminEmail: string) {
+  resendSetup(@Body('adminEmail') adminEmail: unknown) {
     return this.schoolsService.resendSetupEmail(adminEmail);
   }
 

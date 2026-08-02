@@ -51,7 +51,7 @@ export class MfaGuard implements CanActivate {
     const requiresMfa = user?.roles?.some((r: string) =>
       MFA_REQUIRED_ROLES.includes(r),
     );
-    if (requiresMfa && !user?.mfaVerified) {
+    if (requiresMfa && (user?.mfaSetupRequired || !user?.mfaVerified)) {
       throw new ForbiddenException('MFA requis pour ce rôle');
     }
 

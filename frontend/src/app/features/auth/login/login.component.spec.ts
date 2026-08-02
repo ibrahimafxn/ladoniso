@@ -139,6 +139,29 @@ describe('LoginComponent', () => {
     expect(navigateSpy).toHaveBeenCalledWith('/dashboard');
   });
 
+  it('redirige vers la vérification MFA quand le token de login ne l’est pas encore', async () => {
+    authService.login.mockReturnValue(of({}));
+    authService.currentUser.mockReturnValue({
+      roles: ['DIRECTEUR'],
+      mfaVerified: false,
+      mfaSetupRequired: false,
+    });
+    const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('direction@test.com');
+    comp.password.set('pass');
+    comp.onSubmit();
+
+    await fixture.whenStable();
+    expect(navigateSpy).toHaveBeenCalledWith(['/securite/mfa'], {
+      queryParams: { returnUrl: '/dashboard' },
+      replaceUrl: true,
+    });
+  });
+
   it('redirige une direction centrale vers le portail institutionnel', async () => {
     authService.login.mockReturnValue(of({}));
     authService.currentUser.mockReturnValue({ roles: ['DRH'] });

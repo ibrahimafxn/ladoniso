@@ -364,20 +364,38 @@ describe('SchoolsService', () => {
       expect(mailService.sendSetupInvitation).toHaveBeenCalled();
     });
 
-    it('rejette si le compte est déjà activé', async () => {
+    it('répond sans envoyer si le compte est déjà activé', async () => {
       schoolModel.findOne.mockResolvedValue(
         mockSchoolDoc({ adminCompteActif: true }),
       );
       await expect(
         service.resendSetupEmail('directeur@test.ci'),
-      ).rejects.toThrow(BadRequestException);
+      ).resolves.toEqual({
+        message:
+          'Si un compte en attente existe pour cet email, un nouveau lien de configuration a été envoyé.',
+      });
+      expect(mailService.sendSetupInvitation).not.toHaveBeenCalled();
     });
 
-    it("rejette si l'école est introuvable", async () => {
+    it("répond de façon générique si l'école est introuvable", async () => {
       schoolModel.findOne.mockResolvedValue(null);
-      await expect(service.resendSetupEmail('inconnu@test.ci')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.resendSetupEmail('inconnu@test.ci'),
+      ).resolves.toEqual({
+        message:
+          'Si un compte en attente existe pour cet email, un nouveau lien de configuration a été envoyé.',
+      });
+      expect(mailService.sendSetupInvitation).not.toHaveBeenCalled();
+    });
+
+    it('répond de façon générique si le body ne contient pas un email texte', async () => {
+      await expect(service.resendSetupEmail(undefined)).resolves.toEqual({
+        message:
+          'Si un compte en attente existe pour cet email, un nouveau lien de configuration a été envoyé.',
+      });
+
+      expect(schoolModel.findOne).not.toHaveBeenCalled();
+      expect(mailService.sendSetupInvitation).not.toHaveBeenCalled();
     });
   });
 
@@ -709,7 +727,10 @@ describe('SchoolsService', () => {
       schoolModel.findById.mockReturnValue({
         lean: jest.fn().mockReturnValue({
           exec: jest.fn().mockResolvedValue(
-            mockSchoolDoc({ _id: '6a484582e1b2c3d4e5f60718', nom: 'École A' }),
+            mockSchoolDoc({
+              _id: '6a484582e1b2c3d4e5f60718',
+              nom: 'École A',
+            }),
           ),
         }),
       });
@@ -740,7 +761,10 @@ describe('SchoolsService', () => {
       schoolModel.findById.mockReturnValue({
         lean: jest.fn().mockReturnValue({
           exec: jest.fn().mockResolvedValue(
-            mockSchoolDoc({ _id: '6a484582e1b2c3d4e5f60999', nom: 'École B' }),
+            mockSchoolDoc({
+              _id: '6a484582e1b2c3d4e5f60999',
+              nom: 'École B',
+            }),
           ),
         }),
       });
@@ -754,5 +778,4 @@ describe('SchoolsService', () => {
       expect(manifestA.name).not.toBe(manifestB.name);
     });
   });
-
 });

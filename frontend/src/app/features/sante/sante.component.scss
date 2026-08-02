@@ -7,7 +7,7 @@
   /* Gouttière unique portée par la racine → contenu aligné et responsive,
      comme les autres pages (au lieu de paddings de section hétérogènes). */
   padding-inline: var(--page-gutter);
-  padding-bottom: calc(2rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(1.1rem + env(safe-area-inset-bottom));
 }
 
 .sante-error {
@@ -45,7 +45,7 @@
     font-size: 1.4rem;
     font-weight: 800;
     color: var(--ios-label);
-    letter-spacing: -0.02em;
+    letter-spacing: 0;
   }
 
   &__lbl {
@@ -256,4 +256,307 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.55rem;
+}
+
+/* Mode compact mobile first : densifie la page santé sans modifier les composants globaux. */
+.sante-page {
+  --sante-compact-radius: 10px;
+  --sante-compact-gap: 0.5rem;
+
+  .np-appbar__row {
+    min-height: 48px;
+  }
+
+  .np-large-title {
+    padding: 0.55rem 0 0.65rem;
+  }
+
+  .np-large-title h1 {
+    font-size: 1.28rem;
+    line-height: 1.12;
+    letter-spacing: 0;
+  }
+
+  .np-large-title p {
+    margin-top: 0.25rem;
+    font-size: 0.78rem;
+    line-height: 1.3;
+  }
+
+  .np-section {
+    margin-bottom: 0.55rem;
+    border-radius: var(--sante-compact-radius);
+    padding: 0.55rem;
+  }
+
+  .np-section__header {
+    padding-bottom: 0.38rem;
+    font-size: 0.76rem;
+    line-height: 1.15;
+  }
+
+  .np-section__footer {
+    display: none;
+  }
+
+  .np-list {
+    margin-inline: 0;
+    border-radius: 8px;
+  }
+
+  .np-search {
+    height: 38px;
+    margin: 0;
+    border-radius: 8px;
+    padding-inline: 0.55rem;
+  }
+
+  .np-search input {
+    font-size: 16px;
+  }
+
+  .np-row {
+    gap: 0.55rem;
+    min-height: 48px;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .np-row__title {
+    font-size: 0.9rem;
+    line-height: 1.2;
+  }
+
+  .np-row__subtitle {
+    font-size: 0.73rem;
+    line-height: 1.2;
+    -webkit-line-clamp: 1;
+  }
+
+  .np-row__icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+  }
+
+  .np-row__chevron {
+    margin-left: 0.1rem;
+  }
+
+  .np-field {
+    min-height: 44px;
+    padding: 0.45rem 0.65rem;
+    gap: 0.55rem;
+  }
+
+  .np-field__label {
+    min-width: 5.8rem;
+    font-size: 0.84rem;
+  }
+
+  .np-hero {
+    gap: 0.38rem;
+    padding: 0.55rem 0 0.7rem;
+  }
+
+  .np-hero__avatar {
+    width: 58px;
+    height: 58px;
+    font-size: 1rem;
+  }
+
+  .np-hero__title {
+    font-size: 1.08rem;
+    line-height: 1.15;
+  }
+
+  .np-hero__subtitle {
+    font-size: 0.78rem;
+  }
+}
+
+.sante-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.sante-stat {
+  min-height: 58px;
+  border-left-width: 3px;
+  border-radius: 9px;
+  padding: 0.5rem 0.35rem;
+  gap: 0.1rem;
+
+  &__val {
+    font-size: 1.08rem;
+    line-height: 1;
+  }
+
+  &__lbl {
+    font-size: 0.62rem;
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+  }
+}
+
+.sante-chips {
+  gap: 0.35rem;
+  padding-bottom: 0.2rem;
+}
+
+.sante-chip {
+  min-height: 38px;
+  border-radius: 8px;
+  padding-inline: 0.62rem;
+  font-size: 0.76rem;
+  gap: 0.25rem;
+}
+
+.sante-sort {
+  justify-content: flex-start;
+  gap: 0.3rem;
+}
+
+.sante-sort-btn {
+  min-height: 36px;
+  border-radius: 7px;
+  padding-inline: 0.55rem;
+  font-size: 0.75rem;
+}
+
+.sante-reset-row {
+  padding-top: 0.4rem;
+}
+
+.sante-reset-btn {
+  min-height: 38px;
+  padding-inline: 0.75rem;
+  font-size: 0.82rem;
+}
+
+.sante-row {
+  align-items: center;
+  min-height: 56px;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+.sante-avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 0.78rem;
+}
+
+.sante-mini-badges {
+  gap: 0.22rem;
+  margin-top: 0.25rem;
+}
+
+.sante-mini {
+  min-height: 18px;
+  padding-inline: 0.42rem;
+  font-size: 0.62rem;
+}
+
+.sante-row-static {
+  min-height: 44px;
+}
+
+.sante-edit-section {
+  margin-bottom: 0.5rem;
+}
+
+.sante-edit-list {
+  background: transparent;
+}
+
+.sante-field-textarea {
+  padding: 0.45rem 0.6rem;
+}
+
+.sante-field-textarea textarea {
+  min-height: 3.6rem;
+  font-size: 16px;
+  line-height: 1.3;
+}
+
+.sante-field-compact input {
+  font-size: 16px;
+}
+
+.sante-form-actions {
+  gap: 0.45rem;
+
+  .np-btn {
+    min-height: 42px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .sante-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sante-stat {
+    min-height: 52px;
+  }
+}
+
+@media (min-width: 760px) {
+  .sante-page {
+    max-width: 920px;
+
+    .np-large-title {
+      padding-top: 0.8rem;
+    }
+
+    .np-section {
+      padding: 0.7rem;
+    }
+  }
+
+  .sante-stats {
+    gap: 0.5rem;
+  }
+
+  .sante-stat {
+    min-height: 68px;
+  }
+}
+
+.sante-pending__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.4rem;
+  padding: 0.55rem 0.65rem 0.65rem;
+
+  div {
+    display: grid;
+    gap: 0.12rem;
+    min-width: 0;
+  }
+
+  span {
+    color: var(--ios-secondary);
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0;
+  }
+
+  strong {
+    color: var(--ios-label);
+    font-size: 0.82rem;
+    line-height: 1.25;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (min-width: 560px) {
+  .sante-pending__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

@@ -58,6 +58,15 @@ export interface ImpayeFamille {
   restant: number;
 }
 
+export interface EleveFraisOption {
+  _id: string;
+  prenom: string;
+  nom: string;
+  sectionId: string | null;
+  actif: boolean;
+  classe: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class FraisApiService {
   private http = inject(HttpClient);
@@ -72,6 +81,10 @@ export class FraisApiService {
     dateEcheance?: string;
   }) {
     return this.http.post<Frais>(this.base, dto);
+  }
+
+  listElevesPourFrais() {
+    return this.http.get<EleveFraisOption[]>(`${this.base}/eleves`);
   }
 
   listEcole(anneeScol: string, statut?: string) {
