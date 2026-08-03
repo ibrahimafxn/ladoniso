@@ -70,9 +70,16 @@ export class ActiviteExtraScolaire {
   @Prop({ type: [String], default: [] })
   jours: string[];
 
+  // `_id: false` : ce sont de simples value-objects (jour/heures), pas des
+  // entités identifiables. Sans ça, Mongoose donne un `_id` à chaque
+  // créneau ; relu puis renvoyé tel quel par le formulaire d'édition, ce
+  // champ non attendu par CreneauActiviteExtraScolaireDto faisait rejeter
+  // la mise à jour (ValidationPipe whitelist : "creneaux.N.property _id
+  // should not exist").
   @Prop({
     type: [
       {
+        _id: false,
         jour: { type: String, required: true, trim: true },
         heureDebut: { type: String, required: true, trim: true },
         heureFin: { type: String, required: true, trim: true },

@@ -253,9 +253,16 @@ export class ExtraScolaireComponent implements OnInit {
       nom: this.form.nom.trim(),
       responsableId: this.form.responsableId || null,
       jours: this.uniqueJours(this.form.creneaux),
-      creneaux: this.form.creneaux.filter(
-        (creneau) => creneau.jour && creneau.heureDebut && creneau.heureFin,
-      ),
+      // Whitelist explicite : un créneau relu depuis une activité existante
+      // porte le `_id` de sous-document Mongoose (voir resolveCreneaux), que
+      // le backend rejette (ValidationPipe whitelist) car absent du DTO.
+      creneaux: this.form.creneaux
+        .filter((creneau) => creneau.jour && creneau.heureDebut && creneau.heureFin)
+        .map((creneau) => ({
+          jour: creneau.jour,
+          heureDebut: creneau.heureDebut,
+          heureFin: creneau.heureFin,
+        })),
       capacite: Number(this.form.capacite),
       cout: Number(this.form.cout),
     };
