@@ -51,8 +51,24 @@ export class MfaGuard implements CanActivate {
     const requiresMfa = user?.roles?.some((r: string) =>
       MFA_REQUIRED_ROLES.includes(r),
     );
-    if (requiresMfa && (user?.mfaSetupRequired || !user?.mfaVerified)) {
-      throw new ForbiddenException('MFA requis pour ce rôle');
+    if (!requiresMfa) return true;
+
+    // Le message distingue les deux causes de blocage — sans ça, « MFA
+    // requis pour ce rôle » laissait penser au RÔLE CIBLE (ex. le compte
+    // qu'on est en train de créer) alors que c'est toujours le rôle de
+    // L'APPELANT qui est évalué ici.
+    if (user?.mfaSetupRequired) {
+      throw new ForbiddenException(
+        'Configurez la double authentification de votre compte avant de continuer.',
+      );
+    }
+    // Enrôlée (mfaSecret configuré) mais pas encore vérifiée sur CETTE
+    // session : l'activation ne marque pas le jeton courant comme vérifié,
+    // il faut se reconnecter et saisir un code TOTP (POST /auth/mfa/verify).
+    if (!user?.mfaVerified) {
+      throw new ForbiddenException(
+        'Reconnectez-vous et saisissez votre code de double authentification pour continuer.',
+      );
     }
 
     return true;

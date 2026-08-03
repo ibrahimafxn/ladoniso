@@ -82,6 +82,8 @@ const SCHOOL_STAFF_ROLES = [
   Role.ENSEIGNANT,
   Role.ATSEM,
   Role.SURVEILLANT,
+  Role.GESTIONNAIRE_CANTINE,
+  Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE,
 ];
 
 export interface RegisterCaller {

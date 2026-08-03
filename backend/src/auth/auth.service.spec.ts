@@ -387,6 +387,42 @@ describe('AuthService', () => {
       expect(result.access_token).toBe('mock-token');
     });
 
+    it('accepte un compte GESTIONNAIRE_CANTINE sur l’espace équipe école', async () => {
+      userModel.findOne.mockResolvedValue({
+        ...mockUser,
+        roles: ['GESTIONNAIRE_CANTINE'],
+      });
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      const result = await service.login({
+        email: 'cantine@test.com',
+        password: 'pass',
+        portal: 'ecole',
+        schoolId: 'ecole-123',
+        audience: 'institution',
+      });
+
+      expect(result.access_token).toBe('mock-token');
+    });
+
+    it('accepte un compte RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE sur l’espace équipe école', async () => {
+      userModel.findOne.mockResolvedValue({
+        ...mockUser,
+        roles: ['RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE'],
+      });
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      const result = await service.login({
+        email: 'resp.frank@test.com',
+        password: 'pass',
+        portal: 'ecole',
+        schoolId: 'ecole-123',
+        audience: 'institution',
+      });
+
+      expect(result.access_token).toBe('mock-token');
+    });
+
     it('accepte un compte institutionnel sur le portail ministère', async () => {
       userModel.findOne.mockResolvedValue({
         ...mockUser,
