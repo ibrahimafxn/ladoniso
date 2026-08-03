@@ -31,6 +31,8 @@ export interface ActiviteExtraScolaire {
   encadrant: string | null;
   /** Compte Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE affecté par la direction. */
   responsableId: string | null;
+  /** Nom dérivé de `responsableId`, présent uniquement sur la vue parent. */
+  responsableNom?: string | null;
   jours: string[];
   creneaux?: CreneauActiviteExtraScolaire[];
   heureDebut: string | null;

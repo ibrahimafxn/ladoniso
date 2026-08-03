@@ -37,7 +37,15 @@ export interface ParentActiviteExtraScolaire {
     activiteId: Types.ObjectId;
     eleveId: Types.ObjectId;
   };
-  activite: ActiviteExtraScolaire & { _id: Types.ObjectId };
+  activite: ActiviteExtraScolaire & {
+    _id: Types.ObjectId;
+    /**
+     * Nom du compte RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE affecté, dérivé de
+     * `responsableId` — prioritaire sur le champ libre `encadrant` (source de
+     * vérité quand un compte existe, cf. formulaire direction).
+     */
+    responsableNom: string | null;
+  };
   eleve: Pick<Eleve, 'prenom' | 'nom'> & { _id: Types.ObjectId };
 }
 
@@ -314,8 +322,36 @@ export class ExtraScolaireService {
       .lean()
       .exec();
 
+    // Nom du responsable affecté (si un compte existe) : dérivé plutôt que
+    // stocké, pour ne jamais afficher un nom périmé après un changement de
+    // titulaire ou une mise à jour de son profil.
+    const responsableIds = activites
+      .map((activite) => activite.responsableId)
+      .filter((id): id is Types.ObjectId => !!id);
+    const responsables = responsableIds.length
+      ? await this.userModel
+          .find({ _id: { $in: responsableIds } })
+          .select('_id prenom nom')
+          .lean()
+          .exec()
+      : [];
+    const responsableNomById = new Map(
+      responsables.map((r) => [
+        r._id.toString(),
+        [r.prenom, r.nom].filter(Boolean).join(' ').trim() || null,
+      ]),
+    );
+
     const activiteById = new Map(
-      activites.map((activite) => [activite._id.toString(), activite]),
+      activites.map((activite) => [
+        activite._id.toString(),
+        {
+          ...activite,
+          responsableNom: activite.responsableId
+            ? (responsableNomById.get(activite.responsableId.toString()) ?? null)
+            : null,
+        },
+      ]),
     );
     const enfantById = new Map(enfants.map((enfant) => [enfant._id.toString(), enfant]));
 
