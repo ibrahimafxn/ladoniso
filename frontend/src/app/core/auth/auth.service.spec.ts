@@ -194,7 +194,9 @@ describe('AuthService', () => {
       const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
       req.flush({});
 
-      expect(navigateSpy).toHaveBeenCalledWith('/login/ecole/ecole-parent', { replaceUrl: true });
+      expect(navigateSpy).toHaveBeenCalledWith('/login/ecole/ecole-parent?audience=family', {
+        replaceUrl: true,
+      });
     });
 
     it('force un compte ministère vers /login/ministere', () => {

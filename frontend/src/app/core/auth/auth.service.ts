@@ -245,11 +245,15 @@ export class AuthService {
   private logoutTargetFor(user: User | null): string {
     const roles = user?.roles ?? [];
     if (roles.includes('SUPER_ADMIN')) return '/super-admin/login';
-    if (user?.ecoleId) return `/login/ecole/${encodeURIComponent(user.ecoleId)}`;
-    if (user?.ecoleSlug) return `/login/${encodeURIComponent(user.ecoleSlug)}`;
+    // Sans ce suffixe, l'écran de login école retombe sur l'onglet "Équipe
+    // école" par défaut — une famille déconnectée doit revoir son propre
+    // onglet "Parents et élèves", pas celui du personnel.
+    const audienceSuffix = roles.includes('PARENT') ? '?audience=family' : '';
+    if (user?.ecoleId) return `/login/ecole/${encodeURIComponent(user.ecoleId)}${audienceSuffix}`;
+    if (user?.ecoleSlug) return `/login/${encodeURIComponent(user.ecoleSlug)}${audienceSuffix}`;
     const preferredSchoolId = this.pwaBranding.preferredSchoolId();
     if (this.isSchoolAccount(roles) && preferredSchoolId) {
-      return `/login/ecole/${encodeURIComponent(preferredSchoolId)}`;
+      return `/login/ecole/${encodeURIComponent(preferredSchoolId)}${audienceSuffix}`;
     }
     if (
       roles.some((role) =>
