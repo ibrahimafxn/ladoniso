@@ -117,6 +117,16 @@ export class SubscriptionsService {
       return;
     }
 
+    // Idempotence : CinetPay peut rejouer un IPN déjà traité (retry réseau).
+    // Sans cette garde, chaque rejeu repousserait dateFin d'un mois de plus
+    // et renverrait facture + email — des mois d'abonnement non payés.
+    if (payment.statut !== 'pending') {
+      this.logger.log(
+        `Webhook déjà traité pour ${transactionId} (statut=${payment.statut}), ignoré`,
+      );
+      return;
+    }
+
     await this.paymentModel.findByIdAndUpdate(payment._id, {
       webhookPayload: payload,
     });

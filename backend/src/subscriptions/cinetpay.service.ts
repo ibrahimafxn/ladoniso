@@ -101,10 +101,12 @@ export class CinetPayService {
   async verifierPaiement(transactionId: string): Promise<CinetPayStatus> {
     this.assertConfigured();
 
+    // L'API CinetPay /v2/payment/check renvoie { code, message, data: { status, ... } } —
+    // le statut réel est imbriqué dans data.data.status, pas data.status.
     const { data } = await axios.post<{
-      status: string;
+      code: string;
       message: string;
-      data: Record<string, unknown>;
+      data: { status?: string } & Record<string, unknown>;
     }>(
       CINETPAY_CHECK_URL,
       {
@@ -116,7 +118,7 @@ export class CinetPayService {
     );
 
     return {
-      status: data.status,
+      status: (data.data?.status ?? '').toUpperCase(),
       message: data.message,
       data: data.data ?? {},
     };

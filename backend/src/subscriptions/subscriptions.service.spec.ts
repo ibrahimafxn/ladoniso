@@ -171,6 +171,7 @@ describe('SubscriptionsService', () => {
         _id: { toString: () => 'pay-id' },
         ecoleId: ECOLE_ID,
         subscriptionId: SUB_ID,
+        statut: 'pending',
       };
       paymentModel.findOne.mockResolvedValue(payment);
       subscriptionModel.findByIdAndUpdate.mockReturnValueOnce({
@@ -195,6 +196,7 @@ describe('SubscriptionsService', () => {
         _id: { toString: () => 'pay-id' },
         ecoleId: ECOLE_ID,
         subscriptionId: SUB_ID,
+        statut: 'pending',
       };
       paymentModel.findOne.mockResolvedValue(payment);
       cinetpay.verifierPaiement.mockResolvedValue({
@@ -209,6 +211,22 @@ describe('SubscriptionsService', () => {
         expect.anything(),
         { statut: 'failed' },
       );
+      expect(mail.sendPaiementConfirme).not.toHaveBeenCalled();
+    });
+
+    it('ignore un webhook rejoué pour un paiement déjà traité (idempotence)', async () => {
+      const payment = {
+        _id: { toString: () => 'pay-id' },
+        ecoleId: ECOLE_ID,
+        subscriptionId: SUB_ID,
+        statut: 'success',
+      };
+      paymentModel.findOne.mockResolvedValue(payment);
+
+      await service.confirmerWebhook(TRANS_ID, { cpm_trans_id: TRANS_ID });
+
+      expect(cinetpay.verifierPaiement).not.toHaveBeenCalled();
+      expect(subscriptionModel.findByIdAndUpdate).not.toHaveBeenCalled();
       expect(mail.sendPaiementConfirme).not.toHaveBeenCalled();
     });
 
