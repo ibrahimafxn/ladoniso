@@ -54,6 +54,53 @@ function makeSimpleModel(docs: unknown[] = []) {
   };
 }
 
+/**
+ * Les 14 collections ajoutées lors de la correction de l'effacement/export
+ * partiel (cf. audit — seuls presences/acquis/portfolio étaient couverts).
+ * Noms de clés alignés sur les paramètres du constructeur `RgpdService`,
+ * ajoutés après `upload` — `extraArgs` reproduit cet ordre exact.
+ */
+function makeExtraModels(docs: Partial<Record<string, unknown[]>> = {}) {
+  return {
+    galeriePhoto: makeSimpleModel(docs.galeriePhoto),
+    observation: makeSimpleModel(docs.observation),
+    vieQuotidienne: makeSimpleModel(docs.vieQuotidienne),
+    evaluation: makeSimpleModel(docs.evaluation),
+    appreciation: makeSimpleModel(docs.appreciation),
+    cantineRepas: makeSimpleModel(docs.cantineRepas),
+    presenceActivite: makeSimpleModel(docs.presenceActivite),
+    pointage: makeSimpleModel(docs.pointage),
+    recommandationParentale: makeSimpleModel(docs.recommandationParentale),
+    animation: makeSimpleModel(docs.animation),
+    reinscription: makeSimpleModel(docs.reinscription),
+    frais: makeSimpleModel(docs.frais),
+    paiement: makeSimpleModel(docs.paiement),
+    paiementCinetpay: makeSimpleModel(docs.paiementCinetpay),
+  };
+}
+
+type ExtraModels = ReturnType<typeof makeExtraModels>;
+
+/** Ordre positionnel exact attendu par le constructeur `RgpdService`. */
+function extraArgs(extra: ExtraModels) {
+  return [
+    extra.galeriePhoto,
+    extra.observation,
+    extra.vieQuotidienne,
+    extra.evaluation,
+    extra.appreciation,
+    extra.cantineRepas,
+    extra.presenceActivite,
+    extra.pointage,
+    extra.recommandationParentale,
+    extra.animation,
+    extra.reinscription,
+    extra.frais,
+    extra.paiement,
+    extra.paiementCinetpay,
+  ];
+}
+
 /** Construit un service avec des collections associées pré-remplies. */
 function makeServiceWith(opts: {
   eleve?: unknown;
@@ -61,7 +108,9 @@ function makeServiceWith(opts: {
   acquis?: unknown[];
   portfolio?: unknown[];
   messages?: unknown[];
+  extra?: ExtraModels;
 }) {
+  const extra = opts.extra ?? makeExtraModels();
   return new RgpdService(
     makeEleveModel('eleve' in opts ? opts.eleve : baseEleve) as never,
     makeSimpleModel(opts.presences) as never,
@@ -71,6 +120,7 @@ function makeServiceWith(opts: {
     makeJournalModel() as never,
     makeCrypto(),
     makeUpload() as never,
+    ...(extraArgs(extra) as never[]),
   );
 }
 
@@ -93,6 +143,7 @@ function makeService(eleveDoc: unknown = baseEleve) {
     makeJournalModel() as never,
     crypto,
     makeUpload() as never,
+    ...(extraArgs(makeExtraModels()) as never[]),
   );
 }
 
@@ -129,6 +180,73 @@ describe('RgpdService', () => {
       expect(result).toHaveProperty('exportDate');
     });
 
+    // Non-régression : l'effacement/l'export ne couvraient que 3 collections
+    // (presences/acquis/portfolio) sur une quinzaine liées à un dossier
+    // élève — photos, carnet numérique, notes, cantine, etc. restaient hors
+    // périmètre. Cf. rapport d'audit RGPD.
+    it('inclut les 14 collections ajoutées lors de la correction du périmètre RGPD', async () => {
+      const service = makeService();
+      const result = await service.exportPortabilite(
+        ELEVE_ID.toHexString(),
+        USER,
+      );
+      for (const key of [
+        'photos',
+        'observationsCarnetNumerique',
+        'vieQuotidienne',
+        'evaluations',
+        'appreciations',
+        'cantine',
+        'activitesExtraScolaire',
+        'pointages',
+        'recommandationsAideMaison',
+        'animations',
+        'reinscriptions',
+        'frais',
+        'paiements',
+        'paiementsMobile',
+      ]) {
+        expect(result).toHaveProperty(key);
+      }
+    });
+
+    it("déchiffre le texte des observations du carnet numérique dans l'export", async () => {
+      const crypto = makeCrypto();
+      const extra = makeExtraModels({
+        observation: [
+          {
+            periode: '2026-T1',
+            texteChiffre: crypto.encrypt('Progrès notable en lecture'),
+          },
+        ],
+      });
+      const service = makeServiceWith({ extra });
+      const result = await service.exportPortabilite(
+        ELEVE_ID.toHexString(),
+        USER,
+      );
+      const observations = result.observationsCarnetNumerique as unknown as Array<{
+        texte: string;
+        texteChiffre?: string;
+      }>;
+      expect(observations[0].texte).toBe('Progrès notable en lecture');
+      expect(observations[0].texteChiffre).toBeUndefined();
+    });
+
+    it('inclut frais/paiements dans la portabilité (dus au parent, contrairement à l’effacement)', async () => {
+      const extra = makeExtraModels({
+        frais: [{ libelle: 'Mensualité janvier', montantDu: 15000 }],
+        paiement: [{ montant: 15000, numeroRecu: 'REC-2026-00001' }],
+      });
+      const service = makeServiceWith({ extra });
+      const result = await service.exportPortabilite(
+        ELEVE_ID.toHexString(),
+        USER,
+      );
+      expect(result.frais).toHaveLength(1);
+      expect(result.paiements).toHaveLength(1);
+    });
+
     it("déchiffre les données santé dans l'export", async () => {
       const crypto = makeCrypto();
       const eleve = {
@@ -150,6 +268,7 @@ describe('RgpdService', () => {
         makeJournalModel() as never,
         crypto,
         makeUpload() as never,
+        ...(extraArgs(makeExtraModels()) as never[]),
       );
       const result = await service.exportPortabilite(
         ELEVE_ID.toHexString(),
@@ -202,6 +321,7 @@ describe('RgpdService', () => {
       const portfolioModel = makeSimpleModel();
       const eleveModel = makeEleveModel(baseEleve);
       const journalModel = makeJournalModel();
+      const extra = makeExtraModels();
 
       const service = new RgpdService(
         eleveModel as never,
@@ -212,6 +332,7 @@ describe('RgpdService', () => {
         journalModel as never,
         makeCrypto(),
         makeUpload() as never,
+        ...(extraArgs(extra) as never[]),
       );
 
       const result = await service.effacer(ELEVE_ID.toHexString(), USER);
@@ -224,6 +345,109 @@ describe('RgpdService', () => {
       expect(portfolioModel.deleteMany).toHaveBeenCalled();
       expect(journalModel.create).toHaveBeenCalled();
       expect(result.message).toContain('Art. 17 RGPD');
+    });
+
+    // Non-régression : effacer() ne purgeait que presences/acquis/portfolio.
+    // Photos, carnet numérique, vie quotidienne, notes, cantine, extra-
+    // scolaire, pointage, recommandations, animations et réinscriptions
+    // restaient en base malgré la confirmation "données effacées".
+    it('purge les 11 collections personnelles ajoutées lors de la correction du périmètre RGPD', async () => {
+      const extra = makeExtraModels();
+      const service = new RgpdService(
+        makeEleveModel(baseEleve) as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeJournalModel() as never,
+        makeCrypto(),
+        makeUpload() as never,
+        ...(extraArgs(extra) as never[]),
+      );
+
+      await service.effacer(ELEVE_ID.toHexString(), USER);
+
+      expect(extra.galeriePhoto.deleteMany).toHaveBeenCalledWith({
+        eleveId: ELEVE_ID,
+      });
+      expect(extra.observation.deleteMany).toHaveBeenCalledWith({
+        eleveId: ELEVE_ID,
+      });
+      expect(extra.vieQuotidienne.deleteMany).toHaveBeenCalledWith({
+        eleveId: ELEVE_ID,
+      });
+      expect(extra.evaluation.deleteMany).toHaveBeenCalledWith({
+        eleveId: ELEVE_ID,
+      });
+      expect(extra.appreciation.deleteMany).toHaveBeenCalledWith({
+        eleveId: ELEVE_ID,
+      });
+      expect(extra.cantineRepas.deleteMany).toHaveBeenCalledWith({
+        eleveId: ELEVE_ID,
+      });
+      expect(extra.presenceActivite.deleteMany).toHaveBeenCalledWith({
+        eleveId: ELEVE_ID,
+      });
+      expect(extra.pointage.deleteMany).toHaveBeenCalledWith({
+        eleveId: ELEVE_ID,
+      });
+      expect(extra.recommandationParentale.deleteMany).toHaveBeenCalledWith({
+        eleveId: ELEVE_ID,
+      });
+      expect(extra.animation.deleteMany).toHaveBeenCalledWith({
+        eleveId: ELEVE_ID,
+      });
+      expect(extra.reinscription.deleteMany).toHaveBeenCalledWith({
+        eleveId: ELEVE_ID,
+      });
+    });
+
+    // Choix produit assumé : les dossiers financiers (obligation légale de
+    // conservation comptable, Art.17.3.b) ne sont PAS supprimés par le droit
+    // à l'oubli, contrairement au reste des données personnelles.
+    it('ne supprime PAS les collections financières (obligation légale de conservation)', async () => {
+      const extra = makeExtraModels();
+      const service = new RgpdService(
+        makeEleveModel(baseEleve) as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeJournalModel() as never,
+        makeCrypto(),
+        makeUpload() as never,
+        ...(extraArgs(extra) as never[]),
+      );
+
+      await service.effacer(ELEVE_ID.toHexString(), USER);
+
+      expect(extra.frais.deleteMany).not.toHaveBeenCalled();
+      expect(extra.paiement.deleteMany).not.toHaveBeenCalled();
+      expect(extra.paiementCinetpay.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('supprime aussi les fichiers MinIO des photos de galerie taguées à l’élève', async () => {
+      const upload = makeUpload();
+      const extra = makeExtraModels({
+        galeriePhoto: [{ minioPath: 'schools/x/galerie/photo-1.jpg' }],
+      });
+      const service = new RgpdService(
+        makeEleveModel(baseEleve) as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeSimpleModel() as never,
+        makeJournalModel() as never,
+        makeCrypto(),
+        upload as never,
+        ...(extraArgs(extra) as never[]),
+      );
+
+      await service.effacer(ELEVE_ID.toHexString(), USER);
+
+      expect(upload.deletePhoto).toHaveBeenCalledWith(
+        'schools/x/galerie/photo-1.jpg',
+      );
     });
   });
 
@@ -249,6 +473,7 @@ describe('RgpdService', () => {
         journalModel as never,
         makeCrypto(),
         makeUpload() as never,
+        ...(extraArgs(makeExtraModels()) as never[]),
       );
       const result = await service.opposition(
         {
@@ -309,6 +534,7 @@ describe('RgpdService', () => {
         journalModel as never,
         makeCrypto(),
         makeUpload() as never,
+        ...(extraArgs(makeExtraModels()) as never[]),
       );
       const result = await service.rectification(
         {
@@ -414,6 +640,7 @@ describe('RgpdService', () => {
         makeJournalModel() as never,
         crypto,
         makeUpload() as never,
+        ...(extraArgs(makeExtraModels()) as never[]),
       );
 
       const buf = await service.exportPortabilitePdf(

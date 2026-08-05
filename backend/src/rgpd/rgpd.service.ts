@@ -23,6 +23,47 @@ import {
   JournalAcces,
   JournalAccesDocument,
 } from '../logs/journal-acces.schema';
+import {
+  GaleriePhoto,
+  GaleriePhotoDocument,
+} from '../galerie/galerie-photo.schema';
+import {
+  Observation,
+  ObservationDocument,
+} from '../carnet-numerique/observation.schema';
+import {
+  VieQuotidienne,
+  VieQuotidienneDocument,
+} from '../vie-quotidienne/vie-quotidienne.schema';
+import { Evaluation, EvaluationDocument } from '../evaluations/evaluation.schema';
+import {
+  Appreciation,
+  AppreciationDocument,
+} from '../appreciations/appreciation.schema';
+import {
+  CantineRepas,
+  CantineRepasDocument,
+} from '../cantine/cantine-repas.schema';
+import {
+  PresenceActiviteExtraScolaire,
+  PresenceActiviteExtraScolaireDocument,
+} from '../extra-scolaire/presence-activite.schema';
+import { Pointage, PointageDocument } from '../pointage/pointage.schema';
+import {
+  RecommandationParentale,
+  RecommandationParentaleDocument,
+} from '../aide-maison/aide-maison.schema';
+import { Animation, AnimationDocument } from '../animations/animation.schema';
+import {
+  Reinscription,
+  ReinscriptionDocument,
+} from '../inscriptions/reinscription.schema';
+import { Frais, FraisDocument } from '../frais/frais.schema';
+import { Paiement, PaiementDocument } from '../frais/paiement.schema';
+import {
+  PaiementCinetpay,
+  PaiementCinetpayDocument,
+} from '../paiements-mobile/paiement-cinetpay.schema';
 import { CryptoService } from '../crypto/crypto.service';
 import { UploadService } from '../upload/upload.service';
 import { OppositionDto } from './dto/opposition.dto';
@@ -105,6 +146,34 @@ export class RgpdService {
     private journalModel: Model<JournalAccesDocument>,
     private crypto: CryptoService,
     private upload: UploadService,
+    @InjectModel(GaleriePhoto.name)
+    private galeriePhotoModel: Model<GaleriePhotoDocument>,
+    @InjectModel(Observation.name)
+    private observationModel: Model<ObservationDocument>,
+    @InjectModel(VieQuotidienne.name)
+    private vieQuotidienneModel: Model<VieQuotidienneDocument>,
+    @InjectModel(Evaluation.name)
+    private evaluationModel: Model<EvaluationDocument>,
+    @InjectModel(Appreciation.name)
+    private appreciationModel: Model<AppreciationDocument>,
+    @InjectModel(CantineRepas.name)
+    private cantineRepasModel: Model<CantineRepasDocument>,
+    @InjectModel(PresenceActiviteExtraScolaire.name)
+    private presenceActiviteModel: Model<PresenceActiviteExtraScolaireDocument>,
+    @InjectModel(Pointage.name)
+    private pointageModel: Model<PointageDocument>,
+    @InjectModel(RecommandationParentale.name)
+    private recommandationParentaleModel: Model<RecommandationParentaleDocument>,
+    @InjectModel(Animation.name)
+    private animationModel: Model<AnimationDocument>,
+    @InjectModel(Reinscription.name)
+    private reinscriptionModel: Model<ReinscriptionDocument>,
+    @InjectModel(Frais.name)
+    private fraisModel: Model<FraisDocument>,
+    @InjectModel(Paiement.name)
+    private paiementModel: Model<PaiementDocument>,
+    @InjectModel(PaiementCinetpay.name)
+    private paiementCinetpayModel: Model<PaiementCinetpayDocument>,
   ) {}
 
   /**
@@ -175,7 +244,26 @@ export class RgpdService {
           .exec()
       : Promise.resolve([]);
 
-    const [presences, acquis, portfolio, messages] = await Promise.all([
+    const [
+      presences,
+      acquis,
+      portfolio,
+      messages,
+      photos,
+      observations,
+      vieQuotidienne,
+      evaluations,
+      appreciations,
+      cantine,
+      activitesExtraScolaire,
+      pointages,
+      recommandationsAideMaison,
+      animations,
+      reinscriptions,
+      frais,
+      paiements,
+      paiementsMobile,
+    ] = await Promise.all([
       this.presenceModel
         .find({ eleveId: id, ecoleId: eleveEcoleId })
         .lean()
@@ -189,6 +277,62 @@ export class RgpdService {
         .lean()
         .exec(),
       messagesQuery,
+      this.galeriePhotoModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.observationModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.vieQuotidienneModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.evaluationModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.appreciationModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.cantineRepasModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.presenceActiviteModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.pointageModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.recommandationParentaleModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.animationModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.reinscriptionModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.fraisModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.paiementModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
+      this.paiementCinetpayModel
+        .find({ eleveId: id, ecoleId: eleveEcoleId })
+        .lean()
+        .exec(),
     ]);
 
     return {
@@ -201,6 +345,26 @@ export class RgpdService {
         ...m,
         corps: this.crypto.decryptIfPresent(m.corps) ?? '',
       })),
+      photos,
+      observationsCarnetNumerique: observations.map((o) => ({
+        ...o,
+        texte: this.crypto.decryptIfPresent(o.texteChiffre) ?? '',
+        texteChiffre: undefined,
+      })),
+      vieQuotidienne,
+      evaluations,
+      appreciations,
+      cantine,
+      activitesExtraScolaire,
+      pointages,
+      recommandationsAideMaison,
+      animations,
+      reinscriptions,
+      // Comptabilité : conservées même après effacement (obligation légale),
+      // mais dues au parent au titre de la portabilité (Art.20).
+      frais,
+      paiements,
+      paiementsMobile,
     };
   }
 
@@ -474,10 +638,13 @@ export class RgpdService {
     if (!eleve) throw new NotFoundException('Élève introuvable');
     this.assertAccesEleve(eleve, user);
 
-    // Suppression fichiers MinIO (portfolio + photo)
-    const items = await this.portfolioModel.find({ eleveId: id }).lean().exec();
+    // Suppression fichiers MinIO (portfolio + galerie)
+    const [portfolioItems, photos] = await Promise.all([
+      this.portfolioModel.find({ eleveId: id }).lean().exec(),
+      this.galeriePhotoModel.find({ eleveId: id }).lean().exec(),
+    ]);
     await Promise.allSettled(
-      items.map((i) => this.upload.deletePhoto(i.minioPath)),
+      [...portfolioItems, ...photos].map((i) => this.upload.deletePhoto(i.minioPath)),
     );
 
     // Anonymisation de l'élève (effacement des PII)
@@ -495,11 +662,25 @@ export class RgpdService {
       })
       .exec();
 
-    // Suppression des données associées
+    // Suppression des données personnelles associées. Les collections
+    // comptables (frais, paiements, paiements mobiles) sont volontairement
+    // exclues : obligation légale de conservation distincte du RGPD
+    // (Art.17.3.b), elles restent inchangées après cet effacement.
     await Promise.all([
       this.presenceModel.deleteMany({ eleveId: id }),
       this.acquisModel.deleteMany({ eleveId: id }),
       this.portfolioModel.deleteMany({ eleveId: id }),
+      this.galeriePhotoModel.deleteMany({ eleveId: id }),
+      this.observationModel.deleteMany({ eleveId: id }),
+      this.vieQuotidienneModel.deleteMany({ eleveId: id }),
+      this.evaluationModel.deleteMany({ eleveId: id }),
+      this.appreciationModel.deleteMany({ eleveId: id }),
+      this.cantineRepasModel.deleteMany({ eleveId: id }),
+      this.presenceActiviteModel.deleteMany({ eleveId: id }),
+      this.pointageModel.deleteMany({ eleveId: id }),
+      this.recommandationParentaleModel.deleteMany({ eleveId: id }),
+      this.animationModel.deleteMany({ eleveId: id }),
+      this.reinscriptionModel.deleteMany({ eleveId: id }),
     ]);
 
     // Entrée de journal (obligatoire — conservation légale)
