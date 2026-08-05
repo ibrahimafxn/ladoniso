@@ -1,4 +1,4 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
 import {
@@ -56,6 +56,8 @@ type NotificationSettingsLean = Partial<
 
 @Injectable()
 export class NotificationsService {
+  private readonly logger = new Logger(NotificationsService.name);
+
   constructor(
     @InjectModel(Notification.name)
     private notifModel: Model<NotificationDocument>,
@@ -104,26 +106,38 @@ export class NotificationsService {
         lue: false,
       })
       .exec();
-    this.fcm.send({
-      destinataireId: dto.destinataireId,
-      type: dto.type,
-      priorite: dto.priorite ?? PrioriteNotification.NORMALE,
-      titre: dto.titre,
-      corps: dto.corps,
-      ressourceId: dto.ressourceId ?? null,
-      badgeCount: unreadCount,
-    });
-    void this.webPush?.send({
-      ecoleId: dto.ecoleId,
-      destinataireId: dto.destinataireId,
-      type: dto.type,
-      priorite: dto.priorite ?? PrioriteNotification.NORMALE,
-      titre: dto.titre,
-      corps: dto.corps,
-      ressourceId: dto.ressourceId ?? null,
-      eventId: dto.dedupeKey ?? null,
-      badgeCount: unreadCount,
-    });
+    // Envoi fire-and-forget : un incident sur le canal push (Mongo, réseau,
+    // provider) ne doit jamais faire échouer la création de la notification,
+    // ni — sans .catch() — remonter en rejection non gérée et tuer le process
+    // Node entier (donc toutes les écoles) au moindre hoquet transitoire.
+    this.fcm
+      .send({
+        destinataireId: dto.destinataireId,
+        type: dto.type,
+        priorite: dto.priorite ?? PrioriteNotification.NORMALE,
+        titre: dto.titre,
+        corps: dto.corps,
+        ressourceId: dto.ressourceId ?? null,
+        badgeCount: unreadCount,
+      })
+      .catch((err: unknown) => {
+        this.logger.warn(`Échec envoi FCM: ${this.describeError(err)}`);
+      });
+    this.webPush
+      ?.send({
+        ecoleId: dto.ecoleId,
+        destinataireId: dto.destinataireId,
+        type: dto.type,
+        priorite: dto.priorite ?? PrioriteNotification.NORMALE,
+        titre: dto.titre,
+        corps: dto.corps,
+        ressourceId: dto.ressourceId ?? null,
+        eventId: dto.dedupeKey ?? null,
+        badgeCount: unreadCount,
+      })
+      .catch((err: unknown) => {
+        this.logger.warn(`Échec envoi Web Push: ${this.describeError(err)}`);
+      });
     this.gateway.notifyNewNotification(
       dto.destinataireId,
       this.serializeNotification(notif),
@@ -374,6 +388,10 @@ export class NotificationsService {
         ? this.toStringIfPossible(raw['ressourceId'])
         : null,
     };
+  }
+
+  private describeError(err: unknown): string {
+    return err instanceof Error ? err.message : String(err);
   }
 
   private toStringIfPossible(value: unknown): unknown {

@@ -139,6 +139,52 @@ describe('NotificationsService', () => {
       expect(gateway.notifyNewNotification).toHaveBeenCalled();
     });
 
+    // Non-régression : un envoi push fire-and-forget qui rejette sans
+    // .catch() devient une rejection de promesse non gérée — Node tue tout
+    // le process (toutes les écoles) au moindre incident réseau/Mongo lors
+    // d'un envoi. Cf. rapport d'audit API.
+    it("ne provoque pas de rejet de promesse non géré si l'envoi FCM échoue", async () => {
+      const fcm = { send: jest.fn().mockRejectedValue(new Error('FCM down')) };
+      const { service } = makeService(makeModel(), makeSettingsModel(), fcm as never);
+
+      const onUnhandledRejection = jest.fn();
+      process.on('unhandledRejection', onUnhandledRejection);
+      try {
+        await service.create(baseDto);
+        // Laisse le temps à la promesse fire-and-forget rejetée d'être traitée.
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(onUnhandledRejection).not.toHaveBeenCalled();
+      } finally {
+        process.off('unhandledRejection', onUnhandledRejection);
+      }
+    });
+
+    it("ne provoque pas de rejet de promesse non géré si l'envoi Web Push échoue", async () => {
+      const model = makeModel();
+      const settingsModel = makeSettingsModel();
+      const fcm = makeFcm();
+      const gateway = makeGateway();
+      const webPush = { send: jest.fn().mockRejectedValue(new Error('Push down')) };
+      const service = new NotificationsService(
+        model as never,
+        settingsModel as never,
+        fcm as never,
+        gateway as never,
+        webPush as never,
+      );
+
+      const onUnhandledRejection = jest.fn();
+      process.on('unhandledRejection', onUnhandledRejection);
+      try {
+        await service.create(baseDto);
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(webPush.send).toHaveBeenCalled();
+        expect(onUnhandledRejection).not.toHaveBeenCalled();
+      } finally {
+        process.off('unhandledRejection', onUnhandledRejection);
+      }
+    });
+
     it('accepte une ressourceId optionnelle', async () => {
       const { service, model } = makeService();
       const ressourceId = new Types.ObjectId().toHexString();
