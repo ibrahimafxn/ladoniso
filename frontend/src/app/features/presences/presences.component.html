@@ -164,7 +164,9 @@
                       <strong>{{ r.prenom }} {{ r.nom }}</strong>
                     </td>
                     <td>
-                      <span class="pr-statut-badge pr-statut-badge--{{ displayStatutClass(r.statut) }}">
+                      <span
+                        class="pr-statut-badge pr-statut-badge--{{ displayStatutClass(r.statut) }}"
+                      >
                         {{ displayStatutLabel(r.statut) }}
                       </span>
                     </td>
@@ -484,7 +486,11 @@
             </div>
 
             @for (eleve of sectionGroup.data.eleves; track eleve._id) {
-              <div class="pr-eleve-card pr-eleve-card--{{ displayStatutClass(presences()[eleve._id]) }}">
+              <div
+                class="pr-eleve-card pr-eleve-card--{{
+                  displayStatutClass(presences()[eleve._id])
+                }}"
+              >
                 <div
                   class="pr-eleve-avatar pr-eleve-avatar--{{
                     eleve.genre === 'Fille' ? 'fille' : 'garcon'

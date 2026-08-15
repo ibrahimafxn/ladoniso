@@ -17,6 +17,7 @@ import { Eleve, EleveDocument } from './../src/eleves/eleve.schema';
 import { Section, SectionDocument } from './../src/sections/section.schema';
 import { NiveauSection } from './../src/sections/section.schema';
 import { School, SchoolDocument } from './../src/schools/school.schema';
+import { TOKEN_USE_ACCESS } from './../src/auth/strategies/jwt.strategy';
 
 // ── Env ──────────────────────────────────────────────────────────────────────
 const JWT_SECRET = 'ci-test-secret-256-bits-minimum-length-here';
@@ -48,6 +49,10 @@ function makeToken(
     {
       sub: opts.userId ?? new Types.ObjectId().toHexString(),
       email: 'test@test.ci',
+      // Sans cette revendication, JwtStrategy rejette le jeton en 401 (liste
+      // blanche fail-closed contre la confusion de type de jeton) et les
+      // assertions 403 du TenantGuard ne sont jamais atteintes.
+      token_use: TOKEN_USE_ACCESS,
       realm_access: { roles },
       mfa_verified: true,
       ecole_id: opts.ecoleId,
@@ -117,6 +122,11 @@ describe('Isolation multi-tenant (e2e)', () => {
       {
         _id: ecoleA,
         nom: 'Tenant E2E A',
+        // Slug explicite et distinct : `slug` porte un index unique que
+        // `default: null` ne neutralise pas (un index sparse n'ignore que les
+        // champs ABSENTS, pas ceux valués à null). Deux écoles sans slug
+        // entrent donc en collision E11000 dès que l'index est construit.
+        slug: 'tenant-e2e-a',
         ville: 'Abidjan',
         pays: 'CI',
         typeEtablissement: 'prescolaire',
@@ -137,6 +147,7 @@ describe('Isolation multi-tenant (e2e)', () => {
       {
         _id: ecoleB,
         nom: 'Tenant E2E B',
+        slug: 'tenant-e2e-b',
         ville: 'Bouake',
         pays: 'CI',
         typeEtablissement: 'prescolaire',

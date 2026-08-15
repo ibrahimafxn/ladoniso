@@ -29,6 +29,8 @@ import {
   ExtraScolaireService,
   type ParentActiviteExtraScolaire,
 } from './extra-scolaire.service';
+import { ActiviteAccessService } from './activite-access.service';
+import { PresenceActiviteService } from './presence-activite.service';
 
 @Controller('api/v1/extra-scolaire')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)

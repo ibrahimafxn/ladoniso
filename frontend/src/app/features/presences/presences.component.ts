@@ -262,10 +262,11 @@ export class PresencesComponent implements OnInit {
    */
   readonly canSeeCantine = computed(() => !this.auth.hasRole('ENSEIGNANT'));
 
-  readonly statutOptions = computed<
-    readonly ('present' | 'absent' | 'justifie' | 'cantine')[]
-  >(() =>
-    this.canSeeCantine() ? ['present', 'absent', 'justifie', 'cantine'] : ['present', 'absent', 'justifie'],
+  readonly statutOptions = computed<readonly ('present' | 'absent' | 'justifie' | 'cantine')[]>(
+    () =>
+      this.canSeeCantine()
+        ? ['present', 'absent', 'justifie', 'cantine']
+        : ['present', 'absent', 'justifie'],
   );
 
   ngOnInit(): void {
