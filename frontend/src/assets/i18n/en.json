@@ -924,7 +924,17 @@
     "erreurDemandeParent": "Unable to send the health request.",
     "demandeParentTitre": "Pending parent request",
     "demandeParentInfo": "These details were suggested by the parent and are awaiting approval.",
-    "demandeParentSoumiseLe": "Sent on"
+    "demandeParentSoumiseLe": "Sent on",
+    "accepterDemande": "Accept",
+    "rejeterDemande": "Reject",
+    "confirmAccepterTitre": "Accept the request",
+    "confirmAccepterMessage": "This information will replace the student's official health record.",
+    "confirmRejeterTitre": "Reject the request",
+    "confirmRejeterMessage": "The parent's suggestion will be dismissed without changing the official record.",
+    "succesAccepterDemande": "Request accepted: the official health record is updated.",
+    "erreurAccepterDemande": "Unable to accept the request.",
+    "succesRejeterDemande": "Request rejected.",
+    "erreurRejeterDemande": "Unable to reject the request."
   },
   "messages": {
     "title": "Messages",

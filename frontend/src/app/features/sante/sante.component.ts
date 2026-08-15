@@ -1,5 +1,6 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { SanteApiService, SanteDto } from '../../core/services/sante-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
@@ -42,6 +43,7 @@ export class SanteComponent implements OnInit {
   private confirmSvc = inject(ConfirmService);
   readonly ts = inject(TranslationService);
   private location = inject(Location);
+  private route = inject(ActivatedRoute);
 
   goBack(): void {
     this.location.back();
@@ -90,6 +92,7 @@ export class SanteComponent implements OnInit {
   // ── États UI ───────────────────────────────────────────
   loading = signal(false);
   saving = signal(false);
+  deciding = signal(false);
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
@@ -218,6 +221,7 @@ export class SanteComponent implements OnInit {
                 };
               });
               this.rows.set(rows);
+              this.openDeepLinkedFicheIfAny();
             },
             error: () => this.error.set(this.ts.t('sante.erreurInfos')),
           });
@@ -227,6 +231,15 @@ export class SanteComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  /** Ouvre directement la fiche d'un élève ciblé par `?eleve=<id>` (deep link notification). */
+  private openDeepLinkedFicheIfAny(): void {
+    const eleveId = this.route.snapshot.queryParamMap.get('eleve');
+    if (!eleveId) return;
+    if (this.rows().some((r) => r.eleve._id === eleveId)) {
+      this.openFiche(eleveId);
+    }
   }
 
   // ── Helpers filtre ─────────────────────────────────────
@@ -381,6 +394,58 @@ export class SanteComponent implements OnInit {
           this.editMode.set(false);
         },
         error: () => this.error.set(this.ts.t('sante.erreurDemandeParent')),
+      });
+  }
+
+  async accepterDemande(): Promise<void> {
+    if (!this.canEditSante()) return;
+    const eleveId = this.selectedEleveId();
+    if (!eleveId) return;
+
+    const ok = await this.confirmSvc.confirm({
+      title: this.ts.t('sante.confirmAccepterTitre'),
+      message: this.ts.t('sante.confirmAccepterMessage'),
+    });
+    if (!ok) return;
+
+    this.deciding.set(true);
+    this.error.set(null);
+    this.success.set(null);
+    this.santeApi
+      .accepterDemandeParent(eleveId)
+      .pipe(finalize(() => this.deciding.set(false)))
+      .subscribe({
+        next: (data) => {
+          this.applySanteToRow(eleveId, this.normalizeSante(data));
+          this.success.set(this.ts.t('sante.succesAccepterDemande'));
+        },
+        error: () => this.error.set(this.ts.t('sante.erreurAccepterDemande')),
+      });
+  }
+
+  async rejeterDemande(): Promise<void> {
+    if (!this.canEditSante()) return;
+    const eleveId = this.selectedEleveId();
+    if (!eleveId) return;
+
+    const ok = await this.confirmSvc.confirm({
+      title: this.ts.t('sante.confirmRejeterTitre'),
+      message: this.ts.t('sante.confirmRejeterMessage'),
+    });
+    if (!ok) return;
+
+    this.deciding.set(true);
+    this.error.set(null);
+    this.success.set(null);
+    this.santeApi
+      .rejeterDemandeParent(eleveId)
+      .pipe(finalize(() => this.deciding.set(false)))
+      .subscribe({
+        next: (data) => {
+          this.applySanteToRow(eleveId, this.normalizeSante(data));
+          this.success.set(this.ts.t('sante.succesRejeterDemande'));
+        },
+        error: () => this.error.set(this.ts.t('sante.erreurRejeterDemande')),
       });
   }
 

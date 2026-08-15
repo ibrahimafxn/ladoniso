@@ -924,7 +924,17 @@
     "erreurDemandeParent": "تعذر إرسال الطلب الصحي.",
     "demandeParentTitre": "طلب ولي الأمر قيد الانتظار",
     "demandeParentInfo": "اقترح ولي الأمر هذه المعلومات وهي في انتظار الموافقة.",
-    "demandeParentSoumiseLe": "أُرسل في"
+    "demandeParentSoumiseLe": "أُرسل في",
+    "accepterDemande": "قبول",
+    "rejeterDemande": "رفض",
+    "confirmAccepterTitre": "قبول الطلب",
+    "confirmAccepterMessage": "ستحل هذه المعلومات محل الملف الصحي الرسمي للتلميذ.",
+    "confirmRejeterTitre": "رفض الطلب",
+    "confirmRejeterMessage": "سيتم تجاهل اقتراح ولي الأمر دون تعديل الملف الرسمي.",
+    "succesAccepterDemande": "تم قبول الطلب: تم تحديث الملف الصحي الرسمي.",
+    "erreurAccepterDemande": "تعذر قبول الطلب.",
+    "succesRejeterDemande": "تم رفض الطلب.",
+    "erreurRejeterDemande": "تعذر رفض الطلب."
   },
   "messages": {
     "title": "الرسائل",

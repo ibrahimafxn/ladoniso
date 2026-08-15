@@ -236,13 +236,34 @@ describe('SanteService', () => {
   });
 
   describe('proposerCorrectionParent', () => {
-    it('filtre par école, élève et parent avant de stocker la demande chiffrée', async () => {
+    function makeUserModel(directionAdminIds: string[]) {
+      return {
+        find: jest.fn().mockReturnValue({
+          select: () => ({
+            lean: () => ({
+              exec: jest
+                .fn()
+                .mockResolvedValue(directionAdminIds.map((id) => ({ _id: id }))),
+            }),
+          }),
+        }),
+      };
+    }
+
+    function makeNotificationRules() {
+      return { dispatch: jest.fn().mockResolvedValue({ requested: 1, created: 1 }) };
+    }
+
+    it('filtre par école, élève et parent avant de stocker la demande chiffrée, et notifie la direction', async () => {
       const ecoleId = new Types.ObjectId().toHexString();
       const eleveId = new Types.ObjectId().toHexString();
       const parentId = new Types.ObjectId().toHexString();
+      const directeurId = new Types.ObjectId().toHexString();
       const save = jest.fn().mockResolvedValue(undefined);
       const eleveDoc = {
         _id: eleveId,
+        prenom: 'Alexis',
+        nom: 'Coulibaly',
         santeDemandeParent: null as unknown,
         save,
       };
@@ -252,10 +273,14 @@ describe('SanteService', () => {
           .fn()
           .mockReturnValue({ exec: jest.fn().mockResolvedValue(eleveDoc) }),
       };
+      const userModel = makeUserModel([directeurId]);
+      const notificationRules = makeNotificationRules();
       const service = new SanteService(
         model as never,
         crypto,
         makeSectionAccess() as never,
+        userModel as never,
+        notificationRules as never,
       );
 
       const result = await service.proposerCorrectionParent(
@@ -285,6 +310,20 @@ describe('SanteService', () => {
       expect(stored.pathologies).not.toBe('Asthme');
       expect(crypto.decrypt(stored.pathologies)).toBe('Asthme');
       expect(crypto.decrypt(stored.traitements)).toBe('Ventoline');
+
+      // Régression : la direction doit être notifiée de la demande à traiter.
+      expect(userModel.find).toHaveBeenCalledWith({
+        ecoleId,
+        roles: { $in: ['DIRECTEUR', 'ADMIN'] },
+      });
+      expect(notificationRules.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ecoleId,
+          type: 'VALIDATION_REQUISE',
+          recipients: { directionAdmins: [directeurId] },
+          ressourceId: eleveId,
+        }),
+      );
     });
 
     it('refuse une proposition parent hors périmètre', async () => {
@@ -298,6 +337,8 @@ describe('SanteService', () => {
         model as never,
         crypto,
         makeSectionAccess() as never,
+        makeUserModel([]) as never,
+        makeNotificationRules() as never,
       );
 
       await expect(
@@ -308,6 +349,126 @@ describe('SanteService', () => {
           new Types.ObjectId().toHexString(),
         ),
       ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('accepterDemandeParent', () => {
+    it('transfère la demande chiffrée vers la fiche officielle et efface la demande', async () => {
+      const ecoleId = ECOLE;
+      const save = jest.fn().mockResolvedValue(undefined);
+      const eleveDoc = {
+        _id: '1',
+        ecoleId,
+        sante: null as unknown,
+        santeDemandeParent: {
+          allergies: crypto.encrypt('Asthme'),
+          pathologies: null,
+          traitements: crypto.encrypt('Ventoline'),
+          medecinContact: null,
+        },
+        save,
+      };
+      const service = new SanteService(
+        makeModel(eleveDoc) as never,
+        crypto,
+        makeSectionAccess() as never,
+        {} as never,
+        {} as never,
+      );
+
+      const result = await service.accepterDemandeParent('1', ecoleId);
+
+      expect(save).toHaveBeenCalled();
+      expect(eleveDoc.santeDemandeParent).toBeNull();
+      const stored = eleveDoc.sante as { allergies: string; traitements: string };
+      expect(crypto.decrypt(stored.allergies)).toBe('Asthme');
+      expect(crypto.decrypt(stored.traitements)).toBe('Ventoline');
+      expect(result.allergies).toBe('Asthme');
+      expect(result.traitements).toBe('Ventoline');
+      expect(result.demandeParent).toBeNull();
+    });
+
+    it('lève NotFoundException si aucune demande en attente', async () => {
+      const eleveDoc = { _id: '1', ecoleId: ECOLE, santeDemandeParent: null };
+      const service = new SanteService(
+        makeModel(eleveDoc) as never,
+        crypto,
+        makeSectionAccess() as never,
+        {} as never,
+        {} as never,
+      );
+
+      await expect(
+        service.accepterDemandeParent('1', ECOLE),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('refuse si l’école ne correspond pas', async () => {
+      const eleveDoc = {
+        _id: '1',
+        ecoleId: 'autre-ecole',
+        santeDemandeParent: { allergies: null },
+      };
+      const service = new SanteService(
+        makeModel(eleveDoc) as never,
+        crypto,
+        makeSectionAccess() as never,
+        {} as never,
+        {} as never,
+      );
+
+      await expect(
+        service.accepterDemandeParent('1', ECOLE),
+      ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  describe('rejeterDemandeParent', () => {
+    it('efface la demande sans toucher à la fiche officielle', async () => {
+      const save = jest.fn().mockResolvedValue(undefined);
+      const officialAllergies = crypto.encrypt('Arachides');
+      const eleveDoc = {
+        _id: '1',
+        ecoleId: ECOLE,
+        sante: {
+          allergies: officialAllergies,
+          pathologies: null,
+          traitements: null,
+          medecinContact: null,
+          updatedAt: new Date(),
+        },
+        santeDemandeParent: { allergies: crypto.encrypt('Autre chose') },
+        save,
+      };
+      const service = new SanteService(
+        makeModel(eleveDoc) as never,
+        crypto,
+        makeSectionAccess() as never,
+        {} as never,
+        {} as never,
+      );
+
+      const result = await service.rejeterDemandeParent('1', ECOLE);
+
+      expect(save).toHaveBeenCalled();
+      expect(eleveDoc.santeDemandeParent).toBeNull();
+      expect(result.allergies).toBe('Arachides');
+      expect(result.demandeParent).toBeNull();
+    });
+
+    it('lève NotFoundException si aucune demande en attente', async () => {
+      const eleveDoc = { _id: '1', ecoleId: ECOLE, santeDemandeParent: null };
+      const service = new SanteService(
+        makeModel(eleveDoc) as never,
+        crypto,
+        makeSectionAccess() as never,
+        {} as never,
+        {} as never,
+      );
+
+      await expect(
+        service.rejeterDemandeParent('1', ECOLE),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

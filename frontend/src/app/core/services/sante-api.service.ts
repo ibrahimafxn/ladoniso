@@ -39,4 +39,12 @@ export class SanteApiService {
       dto,
     );
   }
+
+  accepterDemandeParent(eleveId: string) {
+    return this.http.post<SanteDto>(`${this.base}/${eleveId}/sante/demande-parent/accepter`, {});
+  }
+
+  rejeterDemandeParent(eleveId: string) {
+    return this.http.post<SanteDto>(`${this.base}/${eleveId}/sante/demande-parent/rejeter`, {});
+  }
 }

@@ -924,7 +924,17 @@
     "erreurDemandeParent": "Impossible d’envoyer la demande santé.",
     "demandeParentTitre": "Demande parent en attente",
     "demandeParentInfo": "Ces informations ont été proposées par le parent et attendent validation.",
-    "demandeParentSoumiseLe": "Envoyée le"
+    "demandeParentSoumiseLe": "Envoyée le",
+    "accepterDemande": "Accepter",
+    "rejeterDemande": "Rejeter",
+    "confirmAccepterTitre": "Accepter la demande",
+    "confirmAccepterMessage": "Ces informations remplaceront la fiche santé officielle de l'élève.",
+    "confirmRejeterTitre": "Rejeter la demande",
+    "confirmRejeterMessage": "La proposition du parent sera écartée sans modifier la fiche officielle.",
+    "succesAccepterDemande": "Demande acceptée : la fiche santé officielle est mise à jour.",
+    "erreurAccepterDemande": "Impossible d'accepter la demande.",
+    "succesRejeterDemande": "Demande rejetée.",
+    "erreurRejeterDemande": "Impossible de rejeter la demande."
   },
   "messages": {
     "title": "Messages",
