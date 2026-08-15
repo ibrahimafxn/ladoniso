@@ -271,7 +271,16 @@
                 <button
                   type="button"
                   class="planning-chip"
-                  [style.--chip-color]="categorieMeta(item.activite.categorie).color"
+                  [style.--chip-color]="activiteColor(item.activite)"
+                  [attr.aria-label]="
+                    item.activite.nom +
+                    ' le ' +
+                    jour.jour +
+                    ' de ' +
+                    item.creneau.heureDebut +
+                    ' à ' +
+                    item.creneau.heureFin
+                  "
                   (click)="openFromPlanning(item.activite)"
                 >
                   <span class="planning-chip__time"
@@ -312,7 +321,7 @@
             <article
               class="activity-card"
               [class.selected]="selectedActivite()?._id === activite._id"
-              [style.--cat-color]="categorieMeta(activite.categorie).color"
+              [style.--cat-color]="activiteColor(activite)"
               (click)="selectActivite(activite)"
             >
               <div class="activity-card__top">

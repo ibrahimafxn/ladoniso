@@ -41,6 +41,10 @@ const CATEGORY_META: Record<CategorieActiviteExtraScolaire, { icon: string; colo
   autre: { icon: '✨', color: '#64748b' },
 };
 
+const ACTIVITY_COLOR_SATURATION = 68;
+const ACTIVITY_COLOR_LIGHTNESS = 37;
+const GOLDEN_ANGLE = 137.508;
+
 type PlanningDay = {
   jour: string;
   items: { activite: ActiviteExtraScolaire; creneau: CreneauActiviteExtraScolaire }[];
@@ -61,6 +65,7 @@ export class ExtraScolaireComponent implements OnInit {
   private auth = inject(AuthService);
   private location = inject(Location);
   private confirm = inject(ConfirmService);
+  private readonly activiteColorCache = new Map<string, string>();
 
   readonly categories = CATEGORIES;
   readonly statuts: StatutActiviteExtraScolaire[] = ['active', 'suspendue', 'archivee'];
@@ -340,6 +345,17 @@ export class ExtraScolaireComponent implements OnInit {
     return CATEGORY_META[value] ?? CATEGORY_META['autre'];
   }
 
+  activiteColor(activite: ActiviteExtraScolaire): string {
+    const key = activite._id || activite.nom || activite.categorie;
+    const cached = this.activiteColorCache.get(key);
+    if (cached) return cached;
+
+    const hue = Math.round((this.hashString(key) * GOLDEN_ANGLE) % 360);
+    const color = `hsl(${hue} ${ACTIVITY_COLOR_SATURATION}% ${ACTIVITY_COLOR_LIGHTNESS}%)`;
+    this.activiteColorCache.set(key, color);
+    return color;
+  }
+
   formatFCFA(n: number): string {
     return `${n.toLocaleString('fr-FR')} FCFA`;
   }
@@ -416,5 +432,13 @@ export class ExtraScolaireComponent implements OnInit {
 
   private uniqueJours(creneaux: CreneauActiviteExtraScolaire[]): string[] {
     return Array.from(new Set(creneaux.map((creneau) => creneau.jour).filter(Boolean)));
+  }
+
+  private hashString(value: string): number {
+    let hash = 0;
+    for (let i = 0; i < value.length; i += 1) {
+      hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
+    }
+    return hash;
   }
 }

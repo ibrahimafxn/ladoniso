@@ -34,6 +34,25 @@ const STATUTS: { value: StatutPresenceActivite; label: string }[] = [
 
 type HistoriqueGroupe = { date: string; records: PresenceActiviteExtraScolaire[] };
 
+interface StatsGlobales {
+  seances: number;
+  total: number;
+  present: number;
+  absent: number;
+  justifie: number;
+  tauxPresence: number;
+}
+
+interface StatsEleve {
+  eleveId: string;
+  nom: string;
+  present: number;
+  absent: number;
+  justifie: number;
+  total: number;
+  taux: number;
+}
+
 @Component({
   selector: 'app-mon-activite',
   standalone: true,
@@ -54,7 +73,7 @@ export class MonActiviteComponent implements OnInit {
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
-  activeTab = signal<'signer' | 'eleves' | 'historique'>('signer');
+  activeTab = signal<'signer' | 'eleves' | 'historique' | 'stats'>('signer');
 
   // ── Signer la présence ─────────────────────────────────────────────────
   signDate = signal(this.todayStr());
@@ -86,6 +105,61 @@ export class MonActiviteComponent implements OnInit {
     return Array.from(groupes.entries())
       .sort((a, b) => b[0].localeCompare(a[0]))
       .map(([date, records]) => ({ date, records }));
+  });
+
+  // ── Statistiques / assiduité ──────────────────────────────────────────
+  // Dérivées de l'historique déjà chargé (`hRecords`) : pas de nouvel
+  // endpoint, le volume par activité reste faible (quelques dizaines
+  // d'élèves × séances).
+  readonly statsGlobales = computed<StatsGlobales>(() => {
+    const records = this.hRecords();
+    const present = records.filter((r) => r.statut === 'present').length;
+    const absent = records.filter((r) => r.statut === 'absent').length;
+    const justifie = records.filter((r) => r.statut === 'justifie').length;
+    const total = records.length;
+    const seances = new Set(records.map((r) => r.date.slice(0, 10))).size;
+    return {
+      seances,
+      total,
+      present,
+      absent,
+      justifie,
+      tauxPresence: total > 0 ? Math.round((present / total) * 100) : 0,
+    };
+  });
+
+  /** Triés du moins assidu au plus assidu — les élèves à suivre en premier. */
+  readonly statsParEleve = computed<StatsEleve[]>(() => {
+    const parEleve = new Map<
+      string,
+      { nom: string; present: number; absent: number; justifie: number }
+    >();
+    for (const record of this.hRecords()) {
+      const id = this.eleveId(record.eleveId);
+      if (!parEleve.has(id)) {
+        parEleve.set(id, {
+          nom: this.eleveNom(record.eleveId),
+          present: 0,
+          absent: 0,
+          justifie: 0,
+        });
+      }
+      const entry = parEleve.get(id)!;
+      if (record.statut === 'present') entry.present++;
+      else if (record.statut === 'absent') entry.absent++;
+      else if (record.statut === 'justifie') entry.justifie++;
+    }
+    return Array.from(parEleve.entries())
+      .map(([eleveId, data]) => {
+        const total = data.present + data.absent + data.justifie;
+        return {
+          eleveId,
+          ...data,
+          total,
+          taux: total > 0 ? Math.round((data.present / total) * 100) : 0,
+        };
+      })
+      .sort((a, b) => a.taux - b.taux);
   });
 
   ngOnInit(): void {

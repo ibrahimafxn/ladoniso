@@ -318,13 +318,19 @@
 .planning-chip {
   --chip-color: var(--brand);
   display: grid;
-  gap: 0.15rem;
+  width: 100%;
+  min-width: 0;
+  gap: 0.18rem;
   text-align: left;
-  padding: 0.55rem 0.7rem;
+  padding: 0.6rem 0.7rem;
   border-radius: 10px;
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--chip-color);
-  background: color-mix(in srgb, var(--chip-color) 7%, #fff);
+  border: 1px solid color-mix(in srgb, var(--chip-color) 34%, var(--border));
+  border-left: 5px solid var(--chip-color);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--chip-color) 14%, #fff) 0%,
+    #fff 100%
+  );
   cursor: pointer;
   transition:
     transform 0.12s,
@@ -334,24 +340,37 @@
     transform: translateY(-1px);
     box-shadow: 0 6px 16px rgb(17 24 39 / 0.1);
   }
+
+  &:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--chip-color) 32%, transparent);
+    outline-offset: 2px;
+  }
 }
 
 .planning-chip__time {
+  width: fit-content;
+  padding: 0.08rem 0.34rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--chip-color) 13%, #fff);
+  color: var(--chip-color);
   font-size: 0.72rem;
   font-weight: 800;
-  color: var(--chip-color);
 }
 
 .planning-chip__nom {
-  font-size: 0.85rem;
-  font-weight: 700;
+  min-width: 0;
   color: #111827;
+  font-size: 0.85rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
 }
 
 .planning-chip__lieu,
 .planning-chip__fill {
-  font-size: 0.72rem;
+  min-width: 0;
   color: var(--muted);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
 }
 
 /* ── Liste des activités ─────────────────── */
