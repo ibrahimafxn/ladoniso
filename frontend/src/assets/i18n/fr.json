@@ -368,6 +368,11 @@
   },
   "bulletins": {
     "subtitle": "Consultez et téléchargez les bulletins scolaires de vos enfants.",
+    "anneeActive": "Année active",
+    "infosEleve": "Informations élève",
+    "genre": "Genre",
+    "classeNonAffectee": "Classe non affectée",
+    "classeIndisponible": "Classe indisponible",
     "voir": "Voir le bulletin",
     "acquises": "compétences acquises",
     "aucunAcquis": "Aucune évaluation",

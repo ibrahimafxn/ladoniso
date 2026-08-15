@@ -441,6 +441,11 @@
   },
   "bulletins": {
     "subtitle": "اطّلع على كشوف نتائج أطفالك وحمِّلها.",
+    "anneeActive": "السنة النشطة",
+    "infosEleve": "معلومات التلميذ",
+    "genre": "الجنس",
+    "classeNonAffectee": "لا يوجد قسم معين",
+    "classeIndisponible": "القسم غير متاح",
     "voir": "عرض كشف النتائج",
     "acquises": "كفاءة مكتسبة",
     "aucunAcquis": "لا يوجد تقييم",

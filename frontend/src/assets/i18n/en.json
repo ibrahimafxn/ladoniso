@@ -441,6 +441,11 @@
   },
   "bulletins": {
     "subtitle": "View and download your children's report cards.",
+    "anneeActive": "Active year",
+    "infosEleve": "Student information",
+    "genre": "Gender",
+    "classeNonAffectee": "No class assigned",
+    "classeIndisponible": "Class unavailable",
     "voir": "View report card",
     "acquises": "skills acquired",
     "aucunAcquis": "No assessment",
