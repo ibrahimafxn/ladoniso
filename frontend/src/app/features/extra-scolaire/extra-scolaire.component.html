@@ -14,10 +14,12 @@
     </div>
     <div class="header-controls">
       <button
+        type="button"
         class="btn-primary"
         [class.btn-action--new]="!showForm()"
         [dnActionButton]="showForm() ? 'cancel' : 'new'"
-        (click)="showForm() ? showForm.set(false) : startCreate()"
+        [disabled]="saving()"
+        (click)="toggleForm()"
       >
         {{ showForm() ? 'Fermer' : 'Nouvelle activité' }}
       </button>
@@ -48,7 +50,7 @@
           <div class="kpi-label">Taux de remplissage</div>
           <div class="kpi-value">{{ d.tauxRemplissage }}%</div>
           <div class="kpi-bar-track">
-            <div class="kpi-bar" [style.width.%]="d.tauxRemplissage"></div>
+            <div class="kpi-bar" [style.width.%]="pct(d.tauxRemplissage)"></div>
           </div>
         </div>
         <div class="kpi-card kpi-revenu">
@@ -206,7 +208,7 @@
             type="submit"
             class="btn-primary btn-full"
             dnActionButton="save"
-            [disabled]="saving() || !form.nom.trim()"
+            [disabled]="saving() || !isFormValid()"
           >
             {{ saving() ? 'Enregistrement...' : '✓ Enregistrer' }}
           </button>
@@ -220,9 +222,9 @@
         type="search"
         placeholder="🔎 Rechercher une activité"
         [ngModel]="filtreRecherche()"
-        (ngModelChange)="filtreRecherche.set($event); load()"
+        (ngModelChange)="setFiltreRecherche($event)"
       />
-      <select [ngModel]="filtreCategorie()" (ngModelChange)="filtreCategorie.set($event); load()">
+      <select [ngModel]="filtreCategorie()" (ngModelChange)="setFiltreCategorie($event)">
         <option value="">Toutes catégories</option>
         @for (categorie of categories; track categorie.value) {
           <option [value]="categorie.value">
@@ -230,7 +232,7 @@
           </option>
         }
       </select>
-      <select [ngModel]="filtreStatut()" (ngModelChange)="filtreStatut.set($event); load()">
+      <select [ngModel]="filtreStatut()" (ngModelChange)="setFiltreStatut($event)">
         <option value="">Tous statuts</option>
         @for (statut of statuts; track statut) {
           <option [value]="statut">{{ statut }}</option>
@@ -241,6 +243,7 @@
     <!-- ── Tabs ── -->
     <div class="tabs">
       <button
+        type="button"
         class="tab-btn"
         [class.active]="activeTab() === 'planning'"
         (click)="activeTab.set('planning')"
@@ -248,6 +251,7 @@
         📅 Planning
       </button>
       <button
+        type="button"
         class="tab-btn"
         [class.active]="activeTab() === 'activites'"
         (click)="activeTab.set('activites')"
@@ -267,7 +271,14 @@
           <div class="planning-day" [class.planning-day--empty]="jour.items.length === 0">
             <div class="planning-day__head">{{ jour.jour }}</div>
             <div class="planning-day__body">
-              @for (item of jour.items; track item.activite._id + item.creneau.heureDebut) {
+              @for (
+                item of jour.items;
+                track item.activite._id +
+                  item.creneau.jour +
+                  item.creneau.heureDebut +
+                  item.creneau.heureFin +
+                  $index
+              ) {
                 <button
                   type="button"
                   class="planning-chip"
@@ -358,9 +369,10 @@
                 <button
                   type="button"
                   class="danger"
+                  [disabled]="!!archivingId()"
                   (click)="archive(activite); $event.stopPropagation()"
                 >
-                  🗄 Archiver
+                  {{ archivingId() === activite._id ? 'Archivage...' : '🗄 Archiver' }}
                 </button>
               </div>
             </article>
@@ -390,7 +402,11 @@
             </div>
 
             <div class="enroll-form">
-              <select [ngModel]="newEleveId()" (ngModelChange)="newEleveId.set($event)">
+              <select
+                [ngModel]="newEleveId()"
+                (ngModelChange)="newEleveId.set($event)"
+                [disabled]="activite.statut !== 'active' || enrolling() || inscriptionsLoading()"
+              >
                 <option value="">Choisir un élève</option>
                 @for (eleve of availableEleves(); track eleve._id) {
                   <option [value]="eleve._id">{{ eleveLabel(eleve) }}</option>
@@ -401,32 +417,44 @@
                 placeholder="Note optionnelle"
                 [ngModel]="newNotes()"
                 (ngModelChange)="newNotes.set($event)"
+                [disabled]="activite.statut !== 'active' || enrolling()"
               />
               <button
                 type="button"
                 class="btn-primary"
-                [disabled]="!newEleveId()"
+                [disabled]="!canInscrire()"
                 (click)="inscrire()"
               >
-                Inscrire
+                {{ enrolling() ? 'Inscription...' : 'Inscrire' }}
               </button>
             </div>
 
             <div class="enrollment-list">
-              @for (inscription of inscriptions(); track inscription._id) {
-                <article>
-                  <div>
-                    <strong>{{ eleveFromInscription(inscription) }}</strong>
-                    <small>{{
-                      inscription.statut === 'liste_attente' ? 'Liste d’attente' : 'Inscrit'
-                    }}</small>
-                  </div>
-                  <button type="button" class="danger" (click)="retirer(inscription)">
-                    Retirer
-                  </button>
-                </article>
-              } @empty {
+              @if (inscriptionsLoading()) {
+                <p class="muted">Chargement des inscriptions...</p>
+              } @else if (inscriptionsError()) {
+                <p class="error-message" role="alert">{{ inscriptionsError() }}</p>
+              } @else if (inscriptions().length === 0) {
                 <p class="muted">Aucun élève inscrit.</p>
+              } @else {
+                @for (inscription of inscriptions(); track inscription._id) {
+                  <article>
+                    <div>
+                      <strong>{{ eleveFromInscription(inscription) }}</strong>
+                      <small>{{
+                        inscription.statut === 'liste_attente' ? 'Liste d’attente' : 'Inscrit'
+                      }}</small>
+                    </div>
+                    <button
+                      type="button"
+                      class="danger"
+                      [disabled]="!!removingInscriptionId()"
+                      (click)="retirer(inscription)"
+                    >
+                      {{ removingInscriptionId() === inscription._id ? 'Retrait...' : 'Retirer' }}
+                    </button>
+                  </article>
+                }
               }
             </div>
           } @else {
