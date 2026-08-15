@@ -15,10 +15,42 @@
 
   <div class="cr-header">
     <div class="cr-header-main">
-      <div>
-        <h2 class="cr-title">🍽️ {{ ts.t('cantineRepas.saisieDuJour') }}</h2>
-        <p class="cr-date">{{ today() }}</p>
+      <div class="cr-header-copy">
+        <p class="cr-kicker">{{ ts.t('menu.cantineRepas') }}</p>
+        <h2 class="cr-title">
+          <span class="cr-title-icon" aria-hidden="true">🍽️</span>
+          {{ ts.t('cantineRepas.saisieDuJour') }}
+        </h2>
+        <p class="cr-date">
+          <span>{{ today() }}</span>
+          @if (selectedSection(); as section) {
+            <span class="cr-date-section">{{ section.nom }} · {{ section.niveau }}</span>
+          }
+        </p>
       </div>
+
+      @if (activeTab() === 'saisie' && totalEntries() > 0) {
+        <div class="cr-progress-panel">
+          <div class="cr-progress-panel__top">
+            <span>{{ ts.t('acquis.progression') }}</span>
+            <strong>{{ nbSaisis() }} / {{ totalEntries() }}</strong>
+          </div>
+          <div
+            class="cr-progress-track"
+            role="progressbar"
+            [attr.aria-label]="ts.t('acquis.progression')"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="completionPercent()"
+          >
+            <span [style.width.%]="completionPercent()"></span>
+          </div>
+          <div class="cr-progress-panel__foot">
+            <span>{{ nbNonSaisis }} {{ ts.t('acquis.nonSaisi') }}</span>
+            <span>{{ completionPercent() }}%</span>
+          </div>
+        </div>
+      }
     </div>
   </div>
 
@@ -29,16 +61,20 @@
   <!-- ── Mode tabs ── -->
   <div class="cr-mode-tabs">
     <button
+      type="button"
       class="cr-mode-tab"
       [class.cr-mode-tab--active]="activeTab() === 'saisie'"
-      (click)="activeTab.set('saisie')"
+      [attr.aria-pressed]="activeTab() === 'saisie'"
+      (click)="setActiveTab('saisie')"
     >
       🍽️ {{ ts.t('cantineRepas.saisieDuJour') }}
     </button>
     <button
+      type="button"
       class="cr-mode-tab"
       [class.cr-mode-tab--active]="activeTab() === 'historique'"
-      (click)="activeTab.set('historique'); loadHistorique()"
+      [attr.aria-pressed]="activeTab() === 'historique'"
+      (click)="setActiveTab('historique')"
     >
       📋 {{ ts.t('cantineRepas.tabHistorique') }}
     </button>
@@ -48,8 +84,10 @@
   <div class="cr-tabs">
     @for (s of sections(); track s._id) {
       <button
+        type="button"
         class="cr-tab"
         [class.cr-tab--active]="selectedSectionId() === s._id"
+        [attr.aria-pressed]="selectedSectionId() === s._id"
         (click)="selectSection(s._id)"
       >
         {{ s.nom }} <span class="cr-tab-niv">{{ s.niveau }}</span>
@@ -62,20 +100,27 @@
     <div class="cr-histo-card">
       <div class="cr-histo-header">
         <div class="cr-histo-controls">
-          <input
-            type="date"
-            class="cr-histo-input"
-            [value]="hDateDebut()"
-            (input)="hDateDebut.set($any($event.target).value)"
-          />
+          <label class="cr-histo-field">
+            <span class="cr-sr-only">Date début</span>
+            <input
+              type="date"
+              class="cr-histo-input"
+              [value]="hDateDebut()"
+              (input)="setHistoriqueDateDebut($any($event.target).value)"
+            />
+          </label>
           <span class="cr-histo-sep">→</span>
-          <input
-            type="date"
-            class="cr-histo-input"
-            [value]="hDateFin()"
-            (input)="hDateFin.set($any($event.target).value)"
-          />
+          <label class="cr-histo-field">
+            <span class="cr-sr-only">Date fin</span>
+            <input
+              type="date"
+              class="cr-histo-input"
+              [value]="hDateFin()"
+              (input)="setHistoriqueDateFin($any($event.target).value)"
+            />
+          </label>
           <button
+            type="button"
             class="cr-histo-btn cr-histo-btn--primary"
             dnActionButton="load"
             (click)="loadHistorique()"
@@ -84,7 +129,7 @@
             {{ ts.t('presences.charger') }}
           </button>
           @if (hRecords().length > 0) {
-            <button class="cr-histo-btn" (click)="exportHistorique()">📥 CSV</button>
+            <button type="button" class="cr-histo-btn" (click)="exportHistorique()">📥 CSV</button>
           }
         </div>
         <span class="cr-histo-count"
@@ -93,7 +138,7 @@
       </div>
 
       @if (hError()) {
-        <div class="cr-histo-error">{{ hError() }}</div>
+        <div class="cr-histo-error" role="alert">{{ hError() }}</div>
       }
       @if (hLoading()) {
         <div class="cr-histo-loading">{{ ts.t('common.loading') }}</div>
@@ -113,23 +158,36 @@
             <tbody>
               @for (r of hRecords(); track r._id) {
                 <tr>
-                  <td>{{ r.date }}</td>
-                  <td>
+                  <td [attr.data-label]="ts.t('presences.colDate')">{{ r.date }}</td>
+                  <td [attr.data-label]="ts.t('presences.eleve')">
                     <strong>{{ r.prenom }} {{ r.nom }}</strong>
                   </td>
-                  <td>
-                    <span class="cr-hbadge" [class]="'cr-hbadge--' + r.etat">{{
-                      etatLabel(r.etat)
-                    }}</span>
+                  <td [attr.data-label]="ts.t('cantineRepas.titre')">
+                    <span
+                      class="cr-hbadge"
+                      [class.cr-hbadge--mange]="r.etat === 'mange'"
+                      [class.cr-hbadge--partiel]="r.etat === 'partiel'"
+                      [class.cr-hbadge--non_mange]="r.etat === 'non_mange'"
+                      [class.cr-hbadge--absent]="r.etat === 'absent'"
+                      >{{ etatLabel(r.etat) }}</span
+                    >
                   </td>
-                  <td>{{ r.notes || '—' }}</td>
+                  <td class="cr-histo-note" [attr.data-label]="ts.t('cantine.notes')">
+                    {{ r.notes || '—' }}
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
         </div>
-      } @else if (!hLoading() && hRecords().length === 0) {
-        <p class="cr-empty">{{ ts.t('cantineRepas.selectionnerPlage') }}</p>
+      } @else if (!hLoading() && !hError() && hRecords().length === 0) {
+        <p class="cr-empty">
+          {{
+            hHasLoaded()
+              ? ts.t('cantineRepas.aucunHistorique')
+              : ts.t('cantineRepas.selectionnerPlage')
+          }}
+        </p>
       }
     </div>
   }
@@ -151,9 +209,13 @@
           <span class="cr-stat-val">{{ nbNonMange }}</span>
           <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.non_mange') }}</span>
         </div>
+        <div class="cr-stat cr-stat--absent">
+          <span class="cr-stat-val">{{ nbAbsent }}</span>
+          <span class="cr-stat-label">{{ ts.t('cantineRepas.etats.absent') }}</span>
+        </div>
         <div class="cr-stat cr-stat--attente">
           <span class="cr-stat-val">{{ nbNonSaisis }}</span>
-          <span class="cr-stat-label">—</span>
+          <span class="cr-stat-label">{{ ts.t('acquis.nonSaisi') }}</span>
         </div>
       </div>
 
@@ -206,14 +268,38 @@
     } @else {
       <div class="cr-list">
         @for (e of filteredEntries(); track e.eleveId) {
-          <div class="cr-row">
+          <div
+            class="cr-row"
+            [class.cr-row--mange]="e.etat === 'mange'"
+            [class.cr-row--partiel]="e.etat === 'partiel'"
+            [class.cr-row--non_mange]="e.etat === 'non_mange'"
+            [class.cr-row--absent]="e.etat === 'absent'"
+            [class.cr-row--attente]="!e.etat"
+          >
             <div class="cr-row-top">
-              <div class="cr-avatar" [class.cr-avatar--fille]="e.genre === 'Fille'">
-                {{ initiales(e) }}
+              <div class="cr-avatar-wrap">
+                <div class="cr-avatar" [class.cr-avatar--fille]="e.genre === 'Fille'">
+                  {{ initiales(e) }}
+                </div>
+                <span
+                  class="cr-status-dot"
+                  [class.cr-status-dot--mange]="e.etat === 'mange'"
+                  [class.cr-status-dot--partiel]="e.etat === 'partiel'"
+                  [class.cr-status-dot--non_mange]="e.etat === 'non_mange'"
+                  [class.cr-status-dot--absent]="e.etat === 'absent'"
+                  aria-hidden="true"
+                ></span>
               </div>
               <div class="cr-name">
                 <strong>{{ e.prenom }} {{ e.nom }}</strong>
-                <span class="cr-etat-badge" [class]="'cr-etat-badge--' + (e.etat ?? 'attente')">
+                <span
+                  class="cr-etat-badge"
+                  [class.cr-etat-badge--mange]="e.etat === 'mange'"
+                  [class.cr-etat-badge--partiel]="e.etat === 'partiel'"
+                  [class.cr-etat-badge--non_mange]="e.etat === 'non_mange'"
+                  [class.cr-etat-badge--absent]="e.etat === 'absent'"
+                  [class.cr-etat-badge--attente]="!e.etat"
+                >
                   {{ etatLabel(e.etat) }}
                 </span>
               </div>
@@ -222,16 +308,20 @@
             <div class="cr-actions">
               @for (etat of etats; track etat) {
                 <button
+                  type="button"
                   class="cr-btn"
-                  [class]="'cr-btn--' + etat"
+                  [class.cr-btn--mange]="etat === 'mange'"
+                  [class.cr-btn--partiel]="etat === 'partiel'"
+                  [class.cr-btn--non_mange]="etat === 'non_mange'"
+                  [class.cr-btn--absent]="etat === 'absent'"
                   [class.cr-btn--active]="e.etat === etat"
                   [class.cr-btn--long]="etat === 'partiel' || etat === 'non_mange'"
-                  dnActionButton="validate"
                   (click)="saisir(e.eleveId, etat)"
                   [disabled]="isSaving(e.eleveId)"
                   [attr.aria-label]="etatLabel(etat)"
                   [title]="etatLabel(etat)"
                 >
+                  <span class="cr-btn-icon" aria-hidden="true">{{ etatIcon(etat) }}</span>
                   <span class="cr-btn-label">
                     @for (line of etatButtonLines(etat); track $index) {
                       <span class="cr-btn-label__line" [class.cr-btn-label__line--main]="$last">
