@@ -44,6 +44,28 @@
             </button>
           }
         </div>
+
+        <div class="preferences-field">
+          <label>{{ ts.t('preferences.paletteTitle') }}</label>
+          <p class="preferences-hint">{{ ts.t('preferences.paletteDesc') }}</p>
+          <div class="preferences-choice-grid preferences-choice-grid--two">
+            @for (option of paletteOptions; track option.value) {
+              <button
+                type="button"
+                class="preferences-choice"
+                [class.preferences-choice--active]="
+                  preferences.preferences().palette === option.value
+                "
+                (click)="setPalette(option.value)"
+              >
+                <span>{{ ts.t(option.labelKey) }}</span>
+                @if (option.descriptionKey) {
+                  <small>{{ ts.t(option.descriptionKey) }}</small>
+                }
+              </button>
+            }
+          </div>
+        </div>
       </section>
 
       <section class="preferences-section">

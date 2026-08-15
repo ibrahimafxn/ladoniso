@@ -1,0 +1,103 @@
+:host {
+  display: block;
+}
+
+.aurore-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: calc(0.65rem + env(safe-area-inset-top)) 1rem 0.65rem;
+  background: var(--color-nav-bg, var(--color-surface));
+  border-bottom: 1px solid var(--color-border);
+}
+
+.aurore-topbar__brandmark {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+  background: var(--color-surface-alt, var(--color-bg));
+  border: 1px solid var(--color-border);
+}
+
+.aurore-topbar__brandtext {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+  flex: 1;
+
+  strong {
+    font-size: 15px;
+    color: var(--color-nav-text, var(--color-text));
+  }
+
+  span {
+    font-size: 11.5px;
+    color: var(--color-text-muted, var(--color-text-light));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.aurore-topbar__icon-btn {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-subtle, var(--color-border));
+  background: var(--color-surface-alt, var(--color-surface));
+  color: var(--color-nav-text, var(--color-text));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  text-decoration: none;
+  cursor: pointer;
+  position: relative;
+
+  &:active {
+    transform: scale(0.94);
+  }
+}
+
+.aurore-topbar__dot {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--color-danger);
+  border: 2px solid var(--color-surface);
+}
+
+.aurore-childrow {
+  position: sticky;
+  top: calc(64px + env(safe-area-inset-top));
+  z-index: 29;
+  padding: 0.6rem 1rem 0;
+  background: var(--color-nav-bg, var(--color-surface));
+  border-bottom: 1px solid var(--color-border);
+}
+
+@media (min-width: 640px) {
+  .aurore-topbar,
+  .aurore-childrow {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .aurore-topbar,
+  .aurore-childrow {
+    padding-left: 1.6rem;
+    padding-right: 1.6rem;
+  }
+}

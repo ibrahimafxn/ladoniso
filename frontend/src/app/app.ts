@@ -32,6 +32,9 @@ import { ViewportService } from './core/services/viewport.service';
 import { RoleUiService } from './core/services/role-ui.service';
 import { AppBadgeService } from './core/services/app-badge.service';
 import { ImmersiveViewService } from './core/services/immersive-view.service';
+import { PreferencesService } from './core/services/preferences.service';
+import { AuroreTopbarComponent } from './features/aurore-parent-shell/aurore-topbar.component';
+import { AuroreNavComponent } from './features/aurore-parent-shell/aurore-nav.component';
 
 @Component({
   selector: 'app-root',
@@ -51,6 +54,8 @@ import { ImmersiveViewService } from './core/services/immersive-view.service';
     PreferencesPanelComponent,
     PwaInstallPromptComponent,
     GlobalLoadingComponent,
+    AuroreTopbarComponent,
+    AuroreNavComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
@@ -75,6 +80,7 @@ export class App implements OnInit {
   readonly viewport = inject(ViewportService);
   readonly roleUi = inject(RoleUiService);
   readonly immersiveView = inject(ImmersiveViewService);
+  private preferences = inject(PreferencesService);
   private manifestSchoolId = '';
   // Capturé à l'injection pour pouvoir être passé à takeUntilDestroyed()
   // depuis ngOnInit (qui n'est pas un contexte d'injection — cf. NG0203).
@@ -86,6 +92,18 @@ export class App implements OnInit {
   });
   readonly showAuthenticatedChrome = computed(
     () => this.auth.isAuthenticated() && !this.isLoginRoute() && !this.immersiveView.active(),
+  );
+  /**
+   * Coque « Espace Parent » alternative (mise en page inspirée de la
+   * maquette Aurore) : remplace app-nav/app-bottom-nav par une topbar +
+   * une nav responsive à 5 onglets, uniquement pour les parents ayant
+   * choisi la palette Aurore en préférences.
+   */
+  readonly showAuroreParentShell = computed(
+    () =>
+      this.showAuthenticatedChrome() &&
+      this.roleUi.isParent() &&
+      this.preferences.preferences().palette === 'aurore',
   );
 
   constructor() {

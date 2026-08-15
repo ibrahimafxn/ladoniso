@@ -1616,3 +1616,36 @@
     font-size: 0.74rem;
   }
 }
+
+/* ── Mode Aurore : titre léger (topbar de la coque déjà affichée),
+   cartes d'événement arrondies façon carte Aurore ── */
+.aurore-mode-title {
+  padding: 0.9rem 0.2rem 0.4rem;
+
+  h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--color-text);
+  }
+
+  p {
+    margin: 0.2rem 0 0;
+    font-size: 13px;
+    color: var(--color-text-light);
+  }
+}
+
+.aurore-mode {
+  .evenement-card {
+    border-radius: var(--radius, 16px);
+    border: 1px solid var(--color-border);
+    box-shadow: none;
+  }
+
+  .evenement-date {
+    background: var(--color-surface-alt, var(--color-bg));
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+  }
+}

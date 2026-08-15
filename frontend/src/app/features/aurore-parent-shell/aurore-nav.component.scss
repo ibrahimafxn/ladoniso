@@ -1,0 +1,102 @@
+:host {
+  display: block;
+}
+
+.aurore-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  height: calc(var(--mobile-bottom-nav-height, 5.25rem) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--color-nav-bg, var(--color-surface));
+  border-top: 1px solid var(--color-border);
+  box-shadow: 0 -10px 28px rgba(15, 23, 42, 0.08);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.aurore-nav__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  color: var(--color-nav-text-muted, var(--color-text-light));
+  text-decoration: none;
+  font-size: 9.5px;
+  font-weight: 700;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  &--active {
+    color: var(--color-nav-active-text, var(--color-primary));
+  }
+}
+
+.aurore-nav__icon {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.aurore-nav__badge {
+  position: absolute;
+  top: 2px;
+  right: calc(50% - 1.3rem);
+  min-width: 16px;
+  padding: 0.06rem 0.28rem;
+  border-radius: 20px;
+  background: var(--color-danger);
+  color: #fff;
+  font-size: 0.56rem;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--color-nav-bg, var(--color-surface));
+}
+
+@media (min-width: 1024px) {
+  .aurore-nav {
+    left: 0;
+    right: auto;
+    top: 0;
+    bottom: 0;
+    height: 100vh;
+    width: var(--nav-width, 220px);
+    grid-template-columns: 1fr;
+    align-content: start;
+    gap: 2px;
+    border-top: none;
+    border-right: 1px solid var(--color-border);
+    box-shadow: none;
+    padding: calc(18px + env(safe-area-inset-top)) 10px 18px;
+  }
+
+  .aurore-nav__item {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    font-size: 13.5px;
+    padding: 10px 12px;
+    border-radius: 10px;
+
+    &--active {
+      background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    }
+  }
+
+  .aurore-nav__icon {
+    font-size: 18px;
+  }
+
+  .aurore-nav__badge {
+    position: static;
+    box-shadow: none;
+    margin-left: auto;
+  }
+}

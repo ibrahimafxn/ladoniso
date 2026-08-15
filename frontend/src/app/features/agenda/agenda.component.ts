@@ -17,6 +17,7 @@ import { SectionsApiService, Section } from '../../core/services/sections-api.se
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { AgendaBadgeService } from '../../core/services/agenda-badge.service';
+import { PreferencesService } from '../../core/services/preferences.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
@@ -49,6 +50,11 @@ export class AgendaComponent implements OnInit {
   private agendaBadge = inject(AgendaBadgeService);
   readonly ts = inject(TranslationService);
   private location = inject(Location);
+  private preferences = inject(PreferencesService);
+  /** Mise en page Aurore (topbar/nav déjà affichés par la coque, cf. app.ts) */
+  readonly auroreActive = computed(
+    () => this.preferences.preferences().palette === 'aurore' && this.auth.hasRole('PARENT'),
+  );
 
   /** Retour navigation (appbar mobile-first). */
   goBack(): void {

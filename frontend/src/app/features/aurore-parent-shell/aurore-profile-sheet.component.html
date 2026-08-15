@@ -1,0 +1,65 @@
+@if (open) {
+  <div class="np-sheet-backdrop" appAppendToBody (click)="close()"></div>
+  <div
+    class="np-sheet aurore-profile-sheet"
+    appAppendToBody
+    role="dialog"
+    aria-modal="true"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="np-sheet__grabber"></div>
+
+    @if (eleve) {
+      <div class="aurore-profile-sheet__head">
+        <span class="aurore-profile-sheet__avatar">{{ initials() }}</span>
+        <div>
+          <h2 class="np-sheet__title" style="text-align: start; margin: 0">
+            {{ eleve.prenom }} {{ eleve.nom }}
+          </h2>
+          <p class="aurore-profile-sheet__muted">{{ ecoleNom }}</p>
+        </div>
+      </div>
+    }
+
+    <section class="aurore-profile-sheet__section">
+      <h3>{{ ts.t('aurore.responsablesLegaux') }}</h3>
+      @if (loading()) {
+        <p class="aurore-profile-sheet__muted">{{ ts.t('common.loading') }}</p>
+      } @else if (responsables().length === 0) {
+        <p class="aurore-profile-sheet__muted">{{ ts.t('aurore.aucunResponsable') }}</p>
+      } @else {
+        @for (r of responsables(); track r.userId ?? r.email ?? r.prenom + r.nom) {
+          <div class="aurore-profile-sheet__guardian">
+            <span class="aurore-profile-sheet__avatar aurore-profile-sheet__avatar--sm">{{
+              respInitials(r)
+            }}</span>
+            <div class="aurore-profile-sheet__guardian-info">
+              <strong>{{ r.prenom }} {{ r.nom }}</strong>
+              <span>{{ ts.t('responsable.' + r.type) }}</span>
+            </div>
+          </div>
+        }
+      }
+    </section>
+
+    <section class="aurore-profile-sheet__section">
+      <h3>{{ ts.t('aurore.plusServices') }}</h3>
+      <div class="aurore-profile-sheet__links">
+        @for (service of plusServices; track service.route) {
+          <a class="aurore-profile-sheet__link" [routerLink]="service.route" (click)="close()">
+            <span>{{ service.icon }}</span>
+            <span>{{ ts.t(service.labelKey) }}</span>
+          </a>
+        }
+      </div>
+    </section>
+
+    <button type="button" class="aurore-profile-sheet__prefs" (click)="openPreferences()">
+      ⚙ {{ ts.t('preferences.title') }}
+    </button>
+
+    <button type="button" class="aurore-profile-sheet__close" (click)="close()">
+      {{ ts.t('common.close') }}
+    </button>
+  </div>
+}

@@ -1,0 +1,157 @@
+<div class="aurore-view">
+  @if (loading && !summary) {
+    <div class="aurore-card aurore-skeleton"></div>
+    <div class="aurore-card aurore-skeleton"></div>
+  } @else if (summary) {
+    <h1 class="aurore-view__title">
+      {{ ts.t('aurore.bonjour') }}
+      <span>👋</span>
+    </h1>
+    <p class="aurore-view__subtitle">
+      {{ ts.t('aurore.resumeDuJourPour') }} <strong>{{ enfant?.prenom }}</strong>
+    </p>
+
+    <div class="aurore-blocks">
+      <!-- Résumé du jour -->
+      <section class="aurore-card aurore-card--span2">
+        <div class="aurore-card__head">
+          <h2>{{ ts.t('aurore.resumeDuJour') }}</h2>
+          <span class="aurore-pill aurore-pill--{{ presencePillClass() }}">
+            {{ presencePillIcon() }} {{ presenceLabel() }}
+          </span>
+        </div>
+        <div class="aurore-stat-grid">
+          <div class="aurore-stat-tile">
+            <div class="aurore-stat-tile__k">🚪 {{ ts.t('aurore.presence') }}</div>
+            <div class="aurore-stat-tile__v">{{ presenceLabel() }}</div>
+          </div>
+          <div class="aurore-stat-tile">
+            <div class="aurore-stat-tile__k">🍽️ {{ ts.t('aurore.repas') }}</div>
+            <div class="aurore-stat-tile__v">{{ repasLabel(todayCantine()) }}</div>
+          </div>
+          <div class="aurore-stat-tile">
+            <div class="aurore-stat-tile__k">🎯 {{ ts.t('aurore.competences') }}</div>
+            <div class="aurore-stat-tile__v">
+              {{ summary.acquisSummary.acquis }}<small>/{{ summary.acquisSummary.total }}</small>
+            </div>
+          </div>
+          <div class="aurore-stat-tile">
+            <div class="aurore-stat-tile__k">✉️ {{ ts.t('aurore.messages') }}</div>
+            <div class="aurore-stat-tile__v">{{ summary.unreadMessages }}</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Alertes -->
+      @if (summary.alerts.length > 0) {
+        <section class="aurore-card--span2 aurore-alerts">
+          @for (alert of summary.alerts; track alert.type + alert.message) {
+            <div class="aurore-alert-card aurore-alert-card--{{ alertSeverityClass(alert) }}">
+              <div class="aurore-alert-card__icon">⚠️</div>
+              <p>{{ alert.message }}</p>
+            </div>
+          }
+        </section>
+      }
+
+      <!-- Carnet de liaison -->
+      <section class="aurore-card">
+        <div class="aurore-card__head">
+          <h2>{{ ts.t('aurore.navCarnet') }}</h2>
+          <a routerLink="/messages" class="aurore-link">{{ ts.t('aurore.toutVoir') }}</a>
+        </div>
+        @if (summary.latestMessages.length === 0) {
+          <p class="aurore-empty">{{ ts.t('aurore.aucunMessage') }}</p>
+        } @else {
+          @for (msg of summary.latestMessages.slice(0, 2); track msg._id) {
+            <div class="aurore-msg-row">
+              <span class="aurore-avatar">{{ (msg.expediteurEmail ?? '?')[0] | uppercase }}</span>
+              <div class="aurore-msg-row__body">
+                <div class="aurore-msg-row__top">
+                  <strong>{{
+                    msg.expediteurEmail ?? msg.expediteurRole ?? ts.t('aurore.ecole')
+                  }}</strong>
+                  <time>{{ formatTime(msg.createdAt) }}</time>
+                </div>
+                <p>{{ msg.corps }}</p>
+              </div>
+              @if (!msg.lu) {
+                <span class="aurore-unread-dot"></span>
+              }
+            </div>
+          }
+        }
+      </section>
+
+      <!-- Cahier de vie -->
+      <section class="aurore-card">
+        <div class="aurore-card__head">
+          <h2>{{ ts.t('aurore.navCahier') }}</h2>
+          <a routerLink="/galerie" [queryParams]="{ eleveId: enfant?._id }" class="aurore-link">{{
+            ts.t('aurore.toutVoir')
+          }}</a>
+        </div>
+        @if (summary.latestPhotos.length === 0) {
+          <p class="aurore-empty">{{ ts.t('aurore.aucunePhoto') }}</p>
+        } @else {
+          <div class="aurore-photo-strip">
+            @for (photo of summary.latestPhotos.slice(0, 6); track photo._id) {
+              <button type="button" class="aurore-photo-thumb" (click)="openPhoto(photo.url)">
+                <img [src]="photo.thumbnailUrl ?? photo.url" [alt]="photo.legende ?? photo.album" />
+              </button>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Agenda -->
+      <section class="aurore-card">
+        <div class="aurore-card__head">
+          <h2>{{ ts.t('aurore.navAgenda') }}</h2>
+          <a routerLink="/agenda" class="aurore-link">{{ ts.t('aurore.toutVoir') }}</a>
+        </div>
+        @if (!summary.nextEvent && summary.todayActivities.length === 0) {
+          <p class="aurore-empty">{{ ts.t('aurore.aucunEvenement') }}</p>
+        } @else {
+          @for (ev of summary.todayActivities; track ev._id) {
+            <div class="aurore-event-row">
+              <div class="aurore-date-badge">
+                <div class="aurore-date-badge__d">{{ formatDateDay(ev.dateDebut) }}</div>
+                <div class="aurore-date-badge__m">{{ formatDateMonth(ev.dateDebut) }}</div>
+              </div>
+              <div class="aurore-event-row__body">
+                <strong>{{ ev.titre }}</strong>
+                @if (ev.description) {
+                  <p>{{ ev.description }}</p>
+                }
+              </div>
+            </div>
+          }
+          @if (summary.nextEvent; as ev) {
+            <div class="aurore-event-row">
+              <div class="aurore-date-badge">
+                <div class="aurore-date-badge__d">{{ formatDateDay(ev.dateDebut) }}</div>
+                <div class="aurore-date-badge__m">{{ formatDateMonth(ev.dateDebut) }}</div>
+              </div>
+              <div class="aurore-event-row__body">
+                <strong>{{ ev.titre }}</strong>
+                @if (ev.description) {
+                  <p>{{ ev.description }}</p>
+                }
+              </div>
+            </div>
+          }
+        }
+      </section>
+    </div>
+  } @else {
+    <p class="aurore-empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
+  }
+</div>
+
+@if (lightboxPhotoUrl(); as url) {
+  <div class="aurore-lightbox" appAppendToBody (click)="closePhoto()">
+    <button type="button" class="aurore-lightbox__close" (click)="closePhoto()">✕</button>
+    <img [src]="url" alt="" (click)="$event.stopPropagation()" />
+  </div>
+}

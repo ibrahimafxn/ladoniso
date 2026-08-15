@@ -1,10 +1,12 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, signal, computed, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { PreferencesService } from '../../core/services/preferences.service';
 import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { AgendaApiService, Evenement } from '../../core/services/agenda-api.service';
@@ -28,6 +30,7 @@ import {
 } from '../../core/services/sections-api.service';
 import { ChildSwitcherComponent } from './child-switcher.component';
 import { ParentAiAssistantComponent } from './parent-ai-assistant.component';
+import { AuroreDashboardViewComponent } from './aurore-dashboard-view.component';
 import { BilanSemaineComponent } from '../bilan-semaine/bilan-semaine.component';
 import { PasseportEleveComponent } from '../passeport-eleve/passeport-eleve.component';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
@@ -40,6 +43,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
     RouterLink,
     ChildSwitcherComponent,
     ParentAiAssistantComponent,
+    AuroreDashboardViewComponent,
     BilanSemaineComponent,
     PasseportEleveComponent,
     ActionButtonDirective,
@@ -52,6 +56,11 @@ export class ParentDashboardComponent implements OnInit {
   readonly ts = inject(TranslationService);
   readonly schoolLogoUrl = inject(PwaBrandingService).schoolLogoUrl;
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
+  private preferences = inject(PreferencesService);
+  /** Mise en page dédiée (topbar/nav Aurore déjà affichés par la coque, cf. app.ts) */
+  readonly auroreActive = computed(() => this.preferences.preferences().palette === 'aurore');
   private elevesApi = inject(ElevesApiService);
   private agendaApi = inject(AgendaApiService);
   private sectionsApi = inject(SectionsApiService);
@@ -114,6 +123,14 @@ export class ParentDashboardComponent implements OnInit {
       void this.router.navigate(['/eleves']);
       return;
     }
+    // Bascule d'enfant depuis le sélecteur de la coque Aurore (query param
+    // eleveId), en plus du sélecteur propre à cette page (inchangé).
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const eleveId = params.get('eleveId');
+      if (eleveId && this.enfants().some((e) => e._id === eleveId)) {
+        this.selectChild(eleveId);
+      }
+    });
     this.load();
   }
 
@@ -129,7 +146,10 @@ export class ParentDashboardComponent implements OnInit {
         this.enfants.set(enfants);
         this.sections.set(sections);
         if (enfants.length > 0) {
-          const firstChildId = this.restoreSelectedChildId(enfants) ?? enfants[0]._id;
+          const queryEleveId = this.route.snapshot.queryParamMap.get('eleveId');
+          const fromQuery =
+            queryEleveId && enfants.some((e) => e._id === queryEleveId) ? queryEleveId : null;
+          const firstChildId = fromQuery ?? this.restoreSelectedChildId(enfants) ?? enfants[0]._id;
           this.selectedChildId.set(firstChildId);
           this.saveSelectedChildId(firstChildId);
           this.loadChildSummary(firstChildId);

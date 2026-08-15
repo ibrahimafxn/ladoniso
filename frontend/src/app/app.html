@@ -15,9 +15,12 @@
     [attr.data-viewport]="viewport.mode()"
     [attr.data-role-ui]="roleUi.audience()"
     [class.app-main--login]="isLoginRoute()"
-    [class.app-main--chrome]="showAuthenticatedChrome()"
+    [class.app-main--chrome]="showAuthenticatedChrome() && !showAuroreParentShell()"
+    [class.app-main--aurore-chrome]="showAuroreParentShell()"
   >
-    @if (showAuthenticatedChrome()) {
+    @if (showAuroreParentShell()) {
+      <app-aurore-topbar />
+    } @else if (showAuthenticatedChrome()) {
       <app-nav />
     }
     <div
@@ -25,7 +28,7 @@
       [class.app-content--login]="isLoginRoute()"
       [class.app-content--authenticated]="showAuthenticatedChrome()"
     >
-      @if (showAuthenticatedChrome()) {
+      @if (showAuthenticatedChrome() && !showAuroreParentShell()) {
         <app-parent-hero />
         <app-staff-hero />
       }
@@ -41,7 +44,12 @@
     <app-footer />
   }
 </div>
-@if (showAuthenticatedChrome()) {
+@if (showAuroreParentShell()) {
+  <app-aurore-nav />
+  @defer (on idle) {
+    <app-preferences-panel />
+  }
+} @else if (showAuthenticatedChrome()) {
   <app-bottom-nav />
   @defer (on idle) {
     <app-preferences-panel />

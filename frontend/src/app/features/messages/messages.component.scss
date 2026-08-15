@@ -916,3 +916,32 @@
     font-size: 0.82rem;
   }
 }
+
+/* ── Mode Aurore : liste de messages en carte unique, coins arrondis
+   (topbar/nav déjà fournis par la coque, cf. AuroreTopbarComponent) ── */
+.aurore-mode {
+  padding-top: 0.5rem;
+
+  .message-list {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius, 16px);
+    padding: 0 1rem;
+  }
+
+  .message-item {
+    border-radius: 0;
+    border-bottom: 1px solid var(--color-border);
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &.unread {
+      background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+      margin-inline: -1rem;
+      padding-inline: 1rem;
+      border-radius: 12px;
+    }
+  }
+}

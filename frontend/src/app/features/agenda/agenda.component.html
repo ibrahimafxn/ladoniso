@@ -1,43 +1,50 @@
-<div class="page-container np-page">
-  <header class="np-appbar no-print">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
-        {{ ts.t('common.back') }}
-      </button>
-      <h1 class="np-appbar__title">{{ ts.t('agenda.title') }}</h1>
-      <span class="np-appbar__action"></span>
-    </div>
-  </header>
-
-  <header class="agenda-hero">
-    <div class="agenda-hero__identity">
-      <div class="agenda-hero__icon" aria-hidden="true">📅</div>
-      <div class="agenda-hero__copy">
-        <span class="agenda-hero__eyebrow">{{ ts.t('agendaPage.vieEtablissement') }}</span>
-        <h1>{{ ts.t('agenda.title') }}</h1>
-        <p>{{ ts.t('agendaPage.sousTitre') }}</p>
-      </div>
-    </div>
-    <div class="agenda-hero__actions">
-      <span class="agenda-hero__count">
-        <strong>{{ agendaTotal }}</strong>
-        <span>{{ ts.t('agenda.evenements') }}</span>
-      </span>
-      @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
-        <a class="btn-secondary" routerLink="/calendrier-scolaire"> 📅 Congés &amp; vacances </a>
-      }
-      @if (!auth.hasRole('PARENT')) {
-        <button
-          class="btn-primary btn-action--new agenda-create-button"
-          type="button"
-          dnActionButton="new"
-          (click)="openForm()"
-        >
-          {{ ts.t('agenda.nouvelEvenement') }}
+<div class="page-container np-page" [class.aurore-mode]="auroreActive()">
+  @if (!auroreActive()) {
+    <header class="np-appbar no-print">
+      <div class="np-appbar__row">
+        <button type="button" class="np-appbar__back" (click)="goBack()">
+          {{ ts.t('common.back') }}
         </button>
-      }
+        <h1 class="np-appbar__title">{{ ts.t('agenda.title') }}</h1>
+        <span class="np-appbar__action"></span>
+      </div>
+    </header>
+
+    <header class="agenda-hero">
+      <div class="agenda-hero__identity">
+        <div class="agenda-hero__icon" aria-hidden="true">📅</div>
+        <div class="agenda-hero__copy">
+          <span class="agenda-hero__eyebrow">{{ ts.t('agendaPage.vieEtablissement') }}</span>
+          <h1>{{ ts.t('agenda.title') }}</h1>
+          <p>{{ ts.t('agendaPage.sousTitre') }}</p>
+        </div>
+      </div>
+      <div class="agenda-hero__actions">
+        <span class="agenda-hero__count">
+          <strong>{{ agendaTotal }}</strong>
+          <span>{{ ts.t('agenda.evenements') }}</span>
+        </span>
+        @if (auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+          <a class="btn-secondary" routerLink="/calendrier-scolaire"> 📅 Congés &amp; vacances </a>
+        }
+        @if (!auth.hasRole('PARENT')) {
+          <button
+            class="btn-primary btn-action--new agenda-create-button"
+            type="button"
+            dnActionButton="new"
+            (click)="openForm()"
+          >
+            {{ ts.t('agenda.nouvelEvenement') }}
+          </button>
+        }
+      </div>
+    </header>
+  } @else {
+    <div class="aurore-mode-title">
+      <h1>{{ ts.t('agenda.title') }}</h1>
+      <p>{{ ts.t('agendaPage.sousTitre') }}</p>
     </div>
-  </header>
+  }
 
   <div class="agenda">
     @if (error()) {
