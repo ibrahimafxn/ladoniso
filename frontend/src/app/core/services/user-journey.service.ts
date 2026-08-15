@@ -191,7 +191,11 @@ export class UserJourneyService {
       this.has(roles, 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE') &&
       !this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])
     ) {
-      return this.activiteResponsableGroups();
+      // Pas de groupe : le lien solo `/mon-activite` (soloLinksFor) est déjà
+      // l'unique écran de ce rôle — un groupe ne ferait que le dupliquer
+      // (même route, même libellé), comme pour DIRECTEUR/SURVEILLANT/
+      // ENSEIGNANT dont le lien solo n'a pas non plus de groupe associé.
+      return [];
     }
     return this.schoolAdminGroups(options);
   }
@@ -327,10 +331,9 @@ export class UserJourneyService {
         id: 'cantine-gestion',
         labelKey: 'menu.cantine',
         icon: '🍽️',
-        links: [
-          { route: '/cantine-repas', icon: '🍽️', labelKey: 'menu.cantineRepas' },
-          { route: '/cantine', icon: '📋', labelKey: 'menu.cantineMenus' },
-        ],
+        // `/cantine-repas` est déjà le lien solo (soloLinksFor) : l'y
+        // remettre ici ne faisait que le dupliquer dans le menu.
+        links: [{ route: '/cantine', icon: '📋', labelKey: 'menu.cantineMenus' }],
       },
       {
         id: 'cantine-communication',
@@ -345,23 +348,6 @@ export class UserJourneyService {
             badge: 'notifications',
           },
         ],
-      },
-    ];
-  }
-
-  /**
-   * Un seul lien : le backend (NotificationsController, MessagesController)
-   * n'ouvre ni /messages ni /notifications à ce rôle, contrairement au menu
-   * cantine dont il aurait été tentant de copier la forme — mieux vaut un
-   * menu réduit à ce qui fonctionne réellement qu'un lien mort.
-   */
-  private activiteResponsableGroups(): JourneyNavGroup[] {
-    return [
-      {
-        id: 'activite-responsable',
-        label: 'Mon activité',
-        icon: '🏅',
-        links: [{ route: '/mon-activite', icon: '🏅', label: 'Mon activité' }],
       },
     ];
   }
