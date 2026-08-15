@@ -154,11 +154,13 @@ describe('PresencesComponent', () => {
     const apresMidi$ = new Subject<unknown[]>();
     const matinRecharge$ = new Subject<unknown[]>();
     let matinCalls = 0;
-    presencesApi.getByDate.mockImplementation((_ecoleId: string, _date: string, session?: string) => {
-      if (session === 'apres_midi') return apresMidi$;
-      matinCalls += 1;
-      return matinCalls <= 2 ? of([]) : matinRecharge$;
-    });
+    presencesApi.getByDate.mockImplementation(
+      (_ecoleId: string, _date: string, session?: string) => {
+        if (session === 'apres_midi') return apresMidi$;
+        matinCalls += 1;
+        return matinCalls <= 2 ? of([]) : matinRecharge$;
+      },
+    );
 
     const fixture = TestBed.createComponent(PresencesComponent);
     fixture.detectChanges();
@@ -246,7 +248,7 @@ describe('PresencesComponent', () => {
     expect(component.presences()['el1']).toBe('absent');
   });
 
-  it('masque le statut cantine dans l\'historique pour un ENSEIGNANT', () => {
+  it("masque le statut cantine dans l'historique pour un ENSEIGNANT", () => {
     (authService.hasRole as jest.Mock).mockImplementation((role: string) => role === 'ENSEIGNANT');
     const fixture = TestBed.createComponent(PresencesComponent);
     const component = fixture.componentInstance;
@@ -255,7 +257,7 @@ describe('PresencesComponent', () => {
     expect(component.displayStatutClass('cantine')).toBe('present');
   });
 
-  it('conserve le statut cantine dans l\'historique pour un ATSEM/DIRECTEUR/ADMIN', () => {
+  it("conserve le statut cantine dans l'historique pour un ATSEM/DIRECTEUR/ADMIN", () => {
     (authService.hasRole as jest.Mock).mockReturnValue(false);
     const fixture = TestBed.createComponent(PresencesComponent);
     const component = fixture.componentInstance;
@@ -273,7 +275,7 @@ describe('PresencesComponent', () => {
     expect(component.nextStatut('present', -1)).toBe('cantine');
   });
 
-  it("masque le statut cantine pour un ENSEIGNANT", () => {
+  it('masque le statut cantine pour un ENSEIGNANT', () => {
     (authService.hasRole as jest.Mock).mockImplementation((role: string) => role === 'ENSEIGNANT');
     const fixture = TestBed.createComponent(PresencesComponent);
     const component = fixture.componentInstance;

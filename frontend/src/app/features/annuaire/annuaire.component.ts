@@ -251,8 +251,7 @@ export class AnnuaireComponent implements OnInit {
    */
   private marquerHomonymes(cards: AnnuaireCard[]): AnnuaireCard[] {
     const counts = new Map<string, number>();
-    const keyOf = (c: AnnuaireCard) =>
-      `${c.type}:${this.normaliserNom(`${c.prenom} ${c.nom}`)}`;
+    const keyOf = (c: AnnuaireCard) => `${c.type}:${this.normaliserNom(`${c.prenom} ${c.nom}`)}`;
     for (const c of cards) {
       const key = keyOf(c);
       counts.set(key, (counts.get(key) ?? 0) + 1);
@@ -261,12 +260,7 @@ export class AnnuaireComponent implements OnInit {
   }
 
   private normaliserNom(nom: string): string {
-    return nom
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
-      .trim()
-      .replace(/\s+/g, ' ');
+    return nom.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
   }
 
   initiales(card: AnnuaireCard): string {

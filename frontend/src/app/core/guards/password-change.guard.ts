@@ -9,10 +9,7 @@ import { AuthService } from '../auth/auth.service';
  * politiques de confidentialité/sécurité, mais lu directement dans le JWT
  * (`mustChangePassword`), sans appel réseau.
  */
-export const passwordChangeGuard: CanActivateFn = (
-  _route,
-  state: RouterStateSnapshot,
-) => {
+export const passwordChangeGuard: CanActivateFn = (_route, state: RouterStateSnapshot) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
