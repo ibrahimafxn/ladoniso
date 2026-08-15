@@ -122,6 +122,11 @@ describe('Isolation multi-tenant (e2e)', () => {
       {
         _id: ecoleA,
         nom: 'Tenant E2E A',
+        // Slug explicite et distinct : `slug` porte un index unique que
+        // `default: null` ne neutralise pas (un index sparse n'ignore que les
+        // champs ABSENTS, pas ceux valués à null). Deux écoles sans slug
+        // entrent donc en collision E11000 dès que l'index est construit.
+        slug: 'tenant-e2e-a',
         ville: 'Abidjan',
         pays: 'CI',
         typeEtablissement: 'prescolaire',
@@ -142,6 +147,7 @@ describe('Isolation multi-tenant (e2e)', () => {
       {
         _id: ecoleB,
         nom: 'Tenant E2E B',
+        slug: 'tenant-e2e-b',
         ville: 'Bouake',
         pays: 'CI',
         typeEtablissement: 'prescolaire',
