@@ -23,6 +23,8 @@ import { FamilleService } from './famille.service';
 import { EnseignantsImportService } from './enseignants-import.service';
 import { UpdateFamilleDto } from './dto/update-famille.dto';
 import { CreateParentDto } from './dto/create-parent.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -151,7 +153,7 @@ export class UsersListController {
   @HttpCode(HttpStatus.OK)
   resetPassword(
     @Param('userId') userId: string,
-    @Body() dto: { password: string },
+    @Body() dto: ResetPasswordDto,
     @Request() req: AuthRequest,
   ) {
     return this.familleService.resetPassword(userId, dto.password, {
@@ -204,8 +206,7 @@ export class UsersListController {
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
   updateUser(
     @Param('userId') userId: string,
-    @Body()
-    dto: { nom?: string; prenom?: string; email?: string; roles?: string[] },
+    @Body() dto: UpdateUserDto,
     @Request() req: AuthRequest,
   ) {
     return this.familleService.updateUser(userId, dto, {

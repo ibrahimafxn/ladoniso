@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Types } from 'mongoose';
 import { FamilleService, AccountCaller } from './famille.service';
 import { Role } from '../common/enums/roles.enum';
@@ -37,12 +41,28 @@ interface FakeUser {
   _id: Types.ObjectId;
   ecoleId: string | null;
   roles: string[];
+  email?: string;
 }
 
-function buildService(target: FakeUser | null) {
+function buildService(
+  target: FakeUser | null,
+  options: { findOneResult?: FakeUser | null; updateError?: unknown } = {},
+) {
   const findByIdAndUpdate = jest.fn().mockReturnValue({
-    select: () => ({ lean: () => ({ exec: () => Promise.resolve(target) }) }),
-    lean: () => ({ exec: () => Promise.resolve(target) }),
+    select: () => ({
+      lean: () => ({
+        exec: () =>
+          options.updateError
+            ? Promise.reject(options.updateError)
+            : Promise.resolve(target),
+      }),
+    }),
+    lean: () => ({
+      exec: () =>
+        options.updateError
+          ? Promise.reject(options.updateError)
+          : Promise.resolve(target),
+    }),
   });
   const findByIdAndDelete = jest
     .fn()
@@ -52,11 +72,14 @@ function buildService(target: FakeUser | null) {
     findById: jest.fn().mockReturnValue({
       exec: () => Promise.resolve(target),
     }),
+    findOne: jest.fn().mockResolvedValue(options.findOneResult ?? null),
     findByIdAndUpdate,
     findByIdAndDelete,
   };
 
-  const blocklist = { revokeAllForUser: jest.fn().mockResolvedValue(undefined) };
+  const blocklist = {
+    revokeAllForUser: jest.fn().mockResolvedValue(undefined),
+  };
 
   const service = new FamilleService(
     {} as never, // eleveModel — non sollicité par ces méthodes
@@ -67,10 +90,19 @@ function buildService(target: FakeUser | null) {
     blocklist as never,
   );
 
-  return { service, userModel, blocklist, findByIdAndUpdate, findByIdAndDelete };
+  return {
+    service,
+    userModel,
+    blocklist,
+    findByIdAndUpdate,
+    findByIdAndDelete,
+  };
 }
 
-function userInEcole(ecoleId: string | null, roles: string[] = [Role.PARENT]): FakeUser {
+function userInEcole(
+  ecoleId: string | null,
+  roles: string[] = [Role.PARENT],
+): FakeUser {
   return { _id: new Types.ObjectId(), ecoleId, roles };
 }
 
@@ -111,9 +143,59 @@ describe('FamilleService — cloisonnement de l’administration de comptes', ()
       const { service, findByIdAndUpdate } = buildService(target);
 
       await expect(
-        service.updateUser(target._id.toString(), { nom: 'Pirate' }, DIRECTEUR_A),
+        service.updateUser(
+          target._id.toString(),
+          { nom: 'Pirate' },
+          DIRECTEUR_A,
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('REFUSE de modifier un compte avec un email déjà utilisé', async () => {
+      const target = userInEcole(ECOLE_A, [Role.PARENT]);
+      target.email = 'parent@ecole.ci';
+      const duplicate = userInEcole(ECOLE_A, [Role.ENSEIGNANT]);
+      duplicate.email = 'ibrahima.fxn@gmail.com';
+      const { service, userModel, findByIdAndUpdate } = buildService(target, {
+        findOneResult: duplicate,
+      });
+
+      await expect(
+        service.updateUser(
+          target._id.toString(),
+          { email: '  Ibrahima.FXN@gmail.com  ' },
+          DIRECTEUR_A,
+        ),
+      ).rejects.toThrow(ConflictException);
+
+      expect(userModel.findOne).toHaveBeenCalledWith({
+        email: 'ibrahima.fxn@gmail.com',
+        _id: { $ne: target._id },
+      });
+      expect(findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('convertit le doublon Mongo E11000 en ConflictException', async () => {
+      const target = userInEcole(ECOLE_A, [Role.PARENT]);
+      target.email = 'parent@ecole.ci';
+      const { service, findByIdAndUpdate } = buildService(target, {
+        findOneResult: null,
+        updateError: {
+          code: 11000,
+          keyPattern: { email: 1 },
+          keyValue: { email: 'ibrahima.fxn@gmail.com' },
+        },
+      });
+
+      await expect(
+        service.updateUser(
+          target._id.toString(),
+          { email: 'ibrahima.fxn@gmail.com' },
+          DIRECTEUR_A,
+        ),
+      ).rejects.toThrow(ConflictException);
+      expect(findByIdAndUpdate).toHaveBeenCalled();
     });
 
     it('AUTORISE un DIRECTEUR à attribuer un rôle école dans SA propre école', async () => {
@@ -155,7 +237,11 @@ describe('FamilleService — cloisonnement de l’administration de comptes', ()
       const { service, findByIdAndUpdate } = buildService(target);
 
       await expect(
-        service.resetPassword(target._id.toString(), 'motdepasse123', DIRECTEUR_A),
+        service.resetPassword(
+          target._id.toString(),
+          'motdepasse123',
+          DIRECTEUR_A,
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(findByIdAndUpdate).not.toHaveBeenCalled();
     });
@@ -165,7 +251,11 @@ describe('FamilleService — cloisonnement de l’administration de comptes', ()
       const { service, findByIdAndUpdate } = buildService(target);
 
       await expect(
-        service.resetPassword(target._id.toString(), 'motdepasse123', DIRECTEUR_A),
+        service.resetPassword(
+          target._id.toString(),
+          'motdepasse123',
+          DIRECTEUR_A,
+        ),
       ).rejects.toThrow(ForbiddenException);
       expect(findByIdAndUpdate).not.toHaveBeenCalled();
     });

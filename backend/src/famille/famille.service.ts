@@ -16,6 +16,7 @@ import { CryptoService } from '../crypto/crypto.service';
 import { UpdateFamilleDto } from './dto/update-famille.dto';
 import { ResponsableLegalDto } from './dto/responsable-legal.dto';
 import { CreateParentDto } from './dto/create-parent.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 import { Role } from '../common/enums/roles.enum';
 import { hash } from 'bcryptjs';
 import { UploadService } from '../upload/upload.service';
@@ -356,19 +357,30 @@ export class FamilleService {
     return { message: 'Mot de passe réinitialisé.' };
   }
 
-  async updateUser(
-    userId: string,
-    dto: { nom?: string; prenom?: string; email?: string; roles?: string[] },
-    caller: AccountCaller,
-  ) {
-    await this.assertCanAdministerUser(userId, caller);
+  async updateUser(userId: string, dto: UpdateUserDto, caller: AccountCaller) {
+    const targetUser = await this.assertCanAdministerUser(userId, caller);
 
     const callerIsSuperAdmin = caller.roles.includes(Role.SUPER_ADMIN);
 
     const update: Record<string, unknown> = {};
     if (dto.nom !== undefined) update.nom = dto.nom;
     if (dto.prenom !== undefined) update.prenom = dto.prenom;
-    if (dto.email !== undefined) update.email = dto.email;
+    if (dto.email !== undefined) {
+      const normalizedEmail = dto.email.trim().toLowerCase();
+      if (!normalizedEmail) {
+        throw new ConflictException('Email obligatoire.');
+      }
+      if (normalizedEmail !== targetUser.email.toLowerCase()) {
+        const existing = await this.userModel.findOne({
+          email: normalizedEmail,
+          _id: { $ne: targetUser._id },
+        });
+        if (existing) {
+          throw new ConflictException('Un compte existe déjà avec cet email.');
+        }
+      }
+      update.email = normalizedEmail;
+    }
 
     if (dto.roles !== undefined) {
       // Sans ce filtre, un DIRECTEUR se PATCHait lui-même en SUPER_ADMIN et
@@ -383,11 +395,23 @@ export class FamilleService {
       update.roles = dto.roles;
     }
 
-    const updated = await this.userModel
-      .findByIdAndUpdate(userId, { $set: update }, { returnDocument: 'after' })
-      .select('_id email nom prenom roles createdAt')
-      .lean()
-      .exec();
+    let updated;
+    try {
+      updated = await this.userModel
+        .findByIdAndUpdate(
+          userId,
+          { $set: update },
+          { returnDocument: 'after' },
+        )
+        .select('_id email nom prenom roles createdAt')
+        .lean()
+        .exec();
+    } catch (error) {
+      if (this.isDuplicateEmailError(error)) {
+        throw new ConflictException('Un compte existe déjà avec cet email.');
+      }
+      throw error;
+    }
     if (!updated) throw new NotFoundException('Utilisateur introuvable');
 
     // Les rôles voyagent DANS le JWT : sans révocation, une rétrogradation
@@ -616,22 +640,34 @@ export class FamilleService {
     mimeType: string,
     caller: { userId: string; roles: string[] },
   ): Promise<{ photoUrl: string }> {
-    const user = await this.userModel.findById(userId).exec();
-    if (!user) throw new NotFoundException('Utilisateur introuvable');
-    if (user.ecoleId && callerEcoleId && user.ecoleId !== callerEcoleId) {
-      throw new ForbiddenException(
-        'Cet utilisateur appartient à une autre école',
-      );
-    }
-
     const isSelf = caller.userId === userId;
-    const isAdmin =
-      caller.roles.includes(Role.DIRECTEUR) ||
-      caller.roles.includes(Role.ADMIN);
-    if (!isSelf && !isAdmin) {
-      throw new ForbiddenException(
-        'Vous ne pouvez modifier que votre propre photo',
-      );
+
+    let user: UserDocument;
+    if (isSelf) {
+      const found = await this.userModel.findById(userId).exec();
+      if (!found) throw new NotFoundException('Utilisateur introuvable');
+      user = found;
+    } else {
+      const isAdmin =
+        caller.roles.includes(Role.DIRECTEUR) ||
+        caller.roles.includes(Role.ADMIN) ||
+        caller.roles.includes(Role.SUPER_ADMIN);
+      if (!isAdmin) {
+        throw new ForbiddenException(
+          'Vous ne pouvez modifier que votre propre photo',
+        );
+      }
+      // Même garde fail-closed que resetPassword/updateUser/deleteUser :
+      // `user.ecoleId && callerEcoleId && …` sautait silencieusement le
+      // contrôle dès que la CIBLE n'avait pas d'ecoleId — précisément le cas
+      // des comptes SUPER_ADMIN et institutionnels. Un DIRECTEUR pouvait donc
+      // remplacer la photo de profil d'un compte de tutelle sans aucune
+      // vérification d'appartenance.
+      user = await this.assertCanAdministerUser(userId, {
+        userId: caller.userId,
+        roles: caller.roles,
+        ecoleId: callerEcoleId || null,
+      });
     }
 
     const ecoleSegment = user.ecoleId ?? 'global';
@@ -665,6 +701,20 @@ export class FamilleService {
     eleve.markModified('responsablesLegaux');
     await eleve.save();
     return { message: 'Compte parent délié.' };
+  }
+
+  private isDuplicateEmailError(error: unknown): boolean {
+    if (!error || typeof error !== 'object') return false;
+    const mongoError = error as {
+      code?: unknown;
+      keyPattern?: Record<string, unknown>;
+      keyValue?: Record<string, unknown>;
+    };
+    return (
+      mongoError.code === 11000 &&
+      (mongoError.keyPattern?.['email'] === 1 ||
+        mongoError.keyValue?.['email'] !== undefined)
+    );
   }
 
   private encrypt(r: ResponsableLegalDto): ResponsableLegalSubdoc {
