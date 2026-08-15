@@ -1,6 +1,10 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { isValidObjectId, Model, Types } from 'mongoose';
 import {
   CantineRepas,
   CantineRepasDocument,
@@ -8,6 +12,8 @@ import {
 } from './cantine-repas.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { SaisirRepasDto } from './dto/saisir-repas.dto';
+
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export interface JwtUserLike {
   userId: string;
@@ -28,6 +34,11 @@ export class CantineRepasService {
     date: string,
     allowedSectionIds?: string[] | null,
   ) {
+    this.assertObjectId(ecoleId, 'École');
+    if (sectionId) this.assertObjectId(sectionId, 'Section');
+    this.assertDateOnly(date, 'date');
+    this.assertObjectIds(allowedSectionIds, 'Section autorisée');
+
     if (
       allowedSectionIds !== undefined &&
       allowedSectionIds !== null &&
@@ -78,6 +89,10 @@ export class CantineRepasService {
     dto: SaisirRepasDto,
     user: JwtUserLike,
   ) {
+    this.assertObjectId(ecoleId, 'École');
+    this.assertObjectId(eleveId, 'Élève');
+    this.assertDateOnly(date, 'date');
+
     const eleve = await this.eleveModel
       .findOne({
         _id: new Types.ObjectId(eleveId),
@@ -127,6 +142,10 @@ export class CantineRepasService {
     date: string,
     user: JwtUserLike,
   ): Promise<{ marques: number }> {
+    this.assertObjectId(ecoleId, 'École');
+    this.assertObjectId(sectionId, 'Section');
+    this.assertDateOnly(date, 'date');
+
     const eleves = await this.eleveModel
       .find({
         ecoleId: new Types.ObjectId(ecoleId),
@@ -181,6 +200,10 @@ export class CantineRepasService {
     dateFin: string,
     sectionIds?: string[] | null,
   ) {
+    this.assertObjectId(ecoleId, 'École');
+    this.assertDateRange(dateDebut, dateFin);
+    this.assertObjectIds(sectionIds, 'Section');
+
     const filter: Record<string, unknown> = {
       ecoleId: new Types.ObjectId(ecoleId),
       date: { $gte: dateDebut, $lte: dateFin },
@@ -200,6 +223,8 @@ export class CantineRepasService {
       .lean()
       .exec();
 
+    if (repas.length === 0) return [];
+
     const eleveIdSet = [...new Set(repas.map((r) => r.eleveId.toString()))];
     const eleves = await this.eleveModel
       .find({ _id: { $in: eleveIdSet.map((id) => new Types.ObjectId(id)) } })
@@ -214,5 +239,45 @@ export class CantineRepasService {
       nom: eleveMap.get(r.eleveId.toString())?.nom ?? '—',
       genre: eleveMap.get(r.eleveId.toString())?.genre ?? '—',
     }));
+  }
+
+  private assertObjectId(value: string | undefined, label: string): void {
+    if (!value || !isValidObjectId(value)) {
+      throw new BadRequestException(`${label} invalide`);
+    }
+  }
+
+  private assertObjectIds(
+    values: string[] | null | undefined,
+    label: string,
+  ): void {
+    if (!values) return;
+    for (const value of values) {
+      this.assertObjectId(value, label);
+    }
+  }
+
+  private assertDateOnly(value: string | undefined, label: string): void {
+    if (!value || !DATE_ONLY_RE.test(value)) {
+      throw new BadRequestException(`${label} doit être au format YYYY-MM-DD`);
+    }
+
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    if (
+      Number.isNaN(parsed.getTime()) ||
+      parsed.toISOString().slice(0, 10) !== value
+    ) {
+      throw new BadRequestException(`${label} est invalide`);
+    }
+  }
+
+  private assertDateRange(dateDebut: string, dateFin: string): void {
+    this.assertDateOnly(dateDebut, 'dateDebut');
+    this.assertDateOnly(dateFin, 'dateFin');
+    if (dateDebut > dateFin) {
+      throw new BadRequestException(
+        'dateDebut doit être antérieure ou égale à dateFin',
+      );
+    }
   }
 }

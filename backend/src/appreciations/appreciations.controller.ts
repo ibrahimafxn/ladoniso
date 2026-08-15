@@ -12,6 +12,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { AppreciationsService } from './appreciations.service';
+import { UpsertAppreciationDto } from './dto/upsert-appreciation.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -40,7 +41,7 @@ export class AppreciationsController {
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   upsert(
-    @Body() dto: { eleveId: string; periode: string; texte: string },
+    @Body() dto: UpsertAppreciationDto,
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {

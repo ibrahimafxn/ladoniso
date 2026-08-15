@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { CantineRepasService, JwtUserLike } from './cantine-repas.service';
 import { EtatRepas } from './cantine-repas.schema';
@@ -16,8 +16,54 @@ function selectLeanExec<T>(value: T) {
   return { select: jest.fn().mockReturnValue(leanExec(value)) };
 }
 
+function sortLeanExec<T>(value: T) {
+  return { sort: jest.fn().mockReturnValue(leanExec(value)) };
+}
+
 describe('CantineRepasService', () => {
   describe('saisir()', () => {
+    it('rejette un eleveId invalide sans interroger la base', async () => {
+      const eleveModel = { findOne: jest.fn() };
+      const repasModel = { findOneAndUpdate: jest.fn() };
+      const service = new CantineRepasService(
+        repasModel as never,
+        eleveModel as never,
+      );
+
+      await expect(
+        service.saisir(
+          ECOLE_ID,
+          'eleve-invalide',
+          '2026-06-10',
+          { etat: EtatRepas.MANGE },
+          USER,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(eleveModel.findOne).not.toHaveBeenCalled();
+      expect(repasModel.findOneAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('rejette une date absente ou invalide sans écrire', async () => {
+      const eleveModel = { findOne: jest.fn() };
+      const repasModel = { findOneAndUpdate: jest.fn() };
+      const service = new CantineRepasService(
+        repasModel as never,
+        eleveModel as never,
+      );
+
+      await expect(
+        service.saisir(
+          ECOLE_ID,
+          ELEVE_ID,
+          '2026-02-31',
+          { etat: EtatRepas.MANGE },
+          USER,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(eleveModel.findOne).not.toHaveBeenCalled();
+      expect(repasModel.findOneAndUpdate).not.toHaveBeenCalled();
+    });
+
     it('lève NotFoundException si l’élève est introuvable (autre école, inactif...)', async () => {
       const eleveModel = { findOne: jest.fn().mockReturnValue(leanExec(null)) };
       const repasModel = { findOneAndUpdate: jest.fn() };
@@ -124,6 +170,36 @@ describe('CantineRepasService', () => {
   });
 
   describe('getBySection()', () => {
+    it('rejette une date invalide sans interroger la base', async () => {
+      const eleveModel = { find: jest.fn() };
+      const repasModel = { find: jest.fn() };
+      const service = new CantineRepasService(
+        repasModel as never,
+        eleveModel as never,
+      );
+
+      await expect(
+        service.getBySection(ECOLE_ID, SECTION_ID, '10/06/2026', null),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(eleveModel.find).not.toHaveBeenCalled();
+      expect(repasModel.find).not.toHaveBeenCalled();
+    });
+
+    it('rejette une section invalide sans interroger la base', async () => {
+      const eleveModel = { find: jest.fn() };
+      const repasModel = { find: jest.fn() };
+      const service = new CantineRepasService(
+        repasModel as never,
+        eleveModel as never,
+      );
+
+      await expect(
+        service.getBySection(ECOLE_ID, 'section-invalide', '2026-06-10', null),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(eleveModel.find).not.toHaveBeenCalled();
+      expect(repasModel.find).not.toHaveBeenCalled();
+    });
+
     it('retourne [] sans interroger la base si allowedSectionIds est vide', async () => {
       const eleveModel = { find: jest.fn() };
       const repasModel = { find: jest.fn() };
@@ -144,6 +220,27 @@ describe('CantineRepasService', () => {
   });
 
   describe('marquerSectionMange()', () => {
+    it('rejette une section invalide sans interroger la base', async () => {
+      const eleveModel = { find: jest.fn() };
+      const repasModel = { find: jest.fn(), bulkWrite: jest.fn() };
+      const service = new CantineRepasService(
+        repasModel as never,
+        eleveModel as never,
+      );
+
+      await expect(
+        service.marquerSectionMange(
+          ECOLE_ID,
+          'section-invalide',
+          '2026-06-10',
+          USER,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(eleveModel.find).not.toHaveBeenCalled();
+      expect(repasModel.find).not.toHaveBeenCalled();
+      expect(repasModel.bulkWrite).not.toHaveBeenCalled();
+    });
+
     it("retourne { marques: 0 } sans écrire si la section n'a aucun élève actif", async () => {
       const eleveModel = {
         find: jest.fn().mockReturnValue(selectLeanExec([])),
@@ -248,6 +345,36 @@ describe('CantineRepasService', () => {
   });
 
   describe('getHistorique()', () => {
+    it('rejette une plage inversée sans interroger la base', async () => {
+      const repasModel = { find: jest.fn() };
+      const eleveModel = { find: jest.fn() };
+      const service = new CantineRepasService(
+        repasModel as never,
+        eleveModel as never,
+      );
+
+      await expect(
+        service.getHistorique(ECOLE_ID, '2026-06-30', '2026-06-01', null),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repasModel.find).not.toHaveBeenCalled();
+      expect(eleveModel.find).not.toHaveBeenCalled();
+    });
+
+    it('rejette une date impossible sans interroger la base', async () => {
+      const repasModel = { find: jest.fn() };
+      const eleveModel = { find: jest.fn() };
+      const service = new CantineRepasService(
+        repasModel as never,
+        eleveModel as never,
+      );
+
+      await expect(
+        service.getHistorique(ECOLE_ID, '2026-02-29', '2026-03-01', null),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(repasModel.find).not.toHaveBeenCalled();
+      expect(eleveModel.find).not.toHaveBeenCalled();
+    });
+
     it('retourne [] sans interroger la base si sectionIds est vide', async () => {
       const repasModel = { find: jest.fn() };
       const eleveModel = { find: jest.fn() };
@@ -264,6 +391,31 @@ describe('CantineRepasService', () => {
       );
       expect(result).toEqual([]);
       expect(repasModel.find).not.toHaveBeenCalled();
+    });
+
+    it('retourne [] sans charger les élèves si aucun repas ne correspond', async () => {
+      const repasModel = {
+        find: jest.fn().mockReturnValue(sortLeanExec([])),
+      };
+      const eleveModel = { find: jest.fn() };
+      const service = new CantineRepasService(
+        repasModel as never,
+        eleveModel as never,
+      );
+
+      const result = await service.getHistorique(
+        ECOLE_ID,
+        '2026-06-01',
+        '2026-06-30',
+        null,
+      );
+
+      expect(result).toEqual([]);
+      expect(repasModel.find).toHaveBeenCalledWith({
+        ecoleId: expect.any(Types.ObjectId),
+        date: { $gte: '2026-06-01', $lte: '2026-06-30' },
+      });
+      expect(eleveModel.find).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,4 +1,8 @@
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
 import { AgendaService } from './agenda.service';
 import { TypeEvenement } from './evenement.schema';
 import { Types } from 'mongoose';
@@ -389,6 +393,33 @@ describe('AgendaService', () => {
       expect(result.titre).toBe('Réunion parents');
       expect(notificationRules.dispatch).toHaveBeenCalled();
     });
+
+    // Non-régression : aucune validation n'empêchait dateFin < dateDebut —
+    // un événement affiché « à l'envers » dans l'agenda parent/enseignant.
+    it('rejette une dateFin antérieure à dateDebut', async () => {
+      const model = makeModel();
+      const service = new AgendaService(
+        model as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+        makeUploadService() as never,
+        makeNotificationRules() as never,
+      );
+
+      await expect(
+        service.create(
+          {
+            ecoleId: ECOLE_ID.toHexString(),
+            titre: 'Sortie zoo',
+            dateDebut: '2026-05-10T16:00:00Z',
+            dateFin: '2026-05-10T08:00:00Z',
+            type: TypeEvenement.SORTIE,
+          },
+          STAFF,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(model.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('update', () => {
@@ -433,6 +464,28 @@ describe('AgendaService', () => {
         ECOLE_ID.toHexString(),
       );
       expect(result?.titre).toBe('Réunion modifiée');
+    });
+
+    it('rejette une mise à jour qui ferait passer dateFin avant dateDebut', async () => {
+      // baseEv : dateDebut 2026-04-01T17:00Z — on ne patch que dateFin, avant
+      // ce dateDebut existant (le fallback doit bien comparer aux deux bornes
+      // effectives, pas seulement à celles fournies dans le PATCH).
+      const service = makeService({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseEv),
+        }),
+      });
+      await expect(
+        service.update(
+          EV_ID.toHexString(),
+          { dateFin: '2026-04-01T10:00:00Z' },
+          USER_A.toHexString(),
+          false,
+          ECOLE_ID.toHexString(),
+        ),
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
