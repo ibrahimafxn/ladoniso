@@ -317,7 +317,8 @@
             >
               <div class="activity-card__top">
                 <span class="category-badge"
-                  >{{ categorieMeta(activite.categorie).icon }} {{ labelCategorie(activite.categorie) }}</span
+                  >{{ categorieMeta(activite.categorie).icon }}
+                  {{ labelCategorie(activite.categorie) }}</span
                 >
                 @if (activite.statut !== 'active') {
                   <span class="statut-chip">{{
@@ -334,7 +335,9 @@
                 <div class="fill-track">
                   <div class="fill-bar" [style.width.%]="fillPct(activite)"></div>
                 </div>
-                <span class="fill-count">{{ activite.inscritsCount ?? 0 }}/{{ activite.capacite }}</span>
+                <span class="fill-count"
+                  >{{ activite.inscritsCount ?? 0 }}/{{ activite.capacite }}</span
+                >
                 @if ((activite.listeAttenteCount ?? 0) > 0) {
                   <span class="attente-badge">+{{ activite.listeAttenteCount }} attente</span>
                 }
@@ -367,11 +370,14 @@
             <div class="panel-title">
               <div>
                 <span class="category-badge"
-                  >{{ categorieMeta(activite.categorie).icon }} {{ labelCategorie(activite.categorie) }}</span
+                  >{{ categorieMeta(activite.categorie).icon }}
+                  {{ labelCategorie(activite.categorie) }}</span
                 >
                 <h2>{{ activite.nom }}</h2>
               </div>
-              <span class="capacity">{{ activite.inscritsCount ?? 0 }}/{{ activite.capacite }}</span>
+              <span class="capacity"
+                >{{ activite.inscritsCount ?? 0 }}/{{ activite.capacite }}</span
+              >
             </div>
 
             <div class="enroll-form">
@@ -406,7 +412,9 @@
                       inscription.statut === 'liste_attente' ? 'Liste d’attente' : 'Inscrit'
                     }}</small>
                   </div>
-                  <button type="button" class="danger" (click)="retirer(inscription)">Retirer</button>
+                  <button type="button" class="danger" (click)="retirer(inscription)">
+                    Retirer
+                  </button>
                 </article>
               } @empty {
                 <p class="muted">Aucun élève inscrit.</p>

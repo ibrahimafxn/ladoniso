@@ -205,7 +205,10 @@ export class MonActiviteComponent implements OnInit {
     return typeof eleveId === 'string' ? eleveId : eleveId._id;
   }
 
-  categorieMeta(value: CategorieActiviteExtraScolaire | undefined): { icon: string; label: string } {
+  categorieMeta(value: CategorieActiviteExtraScolaire | undefined): {
+    icon: string;
+    label: string;
+  } {
     return CATEGORY_META[value ?? 'autre'] ?? CATEGORY_META['autre'];
   }
 
