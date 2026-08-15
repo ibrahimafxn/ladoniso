@@ -17,6 +17,10 @@ import {
   SchoolDocument,
   TypeEtablissement,
 } from '../schools/school.schema';
+import {
+  EleveAccessService,
+  ScopedCaller,
+} from '../eleves/eleve-access.service';
 import { v4 as uuidv4 } from 'uuid';
 
 type Cycle = 'maternelle' | 'primaire' | 'college' | 'lycee';
@@ -39,6 +43,7 @@ export class ReferentielService {
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     private acquisService: AcquisService,
     private uploadService: UploadService,
+    private eleveAccess: EleveAccessService,
   ) {}
 
   findByEcole(ecoleId: string, niveau?: string) {
@@ -1312,7 +1317,16 @@ export class ReferentielService {
     return this.uploadService.getSignedUrl(minioPath);
   }
 
-  async apply(dto: ApplyReferentielDto, saisiPar: string) {
+  async apply(dto: ApplyReferentielDto, saisiPar: string, caller: ScopedCaller) {
+    // TenantGuard ne vérifie que dto.ecoleId — sans ce contrôle, un
+    // ENSEIGNANT authentifié dans son école pouvait écrire des acquis pour
+    // n'importe quel eleveId de cette école, y compris hors de ses sections.
+    await this.eleveAccess.assertCanAccessEleve(
+      dto.eleveId,
+      caller,
+      dto.ecoleId,
+    );
+
     const competences = await this.model
       .find({ ecoleId: new Types.ObjectId(dto.ecoleId), niveau: dto.niveau })
       .lean()

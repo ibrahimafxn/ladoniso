@@ -6,6 +6,7 @@ import { ReferentielController } from './referentiel.controller';
 import { AcquisModule } from '../acquis/acquis.module';
 import { UploadModule } from '../upload/upload.module';
 import { School, SchoolSchema } from '../schools/school.schema';
+import { ElevesModule } from '../eleves/eleves.module';
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { School, SchoolSchema } from '../schools/school.schema';
     ]),
     AcquisModule,
     UploadModule,
+    ElevesModule,
   ],
   providers: [ReferentielService],
   controllers: [ReferentielController],
