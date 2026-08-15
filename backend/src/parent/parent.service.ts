@@ -431,7 +431,11 @@ export class ParentService {
     const sectionId = this.idToString(eleve.sectionId);
     return events.filter((event) => {
       const eventSectionId = this.idToString(event.sectionId);
-      return !eventSectionId || !sectionId || eventSectionId === sectionId;
+      // `!sectionId` (élève sans section assignée) ne doit PAS rendre la
+      // condition vraie pour tout événement : seuls les événements globaux
+      // (sans section) doivent rester visibles pour un enfant non affecté,
+      // pas ceux de toutes les autres classes de l'école.
+      return !eventSectionId || eventSectionId === sectionId;
     });
   }
 

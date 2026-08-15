@@ -185,6 +185,56 @@ describe('ParentService', () => {
     ]);
   });
 
+  // Non-régression : `!sectionId` (enfant sans classe assignée) rendait la
+  // condition de filtrage vraie pour TOUT événement au lieu de ne garder que
+  // les événements globaux — un enfant nouvellement inscrit, pas encore
+  // affecté à une section, voyait les événements de toutes les classes.
+  it("ne montre qu'aux enfants sans section les événements globaux, pas ceux des autres classes", async () => {
+    const { service } = makeService({
+      elevesService: {
+        findOne: jest.fn().mockResolvedValue({
+          _id: ELEVE_ID,
+          prenom: 'Awa',
+          nom: 'Diallo',
+          sectionId: null,
+          vulnerabilite: null,
+        }),
+      },
+      agendaService: {
+        // Événement de section EN PREMIER : avec la logique inversée,
+        // `childEvents[0]` (donc `nextEvent`) aurait été cet événement de
+        // classe au lieu de l'événement global — cet ordre est ce qui rend
+        // le test capable de distinguer l'ancien comportement du corrigé.
+        findByEcole: jest.fn().mockResolvedValue([
+          {
+            _id: 'event-section-1',
+            titre: 'Atelier lecture',
+            type: 'ACTIVITE',
+            sectionId: 'section-1',
+            dateDebut: new Date(),
+          },
+          {
+            _id: 'event-global',
+            titre: 'Réunion parents',
+            type: 'REUNION',
+            sectionId: null,
+            dateDebut: new Date(),
+          },
+        ]),
+      },
+    });
+
+    const result = await service.getChildSummary(
+      ELEVE_ID,
+      PARENT_ID,
+      ECOLE_ID,
+      2026,
+      5,
+    );
+
+    expect(result.nextEvent?.titre).toBe('Réunion parents');
+  });
+
   it('propage le refus si le parent demande un enfant non rattaché', async () => {
     const { service } = makeService({
       elevesService: {
