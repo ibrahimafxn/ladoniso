@@ -76,7 +76,10 @@ export class ReferentielController {
   @Roles(Role.ENSEIGNANT, Role.DIRECTEUR, Role.ADMIN)
   @HttpCode(HttpStatus.OK)
   apply(@Body() dto: ApplyReferentielDto, @Request() req: AuthRequest) {
-    return this.referentielService.apply(dto, req.user.userId);
+    return this.referentielService.apply(dto, req.user.userId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
   }
 
   /** PUT /:id — modification (ENSEIGNANT, DIRECTEUR, ADMIN) */

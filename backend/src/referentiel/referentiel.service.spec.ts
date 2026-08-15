@@ -57,6 +57,13 @@ function makeUpload(overrides: Partial<Record<string, jest.Mock>> = {}) {
   } as any;
 }
 
+function makeEleveAccess(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    assertCanAccessEleve: jest.fn().mockResolvedValue(undefined),
+    ...overrides,
+  } as any;
+}
+
 describe('ReferentielService', () => {
   it('cherche un référentiel par école', async () => {
     const model = makeModel();
@@ -65,6 +72,7 @@ describe('ReferentielService', () => {
       makeSchoolModel(),
       makeAcquis(),
       makeUpload(),
+      makeEleveAccess(),
     );
     await service.findByEcole(ECOLE_ID, 'TPS');
     expect(model.find).toHaveBeenCalledWith({
@@ -80,6 +88,7 @@ describe('ReferentielService', () => {
       makeSchoolModel(),
       makeAcquis(),
       makeUpload(),
+      makeEleveAccess(),
     );
     const dto = {
       ecoleId: ECOLE_ID,
@@ -119,6 +128,7 @@ describe('ReferentielService', () => {
       makeSchoolModel(),
       makeAcquis(),
       makeUpload(),
+      makeEleveAccess(),
     );
     const result = await service.update(id, { niveau: 'PS' } as any, ECOLE_ID);
     expect(result).toEqual({ _id: id });
@@ -130,6 +140,7 @@ describe('ReferentielService', () => {
       makeSchoolModel(),
       makeAcquis(),
       makeUpload(),
+      makeEleveAccess(),
     );
     await expect(
       service.update('missing', { niveau: 'PS' } as any, ECOLE_ID),
@@ -149,6 +160,7 @@ describe('ReferentielService', () => {
       makeSchoolModel(),
       makeAcquis(),
       makeUpload(),
+      makeEleveAccess(),
     );
     await expect(
       service.update(id, { niveau: 'PS' } as any, ECOLE_ID),
@@ -163,6 +175,7 @@ describe('ReferentielService', () => {
       makeSchoolModel(),
       makeAcquis(),
       makeUpload(),
+      makeEleveAccess(),
     );
     await expect(service.remove(id, ECOLE_ID)).rejects.toThrow(
       ForbiddenException,
@@ -193,6 +206,7 @@ describe('ReferentielService', () => {
       makeSchoolModel(),
       makeAcquis(),
       upload,
+      makeEleveAccess(),
     );
 
     await expect(
@@ -211,6 +225,7 @@ describe('ReferentielService', () => {
       makeSchoolModel(),
       acquis,
       makeUpload(),
+      makeEleveAccess(),
     );
     await expect(service.remove(id, ECOLE_ID)).rejects.toThrow(
       ConflictException,
@@ -238,6 +253,7 @@ describe('ReferentielService', () => {
       makeSchoolModel(),
       makeAcquis(),
       makeUpload(),
+      makeEleveAccess(),
     );
     const result = await service.remove(id, ECOLE_ID);
     expect(result).toEqual({ deleted: true });
@@ -250,6 +266,7 @@ describe('ReferentielService', () => {
       makeSchoolModel(),
       makeAcquis(),
       makeUpload(),
+      makeEleveAccess(),
     );
     await expect(service.seed(ECOLE_ID)).resolves.toEqual({
       skipped: true,
@@ -273,6 +290,7 @@ describe('ReferentielService', () => {
       schoolModel,
       makeAcquis(),
       makeUpload(),
+      makeEleveAccess(),
     );
     const result = await service.resetAndSeedMenaCI(ECOLE_ID);
     expect(model.deleteMany).toHaveBeenCalled();
@@ -281,6 +299,86 @@ describe('ReferentielService', () => {
       cycles: ['maternelle'],
       inserted: 1,
       source: 'MENA-CI',
+    });
+  });
+
+  /**
+   * `POST /referentiel/apply` ne vérifiait jamais que `eleveId` appartenait
+   * au périmètre de l'appelant : un ENSEIGNANT authentifié dans son école
+   * pouvait écrire des acquis pour n'importe quel élève de cette école, y
+   * compris hors de ses sections (TenantGuard ne valide que `ecoleId`).
+   */
+  describe('apply', () => {
+    const CALLER = { userId: 'staff-1', roles: ['ENSEIGNANT'] };
+
+    it("vérifie le périmètre de l'élève avant d'appliquer le référentiel", async () => {
+      const model = makeModel({
+        find: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([{ libelle: 'L', domaine: 'D' }]),
+        }),
+      });
+      const acquis = makeAcquis({
+        applyFromReferentiel: jest
+          .fn()
+          .mockResolvedValue({ upsertedCount: 1 }),
+      });
+      const eleveAccess = makeEleveAccess();
+      const service = new ReferentielService(
+        model,
+        makeSchoolModel(),
+        acquis,
+        makeUpload(),
+        eleveAccess,
+      );
+      const eleveId = new Types.ObjectId().toHexString();
+
+      await service.apply(
+        { ecoleId: ECOLE_ID, eleveId, niveau: 'PS', periode: '2026-T1' },
+        CALLER.userId,
+        CALLER,
+      );
+
+      expect(eleveAccess.assertCanAccessEleve).toHaveBeenCalledWith(
+        eleveId,
+        CALLER,
+        ECOLE_ID,
+      );
+      expect(acquis.applyFromReferentiel).toHaveBeenCalled();
+    });
+
+    it("REFUSE d'appliquer le référentiel à un élève hors du périmètre de l'appelant", async () => {
+      const acquis = makeAcquis({
+        applyFromReferentiel: jest.fn(),
+      });
+      const eleveAccess = makeEleveAccess({
+        assertCanAccessEleve: jest
+          .fn()
+          .mockRejectedValue(
+            new ForbiddenException('Accès refusé : élève hors de votre périmètre de section'),
+          ),
+      });
+      const service = new ReferentielService(
+        makeModel(),
+        makeSchoolModel(),
+        acquis,
+        makeUpload(),
+        eleveAccess,
+      );
+
+      await expect(
+        service.apply(
+          {
+            ecoleId: ECOLE_ID,
+            eleveId: new Types.ObjectId().toHexString(),
+            niveau: 'PS',
+            periode: '2026-T1',
+          },
+          CALLER.userId,
+          CALLER,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(acquis.applyFromReferentiel).not.toHaveBeenCalled();
     });
   });
 });

@@ -674,6 +674,7 @@ describe('FamilleService', () => {
 
   describe('uploadUserPhoto', () => {
     it('lève NotFoundException si l’utilisateur est introuvable', async () => {
+      const targetId = new Types.ObjectId().toHexString();
       const userModel = {
         findById: jest
           .fn()
@@ -688,15 +689,19 @@ describe('FamilleService', () => {
       );
 
       await expect(
-        service.uploadUserPhoto('u1', 'ecole', Buffer.from('x'), 'image/jpeg', {
-          userId: 'admin1',
-          roles: [Role.DIRECTEUR],
-        }),
+        service.uploadUserPhoto(
+          targetId,
+          'ecole',
+          Buffer.from('x'),
+          'image/jpeg',
+          { userId: 'admin1', roles: [Role.DIRECTEUR] },
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
     it('lève ForbiddenException si l’utilisateur appartient à une autre école', async () => {
-      const user = { _id: 'u1', ecoleId: 'other', save: jest.fn() };
+      const targetId = new Types.ObjectId().toHexString();
+      const user = { _id: targetId, ecoleId: 'other', save: jest.fn() };
       const userModel = {
         findById: jest
           .fn()
@@ -711,10 +716,48 @@ describe('FamilleService', () => {
       );
 
       await expect(
-        service.uploadUserPhoto('u1', 'ecole', Buffer.from('x'), 'image/png', {
-          userId: 'admin1',
-          roles: [Role.DIRECTEUR],
-        }),
+        service.uploadUserPhoto(
+          targetId,
+          'ecole',
+          Buffer.from('x'),
+          'image/png',
+          { userId: 'admin1', roles: [Role.DIRECTEUR] },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    // Non-régression : la cible sans ecoleId (SUPER_ADMIN, compte
+    // institutionnel) faisait sauter silencieusement le contrôle d'école —
+    // un DIRECTEUR pouvait remplacer la photo d'un compte de tutelle.
+    it('lève ForbiddenException si un directeur cible un compte de tutelle sans ecoleId', async () => {
+      const targetId = new Types.ObjectId().toHexString();
+      const user = {
+        _id: targetId,
+        ecoleId: null,
+        roles: [Role.SUPER_ADMIN],
+        save: jest.fn(),
+      };
+      const userModel = {
+        findById: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(user) }),
+      } as any;
+      const service = new FamilleService(
+        {} as any,
+        userModel,
+        crypto,
+        {} as any,
+        mockEleveAccess as any,
+      );
+
+      await expect(
+        service.uploadUserPhoto(
+          targetId,
+          'ecole',
+          Buffer.from('x'),
+          'image/png',
+          { userId: 'admin1', roles: [Role.DIRECTEUR] },
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -773,8 +816,15 @@ describe('FamilleService', () => {
     });
 
     it('upload la photo et retourne l’URL signée', async () => {
+      const targetId = new Types.ObjectId().toHexString();
       const save = jest.fn().mockResolvedValue(undefined);
-      const user = { _id: 'u1', ecoleId: 'ecole', photoMinioPath: null, save };
+      const user = {
+        _id: targetId,
+        ecoleId: 'ecole',
+        roles: [Role.PARENT],
+        photoMinioPath: null,
+        save,
+      };
       const userModel = {
         findById: jest
           .fn()
@@ -793,7 +843,7 @@ describe('FamilleService', () => {
       );
 
       const result = await service.uploadUserPhoto(
-        'u1',
+        targetId,
         'ecole',
         Buffer.from('x'),
         'image/jpeg',
@@ -801,12 +851,12 @@ describe('FamilleService', () => {
       );
 
       expect(uploadService.uploadFile).toHaveBeenCalledWith(
-        'users/ecole/u1/photo.jpeg',
+        `users/ecole/${targetId}/photo.jpeg`,
         expect.any(Buffer),
         'image/jpeg',
       );
       expect(uploadService.getSignedUrl).toHaveBeenCalledWith(
-        'users/ecole/u1/photo.jpeg',
+        `users/ecole/${targetId}/photo.jpeg`,
       );
       expect(result).toEqual({ photoUrl: 'https://signed.url' });
       expect(save).toHaveBeenCalled();
