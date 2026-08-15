@@ -18,7 +18,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { InscriptionsApiService } from '../../core/services/inscriptions-api.service';
 import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 import { TranslationService } from '../../core/services/translation.service';
-import { currentSchoolYear } from '../../shared/utils/school-year';
+import { currentSchoolYear, isLadonisoContext } from '../../shared/utils/school-year';
 import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
@@ -155,11 +155,32 @@ export class ParametresEcoleComponent implements OnInit {
     if (score >= 50) return this.ts.t('parametresEcole.conformite.aCompleter');
     return this.ts.t('parametresEcole.conformite.nonConforme');
   });
+  readonly isLadonisoSchoolContext = computed(() => {
+    const user = this.auth.currentUser();
+    const school = this.ecole();
+    return (
+      this.branding.isLadonisoSchool(this.branding.currentBranding()) ||
+      isLadonisoContext({
+        ecoleSlug: user?.ecoleSlug,
+        email: user?.email,
+        nom: school?.nom,
+      })
+    );
+  });
   readonly isMenaContext = computed(() => {
     const school = this.ecole();
-    if (this.branding.isLadonisoSchool(this.branding.currentBranding())) return false;
+    if (this.isLadonisoSchoolContext()) return false;
     return (school?.pays ?? 'CI').toUpperCase() === 'CI';
   });
+  readonly officialPhonePlaceholder = computed(() =>
+    this.isLadonisoSchoolContext() ? '+223 20 00 00 00' : '+225 27 20 00 00 00',
+  );
+  readonly officialEmailPlaceholder = computed(() =>
+    this.isLadonisoSchoolContext() ? 'contact@ecole.ml' : 'contact@ecole.ci',
+  );
+  readonly directionPhonePlaceholder = computed(() =>
+    this.isLadonisoSchoolContext() ? '+223 ...' : '+225 ...',
+  );
 
   readonly activeSchoolYearConfig = computed(
     () => this.anneesScolaires().find((annee) => annee.code === this.anneeScolaireActive()) ?? null,
