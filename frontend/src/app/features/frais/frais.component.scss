@@ -16,6 +16,30 @@
   padding: 1.5rem 1rem 5rem;
 }
 
+.page-feedback {
+  border-radius: 8px;
+  padding: 0.72rem 0.9rem;
+  margin-bottom: 1rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.page-feedback--error,
+.inline-error {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.inline-error {
+  border-radius: 8px;
+  padding: 0.72rem 0.9rem;
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
 /* ── Header ──────────────────────────────── */
 .page-header {
   display: flex;

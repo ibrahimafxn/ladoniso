@@ -1,13 +1,18 @@
-<div class="page-container np-page notif-page">
-  <header class="np-appbar">
-    <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
-      <h1 class="np-appbar__title">{{ ts.t('notifications.title') }}</h1>
-      <a class="np-appbar__action" routerLink="/notifications/preferences" aria-label="Préférences"
-        >⚙</a
-      >
-    </div>
-  </header>
+<div class="page-container np-page notif-page" [class.aurore-mode]="auroreActive()">
+  @if (!auroreActive()) {
+    <header class="np-appbar">
+      <div class="np-appbar__row">
+        <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+        <h1 class="np-appbar__title">{{ ts.t('notifications.title') }}</h1>
+        <a
+          class="np-appbar__action"
+          routerLink="/notifications/preferences"
+          aria-label="Préférences"
+          >⚙</a
+        >
+      </div>
+    </header>
+  }
 
   <div class="np-large-title premium-page-header" data-page-icon="🔔">
     <h1>Notifications</h1>
@@ -37,7 +42,7 @@
             type="button"
             class="np-row notif-item"
             [class.notif-item--unread]="!n.lue"
-            (click)="markRead(n)"
+            (click)="open(n)"
           >
             <span
               class="np-row__icon"

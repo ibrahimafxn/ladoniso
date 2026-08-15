@@ -67,6 +67,13 @@
       >
         📋 Historique
       </button>
+      <button
+        class="ma-tab"
+        [class.ma-tab--active]="activeTab() === 'stats'"
+        (click)="activeTab.set('stats'); loadHistorique()"
+      >
+        📊 Statistiques
+      </button>
     </div>
 
     <!-- ══ ONGLET SIGNER LA PRÉSENCE ══ -->
@@ -179,6 +186,72 @@
                   }
                 </div>
               }
+            </div>
+          }
+        </div>
+      }
+    }
+
+    <!-- ══ ONGLET STATISTIQUES ══ -->
+    @if (activeTab() === 'stats') {
+      @if (hLoading()) {
+        <p class="ma-loading">Chargement...</p>
+      } @else if (hError()) {
+        <p class="error-message">{{ hError() }}</p>
+      } @else if (statsGlobales().total === 0) {
+        <div class="ma-empty">
+          <p>Aucune présence signée pour le moment : pas encore de statistiques.</p>
+        </div>
+      } @else {
+        <div class="ma-kpi-grid">
+          <div class="ma-kpi-card">
+            <span class="ma-kpi-label">Séances signées</span>
+            <span class="ma-kpi-value">{{ statsGlobales().seances }}</span>
+          </div>
+          <div class="ma-kpi-card" [style.--ma-kpi-accent]="'var(--success)'">
+            <span class="ma-kpi-label">Taux de présence</span>
+            <span class="ma-kpi-value">{{ statsGlobales().tauxPresence }}%</span>
+            <div class="ma-kpi-bar-track">
+              <div class="ma-kpi-bar" [style.width.%]="statsGlobales().tauxPresence"></div>
+            </div>
+          </div>
+          <div class="ma-kpi-card" [style.--ma-kpi-accent]="'var(--danger)'">
+            <span class="ma-kpi-label">Absences</span>
+            <span class="ma-kpi-value">{{ statsGlobales().absent }}</span>
+          </div>
+          <div class="ma-kpi-card" [style.--ma-kpi-accent]="'var(--warn)'">
+            <span class="ma-kpi-label">Justifiées</span>
+            <span class="ma-kpi-value">{{ statsGlobales().justifie }}</span>
+          </div>
+        </div>
+
+        <h3 class="ma-stats-subtitle">Assiduité par élève</h3>
+        <p class="ma-meta">Les moins assidus en premier — à relancer en priorité.</p>
+        <div class="ma-eleve-list">
+          @for (stat of statsParEleve(); track stat.eleveId) {
+            <div class="ma-eleve-row ma-eleve-row--readonly">
+              <div>
+                <strong class="ma-eleve-nom">{{ stat.nom }}</strong>
+                <div class="ma-kpi-bar-track ma-kpi-bar-track--inline">
+                  <div
+                    class="ma-kpi-bar"
+                    [style.width.%]="stat.taux"
+                    [style.--ma-kpi-accent]="
+                      stat.taux >= 75
+                        ? 'var(--success)'
+                        : stat.taux >= 50
+                          ? 'var(--warn)'
+                          : 'var(--danger)'
+                    "
+                  ></div>
+                </div>
+              </div>
+              <span class="ma-stats-detail">
+                {{ stat.taux }}% · {{ stat.present }} prés. · {{ stat.absent }} abs.
+                @if (stat.justifie > 0) {
+                  · {{ stat.justifie }} just.
+                }
+              </span>
             </div>
           }
         </div>

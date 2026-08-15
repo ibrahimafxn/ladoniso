@@ -250,6 +250,11 @@ describe('ElevesImportService', () => {
       );
       const result = await service.analyser(buffer, ECOLE_ID, false);
       expect(result.lignes[1].erreurs).toContain('Doublon dans le fichier');
+      // Non-régression : `.includes('doublon')` (minuscule) ne matchait
+      // jamais le message réel 'Doublon dans le fichier' (majuscule) — le
+      // doublon était bien détecté ligne par ligne mais jamais compté dans
+      // le résumé statistique renvoyé au front.
+      expect(result.doublons).toBe(1);
     });
 
     it("n'insère rien si commit=false (dry-run)", async () => {

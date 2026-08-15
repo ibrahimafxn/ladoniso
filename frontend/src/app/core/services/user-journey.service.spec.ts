@@ -110,6 +110,28 @@ describe('UserJourneyService', () => {
     expect(service.menuGroupsFor(['SUPER_ADMIN'])).toEqual([]);
   });
 
+  it('n’affiche « Mon activité » qu’une seule fois pour un responsable d’activité extra-scolaire', () => {
+    expect(service.homeRouteFor(['RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE'])).toBe('/mon-activite');
+    expect(
+      service.soloLinksFor(['RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE']).map((l) => l.route),
+    ).toEqual(['/mon-activite']);
+    // Aucun groupe : sinon /mon-activite apparaît une seconde fois (doublon
+    // visuel — lien direct + groupe contenant le même unique lien).
+    expect(service.menuGroupsFor(['RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE'])).toEqual([]);
+  });
+
+  it('n’affiche « Repas » qu’une seule fois pour un gestionnaire cantine', () => {
+    const soloRoutes = service.soloLinksFor(['GESTIONNAIRE_CANTINE']).map((l) => l.route);
+    const groupRoutes = service
+      .menuGroupsFor(['GESTIONNAIRE_CANTINE'])
+      .flatMap((group) => group.links.map((link) => link.route));
+
+    expect(soloRoutes).toEqual(['/cantine-repas']);
+    // /cantine-repas est déjà le lien solo — ne doit pas être répété dans un groupe.
+    expect(groupRoutes).not.toContain('/cantine-repas');
+    expect(groupRoutes).toContain('/cantine');
+  });
+
   it('oriente le ministère et les directions centrales vers les interfaces institutionnelles', () => {
     expect(service.homeRouteFor(['MINISTRE'])).toBe('/pilotage-national');
     expect(service.homeRouteFor(['DREN'])).toBe('/pilotage-territorial');

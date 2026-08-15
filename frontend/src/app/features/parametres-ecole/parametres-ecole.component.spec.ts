@@ -7,6 +7,7 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { ToastService } from '../../core/services/toast.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { translationStub } from '../../../testing/translation-stub';
+import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 
 describe('ParametresEcoleComponent', () => {
   let fixture: ComponentFixture<ParametresEcoleComponent>;
@@ -24,6 +25,7 @@ describe('ParametresEcoleComponent', () => {
     error: jest.Mock;
     info: jest.Mock;
   };
+  let pwaBranding: PwaBrandingService;
 
   beforeEach(async () => {
     schoolsApi = {
@@ -76,7 +78,12 @@ describe('ParametresEcoleComponent', () => {
         },
         {
           provide: AuthService,
-          useValue: {},
+          useValue: {
+            currentUser: jest.fn().mockReturnValue({
+              email: 'direction@test.ci',
+              ecoleSlug: 'ecole-test',
+            }),
+          },
         },
         {
           provide: ConfirmService,
@@ -93,6 +100,8 @@ describe('ParametresEcoleComponent', () => {
       ],
     }).compileComponents();
 
+    pwaBranding = TestBed.inject(PwaBrandingService);
+    pwaBranding.currentBranding.set(null);
     fixture = TestBed.createComponent(ParametresEcoleComponent);
     component = fixture.componentInstance;
     fixture.detectChanges();
@@ -205,6 +214,32 @@ describe('ParametresEcoleComponent', () => {
 
     expect(component.menaRequirementValid('numeroAgrement')).toBe(true);
     expect(component.numeroAgrementBadgeLabel()).toBe('Non requis public');
+  });
+
+  it('affiche les placeholders Mali pour les contacts officiels de Ladoniso uniquement', () => {
+    const phoneInputs = () =>
+      fixture.nativeElement.querySelectorAll('input[type="tel"]') as NodeListOf<HTMLInputElement>;
+    const officialEmailInput = () =>
+      fixture.nativeElement.querySelector('input[type="email"]') as HTMLInputElement;
+
+    expect(phoneInputs()[0].placeholder).toBe('+225 27 20 00 00 00');
+    expect(phoneInputs()[1].placeholder).toBe('+225 ...');
+    expect(officialEmailInput().placeholder).toBe('contact@ecole.ci');
+
+    pwaBranding.currentBranding.set({
+      _id: 'school-ladoniso',
+      slug: 'ladoniso',
+      nom: 'Ladoniso',
+      ville: 'Bamako',
+      typeEtablissement: 'mixte',
+      logoUrl: null,
+      loginMarketingUrl: null,
+    });
+    fixture.detectChanges();
+
+    expect(phoneInputs()[0].placeholder).toBe('+223 20 00 00 00');
+    expect(phoneInputs()[1].placeholder).toBe('+223 ...');
+    expect(officialEmailInput().placeholder).toBe('contact@ecole.ml');
   });
 
   it('enregistre les champs ministère et la géolocalisation après confirmation', async () => {

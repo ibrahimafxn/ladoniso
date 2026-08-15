@@ -1,24 +1,34 @@
 <div class="page-container np-page blp-page">
   <header class="np-appbar">
     <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">Retour</button>
+      <button type="button" class="np-appbar__back" (click)="goBack()">
+        {{ ts.t('common.back') }}
+      </button>
       <h1 class="np-appbar__title">{{ ts.t('nav.bulletin') }}</h1>
       <span class="np-appbar__action"></span>
     </div>
   </header>
 
-  <div class="np-large-title premium-page-header" data-page-icon="📄">
+  <div class="np-large-title premium-page-header blp-hero" data-page-icon="📄">
+    <span class="blp-hero-kicker">{{ ts.t('bulletins.anneeActive') }} {{ periode() }}</span>
     <h1>Bulletins</h1>
     <p>{{ ts.t('bulletins.subtitle') }}</p>
   </div>
 
-  <!-- Période en segmented control -->
-  <section class="np-section">
-    <div class="np-section__header">{{ ts.t('bulletin.annee') }}</div>
+  <section class="np-section blp-year-section">
+    <div class="blp-section-title">
+      <span>{{ ts.t('bulletin.anneeScolaireLabel') }}</span>
+      <strong>{{ periode() }}</strong>
+    </div>
     <div class="blp-periode-wrap">
-      <div class="np-segmented blp-periode-bar">
-        @for (p of PERIODES; track p) {
-          <button type="button" [class.is-active]="periode() === p" (click)="changePeriode(p)">
+      <div class="np-segmented blp-periode-bar" aria-label="Année scolaire">
+        @for (p of anneesScolaires(); track p) {
+          <button
+            type="button"
+            [class.is-active]="periode() === p"
+            [attr.aria-pressed]="periode() === p"
+            (click)="changePeriode(p)"
+          >
             {{ p }}
           </button>
         }
@@ -31,28 +41,56 @@
   }
 
   @if (!loading() && rows().length === 0) {
-    <div class="np-empty">
+    <div class="np-empty blp-empty">
       <div class="np-empty__icon">📄</div>
       <p>{{ ts.t('bulletins.aucunEnfant') }}</p>
     </div>
   }
 
   @if (rows().length > 0) {
-    <section class="np-section">
+    <section class="np-section blp-children-section">
+      <div class="blp-section-title">
+        <span>{{ ts.t('bulletins.infosEleve') }}</span>
+        <strong>{{ rows().length }}</strong>
+      </div>
+
       <div class="blp-grid">
         @for (row of rows(); track row.enfant._id) {
           <article class="np-card blp-card">
             <header class="blp-card-head">
-              <div class="blp-avatar">{{ initiales(row.enfant) }}</div>
+              <div class="blp-avatar" [class.blp-avatar--girl]="row.enfant.genre === 'Fille'">
+                {{ initiales(row.enfant) }}
+              </div>
               <div class="blp-identity">
                 <strong class="blp-name">{{ row.enfant.prenom }} {{ row.enfant.nom }}</strong>
-                <span class="blp-periode-text">{{ periode() }}</span>
+                <span class="blp-class">{{ sectionLabel(row) }}</span>
               </div>
             </header>
 
+            <div class="blp-info-grid" aria-label="Informations élève">
+              <div class="blp-info">
+                <span>{{ ts.t('bulletin.anneeScolaireLabel') }}</span>
+                <strong>{{ periode() }}</strong>
+              </div>
+              <div class="blp-info">
+                <span>{{ ts.t('bulletin.naissance') }}</span>
+                <strong>{{ row.enfant.dateNaissance | date: 'dd/MM/yyyy' }}</strong>
+              </div>
+              <div class="blp-info">
+                <span>{{ ts.t('bulletins.genre') }}</span>
+                <strong>{{ row.enfant.genre }}</strong>
+              </div>
+              <div class="blp-info">
+                <span>{{ ts.t('eleves.statut') }}</span>
+                <strong>{{
+                  row.enfant.actif ? ts.t('eleves.actif') : ts.t('eleves.archive')
+                }}</strong>
+              </div>
+            </div>
+
             <div class="blp-score-wrap">
               @if (row.loading) {
-                <span class="blp-score-loading">…</span>
+                <span class="blp-score-loading">{{ ts.t('common.loading') }}</span>
               } @else if (row.acquis.length === 0 && row.appreciation) {
                 <p class="blp-appreciation">{{ row.appreciation }}</p>
               } @else if (row.acquis.length === 0) {
@@ -60,12 +98,11 @@
               } @else {
                 <div class="blp-score">
                   <span class="blp-score-nb">{{ pct(row) }}%</span>
-                  <span class="blp-score-label"
-                    >{{ totalAcquis(row) }}/{{ row.acquis.length }}
-                    {{ ts.t('bulletins.acquises') }}</span
-                  >
+                  <span class="blp-score-label">
+                    {{ totalAcquis(row) }}/{{ row.acquis.length }} {{ ts.t('bulletins.acquises') }}
+                  </span>
                 </div>
-                <div class="blp-bar">
+                <div class="blp-bar" aria-hidden="true">
                   <div class="blp-bar-fill" [style.width]="pct(row) + '%'"></div>
                 </div>
               }
@@ -75,7 +112,7 @@
               <a
                 class="np-btn np-btn--primary"
                 data-button-action-ignore
-                [routerLink]="['/bulletin', row.enfant._id]"
+                [routerLink]="['../bulletin', row.enfant._id]"
                 [queryParams]="{ periode: periode() }"
               >
                 {{ ts.t('bulletins.voir') }}
@@ -87,9 +124,9 @@
                 [disabled]="exportingId() === row.enfant._id"
               >
                 @if (exportingId() === row.enfant._id) {
-                  ⏳ PDF
+                  {{ ts.t('common.generationEnCours') }}
                 } @else {
-                  ⬇ PDF
+                  PDF
                 }
               </button>
             </div>

@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -21,6 +22,8 @@ import { UpdatePeriodeFermetureDto } from './dto/update-periode-fermeture.dto';
 
 @Injectable()
 export class CalendrierScolaireService {
+  private readonly logger = new Logger(CalendrierScolaireService.name);
+
   constructor(
     @InjectModel(PeriodeFermeture.name)
     private periodeModel: Model<PeriodeFermetureDocument>,
@@ -126,6 +129,98 @@ export class CalendrierScolaireService {
     await this.periodeModel.findByIdAndDelete(id).exec();
 
     return { message: 'Période supprimée' };
+  }
+
+  /**
+   * Recrée pour l'année scolaire suivante toute période marquée
+   * `recurrenceAnnuelle` qui n'a pas déjà sa projection (idempotent — sûr à
+   * exécuter aussi souvent que voulu, cf. `CalendrierScolaireRecurrenceService`).
+   * Cocher « récurrence annuelle » sur des vacances n'avait jusqu'ici AUCUN
+   * effet à la rentrée suivante : le champ était stocké mais jamais lu.
+   *
+   * Ne projette qu'un seul cran en avant à chaque passage : une période
+   * recréée porte elle-même `recurrenceAnnuelle: true` (si la source
+   * l'avait), donc un futur passage la projettera à son tour d'un cran —
+   * la chaîne avance sans jamais sauter plusieurs années d'un coup.
+   */
+  async projeterRecurrences(): Promise<{ projetees: number }> {
+    const sources = await this.periodeModel
+      .find({ recurrenceAnnuelle: true })
+      .lean()
+      .exec();
+
+    let projetees = 0;
+    for (const source of sources) {
+      // Une source en erreur (ex. code année scolaire malformé, hérité d'une
+      // saisie ancienne) ne doit jamais interrompre la projection des autres
+      // écoles — le cron continue et journalise, au lieu d'échouer en bloc.
+      try {
+        const dejaProjetee = await this.periodeModel.exists({
+          recreeDepuisId: source._id,
+        });
+        if (dejaProjetee) continue;
+
+        const anneeScolaireCode = this.anneeScolaireSuivante(
+          source.anneeScolaireCode,
+        );
+        const dateDebut = this.plusUnAn(source.dateDebut);
+        const dateFin = this.plusUnAn(source.dateFin);
+
+        const doc = await this.periodeModel.create({
+          ecoleId: source.ecoleId,
+          anneeScolaireCode,
+          libelle: source.libelle,
+          type: source.type,
+          dateDebut,
+          dateFin,
+          recurrenceAnnuelle: source.recurrenceAnnuelle,
+          excluPresences: source.excluPresences,
+          visibleAgenda: source.visibleAgenda,
+          origine: source.origine,
+          creePar: source.creePar,
+          recreeDepuisId: source._id,
+        });
+
+        if (doc.visibleAgenda) {
+          const evenement = await this.creerEvenementProjete(
+            doc,
+            source.creePar.toString(),
+          );
+          doc.evenementId = evenement._id as Types.ObjectId;
+          await doc.save();
+        }
+
+        this.logger.log(
+          `Période récurrente recréée : « ${source.libelle} » ${source.anneeScolaireCode} → ${anneeScolaireCode} (école ${source.ecoleId.toString()})`,
+        );
+        projetees += 1;
+      } catch (err) {
+        this.logger.warn(
+          `Échec de projection pour la période ${source._id.toString()} (« ${source.libelle} », école ${source.ecoleId.toString()}) : ${(err as Error).message}`,
+        );
+      }
+    }
+
+    return { projetees };
+  }
+
+  /** "2025-2026" → "2026-2027". */
+  private anneeScolaireSuivante(code: string): string {
+    const match = /^(\d{4})-(\d{4})$/.exec(code);
+    if (!match) {
+      throw new BadRequestException(
+        `Code année scolaire invalide pour la projection de récurrence : ${code}`,
+      );
+    }
+    const debut = Number(match[1]);
+    const fin = Number(match[2]);
+    return `${debut + 1}-${fin + 1}`;
+  }
+
+  private plusUnAn(date: Date): Date {
+    const decalee = new Date(date);
+    decalee.setUTCFullYear(decalee.getUTCFullYear() + 1);
+    return decalee;
   }
 
   /**

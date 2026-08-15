@@ -1,17 +1,21 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
+import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
 import { AcquisApiService, Acquis } from '../../core/services/acquis-api.service';
 import { AppreciationsApiService } from '../../core/services/appreciations-api.service';
-import { currentSchoolYear, schoolYearOptions } from '../../shared/utils/school-year';
+import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { AnneeScolaireConfig, SchoolsApiService } from '../../core/services/schools-api.service';
+import { schoolYearOptionsForContext } from '../../shared/utils/school-year';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 interface EnfantBulletin {
   enfant: Eleve;
+  section: Section | null;
   acquis: Acquis[];
   appreciation: string | null;
   loading: boolean;
@@ -30,6 +34,9 @@ export class BulletinsParentComponent implements OnInit {
   private elevesApi = inject(ElevesApiService);
   private acquisApi = inject(AcquisApiService);
   private appreciationsApi = inject(AppreciationsApiService);
+  private sectionsApi = inject(SectionsApiService);
+  private schoolsApi = inject(SchoolsApiService);
+  private anneeActive = inject(AnneeScolaireActiveService);
   private location = inject(Location);
 
   goBack(): void {
@@ -38,70 +45,103 @@ export class BulletinsParentComponent implements OnInit {
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
+  private enfants = signal<Eleve[]>([]);
   rows = signal<EnfantBulletin[]>([]);
   loading = signal(true);
-  periode = signal(currentSchoolYear());
+  periode = signal(this.anneeActive.fallback());
+  anneesScolaires = signal<string[]>(schoolYearOptionsForContext(this.auth.currentUser()));
   exportingId = signal<string | null>(null);
 
-  readonly PERIODES = schoolYearOptions();
-
   ngOnInit(): void {
-    this.elevesApi.getEleves(this.ecoleId).subscribe({
-      next: (enfants) => {
+    this.loading.set(true);
+
+    forkJoin({
+      profil: this.schoolsApi.getMonEcoleProfil().pipe(catchError(() => of(null))),
+      enfants: this.elevesApi.getEleves(this.ecoleId).pipe(catchError(() => of<Eleve[]>([]))),
+    })
+      .pipe(finalize(() => this.loading.set(false)))
+      .subscribe(({ profil, enfants }) => {
+        const annee = this.anneeActive.resolveFromProfil(profil);
+        this.periode.set(annee);
+        this.anneesScolaires.set(this.buildAnneesScolaires(profil?.anneesScolaires ?? [], annee));
+        this.enfants.set(enfants);
+
         if (!enfants.length) {
-          this.loading.set(false);
+          this.rows.set([]);
           return;
         }
-        const rows: EnfantBulletin[] = enfants.map((e) => ({
-          enfant: e,
-          acquis: [],
-          appreciation: null,
-          loading: true,
-        }));
-        this.rows.set(rows);
-        this.loading.set(false);
-        this.loadAcquis();
-      },
-      error: () => this.loading.set(false),
-    });
-  }
 
-  loadAcquis(): void {
-    const p = this.periode();
-    this.rows.update((rows) =>
-      rows.map((r) => ({ ...r, acquis: [], appreciation: null, loading: true })),
-    );
-    this.rows().forEach((row, i) => {
-      this.acquisApi.getByEleve(row.enfant._id, p).subscribe({
-        next: (acquis) => {
-          this.rows.update((rs) =>
-            rs.map((r, j) => (j === i ? { ...r, acquis, loading: false } : r)),
-          );
-          if (acquis.length === 0) this.loadAppreciation(row.enfant._id, p, i);
-        },
-        error: () => {
-          this.rows.update((rs) => rs.map((r, j) => (j === i ? { ...r, loading: false } : r)));
-          this.loadAppreciation(row.enfant._id, p, i);
-        },
+        this.loadSectionsAndAcquis(annee);
       });
+  }
+
+  private buildAnneesScolaires(config: AnneeScolaireConfig[], active: string): string[] {
+    const fallback = schoolYearOptionsForContext(this.auth.currentUser());
+    const codes = config.map((annee) => annee.code).filter(Boolean);
+    return [...new Set([...codes, active, ...fallback])].sort((a, b) => b.localeCompare(a));
+  }
+
+  private buildRows(sections: Section[], loading: boolean): EnfantBulletin[] {
+    const sectionById = new Map(sections.map((section) => [section._id, section]));
+    return this.enfants().map((enfant) => ({
+      enfant,
+      section: enfant.sectionId ? (sectionById.get(enfant.sectionId) ?? null) : null,
+      acquis: [],
+      appreciation: null,
+      loading,
+    }));
+  }
+
+  private loadSectionsAndAcquis(periode: string): void {
+    this.rows.set(this.buildRows([], true));
+
+    this.sectionsApi
+      .getByEcole(this.ecoleId, periode)
+      .pipe(catchError(() => of<Section[]>([])))
+      .subscribe((sections) => {
+        if (this.periode() !== periode) return;
+        this.rows.set(this.buildRows(sections, true));
+        this.loadAcquis(periode);
+      });
+  }
+
+  loadAcquis(periode = this.periode()): void {
+    const rows = this.rows();
+    if (!rows.length) return;
+
+    rows.forEach((row) => {
+      this.acquisApi
+        .getByEleve(row.enfant._id)
+        .pipe(catchError(() => of<Acquis[]>([])))
+        .subscribe((allAcquis) => {
+          if (this.periode() !== periode) return;
+          const acquis = this.acquisAnnee(allAcquis, periode);
+          this.updateRow(row.enfant._id, { acquis, loading: false });
+          if (acquis.length === 0) this.loadAppreciation(row.enfant._id, periode);
+        });
     });
   }
 
-  private loadAppreciation(eleveId: string, periode: string, index: number): void {
-    this.appreciationsApi.getByEleve(eleveId, periode).subscribe({
-      next: (appreciations) => {
-        const texte = appreciations[0]?.texte ?? null;
-        this.rows.update((rs) =>
-          rs.map((r, j) => (j === index ? { ...r, appreciation: texte } : r)),
-        );
-      },
-      error: () => {},
-    });
+  private loadAppreciation(eleveId: string, periode: string): void {
+    this.appreciationsApi
+      .getByEleve(eleveId, periode)
+      .pipe(catchError(() => of([])))
+      .subscribe((appreciations) => {
+        if (this.periode() !== periode) return;
+        this.updateRow(eleveId, { appreciation: appreciations[0]?.texte ?? null });
+      });
+  }
+
+  private updateRow(eleveId: string, patch: Partial<EnfantBulletin>): void {
+    this.rows.update((rows) =>
+      rows.map((row) => (row.enfant._id === eleveId ? { ...row, ...patch } : row)),
+    );
   }
 
   changePeriode(p: string): void {
+    if (!p || p === this.periode()) return;
     this.periode.set(p);
-    this.loadAcquis();
+    this.loadSectionsAndAcquis(p);
   }
 
   pct(row: EnfantBulletin): number {
@@ -116,7 +156,36 @@ export class BulletinsParentComponent implements OnInit {
   }
 
   initiales(e: Eleve): string {
-    return (e.prenom[0] ?? '') + (e.nom[0] ?? '');
+    return ((e.prenom?.[0] ?? '') + (e.nom?.[0] ?? '')).toUpperCase() || 'E';
+  }
+
+  sectionLabel(row: EnfantBulletin): string {
+    if (row.section?.nom && row.section?.niveau)
+      return row.section.nom + ' - ' + row.section.niveau;
+    if (row.section?.nom) return row.section.nom;
+    return row.enfant.sectionId
+      ? this.ts.t('bulletins.classeIndisponible')
+      : this.ts.t('bulletins.classeNonAffectee');
+  }
+
+  private acquisAnnee(all: Acquis[], annee: string): Acquis[] {
+    const [y0, y1] = annee.split('-');
+    const trimestres = [y0 + '-S1', y0 + '-S2', (y1 ?? String(+y0 + 1)) + '-S1'];
+    const rang = new Map<string, number>([
+      [annee, 99],
+      ...trimestres.map((p, i) => [p, i] as const),
+    ]);
+    const parCompetence = new Map<string, Acquis>();
+
+    for (const acquis of all) {
+      if (!rang.has(acquis.periode)) continue;
+      const precedent = parCompetence.get(acquis.competence);
+      if (!precedent || (rang.get(acquis.periode) ?? -1) >= (rang.get(precedent.periode) ?? -1)) {
+        parCompetence.set(acquis.competence, acquis);
+      }
+    }
+
+    return [...parCompetence.values()];
   }
 
   exportPdf(enfant: Eleve): void {
@@ -129,7 +198,7 @@ export class BulletinsParentComponent implements OnInit {
           const url = URL.createObjectURL(blob as Blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `bulletin-${enfant.prenom.toLowerCase()}-${this.periode()}.pdf`;
+          a.download = 'bulletin-' + enfant.prenom.toLowerCase() + '-' + this.periode() + '.pdf';
           a.click();
           URL.revokeObjectURL(url);
         },

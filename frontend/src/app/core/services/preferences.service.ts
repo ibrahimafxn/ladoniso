@@ -4,9 +4,17 @@ export type ThemePreference = 'system' | 'light' | 'dark' | 'contrast';
 export type EffectiveTheme = 'light' | 'dark' | 'contrast';
 export type DensityPreference = 'comfortable' | 'standard' | 'compact';
 export type FontSizePreference = 'small' | 'normal' | 'large' | 'xlarge';
+/**
+ * Palette de marque, indépendante du mode clair/sombre/contraste : « ivoire »
+ * est l'identité Doniso d'origine (vert forêt / orange soleil), « aurore »
+ * une seconde identité bleu/violet/magenta proposée dans les préférences.
+ * Chacune définit ses propres jeux de tokens clair ET sombre.
+ */
+export type PalettePreference = 'ivoire' | 'aurore';
 
 export interface UiPreferences {
   theme: ThemePreference;
+  palette: PalettePreference;
   density: DensityPreference;
   fontSize: FontSizePreference;
   reduceMotion: boolean;
@@ -22,6 +30,7 @@ const STORAGE_KEY = 'doniso.uiPreferences';
 
 const DEFAULT_PREFERENCES: UiPreferences = {
   theme: 'system',
+  palette: 'ivoire',
   density: 'standard',
   fontSize: 'normal',
   reduceMotion: false,
@@ -101,6 +110,7 @@ export class PreferencesService {
         ['system', 'light', 'dark', 'contrast'],
         DEFAULT_PREFERENCES.theme,
       ),
+      palette: this.oneOf(value.palette, ['ivoire', 'aurore'], DEFAULT_PREFERENCES.palette),
       density: this.oneOf(
         value.density,
         ['comfortable', 'standard', 'compact'],
@@ -140,6 +150,7 @@ export class PreferencesService {
 
     const root = document.documentElement;
     root.dataset['theme'] = effectiveTheme;
+    root.dataset['palette'] = preferences.palette;
     root.dataset['density'] = preferences.density;
     root.dataset['fontSize'] = preferences.fontSize;
     root.classList.toggle('dark', effectiveTheme === 'dark' || effectiveTheme === 'contrast');

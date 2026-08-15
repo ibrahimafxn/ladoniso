@@ -44,30 +44,32 @@ import { Eleve } from '../../core/services/eleves-api.service';
       }
 
       .p-chip {
-        --child-color: #2563eb;
+        --child-color: var(--color-primary);
         min-height: 44px;
-        border: 1px solid #e2e8f0;
+        border: 1.5px solid var(--color-border);
         border-radius: 999px;
-        background: #fff;
-        color: #334155;
+        background: var(--color-surface-alt, var(--color-bg));
+        color: var(--color-text-light);
         display: inline-flex;
         align-items: center;
         gap: 0.45rem;
         padding: 0.35rem 0.75rem 0.35rem 0.4rem;
         font: inherit;
         font-size: 0.84rem;
-        font-weight: 700;
+        font-weight: 600;
         cursor: pointer;
         white-space: nowrap;
-        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
         scroll-snap-align: start;
       }
 
       .p-chip--active {
         border-color: var(--child-color);
-        color: #0f172a;
-        background: color-mix(in srgb, var(--child-color) 10%, #fff);
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+        color: var(--child-color);
+        background: color-mix(
+          in srgb,
+          var(--child-color) 12%,
+          var(--color-surface-alt, var(--color-bg))
+        );
       }
 
       .p-chip__avatar {
@@ -95,7 +97,7 @@ import { Eleve } from '../../core/services/eleves-api.service';
         height: 20px;
         padding: 0 0.35rem;
         border-radius: 999px;
-        background: #dc2626;
+        background: var(--color-danger);
         color: #fff;
         display: inline-flex;
         align-items: center;
@@ -122,8 +124,13 @@ export class ChildSwitcherComponent {
     return `${enfant.prenom[0] ?? ''}${enfant.nom[0] ?? ''}`.toUpperCase();
   }
 
+  /**
+   * Renvoie une référence à une variable CSS (pas une couleur figée) : les
+   * avatars restent alignés sur la palette active (Ivoire ou Aurore, clair
+   * ou sombre) au lieu d'une teinte arc-en-ciel arbitraire et fixe.
+   */
   colorFor(enfant: Eleve, index: number): string {
-    const palette = ['#2563eb', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2'];
+    const palette = ['var(--color-primary)', 'var(--color-secondary)', 'var(--color-accent)'];
     let hash = index;
     for (const char of enfant._id) hash = (hash + char.charCodeAt(0)) % palette.length;
     return palette[hash];

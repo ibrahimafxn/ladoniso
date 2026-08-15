@@ -1,15 +1,21 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { User, UserDocument } from '../auth/user.schema';
 import { CryptoService } from '../crypto/crypto.service';
 import { UpdateSanteDto } from './dto/update-sante.dto';
 import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
+import {
+  NotificationBusinessEventType,
+  NotificationRulesService,
+} from '../notifications/notification-rules.service';
 
 type SanteFieldKey =
   'allergies' | 'pathologies' | 'traitements' | 'medecinContact';
@@ -43,10 +49,14 @@ const SANTE_FIELDS: SanteFieldKey[] = [
 
 @Injectable()
 export class SanteService {
+  private readonly logger = new Logger(SanteService.name);
+
   constructor(
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private crypto: CryptoService,
     private sectionAccess: SectionAccessService,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
+    private notificationRules: NotificationRulesService,
   ) {}
 
   async getSante(
@@ -162,11 +172,107 @@ export class SanteService {
 
     await eleve.save();
 
+    await this.notifyDirectionAdmins(eleveId, ecoleId, eleve.prenom, eleve.nom);
+
     return {
       ...normalized,
       submittedAt,
       statut: 'en_attente',
     };
+  }
+
+  async accepterDemandeParent(
+    eleveId: string,
+    ecoleId: string,
+  ): Promise<SanteDto> {
+    const eleve = await this.eleveModel.findById(eleveId).exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+    if (eleve.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+    const demande = eleve.santeDemandeParent as SanteDemandeStored | null;
+    if (!demande) {
+      throw new NotFoundException('Aucune demande parent en attente');
+    }
+
+    // La demande est déjà chiffrée avec la même clé que la fiche officielle :
+    // un simple transfert des valeurs suffit, pas besoin de déchiffrer/rechiffrer.
+    eleve.sante = {
+      allergies: demande.allergies,
+      pathologies: demande.pathologies,
+      traitements: demande.traitements,
+      medecinContact: demande.medecinContact,
+      updatedAt: new Date(),
+    };
+    eleve.santeDemandeParent = null;
+
+    await eleve.save();
+
+    return {
+      ...this.decryptSanteFields(demande),
+      updatedAt: eleve.sante.updatedAt,
+      demandeParent: null,
+    };
+  }
+
+  async rejeterDemandeParent(eleveId: string, ecoleId: string): Promise<SanteDto> {
+    const eleve = await this.eleveModel.findById(eleveId).exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+    if (eleve.ecoleId.toString() !== ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+    if (!eleve.santeDemandeParent) {
+      throw new NotFoundException('Aucune demande parent en attente');
+    }
+
+    eleve.santeDemandeParent = null;
+    await eleve.save();
+
+    const official = eleve.sante
+      ? this.toOfficialDto(eleve.sante as SanteStored)
+      : null;
+    return {
+      allergies: official?.allergies ?? null,
+      pathologies: official?.pathologies ?? null,
+      traitements: official?.traitements ?? null,
+      medecinContact: official?.medecinContact ?? null,
+      updatedAt: official?.updatedAt ?? null,
+      demandeParent: null,
+    };
+  }
+
+  private async notifyDirectionAdmins(
+    eleveId: string,
+    ecoleId: string,
+    elevePrenom: string,
+    eleveNom: string,
+  ): Promise<void> {
+    try {
+      const directionAdmins = await this.userModel
+        .find({
+          ecoleId,
+          roles: { $in: [Role.DIRECTEUR, Role.ADMIN] },
+        })
+        .select('_id')
+        .lean()
+        .exec();
+      const destinataireIds = directionAdmins.map((u) => u._id.toString());
+      if (destinataireIds.length === 0) return;
+
+      await this.notificationRules.dispatch({
+        ecoleId,
+        eventId: `sante-demande-parent:${eleveId}:${Date.now()}`,
+        type: NotificationBusinessEventType.VALIDATION_REQUISE,
+        recipients: { directionAdmins: destinataireIds },
+        ressourceId: eleveId,
+        message: `${elevePrenom} ${eleveNom} — nouvelle demande de correction de la fiche santé à valider.`,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Notification santé (demande parent) non envoyée pour l'élève ${eleveId}: ${message}`,
+      );
+    }
   }
 
   private normalizeDto(

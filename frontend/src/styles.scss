@@ -161,6 +161,144 @@
   --focus-ring: var(--ui-focus-ring);
 }
 
+/* =============================================
+   Thème « Aurore » — seconde identité visuelle, choisie dans
+   Préférences > Apparence > Palette (indépendante du mode
+   clair/sombre/contraste, qui reste piloté par html[data-theme]).
+   Neutres doux + bleu/violet/magenta, inspirée de l'espace parent
+   (carnet de liaison, cahier de vie, agenda). Couvre le même
+   ensemble de tokens que les thèmes d'établissement (app.scss) pour
+   une identité cohérente sur toute l'application : nav, cartes,
+   boutons, tableaux, bandeaux de contexte (hero).
+   ============================================= */
+html[data-palette='aurore'] {
+  --color-primary: #2a78d6;
+  --color-primary-dark: #1d5aa8;
+  --color-primary-light: #eaf2fb;
+
+  --color-secondary: #e87ba4;
+  --color-secondary-dark: #c14876;
+  --color-tertiary: #c14876;
+
+  --color-accent: #4a3aa7;
+  --color-accent-dark: #362876;
+  --color-accent-light: #eeecfa;
+
+  --color-success: #0ca30c;
+  --color-warning: #fab219;
+  --color-danger: #d03b3b;
+  --color-danger-dark: #a52c2c;
+
+  --color-text: #0b0b0b;
+  --color-text-light: #52514e;
+  /* Palier plus discret que --color-text-light, pour les libellés à faible
+     priorité (sous-titre d'écran, unités de tuile, mois d'un badge date) —
+     absent du reste de l'appli, propre à la maquette Espace Parent. */
+  --color-text-muted: #898781;
+  --color-border: #e1e0d9;
+  /* Bordure translucide (au lieu du gris plein --color-border) pour les
+     boutons ronds de la topbar Aurore, comme dans la maquette. */
+  --color-border-subtle: rgba(11, 11, 11, 0.1);
+  --color-bg: #f9f9f7;
+  --color-surface: #fcfcfb;
+  --color-surface-alt: #ffffff;
+  --color-surface-strong: #f1f0ea;
+  --color-shadow: rgba(11, 11, 11, 0.08);
+  --color-shadow-strong: rgba(11, 11, 11, 0.14);
+
+  /* Navigation : surface neutre claire (au lieu du vert forêt Ivoire),
+     texte sombre, état actif en bleu de marque — comme la barre de
+     navigation de la maquette Espace Parent. */
+  --color-nav-bg: #fcfcfb;
+  --color-nav-bg-strong: #f1f0ea;
+  --color-nav-text: #0b0b0b;
+  --color-nav-text-muted: rgba(11, 11, 11, 0.62);
+  --color-nav-text-subtle: rgba(11, 11, 11, 0.46);
+  /* Bleu foncé (et non le --brand #2a78d6) : sur le fond clair de la
+     nav, #2a78d6 ne tient qu'un contraste ~4.3:1, sous le seuil AA
+     (4.5:1) pour du texte normal. #1d5aa8 monte à ~6.6:1. */
+  --color-nav-active-text: #1d5aa8;
+
+  /* Bandeaux de contexte par audience : même famille bleu → violet →
+     magenta que le reste de la palette, dégradés assez sombres pour
+     rester lisibles avec un texte blanc superposé. */
+  --theme-family-bg: linear-gradient(135deg, #2a1f5c 0%, #4a3aa7 50%, #e87ba4 100%);
+  --theme-family-surface: rgba(232, 123, 164, 0.16);
+  --theme-teacher-bg: linear-gradient(135deg, #0d2a52 0%, #1d5aa8 48%, #2a78d6 100%);
+  --theme-teacher-surface: rgba(42, 120, 214, 0.16);
+  --theme-school-bg: linear-gradient(135deg, #12275a 0%, #2a78d6 48%, #4a3aa7 100%);
+  --theme-school-surface: rgba(42, 120, 214, 0.14);
+  --theme-ministry-bg: linear-gradient(135deg, #0c1f3d 0%, #1d5aa8 48%, #2a78d6 100%);
+  --theme-ministry-surface: rgba(29, 90, 168, 0.16);
+  --theme-territory-bg: linear-gradient(135deg, #17123a 0%, #4a3aa7 48%, #9085e9 100%);
+  --theme-territory-surface: rgba(144, 133, 233, 0.16);
+  --theme-platform-bg: linear-gradient(135deg, #0d0d0d 0%, #1a1a2e 50%, #4a3aa7 100%);
+  --theme-platform-surface: rgba(74, 58, 167, 0.16);
+
+  --ios-purple: #4a3aa7;
+  --ios-pink: #e87ba4;
+  --ios-indigo: #362876;
+
+  --radius: 16px;
+  --radius-lg: 22px;
+  --font: -apple-system, 'Segoe UI', system-ui, sans-serif;
+
+  /* Tokens réellement consommés par les composants (cartes, menus,
+     dropdowns, panneau de préférences...) — à ne pas confondre avec
+     --color-shadow/--color-shadow-strong ci-dessus, qui ne sont
+     référencés nulle part dans le CSS actuel. Sans cette surcharge,
+     les ombres gardaient la teinte verte forêt d'Ivoire (rgba(16, 57,
+     28, …)) même sous la palette Aurore. */
+  --shadow: 0 14px 35px rgba(11, 11, 11, 0.07);
+  --shadow-md: 0 10px 24px rgba(11, 11, 11, 0.08);
+  --app-content-shadow: 0 24px 64px rgba(11, 11, 11, 0.07);
+}
+
+/* Variante sombre du thème Aurore — sélecteur plus spécifique que
+   html[data-theme='dark'] seul afin de toujours l'emporter sur les
+   tokens sombres Ivoire par défaut, quel que soit l'ordre des règles. */
+html[data-palette='aurore'][data-theme='dark'] {
+  --color-primary: #3987e5;
+  --color-primary-dark: #2a6fc4;
+  --color-primary-light: #17283d;
+
+  --color-secondary: #d55181;
+  --color-secondary-dark: #ad3a63;
+  --color-tertiary: #ad3a63;
+
+  --color-accent: #9085e9;
+  --color-accent-dark: #6f63c9;
+  --color-accent-light: #241c47;
+
+  --color-success: #0ca30c;
+  --color-warning: #fab219;
+  --color-danger: #e66767;
+  --color-danger-dark: #c94f4f;
+
+  --color-text: #ffffff;
+  --color-text-light: #c3c2b7;
+  --color-text-muted: #898781;
+  --color-border: #2c2c2a;
+  --color-border-subtle: rgba(255, 255, 255, 0.1);
+  --color-bg: #0d0d0d;
+  --color-surface: #1a1a19;
+  --color-surface-alt: #222221;
+  --color-surface-strong: #262625;
+  --color-shadow: rgba(0, 0, 0, 0.35);
+  --color-shadow-strong: rgba(0, 0, 0, 0.45);
+
+  --color-nav-bg: #1a1a19;
+  --color-nav-bg-strong: #131312;
+  --color-nav-text: #ffffff;
+  --color-nav-text-muted: rgba(255, 255, 255, 0.68);
+  --color-nav-text-subtle: rgba(255, 255, 255, 0.5);
+  --color-nav-active-text: #3987e5;
+
+  --ios-purple: #9085e9;
+  --ios-pink: #d55181;
+  --ios-indigo: #6f63c9;
+}
+
 /* Le composant activé par le router-outlet occupe toujours le cadre commun. */
 .app-route-frame > router-outlet + * {
   display: block;
@@ -230,6 +368,13 @@ html[data-theme='contrast'] {
   --color-surface: #111111;
   --color-nav-bg: #000000;
   --color-nav-bg-strong: #141414;
+  /* Fixés explicitement (et non hérités de la palette active, cf.
+     PalettePreference) : le mode contraste doit rester lisible quelle
+     que soit la palette de couleurs choisie dans les préférences. */
+  --color-nav-text: #ffffff;
+  --color-nav-text-muted: rgba(255, 255, 255, 0.82);
+  --color-nav-text-subtle: rgba(255, 255, 255, 0.62);
+  --color-nav-active-text: #ffd23f;
   --shadow: none;
   --shadow-md: none;
 }

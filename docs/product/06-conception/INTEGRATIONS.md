@@ -419,7 +419,7 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
 _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-08-02._
 
-**Synthèse** : 110 endpoints répartis sur 24 controllers.
+**Synthèse** : 108 endpoints répartis sur 24 controllers.
 
 ### AdminController
 
@@ -533,10 +533,8 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 |--------|--------|---------|-------|---------|
 | `GET` | `/api/v1/extra-scolaire/activites` | `findActivites` | — | — |
 | `POST` | `/api/v1/extra-scolaire/activites` | `createActivite` | — | — |
-| `GET` | `/api/v1/extra-scolaire/activites/:id` | `findActiviteById` | — | — |
 | `PATCH` | `/api/v1/extra-scolaire/activites/:id` | `updateActivite` | — | — |
 | `DELETE` | `/api/v1/extra-scolaire/activites/:id` | `archiveActivite` | — | — |
-| `GET` | `/api/v1/extra-scolaire/activites/:id/inscriptions` | `findInscriptions` | — | — |
 | `POST` | `/api/v1/extra-scolaire/activites/:id/inscriptions` | `inscrireEleve` | — | — |
 | `DELETE` | `/api/v1/extra-scolaire/activites/:id/inscriptions/:eleveId` | `retirerEleve` | — | — |
 | `GET` | `/api/v1/extra-scolaire/dashboard` | `dashboard` | — | — |

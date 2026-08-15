@@ -118,7 +118,7 @@ export class EvaluationsService {
   ) {
     const evalu = await this.evalModel
       .findById(id)
-      .select('ecoleId sectionId bareme anneeScol trimestre')
+      .select('ecoleId sectionId bareme note anneeScol trimestre')
       .lean()
       .exec();
     if (!evalu) throw new NotFoundException('Évaluation introuvable');
@@ -141,8 +141,13 @@ export class EvaluationsService {
       evalu.trimestre,
     );
 
+    // Revalider avec la note EFFECTIVE (celle du PATCH, sinon celle déjà en
+    // base) : un PATCH ne touchant que le barème passait inaperçu, la note
+    // existante restant stockée au-delà du nouveau barème (ex. 18/20 puis
+    // barème ramené à 10 → 18/10, moyenne pouvant dépasser 20 au bulletin).
     const newBareme = dto.bareme ?? evalu.bareme;
-    if (dto.note !== undefined && dto.note > newBareme) {
+    const newNote = dto.note ?? evalu.note;
+    if (newNote > newBareme) {
       throw new BadRequestException('La note ne peut pas dépasser le barème');
     }
     return this.evalModel

@@ -232,6 +232,13 @@
   padding-left: calc(var(--nav-width) + 1.5rem);
 }
 
+/* Coque « Espace Parent » Aurore : app-aurore-nav est une sidebar fixe à
+   partir de 1024px (même largeur --nav-width), une barre basse fixe
+   en dessous — cf. AuroreNavComponent. */
+:host main.app-main--aurore-chrome {
+  padding-left: calc(var(--nav-width) + 1.5rem);
+}
+
 :host main.app-main--login {
   padding: 0;
 }
@@ -253,6 +260,13 @@
   :host main.app-main--chrome {
     padding-left: calc(var(--nav-width) + 1rem);
   }
+
+  :host main.app-main--aurore-chrome {
+    padding-left: 1rem;
+    padding-bottom: calc(
+      var(--mobile-bottom-nav-height, 5.25rem) + 1.75rem + env(safe-area-inset-bottom)
+    );
+  }
 }
 
 @media (max-width: 768px) {
@@ -270,6 +284,13 @@
 
   :host main.app-main--chrome {
     padding-left: 1rem;
+  }
+
+  :host main.app-main--aurore-chrome {
+    /* La topbar Aurore est en position:sticky (pas fixed) : elle réserve
+       déjà son propre espace en flux normal, pas besoin du padding-top
+       générique de 3.75rem prévu pour l'ancienne coque. */
+    padding-top: 0;
   }
 
   :host main.app-main--login {

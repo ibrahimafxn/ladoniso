@@ -73,13 +73,19 @@
 
 /* ── Chips filtres tri-état ───────────────── */
 .sante-chips-wrap {
+  margin-inline: -0.15rem;
+  padding-inline: 0.15rem;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x proximity;
+  scrollbar-width: thin;
 }
 
 .sante-chips {
-  display: inline-flex;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
   gap: 0.45rem;
   padding-bottom: 0.35rem;
 }
@@ -102,7 +108,10 @@
     transform 0.12s var(--ios-ease);
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.35rem;
+  line-height: 1;
+  white-space: nowrap;
 
   &.is-with {
     background: var(--ios-blue);
@@ -121,16 +130,39 @@
   }
 }
 
-/* ── Sort buttons ─────────────────────────── */
+/* ── Section + tri ───────────────────────── */
+.sante-controls-list {
+  display: grid;
+  gap: 0;
+  margin-inline: 0;
+}
+
+.sante-section-field,
+.sante-sort-field {
+  min-width: 0;
+}
+
+.sante-sort-field {
+  align-items: stretch;
+  flex-direction: column;
+}
+
+.sante-sort-field .np-field__label {
+  min-width: 0;
+}
+
 .sante-sort {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.35rem;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  width: 100%;
+  min-width: 0;
   flex: 1;
 }
 
 .sante-sort-btn {
+  width: 100%;
+  min-width: 0;
   min-height: 32px;
   padding: 0 0.65rem;
   border-radius: 8px;
@@ -139,6 +171,10 @@
   color: var(--ios-blue);
   font-size: 0.82rem;
   font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background 0.15s var(--ios-ease);
@@ -268,7 +304,14 @@
   }
 
   .np-large-title {
-    padding: 0.55rem 0 0.65rem;
+    padding-top: 0.55rem;
+    padding-bottom: 0.65rem;
+  }
+
+  /* Le padding-left réservé à l'icône (data-page-icon) ne doit jamais être
+     écrasé par le mode compact : sinon l'icône chevauche le titre. */
+  .np-large-title.premium-page-header[data-page-icon] {
+    padding-left: clamp(5.7rem, 7vw, 6.35rem);
   }
 
   .np-large-title h1 {
@@ -376,7 +419,7 @@
 }
 
 .sante-stats {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.35rem;
 }
 
@@ -395,7 +438,15 @@
   &__lbl {
     font-size: 0.62rem;
     line-height: 1.08;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: auto;
+  }
+}
+
+@media (min-width: 560px) {
+  .sante-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
@@ -517,6 +568,32 @@
     }
   }
 
+  .sante-controls-list {
+    grid-template-columns: minmax(220px, 1fr) minmax(0, 1.35fr);
+  }
+
+  .sante-controls-list .np-field + .np-field {
+    box-shadow: inset 1px 0 0 0 var(--ios-separator);
+  }
+
+  .sante-sort-field {
+    align-items: center;
+    flex-direction: row;
+  }
+
+  .sante-sort {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    width: auto;
+  }
+
+  .sante-sort-btn {
+    width: auto;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
   .sante-stats {
     gap: 0.5rem;
   }
@@ -559,4 +636,11 @@
   .sante-pending__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.sante-pending__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  padding: 0 0.65rem 0.65rem;
 }

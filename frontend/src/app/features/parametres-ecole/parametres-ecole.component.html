@@ -237,7 +237,7 @@
                 type="tel"
                 [value]="form().telephone ?? ''"
                 (input)="setField('telephone', $any($event.target).value)"
-                placeholder="+225 27 20 00 00 00"
+                [placeholder]="officialPhonePlaceholder()"
               />
             </label>
 
@@ -252,7 +252,7 @@
                 type="email"
                 [value]="form().emailEtablissement ?? ''"
                 (input)="setField('emailEtablissement', $any($event.target).value)"
-                placeholder="contact@ecole.ci"
+                [placeholder]="officialEmailPlaceholder()"
               />
             </label>
 
@@ -540,7 +540,7 @@
                 type="tel"
                 [value]="form().directeurTelephone ?? ''"
                 (input)="setField('directeurTelephone', $any($event.target).value)"
-                placeholder="+225 ..."
+                [placeholder]="directionPhonePlaceholder()"
               />
             </label>
 

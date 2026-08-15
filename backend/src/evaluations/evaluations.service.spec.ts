@@ -248,6 +248,76 @@ describe('EvaluationsService', () => {
         ),
       ).rejects.toThrow(ForbiddenException);
     });
+
+    // Non-régression : la revalidation note ≤ barème ne se déclenchait que
+    // si `note` était présente dans le PATCH. Un PATCH ne touchant que le
+    // barème laissait une note existante (ex. 18/20) stockée au-delà du
+    // nouveau barème (18/10), faussant la moyenne du bulletin.
+    it('rejette un PATCH qui ne modifie que le barème si la note existante le dépasserait', async () => {
+      const evalModel = makeEvalModel({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: new Types.ObjectId(),
+            ecoleId: ECOLE_ID,
+            sectionId: SECTION_ID,
+            bareme: 20,
+            note: 18,
+            anneeScol: '2025-2026',
+            trimestre: Trimestre.T1,
+          }),
+        }),
+      });
+      const service = new EvaluationsService(
+        evalModel as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+        makePeriodeCloture() as never,
+      );
+
+      await expect(
+        service.update(
+          new Types.ObjectId().toHexString(),
+          ECOLE_ID.toHexString(),
+          STAFF,
+          { bareme: 10 },
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(evalModel.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('accepte un PATCH du barème seul si la note existante reste dans les bornes', async () => {
+      const evalModel = makeEvalModel({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: new Types.ObjectId(),
+            ecoleId: ECOLE_ID,
+            sectionId: SECTION_ID,
+            bareme: 20,
+            note: 8,
+            anneeScol: '2025-2026',
+            trimestre: Trimestre.T1,
+          }),
+        }),
+      });
+      const service = new EvaluationsService(
+        evalModel as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+        makePeriodeCloture() as never,
+      );
+
+      await service.update(
+        new Types.ObjectId().toHexString(),
+        ECOLE_ID.toHexString(),
+        STAFF,
+        { bareme: 10 },
+      );
+      expect(evalModel.findByIdAndUpdate).toHaveBeenCalled();
+    });
   });
 
   describe('getBulletinTrimestre — calcul de moyenne pondérée', () => {

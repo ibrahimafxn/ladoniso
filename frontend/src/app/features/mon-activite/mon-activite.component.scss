@@ -206,6 +206,68 @@
   background: color-mix(in srgb, var(--danger) 14%, transparent);
 }
 
+.ma-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0.25rem 0 1.25rem;
+}
+
+.ma-kpi-card {
+  --ma-kpi-accent: var(--brand);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.ma-kpi-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.ma-kpi-value {
+  font-size: clamp(1.2rem, 5vw, 1.45rem);
+  font-weight: 800;
+}
+
+.ma-kpi-bar-track {
+  height: 6px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 0.15rem;
+}
+
+.ma-kpi-bar-track--inline {
+  margin-top: 0.4rem;
+  width: 12rem;
+  max-width: 60vw;
+}
+
+.ma-kpi-bar {
+  height: 100%;
+  background: var(--ma-kpi-accent);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.ma-stats-subtitle {
+  margin: 1.1rem 0 0.15rem;
+  font-size: 1rem;
+}
+
+.ma-stats-detail {
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .ma-historique {
   display: grid;
   gap: 1rem;

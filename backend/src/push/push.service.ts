@@ -320,7 +320,11 @@ export class PushService implements OnModuleInit {
       case TypeNotification.APPEL_NON_FAIT:
         return '/presences';
       case TypeNotification.VALIDATION_REQUISE:
-        return '/dashboard';
+        // Seule la santé/PAI émet ce type aujourd'hui : la ressource est
+        // l'élève dont la demande parent attend une validation direction.
+        return payload.ressourceId
+          ? `/sante?eleve=${payload.ressourceId}`
+          : '/sante';
       case TypeNotification.ALERTE_DECROCHAGE:
         return '/alerte-decrochage';
       case TypeNotification.SIGE_SYNC_ECHEC:

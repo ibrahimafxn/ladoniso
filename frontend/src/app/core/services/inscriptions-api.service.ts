@@ -14,6 +14,11 @@ export interface ChangerSectionDto {
   nouvelleSectionId: string;
 }
 
+export interface InscriptionMutationResponse {
+  message: string;
+  sectionId: string;
+}
+
 // ── Réinscriptions (instruction administrative) ────────────────────────────
 export type ReinscriptionStatut = 'soumise' | 'validee' | 'rejetee';
 
@@ -78,11 +83,11 @@ export class InscriptionsApiService {
   private base = `${environment.apiUrl}/inscriptions`;
 
   inscrire(dto: InscrireDto) {
-    return this.http.post<void>(this.base, dto);
+    return this.http.post<InscriptionMutationResponse>(this.base, dto);
   }
 
   changerSection(dto: ChangerSectionDto) {
-    return this.http.put<void>(`${this.base}/${dto.eleveId}/section`, {
+    return this.http.put<InscriptionMutationResponse>(`${this.base}/${dto.eleveId}/section`, {
       sectionId: dto.nouvelleSectionId,
     });
   }

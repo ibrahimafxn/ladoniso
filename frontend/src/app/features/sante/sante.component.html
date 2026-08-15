@@ -49,128 +49,145 @@
         </div>
       </section>
 
-      <!-- Recherche -->
-      <section class="np-section">
-        <div class="np-search">
-          <input
-            type="search"
-            [placeholder]="ts.t('sante.recherchePlaceholder')"
-            [value]="search()"
-            (input)="search.set($any($event.target).value)"
-          />
-        </div>
-      </section>
-
-      <!-- Filtres avancés -->
-      <section class="np-section">
-        <div class="np-section__header">{{ ts.t('sante.filtresMedicaux') }}</div>
-        <div class="sante-chips-wrap">
-          <div class="sante-chips">
-            <button
-              class="sante-chip"
-              [class.is-with]="filterAllergies() === 'with'"
-              [class.is-without]="filterAllergies() === 'without'"
-              (click)="filterAllergies.set(cycleTristate(filterAllergies()))"
-            >
-              {{ filterAllergies() === 'without' ? '✕' : filterAllergies() === 'with' ? '✓' : '•' }}
-              {{ ts.t('sante.allergies') }}
-            </button>
-            <button
-              class="sante-chip"
-              [class.is-with]="filterPathologies() === 'with'"
-              [class.is-without]="filterPathologies() === 'without'"
-              (click)="filterPathologies.set(cycleTristate(filterPathologies()))"
-            >
-              {{
-                filterPathologies() === 'without' ? '✕' : filterPathologies() === 'with' ? '✓' : '•'
-              }}
-              {{ ts.t('sante.pathologies') }}
-            </button>
-            <button
-              class="sante-chip"
-              [class.is-with]="filterTraitements() === 'with'"
-              [class.is-without]="filterTraitements() === 'without'"
-              (click)="filterTraitements.set(cycleTristate(filterTraitements()))"
-            >
-              {{
-                filterTraitements() === 'without' ? '✕' : filterTraitements() === 'with' ? '✓' : '•'
-              }}
-              {{ ts.t('sante.traitements') }}
-            </button>
-            <button
-              class="sante-chip"
-              [class.is-with]="filterMedecin() === 'with'"
-              [class.is-without]="filterMedecin() === 'without'"
-              (click)="filterMedecin.set(cycleTristate(filterMedecin()))"
-            >
-              {{ filterMedecin() === 'without' ? '✕' : filterMedecin() === 'with' ? '✓' : '•' }}
-              {{ ts.t('sante.medecin') }}
-            </button>
+      <!-- Recherche (masquée pour les parents : ils n'ont que leurs propres enfants) -->
+      @if (!canProposeSante()) {
+        <section class="np-section">
+          <div class="np-search">
+            <input
+              type="search"
+              [placeholder]="ts.t('sante.recherchePlaceholder')"
+              [value]="search()"
+              (input)="search.set($any($event.target).value)"
+            />
           </div>
-        </div>
-        <div class="np-section__footer">
-          {{ ts.t('sante.astuce') }} <em>{{ ts.t('sante.tous') }}</em> →
-          <em>{{ ts.t('sante.avec') }}</em> → <em>{{ ts.t('sante.sans') }}</em
-          >.
-        </div>
-      </section>
+        </section>
+      }
 
-      <!-- Section + Tri -->
-      <section class="np-section">
-        <div class="np-list">
-          <label class="np-field">
-            <span class="np-field__label">{{ ts.t('bulletin.section') }}</span>
-            <select
-              [value]="filterSection()"
-              (change)="filterSection.set($any($event.target).value)"
-            >
-              <option value="">{{ ts.t('sante.toutesClasses') }}</option>
-              @for (s of sections(); track s._id) {
-                <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
-              }
-            </select>
-          </label>
-          <div class="np-field">
-            <span class="np-field__label">{{ ts.t('sante.trierPar') }}</span>
-            <div class="sante-sort">
+      <!-- Filtres avancés (masqués pour les parents : filtres réservés au personnel) -->
+      @if (!canProposeSante()) {
+        <section class="np-section">
+          <div class="np-section__header">{{ ts.t('sante.filtresMedicaux') }}</div>
+          <div class="sante-chips-wrap">
+            <div class="sante-chips">
               <button
-                class="sante-sort-btn"
-                [class.is-active]="sortField() === 'nom'"
-                (click)="toggleSort('nom')"
+                class="sante-chip"
+                [class.is-with]="filterAllergies() === 'with'"
+                [class.is-without]="filterAllergies() === 'without'"
+                (click)="filterAllergies.set(cycleTristate(filterAllergies()))"
               >
-                {{ ts.t('eleves.nom') }} {{ sortField() === 'nom' ? (sortAsc() ? '↑' : '↓') : '' }}
+                {{
+                  filterAllergies() === 'without' ? '✕' : filterAllergies() === 'with' ? '✓' : '•'
+                }}
+                {{ ts.t('sante.allergies') }}
               </button>
               <button
-                class="sante-sort-btn"
-                [class.is-active]="sortField() === 'section'"
-                (click)="toggleSort('section')"
+                class="sante-chip"
+                [class.is-with]="filterPathologies() === 'with'"
+                [class.is-without]="filterPathologies() === 'without'"
+                (click)="filterPathologies.set(cycleTristate(filterPathologies()))"
               >
-                {{ ts.t('bulletin.section') }}
-                {{ sortField() === 'section' ? (sortAsc() ? '↑' : '↓') : '' }}
+                {{
+                  filterPathologies() === 'without'
+                    ? '✕'
+                    : filterPathologies() === 'with'
+                      ? '✓'
+                      : '•'
+                }}
+                {{ ts.t('sante.pathologies') }}
               </button>
               <button
-                class="sante-sort-btn"
-                [class.is-active]="sortField() === 'risques'"
-                (click)="toggleSort('risques')"
+                class="sante-chip"
+                [class.is-with]="filterTraitements() === 'with'"
+                [class.is-without]="filterTraitements() === 'without'"
+                (click)="filterTraitements.set(cycleTristate(filterTraitements()))"
               >
-                {{ ts.t('sante.risques') }}
-                {{ sortField() === 'risques' ? (sortAsc() ? '↑' : '↓') : '' }}
+                {{
+                  filterTraitements() === 'without'
+                    ? '✕'
+                    : filterTraitements() === 'with'
+                      ? '✓'
+                      : '•'
+                }}
+                {{ ts.t('sante.traitements') }}
+              </button>
+              <button
+                class="sante-chip"
+                [class.is-with]="filterMedecin() === 'with'"
+                [class.is-without]="filterMedecin() === 'without'"
+                (click)="filterMedecin.set(cycleTristate(filterMedecin()))"
+              >
+                {{ filterMedecin() === 'without' ? '✕' : filterMedecin() === 'with' ? '✓' : '•' }}
+                {{ ts.t('sante.medecin') }}
               </button>
             </div>
           </div>
-        </div>
-        @if (hasActiveFilters()) {
-          <div class="np-body sante-reset-row">
-            <button
-              class="np-btn np-btn--ghost sante-reset-btn"
-              dnActionButton="delete"
-              (click)="resetFilters()"
-            >
-              {{ ts.t('sante.reinitialiserFiltres') }}
-            </button>
+          <div class="np-section__footer">
+            {{ ts.t('sante.astuce') }} <em>{{ ts.t('sante.tous') }}</em> →
+            <em>{{ ts.t('sante.avec') }}</em> → <em>{{ ts.t('sante.sans') }}</em
+            >.
           </div>
-        }
-      </section>
+        </section>
+      }
+
+      <!-- Section + Tri (masqué pour les parents : liste de leurs seuls enfants) -->
+      @if (!canProposeSante()) {
+        <section class="np-section sante-controls-section">
+          <div class="np-list sante-controls-list">
+            <label class="np-field sante-section-field">
+              <span class="np-field__label">{{ ts.t('bulletin.section') }}</span>
+              <select
+                [value]="filterSection()"
+                (change)="filterSection.set($any($event.target).value)"
+              >
+                <option value="">{{ ts.t('sante.toutesClasses') }}</option>
+                @for (s of sections(); track s._id) {
+                  <option [value]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+                }
+              </select>
+            </label>
+            <div class="np-field sante-sort-field">
+              <span class="np-field__label">{{ ts.t('sante.trierPar') }}</span>
+              <div class="sante-sort">
+                <button
+                  class="sante-sort-btn"
+                  [class.is-active]="sortField() === 'nom'"
+                  (click)="toggleSort('nom')"
+                >
+                  {{ ts.t('eleves.nom') }}
+                  {{ sortField() === 'nom' ? (sortAsc() ? '↑' : '↓') : '' }}
+                </button>
+                <button
+                  class="sante-sort-btn"
+                  [class.is-active]="sortField() === 'section'"
+                  (click)="toggleSort('section')"
+                >
+                  {{ ts.t('bulletin.section') }}
+                  {{ sortField() === 'section' ? (sortAsc() ? '↑' : '↓') : '' }}
+                </button>
+                <button
+                  class="sante-sort-btn"
+                  [class.is-active]="sortField() === 'risques'"
+                  (click)="toggleSort('risques')"
+                >
+                  {{ ts.t('sante.risques') }}
+                  {{ sortField() === 'risques' ? (sortAsc() ? '↑' : '↓') : '' }}
+                </button>
+              </div>
+            </div>
+          </div>
+          @if (hasActiveFilters()) {
+            <div class="np-body sante-reset-row">
+              <button
+                class="np-btn np-btn--ghost sante-reset-btn"
+                dnActionButton="delete"
+                (click)="resetFilters()"
+              >
+                {{ ts.t('sante.reinitialiserFiltres') }}
+              </button>
+            </div>
+          }
+        </section>
+      }
 
       <!-- Résultats -->
       <section class="np-section">
@@ -369,6 +386,28 @@
                   <strong>{{ demande.medecinContact || ts.t('sante.nonRenseigne') }}</strong>
                 </div>
               </div>
+              @if (canEditSante()) {
+                <div class="np-body sante-pending__actions">
+                  <button
+                    type="button"
+                    class="np-btn np-btn--primary"
+                    dnActionButton="save"
+                    [disabled]="deciding()"
+                    (click)="accepterDemande()"
+                  >
+                    {{ ts.t('sante.accepterDemande') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="np-btn np-btn--ghost"
+                    dnActionButton="delete"
+                    [disabled]="deciding()"
+                    (click)="rejeterDemande()"
+                  >
+                    {{ ts.t('sante.rejeterDemande') }}
+                  </button>
+                </div>
+              }
             </div>
           </section>
         }

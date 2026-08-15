@@ -44,6 +44,13 @@ export class PeriodeFermeture {
   @Prop({ default: false })
   recurrenceAnnuelle: boolean;
 
+  // Renseigné uniquement sur une période recréée automatiquement (cf.
+  // CalendrierScolaireService.projeterRecurrences) : référence la période
+  // d'origine dont elle est la projection sur l'année scolaire suivante.
+  // Sert de clé d'idempotence — évite de la recréer à chaque passage du cron.
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  recreeDepuisId: Types.ObjectId | null;
+
   @Prop({ default: true })
   excluPresences: boolean;
 

@@ -2,6 +2,7 @@ import {
   Injectable,
   NotFoundException,
   ForbiddenException,
+  BadRequestException,
   Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -126,6 +127,8 @@ export class AgendaService {
     dto: CreateEvenementDto & { ecoleId: string },
     user: RequestUser,
   ) {
+    this.assertPlageValide(dto.dateDebut, dto.dateFin);
+
     // ENSEIGNANT/ATSEM : ne peut créer un événement de section que pour ses sections.
     if (dto.sectionId) {
       await this.sectionAccess.assertSectionAllowed(
@@ -194,6 +197,11 @@ export class AgendaService {
       );
     }
 
+    this.assertPlageValide(
+      dto.dateDebut ?? ev.dateDebut.toISOString(),
+      dto.dateFin ?? ev.dateFin.toISOString(),
+    );
+
     const update: Record<string, unknown> = {};
     if (dto.titre !== undefined) update.titre = dto.titre;
     if (dto.description !== undefined) update.description = dto.description;
@@ -210,6 +218,14 @@ export class AgendaService {
       .lean()
       .exec();
     return updated ? this.toDto(updated) : updated;
+  }
+
+  private assertPlageValide(dateDebut: string, dateFin: string): void {
+    if (new Date(dateFin).getTime() < new Date(dateDebut).getTime()) {
+      throw new BadRequestException(
+        'La date de fin doit être postérieure ou égale à la date de début',
+      );
+    }
   }
 
   async remove(

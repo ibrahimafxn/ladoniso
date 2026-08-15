@@ -103,6 +103,70 @@ export class SanteController {
   }
 
   /**
+   * POST — Directeur/Admin uniquement : applique la demande du parent à la
+   * fiche officielle.
+   */
+  @Post('demande-parent/accepter')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async accepterDemandeParent(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    const result = await this.santeService.accepterDemandeParent(id, ecoleId);
+    this.logsService
+      .log(ActionLog.UPDATE_SANTE, 'eleve:' + id + ':demande-parent:acceptee', {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? 'unknown',
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
+      })
+      .catch(() => {
+        /* non-bloquant */
+      });
+    return result;
+  }
+
+  /**
+   * POST — Directeur/Admin uniquement : écarte la demande du parent sans
+   * modifier la fiche officielle.
+   */
+  @Post('demande-parent/rejeter')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  async rejeterDemandeParent(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    const result = await this.santeService.rejeterDemandeParent(id, ecoleId);
+    this.logsService
+      .log(ActionLog.UPDATE_SANTE, 'eleve:' + id + ':demande-parent:rejetee', {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? 'unknown',
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
+      })
+      .catch(() => {
+        /* non-bloquant */
+      });
+    return result;
+  }
+
+  /**
    * PUT — Directeur uniquement (isolation par école)
    */
   @Put()

@@ -3,6 +3,7 @@ import { Component, HostListener, computed, inject } from '@angular/core';
 import {
   DensityPreference,
   FontSizePreference,
+  PalettePreference,
   PreferencesService,
   ThemePreference,
 } from '../../core/services/preferences.service';
@@ -58,6 +59,19 @@ export class PreferencesPanelComponent {
     },
   ];
 
+  readonly paletteOptions: ReadonlyArray<PreferenceOption<PalettePreference>> = [
+    {
+      value: 'ivoire',
+      labelKey: 'preferences.paletteIvoire',
+      descriptionKey: 'preferences.paletteIvoireDesc',
+    },
+    {
+      value: 'aurore',
+      labelKey: 'preferences.paletteAurore',
+      descriptionKey: 'preferences.paletteAuroreDesc',
+    },
+  ];
+
   readonly densityOptions: ReadonlyArray<PreferenceOption<DensityPreference>> = [
     { value: 'comfortable', labelKey: 'preferences.densityComfortable' },
     { value: 'standard', labelKey: 'preferences.densityStandard' },
@@ -73,6 +87,10 @@ export class PreferencesPanelComponent {
 
   setTheme(value: ThemePreference): void {
     this.preferences.update('theme', value);
+  }
+
+  setPalette(value: PalettePreference): void {
+    this.preferences.update('palette', value);
   }
 
   setDensity(value: DensityPreference): void {

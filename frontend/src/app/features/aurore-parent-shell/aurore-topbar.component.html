@@ -1,0 +1,55 @@
+<header class="aurore-topbar">
+  <img
+    class="aurore-topbar__brandmark"
+    [src]="schoolLogoUrl() || 'assets/icons/doniso-symbol.svg'"
+    [alt]="branding()?.nom || 'Doniso'"
+  />
+  <div class="aurore-topbar__brandtext">
+    <strong>{{ branding()?.nom || 'Doniso' }}</strong>
+    <span>{{ ts.t('aurore.espaceParent') }}</span>
+  </div>
+  <button
+    type="button"
+    class="aurore-topbar__icon-btn"
+    (click)="toggleTheme()"
+    [attr.aria-label]="ts.t('aurore.changerTheme')"
+    [attr.title]="ts.t('aurore.changerTheme')"
+  >
+    {{ preferences.effectiveTheme() === 'dark' ? '☀️' : '🌙' }}
+  </button>
+  <a
+    routerLink="/notifications"
+    class="aurore-topbar__icon-btn"
+    [attr.aria-label]="ts.t('nav.notifications')"
+  >
+    🔔
+    @if (notifApi.unreadCount() > 0) {
+      <span class="aurore-topbar__dot"></span>
+    }
+  </a>
+  <button
+    type="button"
+    class="aurore-topbar__icon-btn"
+    (click)="openProfile()"
+    [attr.aria-label]="ts.t('aurore.profil')"
+  >
+    👤
+  </button>
+</header>
+
+@if (enfants().length > 0) {
+  <div class="aurore-childrow">
+    <app-child-switcher
+      [enfants]="enfants()"
+      [selectedChildId]="selectedChildId()"
+      (selectedChildIdChange)="onChildChange($event)"
+    />
+  </div>
+}
+
+<app-aurore-profile-sheet
+  [open]="profileOpen()"
+  [eleve]="selectedChild"
+  [ecoleNom]="branding()?.nom ?? ''"
+  (closed)="closeProfile()"
+/>

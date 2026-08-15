@@ -15,6 +15,11 @@ const COLONNES = [
   'Nationalité',
 ] as const;
 
+// Comparées par égalité stricte (pas de .includes() sensible à la casse) :
+// le comptage des doublons ne doit pas dépendre du libellé exact du message.
+const MSG_DEJA_EN_BASE = 'Élève déjà présent en base';
+const MSG_DOUBLON_FICHIER = 'Doublon dans le fichier';
+
 export interface LigneImport {
   ligne: number;
   prenom: string;
@@ -171,8 +176,8 @@ export class ElevesImportService {
       // Doublons : déjà en base, ou répété dans le fichier.
       if (dateIso && prenom && nom) {
         const cle = this.cleEleve(prenom, nom, new Date(dateIso));
-        if (clesExistantes.has(cle)) erreurs.push('Élève déjà présent en base');
-        else if (clesFichier.has(cle)) erreurs.push('Doublon dans le fichier');
+        if (clesExistantes.has(cle)) erreurs.push(MSG_DEJA_EN_BASE);
+        else if (clesFichier.has(cle)) erreurs.push(MSG_DOUBLON_FICHIER);
         else clesFichier.add(cle);
       }
 
@@ -197,7 +202,7 @@ export class ElevesImportService {
 
     const valides = lignes.filter((l) => l.valide);
     const doublons = lignes.filter((l) =>
-      l.erreurs.some((e) => e.includes('doublon') || e.includes('déjà')),
+      l.erreurs.some((e) => e === MSG_DEJA_EN_BASE || e === MSG_DOUBLON_FICHIER),
     ).length;
 
     let importes = 0;
