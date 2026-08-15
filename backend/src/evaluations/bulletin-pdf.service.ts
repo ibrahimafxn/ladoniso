@@ -6,9 +6,20 @@ const PDFDocument = require('pdfkit') as typeof import('pdfkit');
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { Section, SectionDocument } from '../sections/section.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
-import { EvaluationsService } from './evaluations.service';
 import type { RequestUser } from './evaluations.service';
 import { Trimestre } from './evaluation.schema';
+import { NiveauMaitrise } from '../acquis/acquis.schema';
+import {
+  BulletinScolaireService,
+  DomaineAcquisBulletin,
+  SyntheseAcquisBulletin,
+} from './bulletin-scolaire.service';
+
+const NIVEAU_MAITRISE_LABEL: Record<NiveauMaitrise, string> = {
+  [NiveauMaitrise.ACQUIS]: 'Acquis',
+  [NiveauMaitrise.EN_COURS]: 'En cours',
+  [NiveauMaitrise.NON_EVALUE]: 'À évaluer',
+};
 
 const COULEUR_ORANGE_CI = '#ff8400';
 const COULEUR_VERT_CI = '#009e60';
@@ -40,7 +51,7 @@ export class BulletinPdfService {
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
-    private readonly evalService: EvaluationsService,
+    private readonly bulletinScolaireService: BulletinScolaireService,
   ) {}
 
   /**
@@ -55,8 +66,12 @@ export class BulletinPdfService {
     trimestre: Trimestre,
     user: RequestUser,
   ): Promise<Buffer> {
-    // Données métier (autorisations gérées dans getBulletinTrimestre)
-    const bulletin = await this.evalService.getBulletinTrimestre(
+    // Données métier (autorisations gérées dans getBulletinTrimestre).
+    // Passe par BulletinScolaireService — pas EvaluationsService directement
+    // — pour router vers le bulletin de compétences (Acquis) au primaire :
+    // sans ce routage, un élève de primaire/maternelle n'a aucune Evaluation
+    // chiffrée et le PDF affichait un faux 0/20 « Très Insuffisant ».
+    const bulletin = await this.bulletinScolaireService.getBulletinTrimestre(
       eleveId,
       ecoleId,
       anneeScol,
@@ -95,11 +110,19 @@ export class BulletinPdfService {
       // ─── Identité élève + classe ────────────────────────────────────
       this.drawIdentite(doc, eleve, section);
 
-      // ─── Tableau des matières ───────────────────────────────────────
-      this.drawTableMatieres(doc, bulletin.parMatiere);
+      if (bulletin.format === 'competences') {
+        // ─── Tableau des compétences par domaine (primaire) ────────────
+        this.drawTableCompetences(doc, bulletin.parDomaine);
 
-      // ─── Synthèse (moyenne générale + mention + rang) ───────────────
-      this.drawSynthese(doc, bulletin);
+        // ─── Synthèse (% de compétences acquises) ──────────────────────
+        this.drawSyntheseCompetences(doc, bulletin.synthese);
+      } else {
+        // ─── Tableau des matières (collège/lycée) ──────────────────────
+        this.drawTableMatieres(doc, bulletin.parMatiere);
+
+        // ─── Synthèse (moyenne générale + mention + rang) ──────────────
+        this.drawSynthese(doc, bulletin);
+      }
 
       // ─── Signatures ─────────────────────────────────────────────────
       this.drawSignatures(doc);
@@ -372,6 +395,127 @@ export class BulletinPdfService {
       .stroke();
     doc.strokeColor('black').lineWidth(1);
     doc.moveDown(0.8);
+  }
+
+  /** Préscolaire/primaire : compétences par domaine (référentiel MENA-CI), pas de notes chiffrées. */
+  private drawTableCompetences(
+    doc: PDFKit.PDFDocument,
+    parDomaine: DomaineAcquisBulletin[],
+  ): void {
+    const tableX = 50;
+    const tableW = doc.page.width - 100;
+    const niveauColor: Record<NiveauMaitrise, string> = {
+      [NiveauMaitrise.ACQUIS]: COULEUR_VERT_CI,
+      [NiveauMaitrise.EN_COURS]: COULEUR_ORANGE_CI,
+      [NiveauMaitrise.NON_EVALUE]: '#999999',
+    };
+
+    if (parDomaine.length === 0) {
+      doc
+        .fontSize(10)
+        .font('Helvetica-Oblique')
+        .fillColor('#888')
+        .text('Aucune compétence évaluée pour ce trimestre.', tableX, doc.y);
+      doc.fillColor('black');
+      doc.moveDown(0.8);
+      return;
+    }
+
+    for (const domaine of parDomaine) {
+      if (doc.y > doc.page.height - 160) {
+        doc.addPage();
+        this.drawCiBanner(doc);
+        doc.moveDown(1);
+      }
+
+      const headerY = doc.y;
+      doc.rect(tableX, headerY, tableW, 18).fill('#f5f5f5');
+      doc.fillColor('black').fontSize(9).font('Helvetica-Bold');
+      doc.text(domaine.domaine, tableX + 6, headerY + 5, {
+        width: tableW - 12,
+      });
+      doc.y = headerY + 18;
+
+      doc.font('Helvetica').fontSize(9);
+      let zebra = false;
+      for (const item of domaine.items) {
+        if (doc.y > doc.page.height - 100) {
+          doc.addPage();
+          this.drawCiBanner(doc);
+          doc.moveDown(1);
+        }
+        const rowY = doc.y;
+        const rowH = 15;
+        if (zebra) {
+          doc.rect(tableX, rowY, tableW, rowH).fill('#fafafa');
+          doc.fillColor('black');
+        }
+        doc
+          .font('Helvetica')
+          .fillColor('black')
+          .text(item.competence, tableX + 10, rowY + 3, {
+            width: tableW * 0.7 - 10,
+          });
+        doc
+          .font('Helvetica-Bold')
+          .fillColor(niveauColor[item.niveau])
+          .text(
+            NIVEAU_MAITRISE_LABEL[item.niveau],
+            tableX + tableW * 0.7,
+            rowY + 3,
+            { width: tableW * 0.3 - 6, align: 'right' },
+          );
+        doc.fillColor('black');
+        doc.y = rowY + rowH;
+        zebra = !zebra;
+      }
+      doc.moveDown(0.4);
+    }
+  }
+
+  private drawSyntheseCompetences(
+    doc: PDFKit.PDFDocument,
+    synthese: SyntheseAcquisBulletin,
+  ): void {
+    if (synthese.total === 0) return;
+
+    const blocY = doc.y;
+    const blocW = doc.page.width - 100;
+    const blocH = 60;
+
+    doc.rect(50, blocY, blocW, blocH).fill('#eef5ff');
+    doc.fillColor('black');
+
+    const colW = blocW / 3;
+    const cols: Array<{ label: string; value: string; color: string }> = [
+      {
+        label: 'Compétences acquises',
+        value: `${synthese.acquis} / ${synthese.total}`,
+        color: COULEUR_VERT_CI,
+      },
+      {
+        label: 'Taux de réussite',
+        value: `${synthese.pourcentageAcquis} %`,
+        color: COULEUR_BLEU,
+      },
+      {
+        label: 'En cours / à évaluer',
+        value: `${synthese.enCours} / ${synthese.nonEvalue}`,
+        color: COULEUR_ORANGE_CI,
+      },
+    ];
+
+    cols.forEach((col, i) => {
+      const x = 50 + i * colW;
+      doc.fontSize(9).fillColor('#555').font('Helvetica');
+      doc.text(col.label, x, blocY + 8, { width: colW, align: 'center' });
+      doc.fontSize(16).font('Helvetica-Bold').fillColor(col.color);
+      doc.text(col.value, x, blocY + 28, { width: colW, align: 'center' });
+    });
+
+    doc.y = blocY + blocH;
+    doc.fillColor('black');
+    doc.moveDown(1);
   }
 
   private drawSynthese(
