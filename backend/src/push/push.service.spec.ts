@@ -435,6 +435,14 @@ describe('PushService', () => {
       expect(payload.notification.data.deepLink).toBe('/agenda');
     });
 
+    it('deepLink /sante?eleve=<id> pour VALIDATION_REQUISE avec ressourceId', async () => {
+      const payload = await sendAndCapture({
+        type: TypeNotification.VALIDATION_REQUISE,
+        ressourceId: 'eleve-1',
+      });
+      expect(payload.notification.data.deepLink).toBe('/sante?eleve=eleve-1');
+    });
+
     it('deepLink /notifications par défaut pour un type non mappé', async () => {
       const payload = await sendAndCapture({
         type: 'TYPE_INCONNU' as TypeNotification,
@@ -450,7 +458,7 @@ describe('PushService', () => {
       [TypeNotification.PAIEMENT_ECHEANCE, '/mes-paiements'],
       [TypeNotification.PAIEMENT_CONFIRME, '/mes-paiements'],
       [TypeNotification.APPEL_NON_FAIT, '/presences'],
-      [TypeNotification.VALIDATION_REQUISE, '/dashboard'],
+      [TypeNotification.VALIDATION_REQUISE, '/sante'],
       [TypeNotification.ALERTE_DECROCHAGE, '/alerte-decrochage'],
       [TypeNotification.SIGE_SYNC_ECHEC, '/connecteur-sige'],
       [TypeNotification.RAPPORT_DISPONIBLE, '/pilotage-national'],

@@ -41,6 +41,17 @@
   &--unread {
     background: rgba(0, 122, 255, 0.04);
   }
+
+  /* Le contenu complet du message doit rester lisible : pas de troncature
+     2 lignes héritée de .np-row__subtitle (pensée pour un sous-titre court). */
+  .np-row__subtitle {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    -webkit-box-orient: unset;
+    white-space: normal;
+    text-overflow: clip;
+  }
 }
 
 .notif-title-line {
@@ -92,4 +103,32 @@
   font-weight: 600;
   min-width: 4rem;
   text-align: center;
+}
+
+/* ── Mode Aurore : liste en carte unique, coins arrondis, sans app-bar
+   native (déjà fournie par la topbar de la coque, cf. AuroreTopbarComponent) ── */
+.aurore-mode {
+  padding-top: 0.5rem;
+
+  .np-large-title {
+    padding-top: 0.4rem;
+  }
+
+  .np-list {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius, 16px);
+    padding: 0 1rem;
+  }
+
+  .notif-item {
+    border-radius: 0;
+
+    &--unread {
+      background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+      margin-inline: -1rem;
+      padding-inline: 1rem;
+      border-radius: 12px;
+    }
+  }
 }

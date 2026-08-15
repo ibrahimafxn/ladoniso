@@ -1,6 +1,6 @@
-import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
+import { Component, computed, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
 import {
   NotificationsApiService,
@@ -8,6 +8,7 @@ import {
 } from '../../core/services/notifications-api.service';
 import { NotificationsRealtimeService } from '../../core/services/notifications-realtime.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { PreferencesService } from '../../core/services/preferences.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -22,6 +23,7 @@ const TYPE_ICONS: Record<string, string> = {
   CONSENTEMENT_EXPIRE: '🔐',
   EXPORT_DISPONIBLE: '📄',
   ALERTE_ACCES: '⚠️',
+  VALIDATION_REQUISE: '📋',
 };
 
 const PRIORITY_LABELS: Record<string, string> = {
@@ -29,6 +31,54 @@ const PRIORITY_LABELS: Record<string, string> = {
   IMPORTANTE: 'Importante',
   URGENTE: 'Urgente',
 };
+
+/**
+ * Route de destination au clic sur une notification, par type. Reflète
+ * `deepLinkFor()` côté backend (push.service.ts) pour un comportement
+ * cohérent entre le tap d'une notif OS et le clic dans la liste in-app.
+ */
+function routeFor(
+  n: AppNotification,
+): { path: string; queryParams?: Record<string, string> } | null {
+  switch (n.type) {
+    case 'NOUVEAU_MESSAGE':
+      return { path: '/messages' };
+    case 'PRESENCE_ENREGISTREE':
+    case 'ABSENCE_ENREGISTREE':
+    case 'RETARD_ENREGISTRE':
+    case 'SORTIE_ENREGISTREE':
+    case 'JUSTIFICATION_DEMANDEE':
+      return { path: '/parent/dashboard' };
+    case 'PHOTO_AJOUTEE':
+      return { path: '/journal-de-vie' };
+    case 'PHOTO_GALERIE_AJOUTEE':
+      return { path: '/galerie' };
+    case 'EVENEMENT_AJOUTE':
+      return { path: '/agenda' };
+    case 'DEVOIR_AJOUTE':
+    case 'NOUVEAU_ACQUIS':
+      return { path: '/parent/aide-maison' };
+    case 'BULLETIN_PUBLIE':
+      return { path: '/bulletins' };
+    case 'PAIEMENT_ECHEANCE':
+    case 'PAIEMENT_CONFIRME':
+      return { path: '/mes-paiements' };
+    case 'APPEL_NON_FAIT':
+      return { path: '/presences' };
+    case 'VALIDATION_REQUISE':
+      return n.ressourceId
+        ? { path: '/sante', queryParams: { eleve: n.ressourceId } }
+        : { path: '/sante' };
+    case 'ALERTE_DECROCHAGE':
+      return { path: '/alerte-decrochage' };
+    case 'SIGE_SYNC_ECHEC':
+      return { path: '/connecteur-sige' };
+    case 'RAPPORT_DISPONIBLE':
+      return { path: '/pilotage-national' };
+    default:
+      return null;
+  }
+}
 
 @Component({
   selector: 'app-notifications',
@@ -44,6 +94,12 @@ export class NotificationsComponent implements OnInit, OnDestroy {
   readonly ts = inject(TranslationService);
   private location = inject(Location);
   private toast = inject(ToastService);
+  private preferences = inject(PreferencesService);
+  private router = inject(Router);
+  /** Mise en page Aurore (topbar/nav déjà affichés par la coque, cf. app.ts) */
+  readonly auroreActive = computed(
+    () => this.preferences.preferences().palette === 'aurore' && this.auth.hasRole('PARENT'),
+  );
 
   goBack(): void {
     this.location.back();
@@ -89,6 +145,15 @@ export class NotificationsComponent implements OnInit, OnDestroy {
         },
         error: () => {},
       });
+  }
+
+  open(n: AppNotification): void {
+    this.markRead(n);
+    const route = routeFor(n);
+    if (!route) return;
+    void this.router.navigate([route.path], {
+      queryParams: route.queryParams,
+    });
   }
 
   markRead(n: AppNotification): void {
