@@ -245,7 +245,7 @@
         <label>{{ ts.t('inscriptions.eleve') }}</label>
         <select [value]="eleveId()" (change)="eleveId.set($any($event.target).value)">
           <option value="">{{ ts.t('inscriptions.choisirEleve') }}</option>
-          @for (eleve of eleves(); track eleve._id) {
+          @for (eleve of elevesNonInscrits(); track eleve._id) {
             <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
           }
         </select>
@@ -254,7 +254,7 @@
         <label>{{ ts.t('inscriptions.section') }}</label>
         <select [value]="sectionId()" (change)="sectionId.set($any($event.target).value)">
           <option value="">{{ ts.t('inscriptions.choisirSection') }}</option>
-          @for (section of sections(); track section._id) {
+          @for (section of sectionsActivesAnnee(); track section._id) {
             <option [value]="section._id">{{ section.nom }} ({{ section.niveau }})</option>
           }
         </select>
@@ -264,15 +264,16 @@
         <input
           type="text"
           [value]="anneeScol()"
-          (input)="anneeScol.set($any($event.target).value)"
-          placeholder="Ex: 2025-2026"
+          (change)="setAnneeScol($any($event.target).value)"
+          [placeholder]="ts.t('inscriptions.placeholderAnnee')"
         />
       </div>
       <button
+        type="button"
         class="btn-primary"
         dnActionButton="validate"
         (click)="inscrire()"
-        [disabled]="loading() || !eleveId() || !sectionId()"
+        [disabled]="loading() || !eleveId() || !sectionId() || !anneeScol()"
       >
         {{ ts.t('inscriptions.inscrire') }}
       </button>
@@ -282,9 +283,9 @@
       <h2>{{ ts.t('inscriptions.changerSection') }}</h2>
       <div class="form-group">
         <label>{{ ts.t('inscriptions.eleve') }}</label>
-        <select [value]="changerEleveId()" (change)="changerEleveId.set($any($event.target).value)">
+        <select [value]="changerEleveId()" (change)="setChangerEleveId($any($event.target).value)">
           <option value="">{{ ts.t('inscriptions.choisirEleve') }}</option>
-          @for (eleve of eleves(); track eleve._id) {
+          @for (eleve of elevesTransferables(); track eleve._id) {
             <option [value]="eleve._id">{{ eleve.prenom }} {{ eleve.nom }}</option>
           }
         </select>
@@ -296,12 +297,13 @@
           (change)="nouvelleSectionId.set($any($event.target).value)"
         >
           <option value="">{{ ts.t('inscriptions.choisirSection') }}</option>
-          @for (section of sections(); track section._id) {
+          @for (section of sectionsPourTransfert(); track section._id) {
             <option [value]="section._id">{{ section.nom }} ({{ section.niveau }})</option>
           }
         </select>
       </div>
       <button
+        type="button"
         class="btn-primary"
         dnActionButton="validate"
         (click)="changerSection()"

@@ -825,7 +825,22 @@
     "reinscMotifPlaceholder": "Facultatif — communiqué en interne",
     "reinscValider": "Valider et affecter",
     "reinscRejeter": "Rejeter",
-    "reinscTraitePar": "Traité par"
+    "reinscTraitePar": "Traité par",
+    "reinscRejetSucces": "Dossier rejeté.",
+    "erreurEcole": "Aucune école associée à ce compte.",
+    "erreurChargementEleves": "Impossible de charger la liste des élèves.",
+    "erreurChargementSections": "Impossible de charger les classes.",
+    "erreurChargementReinscriptions": "Impossible de charger les réinscriptions.",
+    "erreurChargementDossier": "Impossible de charger le dossier.",
+    "confirmValiderTitre": "Valider la réinscription",
+    "confirmValiderAvant": "Valider le dossier de",
+    "confirmValiderApres": "L'élève sera automatiquement affecté à sa classe.",
+    "confirmRejeterTitre": "Rejeter la réinscription",
+    "confirmRejeterMessage": "Rejeter le dossier de",
+    "confirmInscrireTitre": "Inscrire l'élève",
+    "confirmInscrireMessage": "Confirmer l'inscription de cet élève dans cette classe ?",
+    "confirmChangerTitre": "Changer de classe",
+    "confirmChangerMessage": "Confirmer le changement de classe pour cet élève ?"
   },
   "utilisateurs": {
     "title": "Utilisateurs",

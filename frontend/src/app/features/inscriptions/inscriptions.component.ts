@@ -48,11 +48,16 @@ export class InscriptionsComponent implements OnInit {
 
   eleves = signal<Eleve[]>([]);
   sections = signal<Section[]>([]);
+  sectionsReady = signal(false);
+  private elevesLoadSeq = 0;
+  private sectionsLoadSeq = 0;
+  private reinscriptionsLoadSeq = 0;
+  private dossierLoadSeq = 0;
 
   // Élèves groupés par section pour le récapitulatif
   elevesBySection = computed(() => {
     const map = new Map<string, { section: Section; eleves: Eleve[] }>();
-    for (const s of this.sections()) {
+    for (const s of this.sectionsActivesAnnee()) {
       map.set(s._id, { section: s, eleves: [] });
     }
     for (const e of this.eleves().filter((e) => e.actif && e.sectionId)) {
@@ -62,7 +67,30 @@ export class InscriptionsComponent implements OnInit {
     return [...map.values()];
   });
 
-  elevesNonInscrits = computed(() => this.eleves().filter((e) => e.actif && !e.sectionId));
+  sectionsActivesAnnee = computed(() =>
+    this.sections().filter((s) => s.active && s.anneeScol === this.anneeScol()),
+  );
+
+  elevesNonInscrits = computed(() => {
+    if (!this.sectionsReady()) return [];
+    const sectionIdsCourants = new Set(this.sectionsActivesAnnee().map((s) => s._id));
+    return this.eleves().filter(
+      (e) => e.actif && (!e.sectionId || !sectionIdsCourants.has(e.sectionId)),
+    );
+  });
+
+  elevesTransferables = computed(() => {
+    if (!this.sectionsReady()) return [];
+    const sectionIdsCourants = new Set(this.sectionsActivesAnnee().map((s) => s._id));
+    return this.eleves().filter(
+      (e) => e.actif && !!e.sectionId && sectionIdsCourants.has(e.sectionId),
+    );
+  });
+
+  sectionsPourTransfert = computed(() => {
+    const eleve = this.eleves().find((e) => e._id === this.changerEleveId());
+    return this.sectionsActivesAnnee().filter((section) => section._id !== eleve?.sectionId);
+  });
 
   eleveId = signal('');
   sectionId = signal('');
@@ -106,43 +134,110 @@ export class InscriptionsComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.anneeActive.resolve().subscribe((code) => this.anneeScol.set(code));
+    if (!this.ecoleId) {
+      this.error.set(this.ts.t('inscriptions.erreurEcole'));
+      return;
+    }
+
+    this.anneeActive.resolve().subscribe({
+      next: (code) => {
+        this.anneeScol.set(code);
+        this.loadSections(code);
+        this.loadReinscriptions(code);
+      },
+      error: () => {
+        this.loadSections(this.anneeScol());
+        this.loadReinscriptions(this.anneeScol());
+      },
+    });
     this.loadEleves();
-    this.loadSections();
-    this.loadReinscriptions();
   }
 
   loadEleves(): void {
+    const requestSeq = ++this.elevesLoadSeq;
     this.elevesApi.getEleves(this.ecoleId).subscribe({
-      next: (data) => this.eleves.set(data),
-      error: () => this.error.set('Impossible de charger la liste des élèves.'),
+      next: (data) => {
+        if (requestSeq !== this.elevesLoadSeq) return;
+        this.eleves.set(data);
+      },
+      error: () => {
+        if (requestSeq !== this.elevesLoadSeq) return;
+        this.eleves.set([]);
+        this.error.set(this.ts.t('inscriptions.erreurChargementEleves'));
+      },
     });
   }
 
-  loadSections(): void {
-    this.sectionsApi.getByEcole(this.ecoleId).subscribe({
-      next: (data) => this.sections.set(data),
-      error: () => this.error.set('Impossible de charger les sections.'),
+  loadSections(anneeScol = this.anneeScol()): void {
+    const requestSeq = ++this.sectionsLoadSeq;
+    this.sectionsReady.set(false);
+    this.sectionsApi.getByEcole(this.ecoleId, anneeScol).subscribe({
+      next: (data) => {
+        if (requestSeq !== this.sectionsLoadSeq) return;
+        this.sections.set(data);
+        this.sectionsReady.set(true);
+        this.pruneSelections();
+      },
+      error: () => {
+        if (requestSeq !== this.sectionsLoadSeq) return;
+        this.sections.set([]);
+        this.sectionsReady.set(false);
+        this.pruneSelections();
+        this.error.set(this.ts.t('inscriptions.erreurChargementSections'));
+      },
     });
+  }
+
+  setAnneeScol(value: string): void {
+    const next = value.trim();
+    this.anneeScol.set(next);
+    this.sectionId.set('');
+    this.nouvelleSectionId.set('');
+    if (next) this.loadSections(next);
+    else {
+      this.sections.set([]);
+      this.sectionsReady.set(false);
+    }
+  }
+
+  setChangerEleveId(value: string): void {
+    this.changerEleveId.set(value);
+    if (!this.sectionsPourTransfert().some((section) => section._id === this.nouvelleSectionId())) {
+      this.nouvelleSectionId.set('');
+    }
   }
 
   // ── Réinscriptions ──────────────────────────────────────────────────────
-  loadReinscriptions(): void {
+  loadReinscriptions(anneeScol = this.anneeScol()): void {
+    const requestSeq = ++this.reinscriptionsLoadSeq;
     this.reinscriptionsLoading.set(true);
     this.inscriptionsApi
-      .getReinscriptions()
-      .pipe(finalize(() => this.reinscriptionsLoading.set(false)))
+      .getReinscriptions({ anneeScol })
+      .pipe(
+        finalize(() => {
+          if (requestSeq === this.reinscriptionsLoadSeq) {
+            this.reinscriptionsLoading.set(false);
+          }
+        }),
+      )
       .subscribe({
         next: (res) => {
+          if (requestSeq !== this.reinscriptionsLoadSeq) return;
           this.reinscriptions.set(res.items);
           this.reinscriptionCompteurs.set(res.compteurs);
         },
-        error: () => this.error.set('Impossible de charger les réinscriptions.'),
+        error: () => {
+          if (requestSeq !== this.reinscriptionsLoadSeq) return;
+          this.reinscriptions.set([]);
+          this.reinscriptionCompteurs.set({ soumise: 0, validee: 0, rejetee: 0 });
+          this.error.set(this.ts.t('inscriptions.erreurChargementReinscriptions'));
+        },
       });
   }
 
   setReinscriptionFiltre(filtre: ReinscriptionFiltre): void {
     this.reinscriptionFiltre.set(filtre);
+    this.fermerDossier();
   }
 
   /** Déplie/replie un dossier ; le détail (déchiffré) est chargé à la demande. */
@@ -154,24 +249,34 @@ export class InscriptionsComponent implements OnInit {
     this.fermerDossier();
     this.dossierOuvertId.set(reinscription._id);
     this.reinscriptionDetailLoading.set(true);
+    const requestSeq = ++this.dossierLoadSeq;
     this.inscriptionsApi
       .getReinscriptionDetail(reinscription._id)
-      .pipe(finalize(() => this.reinscriptionDetailLoading.set(false)))
+      .pipe(
+        finalize(() => {
+          if (requestSeq === this.dossierLoadSeq) {
+            this.reinscriptionDetailLoading.set(false);
+          }
+        }),
+      )
       .subscribe({
         next: (detail) => {
           // Le dossier peut avoir été refermé pendant le chargement.
-          if (this.dossierOuvertId() === detail._id) {
+          if (requestSeq === this.dossierLoadSeq && this.dossierOuvertId() === detail._id) {
             this.reinscriptionOuverte.set(detail);
           }
         },
         error: () => {
+          if (requestSeq !== this.dossierLoadSeq) return;
           this.fermerDossier(); // évite une carte figée sur « Chargement… »
-          this.error.set('Impossible de charger le dossier.');
+          this.error.set(this.ts.t('inscriptions.erreurChargementDossier'));
         },
       });
   }
 
   fermerDossier(): void {
+    this.dossierLoadSeq++;
+    this.reinscriptionDetailLoading.set(false);
     this.dossierOuvertId.set(null);
     this.reinscriptionOuverte.set(null);
     this.decisionEleveId.set('');
@@ -181,11 +286,11 @@ export class InscriptionsComponent implements OnInit {
 
   async valider(reinscription: ReinscriptionSummary): Promise<void> {
     const ok = await this.confirmSvc.confirm({
-      title: 'Valider la réinscription',
+      title: this.ts.t('inscriptions.confirmValiderTitre'),
       message:
-        `Valider le dossier de ${reinscription.enfantNomComplet} ` +
-        `(${reinscription.niveauDemande} — ${reinscription.anneeScol}) ? ` +
-        `L'élève sera automatiquement affecté à sa classe.`,
+        `${this.ts.t('inscriptions.confirmValiderAvant')} ${reinscription.enfantNomComplet} ` +
+        `(${reinscription.niveauDemande} - ${reinscription.anneeScol}) ? ` +
+        this.ts.t('inscriptions.confirmValiderApres'),
     });
     if (!ok) return;
 
@@ -210,8 +315,8 @@ export class InscriptionsComponent implements OnInit {
 
   async rejeter(reinscription: ReinscriptionSummary): Promise<void> {
     const ok = await this.confirmSvc.confirm({
-      title: 'Rejeter la réinscription',
-      message: `Rejeter le dossier de ${reinscription.enfantNomComplet} ?`,
+      title: this.ts.t('inscriptions.confirmRejeterTitre'),
+      message: `${this.ts.t('inscriptions.confirmRejeterMessage')} ${reinscription.enfantNomComplet} ?`,
       type: 'danger',
     });
     if (!ok) return;
@@ -223,7 +328,7 @@ export class InscriptionsComponent implements OnInit {
       .pipe(finalize(() => this.decisionEnCours.set(null)))
       .subscribe({
         next: () => {
-          this.toast.success('Dossier rejeté.');
+          this.toast.success(this.ts.t('inscriptions.reinscRejetSucces'));
           this.fermerDossier();
           this.loadReinscriptions();
         },
@@ -292,8 +397,8 @@ export class InscriptionsComponent implements OnInit {
   async inscrire(): Promise<void> {
     if (!this.eleveId() || !this.sectionId() || !this.anneeScol()) return;
     const ok = await this.confirmSvc.confirm({
-      title: "Inscrire l'élève",
-      message: "Confirmer l'inscription de cet élève dans cette section ?",
+      title: this.ts.t('inscriptions.confirmInscrireTitre'),
+      message: this.ts.t('inscriptions.confirmInscrireMessage'),
     });
     if (!ok) return;
 
@@ -309,25 +414,21 @@ export class InscriptionsComponent implements OnInit {
       })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: () => {
-          const nomEleve = this.eleves().find((e) => e._id === this.eleveId());
-          const nomSection = this.sections().find((s) => s._id === this.sectionId());
-          this.success.set(
-            `${nomEleve?.prenom} ${nomEleve?.nom} inscrit(e) en ${nomSection?.nom}.`,
-          );
+        next: (res) => {
+          this.success.set(res.message);
           this.eleveId.set('');
           this.sectionId.set('');
           this.loadEleves();
         },
-        error: () => this.error.set("Impossible d'inscrire l'élève."),
+        error: (err) => this.error.set(this.messageErreur(err)),
       });
   }
 
   async changerSection(): Promise<void> {
     if (!this.changerEleveId() || !this.nouvelleSectionId()) return;
     const ok2 = await this.confirmSvc.confirm({
-      title: 'Changer de section',
-      message: 'Confirmer le changement de section pour cet élève ?',
+      title: this.ts.t('inscriptions.confirmChangerTitre'),
+      message: this.ts.t('inscriptions.confirmChangerMessage'),
     });
     if (!ok2) return;
 
@@ -342,17 +443,30 @@ export class InscriptionsComponent implements OnInit {
       })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: () => {
-          const nomEleve = this.eleves().find((e) => e._id === this.changerEleveId());
-          const nomSection = this.sections().find((s) => s._id === this.nouvelleSectionId());
-          this.success.set(
-            `${nomEleve?.prenom} ${nomEleve?.nom} transféré(e) en ${nomSection?.nom}.`,
-          );
+        next: (res) => {
+          this.success.set(res.message);
           this.changerEleveId.set('');
           this.nouvelleSectionId.set('');
           this.loadEleves();
         },
-        error: () => this.error.set('Impossible de changer la section.'),
+        error: (err) => this.error.set(this.messageErreur(err)),
       });
+  }
+
+  private pruneSelections(): void {
+    const sectionIds = new Set(this.sectionsActivesAnnee().map((s) => s._id));
+    if (this.sectionId() && !sectionIds.has(this.sectionId())) this.sectionId.set('');
+    if (this.nouvelleSectionId() && !sectionIds.has(this.nouvelleSectionId())) {
+      this.nouvelleSectionId.set('');
+    }
+    if (
+      this.nouvelleSectionId() &&
+      !this.sectionsPourTransfert().some((section) => section._id === this.nouvelleSectionId())
+    ) {
+      this.nouvelleSectionId.set('');
+    }
+    if (this.decisionSectionId() && !sectionIds.has(this.decisionSectionId())) {
+      this.decisionSectionId.set('');
+    }
   }
 }

@@ -825,7 +825,22 @@
     "reinscMotifPlaceholder": "اختياري — للاستخدام الداخلي",
     "reinscValider": "المصادقة والتعيين",
     "reinscRejeter": "رفض",
-    "reinscTraitePar": "عولج من طرف"
+    "reinscTraitePar": "عولج من طرف",
+    "reinscRejetSucces": "تم رفض الملف.",
+    "erreurEcole": "لا توجد مدرسة مرتبطة بهذا الحساب.",
+    "erreurChargementEleves": "تعذر تحميل قائمة التلاميذ.",
+    "erreurChargementSections": "تعذر تحميل الأقسام.",
+    "erreurChargementReinscriptions": "تعذر تحميل ملفات إعادة التسجيل.",
+    "erreurChargementDossier": "تعذر تحميل الملف.",
+    "confirmValiderTitre": "المصادقة على إعادة التسجيل",
+    "confirmValiderAvant": "المصادقة على ملف",
+    "confirmValiderApres": "سيتم تعيين التلميذ تلقائيًا في قسمه.",
+    "confirmRejeterTitre": "رفض إعادة التسجيل",
+    "confirmRejeterMessage": "رفض ملف",
+    "confirmInscrireTitre": "تسجيل التلميذ",
+    "confirmInscrireMessage": "تأكيد تسجيل هذا التلميذ في هذا القسم؟",
+    "confirmChangerTitre": "تغيير القسم",
+    "confirmChangerMessage": "تأكيد تغيير القسم لهذا التلميذ؟"
   },
   "utilisateurs": {
     "title": "المستخدمون",

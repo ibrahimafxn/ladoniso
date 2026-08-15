@@ -825,7 +825,22 @@
     "reinscMotifPlaceholder": "Optional — for internal use",
     "reinscValider": "Approve & assign",
     "reinscRejeter": "Reject",
-    "reinscTraitePar": "Processed by"
+    "reinscTraitePar": "Processed by",
+    "reinscRejetSucces": "Application rejected.",
+    "erreurEcole": "No school is associated with this account.",
+    "erreurChargementEleves": "Could not load the student list.",
+    "erreurChargementSections": "Could not load classes.",
+    "erreurChargementReinscriptions": "Could not load re-enrollments.",
+    "erreurChargementDossier": "Could not load the application.",
+    "confirmValiderTitre": "Approve re-enrollment",
+    "confirmValiderAvant": "Approve the application for",
+    "confirmValiderApres": "The student will be automatically assigned to their class.",
+    "confirmRejeterTitre": "Reject re-enrollment",
+    "confirmRejeterMessage": "Reject the application for",
+    "confirmInscrireTitre": "Enroll student",
+    "confirmInscrireMessage": "Confirm enrollment of this student in this class?",
+    "confirmChangerTitre": "Change class",
+    "confirmChangerMessage": "Confirm the class change for this student?"
   },
   "utilisateurs": {
     "title": "Users",
