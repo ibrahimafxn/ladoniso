@@ -44,6 +44,7 @@ function makePeriodeModel(existing: Record<string, unknown> | null = null) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([doc]),
     }),
+    exists: jest.fn().mockResolvedValue(null),
     findById: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
@@ -336,6 +337,146 @@ describe('CalendrierScolaireService', () => {
       );
 
       expect(result).toBeNull();
+    });
+  });
+
+  // Non-régression : `recurrenceAnnuelle` était stocké mais jamais lu — cocher
+  // « récurrence annuelle » n'avait aucun effet à la rentrée suivante.
+  describe('projeterRecurrences', () => {
+    it("ne fait rien s'il n'y a aucune période récurrente", async () => {
+      const periodeModel = makePeriodeModel();
+      periodeModel.find = jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue([]),
+      });
+      const evenementModel = makeEvenementModel();
+      const service = new CalendrierScolaireService(
+        periodeModel as any,
+        evenementModel as any,
+      );
+
+      const result = await service.projeterRecurrences();
+
+      expect(result).toEqual({ projetees: 0 });
+      expect(periodeModel.create).not.toHaveBeenCalled();
+    });
+
+    it("recrée une période récurrente sur l'année scolaire suivante, dates décalées d'un an", async () => {
+      const source = makeDoc({
+        recurrenceAnnuelle: true,
+        anneeScolaireCode: '2025-2026',
+        libelle: 'Vacances de Noël',
+        dateDebut: new Date('2025-12-20'),
+        dateFin: new Date('2026-01-04'),
+        visibleAgenda: false,
+      });
+      const periodeModel = makePeriodeModel(source);
+      periodeModel.find = jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue([source]),
+      });
+      periodeModel.exists = jest.fn().mockResolvedValue(null);
+      const evenementModel = makeEvenementModel();
+      const service = new CalendrierScolaireService(
+        periodeModel as any,
+        evenementModel as any,
+      );
+
+      const result = await service.projeterRecurrences();
+
+      expect(result).toEqual({ projetees: 1 });
+      expect(periodeModel.exists).toHaveBeenCalledWith({
+        recreeDepuisId: PERIODE_ID,
+      });
+      expect(periodeModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          anneeScolaireCode: '2026-2027',
+          libelle: 'Vacances de Noël',
+          dateDebut: new Date('2026-12-20'),
+          dateFin: new Date('2027-01-04'),
+          recreeDepuisId: PERIODE_ID,
+        }),
+      );
+    });
+
+    it('ne recrée pas une période déjà projetée (idempotence)', async () => {
+      const source = makeDoc({
+        recurrenceAnnuelle: true,
+        anneeScolaireCode: '2025-2026',
+      });
+      const periodeModel = makePeriodeModel(source);
+      periodeModel.find = jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue([source]),
+      });
+      periodeModel.exists = jest.fn().mockResolvedValue({ _id: new Types.ObjectId() });
+      const evenementModel = makeEvenementModel();
+      const service = new CalendrierScolaireService(
+        periodeModel as any,
+        evenementModel as any,
+      );
+
+      const result = await service.projeterRecurrences();
+
+      expect(result).toEqual({ projetees: 0 });
+      expect(periodeModel.create).not.toHaveBeenCalled();
+    });
+
+    it("projette aussi l'événement d'agenda si la période source est visible", async () => {
+      const source = makeDoc({
+        recurrenceAnnuelle: true,
+        anneeScolaireCode: '2025-2026',
+        visibleAgenda: true,
+      });
+      const periodeModel = makePeriodeModel(source);
+      periodeModel.find = jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue([source]),
+      });
+      periodeModel.exists = jest.fn().mockResolvedValue(null);
+      const evenementModel = makeEvenementModel();
+      const service = new CalendrierScolaireService(
+        periodeModel as any,
+        evenementModel as any,
+      );
+
+      await service.projeterRecurrences();
+
+      expect(evenementModel.create).toHaveBeenCalled();
+    });
+
+    it('continue avec les autres sources si une période a un code année scolaire malformé', async () => {
+      const invalide = makeDoc({
+        _id: new Types.ObjectId(),
+        recurrenceAnnuelle: true,
+        anneeScolaireCode: 'pas-un-code',
+      });
+      const valide = makeDoc({
+        _id: new Types.ObjectId(),
+        recurrenceAnnuelle: true,
+        anneeScolaireCode: '2025-2026',
+      });
+      const periodeModel = makePeriodeModel(valide);
+      periodeModel.find = jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue([invalide, valide]),
+      });
+      periodeModel.exists = jest.fn().mockResolvedValue(null);
+      const evenementModel = makeEvenementModel();
+      const service = new CalendrierScolaireService(
+        periodeModel as any,
+        evenementModel as any,
+      );
+
+      const result = await service.projeterRecurrences();
+
+      expect(result).toEqual({ projetees: 1 });
+      expect(periodeModel.create).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { CalendrierScolaireService } from './calendrier-scolaire.service';
+import { CalendrierScolaireRecurrenceService } from './calendrier-scolaire-recurrence.service';
 import { CalendrierScolaireController } from './calendrier-scolaire.controller';
 import {
   PeriodeFermeture,
@@ -16,7 +17,7 @@ import { Evenement, EvenementSchema } from '../agenda/evenement.schema';
     ]),
   ],
   controllers: [CalendrierScolaireController],
-  providers: [CalendrierScolaireService],
+  providers: [CalendrierScolaireService, CalendrierScolaireRecurrenceService],
   exports: [CalendrierScolaireService],
 })
 export class CalendrierScolaireModule {}
