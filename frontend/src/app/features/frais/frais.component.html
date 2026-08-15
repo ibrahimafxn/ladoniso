@@ -15,16 +15,22 @@
       <p class="subtitle">{{ ts.t('frais.subtitle') }}</p>
     </div>
     <div class="header-controls">
-      <select [ngModel]="anneeScol()" (ngModelChange)="onAnneeChange($event)" class="select-annee">
+      <select
+        [ngModel]="anneeScol()"
+        (ngModelChange)="onAnneeChange($event)"
+        class="select-annee"
+        [disabled]="pSaving()"
+      >
         @for (a of ANNEES; track a) {
           <option [value]="a">{{ a }}</option>
         }
       </select>
       <button
+        type="button"
         class="btn-primary"
         [class.btn-action--new]="!showCreateForm()"
         [dnActionButton]="showCreateForm() ? 'cancel' : 'new'"
-        (click)="showCreateForm.set(!showCreateForm())"
+        (click)="toggleCreateForm()"
       >
         {{ showCreateForm() ? ts.t('common.cancel') : ts.t('frais.nouveauFrais') }}
       </button>
@@ -33,6 +39,11 @@
 
   <div class="frais-page">
     <!-- ── En-tête ── -->
+    @if (errorMsg()) {
+      <div class="page-feedback page-feedback--error" role="alert">
+        {{ errorMsg() }}
+      </div>
+    }
 
     <!-- ── Formulaire création ── -->
     @if (showCreateForm()) {
@@ -128,7 +139,7 @@
               type="number"
               min="1"
               [ngModel]="fMontant()"
-              (ngModelChange)="fMontant.set(+$event)"
+              (ngModelChange)="setMontantFrais($event)"
               placeholder="25000"
             />
           </div>
@@ -139,10 +150,11 @@
         </div>
         <div class="form-actions">
           <button
+            type="button"
             class="btn-primary"
             dnActionButton="save"
             (click)="submitCreateFrais()"
-            [disabled]="fSaving() || !fEleveId() || !fLibelle() || !fMontant()"
+            [disabled]="fSaving() || !fEleveId() || !fLibelle().trim() || !montantFraisValide()"
           >
             {{ fSaving() ? ts.t('frais.creationEnCours') : ts.t('frais.creer') }}
           </button>
@@ -153,16 +165,23 @@
     <!-- ── Tabs ── -->
     <div class="tabs">
       <button
+        type="button"
         class="tab-btn"
         [class.active]="activeTab() === 'dashboard'"
         (click)="setTab('dashboard')"
       >
         📊 {{ ts.t('frais.tabDashboard') }}
       </button>
-      <button class="tab-btn" [class.active]="activeTab() === 'frais'" (click)="setTab('frais')">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="activeTab() === 'frais'"
+        (click)="setTab('frais')"
+      >
         📋 {{ ts.t('frais.tabListe') }}
       </button>
       <button
+        type="button"
         class="tab-btn"
         [class.active]="activeTab() === 'impayes'"
         (click)="setTab('impayes')"
@@ -173,7 +192,13 @@
 
     <!-- ══════════ TAB DASHBOARD ══════════ -->
     @if (activeTab() === 'dashboard') {
-      @if (dashboard(); as d) {
+      @if (dashboardLoading() && !dashboard()) {
+        <div class="loading">{{ ts.t('common.loading') }}</div>
+      } @else if (dashboardError()) {
+        <div class="page-feedback page-feedback--error" role="alert">
+          {{ dashboardError() }}
+        </div>
+      } @else if (dashboard(); as d) {
         <!-- KPI cards -->
         <div class="kpi-grid">
           <div class="kpi-card kpi-primary">
@@ -257,9 +282,10 @@
         <div class="filter-tabs">
           @for (s of STATUT_FILTERS; track s) {
             <button
+              type="button"
               class="tab-btn"
               [class.active]="filterStatut() === s"
-              (click)="filterStatut.set(s); loadFrais()"
+              (click)="setFiltreStatut(s)"
             >
               {{ filtreLabel(s) }}
             </button>
@@ -270,60 +296,70 @@
 
       @if (loading()) {
         <div class="loading">{{ ts.t('common.loading') }}</div>
-      }
-
-      <div class="frais-table-wrap">
-        <table class="frais-table">
-          <thead>
-            <tr>
-              <th>{{ ts.t('frais.eleve') }}</th>
-              <th>{{ ts.t('frais.libelle') }}</th>
-              <th>{{ ts.t('frais.type') }}</th>
-              <th>{{ ts.t('frais.colDu') }}</th>
-              <th>{{ ts.t('frais.colPaye') }}</th>
-              <th>{{ ts.t('frais.colStatut') }}</th>
-              <th>{{ ts.t('frais.colActions') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (f of filteredFrais(); track f._id) {
+      } @else if (fraisError()) {
+        <div class="page-feedback page-feedback--error" role="alert">
+          {{ fraisError() }}
+        </div>
+      } @else {
+        <div class="frais-table-wrap">
+          <table class="frais-table">
+            <thead>
               <tr>
-                <td class="td-eleve">{{ f.eleveNom }}</td>
-                <td>{{ f.libelle }}</td>
-                <td>
-                  <span class="type-badge">{{ typeLabel(f.type) }}</span>
-                </td>
-                <td class="td-montant">{{ formatFCFA(f.montantDu) }}</td>
-                <td class="td-montant">{{ formatFCFA(f.montantPaye) }}</td>
-                <td>
-                  <span class="statut-badge" [class]="'s-' + f.statut">{{
-                    statutLabel(f.statut)
-                  }}</span>
-                </td>
-                <td class="td-actions">
-                  @if (f.statut !== 'SOLDE') {
-                    <button class="btn-pay" dnActionButton="validate" (click)="openPaiement(f)">
-                      💳 {{ ts.t('frais.encaisser') }}
+                <th>{{ ts.t('frais.eleve') }}</th>
+                <th>{{ ts.t('frais.libelle') }}</th>
+                <th>{{ ts.t('frais.type') }}</th>
+                <th>{{ ts.t('frais.colDu') }}</th>
+                <th>{{ ts.t('frais.colPaye') }}</th>
+                <th>{{ ts.t('frais.colStatut') }}</th>
+                <th>{{ ts.t('frais.colActions') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of filteredFrais(); track f._id) {
+                <tr>
+                  <td class="td-eleve">{{ f.eleveNom }}</td>
+                  <td>{{ f.libelle }}</td>
+                  <td>
+                    <span class="type-badge">{{ typeLabel(f.type) }}</span>
+                  </td>
+                  <td class="td-montant">{{ formatFCFA(f.montantDu) }}</td>
+                  <td class="td-montant">{{ formatFCFA(f.montantPaye) }}</td>
+                  <td>
+                    <span class="statut-badge" [ngClass]="'s-' + f.statut">{{
+                      statutLabel(f.statut)
+                    }}</span>
+                  </td>
+                  <td class="td-actions">
+                    @if (f.statut !== 'SOLDE') {
+                      <button
+                        type="button"
+                        class="btn-pay"
+                        dnActionButton="validate"
+                        (click)="openPaiement(f)"
+                      >
+                        💳 {{ ts.t('frais.encaisser') }}
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="btn-del"
+                      dnActionButton="delete"
+                      (click)="deleteFrais(f)"
+                      [attr.aria-label]="ts.t('common.delete')"
+                    >
+                      🗑
                     </button>
-                  }
-                  <button
-                    class="btn-del"
-                    dnActionButton="delete"
-                    (click)="deleteFrais(f)"
-                    [attr.aria-label]="ts.t('common.delete')"
-                  >
-                    🗑
-                  </button>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td colspan="7" class="empty">{{ ts.t('frais.aucunFrais') }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="empty">{{ ts.t('frais.aucunFrais') }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
     }
 
     <!-- ══════════ TAB IMPAYÉS ══════════ -->
@@ -331,6 +367,7 @@
       <div class="rappels-bar">
         <p class="rappels-desc">{{ ts.t('frais.rappelsDesc') }} {{ anneeScol() }}.</p>
         <button
+          type="button"
           class="btn-rappels"
           dnActionButton="export"
           (click)="sendRappels()"
@@ -344,7 +381,13 @@
         </button>
       </div>
 
-      @if (impayes().length === 0) {
+      @if (impayesLoading()) {
+        <div class="loading">{{ ts.t('common.loading') }}</div>
+      } @else if (impayesError()) {
+        <div class="page-feedback page-feedback--error" role="alert">
+          {{ impayesError() }}
+        </div>
+      } @else if (impayes().length === 0) {
         <div class="empty-state">
           <div class="empty-state-icon">🎉</div>
           <p>{{ ts.t('frais.aucunImpaye') }} {{ anneeScol() }} !</p>
@@ -373,8 +416,10 @@
       <div class="modal-header">
         <h3>{{ ts.t('frais.encaisserPaiement') }}</h3>
         <button
+          type="button"
           class="modal-close"
           (click)="closePaiement()"
+          [disabled]="pSaving()"
           [attr.aria-label]="ts.t('common.close')"
         >
           ✕
@@ -408,7 +453,7 @@
               min="1"
               [max]="restantDu()"
               [ngModel]="pMontant()"
-              (ngModelChange)="pMontant.set(+$event)"
+              (ngModelChange)="setMontantPaiement($event)"
               [placeholder]="restantDu().toString()"
             />
           </div>
@@ -431,17 +476,26 @@
           />
         </div>
         <button
+          type="button"
           class="btn-primary btn-full"
           dnActionButton="validate"
           (click)="submitPaiement()"
-          [disabled]="pSaving() || !pMontant() || pMontant()! > restantDu()"
+          [disabled]="pSaving() || !montantPaiementValide()"
         >
           {{ pSaving() ? ts.t('frais.enregistrement') : '✓ ' + ts.t('frais.validerPaiement') }}
         </button>
       </div>
 
       <!-- Historique paiements -->
-      @if (paiements().length > 0) {
+      @if (paiementsLoading()) {
+        <div class="modal-history">
+          <div class="loading">{{ ts.t('common.loading') }}</div>
+        </div>
+      } @else if (paiementsError()) {
+        <div class="modal-history">
+          <p class="inline-error" role="alert">{{ paiementsError() }}</p>
+        </div>
+      } @else if (paiements().length > 0) {
         <div class="modal-history">
           <h4>{{ ts.t('frais.historique') }}</h4>
           @for (p of paiements(); track p._id) {
@@ -458,9 +512,10 @@
                 }
               </div>
               <button
+                type="button"
                 class="btn-recu"
                 dnActionButton="export"
-                [disabled]="downloadingId() === p._id"
+                [disabled]="!!downloadingId()"
                 (click)="downloadRecu(p)"
               >
                 {{ downloadingId() === p._id ? '…' : '⬇ PDF' }}
