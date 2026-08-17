@@ -38,6 +38,43 @@ const cryptoService = {
   decrypt: jest.fn().mockReturnValue('{}'),
 };
 
+/**
+ * Dossier maternelle/élémentaire minimal et cohérent, dont on ne fait
+ * varier que le niveau, la date de naissance et le redoublement.
+ */
+function dossierMaternelle(overrides: {
+  niveauDemande: string;
+  dateNaissance: string;
+  redoublant?: boolean;
+}) {
+  return {
+    parcours: 'maternelle-elementaire',
+    niveauDemande: overrides.niveauDemande,
+    redoublant: overrides.redoublant,
+    formuleHoraire: 'demi_journee_sans_cantine',
+    enfant: {
+      nomComplet: 'Fatoumata Keïta',
+      dateNaissance: overrides.dateNaissance,
+      genre: 'Fille',
+      lieuNaissance: 'Bamako',
+      nationalite: 'Malienne',
+    },
+    parents: {
+      pere: { nomComplet: 'Sekou Keïta', telephone: '0700000000' },
+      mere: { nomComplet: 'Kadia Keïta', telephone: '0700000001' },
+    },
+    urgences: [],
+    personnesAutorisees: [],
+    medical: { vaccinationsAJour: true, autorisationUrgenceDoliprane: true },
+    autorisations: { reglementInterieurAccepte: true },
+    financier: {
+      responsableNom: 'Kadia Keïta',
+      modePaiement: 'mensuel',
+      engagementAccepte: true,
+    },
+  } as never;
+}
+
 /** Mock du protocole de bascule de configuration des années scolaires. */
 function makeSchoolsService(
   overrides: Partial<Record<string, jest.Mock>> = {},
@@ -49,6 +86,12 @@ function makeSchoolsService(
       anneesScolaires: [],
       anneeCloturee: '2025-2026',
       anneeActivee: '2026-2027',
+    }),
+    // L'année de la campagne provient désormais de la configuration de
+    // l'école, plus d'une constante figée (US-INS-04).
+    getAnneesScolaires: jest.fn().mockResolvedValue({
+      anneeScolaireActive: '2026-2027',
+      anneesScolaires: [],
     }),
     ...overrides,
   };
@@ -600,15 +643,31 @@ describe('InscriptionsService', () => {
               telephone: '+22370000003',
             }),
           ],
+          lieuNaissance: 'Bamako',
           sante: expect.objectContaining({
             allergies: 'enc:Arachide',
-            pathologies: 'enc:Asthme',
+            // Asthme et eczéma ne sont plus fondus dans `pathologies` :
+            // ce sont des indicateurs catégoriels requêtables (US-INS-02).
+            pathologies: null,
+            asthme: true,
+            eczema: false,
             traitements: 'enc:Ventoline',
             medecinContact: 'enc:Dr Konaté · +22370000004',
+            vaccinationsAJour: true,
+            autorisationDoliprane: true,
+            seuilTemperatureDoliprane: 38.5,
           }),
           consentementImage: expect.objectContaining({
             accord: true,
             dateRetrait: null,
+          }),
+          // Les quatre autres autorisations du dossier étaient perdues
+          // jusqu'ici : seul le droit à l'image survivait (US-INS-01).
+          autorisations: expect.objectContaining({
+            initiationIslamique: false,
+            activitesSorties: true,
+            retraitParPersonnesAutorisees: true,
+            reglementInterieurAccepte: true,
           }),
         }),
       );
@@ -621,6 +680,182 @@ describe('InscriptionsService', () => {
         }),
       );
       expect(result.eleveId).toBe(nouvelEleveId.toString());
+    });
+
+    // ── US-INS-01 : contacts d'urgence et attentes étaient collectés,
+    // chiffrés dans le dossier, puis jamais relus. Un incident obligeait à
+    // déchiffrer un dossier pour retrouver un numéro de téléphone.
+    it('valider — persiste les contacts d’urgence et les attentes du parent', async () => {
+      cryptoService.decrypt.mockReturnValue(
+        JSON.stringify({
+          parcours: 'maternelle-elementaire',
+          niveauDemande: 'PS',
+          formuleHoraire: 'demi_journee_sans_cantine',
+          enfant: {
+            nomComplet: 'Ibrahima Coulibaly',
+            dateNaissance: '2023-04-12',
+            genre: 'Garçon',
+            lieuNaissance: 'Ségou',
+            nationalite: 'Malienne',
+            nombreFreresSoeurs: 2,
+          },
+          parents: {
+            pere: { nomComplet: 'Adama Coulibaly', telephone: '+22370000001' },
+            mere: { nomComplet: 'Mariam Traoré', telephone: '+22370000002' },
+          },
+          urgences: [
+            {
+              nomComplet: 'Salif Keïta',
+              lien: 'Oncle',
+              telephone: '+22370000010',
+              email: 'salif@example.com',
+            },
+            { nomComplet: 'Awa Sow', telephone: '+22370000011' },
+            // Entrée vide du formulaire : ne doit pas créer de contact.
+            { nomComplet: '   ' },
+          ],
+          personnesAutorisees: [],
+          attentesObjectifs: '  Gagner en autonomie et en lecture.  ',
+          medical: { vaccinationsAJour: true },
+          autorisations: { droitImage: false },
+        }),
+      );
+      const nouvelEleveId = new Types.ObjectId();
+      const reinscriptionModel = makeReinscriptionModelAvecDossier({
+        ...baseReinscription,
+        enfantNomComplet: 'Ibrahima Coulibaly',
+      });
+      const eleveModel = makeEleveModel({
+        create: jest.fn().mockResolvedValue({
+          _id: nouvelEleveId,
+          prenom: 'Ibrahima',
+          nom: 'Coulibaly',
+          sectionId: SECTION_ID,
+        }),
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([]),
+        }),
+        countDocuments: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(3) }),
+      });
+      const sectionModel = makeSectionModel({
+        find: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([sectionCible]),
+        }),
+      });
+      const service = makeService({
+        reinscriptionModel,
+        eleveModel,
+        sectionModel,
+      });
+
+      await service.validerReinscription(
+        ECOLE_ID.toHexString(),
+        REINSCRIPTION_ID.toHexString(),
+        'directeur@ladoniso.ci',
+      );
+
+      expect(eleveModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          lieuNaissance: 'Ségou',
+          nombreFreresSoeurs: 2,
+          attentesObjectifs: 'Gagner en autonomie et en lecture.',
+          contactsUrgence: [
+            {
+              nomComplet: 'Salif Keïta',
+              lien: 'Oncle',
+              telephone: '+22370000010',
+              email: 'salif@example.com',
+            },
+            {
+              nomComplet: 'Awa Sow',
+              lien: null,
+              telephone: '+22370000011',
+              email: null,
+            },
+          ],
+        }),
+      );
+    });
+
+    it('valider — n’écrit aucun champ vide pour un dossier partiel', async () => {
+      cryptoService.decrypt.mockReturnValue(
+        JSON.stringify({
+          parcours: 'maternelle-elementaire',
+          niveauDemande: 'PS',
+          formuleHoraire: 'demi_journee_sans_cantine',
+          enfant: {
+            nomComplet: 'Ibrahima Coulibaly',
+            dateNaissance: '2023-04-12',
+            genre: 'Garçon',
+            nationalite: 'Malienne',
+          },
+          parents: {},
+          urgences: [],
+          personnesAutorisees: [],
+          medical: { vaccinationsAJour: false },
+          autorisations: { droitImage: false },
+        }),
+      );
+      const nouvelEleveId = new Types.ObjectId();
+      const reinscriptionModel = makeReinscriptionModelAvecDossier({
+        ...baseReinscription,
+        enfantNomComplet: 'Ibrahima Coulibaly',
+      });
+      const eleveModel = makeEleveModel({
+        create: jest.fn().mockResolvedValue({
+          _id: nouvelEleveId,
+          prenom: 'Ibrahima',
+          nom: 'Coulibaly',
+          sectionId: SECTION_ID,
+        }),
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([]),
+        }),
+        countDocuments: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(3) }),
+      });
+      const sectionModel = makeSectionModel({
+        find: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([sectionCible]),
+        }),
+      });
+      const service = makeService({
+        reinscriptionModel,
+        eleveModel,
+        sectionModel,
+      });
+
+      await service.validerReinscription(
+        ECOLE_ID.toHexString(),
+        REINSCRIPTION_ID.toHexString(),
+        'directeur@ladoniso.ci',
+      );
+
+      const patch = eleveModel.create.mock.calls[0][0] as Record<
+        string,
+        unknown
+      >;
+      expect(patch).not.toHaveProperty('contactsUrgence');
+      expect(patch).not.toHaveProperty('attentesObjectifs');
+      expect(patch).not.toHaveProperty('lieuNaissance');
+      expect(patch).not.toHaveProperty('nombreFreresSoeurs');
+      expect(patch.sante).toEqual(
+        expect.objectContaining({
+          vaccinationsAJour: false,
+          // Autorisation non accordée : pas de seuil stocké.
+          autorisationDoliprane: null,
+          seuilTemperatureDoliprane: null,
+        }),
+      );
     });
 
     it('valider — refuse une classe complète et suggère un choix manuel', async () => {
@@ -837,6 +1072,164 @@ describe('InscriptionsService', () => {
 
       expect(reinscriptionModel.create).toHaveBeenCalled();
       expect(result.statut).toBe('soumise');
+    });
+
+    // ── US-INS-03 : la règle niveau ↔ année de naissance de la maternelle
+    // et de l'élémentaire n'existait que côté navigateur. La route de dépôt
+    // étant publique, un appel direct la contournait entièrement.
+    it('refuse un dossier maternelle dont l’année de naissance ne correspond pas au niveau', async () => {
+      const reinscriptionModel = makeReinscriptionModel();
+      const service = makeService({ reinscriptionModel });
+
+      await expect(
+        service.deposerReinscription(
+          'ladoniso',
+          dossierMaternelle({
+            niveauDemande: 'PS',
+            dateNaissance: '2016-05-20',
+          }),
+        ),
+      ).rejects.toThrow(/naissance en 2023/);
+      expect(reinscriptionModel.create).not.toHaveBeenCalled();
+    });
+
+    it('accepte un dossier maternelle cohérent et en dérive la catégorie', async () => {
+      const reinscriptionModel = makeReinscriptionModel();
+      const service = makeService({ reinscriptionModel });
+
+      await service.deposerReinscription(
+        'ladoniso',
+        dossierMaternelle({ niveauDemande: 'PS', dateNaissance: '2023-05-20' }),
+      );
+
+      expect(reinscriptionModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          anneeScol: '2026-2027',
+          categorie: 'MATERNELLE',
+          niveauDemande: 'PS',
+        }),
+      );
+    });
+
+    it('dérive la catégorie ELEMENTAIRE pour les niveaux CP à CM2', async () => {
+      const reinscriptionModel = makeReinscriptionModel();
+      const service = makeService({ reinscriptionModel });
+
+      await service.deposerReinscription(
+        'ladoniso',
+        dossierMaternelle({
+          niveauDemande: 'CE1',
+          dateNaissance: '2019-05-20',
+        }),
+      );
+
+      expect(reinscriptionModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({ categorie: 'ELEMENTAIRE' }),
+      );
+    });
+
+    // Arbitrage direction 2026-08-15 : deux ans de tolérance en
+    // maternelle-élémentaire (un élève peut y avoir redoublé deux fois).
+    it.each([
+      ['un an plus tôt', '2022-05-20'],
+      ['deux ans plus tôt', '2021-05-20'],
+    ])(
+      'tolère un redoublant maternelle né %s',
+      async (_libelle, dateNaissance) => {
+        const reinscriptionModel = makeReinscriptionModel();
+        const service = makeService({ reinscriptionModel });
+
+        await service.deposerReinscription(
+          'ladoniso',
+          dossierMaternelle({
+            niveauDemande: 'PS',
+            dateNaissance,
+            redoublant: true,
+          }),
+        );
+
+        expect(reinscriptionModel.create).toHaveBeenCalled();
+      },
+    );
+
+    it('refuse un redoublant maternelle né trois ans plus tôt', async () => {
+      const reinscriptionModel = makeReinscriptionModel();
+      const service = makeService({ reinscriptionModel });
+
+      await expect(
+        service.deposerReinscription(
+          'ladoniso',
+          dossierMaternelle({
+            niveauDemande: 'PS',
+            dateNaissance: '2020-05-20',
+            redoublant: true,
+          }),
+        ),
+      ).rejects.toThrow(/entre 2021 et 2023/);
+      expect(reinscriptionModel.create).not.toHaveBeenCalled();
+    });
+
+    it('refuse un redoublant plus jeune que la cohorte de son niveau', async () => {
+      const reinscriptionModel = makeReinscriptionModel();
+      const service = makeService({ reinscriptionModel });
+
+      await expect(
+        service.deposerReinscription(
+          'ladoniso',
+          dossierMaternelle({
+            niveauDemande: 'PS',
+            dateNaissance: '2024-05-20',
+            redoublant: true,
+          }),
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(reinscriptionModel.create).not.toHaveBeenCalled();
+    });
+
+    // ── US-INS-04 : l'année vient de la configuration de l'école, plus
+    // d'une constante figée sur 2026-2027.
+    it('rattache le dossier à l’année active de l’école, quelle qu’elle soit', async () => {
+      const reinscriptionModel = makeReinscriptionModel();
+      const schoolsService = makeSchoolsService({
+        getAnneesScolaires: jest.fn().mockResolvedValue({
+          anneeScolaireActive: '2027-2028',
+          anneesScolaires: [],
+        }),
+      });
+      const service = makeService({ reinscriptionModel, schoolsService });
+
+      // À la rentrée 2027, la Petite Section attend une naissance en 2024.
+      const result = await service.deposerReinscription(
+        'ladoniso',
+        dossierMaternelle({ niveauDemande: 'PS', dateNaissance: '2024-05-20' }),
+      );
+
+      expect(result.anneeScol).toBe('2027-2028');
+      expect(reinscriptionModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({ anneeScol: '2027-2028' }),
+      );
+    });
+
+    it('refuse le dépôt si l’école n’a aucune année scolaire active', async () => {
+      const reinscriptionModel = makeReinscriptionModel();
+      const schoolsService = makeSchoolsService({
+        getAnneesScolaires: jest.fn().mockResolvedValue({
+          anneeScolaireActive: null,
+          anneesScolaires: [],
+        }),
+      });
+      const service = makeService({ reinscriptionModel, schoolsService });
+
+      await expect(
+        service.deposerReinscription(
+          'ladoniso',
+          dossierMaternelle({
+            niveauDemande: 'PS',
+            dateNaissance: '2023-05-20',
+          }),
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(reinscriptionModel.create).not.toHaveBeenCalled();
     });
   });
 });

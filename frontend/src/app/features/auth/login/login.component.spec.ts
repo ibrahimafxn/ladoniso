@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { provideRouter } from '@angular/router';
 import { Router } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { LoginComponent } from './login.component';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
@@ -58,6 +58,10 @@ describe('LoginComponent', () => {
           useValue: {
             rememberSchoolContext: jest.fn(),
             applySchoolBranding: jest.fn(),
+            isStandaloneApp: jest.fn().mockReturnValue(false),
+            hasInstalledPwaForSchool: jest.fn().mockReturnValue(false),
+            markPwaInstalledForSchool: jest.fn(),
+            isLadonisoSchool: jest.fn().mockReturnValue(false),
             isJinSchool: jest.fn().mockReturnValue(false),
             isHillsViewSchool: jest.fn().mockReturnValue(false),
             logoUrlFor: jest.fn().mockReturnValue(null),
@@ -97,6 +101,118 @@ describe('LoginComponent', () => {
     expect(comp.audienceIsFamily()).toBe(true);
   });
 
+  it("affiche l'invitation d'installation PWA sur le login familles", () => {
+    activatedRoute.snapshot.queryParamMap.get.mockImplementation((key: string) =>
+      key === 'audience' ? 'family' : null,
+    );
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) =>
+      key === 'schoolId' ? 'school-1' : null,
+    );
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain("Installer l'application Doniso");
+    expect(text).toContain("Si le bouton d'installation n'apparaît pas");
+    expect(text).toContain('Connexion famille');
+    expect(text).not.toContain('Équipe école');
+  });
+
+  it("n'affiche pas l'invitation PWA sur le login équipe école", () => {
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) =>
+      key === 'schoolId' ? 'school-1' : null,
+    );
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Connexion équipe école');
+    expect(text).not.toContain('Parents et élèves');
+    expect(text).not.toContain("Installer l'application Doniso");
+  });
+
+  it("déclenche le prompt d'installation PWA quand le navigateur le permet", async () => {
+    activatedRoute.snapshot.queryParamMap.get.mockImplementation((key: string) =>
+      key === 'audience' ? 'family' : null,
+    );
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) =>
+      key === 'schoolId' ? 'school-1' : null,
+    );
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+    const prompt = jest.fn().mockResolvedValue(undefined);
+    const installEvent = new Event('beforeinstallprompt') as Event & {
+      prompt: () => Promise<void>;
+      userChoice: Promise<{ outcome: 'accepted'; platform: string }>;
+    };
+    installEvent.prompt = prompt;
+    installEvent.userChoice = Promise.resolve({ outcome: 'accepted', platform: 'web' });
+
+    window.dispatchEvent(installEvent);
+
+    expect(comp.canInstallPwa()).toBe(true);
+    await comp.installPwa();
+
+    expect(prompt).toHaveBeenCalled();
+    expect(comp.pwaInstalled()).toBe(true);
+  });
+
+  it("retire le bloc d'installation quand le PWA vient d'être installé", () => {
+    activatedRoute.snapshot.queryParamMap.get.mockImplementation((key: string) =>
+      key === 'audience' ? 'family' : null,
+    );
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) =>
+      key === 'schoolId' ? 'school-1' : null,
+    );
+    const pwaBranding = TestBed.inject(PwaBrandingService) as unknown as {
+      markPwaInstalledForSchool: jest.Mock;
+    };
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent ?? '').toContain(
+      "Installer l'application Doniso",
+    );
+
+    window.dispatchEvent(new Event('appinstalled'));
+    fixture.detectChanges();
+
+    expect(pwaBranding.markPwaInstalledForSchool).toHaveBeenCalledWith('school-1', null);
+    expect((fixture.nativeElement as HTMLElement).textContent ?? '').not.toContain(
+      "Installer l'application Doniso",
+    );
+  });
+
+  it("retire le bloc d'installation quand le parent confirme l'installation manuelle", () => {
+    activatedRoute.snapshot.queryParamMap.get.mockImplementation((key: string) =>
+      key === 'audience' ? 'family' : null,
+    );
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) =>
+      key === 'slug' ? 'ladoniso' : null,
+    );
+    const pwaBranding = TestBed.inject(PwaBrandingService) as unknown as {
+      markPwaInstalledForSchool: jest.Mock;
+    };
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).textContent ?? '').toContain(
+      "J'ai installé l'application",
+    );
+
+    fixture.componentInstance.confirmPwaInstalled();
+    fixture.detectChanges();
+
+    expect(pwaBranding.markPwaInstalledForSchool).toHaveBeenCalledWith(null, 'ladoniso');
+    expect((fixture.nativeElement as HTMLElement).textContent ?? '').not.toContain(
+      "Installer l'application Doniso",
+    );
+  });
+
   it('active le mode login école via :schoolId', () => {
     activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) =>
       key === 'schoolId' ? 'school-1' : null,
@@ -107,6 +223,63 @@ describe('LoginComponent', () => {
 
     expect(comp['schoolId']()).toBe('school-1');
     expect(comp.isSchoolLogin()).toBe(true);
+  });
+
+  it("ne soumet pas un login école par slug tant que l'école n'est pas résolue", () => {
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) =>
+      key === 'slug' ? 'ladoniso' : null,
+    );
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('parent@ladoniso.demo');
+    comp.password.set('pass');
+    comp.onSubmit();
+
+    expect(authService.login).not.toHaveBeenCalled();
+    expect(comp.error()).toBe(
+      'Le portail école est encore en préparation. Réessayez dans quelques secondes.',
+    );
+  });
+
+  it("réutilise l'identifiant école du branding en cache pour le login par slug", () => {
+    activatedRoute.snapshot.queryParamMap.get.mockImplementation((key: string) =>
+      key === 'audience' ? 'family' : null,
+    );
+    activatedRoute.snapshot.paramMap.get.mockImplementation((key: string) =>
+      key === 'slug' ? 'ladoniso' : null,
+    );
+    const schoolsApi = TestBed.inject(SchoolsApiService) as unknown as {
+      getPublicLoginBrandingBySlug: jest.Mock;
+    };
+    schoolsApi.getPublicLoginBrandingBySlug.mockReturnValue(NEVER);
+    const pwaBranding = TestBed.inject(PwaBrandingService) as unknown as {
+      getCachedLoginBranding: jest.Mock;
+    };
+    pwaBranding.getCachedLoginBranding.mockReturnValue({
+      _id: 'school-ladoniso',
+      slug: 'ladoniso',
+      nom: 'LadoniSô',
+      ville: 'Bamako',
+      typeEtablissement: 'mixte',
+      logoUrl: null,
+      loginMarketingUrl: null,
+    });
+    authService.login.mockReturnValue(of({}));
+
+    const fixture = TestBed.createComponent(LoginComponent);
+    const comp = fixture.componentInstance;
+
+    comp.email.set('parent@ladoniso.demo');
+    comp.password.set('pass');
+    comp.onSubmit();
+
+    expect(authService.login).toHaveBeenCalledWith('parent@ladoniso.demo', 'pass', {
+      portal: 'ecole',
+      schoolId: 'school-ladoniso',
+      audience: 'family',
+    });
   });
 
   it('onSubmit ne fait rien si email ou mot de passe vide', () => {

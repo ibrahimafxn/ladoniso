@@ -6,6 +6,7 @@ describe('PwaBrandingService', () => {
   let service: PwaBrandingService;
 
   beforeEach(() => {
+    window.localStorage.clear();
     TestBed.configureTestingModule({
       providers: [{ provide: DOCUMENT, useValue: document }],
     });
@@ -58,5 +59,15 @@ describe('PwaBrandingService', () => {
     );
     expect(service.isLadonisoSchool(branding)).toBe(true);
     expect(service.logoUrlFor(branding)).toBe('assets/icons/ladoniso-logo.jpg');
+  });
+
+  it("mémorise qu'une PWA école a été installée", () => {
+    expect(service.hasInstalledPwaForSchool('school-ladoniso', 'ladoniso')).toBe(false);
+
+    service.markPwaInstalledForSchool('school-ladoniso', 'ladoniso');
+
+    expect(service.hasInstalledPwaForSchool('school-ladoniso', null)).toBe(true);
+    expect(service.hasInstalledPwaForSchool(null, 'ladoniso')).toBe(true);
+    expect(service.hasInstalledPwaForSchool('autre-ecole', 'autre')).toBe(false);
   });
 });

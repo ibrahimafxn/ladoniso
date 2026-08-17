@@ -56,6 +56,35 @@ export interface PresenceQrToken {
   eleve: { _id: string; prenom: string; nom: string };
 }
 
+export type StatutAbsenceJustification = 'en_attente' | 'acceptee' | 'rejetee';
+
+export interface AbsenceJustification {
+  _id: string;
+  ecoleId: string;
+  eleveId: string;
+  parentId: string;
+  date: string;
+  session: SessionPresence;
+  statut: StatutAbsenceJustification;
+  note: string | null;
+  decisionNote: string | null;
+  decidedAt: string | null;
+  decidedBy: string | null;
+  piece: {
+    originalName: string;
+    mimeType: string;
+    size: number;
+    url: string | null;
+  } | null;
+  elevePrenom: string | null;
+  eleveNom: string | null;
+  parentEmail: string | null;
+  parentPrenom: string | null;
+  parentNom: string | null;
+  decideurEmail: string | null;
+  createdAt: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PresencesApiService {
   private http = inject(HttpClient);
@@ -69,6 +98,33 @@ export class PresencesApiService {
 
   saveBulk(dto: BulkPresenceDto) {
     return this.http.post<void>(`${this.base}/bulk`, dto);
+  }
+
+  declarerAbsenceJustifiee(formData: FormData) {
+    return this.http.post<AbsenceJustification>(`${this.base}/justifications`, formData);
+  }
+
+  getJustifications(statut: StatutAbsenceJustification | 'toutes' = 'en_attente') {
+    const params = new HttpParams().set('statut', statut);
+    return this.http.get<AbsenceJustification[]>(`${this.base}/justifications`, { params });
+  }
+
+  getMesJustifications(eleveId?: string) {
+    let params = new HttpParams();
+    if (eleveId) params = params.set('eleveId', eleveId);
+    return this.http.get<AbsenceJustification[]>(`${this.base}/justifications/parent`, { params });
+  }
+
+  accepterJustification(id: string, decisionNote?: string) {
+    return this.http.post<AbsenceJustification>(`${this.base}/justifications/${id}/accepter`, {
+      decisionNote,
+    });
+  }
+
+  rejeterJustification(id: string, decisionNote?: string) {
+    return this.http.post<AbsenceJustification>(`${this.base}/justifications/${id}/rejeter`, {
+      decisionNote,
+    });
   }
 
   getStats(ecoleId: string, dateDebut: string, dateFin: string, eleveIds?: string[]) {

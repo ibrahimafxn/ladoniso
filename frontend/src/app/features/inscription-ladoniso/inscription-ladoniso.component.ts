@@ -1,0 +1,322 @@
+import { CommonModule } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import {
+  CreateInscriptionPayload,
+  InscriptionNiveau,
+  InscriptionsPubliquesApiService,
+} from '../../core/services/inscriptions-publiques-api.service';
+import {
+  NIVEAUX_ORDONNES,
+  estNiveauCreche,
+  libelleNiveau,
+  niveauDepuisDateNaissance,
+} from './inscription-ladoniso.rules';
+
+type FormModel = CreateInscriptionPayload;
+
+@Component({
+  selector: 'app-inscription-ladoniso',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink],
+  templateUrl: './inscription-ladoniso.component.html',
+  styleUrl: './inscription-ladoniso.component.scss',
+})
+export class InscriptionLadonisoComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly api = inject(InscriptionsPubliquesApiService);
+
+  readonly slug = this.route.snapshot.paramMap.get('slug') ?? 'ladoniso';
+  readonly loading = signal(false);
+  readonly submitted = signal(false);
+  readonly error = signal<string | null>(null);
+  readonly confirmation = signal<string | null>(null);
+
+  /**
+   * Campagne servie par l'école. Elle donne l'année — dont dépend l'âge
+   * attendu à chaque niveau — et la liste des niveaux réellement ouverts.
+   */
+  readonly anneeScol = signal<string | null>(null);
+  readonly niveauxOuverts = signal<string[]>([]);
+  readonly inscriptionOuverte = signal(true);
+  readonly campagneIndisponible = signal(false);
+  readonly campagneChargee = computed(() => this.anneeScol() !== null);
+
+  /** Numéro de dossier rendu par le serveur, à conserver par la famille. */
+  readonly numeroDossier = signal<string | null>(null);
+
+  /**
+   * Stable pour toute la durée de vie du formulaire : c'est ce qui rend un
+   * double clic ou une reprise de connexion inoffensifs.
+   */
+  private readonly idempotencyKey = this.genererCleIdempotence();
+
+  readonly form = signal<FormModel>(this.emptyForm());
+
+  /**
+   * Niveaux proposés à la famille : tous ceux de l'école, moins ceux que la
+   * campagne ferme. Une liste vide côté campagne signifie « tous ouverts ».
+   */
+  readonly niveaux = computed<Array<{ value: InscriptionNiveau; label: string }>>(() => {
+    const annee = this.anneeScol();
+    if (!annee) return [];
+    const ouverts = this.niveauxOuverts();
+    return NIVEAUX_ORDONNES.filter(
+      (niveau) => ouverts.length === 0 || ouverts.includes(niveau),
+    ).map((value) => ({ value, label: libelleNiveau(value, annee) }));
+  });
+
+  /**
+   * Le niveau choisi commande le reste du formulaire : c'est lui, et non un
+   * parcours choisi en amont, qui décide si les habitudes de crèche sont
+   * demandées ou si la demi-journée sans cantine bébé est proposée.
+   */
+  readonly niveauChoisi = computed(() => this.form().niveauDemande);
+  readonly isCreche = computed(() => estNiveauCreche(this.niveauChoisi()));
+
+  /**
+   * Niveau que suggère la date de naissance.
+   *
+   * Ce n'est qu'un INDICE : un redoublement ou une dérogation le contredisent
+   * légitimement, et le dépôt n'est jamais bloqué pour cette raison. La
+   * famille est simplement prévenue avant d'envoyer, et la direction tranche
+   * à l'instruction.
+   */
+  readonly niveauSuggere = computed<InscriptionNiveau | null>(() => {
+    const annee = this.anneeScol();
+    const naissance = this.form().enfant.dateNaissance;
+    if (!annee || !naissance) return null;
+    return niveauDepuisDateNaissance(naissance, annee);
+  });
+
+  readonly ecartNiveauSuggere = computed(() => {
+    const suggere = this.niveauSuggere();
+    const choisi = this.niveauChoisi();
+    if (!suggere || !choisi || suggere === choisi) return null;
+    return libelleNiveau(suggere, this.anneeScol() ?? '');
+  });
+
+  readonly champsObligatoiresManquants = computed(() =>
+    this.getChampsObligatoiresManquants(this.form()),
+  );
+  readonly formValide = computed(() => this.isValid(this.form()));
+
+  constructor() {
+    this.chargerCampagne();
+  }
+
+  /** La campagne conditionne les niveaux proposés : elle vient avant tout. */
+  private chargerCampagne(): void {
+    this.api.campagne(this.slug).subscribe({
+      next: (campagne) => {
+        this.anneeScol.set(campagne.anneeScol);
+        this.niveauxOuverts.set(campagne.niveauxOuverts ?? []);
+        // Une école peut n'ouvrir que les réinscriptions. Le portail ne dépose
+        // que des premières inscriptions : autant le dire tout de suite plutôt
+        // que de laisser remplir un dossier qui sera refusé.
+        const types = campagne.typesDemandeOuverts ?? [];
+        this.inscriptionOuverte.set(types.length === 0 || types.includes('INSCRIPTION'));
+        this.campagneIndisponible.set(false);
+      },
+      error: () => {
+        this.campagneIndisponible.set(true);
+        this.error.set(
+          'Les inscriptions ne sont pas ouvertes pour le moment. Merci de contacter l’école.',
+        );
+      },
+    });
+  }
+
+  private genererCleIdempotence(): string {
+    const c = globalThis.crypto;
+    return typeof c?.randomUUID === 'function'
+      ? c.randomUUID()
+      : `dossier-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  update(path: string, value: unknown): void {
+    const next = this.cloneForm(this.form()) as unknown as Record<string, unknown>;
+    const keys = path.split('.');
+    let cursor = next;
+    for (const key of keys.slice(0, -1)) {
+      cursor = cursor[key] as Record<string, unknown>;
+    }
+    cursor[keys[keys.length - 1]] = value;
+    this.form.set(next as unknown as FormModel);
+
+    // Changer de niveau fait apparaître ou disparaître le bloc crèche, et
+    // peut invalider la formule horaire réservée aux bébés.
+    if (path === 'niveauDemande') this.adapterAuNiveau();
+  }
+
+  /**
+   * Aligne les champs propres au niveau après un changement.
+   *
+   * Sans cela, un parent qui corrige « NIDO » en « CP » enverrait encore des
+   * habitudes de biberon et une formule « journée sans cantine bébé ».
+   */
+  private adapterAuNiveau(): void {
+    const creche = this.isCreche();
+    this.form.update((current) => ({
+      ...current,
+      creche: creche ? (current.creche ?? this.crecheParDefaut()) : undefined,
+      formuleHoraire:
+        !creche && current.formuleHoraire === 'journee_complete_sans_cantine_bebe'
+          ? 'journee_complete_cantine'
+          : current.formuleHoraire,
+    }));
+  }
+
+  /** Ajoute une ligne de contact d'urgence, à la demande de la famille. */
+  ajouterContactUrgence(): void {
+    this.form.update((current) => ({
+      ...current,
+      contactsUrgence: [...current.contactsUrgence, { nomComplet: '', lien: '', telephone: '' }],
+    }));
+  }
+
+  retirerContactUrgence(index: number): void {
+    this.form.update((current) => ({
+      ...current,
+      contactsUrgence: current.contactsUrgence.filter((_, i) => i !== index),
+    }));
+  }
+
+  submit(): void {
+    if (!this.formValide()) {
+      this.error.set('Merci de remplir les champs obligatoires et d’accepter les engagements.');
+      return;
+    }
+    const payload: FormModel = {
+      ...this.form(),
+      // La clé accompagne chaque tentative : c'est elle, et non le nombre
+      // de clics, qui détermine le nombre de dossiers créés.
+      idempotencyKey: this.idempotencyKey,
+    };
+    this.loading.set(true);
+    this.error.set(null);
+    this.api.submit(this.slug, payload).subscribe({
+      next: (res) => {
+        this.numeroDossier.set(res.numeroDossier);
+        this.confirmation.set(res.message);
+        this.submitted.set(true);
+        this.loading.set(false);
+      },
+      error: (reponse: { error?: { message?: string } }) => {
+        // Le serveur explique précisément pourquoi il refuse (campagne close,
+        // niveau non ouvert). Masquer ce motif derrière un message générique
+        // rendrait le refus inexploitable.
+        this.error.set(
+          reponse?.error?.message ??
+            "Le dossier n'a pas pu être envoyé. Vérifiez les champs puis réessayez.",
+        );
+        this.loading.set(false);
+      },
+    });
+  }
+
+  private crecheParDefaut(): NonNullable<FormModel['creche']> {
+    return {
+      nombreBiberons: '',
+      quantiteEauMl: '',
+      regimesParticuliers: '',
+      couches: 'non',
+      toilettes: 'accompagne',
+    };
+  }
+
+  private emptyForm(): FormModel {
+    return {
+      // Aucun niveau présélectionné : c'est le premier choix de la famille,
+      // et un défaut arbitraire serait envoyé tel quel par distraction.
+      niveauDemande: '' as InscriptionNiveau,
+      formuleHoraire: 'journee_complete_cantine',
+      enfant: {
+        prenom: '',
+        nom: '',
+        dateNaissance: '',
+        genre: 'Fille',
+        villeNaissance: '',
+        // Défauts de l'écrasante majorité des dossiers de l'école, tous deux
+        // restant modifiables : ce n'est pas une déclaration à la place de la
+        // famille, seulement une frappe en moins.
+        paysNaissance: 'Mali',
+        nationalite: 'Malienne',
+      },
+      parents: {
+        pere: { prenom: '', nom: '', telephone: '', email: '' },
+        mere: { prenom: '', nom: '', telephone: '', email: '' },
+      },
+      // Deux lignes proposées, aucune obligatoire : la famille en ajoute si
+      // elle en a davantage, et laisse vide si elle n'en a pas.
+      contactsUrgence: [
+        { nomComplet: '', lien: '', telephone: '' },
+        { nomComplet: '', lien: '', telephone: '' },
+      ],
+      autorisations: {
+        initiationIslamique: false,
+        activitesSorties: false,
+        // ⚠ Pré-coché sur demande de la direction (2026-08-17).
+        //
+        // Un consentement pré-coché n'est PAS un consentement libre : le
+        // registre enregistrera un accord que le parent n'a jamais donné
+        // activement, ce qui est le point le plus attaquable du dossier
+        // d'autorisation ARTCI. Repasser à `false` suffit à revenir à un
+        // opt-in franc, sans autre changement.
+        droitImage: true,
+        retraitParPersonnesAutorisees: false,
+        reglementInterieurAccepte: false,
+        vaccinationsAJour: false,
+        autorisationUrgenceDoliprane: false,
+      },
+      financier: {
+        modePaiement: 'mensuel',
+        engagementAccepte: false,
+      },
+    };
+  }
+
+  private isValid(payload: FormModel): boolean {
+    // Sans l'année de la campagne, aucun niveau n'est proposable : envoyer le
+    // dossier ne ferait que provoquer un refus serveur.
+    if (!this.campagneChargee() || !this.inscriptionOuverte()) return false;
+    return this.getChampsObligatoiresManquants(payload).length === 0;
+  }
+
+  private getChampsObligatoiresManquants(payload: FormModel): string[] {
+    const missing: string[] = [];
+    const hasText = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
+
+    // La classe est le premier champ du formulaire : sans elle, rien d'autre
+    // n'a de sens — ni les pièces attendues, ni le tarif, ni l'affectation.
+    if (!hasText(payload.niveauDemande)) missing.push('classe demandée');
+    if (!hasText(payload.enfant.prenom)) missing.push("prénom de l'enfant");
+    if (!hasText(payload.enfant.nom)) missing.push("nom de l'enfant");
+    if (!hasText(payload.enfant.dateNaissance)) missing.push('date de naissance');
+    if (!hasText(payload.enfant.villeNaissance)) missing.push('ville de naissance');
+    if (!hasText(payload.enfant.paysNaissance)) missing.push('pays de naissance');
+    if (!hasText(payload.enfant.nationalite)) missing.push('nationalité');
+    if (!hasText(payload.parents.mere.prenom) && !hasText(payload.parents.mere.nom)) {
+      missing.push('nom et prénom de la mère');
+    }
+    if (!hasText(payload.parents.mere.telephone)) missing.push('téléphone de la mère');
+    if (!payload.autorisations.vaccinationsAJour) missing.push('vaccinations obligatoires à jour');
+    if (!payload.autorisations.autorisationUrgenceDoliprane) {
+      missing.push('autorisation soins d’urgence / Doliprane');
+    }
+    if (!payload.autorisations.reglementInterieurAccepte) {
+      missing.push('acceptation du règlement intérieur');
+    }
+    if (!payload.financier.engagementAccepte) missing.push('engagement de paiement');
+
+    return missing;
+  }
+
+  private cloneForm<T>(value: T): T {
+    if (typeof structuredClone === 'function') {
+      return structuredClone(value);
+    }
+    return JSON.parse(JSON.stringify(value)) as T;
+  }
+}

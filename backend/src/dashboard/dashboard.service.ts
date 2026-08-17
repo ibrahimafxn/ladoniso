@@ -17,9 +17,9 @@ import { Section, SectionDocument } from '../sections/section.schema';
 import { Evenement, EvenementDocument } from '../agenda/evenement.schema';
 import { Pointage, PointageDocument } from '../pointage/pointage.schema';
 import {
-  Reinscription,
-  ReinscriptionDocument,
-} from '../inscriptions/reinscription.schema';
+  DossierScolarite,
+  DossierScolariteDocument,
+} from '../inscriptions/dossier-scolarite.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { CryptoService } from '../crypto/crypto.service';
 import { CalendrierScolaireService } from '../calendrier-scolaire/calendrier-scolaire.service';
@@ -50,8 +50,8 @@ export class DashboardService {
     @InjectModel(Evenement.name)
     private evenementModel: Model<EvenementDocument>,
     @InjectModel(Pointage.name) private pointageModel: Model<PointageDocument>,
-    @InjectModel(Reinscription.name)
-    private reinscriptionModel: Model<ReinscriptionDocument>,
+    @InjectModel(DossierScolarite.name)
+    private dossierModel: Model<DossierScolariteDocument>,
     private crypto: CryptoService,
     @Optional()
     @InjectModel(School.name)
@@ -442,12 +442,19 @@ export class DashboardService {
           $or: [{ sectionId: { $exists: false } }, { sectionId: null }],
         })
         .exec(),
-      // Dossiers de réinscription en attente de décision de la direction.
-      this.reinscriptionModel
+      // Dossiers en attente d'une action de la direction.
+      //
+      // Le comptage portait encore sur l'ancienne collection
+      // `reinscriptions`, que le portail public n'alimente plus depuis
+      // EPIC-INS : le rappel de rentrée restait donc à zéro pendant que les
+      // dossiers s'empilaient dans `dossiers_scolarite`. Les trois statuts
+      // retenus sont ceux qui attendent quelqu'un côté école — un dossier
+      // accepté en attente de paiement attend la famille, pas la direction.
+      this.dossierModel
         .countDocuments({
           ecoleId: id,
           anneeScol: anneeScolaire,
-          statut: 'soumise',
+          statut: { $in: ['SOUMIS', 'EN_INSTRUCTION', 'PIECES_MANQUANTES'] },
         })
         .exec(),
       this.verifyEffectifsIntegrity(ecoleId, anneeScolaire),

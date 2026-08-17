@@ -216,6 +216,32 @@ export class CreateReinscriptionDto {
   @IsIn(['creche', 'maternelle-elementaire'])
   parcours: ReinscriptionParcours;
 
+  /**
+   * Première inscription ou réinscription. Par défaut REINSCRIPTION pour
+   * rester compatible avec le formulaire public existant, qui ne connaît
+   * que ce cas.
+   */
+  @IsOptional()
+  @IsIn(['INSCRIPTION', 'REINSCRIPTION'])
+  typeDemande?: 'INSCRIPTION' | 'REINSCRIPTION';
+
+  /**
+   * Jeton nominatif remis par l'école. Obligatoire en réinscription : il
+   * remplace le rapprochement par nom, qui pouvait écrire les données d'un
+   * enfant sur la fiche d'un autre.
+   */
+  @IsOptional()
+  @IsString()
+  jeton?: string;
+
+  /**
+   * Clé anti-double-soumission fournie par le client. Sur réseau mobile,
+   * un double clic ou une reprise de connexion créait deux dossiers.
+   */
+  @IsOptional()
+  @IsString()
+  idempotencyKey?: string;
+
   @IsOptional()
   @IsBoolean()
   redoublant?: boolean;

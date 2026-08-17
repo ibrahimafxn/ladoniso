@@ -1,0 +1,846 @@
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Types } from 'mongoose';
+import { DossiersService } from './dossiers.service';
+import { transitionAutorisee } from './dossier-scolarite.schema';
+
+const ECOLE_ID = new Types.ObjectId();
+const AUTRE_ECOLE_ID = new Types.ObjectId();
+const ELEVE_ID = new Types.ObjectId();
+const SECTION_ID = new Types.ObjectId();
+const CAMPAGNE_ID = new Types.ObjectId();
+const DOSSIER_ID = new Types.ObjectId();
+const DIRECTRICE_ID = new Types.ObjectId();
+
+/**
+ * Chiffrement factice mais réversible : préfixe `enc:`. Il permet de
+ * vérifier QUELS champs sont chiffrés, ce qu'un mock opaque ne
+ * permettrait pas.
+ */
+const cryptoService = {
+  encryptIfPresent: jest.fn((v?: string | null) => (v ? `enc:${v}` : null)),
+  decryptIfPresent: jest.fn((v?: string | null) =>
+    v ? String(v).replace(/^enc:/, '') : null,
+  ),
+  encrypt: jest.fn((v: string) => `enc:${v}`),
+  decrypt: jest.fn((v: string) => v.replace(/^enc:/, '')),
+};
+
+const baseCampagne = {
+  _id: CAMPAGNE_ID,
+  ecoleId: ECOLE_ID,
+  anneeScol: '2026-2027',
+  ouverte: true,
+  dateOuverture: null,
+  dateFermeture: null,
+  typesDemandeOuverts: ['INSCRIPTION', 'REINSCRIPTION'],
+  niveauxOuverts: [],
+};
+
+const baseSection = {
+  _id: SECTION_ID,
+  ecoleId: ECOLE_ID,
+  nom: 'PS A',
+  niveau: 'PS',
+  capacite: 25,
+  anneeScol: '2026-2027',
+  active: true,
+};
+
+function execOf<T>(value: T) {
+  return { exec: jest.fn().mockResolvedValue(value) };
+}
+function leanExecOf<T>(value: T) {
+  return {
+    lean: jest.fn().mockReturnThis(),
+    exec: jest.fn().mockResolvedValue(value),
+  };
+}
+function selectLeanExecOf<T>(value: T) {
+  return {
+    select: jest.fn().mockReturnThis(),
+    sort: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockReturnThis(),
+    exec: jest.fn().mockResolvedValue(value),
+  };
+}
+
+function makeDossierModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    create: jest.fn((doc) => Promise.resolve({ ...doc, _id: DOSSIER_ID })),
+    findOne: jest.fn().mockReturnValue({
+      ...leanExecOf(null),
+      exec: jest.fn().mockResolvedValue(null),
+      select: jest.fn().mockReturnThis(),
+    }),
+    updateOne: jest.fn().mockReturnValue(execOf({ modifiedCount: 1 })),
+    find: jest.fn().mockReturnValue(selectLeanExecOf([])),
+    aggregate: jest.fn().mockReturnValue(execOf([])),
+    ...overrides,
+  };
+}
+
+function makeCampagneModel(campagne: unknown = baseCampagne) {
+  return {
+    findOne: jest.fn().mockReturnValue({
+      sort: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(campagne),
+    }),
+    findOneAndUpdate: jest.fn().mockReturnValue(leanExecOf(campagne)),
+  };
+}
+
+function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    create: jest.fn().mockResolvedValue({ _id: ELEVE_ID }),
+    find: jest.fn().mockReturnValue(selectLeanExecOf([])),
+    findOne: jest.fn().mockReturnValue(selectLeanExecOf({ _id: ELEVE_ID })),
+    findByIdAndUpdate: jest.fn().mockReturnValue(execOf(null)),
+    countDocuments: jest.fn().mockReturnValue(execOf(0)),
+    ...overrides,
+  };
+}
+
+function makeSectionModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    find: jest.fn().mockReturnValue(leanExecOf([baseSection])),
+    findOne: jest.fn().mockReturnValue(leanExecOf(baseSection)),
+    ...overrides,
+  };
+}
+
+function makeSchoolModel(
+  school: unknown = { _id: ECOLE_ID, slug: 'ladoniso' },
+) {
+  return { findOne: jest.fn().mockReturnValue(leanExecOf(school)) };
+}
+
+function makeCounterModel(seq = 1) {
+  return {
+    findOneAndUpdate: jest.fn().mockReturnValue(execOf({ seq })),
+  };
+}
+
+/**
+ * Le service de pièces est appelé au dépôt (génération du référentiel) et au
+ * suivi (ce qu'il reste à fournir). Il a ses propres tests ; ici on vérifie
+ * seulement le BRANCHEMENT, d'où un double simple.
+ */
+function makePiecesService(o: Record<string, unknown> = {}) {
+  return {
+    genererPourDossier:
+      o.genererPourDossier ?? jest.fn().mockResolvedValue({ creees: 0 }),
+    manquantesPourFamille:
+      o.manquantesPourFamille ?? jest.fn().mockResolvedValue([]),
+  };
+}
+
+/**
+ * Registre des consentements : appelé à l'inscription effective. Il a ses
+ * propres tests ; ici on ne vérifie que le BRANCHEMENT.
+ */
+function makeRegistreConsentements(o: Record<string, unknown> = {}) {
+  return {
+    enregistrerDepuisDossier:
+      o.enregistrerDepuisDossier ??
+      jest.fn().mockResolvedValue({ enregistres: 0 }),
+  };
+}
+
+/** Aucun destinataire : la diffusion se teste à part. */
+function makeUserModel(destinataires: Array<{ _id: unknown }> = []) {
+  return {
+    find: jest.fn().mockReturnValue({
+      select: () => ({ lean: () => ({ exec: async () => destinataires }) }),
+    }),
+  };
+}
+
+function makeNotificationRules() {
+  return {
+    dispatch: jest.fn().mockResolvedValue({ requested: 0, created: 0 }),
+  };
+}
+
+function makeService(o: Record<string, unknown> = {}) {
+  return new DossiersService(
+    (o.dossierModel ?? makeDossierModel()) as never,
+    (o.campagneModel ?? makeCampagneModel()) as never,
+    (o.eleveModel ?? makeEleveModel()) as never,
+    (o.userModel ?? makeUserModel()) as never,
+    (o.sectionModel ?? makeSectionModel()) as never,
+    (o.schoolModel ?? makeSchoolModel()) as never,
+    (o.counterModel ?? makeCounterModel()) as never,
+    cryptoService as never,
+    (o.piecesService ?? makePiecesService()) as never,
+    (o.registreConsentements ?? makeRegistreConsentements()) as never,
+    (o.notificationRules ?? makeNotificationRules()) as never,
+  );
+}
+
+/**
+ * Dossier de Petite Section. Pas de `niveauDemande` : il est DÉDUIT de la
+ * date de naissance (2023 → PS à la rentrée 2026).
+ */
+function dossierPS(overrides: Record<string, unknown> = {}) {
+  return {
+    niveauDemande: 'PS',
+    formuleHoraire: 'demi_journee_sans_cantine',
+    enfant: {
+      prenom: 'Awa',
+      nom: 'Coulibaly',
+      dateNaissance: '2023-04-12',
+      genre: 'Fille',
+      villeNaissance: 'Bamako',
+      paysNaissance: 'Mali',
+      nationalite: 'Malienne',
+    },
+    parents: {
+      pere: { prenom: 'Adama', nom: 'Coulibaly', telephone: '+22370000001' },
+      mere: { prenom: 'Mariam', nom: 'Traoré', telephone: '+22370000002' },
+    },
+    contactsUrgence: [
+      { nomComplet: 'Salif Keïta', lien: 'Oncle', telephone: '+22370000010' },
+    ],
+    autorisations: {
+      droitImage: true,
+      reglementInterieurAccepte: true,
+      vaccinationsAJour: true,
+      autorisationUrgenceDoliprane: true,
+    },
+    financier: {
+      modePaiement: 'mensuel',
+      engagementAccepte: true,
+    },
+    ...overrides,
+  } as never;
+}
+
+beforeEach(() => jest.clearAllMocks());
+
+describe('DossiersService — dépôt public', () => {
+  it('crée un dossier de première inscription avec un numéro INS', async () => {
+    const dossierModel = makeDossierModel();
+    const service = makeService({ dossierModel });
+
+    const res = await service.deposer('ladoniso', dossierPS());
+
+    expect(res.numeroDossier).toBe('INS-2026-00001');
+    expect(res.typeDemande).toBe('INSCRIPTION');
+    expect(res.statut).toBe('SOUMIS');
+    expect(dossierModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        categorie: 'MATERNELLE',
+        anneeScol: '2026-2027',
+      }),
+    );
+  });
+
+  it('refuse le dépôt si aucune campagne n’est ouverte', async () => {
+    const dossierModel = makeDossierModel();
+    const service = makeService({
+      dossierModel,
+      campagneModel: makeCampagneModel(null),
+    });
+
+    await expect(service.deposer('ladoniso', dossierPS())).rejects.toThrow(
+      /ne sont pas ouvertes/,
+    );
+    expect(dossierModel.create).not.toHaveBeenCalled();
+  });
+
+  it('refuse un type d’entrée non ouvert par la campagne', async () => {
+    const dossierModel = makeDossierModel();
+    const service = makeService({
+      dossierModel,
+      campagneModel: makeCampagneModel({
+        ...baseCampagne,
+        typesDemandeOuverts: ['REINSCRIPTION'],
+      }),
+    });
+
+    await expect(service.deposer('ladoniso', dossierPS())).rejects.toThrow(
+      /nouvelle inscription/,
+    );
+    expect(dossierModel.create).not.toHaveBeenCalled();
+  });
+
+  it('refuse un niveau non ouvert par la campagne', async () => {
+    const dossierModel = makeDossierModel();
+    const service = makeService({
+      dossierModel,
+      campagneModel: makeCampagneModel({
+        ...baseCampagne,
+        niveauxOuverts: ['CP'],
+      }),
+    });
+
+    await expect(service.deposer('ladoniso', dossierPS())).rejects.toThrow(
+      /niveau PS n'est pas ouvert/,
+    );
+  });
+
+  it('refuse le dépôt hors de la fenêtre de campagne', async () => {
+    const service = makeService({
+      campagneModel: makeCampagneModel({
+        ...baseCampagne,
+        dateFermeture: new Date('2026-01-01T00:00:00.000Z'),
+      }),
+    });
+
+    await expect(service.deposer('ladoniso', dossierPS())).rejects.toThrow(
+      /closes/,
+    );
+  });
+
+  it('rejoue une soumission idempotente sans créer de second dossier', async () => {
+    const existant = {
+      _id: DOSSIER_ID,
+      numeroDossier: 'INS-2026-00001',
+      anneeScol: '2026-2027',
+      typeDemande: 'INSCRIPTION',
+      statut: 'SOUMIS',
+    };
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(execOf(existant)),
+    });
+    const service = makeService({ dossierModel });
+
+    const res = await service.deposer(
+      'ladoniso',
+      dossierPS({ idempotencyKey: 'abc-123' }),
+    );
+
+    expect(dossierModel.create).not.toHaveBeenCalled();
+    expect(res.numeroDossier).toBe('INS-2026-00001');
+    expect(res.message).toMatch(/déjà été reçu/);
+  });
+});
+
+describe('DossiersService — robustesse relevée en relecture', () => {
+  // Deux années peuvent être ouvertes en même temps : l'unicité ne porte
+  // que sur (ecoleId, anneeScol). Sans tri, le dossier était rattaché à
+  // une année au hasard.
+  it('retient la campagne ouverte la plus récente, de façon déterministe', async () => {
+    const campagneModel = makeCampagneModel(baseCampagne);
+    const service = makeService({ campagneModel });
+
+    await service.deposer('ladoniso', dossierPS());
+
+    const sort = campagneModel.findOne.mock.results[0].value.sort as jest.Mock;
+    expect(sort).toHaveBeenCalledWith({ anneeScol: -1 });
+  });
+
+  it('refuse une classe cible dont le niveau contredit le dossier', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(
+        leanExecOf({
+          _id: DOSSIER_ID,
+          ecoleId: ECOLE_ID,
+          anneeScol: '2026-2027',
+          numeroDossier: 'INS-2026-00001',
+          niveauDemande: 'CM2',
+          statut: 'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+          formuleHoraire: 'demi_journee_sans_cantine',
+          eleveId: null,
+          enfant: {
+            nomComplet: 'Awa Coulibaly',
+            dateNaissance: '2016-04-12',
+            genre: 'Fille',
+          },
+          responsables: [],
+          contactsUrgence: [],
+          personnesAutorisees: [],
+        }),
+      ),
+    });
+    const eleveModel = makeEleveModel();
+    // La classe existe et a de la place, mais c'est une PS.
+    const service = makeService({ dossierModel, eleveModel });
+
+    await expect(
+      service.inscrireDepuisDossier(
+        ECOLE_ID.toHexString(),
+        DOSSIER_ID.toHexString(),
+        'directrice@ladoniso.ml',
+        SECTION_ID.toHexString(),
+      ),
+    ).rejects.toThrow(/ne correspond pas au niveau demandé \(CM2\)/);
+    expect(eleveModel.create).not.toHaveBeenCalled();
+  });
+
+  it('refuse un suivi sans numéro ou sans date de naissance', async () => {
+    const service = makeService();
+
+    await expect(
+      service.suivre('ladoniso', undefined as never, '2023-04-12'),
+    ).rejects.toThrow(BadRequestException);
+    await expect(
+      service.suivre('ladoniso', 'INS-2026-00001', undefined as never),
+    ).rejects.toThrow(BadRequestException);
+  });
+});
+
+describe('DossiersService — chiffrement au champ', () => {
+  it('chiffre les données sensibles et laisse le reste requêtable', async () => {
+    const dossierModel = makeDossierModel();
+    const service = makeService({ dossierModel });
+
+    await service.deposer('ladoniso', dossierPS());
+
+    const ecrit = dossierModel.create.mock.calls[0][0] as Record<string, never>;
+    // Sensible → chiffré. Ne restent que des coordonnées : le dossier ne
+    // collecte plus la moindre donnée de santé.
+    expect(ecrit.responsables[0].telephone).toBe('enc:+22370000001');
+    expect(ecrit.contactsUrgence[0].telephone).toBe('enc:+22370000010');
+    // Instruction et statistiques → clair.
+    expect(ecrit.enfant.prenom).toBe('Awa');
+    expect(ecrit.enfant.nom).toBe('Coulibaly');
+    expect(ecrit.niveauDemande).toBe('PS');
+    expect(ecrit.categorie).toBe('MATERNELLE');
+    // Consentements : booléens en clair, donc requêtables.
+    expect(ecrit.autorisations.vaccinationsAJour).toBe(true);
+    expect(ecrit.autorisations.seuilTemperatureDoliprane).toBe(38.5);
+    expect(ecrit.medical).toBeUndefined();
+  });
+
+  it('ne déchiffre rien pour lister les dossiers', async () => {
+    const dossierModel = makeDossierModel();
+    const service = makeService({ dossierModel });
+
+    await service.lister(ECOLE_ID.toHexString(), { anneeScol: '2026-2027' });
+
+    expect(cryptoService.decryptIfPresent).not.toHaveBeenCalled();
+    const select = dossierModel.find.mock.results[0].value.select as jest.Mock;
+    expect(select).toHaveBeenCalledWith(
+      expect.not.stringContaining('autorisations'),
+    );
+  });
+
+  it('un champ illisible ne fait pas échouer la consultation du dossier', async () => {
+    cryptoService.decryptIfPresent.mockImplementationOnce(() => {
+      throw new Error('clé invalide');
+    });
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(
+        leanExecOf({
+          _id: DOSSIER_ID,
+          ecoleId: ECOLE_ID,
+          statut: 'SOUMIS',
+          enfant: { prenom: 'Awa', nom: 'Coulibaly' },
+          responsables: [
+            {
+              prenom: 'Mariam',
+              nom: 'Traoré',
+              telephone: 'corrompu',
+              email: 'enc:m@x.ml',
+            },
+          ],
+          contactsUrgence: [{ nomComplet: 'Salif', telephone: 'enc:+223700' }],
+          personnesAutorisees: [],
+        }),
+      ),
+    });
+    const service = makeService({ dossierModel });
+
+    const detail = (await service.detail(
+      ECOLE_ID.toHexString(),
+      DOSSIER_ID.toHexString(),
+    )) as Record<string, never>;
+
+    expect(detail.responsables[0].telephone).toBeNull();
+    // Le reste du dossier reste lisible : un champ corrompu ne fait pas
+    // tomber la page d'instruction.
+    expect(detail.enfant.prenom).toBe('Awa');
+    expect(detail.contactsUrgence[0].telephone).toBe('+223700');
+  });
+});
+
+describe('DossiersService — machine à états', () => {
+  it('déclare les transitions terminales', () => {
+    expect(transitionAutorisee('REFUSE', 'INSCRIT')).toBe(false);
+    expect(transitionAutorisee('ANNULE', 'SOUMIS')).toBe(false);
+    expect(transitionAutorisee('INSCRIT', 'ANNULE')).toBe(true);
+    expect(transitionAutorisee('SOUMIS', 'EN_INSTRUCTION')).toBe(true);
+    expect(transitionAutorisee('SOUMIS', 'INSCRIT')).toBe(false);
+  });
+
+  it('refuse une transition non déclarée et n’écrit rien', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(
+        leanExecOf({
+          _id: DOSSIER_ID,
+          ecoleId: ECOLE_ID,
+          statut: 'REFUSE',
+          numeroDossier: 'INS-2026-00001',
+        }),
+      ),
+    });
+    const service = makeService({ dossierModel });
+
+    await expect(
+      service.changerStatut(
+        ECOLE_ID.toHexString(),
+        DOSSIER_ID.toHexString(),
+        'EN_INSTRUCTION',
+        'directrice@ladoniso.ml',
+      ),
+    ).rejects.toThrow(/Transition interdite/);
+    expect(dossierModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('trace chaque transition dans l’historique', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(
+        leanExecOf({
+          _id: DOSSIER_ID,
+          ecoleId: ECOLE_ID,
+          statut: 'SOUMIS',
+          numeroDossier: 'INS-2026-00001',
+        }),
+      ),
+    });
+    const service = makeService({ dossierModel });
+
+    await service.changerStatut(
+      ECOLE_ID.toHexString(),
+      DOSSIER_ID.toHexString(),
+      'PIECES_MANQUANTES',
+      'directrice@ladoniso.ml',
+      'Extrait de naissance manquant',
+    );
+
+    const patch = dossierModel.updateOne.mock.calls[0][1] as Record<
+      string,
+      never
+    >;
+    expect(patch.statut).toBe('PIECES_MANQUANTES');
+    expect(patch.$push.historique).toEqual(
+      expect.objectContaining({
+        de: 'SOUMIS',
+        vers: 'PIECES_MANQUANTES',
+        par: 'directrice@ladoniso.ml',
+        motif: 'Extrait de naissance manquant',
+      }),
+    );
+  });
+
+  it('interdit de passer à INSCRIT par la route de statut', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(
+        leanExecOf({
+          _id: DOSSIER_ID,
+          ecoleId: ECOLE_ID,
+          statut: 'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+          numeroDossier: 'INS-2026-00001',
+        }),
+      ),
+    });
+    const service = makeService({ dossierModel });
+
+    await expect(
+      service.changerStatut(
+        ECOLE_ID.toHexString(),
+        DOSSIER_ID.toHexString(),
+        'INSCRIT',
+        'directrice@ladoniso.ml',
+      ),
+    ).rejects.toThrow(/inscription effective/);
+  });
+});
+
+describe('DossiersService — inscription effective', () => {
+  const dossierAccepte = {
+    _id: DOSSIER_ID,
+    ecoleId: ECOLE_ID,
+    anneeScol: '2026-2027',
+    numeroDossier: 'INS-2026-00001',
+    niveauDemande: 'PS',
+    statut: 'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+    formuleHoraire: 'demi_journee_sans_cantine',
+    eleveId: null,
+    enfant: {
+      prenom: 'Awa',
+      nom: 'Coulibaly',
+      dateNaissance: '2023-04-12',
+      genre: 'Fille',
+      villeNaissance: 'Bamako',
+      paysNaissance: 'Mali',
+      nationalite: 'Malienne',
+    },
+    responsables: [
+      {
+        type: 'mere',
+        prenom: 'Mariam',
+        nom: 'Traoré',
+        telephone: 'enc:+22370000002',
+      },
+    ],
+    contactsUrgence: [
+      {
+        nomComplet: 'Salif Keïta',
+        lien: 'Oncle',
+        telephone: 'enc:+22370000010',
+      },
+    ],
+    personnesAutorisees: [],
+    autorisations: {
+      droitImage: true,
+      vaccinationsAJour: true,
+      autorisationDoliprane: true,
+      seuilTemperatureDoliprane: 38.5,
+    },
+  };
+
+  it('crée la fiche élève, l’affecte et passe le dossier à INSCRIT', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(leanExecOf(dossierAccepte)),
+    });
+    const eleveModel = makeEleveModel();
+    const service = makeService({ dossierModel, eleveModel });
+
+    const res = await service.inscrireDepuisDossier(
+      ECOLE_ID.toHexString(),
+      DOSSIER_ID.toHexString(),
+      'directrice@ladoniso.ml',
+    );
+
+    expect(res.sectionNom).toBe('PS A');
+    const cree = eleveModel.create.mock.calls[0][0] as Record<string, never>;
+    expect(cree.prenom).toBe('Awa');
+    expect(cree.nom).toBe('Coulibaly');
+    // Les contacts d'urgence redeviennent lisibles sur la fiche élève.
+    expect(cree.contactsUrgence[0].telephone).toBe('+22370000010');
+    // Le dossier n'écrit dans la santé que les deux consentements qu'il
+    // collecte — et rien d'autre, faute de quoi il écraserait le reste.
+    expect(cree.sante).toEqual({
+      vaccinationsAJour: true,
+      autorisationDoliprane: true,
+      seuilTemperatureDoliprane: 38.5,
+      updatedAt: expect.any(Date),
+    });
+
+    const patch = dossierModel.updateOne.mock.calls[0][1] as Record<
+      string,
+      never
+    >;
+    expect(patch.statut).toBe('INSCRIT');
+    expect(patch.sectionAffecteeId).toEqual(SECTION_ID);
+  });
+
+  it('refuse d’inscrire un dossier encore à instruire', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest
+        .fn()
+        .mockReturnValue(leanExecOf({ ...dossierAccepte, statut: 'SOUMIS' })),
+    });
+    const eleveModel = makeEleveModel();
+    const service = makeService({ dossierModel, eleveModel });
+
+    await expect(
+      service.inscrireDepuisDossier(
+        ECOLE_ID.toHexString(),
+        DOSSIER_ID.toHexString(),
+        'directrice@ladoniso.ml',
+      ),
+    ).rejects.toThrow(/ne peut pas être inscrit/);
+    expect(eleveModel.create).not.toHaveBeenCalled();
+  });
+
+  it('refuse quand toutes les classes du niveau sont complètes', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(leanExecOf(dossierAccepte)),
+    });
+    const eleveModel = makeEleveModel({
+      countDocuments: jest.fn().mockReturnValue(execOf(25)),
+    });
+    const service = makeService({ dossierModel, eleveModel });
+
+    await expect(
+      service.inscrireDepuisDossier(
+        ECOLE_ID.toHexString(),
+        DOSSIER_ID.toHexString(),
+        'directrice@ladoniso.ml',
+      ),
+    ).rejects.toThrow(/complètes/);
+  });
+
+  /**
+   * Un dossier arrive sans élève rattaché depuis le retrait du jeton. Le
+   * chemin « fiche existante » reste exercé : c'est celui qu'empruntera la
+   * future politique de réinscription, quelle qu'elle soit.
+   */
+  it('réutilise la fiche élève quand le dossier en porte déjà une', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest
+        .fn()
+        .mockReturnValue(leanExecOf({ ...dossierAccepte, eleveId: ELEVE_ID })),
+    });
+    const eleveModel = makeEleveModel();
+    const service = makeService({ dossierModel, eleveModel });
+
+    const res = await service.inscrireDepuisDossier(
+      ECOLE_ID.toHexString(),
+      DOSSIER_ID.toHexString(),
+      'directrice@ladoniso.ml',
+    );
+
+    expect(eleveModel.create).not.toHaveBeenCalled();
+    expect(eleveModel.findByIdAndUpdate).toHaveBeenCalled();
+    expect(res.eleveId).toBe(ELEVE_ID.toString());
+  });
+});
+
+describe('DossiersService — cloisonnement et suivi parent', () => {
+  it('ne charge aucun dossier d’une autre école', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(leanExecOf(null)),
+    });
+    const service = makeService({ dossierModel });
+
+    await expect(
+      service.detail(AUTRE_ECOLE_ID.toHexString(), DOSSIER_ID.toHexString()),
+    ).rejects.toThrow(NotFoundException);
+    expect(dossierModel.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({ ecoleId: AUTRE_ECOLE_ID }),
+    );
+  });
+
+  it('rejette un identifiant de dossier malformé', async () => {
+    const service = makeService();
+    await expect(
+      service.detail(ECOLE_ID.toHexString(), 'pas-un-id'),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('exige le couple numéro + date de naissance pour le suivi', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(null),
+      }),
+    });
+    const service = makeService({ dossierModel });
+
+    await expect(
+      service.suivre('ladoniso', 'INS-2026-00001', '1999-01-01'),
+    ).rejects.toThrow(NotFoundException);
+    expect(dossierModel.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({ 'enfant.dateNaissance': '1999-01-01' }),
+    );
+  });
+
+  it('ne renvoie aucune donnée sensible dans le suivi', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue({
+        select: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({
+          numeroDossier: 'INS-2026-00001',
+          anneeScol: '2026-2027',
+          typeDemande: 'INSCRIPTION',
+          niveauDemande: 'PS',
+          statut: 'PIECES_MANQUANTES',
+          enfant: { nomComplet: 'Awa Coulibaly', dateNaissance: '2023-04-12' },
+          motifDecision: 'Extrait de naissance manquant',
+        }),
+      }),
+    });
+    const service = makeService({ dossierModel });
+
+    const suivi = await service.suivre(
+      'ladoniso',
+      'INS-2026-00001',
+      '2023-04-12',
+    );
+
+    expect(suivi.statut).toBe('PIECES_MANQUANTES');
+    expect(Object.keys(suivi)).not.toContain('autorisations');
+    expect(Object.keys(suivi)).not.toContain('responsables');
+  });
+
+  it('refuse un slug d’école inconnu', async () => {
+    const service = makeService({ schoolModel: makeSchoolModel(null) });
+    await expect(service.deposer('inconnue', dossierPS())).rejects.toThrow(
+      NotFoundException,
+    );
+  });
+
+  /**
+   * Le niveau est CHOISI par la famille, et l'âge n'est qu'un indice. Un
+   * redoublement ou une dérogation contredisent légitimement la cohorte :
+   * refuser le dépôt renverrait la famille corriger une date qui est juste.
+   */
+  it('accepte un niveau que la date de naissance ne confirme pas', async () => {
+    const dossierModel = makeDossierModel();
+    const service = makeService({ dossierModel });
+
+    // Née en 2023, donc en Petite Section d'après l'âge — la famille demande
+    // pourtant le CP, et c'est à la direction de trancher.
+    await service.deposer('ladoniso', dossierPS({ niveauDemande: 'CP' }));
+
+    expect(dossierModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        niveauDemande: 'CP',
+        categorie: 'ELEMENTAIRE',
+      }),
+    );
+  });
+
+  it('refuse un niveau inconnu du référentiel', async () => {
+    const dossierModel = makeDossierModel();
+    const service = makeService({ dossierModel });
+
+    await expect(
+      service.deposer('ladoniso', dossierPS({ niveauDemande: 'TERMINALE' })),
+    ).rejects.toThrow(/Niveau inconnu/);
+    expect(dossierModel.create).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Le dépôt était silencieux : le dossier n'existait pour la direction que le
+ * jour où quelqu'un ouvrait l'écran « Dossiers ». C'est ce que ces tests
+ * ferment.
+ */
+describe('DossiersService — réception par la direction', () => {
+  it('notifie directeur et admins au dépôt d’un dossier', async () => {
+    const notificationRules = makeNotificationRules();
+    const service = makeService({
+      userModel: makeUserModel([{ _id: DIRECTRICE_ID }]),
+      notificationRules,
+    });
+
+    await service.deposer('ladoniso', dossierPS());
+
+    expect(notificationRules.dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        recipients: { directionAdmins: [DIRECTRICE_ID.toHexString()] },
+        // Le numéro rend l'événement unique : rejouer le dépôt ne peut pas
+        // produire une seconde notification pour le même dossier.
+        eventId: 'dossier-depose:INS-2026-00001',
+        message: expect.stringContaining('Awa Coulibaly'),
+      }),
+    );
+  });
+
+  it('un incident de notification ne fait pas perdre le dossier', async () => {
+    const dossierModel = makeDossierModel();
+    const notificationRules = {
+      dispatch: jest.fn().mockRejectedValue(new Error('gateway HS')),
+    };
+    const service = makeService({
+      dossierModel,
+      userModel: makeUserModel([{ _id: DIRECTRICE_ID }]),
+      notificationRules,
+    });
+
+    // La famille a validé et tient son numéro : le dépôt doit aboutir même
+    // si personne n'a pu être prévenu.
+    const res = await service.deposer('ladoniso', dossierPS());
+
+    expect(res.numeroDossier).toBe('INS-2026-00001');
+    expect(dossierModel.create).toHaveBeenCalled();
+  });
+});

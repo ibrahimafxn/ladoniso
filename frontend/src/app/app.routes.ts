@@ -100,11 +100,27 @@ export const routes: Routes = [
       ),
   },
   {
-    path: 'reinscription/:slug/:parcours',
-    // Route publique — dépôt de dossier famille avant connexion
+    path: 'inscription/:slug',
+    // Route publique — dépôt de dossier famille avant connexion.
+    // Une seule fiche pour tous les niveaux : le parcours a disparu de l'URL.
     loadComponent: () =>
-      import('./features/reinscription-ladoniso/reinscription-ladoniso.component').then(
-        (m) => m.ReinscriptionLadonisoComponent,
+      import('./features/inscription-ladoniso/inscription-ladoniso.component').then(
+        (m) => m.InscriptionLadonisoComponent,
+      ),
+  },
+  {
+    // Ancienne URL par parcours, restée dans des liens et des QR codes déjà
+    // imprimés : elle mène à la fiche unique plutôt qu'à un 404.
+    path: 'reinscription/:slug/:parcours',
+    redirectTo: 'inscription/:slug',
+  },
+  {
+    // Route publique — suivi d'un dossier par la famille, sans compte.
+    // L'accès exige le couple numéro de dossier + date de naissance.
+    path: 'suivi-dossier/:slug',
+    loadComponent: () =>
+      import('./features/suivi-dossier/suivi-dossier.component').then(
+        (m) => m.SuiviDossierComponent,
       ),
   },
 
@@ -580,6 +596,16 @@ export const routes: Routes = [
           import('./features/inscriptions/inscriptions.component').then(
             (m) => m.InscriptionsComponent,
           ),
+      },
+      {
+        // Dossiers de scolarité (EPIC-INS lot 2) — campagne, jetons et
+        // instruction. Coexiste avec `inscriptions` tant que la bascule
+        // depuis l'ancien modèle n'est pas terminée.
+        path: 'dossiers',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/dossiers/dossiers.component').then((m) => m.DossiersComponent),
       },
       {
         path: 'sante',

@@ -31,12 +31,13 @@
     @if (data(); as d) {
       <!-- Rappel de rentrée : dossiers à instruire / élèves à affecter -->
       @if (canManageSchoolYear() && (d.reinscriptionsEnAttente > 0 || d.elevesSansClasse > 0)) {
-        <a class="d-rentree-alerte" routerLink="/inscriptions">
+        <!-- Le compteur porte sur les dossiers du portail : il mène à l'écran
+             qui les instruit, pas à l'ancienne page d'inscription. -->
+        <a class="d-rentree-alerte" routerLink="/dossiers">
           <span class="d-rentree-alerte__icon">✍️</span>
           <span class="d-rentree-alerte__text">
             @if (d.reinscriptionsEnAttente > 0) {
-              <strong>{{ d.reinscriptionsEnAttente }}</strong> réinscription(s) en attente de
-              validation
+              <strong>{{ d.reinscriptionsEnAttente }}</strong> dossier(s) à instruire
             }
             @if (d.reinscriptionsEnAttente > 0 && d.elevesSansClasse > 0) {
               ·

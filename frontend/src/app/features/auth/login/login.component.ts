@@ -1,8 +1,8 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { CommonModule, DOCUMENT } from '@angular/common';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { TranslationService } from '../../../core/services/translation.service';
@@ -10,6 +10,13 @@ import { SchoolLoginBranding, SchoolsApiService } from '../../../core/services/s
 import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
 import { UserJourneyService } from '../../../core/services/user-journey.service';
 import { sanitizeReturnUrl } from '../../../core/auth/return-url';
+
+type LoginAudience = 'institution' | 'family';
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
 
 @Component({
   selector: 'app-login',
@@ -22,6 +29,8 @@ export class LoginComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private document = inject(DOCUMENT);
+  private destroyRef = inject(DestroyRef);
   private schoolsApi = inject(SchoolsApiService);
   private pwaBranding = inject(PwaBrandingService);
   private journey = inject(UserJourneyService);
@@ -32,10 +41,33 @@ export class LoginComponent {
   loading = signal(false);
   error = signal<string | null>(null);
   showPassword = signal(false);
-  audience = signal<'institution' | 'family'>(this.readAudienceFromRoute());
+  audience = signal<LoginAudience>(this.readAudienceFromRoute());
   schoolBranding = signal<SchoolLoginBranding | null>(null);
   brandingLoading = signal(false);
+  pwaInstalled = signal(false);
+  pwaInstalling = signal(false);
+  private deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
+  private installPromptAvailable = signal(false);
   readonly audienceIsFamily = computed(() => this.audience() === 'family');
+  readonly canSubmit = computed(
+    () => !this.loading() && (!this.isSchoolLogin() || !!this.schoolId()),
+  );
+  readonly showFamilyInstallPanel = computed(
+    () => this.audienceIsFamily() && this.isSchoolLogin() && !this.pwaInstalled(),
+  );
+  readonly canInstallPwa = computed(() => this.installPromptAvailable() && !this.pwaInstalled());
+  readonly pwaInstallHintKey = computed(() =>
+    this.canInstallPwa()
+      ? 'login.pwa.readyHint'
+      : this.isIosDevice()
+        ? 'login.pwa.iosHint'
+        : 'login.pwa.manualHint',
+  );
+  readonly pwaManualStepKeys = computed(() =>
+    this.isIosDevice()
+      ? ['login.pwa.iosStepShare', 'login.pwa.iosStepHome']
+      : ['login.pwa.androidStepMenu', 'login.pwa.androidStepHome'],
+  );
   /** Slug lisible du portail (`/login/:slug`), le cas échéant. */
   readonly slug = this.route.snapshot.paramMap.get('slug');
   private readonly slugBranding = computed<SchoolLoginBranding | null>(() =>
@@ -88,16 +120,27 @@ export class LoginComponent {
   );
   readonly isMinistryLogin = computed(() => !this.isSchoolLogin());
   readonly loginPageClass = computed(() => (this.isSchoolLogin() ? 'school' : 'platform'));
+  readonly resolvedSchoolSlug = computed(
+    () => this.effectiveSchoolBranding()?.slug?.trim() || this.slug?.trim() || null,
+  );
+  readonly showLadonisoInscription = computed(
+    () => this.audienceIsFamily() && this.isLadonisoSchool() && !!this.resolvedSchoolSlug(),
+  );
 
   constructor() {
     const cacheKey = this.schoolId() ?? this.slug;
     if (cacheKey) {
-      this.schoolBranding.set(this.pwaBranding.getCachedLoginBranding(cacheKey));
+      const cachedBranding = this.pwaBranding.getCachedLoginBranding(cacheKey);
+      if (cachedBranding) {
+        this.adoptSchoolBranding(cachedBranding, this.schoolId(), cacheKey);
+      }
     }
+    this.refreshPwaInstalledState();
+    this.bindPwaInstallEvents();
     this.loadSchoolBranding();
   }
 
-  setAudience(audience: 'institution' | 'family'): void {
+  setAudience(audience: LoginAudience): void {
     this.audience.set(audience);
     void this.router.navigate([], {
       relativeTo: this.route,
@@ -105,6 +148,29 @@ export class LoginComponent {
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
+  }
+
+  async installPwa(): Promise<void> {
+    if (!this.deferredInstallPrompt || this.pwaInstalling()) return;
+
+    const prompt = this.deferredInstallPrompt;
+    this.deferredInstallPrompt = null;
+    this.installPromptAvailable.set(false);
+    this.pwaInstalling.set(true);
+
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        this.markCurrentPwaInstalled();
+      }
+    } finally {
+      this.pwaInstalling.set(false);
+    }
+  }
+
+  confirmPwaInstalled(): void {
+    this.markCurrentPwaInstalled();
   }
 
   contentKey(key: string): string {
@@ -172,10 +238,16 @@ export class LoginComponent {
   onSubmit() {
     if (!this.email() || !this.password()) return;
 
+    const context = this.loginContext();
+    if (!context) {
+      this.error.set(this.ts.t('login.ecoleResolutionEnCours'));
+      return;
+    }
+
     this.loading.set(true);
     this.error.set(null);
 
-    this.auth.login(this.email(), this.password(), this.loginContext()).subscribe({
+    this.auth.login(this.email(), this.password(), context).subscribe({
       next: () => {
         const landing = this.landingRouteForUser();
 
@@ -240,12 +312,14 @@ export class LoginComponent {
   private loginContext(): {
     portal: 'ministere' | 'ecole';
     schoolId?: string;
-    audience?: 'institution' | 'family';
-  } {
+    audience?: LoginAudience;
+  } | null {
+    if (!this.isSchoolLogin()) return { portal: 'ministere' };
+
     const schoolId = this.schoolId();
-    return schoolId
-      ? { portal: 'ecole', schoolId, audience: this.audience() }
-      : { portal: 'ministere' };
+    if (!schoolId) return null;
+
+    return { portal: 'ecole', schoolId, audience: this.audience() };
   }
 
   private getErrorMessage(err: unknown): string {
@@ -342,7 +416,7 @@ export class LoginComponent {
     return parts.join(' - ');
   }
 
-  private readAudienceFromRoute(): 'institution' | 'family' {
+  private readAudienceFromRoute(): LoginAudience {
     const rawAudience = this.route.snapshot.queryParamMap.get('audience')?.toLowerCase();
     if (
       rawAudience === 'family' ||
@@ -354,6 +428,48 @@ export class LoginComponent {
       return 'family';
     }
     return 'institution';
+  }
+
+  private refreshPwaInstalledState(): void {
+    this.pwaInstalled.set(
+      this.pwaBranding.hasInstalledPwaForSchool(this.schoolId(), this.resolvedSchoolSlug()),
+    );
+  }
+
+  private markCurrentPwaInstalled(): void {
+    this.pwaBranding.markPwaInstalledForSchool(this.schoolId(), this.resolvedSchoolSlug());
+    this.pwaInstalled.set(true);
+  }
+
+  private bindPwaInstallEvents(): void {
+    const win = this.document.defaultView;
+    if (!win) return;
+
+    const beforeInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      this.refreshPwaInstalledState();
+      if (this.pwaInstalled()) return;
+
+      this.deferredInstallPrompt = event as BeforeInstallPromptEvent;
+      this.installPromptAvailable.set(true);
+    };
+    const appInstalled = () => {
+      this.deferredInstallPrompt = null;
+      this.installPromptAvailable.set(false);
+      this.markCurrentPwaInstalled();
+    };
+
+    win.addEventListener('beforeinstallprompt', beforeInstallPrompt);
+    win.addEventListener('appinstalled', appInstalled);
+    this.destroyRef.onDestroy(() => {
+      win.removeEventListener('beforeinstallprompt', beforeInstallPrompt);
+      win.removeEventListener('appinstalled', appInstalled);
+    });
+  }
+
+  private isIosDevice(): boolean {
+    const ua = this.document.defaultView?.navigator.userAgent.toLowerCase() ?? '';
+    return /iphone|ipad|ipod/.test(ua);
   }
 
   private loadSchoolBranding(): void {
@@ -376,22 +492,38 @@ export class LoginComponent {
     this.brandingLoading.set(true);
     source.pipe(finalize(() => this.brandingLoading.set(false))).subscribe({
       next: (branding) => {
-        this.schoolBranding.set(branding);
-        const resolvedId = knownSchoolId ?? branding?._id ?? null;
-        if (resolvedId) {
-          this.schoolId.set(resolvedId);
-          this.pwaBranding.rememberSchoolContext(resolvedId);
-          this.pwaBranding.applySchoolBranding(resolvedId, branding ?? undefined);
-        }
-        if (branding) {
-          const cacheKey = knownSchoolId ?? this.slug ?? resolvedId;
-          if (cacheKey) this.pwaBranding.cacheLoginBranding(cacheKey, branding);
-        }
+        this.adoptSchoolBranding(branding, knownSchoolId, knownSchoolId ?? this.slug);
       },
       error: () => {
         this.schoolBranding.set(null);
         if (knownSchoolId) this.pwaBranding.applySchoolBranding(knownSchoolId);
       },
     });
+  }
+
+  private adoptSchoolBranding(
+    branding: SchoolLoginBranding | null,
+    knownSchoolId: string | null,
+    cacheKey?: string | null,
+  ): void {
+    this.schoolBranding.set(branding);
+
+    const brandingId = branding?._id?.trim() || null;
+    const resolvedId = knownSchoolId ?? brandingId;
+    if (resolvedId) {
+      this.schoolId.set(resolvedId);
+      this.pwaBranding.rememberSchoolContext(resolvedId);
+      this.pwaBranding.applySchoolBranding(resolvedId, branding ?? undefined);
+      this.refreshPwaInstalledState();
+    }
+
+    if (!branding) return;
+
+    if (cacheKey) {
+      this.pwaBranding.cacheLoginBranding(cacheKey, branding);
+    }
+    if (brandingId && brandingId !== cacheKey) {
+      this.pwaBranding.cacheLoginBranding(brandingId, branding);
+    }
   }
 }

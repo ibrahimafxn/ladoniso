@@ -24,9 +24,20 @@ import { CreateReinscriptionDto } from './dto/create-reinscription.dto';
 import { ValiderReinscriptionDto } from './dto/valider-reinscription.dto';
 import { CryptoService } from '../crypto/crypto.service';
 import {
-  LADONISO_ANNEE_2026_2027,
-  assertCrecheCoherence,
-} from './reinscription-creche.rules';
+  assertNiveauCoherence,
+  categorieDuNiveau,
+} from './reinscription-niveaux.rules';
+
+/**
+ * Seuil de température au-delà duquel le personnel peut administrer du
+ * Doliprane, après avoir contacté le responsable légal. Valeur portée par
+ * le document signé (« si sa température dépasse 38,5 °C »), stockée sur
+ * la fiche santé avec l'autorisation pour rester opposable.
+ *
+ * Deviendra un attribut du consentement `ADMINISTRATION_DOLIPRANE` en
+ * US-INS-10, quand chaque autorisation portera sa propre version.
+ */
+const SEUIL_TEMPERATURE_DOLIPRANE = 38.5;
 
 /**
  * Mapping niveau demandé (formulaire public) → NiveauSection.
@@ -242,11 +253,19 @@ export class InscriptionsService {
 
   async deposerReinscription(slug: string, dto: CreateReinscriptionDto) {
     this.assertParcoursCoherent(dto);
-    assertCrecheCoherence(dto);
     const school = await this.findSchoolBySlug(slug);
+    // L'année vient de la configuration de l'école ciblée par le slug, et
+    // non plus d'une constante figée sur 2026-2027.
+    const anneeScol = await this.resolveAnneeScolaireCampagne(
+      school._id.toString(),
+    );
+    assertNiveauCoherence({ ...dto, anneeScol });
+
+    const categorie = categorieDuNiveau(dto.niveauDemande);
     const payload = {
       ...dto,
-      anneeScol: LADONISO_ANNEE_2026_2027,
+      anneeScol,
+      categorie,
       source: 'formulaire-public-ladoniso',
       submittedAt: new Date().toISOString(),
     };
@@ -255,8 +274,9 @@ export class InscriptionsService {
       : dto.parents.pere;
     const created = await this.reinscriptionModel.create({
       ecoleId: new Types.ObjectId(school._id.toString()),
-      anneeScol: LADONISO_ANNEE_2026_2027,
+      anneeScol,
       parcours: dto.parcours,
+      categorie,
       niveauDemande: dto.niveauDemande,
       enfantNomComplet: dto.enfant.nomComplet,
       parentContactNom: parentContact?.nomComplet ?? null,
@@ -267,10 +287,34 @@ export class InscriptionsService {
     });
     return {
       id: created._id.toString(),
-      anneeScol: LADONISO_ANNEE_2026_2027,
+      anneeScol,
       statut: created.statut,
       message: 'Votre dossier de réinscription a bien été soumis.',
     };
+  }
+
+  /** Année de la campagne d'un portail public, résolue par slug d'école. */
+  async anneeScolaireDuPortail(slug: string): Promise<string> {
+    const school = await this.findSchoolBySlug(slug);
+    return this.resolveAnneeScolaireCampagne(school._id.toString());
+  }
+
+  /**
+   * Année scolaire de la campagne d'inscription d'une école.
+   *
+   * Une école sans année active configurée ne peut pas recevoir de dossier :
+   * l'accepter créerait un dossier orphelin, rattaché à aucune période, que
+   * ni la liste ni la validation ne sauraient retrouver.
+   */
+  async resolveAnneeScolaireCampagne(ecoleIdStr: string): Promise<string> {
+    const { anneeScolaireActive } =
+      await this.schoolsService.getAnneesScolaires(ecoleIdStr);
+    if (!anneeScolaireActive) {
+      throw new BadRequestException(
+        "Les inscriptions ne sont pas ouvertes pour cet établissement. Merci de contacter l'école.",
+      );
+    }
+    return anneeScolaireActive;
   }
 
   // ── Gestion administrative des réinscriptions (admin/directeur) ──────────
@@ -593,6 +637,12 @@ export class InscriptionsService {
     patch.nationalite = enfant.nationalite || 'Malienne';
     patch.inscritCantine =
       payload.formuleHoraire === 'journee_complete_cantine';
+    if (enfant.lieuNaissance?.trim()) {
+      patch.lieuNaissance = enfant.lieuNaissance.trim();
+    }
+    if (typeof enfant.nombreFreresSoeurs === 'number') {
+      patch.nombreFreresSoeurs = enfant.nombreFreresSoeurs;
+    }
 
     const responsables = [
       this.buildResponsableLegal('pere', payload.parents?.pere),
@@ -606,12 +656,33 @@ export class InscriptionsService {
     if (personnesAutorisees.length > 0)
       patch.personnesAutorisees = personnesAutorisees;
 
+    const contactsUrgence = (payload.urgences ?? [])
+      .map((p) => this.buildContactUrgence(p))
+      .filter((c): c is NonNullable<typeof c> => Boolean(c));
+    if (contactsUrgence.length > 0) patch.contactsUrgence = contactsUrgence;
+
+    if (payload.attentesObjectifs?.trim()) {
+      patch.attentesObjectifs = payload.attentesObjectifs.trim();
+    }
+
     if (payload.medical) patch.sante = this.buildSante(payload);
     if (payload.autorisations) {
       patch.consentementImage = {
         accord: payload.autorisations.droitImage,
         dateSignature: new Date(),
         dateRetrait: payload.autorisations.droitImage ? null : new Date(),
+      };
+      // Les quatre autres autorisations du dossier étaient jusqu'ici
+      // collectées, signées, puis abandonnées : seul le droit à l'image
+      // survivait à la validation.
+      patch.autorisations = {
+        initiationIslamique: payload.autorisations.initiationIslamique,
+        activitesSorties: payload.autorisations.activitesSorties,
+        retraitParPersonnesAutorisees:
+          payload.autorisations.retraitParPersonnesAutorisees,
+        reglementInterieurAccepte:
+          payload.autorisations.reglementInterieurAccepte,
+        dateSignature: new Date(),
       };
     }
 
@@ -663,14 +734,37 @@ export class InscriptionsService {
     };
   }
 
+  /** Contact d'urgence du dossier ; ignoré si aucun nom n'est fourni. */
+  private buildContactUrgence(personne?: {
+    nomComplet?: string;
+    telephone?: string;
+    email?: string;
+    lien?: string;
+  }) {
+    const nomComplet = personne?.nomComplet?.trim();
+    if (!nomComplet) return null;
+    return {
+      nomComplet,
+      telephone: personne?.telephone?.trim() || null,
+      email: personne?.email?.trim() || null,
+      lien: personne?.lien?.trim() || null,
+    };
+  }
+
+  /**
+   * Construit la fiche santé depuis le dossier.
+   *
+   * Deux changements par rapport au comportement historique :
+   *  - asthme et eczéma ne sont plus fondus dans la chaîne `pathologies` :
+   *    ce sont des indicateurs catégoriels distincts, non chiffrés, donc
+   *    requêtables (l'équipe doit pouvoir lister les enfants concernés) ;
+   *  - le statut vaccinal, l'autorisation Doliprane et son seuil, le
+   *    numéro d'assurance et les mesures sont désormais persistés. Ils
+   *    étaient jusqu'ici saisis et signés par le parent, puis perdus.
+   */
   private buildSante(payload: CreateReinscriptionDto) {
     const medical = payload.medical;
-    const pathologies = [
-      medical.asthme ? 'Asthme' : null,
-      medical.eczema ? 'Eczéma' : null,
-      medical.autresProblemes,
-      medical.antecedentsMedicaux,
-    ]
+    const pathologies = [medical.autresProblemes, medical.antecedentsMedicaux]
       .map((v) => v?.trim())
       .filter(Boolean)
       .join(' ; ');
@@ -693,6 +787,22 @@ export class InscriptionsService {
         medical.traitementsEnCours?.trim() || null,
       ),
       medecinContact: this.crypto.encryptIfPresent(medecinContact || null),
+      asthme: medical.asthme ?? null,
+      eczema: medical.eczema ?? null,
+      vaccinationsAJour: medical.vaccinationsAJour ?? null,
+      autorisationDoliprane: medical.autorisationUrgenceDoliprane ?? null,
+      // Le seuil figure sur le document signé : il n'est stocké que si
+      // l'autorisation est effectivement accordée.
+      seuilTemperatureDoliprane: medical.autorisationUrgenceDoliprane
+        ? SEUIL_TEMPERATURE_DOLIPRANE
+        : null,
+      numeroAssuranceMaladie: this.crypto.encryptIfPresent(
+        medical.numeroAssuranceMaladie?.trim() || null,
+      ),
+      poids: medical.poids?.trim() || null,
+      taille: medical.taille?.trim() || null,
+      dateMesures:
+        medical.poids?.trim() || medical.taille?.trim() ? new Date() : null,
       updatedAt: new Date(),
     };
   }

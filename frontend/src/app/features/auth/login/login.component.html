@@ -11,7 +11,7 @@
     <img class="school-login-watermark" [src]="logoUrl()" alt="" aria-hidden="true" />
     <main class="school-login-shell" aria-labelledby="school-login-title">
       <section class="school-login-card">
-        @if (isLadonisoSchool() || isJinSchool()) {
+        @if (!audienceIsFamily() && (isLadonisoSchool() || isJinSchool())) {
           <figure class="school-login-visual">
             <img [src]="visualImageUrl()" [alt]="displayName()" />
           </figure>
@@ -23,46 +23,66 @@
           <span>{{ displaySubtext() }}</span>
         </div>
 
-        @if (isLadonisoSchool()) {
-          <section class="ladoniso-reinscription" aria-label="Réinscriptions 2026-2027">
-            <span>Rentrée 2026-2027</span>
-            <h2>Réinscription en ligne</h2>
-            <p>Choisissez le dossier correspondant au niveau de votre enfant.</p>
-            <div>
-              <a [routerLink]="['/reinscription', slug || 'ladoniso', 'creche']"> Crèche </a>
-              <a [routerLink]="['/reinscription', slug || 'ladoniso', 'maternelle-elementaire']">
-                Maternelle & Élémentaire
-              </a>
+        @if (showFamilyInstallPanel()) {
+          <section class="parent-install" aria-labelledby="parent-install-title">
+            <div class="parent-install__head">
+              <span class="parent-install__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M12 3.5v9m0 0 3.5-3.5M12 12.5 8.5 9M5 16.5v2.25A1.75 1.75 0 0 0 6.75 20.5h10.5A1.75 1.75 0 0 0 19 18.75V16.5"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+              <div class="parent-install__heading">
+                <p class="parent-install__eyebrow">{{ ts.t('login.pwa.badge') }}</p>
+                <h2 id="parent-install-title">{{ ts.t('login.pwa.title') }}</h2>
+              </div>
+            </div>
+
+            <div class="parent-install__body">
+              <p class="parent-install__hint">{{ ts.t(pwaInstallHintKey()) }}</p>
+
+              @if (canInstallPwa()) {
+                <button
+                  type="button"
+                  class="parent-install__button"
+                  (click)="installPwa()"
+                  [disabled]="pwaInstalling()"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M12 3v10m0 0 4-4m-4 4-4-4M5 17v3h14v-3"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  <span>
+                    {{
+                      pwaInstalling()
+                        ? ts.t('login.pwa.installing')
+                        : ts.t('login.pwa.installButton')
+                    }}
+                  </span>
+                </button>
+              } @else {
+                <ol class="parent-install__steps">
+                  @for (stepKey of pwaManualStepKeys(); track stepKey) {
+                    <li>{{ ts.t(stepKey) }}</li>
+                  }
+                </ol>
+                <button type="button" class="parent-install__done" (click)="confirmPwaInstalled()">
+                  {{ ts.t('login.pwa.installedButton') }}
+                </button>
+              }
             </div>
           </section>
         }
-
-        <div
-          class="school-login-audience"
-          role="tablist"
-          [attr.aria-label]="ts.t('login.audienceLabel')"
-        >
-          <button
-            type="button"
-            role="tab"
-            [class.active]="!audienceIsFamily()"
-            [attr.aria-selected]="!audienceIsFamily()"
-            (click)="setAudience('institution')"
-          >
-            <strong>{{ ts.t('login.equipeEcole') }}</strong>
-            <span>{{ ts.t('login.equipeEcoleDesc') }}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            [class.active]="audienceIsFamily()"
-            [attr.aria-selected]="audienceIsFamily()"
-            (click)="setAudience('family')"
-          >
-            <strong>{{ ts.t('login.parentsEleves') }}</strong>
-            <span>{{ ts.t('login.parentsElevesDesc') }}</span>
-          </button>
-        </div>
 
         <div class="school-login-form-head">
           <h2>{{ formTitle() }}</h2>
@@ -140,10 +160,23 @@
             </div>
           </label>
 
-          <button class="auth-submit" type="submit" [disabled]="loading()">
+          <button class="auth-submit" type="submit" [disabled]="!canSubmit()">
             {{ loading() ? ts.t('login.connexionEnCours') : ts.t('login.seConnecter') }}
           </button>
         </form>
+
+        @if (showLadonisoInscription()) {
+          <!-- Un seul dossier, tous niveaux : le parcours n'est plus un
+               préalable, le niveau se choisit dans le formulaire. -->
+          <section class="ladoniso-inscription" aria-label="Inscriptions 2026-2027">
+            <span>Rentrée 2026-2027</span>
+            <h2>Inscription en ligne</h2>
+            <p>Un seul dossier, de la crèche au CM2.</p>
+            <div>
+              <a [routerLink]="['/inscription', resolvedSchoolSlug()]"> Inscription 2026-2027 </a>
+            </div>
+          </section>
+        }
 
         <footer class="school-login-footer">
           <span>{{ ts.t('login.footerAccess') }}</span>

@@ -9,6 +9,7 @@ export class PwaBrandingService {
   private readonly defaultIcon = 'assets/icons/doniso-symbol.svg';
   private readonly schoolStorageKey = 'doniso-pwa-school-id';
   private readonly loginBrandingStorageKey = 'doniso-login-branding';
+  private readonly installedPwaStorageKey = 'doniso-pwa-installed-schools';
   private readonly collinettesLogo = 'assets/images/les-collinettes-logo.jpg';
   private readonly ladonisoLogo = 'assets/icons/ladoniso-logo.jpg';
   private readonly ladonisoLoginVisual = 'assets/images/ladoniso_rentree_wide.png';
@@ -173,10 +174,43 @@ export class PwaBrandingService {
     const win = this.document.defaultView;
     if (!win) return false;
     const navigatorWithStandalone = win.navigator as Navigator & { standalone?: boolean };
-    return (
-      win.matchMedia('(display-mode: standalone)').matches ||
-      navigatorWithStandalone.standalone === true
-    );
+    const standaloneDisplayMode =
+      typeof win.matchMedia === 'function'
+        ? win.matchMedia('(display-mode: standalone)').matches
+        : false;
+    return standaloneDisplayMode || navigatorWithStandalone.standalone === true;
+  }
+
+  markPwaInstalledForSchool(schoolId?: string | null, schoolSlug?: string | null): void {
+    const keys = this.pwaInstallKeys(schoolId, schoolSlug);
+    if (!keys.length) return;
+
+    try {
+      const store = this.readInstalledPwaStore();
+      keys.forEach((key) => {
+        store[key] = true;
+      });
+      this.document.defaultView?.localStorage.setItem(
+        this.installedPwaStorageKey,
+        JSON.stringify(store),
+      );
+    } catch {
+      // Storage can be unavailable in private browsing.
+    }
+  }
+
+  hasInstalledPwaForSchool(schoolId?: string | null, schoolSlug?: string | null): boolean {
+    if (this.isStandaloneApp()) return true;
+
+    const keys = this.pwaInstallKeys(schoolId, schoolSlug);
+    if (!keys.length) return false;
+
+    try {
+      const store = this.readInstalledPwaStore();
+      return keys.some((key) => store[key] === true);
+    } catch {
+      return false;
+    }
   }
 
   useDefaultBranding(): void {
@@ -237,5 +271,25 @@ export class PwaBrandingService {
     if (this.isJinSchool(branding)) return '#1eaaf1';
     if (this.isHillsViewSchool(branding)) return '#1f3a75';
     return '#0f766e';
+  }
+
+  private pwaInstallKeys(schoolId?: string | null, schoolSlug?: string | null): string[] {
+    const keys: string[] = [];
+    const normalizedId = schoolId?.trim();
+    const normalizedSlug = schoolSlug?.trim().toLowerCase();
+
+    if (normalizedId) keys.push(`id:${normalizedId}`);
+    if (normalizedSlug) keys.push(`slug:${normalizedSlug}`);
+
+    return keys;
+  }
+
+  private readInstalledPwaStore(): Record<string, true> {
+    const raw = this.document.defaultView?.localStorage.getItem(this.installedPwaStorageKey);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, true] => entry[1] === true),
+    );
   }
 }

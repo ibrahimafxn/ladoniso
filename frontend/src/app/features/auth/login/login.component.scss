@@ -6,6 +6,11 @@
 .school-login-page {
   --school-logo-bg: none;
   --school-login-visual-bg: none;
+  --parent-install-accent: #0c4f7d;
+  --parent-install-accent-rgb: 12, 79, 125;
+  --parent-install-accent-dark: #083a5d;
+  --parent-install-border: #d7e7f3;
+  --parent-install-soft: #edf7ff;
   min-height: 100vh;
   background:
     linear-gradient(90deg, rgba(19, 44, 34, 0.035) 1px, transparent 1px),
@@ -228,10 +233,207 @@
   }
 }
 
-.ladoniso-reinscription {
+.parent-install {
+  margin: 0 -1rem 1rem;
+  padding: 0.95rem 1rem;
+  border-block: 1px solid var(--parent-install-border);
+  background:
+    linear-gradient(90deg, rgba(var(--parent-install-accent-rgb), 0.1), transparent 58%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.92), var(--parent-install-soft));
+  display: grid;
+  gap: 0.8rem;
+  align-items: start;
+  position: relative;
+  overflow: hidden;
+}
+
+.parent-install::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.28rem;
+  background: var(--parent-install-accent);
+}
+
+.parent-install__head {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: center;
+}
+
+.parent-install__icon {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--parent-install-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    0 0.7rem 1.25rem rgba(var(--parent-install-accent-rgb), 0.18),
+    inset 0 0 0 1px rgba(var(--parent-install-accent-rgb), 0.18);
+
+  svg {
+    width: 1.55rem;
+    height: 1.55rem;
+    display: block;
+  }
+}
+
+.parent-install__heading,
+.parent-install__body {
+  min-width: 0;
+  display: grid;
+}
+
+.parent-install__heading {
+  gap: 0.14rem;
+
+  h2,
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    color: #132c22;
+    font-size: 1.04rem;
+    line-height: 1.22;
+    overflow-wrap: anywhere;
+  }
+}
+
+.parent-install__body {
+  gap: 0.55rem;
+
+  p {
+    margin: 0;
+    color: #4f6158;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+}
+
+.parent-install__eyebrow {
+  color: var(--parent-install-accent);
+  font-size: 0.68rem;
+  font-weight: 950;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.parent-install__hint {
+  font-weight: 800;
+}
+
+.parent-install__button {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.15rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--parent-install-accent);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.9rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 0.8rem 1.5rem rgba(12, 79, 125, 0.18);
+  transition:
+    background 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
+
+  svg {
+    width: 1.12rem;
+    height: 1.12rem;
+    flex: 0 0 auto;
+  }
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--parent-install-accent-dark);
+    box-shadow: 0 1rem 1.8rem rgba(12, 79, 125, 0.22);
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    cursor: progress;
+    opacity: 0.72;
+  }
+}
+
+.parent-install__done {
+  width: 100%;
+  min-height: 2.55rem;
+  border: 1px solid rgba(var(--parent-install-accent-rgb), 0.24);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--parent-install-accent);
+  padding: 0.5rem 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 900;
+  cursor: pointer;
+
+  &:active {
+    transform: scale(0.99);
+  }
+}
+
+.parent-install__steps {
+  margin: 0.15rem 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: parent-install-step;
+  display: grid;
+  gap: 0.4rem;
+  color: #41534a;
+  font-size: 0.8rem;
+  line-height: 1.42;
+  font-weight: 750;
+
+  li {
+    display: grid;
+    grid-template-columns: 1.45rem minmax(0, 1fr);
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 2.15rem;
+    padding: 0.35rem 0;
+    border-top: 1px solid rgba(var(--parent-install-accent-rgb), 0.12);
+
+    &::before {
+      counter-increment: parent-install-step;
+      content: counter(parent-install-step);
+      width: 1.45rem;
+      height: 1.45rem;
+      border-radius: 50%;
+      background: #fff;
+      color: var(--parent-install-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 950;
+      box-shadow: inset 0 0 0 1px rgba(var(--parent-install-accent-rgb), 0.18);
+    }
+  }
+}
+
+.ladoniso-inscription {
   display: grid;
   gap: 0.7rem;
-  margin: 0 0 1.05rem;
+  margin: 1.05rem 0 0;
   padding: 1rem;
   border: 1.5px solid rgba(22, 132, 81, 0.34);
   border-radius: 16px;
@@ -288,17 +490,26 @@
     font-size: 0.84rem;
     font-weight: 950;
     box-shadow: 0 0.7rem 1.2rem rgba(22, 132, 81, 0.18);
-
-    &:last-child {
-      background: linear-gradient(135deg, #d4143f, #a80f30);
-      box-shadow: 0 0.7rem 1.2rem rgba(212, 20, 63, 0.16);
-    }
   }
 }
 
 @media (min-width: 560px) {
-  .ladoniso-reinscription div {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .parent-install {
+    margin-inline: 0;
+    border: 1px solid var(--parent-install-border);
+    border-radius: 8px;
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    align-items: center;
+  }
+
+  .parent-install__button {
+    width: fit-content;
+    min-width: 13rem;
+  }
+
+  .parent-install__done {
+    width: fit-content;
+    min-width: 13rem;
   }
 }
 
@@ -320,6 +531,11 @@
 }
 
 .school-login-page--family {
+  --parent-install-accent: #0c4f7d;
+  --parent-install-accent-rgb: 12, 79, 125;
+  --parent-install-accent-dark: #083a5d;
+  --parent-install-border: #d7e7f3;
+  --parent-install-soft: #edf7ff;
   background-color: #f7fbff;
 
   .school-login-nav a,
@@ -521,10 +737,19 @@
   }
 
   &.school-login-page--family {
+    --parent-install-accent: var(--ladoniso-red);
+    --parent-install-accent-rgb: 212, 20, 63;
+    --parent-install-accent-dark: #a80f30;
+    --parent-install-border: rgba(212, 20, 63, 0.22);
+    --parent-install-soft: #fff4e1;
     background:
       radial-gradient(circle at 14% 14%, rgba(212, 20, 63, 0.14), transparent 18rem),
       radial-gradient(circle at 86% 16%, rgba(255, 210, 31, 0.3), transparent 22rem),
       radial-gradient(circle at 28% 88%, rgba(47, 179, 111, 0.16), transparent 18rem), #fffaf0;
+
+    .school-login-shell {
+      width: min(100%, 38rem);
+    }
 
     .school-login-profile .school-login-kicker,
     .school-login-footer a {
@@ -697,6 +922,12 @@
   }
 
   &.school-login-page--family {
+    --parent-install-accent: var(--jin-orange);
+    --parent-install-accent-rgb: 253, 166, 56;
+    --parent-install-accent-dark: #d97912;
+    --parent-install-border: rgba(253, 166, 56, 0.3);
+    --parent-install-soft: #fff7e8;
+
     .school-login-profile .school-login-kicker,
     .school-login-footer a {
       color: var(--jin-orange);
@@ -850,6 +1081,11 @@
   }
 
   &.school-login-page--family {
+    --parent-install-accent: var(--hills-red);
+    --parent-install-accent-rgb: 220, 60, 60;
+    --parent-install-accent-dark: var(--hills-red-dark);
+    --parent-install-border: rgba(220, 60, 60, 0.24);
+    --parent-install-soft: #fff1f1;
     background:
       radial-gradient(circle at 16% 12%, rgba(220, 60, 60, 0.18), transparent 18rem),
       radial-gradient(circle at 88% 18%, rgba(31, 58, 117, 0.16), transparent 22rem), #f8f5f6;
@@ -1229,11 +1465,46 @@
       padding-inline: 0.55rem;
     }
 
+    .school-login-card {
+      padding: 0.75rem;
+    }
+
+    .school-login-profile {
+      padding: 0.45rem 0 0.7rem;
+
+      .school-login-logo {
+        width: 6rem;
+        height: 6rem;
+        margin-bottom: 0.55rem;
+        border-radius: 14px;
+      }
+
+      h1 {
+        font-size: 1.22rem;
+      }
+    }
+
     .school-login-visual {
       width: 100%;
       aspect-ratio: 1896 / 830;
       margin-bottom: 0.75rem;
       border-radius: 12px;
+    }
+
+    &.school-login-page--family {
+      .school-login-profile {
+        padding-top: 0.3rem;
+      }
+
+      .school-login-profile .school-login-logo {
+        width: 5.45rem;
+        height: 5.45rem;
+      }
+
+      .parent-install {
+        margin-inline: -0.75rem;
+        padding-inline: 0.95rem 0.75rem;
+      }
     }
   }
 
@@ -1295,6 +1566,52 @@
       line-height: 1.45;
       margin-top: 0.25rem;
     }
+  }
+
+  .parent-install {
+    gap: 0.72rem;
+    margin-inline: -0.85rem;
+    margin-bottom: 0.85rem;
+    padding: 0.85rem 0.85rem 0.9rem 1rem;
+  }
+
+  .parent-install__head {
+    gap: 0.62rem;
+  }
+
+  .parent-install__icon {
+    width: 2.45rem;
+    height: 2.45rem;
+
+    svg {
+      width: 1.38rem;
+      height: 1.38rem;
+    }
+  }
+
+  .parent-install__body {
+    gap: 0.4rem;
+  }
+
+  .parent-install__heading {
+    gap: 0.1rem;
+
+    h2 {
+      font-size: 0.98rem;
+    }
+  }
+
+  .parent-install__body p {
+    font-size: 0.8rem;
+  }
+
+  .parent-install__button {
+    min-height: 2.85rem;
+    font-size: 0.86rem;
+  }
+
+  .parent-install__steps {
+    font-size: 0.76rem;
   }
 
   /* Inputs : 16px anti-zoom iOS + hauteur tap-friendly */
