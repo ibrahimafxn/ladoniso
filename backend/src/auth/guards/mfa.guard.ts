@@ -43,6 +43,37 @@ export const MFA_REQUIRED_ROLES: string[] = [
   Role.GESTIONNAIRE_CANTINE,
 ];
 
+/**
+ * Rôles pour lesquels la MFA est PROPOSÉE et non imposée : le titulaire
+ * l'active ou la désactive depuis son profil, et ce choix est conservé sur
+ * le compte (`User.mfaEnabled`).
+ *
+ * Ces rôles restent volontairement présents dans MFA_REQUIRED_ROLES : le
+ * MfaGuard doit continuer à les évaluer, sinon un compte ayant CHOISI la MFA
+ * ne serait plus jamais challengé sur les routes sensibles. C'est la
+ * résolution du régime (AuthService.resolveMfaRegime) qui décide, à
+ * l'émission du jeton, si la contrainte s'applique réellement.
+ */
+export const MFA_OPTIONAL_ROLES: string[] = [Role.ADMIN, Role.DIRECTEUR];
+
+/**
+ * Vrai si au moins un rôle impose la MFA sans échappatoire. Le rôle le plus
+ * strict l'emporte : un compte ADMIN + ENSEIGNANT reste contraint, sans quoi
+ * s'ajouter le rôle « au choix » suffirait à se soustraire à l'obligation.
+ */
+export function isMfaMandatory(roles: readonly string[] = []): boolean {
+  return roles.some(
+    (r) => MFA_REQUIRED_ROLES.includes(r) && !MFA_OPTIONAL_ROLES.includes(r),
+  );
+}
+
+/** Vrai si la MFA est laissée au choix du titulaire, et jamais imposée. */
+export function isMfaOptional(roles: readonly string[] = []): boolean {
+  return (
+    !isMfaMandatory(roles) && roles.some((r) => MFA_OPTIONAL_ROLES.includes(r))
+  );
+}
+
 @Injectable()
 export class MfaGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {

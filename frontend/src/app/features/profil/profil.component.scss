@@ -74,3 +74,58 @@
     transform: rotate(360deg);
   }
 }
+
+/* Panneau de confirmation de désactivation de la double authentification.
+   Rendu sous la liste, dans le flux de la section « Sécurité ». */
+.profil-mfa-off {
+  margin: 0.75rem 0.85rem 0;
+  padding: 0.9rem 1rem 1rem;
+  border-radius: var(--ios-radius-md);
+  background: var(--ios-surface);
+  box-shadow: var(--ios-shadow-card);
+}
+
+.profil-mfa-off__title {
+  margin: 0 0 0.25rem;
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
+.profil-mfa-off__hint {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: var(--ios-secondary);
+}
+
+.profil-mfa-off__code {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--ios-separator);
+  border-radius: var(--ios-radius-sm);
+  background: var(--ios-bg-grouped);
+  color: var(--ios-label);
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.35em;
+  text-align: center;
+}
+
+.profil-mfa-off__error {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--ios-red);
+}
+
+.profil-mfa-off__warn {
+  margin: 0.75rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--ios-secondary);
+}
+
+.profil-mfa-off__actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}

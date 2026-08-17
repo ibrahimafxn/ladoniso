@@ -52,9 +52,16 @@ export type NiveauInscription = (typeof NIVEAUX_INSCRIPTION)[number];
  *    plus que des PREMIÈRES INSCRIPTIONS : la politique de réinscription
  *    reste à définir.
  *
- * Restent les deux autorisations qui engagent juridiquement l'école
- * (vaccinations, Doliprane) : ce sont des consentements, pas des données de
- * santé, et le registre ARTCI les exige.
+ * Depuis le 2026-08-18 (décision direction), la fiche ne collecte plus NI
+ * consentements NI engagement financier : ils sont recueillis hors ligne, au
+ * guichet. Les deux blocs restent acceptés — d'anciens clients peuvent encore
+ * les envoyer, et la réinscription pourra les réintroduire — mais ils sont
+ * désormais FACULTATIFS.
+ *
+ * Conséquences assumées, à retenir : le registre de consentements ARTCI ne
+ * reçoit plus rien à l'inscription, le droit à l'image n'est pas accordé, et
+ * la fiche élève naît sans déclaration de vaccination ni autorisation
+ * Doliprane. C'est au guichet de les recueillir.
  */
 
 export class DossierIdentiteDto {
@@ -233,13 +240,15 @@ export class DeposerDossierDto {
   @Type(() => DossierContactUrgenceDto)
   contactsUrgence: DossierContactUrgenceDto[];
 
+  @IsOptional()
   @ValidateNested()
   @Type(() => DossierAutorisationsDto)
-  autorisations: DossierAutorisationsDto;
+  autorisations?: DossierAutorisationsDto;
 
+  @IsOptional()
   @ValidateNested()
   @Type(() => DossierFinancierDto)
-  financier: DossierFinancierDto;
+  financier?: DossierFinancierDto;
 
   @IsOptional()
   @ValidateNested()

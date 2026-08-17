@@ -69,6 +69,10 @@ function routeFor(
       return n.ressourceId
         ? { path: '/sante', queryParams: { eleve: n.ressourceId } }
         : { path: '/sante' };
+    case 'DOSSIER_DEPOSE':
+      return { path: '/inscriptions' };
+    case 'DOSSIER_INSCRIT':
+      return { path: '/parent/dashboard' };
     case 'ALERTE_DECROCHAGE':
       return { path: '/alerte-decrochage' };
     case 'SIGE_SYNC_ECHEC':

@@ -15,9 +15,12 @@ import { SectionsModule } from '../sections/sections.module';
 import { AuthModule } from '../auth/auth.module';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { ConsentsModule } from '../consentements/consentements.module';
 
 @Module({
   imports: [
+    // Droit à l'image : barrière de publication d'une photo nominative.
+    ConsentsModule,
     MongooseModule.forFeature([
       { name: GaleriePhoto.name, schema: GaleriePhotoSchema },
       { name: GalerieFavori.name, schema: GalerieFavoriSchema },

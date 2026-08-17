@@ -74,10 +74,103 @@
           }
         </div>
       </div>
-      @if (row.consent !== null) {
+      @if (row.consent !== null && !peutAgir()) {
         <div class="np-section__footer">{{ ts.t('consentements.modifierInfo') }}</div>
       }
+
+      <div class="np-list">
+        <button class="np-row np-row--centered" (click)="basculerDetail(row.enfant._id)">
+          {{
+            detailOuvert() === row.enfant._id
+              ? 'Masquer les autres autorisations'
+              : 'Voir les 7 autorisations'
+          }}
+        </button>
+      </div>
     </section>
+
+    <!-- Les sept consentements, chargés à la demande -->
+    @if (detailOuvert() === row.enfant._id) {
+      <section class="np-section cs-registre">
+        <div class="np-section__header">Autorisations du dossier</div>
+
+        @if (detailChargement()) {
+          <p class="np-loading">{{ ts.t('common.loading') }}</p>
+        } @else {
+          @if (messageDetail()) {
+            <div class="np-card cs-msg" role="status">{{ messageDetail() }}</div>
+          }
+
+          <div class="np-list">
+            @for (consentement of detail(); track consentement.type) {
+              <div class="np-row cs-consent" [attr.data-ton]="etat(consentement.statut).ton">
+                <span class="np-row__icon">{{ etat(consentement.statut).icone }}</span>
+                <div class="np-row__body">
+                  <span class="np-row__title">{{ consentement.libelle }}</span>
+                  <span class="np-row__subtitle">
+                    {{ etat(consentement.statut).texte }}
+                    @if (consentement.documentVersion) {
+                      · version {{ consentement.documentVersion }}
+                    }
+                    @if (consentement.statut === 'ACCORDE' && consentement.dateSignature) {
+                      · {{ formatDate(consentement.dateSignature) }}
+                    }
+                    @if (consentement.statut === 'RETIRE' && consentement.dateRetrait) {
+                      · retiré le {{ formatDate(consentement.dateRetrait) }}
+                    }
+                  </span>
+
+                  @if (consentement.historique.length > 1) {
+                    <span class="np-row__subtitle cs-histo">
+                      {{ consentement.historique.length }} événements conservés
+                    </span>
+                  }
+
+                  @if (peutAgir()) {
+                    <div class="cs-actions">
+                      @if (consentement.actif) {
+                        <button
+                          type="button"
+                          class="cs-btn cs-btn--ghost"
+                          [disabled]="actionEnCours() === consentement.type"
+                          (click)="retirer(row.enfant._id, consentement.type)"
+                        >
+                          Retirer
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="cs-btn"
+                          [disabled]="actionEnCours() === consentement.type"
+                          (click)="accorder(row.enfant._id, consentement.type, true)"
+                        >
+                          Accorder
+                        </button>
+                        @if (consentement.statut === 'NON_RENSEIGNE') {
+                          <button
+                            type="button"
+                            class="cs-btn cs-btn--ghost"
+                            [disabled]="actionEnCours() === consentement.type"
+                            (click)="accorder(row.enfant._id, consentement.type, false)"
+                          >
+                            Enregistrer un refus
+                          </button>
+                        }
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="np-section__footer">
+            Chaque autorisation se retire indépendamment des autres. Retirer le droit à l'image
+            supprime immédiatement la photo de l'enfant.
+          </div>
+        }
+      </section>
+    }
 
     <!-- Export RGPD -->
     <section class="np-section">

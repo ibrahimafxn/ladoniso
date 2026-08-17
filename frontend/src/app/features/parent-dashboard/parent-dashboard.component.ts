@@ -12,7 +12,12 @@ import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service'
 import { AgendaApiService, Evenement } from '../../core/services/agenda-api.service';
 import { MessagesApiService } from '../../core/services/messages-api.service';
 import { Acquis } from '../../core/services/acquis-api.service';
-import { PresenceRecord } from '../../core/services/presences-api.service';
+import {
+  AbsenceJustification,
+  PresenceRecord,
+  PresencesApiService,
+  SessionPresence,
+} from '../../core/services/presences-api.service';
 import { ResponsableLegal } from '../../core/services/famille-api.service';
 import {
   CantineHistoryItem,
@@ -66,6 +71,7 @@ export class ParentDashboardComponent implements OnInit {
   private sectionsApi = inject(SectionsApiService);
   private messagesApi = inject(MessagesApiService);
   private parentApi = inject(ParentApiService);
+  private presencesApi = inject(PresencesApiService);
   private notifApi = inject(NotificationsApiService);
   private animApi = inject(AnimationsApiService);
   private fraisApi = inject(FraisApiService);
@@ -92,6 +98,14 @@ export class ParentDashboardComponent implements OnInit {
   sections = signal<Section[]>([]);
   childBadges = signal<Record<string, number>>({});
   summaryLoading = signal(false);
+  absenceDate = signal(new Date().toISOString().slice(0, 10));
+  absenceSession = signal<SessionPresence>('matin');
+  absenceNote = signal('');
+  absencePieceName = signal<string | null>(null);
+  absenceDemandes = signal<AbsenceJustification[]>([]);
+  absenceLoading = signal(false);
+  absenceError = signal<string | null>(null);
+  absenceSuccess = signal<string | null>(null);
   evenements = signal<Evenement[]>([]);
   messagesNonLus = signal(0);
   notifsNonLues = this.notifApi.unreadCount;
@@ -106,6 +120,8 @@ export class ParentDashboardComponent implements OnInit {
   private readonly summaryCachePrefix = 'parent-summary';
   private readonly summaryCacheTtl = 5 * 60 * 1000;
   private readonly maxPrefetchedChildren = 3;
+  private absencePiece: File | null = null;
+  private absenceFileInput: HTMLInputElement | null = null;
 
   readonly moisActuel = new Date().getMonth() + 1;
   readonly anneeActuelle = new Date().getFullYear();
@@ -154,10 +170,12 @@ export class ParentDashboardComponent implements OnInit {
           this.saveSelectedChildId(firstChildId);
           this.loadChildSummary(firstChildId);
           this.loadPaiements(firstChildId);
+          this.loadParentAbsenceJustifications(firstChildId);
           this.prefetchOtherSummaries(enfants, firstChildId);
         } else {
           this.selectedChildId.set(null);
           this.selectedChildSummary.set(null);
+          this.absenceDemandes.set([]);
         }
         this.loading.set(false);
       },
@@ -183,8 +201,81 @@ export class ParentDashboardComponent implements OnInit {
     if (this.selectedChildId() === childId) return;
     this.selectedChildId.set(childId);
     this.saveSelectedChildId(childId);
+    this.resetAbsenceJustificationForm();
+    this.absenceDemandes.set([]);
     this.loadChildSummary(childId);
     this.loadPaiements(childId);
+    this.loadParentAbsenceJustifications(childId);
+  }
+
+  private loadParentAbsenceJustifications(childId: string): void {
+    this.presencesApi.getMesJustifications(childId).subscribe({
+      next: (demandes) => {
+        if (this.selectedChildId() === childId) this.absenceDemandes.set(demandes);
+      },
+      error: () => {
+        if (this.selectedChildId() === childId) this.absenceDemandes.set([]);
+      },
+    });
+  }
+
+  onAbsencePieceChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.absenceFileInput = input;
+    const file = input.files?.[0] ?? null;
+    this.absencePiece = file;
+    this.absencePieceName.set(file?.name ?? null);
+  }
+
+  submitAbsenceJustification(): void {
+    const childId = this.selectedChildId();
+    if (!childId || this.absenceLoading()) return;
+
+    const note = this.absenceNote().trim();
+    if (!note && !this.absencePiece) {
+      this.absenceError.set(this.ts.t('parentDashboard.absenceJustifNoteOuPiece'));
+      this.absenceSuccess.set(null);
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('eleveId', childId);
+    formData.append('date', this.absenceDate());
+    formData.append('session', this.absenceSession());
+    if (note) formData.append('note', note);
+    if (this.absencePiece) formData.append('piece', this.absencePiece);
+
+    this.absenceLoading.set(true);
+    this.absenceError.set(null);
+    this.absenceSuccess.set(null);
+    this.presencesApi
+      .declarerAbsenceJustifiee(formData)
+      .pipe(finalize(() => this.absenceLoading.set(false)))
+      .subscribe({
+        next: () => {
+          if (this.selectedChildId() !== childId) return;
+          this.resetAbsenceJustificationForm(false);
+          this.absenceSuccess.set(this.ts.t('parentDashboard.absenceJustifEnvoyee'));
+          this.loadParentAbsenceJustifications(childId);
+        },
+        error: (err) => {
+          if (this.selectedChildId() !== childId) return;
+          this.absenceError.set(
+            err?.error?.message ?? this.ts.t('parentDashboard.absenceJustifErreur'),
+          );
+        },
+      });
+  }
+
+  private resetAbsenceJustificationForm(clearMessages = true): void {
+    this.absenceNote.set('');
+    this.absencePiece = null;
+    this.absencePieceName.set(null);
+    if (this.absenceFileInput) this.absenceFileInput.value = '';
+    if (clearMessages) {
+      this.absenceError.set(null);
+      this.absenceSuccess.set(null);
+    }
   }
 
   private loadPaiements(childId: string): void {
@@ -490,6 +581,28 @@ export class ParentDashboardComponent implements OnInit {
       unknown: this.ts.t('parentDashboard.pasEncorePointe'),
     };
     return map[this.todayPresenceStatus()];
+  }
+
+  absenceJustificationStatusLabel(statut: AbsenceJustification['statut']): string {
+    const map: Record<AbsenceJustification['statut'], string> = {
+      en_attente: this.ts.t('parentDashboard.absenceJustifEnAttente'),
+      acceptee: this.ts.t('parentDashboard.absenceJustifAcceptee'),
+      rejetee: this.ts.t('parentDashboard.absenceJustifRejetee'),
+    };
+    return map[statut];
+  }
+
+  absenceJustificationStatusClass(statut: AbsenceJustification['statut']): string {
+    const map: Record<AbsenceJustification['statut'], string> = {
+      en_attente: 'pending',
+      acceptee: 'accepted',
+      rejetee: 'rejected',
+    };
+    return map[statut];
+  }
+
+  recentAbsenceDemandes(): AbsenceJustification[] {
+    return this.absenceDemandes().slice(0, 3);
   }
 
   cantineHistory(): CantineHistoryItem[] {

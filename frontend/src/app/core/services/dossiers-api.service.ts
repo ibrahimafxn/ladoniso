@@ -61,8 +61,54 @@ export interface DossierTransition {
   le: string;
 }
 
+/**
+ * Ce que la famille a été informée, et quand.
+ *
+ * Distinct de l'historique, qui retrace les décisions : une décision prise et
+ * une décision transmise sont deux faits différents, et c'est l'écart entre
+ * les deux que la direction doit voir avant de décrocher son téléphone.
+ */
+export interface NotificationFamille {
+  moment: 'RECU' | 'PIECES_MANQUANTES' | 'ACCEPTE' | 'REFUSE' | 'INSCRIT';
+  canal: string;
+  destinataire: string | null;
+  succes: boolean;
+  erreur: string | null;
+  le: string;
+}
+
+/**
+ * Ce que la direction recueille pendant l'entretien de présentation.
+ *
+ * La fiche en ligne ne collecte plus ni consentements ni engagement : ce sont
+ * des données qui se valident ensemble, en présence de la famille. Chaque
+ * case est un booléen EXPLICITE — « non coché » veut dire refusé, pas oublié.
+ */
+export interface EntretienPayload {
+  droitImage: boolean;
+  initiationIslamique: boolean;
+  activitesSorties: boolean;
+  retraitParPersonnesAutorisees: boolean;
+  reglementInterieurAccepte: boolean;
+  vaccinationsAJour: boolean;
+  autorisationDoliprane: boolean;
+  modePaiement: 'mensuel' | 'trimestriel' | 'annuel';
+  engagementAccepte: boolean;
+  signataireNom?: string;
+}
+
+/** Trace de l'entretien : qui l'a mené, quand, et devant qui. */
+export interface Entretien {
+  faitLe: string;
+  faitPar: string;
+  signataireNom: string | null;
+}
+
 /** Dossier complet, déchiffré côté serveur pour instruction. */
 export interface DossierDetail extends DossierSummary {
+  notificationsFamille: NotificationFamille[];
+  /** Nul tant que l'entretien n'a pas eu lieu — l'inscription le refuse alors. */
+  entretien: Entretien | null;
   responsables: Array<{
     type: string;
     prenom: string;
@@ -87,7 +133,28 @@ export interface DossierDetail extends DossierSummary {
    */
   autorisations: Record<string, boolean | null> | null;
   financier: Record<string, unknown> | null;
+  /**
+   * Habitudes de crèche, présentes uniquement sur un dossier de catégorie
+   * CRECHE. La direction doit pouvoir les lire avant de valider : ce sont
+   * elles qui organisent la première journée de l'enfant.
+   */
+  creche: Record<string, unknown> | null;
   historique: DossierTransition[];
+}
+
+/**
+ * Sort du compte d'un responsable à l'inscription.
+ *
+ * `motDePasseTemporaire` n'est renseigné qu'à la création, et il n'est
+ * transmis qu'une seule fois : rien ne le stocke en clair, ni côté serveur ni
+ * côté client. S'il est perdu, seule une réinitialisation le remplace.
+ */
+export interface CompteParent {
+  nomComplet: string;
+  email: string | null;
+  statut: 'CREE' | 'RATTACHE' | 'IGNORE';
+  motDePasseTemporaire?: string;
+  motif?: string;
 }
 
 export interface Campagne {
@@ -182,22 +249,45 @@ export class DossiersApiService {
   }
 
   /**
+   * Enregistre l'entretien de présentation : consentements, santé et
+   * engagement financier. Prérequis bloquant de l'inscription.
+   */
+  enregistrerEntretien(id: string, entretien: EntretienPayload) {
+    return this.http.post<{ message: string }>(
+      `${this.base}/${encodeURIComponent(id)}/entretien`,
+      entretien,
+    );
+  }
+
+  /**
    * Crée ou rattache la fiche élève, l'affecte, puis passe à INSCRIT.
    *
    * `niveauDemande` rectifie le niveau déduit de la date de naissance —
    * redoublement ou dérogation. C'est le seul endroit où il peut l'être : la
    * famille ne le déclare plus.
+   *
+   * `forcerDossierIncomplet` n'est envoyé que sur décision explicite de la
+   * direction, après un premier refus du serveur : la dérogation ne doit
+   * jamais être le comportement par défaut du bouton.
    */
-  inscrire(id: string, sectionId?: string, niveauDemande?: string) {
+  inscrire(
+    id: string,
+    sectionId?: string,
+    niveauDemande?: string,
+    forcerDossierIncomplet?: boolean,
+  ) {
     return this.http.post<{
       message: string;
       eleveId: string;
       sectionId: string;
       sectionNom: string;
       niveauDemande: string;
+      /** Accès famille ouverts au passage — identifiants compris. */
+      comptesParents: CompteParent[];
     }>(`${this.base}/${encodeURIComponent(id)}/inscrire`, {
       sectionId,
       niveauDemande,
+      forcerDossierIncomplet,
     });
   }
 

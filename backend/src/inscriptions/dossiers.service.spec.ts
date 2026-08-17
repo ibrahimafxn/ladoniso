@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { DossiersService } from './dossiers.service';
 import { transitionAutorisee } from './dossier-scolarite.schema';
+import { NotificationRulesService } from '../notifications/notification-rules.service';
 
 const ECOLE_ID = new Types.ObjectId();
 const AUTRE_ECOLE_ID = new Types.ObjectId();
@@ -97,6 +98,8 @@ function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
     findOne: jest.fn().mockReturnValue(selectLeanExecOf({ _id: ELEVE_ID })),
     findByIdAndUpdate: jest.fn().mockReturnValue(execOf(null)),
     countDocuments: jest.fn().mockReturnValue(execOf(0)),
+    // Relu après l'inscription pour connaître les parents à notifier.
+    findById: jest.fn().mockReturnValue(selectLeanExecOf({ parentIds: [] })),
     ...overrides,
   };
 }
@@ -132,6 +135,11 @@ function makePiecesService(o: Record<string, unknown> = {}) {
       o.genererPourDossier ?? jest.fn().mockResolvedValue({ creees: 0 }),
     manquantesPourFamille:
       o.manquantesPourFamille ?? jest.fn().mockResolvedValue([]),
+    // Complet par défaut : la garde de complétude a ses propres tests, et
+    // ceux de ce fichier portent sur l'affectation et la décision.
+    completude:
+      o.completude ??
+      jest.fn().mockResolvedValue({ complet: true, manquantes: [] }),
   };
 }
 
@@ -156,6 +164,27 @@ function makeUserModel(destinataires: Array<{ _id: unknown }> = []) {
   };
 }
 
+/**
+ * Provisionnement des comptes parents. Par défaut il ne rend rien : les tests
+ * de ce fichier portent sur la décision et l'affectation, pas sur l'ouverture
+ * des accès — celle-ci est couverte en intégration, avec une vraie base.
+ */
+function makeComptesParents() {
+  return { provisionnerPourEleve: jest.fn(async () => []) };
+}
+
+/**
+ * Information de la famille. Muette par défaut : les tests de ce fichier
+ * portent sur la décision, pas sur sa transmission — celle-ci est couverte en
+ * intégration, où la trace écrite sur le dossier est vérifiable.
+ */
+function makeNotificationsFamille() {
+  return {
+    surTransition: jest.fn(async () => undefined),
+    surInscription: jest.fn(async () => undefined),
+  };
+}
+
 function makeNotificationRules() {
   return {
     dispatch: jest.fn().mockResolvedValue({ requested: 0, created: 0 }),
@@ -175,6 +204,8 @@ function makeService(o: Record<string, unknown> = {}) {
     (o.piecesService ?? makePiecesService()) as never,
     (o.registreConsentements ?? makeRegistreConsentements()) as never,
     (o.notificationRules ?? makeNotificationRules()) as never,
+    (o.comptesParents ?? makeComptesParents()) as never,
+    (o.notificationsFamille ?? makeNotificationsFamille()) as never,
   );
 }
 
@@ -341,6 +372,13 @@ describe('DossiersService — robustesse relevée en relecture', () => {
           numeroDossier: 'INS-2026-00001',
           niveauDemande: 'CM2',
           statut: 'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+          // L'entretien de présentation conditionne l'inscription : ces tests
+          // portent sur l'affectation, il est donc tenu pour fait.
+          entretien: {
+            faitLe: new Date(),
+            faitPar: 'dir@l.ml',
+            signataireNom: null,
+          },
           formuleHoraire: 'demi_journee_sans_cantine',
           eleveId: null,
           enfant: {
@@ -349,7 +387,15 @@ describe('DossiersService — robustesse relevée en relecture', () => {
             genre: 'Fille',
           },
           responsables: [],
-          contactsUrgence: [],
+          // Obligatoire depuis le 2026-08-18 : un dossier sans personne joignable
+          // laisse l'école sans recours si les parents ne répondent pas.
+          contactsUrgence: [
+            {
+              nomComplet: 'Salif Keïta',
+              lien: 'Oncle',
+              telephone: '+22370000010',
+            },
+          ],
           personnesAutorisees: [],
         }),
       ),
@@ -557,6 +603,9 @@ describe('DossiersService — inscription effective', () => {
     numeroDossier: 'INS-2026-00001',
     niveauDemande: 'PS',
     statut: 'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+    // L'entretien de présentation conditionne l'inscription : ces tests
+    // portent sur l'affectation, il est donc tenu pour fait.
+    entretien: { faitLe: new Date(), faitPar: 'dir@l.ml', signataireNom: null },
     formuleHoraire: 'demi_journee_sans_cantine',
     eleveId: null,
     enfant: {
@@ -788,6 +837,43 @@ describe('DossiersService — cloisonnement et suivi parent', () => {
     );
   });
 
+  /**
+   * La route est publique : le formulaire ne propose le bloc crèche qu'en
+   * crèche, mais rien n'empêche un client bricolé d'en envoyer sur un
+   * dossier d'élémentaire. On ne conserve pas des données que plus aucun
+   * écran n'affiche.
+   */
+  it('n’enregistre les habitudes de crèche que sur un dossier de crèche', async () => {
+    const dossierModel = makeDossierModel();
+    const service = makeService({ dossierModel });
+
+    await service.deposer(
+      'ladoniso',
+      dossierPS({ niveauDemande: 'CM2', creche: { nombreBiberons: '3' } }),
+    );
+
+    expect(dossierModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({ categorie: 'ELEMENTAIRE', creche: null }),
+    );
+  });
+
+  it('conserve les habitudes déclarées sur un dossier de crèche', async () => {
+    const dossierModel = makeDossierModel();
+    const service = makeService({ dossierModel });
+
+    await service.deposer(
+      'ladoniso',
+      dossierPS({ niveauDemande: 'NIDO', creche: { nombreBiberons: '3' } }),
+    );
+
+    expect(dossierModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        categorie: 'CRECHE',
+        creche: { nombreBiberons: '3' },
+      }),
+    );
+  });
+
   it('refuse un niveau inconnu du référentiel', async () => {
     const dossierModel = makeDossierModel();
     const service = makeService({ dossierModel });
@@ -817,12 +903,41 @@ describe('DossiersService — réception par la direction', () => {
     expect(notificationRules.dispatch).toHaveBeenCalledWith(
       expect.objectContaining({
         recipients: { directionAdmins: [DIRECTRICE_ID.toHexString()] },
+        // Le type conditionne l'audience ET le lien profond : sans cette
+        // assertion, le dépôt a longtemps émis un « validation requise » qui
+        // renvoyait la direction vers l'écran santé.
+        type: 'DOSSIER_DEPOSE',
         // Le numéro rend l'événement unique : rejouer le dépôt ne peut pas
         // produire une seconde notification pour le même dossier.
         eventId: 'dossier-depose:INS-2026-00001',
         message: expect.stringContaining('Awa Coulibaly'),
       }),
     );
+  });
+
+  /**
+   * Le répartiteur RÉEL, et pas un double : lui seul sait qu'un type
+   * d'événement ne vise pas forcément l'audience qu'on lui passe. Un mock
+   * complaisant a déjà laissé passer exactement cette erreur.
+   */
+  it('produit réellement une notification pour la direction au dépôt', async () => {
+    const creees = jest.fn(async (n: Record<string, unknown>) => n);
+    const service = makeService({
+      userModel: makeUserModel([{ _id: DIRECTRICE_ID }]),
+      notificationRules: new NotificationRulesService({
+        create: creees,
+      } as never),
+    });
+
+    await service.deposer('ladoniso', dossierPS());
+
+    expect(creees).toHaveBeenCalledTimes(1);
+    const notification = creees.mock.calls[0][0] as {
+      destinataireId: string;
+      type: string;
+    };
+    expect(notification.destinataireId).toBe(DIRECTRICE_ID.toHexString());
+    expect(notification.type).toBe('DOSSIER_DEPOSE');
   });
 
   it('un incident de notification ne fait pas perdre le dossier', async () => {

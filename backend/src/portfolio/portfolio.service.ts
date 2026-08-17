@@ -15,6 +15,7 @@ import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { UploadService } from '../upload/upload.service';
 import { CreatePortfolioItemDto } from './dto/create-portfolio-item.dto';
 import { SectionAccessService } from '../sections/section-access.service';
+import { RegistreConsentementsService } from '../consentements/registre-consentements.service';
 import { Role } from '../common/enums/roles.enum';
 
 const ALLOWED_MIME = [
@@ -42,6 +43,7 @@ export class PortfolioService {
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     private uploadService: UploadService,
     private sectionAccess: SectionAccessService,
+    private consentements: RegistreConsentementsService,
   ) {}
 
   /**
@@ -130,6 +132,19 @@ export class PortfolioService {
 
     // L'élève doit appartenir à l'école et au périmètre section de l'enseignant.
     await this.assertAccesEleve(dto.eleveId, dto.ecoleId, user);
+
+    // Le journal de vie publie des photos et des vidéos de l'enfant : sans
+    // droit à l'image actif, la publication est refusée AVANT le
+    // téléversement. Un contenu textuel n'est pas concerné.
+    if (
+      file.mimetype.startsWith('image/') ||
+      file.mimetype.startsWith('video/')
+    ) {
+      await this.consentements.assertPublicationImageAutorisee(
+        dto.ecoleId,
+        dto.eleveId,
+      );
+    }
 
     const ext = file.originalname.split('.').pop() ?? 'bin';
     const objectPath = `portfolio/${dto.ecoleId}/${dto.eleveId}/${Date.now()}.${ext}`;

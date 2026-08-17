@@ -106,6 +106,211 @@ export class MailService {
     }
   }
 
+  // ── Dossiers d'inscription ─────────────────────────────────────────
+  //
+  // Ces trois messages, contrairement au reste du fichier, PROPAGENT l'échec
+  // au lieu de le journaliser : la décision qu'ils transportent est tracée
+  // sur le dossier, et la direction doit pouvoir lire « non transmis » plutôt
+  // que de croire la famille prévenue.
+
+  /**
+   * Échappe ce qui vient d'une saisie libre.
+   *
+   * Un nom d'enfant et un motif de refus sont écrits par des humains et
+   * atterrissent dans du HTML : sans cette précaution, une apostrophe typée
+   * en chevron casse le message, et une balise s'y exécute.
+   */
+  private echapper(valeur: string): string {
+    return valeur
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  /** Gabarit commun : même en-tête, même pied, un seul corps à écrire. */
+  private gabaritDossier(titre: string, corps: string): string {
+    return `<!DOCTYPE html>
+<html lang="fr">
+<body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
+  <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
+    <div style="background:#1565c0;padding:32px;text-align:center">
+      <h1 style="color:#fff;margin:0">Donisô</h1>
+    </div>
+    <div style="padding:40px;color:#333;line-height:1.6">
+      <h2 style="color:#1565c0;margin-top:0">${titre}</h2>
+      ${corps}
+    </div>
+  </div>
+</body>
+</html>`;
+  }
+
+  /**
+   * Bouton de suivi, que la famille ouvre sans compte.
+   *
+   * Rend une chaîne vide si l'école n'a pas de slug : un bouton menant à une
+   * URL tronquée est pire que pas de bouton du tout.
+   */
+  private boutonSuivi(slug: string, libelle = 'Suivre mon dossier'): string {
+    if (!slug) return '';
+    const url = `${this.appUrl}/suivi-dossier/${encodeURIComponent(slug)}`;
+    return `<div style="text-align:center;margin:32px 0">
+         <a href="${url}" style="background:#1565c0;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-weight:600">
+           ${libelle}
+         </a>
+       </div>`;
+  }
+
+  /**
+   * Accusé de réception, envoyé au dépôt.
+   *
+   * C'est le message le plus important de la chaîne : il porte le numéro de
+   * dossier, qui n'était jusqu'ici affiché qu'une fois à l'écran de
+   * confirmation. Une famille qui fermait l'onglet perdait l'accès au suivi
+   * de sa propre demande et devait appeler l'école.
+   *
+   * Il liste aussi ce qu'il reste à fournir : la famille sait dès le premier
+   * message ce qu'on attend d'elle, au lieu de l'apprendre des semaines plus
+   * tard par une relance.
+   */
+  async sendDossierRecu(opts: {
+    to: string;
+    enfant: string;
+    numeroDossier: string;
+    nomEcole: string;
+    slug: string;
+    anneeScol: string;
+    aFournir: string[];
+  }): Promise<void> {
+    const pieces = opts.aFournir.length
+      ? `<p>Pour que le dossier puisse être instruit, il reste à fournir :</p>
+       <ul>${opts.aFournir.map((p) => `<li>${this.echapper(p)}</li>`).join('')}</ul>
+       <p>Vous pouvez déposer ces documents en ligne, sans créer de compte, depuis
+        le suivi de votre dossier.</p>`
+      : `<p>Aucune pièce complémentaire ne vous est demandée pour l'instant.</p>`;
+
+    const html = this.gabaritDossier(
+      'Votre dossier est bien reçu',
+      `<p>${this.echapper(opts.nomEcole)} a bien reçu la demande d'inscription de
+        <strong>${this.echapper(opts.enfant)}</strong> pour l'année
+        ${this.echapper(opts.anneeScol)}.</p>
+       <p style="font-size:18px">Votre numéro de dossier :
+        <strong>${this.echapper(opts.numeroDossier)}</strong></p>
+       <p>Conservez ce message : ce numéro, avec la date de naissance de l'enfant,
+        vous permet de suivre l'avancement de la demande à tout moment.</p>
+       ${pieces}
+       ${this.boutonSuivi(opts.slug)}`,
+    );
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: opts.to,
+      subject: `Dossier bien reçu — ${opts.numeroDossier}`,
+      html,
+    });
+  }
+
+  async sendDossierPiecesManquantes(opts: {
+    to: string;
+    enfant: string;
+    numeroDossier: string;
+    nomEcole: string;
+    slug: string;
+    manquantes: string[];
+    /** Précision saisie par la direction, quand elle a tranché à la main. */
+    motif?: string | null;
+  }): Promise<void> {
+    // La direction peut placer un dossier en « pièces manquantes » à la main,
+    // pour un document que le référentiel ne connaît pas. La liste est alors
+    // vide, et c'est son motif qui porte l'information — sans ce repli, la
+    // famille recevait un « Pièces attendues : » suivi de rien.
+    const detail = opts.manquantes.length
+      ? `<p>Pièces encore attendues :</p>
+       <ul>${opts.manquantes.map((p) => `<li>${this.echapper(p)}</li>`).join('')}</ul>`
+      : opts.motif?.trim()
+        ? `<p>${this.echapper(opts.motif.trim())}</p>`
+        : `<p>Contactez l'école pour savoir ce qu'il reste à fournir.</p>`;
+
+    const html = this.gabaritDossier(
+      'Il manque des pièces à votre dossier',
+      `<p>Le dossier d'inscription de <strong>${this.echapper(opts.enfant)}</strong>
+        (n° ${this.echapper(opts.numeroDossier)}) est bien arrivé à
+        ${this.echapper(opts.nomEcole)}, mais il ne peut pas être instruit en l'état.</p>
+       ${detail}
+       <p>Vous pouvez déposer vos documents en ligne, sans créer de compte, depuis le
+        suivi de votre dossier. Munissez-vous de votre numéro de dossier et de la
+        date de naissance de l'enfant.</p>
+       ${this.boutonSuivi(opts.slug)}`,
+    );
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: opts.to,
+      subject: `Pièces manquantes — dossier ${opts.numeroDossier}`,
+      html,
+    });
+  }
+
+  async sendDossierAccepte(opts: {
+    to: string;
+    enfant: string;
+    numeroDossier: string;
+    nomEcole: string;
+    slug: string;
+  }): Promise<void> {
+    const html = this.gabaritDossier(
+      'Votre dossier est accepté',
+      `<p>Bonne nouvelle : la demande d'inscription de
+        <strong>${this.echapper(opts.enfant)}</strong> (n° ${this.echapper(opts.numeroDossier)})
+        a été acceptée par ${this.echapper(opts.nomEcole)}.</p>
+       <p>La place est retenue sous réserve du règlement des frais de scolarité.
+        Rapprochez-vous de la direction pour finaliser l'inscription et connaître
+        la classe de votre enfant.</p>
+       ${this.boutonSuivi(opts.slug)}`,
+    );
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: opts.to,
+      subject: `Dossier accepté — ${opts.numeroDossier}`,
+      html,
+    });
+  }
+
+  /**
+   * Un refus se lit une fois et reste. Le message est sobre, porte le motif
+   * tel que la direction l'a écrit, et ne renvoie pas la famille vers un
+   * bouton d'action qui n'a plus d'objet.
+   */
+  async sendDossierRefuse(opts: {
+    to: string;
+    enfant: string;
+    numeroDossier: string;
+    nomEcole: string;
+    motif: string | null;
+  }): Promise<void> {
+    const motif = opts.motif?.trim()
+      ? `<p><strong>Motif :</strong> ${this.echapper(opts.motif.trim())}</p>`
+      : '';
+    const html = this.gabaritDossier(
+      'Suite donnée à votre demande',
+      `<p>Après instruction, ${this.echapper(opts.nomEcole)} ne peut pas donner
+        suite à la demande d'inscription de
+        <strong>${this.echapper(opts.enfant)}</strong> (n° ${this.echapper(opts.numeroDossier)}).</p>
+       ${motif}
+       <p>Pour toute question sur cette décision, contactez directement la direction
+        de l'établissement.</p>`,
+    );
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: opts.to,
+      subject: `Réponse à votre demande — dossier ${opts.numeroDossier}`,
+      html,
+    });
+  }
+
   async sendWelcome(opts: {
     to: string;
     prenom: string;

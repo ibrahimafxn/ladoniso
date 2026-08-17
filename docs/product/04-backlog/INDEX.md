@@ -1,11 +1,11 @@
 ---
 id: BACKLOG-INDEX
 titre: Index du backlog produit Doniso
-version: 1.1
-date: 2026-07-26
-total_epics: 18
-total_stories: 99
-total_points: 746
+version: 1.2
+date: 2026-08-15
+total_epics: 19
+total_stories: 113
+total_points: 859
 ---
 
 # 📋 Backlog produit — Doniso
@@ -54,7 +54,8 @@ est livré, partiel ou à construire avant présentation MENA / ARTCI.
 | 🧭 Parcours utilisateur parfait         | [EPIC-PAR](epics/EPIC-PAR-parcours-utilisateur-parfait.md)    | 8       | 71      | 🔴 Haute         | En cours                 |
 | 📅 Calendrier scolaire (congés/vacances) | [EPIC-CAL](epics/EPIC-CAL-calendrier-scolaire.md)             | 1       | 8       | 🟠 Moyenne       | En cours                 |
 | 🖼️ Galerie enrichie                     | [EPIC-GAL](epics/EPIC-GAL-galerie-enrichie.md)                 | 6       | 34      | 🟠 Moyenne       | Fait                     |
-| **Total**                               | —                                                             | **99**  | **746** | —                | —                        |
+| 📋 Inscription & réinscription           | [EPIC-INS](epics/EPIC-INS-inscription-reinscription.md)       | 18      | 145     | 🔴 Critique      | En cours (lots 1-3 et 5 faits ; reste le paiement) |
+| **Total**                               | —                                                             | **113** | **859** | —                | —                        |
 
 ## 🎯 Priorités principales (priorité × valeur business)
 
@@ -77,6 +78,18 @@ est livré, partiel ou à construire avant présentation MENA / ARTCI.
 | 15   | [US-GOV-02 RBAC institutionnel par mission](user-stories/US-GOV-02-rbac-institutionnel.md)           | GOV  | 🔴 Haute    | 8      |
 | 16   | [US-TB-02 Vue DREN](user-stories/US-TB-02-vue-dren.md)                                               | TB   | 🔴 Haute    | 8      |
 
+### Ajouts 2026-08-15 — EPIC-INS
+
+Le lot 1 (US-INS-01 à 04) corrige des **pertes de données déjà en production** — dont deux informations de sécurité de l'enfant — et ne dépend d'aucun arbitrage : il a été traité immédiatement, hors classement de priorité ci-dessus.
+
+| Rang | Story                                                                                            | Épic | Priorité    | Points |
+| ---- | ------------------------------------------------------------------------------------------------ | ---- | ----------- | ------ |
+| 1    | [US-INS-01 Persister les champs perdus](user-stories/US-INS-01-persister-champs-perdus-dossier.md) | INS  | 🔴 Critique | 8      |
+| 2    | [US-INS-02 Fiche médicale complète](user-stories/US-INS-02-fiche-medicale-complete.md)           | INS  | 🔴 Critique | 5      |
+| 3    | [US-INS-05 Dossier de scolarité](user-stories/US-INS-05-dossier-scolarite-machine-etats.md)      | INS  | 🔴 Critique | 13     |
+| 4    | [US-INS-09 Pièces justificatives](user-stories/US-INS-09-pieces-justificatives.md)               | INS  | 🔴 Critique | 13     |
+| 5    | [US-INS-12 Engagement financier](user-stories/US-INS-12-engagement-financier-echeancier.md)      | INS  | 🔴 Critique | 13     |
+
 ## 📐 Conventions
 
 - **Priorité** : Critique (bloquant légal/sécurité) > Haute (valeur business forte) > Moyenne > Basse.
@@ -89,9 +102,9 @@ est livré, partiel ou à construire avant présentation MENA / ARTCI.
 
 Plan d'exécution lié : [PLAN_SPRINTS_V2_MINISTERIEL](../05-roadmap/PLAN_SPRINTS_V2_MINISTERIEL.md).
 
-- [epics/](epics/) — 16 fiches épic détaillées
+- [epics/](epics/) — 20 fiches épic détaillées
 - [features/](features/) — découpages intermédiaires (à venir si besoin)
-- [user-stories/](user-stories/) — 92 user stories
+- [user-stories/](user-stories/) — 117 fiches user story
 - [bugs/](bugs/) — défauts détectés
 - [techniques/](techniques/) — dette technique, refactoring
 - [\_TEMPLATE_epic.md](_TEMPLATE_epic.md) / [\_TEMPLATE_story.md](_TEMPLATE_story.md) — templates

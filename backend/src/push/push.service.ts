@@ -320,11 +320,18 @@ export class PushService implements OnModuleInit {
       case TypeNotification.APPEL_NON_FAIT:
         return '/presences';
       case TypeNotification.VALIDATION_REQUISE:
-        // Seule la santé/PAI émet ce type aujourd'hui : la ressource est
-        // l'élève dont la demande parent attend une validation direction.
+        // Type générique dont le lien vise la santé/PAI. Les dossiers
+        // d'inscription ont désormais leurs propres types : ils n'atterrissent
+        // plus ici avec un identifiant qui n'est pas celui d'un élève.
+        // Reste `presences` (justificatifs d'absence), qui pointe encore ici
+        // avec un id de demande — à traiter de la même façon.
         return payload.ressourceId
           ? `/sante?eleve=${payload.ressourceId}`
           : '/sante';
+      case TypeNotification.DOSSIER_DEPOSE:
+        return '/inscriptions';
+      case TypeNotification.DOSSIER_INSCRIT:
+        return '/parent/dashboard';
       case TypeNotification.ALERTE_DECROCHAGE:
         return '/alerte-decrochage';
       case TypeNotification.SIGE_SYNC_ECHEC:

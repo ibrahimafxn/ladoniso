@@ -20,6 +20,7 @@ import { OPTIONS_UPLOAD_PIECE } from './pieces.controller';
 import { DeposerDossierDto } from './dto/deposer-dossier.dto';
 import { ChangerStatutDossierDto } from './dto/changer-statut-dossier.dto';
 import { InscrireDossierDto } from './dto/inscrire-dossier.dto';
+import { EnregistrerEntretienDto } from './dto/enregistrer-entretien.dto';
 import { DefinirCampagneDto } from './dto/definir-campagne.dto';
 import type { StatutDossier, TypeDemande } from './dossier-scolarite.schema';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -98,6 +99,26 @@ export class DossiersController {
     );
   }
 
+  /**
+   * POST /:id/entretien — consentements, santé et engagement recueillis en
+   * présence de la famille.
+   *
+   * Seule porte d'entrée de ces données depuis qu'elles ont quitté la fiche
+   * en ligne, et prérequis bloquant de l'inscription.
+   */
+  @Post(':id/entretien')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  enregistrerEntretien(
+    @CurrentEcole() ecoleId: string,
+    @Param('id') id: string,
+    @Body() dto: EnregistrerEntretienDto,
+    @Request() req: AuthRequest,
+  ) {
+    const acteur = req.user.email ?? req.user.userId;
+    return this.dossiers.enregistrerEntretien(ecoleId, id, acteur, dto);
+  }
+
   /** POST /:id/inscrire — crée/rattache l'élève, l'affecte, passe à INSCRIT. */
   @Post(':id/inscrire')
   @Roles(Role.ADMIN, Role.DIRECTEUR)
@@ -115,6 +136,7 @@ export class DossiersController {
       acteur,
       dto.sectionId,
       dto.niveauDemande,
+      dto.forcerDossierIncomplet,
     );
   }
 

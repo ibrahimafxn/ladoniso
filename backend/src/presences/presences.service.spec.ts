@@ -1,6 +1,11 @@
-import { NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PresencesService } from './presences.service';
-import { StatutPresence } from './presence.schema';
+import { SessionPresence, StatutPresence } from './presence.schema';
+import { StatutAbsenceJustification } from './absence-justification.schema';
 import { Types } from 'mongoose';
 import { Role } from '../common/enums/roles.enum';
 import { NotificationBusinessEventType } from '../notifications/notification-rules.service';
@@ -26,6 +31,9 @@ function makePresenceModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
     findByIdAndUpdate: jest.fn().mockReturnValue({
       lean: () => ({ exec: jest.fn().mockResolvedValue(null) }),
     }),
+    findOneAndUpdate: jest.fn().mockReturnValue({
+      lean: () => ({ exec: jest.fn().mockResolvedValue(null) }),
+    }),
     bulkWrite: jest
       .fn()
       .mockResolvedValue({ upsertedCount: 1, modifiedCount: 0 }),
@@ -46,6 +54,11 @@ function makeUserModel() {
 
 function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
+    findOne: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(null),
+    }),
     findById: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
@@ -84,6 +97,42 @@ function makeNotificationRules() {
   };
 }
 
+function makeJustificationModel(
+  overrides: Partial<Record<string, jest.Mock>> = {},
+) {
+  return {
+    findOne: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(null),
+    }),
+    find: jest.fn().mockReturnValue({
+      sort: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([]),
+    }),
+    findOneAndUpdate: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(null),
+    }),
+    findByIdAndUpdate: jest.fn().mockReturnValue({
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(null),
+    }),
+    ...overrides,
+  };
+}
+
+function makeUploadService(overrides: Partial<Record<string, jest.Mock>> = {}) {
+  return {
+    uploadFile: jest.fn().mockResolvedValue('justificatifs/test.pdf'),
+    getSignedUrl: jest
+      .fn()
+      .mockResolvedValue('https://files.test/justificatif'),
+    ...overrides,
+  };
+}
+
 function makeSmsService() {
   return {
     triggerAbsence: jest.fn().mockResolvedValue(undefined),
@@ -102,6 +151,10 @@ function makeService(
     makeSectionAccess(sectionOverrides) as never,
     makeNotificationRules() as never,
     makeSmsService() as never,
+    undefined,
+    undefined,
+    makeJustificationModel() as never,
+    makeUploadService() as never,
   );
 }
 
@@ -411,6 +464,370 @@ describe('PresencesService', () => {
           USER_ID,
         ),
       ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('justificatifs d’absence parent', () => {
+    it("refuse une date d'absence avec une heure pour éviter une présence invisible", async () => {
+      const service = makeService();
+
+      await expect(
+        service.declarerAbsenceJustifieeParent(
+          ECOLE_ID,
+          PARENT_ID.toHexString(),
+          {
+            eleveId: ELEVE_ID,
+            date: '2026-03-21T10:00:00.000Z',
+            note: 'Certificat médical',
+          },
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it("refuse une date d'absence calendaire invalide", async () => {
+      const service = makeService();
+
+      await expect(
+        service.declarerAbsenceJustifieeParent(
+          ECOLE_ID,
+          PARENT_ID.toHexString(),
+          {
+            eleveId: ELEVE_ID,
+            date: '2026-02-31',
+            note: 'Certificat médical',
+          },
+        ),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('refuse une demande parent si l’élève n’est pas rattaché au parent', async () => {
+      const service = makeService();
+
+      await expect(
+        service.declarerAbsenceJustifieeParent(
+          ECOLE_ID,
+          PARENT_ID.toHexString(),
+          {
+            eleveId: ELEVE_ID,
+            date: '2026-03-21',
+            note: 'Certificat médical',
+          },
+        ),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('stocke la demande parent avec pièce et notifie la direction', async () => {
+      const demandeId = new Types.ObjectId();
+      const eleveObjId = new Types.ObjectId(ELEVE_ID);
+      const ecoleObjId = new Types.ObjectId(ECOLE_ID);
+      const notificationRules = makeNotificationRules();
+      const justificationModel = makeJustificationModel({
+        findOneAndUpdate: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: demandeId,
+            ecoleId: ecoleObjId,
+            eleveId: eleveObjId,
+            parentId: PARENT_ID,
+            date: new Date('2026-03-21'),
+            session: SessionPresence.MATIN,
+            statut: StatutAbsenceJustification.EN_ATTENTE,
+            note: 'Certificat médical',
+            piece: {
+              objectPath: 'justificatifs/test.pdf',
+              originalName: 'certificat.pdf',
+              mimeType: 'application/pdf',
+              size: 1200,
+            },
+            createdAt: new Date('2026-03-20'),
+          }),
+        }),
+      });
+      const uploadService = makeUploadService({
+        uploadFile: jest.fn().mockResolvedValue('justificatifs/test.pdf'),
+      });
+      const userModel = {
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest
+            .fn()
+            .mockResolvedValue([
+              { _id: new Types.ObjectId(), email: 'dir@test.ml' },
+            ]),
+        }),
+      };
+      const eleveModel = makeEleveModel({
+        findOne: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: eleveObjId,
+            prenom: 'Aya',
+            nom: 'Kouamé',
+            parentIds: [PARENT_ID],
+          }),
+        }),
+      });
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        userModel as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        notificationRules as never,
+        makeSmsService() as never,
+        undefined,
+        undefined,
+        justificationModel as never,
+        uploadService as never,
+      );
+
+      const result = await service.declarerAbsenceJustifieeParent(
+        ECOLE_ID,
+        PARENT_ID.toHexString(),
+        {
+          eleveId: ELEVE_ID,
+          date: '2026-03-21',
+          note: 'Certificat médical',
+        },
+        {
+          originalname: 'certificat.pdf',
+          mimetype: 'application/pdf',
+          size: 1200,
+          buffer: Buffer.from('pdf'),
+        },
+      );
+
+      expect(uploadService.uploadFile).toHaveBeenCalled();
+      expect(justificationModel.findOneAndUpdate).toHaveBeenCalledWith(
+        expect.any(Object),
+        expect.objectContaining({
+          $set: expect.objectContaining({
+            statut: StatutAbsenceJustification.EN_ATTENTE,
+            note: 'Certificat médical',
+          }),
+        }),
+        expect.objectContaining({ upsert: true }),
+      );
+      expect(notificationRules.dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventId: expect.stringMatching(
+            /^absence-justification:[a-f0-9]{24}:soumise:\d+$/,
+          ),
+          type: NotificationBusinessEventType.VALIDATION_REQUISE,
+          ressourceId: demandeId.toString(),
+        }),
+      );
+      expect(result.statut).toBe(StatutAbsenceJustification.EN_ATTENTE);
+    });
+
+    it('liste les demandes en attente quand le statut query est vide', async () => {
+      const justificationModel = makeJustificationModel();
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        makeEleveModel() as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+        undefined,
+        undefined,
+        justificationModel as never,
+        makeUploadService() as never,
+      );
+
+      await service.listerDemandesAbsenceJustifiee(ECOLE_ID, '   ');
+
+      expect(justificationModel.find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          statut: StatutAbsenceJustification.EN_ATTENTE,
+        }),
+      );
+    });
+
+    it('retourne une erreur claire si le parent filtre avec un eleveId invalide', async () => {
+      const eleveModel = makeEleveModel();
+      const service = new PresencesService(
+        makePresenceModel() as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+        undefined,
+        undefined,
+        makeJustificationModel() as never,
+        makeUploadService() as never,
+      );
+
+      await expect(
+        service.listerDemandesAbsenceJustifieeParent(
+          ECOLE_ID,
+          PARENT_ID.toHexString(),
+          'eleve-invalide',
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(eleveModel.findOne).not.toHaveBeenCalled();
+    });
+
+    it('valide une demande et marque automatiquement la présence comme justifiée', async () => {
+      const demandeId = new Types.ObjectId();
+      const eleveObjId = new Types.ObjectId(ELEVE_ID);
+      const ecoleObjId = new Types.ObjectId(ECOLE_ID);
+      const demande = {
+        _id: demandeId,
+        ecoleId: ecoleObjId,
+        eleveId: eleveObjId,
+        parentId: PARENT_ID,
+        date: new Date('2026-03-21'),
+        session: SessionPresence.MATIN,
+        statut: StatutAbsenceJustification.EN_ATTENTE,
+        note: 'Certificat transmis',
+        piece: null,
+        createdAt: new Date('2026-03-20'),
+      };
+      const updated = {
+        ...demande,
+        statut: StatutAbsenceJustification.ACCEPTEE,
+        decidedBy: new Types.ObjectId(USER_ID),
+        decidedAt: new Date('2026-03-22'),
+      };
+      const presenceModel = makePresenceModel();
+      const justificationModel = makeJustificationModel({
+        findOne: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(demande),
+        }),
+        findOneAndUpdate: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(updated),
+        }),
+      });
+      const eleveModel = makeEleveModel({
+        findOne: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: eleveObjId,
+            prenom: 'Aya',
+            nom: 'Kouamé',
+            parentIds: [PARENT_ID],
+          }),
+        }),
+        find: findReturning([
+          { _id: eleveObjId, prenom: 'Aya', nom: 'Kouamé' },
+        ]),
+      });
+      const notificationRules = makeNotificationRules();
+      const service = new PresencesService(
+        presenceModel as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        notificationRules as never,
+        makeSmsService() as never,
+        undefined,
+        undefined,
+        justificationModel as never,
+        makeUploadService() as never,
+      );
+
+      await service.accepterDemandeAbsenceJustifiee(
+        demandeId.toString(),
+        ECOLE_ID,
+        STAFF,
+      );
+
+      expect(presenceModel.findOneAndUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ecoleId: ecoleObjId,
+          eleveId: eleveObjId,
+          date: demande.date,
+          session: SessionPresence.MATIN,
+        }),
+        expect.objectContaining({
+          $set: expect.objectContaining({
+            statut: StatutPresence.JUSTIFIE,
+            saisiPar: USER_ID,
+          }),
+        }),
+        expect.objectContaining({ upsert: true }),
+      );
+      expect(justificationModel.findOneAndUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          _id: demandeId,
+          ecoleId: ecoleObjId,
+          statut: StatutAbsenceJustification.EN_ATTENTE,
+        }),
+        expect.objectContaining({
+          $set: expect.objectContaining({
+            statut: StatutAbsenceJustification.ACCEPTEE,
+          }),
+        }),
+        expect.any(Object),
+      );
+    });
+
+    it("n'écrit pas la présence si la demande vient d'être traitée ailleurs", async () => {
+      const demandeId = new Types.ObjectId();
+      const eleveObjId = new Types.ObjectId(ELEVE_ID);
+      const ecoleObjId = new Types.ObjectId(ECOLE_ID);
+      const demande = {
+        _id: demandeId,
+        ecoleId: ecoleObjId,
+        eleveId: eleveObjId,
+        parentId: PARENT_ID,
+        date: new Date('2026-03-21'),
+        session: SessionPresence.MATIN,
+        statut: StatutAbsenceJustification.EN_ATTENTE,
+        note: 'Certificat transmis',
+        piece: null,
+        createdAt: new Date('2026-03-20'),
+      };
+      const presenceModel = makePresenceModel();
+      const justificationModel = makeJustificationModel({
+        findOne: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(demande),
+        }),
+        findOneAndUpdate: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(null),
+        }),
+      });
+      const eleveModel = makeEleveModel({
+        findOne: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: eleveObjId,
+            prenom: 'Aya',
+            nom: 'Kouamé',
+            parentIds: [PARENT_ID],
+          }),
+        }),
+      });
+      const service = new PresencesService(
+        presenceModel as never,
+        makeUserModel() as never,
+        eleveModel as never,
+        makeSectionAccess() as never,
+        makeNotificationRules() as never,
+        makeSmsService() as never,
+        undefined,
+        undefined,
+        justificationModel as never,
+        makeUploadService() as never,
+      );
+
+      await expect(
+        service.accepterDemandeAbsenceJustifiee(
+          demandeId.toString(),
+          ECOLE_ID,
+          STAFF,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(presenceModel.findOneAndUpdate).not.toHaveBeenCalled();
     });
   });
 
@@ -799,9 +1216,7 @@ describe('PresencesService', () => {
           .mockResolvedValue([{ _id: eleveObjId, absences: 4 }]),
       });
       const result = await service.getAlertes(ECOLE_ID, 3, 30, STAFF);
-      expect(result).toEqual([
-        { eleveId: eleveObjId.toString(), absences: 4 },
-      ]);
+      expect(result).toEqual([{ eleveId: eleveObjId.toString(), absences: 4 }]);
     });
 
     it('retourne [] si enseignant sans section', async () => {
@@ -849,11 +1264,9 @@ describe('PresencesService', () => {
 
       await service.getAlertes(ECOLE_ID, 3, 30, STAFF);
 
-      expect(calendrierScolaire.getPeriodesFermeesDansPlage).toHaveBeenCalledWith(
-        ECOLE_ID,
-        expect.any(Date),
-        expect.any(Date),
-      );
+      expect(
+        calendrierScolaire.getPeriodesFermeesDansPlage,
+      ).toHaveBeenCalledWith(ECOLE_ID, expect.any(Date), expect.any(Date));
       const pipeline = (presenceModel.aggregate as jest.Mock).mock.calls[0][0];
       const match = pipeline[0].$match;
       expect(match.$nor).toEqual([

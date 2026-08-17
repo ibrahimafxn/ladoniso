@@ -44,8 +44,11 @@ import {
   nomAffichage,
 } from './dossier-eleve.mapper';
 import { PiecesService } from './pieces.service';
+import { ComptesParentsService } from './comptes-parents.service';
+import { NotificationsFamilleService } from './notifications-famille.service';
 import { RegistreConsentementsService } from '../consentements/registre-consentements.service';
 import { DeposerDossierDto } from './dto/deposer-dossier.dto';
+import { EnregistrerEntretienDto } from './dto/enregistrer-entretien.dto';
 import { categorieDuNiveau } from './reinscription-niveaux.rules';
 
 /**
@@ -74,6 +77,8 @@ export class DossiersService {
     private pieces: PiecesService,
     private consentements: RegistreConsentementsService,
     private notificationRules: NotificationRulesService,
+    private comptesParents: ComptesParentsService,
+    private notificationsFamille: NotificationsFamilleService,
   ) {}
 
   // ── Dépôt public ─────────────────────────────────────────────────────
@@ -101,6 +106,7 @@ export class DossiersService {
 
     const niveauDemande = dto.niveauDemande;
     this.assertNiveauOuvert(campagne, niveauDemande);
+    this.assertContactUrgenceJoignable(dto);
 
     // Rejouer une soumission identique doit rendre le même dossier, pas en
     // créer un second.
@@ -112,6 +118,7 @@ export class DossiersService {
       ecoleId.toString(),
       campagne.anneeScol,
       typeDemande,
+      school.slug?.includes('mali') ? 'ML' : undefined,
     );
 
     const dossier = chiffrerDossier(
@@ -130,8 +137,12 @@ export class DossiersService {
           dateNaissance: dto.enfant.dateNaissance,
           genre: dto.enfant.genre,
           villeNaissance: dto.enfant.villeNaissance?.trim() || null,
-          paysNaissance: dto.enfant.paysNaissance?.trim() || null,
-          nationalite: dto.enfant.nationalite?.trim() || null,
+          paysNaissance:
+            dto.enfant.paysNaissance?.trim() ||
+            (school.slug?.includes('mali') ? 'Mali' : null),
+          nationalite:
+            dto.enfant.nationalite?.trim() ||
+            (school.slug?.includes('mali') ? 'Mali' : null),
         },
         responsables: this.construireResponsables(dto),
         contactsUrgence: (dto.contactsUrgence ?? [])
@@ -147,7 +158,11 @@ export class DossiersService {
         personnesAutorisees: [],
         autorisations: this.construireAutorisations(dto),
         financier: dto.financier ?? null,
-        creche: dto.creche ?? null,
+        // Les habitudes de crèche n'ont de sens qu'en crèche. Le formulaire
+        // ne les propose pas ailleurs, mais la route est publique : un
+        // client bricolé en enverrait sur un dossier de CM2, et on
+        // conserverait des données que plus rien n'affiche.
+        creche: categorie === 'CRECHE' ? (dto.creche ?? null) : null,
         statut: 'SOUMIS' as StatutDossier,
         historique: [
           {
@@ -198,8 +213,42 @@ export class DossiersService {
     });
 
     await this.notifierDepotALaDirection(created);
+    await this.accuserReceptionALaFamille(created);
 
     return this.reponseDepot(created, false);
+  }
+
+  /**
+   * Accusé de réception à la famille.
+   *
+   * Le numéro de dossier n'était transmis nulle part : il s'affichait une
+   * fois, sur l'écran de confirmation. Une famille qui fermait l'onglet
+   * perdait l'accès au suivi de sa propre demande et devait appeler l'école.
+   *
+   * Appelé UNIQUEMENT sur une création réelle : la reprise d'une soumission
+   * rejouée sort plus haut, donc un double clic ne produit pas un second
+   * accusé.
+   */
+  private async accuserReceptionALaFamille(
+    created: DossierScolariteDocument,
+  ): Promise<void> {
+    try {
+      // Le référentiel vient d'être instancié : tout y est encore attendu,
+      // et c'est précisément la liste de ce que la famille doit apporter.
+      const { manquantes } = await this.pieces.completude(created._id);
+      await this.notificationsFamille.surTransition(
+        created._id,
+        'RECU',
+        manquantes,
+      );
+    } catch (erreur) {
+      // Le dossier est déjà enregistré et la famille tient son numéro à
+      // l'écran : un incident d'envoi ne peut pas faire échouer le dépôt.
+      const message = erreur instanceof Error ? erreur.message : String(erreur);
+      this.logger.warn(
+        `Accusé de réception non envoyé pour le dossier ${created.numeroDossier} : ${message}`,
+      );
+    }
   }
 
   /**
@@ -235,7 +284,7 @@ export class DossiersService {
         // Le numéro de dossier est unique et stable : rejouer le même dépôt
         // ne peut pas produire une seconde notification.
         eventId: `dossier-depose:${dossier.numeroDossier}`,
-        type: NotificationBusinessEventType.VALIDATION_REQUISE,
+        type: NotificationBusinessEventType.DOSSIER_DEPOSE,
         recipients: { directionAdmins: direction.map((u) => u._id.toString()) },
         ressourceId: dossier._id.toString(),
         message: `Nouveau dossier de ${type} — ${enfant} (${dossier.niveauDemande}), dossier ${dossier.numeroDossier}, à instruire.`,
@@ -420,9 +469,117 @@ export class DossiersService {
       )
       .exec();
 
+    await this.informerFamille(dossier._id, vers);
+
     return {
       message: `Dossier ${dossier.numeroDossier} : ${de} → ${vers}`,
       statut: vers,
+    };
+  }
+
+  /**
+   * Prévient la famille des trois décisions qui la concernent directement.
+   *
+   * Les autres transitions restent internes : passer un dossier en
+   * instruction est un mouvement de bureau, pas une nouvelle pour la famille,
+   * et l'inonder de messages sans objet est le meilleur moyen qu'elle cesse
+   * de les lire.
+   */
+  private async informerFamille(
+    dossierId: Types.ObjectId,
+    vers: StatutDossier,
+  ): Promise<void> {
+    // La décision est DÉJÀ enregistrée quand on arrive ici. Le service de
+    // notification, lui, ne lève jamais — mais la lecture de complétude qui
+    // le précède, si : sans ce filet, un incident de base renverrait une
+    // erreur sur une transition pourtant appliquée, et la direction la
+    // rejouerait pour rien.
+    try {
+      if (vers === 'PIECES_MANQUANTES') {
+        const { manquantes } = await this.pieces.completude(dossierId);
+        await this.notificationsFamille.surTransition(
+          dossierId,
+          'PIECES_MANQUANTES',
+          manquantes,
+        );
+        return;
+      }
+      if (vers === 'ACCEPTE_SOUS_RESERVE_PAIEMENT') {
+        await this.notificationsFamille.surTransition(dossierId, 'ACCEPTE');
+        return;
+      }
+      if (vers === 'REFUSE') {
+        await this.notificationsFamille.surTransition(dossierId, 'REFUSE');
+      }
+    } catch (erreur) {
+      const message = erreur instanceof Error ? erreur.message : String(erreur);
+      this.logger.warn(
+        `Dossier ${dossierId.toString()} : famille non informée du passage à ${vers} — ${message}`,
+      );
+    }
+  }
+
+  /**
+   * Enregistre l'entretien de présentation de l'enfant.
+   *
+   * C'est l'unique porte d'entrée des consentements, des deux déclarations de
+   * santé et de l'engagement financier depuis qu'ils ont quitté la fiche en
+   * ligne : ce sont des données qui se valident ensemble, en présence de la
+   * famille.
+   *
+   * Rejouable — la direction peut corriger une case après coup, et la date
+   * comme l'auteur sont alors réécrits : c'est le dernier entretien qui fait
+   * foi.
+   */
+  async enregistrerEntretien(
+    ecoleIdStr: string,
+    id: string,
+    acteur: string,
+    dto: EnregistrerEntretienDto,
+  ) {
+    const dossier = await this.chargerPourEcole(ecoleIdStr, id);
+
+    // Un dossier tranché ne se rouvre pas par ce biais : l'entretien précède
+    // la décision, il ne la corrige pas.
+    if (['INSCRIT', 'REFUSE', 'ANNULE'].includes(dossier.statut)) {
+      throw new BadRequestException(
+        `Ce dossier est ${dossier.statut} : l'entretien ne peut plus être modifié.`,
+      );
+    }
+
+    await this.dossierModel
+      .updateOne(
+        { _id: dossier._id },
+        {
+          autorisations: {
+            droitImage: dto.droitImage,
+            initiationIslamique: dto.initiationIslamique,
+            activitesSorties: dto.activitesSorties,
+            retraitParPersonnesAutorisees: dto.retraitParPersonnesAutorisees,
+            reglementInterieurAccepte: dto.reglementInterieurAccepte,
+            vaccinationsAJour: dto.vaccinationsAJour,
+            autorisationDoliprane: dto.autorisationDoliprane,
+            // Le seuil accompagne l'autorisation : sans elle il n'a pas
+            // d'objet, avec elle il doit être opposable.
+            seuilTemperatureDoliprane: dto.autorisationDoliprane
+              ? SEUIL_TEMPERATURE_DOLIPRANE
+              : null,
+          },
+          financier: {
+            modePaiement: dto.modePaiement,
+            engagementAccepte: dto.engagementAccepte,
+          },
+          entretien: {
+            faitLe: new Date(),
+            faitPar: acteur,
+            signataireNom: dto.signataireNom?.trim() || null,
+          },
+        },
+      )
+      .exec();
+
+    return {
+      message: `Entretien enregistré pour le dossier ${dossier.numeroDossier}.`,
     };
   }
 
@@ -444,12 +601,61 @@ export class DossiersService {
     acteur: string,
     sectionIdExplicite?: string,
     niveauCorrige?: string,
+    forcerDossierIncomplet?: boolean,
   ) {
     const brut = await this.chargerPourEcole(ecoleIdStr, id);
     if (!transitionAutorisee(brut.statut, 'INSCRIT')) {
       throw new BadRequestException(
         `Un dossier ${brut.statut} ne peut pas être inscrit. Acceptez-le d'abord.`,
       );
+    }
+
+    /*
+     * Garde de complétude.
+     *
+     * L'alignement automatique de l'état sur les pièces ne redescend un
+     * dossier en PIECES_MANQUANTES que depuis SOUMIS ou EN_INSTRUCTION : une
+     * pièce refusée APRÈS l'acceptation ne faisait donc plus rien bouger, et
+     * l'enfant entrait en classe avec un extrait de naissance refusé.
+     *
+     * La dérogation existe parce qu'aucune échappatoire ne la remplace : le
+     * statut « reportée » n'est posé qu'automatiquement, pour une pièce déjà
+     * fournie l'année précédente. Sans elle, un enfant dont l'acte d'état
+     * civil est en cours de réédition à la mairie deviendrait inscriptible
+     * nulle part. Elle est donc explicite, et tracée dans l'historique — ce
+     * qui la distingue d'un contrôle absent.
+     */
+    /*
+     * Garde d'entretien.
+     *
+     * Bloquante et SANS dérogation, contrairement à la complétude des pièces.
+     * Une pièce manquante peut être en cours de réédition à la mairie ; un
+     * entretien non tenu, lui, signifie que personne n'a recueilli les
+     * consentements. Inscrire malgré tout produirait un élève sans registre
+     * ARTCI, sans droit à l'image et sans déclaration de vaccination — et
+     * rien, ensuite, ne viendrait le rattraper.
+     */
+    if (!brut.entretien) {
+      throw new BadRequestException({
+        code: 'ENTRETIEN_REQUIS',
+        message:
+          'L’entretien de présentation n’a pas été enregistré. ' +
+          'Consentements, santé et engagement financier s’y recueillent : renseignez-le avant d’inscrire.',
+      });
+    }
+
+    const { complet, manquantes } = await this.pieces.completude(brut._id);
+    if (!complet && !forcerDossierIncomplet) {
+      // Corps structuré plutôt qu'un simple texte : l'écran doit pouvoir
+      // reconnaître CE refus-là pour proposer la dérogation, sans avoir à
+      // reconnaître une phrase — qu'une reformulation casserait en silence.
+      throw new BadRequestException({
+        code: 'DOSSIER_INCOMPLET',
+        manquantes,
+        message:
+          `Dossier incomplet : ${manquantes.join(', ')}. ` +
+          `Validez ces pièces, ou inscrivez en assumant la dérogation.`,
+      });
     }
 
     const ecoleId = new Types.ObjectId(ecoleIdStr);
@@ -508,6 +714,22 @@ export class DossiersService {
       eleveId = cree._id;
     }
 
+    // L'accès de la famille s'ouvre ici, pour la même raison que les
+    // consentements : `parentIds` relie des comptes à un élève, qui n'existe
+    // pas avant cette ligne. Sans cette étape, l'inscription était purement
+    // administrative — l'enfant avait une classe, ses parents n'avaient rien.
+    const comptesParents = await this.comptesParents.provisionnerPourEleve({
+      ecoleId,
+      eleveId,
+      responsables:
+        (dossier.responsables as Array<{
+          prenom?: string | null;
+          nom?: string | null;
+          telephone?: string | null;
+          email?: string | null;
+        }>) ?? [],
+    });
+
     // Les consentements sont instanciés maintenant, et pas au dépôt : ils
     // sont indexés par élève, or un dossier de première inscription n'a pas
     // d'élève avant cet instant précis.
@@ -530,15 +752,26 @@ export class DossiersService {
             nom?: string;
           }>) ?? []
         ).map((r) => ({ nomComplet: nomAffichage(r) })),
+        // Le parent présent à l'entretien a signé devant témoin : il prime
+        // sur le premier responsable listé au dossier.
+        signataireNom: brut.entretien?.signataireNom ?? null,
       },
       eleveId,
       acteur,
     );
 
+    // Les deux écarts à la règle sont consignés ensemble, et jamais l'un au
+    // détriment de l'autre : une inscription peut très bien corriger la
+    // classe ET déroger aux pièces.
     const motifNiveau =
       niveauRetenu === brut.niveauDemande
         ? null
         : `Niveau corrigé : ${brut.niveauDemande} → ${niveauRetenu}`;
+    const motifDerogation = complet
+      ? null
+      : `Dérogation : inscrit malgré ${manquantes.length} pièce(s) manquante(s) — ${manquantes.join(', ')}`;
+    const motifInscription =
+      [motifNiveau, motifDerogation].filter(Boolean).join(' · ') || null;
 
     await this.dossierModel
       .updateOne(
@@ -555,7 +788,7 @@ export class DossiersService {
               de: brut.statut,
               vers: 'INSCRIT',
               par: acteur,
-              motif: motifNiveau,
+              motif: motifInscription,
               le: new Date(),
             },
           },
@@ -563,12 +796,47 @@ export class DossiersService {
       )
       .exec();
 
+    // Les comptes viennent d'être ouverts : la notification interne a enfin
+    // des destinataires. On relit `parentIds` sur l'élève plutôt que de se
+    // fier au compte rendu — c'est la source de vérité du cloisonnement.
+    //
+    // Tout est écrit à ce stade : l'élève existe, il a sa classe, le dossier
+    // est INSCRIT. Échouer ici rendrait une erreur sur une inscription
+    // pourtant faite, que la direction croirait à refaire.
+    try {
+      const relie = await this.eleveModel
+        .findById(eleveId)
+        .select('parentIds')
+        .lean()
+        .exec();
+      await this.notificationsFamille.surInscription({
+        ecoleId,
+        dossierId: brut._id,
+        numeroDossier: brut.numeroDossier,
+        parentIds: (relie?.parentIds ?? []).map((p) => p.toString()),
+        enfant: nomAffichage(
+          (dossier.enfant as { prenom?: string; nom?: string }) ?? {},
+        ),
+        sectionNom: section.nom,
+        eleveId: eleveId.toString(),
+      });
+    } catch (erreur) {
+      const message = erreur instanceof Error ? erreur.message : String(erreur);
+      this.logger.warn(
+        `Dossier ${brut.numeroDossier} : inscription faite, parents non informés — ${message}`,
+      );
+    }
+
     return {
       message: `Dossier ${brut.numeroDossier} inscrit en ${section.nom} (${brut.anneeScol})`,
       eleveId: eleveId.toString(),
       sectionId: section._id.toString(),
       sectionNom: section.nom,
       niveauDemande: niveauRetenu,
+      // Les identifiants temporaires ne transitent qu'ici : ils ne sont
+      // stockés en clair nulle part, et l'écran de direction est le seul
+      // endroit où ils s'affichent.
+      comptesParents,
     };
   }
 
@@ -662,6 +930,29 @@ export class DossiersService {
     }
   }
 
+  /**
+   * Au moins une personne habilitée à récupérer l'enfant, et joignable.
+   *
+   * `contactsUrgence` porte la liste unique des tiers du dossier : ce sont
+   * les mêmes personnes qu'on autorise au retrait et qu'on appelle si les
+   * parents ne répondent pas. L'école pouvait recevoir un dossier sans
+   * aucune : personne à qui confier l'enfant, personne à joindre.
+   *
+   * Le contrôle porte sur le CONTENU et pas sur la longueur du tableau — le
+   * formulaire propose une ligne vide, qui ne vaut pas une personne — et un
+   * nom sans numéro ne permet de joindre personne.
+   */
+  private assertContactUrgenceJoignable(dto: DeposerDossierDto) {
+    const joignable = (dto.contactsUrgence ?? []).some(
+      (c) => c.nomComplet?.trim() && c.telephone?.trim(),
+    );
+    if (!joignable) {
+      throw new BadRequestException(
+        'Indiquez au moins une personne autorisée à récupérer l’enfant, avec son nom et son téléphone.',
+      );
+    }
+  }
+
   private assertNiveauOuvert(
     campagne: { niveauxOuverts?: string[] },
     niveau: string,
@@ -687,17 +978,22 @@ export class DossiersService {
     ecoleId: string,
     anneeScol: string,
     typeDemande: TypeDemande,
+    codePays?: string,
   ): Promise<string> {
     const prefixe = typeDemande === 'INSCRIPTION' ? 'INS' : 'REI';
     const annee = anneeScol.slice(0, 4);
+    const counterId = `dossier:${prefixe}:${ecoleId}:${annee}`;
     const counter = await this.counterModel
       .findOneAndUpdate(
-        { _id: `dossier:${prefixe}:${ecoleId}:${annee}` },
+        { _id: counterId },
         { $inc: { seq: 1 } },
         { returnDocument: 'after', upsert: true },
       )
       .exec();
-    return `${prefixe}-${annee}-${String(counter.seq).padStart(5, '0')}`;
+    const numero = String(counter.seq).padStart(5, '0');
+    return codePays
+      ? `${prefixe}-${codePays}-${annee}-${numero}`
+      : `${prefixe}-${annee}-${numero}`;
   }
 
   private async chargerPourEcole(ecoleIdStr: string, id: string) {

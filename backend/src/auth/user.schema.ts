@@ -38,6 +38,19 @@ export class User {
   @Prop({ type: String, default: null })
   pendingMfaSecret: string | null;
 
+  /**
+   * Choix du titulaire pour les rôles où la MFA est optionnelle
+   * (cf. MFA_OPTIONAL_ROLES : ADMIN, DIRECTEUR). Passe à `true` quand un
+   * secret est activé, retombe à `false` à la désactivation — qui efface
+   * aussi `mfaSecret`, si bien que les deux ne divergent pas.
+   *
+   * Trace explicite et interrogeable de la décision (audit, statistiques de
+   * couverture MFA) : `mfaSecret` seul ne dit pas si l'absence de second
+   * facteur résulte d'un refus délibéré ou d'un enrôlement jamais entamé.
+   */
+  @Prop({ type: Boolean, default: false })
+  mfaEnabled: boolean;
+
   @Prop({ type: String, default: null })
   telephone: string | null;
 

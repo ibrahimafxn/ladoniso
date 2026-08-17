@@ -314,3 +314,26 @@
     padding: 1.25rem;
   }
 }
+
+/* Pièce d'identité jointe au formulaire (facultative). */
+.re-fichier {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.re-fichier-choisi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted, var(--color-text-light));
+}
+
+.re-piece-ok {
+  color: var(--success, var(--color-success));
+}
+
+.re-piece-ko {
+  color: var(--action-cancel-text, #b3261e);
+}

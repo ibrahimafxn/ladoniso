@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Patch,
   Param,
@@ -16,6 +17,7 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
+import { MfaDisableDto } from './dto/mfa-disable.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ImpersonateDto } from './dto/impersonate.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -238,6 +240,37 @@ export class AuthController {
     await this.audit.log({
       ...auditContext(req as unknown as ExpressRequest),
       action: 'AUTH.MFA_ACTIVATE',
+      targetId: req.user.userId,
+    });
+    return result;
+  }
+
+  /**
+   * GET /mfa/status — état du second facteur pour l'écran de profil : actif
+   * ou non, imposé par le rôle ou laissé au choix. Ces deux dernières
+   * informations n'existent pas dans le JWT.
+   */
+  @Get('mfa/status')
+  @UseGuards(JwtAuthGuard)
+  getMfaStatus(@Request() req: AuthRequest) {
+    return this.authService.getMfaStatus(req.user.userId);
+  }
+
+  /**
+   * POST /mfa/disable — retire le second facteur (rôles où la MFA est
+   * facultative uniquement). Throttlé comme /mfa/activate : la route consomme
+   * un code TOTP, elle est donc brute-forçable — et l'enjeu ici est la
+   * SUPPRESSION d'une protection.
+   */
+  @Post('mfa/disable')
+  @Throttle({ login: { limit: 5, ttl: 60_000 } })
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  async disableMfa(@Body() dto: MfaDisableDto, @Request() req: AuthRequest) {
+    const result = await this.authService.disableMfa(req.user.userId, dto.code);
+    await this.audit.log({
+      ...auditContext(req as unknown as ExpressRequest),
+      action: 'AUTH.MFA_DISABLE',
       targetId: req.user.userId,
     });
     return result;

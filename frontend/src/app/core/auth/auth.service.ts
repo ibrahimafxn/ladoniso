@@ -18,6 +18,7 @@ import { ChatSocketService } from '../services/chat-socket.service';
 import { NotificationsRealtimeService } from '../services/notifications-realtime.service';
 import { PwaBrandingService } from '../services/pwa-branding.service';
 import { AppBadgeService } from '../services/app-badge.service';
+import { INSTITUTION_ROLES } from '../services/user-journey.service';
 
 interface JwtPayload {
   sub: string;
@@ -245,42 +246,32 @@ export class AuthService {
   private logoutTargetFor(user: User | null): string {
     const roles = user?.roles ?? [];
     if (roles.includes('SUPER_ADMIN')) return '/super-admin/login';
+
+    if (this.hasAnyRole(roles, INSTITUTION_ROLES)) {
+      return '/login/ministere';
+    }
+
+    if (this.isSchoolAccount(roles)) return this.schoolLogoutTargetFor(user, roles);
+
+    return '/login';
+  }
+
+  private schoolLogoutTargetFor(user: User | null, roles: readonly string[]): string {
     // Sans ce suffixe, l'écran de login école retombe sur l'onglet "Équipe
     // école" par défaut — une famille déconnectée doit revoir son propre
     // onglet "Parents et élèves", pas celui du personnel.
     const audienceSuffix = roles.includes('PARENT') ? '?audience=family' : '';
-    if (user?.ecoleId) return `/login/ecole/${encodeURIComponent(user.ecoleId)}${audienceSuffix}`;
-    if (user?.ecoleSlug) return `/login/${encodeURIComponent(user.ecoleSlug)}${audienceSuffix}`;
+    const schoolSlug = user?.ecoleSlug?.trim();
+    if (schoolSlug) return `/login/${encodeURIComponent(schoolSlug)}${audienceSuffix}`;
+
+    const schoolId = user?.ecoleId?.trim();
+    if (schoolId) return `/login/ecole/${encodeURIComponent(schoolId)}${audienceSuffix}`;
+
     const preferredSchoolId = this.pwaBranding.preferredSchoolId();
-    if (this.isSchoolAccount(roles) && preferredSchoolId) {
+    if (preferredSchoolId) {
       return `/login/ecole/${encodeURIComponent(preferredSchoolId)}${audienceSuffix}`;
     }
-    if (
-      roles.some((role) =>
-        [
-          'SUPERVISEUR_MENA',
-          'MINISTRE',
-          'DGPE',
-          'DPS',
-          'DISI',
-          'DREN',
-          'SUPERVISEUR_DRENA',
-          'SUPERVISEUR_IEPP',
-          'DRH',
-          'DAFP',
-          'DESPS',
-          'DPFC',
-          'DECO',
-          'DELC',
-          'DOB',
-          'DMOSS',
-          'DVS',
-          'DTSI',
-        ].includes(role),
-      )
-    ) {
-      return '/login/ministere';
-    }
+
     return '/login';
   }
 
@@ -288,6 +279,10 @@ export class AuthService {
     return roles.some((role) =>
       ['PARENT', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'].includes(role),
     );
+  }
+
+  private hasAnyRole(roles: readonly string[], expected: readonly string[]): boolean {
+    return expected.some((role) => roles.includes(role));
   }
 
   private connectChatSocketSafely(): void {

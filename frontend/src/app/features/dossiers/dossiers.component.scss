@@ -401,6 +401,36 @@
   }
 }
 
+/**
+ * Blocs de lecture du dossier, avant décision. Séparés visuellement pour que
+ * la directrice sache toujours de quelle partie du dossier elle parle.
+ */
+.dos-lecture {
+  border-top: 1px solid var(--border, var(--color-border));
+  padding-top: 0.8rem;
+  margin-top: 0.8rem;
+
+  h3 {
+    margin: 0 0 0.55rem;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted, var(--color-text-light));
+  }
+
+  /* Un refus doit sauter aux yeux autant qu'un accord : c'est une décision
+     de la famille, pas une case oubliée. */
+  dd[data-reponse='Non'] {
+    color: var(--action-cancel-text, #b3261e);
+    font-weight: 600;
+  }
+
+  dd[data-reponse='Non renseigné'] {
+    color: var(--muted, var(--color-text-light));
+    font-style: italic;
+  }
+}
+
 .dos-decision,
 .dos-historique {
   border-top: 1px solid var(--border, var(--color-border));
@@ -600,4 +630,282 @@
   margin: 0;
   font-size: 0.85rem;
   color: var(--action-load-text, #1d4ed8);
+}
+
+/**
+ * Vue tableau — une colonne par état du dossier.
+ *
+ * Les couleurs viennent des tokens globaux, comme le reste de l'écran : le
+ * tableau suit les thèmes d'établissement et le mode sombre sans retouche.
+ */
+.dos-card-tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.dos-vues {
+  display: inline-flex;
+  border: 1px solid var(--border, var(--color-border));
+  border-radius: var(--radius, 14px);
+  overflow: hidden;
+}
+
+.dos-vue {
+  border: 0;
+  background: transparent;
+  color: var(--muted, var(--color-text-light));
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+
+  &--actif {
+    background: var(--surface-muted, #f8fafc);
+    color: var(--color-text, inherit);
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring, currentColor);
+    outline-offset: -2px;
+  }
+}
+
+.dos-tableau {
+  display: flex;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  /* Le geste de glisser demande de la largeur : sur téléphone les colonnes
+     défilent latéralement plutôt que de se tasser à l'illisible. */
+  scroll-snap-type: x proximity;
+}
+
+.dos-colonne {
+  flex: 0 0 15rem;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border: 1px solid var(--border, var(--color-border));
+  border-top: 3px solid var(--border, var(--color-border));
+  border-radius: var(--radius, 14px);
+  background: var(--surface-muted, #f8fafc);
+  min-height: 8rem;
+
+  &[data-ton='attente'] {
+    border-top-color: var(--color-text-light, #475569);
+  }
+
+  &[data-ton='action'] {
+    border-top-color: var(--action-load-text, #1d4ed8);
+  }
+
+  &[data-ton='succes'] {
+    border-top-color: var(--success, var(--color-success));
+  }
+
+  &[data-ton='refus'] {
+    border-top-color: var(--action-cancel-text, #b3261e);
+  }
+
+  /* Colonne qui refuse la carte en vol : elle s'efface au lieu de laisser
+     croire qu'un dépôt y est possible. */
+  &.cdk-drop-list-receiving {
+    outline: 2px dashed var(--focus-ring, currentColor);
+    outline-offset: -2px;
+  }
+}
+
+.dos-colonne-tete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+
+  h3 {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.25;
+  }
+}
+
+.dos-colonne-compte {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted, var(--color-text-light));
+}
+
+.dos-colonne-note,
+.dos-colonne-vide {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted, var(--color-text-light));
+  font-style: italic;
+}
+
+.dos-carte {
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, var(--color-border));
+  border-radius: var(--radius, 14px);
+  box-shadow: var(--shadow, none);
+
+  &.cdk-drag-preview {
+    box-shadow: var(--shadow-md, 0 8px 20px rgba(0, 0, 0, 0.18));
+  }
+
+  &.cdk-drag-placeholder {
+    opacity: 0.35;
+  }
+}
+
+.dos-carte-ouvrir {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 0.6rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+
+  strong {
+    font-size: 0.92rem;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring, currentColor);
+    outline-offset: -2px;
+  }
+}
+
+/* Décision visée par un glisser-déposer, en attente de son motif. */
+.dos-cible {
+  margin: 0;
+  font-size: 0.85rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius, 14px);
+  background: var(--action-load-bg, #eff6ff);
+  color: var(--action-load-text, #1d4ed8);
+}
+
+.dos-btn--vise {
+  outline: 2px solid var(--focus-ring, currentColor);
+  outline-offset: 2px;
+}
+
+/* ── Accès famille ouverts à l'inscription ────────────────────────── */
+
+.dos-avertissement {
+  margin: 0;
+  font-size: 0.88rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius, 14px);
+  border: 1px solid currentColor;
+  color: var(--action-cancel-text, #b3261e);
+}
+
+.dos-comptes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.dos-compte {
+  border: 1px solid var(--border, var(--color-border));
+  border-radius: var(--radius, 14px);
+  padding: 0.7rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.dos-compte-tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.dos-compte-ligne {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted, var(--color-text-light));
+}
+
+/* Le mot de passe doit se lire à voix haute sans hésitation : plus gros que
+   le reste, espacé, et sélectionnable d'un geste. */
+.dos-secret {
+  display: inline-block;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  background: var(--surface-muted, #f8fafc);
+  border: 1px solid var(--border, var(--color-border));
+  color: var(--color-text, inherit);
+  user-select: all;
+}
+
+.dos-compte-motif {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--action-cancel-text, #b3261e);
+}
+
+/* Ce que la famille a reçu — un échec doit se voir autant qu'un succès. */
+.dos-notifs {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+}
+
+.dos-notif[data-succes='non'] {
+  color: var(--action-cancel-text, #b3261e);
+}
+
+.dos-notif-echec {
+  color: var(--action-cancel-text, #b3261e);
+  font-weight: 600;
+}
+
+/* Pièces manquantes bloquant une inscription. */
+.dos-manquantes {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+/* Volet entretien : saisie, à la différence des autres blocs de lecture. */
+.dos-entretien {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.dos-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
 }

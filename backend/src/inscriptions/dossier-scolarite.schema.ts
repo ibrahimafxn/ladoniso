@@ -226,6 +226,35 @@ export class DossierFinancier {
   engagementAccepte: boolean;
 }
 
+/**
+ * Entretien de présentation de l'enfant.
+ *
+ * Depuis que la fiche en ligne ne collecte plus ni consentements ni
+ * engagement financier, ces données se recueillent en présence de la famille,
+ * lors de l'entretien avec la direction. Ce bloc atteste que l'entretien a eu
+ * lieu et qui l'a mené : sans lui, `autorisations` renseignées ne prouveraient
+ * pas qu'un accord a été donné devant quelqu'un.
+ *
+ * Sa présence conditionne l'inscription — c'est le seul moment où le registre
+ * ARTCI peut être alimenté.
+ */
+@Schema({ _id: false })
+export class DossierEntretien {
+  @Prop({ type: Date, default: Date.now })
+  faitLe: Date;
+
+  /** Membre de la direction ayant mené l'entretien. */
+  @Prop({ required: true })
+  faitPar: string;
+
+  /**
+   * Parent présent qui a donné les accords. À défaut, le registre retombe
+   * sur le premier responsable du dossier, comme pour un dépôt en ligne.
+   */
+  @Prop({ type: String, default: null })
+  signataireNom: string | null;
+}
+
 /** Une transition d'état, horodatée et attribuée. */
 @Schema({ _id: false })
 export class DossierTransition {
@@ -240,6 +269,49 @@ export class DossierTransition {
 
   @Prop({ type: String, default: null })
   motif: string | null;
+
+  @Prop({ type: Date, default: Date.now })
+  le: Date;
+}
+
+/** Moments du dossier dont la famille est informée. */
+export type MomentNotificationFamille =
+  | 'RECU'
+  | 'PIECES_MANQUANTES'
+  | 'ACCEPTE'
+  | 'REFUSE'
+  | 'INSCRIT';
+
+/**
+ * Trace d'une information adressée à la famille.
+ *
+ * Elle est conservée sur le dossier, et pas seulement dans les journaux, pour
+ * deux raisons : la direction doit savoir si la famille a été prévenue avant
+ * de la rappeler, et le règlement impose de pouvoir démontrer que la personne
+ * concernée a été informée d'une décision qui la vise.
+ *
+ * Un échec est consigné comme un envoi : ne garder que les succès donnerait à
+ * lire un silence là où il y a eu une tentative.
+ */
+@Schema({ _id: false })
+export class NotificationFamille {
+  @Prop({ required: true })
+  moment: string;
+
+  /** `email` aujourd'hui, `sms` le jour où la file d'envoi sera branchée. */
+  @Prop({ required: true })
+  canal: string;
+
+  /** Adresse ou numéro réellement visé, tel qu'il figurait au dossier. */
+  @Prop({ type: String, default: null })
+  destinataire: string | null;
+
+  @Prop({ required: true, default: false })
+  succes: boolean;
+
+  /** Cause de l'échec, en clair, pour que la direction sache quoi corriger. */
+  @Prop({ type: String, default: null })
+  erreur: string | null;
 
   @Prop({ type: Date, default: Date.now })
   le: Date;
@@ -312,6 +384,13 @@ export class DossierScolarite {
   financier: DossierFinancier | null;
 
   /**
+   * Entretien de présentation. Nul tant qu'il n'a pas eu lieu — et
+   * l'inscription le refuse dans ce cas.
+   */
+  @Prop({ type: DossierEntretien, default: null })
+  entretien: DossierEntretien | null;
+
+  /**
    * Bloc d'habitudes crèche, conservé tel que déclaré. Deviendra une fiche
    * vivante rattachée à l'élève en US-INS-13 ; ici, c'est l'archive de ce
    * que la famille a rempli au moment du dossier.
@@ -329,6 +408,15 @@ export class DossierScolarite {
 
   @Prop({ type: [DossierTransition], default: [] })
   historique: DossierTransition[];
+
+  /**
+   * Ce que la famille a été informée, et quand. Distinct de `historique`, qui
+   * retrace les DÉCISIONS : une décision prise et une décision transmise sont
+   * deux faits différents, et c'est précisément l'écart entre les deux que la
+   * direction a besoin de voir.
+   */
+  @Prop({ type: [NotificationFamille], default: [] })
+  notificationsFamille: NotificationFamille[];
 
   /**
    * Élève rattaché. Toujours nul au dépôt : le jeton nominatif qui faisait ce

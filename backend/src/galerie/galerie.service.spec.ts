@@ -90,6 +90,23 @@ function makeNotificationRules() {
   } as any;
 }
 
+/**
+ * Registre des consentements — droit à l'image. Par défaut il AUTORISE :
+ * ces tests portent sur la galerie, pas sur le consentement. Le refus est
+ * éprouvé par un test dédié.
+ */
+function makeConsentements(autorise = true) {
+  return {
+    assertPublicationImageAutorisee: autorise
+      ? jest.fn().mockResolvedValue(undefined)
+      : jest
+          .fn()
+          .mockRejectedValue(
+            new ForbiddenException("Droit à l'image non accordé"),
+          ),
+  } as never;
+}
+
 function makeService(
   opts: {
     model?: any;
@@ -113,6 +130,7 @@ function makeService(
     opts.sectionAccess ?? makeSectionAccess(),
     opts.blocklist ?? makeBlocklist(),
     opts.notificationRules ?? makeNotificationRules(),
+    opts.consentements ?? makeConsentements(),
   );
 }
 
@@ -1068,6 +1086,53 @@ describe('GalerieService', () => {
       const result = await service.marquerVisite(ECOLE_ID, USER.userId);
       expect(visiteModel.updateOne).toHaveBeenCalled();
       expect(result.lastVisitAt).toBeDefined();
+    });
+  });
+  describe("droit à l'image (US-INS-10)", () => {
+    it('refuse une photo nominative sans droit à l’image actif', async () => {
+      const upload = makeUpload();
+      const consentements = makeConsentements(false);
+      const eleveModel = makeSimpleModel({
+        findOne: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: new Types.ObjectId(ELEVE_ID),
+            sectionId: new Types.ObjectId(SECTION_ID),
+          }),
+        }),
+      });
+      const service = makeService({ upload, consentements, eleveModel });
+
+      await expect(
+        service.addPhoto(
+          ECOLE_ID,
+          'sortie',
+          fakeFile(),
+          { userId: 'u1', roles: ['DIRECTEUR'] },
+          undefined,
+          undefined,
+          ELEVE_ID,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      // Le contrôle précède l'envoi : téléverser d'abord laisserait l'image
+      // sur le serveur d'objets malgré le refus.
+      expect(upload.uploadFile).not.toHaveBeenCalled();
+    });
+
+    it('n’exige aucun consentement pour une photo non nominative', async () => {
+      const consentements = makeConsentements(false);
+      const service = makeService({ consentements });
+
+      // Une photo d'album sans élève identifié n'engage personne en
+      // particulier : la bloquer fermerait la galerie entière.
+      await expect(
+        service.addPhoto(ECOLE_ID, 'sortie', fakeFile(), {
+          userId: 'u1',
+          roles: ['DIRECTEUR'],
+        }),
+      ).resolves.toBeDefined();
     });
   });
 });

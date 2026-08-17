@@ -22,7 +22,7 @@ import { MfaVerifyDto } from './dto/mfa-verify.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { RegisterDto } from './dto/register.dto';
 import { TokenBlocklistService } from './token-blocklist.service';
-import { MFA_REQUIRED_ROLES } from './guards/mfa.guard';
+import { isMfaMandatory, isMfaOptional } from './guards/mfa.guard';
 import { rolesNonAttribuables } from '../common/roles-policy';
 import { TOKEN_USE_ACCESS } from './strategies/jwt.strategy';
 import { Role } from '../common/enums/roles.enum';
@@ -384,10 +384,12 @@ export class AuthService {
       });
     }
 
-    const currentRoles = user.roles ?? [];
-    const currentRequiresMfa = currentRoles.some((role) =>
-      MFA_REQUIRED_ROLES.includes(role),
-    );
+    // Régime recalculé sur l'état RÉEL du compte : rôle actuel ET préférence
+    // actuelle. Se contenter du rôle rendait `mfaVerified: false` à un ADMIN
+    // ayant désactivé la MFA (son ancien refresh token porte
+    // `mfa_required: false`), qui se retrouvait bloqué par MfaGuard dès la
+    // première rotation de jeton.
+    const { requiresMfa: currentRequiresMfa } = this.resolveMfaRegime(user);
     const preserveVerifiedMfa =
       currentRequiresMfa &&
       payload.mfa_required === true &&
@@ -593,9 +595,77 @@ export class AuthService {
 
     await this.userModel.updateOne(
       { _id: userId },
-      { $set: { mfaSecret: pending }, $unset: { pendingMfaSecret: '' } },
+      {
+        // `mfaEnabled` grave le choix : pour un rôle où la MFA est facultative,
+        // activer un secret VAUT opt-in, et l'opt-in survit à la déconnexion.
+        $set: { mfaSecret: pending, mfaEnabled: true },
+        $unset: { pendingMfaSecret: '' },
+      },
     );
     return { activated: true };
+  }
+
+  /**
+   * Désactivation du second facteur — refusée aux rôles où la MFA est
+   * obligatoire, et conditionnée à un code TOTP valide : une session déjà
+   * ouverte (poste non verrouillé, jeton dérobé) ne doit pas suffire à
+   * retirer la protection du compte.
+   *
+   * Le secret est effacé en même temps que la préférence : une réactivation
+   * repasse par un enrôlement complet, plutôt que de laisser dormir en base
+   * un secret inutilisé mais toujours valide.
+   */
+  async disableMfa(userId: string, code: string): Promise<{ disabled: true }> {
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new UnauthorizedException('Utilisateur introuvable');
+
+    const { mandatory, configured } = this.resolveMfaRegime(user);
+    if (mandatory) {
+      throw new ForbiddenException(
+        'La double authentification est obligatoire pour votre rôle : elle ne peut pas être désactivée.',
+      );
+    }
+    if (!configured || !user.mfaSecret) {
+      throw new BadRequestException(
+        "La double authentification n'est pas active sur ce compte",
+      );
+    }
+
+    const ok = totpVerify({ token: code, secret: user.mfaSecret });
+    if (!ok) throw new BadRequestException('Code TOTP invalide');
+
+    await this.userModel.updateOne(
+      { _id: userId },
+      {
+        $set: { mfaEnabled: false, mfaSecret: null },
+        $unset: { pendingMfaSecret: '' },
+      },
+    );
+    return { disabled: true };
+  }
+
+  /**
+   * État du second facteur pour l'écran de profil. Le JWT porte bien
+   * `mfa_verified` et `mfa_setup_required`, mais ni l'un ni l'autre ne dit si
+   * la MFA est imposée par le rôle ou laissée au choix — c'est pourtant ce
+   * qui détermine si la case est cochable ou verrouillée.
+   */
+  async getMfaStatus(userId: string): Promise<{
+    enabled: boolean;
+    mandatory: boolean;
+    canChoose: boolean;
+    canDisable: boolean;
+  }> {
+    const user = await this.userModel.findById(userId);
+    if (!user) throw new UnauthorizedException('Utilisateur introuvable');
+
+    const { mandatory, optional, configured } = this.resolveMfaRegime(user);
+    return {
+      enabled: configured,
+      mandatory,
+      canChoose: optional,
+      canDisable: !mandatory && configured,
+    };
   }
 
   /**
@@ -618,6 +688,47 @@ export class AuthService {
     return slug;
   }
 
+  /**
+   * Régime MFA effectif d'un compte : croise le rôle (imposé / au choix) avec
+   * la préférence conservée. Source unique de vérité — l'émission des jetons
+   * ET le rafraîchissement doivent en dépendre, faute de quoi un compte ayant
+   * renoncé à la MFA se voyait refuser `mfaVerified` au premier refresh et
+   * restait bloqué sur toutes les routes protégées par MfaGuard.
+   */
+  private resolveMfaRegime(user: UserDocument): {
+    mandatory: boolean;
+    optional: boolean;
+    configured: boolean;
+    requiresMfa: boolean;
+    setupRequired: boolean;
+  } {
+    const roles = user.roles ?? [];
+    const mandatory = isMfaMandatory(roles);
+    const optional = isMfaOptional(roles);
+    const configured = !!user.mfaSecret;
+
+    // Deux garde-fous sur la branche « au choix » :
+    //  - `configured` est exigé : une préférence restée à true alors que le
+    //    secret a disparu (incident, restauration partielle) rendrait le
+    //    compte inutilisable — MFA exigée sans moyen de produire un code.
+    //  - `!== false` et non `=== true` : les comptes enrôlés AVANT
+    //    l'introduction du champ n'ont pas d'attribut `mfaEnabled`. Les lire
+    //    comme un refus désactiverait silencieusement la MFA de tous les
+    //    administrateurs déjà protégés. Seule une désactivation explicite,
+    //    qui écrit `false` et efface le secret, éteint la contrainte.
+    const optedIn = optional && configured && user.mfaEnabled !== false;
+
+    return {
+      mandatory,
+      optional,
+      configured,
+      requiresMfa: mandatory || optedIn,
+      // L'onboarding n'est forcé que là où la MFA est obligatoire : un rôle
+      // au choix ne doit jamais être redirigé d'office vers l'enrôlement.
+      setupRequired: mandatory && !configured,
+    };
+  }
+
   // ── Méthode privée — émission des tokens ─────────────────────────────────
   private async issueTokens(
     user: UserDocument,
@@ -630,9 +741,8 @@ export class AuthService {
     // endpoints sensibles protégés par MfaGuard restent bloqués tant que
     // l'enrôlement et la vérification TOTP ne sont pas terminés.
     const rolesArr = user.roles ?? [];
-    const requiresMfa = rolesArr.some((r) => MFA_REQUIRED_ROLES.includes(r));
-    const mfaConfigured = !!user.mfaSecret;
-    const mfaSetupRequired = requiresMfa && !mfaConfigured;
+    const { requiresMfa, setupRequired: mfaSetupRequired } =
+      this.resolveMfaRegime(user);
     const mfaVerified = options.mfaVerified ?? !requiresMfa;
     const ecoleSlug = await this.resolveEcoleSlug(user.ecoleId);
 

@@ -3,11 +3,13 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { UploadService } from '../upload/upload.service';
+import { NotificationsFamilleService } from './notifications-famille.service';
 import {
   DossierScolarite,
   DossierScolariteDocument,
@@ -95,6 +97,14 @@ export class PiecesService {
     private campagneModel: Model<CampagneInscriptionDocument>,
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     private upload: UploadService,
+    /**
+     * Optionnelle à dessein : plusieurs suites instancient ce service à la
+     * main pour éprouver le référentiel de pièces, sans rien vouloir savoir
+     * des courriels. Une dépendance requise les casserait toutes sans rien
+     * prouver de plus.
+     */
+    @Optional()
+    private notificationsFamille?: NotificationsFamilleService,
   ) {}
 
   // ── Génération du référentiel ────────────────────────────────────────
@@ -529,6 +539,17 @@ export class PiecesService {
       });
       dossier.statut = cible;
       await dossier.save();
+
+      // C'est ICI que la bascule se produit vraiment : la direction refuse ou
+      // valide une pièce, et l'état suit. Ne notifier que depuis
+      // `changerStatut` aurait laissé muet le chemin le plus fréquent.
+      if (cible === 'PIECES_MANQUANTES') {
+        await this.notificationsFamille?.surTransition(
+          dossier._id,
+          'PIECES_MANQUANTES',
+          evaluation.manquantes,
+        );
+      }
     }
 
     return { ...evaluation, statutDossier: dossier.statut };
@@ -647,7 +668,7 @@ export class PiecesService {
     const pieces = await this.pieceModel
       .find({ dossierId })
       .select(
-        'libelle obligatoire statut motifRefus quantiteAttendue fichiers rattacheA',
+        'code libelle obligatoire statut motifRefus quantiteAttendue fichiers rattacheA',
       )
       .sort({ obligatoire: -1, code: 1 })
       .lean()
@@ -658,6 +679,9 @@ export class PiecesService {
       // s'obtient qu'avec le couple numéro + date de naissance, et la route
       // de dépôt revérifie ce couple ET l'appartenance au dossier.
       id: String(piece._id),
+      // Code du référentiel : permet au formulaire de viser une pièce
+      // précise (l'acte de naissance) sans dépendre de son libellé.
+      code: piece.code,
       libelle: this.libelleAffiche(piece),
       obligatoire: piece.obligatoire,
       statut: piece.statut,
@@ -665,6 +689,30 @@ export class PiecesService {
       deposes: piece.fichiers?.length ?? 0,
       attendus: piece.quantiteAttendue,
     }));
+  }
+
+  /**
+   * Complétude d'un dossier, lue à la demande.
+   *
+   * Distincte de `resynchroniserDossier`, qui CHANGE l'état : ici on se
+   * contente de constater. C'est ce dont l'inscription a besoin — elle doit
+   * savoir ce qui manque sans déplacer un dossier que la direction est en
+   * train d'instruire.
+   *
+   * Un dossier sans aucune pièce est réputé complet : ce sont les dossiers
+   * antérieurs au suivi documentaire, et les bloquer reviendrait à les rendre
+   * ininscriptibles.
+   */
+  async completude(
+    dossierId: Types.ObjectId,
+  ): Promise<{ complet: boolean; manquantes: string[] }> {
+    const pieces = await this.pieceModel
+      .find({ dossierId })
+      .select('libelle obligatoire statut rattacheA')
+      .lean()
+      .exec();
+    const { complet, manquantes } = this.evaluer(pieces);
+    return { complet, manquantes };
   }
 
   // ── Internes ─────────────────────────────────────────────────────────

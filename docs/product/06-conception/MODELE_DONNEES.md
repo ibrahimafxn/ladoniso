@@ -231,7 +231,7 @@ uniquement le référentiel des années et la valeur active par défaut.
 | sexe              | enum M/F                                              |                             |
 | dateNaissance     | Date                                                  |                             |
 | lieuNaissance     | string                                                |                             |
-| parentsIds        | ObjectId[]                                            | User PARENT                 |
+| parentIds         | ObjectId[]                                            | User PARENT — **socle du cloisonnement famille**, écrit à l'inscription effective (cf. [US-INS-15](../04-backlog/user-stories/US-INS-15-ouverture-acces-famille.md)) |
 | anneeScol         | string                                                |                             |
 | qrCode            | { code: string, generatedAt: Date, validUntil: Date } | rotation 24h                |
 | paiInfo           | encrypted                                             | si applicable, donnée santé |
@@ -441,6 +441,25 @@ Source de vérité des congés/vacances saisis par la directrice (cf. [ADR-013](
 | creePar             | ObjectId  | User (DIRECTEUR/ADMIN)                                               |
 
 Index : `{ecoleId: 1, dateDebut: 1, dateFin: 1}`. Écriture réservée aux rôles `DIRECTEUR`/`ADMIN`, cohérent avec le contrôle déjà appliqué à `TypeEvenement.CONGE` dans `AgendaController`.
+
+### 3.16 `dossiers_scolarite.notificationsFamille[]`
+
+Trace de ce que la famille a été informée, et quand (cf. [US-INS-16](../04-backlog/user-stories/US-INS-16-information-famille-etapes.md), [ADR-019](adr/ADR-019-acces-famille-suivi-dossier.md)).
+
+Volontairement **distincte de `historique`**, qui retrace les décisions : une décision prise et une décision transmise sont deux faits différents, et c'est l'écart entre les deux que la direction doit voir avant de rappeler une famille. Les échecs y figurent au même titre que les succès — ne garder que les succès donnerait à lire un silence là où il y a eu une tentative.
+
+| Champ         | Type      | Notes                                                                       |
+| ------------- | --------- | --------------------------------------------------------------------------- |
+| moment        | enum      | `RECU`, `PIECES_MANQUANTES`, `ACCEPTE`, `REFUSE`, `INSCRIT`                  |
+| canal         | string    | `email` avant l'admission, `interne` à l'inscription ; `sms` à venir         |
+| destinataire  | encrypted | **chiffré au champ** — c'est une copie de `responsables[].email` (ADR-018)   |
+| succes        | boolean   | un échec est consigné comme un envoi                                        |
+| erreur        | string    | cause en clair, pour que la direction sache quoi corriger                   |
+| le            | Date      |                                                                              |
+
+Écrit uniquement par `NotificationsFamilleService`, par `$push`. Le déchiffrement de `destinataire` passe par `transformerDossier`, donc l'adresse n'est lisible que via `GET /dossiers/:id` (instruction) — jamais par la route publique de suivi, qui ne projette pas ce champ.
+
+**Valeur conformité** : constitue la preuve d'information de la personne concernée, attendue au dossier ARTCI.
 
 ## 4. Stratégie multi-tenant — patterns
 

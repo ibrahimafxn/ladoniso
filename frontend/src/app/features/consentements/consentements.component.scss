@@ -19,3 +19,65 @@
   font-weight: 600;
   text-align: center;
 }
+
+/* ── Registre des sept consentements (US-INS-10) ────────────────────── */
+
+.cs-consent {
+  /* L'état est aussi porté par une barre latérale et une icône : il ne
+     repose jamais sur la seule couleur. */
+  border-left: 4px solid transparent;
+
+  &[data-ton='oui'] {
+    border-left-color: var(--success, #16a34a);
+  }
+  &[data-ton='non'] {
+    border-left-color: var(--action-cancel-text, #b3261e);
+  }
+  &[data-ton='retire'] {
+    border-left-color: var(--action-load-text, #1d4ed8);
+  }
+  &[data-ton='vide'] {
+    border-left-color: var(--border, #cbd5e1);
+  }
+}
+
+.cs-histo {
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+}
+
+.cs-btn {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  /* Cible tactile confortable : cet écran est consulté au téléphone. */
+  min-height: 38px;
+  padding: 0.4rem 0.85rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius, 14px);
+  background: var(--brand, #2563eb);
+  color: var(--on-brand, #fff);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring, currentColor);
+    outline-offset: 2px;
+  }
+}
+
+.cs-btn--ghost {
+  background: transparent;
+  border-color: var(--border, #cbd5e1);
+  color: inherit;
+}

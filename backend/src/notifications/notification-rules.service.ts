@@ -26,6 +26,10 @@ export enum NotificationBusinessEventType {
   ECOLE_SILENCIEUSE = 'ECOLE_SILENCIEUSE',
   RAPPORT_DISPONIBLE = 'RAPPORT_DISPONIBLE',
   ACCES_SENSIBLE = 'ACCES_SENSIBLE',
+  /** Dossier déposé sur le portail — destiné à la DIRECTION. */
+  DOSSIER_DEPOSE = 'DOSSIER_DEPOSE',
+  /** Admission prononcée et classe affectée — destiné à la FAMILLE. */
+  DOSSIER_INSCRIT = 'DOSSIER_INSCRIT',
 }
 
 export interface NotificationSubject {
@@ -318,6 +322,26 @@ export class NotificationRulesService {
             priorite: PrioriteNotification.IMPORTANTE,
             titre: 'Appel manquant',
             corps: message ?? "Une classe n'a pas encore complété son appel.",
+          },
+        ];
+      case NotificationBusinessEventType.DOSSIER_DEPOSE:
+        return [
+          {
+            audience: 'directionAdmins',
+            type: TypeNotification.DOSSIER_DEPOSE,
+            priorite: PrioriteNotification.IMPORTANTE,
+            titre: 'Nouveau dossier à instruire',
+            corps: message ?? `Un dossier vient d'être déposé pour ${child}.`,
+          },
+        ];
+      case NotificationBusinessEventType.DOSSIER_INSCRIT:
+        return [
+          {
+            audience: 'parents',
+            type: TypeNotification.DOSSIER_INSCRIT,
+            priorite: PrioriteNotification.IMPORTANTE,
+            titre: `Inscription confirmée — ${child}`,
+            corps: message ?? `${child} est inscrit(e) pour la rentrée.`,
           },
         ];
       case NotificationBusinessEventType.VALIDATION_REQUISE:
