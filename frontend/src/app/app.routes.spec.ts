@@ -60,7 +60,14 @@ describe('app routes access rules', () => {
       'login/:slug',
       'partage-album/:token',
       'confidentialite',
-      'reinscription/:slug/:parcours',
+      // Dépôt d'un dossier d'inscription : publique par nécessité, la
+      // famille n'ayant pas encore de compte. Rien n'y est lu, seulement
+      // déposé, et la route serveur est limitée à 5 requêtes/min.
+      'inscription/:slug',
+      // Suivi de dossier : publique par nécessité (la famille n'a pas de
+      // compte), mais l'accès exige numéro + date de naissance et la
+      // réponse se limite à l'avancement.
+      'suivi-dossier/:slug',
       // Page 404 : délibérément publique. C'est l'atterrissage de toute URL
       // erronée saisie hors session — la protéger par authGuard renverrait vers
       // le portail de connexion, exactement ce qu'on veut éviter.
@@ -68,7 +75,15 @@ describe('app routes access rules', () => {
       '**',
     ]);
 
-    const privateRoutes = routes.filter((route) => route.path && !publicPaths.has(route.path));
+    // Une redirection pure n'affiche rien : elle n'a rien à protéger, et
+    // c'est la route CIBLE qui porte la garde. La whitelister laisserait
+    // croire à une page publique de plus.
+    const estRedirectionPure = (route: (typeof routes)[number]) =>
+      !!route.redirectTo && !route.component && !route.loadComponent && !route.children;
+
+    const privateRoutes = routes.filter(
+      (route) => route.path && !publicPaths.has(route.path) && !estRedirectionPure(route),
+    );
 
     for (const route of privateRoutes) {
       expect(route.canActivate ?? []).toContain(authGuard);

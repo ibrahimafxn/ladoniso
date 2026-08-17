@@ -113,25 +113,81 @@
   color: #a80f30;
 }
 
-.re-check {
+/**
+ * Niveau déduit de la date de naissance. C'est une RÉPONSE de l'école, pas
+ * un champ : le traiter visuellement comme un encart et non comme un input
+ * évite que la famille cherche à le corriger.
+ */
+.re-niveau {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.65rem;
-  align-items: start;
-  border: 1px solid #e3eee8;
-  border-radius: 14px;
-  background: #fbfffd;
-  padding: 0.72rem;
-  line-height: 1.35;
-  font-size: 0.9rem;
-  font-weight: 850;
+  gap: 0.3rem;
+  border: 1px solid #cfe7da;
+  border-radius: 16px;
+  background: #f2fbf6;
+  color: #26312a;
+  padding: 0.8rem 0.95rem;
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.4;
 
-  input {
-    width: 1.05rem;
-    min-height: 1.05rem;
-    margin-top: 0.12rem;
-    accent-color: #168451;
+  strong {
+    color: #0f6b40;
+    font-size: 1.02rem;
   }
+}
+
+/* Le niveau choisi diverge de l'âge : on informe, on ne barre pas la route. */
+.re-niveau--avis {
+  border-color: rgba(138, 109, 0, 0.28);
+  background: rgba(255, 248, 214, 0.9);
+  color: #6f5700;
+
+  strong {
+    color: #6f5700;
+  }
+}
+
+.re-niveau--danger {
+  border-color: rgba(168, 15, 48, 0.28);
+  background: #fff1f3;
+  color: #a80f30;
+}
+
+/* Ajout / retrait d'un contact d'urgence : une action, pas une soumission. */
+.re-link-button {
+  justify-self: start;
+  border: 0;
+  background: none;
+  color: #0f6b40;
+  padding: 0.3rem 0;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 850;
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: 2.75rem;
+}
+
+/* Le premier choix du formulaire : il mérite d'être vu en premier. */
+/* Marque « facultatif » d'un bloc entier, dans le titre de la section. */
+.re-facultatif {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #eef4f0;
+  color: #4a5b52;
+  font-size: 0.66rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+}
+
+.re-card--niveau {
+  border-color: #cfe7da;
+  background: #f7fdfa;
 }
 
 .re-card input,

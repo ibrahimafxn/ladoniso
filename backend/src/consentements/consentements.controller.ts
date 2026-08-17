@@ -11,6 +11,7 @@ import {
   Request,
 } from '@nestjs/common';
 import { ConsentsService } from './consentements.service';
+import { RegistreConsentementsService } from './registre-consentements.service';
 import { CreateConsentementDto } from './dto/create-consentement.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -28,8 +29,29 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 export class ConsentsController {
   constructor(
     private readonly consentsService: ConsentsService,
+    private readonly registre: RegistreConsentementsService,
     private readonly logsService: LogsService,
   ) {}
+
+  /** Journalisation non bloquante, factorisée : elle ne doit jamais faire échouer l'acte. */
+  private journaliser(action: ActionLog, cible: string, req: AuthRequest) {
+    this.logsService
+      .log(action, cible, {
+        userId: req.user.userId,
+        userEmail: req.user.email,
+        ecoleId: req.user.ecoleId ?? 'unknown',
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent'],
+        impersonated: req.user.impersonated ?? false,
+        impersonationSessionId: req.user.impersonationSessionId ?? null,
+        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
+        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
+        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
+      })
+      .catch(() => {
+        /* non-bloquant */
+      });
+  }
 
   /**
    * GET — Parent (son enfant), personnel de terrain (ENSEIGNANT/ATSEM/
@@ -59,22 +81,7 @@ export class ConsentsController {
         roles: req.user.roles,
       },
     );
-    this.logsService
-      .log(ActionLog.ACCESS_CONSENTEMENT, `eleve:${eleveId}`, {
-        userId: req.user.userId,
-        userEmail: req.user.email,
-        ecoleId: req.user.ecoleId ?? 'unknown',
-        ipAddress: req.ip,
-        userAgent: req.headers['user-agent'],
-        impersonated: req.user.impersonated ?? false,
-        impersonationSessionId: req.user.impersonationSessionId ?? null,
-        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
-        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
-        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
-      })
-      .catch(() => {
-        /* non-bloquant */
-      });
+    this.journaliser(ActionLog.ACCESS_CONSENTEMENT, `eleve:${eleveId}`, req);
     return result;
   }
 
@@ -89,26 +96,26 @@ export class ConsentsController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    const result = await this.consentsService.createConsentement(dto, ecoleId, {
+    await this.consentsService.assertAcces(dto.eleveId, ecoleId, {
       userId: req.user.userId,
       roles: req.user.roles,
     });
-    this.logsService
-      .log(ActionLog.CREATE_CONSENTEMENT, `eleve:${dto.eleveId}`, {
-        userId: req.user.userId,
-        userEmail: req.user.email,
-        ecoleId: req.user.ecoleId ?? 'unknown',
-        ipAddress: req.ip,
-        userAgent: req.headers['user-agent'],
-        impersonated: req.user.impersonated ?? false,
-        impersonationSessionId: req.user.impersonationSessionId ?? null,
-        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
-        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
-        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
-      })
-      .catch(() => {
-        /* non-bloquant */
-      });
+    // Route historique : elle ne porte que le droit à l'image. Elle écrit
+    // désormais dans le registre — sinon un accord donné ici resterait
+    // invisible des modules qui interrogent le registre avant de publier.
+    const result = await this.registre.enregistrer({
+      ecoleId,
+      eleveId: dto.eleveId,
+      type: 'DROIT_IMAGE',
+      accord: dto.accord,
+      par: req.user.email ?? req.user.userId,
+      preuve: dto.fichierSigneUrl ?? null,
+    });
+    this.journaliser(
+      ActionLog.CREATE_CONSENTEMENT,
+      `eleve:${dto.eleveId}`,
+      req,
+    );
     return result;
   }
 
@@ -123,30 +130,19 @@ export class ConsentsController {
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {
-    const result = await this.consentsService.revoquerConsentement(
-      eleveId,
+    await this.consentsService.assertAcces(eleveId, ecoleId, {
+      userId: req.user.userId,
+      roles: req.user.roles,
+    });
+    const result = await this.registre.retirer(
       ecoleId,
+      eleveId,
+      'DROIT_IMAGE',
       {
-        userId: req.user.userId,
-        roles: req.user.roles,
+        par: req.user.email ?? req.user.userId,
       },
     );
-    this.logsService
-      .log(ActionLog.REVOKE_CONSENTEMENT, `eleve:${eleveId}`, {
-        userId: req.user.userId,
-        userEmail: req.user.email,
-        ecoleId: req.user.ecoleId ?? 'unknown',
-        ipAddress: req.ip,
-        userAgent: req.headers['user-agent'],
-        impersonated: req.user.impersonated ?? false,
-        impersonationSessionId: req.user.impersonationSessionId ?? null,
-        impersonatedByUserId: req.user.impersonatedByUserId ?? null,
-        impersonatedByEmail: req.user.impersonatedByEmail ?? null,
-        impersonatedByRoles: req.user.impersonatedByRoles ?? [],
-      })
-      .catch(() => {
-        /* non-bloquant */
-      });
+    this.journaliser(ActionLog.REVOKE_CONSENTEMENT, `eleve:${eleveId}`, req);
     return result;
   }
 }

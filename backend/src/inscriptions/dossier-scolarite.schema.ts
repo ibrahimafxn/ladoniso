@@ -1,0 +1,402 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { HydratedDocument, Types } from 'mongoose';
+
+export type DossierScolariteDocument = HydratedDocument<DossierScolarite>;
+
+/**
+ * Première inscription ou réinscription. Le module ne connaissait que la
+ * seconde, alors que les deux n'attendent ni les mêmes pièces ni les mêmes
+ * droits d'entrée (+20 000 FCFA en première inscription, à tous les
+ * niveaux). Cf. ADR-018.
+ */
+export type TypeDemande = 'INSCRIPTION' | 'REINSCRIPTION';
+
+/** Catégorie tarifaire et calendaire, dérivée du niveau demandé. */
+export type CategorieScolarite = 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
+
+export type FormuleHoraire =
+  | 'journee_complete_cantine'
+  | 'demi_journee_sans_cantine'
+  | 'journee_complete_sans_cantine_bebe';
+
+/**
+ * Cycle de vie d'un dossier.
+ *
+ * Trois états portent l'essentiel du travail opérationnel :
+ *  - `PIECES_MANQUANTES` alimente la liste de relance de la direction ;
+ *  - `ACCEPTE_SOUS_RESERVE_PAIEMENT` matérialise le moment où la place est
+ *    promise mais pas encore acquise — l'ancien `validee` affectait
+ *    immédiatement une place en classe ;
+ *  - `LISTE_ATTENTE` évite le refus sec quand une section est complète, là
+ *    où le contrôle de capacité se contentait d'un message d'erreur.
+ */
+export type StatutDossier =
+  | 'BROUILLON'
+  | 'SOUMIS'
+  | 'EN_INSTRUCTION'
+  | 'PIECES_MANQUANTES'
+  | 'ACCEPTE_SOUS_RESERVE_PAIEMENT'
+  | 'INSCRIT'
+  | 'LISTE_ATTENTE'
+  | 'REFUSE'
+  | 'ANNULE';
+
+export const STATUTS_DOSSIER: StatutDossier[] = [
+  'BROUILLON',
+  'SOUMIS',
+  'EN_INSTRUCTION',
+  'PIECES_MANQUANTES',
+  'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+  'INSCRIT',
+  'LISTE_ATTENTE',
+  'REFUSE',
+  'ANNULE',
+];
+
+/**
+ * Transitions autorisées, déclarées en table plutôt que dispersées dans le
+ * service : c'est la seule façon de garantir qu'un état terminal le reste
+ * et de tester exhaustivement les passages interdits.
+ */
+export const TRANSITIONS_AUTORISEES: Record<StatutDossier, StatutDossier[]> = {
+  BROUILLON: ['SOUMIS', 'ANNULE'],
+  SOUMIS: ['EN_INSTRUCTION', 'PIECES_MANQUANTES', 'ANNULE'],
+  EN_INSTRUCTION: [
+    'PIECES_MANQUANTES',
+    'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+    'LISTE_ATTENTE',
+    'REFUSE',
+    'ANNULE',
+  ],
+  PIECES_MANQUANTES: ['EN_INSTRUCTION', 'REFUSE', 'ANNULE'],
+  ACCEPTE_SOUS_RESERVE_PAIEMENT: ['INSCRIT', 'LISTE_ATTENTE', 'ANNULE'],
+  LISTE_ATTENTE: ['ACCEPTE_SOUS_RESERVE_PAIEMENT', 'REFUSE', 'ANNULE'],
+  // États terminaux : un dossier inscrit ne peut plus qu'être annulé,
+  // un dossier refusé ou annulé ne bouge plus du tout.
+  INSCRIT: ['ANNULE'],
+  REFUSE: [],
+  ANNULE: [],
+};
+
+export function transitionAutorisee(
+  de: StatutDossier,
+  vers: StatutDossier,
+): boolean {
+  return TRANSITIONS_AUTORISEES[de]?.includes(vers) ?? false;
+}
+
+/**
+ * Identité de l'enfant.
+ *
+ * Prénom et nom sont saisis SÉPARÉMENT. Le champ unique `nomComplet` obligeait
+ * à redécouper la chaîne pour créer la fiche élève, avec une heuristique
+ * « dernier mot = nom de famille » que les noms composés maliens mettent
+ * régulièrement en défaut.
+ */
+@Schema({ _id: false })
+export class DossierEnfant {
+  @Prop({ required: true, trim: true })
+  prenom: string;
+
+  @Prop({ required: true, trim: true })
+  nom: string;
+
+  /** Conservée telle que déclarée (AAAA-MM-JJ) : le dossier est un archivage. */
+  @Prop({ required: true })
+  dateNaissance: string;
+
+  @Prop({ required: true, enum: ['Fille', 'Garçon'] })
+  genre: 'Fille' | 'Garçon';
+
+  /**
+   * Ville et pays de naissance, séparés — l'acte de naissance les distingue,
+   * et un « lieu » libre mélangeait les deux au point de rendre le pays
+   * inexploitable pour l'extraction SIGE.
+   */
+  @Prop({ type: String, default: null })
+  villeNaissance: string | null;
+
+  @Prop({ type: String, default: null })
+  paysNaissance: string | null;
+
+  @Prop({ type: String, default: null })
+  nationalite: string | null;
+}
+
+/**
+ * Tiers du dossier (contact d'urgence, personne habilitée au retrait).
+ * Les coordonnées sont chiffrées : ce sont des données personnelles de
+ * personnes qui ne sont pas usagères du service. La copie opérationnelle,
+ * lisible dans l'urgence, vit sur la fiche élève.
+ */
+@Schema({ _id: false })
+export class DossierPersonne {
+  @Prop({ required: true, trim: true })
+  nomComplet: string;
+
+  @Prop({ type: String, default: null })
+  lien: string | null;
+
+  @Prop({ type: String, default: null })
+  telephone: string | null; // chiffré AES-256
+
+  @Prop({ type: String, default: null })
+  email: string | null; // chiffré AES-256
+}
+
+@Schema({ _id: false })
+export class DossierResponsable {
+  @Prop({ required: true, enum: ['pere', 'mere', 'tuteur'] })
+  type: 'pere' | 'mere' | 'tuteur';
+
+  @Prop({ required: true, trim: true })
+  prenom: string;
+
+  @Prop({ required: true, trim: true })
+  nom: string;
+
+  @Prop({ type: String, default: null })
+  telephone: string | null; // chiffré AES-256
+
+  @Prop({ type: String, default: null })
+  email: string | null; // chiffré AES-256
+
+  @Prop({ type: String, default: null })
+  adresse: string | null; // chiffré AES-256
+
+  @Prop({ type: String, default: null })
+  situationFamiliale: string | null; // chiffré AES-256
+
+  @Prop({ default: true })
+  autoriteParentale: boolean;
+}
+
+/**
+ * Engagements signés par le responsable légal.
+ *
+ * Le dossier ne porte plus de fiche médicale : poids, taille, allergies,
+ * antécédents et coordonnées du médecin étaient déclarés chaque année par la
+ * famille, puis vérifiés par l'école. Ces informations vivent désormais là où
+ * elles sont exactes — sur la fiche santé de l'élève, tenue par l'équipe, et
+ * sur les pièces justificatives (carnet de santé, carnet de vaccination).
+ *
+ * Deux cases y restent, parce qu'elles ne relèvent pas du constat médical
+ * mais du consentement, et qu'elles alimentent le registre ARTCI :
+ * `vaccinationsAJour` (déclaration du responsable) et `autorisationDoliprane`
+ * (soins d'urgence). Le seuil de température est stocké AVEC l'autorisation,
+ * et non en constante de code, pour rester opposable s'il évolue.
+ */
+@Schema({ _id: false })
+export class DossierAutorisations {
+  @Prop({ type: Boolean, default: null })
+  initiationIslamique: boolean | null;
+
+  @Prop({ type: Boolean, default: null })
+  activitesSorties: boolean | null;
+
+  @Prop({ type: Boolean, default: null })
+  droitImage: boolean | null;
+
+  @Prop({ type: Boolean, default: null })
+  retraitParPersonnesAutorisees: boolean | null;
+
+  @Prop({ type: Boolean, default: null })
+  reglementInterieurAccepte: boolean | null;
+
+  @Prop({ type: Boolean, default: null })
+  vaccinationsAJour: boolean | null;
+
+  @Prop({ type: Boolean, default: null })
+  autorisationDoliprane: boolean | null;
+
+  @Prop({ type: Number, default: null })
+  seuilTemperatureDoliprane: number | null;
+}
+
+@Schema({ _id: false })
+export class DossierFinancier {
+  @Prop({
+    type: String,
+    enum: ['mensuel', 'trimestriel', 'annuel'],
+    default: null,
+  })
+  modePaiement: 'mensuel' | 'trimestriel' | 'annuel' | null;
+
+  @Prop({ default: false })
+  engagementAccepte: boolean;
+}
+
+/** Une transition d'état, horodatée et attribuée. */
+@Schema({ _id: false })
+export class DossierTransition {
+  @Prop({ required: true })
+  de: string;
+
+  @Prop({ required: true })
+  vers: string;
+
+  @Prop({ required: true })
+  par: string;
+
+  @Prop({ type: String, default: null })
+  motif: string | null;
+
+  @Prop({ type: Date, default: Date.now })
+  le: Date;
+}
+
+@Schema({ timestamps: true, collection: 'dossiers_scolarite' })
+export class DossierScolarite {
+  @Prop({ type: Types.ObjectId, required: true, index: true })
+  ecoleId: Types.ObjectId;
+
+  @Prop({ required: true, index: true })
+  anneeScol: string;
+
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  campagneId: Types.ObjectId | null;
+
+  /** Référence communiquée à la famille : INS-2026-00042 ou REI-2026-00042. */
+  @Prop({ required: true })
+  numeroDossier: string;
+
+  @Prop({ required: true, enum: ['INSCRIPTION', 'REINSCRIPTION'], index: true })
+  typeDemande: TypeDemande;
+
+  @Prop({
+    required: true,
+    enum: ['CRECHE', 'MATERNELLE', 'ELEMENTAIRE'],
+    index: true,
+  })
+  categorie: CategorieScolarite;
+
+  /**
+   * Déduit de la date de naissance au dépôt, jamais déclaré par la famille.
+   * La direction peut le corriger au moment d'inscrire l'élève — c'est le
+   * seul cas (redoublement, dérogation) où l'âge ne fait pas la classe.
+   */
+  @Prop({ required: true })
+  niveauDemande: string;
+
+  @Prop({ required: true })
+  formuleHoraire: FormuleHoraire;
+
+  @Prop({ type: DossierEnfant, required: true })
+  enfant: DossierEnfant;
+
+  @Prop({ type: [DossierResponsable], default: [] })
+  responsables: DossierResponsable[];
+
+  /**
+   * Contacts joignables en plus des parents. La distinction « urgences » /
+   * « personnes autorisées » demandait à la famille de remplir deux listes
+   * qui étaient, dans les faits, les mêmes personnes : elles n'en forment
+   * plus qu'une, et le `lien` dit ce que chacune est pour l'enfant.
+   */
+  @Prop({ type: [DossierPersonne], default: [] })
+  contactsUrgence: DossierPersonne[];
+
+  /**
+   * Personnes habilitées au retrait, renseignées par la DIRECTION sur la
+   * fiche élève — plus par la famille au dépôt. Conservée ici parce que le
+   * référentiel de pièces y rattache une pièce d'identité par personne :
+   * vide, la ligne disparaît d'elle-même.
+   */
+  @Prop({ type: [DossierPersonne], default: [] })
+  personnesAutorisees: DossierPersonne[];
+
+  @Prop({ type: DossierAutorisations, default: null })
+  autorisations: DossierAutorisations | null;
+
+  @Prop({ type: DossierFinancier, default: null })
+  financier: DossierFinancier | null;
+
+  /**
+   * Bloc d'habitudes crèche, conservé tel que déclaré. Deviendra une fiche
+   * vivante rattachée à l'élève en US-INS-13 ; ici, c'est l'archive de ce
+   * que la famille a rempli au moment du dossier.
+   */
+  @Prop({ type: Object, default: null })
+  creche: Record<string, unknown> | null;
+
+  @Prop({
+    type: String,
+    enum: STATUTS_DOSSIER,
+    default: 'SOUMIS',
+    index: true,
+  })
+  statut: StatutDossier;
+
+  @Prop({ type: [DossierTransition], default: [] })
+  historique: DossierTransition[];
+
+  /**
+   * Élève rattaché. Toujours nul au dépôt : le jeton nominatif qui faisait ce
+   * lien a été retiré, et la politique de réinscription reste à définir. Le
+   * rattachement s'opère à l'inscription effective.
+   */
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  eleveId: Types.ObjectId | null;
+
+  @Prop({ type: Types.ObjectId, default: null })
+  sectionAffecteeId: Types.ObjectId | null;
+
+  /**
+   * Clé fournie par le client. Sur un réseau mobile instable, un double
+   * clic ou une reprise de connexion créait deux dossiers.
+   */
+  @Prop({ type: String, default: null })
+  idempotencyKey: string | null;
+
+  /**
+   * Dernière relance adressée à la famille pour pièces manquantes. Sert à ne
+   * pas relancer trois fois le même foyer dans la journée lors d'un envoi
+   * groupé — le tri de la liste de relance s'appuie dessus.
+   */
+  @Prop({ type: Date, default: null })
+  derniereRelanceLe: Date | null;
+
+  @Prop({ type: Number, default: 0 })
+  nombreRelances: number;
+
+  @Prop({ type: String, default: null })
+  motifDecision: string | null;
+
+  @Prop({ type: Date, default: null })
+  decideLe: Date | null;
+
+  @Prop({ type: String, default: null })
+  decidePar: string | null;
+
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export const DossierScolariteSchema =
+  SchemaFactory.createForClass(DossierScolarite);
+
+DossierScolariteSchema.index({
+  ecoleId: 1,
+  anneeScol: 1,
+  statut: 1,
+  createdAt: -1,
+});
+
+// Unicité PAR ÉCOLE, jamais globale : le compteur qui génère le numéro est
+// scopé par `ecoleId`, donc deux écoles émettent chacune leur INS-2026-00001.
+// Un index unique global ferait échouer le dépôt de la 2e école (voir
+// l'incident `numeroRecu` et migrate-numerorecu-index.ts).
+DossierScolariteSchema.index(
+  { ecoleId: 1, numeroDossier: 1 },
+  { unique: true },
+);
+
+// Index partiel : seuls les dossiers portant une clé d'idempotence sont
+// contraints, les autres (dépôts sans clé) ne se gênent pas entre eux.
+DossierScolariteSchema.index(
+  { ecoleId: 1, idempotencyKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+  },
+);

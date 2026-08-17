@@ -1,0 +1,504 @@
+<main class="dos-page">
+  <header class="dos-header">
+    <div>
+      <h1>Dossiers d'inscription</h1>
+      <p class="dos-sub">
+        Année {{ anneeScol() || '—' }} · {{ aTraiter() }} dossier(s) en attente d'une décision
+      </p>
+    </div>
+    <div class="dos-header-actions">
+      <button type="button" class="dos-btn" (click)="ouvrirRelances()">Pièces manquantes</button>
+      <button type="button" class="dos-btn dos-btn--ghost" (click)="charger()">Actualiser</button>
+    </div>
+  </header>
+
+  <!-- ── Campagne ───────────────────────────────────────────────────── -->
+  <section class="dos-card">
+    <h2>Campagne d'inscription</h2>
+
+    <!-- L'état RÉEL du portail, tel qu'une famille le voit. Sans lui, la
+         direction ne pouvait pas savoir que rien n'était encore ouvert. -->
+    @if (campagnesChargees()) {
+      <p class="dos-portail" [attr.data-ouvert]="portailOuvert() ? 'oui' : 'non'">
+        @if (portailOuvert()) {
+          Portail ouvert : les familles peuvent déposer un dossier pour
+          {{ anneeCampagne() }}.
+        } @else if (!campagne()) {
+          Aucune campagne n'existe pour {{ anneeCampagne() }} — le portail public refuse tout dépôt.
+          Ouvrez-la ci-dessous pour que les familles puissent s'inscrire.
+        } @else {
+          Portail fermé pour {{ anneeCampagne() }}. Les familles voient « les inscriptions ne sont
+          pas ouvertes ».
+        }
+      </p>
+    }
+
+    <label class="dos-label">
+      Année de la campagne
+      <select
+        [ngModel]="anneeCampagne()"
+        (ngModelChange)="changerAnneeCampagne($event)"
+        name="anneeCampagne"
+      >
+        @for (annee of anneesCampagne(); track annee) {
+          <option [value]="annee">{{ annee }}</option>
+        }
+      </select>
+      <small class="dos-help">
+        Une campagne prépare la rentrée à venir. L'année en cours est {{ anneeScol() || '—' }}.
+      </small>
+    </label>
+
+    <label class="dos-check">
+      <input
+        type="checkbox"
+        [ngModel]="campagneOuverte()"
+        (ngModelChange)="campagneOuverte.set($event)"
+        name="campagneOuverte"
+      />
+      Inscriptions ouvertes pour {{ anneeCampagne() || '—' }}
+    </label>
+
+    <fieldset class="dos-fieldset">
+      <legend>Types de demande acceptés</legend>
+      <label class="dos-check">
+        <input
+          type="checkbox"
+          [checked]="typeOuvert('REINSCRIPTION')"
+          (change)="basculerType('REINSCRIPTION')"
+          name="typeReinscription"
+        />
+        Réinscription
+      </label>
+      <label class="dos-check">
+        <input
+          type="checkbox"
+          [checked]="typeOuvert('INSCRIPTION')"
+          (change)="basculerType('INSCRIPTION')"
+          name="typeInscription"
+        />
+        Première inscription
+      </label>
+    </fieldset>
+
+    <button type="button" class="dos-btn" (click)="enregistrerCampagne()">
+      Enregistrer la campagne
+    </button>
+  </section>
+
+  <!-- ── Liste des dossiers ─────────────────────────────────────────── -->
+  <section class="dos-card">
+    <h2>Dossiers reçus</h2>
+
+    <div class="dos-filtres">
+      <button
+        type="button"
+        class="dos-chip"
+        [class.dos-chip--actif]="filtreStatut() === ''"
+        (click)="filtreStatut.set('')"
+      >
+        Tous ({{ dossiers().length }})
+      </button>
+      @for (statut of statuts; track statut.code) {
+        @if (compteurs()[statut.code]) {
+          <button
+            type="button"
+            class="dos-chip"
+            [class.dos-chip--actif]="filtreStatut() === statut.code"
+            (click)="filtreStatut.set(statut.code)"
+          >
+            {{ statut.libelle }} ({{ compteurs()[statut.code] }})
+          </button>
+        }
+      }
+    </div>
+
+    @if (chargement()) {
+      <p class="dos-help">Chargement…</p>
+    } @else if (dossiersAffiches().length === 0) {
+      <p class="dos-vide">
+        Aucun dossier{{ filtreStatut() ? ' dans cet état' : '' }} pour
+        {{ anneeScol() || 'cette année' }}.
+      </p>
+    } @else {
+      <div class="dos-scroll">
+        <table class="dos-table">
+          <thead>
+            <tr>
+              <th scope="col">N° dossier</th>
+              <th scope="col">Enfant</th>
+              <th scope="col">Demande</th>
+              <th scope="col">Classe demandée</th>
+              <th scope="col">État</th>
+              <th scope="col">Reçu le</th>
+              <th scope="col"><span class="dos-sr">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (dossier of dossiersAffiches(); track dossier._id) {
+              <tr>
+                <td class="dos-mono">{{ dossier.numeroDossier }}</td>
+                <td>
+                  {{ nomEnfant(dossier.enfant) }}
+                  <span class="dos-meta"> né(e) le {{ dossier.enfant.dateNaissance }} </span>
+                </td>
+                <td>
+                  {{ dossier.typeDemande === 'INSCRIPTION' ? '1re inscription' : 'Réinscription' }}
+                </td>
+                <td>{{ dossier.niveauDemande }}</td>
+                <td>
+                  <span class="dos-badge" [attr.data-ton]="tonStatut(dossier.statut)">
+                    {{ libelleStatut(dossier.statut) }}
+                  </span>
+                </td>
+                <td>{{ dossier.createdAt | date: 'dd/MM/yyyy' }}</td>
+                <td class="dos-cell-actions">
+                  <button
+                    type="button"
+                    class="dos-btn dos-btn--ghost dos-btn--sm"
+                    (click)="ouvrirDetail(dossier)"
+                  >
+                    Instruire
+                  </button>
+                  @if (peutInscrire(dossier)) {
+                    <button type="button" class="dos-btn dos-btn--sm" (click)="inscrire(dossier)">
+                      Inscrire
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <!-- ── Liste de relance ───────────────────────────────────────────── -->
+  @if (relancesOuvertes()) {
+    <div class="dos-overlay" (click)="fermerRelances()">
+      <div
+        class="dos-panneau"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Dossiers dont il manque des pièces"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="dos-panneau-tete">
+          <div>
+            <h2>Pièces manquantes</h2>
+            <p class="dos-help">
+              Du dossier le plus ancien au plus récent — c'est l'ordre dans lequel les familles
+              attendent.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="dos-btn dos-btn--ghost dos-btn--sm"
+            (click)="fermerRelances()"
+          >
+            Fermer
+          </button>
+        </header>
+
+        @if (relancesChargement()) {
+          <p class="dos-help">Chargement…</p>
+        } @else if (relances().length === 0) {
+          <p class="dos-help">Aucun dossier incomplet. Tout est à jour.</p>
+        } @else {
+          <div class="dos-actions">
+            <button
+              type="button"
+              class="dos-btn dos-btn--ghost dos-btn--sm"
+              (click)="toutSelectionner()"
+            >
+              Tout sélectionner
+            </button>
+            <button type="button" class="dos-btn dos-btn--sm" (click)="envoyerRelances()">
+              Marquer comme relancés
+            </button>
+          </div>
+
+          <ul class="dos-relance-liste">
+            @for (ligne of relances(); track ligne.dossierId) {
+              <li class="dos-relance">
+                <label class="dos-check">
+                  <input
+                    type="checkbox"
+                    [checked]="relanceSelectionnee(ligne.dossierId)"
+                    (change)="basculerRelance(ligne.dossierId)"
+                  />
+                  <span>
+                    <strong>{{ ligne.enfant || '—' }}</strong>
+                    <span class="dos-mono"> · {{ ligne.numeroDossier }}</span>
+                    <span class="dos-meta"> · {{ ligne.niveauDemande }}</span>
+                  </span>
+                </label>
+                <p class="dos-relance-meta">
+                  Déposé il y a {{ ligne.ancienneteJours }} jour(s)
+                  @if (ligne.nombreRelances > 0) {
+                    · déjà relancé {{ ligne.nombreRelances }} fois
+                  }
+                </p>
+                <p class="dos-relance-manquantes">{{ ligne.manquantes.join(' · ') }}</p>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- ── Détail / instruction ───────────────────────────────────────── -->
+  @if (detailOuvert()) {
+    <div class="dos-overlay" (click)="fermerDetail()">
+      <div
+        class="dos-panneau"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Instruction du dossier"
+        (click)="$event.stopPropagation()"
+      >
+        @if (!detail()) {
+          <p class="dos-help">Ouverture du dossier…</p>
+        } @else {
+          <header class="dos-panneau-tete">
+            <div>
+              <h2>{{ nomEnfant(detail()!.enfant) }}</h2>
+              <p class="dos-mono">{{ detail()!.numeroDossier }}</p>
+            </div>
+            <button
+              type="button"
+              class="dos-btn dos-btn--ghost dos-btn--sm"
+              (click)="fermerDetail()"
+            >
+              Fermer
+            </button>
+          </header>
+
+          <dl class="dos-dl">
+            <dt>Demande</dt>
+            <dd>
+              {{ detail()!.typeDemande === 'INSCRIPTION' ? '1re inscription' : 'Réinscription' }}
+              · {{ detail()!.categorie }}
+            </dd>
+            <dt>Classe demandée</dt>
+            <dd>{{ detail()!.niveauDemande }}</dd>
+            <dt>Naissance</dt>
+            <dd>
+              {{ detail()!.enfant.dateNaissance }}
+              @if (detail()!.enfant.villeNaissance) {
+                à {{ detail()!.enfant.villeNaissance }}
+              }
+              @if (detail()!.enfant.paysNaissance) {
+                ({{ detail()!.enfant.paysNaissance }})
+              }
+            </dd>
+            @for (responsable of detail()!.responsables; track $index) {
+              <dt>{{ responsable.type === 'pere' ? 'Père' : 'Mère' }}</dt>
+              <dd>
+                {{ nomResponsable(responsable) }}
+                @if (responsable.telephone) {
+                  · {{ responsable.telephone }}
+                }
+              </dd>
+            }
+            @for (contact of detail()!.contactsUrgence; track $index) {
+              <dt>Contact d’urgence</dt>
+              <dd>
+                {{ contact.nomComplet }}
+                @if (contact.lien) {
+                  ({{ contact.lien }})
+                }
+                @if (contact.telephone) {
+                  · {{ contact.telephone }}
+                }
+              </dd>
+            }
+          </dl>
+
+          <section class="dos-decision">
+            <h3>Décision</h3>
+            <label class="dos-label">
+              Motif (transmis à la famille en cas de refus ou de pièce manquante)
+              <textarea
+                rows="2"
+                [ngModel]="motif()"
+                (ngModelChange)="motif.set($event)"
+                name="motif"
+              ></textarea>
+            </label>
+
+            <div class="dos-actions">
+              @for (cible of transitionsPossibles(detail()!.statut); track cible) {
+                <button
+                  type="button"
+                  class="dos-btn dos-btn--sm"
+                  (click)="changerStatut(detail()!, cible)"
+                >
+                  {{ libelleStatut(cible) }}
+                </button>
+              }
+            </div>
+
+            <!-- La classe demandée est celle que la FAMILLE a saisie. Elle
+                 n'est rectifiée que si l'école en décide autrement
+                 (redoublement, dérogation, classe complète). -->
+            @if (peutInscrire(detail()!)) {
+              <div class="dos-inscription">
+                <label class="dos-label">
+                  Classe d’affectation
+                  <select
+                    [ngModel]="niveauInscription()"
+                    (ngModelChange)="niveauInscription.set($event)"
+                    name="niveauInscription"
+                  >
+                    @for (niveau of niveaux; track niveau.code) {
+                      <option [value]="niveau.code">{{ niveau.libelle }}</option>
+                    }
+                  </select>
+                </label>
+                @if (niveauInscription() !== detail()!.niveauDemande) {
+                  <p class="dos-help">
+                    La famille a demandé <strong>{{ detail()!.niveauDemande }}</strong
+                    >. La correction sera tracée dans l’historique du dossier.
+                  </p>
+                }
+                <button type="button" class="dos-btn dos-btn--sm" (click)="inscrire(detail()!)">
+                  Inscrire et affecter à une classe
+                </button>
+              </div>
+            }
+            @if (transitionsPossibles(detail()!.statut).length === 0 && !peutInscrire(detail()!)) {
+              <p class="dos-help">
+                Ce dossier est dans un état définitif : aucune décision n'est plus possible.
+              </p>
+            }
+          </section>
+
+          <!-- ── Pièces justificatives ────────────────────────────── -->
+          @if (pieces(); as volet) {
+            <section class="dos-pieces">
+              <h3>
+                Pièces justificatives
+                <span
+                  class="dos-pieces-verdict"
+                  [attr.data-complet]="volet.complet ? 'oui' : 'non'"
+                >
+                  {{ volet.validees }} / {{ volet.totalPieces }}
+                  {{ volet.complet ? '· dossier complet' : '· incomplet' }}
+                </span>
+              </h3>
+
+              @if (volet.totalPieces === 0) {
+                <p class="dos-help">
+                  Aucune pièce n'est réclamée sur ce dossier — il est antérieur au suivi des
+                  documents.
+                </p>
+                <button type="button" class="dos-btn dos-btn--sm" (click)="regenererPieces()">
+                  Générer les pièces attendues
+                </button>
+              }
+
+              <ul class="dos-piece-liste">
+                @for (piece of volet.pieces; track piece.id) {
+                  <li class="dos-piece" [attr.data-statut]="piece.statut">
+                    <div class="dos-piece-tete">
+                      <span class="dos-piece-nom">
+                        {{ piece.libelle }}
+                        @if (!piece.obligatoire) {
+                          <em class="dos-meta">facultatif</em>
+                        }
+                        @if (piece.quantiteAttendue > 1) {
+                          <em class="dos-meta">
+                            {{ piece.fichiers.length }}/{{ piece.quantiteAttendue }}
+                          </em>
+                        }
+                      </span>
+                      <span class="dos-piece-statut">{{ piece.statut }}</span>
+                    </div>
+
+                    @if (piece.motifRefus) {
+                      <p class="dos-piece-refus">Refusée : {{ piece.motifRefus }}</p>
+                    }
+
+                    @if (piece.fichiers.length) {
+                      <div class="dos-piece-fichiers">
+                        @for (fichier of piece.fichiers; track fichier.index) {
+                          <button
+                            type="button"
+                            class="dos-btn dos-btn--ghost dos-btn--sm"
+                            (click)="ouvrirFichier(piece, fichier.index)"
+                          >
+                            {{ fichier.nomOriginal || 'Document ' + (fichier.index + 1) }}
+                          </button>
+                        }
+                      </div>
+                    }
+
+                    @if (piece.statut !== 'REPORTEE') {
+                      <div class="dos-piece-actions">
+                        <label class="dos-piece-envoi">
+                          <span>
+                            {{ pieceEnCours() === piece.id ? 'Envoi…' : 'Déposer un scan' }}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*,application/pdf"
+                            [disabled]="pieceEnCours() !== null || piece.statut === 'VALIDEE'"
+                            (change)="deposerFichier(piece, $event)"
+                          />
+                        </label>
+
+                        @if (piece.fichiers.length && piece.statut !== 'VALIDEE') {
+                          <button
+                            type="button"
+                            class="dos-btn dos-btn--sm"
+                            (click)="validerPiece(piece)"
+                          >
+                            Valider
+                          </button>
+                          <input
+                            type="text"
+                            class="dos-piece-motif"
+                            placeholder="Motif du refus, lu par la famille"
+                            [ngModel]="motifRefus(piece.id)"
+                            (ngModelChange)="setMotifRefus(piece.id, $event)"
+                            [name]="'motif-' + piece.id"
+                          />
+                          <button
+                            type="button"
+                            class="dos-btn dos-btn--ghost dos-btn--sm"
+                            (click)="refuserPiece(piece)"
+                          >
+                            Refuser
+                          </button>
+                        }
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          <section class="dos-historique">
+            <h3>Historique</h3>
+            <ol>
+              @for (etape of detail()!.historique; track etape.le) {
+                <li>
+                  <span class="dos-mono">{{ etape.le | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  — {{ libelleStatut($any(etape.vers)) }}
+                  <span class="dos-meta">par {{ etape.par }}</span>
+                  @if (etape.motif) {
+                    <span class="dos-meta">· {{ etape.motif }}</span>
+                  }
+                </li>
+              }
+            </ol>
+          </section>
+        }
+      </div>
+    </div>
+  }
+</main>

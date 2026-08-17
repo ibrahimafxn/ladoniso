@@ -36,7 +36,15 @@ const PUBLIC_PATHS = new Set<string>([
   'login/:slug',
   'partage-album/:token',
   'confidentialite',
-  'reinscription/:slug/:parcours',
+  // Dépôt d'un dossier d'inscription : publique par nécessité, la
+  // famille n'ayant pas encore de compte. Rien n'y est lu, seulement
+  // déposé, et la route serveur est limitée à 5 requêtes/min.
+  'inscription/:slug',
+  // Suivi d'un dossier par la famille, sans compte : l'accès exige le
+  // COUPLE numéro de dossier + date de naissance de l'enfant, et la
+  // réponse ne contient que l'avancement — jamais de donnée de santé ni
+  // de coordonnées. Route serveur limitée à 20 requêtes/min.
+  'suivi-dossier/:slug',
   'introuvable',
   '**', // filet legacy — géré par legacyRedirectGuard (redirige, ne rend rien de sensible)
 ]);

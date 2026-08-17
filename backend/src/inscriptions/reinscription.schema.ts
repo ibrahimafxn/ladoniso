@@ -6,6 +6,17 @@ export type ReinscriptionDocument = HydratedDocument<Reinscription>;
 export type ReinscriptionParcours = 'creche' | 'maternelle-elementaire';
 export type ReinscriptionStatut = 'soumise' | 'validee' | 'rejetee';
 
+/**
+ * Catégorie tarifaire et calendaire, dérivée du niveau demandé.
+ *
+ * Le `parcours` du formulaire n'en distingue que deux, alors que la grille
+ * tarifaire et le calendrier en séparent trois : la crèche court de
+ * septembre à juin (10 mois, premier trimestre de 4 mois) quand la
+ * maternelle et l'élémentaire courent d'octobre à juin (9 mois), avec des
+ * tarifs et des horaires de demi-journée distincts. Cf. ADR-018.
+ */
+export type ReinscriptionCategorie = 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
+
 @Schema({ timestamps: true, collection: 'reinscriptions' })
 export class Reinscription {
   @Prop({ type: Types.ObjectId, required: true, index: true })
@@ -20,6 +31,18 @@ export class Reinscription {
     index: true,
   })
   parcours: ReinscriptionParcours;
+
+  /**
+   * Dérivée du niveau demandé, donc jamais fournie par le client.
+   * Optionnelle : les dossiers antérieurs à EPIC-INS ne la portent pas.
+   */
+  @Prop({
+    type: String,
+    enum: ['CRECHE', 'MATERNELLE', 'ELEMENTAIRE'],
+    default: null,
+    index: true,
+  })
+  categorie: ReinscriptionCategorie | null;
 
   @Prop({ required: true })
   niveauDemande: string;

@@ -128,17 +128,22 @@ export class InscriptionsController {
       dto.motif,
     );
   }
-
 }
 
 @Controller('api/v1/reinscriptions-public')
 export class ReinscriptionsPublicController {
   constructor(private readonly inscriptionsService: InscriptionsService) {}
 
-  /** GET /:slug/ping — permet au formulaire public de vérifier le portail. */
+  /**
+   * GET /:slug/ping — permet au formulaire public de vérifier le portail
+   * et de connaître l'année de la campagne. L'année provient de la
+   * configuration de l'école, plus d'une constante figée.
+   */
   @Get(':slug/ping')
-  ping(@Param('slug') slug: string) {
-    return { slug, anneeScol: '2026-2027' };
+  async ping(@Param('slug') slug: string) {
+    const anneeScol =
+      await this.inscriptionsService.anneeScolaireDuPortail(slug);
+    return { slug, anneeScol };
   }
 
   /** POST /:slug — dépôt public d'un dossier de réinscription. */

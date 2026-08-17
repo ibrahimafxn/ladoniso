@@ -62,6 +62,15 @@ const NATIONAL_ROLES = new Set<Role>([
  * Routes PUBLIQUES (non authentifiées) — revues une par une :
  *  - partage d'album : URL-capacité, jeton signé + révocable ;
  *  - dépôt/vérification d'inscription : école résolue par slug, PII chiffrées ;
+ *  - dépôt de dossier de scolarité : école résolue par slug, campagne devant
+ *    être ouverte, PII chiffrées au champ, clé d'idempotence, et jeton
+ *    nominatif à usage unique exigé en réinscription — le dépôt ne peut donc
+ *    pas rattacher un dossier à un élève arbitraire ;
+ *  - suivi de dossier : exige le COUPLE numéro de dossier + date de naissance
+ *    de l'enfant, ce qui interdit l'énumération ; la réponse ne contient que
+ *    l'avancement, jamais de donnée de santé ni de coordonnées ;
+ *  - campagne publique : année scolaire et périmètre d'ouverture d'une école,
+ *    nécessaires au formulaire avant toute saisie ; aucune donnée personnelle ;
  *  - activation d'école : jeton UUID à usage unique, rôle/école forcés ;
  *  - branding/manifest public : données non sensibles d'affichage login.
  */
@@ -69,6 +78,14 @@ const PUBLIC_ROUTES = new Set<string>([
   'GET galerie-partage/:token',
   'GET reinscriptions-public/:slug/ping',
   'POST reinscriptions-public/:slug',
+  'POST dossiers-public/:slug',
+  'GET dossiers-public/:slug/suivi',
+  'GET dossiers-public/:slug/campagne',
+  // dépôt d'une pièce justificative par la famille : même couple
+  // d'autorisation que le suivi (numéro de dossier + date de naissance), ET
+  // la pièce doit appartenir à ce dossier — connaître un identifiant de
+  // pièce ne donne donc aucun accès. Format et taille filtrés en amont.
+  'POST dossiers-public/:slug/pieces/:pieceId',
   // `schools` est aussi monté sous l'alias `etablissements` (v2).
   'POST schools/setup/:token',
   'POST etablissements/setup/:token',

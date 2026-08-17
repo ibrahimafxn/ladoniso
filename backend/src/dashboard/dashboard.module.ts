@@ -10,9 +10,9 @@ import { Section, SectionSchema } from '../sections/section.schema';
 import { Evenement, EvenementSchema } from '../agenda/evenement.schema';
 import { Pointage, PointageSchema } from '../pointage/pointage.schema';
 import {
-  Reinscription,
-  ReinscriptionSchema,
-} from '../inscriptions/reinscription.schema';
+  DossierScolarite,
+  DossierScolariteSchema,
+} from '../inscriptions/dossier-scolarite.schema';
 import { School, SchoolSchema } from '../schools/school.schema';
 import { CryptoModule } from '../crypto/crypto.module';
 import { CalendrierScolaireModule } from '../calendrier-scolaire/calendrier-scolaire.module';
@@ -29,7 +29,7 @@ import { CalendrierScolaireModule } from '../calendrier-scolaire/calendrier-scol
       { name: Section.name, schema: SectionSchema },
       { name: Evenement.name, schema: EvenementSchema },
       { name: Pointage.name, schema: PointageSchema },
-      { name: Reinscription.name, schema: ReinscriptionSchema },
+      { name: DossierScolarite.name, schema: DossierScolariteSchema },
       { name: School.name, schema: SchoolSchema },
     ]),
   ],

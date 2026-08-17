@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { Eleve, EleveDocument } from '../eleves/eleve.schema';
+import { Eleve, EleveDocument, SanteSubdoc } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { CryptoService } from '../crypto/crypto.service';
 import { UpdateSanteDto } from './dto/update-sante.dto';
@@ -18,7 +18,10 @@ import {
 } from '../notifications/notification-rules.service';
 
 type SanteFieldKey =
-  'allergies' | 'pathologies' | 'traitements' | 'medecinContact';
+  | 'allergies'
+  | 'pathologies'
+  | 'traitements'
+  | 'medecinContact';
 
 type SanteStored = Record<SanteFieldKey, string | null> & {
   updatedAt?: Date | string | null;
@@ -121,13 +124,12 @@ export class SanteService {
     }
 
     const normalized = this.normalizeDto(dto);
-    eleve.sante = {
+    eleve.sante = this.mergeSante(eleve.sante, {
       allergies: this.crypto.encryptIfPresent(normalized.allergies),
       pathologies: this.crypto.encryptIfPresent(normalized.pathologies),
       traitements: this.crypto.encryptIfPresent(normalized.traitements),
       medecinContact: this.crypto.encryptIfPresent(normalized.medecinContact),
-      updatedAt: new Date(),
-    };
+    });
     eleve.santeDemandeParent = null;
 
     await eleve.save();
@@ -197,13 +199,12 @@ export class SanteService {
 
     // La demande est déjà chiffrée avec la même clé que la fiche officielle :
     // un simple transfert des valeurs suffit, pas besoin de déchiffrer/rechiffrer.
-    eleve.sante = {
+    eleve.sante = this.mergeSante(eleve.sante, {
       allergies: demande.allergies,
       pathologies: demande.pathologies,
       traitements: demande.traitements,
       medecinContact: demande.medecinContact,
-      updatedAt: new Date(),
-    };
+    });
     eleve.santeDemandeParent = null;
 
     await eleve.save();
@@ -215,7 +216,10 @@ export class SanteService {
     };
   }
 
-  async rejeterDemandeParent(eleveId: string, ecoleId: string): Promise<SanteDto> {
+  async rejeterDemandeParent(
+    eleveId: string,
+    ecoleId: string,
+  ): Promise<SanteDto> {
     const eleve = await this.eleveModel.findById(eleveId).exec();
     if (!eleve) throw new NotFoundException('Élève introuvable');
     if (eleve.ecoleId.toString() !== ecoleId) {
@@ -273,6 +277,38 @@ export class SanteService {
         `Notification santé (demande parent) non envoyée pour l'élève ${eleveId}: ${message}`,
       );
     }
+  }
+
+  /**
+   * Applique une mise à jour des quatre champs de texte libre en
+   * PRÉSERVANT le reste de la fiche santé.
+   *
+   * Ce service ne pilote que les champs couverts par `UpdateSanteDto`. Le
+   * statut vaccinal, l'autorisation Doliprane et son seuil, le numéro
+   * d'assurance et les mesures viennent du dossier d'inscription : les
+   * remplacer en bloc effacerait des informations de sécurité que
+   * personne n'a demandé à modifier.
+   */
+  private mergeSante(
+    existante: SanteSubdoc | null,
+    champs: Pick<
+      SanteSubdoc,
+      'allergies' | 'pathologies' | 'traitements' | 'medecinContact'
+    >,
+  ): SanteSubdoc {
+    return {
+      ...champs,
+      asthme: existante?.asthme ?? null,
+      eczema: existante?.eczema ?? null,
+      vaccinationsAJour: existante?.vaccinationsAJour ?? null,
+      autorisationDoliprane: existante?.autorisationDoliprane ?? null,
+      seuilTemperatureDoliprane: existante?.seuilTemperatureDoliprane ?? null,
+      numeroAssuranceMaladie: existante?.numeroAssuranceMaladie ?? null,
+      poids: existante?.poids ?? null,
+      taille: existante?.taille ?? null,
+      dateMesures: existante?.dateMesures ?? null,
+      updatedAt: new Date(),
+    };
   }
 
   private normalizeDto(

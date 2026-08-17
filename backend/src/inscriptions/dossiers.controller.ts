@@ -1,0 +1,221 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  Request,
+  UploadedFile,
+  UseGuards,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
+import { DossiersService } from './dossiers.service';
+import { PiecesService } from './pieces.service';
+import { OPTIONS_UPLOAD_PIECE } from './pieces.controller';
+import { DeposerDossierDto } from './dto/deposer-dossier.dto';
+import { ChangerStatutDossierDto } from './dto/changer-statut-dossier.dto';
+import { InscrireDossierDto } from './dto/inscrire-dossier.dto';
+import { DefinirCampagneDto } from './dto/definir-campagne.dto';
+import type { StatutDossier, TypeDemande } from './dossier-scolarite.schema';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { TenantGuard } from '../auth/guards/tenant.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { CurrentEcole } from '../auth/decorators/current-ecole.decorator';
+import { Role } from '../common/enums/roles.enum';
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
+
+/**
+ * Instruction des dossiers par la direction.
+ *
+ * L'école provient TOUJOURS du JWT via `@CurrentEcole`, jamais du client :
+ * les routes indexées par identifiant de ressource sont invisibles du
+ * `TenantGuard`, et c'est le service qui refait l'assertion à chaque
+ * chargement de dossier.
+ */
+@Controller('api/v1/dossiers')
+@UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
+export class DossiersController {
+  constructor(private readonly dossiers: DossiersService) {}
+
+  /** GET / — dossiers de l'école, résumés seuls (aucun déchiffrement). */
+  @Get()
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  lister(
+    @CurrentEcole() ecoleId: string,
+    @Query('statut') statut?: StatutDossier,
+    @Query('anneeScol') anneeScol?: string,
+    @Query('typeDemande') typeDemande?: TypeDemande,
+  ) {
+    return this.dossiers.lister(ecoleId, { statut, anneeScol, typeDemande });
+  }
+
+  /**
+   * GET /campagne — campagnes de l'école, y compris aucune.
+   *
+   * L'écran de direction doit partir de l'état RÉEL du portail : sans cette
+   * lecture, il affichait un état par défaut (fermé) qu'un simple
+   * enregistrement suffisait à rendre vrai.
+   *
+   * DÉCLARÉE AVANT `GET /:id` : Nest résout dans l'ordre, et le
+   * paramètre avalerait sinon le littéral « campagne ».
+   */
+  @Get('campagne')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  listerCampagnes(@CurrentEcole() ecoleId: string) {
+    return this.dossiers.campagnes(ecoleId);
+  }
+
+  /** GET /:id — dossier complet, déchiffré pour instruction. */
+  @Get(':id')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  detail(@CurrentEcole() ecoleId: string, @Param('id') id: string) {
+    return this.dossiers.detail(ecoleId, id);
+  }
+
+  /** POST /:id/statut — transition d'état contrôlée par la table. */
+  @Post(':id/statut')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  changerStatut(
+    @CurrentEcole() ecoleId: string,
+    @Param('id') id: string,
+    @Body() dto: ChangerStatutDossierDto,
+    @Request() req: AuthRequest,
+  ) {
+    const acteur = req.user.email ?? req.user.userId;
+    return this.dossiers.changerStatut(
+      ecoleId,
+      id,
+      dto.statut,
+      acteur,
+      dto.motif,
+    );
+  }
+
+  /** POST /:id/inscrire — crée/rattache l'élève, l'affecte, passe à INSCRIT. */
+  @Post(':id/inscrire')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  inscrire(
+    @CurrentEcole() ecoleId: string,
+    @Param('id') id: string,
+    @Body() dto: InscrireDossierDto,
+    @Request() req: AuthRequest,
+  ) {
+    const acteur = req.user.email ?? req.user.userId;
+    return this.dossiers.inscrireDepuisDossier(
+      ecoleId,
+      id,
+      acteur,
+      dto.sectionId,
+      dto.niveauDemande,
+    );
+  }
+
+  /** POST /campagne — ouvre, ferme ou reconfigure la campagne d'une année. */
+  @Post('campagne')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  definirCampagne(
+    @CurrentEcole() ecoleId: string,
+    @Body() dto: DefinirCampagneDto,
+  ) {
+    const { anneeScol, ...patch } = dto;
+    return this.dossiers.definirCampagne(ecoleId, anneeScol, patch);
+  }
+}
+
+/**
+ * Portail public : dépôt et suivi, sans authentification.
+ *
+ * Le throttler global est dimensionné pour une SPA authentifiée
+ * (600 req/min/IP) : bien trop permissif pour des routes anonymes dont
+ * l'une CRÉE des documents. Chaque route porte donc sa propre limite,
+ * gardée par `dossiers.throttle.spec.ts`.
+ */
+@Controller('api/v1/dossiers-public')
+export class DossiersPublicController {
+  constructor(
+    private readonly dossiers: DossiersService,
+    private readonly pieces: PiecesService,
+  ) {}
+
+  /**
+   * GET /:slug/campagne — année et périmètre de la campagne en cours.
+   * Le formulaire l'interroge avant toute saisie : sans l'année, aucune
+   * règle de niveau n'est évaluable. Lecture non sensible, mais bornée.
+   */
+  @Get(':slug/campagne')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  campagne(@Param('slug') slug: string) {
+    return this.dossiers.campagnePublique(slug);
+  }
+
+  /**
+   * POST /:slug — dépôt d'un dossier d'inscription ou de réinscription.
+   *
+   * Une famille remplit un dossier, pas cent : 5 par minute laisse la
+   * place aux reprises légitimes sur réseau instable tout en fermant le
+   * remplissage massif de la base.
+   */
+  @Post(':slug')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(HttpStatus.CREATED)
+  deposer(@Param('slug') slug: string, @Body() dto: DeposerDossierDto) {
+    return this.dossiers.deposer(slug, dto);
+  }
+
+  /**
+   * GET /:slug/suivi — avancement d'un dossier. Le numéro seul ne suffit
+   * pas : la date de naissance de l'enfant est exigée, ce qui interdit
+   * l'énumération des dossiers d'autrui. La limite basse rend en outre le
+   * balayage de dates de naissance impraticable.
+   */
+  @Get(':slug/suivi')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  suivre(
+    @Param('slug') slug: string,
+    @Query('numeroDossier') numeroDossier: string,
+    @Query('dateNaissance') dateNaissance: string,
+  ) {
+    return this.dossiers.suivre(slug, numeroDossier, dateNaissance);
+  }
+
+  /**
+   * POST /:slug/pieces/:pieceId — dépôt d'une pièce par la famille, sans
+   * compte.
+   *
+   * L'autorisation repose sur le MÊME couple que le suivi (numéro de dossier
+   * + date de naissance), et la pièce doit appartenir à ce dossier :
+   * connaître un identifiant de pièce ne donne donc aucun accès. La limite
+   * est plus haute qu'au dépôt du dossier — un dossier complet représente
+   * une dizaine de fichiers, souvent repris plusieurs fois depuis un
+   * téléphone.
+   */
+  @Post(':slug/pieces/:pieceId')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('fichier', OPTIONS_UPLOAD_PIECE))
+  @HttpCode(HttpStatus.OK)
+  deposerPiece(
+    @Param('slug') slug: string,
+    @Param('pieceId') pieceId: string,
+    @Body() body: { numeroDossier?: string; dateNaissance?: string },
+    @UploadedFile() fichier: Express.Multer.File,
+  ) {
+    return this.pieces.deposerParParent(
+      slug,
+      pieceId,
+      {
+        numeroDossier: body?.numeroDossier,
+        dateNaissance: body?.dateNaissance,
+      },
+      fichier,
+    );
+  }
+}

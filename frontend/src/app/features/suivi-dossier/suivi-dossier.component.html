@@ -1,0 +1,110 @@
+<main class="sui-page">
+  <section class="sui-hero">
+    <a [routerLink]="['/login', slug]" class="sui-back">Retour au portail</a>
+    <h1>Suivre mon dossier</h1>
+    <p>Saisissez le numéro reçu lors du dépôt et la date de naissance de votre enfant.</p>
+  </section>
+
+  <form class="sui-form" (ngSubmit)="chercher()">
+    <label>
+      Numéro de dossier
+      <input
+        type="text"
+        [ngModel]="numeroDossier()"
+        (ngModelChange)="numeroDossier.set($event)"
+        name="numeroDossier"
+        placeholder="Ex. INS-2026-00042"
+        autocomplete="off"
+        spellcheck="false"
+        required
+      />
+    </label>
+
+    <label>
+      Date de naissance de l’enfant
+      <input
+        type="date"
+        [ngModel]="dateNaissance()"
+        (ngModelChange)="dateNaissance.set($event)"
+        name="dateNaissance"
+        required
+      />
+    </label>
+
+    <button type="submit" class="sui-btn" [disabled]="!peutChercher() || chargement()">
+      {{ chargement() ? 'Recherche…' : 'Voir l’avancement' }}
+    </button>
+  </form>
+
+  @if (erreur()) {
+    <p class="sui-erreur" role="alert">{{ erreur() }}</p>
+  }
+
+  @if (resultat(); as suivi) {
+    <section class="sui-resultat" [attr.data-ton]="etat()!.ton" aria-live="polite">
+      <p class="sui-numero">{{ suivi.numeroDossier }}</p>
+      <h2>{{ etat()!.titre }}</h2>
+      <p>{{ etat()!.explication }}</p>
+
+      @if (suivi.motifDecision) {
+        <p class="sui-motif"><strong>Précision de l’école :</strong> {{ suivi.motifDecision }}</p>
+      }
+    </section>
+
+    @if (pieces().length) {
+      <section class="sui-pieces">
+        <h2>Vos documents</h2>
+        @if (aDesPiecesAFournir()) {
+          <p class="sui-pieces-intro">
+            Photographiez ou scannez chaque document, puis envoyez-le depuis cet écran.
+          </p>
+        }
+
+        @if (messagePiece()) {
+          <p class="sui-piece-ok" role="status">{{ messagePiece() }}</p>
+        }
+        @if (erreurPiece()) {
+          <p class="sui-erreur" role="alert">{{ erreurPiece() }}</p>
+        }
+
+        <ul class="sui-piece-liste">
+          @for (piece of pieces(); track piece.id) {
+            <li class="sui-piece" [attr.data-ton]="etatPiece(piece).ton">
+              <div class="sui-piece-tete">
+                <span class="sui-piece-nom">
+                  {{ piece.libelle }}
+                  @if (!piece.obligatoire) {
+                    <em class="sui-piece-facultatif">(facultatif)</em>
+                  }
+                </span>
+                <span class="sui-piece-etat">{{ etatPiece(piece).texte }}</span>
+              </div>
+
+              @if (piece.attendus > 1) {
+                <p class="sui-piece-compte">
+                  {{ piece.deposes }} sur {{ piece.attendus }} envoyé(s)
+                </p>
+              }
+
+              @if (piece.motifRefus) {
+                <p class="sui-piece-refus"><strong>À refaire :</strong> {{ piece.motifRefus }}</p>
+              }
+
+              @if (piece.statut !== 'VALIDEE' && piece.statut !== 'REPORTEE') {
+                <label class="sui-piece-envoi">
+                  <span>{{ envoiEnCours() === piece.id ? 'Envoi…' : 'Envoyer un document' }}</span>
+                  <input
+                    type="file"
+                    accept="image/*,application/pdf"
+                    [disabled]="envoiEnCours() !== null"
+                    (change)="deposer(piece, $event)"
+                  />
+                </label>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</main>

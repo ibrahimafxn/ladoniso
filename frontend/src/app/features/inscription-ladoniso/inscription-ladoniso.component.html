@@ -1,0 +1,480 @@
+<main class="re-page">
+  <section class="re-hero">
+    <a [routerLink]="['/login', slug]" class="re-back">Retour au portail</a>
+    <span>{{ anneeScol() ? 'Année scolaire ' + anneeScol() : 'Année scolaire —' }}</span>
+    <h1>Inscription en ligne</h1>
+    <p>
+      Un seul dossier, de la crèche au CM2. Commencez par choisir la classe : le formulaire s’y
+      adapte. Vos informations sont transmises de manière sécurisée à l’école.
+    </p>
+  </section>
+
+  @if (submitted()) {
+    <section class="re-success">
+      <h2>Dossier transmis</h2>
+      @if (numeroDossier()) {
+        <p class="re-numero">
+          Votre numéro de dossier : <strong>{{ numeroDossier() }}</strong>
+        </p>
+        <p class="re-help">
+          Conservez-le : il vous permettra de suivre l’avancement de votre demande.
+        </p>
+      }
+      <p>{{ confirmation() }}</p>
+      @if (numeroDossier()) {
+        <a [routerLink]="['/suivi-dossier', slug]">Suivre mon dossier</a>
+      }
+      <a [routerLink]="['/login', slug]">Revenir au portail école</a>
+    </section>
+  } @else {
+    <form class="re-form" (ngSubmit)="submit()">
+      @if (error()) {
+        <div class="re-error" role="alert">{{ error() }}</div>
+      }
+
+      <!-- Premier choix de la famille : il commande tout le reste. -->
+      <section class="re-card re-card--niveau">
+        <h2>1. Classe demandée</h2>
+
+        @if (!campagneChargee()) {
+          <small class="re-help">
+            {{
+              campagneIndisponible()
+                ? 'Les inscriptions ne sont pas ouvertes pour le moment.'
+                : 'Chargement des classes ouvertes en cours…'
+            }}
+          </small>
+        } @else if (!inscriptionOuverte()) {
+          <div class="re-error" role="alert">
+            Cet établissement n’accepte pas de nouvelle inscription pour cette campagne. Merci de
+            contacter l’école.
+          </div>
+        } @else {
+          <label>
+            Classe pour la rentrée {{ anneeScol() }}
+            <select
+              [ngModel]="form().niveauDemande"
+              (ngModelChange)="update('niveauDemande', $event)"
+              name="niveauDemande"
+              required
+            >
+              <option value="" disabled>— Choisissez une classe —</option>
+              @for (niveau of niveaux(); track niveau.value) {
+                <option [value]="niveau.value">{{ niveau.label }}</option>
+              }
+            </select>
+            <small class="re-help">
+              L’âge indiqué est celui de la cohorte. Si votre enfant redouble ou bénéficie d’une
+              dérogation, choisissez sa classe réelle : l’école vérifiera.
+            </small>
+          </label>
+
+          <!-- Simple avertissement : le dépôt n'est jamais bloqué pour cette raison. -->
+          @if (ecartNiveauSuggere(); as suggere) {
+            <p class="re-niveau re-niveau--avis" role="status" aria-live="polite">
+              D’après la date de naissance saisie, votre enfant relèverait plutôt de
+              <strong>{{ suggere }}</strong
+              >. Vous pouvez maintenir votre choix — l’école le confirmera avec vous.
+            </p>
+          }
+        }
+
+        <label>
+          Formule horaire
+          <select
+            [ngModel]="form().formuleHoraire"
+            (ngModelChange)="update('formuleHoraire', $event)"
+            name="formuleHoraire"
+          >
+            <option value="journee_complete_cantine">Journée complète avec cantine</option>
+            <option value="demi_journee_sans_cantine">Demi-journée sans cantine</option>
+            @if (isCreche()) {
+              <option value="journee_complete_sans_cantine_bebe">
+                Journée complète sans cantine bébé
+              </option>
+            }
+          </select>
+        </label>
+      </section>
+
+      <section class="re-card">
+        <h2>2. Identification de l’enfant</h2>
+        <div class="re-grid">
+          <label>
+            Prénom de l’enfant
+            <input
+              [ngModel]="form().enfant.prenom"
+              (ngModelChange)="update('enfant.prenom', $event)"
+              name="enfantPrenom"
+              autocomplete="given-name"
+              required
+            />
+          </label>
+          <label>
+            Nom de l’enfant
+            <input
+              [ngModel]="form().enfant.nom"
+              (ngModelChange)="update('enfant.nom', $event)"
+              name="enfantNom"
+              autocomplete="family-name"
+              required
+            />
+          </label>
+        </div>
+        <div class="re-grid">
+          <label>
+            Date de naissance
+            <input
+              type="date"
+              [ngModel]="form().enfant.dateNaissance"
+              (ngModelChange)="update('enfant.dateNaissance', $event)"
+              name="dateNaissance"
+              required
+            />
+          </label>
+          <label>
+            Genre
+            <select
+              [ngModel]="form().enfant.genre"
+              (ngModelChange)="update('enfant.genre', $event)"
+              name="genre"
+            >
+              <option value="Fille">Fille</option>
+              <option value="Garçon">Garçon</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="re-grid">
+          <label>
+            Ville de naissance
+            <input
+              [ngModel]="form().enfant.villeNaissance"
+              (ngModelChange)="update('enfant.villeNaissance', $event)"
+              name="villeNaissance"
+              required
+            />
+          </label>
+          <label>
+            Pays de naissance
+            <input
+              [ngModel]="form().enfant.paysNaissance"
+              (ngModelChange)="update('enfant.paysNaissance', $event)"
+              name="paysNaissance"
+              autocomplete="country-name"
+              required
+            />
+          </label>
+        </div>
+        <label>
+          Nationalité
+          <input
+            [ngModel]="form().enfant.nationalite"
+            (ngModelChange)="update('enfant.nationalite', $event)"
+            name="nationalite"
+            required
+          />
+        </label>
+      </section>
+
+      <section class="re-card">
+        <h2>3. Parents</h2>
+        <div class="re-grid">
+          <label>
+            Père - Prénom
+            <input
+              [ngModel]="form().parents.pere.prenom"
+              (ngModelChange)="update('parents.pere.prenom', $event)"
+              name="perePrenom"
+            />
+          </label>
+          <label>
+            Père - Nom
+            <input
+              [ngModel]="form().parents.pere.nom"
+              (ngModelChange)="update('parents.pere.nom', $event)"
+              name="pereNom"
+            />
+          </label>
+        </div>
+        <div class="re-grid">
+          <label>
+            Père - Téléphone
+            <input
+              type="tel"
+              [ngModel]="form().parents.pere.telephone"
+              (ngModelChange)="update('parents.pere.telephone', $event)"
+              name="pereTelephone"
+            />
+          </label>
+          <label>
+            Père - Courriel
+            <input
+              type="email"
+              [ngModel]="form().parents.pere.email"
+              (ngModelChange)="update('parents.pere.email', $event)"
+              name="pereEmail"
+            />
+          </label>
+        </div>
+        <div class="re-grid">
+          <label>
+            Mère - Prénom
+            <input
+              [ngModel]="form().parents.mere.prenom"
+              (ngModelChange)="update('parents.mere.prenom', $event)"
+              name="merePrenom"
+              required
+            />
+          </label>
+          <label>
+            Mère - Nom
+            <input
+              [ngModel]="form().parents.mere.nom"
+              (ngModelChange)="update('parents.mere.nom', $event)"
+              name="mereNom"
+              required
+            />
+          </label>
+        </div>
+        <div class="re-grid">
+          <label>
+            Mère - Téléphone
+            <input
+              type="tel"
+              [ngModel]="form().parents.mere.telephone"
+              (ngModelChange)="update('parents.mere.telephone', $event)"
+              name="mereTelephone"
+              required
+            />
+          </label>
+          <label>
+            Mère - Courriel
+            <input
+              type="email"
+              [ngModel]="form().parents.mere.email"
+              (ngModelChange)="update('parents.mere.email', $event)"
+              name="mereEmail"
+            />
+          </label>
+        </div>
+      </section>
+
+      <section class="re-card">
+        <h2>4. Autres contacts d’urgence</h2>
+        <small class="re-help">
+          Personnes à joindre si les parents sont injoignables. Laissez vide si vous n’en avez pas.
+        </small>
+        @for (contact of form().contactsUrgence; track $index) {
+          <div class="re-grid re-grid--three">
+            <label>
+              Nom et prénom
+              <input
+                [ngModel]="contact.nomComplet"
+                (ngModelChange)="update('contactsUrgence.' + $index + '.nomComplet', $event)"
+                [name]="'urgenceNom' + $index"
+              />
+            </label>
+            <label>
+              Lien avec l’enfant
+              <input
+                [ngModel]="contact.lien"
+                (ngModelChange)="update('contactsUrgence.' + $index + '.lien', $event)"
+                [name]="'urgenceLien' + $index"
+                placeholder="Ex. tante, voisin"
+              />
+            </label>
+            <label>
+              Téléphone
+              <input
+                type="tel"
+                [ngModel]="contact.telephone"
+                (ngModelChange)="update('contactsUrgence.' + $index + '.telephone', $event)"
+                [name]="'urgenceTel' + $index"
+              />
+            </label>
+          </div>
+          @if (form().contactsUrgence.length > 1) {
+            <button type="button" class="re-link-button" (click)="retirerContactUrgence($index)">
+              Retirer ce contact
+            </button>
+          }
+        }
+        <button type="button" class="re-link-button" (click)="ajouterContactUrgence()">
+          + Ajouter un contact
+        </button>
+      </section>
+
+      <!-- N'apparaît que pour une classe de crèche, et rien n'y est exigé :
+           ces habitudes aident l'équipe le premier jour, elles ne
+           conditionnent pas l'inscription. -->
+      @if (isCreche()) {
+        <section class="re-card">
+          <h2>5. Habitudes de crèche <span class="re-facultatif">facultatif</span></h2>
+          <p class="re-help">
+            Alimentation et soins de votre enfant. Vous pouvez laisser ces champs vides et en parler
+            à l’équipe à la rentrée.
+          </p>
+          <div class="re-grid">
+            <label>
+              Nombre de biberons
+              <input
+                [ngModel]="form().creche?.nombreBiberons"
+                (ngModelChange)="update('creche.nombreBiberons', $event)"
+                name="biberons"
+              />
+            </label>
+            <label>
+              Quantité d’eau / température
+              <input
+                [ngModel]="form().creche?.quantiteEauMl"
+                (ngModelChange)="update('creche.quantiteEauMl', $event)"
+                name="eau"
+              />
+            </label>
+          </div>
+          <label>
+            Régimes particuliers / aliments non introduits
+            <textarea
+              [ngModel]="form().creche?.regimesParticuliers"
+              (ngModelChange)="update('creche.regimesParticuliers', $event)"
+              name="regimes"
+            ></textarea>
+          </label>
+          <div class="re-grid">
+            <label>
+              Couches
+              <select
+                [ngModel]="form().creche?.couches"
+                (ngModelChange)="update('creche.couches', $event)"
+                name="couches"
+              >
+                <option value="journee">Journée</option>
+                <option value="sieste">Uniquement sieste</option>
+                <option value="non">Non</option>
+              </select>
+            </label>
+            <label>
+              Toilettes
+              <select
+                [ngModel]="form().creche?.toilettes"
+                (ngModelChange)="update('creche.toilettes', $event)"
+                name="toilettes"
+              >
+                <option value="seul">Seul</option>
+                <option value="accompagne">Besoin d’être accompagné</option>
+                <option value="sollicite">Besoin d’être sollicité</option>
+              </select>
+            </label>
+          </div>
+        </section>
+      }
+
+      <section class="re-card">
+        <h2>6. Autorisations et engagement</h2>
+        <small class="re-help">
+          Les informations de santé de votre enfant (allergies, traitements, médecin) sont tenues
+          par l’école à partir du carnet de santé : vous n’avez pas à les redéclarer ici.
+        </small>
+        <div class="re-checks">
+          <label
+            ><input
+              type="checkbox"
+              [ngModel]="form().autorisations.vaccinationsAJour"
+              (ngModelChange)="update('autorisations.vaccinationsAJour', $event)"
+              name="vaccins"
+            />
+            Je déclare les vaccinations obligatoires à jour</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              [ngModel]="form().autorisations.autorisationUrgenceDoliprane"
+              (ngModelChange)="update('autorisations.autorisationUrgenceDoliprane', $event)"
+              name="doliprane"
+            />
+            J’autorise les soins d’urgence et l’administration de Doliprane au-delà de 38,5 °C,
+            après avoir été contacté(e)</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              [ngModel]="form().autorisations.initiationIslamique"
+              (ngModelChange)="update('autorisations.initiationIslamique', $event)"
+              name="islam"
+            />
+            Initiation islamique</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              [ngModel]="form().autorisations.activitesSorties"
+              (ngModelChange)="update('autorisations.activitesSorties', $event)"
+              name="sorties"
+            />
+            Activités et sorties</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              [ngModel]="form().autorisations.droitImage"
+              (ngModelChange)="update('autorisations.droitImage', $event)"
+              name="image"
+            />
+            Droit à l’image</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              [ngModel]="form().autorisations.retraitParPersonnesAutorisees"
+              (ngModelChange)="update('autorisations.retraitParPersonnesAutorisees', $event)"
+              name="retrait"
+            />
+            Retrait par les personnes autorisées</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              [ngModel]="form().autorisations.reglementInterieurAccepte"
+              (ngModelChange)="update('autorisations.reglementInterieurAccepte', $event)"
+              name="reglement"
+            />
+            J’accepte le règlement intérieur</label
+          >
+        </div>
+        <label>
+          Mode de paiement
+          <select
+            [ngModel]="form().financier.modePaiement"
+            (ngModelChange)="update('financier.modePaiement', $event)"
+            name="modePaiement"
+          >
+            <option value="mensuel">Mensuel avant le 05</option>
+            <option value="trimestriel">Trimestriel</option>
+            <option value="annuel">Annuel</option>
+          </select>
+        </label>
+        <label class="re-final-check">
+          <input
+            type="checkbox"
+            [ngModel]="form().financier.engagementAccepte"
+            (ngModelChange)="update('financier.engagementAccepte', $event)"
+            name="engagement"
+          />
+          Je m’engage à payer les frais de scolarité selon les modalités choisies.
+        </label>
+      </section>
+
+      @if (champsObligatoiresManquants().length > 0) {
+        <div class="re-submit-hint" role="status" aria-live="polite">
+          <strong>Pour activer la validation :</strong>
+          <span>{{ champsObligatoiresManquants().join(', ') }}.</span>
+        </div>
+      }
+
+      <button class="re-submit" type="submit" [disabled]="loading() || !formValide()">
+        {{ loading() ? 'Envoi en cours...' : 'Valider et transmettre le dossier' }}
+      </button>
+    </form>
+  }
+</main>
