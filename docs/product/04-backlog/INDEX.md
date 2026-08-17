@@ -54,7 +54,7 @@ est livré, partiel ou à construire avant présentation MENA / ARTCI.
 | 🧭 Parcours utilisateur parfait         | [EPIC-PAR](epics/EPIC-PAR-parcours-utilisateur-parfait.md)    | 8       | 71      | 🔴 Haute         | En cours                 |
 | 📅 Calendrier scolaire (congés/vacances) | [EPIC-CAL](epics/EPIC-CAL-calendrier-scolaire.md)             | 1       | 8       | 🟠 Moyenne       | En cours                 |
 | 🖼️ Galerie enrichie                     | [EPIC-GAL](epics/EPIC-GAL-galerie-enrichie.md)                 | 6       | 34      | 🟠 Moyenne       | Fait                     |
-| 📋 Inscription & réinscription           | [EPIC-INS](epics/EPIC-INS-inscription-reinscription.md)       | 18      | 145     | 🔴 Critique      | En cours (lots 1-3 et 5 faits ; reste le paiement) |
+| 📋 Inscription & réinscription           | [EPIC-INS](epics/EPIC-INS-inscription-reinscription.md)       | 19      | 153     | 🔴 Critique      | En cours (lots 1-3 et 5 faits ; reste le paiement) |
 | **Total**                               | —                                                             | **113** | **859** | —                | —                        |
 
 ## 🎯 Priorités principales (priorité × valeur business)

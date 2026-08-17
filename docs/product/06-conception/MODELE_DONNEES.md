@@ -461,6 +461,20 @@ Volontairement **distincte de `historique`**, qui retrace les décisions : une d
 
 **Valeur conformité** : constitue la preuve d'information de la personne concernée, attendue au dossier ARTCI.
 
+### 3.17 `dossiers_scolarite.entretien`
+
+Entretien de présentation de l'enfant (cf. [US-INS-19](../04-backlog/user-stories/US-INS-19-fiche-allegee-entretien.md), [ADR-019](adr/ADR-019-acces-famille-suivi-dossier.md)).
+
+Depuis que la fiche en ligne ne collecte plus consentements ni engagement financier, ces données se recueillent en présence de la famille. Ce bloc atteste que l'entretien a eu lieu et qui l'a mené : sans lui, des `autorisations` renseignées ne prouveraient pas qu'un accord a été donné devant quelqu'un. **Sa présence conditionne l'inscription, sans dérogation possible.**
+
+| Champ         | Type     | Notes                                                                     |
+| ------------- | -------- | ------------------------------------------------------------------------- |
+| faitLe        | Date     |                                                                            |
+| faitPar       | string   | membre de la direction ayant mené l'entretien                             |
+| signataireNom | string   | parent présent ; **prime** sur `responsables[0]` dans le registre          |
+
+Nul tant que l'entretien n'a pas eu lieu. Écrit par `POST /dossiers/:id/entretien`, qui remplit dans le même mouvement `autorisations` (les sept consentements, plus les deux déclarations de santé et le seuil Doliprane) et `financier` (mode de paiement, engagement). Rejouable : c'est le dernier entretien qui fait foi, et il est refusé sur un dossier `INSCRIT`, `REFUSE` ou `ANNULE`.
+
 ## 4. Stratégie multi-tenant — patterns
 
 ### 4.1 Lecture

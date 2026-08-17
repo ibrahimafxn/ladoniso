@@ -2,6 +2,7 @@
 id: ADR-019
 titre: Accès de la famille au suivi — pas de compte au dépôt, compte à l'admission
 date: 2026-08-17
+date_complement: 2026-08-18
 statut: Accepted
 décideurs: [Chef de projet / PO]
 consultés: [Direction Ladonisô]
@@ -57,13 +58,50 @@ Le **compte ENT est créé à l'inscription effective**, au moment précis où l
 - Les droits accordés avant l'admission sont exactement ceux nécessaires, ni plus ni moins.
 
 ### Négatives / Trade-offs acceptés
-- **Dépendance à un canal sortant.** Tant que `SMTP_USER`/`SMTP_PASS` restent des valeurs factices, rien ne part et chaque envoi est tracé en échec — comportement correct, mais qui ne prévient personne.
+- **Dépendance à un canal sortant.** Un relais mal configuré ne prévient personne : chaque envoi est alors tracé en échec, ce qui est le comportement correct mais reste un silence côté famille. Relais retenu au 2026-08-18 : Brevo (`smtp-relay.brevo.com:587`), dont le login SMTP n'est pas l'adresse du compte — l'expéditeur doit en outre être validé chez le relais.
 - **Les familles sans adresse e-mail ne reçoivent rien.** C'est une part importante du public visé. Le SMS y répondrait, mais il demande `REDIS_ENABLED=true`, un compte Africa's Talking hors sandbox et une extension de `SmsService` pour accepter un numéro brut sans compte utilisateur.
 - **Saisie manuelle du numéro et de la date** sur un téléphone. Un lien signé, à portée et durée limitées, lèverait cette friction sans créer de compte — décision différée, à instruire séparément.
 
 ### Neutres
 - L'écran de suivi public existant reste le point d'entrée ; seule sa découvrabilité change.
 - La trace des envois est conservée sur le dossier (`notificationsFamille`), ce qui sert autant la direction que la démonstration ARTCI d'information de la personne concernée.
+
+## Complément du 2026-08-18 — le corollaire : où se recueillent les consentements
+
+La décision ci-dessus dit *quand* la famille obtient un compte. Elle laissait
+ouverte une question que la direction a tranchée le lendemain : *où* se
+recueillent les données qui engagent l'école — consentements, déclarations de
+santé, engagement financier.
+
+**Décision : à l'entretien de présentation de l'enfant, pas sur la fiche en
+ligne.** Ce sont des données qui se valident ensemble, en présence de la
+famille ; les faire cocher seule, à distance, produisait un accord de qualité
+douteuse — deux d'entre eux étaient même pré-cochés, ce qui enregistrait un
+consentement jamais donné activement.
+
+Ce complément est cohérent avec la décision initiale, et pas seulement
+compatible avec elle : les deux disent que la relation se noue au guichet, et
+que le système enregistre ce qui s'y passe plutôt que de simuler à distance un
+accord ou une identité.
+
+Conséquences propres à ce complément :
+
+- **L'entretien devient un prérequis bloquant de l'inscription, sans
+  dérogation** — contrairement à la complétude des pièces, qui en a une. Une
+  pièce peut être en réédition à la mairie ; un entretien non tenu signifie
+  que personne n'a recueilli les consentements, et rien ne viendrait le
+  rattraper après l'inscription.
+- **Le registre ARTCI n'est plus alimenté par le portail** mais par
+  l'entretien. Un dossier sans entretien n'a aucune ligne de registre — et
+  c'est précisément ce que le blocage empêche d'ignorer.
+- **Il n'y a plus de « non renseigné »** : chaque case est cochée ou refusée
+  devant la famille. Un refus devient une décision opposable au lieu d'une
+  absence de réponse.
+- Les blocs `autorisations` et `financier` restent acceptés par le DTO
+  public, devenus facultatifs : aucune migration, et la réinscription pourra
+  les réintroduire si la politique l'exige.
+
+Voir [US-INS-19](../../04-backlog/user-stories/US-INS-19-fiche-allegee-entretien.md).
 
 ## Suivi
 
@@ -74,4 +112,5 @@ Le **compte ENT est créé à l'inscription effective**, au moment précis où l
 
 - [US-INS-15](../../04-backlog/user-stories/US-INS-15-ouverture-acces-famille.md) — ouverture de l'accès à l'inscription
 - [US-INS-16](../../04-backlog/user-stories/US-INS-16-information-famille-etapes.md) — information de la famille à chaque étape
+- [US-INS-19](../../04-backlog/user-stories/US-INS-19-fiche-allegee-entretien.md) — fiche allégée et entretien de présentation
 - [ADR-018](ADR-018-dossier-scolarite.md) — dossier de scolarité et chiffrement au champ
