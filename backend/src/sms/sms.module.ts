@@ -32,7 +32,10 @@ const smsQueueProvider = {
     ]),
     ...(redisEnabled ? [BullModule.registerQueue({ name: SMS_QUEUE })] : []),
   ],
-  providers: [SmsService, ...(redisEnabled ? [SmsProcessor] : [smsQueueProvider])],
+  providers: [
+    SmsService,
+    ...(redisEnabled ? [SmsProcessor] : [smsQueueProvider]),
+  ],
   controllers: [SmsController],
   exports: [SmsService],
 })

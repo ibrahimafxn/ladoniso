@@ -35,7 +35,10 @@ import {
   VieQuotidienne,
   VieQuotidienneDocument,
 } from '../vie-quotidienne/vie-quotidienne.schema';
-import { Evaluation, EvaluationDocument } from '../evaluations/evaluation.schema';
+import {
+  Evaluation,
+  EvaluationDocument,
+} from '../evaluations/evaluation.schema';
 import {
   Appreciation,
   AppreciationDocument,
@@ -461,7 +464,8 @@ export class RgpdService {
       // ── 2. Responsables légaux ────────────────────────────────────────
       section('2. Responsables légaux');
       const responsables = eleve['responsablesLegaux'] as
-        Record<string, unknown>[] | undefined;
+        | Record<string, unknown>[]
+        | undefined;
       if (responsables?.length) {
         for (const r of responsables) {
           doc
@@ -482,7 +486,9 @@ export class RgpdService {
       // ── 3. Consentement droit à l'image ───────────────────────────────
       section("3. Consentement — droit à l'image");
       const consent = eleve['consentementImage'] as
-        Record<string, unknown> | null | undefined;
+        | Record<string, unknown>
+        | null
+        | undefined;
       if (consent) {
         row('Accord :', consent['accord'] ? 'Accordé' : 'Refusé');
         row('Date de signature :', fmt(consent['dateSignature']));
@@ -495,7 +501,9 @@ export class RgpdService {
       // ── 4. Données de santé / PAI ─────────────────────────────────────
       section('4. Données de santé / PAI');
       const sante = eleve['sante'] as
-        Record<string, unknown> | null | undefined;
+        | Record<string, unknown>
+        | null
+        | undefined;
       if (sante) {
         row('Allergies :', String(sante['allergies'] ?? 'Néant'));
         row('Pathologies :', String(sante['pathologies'] ?? 'Néant'));
@@ -644,7 +652,9 @@ export class RgpdService {
       this.galeriePhotoModel.find({ eleveId: id }).lean().exec(),
     ]);
     await Promise.allSettled(
-      [...portfolioItems, ...photos].map((i) => this.upload.deletePhoto(i.minioPath)),
+      [...portfolioItems, ...photos].map((i) =>
+        this.upload.deletePhoto(i.minioPath),
+      ),
     );
 
     // Anonymisation de l'élève (effacement des PII)

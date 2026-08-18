@@ -106,7 +106,10 @@ export class VieQuotidienneService {
       },
     };
     return this.model
-      .findOneAndUpdate(filter, update, { upsert: true, returnDocument: 'after' })
+      .findOneAndUpdate(filter, update, {
+        upsert: true,
+        returnDocument: 'after',
+      })
       .lean()
       .exec();
   }

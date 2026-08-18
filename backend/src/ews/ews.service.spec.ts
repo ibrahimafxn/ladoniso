@@ -34,13 +34,15 @@ function makeFraisModel(rows: unknown[] = []) {
   return { aggregate: jest.fn().mockResolvedValue(rows) };
 }
 
-function makeService(opts: {
-  eleves?: unknown[];
-  sections?: unknown[];
-  presences?: unknown[];
-  notes?: unknown[];
-  impayes?: unknown[];
-} = {}) {
+function makeService(
+  opts: {
+    eleves?: unknown[];
+    sections?: unknown[];
+    presences?: unknown[];
+    notes?: unknown[];
+    impayes?: unknown[];
+  } = {},
+) {
   return new EwsService(
     makeEleveModel(opts.eleves) as never,
     makeSectionModel(opts.sections) as never,
@@ -64,7 +66,9 @@ describe('EwsService', () => {
     it('scorer un élève sans aucun signal négatif comme "aucun" risque', async () => {
       const eleveId = new Types.ObjectId();
       const service = makeService({
-        eleves: [{ _id: eleveId, prenom: 'Aya', nom: 'Kouamé', sectionId: null }],
+        eleves: [
+          { _id: eleveId, prenom: 'Aya', nom: 'Kouamé', sectionId: null },
+        ],
       });
       const result = await service.evaluerEcole(ECOLE_ID, '2025-2026');
       expect(result.eleves).toHaveLength(1);
@@ -76,9 +80,7 @@ describe('EwsService', () => {
       const eleveId = new Types.ObjectId();
       const sectionId = new Types.ObjectId();
       const service = makeService({
-        eleves: [
-          { _id: eleveId, prenom: 'Aya', nom: 'K.', sectionId },
-        ],
+        eleves: [{ _id: eleveId, prenom: 'Aya', nom: 'K.', sectionId }],
         sections: [{ _id: sectionId, niveau: NiveauSection.CP1 }],
       });
       const result = await service.evaluerEcole(ECOLE_ID, '2025-2026');
@@ -225,17 +227,25 @@ describe('EwsService', () => {
           },
         ],
       });
-      const result = await service.buildDobConnectPayload(ECOLE_ID, '2025-2026');
+      const result = await service.buildDobConnectPayload(
+        ECOLE_ID,
+        '2025-2026',
+      );
       expect(result.meta.format).toBe('DOB-CONNECT-EWS-v1');
       expect(result.signalements).toHaveLength(1);
-      expect(result.signalements[0].refEleve).toBe(idSecondaireRisque.toString());
+      expect(result.signalements[0].refEleve).toBe(
+        idSecondaireRisque.toString(),
+      );
       expect(result.signalements[0]).not.toHaveProperty('nom');
       expect(result.meta.nbSignalements).toBe(1);
     });
 
     it('retourne un tableau vide si aucun élève à risque', async () => {
       const service = makeService();
-      const result = await service.buildDobConnectPayload(ECOLE_ID, '2025-2026');
+      const result = await service.buildDobConnectPayload(
+        ECOLE_ID,
+        '2025-2026',
+      );
       expect(result.signalements).toEqual([]);
     });
   });

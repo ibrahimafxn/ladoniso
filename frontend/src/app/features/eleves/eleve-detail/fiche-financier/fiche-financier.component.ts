@@ -12,7 +12,12 @@ import { Eleve } from '../../../../core/model/eleve.model';
       <h3>Informations Financières</h3>
       <div class="form-group">
         <label for="modeDePaiement">Mode de paiement</label>
-        <select id="modeDePaiement" name="modeDePaiement" [(ngModel)]="eleve.financier.modeDePaiement" (ngModelChange)="onModelChange()">
+        <select
+          id="modeDePaiement"
+          name="modeDePaiement"
+          [(ngModel)]="eleve.financier.modeDePaiement"
+          (ngModelChange)="onModelChange()"
+        >
           <option value="PRELEVEMENT">Prélèvement</option>
           <option value="VIREMENT">Virement</option>
           <option value="CHEQUE">Chèque</option>
@@ -20,7 +25,7 @@ import { Eleve } from '../../../../core/model/eleve.model';
         </select>
       </div>
     </fieldset>
-  `
+  `,
 })
 export class FicheFinancierComponent {
   @Input() eleve!: Eleve;

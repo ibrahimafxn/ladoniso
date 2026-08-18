@@ -10,10 +10,7 @@ import { SectionsModule } from '../sections/sections.module';
 import { BulletinPdfService } from './bulletin-pdf.service';
 import { Acquis, AcquisSchema } from '../acquis/acquis.schema';
 import { BulletinScolaireService } from './bulletin-scolaire.service';
-import {
-  PeriodeCloture,
-  PeriodeClotureSchema,
-} from './periode-cloture.schema';
+import { PeriodeCloture, PeriodeClotureSchema } from './periode-cloture.schema';
 import { PeriodeClotureService } from './periode-cloture.service';
 
 @Module({

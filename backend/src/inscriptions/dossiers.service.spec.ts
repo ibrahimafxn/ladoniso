@@ -137,8 +137,8 @@ function makePiecesService(o: Record<string, unknown> = {}) {
       o.manquantesPourFamille ?? jest.fn().mockResolvedValue([]),
     // Rattachement des pièces à l'élève, au moment de l'inscription.
     rattacherAEleve: o.rattacherAEleve ?? jest.fn().mockResolvedValue(0),
-    synchroniserPiecesIdentite:
-      o.synchroniserPiecesIdentite ??
+    synchroniserPieces:
+      o.synchroniserPieces ??
       jest.fn().mockResolvedValue({ ajoutees: 0, retirees: 0 }),
     // Complet par défaut : la garde de complétude a ses propres tests, et
     // ceux de ce fichier portent sur l'affectation et la décision.
@@ -971,5 +971,297 @@ describe('DossiersService — réception par la direction', () => {
 
     expect(res.numeroDossier).toBe('INS-2026-00001');
     expect(dossierModel.create).toHaveBeenCalled();
+  });
+});
+
+/**
+ * Correction d'un dossier par la direction.
+ *
+ * Le dépôt arrive d'un formulaire rempli au téléphone : numéro faux d'un
+ * chiffre, ville mal orthographiée, mère enregistrée comme père. Jusqu'ici
+ * personne ne pouvait y toucher, et l'erreur se propageait jusqu'à la fiche
+ * élève. Ce qui est éprouvé ici, c'est que la correction n'abîme rien
+ * d'autre au passage.
+ */
+describe('DossiersService — correction de la fiche', () => {
+  const enInstruction = (surcharge: Record<string, unknown> = {}) => ({
+    _id: DOSSIER_ID,
+    ecoleId: ECOLE_ID,
+    anneeScol: '2026-2027',
+    campagneId: CAMPAGNE_ID,
+    numeroDossier: 'INS-2026-00001',
+    typeDemande: 'INSCRIPTION',
+    categorie: 'MATERNELLE',
+    niveauDemande: 'PS',
+    formuleHoraire: 'demi_journee_sans_cantine',
+    statut: 'EN_INSTRUCTION',
+    eleveId: null,
+    enfant: {
+      prenom: 'Awa',
+      nom: 'Coulibaly',
+      dateNaissance: '2023-04-12',
+      genre: 'Fille',
+      villeNaissance: 'Bamako',
+      paysNaissance: 'Mali',
+      nationalite: 'Malienne',
+    },
+    responsables: [],
+    contactsUrgence: [],
+    personnesAutorisees: [],
+    creche: null,
+    ...surcharge,
+  });
+
+  function modeleAvec(dossier: Record<string, unknown>) {
+    return makeDossierModel({
+      findOne: jest.fn().mockReturnValue(leanExecOf(dossier)),
+    });
+  }
+
+  const acteur = 'directrice@ladoniso.ml';
+  const ids = [ECOLE_ID.toHexString(), DOSSIER_ID.toHexString()] as const;
+
+  it('n’écrit que les champs transmis', async () => {
+    const dossierModel = modeleAvec(enInstruction());
+    const service = makeService({ dossierModel });
+
+    await service.mettreAJourFiche(...ids, acteur, {
+      enfant: { villeNaissance: 'Ségou' },
+    });
+
+    const patch = dossierModel.updateOne.mock.calls[0][1] as Record<
+      string,
+      Record<string, unknown>
+    >;
+    expect(Object.keys(patch.$set)).toEqual(['enfant']);
+    // Fusion, pas remplacement : corriger la ville ne perd pas la nationalité.
+    expect(patch.$set.enfant).toEqual(
+      expect.objectContaining({
+        prenom: 'Awa',
+        villeNaissance: 'Ségou',
+        nationalite: 'Malienne',
+      }),
+    );
+  });
+
+  it('chiffre les coordonnées comme au dépôt', async () => {
+    const dossierModel = modeleAvec(enInstruction());
+    const service = makeService({ dossierModel });
+
+    await service.mettreAJourFiche(...ids, acteur, {
+      responsables: [
+        {
+          type: 'mere',
+          prenom: 'Mariam',
+          nom: 'Traoré',
+          telephone: '+22370000001',
+        },
+      ],
+    });
+
+    const patch = dossierModel.updateOne.mock.calls[0][1] as Record<
+      string,
+      Record<string, unknown>
+    >;
+    const responsables = patch.$set.responsables as Array<
+      Record<string, unknown>
+    >;
+    expect(responsables[0].telephone).toBe('enc:+22370000001');
+    // L'identité, elle, reste en clair : elle sert à instruire et à compter.
+    expect(responsables[0].prenom).toBe('Mariam');
+  });
+
+  it('recalcule la catégorie quand la classe change', async () => {
+    const dossierModel = modeleAvec(enInstruction());
+    const service = makeService({ dossierModel });
+
+    await service.mettreAJourFiche(...ids, acteur, { niveauDemande: 'NIDO' });
+
+    const patch = dossierModel.updateOne.mock.calls[0][1] as Record<
+      string,
+      Record<string, unknown>
+    >;
+    expect(patch.$set.niveauDemande).toBe('NIDO');
+    // Sans ce recalcul, un dossier passé en crèche continuait de réclamer les
+    // pièces d'une maternelle.
+    expect(patch.$set.categorie).toBe('CRECHE');
+  });
+
+  it('trace la correction dans l’historique', async () => {
+    const dossierModel = modeleAvec(enInstruction());
+    const service = makeService({ dossierModel });
+
+    await service.mettreAJourFiche(...ids, acteur, {
+      enfant: { prenom: 'Awa Kadidia' },
+    });
+
+    const patch = dossierModel.updateOne.mock.calls[0][1] as Record<
+      string,
+      Record<string, Record<string, unknown>>
+    >;
+    expect(patch.$push.historique).toEqual(
+      expect.objectContaining({
+        de: 'EN_INSTRUCTION',
+        vers: 'EN_INSTRUCTION',
+        par: acteur,
+        motif: expect.stringContaining('identité de l’enfant'),
+      }),
+    );
+  });
+
+  it('réaligne les pièces d’identité quand l’entourage change', async () => {
+    const dossierModel = modeleAvec(enInstruction());
+    const piecesService = makePiecesService();
+    const service = makeService({ dossierModel, piecesService });
+
+    await service.mettreAJourFiche(...ids, acteur, {
+      personnesAutorisees: [{ nomComplet: 'Awa Diarra', lien: 'nourrice' }],
+    });
+
+    expect(piecesService.synchroniserPieces).toHaveBeenCalledTimes(1);
+  });
+
+  it('ne touche pas au référentiel de pièces pour une simple faute de frappe', async () => {
+    const dossierModel = modeleAvec(enInstruction());
+    const piecesService = makePiecesService();
+    const service = makeService({ dossierModel, piecesService });
+
+    await service.mettreAJourFiche(...ids, acteur, {
+      enfant: { villeNaissance: 'Ségou' },
+    });
+
+    expect(piecesService.synchroniserPieces).not.toHaveBeenCalled();
+  });
+
+  it('n’écrit rien quand rien n’a changé', async () => {
+    const dossierModel = modeleAvec(enInstruction());
+    const service = makeService({ dossierModel });
+
+    await service.mettreAJourFiche(...ids, acteur, {
+      niveauDemande: 'PS',
+      formuleHoraire: 'demi_journee_sans_cantine',
+    });
+
+    expect(dossierModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  /**
+   * Après l'admission, la fiche élève est la source de vérité. Rouvrir le
+   * dossier à l'écriture ferait diverger deux copies du même enfant sans
+   * qu'on sache laquelle fait foi.
+   */
+  it('renvoie vers la fiche élève une fois l’enfant inscrit', async () => {
+    const dossierModel = modeleAvec(
+      enInstruction({ statut: 'INSCRIT', eleveId: ELEVE_ID }),
+    );
+    const service = makeService({ dossierModel });
+
+    await expect(
+      service.mettreAJourFiche(...ids, acteur, {
+        enfant: { villeNaissance: 'Ségou' },
+      }),
+    ).rejects.toThrow(/fiche élève/);
+    expect(dossierModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('refuse de réécrire un dossier refusé', async () => {
+    const dossierModel = modeleAvec(enInstruction({ statut: 'REFUSE' }));
+    const service = makeService({ dossierModel });
+
+    await expect(
+      service.mettreAJourFiche(...ids, acteur, {
+        enfant: { villeNaissance: 'Ségou' },
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('refuse les habitudes de crèche hors crèche', async () => {
+    const dossierModel = modeleAvec(enInstruction());
+    const service = makeService({ dossierModel });
+
+    await expect(
+      service.mettreAJourFiche(...ids, acteur, {
+        creche: { nombreBiberons: '3' },
+      }),
+    ).rejects.toThrow(/dossier de crèche/);
+  });
+
+  it('fusionne les habitudes de crèche sans effacer les autres', async () => {
+    const dossierModel = modeleAvec(
+      enInstruction({
+        categorie: 'CRECHE',
+        niveauDemande: 'NIDO',
+        creche: { nombreBiberons: '3', couches: 'journee' },
+      }),
+    );
+    const service = makeService({ dossierModel });
+
+    await service.mettreAJourFiche(...ids, acteur, {
+      creche: { nombreBiberons: '4' },
+    });
+
+    const patch = dossierModel.updateOne.mock.calls[0][1] as Record<
+      string,
+      Record<string, unknown>
+    >;
+    expect(patch.$set.creche).toEqual({
+      nombreBiberons: '4',
+      couches: 'journee',
+    });
+  });
+
+  it('traite une chaîne vide comme un effacement', async () => {
+    const dossierModel = modeleAvec(
+      enInstruction({
+        categorie: 'CRECHE',
+        niveauDemande: 'NIDO',
+        creche: { regimesParticuliers: 'sans lactose' },
+      }),
+    );
+    const service = makeService({ dossierModel });
+
+    await service.mettreAJourFiche(...ids, acteur, {
+      creche: { regimesParticuliers: '  ' },
+    });
+
+    const patch = dossierModel.updateOne.mock.calls[0][1] as Record<
+      string,
+      Record<string, Record<string, unknown>>
+    >;
+    expect(patch.$set.creche.regimesParticuliers).toBeNull();
+  });
+
+  it('ignore une personne sans nom', async () => {
+    const dossierModel = modeleAvec(enInstruction());
+    const service = makeService({ dossierModel });
+
+    await service.mettreAJourFiche(...ids, acteur, {
+      contactsUrgence: [
+        { nomComplet: 'Salif Keïta', telephone: '+22370000010' },
+        { nomComplet: '   ' },
+      ],
+    });
+
+    const patch = dossierModel.updateOne.mock.calls[0][1] as Record<
+      string,
+      Record<string, unknown>
+    >;
+    expect(patch.$set.contactsUrgence).toHaveLength(1);
+  });
+
+  it('refuse un dossier d’une autre école', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(leanExecOf(null)),
+    });
+    const service = makeService({ dossierModel });
+
+    await expect(
+      service.mettreAJourFiche(
+        AUTRE_ECOLE_ID.toHexString(),
+        DOSSIER_ID.toHexString(),
+        acteur,
+        { enfant: { villeNaissance: 'Ségou' } },
+      ),
+    ).rejects.toThrow(NotFoundException);
   });
 });

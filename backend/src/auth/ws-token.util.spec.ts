@@ -78,9 +78,7 @@ describe('verifyWsAccessToken (SEC — authentification WebSocket)', () => {
       isRevoked: jest.fn().mockResolvedValue(true),
     });
 
-    expect(
-      await verifyWsAccessToken(jwt, SECRET, blocklist, token),
-    ).toBeNull();
+    expect(await verifyWsAccessToken(jwt, SECRET, blocklist, token)).toBeNull();
   });
 
   it('REFUSE un jeton antérieur à une révocation globale du compte', async () => {
@@ -93,9 +91,7 @@ describe('verifyWsAccessToken (SEC — authentification WebSocket)', () => {
         .mockResolvedValue(Date.now() - 30 * 60 * 1000),
     });
 
-    expect(
-      await verifyWsAccessToken(jwt, SECRET, blocklist, token),
-    ).toBeNull();
+    expect(await verifyWsAccessToken(jwt, SECRET, blocklist, token)).toBeNull();
   });
 
   it('REFUSE une signature invalide et un jeton absent', async () => {

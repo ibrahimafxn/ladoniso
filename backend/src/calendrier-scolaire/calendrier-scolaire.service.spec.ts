@@ -139,7 +139,7 @@ describe('CalendrierScolaireService', () => {
       expect(periodeModel.create).not.toHaveBeenCalled();
     });
 
-    it("ne crée aucun Evenement quand visibleAgenda=false", async () => {
+    it('ne crée aucun Evenement quand visibleAgenda=false', async () => {
       const periodeModel = makePeriodeModel();
       const evenementModel = makeEvenementModel();
       const service = new CalendrierScolaireService(
@@ -412,7 +412,9 @@ describe('CalendrierScolaireService', () => {
         lean: jest.fn().mockReturnThis(),
         exec: jest.fn().mockResolvedValue([source]),
       });
-      periodeModel.exists = jest.fn().mockResolvedValue({ _id: new Types.ObjectId() });
+      periodeModel.exists = jest
+        .fn()
+        .mockResolvedValue({ _id: new Types.ObjectId() });
       const evenementModel = makeEvenementModel();
       const service = new CalendrierScolaireService(
         periodeModel as any,

@@ -2,11 +2,10 @@ import { Injectable } from '@angular/core';
 import { Eleve } from '../model/eleve.model';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class DossierCompletionService {
-
-  constructor() { }
+  constructor() {}
 
   private isFilled(value: any): boolean {
     if (value === null || value === undefined) return false;
@@ -16,7 +15,7 @@ export class DossierCompletionService {
     return true;
   }
 
-  calculateCompletion(eleve: Eleve | null): { inscription: number, conformite: number } {
+  calculateCompletion(eleve: Eleve | null): { inscription: number; conformite: number } {
     if (!eleve) {
       return { inscription: 0, conformite: 0 };
     }
@@ -30,7 +29,7 @@ export class DossierCompletionService {
       // Au moins un responsable légal doit être présent
       eleve.responsablesLegaux && eleve.responsablesLegaux.length > 0,
     ];
-    const filledInscription = inscriptionChecks.filter(v => v).length;
+    const filledInscription = inscriptionChecks.filter((v) => v).length;
     const inscriptionPercentage = Math.round((filledInscription / inscriptionChecks.length) * 100);
 
     // --- Dossier de conformité ---
@@ -42,7 +41,7 @@ export class DossierCompletionService {
       // L'entretien de présentation doit avoir une réponse (Oui ou Non)
       eleve.entretienPresentation === 'OUI' || eleve.entretienPresentation === 'NON',
     ];
-    const filledConformite = conformiteChecks.filter(v => v).length;
+    const filledConformite = conformiteChecks.filter((v) => v).length;
     const conformitePercentage = Math.round((filledConformite / conformiteChecks.length) * 100);
 
     return {

@@ -19,6 +19,8 @@ describe('CalendrierScolaireRecurrenceService', () => {
     } as unknown as CalendrierScolaireService;
     const service = new CalendrierScolaireRecurrenceService(calendrierScolaire);
 
-    await expect(service.handleProjectionRecurrences()).resolves.toBeUndefined();
+    await expect(
+      service.handleProjectionRecurrences(),
+    ).resolves.toBeUndefined();
   });
 });

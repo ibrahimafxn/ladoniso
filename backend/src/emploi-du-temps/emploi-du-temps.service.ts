@@ -30,7 +30,10 @@ export interface RequestUser {
 }
 
 export type EmploiDuTempsCategory =
-  'langues' | 'mathsSciences' | 'autres' | 'inconnu';
+  | 'langues'
+  | 'mathsSciences'
+  | 'autres'
+  | 'inconnu';
 
 export interface ConformiteDomain {
   label: string;

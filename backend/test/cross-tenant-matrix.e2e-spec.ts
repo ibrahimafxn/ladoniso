@@ -1087,7 +1087,7 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
      * compétence : n'importe quel compte authentifié obtenait une URL signée
      * vers n'importe quel objet du bucket (photo d'élève, portfolio…).
      */
-    it("PARENT(A) ne peut PAS faire signer un chemin MinIO arbitraire via /referentiel/:id/photo-url", async () => {
+    it('PARENT(A) ne peut PAS faire signer un chemin MinIO arbitraire via /referentiel/:id/photo-url', async () => {
       const t = tokenFor(['PARENT'], {
         userId: parentA.toHexString(),
         ecoleId: ecoleA.toHexString(),
@@ -1269,7 +1269,7 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         .expect(403);
     });
 
-    it("ENSEIGNANT(A) ne peut PAS créer de période (403 — réservé DIRECTEUR/ADMIN)", async () => {
+    it('ENSEIGNANT(A) ne peut PAS créer de période (403 — réservé DIRECTEUR/ADMIN)', async () => {
       const t = tokenFor(['ENSEIGNANT'], { ecoleId: ecoleA.toHexString() });
       await request(app.getHttpServer())
         .post('/api/v1/calendrier-scolaire')
@@ -1296,7 +1296,6 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         });
     });
   });
-
 
   /**
    * CONFUSION DE TYPE DE JETON.
@@ -1503,7 +1502,7 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     });
 
     // ── Rejet ACTIF sur ressources réelles de l'école B ─────────────────────
-    it("DIRECTEUR(A) ne peut PAS modifier la section B", async () => {
+    it('DIRECTEUR(A) ne peut PAS modifier la section B', async () => {
       const res = await request(app.getHttpServer())
         .put(`/api/v1/sections/${sectionB.toHexString()}`)
         .set('Authorization', `Bearer ${staffA()}`)
@@ -1511,7 +1510,7 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
       expect([403, 404]).toContain(res.status);
     });
 
-    it("ADMIN(A) ne peut PAS supprimer la section B", async () => {
+    it('ADMIN(A) ne peut PAS supprimer la section B', async () => {
       const t = tokenFor(['ADMIN'], { ecoleId: ecoleA.toHexString() });
       const res = await request(app.getHttpServer())
         .delete(`/api/v1/sections/${sectionB.toHexString()}`)
@@ -1581,7 +1580,7 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
       expect(survivant).not.toBeNull();
     });
 
-    it("DIRECTEUR(A) marquant lue une notification de B ne la modifie PAS", async () => {
+    it('DIRECTEUR(A) marquant lue une notification de B ne la modifie PAS', async () => {
       await request(app.getHttpServer())
         .patch(`/api/v1/notifications/${notifBId.toHexString()}/lue`)
         .set('Authorization', `Bearer ${staffA()}`)
@@ -1594,7 +1593,6 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     });
   });
 
-
   /**
    * ENDPOINTS DE COLLECTION (sans `:id`) — angle mort structurel.
    *
@@ -1604,7 +1602,7 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
    * par identifiant. Aucune analyse statique ne peut le prouver : on vérifie
    * donc le CONTENU réel des réponses.
    */
-  describe('SEC — collections : aucune donnée de l\'école B ne fuit', () => {
+  describe("SEC — collections : aucune donnée de l'école B ne fuit", () => {
     const staffA = () =>
       tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() });
 
@@ -1626,7 +1624,7 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
     ];
 
     it.each(collections)(
-      'DIRECTEUR(A) : %s ne contient aucune donnée de l\'école B',
+      "DIRECTEUR(A) : %s ne contient aucune donnée de l'école B",
       async (url) => {
         const res = await request(app.getHttpServer())
           .get(url)
@@ -1653,5 +1651,4 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
       expect(JSON.stringify(res.body)).toContain('KOUAME');
     });
   });
-
 });

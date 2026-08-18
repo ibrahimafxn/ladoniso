@@ -25,6 +25,7 @@ import {
   PieceJustificativeDocument,
 } from './piece-justificative.schema';
 import {
+  clePiece,
   construirePiecesAttendues,
   referentielDeCampagne,
   type PieceAGenerer,
@@ -162,26 +163,31 @@ export class PiecesService {
   }
 
   /**
-   * Réaligne les pièces d'identité sur l'entourage réellement déclaré.
+   * Réaligne le référentiel de pièces d'un dossier sur son état courant.
    *
-   * Le référentiel démultiplie « pièce d'identité » par responsable et par
-   * personne habilitée, en les repérant par leur POSITION dans la liste.
-   * Depuis que la direction peut corriger cet entourage, trois dérives
-   * deviennent possibles, et les trois faussent la complétude :
+   * Depuis que la direction peut corriger un dossier — l'entourage ET la
+   * classe demandée — le référentiel figé au dépôt ne dit plus la vérité.
+   * Quatre dérives en découlent, et toutes faussent le pourcentage :
    *
-   *  - une personne ajoutée n'a pas de pièce réclamée — la régénération, qui
-   *    est idempotente, s'en charge ;
-   *  - une personne retirée laisse une pièce orpheline, obligatoire et
+   *  - une personne habilitée AJOUTÉE n'a pas de pièce réclamée ;
+   *  - une personne RETIRÉE laisse une pièce orpheline, obligatoire et
    *    impossible à fournir : le dossier reste bloqué pour toujours ;
-   *  - une personne renommée garde l'ancien nom sur sa pièce, et la direction
-   *    ne sait plus qui relancer.
+   *  - une personne RENOMMÉE garde l'ancien nom, et la direction ne sait
+   *    plus qui relancer ;
+   *  - une classe CORRIGÉE ne change pas le caractère obligatoire des
+   *    pièces déjà créées. C'est la dérive la plus grave, parce qu'elle est
+   *    silencieuse dans les deux sens : un dossier passé de PS à CP paraît
+   *    complet alors que le certificat de scolarité et le dossier scolaire
+   *    y sont désormais exigés ; un dossier passé de CP à PS reste bloqué
+   *    par deux pièces que plus rien ne réclame.
    *
-   * Le retrait ne touche QUE les pièces encore vides et jamais validées.
-   * Supprimer une pièce porteuse d'un fichier détruirait un document déposé
-   * par une famille : une liste corrigée ne vaut pas cet effacement, et la
-   * pièce restante se voit, là où le fichier perdu ne se verrait pas.
+   * Les suppressions ne touchent QUE des pièces encore vides et jamais
+   * validées. Supprimer une pièce porteuse d'un fichier détruirait un
+   * document déposé par une famille : une liste corrigée ne vaut pas cet
+   * effacement, et une pièce en trop se voit, là où un fichier perdu ne se
+   * verrait pas.
    */
-  async synchroniserPiecesIdentite(dossier: {
+  async synchroniserPieces(dossier: {
     _id: Types.ObjectId;
     ecoleId: Types.ObjectId;
     anneeScol: string;
@@ -191,71 +197,81 @@ export class PiecesService {
     eleveId?: Types.ObjectId | null;
     responsables?: Array<{ prenom?: string; nom?: string }>;
     personnesAutorisees?: Array<{ nomComplet: string }>;
-  }): Promise<{ ajoutees: number; retirees: number }> {
+  }): Promise<{ ajoutees: number; retirees: number; realignees: number }> {
     const { creees } = await this.genererPourDossier(dossier);
 
-    // Mêmes règles de filtrage que le référentiel, sinon les positions
-    // calculées ici ne désigneraient pas les mêmes personnes que les siennes.
-    const nommees = (personnes: Array<{ nomComplet?: string | null }>) =>
-      personnes
-        .map((p) => p.nomComplet?.trim() ?? '')
-        .filter((nom) => nom.length > 0);
+    const attendues = await this.attenduesPour(dossier);
+    const parCle = new Map(attendues.map((a) => [clePiece(a), a]));
 
-    const responsables = nommees(
-      (dossier.responsables ?? []).map((r) => ({ nomComplet: nomAffichage(r) })),
-    );
-    const personnesAutorisees = nommees(dossier.personnesAutorisees ?? []);
-
-    const retirees = await this.pieceModel
-      .deleteMany({
-        dossierId: dossier._id,
-        statut: 'ATTENDUE',
-        fichiers: { $size: 0 },
-        $or: [
-          {
-            'rattacheA.type': 'RESPONSABLE',
-            'rattacheA.index': { $gte: responsables.length },
-          },
-          {
-            'rattacheA.type': 'PERSONNE_AUTORISEE',
-            'rattacheA.index': { $gte: personnesAutorisees.length },
-          },
-        ],
-      })
+    const existantes = await this.pieceModel
+      .find({ dossierId: dossier._id })
+      .select('code rattacheA obligatoire quantiteAttendue statut fichiers')
+      .lean()
       .exec();
+
+    const aSupprimer: Types.ObjectId[] = [];
+    let realignees = 0;
+
+    for (const piece of existantes) {
+      const attendue = parCle.get(clePiece(piece));
+
+      if (!attendue) {
+        // Hors référentiel : la personne a été retirée, ou la classe a changé
+        // pour une catégorie qui ne réclame plus ce document.
+        if (
+          piece.statut === 'ATTENDUE' &&
+          (piece.fichiers ?? []).length === 0
+        ) {
+          aSupprimer.push(piece._id);
+        }
+        continue;
+      }
+
+      // Toujours réclamée, mais peut-être plus aux mêmes conditions.
+      if (
+        piece.obligatoire !== attendue.obligatoire ||
+        piece.quantiteAttendue !== attendue.quantiteAttendue
+      ) {
+        await this.pieceModel
+          .updateOne(
+            { _id: piece._id },
+            {
+              $set: {
+                obligatoire: attendue.obligatoire,
+                quantiteAttendue: attendue.quantiteAttendue,
+              },
+            },
+          )
+          .exec();
+        realignees += 1;
+      }
+    }
+
+    if (aSupprimer.length > 0) {
+      await this.pieceModel.deleteMany({ _id: { $in: aSupprimer } }).exec();
+    }
 
     // Le libellé de la PIÈCE reste figé — c'est l'archive de ce qui a été
     // réclamé. Celui de la PERSONNE suit, lui, la correction : il ne sert
     // qu'à savoir qui rappeler.
-    await Promise.all([
-      ...responsables.map((nom, index) =>
-        this.majLibelleRattachement(dossier._id, 'RESPONSABLE', index, nom),
-      ),
-      ...personnesAutorisees.map((nom, index) =>
-        this.majLibelleRattachement(
-          dossier._id,
-          'PERSONNE_AUTORISEE',
-          index,
-          nom,
+    await Promise.all(
+      attendues
+        .filter((a) => a.rattacheA.index !== null && a.rattacheA.libelle)
+        .map((a) =>
+          this.pieceModel
+            .updateMany(
+              {
+                dossierId: dossier._id,
+                'rattacheA.type': a.rattacheA.type,
+                'rattacheA.index': a.rattacheA.index,
+              },
+              { $set: { 'rattacheA.libelle': a.rattacheA.libelle } },
+            )
+            .exec(),
         ),
-      ),
-    ]);
+    );
 
-    return { ajoutees: creees, retirees: retirees.deletedCount ?? 0 };
-  }
-
-  private async majLibelleRattachement(
-    dossierId: Types.ObjectId,
-    type: 'RESPONSABLE' | 'PERSONNE_AUTORISEE',
-    index: number,
-    libelle: string,
-  ): Promise<void> {
-    await this.pieceModel
-      .updateMany(
-        { dossierId, 'rattacheA.type': type, 'rattacheA.index': index },
-        { $set: { 'rattacheA.libelle': libelle } },
-      )
-      .exec();
+    return { ajoutees: creees, retirees: aSupprimer.length, realignees };
   }
 
   // ── Génération du référentiel ────────────────────────────────────────
@@ -271,17 +287,21 @@ export class PiecesService {
    * dépôt du dossier lui-même. Une famille qui a rempli le formulaire en
    * entier ne peut pas être renvoyée à cause du référentiel.
    */
-  async genererPourDossier(dossier: {
-    _id: Types.ObjectId;
-    ecoleId: Types.ObjectId;
-    anneeScol: string;
+  /**
+   * Ce que le référentiel réclame pour CE dossier, dans son état courant.
+   *
+   * Extrait de `genererPourDossier` parce que la synchronisation en a besoin
+   * elle aussi : sans une source unique, les deux auraient fini par répondre
+   * différemment à la même question, et la pièce créée d'un côté n'aurait pas
+   * été celle réalignée de l'autre.
+   */
+  private async attenduesPour(dossier: {
     campagneId?: Types.ObjectId | null;
     typeDemande: 'INSCRIPTION' | 'REINSCRIPTION';
     categorie: 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
-    eleveId?: Types.ObjectId | null;
     responsables?: Array<{ prenom?: string; nom?: string }>;
     personnesAutorisees?: Array<{ nomComplet: string }>;
-  }): Promise<{ creees: number; echecs: number }> {
+  }): Promise<PieceAGenerer[]> {
     const campagne = dossier.campagneId
       ? await this.campagneModel
           .findById(dossier.campagneId)
@@ -290,7 +310,7 @@ export class PiecesService {
           .exec()
       : null;
 
-    const attendues = construirePiecesAttendues({
+    return construirePiecesAttendues({
       typeDemande: dossier.typeDemande,
       categorie: dossier.categorie,
       referentiel: referentielDeCampagne(
@@ -305,6 +325,20 @@ export class PiecesService {
       })),
       personnesAutorisees: dossier.personnesAutorisees,
     });
+  }
+
+  async genererPourDossier(dossier: {
+    _id: Types.ObjectId;
+    ecoleId: Types.ObjectId;
+    anneeScol: string;
+    campagneId?: Types.ObjectId | null;
+    typeDemande: 'INSCRIPTION' | 'REINSCRIPTION';
+    categorie: 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
+    eleveId?: Types.ObjectId | null;
+    responsables?: Array<{ prenom?: string; nom?: string }>;
+    personnesAutorisees?: Array<{ nomComplet: string }>;
+  }): Promise<{ creees: number; echecs: number }> {
+    const attendues = await this.attenduesPour(dossier);
 
     let creees = 0;
     let echecs = 0;

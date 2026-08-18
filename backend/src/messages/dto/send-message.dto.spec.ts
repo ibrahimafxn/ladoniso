@@ -47,6 +47,8 @@ describe('SendVoiceMessageDto', () => {
 
     const errors = await validate(dto);
 
-    expect(errors.some((error) => error.property === 'destinataireIds')).toBe(true);
+    expect(errors.some((error) => error.property === 'destinataireIds')).toBe(
+      true,
+    );
   });
 });

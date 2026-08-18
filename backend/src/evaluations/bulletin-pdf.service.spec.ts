@@ -49,7 +49,11 @@ function makeEleveModel(sectionId: Types.ObjectId | null = SECTION_ID) {
 }
 
 function makeSectionModel(
-  overrides: Record<string, unknown> = { nom: 'Tle C', niveau: 'Tle', serie: 'C' },
+  overrides: Record<string, unknown> = {
+    nom: 'Tle C',
+    niveau: 'Tle',
+    serie: 'C',
+  },
 ) {
   return {
     findById: jest.fn().mockReturnValue({

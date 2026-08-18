@@ -79,7 +79,6 @@ export class AdminService {
       ?.trim();
 
     if (!configured) {
-      // eslint-disable-next-line no-console
       console.warn(
         '[admin] SUPERVISION_CONSOLE_PASSWORD non configurée — console supervision verrouillée (fail-closed).',
       );
@@ -140,7 +139,9 @@ export class AdminService {
       this.userModel.countDocuments().exec(),
       // Sépare les comptes métier rattachés aux écoles conservées des comptes
       // plateforme (SUPER_ADMIN, supervision) pour éviter un total ambigu.
-      this.userModel.countDocuments({ ecoleId: { $in: schoolIdValues } }).exec(),
+      this.userModel
+        .countDocuments({ ecoleId: { $in: schoolIdValues } })
+        .exec(),
       this.userModel
         .countDocuments({
           $or: [{ ecoleId: null }, { ecoleId: { $exists: false } }],
@@ -204,7 +205,7 @@ export class AdminService {
       alertes,
       tendances: {
         ecolesParSemaine: this.bucketParSemaine(
-          ecolesPourTendance.map((e) => e.createdAt as Date | undefined),
+          ecolesPourTendance.map((e) => e.createdAt),
           NB_SEMAINES,
           now,
         ),
@@ -726,14 +727,16 @@ export class AdminService {
           ? audit.metadata.details
           : typeof audit?.metadata?.note === 'string'
             ? audit.metadata.note
-          : null,
+            : null,
     };
   }
 
-  private extractOperationDate(audit: {
-    createdAt?: Date;
-    metadata?: Record<string, unknown>;
-  } | null): Date | null {
+  private extractOperationDate(
+    audit: {
+      createdAt?: Date;
+      metadata?: Record<string, unknown>;
+    } | null,
+  ): Date | null {
     const executedAt = audit?.metadata?.executedAt;
     const date = executedAt
       ? new Date(executedAt as string | Date)

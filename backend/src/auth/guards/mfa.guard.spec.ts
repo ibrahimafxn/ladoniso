@@ -54,12 +54,16 @@ describe('MfaGuard', () => {
   it('message distinct si l’enrôlement MFA n’a jamais été fait', () => {
     expect(() =>
       guard.canActivate(mockContext(['DIRECTEUR'], false, true)),
-    ).toThrow('Configurez la double authentification de votre compte avant de continuer.');
+    ).toThrow(
+      'Configurez la double authentification de votre compte avant de continuer.',
+    );
   });
 
   it('message distinct si MFA enrôlée mais pas vérifiée sur cette session (pas de re-login après activation)', () => {
     expect(() =>
       guard.canActivate(mockContext(['DIRECTEUR'], false, false)),
-    ).toThrow('Reconnectez-vous et saisissez votre code de double authentification pour continuer.');
+    ).toThrow(
+      'Reconnectez-vous et saisissez votre code de double authentification pour continuer.',
+    );
   });
 });

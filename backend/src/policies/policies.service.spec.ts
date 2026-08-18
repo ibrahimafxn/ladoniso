@@ -13,12 +13,16 @@ function makePolicyModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([]),
     }),
-    updateOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
+    updateOne: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
     ...overrides,
   };
 }
 
-function makeAcceptanceModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
+function makeAcceptanceModel(
+  overrides: Partial<Record<string, jest.Mock>> = {},
+) {
   return {
     find: jest.fn().mockReturnValue({
       select: jest.fn().mockReturnThis(),
@@ -118,9 +122,11 @@ describe('PoliciesService', () => {
         find: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue([
-            { policyId: POLICY_ID, version: '2026-07', checksum: 'abc' },
-          ]),
+          exec: jest
+            .fn()
+            .mockResolvedValue([
+              { policyId: POLICY_ID, version: '2026-07', checksum: 'abc' },
+            ]),
         }),
       });
       const service = new PoliciesService(
@@ -157,7 +163,11 @@ describe('PoliciesService', () => {
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
           exec: jest.fn().mockResolvedValue([
-            { policyId: POLICY_ID, version: '2026-07', checksum: 'ancien-checksum' },
+            {
+              policyId: POLICY_ID,
+              version: '2026-07',
+              checksum: 'ancien-checksum',
+            },
           ]),
         }),
       });

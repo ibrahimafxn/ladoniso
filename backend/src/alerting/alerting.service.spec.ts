@@ -3,14 +3,20 @@ import { Types } from 'mongoose';
 import { AlertingService } from './alerting.service';
 
 function makeSchoolModel(ecoles: unknown[] = []) {
-  return { find: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue(ecoles) }) };
+  return {
+    find: jest
+      .fn()
+      .mockReturnValue({ lean: jest.fn().mockResolvedValue(ecoles) }),
+  };
 }
 
 function makeAggModel(rows: unknown[] = []) {
   return { aggregate: jest.fn().mockResolvedValue(rows) };
 }
 
-function makeTraitementModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
+function makeTraitementModel(
+  overrides: Partial<Record<string, jest.Mock>> = {},
+) {
   return {
     find: jest.fn().mockReturnValue({ lean: jest.fn().mockResolvedValue([]) }),
     deleteMany: jest.fn().mockResolvedValue({ deletedCount: 0 }),
@@ -20,15 +26,17 @@ function makeTraitementModel(overrides: Partial<Record<string, jest.Mock>> = {})
   };
 }
 
-function makeService(opts: {
-  ecoles?: unknown[];
-  eleves?: unknown[];
-  enseignants?: unknown[];
-  notes?: unknown[];
-  frais?: unknown[];
-  absences?: unknown[];
-  traitements?: unknown[];
-} = {}) {
+function makeService(
+  opts: {
+    ecoles?: unknown[];
+    eleves?: unknown[];
+    enseignants?: unknown[];
+    notes?: unknown[];
+    frais?: unknown[];
+    absences?: unknown[];
+    traitements?: unknown[];
+  } = {},
+) {
   return new AlertingService(
     makeSchoolModel(opts.ecoles) as never,
     makeAggModel(opts.eleves) as never,
@@ -67,7 +75,7 @@ describe('AlertingService', () => {
       expect(anomalie?.severite).toBe('critique');
     });
 
-    it("détecte un essai bientôt terminé", async () => {
+    it('détecte un essai bientôt terminé', async () => {
       const e = ecole({
         statut: 'trial',
         trialEndsAt: new Date(Date.now() + 3 * 86_400_000).toISOString(),
@@ -92,9 +100,9 @@ describe('AlertingService', () => {
       const e = ecole();
       const service = makeService({ ecoles: [e] });
       const result = await service.detecterAnomalies('2025-2026');
-      expect(
-        result.anomalies.some((a) => a.type === 'ECOLE_SANS_ELEVES'),
-      ).toBe(true);
+      expect(result.anomalies.some((a) => a.type === 'ECOLE_SANS_ELEVES')).toBe(
+        true,
+      );
       expect(
         result.anomalies.some((a) => a.type === 'ECOLE_SANS_ENSEIGNANT'),
       ).toBe(true);
@@ -104,9 +112,9 @@ describe('AlertingService', () => {
       const e = ecole({ statut: 'suspended' });
       const service = makeService({ ecoles: [e] });
       const result = await service.detecterAnomalies('2025-2026');
-      expect(
-        result.anomalies.some((a) => a.type === 'ECOLE_SANS_ELEVES'),
-      ).toBe(false);
+      expect(result.anomalies.some((a) => a.type === 'ECOLE_SANS_ELEVES')).toBe(
+        false,
+      );
     });
   });
 
@@ -164,18 +172,18 @@ describe('AlertingService', () => {
       const e = ecole({ regionDrena: 'Région Isolée' });
       const service = makeService({ ecoles: [e] });
       const result = await service.detecterAnomalies('2025-2026');
-      expect(
-        result.anomalies.some((a) => a.type === 'DESERT_SCOLAIRE'),
-      ).toBe(true);
+      expect(result.anomalies.some((a) => a.type === 'DESERT_SCOLAIRE')).toBe(
+        true,
+      );
     });
 
     it("n'alerte pas désert scolaire pour la région non renseignée", async () => {
       const e = ecole({ regionDrena: undefined });
       const service = makeService({ ecoles: [e] });
       const result = await service.detecterAnomalies('2025-2026');
-      expect(
-        result.anomalies.some((a) => a.type === 'DESERT_SCOLAIRE'),
-      ).toBe(false);
+      expect(result.anomalies.some((a) => a.type === 'DESERT_SCOLAIRE')).toBe(
+        false,
+      );
     });
   });
 
@@ -208,7 +216,11 @@ describe('AlertingService', () => {
       const service = makeService({
         ecoles: [e],
         absences: [
-          { _id: { eleveId, ecoleId: e._id }, absences: 6, joursSemaine: [1, 3] },
+          {
+            _id: { eleveId, ecoleId: e._id },
+            absences: 6,
+            joursSemaine: [1, 3],
+          },
         ],
       });
       const result = await service.detecterAnomalies('2025-2026');
@@ -343,7 +355,10 @@ describe('AlertingService', () => {
         traitementModel as never,
       );
       const result = await service.traiter(validInput);
-      expect(result).toEqual({ anomalieId: 'TRIAL_EXPIRE:e1', statut: 'resolue' });
+      expect(result).toEqual({
+        anomalieId: 'TRIAL_EXPIRE:e1',
+        statut: 'resolue',
+      });
       expect(traitementModel.updateOne).toHaveBeenCalledWith(
         { anomalieId: 'TRIAL_EXPIRE:e1' },
         expect.objectContaining({

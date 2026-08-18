@@ -160,7 +160,9 @@ describe('FcmService', () => {
 
     it("n'échoue pas si l'envoi FCM lève une exception", async () => {
       (admin.messaging as unknown as jest.Mock).mockReturnValue({
-        sendEachForMulticast: jest.fn().mockRejectedValue(new Error('fcm down')),
+        sendEachForMulticast: jest
+          .fn()
+          .mockRejectedValue(new Error('fcm down')),
       });
       const service = new FcmService(
         makeConfig({ FIREBASE_SERVICE_ACCOUNT: '{"project_id":"x"}' }) as never,

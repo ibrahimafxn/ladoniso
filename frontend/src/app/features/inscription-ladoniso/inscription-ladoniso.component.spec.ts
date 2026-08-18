@@ -619,4 +619,39 @@ describe('InscriptionLadonisoComponent', () => {
 
     expect(comp.error()).toBe('Le niveau CP n’est pas ouvert pour cette campagne.');
   });
+
+  /**
+   * Un responsable légal à moitié saisi n'est pas un responsable.
+   *
+   * Le père est facultatif — mais pas partiellement rempli : une fiche où
+   * seul son numéro figure crée au dossier un responsable sans identité, donc
+   * un téléphone que personne ne sait rattacher à quelqu'un. C'est aussi
+   * cette identité qui sert à lui ouvrir son accès famille à l'inscription.
+   */
+  it('exige l’identité d’un père dès qu’un de ses champs est renseigné', () => {
+    const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+    const comp = fixture.componentInstance;
+    remplirDossierComplet(comp, 'CP', '2020-04-12');
+
+    comp.update('parents.pere.telephone', '+22370000001');
+    expect(comp.formValide()).toBe(false);
+    expect(comp.champsObligatoiresManquants().join(' ')).toContain('nom et prénom du père');
+
+    comp.update('parents.pere.prenom', 'Adama');
+    comp.update('parents.pere.nom', 'Coulibaly');
+    expect(comp.formValide()).toBe(true);
+  });
+
+  it('exige le prénom ET le nom de la mère, pas l’un des deux', () => {
+    const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+    const comp = fixture.componentInstance;
+    remplirDossierComplet(comp, 'CP', '2020-04-12');
+
+    comp.update('parents.mere.nom', '');
+    expect(comp.formValide()).toBe(false);
+    expect(comp.champsObligatoiresManquants().join(' ')).toContain('nom et prénom de la mère');
+
+    comp.update('parents.mere.nom', 'Coulibaly');
+    expect(comp.formValide()).toBe(true);
+  });
 });

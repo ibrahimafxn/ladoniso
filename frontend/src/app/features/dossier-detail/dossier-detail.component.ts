@@ -16,6 +16,7 @@ import {
 } from '../../core/services/dossiers-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { synchroniserDialogueModal } from '../../core/model/dialogue-modal';
+import { FicheEditionComponent } from './fiche-edition/fiche-edition.component';
 import {
   STATUTS,
   libelleStatut,
@@ -130,7 +131,7 @@ const CIRCONFERENCE = 2 * Math.PI * 54;
 @Component({
   selector: 'app-dossier-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, FicheEditionComponent],
   templateUrl: './dossier-detail.component.html',
   styleUrl: './dossier-detail.component.scss',
 })
@@ -337,6 +338,19 @@ export class DossierDetailComponent {
 
   retour(): void {
     void this.router.navigate(['/inscriptions']);
+  }
+
+  /**
+   * La fiche vient d'être corrigée : tout bouge en même temps.
+   *
+   * Le score, évidemment — c'est le but. Mais les PIÈCES aussi : ajouter une
+   * personne habilitée en fait réclamer une de plus, en retirer une fait
+   * disparaître celle qui bloquait. Ne recharger que l'anneau laisserait le
+   * volet des pièces mentir jusqu'au prochain passage sur la page.
+   */
+  apresEnregistrementFiche(): void {
+    this.rafraichir();
+    this.chargerPieces(this.dossierId);
   }
 
   /** Recharge le dossier ET son score après une action qui les déplace. */

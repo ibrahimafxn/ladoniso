@@ -426,7 +426,13 @@ describe('AgendaService', () => {
     it('lève NotFoundException si événement inexistant', async () => {
       const service = makeService();
       await expect(
-        service.update('nonexistent', {}, USER_A.toHexString(), false, ECOLE_ID.toHexString()),
+        service.update(
+          'nonexistent',
+          {},
+          USER_A.toHexString(),
+          false,
+          ECOLE_ID.toHexString(),
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -439,7 +445,13 @@ describe('AgendaService', () => {
         }),
       });
       await expect(
-        service.update(EV_ID.toHexString(), {}, USER_B.toHexString(), false, ECOLE_ID.toHexString()),
+        service.update(
+          EV_ID.toHexString(),
+          {},
+          USER_B.toHexString(),
+          false,
+          ECOLE_ID.toHexString(),
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -520,7 +532,12 @@ describe('AgendaService', () => {
     it('lève NotFoundException si événement inexistant', async () => {
       const service = makeService();
       await expect(
-        service.remove('nonexistent', USER_A.toHexString(), false, ECOLE_ID.toHexString()),
+        service.remove(
+          'nonexistent',
+          USER_A.toHexString(),
+          false,
+          ECOLE_ID.toHexString(),
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -533,7 +550,12 @@ describe('AgendaService', () => {
         }),
       });
       await expect(
-        service.remove(EV_ID.toHexString(), USER_B.toHexString(), false, ECOLE_ID.toHexString()),
+        service.remove(
+          EV_ID.toHexString(),
+          USER_B.toHexString(),
+          false,
+          ECOLE_ID.toHexString(),
+        ),
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -658,5 +680,4 @@ describe('AgendaService', () => {
       expect(model.findByIdAndDelete).not.toHaveBeenCalled();
     });
   });
-
 });

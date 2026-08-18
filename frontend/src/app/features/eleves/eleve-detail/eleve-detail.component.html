@@ -1,11 +1,15 @@
 <div *ngIf="eleve">
   <div class="header">
     <h2>Fiche de l'élève : {{ eleve.prenom }} {{ eleve.nom }}</h2>
-    <button (click)="toggleEdit()" [disabled]="isSaving">{{ isEditing ? 'Annuler' : 'Modifier' }}</button>
+    <button (click)="toggleEdit()" [disabled]="isSaving">
+      {{ isEditing ? 'Annuler' : 'Modifier' }}
+    </button>
   </div>
 
   <div class="feedback-messages">
-    <div *ngIf="saveSuccess" class="alert alert-success">Modifications enregistrées avec succès.</div>
+    <div *ngIf="saveSuccess" class="alert alert-success">
+      Modifications enregistrées avec succès.
+    </div>
     <div *ngIf="saveError" class="alert alert-danger">{{ saveError }}</div>
   </div>
 
@@ -21,12 +25,23 @@
   </div>
 
   <form #eleveForm="ngForm" (ngSubmit)="save()">
-    <div [ngStyle]="{ 'pointer-events': !isEditing ? 'none' : 'auto', 'opacity': !isEditing ? 0.7 : 1 }">
-      <app-fiche-identite [(eleve)]="eleve" (eleveChange)="onEleveChange($event)"></app-fiche-identite>
+    <div
+      [ngStyle]="{ 'pointer-events': !isEditing ? 'none' : 'auto', opacity: !isEditing ? 0.7 : 1 }"
+    >
+      <app-fiche-identite
+        [(eleve)]="eleve"
+        (eleveChange)="onEleveChange($event)"
+      ></app-fiche-identite>
       <app-fiche-sante [(eleve)]="eleve" (eleveChange)="onEleveChange($event)"></app-fiche-sante>
       <app-fiche-creche [(eleve)]="eleve" (eleveChange)="onEleveChange($event)"></app-fiche-creche>
-      <app-fiche-conformite [(eleve)]="eleve" (eleveChange)="onEleveChange($event)"></app-fiche-conformite>
-      <app-fiche-financier [(eleve)]="eleve" (eleveChange)="onEleveChange($event)"></app-fiche-financier>
+      <app-fiche-conformite
+        [(eleve)]="eleve"
+        (eleveChange)="onEleveChange($event)"
+      ></app-fiche-conformite>
+      <app-fiche-financier
+        [(eleve)]="eleve"
+        (eleveChange)="onEleveChange($event)"
+      ></app-fiche-financier>
     </div>
 
     <div class="actions" *ngIf="isEditing">

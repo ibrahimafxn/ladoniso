@@ -574,7 +574,7 @@ export class DossiersService {
     // doit plus bloquer le dossier avec une pièce que nul ne fournira.
     if (dto.responsables || dto.personnesAutorisees || patch.categorie) {
       const apres = await this.chargerPourEcole(ecoleIdStr, id);
-      await this.pieces.synchroniserPiecesIdentite({
+      await this.pieces.synchroniserPieces({
         _id: apres._id,
         ecoleId: apres.ecoleId,
         anneeScol: apres.anneeScol,

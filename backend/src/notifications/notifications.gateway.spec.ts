@@ -72,9 +72,7 @@ describe('NotificationsGateway', () => {
 
     it("n'échoue pas si server est indéfini (optional chaining)", () => {
       gateway.server = undefined as never;
-      expect(() =>
-        gateway.notifyNewNotification('user-4', {}),
-      ).not.toThrow();
+      expect(() => gateway.notifyNewNotification('user-4', {})).not.toThrow();
     });
   });
 });

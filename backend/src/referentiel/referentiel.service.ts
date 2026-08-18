@@ -1305,11 +1305,7 @@ export class ReferentielService {
     // consulter la compétence `:id` : n'importe quel compte authentifié
     // obtenait une URL signée vers n'importe quel objet du bucket. On n'accepte
     // donc que les chemins réellement rattachés à cette compétence.
-    const doc = await this.model
-      .findById(id)
-      .select('photos')
-      .lean()
-      .exec();
+    const doc = await this.model.findById(id).select('photos').lean().exec();
     if (!doc?.photos?.includes(minioPath)) {
       throw new NotFoundException('Photo introuvable pour cette compétence');
     }
@@ -1317,7 +1313,11 @@ export class ReferentielService {
     return this.uploadService.getSignedUrl(minioPath);
   }
 
-  async apply(dto: ApplyReferentielDto, saisiPar: string, caller: ScopedCaller) {
+  async apply(
+    dto: ApplyReferentielDto,
+    saisiPar: string,
+    caller: ScopedCaller,
+  ) {
     // TenantGuard ne vérifie que dto.ecoleId — sans ce contrôle, un
     // ENSEIGNANT authentifié dans son école pouvait écrire des acquis pour
     // n'importe quel eleveId de cette école, y compris hors de ses sections.

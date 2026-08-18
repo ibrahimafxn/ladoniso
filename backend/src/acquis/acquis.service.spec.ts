@@ -555,7 +555,9 @@ describe('AcquisService', () => {
           lean: jest.fn().mockReturnThis(),
           exec: jest
             .fn()
-            .mockResolvedValue([{ _id: new Types.ObjectId(), competence: 'Autre' }]),
+            .mockResolvedValue([
+              { _id: new Types.ObjectId(), competence: 'Autre' },
+            ]),
         }),
       });
       const service = new AcquisService(
@@ -591,7 +593,11 @@ describe('AcquisService', () => {
           getSectionIdsForUser: jest.fn().mockResolvedValue(null),
         } as never,
       );
-      const result = await service.getSyntheseSection(ECOLE_ID, '2026-S1', USER);
+      const result = await service.getSyntheseSection(
+        ECOLE_ID,
+        '2026-S1',
+        USER,
+      );
       expect(result.eleves).toEqual([]);
       expect(result.totaux.total).toBe(0);
     });
@@ -606,11 +612,10 @@ describe('AcquisService', () => {
           getSectionIdsForUser: jest.fn().mockResolvedValue([]),
         } as never,
       );
-      const result = await service.getSyntheseSection(
-        ECOLE_ID,
-        '2026-S1',
-        { userId: 'ens-1', roles: [Role.ENSEIGNANT] },
-      );
+      const result = await service.getSyntheseSection(ECOLE_ID, '2026-S1', {
+        userId: 'ens-1',
+        roles: [Role.ENSEIGNANT],
+      });
       expect(result.eleves).toEqual([]);
     });
 
@@ -645,7 +650,11 @@ describe('AcquisService', () => {
           getSectionIdsForUser: jest.fn().mockResolvedValue(null),
         } as never,
       );
-      const result = await service.getSyntheseSection(ECOLE_ID, '2026-S1', USER);
+      const result = await service.getSyntheseSection(
+        ECOLE_ID,
+        '2026-S1',
+        USER,
+      );
       expect(result.eleves).toHaveLength(1);
       expect(result.eleves[0].acquis).toBe(1);
       expect(result.eleves[0].enCours).toBe(1);

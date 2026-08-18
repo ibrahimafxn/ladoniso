@@ -139,7 +139,7 @@ export class SanteService {
       // Vaccinations, autorisation de soins, mesures : la fiche santé ne se
       // limitait à quatre textes que parce que l'écran ne montrait qu'eux.
       // Le reste existait déjà en base, sans jamais ressortir.
-      ...this.champsDirection((eleve.sante as SanteSubdoc | null) ?? null),
+      ...this.champsDirection(eleve.sante ?? null),
       updatedAt: official?.updatedAt ?? null,
       demandeParent,
     };

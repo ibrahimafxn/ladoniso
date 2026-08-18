@@ -11,8 +11,14 @@ import {
 } from '../portfolio/portfolio-item.schema';
 import { Message, MessageSchema } from '../messages/message.schema';
 import { JournalAcces, JournalAccesSchema } from '../logs/journal-acces.schema';
-import { GaleriePhoto, GaleriePhotoSchema } from '../galerie/galerie-photo.schema';
-import { Observation, ObservationSchema } from '../carnet-numerique/observation.schema';
+import {
+  GaleriePhoto,
+  GaleriePhotoSchema,
+} from '../galerie/galerie-photo.schema';
+import {
+  Observation,
+  ObservationSchema,
+} from '../carnet-numerique/observation.schema';
 import {
   VieQuotidienne,
   VieQuotidienneSchema,
@@ -22,7 +28,10 @@ import {
   Appreciation,
   AppreciationSchema,
 } from '../appreciations/appreciation.schema';
-import { CantineRepas, CantineRepasSchema } from '../cantine/cantine-repas.schema';
+import {
+  CantineRepas,
+  CantineRepasSchema,
+} from '../cantine/cantine-repas.schema';
 import {
   PresenceActiviteExtraScolaire,
   PresenceActiviteExtraScolaireSchema,

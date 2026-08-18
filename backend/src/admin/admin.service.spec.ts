@@ -61,7 +61,10 @@ describe('AdminService', () => {
         { provide: getModelToken(Evaluation.name), useValue: evaluationModel },
         { provide: getModelToken(Frais.name), useValue: fraisModel },
         { provide: getModelToken(AdminAudit.name), useValue: adminAuditModel },
-        { provide: getModelToken(JournalAcces.name), useValue: journalAccesModel },
+        {
+          provide: getModelToken(JournalAcces.name),
+          useValue: journalAccesModel,
+        },
         { provide: ConfigService, useValue: config },
       ],
     }).compile();

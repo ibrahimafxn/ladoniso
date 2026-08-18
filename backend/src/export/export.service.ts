@@ -312,7 +312,8 @@ export class ExportService {
         if (item.commentaire) {
           doc.fontSize(9).font('Helvetica-Oblique');
           // « » » et non « ↳ » : Helvetica (WinAnsi) n'a pas ce glyphe.
-          comH = doc.heightOfString(`» ${item.commentaire}`, { width: 455 }) + 4;
+          comH =
+            doc.heightOfString(`» ${item.commentaire}`, { width: 455 }) + 4;
         }
         return { label, rowH, comH, total: rowH + comH };
       };
@@ -334,9 +335,12 @@ export class ExportService {
             doc.addPage();
             y = doc.y;
           }
-          doc.fontSize(10).font('Helvetica').text(item.competence, startX, y, {
-            width: colW[0] - 10,
-          });
+          doc
+            .fontSize(10)
+            .font('Helvetica')
+            .text(item.competence, startX, y, {
+              width: colW[0] - 10,
+            });
           doc
             .fontSize(10)
             .font('Helvetica-Bold')

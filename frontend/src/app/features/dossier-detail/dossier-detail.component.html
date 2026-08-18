@@ -132,6 +132,11 @@
       </section>
     }
 
+    <!-- ── Saisie : là où l'on comble ce qui manque ─────────────────
+         Placée juste après la liste des manques, et avant l'instruction :
+         on lit ce qui manque, on le remplit, puis on décide. -->
+    <app-fiche-edition [dossier]="d" (enregistre)="apresEnregistrementFiche()" />
+
     <!-- ── Instruction (repris de l'ancienne modale) ──────────────── -->
     <section class="dd-card dd-instruction">
       <dl class="dos-dl">

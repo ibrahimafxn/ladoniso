@@ -12,14 +12,26 @@ import { Eleve } from '../../../../core/model/eleve.model';
       <h3>Santé</h3>
       <div class="form-group">
         <label for="medecinTraitant">Médecin traitant</label>
-        <input type="text" id="medecinTraitant" name="medecinTraitant" [(ngModel)]="eleve.sante.medecinTraitant" (ngModelChange)="onModelChange()">
+        <input
+          type="text"
+          id="medecinTraitant"
+          name="medecinTraitant"
+          [(ngModel)]="eleve.sante.medecinTraitant"
+          (ngModelChange)="onModelChange()"
+        />
       </div>
       <div class="form-group">
         <label for="nombreBiberons">Nombre de biberons</label>
-        <input type="number" id="nombreBiberons" name="nombreBiberons" [(ngModel)]="eleve.sante.nombreBiberons" (ngModelChange)="onModelChange()">
+        <input
+          type="number"
+          id="nombreBiberons"
+          name="nombreBiberons"
+          [(ngModel)]="eleve.sante.nombreBiberons"
+          (ngModelChange)="onModelChange()"
+        />
       </div>
     </fieldset>
-  `
+  `,
 })
 export class FicheSanteComponent {
   @Input() eleve!: Eleve;

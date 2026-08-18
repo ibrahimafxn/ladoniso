@@ -1,0 +1,222 @@
+/*
+ * Saisie de la fiche de l'enfant.
+ *
+ * Le formulaire reprend le vocabulaire visuel de la page d'instruction — même
+ * carte, même rayon, mêmes tons — pour qu'il se lise comme une section de
+ * plus, et non comme un écran rapporté. Les tokens sont ceux de
+ * l'application ; les valeurs littérales ne servent que de repli quand le
+ * thème ne les définit pas.
+ */
+:host {
+  --fe-border: var(--color-border);
+  --fe-muted: var(--color-text-light);
+  --fe-radius: 16px;
+
+  display: block;
+}
+
+.fe-card {
+  background: var(--surface, #fff);
+  border: 1px solid var(--fe-border);
+  border-radius: var(--fe-radius);
+  box-shadow: var(--shadow, none);
+  padding: 1.25rem 1.5rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.fe-tete {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.fe-tete h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.fe-help {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--fe-muted);
+  max-width: 62ch;
+}
+
+.fe-corps {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.fe-bloc {
+  border: 1px solid var(--fe-border);
+  border-radius: 12px;
+  padding: 1rem 1.1rem 1.15rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.fe-bloc legend {
+  padding: 0 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.fe-bloc .fe-help {
+  margin-bottom: 0.9rem;
+}
+
+/*
+ * Colonnes fluides plutôt qu'un nombre fixe : la direction saisit aussi bien
+ * depuis un poste de bureau que depuis une tablette au guichet, et une grille
+ * figée y produisait des champs de deux centimètres.
+ */
+.fe-grille {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.75rem 1rem;
+}
+
+.fe-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--fe-muted);
+  min-width: 0;
+}
+
+/* Allergies, régimes, observations : du texte, pas un mot. */
+.fe-champ-large {
+  grid-column: 1 / -1;
+}
+
+.fe-champ input,
+.fe-champ select {
+  font: inherit;
+  font-weight: 400;
+  color: var(--color-text, inherit);
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--fe-border);
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  width: 100%;
+  min-width: 0;
+}
+
+.fe-champ input:focus-visible,
+.fe-champ select:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.fe-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--color-text, inherit);
+}
+
+.fe-check input {
+  width: auto;
+  margin: 0;
+  flex: none;
+}
+
+/* Une personne de l'entourage = un bloc, visuellement détaché du suivant. */
+.fe-ligne {
+  border: 1px solid var(--fe-border);
+  border-radius: 10px;
+  padding: 0.85rem;
+  margin-bottom: 0.75rem;
+  background: var(--surface-muted, #fafafa);
+}
+
+.fe-ligne-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+}
+
+.fe-vide {
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: var(--fe-muted);
+  font-style: italic;
+}
+
+.fe-pied {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.fe-btn,
+.fe-btn-secondaire,
+.fe-btn-retrait {
+  font: inherit;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.fe-btn {
+  background: var(--color-primary);
+  color: var(--color-on-primary, #fff);
+}
+
+.fe-btn:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.fe-btn-secondaire {
+  background: transparent;
+  border-color: var(--fe-border);
+  color: var(--color-text, inherit);
+}
+
+.fe-btn-secondaire:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.fe-btn-retrait {
+  background: transparent;
+  border-color: var(--fe-border);
+  color: var(--action-cancel-text, #b3261e);
+  padding: 0.35rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.fe-btn-retrait:hover {
+  border-color: currentcolor;
+}
+
+@media (max-width: 640px) {
+  .fe-card {
+    padding: 1rem;
+  }
+
+  .fe-tete {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fe-pied .fe-btn {
+    width: 100%;
+  }
+}

@@ -170,7 +170,10 @@ describe('IaGatewayService', () => {
         data: { choices: [{ message: { content: '{}' } }] },
       });
       const service = new IaGatewayService(
-        makeConfig({ ...OPENAI_CONFIG, OPENAI_BASE_URL: 'https://proxy.local/' }),
+        makeConfig({
+          ...OPENAI_CONFIG,
+          OPENAI_BASE_URL: 'https://proxy.local/',
+        }),
       );
       await service.generateStructuredJson(PROMPT, {});
       expect(mockedAxios.post).toHaveBeenCalledWith(

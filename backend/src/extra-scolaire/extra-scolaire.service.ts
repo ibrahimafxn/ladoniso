@@ -312,7 +312,9 @@ export class ExtraScolaireService {
 
     if (inscriptions.length === 0) return [];
 
-    const activiteIds = inscriptions.map((inscription) => inscription.activiteId);
+    const activiteIds = inscriptions.map(
+      (inscription) => inscription.activiteId,
+    );
     const activites = await this.activiteModel
       .find({
         _id: { $in: activiteIds },
@@ -348,12 +350,15 @@ export class ExtraScolaireService {
         {
           ...activite,
           responsableNom: activite.responsableId
-            ? (responsableNomById.get(activite.responsableId.toString()) ?? null)
+            ? (responsableNomById.get(activite.responsableId.toString()) ??
+              null)
             : null,
         },
       ]),
     );
-    const enfantById = new Map(enfants.map((enfant) => [enfant._id.toString(), enfant]));
+    const enfantById = new Map(
+      enfants.map((enfant) => [enfant._id.toString(), enfant]),
+    );
 
     const result: ParentActiviteExtraScolaire[] = [];
     for (const inscription of inscriptions) {
@@ -579,7 +584,10 @@ export class ExtraScolaireService {
       .select('roles')
       .lean()
       .exec();
-    if (!user || !user.roles?.includes(Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE)) {
+    if (
+      !user ||
+      !user.roles?.includes(Role.RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE)
+    ) {
       throw new BadRequestException(
         'Ce compte ne porte pas le rôle Responsable d’activité extra-scolaire dans cette école',
       );

@@ -14,7 +14,9 @@ import { CalendrierScolaireService } from './calendrier-scolaire.service';
  */
 @Injectable()
 export class CalendrierScolaireRecurrenceService {
-  private readonly logger = new Logger(CalendrierScolaireRecurrenceService.name);
+  private readonly logger = new Logger(
+    CalendrierScolaireRecurrenceService.name,
+  );
 
   constructor(private readonly calendrierScolaire: CalendrierScolaireService) {}
 

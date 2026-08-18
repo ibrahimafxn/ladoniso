@@ -359,12 +359,17 @@ export class ElevesService {
       .lean()
       .exec();
 
+    // Archivé ou supprimé entre la lecture et l'écriture : rare, mais rendre
+    // `undefined` ferait échouer l'écran sur une erreur illisible, là où le
+    // 404 dit exactement ce qui s'est passé.
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
     // Entourage, crèche, autorisations : presque tout ce qui s'édite ici pèse
     // sur le score. Le laisser figé, c'est afficher à la direction un dossier
     // incomplet qu'elle vient précisément de compléter.
     await this.completude?.rafraichir(ecoleId, id);
 
-    const [avecUrl] = await this.attachPhotoUrls([eleve!]);
+    const [avecUrl] = await this.attachPhotoUrls([eleve]);
     return avecUrl;
   }
 

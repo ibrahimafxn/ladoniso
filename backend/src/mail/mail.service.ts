@@ -129,7 +129,11 @@ export class MailService {
   }
 
   /** Gabarit commun : même en-tête, même pied, un seul corps à écrire. */
-  private gabaritDossier(titre: string, corps: string, logoUrl: string | null): string {
+  private gabaritDossier(
+    titre: string,
+    corps: string,
+    logoUrl: string | null,
+  ): string {
     const logoHtml = logoUrl
       ? `<img src="${logoUrl}" alt="Logo de l'école" style="max-height:80px;margin-bottom:16px;">`
       : `<h1 style="color:#fff;margin:0">Donisô</h1>`;

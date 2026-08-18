@@ -24,7 +24,11 @@ describe('AuditInterceptor', () => {
   it('ignore les méthodes GET (pas de journalisation)', async () => {
     const logsService = makeLogsService();
     const interceptor = new AuditInterceptor(logsService as never);
-    const ctx = makeContext({ method: 'GET', url: '/eleves', user: { userId: 'u1', ecoleId: ECOLE_ID } });
+    const ctx = makeContext({
+      method: 'GET',
+      url: '/eleves',
+      user: { userId: 'u1', ecoleId: ECOLE_ID },
+    });
     await firstValueFrom(interceptor.intercept(ctx, makeHandler()));
     expect(logsService.logAudit).not.toHaveBeenCalled();
   });
@@ -32,7 +36,11 @@ describe('AuditInterceptor', () => {
   it("n'écrit rien si aucun utilisateur authentifié", async () => {
     const logsService = makeLogsService();
     const interceptor = new AuditInterceptor(logsService as never);
-    const ctx = makeContext({ method: 'POST', url: '/eleves', user: undefined });
+    const ctx = makeContext({
+      method: 'POST',
+      url: '/eleves',
+      user: undefined,
+    });
     await firstValueFrom(interceptor.intercept(ctx, makeHandler()));
     expect(logsService.logAudit).not.toHaveBeenCalled();
   });

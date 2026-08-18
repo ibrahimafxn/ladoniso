@@ -225,10 +225,11 @@ describe('RgpdService', () => {
         ELEVE_ID.toHexString(),
         USER,
       );
-      const observations = result.observationsCarnetNumerique as unknown as Array<{
-        texte: string;
-        texteChiffre?: string;
-      }>;
+      const observations =
+        result.observationsCarnetNumerique as unknown as Array<{
+          texte: string;
+          texteChiffre?: string;
+        }>;
       expect(observations[0].texte).toBe('Progrès notable en lecture');
       expect(observations[0].texteChiffre).toBeUndefined();
     });

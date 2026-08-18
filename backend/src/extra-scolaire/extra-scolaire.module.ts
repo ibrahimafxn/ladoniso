@@ -34,7 +34,11 @@ import { PresenceActiviteService } from './presence-activite.service';
     ]),
   ],
   controllers: [ExtraScolaireController],
-  providers: [ExtraScolaireService, ActiviteAccessService, PresenceActiviteService],
+  providers: [
+    ExtraScolaireService,
+    ActiviteAccessService,
+    PresenceActiviteService,
+  ],
   exports: [ExtraScolaireService, ActiviteAccessService],
 })
 export class ExtraScolaireModule {}

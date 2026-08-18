@@ -11,16 +11,40 @@ import { Eleve } from '../../../../core/model/eleve.model';
     <fieldset *ngIf="eleve.creche">
       <h3>Habitudes de crèche</h3>
       <div class="form-group">
-        <label><input type="checkbox" name="dortSurLeVentre" [(ngModel)]="eleve.creche.dortSurLeVentre" (ngModelChange)="onModelChange()"> Dort sur le ventre</label>
+        <label
+          ><input
+            type="checkbox"
+            name="dortSurLeVentre"
+            [(ngModel)]="eleve.creche.dortSurLeVentre"
+            (ngModelChange)="onModelChange()"
+          />
+          Dort sur le ventre</label
+        >
       </div>
       <div class="form-group">
-        <label><input type="checkbox" name="aUneTetine" [(ngModel)]="eleve.creche.aUneTetine" (ngModelChange)="onModelChange()"> A une tétine</label>
+        <label
+          ><input
+            type="checkbox"
+            name="aUneTetine"
+            [(ngModel)]="eleve.creche.aUneTetine"
+            (ngModelChange)="onModelChange()"
+          />
+          A une tétine</label
+        >
       </div>
       <div class="form-group">
-        <label><input type="checkbox" name="aUnDoudou" [(ngModel)]="eleve.creche.aUnDoudou" (ngModelChange)="onModelChange()"> A un doudou</label>
+        <label
+          ><input
+            type="checkbox"
+            name="aUnDoudou"
+            [(ngModel)]="eleve.creche.aUnDoudou"
+            (ngModelChange)="onModelChange()"
+          />
+          A un doudou</label
+        >
       </div>
     </fieldset>
-  `
+  `,
 })
 export class FicheCrecheComponent {
   @Input() eleve!: Eleve;

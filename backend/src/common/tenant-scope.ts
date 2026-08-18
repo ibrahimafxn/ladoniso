@@ -1,7 +1,4 @@
-import {
-  ForbiddenException,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Model, Types } from 'mongoose';
 
 /**
@@ -37,11 +34,7 @@ export async function assertOwnedByEcole<T>(
     throw new NotFoundException(`${label} introuvable`);
   }
 
-  const doc = await model
-    .findById(id)
-    .select('ecoleId')
-    .lean()
-    .exec();
+  const doc = await model.findById(id).select('ecoleId').lean().exec();
 
   if (!doc) throw new NotFoundException(`${label} introuvable`);
 

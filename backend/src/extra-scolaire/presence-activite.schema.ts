@@ -46,7 +46,11 @@ export const PresenceActiviteExtraScolaireSchema = SchemaFactory.createForClass(
   PresenceActiviteExtraScolaire,
 );
 
-PresenceActiviteExtraScolaireSchema.index({ ecoleId: 1, activiteId: 1, date: -1 });
+PresenceActiviteExtraScolaireSchema.index({
+  ecoleId: 1,
+  activiteId: 1,
+  date: -1,
+});
 // Unicité : un seul statut par élève par activité par séance (date).
 PresenceActiviteExtraScolaireSchema.index(
   { activiteId: 1, eleveId: 1, date: 1 },

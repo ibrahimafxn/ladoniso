@@ -22,7 +22,9 @@ interface RequestUser {
 }
 
 export type SectionListScope =
-  string | { enseignantId?: string; parentId?: string } | undefined;
+  | string
+  | { enseignantId?: string; parentId?: string }
+  | undefined;
 
 @Injectable()
 export class SectionsService {

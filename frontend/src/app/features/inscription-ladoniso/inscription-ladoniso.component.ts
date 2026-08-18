@@ -345,10 +345,23 @@ export class InscriptionLadonisoComponent {
     if (!hasText(payload.enfant.villeNaissance)) missing.push('ville de naissance');
     if (!hasText(payload.enfant.paysNaissance)) missing.push('pays de naissance');
     if (!hasText(payload.enfant.nationalite)) missing.push('nationalité');
-    if (!hasText(payload.parents.mere.prenom) && !hasText(payload.parents.mere.nom)) {
+    // Prénom ET nom : un « Mariam » seul ne suffit pas à identifier une
+    // responsable légale au dossier, et c'est cette identité qui sert à
+    // ouvrir son accès famille à l'inscription.
+    if (!hasText(payload.parents.mere.prenom) || !hasText(payload.parents.mere.nom)) {
       missing.push('nom et prénom de la mère');
     }
     if (!hasText(payload.parents.mere.telephone)) missing.push('téléphone de la mère');
+
+    // Le père reste facultatif — mais pas à moitié. Une fiche où seul son
+    // téléphone est saisi crée un responsable sans identité : le dossier
+    // porte alors un numéro que personne ne sait rattacher à quelqu'un.
+    const pere = payload.parents.pere;
+    const pereCommence =
+      hasText(pere.prenom) || hasText(pere.nom) || hasText(pere.telephone) || hasText(pere.email);
+    if (pereCommence && (!hasText(pere.prenom) || !hasText(pere.nom))) {
+      missing.push('nom et prénom du père');
+    }
 
     // Un nom sans numéro ne permet de joindre personne : les deux comptent.
     const joignable = payload.contactsUrgence.some(

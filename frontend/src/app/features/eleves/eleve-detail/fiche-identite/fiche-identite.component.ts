@@ -12,15 +12,33 @@ import { Eleve } from '../../../../core/model/eleve.model';
       <h3>Identité</h3>
       <div class="form-group">
         <label for="nom">Nom</label>
-        <input type="text" id="nom" name="nom" [(ngModel)]="eleve.nom" (ngModelChange)="onModelChange()">
+        <input
+          type="text"
+          id="nom"
+          name="nom"
+          [(ngModel)]="eleve.nom"
+          (ngModelChange)="onModelChange()"
+        />
       </div>
       <div class="form-group">
         <label for="prenom">Prénom</label>
-        <input type="text" id="prenom" name="prenom" [(ngModel)]="eleve.prenom" (ngModelChange)="onModelChange()">
+        <input
+          type="text"
+          id="prenom"
+          name="prenom"
+          [(ngModel)]="eleve.prenom"
+          (ngModelChange)="onModelChange()"
+        />
       </div>
       <div class="form-group">
         <label for="dateNaissance">Date de naissance</label>
-        <input type="date" id="dateNaissance" name="dateNaissance" [(ngModel)]="eleve.dateNaissance" (ngModelChange)="onModelChange()">
+        <input
+          type="date"
+          id="dateNaissance"
+          name="dateNaissance"
+          [(ngModel)]="eleve.dateNaissance"
+          (ngModelChange)="onModelChange()"
+        />
       </div>
       <div class="form-group">
         <label for="genre">Genre</label>
@@ -30,7 +48,7 @@ import { Eleve } from '../../../../core/model/eleve.model';
         </select>
       </div>
     </fieldset>
-  `
+  `,
 })
 export class FicheIdentiteComponent {
   @Input() eleve!: Eleve;

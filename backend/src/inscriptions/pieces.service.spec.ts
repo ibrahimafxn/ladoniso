@@ -1069,3 +1069,219 @@ describe('PiecesService', () => {
     });
   });
 });
+
+/**
+ * Rattachement des pièces à l'élève, et réalignement du référentiel.
+ *
+ * Les pièces naissent AU DÉPÔT, quand le dossier n'a pas encore d'élève, et
+ * le référentiel se fige à ce moment-là. Deux corrections ultérieures le
+ * rendent faux — l'entourage et la classe demandée — et les deux faussent le
+ * pourcentage sans que rien ne le signale.
+ */
+describe('PiecesService — rattachement et réalignement', () => {
+  const dossierBase = {
+    _id: DOSSIER_ID,
+    ecoleId: ECOLE_ID,
+    anneeScol: '2026-2027',
+    campagneId: null,
+    typeDemande: 'INSCRIPTION' as const,
+    categorie: 'MATERNELLE' as const,
+    eleveId: null,
+  };
+
+  /** Pièce telle que `find().lean()` la rend. */
+  function enBase(overrides: Record<string, unknown> = {}) {
+    return {
+      _id: new Types.ObjectId(),
+      code: 'EXTRAIT_NAISSANCE',
+      rattacheA: { type: 'DOSSIER', index: null, libelle: null },
+      obligatoire: true,
+      quantiteAttendue: 1,
+      statut: 'ATTENDUE',
+      fichiers: [],
+      ...overrides,
+    };
+  }
+
+  /** Modèle dont `find()` rend les pièces déjà en base. */
+  function modeleAvec(existantes: Array<Record<string, unknown>>) {
+    return makePieceModel({
+      find: jest.fn().mockReturnValue(chainOf(existantes)),
+      updateOne: jest.fn().mockReturnValue(execOf({ modifiedCount: 1 })),
+      updateMany: jest.fn().mockReturnValue(execOf({ modifiedCount: 1 })),
+      deleteMany: jest.fn().mockReturnValue(execOf({ deletedCount: 1 })),
+    });
+  }
+
+  describe('rattacherAEleve', () => {
+    it('rattache à l’élève les pièces encore orphelines', async () => {
+      const pieceModel = makePieceModel({
+        updateMany: jest.fn().mockReturnValue(execOf({ modifiedCount: 4 })),
+      });
+      const service = makeService({ pieceModel });
+
+      const rattachees = await service.rattacherAEleve(DOSSIER_ID, ELEVE_ID);
+
+      expect(rattachees).toBe(4);
+      expect(pieceModel.updateMany).toHaveBeenCalledWith(
+        { dossierId: DOSSIER_ID, eleveId: null },
+        { $set: { eleveId: ELEVE_ID } },
+      );
+    });
+
+    /**
+     * Une pièce déjà rattachée n'est pas retouchée : rejouer l'opération ne
+     * doit jamais réécrire un lien correct.
+     */
+    it('ne vise que les pièces sans élève', async () => {
+      const pieceModel = makePieceModel({
+        updateMany: jest.fn().mockReturnValue(execOf({ modifiedCount: 0 })),
+      });
+      const service = makeService({ pieceModel });
+
+      await service.rattacherAEleve(DOSSIER_ID, ELEVE_ID);
+
+      const filtre = pieceModel.updateMany.mock.calls[0][0] as Record<
+        string,
+        unknown
+      >;
+      expect(filtre.eleveId).toBeNull();
+    });
+  });
+
+  describe('synchroniserPieces', () => {
+    it('retire la pièce d’une personne qui n’est plus habilitée', async () => {
+      const orpheline = enBase({
+        code: 'PIECE_ID_PERSONNE_HABILITEE',
+        rattacheA: {
+          type: 'PERSONNE_AUTORISEE',
+          index: 0,
+          libelle: 'Awa Diarra',
+        },
+      });
+      const pieceModel = modeleAvec([orpheline]);
+      const service = makeService({ pieceModel });
+
+      const bilan = await service.synchroniserPieces({
+        ...dossierBase,
+        responsables: [],
+        personnesAutorisees: [],
+      });
+
+      expect(bilan.retirees).toBe(1);
+      expect(pieceModel.deleteMany).toHaveBeenCalledWith({
+        _id: { $in: [orpheline._id] },
+      });
+    });
+
+    /**
+     * Une liste corrigée ne vaut pas la destruction d'un document déposé par
+     * une famille : la pièce en trop se voit, le fichier perdu ne se verrait
+     * pas.
+     */
+    it('ne supprime jamais une pièce porteuse d’un fichier', async () => {
+      const deposee = enBase({
+        code: 'PIECE_ID_PERSONNE_HABILITEE',
+        rattacheA: { type: 'PERSONNE_AUTORISEE', index: 0, libelle: 'Awa' },
+        statut: 'DEPOSEE',
+        fichiers: [{ minioPath: 'x.jpg' }],
+      });
+      const pieceModel = modeleAvec([deposee]);
+      const service = makeService({ pieceModel });
+
+      const bilan = await service.synchroniserPieces({
+        ...dossierBase,
+        responsables: [],
+        personnesAutorisees: [],
+      });
+
+      expect(bilan.retirees).toBe(0);
+      expect(pieceModel.deleteMany).not.toHaveBeenCalled();
+    });
+
+    /**
+     * La dérive la plus grave, parce qu'elle est silencieuse : un dossier
+     * corrigé de PS en CP paraissait complet alors que le certificat de
+     * scolarité et le dossier scolaire y sont désormais EXIGÉS.
+     */
+    it('rend obligatoires les pièces que la nouvelle classe exige', async () => {
+      const certificat = enBase({
+        code: 'CERTIFICAT_SCOLARITE',
+        obligatoire: false,
+      });
+      const pieceModel = modeleAvec([certificat]);
+      const service = makeService({ pieceModel });
+
+      const bilan = await service.synchroniserPieces({
+        ...dossierBase,
+        categorie: 'ELEMENTAIRE',
+        responsables: [],
+        personnesAutorisees: [],
+      });
+
+      expect(bilan.realignees).toBe(1);
+      expect(pieceModel.updateOne).toHaveBeenCalledWith(
+        { _id: certificat._id },
+        { $set: { obligatoire: true, quantiteAttendue: 1 } },
+      );
+    });
+
+    /** Et le sens inverse : plus rien ne doit bloquer sur une pièce caduque. */
+    it('libère les pièces que la nouvelle classe ne réclame plus', async () => {
+      const certificat = enBase({
+        code: 'CERTIFICAT_SCOLARITE',
+        obligatoire: true,
+      });
+      const pieceModel = modeleAvec([certificat]);
+      const service = makeService({ pieceModel });
+
+      await service.synchroniserPieces({
+        ...dossierBase,
+        categorie: 'MATERNELLE',
+        responsables: [],
+        personnesAutorisees: [],
+      });
+
+      expect(pieceModel.updateOne).toHaveBeenCalledWith(
+        { _id: certificat._id },
+        { $set: { obligatoire: false, quantiteAttendue: 1 } },
+      );
+    });
+
+    it('laisse tranquille une pièce déjà conforme', async () => {
+      const pieceModel = modeleAvec([enBase()]);
+      const service = makeService({ pieceModel });
+
+      const bilan = await service.synchroniserPieces({
+        ...dossierBase,
+        responsables: [],
+        personnesAutorisees: [],
+      });
+
+      expect(bilan.realignees).toBe(0);
+      expect(pieceModel.updateOne).not.toHaveBeenCalled();
+    });
+
+    it('suit le nom d’une personne renommée', async () => {
+      const pieceModel = modeleAvec([]);
+      const service = makeService({ pieceModel });
+
+      await service.synchroniserPieces({
+        ...dossierBase,
+        responsables: [],
+        personnesAutorisees: [{ nomComplet: 'Awa Diarra' }],
+      });
+
+      // Le libellé de la PIÈCE reste figé — c'est l'archive de ce qui a été
+      // réclamé ; celui de la PERSONNE suit, il sert à savoir qui rappeler.
+      expect(pieceModel.updateMany).toHaveBeenCalledWith(
+        {
+          dossierId: DOSSIER_ID,
+          'rattacheA.type': 'PERSONNE_AUTORISEE',
+          'rattacheA.index': 0,
+        },
+        { $set: { 'rattacheA.libelle': 'Awa Diarra' } },
+      );
+    });
+  });
+});

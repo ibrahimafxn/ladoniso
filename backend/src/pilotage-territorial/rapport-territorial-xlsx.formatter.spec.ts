@@ -147,7 +147,12 @@ describe('RapportTerritorialXlsxFormatter', () => {
     const buffer = await formatter.format({
       ...CONSOLIDATION_RICHE,
       parCycle: [
-        { cycle: 'cycle-exotique' as never, nbEleves: 10, garcons: 5, filles: 5 },
+        {
+          cycle: 'cycle-exotique' as never,
+          nbEleves: 10,
+          garcons: 5,
+          filles: 5,
+        },
       ],
     });
     const wb = await loadWorkbook(buffer);

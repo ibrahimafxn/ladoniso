@@ -355,5 +355,4 @@ describe('calculerCompletude', () => {
 
     expect(res.manquants.map((m) => m.code)).not.toContain('ENTOURAGE_RETRAIT');
   });
-
 });

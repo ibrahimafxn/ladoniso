@@ -98,7 +98,9 @@ describe('Santé/PAI — proposition-parent notifie la direction', () => {
   it('crée une notification VALIDATION_REQUISE pour le DIRECTEUR quand un parent propose une correction santé', async () => {
     const { Eleve } = require('./../src/eleves/eleve.schema');
     const { User } = require('./../src/auth/user.schema');
-    const { Notification } = require('./../src/notifications/notification.schema');
+    const {
+      Notification,
+    } = require('./../src/notifications/notification.schema');
 
     const eleveModel = app.get<Model<any>>(getModelToken(Eleve.name));
     const userModel = app.get<Model<any>>(getModelToken(User.name));

@@ -39,18 +39,20 @@ function makeUserModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(null),
     }),
-    find: jest.fn().mockImplementation((query?: { _id?: { $in?: Types.ObjectId[] } }) => ({
-      select: jest.fn().mockReturnThis(),
-      sort: jest.fn().mockReturnThis(),
-      lean: jest.fn().mockReturnThis(),
-      exec: jest.fn().mockResolvedValue(
-        (query?._id?.$in ?? []).map((id) => ({
-          _id: id,
-          email: `${id.toString()}@test.ci`,
-          roles: ['PARENT'],
-        })),
-      ),
-    })),
+    find: jest
+      .fn()
+      .mockImplementation((query?: { _id?: { $in?: Types.ObjectId[] } }) => ({
+        select: jest.fn().mockReturnThis(),
+        sort: jest.fn().mockReturnThis(),
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue(
+          (query?._id?.$in ?? []).map((id) => ({
+            _id: id,
+            email: `${id.toString()}@test.ci`,
+            roles: ['PARENT'],
+          })),
+        ),
+      })),
     // Par défaut, considère tous les destinataires comme membres de l'école
     // (le nombre demandé == le nombre "trouvé") ; les tests de cloisonnement
     // écrasent ce mock pour simuler un destinataire hors périmètre.
@@ -228,7 +230,7 @@ describe('MessagesService', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it("lève ForbiddenException si le message appartient à une autre école (cloisonnement)", async () => {
+    it('lève ForbiddenException si le message appartient à une autre école (cloisonnement)', async () => {
       // Un destinataire légitime du message, mais dont la requête porte
       // l'ecoleId d'une AUTRE école (ex. JWT désynchronisé, ou tentative
       // d'accès via un id de message deviné) — doit être refusé.
@@ -344,7 +346,9 @@ describe('MessagesService', () => {
           .mockReturnValueOnce({
             select: jest.fn().mockReturnThis(),
             lean: jest.fn().mockReturnThis(),
-            exec: jest.fn().mockResolvedValue([{ _id: USER_B, roles: ['PARENT'] }]),
+            exec: jest
+              .fn()
+              .mockResolvedValue([{ _id: USER_B, roles: ['PARENT'] }]),
           }),
       });
       const eleveModel = makeEleveModel({

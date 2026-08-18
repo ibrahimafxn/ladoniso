@@ -24,10 +24,10 @@ import { FicheFinancierComponent } from './fiche-financier/fiche-financier.compo
     FicheSanteComponent,
     FicheCrecheComponent,
     FicheConformiteComponent,
-    FicheFinancierComponent
+    FicheFinancierComponent,
   ],
   templateUrl: './eleve-detail.component.html',
-  styleUrls: ['./eleve-detail.component.scss']
+  styleUrls: ['./eleve-detail.component.scss'],
 })
 export class EleveDetailComponent implements OnInit, OnDestroy {
   eleve: Eleve | null = null;
@@ -44,15 +44,16 @@ export class EleveDetailComponent implements OnInit, OnDestroy {
   constructor(
     private route: ActivatedRoute,
     private elevesService: ElevesService,
-    private completionService: DossierCompletionService
-  ) { }
+    private completionService: DossierCompletionService,
+  ) {}
 
   ngOnInit(): void {
     const eleveId = this.route.snapshot.paramMap.get('id');
     if (eleveId) {
-      this.elevesService.getById(eleveId)
+      this.elevesService
+        .getById(eleveId)
         .pipe(takeUntil(this.destroy$))
-        .subscribe(data => {
+        .subscribe((data) => {
           this.eleve = this.initializeMissingData(data);
           this.originalEleve = JSON.parse(JSON.stringify(this.eleve));
           this.updateCompletion();
@@ -100,7 +101,8 @@ export class EleveDetailComponent implements OnInit, OnDestroy {
     this.saveSuccess = false;
     this.saveError = null;
 
-    this.elevesService.update(this.eleve._id, this.eleve)
+    this.elevesService
+      .update(this.eleve._id, this.eleve)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (updatedEleve) => {
@@ -110,13 +112,13 @@ export class EleveDetailComponent implements OnInit, OnDestroy {
           this.isEditing = false;
           this.isSaving = false;
           this.saveSuccess = true;
-          setTimeout(() => this.saveSuccess = false, 3000);
+          setTimeout(() => (this.saveSuccess = false), 3000);
         },
         error: (err) => {
           this.isSaving = false;
           this.saveError = 'Une erreur est survenue lors de la sauvegarde. Veuillez réessayer.';
           console.error(err);
-        }
+        },
       });
   }
 }

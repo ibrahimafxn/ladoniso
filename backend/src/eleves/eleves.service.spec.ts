@@ -775,4 +775,220 @@ describe('ElevesService', () => {
       expect(mockUploadService.uploadFile).not.toHaveBeenCalled();
     });
   });
+
+  // ── mettreAJourFiche ──────────────────────────────────────────────────────
+
+  /**
+   * Tenue de la fiche par la direction.
+   *
+   * Deux invariants portent tout le reste : n'écrire que ce qui est transmis,
+   * et fusionner les listes par `_id`. Le second n'est pas cosmétique — un
+   * responsable porte `userId`, le lien vers le compte famille, et une
+   * personne habilitée porte la photo qui sert à la reconnaître à la sortie.
+   * Remplacer les listes en bloc couperait l'accès des parents à leur propre
+   * enfant et ferait disparaître la photo, sans un mot.
+   */
+  describe('mettreAJourFiche', () => {
+    const RESP_ID = new Types.ObjectId();
+    const PERS_ID = new Types.ObjectId();
+    const direction = { userId: mockUserId, roles: [Role.DIRECTEUR] };
+
+    const ficheEnBase = {
+      ...mockEleve,
+      responsablesLegaux: [
+        {
+          _id: RESP_ID,
+          type: 'mere',
+          prenom: 'Mariam',
+          nom: 'Traoré',
+          telephone: '+22370000001',
+          userId: new Types.ObjectId(),
+        },
+      ],
+      personnesAutorisees: [
+        {
+          _id: PERS_ID,
+          prenom: 'Awa',
+          nom: 'Diarra',
+          lienAvecEnfant: 'nourrice',
+          telephone: null,
+          photoMinioPath: 'ecole/personnes/awa.jpg',
+        },
+      ],
+      contactsUrgence: [],
+      creche: { nombreBiberons: '3', couches: 'journee' },
+      autorisations: null,
+    };
+
+    /** Prépare la lecture préalable et la mise à jour, et rend le patch écrit. */
+    function preparer(fiche: Record<string, unknown> | null = ficheEnBase) {
+      mockEleveModel.findById.mockReturnValue({
+        select: () => ({ lean: () => ({ exec: async () => fiche }) }),
+      });
+      mockEleveModel.findByIdAndUpdate.mockReturnValue({
+        lean: () => ({ exec: async () => (fiche ? { ...fiche } : null) }),
+      });
+    }
+
+    function patchEcrit(): Record<string, unknown> {
+      const [, ordre] = mockEleveModel.findByIdAndUpdate.mock.calls[0];
+      return (ordre as { $set: Record<string, unknown> }).$set;
+    }
+
+    it('n’écrit que les clés transmises', async () => {
+      preparer();
+
+      await service.mettreAJourFiche(
+        mockEleveId,
+        { lieuNaissance: 'Ségou' },
+        mockEcoleId,
+        direction,
+      );
+
+      expect(Object.keys(patchEcrit())).toEqual(['lieuNaissance']);
+    });
+
+    it('conserve le compte famille rattaché à un responsable', async () => {
+      preparer();
+
+      await service.mettreAJourFiche(
+        mockEleveId,
+        {
+          responsablesLegaux: [
+            {
+              _id: RESP_ID.toString(),
+              type: 'mere',
+              prenom: 'Mariam',
+              nom: 'Traoré',
+              telephone: '+22370000099',
+            },
+          ],
+        },
+        mockEcoleId,
+        direction,
+      );
+
+      const responsables = patchEcrit().responsablesLegaux as Array<
+        Record<string, unknown>
+      >;
+      expect(responsables[0]._id).toEqual(RESP_ID);
+      expect(responsables[0].userId).toBeTruthy();
+      expect(responsables[0].telephone).toBe('+22370000099');
+    });
+
+    it('ne prête à un responsable neuf aucun compte famille', async () => {
+      preparer();
+
+      await service.mettreAJourFiche(
+        mockEleveId,
+        {
+          responsablesLegaux: [
+            { type: 'tuteur', prenom: 'Adama', nom: 'Coulibaly' },
+          ],
+        },
+        mockEcoleId,
+        direction,
+      );
+
+      const responsables = patchEcrit().responsablesLegaux as Array<
+        Record<string, unknown>
+      >;
+      expect(responsables[0].userId).toBeNull();
+      expect(responsables[0]._id).toBeUndefined();
+    });
+
+    it('préserve la photo d’une personne habilitée déjà connue', async () => {
+      preparer();
+
+      await service.mettreAJourFiche(
+        mockEleveId,
+        {
+          personnesAutorisees: [
+            {
+              _id: PERS_ID.toString(),
+              prenom: 'Awa',
+              nom: 'Diarra',
+              lienAvecEnfant: 'grand-mère',
+            },
+          ],
+        },
+        mockEcoleId,
+        direction,
+      );
+
+      const personnes = patchEcrit().personnesAutorisees as Array<
+        Record<string, unknown>
+      >;
+      expect(personnes[0].photoMinioPath).toBe('ecole/personnes/awa.jpg');
+      expect(personnes[0].lienAvecEnfant).toBe('grand-mère');
+    });
+
+    it('fusionne les habitudes de crèche sans effacer les autres', async () => {
+      preparer();
+
+      await service.mettreAJourFiche(
+        mockEleveId,
+        { creche: { nombreBiberons: '4' } },
+        mockEcoleId,
+        direction,
+      );
+
+      expect(patchEcrit().creche).toEqual({
+        nombreBiberons: '4',
+        couches: 'journee',
+      });
+    });
+
+    /**
+     * Un consentement daté vaut recueil : la date atteste que la question a
+     * été posée, là où un booléen seul ne dit pas quand ni par qui.
+     */
+    it('horodate le recueil des autorisations', async () => {
+      preparer();
+
+      await service.mettreAJourFiche(
+        mockEleveId,
+        { autorisations: { activitesSorties: true } },
+        mockEcoleId,
+        direction,
+      );
+
+      const autorisations = patchEcrit().autorisations as Record<
+        string,
+        unknown
+      >;
+      expect(autorisations.activitesSorties).toBe(true);
+      expect(autorisations.dateSignature).toBeInstanceOf(Date);
+    });
+
+    it('refuse un élève hors périmètre', async () => {
+      preparer();
+      mockEleveAccess.assertScopedAccess.mockRejectedValueOnce(
+        new ForbiddenException(),
+      );
+
+      await expect(
+        service.mettreAJourFiche(
+          mockEleveId,
+          { lieuNaissance: 'Ségou' },
+          mockEcoleId,
+          direction,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockEleveModel.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('refuse un élève introuvable', async () => {
+      preparer(null);
+
+      await expect(
+        service.mettreAJourFiche(
+          mockEleveId,
+          { lieuNaissance: 'Ségou' },
+          mockEcoleId,
+          direction,
+        ),
+      ).rejects.toThrow(NotFoundException);
+    });
+  });
 });

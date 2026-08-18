@@ -1,4 +1,8 @@
-import { NotFoundException, ConflictException, ForbiddenException } from '@nestjs/common';
+import {
+  NotFoundException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { Types } from 'mongoose';
 import { ReferentielService } from './referentiel.service';
 
@@ -319,9 +323,7 @@ describe('ReferentielService', () => {
         }),
       });
       const acquis = makeAcquis({
-        applyFromReferentiel: jest
-          .fn()
-          .mockResolvedValue({ upsertedCount: 1 }),
+        applyFromReferentiel: jest.fn().mockResolvedValue({ upsertedCount: 1 }),
       });
       const eleveAccess = makeEleveAccess();
       const service = new ReferentielService(
@@ -355,7 +357,9 @@ describe('ReferentielService', () => {
         assertCanAccessEleve: jest
           .fn()
           .mockRejectedValue(
-            new ForbiddenException('Accès refusé : élève hors de votre périmètre de section'),
+            new ForbiddenException(
+              'Accès refusé : élève hors de votre périmètre de section',
+            ),
           ),
       });
       const service = new ReferentielService(

@@ -125,7 +125,7 @@ describe('BilanNationalXlsxFormatter', () => {
     expect(total.getCell(3).value).toBe('45 % F');
   });
 
-  it("évite la division par zéro si totalEleves=0", async () => {
+  it('évite la division par zéro si totalEleves=0', async () => {
     const buffer = await formatter.format({
       ...DATA,
       demographie: {

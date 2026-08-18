@@ -33,7 +33,8 @@ export class WebhooksController {
   @HttpCode(HttpStatus.OK)
   async cinetpay(@Body() body: Record<string, unknown>) {
     const transactionId = (body['cpm_trans_id'] ?? body['transaction_id']) as
-      string | undefined;
+      | string
+      | undefined;
 
     if (!transactionId) {
       this.logger.warn('Webhook CinetPay sans transaction_id');

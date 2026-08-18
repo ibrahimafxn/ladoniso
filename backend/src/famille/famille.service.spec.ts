@@ -587,7 +587,10 @@ describe('FamilleService', () => {
       await expect(
         service.createParent(
           '1',
-          { email: 'p@example.com', responsableId: idMere.toHexString() } as any,
+          {
+            email: 'p@example.com',
+            responsableId: idMere.toHexString(),
+          } as any,
           'ecole',
         ),
       ).rejects.toThrow(ConflictException);
@@ -786,7 +789,12 @@ describe('FamilleService', () => {
 
     it('permet à un enseignant de modifier sa propre photo', async () => {
       const save = jest.fn().mockResolvedValue(undefined);
-      const user = { _id: 'ens1', ecoleId: 'ecole', photoMinioPath: null, save };
+      const user = {
+        _id: 'ens1',
+        ecoleId: 'ecole',
+        photoMinioPath: null,
+        save,
+      };
       const userModel = {
         findById: jest
           .fn()

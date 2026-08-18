@@ -16,7 +16,9 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue({ _id: new Types.ObjectId() }),
     }),
-    deleteOne: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
+    deleteOne: jest
+      .fn()
+      .mockReturnValue({ exec: jest.fn().mockResolvedValue({}) }),
     ...overrides,
   };
 }

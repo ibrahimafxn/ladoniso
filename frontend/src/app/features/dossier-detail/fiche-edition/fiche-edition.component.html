@@ -1,0 +1,734 @@
+<section class="fe-card">
+  <header class="fe-tete">
+    <div>
+      <h2>Fiche de l’enfant</h2>
+      <p class="fe-help">
+        @if (cible() === 'DOSSIER') {
+          Corrigez ce que la famille a saisi en ligne. Tant que l’enfant n’est pas inscrit, c’est le
+          dossier qui fait foi.
+        } @else {
+          L’enfant est inscrit : sa fiche élève est désormais la source de vérité, et c’est elle que
+          le score de complétude lit.
+        }
+      </p>
+    </div>
+    <button type="button" class="fe-btn-secondaire" (click)="basculer()">
+      {{ ouvert() ? 'Fermer' : 'Modifier la fiche' }}
+    </button>
+  </header>
+
+  @if (ouvert()) {
+    <div class="fe-corps">
+      <!-- ── Identité de l'enfant ─────────────────────────────────────── -->
+      <fieldset class="fe-bloc">
+        <legend>Identité de l’enfant</legend>
+        <div class="fe-grille">
+          <label class="fe-champ">
+            Prénom
+            <input
+              type="text"
+              [ngModel]="enfant().prenom"
+              (ngModelChange)="majEnfant('prenom', $event)"
+              name="fePrenom"
+              autocomplete="off"
+            />
+          </label>
+          <label class="fe-champ">
+            Nom
+            <input
+              type="text"
+              [ngModel]="enfant().nom"
+              (ngModelChange)="majEnfant('nom', $event)"
+              name="feNom"
+              autocomplete="off"
+            />
+          </label>
+          <label class="fe-champ">
+            Date de naissance
+            <input
+              type="date"
+              [ngModel]="enfant().dateNaissance"
+              (ngModelChange)="majEnfant('dateNaissance', $event)"
+              name="feDateNaissance"
+            />
+          </label>
+          <label class="fe-champ">
+            Genre
+            <select
+              [ngModel]="enfant().genre"
+              (ngModelChange)="majEnfant('genre', $event)"
+              name="feGenre"
+            >
+              <option value="Fille">Fille</option>
+              <option value="Garçon">Garçon</option>
+            </select>
+          </label>
+          <label class="fe-champ">
+            Ville de naissance
+            <input
+              type="text"
+              [ngModel]="enfant().villeNaissance"
+              (ngModelChange)="majEnfant('villeNaissance', $event)"
+              name="feVille"
+              autocomplete="off"
+            />
+          </label>
+          <label class="fe-champ">
+            Pays de naissance
+            <input
+              type="text"
+              [ngModel]="enfant().paysNaissance"
+              (ngModelChange)="majEnfant('paysNaissance', $event)"
+              name="fePays"
+              autocomplete="off"
+            />
+          </label>
+          <label class="fe-champ">
+            Nationalité
+            <input
+              type="text"
+              [ngModel]="enfant().nationalite"
+              (ngModelChange)="majEnfant('nationalite', $event)"
+              name="feNationalite"
+              autocomplete="off"
+            />
+          </label>
+        </div>
+      </fieldset>
+
+      <!-- ── Scolarité — le dossier seul porte la demande ─────────────── -->
+      @if (cible() === 'DOSSIER') {
+        <fieldset class="fe-bloc">
+          <legend>Scolarité demandée</legend>
+          <p class="fe-help">
+            La classe déduite de la date de naissance n’est qu’un indice : redoublement et
+            dérogation la contredisent légitimement.
+          </p>
+          <div class="fe-grille">
+            <label class="fe-champ">
+              Classe demandée
+              <select
+                [ngModel]="niveauDemande()"
+                (ngModelChange)="niveauDemande.set($event)"
+                name="feNiveau"
+              >
+                @for (niveau of niveaux; track niveau.code) {
+                  <option [value]="niveau.code">{{ niveau.libelle }}</option>
+                }
+              </select>
+            </label>
+            <label class="fe-champ">
+              Formule horaire
+              <select
+                [ngModel]="formuleHoraire()"
+                (ngModelChange)="formuleHoraire.set($event)"
+                name="feFormule"
+              >
+                @for (formule of formules; track formule.code) {
+                  <option [value]="formule.code">{{ formule.libelle }}</option>
+                }
+              </select>
+            </label>
+          </div>
+        </fieldset>
+      }
+
+      <!-- ── Responsables légaux ──────────────────────────────────────── -->
+      <fieldset class="fe-bloc">
+        <legend>Responsables légaux</legend>
+        <p class="fe-help">
+          Au moins un responsable joignable est exigé : c’est le point qui bloque l’inscription, et
+          c’est par lui que la famille est prévenue.
+        </p>
+
+        @for (responsable of responsables(); track $index) {
+          <div class="fe-ligne">
+            <div class="fe-grille">
+              <label class="fe-champ">
+                Lien
+                <select
+                  [ngModel]="responsable.type"
+                  (ngModelChange)="majResponsable($index, 'type', $event)"
+                  [name]="'feRespType' + $index"
+                >
+                  <option value="pere">Père</option>
+                  <option value="mere">Mère</option>
+                  <option value="tuteur">Tuteur</option>
+                </select>
+              </label>
+              <label class="fe-champ">
+                Prénom
+                <input
+                  type="text"
+                  [ngModel]="responsable.prenom"
+                  (ngModelChange)="majResponsable($index, 'prenom', $event)"
+                  [name]="'feRespPrenom' + $index"
+                />
+              </label>
+              <label class="fe-champ">
+                Nom
+                <input
+                  type="text"
+                  [ngModel]="responsable.nom"
+                  (ngModelChange)="majResponsable($index, 'nom', $event)"
+                  [name]="'feRespNom' + $index"
+                />
+              </label>
+              <label class="fe-champ">
+                Téléphone
+                <input
+                  type="tel"
+                  [ngModel]="responsable.telephone"
+                  (ngModelChange)="majResponsable($index, 'telephone', $event)"
+                  [name]="'feRespTel' + $index"
+                  placeholder="+223 …"
+                />
+              </label>
+              <label class="fe-champ">
+                Courriel
+                <input
+                  type="email"
+                  [ngModel]="responsable.email"
+                  (ngModelChange)="majResponsable($index, 'email', $event)"
+                  [name]="'feRespMail' + $index"
+                />
+              </label>
+              <label class="fe-champ">
+                Adresse
+                <input
+                  type="text"
+                  [ngModel]="responsable.adresse"
+                  (ngModelChange)="majResponsable($index, 'adresse', $event)"
+                  [name]="'feRespAdresse' + $index"
+                />
+              </label>
+              <label class="fe-champ">
+                Situation familiale
+                <input
+                  type="text"
+                  [ngModel]="responsable.situationFamiliale"
+                  (ngModelChange)="majResponsable($index, 'situationFamiliale', $event)"
+                  [name]="'feRespSituation' + $index"
+                />
+              </label>
+            </div>
+            <div class="fe-ligne-actions">
+              <label class="fe-check">
+                <input
+                  type="checkbox"
+                  [checked]="responsable.autoriteParentale"
+                  (change)="
+                    majResponsable($index, 'autoriteParentale', $any($event.target).checked)
+                  "
+                />
+                Autorité parentale
+              </label>
+              <button type="button" class="fe-btn-retrait" (click)="retirerResponsable($index)">
+                Retirer
+              </button>
+            </div>
+          </div>
+        } @empty {
+          <p class="fe-vide">Aucun responsable enregistré.</p>
+        }
+        <button type="button" class="fe-btn-secondaire" (click)="ajouterResponsable()">
+          Ajouter un responsable
+        </button>
+      </fieldset>
+
+      <!-- ── Contacts d'urgence ───────────────────────────────────────── -->
+      <fieldset class="fe-bloc">
+        <legend>Contacts d’urgence</legend>
+        <p class="fe-help">
+          Joignables en plus des parents. Un nom sans numéro ne répond pas au point de complétude :
+          c’est le téléphone qui compte, pas la ligne.
+        </p>
+
+        @for (contact of contacts(); track $index) {
+          <div class="fe-ligne">
+            <div class="fe-grille">
+              <label class="fe-champ">
+                Nom complet
+                <input
+                  type="text"
+                  [ngModel]="contact.nomComplet"
+                  (ngModelChange)="majContact($index, 'nomComplet', $event)"
+                  [name]="'feContactNom' + $index"
+                />
+              </label>
+              <label class="fe-champ">
+                Lien avec l’enfant
+                <input
+                  type="text"
+                  [ngModel]="contact.lien"
+                  (ngModelChange)="majContact($index, 'lien', $event)"
+                  [name]="'feContactLien' + $index"
+                  placeholder="grand-mère, voisine…"
+                />
+              </label>
+              <label class="fe-champ">
+                Téléphone
+                <input
+                  type="tel"
+                  [ngModel]="contact.telephone"
+                  (ngModelChange)="majContact($index, 'telephone', $event)"
+                  [name]="'feContactTel' + $index"
+                  placeholder="+223 …"
+                />
+              </label>
+              <label class="fe-champ">
+                Courriel
+                <input
+                  type="email"
+                  [ngModel]="contact.email"
+                  (ngModelChange)="majContact($index, 'email', $event)"
+                  [name]="'feContactMail' + $index"
+                />
+              </label>
+            </div>
+            <div class="fe-ligne-actions">
+              <button type="button" class="fe-btn-retrait" (click)="retirerContact($index)">
+                Retirer
+              </button>
+            </div>
+          </div>
+        } @empty {
+          <p class="fe-vide">Aucun contact d’urgence enregistré.</p>
+        }
+        <button type="button" class="fe-btn-secondaire" (click)="ajouterContact()">
+          Ajouter un contact
+        </button>
+      </fieldset>
+
+      <!-- ── Personnes autorisées au retrait ──────────────────────────── -->
+      <fieldset class="fe-bloc">
+        <legend>Personnes autorisées au retrait</legend>
+        <p class="fe-help">
+          Qui peut repartir avec l’enfant. La liste est opposable, et chaque personne ajoutée fait
+          réclamer sa pièce d’identité au dossier.
+        </p>
+
+        @for (personne of personnes(); track $index) {
+          <div class="fe-ligne">
+            <div class="fe-grille">
+              <label class="fe-champ">
+                Nom complet
+                <input
+                  type="text"
+                  [ngModel]="personne.nomComplet"
+                  (ngModelChange)="majPersonne($index, 'nomComplet', $event)"
+                  [name]="'fePersNom' + $index"
+                />
+              </label>
+              <label class="fe-champ">
+                Lien avec l’enfant
+                <input
+                  type="text"
+                  [ngModel]="personne.lien"
+                  (ngModelChange)="majPersonne($index, 'lien', $event)"
+                  [name]="'fePersLien' + $index"
+                  placeholder="nourrice, chauffeur…"
+                />
+              </label>
+              <label class="fe-champ">
+                Téléphone
+                <input
+                  type="tel"
+                  [ngModel]="personne.telephone"
+                  (ngModelChange)="majPersonne($index, 'telephone', $event)"
+                  [name]="'fePersTel' + $index"
+                  placeholder="+223 …"
+                />
+              </label>
+            </div>
+            <div class="fe-ligne-actions">
+              <button type="button" class="fe-btn-retrait" (click)="retirerPersonne($index)">
+                Retirer
+              </button>
+            </div>
+          </div>
+        } @empty {
+          <p class="fe-vide">Aucune personne habilitée enregistrée.</p>
+        }
+        <button type="button" class="fe-btn-secondaire" (click)="ajouterPersonne()">
+          Ajouter une personne
+        </button>
+      </fieldset>
+
+      <!-- ── Habitudes de crèche ──────────────────────────────────────── -->
+      @if (crecheApplicable()) {
+        <fieldset class="fe-bloc">
+          <legend>Habitudes de crèche</legend>
+          <p class="fe-help">
+            Ce qui organise la première journée de l’enfant. « Aucun » est une réponse : la laisser
+            vide, non — le point resterait indéfiniment à compléter.
+          </p>
+          <div class="fe-grille">
+            <label class="fe-champ">
+              Nombre de biberons
+              <input
+                type="text"
+                [ngModel]="creche().nombreBiberons"
+                (ngModelChange)="majCreche('nombreBiberons', $event)"
+                name="feBiberons"
+                placeholder="3 par jour"
+              />
+            </label>
+            <label class="fe-champ">
+              Quantité d’eau / température
+              <input
+                type="text"
+                [ngModel]="creche().quantiteEauMl"
+                (ngModelChange)="majCreche('quantiteEauMl', $event)"
+                name="feEau"
+                placeholder="150 ml, tiède"
+              />
+            </label>
+            <label class="fe-champ fe-champ-large">
+              Régimes particuliers
+              <input
+                type="text"
+                [ngModel]="creche().regimesParticuliers"
+                (ngModelChange)="majCreche('regimesParticuliers', $event)"
+                name="feRegimes"
+                placeholder="Aucun"
+              />
+            </label>
+            <label class="fe-champ">
+              Couches
+              <select
+                [ngModel]="creche().couches"
+                (ngModelChange)="majCreche('couches', $event)"
+                name="feCouches"
+              >
+                <option value="">Non renseigné</option>
+                <option value="journee">Journée</option>
+                <option value="sieste">Uniquement à la sieste</option>
+                <option value="non">Non</option>
+              </select>
+            </label>
+            <label class="fe-champ">
+              Passage aux toilettes
+              <select
+                [ngModel]="creche().toilettes"
+                (ngModelChange)="majCreche('toilettes', $event)"
+                name="feToilettes"
+              >
+                <option value="">Non renseigné</option>
+                <option value="seul">Seul</option>
+                <option value="accompagne">Besoin d’être accompagné</option>
+                <option value="sollicite">Besoin d’être sollicité</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+      }
+
+      <!-- ── Santé et autorisations : après l'admission seulement ─────── -->
+      @if (cible() === 'ELEVE') {
+        <fieldset class="fe-bloc">
+          <legend>Santé</legend>
+          <p class="fe-help">
+            Chiffrée et journalisée : chaque lecture comme chaque écriture laisse une trace. «
+            Aucune » vaut réponse et fait avancer le dossier.
+          </p>
+          <div class="fe-grille">
+            <label class="fe-champ fe-champ-large">
+              Allergies
+              <input
+                type="text"
+                [ngModel]="sante().allergies"
+                (ngModelChange)="majSante('allergies', $event)"
+                name="feAllergies"
+                placeholder="Aucune"
+              />
+            </label>
+            <label class="fe-champ fe-champ-large">
+              Pathologies connues
+              <input
+                type="text"
+                [ngModel]="sante().pathologies"
+                (ngModelChange)="majSante('pathologies', $event)"
+                name="fePathologies"
+                placeholder="Aucune"
+              />
+            </label>
+            <label class="fe-champ fe-champ-large">
+              Traitements en cours
+              <input
+                type="text"
+                [ngModel]="sante().traitements"
+                (ngModelChange)="majSante('traitements', $event)"
+                name="feTraitements"
+                placeholder="Aucun"
+              />
+            </label>
+            <label class="fe-champ">
+              Médecin traitant
+              <input
+                type="text"
+                [ngModel]="sante().medecinContact"
+                (ngModelChange)="majSante('medecinContact', $event)"
+                name="feMedecin"
+              />
+            </label>
+            <label class="fe-champ">
+              N° d’assurance maladie
+              <input
+                type="text"
+                [ngModel]="sante().numeroAssuranceMaladie"
+                (ngModelChange)="majSante('numeroAssuranceMaladie', $event)"
+                name="feAssurance"
+              />
+            </label>
+            <label class="fe-champ">
+              Poids
+              <input
+                type="text"
+                [ngModel]="sante().poids"
+                (ngModelChange)="majSante('poids', $event)"
+                name="fePoids"
+                placeholder="14 kg"
+              />
+            </label>
+            <label class="fe-champ">
+              Taille
+              <input
+                type="text"
+                [ngModel]="sante().taille"
+                (ngModelChange)="majSante('taille', $event)"
+                name="feTaille"
+                placeholder="95 cm"
+              />
+            </label>
+            <label class="fe-champ">
+              Vaccinations à jour
+              <select
+                [ngModel]="sante().vaccinationsAJour"
+                (ngModelChange)="majSante('vaccinationsAJour', $event)"
+                name="feVaccins"
+              >
+                <option value="">Non renseigné</option>
+                <option value="oui">Oui</option>
+                <option value="non">Non</option>
+              </select>
+            </label>
+            <label class="fe-champ">
+              Soins d’urgence (Doliprane)
+              <select
+                [ngModel]="sante().autorisationDoliprane"
+                (ngModelChange)="majSante('autorisationDoliprane', $event)"
+                name="feDoliprane"
+              >
+                <option value="">Non renseigné</option>
+                <option value="oui">Autorisé</option>
+                <option value="non">Refusé</option>
+              </select>
+            </label>
+            <label class="fe-champ">
+              Seuil de température (°C)
+              <input
+                type="number"
+                step="0.1"
+                min="35"
+                max="42"
+                [ngModel]="sante().seuilTemperatureDoliprane"
+                (ngModelChange)="majSante('seuilTemperatureDoliprane', $event)"
+                name="feSeuil"
+                placeholder="38.5"
+              />
+            </label>
+            <label class="fe-champ">
+              Asthme
+              <select
+                [ngModel]="sante().asthme"
+                (ngModelChange)="majSante('asthme', $event)"
+                name="feAsthme"
+              >
+                <option value="">Non renseigné</option>
+                <option value="oui">Oui</option>
+                <option value="non">Non</option>
+              </select>
+            </label>
+            <label class="fe-champ">
+              Eczéma
+              <select
+                [ngModel]="sante().eczema"
+                (ngModelChange)="majSante('eczema', $event)"
+                name="feEczema"
+              >
+                <option value="">Non renseigné</option>
+                <option value="oui">Oui</option>
+                <option value="non">Non</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="fe-bloc">
+          <legend>Autorisations</legend>
+          <p class="fe-help">
+            Un refus est une décision opposable, pas une absence de réponse : « Non » compte autant
+            que « Oui » pour la complétude.
+          </p>
+          <div class="fe-grille">
+            <label class="fe-champ">
+              Initiation islamique
+              <select
+                [ngModel]="autorisations().initiationIslamique"
+                (ngModelChange)="majAutorisation('initiationIslamique', $event)"
+                name="feAutInitiation"
+              >
+                <option value="">Non renseigné</option>
+                <option value="oui">Accordée</option>
+                <option value="non">Refusée</option>
+              </select>
+            </label>
+            <label class="fe-champ">
+              Activités et sorties
+              <select
+                [ngModel]="autorisations().activitesSorties"
+                (ngModelChange)="majAutorisation('activitesSorties', $event)"
+                name="feAutSorties"
+              >
+                <option value="">Non renseigné</option>
+                <option value="oui">Accordée</option>
+                <option value="non">Refusée</option>
+              </select>
+            </label>
+            <label class="fe-champ">
+              Retrait par les personnes habilitées
+              <select
+                [ngModel]="autorisations().retraitParPersonnesAutorisees"
+                (ngModelChange)="majAutorisation('retraitParPersonnesAutorisees', $event)"
+                name="feAutRetrait"
+              >
+                <option value="">Non renseigné</option>
+                <option value="oui">Accordée</option>
+                <option value="non">Refusée</option>
+              </select>
+            </label>
+            <label class="fe-champ">
+              Règlement intérieur accepté
+              <select
+                [ngModel]="autorisations().reglementInterieurAccepte"
+                (ngModelChange)="majAutorisation('reglementInterieurAccepte', $event)"
+                name="feAutReglement"
+              >
+                <option value="">Non renseigné</option>
+                <option value="oui">Accepté</option>
+                <option value="non">Refusé</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="fe-bloc">
+          <legend>Situation de l’enfant</legend>
+          <p class="fe-help">
+            Handicap, orphelinage, déplacement. Tous ces champs ont une valeur par défaut : seul le
+            fait d’y toucher atteste que la question a été posée.
+          </p>
+          <div class="fe-grille">
+            <label class="fe-check fe-champ">
+              <input
+                type="checkbox"
+                [checked]="$any(valeurSituation('situationHandicap')) === true"
+                (change)="majSituation('situationHandicap', $any($event.target).checked)"
+              />
+              Situation de handicap
+            </label>
+            <label class="fe-check fe-champ">
+              <input
+                type="checkbox"
+                [checked]="$any(valeurSituation('amenagementRequis')) === true"
+                (change)="majSituation('amenagementRequis', $any($event.target).checked)"
+              />
+              Aménagement pédagogique requis
+            </label>
+            <label class="fe-check fe-champ">
+              <input
+                type="checkbox"
+                [checked]="$any(valeurSituation('deplaceInterne')) === true"
+                (change)="majSituation('deplaceInterne', $any($event.target).checked)"
+              />
+              Enfant déplacé interne
+            </label>
+            <label class="fe-check fe-champ">
+              <input
+                type="checkbox"
+                [checked]="$any(valeurSituation('enfantRefugie')) === true"
+                (change)="majSituation('enfantRefugie', $any($event.target).checked)"
+              />
+              Enfant réfugié
+            </label>
+            <label class="fe-check fe-champ">
+              <input
+                type="checkbox"
+                [checked]="$any(valeurSituation('priseEnChargeSociale')) === true"
+                (change)="majSituation('priseEnChargeSociale', $any($event.target).checked)"
+              />
+              Prise en charge sociale
+            </label>
+            <label class="fe-champ">
+              Type de handicap
+              <select
+                [ngModel]="valeurSituation('typeHandicap') ?? ''"
+                (ngModelChange)="majSituation('typeHandicap', $event || null)"
+                name="feTypeHandicap"
+              >
+                <option value="">Sans objet</option>
+                <option value="moteur">Moteur</option>
+                <option value="visuel">Visuel</option>
+                <option value="auditif">Auditif</option>
+                <option value="intellectuel">Intellectuel</option>
+                <option value="langage">Langage</option>
+                <option value="multiple">Multiple</option>
+                <option value="autre">Autre</option>
+              </select>
+            </label>
+            <label class="fe-champ">
+              Orphelin
+              <select
+                [ngModel]="valeurSituation('orphelin') ?? 'non'"
+                (ngModelChange)="majSituation('orphelin', $event)"
+                name="feOrphelin"
+              >
+                <option value="non">Non</option>
+                <option value="partiel">Un parent</option>
+                <option value="total">Deux parents</option>
+              </select>
+            </label>
+            <label class="fe-champ">
+              Risque de décrochage
+              <select
+                [ngModel]="valeurSituation('risqueDecrochage') ?? 'aucun'"
+                (ngModelChange)="majSituation('risqueDecrochage', $event)"
+                name="feDecrochage"
+              >
+                <option value="aucun">Aucun</option>
+                <option value="surveille">Surveillé</option>
+                <option value="eleve">Élevé</option>
+              </select>
+            </label>
+            <label class="fe-champ fe-champ-large">
+              Observations
+              <input
+                type="text"
+                [ngModel]="valeurSituation('observations') ?? ''"
+                (ngModelChange)="majSituation('observations', $event || null)"
+                name="feObservations"
+              />
+            </label>
+          </div>
+        </fieldset>
+      }
+
+      <div class="fe-pied">
+        <button type="button" class="fe-btn" [disabled]="enCours()" (click)="enregistrer()">
+          {{ enCours() ? 'Enregistrement…' : 'Enregistrer la fiche' }}
+        </button>
+      </div>
+    </div>
+  }
+</section>

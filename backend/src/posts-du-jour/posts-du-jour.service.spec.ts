@@ -6,8 +6,14 @@ const ECOLE_ID = new Types.ObjectId().toString();
 const SECTION_ID = new Types.ObjectId().toString();
 const AUTRE_SECTION_ID = new Types.ObjectId().toString();
 
-const DIRECTEUR = { userId: new Types.ObjectId().toString(), roles: ['DIRECTEUR'] };
-const ENSEIGNANT = { userId: new Types.ObjectId().toString(), roles: ['ENSEIGNANT'] };
+const DIRECTEUR = {
+  userId: new Types.ObjectId().toString(),
+  roles: ['DIRECTEUR'],
+};
+const ENSEIGNANT = {
+  userId: new Types.ObjectId().toString(),
+  roles: ['ENSEIGNANT'],
+};
 
 function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
@@ -48,9 +54,7 @@ function makeUploadService(overrides: Partial<Record<string, jest.Mock>> = {}) {
  * cloisonnement ci-dessous qui font échouer `assertSectionAllowed` pour
  * exercer le rejet.
  */
-function makeSectionAccess(
-  overrides: Partial<Record<string, jest.Mock>> = {},
-) {
+function makeSectionAccess(overrides: Partial<Record<string, jest.Mock>> = {}) {
   return {
     assertSectionAllowed: jest.fn().mockResolvedValue(undefined),
     getSectionIdsForUser: jest.fn().mockResolvedValue(null),
@@ -84,7 +88,9 @@ describe('PostsDuJourService', () => {
       });
       expect(upload.deletePhoto).not.toHaveBeenCalled();
       expect(upload.uploadFile).toHaveBeenCalledWith(
-        expect.stringContaining(`${ECOLE_ID}/posts-du-jour/${SECTION_ID}/2026-03-21-`),
+        expect.stringContaining(
+          `${ECOLE_ID}/posts-du-jour/${SECTION_ID}/2026-03-21-`,
+        ),
         file.buffer,
         'image/jpeg',
       );
@@ -167,7 +173,9 @@ describe('PostsDuJourService', () => {
         assertSectionAllowed: jest
           .fn()
           .mockRejectedValue(
-            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+            new ForbiddenException(
+              'Accès refusé : section hors de votre périmètre',
+            ),
           ),
       });
       const service = new PostsDuJourService(
@@ -205,7 +213,11 @@ describe('PostsDuJourService', () => {
         makeUploadService() as never,
         makeSectionAccess() as never,
       );
-      const result = await service.getBySection(ECOLE_ID, SECTION_ID, DIRECTEUR);
+      const result = await service.getBySection(
+        ECOLE_ID,
+        SECTION_ID,
+        DIRECTEUR,
+      );
       expect(result[0].url).toBe('https://minio/signed-url');
     });
 
@@ -226,7 +238,9 @@ describe('PostsDuJourService', () => {
         assertSectionAllowed: jest
           .fn()
           .mockRejectedValue(
-            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+            new ForbiddenException(
+              'Accès refusé : section hors de votre périmètre',
+            ),
           ),
       });
       const service = new PostsDuJourService(
@@ -262,10 +276,7 @@ describe('PostsDuJourService', () => {
       );
       expect(result).toHaveLength(1);
       expect(result[0].url).toBe('https://minio/signed-url');
-      const filterArg = model.find.mock.calls[0][0] as Record<
-        string,
-        unknown
-      >;
+      const filterArg = model.find.mock.calls[0][0] as Record<string, unknown>;
       expect(filterArg).not.toHaveProperty('sectionId');
     });
 
@@ -362,7 +373,7 @@ describe('PostsDuJourService', () => {
       ).rejects.toThrow(NotFoundException);
     });
 
-    it("lève ForbiddenException si le post appartient à une autre école", async () => {
+    it('lève ForbiddenException si le post appartient à une autre école', async () => {
       const model = makeModel({
         findById: jest.fn().mockReturnValue({
           lean: jest.fn().mockReturnThis(),
@@ -400,7 +411,9 @@ describe('PostsDuJourService', () => {
         assertSectionAllowed: jest
           .fn()
           .mockRejectedValue(
-            new ForbiddenException('Accès refusé : section hors de votre périmètre'),
+            new ForbiddenException(
+              'Accès refusé : section hors de votre périmètre',
+            ),
           ),
       });
       const service = new PostsDuJourService(

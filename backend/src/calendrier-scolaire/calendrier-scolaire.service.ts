@@ -37,11 +37,7 @@ export class CalendrierScolaireService {
     };
     if (anneeScolaireCode) filter.anneeScolaireCode = anneeScolaireCode;
 
-    return this.periodeModel
-      .find(filter)
-      .sort({ dateDebut: 1 })
-      .lean()
-      .exec();
+    return this.periodeModel.find(filter).sort({ dateDebut: 1 }).lean().exec();
   }
 
   async findById(id: string, ecoleId: string) {
@@ -71,18 +67,14 @@ export class CalendrierScolaireService {
 
     if (doc.visibleAgenda) {
       const evenement = await this.creerEvenementProjete(doc, userId);
-      doc.evenementId = evenement._id as Types.ObjectId;
+      doc.evenementId = evenement._id;
       await doc.save();
     }
 
     return doc.toObject();
   }
 
-  async update(
-    id: string,
-    dto: UpdatePeriodeFermetureDto,
-    ecoleId: string,
-  ) {
+  async update(id: string, dto: UpdatePeriodeFermetureDto, ecoleId: string) {
     await assertOwnedByEcole(this.periodeModel, id, ecoleId, 'Période');
 
     const update: Record<string, unknown> = {};
@@ -186,7 +178,7 @@ export class CalendrierScolaireService {
             doc,
             source.creePar.toString(),
           );
-          doc.evenementId = evenement._id as Types.ObjectId;
+          doc.evenementId = evenement._id;
           await doc.save();
         }
 
@@ -318,7 +310,7 @@ export class CalendrierScolaireService {
         after,
         after.creePar.toString(),
       );
-      after.evenementId = evenement._id as Types.ObjectId;
+      after.evenementId = evenement._id;
       await after.save();
       return;
     }

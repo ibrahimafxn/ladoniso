@@ -145,7 +145,11 @@ describe('NotificationsService', () => {
     // d'un envoi. Cf. rapport d'audit API.
     it("ne provoque pas de rejet de promesse non géré si l'envoi FCM échoue", async () => {
       const fcm = { send: jest.fn().mockRejectedValue(new Error('FCM down')) };
-      const { service } = makeService(makeModel(), makeSettingsModel(), fcm as never);
+      const { service } = makeService(
+        makeModel(),
+        makeSettingsModel(),
+        fcm as never,
+      );
 
       const onUnhandledRejection = jest.fn();
       process.on('unhandledRejection', onUnhandledRejection);
@@ -164,7 +168,9 @@ describe('NotificationsService', () => {
       const settingsModel = makeSettingsModel();
       const fcm = makeFcm();
       const gateway = makeGateway();
-      const webPush = { send: jest.fn().mockRejectedValue(new Error('Push down')) };
+      const webPush = {
+        send: jest.fn().mockRejectedValue(new Error('Push down')),
+      };
       const service = new NotificationsService(
         model as never,
         settingsModel as never,

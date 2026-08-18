@@ -136,9 +136,9 @@ describe('ReferentielCiService', () => {
 
     it('lève NotFoundException si programme introuvable', async () => {
       const service = new ReferentielCiService(makeModel() as never);
-      await expect(
-        service.remove(ECOLE_ID, NiveauSection.CP),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.remove(ECOLE_ID, NiveauSection.CP)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 

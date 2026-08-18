@@ -94,7 +94,11 @@ describe('InventaireLocauxBuilder', () => {
   it('liste les locaux dégradés', async () => {
     const builder = new InventaireLocauxBuilder(
       makeModel([
-        { nom: 'Salle dégradée', type: TypeLocal.SALLE_CLASSE, etat: 'degrade' },
+        {
+          nom: 'Salle dégradée',
+          type: TypeLocal.SALLE_CLASSE,
+          etat: 'degrade',
+        },
         { nom: 'Salle ok', type: TypeLocal.SALLE_CLASSE, etat: 'bon' },
       ]) as never,
     );
@@ -109,7 +113,10 @@ describe('InventaireLocauxBuilder', () => {
           nom: 'Salle',
           type: TypeLocal.SALLE_CLASSE,
           etat: 'bon',
-          equipementsDetails: [{ nom: 'Tableau' }, { nom: 'Bureau', quantite: 2 }],
+          equipementsDetails: [
+            { nom: 'Tableau' },
+            { nom: 'Bureau', quantite: 2 },
+          ],
         },
       ]) as never,
     );

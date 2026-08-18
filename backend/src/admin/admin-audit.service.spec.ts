@@ -23,7 +23,7 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 
 describe('AdminAuditService', () => {
   describe('log', () => {
-    it("chaîne le hash à partir du GENESIS_HASH pour la première entrée", async () => {
+    it('chaîne le hash à partir du GENESIS_HASH pour la première entrée', async () => {
       const model = makeModel();
       const service = new AdminAuditService(model as never);
       await service.log({

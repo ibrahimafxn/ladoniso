@@ -36,7 +36,9 @@ function makeSectionAccess(overrides: Partial<Record<string, jest.Mock>> = {}) {
 }
 
 /** PeriodeCloture factice — aucun trimestre clôturé par défaut. */
-function makePeriodeCloture(overrides: Partial<Record<string, jest.Mock>> = {}) {
+function makePeriodeCloture(
+  overrides: Partial<Record<string, jest.Mock>> = {},
+) {
   return {
     estCloturee: jest.fn().mockResolvedValue(false),
     assertPeriodeOuverte: jest.fn().mockResolvedValue(undefined),

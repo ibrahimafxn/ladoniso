@@ -323,10 +323,7 @@ export class DossiersApiService {
    * pas les habitudes de crèche que l'écran n'avait pas à l'affichage.
    */
   mettreAJourFiche(id: string, patch: DossierPatch) {
-    return this.http.patch<DossierDetail>(
-      `${this.base}/${encodeURIComponent(id)}/fiche`,
-      patch,
-    );
+    return this.http.patch<DossierDetail>(`${this.base}/${encodeURIComponent(id)}/fiche`, patch);
   }
 
   changerStatut(id: string, statut: StatutDossier, motif?: string) {

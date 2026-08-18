@@ -12,20 +12,52 @@ import { Eleve } from '../../../../core/model/eleve.model';
       <h3>Conformité</h3>
       <div class="form-group" *ngIf="eleve.consentementImage">
         <label>
-          <input type="checkbox" name="consentementImage" [(ngModel)]="eleve.consentementImage.accord" (ngModelChange)="onModelChange()">
+          <input
+            type="checkbox"
+            name="consentementImage"
+            [(ngModel)]="eleve.consentementImage.accord"
+            (ngModelChange)="onModelChange()"
+          />
           Consentement au droit à l'image
         </label>
       </div>
       <div class="form-group">
         <label>Entretien de présentation</label>
         <div>
-          <label><input type="radio" name="entretien" [value]="'OUI'" [(ngModel)]="eleve.entretienPresentation" (ngModelChange)="onModelChange()"> Oui</label>
-          <label><input type="radio" name="entretien" [value]="'NON'" [(ngModel)]="eleve.entretienPresentation" (ngModelChange)="onModelChange()"> Non</label>
-          <label><input type="radio" name="entretien" [value]="null" [(ngModel)]="eleve.entretienPresentation" (ngModelChange)="onModelChange()"> Non renseigné</label>
+          <label
+            ><input
+              type="radio"
+              name="entretien"
+              [value]="'OUI'"
+              [(ngModel)]="eleve.entretienPresentation"
+              (ngModelChange)="onModelChange()"
+            />
+            Oui</label
+          >
+          <label
+            ><input
+              type="radio"
+              name="entretien"
+              [value]="'NON'"
+              [(ngModel)]="eleve.entretienPresentation"
+              (ngModelChange)="onModelChange()"
+            />
+            Non</label
+          >
+          <label
+            ><input
+              type="radio"
+              name="entretien"
+              [value]="null"
+              [(ngModel)]="eleve.entretienPresentation"
+              (ngModelChange)="onModelChange()"
+            />
+            Non renseigné</label
+          >
         </div>
       </div>
     </fieldset>
-  `
+  `,
 })
 export class FicheConformiteComponent {
   @Input() eleve!: Eleve;
