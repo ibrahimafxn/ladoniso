@@ -68,6 +68,23 @@ const fakeFile = (mimetype = 'image/jpeg'): Express.Multer.File => ({
   stream: null as never,
 });
 
+/**
+ * Registre des consentements — droit à l'image. Par défaut il AUTORISE :
+ * ces tests portent sur le journal de vie, pas sur le consentement. Le
+ * refus est éprouvé par un test dédié.
+ */
+function makeConsentements(autorise = true) {
+  return {
+    assertPublicationImageAutorisee: autorise
+      ? jest.fn().mockResolvedValue(undefined)
+      : jest
+          .fn()
+          .mockRejectedValue(
+            new ForbiddenException("Droit à l'image non accordé"),
+          ),
+  };
+}
+
 describe('PortfolioService', () => {
   describe('findByEleve', () => {
     it("retourne les items d'un élève", async () => {
@@ -82,6 +99,7 @@ describe('PortfolioService', () => {
         makeEleveModel() as never,
         makeUpload() as never,
         makeSectionAccess() as never,
+        makeConsentements() as never,
       );
       const result = await service.findByEleve(ELEVE_ID, ECOLE_ID, USER);
       expect(result).toHaveLength(1);
@@ -95,6 +113,7 @@ describe('PortfolioService', () => {
         makeEleveModel() as never,
         makeUpload() as never,
         makeSectionAccess() as never,
+        makeConsentements() as never,
       );
       await expect(
         service.addItem(
@@ -120,6 +139,7 @@ describe('PortfolioService', () => {
         makeEleveModel() as never,
         upload as never,
         makeSectionAccess() as never,
+        makeConsentements() as never,
       );
       const result = await service.addItem(
         {
@@ -135,12 +155,72 @@ describe('PortfolioService', () => {
       expect(result.titre).toBe('Dessin');
     });
 
+    it('refuse une image sans droit à l’image actif', async () => {
+      const upload = makeUpload();
+      const service = new PortfolioService(
+        makeModel() as never,
+        makeEleveModel() as never,
+        upload as never,
+        makeSectionAccess() as never,
+        makeConsentements(false) as never,
+      );
+
+      await expect(
+        service.addItem(
+          {
+            eleveId: ELEVE_ID,
+            ecoleId: ECOLE_ID,
+            titre: 'Photo de la sortie',
+            typeFichier: TypeFichier.IMAGE,
+          },
+          fakeFile('image/jpeg'),
+          USER,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+
+      // Le refus précède le téléversement : sinon l'image resterait sur le
+      // serveur d'objets alors que la famille n'a pas consenti.
+      expect(upload.uploadFile).not.toHaveBeenCalled();
+    });
+
+    it('n’exige pas le droit à l’image pour un document non visuel', async () => {
+      const consentements = makeConsentements(false);
+      const service = new PortfolioService(
+        makeModel({
+          create: jest.fn().mockResolvedValue({ _id: 'new', titre: 'Bilan' }),
+        }) as never,
+        makeEleveModel() as never,
+        makeUpload() as never,
+        makeSectionAccess() as never,
+        consentements as never,
+      );
+
+      // Un PDF de bilan ne publie pas l'image de l'enfant : le bloquer
+      // priverait la famille d'un document qui la concerne.
+      await expect(
+        service.addItem(
+          {
+            eleveId: ELEVE_ID,
+            ecoleId: ECOLE_ID,
+            titre: 'Bilan',
+            typeFichier: TypeFichier.DOCUMENT,
+          },
+          fakeFile('application/pdf'),
+          USER,
+        ),
+      ).resolves.toBeDefined();
+      expect(
+        consentements.assertPublicationImageAutorisee,
+      ).not.toHaveBeenCalled();
+    });
+
     it('accepte les PDF', async () => {
       const service = new PortfolioService(
         makeModel() as never,
         makeEleveModel() as never,
         makeUpload() as never,
         makeSectionAccess() as never,
+        makeConsentements() as never,
       );
       await expect(
         service.addItem(
@@ -164,6 +244,7 @@ describe('PortfolioService', () => {
         makeEleveModel() as never,
         makeUpload() as never,
         makeSectionAccess() as never,
+        makeConsentements() as never,
       );
       await expect(
         service.deleteItem('nonexistent', ECOLE_ID, USER),
@@ -191,6 +272,7 @@ describe('PortfolioService', () => {
         makeEleveModel() as never,
         upload as never,
         makeSectionAccess() as never,
+        makeConsentements() as never,
       );
       const result = await service.deleteItem('1', ECOLE_ID, USER);
       expect(upload.deletePhoto).toHaveBeenCalledWith('portfolio/test.jpg');
@@ -220,6 +302,7 @@ describe('PortfolioService', () => {
         makeEleveModel() as never,
         upload as never,
         makeSectionAccess() as never,
+        makeConsentements() as never,
       );
       await expect(service.deleteItem('1', ECOLE_ID, USER)).resolves.toEqual({
         message: 'Fichier supprimé',
@@ -240,6 +323,7 @@ describe('PortfolioService', () => {
         }) as never,
         makeUpload() as never,
         makeSectionAccess() as never,
+        makeConsentements() as never,
       );
 
       await expect(
@@ -272,6 +356,7 @@ describe('PortfolioService', () => {
         }) as never,
         makeUpload() as never,
         makeSectionAccess() as never,
+        makeConsentements() as never,
       );
 
       await expect(

@@ -1,15 +1,31 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import { ConsentsApiService, Consentement } from '../../core/services/consentements-api.service';
+import {
+  ConsentsApiService,
+  Consentement,
+  ConsentementDetaille,
+  TypeConsentement,
+} from '../../core/services/consentements-api.service';
 import { RgpdApiService } from '../../core/services/rgpd-api.service';
 
 interface EnfantConsent {
   enfant: Eleve;
   consent: Consentement | null;
 }
+
+/**
+ * Ce que chaque état veut dire, en clair. Les codes internes ne parlent à
+ * personne, et « non renseigné » doit se lire différemment d'un refus.
+ */
+const ETATS: Record<string, { texte: string; ton: string; icone: string }> = {
+  ACCORDE: { texte: 'Accordé', ton: 'oui', icone: '✓' },
+  REFUSE: { texte: 'Refusé', ton: 'non', icone: '✕' },
+  RETIRE: { texte: 'Retiré', ton: 'retire', icone: '⏸' },
+  NON_RENSEIGNE: { texte: 'Non renseigné', ton: 'vide', icone: '○' },
+};
 
 @Component({
   selector: 'app-consentements',
@@ -34,6 +50,18 @@ export class ConsentsComponent implements OnInit {
 
   rows = signal<EnfantConsent[]>([]);
   loading = signal(true);
+
+  /**
+   * Les sept consentements ne sont chargés QUE pour l'enfant déplié : cet
+   * écran liste déjà tous les élèves de l'école pour la direction, y
+   * ajouter sept lignes par enfant multiplierait les requêtes sans que
+   * personne ne les lise.
+   */
+  readonly detailOuvert = signal<string | null>(null);
+  readonly detail = signal<ConsentementDetaille[]>([]);
+  readonly detailChargement = signal(false);
+  readonly actionEnCours = signal<string | null>(null);
+  readonly messageDetail = signal<string | null>(null);
   exportingPdf = signal<string | null>(null);
   exportMsg = signal<string | null>(null);
 
@@ -86,6 +114,83 @@ export class ConsentsComponent implements OnInit {
       error: () => {
         this.exportingPdf.set(null);
         this.exportMsg.set("Erreur lors de l'export PDF.");
+      },
+    });
+  }
+
+  /**
+   * Seule la direction décide ; le parent consulte (cf. pied de section).
+   *
+   * `computed` et non un accesseur : un accesseur serait réévalué à chaque
+   * cycle de détection de changements, et le template le lit dans une
+   * condition — Angular signalait alors une expression changeant après
+   * vérification.
+   */
+  readonly peutAgir = computed(() => {
+    const roles = this.auth.currentUser()?.roles ?? [];
+    return roles.includes('DIRECTEUR') || roles.includes('ADMIN');
+  });
+
+  etat(statut: string) {
+    return ETATS[statut] ?? { texte: statut, ton: 'vide', icone: '○' };
+  }
+
+  basculerDetail(eleveId: string): void {
+    if (this.detailOuvert() === eleveId) {
+      this.detailOuvert.set(null);
+      this.detail.set([]);
+      return;
+    }
+    this.detailOuvert.set(eleveId);
+    this.messageDetail.set(null);
+    this.chargerDetail(eleveId);
+  }
+
+  /**
+   * Ne touche PAS à `messageDetail` en cas de succès : le rechargement suit
+   * une action qui vient d'écrire sa confirmation, l'effacer priverait la
+   * directrice du seul retour lui disant que la photo a été supprimée.
+   */
+  private chargerDetail(eleveId: string): void {
+    this.detailChargement.set(true);
+    this.consentsApi.registreParEleve(eleveId).subscribe({
+      next: (liste) => {
+        this.detail.set(liste);
+        this.detailChargement.set(false);
+      },
+      error: () => {
+        this.detail.set([]);
+        this.detailChargement.set(false);
+        this.messageDetail.set('Les consentements n’ont pas pu être chargés.');
+      },
+    });
+  }
+
+  accorder(eleveId: string, type: TypeConsentement, accord: boolean): void {
+    this.actionEnCours.set(type);
+    this.consentsApi.enregistrer({ eleveId, type, accord }).subscribe({
+      next: () => {
+        this.actionEnCours.set(null);
+        this.chargerDetail(eleveId);
+      },
+      error: (e: { error?: { message?: string } }) => {
+        this.actionEnCours.set(null);
+        this.messageDetail.set(e?.error?.message ?? 'Cette décision n’a pas pu être enregistrée.');
+      },
+    });
+  }
+
+  retirer(eleveId: string, type: TypeConsentement): void {
+    this.actionEnCours.set(type);
+    this.consentsApi.retirer(eleveId, type).subscribe({
+      next: (res) => {
+        this.actionEnCours.set(null);
+        this.messageDetail.set(res.message);
+        this.chargerDetail(eleveId);
+      },
+      error: (e: { error?: { message?: string } }) => {
+        this.actionEnCours.set(null);
+        this.messageDetail.set(e?.error?.message ?? 'Ce retrait n’a pas pu être enregistré.');
       },
     });
   }

@@ -30,6 +30,9 @@ import {
 } from './piece-justificative.schema';
 import { PiecesService } from './pieces.service';
 import { PiecesController } from './pieces.controller';
+import { ComptesParentsService } from './comptes-parents.service';
+import { NotificationsFamilleService } from './notifications-famille.service';
+import { MailModule } from '../mail/mail.module';
 import { CryptoModule } from '../crypto/crypto.module';
 import { SchoolsModule } from '../schools/schools.module';
 import { UploadModule } from '../upload/upload.module';
@@ -52,6 +55,9 @@ import { NotificationsModule } from '../notifications/notifications.module';
     // SchoolsService orchestre la bascule de configuration des années
     // scolaires lors de la clôture (statuts, année active suivante).
     SchoolsModule,
+    // Avant l'inscription, la famille n'a pas de compte : le courriel du
+    // dossier est le seul canal pour lui transmettre une décision.
+    MailModule,
     MongooseModule.forFeature([
       { name: Eleve.name, schema: EleveSchema },
       // Destinataires de la notification de dépôt : directeur et admins.
@@ -74,6 +80,16 @@ import { NotificationsModule } from '../notifications/notifications.module';
     DossiersPublicController,
     PiecesController,
   ],
-  providers: [InscriptionsService, DossiersService, PiecesService],
+  providers: [
+    InscriptionsService,
+    DossiersService,
+    PiecesService,
+    // Ouvre l'accès famille à l'inscription : sans lui, `eleve.parentIds`
+    // restait vide et aucun parent ne voyait son enfant.
+    ComptesParentsService,
+    // Informe la famille des décisions qui la visent, et en garde la trace
+    // sur le dossier.
+    NotificationsFamilleService,
+  ],
 })
 export class InscriptionsModule {}

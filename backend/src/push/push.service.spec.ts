@@ -383,7 +383,9 @@ describe('PushService', () => {
   });
 
   describe('contenu neutre et deep links', () => {
-    async function sendAndCapture(overrides: Partial<Parameters<PushService['send']>[0]>) {
+    async function sendAndCapture(
+      overrides: Partial<Parameters<PushService['send']>[0]>,
+    ) {
       const { service } = makeService({
         WEB_PUSH_VAPID_PUBLIC_KEY: 'public',
         WEB_PUSH_VAPID_PRIVATE_KEY: 'private',
@@ -398,14 +400,22 @@ describe('PushService', () => {
         corps: 'Corps normal',
         ...overrides,
       });
-      const call = (webpush.sendNotification as jest.Mock).mock.calls.slice(-1)[0];
+      const call = (webpush.sendNotification as jest.Mock).mock.calls.slice(
+        -1,
+      )[0];
       return JSON.parse(call[1] as string) as {
-        notification: { title: string; body: string; data: { deepLink: string } };
+        notification: {
+          title: string;
+          body: string;
+          data: { deepLink: string };
+        };
       };
     }
 
     it('titre neutre "Alerte Doniso" pour une priorité URGENTE', async () => {
-      const payload = await sendAndCapture({ priorite: PrioriteNotification.URGENTE });
+      const payload = await sendAndCapture({
+        priorite: PrioriteNotification.URGENTE,
+      });
       expect(payload.notification.title).toBe('Alerte Doniso');
     });
 
@@ -459,6 +469,11 @@ describe('PushService', () => {
       [TypeNotification.PAIEMENT_CONFIRME, '/mes-paiements'],
       [TypeNotification.APPEL_NON_FAIT, '/presences'],
       [TypeNotification.VALIDATION_REQUISE, '/sante'],
+      // Les dossiers d'inscription ne passent plus par VALIDATION_REQUISE :
+      // ils renvoyaient la direction vers l'écran santé, avec un id qui
+      // n'était pas celui d'un élève.
+      [TypeNotification.DOSSIER_DEPOSE, '/inscriptions'],
+      [TypeNotification.DOSSIER_INSCRIT, '/parent/dashboard'],
       [TypeNotification.ALERTE_DECROCHAGE, '/alerte-decrochage'],
       [TypeNotification.SIGE_SYNC_ECHEC, '/connecteur-sige'],
       [TypeNotification.RAPPORT_DISPONIBLE, '/pilotage-national'],

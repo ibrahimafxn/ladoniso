@@ -207,12 +207,15 @@ export class RegistreConsentementsService {
         seuilTemperatureDoliprane?: number | null;
       } | null;
       responsables?: Array<{ nomComplet?: string }>;
+      /** Signataire constaté à l'entretien, prioritaire s'il est fourni. */
+      signataireNom?: string | null;
     },
     eleveId: Types.ObjectId,
     par: string,
   ) {
     const autorisations = dossier.autorisations ?? {};
-    const signataireNom = dossier.responsables?.[0]?.nomComplet ?? null;
+    const signataireNom =
+      dossier.signataireNom ?? dossier.responsables?.[0]?.nomComplet ?? null;
 
     const correspondances: Array<
       [TypeConsentement, boolean | null | undefined]

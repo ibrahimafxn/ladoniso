@@ -231,7 +231,7 @@ uniquement le référentiel des années et la valeur active par défaut.
 | sexe              | enum M/F                                              |                             |
 | dateNaissance     | Date                                                  |                             |
 | lieuNaissance     | string                                                |                             |
-| parentsIds        | ObjectId[]                                            | User PARENT                 |
+| parentIds         | ObjectId[]                                            | User PARENT — **socle du cloisonnement famille**, écrit à l'inscription effective (cf. [US-INS-15](../04-backlog/user-stories/US-INS-15-ouverture-acces-famille.md)) |
 | anneeScol         | string                                                |                             |
 | qrCode            | { code: string, generatedAt: Date, validUntil: Date } | rotation 24h                |
 | paiInfo           | encrypted                                             | si applicable, donnée santé |
@@ -441,6 +441,39 @@ Source de vérité des congés/vacances saisis par la directrice (cf. [ADR-013](
 | creePar             | ObjectId  | User (DIRECTEUR/ADMIN)                                               |
 
 Index : `{ecoleId: 1, dateDebut: 1, dateFin: 1}`. Écriture réservée aux rôles `DIRECTEUR`/`ADMIN`, cohérent avec le contrôle déjà appliqué à `TypeEvenement.CONGE` dans `AgendaController`.
+
+### 3.16 `dossiers_scolarite.notificationsFamille[]`
+
+Trace de ce que la famille a été informée, et quand (cf. [US-INS-16](../04-backlog/user-stories/US-INS-16-information-famille-etapes.md), [ADR-019](adr/ADR-019-acces-famille-suivi-dossier.md)).
+
+Volontairement **distincte de `historique`**, qui retrace les décisions : une décision prise et une décision transmise sont deux faits différents, et c'est l'écart entre les deux que la direction doit voir avant de rappeler une famille. Les échecs y figurent au même titre que les succès — ne garder que les succès donnerait à lire un silence là où il y a eu une tentative.
+
+| Champ         | Type      | Notes                                                                       |
+| ------------- | --------- | --------------------------------------------------------------------------- |
+| moment        | enum      | `RECU`, `PIECES_MANQUANTES`, `ACCEPTE`, `REFUSE`, `INSCRIT`                  |
+| canal         | string    | `email` avant l'admission, `interne` à l'inscription ; `sms` à venir         |
+| destinataire  | encrypted | **chiffré au champ** — c'est une copie de `responsables[].email` (ADR-018)   |
+| succes        | boolean   | un échec est consigné comme un envoi                                        |
+| erreur        | string    | cause en clair, pour que la direction sache quoi corriger                   |
+| le            | Date      |                                                                              |
+
+Écrit uniquement par `NotificationsFamilleService`, par `$push`. Le déchiffrement de `destinataire` passe par `transformerDossier`, donc l'adresse n'est lisible que via `GET /dossiers/:id` (instruction) — jamais par la route publique de suivi, qui ne projette pas ce champ.
+
+**Valeur conformité** : constitue la preuve d'information de la personne concernée, attendue au dossier ARTCI.
+
+### 3.17 `dossiers_scolarite.entretien`
+
+Entretien de présentation de l'enfant (cf. [US-INS-19](../04-backlog/user-stories/US-INS-19-fiche-allegee-entretien.md), [ADR-019](adr/ADR-019-acces-famille-suivi-dossier.md)).
+
+Depuis que la fiche en ligne ne collecte plus consentements ni engagement financier, ces données se recueillent en présence de la famille. Ce bloc atteste que l'entretien a eu lieu et qui l'a mené : sans lui, des `autorisations` renseignées ne prouveraient pas qu'un accord a été donné devant quelqu'un. **Sa présence conditionne l'inscription, sans dérogation possible.**
+
+| Champ         | Type     | Notes                                                                     |
+| ------------- | -------- | ------------------------------------------------------------------------- |
+| faitLe        | Date     |                                                                            |
+| faitPar       | string   | membre de la direction ayant mené l'entretien                             |
+| signataireNom | string   | parent présent ; **prime** sur `responsables[0]` dans le registre          |
+
+Nul tant que l'entretien n'a pas eu lieu. Écrit par `POST /dossiers/:id/entretien`, qui remplit dans le même mouvement `autorisations` (les sept consentements, plus les deux déclarations de santé et le seuil Doliprane) et `financier` (mode de paiement, engagement). Rejouable : c'est le dernier entretien qui fait foi, et il est refusé sur un dossier `INSCRIT`, `REFUSE` ou `ANNULE`.
 
 ## 4. Stratégie multi-tenant — patterns
 

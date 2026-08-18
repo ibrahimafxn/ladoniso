@@ -23,7 +23,11 @@ const ELEVES: Eleve[] = [
     prenom: 'Awa',
     nom: 'Diallo',
     dateNaissance: '2020-01-01',
+    genre: 'Fille',
+    sectionId: 's1',
     actif: true,
+    inscritCantine: false,
+    nationalite: 'Malienne',
   },
 ];
 
@@ -33,12 +37,16 @@ describe('PresencesComponent', () => {
   let presencesApi: {
     getByDate: jest.Mock;
     getStats: jest.Mock;
-    save: jest.Mock;
-    getHistory: jest.Mock;
-    getEleveStats: jest.Mock;
+    saveBulk: jest.Mock;
+    getHistorique: jest.Mock;
+    getStatsEleves: jest.Mock;
+    getJustifications: jest.Mock;
+    accepterJustification: jest.Mock;
+    rejeterJustification: jest.Mock;
   };
   let elevesApi: { getEleves: jest.Mock };
   let sectionsApi: { getByEcole: jest.Mock };
+  let confirmSvc: { confirm: jest.Mock };
   let nativeUi: { impact: jest.Mock; success: jest.Mock };
   let authService: Partial<AuthService>;
 
@@ -46,12 +54,16 @@ describe('PresencesComponent', () => {
     presencesApi = {
       getByDate: jest.fn().mockReturnValue(of([])),
       getStats: jest.fn().mockReturnValue(of(null)),
-      save: jest.fn().mockReturnValue(of({})),
-      getHistory: jest.fn().mockReturnValue(of([])),
-      getEleveStats: jest.fn().mockReturnValue(of([])),
+      saveBulk: jest.fn().mockReturnValue(of(undefined)),
+      getHistorique: jest.fn().mockReturnValue(of([])),
+      getStatsEleves: jest.fn().mockReturnValue(of([])),
+      getJustifications: jest.fn().mockReturnValue(of([])),
+      accepterJustification: jest.fn().mockReturnValue(of({})),
+      rejeterJustification: jest.fn().mockReturnValue(of({})),
     };
     elevesApi = { getEleves: jest.fn().mockReturnValue(of(ELEVES)) };
     sectionsApi = { getByEcole: jest.fn().mockReturnValue(of(SECTIONS)) };
+    confirmSvc = { confirm: jest.fn().mockResolvedValue(true) };
     nativeUi = {
       impact: jest.fn().mockResolvedValue(undefined),
       success: jest.fn().mockResolvedValue(undefined),
@@ -71,7 +83,7 @@ describe('PresencesComponent', () => {
         { provide: ElevesApiService, useValue: elevesApi },
         { provide: SectionsApiService, useValue: sectionsApi },
         { provide: AuthService, useValue: authService },
-        { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
+        { provide: ConfirmService, useValue: confirmSvc },
         { provide: NativeUiService, useValue: nativeUi },
         { provide: TranslationService, useValue: translationStub() },
       ],
@@ -213,6 +225,157 @@ describe('PresencesComponent', () => {
 
     expect(component.error()).toBe(component.ts.t('presences.erreurChargementStatuts'));
     expect(component.loading()).toBe(false);
+  });
+
+  it('affiche le nombre de présents sur total dans le bouton dépliant de classe', () => {
+    elevesApi.getEleves.mockReturnValue(
+      of([
+        { ...ELEVES[0], _id: 'el1', prenom: 'Awa', sectionId: 's1' },
+        { ...ELEVES[0], _id: 'el2', prenom: 'Moussa', genre: 'Garçon', sectionId: 's1' },
+        { ...ELEVES[0], _id: 'el3', prenom: 'Sira', sectionId: 's1' },
+      ]),
+    );
+    presencesApi.getByDate.mockReturnValue(
+      of([
+        {
+          _id: 'p2',
+          eleveId: 'el2',
+          ecoleId: 'e1',
+          date: '2026-01-01',
+          session: 'matin',
+          statut: 'absent',
+          saisiPar: 'u1',
+        },
+        {
+          _id: 'p3',
+          eleveId: 'el3',
+          ecoleId: 'e1',
+          date: '2026-01-01',
+          session: 'matin',
+          statut: 'cantine',
+          saisiPar: 'u1',
+        },
+      ]),
+    );
+
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+
+    const badges = fixture.componentInstance
+      .presenceAccordionGroups()[0]
+      .badges?.map((b) => b.label);
+    expect(badges).toContain('2/3 présents');
+  });
+
+  it('enregistre une classe entière comme absente', async () => {
+    elevesApi.getEleves.mockReturnValue(
+      of([
+        { ...ELEVES[0], _id: 'el1', prenom: 'Awa', sectionId: 's1' },
+        { ...ELEVES[0], _id: 'el2', prenom: 'Moussa', genre: 'Garçon', sectionId: 's1' },
+        { ...ELEVES[0], _id: 'el3', prenom: 'Sira', sectionId: 's1' },
+      ]),
+    );
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.setNote('el2', 'Retard signalé');
+    const group = component.presenceAccordionGroups()[0].data;
+
+    await component.saveSectionStatut(group, 'absent');
+
+    expect(confirmSvc.confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Classe absente' }),
+    );
+    expect(presencesApi.saveBulk).toHaveBeenCalledWith({
+      ecoleId: 'e1',
+      date: component.selectedDate(),
+      session: 'matin',
+      presences: [
+        { eleveId: 'el1', statut: 'absent' },
+        { eleveId: 'el2', statut: 'absent', note: 'Retard signalé' },
+        { eleveId: 'el3', statut: 'absent' },
+      ],
+    });
+    expect(component.presences()['el1']).toBe('absent');
+    expect(component.presences()['el2']).toBe('absent');
+    expect(component.presences()['el3']).toBe('absent');
+    expect(nativeUi.success).toHaveBeenCalled();
+  });
+
+  it('permet à la direction de valider un justificatif et de recharger la présence', async () => {
+    (authService.hasRole as jest.Mock).mockImplementation((role: string) => role === 'DIRECTEUR');
+    const demande = {
+      _id: 'j1',
+      ecoleId: 'e1',
+      eleveId: 'el1',
+      parentId: 'parent-1',
+      date: '2026-05-22T00:00:00.000Z',
+      session: 'matin',
+      statut: 'en_attente',
+      note: 'Certificat médical',
+      decisionNote: null,
+      decidedAt: null,
+      decidedBy: null,
+      piece: null,
+      elevePrenom: 'Awa',
+      eleveNom: 'Diallo',
+      parentEmail: 'parent@test.ml',
+      parentPrenom: 'Mariam',
+      parentNom: 'Diallo',
+      decideurEmail: null,
+      createdAt: '2026-05-21T10:00:00.000Z',
+    } as const;
+    presencesApi.getJustifications.mockReturnValue(of([demande]));
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.selectedDate.set('2026-05-22');
+    presencesApi.getByDate.mockClear();
+
+    await component.accepterJustification(demande);
+
+    expect(presencesApi.accepterJustification).toHaveBeenCalledWith('j1');
+    expect(presencesApi.getJustifications).toHaveBeenCalledWith('en_attente');
+    expect(presencesApi.getByDate).toHaveBeenCalledWith('e1', '2026-05-22', 'matin');
+  });
+
+  it("recharge la session de la demande validée même si l'écran était sur une autre session", async () => {
+    (authService.hasRole as jest.Mock).mockImplementation((role: string) => role === 'DIRECTEUR');
+    const demande = {
+      _id: 'j2',
+      ecoleId: 'e1',
+      eleveId: 'el1',
+      parentId: 'parent-1',
+      date: '2026-05-22T00:00:00.000Z',
+      session: 'apres_midi',
+      statut: 'en_attente',
+      note: 'Rendez-vous médical',
+      decisionNote: null,
+      decidedAt: null,
+      decidedBy: null,
+      piece: null,
+      elevePrenom: 'Awa',
+      eleveNom: 'Diallo',
+      parentEmail: 'parent@test.ml',
+      parentPrenom: 'Mariam',
+      parentNom: 'Diallo',
+      decideurEmail: null,
+      createdAt: '2026-05-21T10:00:00.000Z',
+    } as const;
+    const fixture = TestBed.createComponent(PresencesComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.selectedDate.set('2026-05-22');
+    component.selectedSession.set('matin');
+    component.historySession.set('matin');
+    presencesApi.getByDate.mockClear();
+
+    await component.accepterJustification(demande);
+
+    expect(component.selectedSession()).toBe('apres_midi');
+    expect(component.historySession()).toBe('apres_midi');
+    expect(presencesApi.getByDate).toHaveBeenCalledWith('e1', '2026-05-22', 'apres_midi');
   });
 
   it("préserve la saisie de l'utilisateur faite pendant le rechargement de la date/session", () => {

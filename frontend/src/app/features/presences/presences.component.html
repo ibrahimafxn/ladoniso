@@ -388,6 +388,89 @@
         </div>
       </section>
 
+      @if (canManageAbsenceJustifications()) {
+        <section class="pr-justifs pr-session-animated">
+          <div class="pr-justifs__head">
+            <div>
+              <span>{{ ts.t('presences.justificatifsEyebrow') }}</span>
+              <strong>{{ ts.t('presences.justificatifsTitre') }}</strong>
+            </div>
+            <button
+              type="button"
+              class="pr-justifs__refresh"
+              (click)="loadAbsenceJustifications()"
+              [disabled]="absenceJustificationsLoading()"
+            >
+              ↻
+            </button>
+          </div>
+
+          @if (absenceJustificationsLoading()) {
+            <div class="pr-justifs__empty">{{ ts.t('common.loading') }}</div>
+          } @else if (absenceJustificationsError()) {
+            <div class="pr-justifs__error">{{ absenceJustificationsError() }}</div>
+          } @else if (absenceJustifications().length === 0) {
+            <div class="pr-justifs__empty">{{ ts.t('presences.justificatifsAucun') }}</div>
+          } @else {
+            <div class="pr-justifs__list">
+              @for (demande of absenceJustifications(); track demande._id) {
+                <article class="pr-justif-card">
+                  <div class="pr-justif-card__main">
+                    <div>
+                      <strong>{{ eleveLabelDemande(demande) }}</strong>
+                      <span
+                        >{{ parentLabelDemande(demande) }} · {{ formatDateCourte(demande.date) }} ·
+                        {{
+                          demande.session === 'matin'
+                            ? ts.t('presences.matin')
+                            : ts.t('presences.apresMidi')
+                        }}</span
+                      >
+                    </div>
+                    @if (demande.piece?.url) {
+                      <a
+                        class="pr-justif-card__piece"
+                        [href]="demande.piece?.url"
+                        target="_blank"
+                        rel="noreferrer"
+                        >📎 {{ ts.t('presences.justificatifPiece') }}</a
+                      >
+                    }
+                  </div>
+                  @if (demande.note) {
+                    <p class="pr-justif-card__note">{{ demande.note }}</p>
+                  }
+                  <div class="pr-justif-card__actions">
+                    <button
+                      type="button"
+                      class="pr-justif-card__btn pr-justif-card__btn--accept"
+                      dnActionButton="validate"
+                      [disabled]="absenceJustificationActionId() !== null"
+                      (click)="accepterJustification(demande)"
+                    >
+                      {{
+                        absenceJustificationActionId() === demande._id
+                          ? '⏳ ' + ts.t('presences.enregistrementEnCours')
+                          : '✓ ' + ts.t('presences.justificatifAccepter')
+                      }}
+                    </button>
+                    <button
+                      type="button"
+                      class="pr-justif-card__btn pr-justif-card__btn--reject"
+                      dnActionButton="cancel"
+                      [disabled]="absenceJustificationActionId() !== null"
+                      (click)="rejeterJustification(demande)"
+                    >
+                      ✕ {{ ts.t('presences.justificatifRejeter') }}
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
+
       @if (error()) {
         <div class="pr-feedback pr-feedback--error">{{ error() }}</div>
       }
@@ -432,6 +515,7 @@
             class="pr-bulk-btn pr-bulk-btn--present"
             dnActionButton="validate"
             (click)="setAllStatut('present')"
+            [disabled]="sectionActionsDisabled()"
           >
             ✅ {{ ts.t('presences.tousPresents') }}
           </button>
@@ -439,6 +523,7 @@
             class="pr-bulk-btn pr-bulk-btn--absent"
             dnActionButton="cancel"
             (click)="setAllStatut('absent')"
+            [disabled]="sectionActionsDisabled()"
           >
             ❌ {{ ts.t('presences.tousAbsents') }}
           </button>
@@ -447,6 +532,7 @@
               class="pr-bulk-btn pr-bulk-btn--cantine"
               dnActionButton="validate"
               (click)="setAllStatut('cantine')"
+              [disabled]="sectionActionsDisabled()"
             >
               🍽️ {{ ts.t('presences.cantine') }}
             </button>
@@ -464,23 +550,39 @@
         <ng-template #presenceSectionTpl let-sectionGroup>
           <div class="pr-group">
             <div class="pr-group__header">
-              <span class="pr-group__label"
-                >{{ sectionGroup.data.eleves.length }} {{ ts.t('presences.elevesAPointer') }}</span
-              >
+              <span class="pr-group__label">
+                {{ sectionGroup.data.eleves.length }} {{ ts.t('presences.elevesAPointer') }}
+                <span class="pr-group__present-count">
+                  {{ sectionPresenceSummary(sectionGroup.data.eleves).present }}/{{
+                    sectionPresenceSummary(sectionGroup.data.eleves).total
+                  }}
+                  {{ ts.t('presences.presentsMot') }}
+                </span>
+              </span>
               <div class="pr-group__bulk">
                 <button
-                  class="pr-group__bulk-sm"
+                  class="pr-group__bulk-sm pr-group__bulk-sm--present"
                   dnActionButton="validate"
-                  (click)="setAllStatut('present', sectionGroup.data.eleves.map(e => e._id))"
+                  (click)="saveSectionStatut(sectionGroup.data, 'present')"
+                  [disabled]="sectionActionsDisabled()"
                 >
-                  ✅ {{ ts.t('presences.tous') }}
+                  @if (isSectionSaving(sectionGroup.id)) {
+                    ⏳ {{ ts.t('presences.enregistrementEnCours') }}
+                  } @else {
+                    ✅ {{ ts.t('presences.classePresente') }}
+                  }
                 </button>
                 <button
-                  class="pr-group__bulk-sm"
+                  class="pr-group__bulk-sm pr-group__bulk-sm--absent"
                   dnActionButton="cancel"
-                  (click)="setAllStatut('absent', sectionGroup.data.eleves.map(e => e._id))"
+                  (click)="saveSectionStatut(sectionGroup.data, 'absent')"
+                  [disabled]="sectionActionsDisabled()"
                 >
-                  ❌ {{ ts.t('presences.absents') }}
+                  @if (isSectionSaving(sectionGroup.id)) {
+                    ⏳ {{ ts.t('presences.enregistrementEnCours') }}
+                  } @else {
+                    ❌ {{ ts.t('presences.classeAbsente') }}
+                  }
                 </button>
               </div>
             </div>
@@ -514,6 +616,7 @@
                       [dnActionButton]="statut === 'absent' ? 'cancel' : 'validate'"
                       [class.active]="displayStatutClass(presences()[eleve._id]) === statut"
                       (click)="setStatut(eleve._id, statut)"
+                      [disabled]="sectionActionsDisabled()"
                     >
                       @if (statut === 'present') {
                         ✅ {{ ts.t('presences.present') }}
@@ -536,6 +639,7 @@
                   [value]="notes()[eleve._id] ?? ''"
                   (input)="setNote(eleve._id, $any($event.target).value)"
                   [placeholder]="ts.t('presences.notePlaceholder')"
+                  [disabled]="sectionActionsDisabled()"
                 />
                 <!-- Bouton « générer QR » masqué temporairement (module QR masqué à la demande). -->
               </div>
@@ -558,7 +662,11 @@
               }
             </span>
           </div>
-          <button class="pr-save-btn" (click)="submitPresences()" [disabled]="loading()">
+          <button
+            class="pr-save-btn"
+            (click)="submitPresences()"
+            [disabled]="loading() || sectionSavingId() !== null"
+          >
             {{
               loading()
                 ? '⏳ ' + ts.t('presences.enregistrementEnCours')

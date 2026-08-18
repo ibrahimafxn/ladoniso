@@ -1,9 +1,105 @@
+<ng-template #absenceJustificationTpl let-enfant>
+  <section class="p-absence-request">
+    <div class="p-absence-request__head">
+      <div>
+        <span>{{ ts.t('parentDashboard.absenceJustifEyebrow') }}</span>
+        <strong>{{ ts.t('parentDashboard.absenceJustifTitre') }}</strong>
+      </div>
+      <span class="p-absence-request__child">{{ enfant.prenom }}</span>
+    </div>
+
+    <div class="p-absence-request__grid">
+      <label class="p-absence-field">
+        <span>{{ ts.t('presences.colDate') }}</span>
+        <input
+          type="date"
+          [value]="absenceDate()"
+          (input)="absenceDate.set($any($event.target).value)"
+        />
+      </label>
+      <label class="p-absence-field">
+        <span>{{ ts.t('presences.session') }}</span>
+        <select [value]="absenceSession()" (change)="absenceSession.set($any($event.target).value)">
+          <option value="matin">{{ ts.t('presences.matin') }}</option>
+          <option value="apres_midi">{{ ts.t('presences.apresMidi') }}</option>
+        </select>
+      </label>
+    </div>
+
+    <label class="p-absence-field">
+      <span>{{ ts.t('parentDashboard.absenceJustifNote') }}</span>
+      <textarea
+        rows="3"
+        [value]="absenceNote()"
+        (input)="absenceNote.set($any($event.target).value)"
+        [placeholder]="ts.t('parentDashboard.absenceJustifNotePlaceholder')"
+      ></textarea>
+    </label>
+
+    <label class="p-absence-file">
+      <input
+        type="file"
+        accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif"
+        (change)="onAbsencePieceChange($event)"
+      />
+      <span class="p-absence-file__icon">📎</span>
+      <span>{{ absencePieceName() || ts.t('parentDashboard.absenceJustifPiece') }}</span>
+    </label>
+
+    @if (absenceError()) {
+      <p class="p-absence-request__message p-absence-request__message--error">
+        {{ absenceError() }}
+      </p>
+    }
+    @if (absenceSuccess()) {
+      <p class="p-absence-request__message p-absence-request__message--success">
+        {{ absenceSuccess() }}
+      </p>
+    }
+
+    <button
+      type="button"
+      class="p-action-btn p-action-btn--primary p-absence-request__submit"
+      dnActionButton="validate"
+      [disabled]="absenceLoading()"
+      (click)="submitAbsenceJustification()"
+    >
+      {{
+        absenceLoading()
+          ? '⏳ ' + ts.t('parentDashboard.absenceJustifEnvoi')
+          : '✓ ' + ts.t('parentDashboard.absenceJustifEnvoyer')
+      }}
+    </button>
+
+    @if (recentAbsenceDemandes().length > 0) {
+      <div class="p-absence-request__list">
+        @for (demande of recentAbsenceDemandes(); track demande._id) {
+          <div
+            class="p-absence-request__item p-absence-request__item--{{
+              absenceJustificationStatusClass(demande.statut)
+            }}"
+          >
+            <span>{{ formatDate(demande.date) }}</span>
+            <strong>{{ absenceJustificationStatusLabel(demande.statut) }}</strong>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</ng-template>
+
 @if (auroreActive()) {
   <app-aurore-dashboard-view
     [summary]="selectedChildSummary()"
     [enfant]="selectedChild"
     [loading]="loading() || summaryLoading()"
   />
+  @if (selectedChild; as enfant) {
+    <ng-container
+      [ngTemplateOutlet]="absenceJustificationTpl"
+      [ngTemplateOutletContext]="{ $implicit: enfant }"
+    />
+  }
 } @else {
   <div class="page-container np-page p-page">
     <header class="np-appbar">
@@ -299,6 +395,11 @@
                 <span class="p-today-status__label">{{ ts.t('parentDashboard.statutJour') }}</span>
               </div>
             </div>
+
+            <ng-container
+              [ngTemplateOutlet]="absenceJustificationTpl"
+              [ngTemplateOutletContext]="{ $implicit: enfant }"
+            />
 
             <!-- Semaine en cours -->
             <div class="p-week">

@@ -4,6 +4,7 @@ import type { ActivatedRouteSnapshot } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
 import { schoolPortalGuard } from './school-portal.guard';
 import { SchoolsApiService } from '../services/schools-api.service';
+import { PwaBrandingService } from '../services/pwa-branding.service';
 
 /**
  * Le portail école (`/login/:slug`) acceptait n'importe quel slug : une URL
@@ -13,6 +14,7 @@ import { SchoolsApiService } from '../services/schools-api.service';
  */
 describe('schoolPortalGuard', () => {
   let schools: { getPublicLoginBrandingBySlug: jest.Mock };
+  let pwaBranding: { cacheLoginBranding: jest.Mock };
   let router: Router;
 
   function run(slug: string | null) {
@@ -24,17 +26,33 @@ describe('schoolPortalGuard', () => {
 
   beforeEach(() => {
     schools = { getPublicLoginBrandingBySlug: jest.fn() };
+    pwaBranding = { cacheLoginBranding: jest.fn() };
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: SchoolsApiService, useValue: schools }],
+      providers: [
+        provideRouter([]),
+        { provide: SchoolsApiService, useValue: schools },
+        { provide: PwaBrandingService, useValue: pwaBranding },
+      ],
     });
     router = TestBed.inject(Router);
   });
 
   it('affiche le portail si le slug désigne un établissement réel', (done) => {
-    schools.getPublicLoginBrandingBySlug.mockReturnValue(of({ nom: 'Les Collinettes' }));
+    const branding = {
+      _id: 'school-1',
+      slug: 'les-collinettes',
+      nom: 'Les Collinettes',
+      ville: 'Abidjan',
+      typeEtablissement: 'mixte',
+      logoUrl: null,
+      loginMarketingUrl: null,
+    };
+    schools.getPublicLoginBrandingBySlug.mockReturnValue(of(branding));
 
     (run('les-collinettes') as Observable<boolean>).subscribe((resultat) => {
       expect(resultat).toBe(true);
+      expect(pwaBranding.cacheLoginBranding).toHaveBeenCalledWith('les-collinettes', branding);
+      expect(pwaBranding.cacheLoginBranding).toHaveBeenCalledWith('school-1', branding);
       done();
     });
   });

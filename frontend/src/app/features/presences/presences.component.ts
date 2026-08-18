@@ -4,7 +4,9 @@ import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import * as QRCode from 'qrcode';
 import {
+  AbsenceJustification,
   PresencesApiService,
+  PresenceEntry,
   PresenceStats,
   PresenceRecord,
   SessionPresence,
@@ -31,6 +33,8 @@ interface PresenceSectionGroup {
   section: Section | null;
   eleves: Eleve[];
 }
+
+type PresenceStatut = PresenceEntry['statut'];
 
 @Component({
   selector: 'app-presences',
@@ -108,6 +112,10 @@ export class PresencesComponent implements OnInit {
   presences = signal<Record<string, string>>({});
   notes = signal<Record<string, string | undefined>>({});
   stats = signal<PresenceStats | null>(null);
+  absenceJustifications = signal<AbsenceJustification[]>([]);
+  absenceJustificationsLoading = signal(false);
+  absenceJustificationsError = signal<string | null>(null);
+  absenceJustificationActionId = signal<string | null>(null);
   draftStats = computed(() => {
     const counts = { total: this.eleves().length, present: 0, absent: 0, justifie: 0, cantine: 0 };
     const presences = this.presences();
@@ -167,20 +175,22 @@ export class PresencesComponent implements OnInit {
 
   presenceAccordionGroups = computed((): SectionAccordionGroup<PresenceSectionGroup>[] =>
     this.elevesParSection().map((group) => {
-      const presences = this.presences();
-      const absent = group.eleves.filter((eleve) => presences[eleve._id] === 'absent').length;
-      const justifie = group.eleves.filter((eleve) => presences[eleve._id] === 'justifie').length;
-      const cantine = group.eleves.filter((eleve) => presences[eleve._id] === 'cantine').length;
+      const summary = this.sectionPresenceSummary(group.eleves);
       const pai = group.eleves.filter(
         (eleve) => eleve.vulnerabilite?.amenagementRequis || eleve.vulnerabilite?.situationHandicap,
       ).length;
       const badges: SectionAccordionBadge[] = [
+        {
+          label: `${summary.present}/${summary.total} ${this.ts.t('presences.presentsMot')}`,
+          tone: 'success',
+        },
         { label: `${group.eleves.length} élèves`, tone: 'info' },
       ];
-      if (absent > 0) badges.push({ label: `${absent} abs.`, tone: 'danger' });
-      if (justifie > 0) badges.push({ label: `${justifie} just.`, tone: 'warning' });
-      if (cantine > 0 && this.canSeeCantine()) {
-        badges.push({ label: `${cantine} cantine`, tone: 'success' });
+      if (summary.absent > 0) badges.push({ label: `${summary.absent} abs.`, tone: 'danger' });
+      if (summary.justifie > 0)
+        badges.push({ label: `${summary.justifie} just.`, tone: 'warning' });
+      if (summary.cantine > 0 && this.canSeeCantine()) {
+        badges.push({ label: `${summary.cantine} cantine`, tone: 'success' });
       }
       if (pai > 0) badges.push({ label: `${pai} PAI`, tone: 'warning' });
 
@@ -198,6 +208,8 @@ export class PresencesComponent implements OnInit {
   );
 
   loading = signal(false);
+  sectionSavingId = signal<string | null>(null);
+  sectionActionsDisabled = computed(() => this.loading() || this.sectionSavingId() !== null);
   error = signal<string | null>(null);
   success = signal<string | null>(null);
 
@@ -261,6 +273,9 @@ export class PresencesComponent implements OnInit {
    * côté interface uniquement — voir docs/product/06-conception/PERMISSIONS_ENSEIGNANT.md.
    */
   readonly canSeeCantine = computed(() => !this.auth.hasRole('ENSEIGNANT'));
+  readonly canManageAbsenceJustifications = computed(
+    () => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'),
+  );
 
   readonly statutOptions = computed<readonly ('present' | 'absent' | 'justifie' | 'cantine')[]>(
     () =>
@@ -272,6 +287,9 @@ export class PresencesComponent implements OnInit {
   ngOnInit(): void {
     this.loadEleves();
     this.loadHistory();
+    if (this.canManageAbsenceJustifications()) {
+      this.loadAbsenceJustifications();
+    }
   }
 
   loadEleves(): void {
@@ -463,6 +481,31 @@ export class PresencesComponent implements OnInit {
     this.sessionSwipePreview.set(0);
   }
 
+  sectionPresenceSummary(eleves: Eleve[]): {
+    total: number;
+    present: number;
+    absent: number;
+    justifie: number;
+    cantine: number;
+  } {
+    const counts = { total: eleves.length, present: 0, absent: 0, justifie: 0, cantine: 0 };
+    const presences = this.presences();
+
+    for (const eleve of eleves) {
+      const statut = (presences[eleve._id] ?? 'present') as PresenceStatut;
+      if (statut === 'present' || statut === 'cantine') counts.present += 1;
+      if (statut === 'absent') counts.absent += 1;
+      if (statut === 'justifie') counts.justifie += 1;
+      if (statut === 'cantine') counts.cantine += 1;
+    }
+
+    return counts;
+  }
+
+  isSectionSaving(sectionId: string): boolean {
+    return this.sectionSavingId() === sectionId;
+  }
+
   setAllStatut(statut: string, eleveIds?: string[]): void {
     const ids = eleveIds ?? this.eleves().map((e) => e._id);
     ids.forEach((id) => this.touchedEleveIds.add(id));
@@ -476,6 +519,140 @@ export class PresencesComponent implements OnInit {
   setNote(eleveId: string, note: string): void {
     this.touchedEleveIds.add(eleveId);
     this.notes.update((n) => ({ ...n, [eleveId]: note }));
+  }
+
+  loadAbsenceJustifications(): void {
+    if (!this.canManageAbsenceJustifications()) return;
+    this.absenceJustificationsLoading.set(true);
+    this.absenceJustificationsError.set(null);
+    this.presencesApi
+      .getJustifications('en_attente')
+      .pipe(finalize(() => this.absenceJustificationsLoading.set(false)))
+      .subscribe({
+        next: (demandes) => this.absenceJustifications.set(demandes),
+        error: () =>
+          this.absenceJustificationsError.set(this.ts.t('presences.justificatifsErreurChargement')),
+      });
+  }
+
+  async accepterJustification(demande: AbsenceJustification): Promise<void> {
+    if (this.absenceJustificationActionId()) return;
+    const ok = await this.confirmSvc.confirm({
+      title: this.ts.t('presences.justificatifAccepter'),
+      message: `${this.ts.t('presences.justificatifConfirmAccepter')} ${this.eleveLabelDemande(demande)} - ${this.formatDateCourte(demande.date)} ?`,
+    });
+    if (!ok) return;
+
+    this.absenceJustificationActionId.set(demande._id);
+    this.presencesApi
+      .accepterJustification(demande._id)
+      .pipe(finalize(() => this.absenceJustificationActionId.set(null)))
+      .subscribe({
+        next: () => {
+          this.success.set(this.ts.t('presences.justificatifAccepteSucces'));
+          const dateDemande = demande.date.slice(0, 10);
+          this.loadAbsenceJustifications();
+          if (this.selectedDate() === dateDemande) {
+            this.selectedSession.set(demande.session);
+            this.loadPresencesDuJour();
+          }
+          this.loadStats();
+          this.historyDate.set(dateDemande);
+          this.historySession.set(demande.session);
+          this.loadHistory(dateDemande);
+        },
+        error: () => this.error.set(this.ts.t('presences.justificatifActionErreur')),
+      });
+  }
+
+  async rejeterJustification(demande: AbsenceJustification): Promise<void> {
+    if (this.absenceJustificationActionId()) return;
+    const ok = await this.confirmSvc.confirm({
+      title: this.ts.t('presences.justificatifRejeter'),
+      message: `${this.ts.t('presences.justificatifConfirmRejeter')} ${this.eleveLabelDemande(demande)} - ${this.formatDateCourte(demande.date)} ?`,
+    });
+    if (!ok) return;
+
+    this.absenceJustificationActionId.set(demande._id);
+    this.presencesApi
+      .rejeterJustification(demande._id)
+      .pipe(finalize(() => this.absenceJustificationActionId.set(null)))
+      .subscribe({
+        next: () => {
+          this.success.set(this.ts.t('presences.justificatifRejeteSucces'));
+          this.loadAbsenceJustifications();
+        },
+        error: () => this.error.set(this.ts.t('presences.justificatifActionErreur')),
+      });
+  }
+
+  eleveLabelDemande(demande: AbsenceJustification): string {
+    const label = `${demande.elevePrenom ?? ''} ${demande.eleveNom ?? ''}`.trim();
+    return label || this.eleveNom(demande.eleveId);
+  }
+
+  parentLabelDemande(demande: AbsenceJustification): string {
+    const label = `${demande.parentPrenom ?? ''} ${demande.parentNom ?? ''}`.trim();
+    return label || demande.parentEmail || this.ts.t('roles.parent');
+  }
+
+  formatDateCourte(value: string): string {
+    return new Date(value).toLocaleDateString(this.locale(), {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+
+  async saveSectionStatut(
+    group: PresenceSectionGroup,
+    statut: Extract<PresenceStatut, 'present' | 'absent'>,
+  ): Promise<void> {
+    if (group.eleves.length === 0 || this.sectionActionsDisabled()) return;
+
+    const actionLabel =
+      statut === 'present'
+        ? this.ts.t('presences.classePresente')
+        : this.ts.t('presences.classeAbsente');
+    const ok = await this.confirmSvc.confirm({
+      title: actionLabel,
+      message: `${this.ts.t('presences.confirmClasseMessage')} ${group.label} - ${this.selectedDate()} (${this.sessionMeta().label}) ?`,
+    });
+    if (!ok) return;
+
+    const dateEnregistree = this.selectedDate();
+    const sessionEnregistree = this.selectedSession();
+    const ids = group.eleves.map((eleve) => eleve._id);
+    const notesMap = this.notes();
+    const entries: PresenceEntry[] = group.eleves.map((eleve) => ({
+      eleveId: eleve._id,
+      statut,
+      ...(notesMap[eleve._id] ? { note: notesMap[eleve._id] } : {}),
+    }));
+
+    this.sectionSavingId.set(group.id);
+    this.error.set(null);
+    this.success.set(null);
+
+    this.presencesApi
+      .saveBulk({
+        ecoleId: this.ecoleId,
+        date: dateEnregistree,
+        session: sessionEnregistree,
+        presences: entries,
+      })
+      .pipe(finalize(() => this.sectionSavingId.set(null)))
+      .subscribe({
+        next: () => {
+          this.setAllStatut(statut, ids);
+          this.success.set(`${this.ts.t('presences.succesClasseEnregistree')} ${group.label}.`);
+          void this.nativeUi.success();
+          this.loadStats();
+          this.historyDate.set(dateEnregistree);
+          this.loadHistory(dateEnregistree);
+        },
+        error: () => this.error.set(this.ts.t('presences.erreurEnregistrer')),
+      });
   }
 
   async submitPresences(): Promise<void> {

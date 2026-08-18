@@ -51,6 +51,7 @@ function makeUserModel(overrides: Record<string, jest.Mock> = {}) {
     findOne: jest.fn().mockResolvedValue(null),
     findById: jest.fn().mockResolvedValue(null),
     findByIdAndUpdate: jest.fn().mockResolvedValue(mockUser),
+    updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
     create: jest.fn().mockResolvedValue(mockUser),
     ...overrides,
   };
@@ -237,8 +238,95 @@ describe('AuthService', () => {
     it('émet un token non vérifié et setup requis quand un rôle MFA n’a pas encore de secret', async () => {
       userModel.findOne.mockResolvedValue({
         ...mockUser,
+        roles: [Role.ENSEIGNANT],
+        mfaSecret: null,
+      });
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      await service.login({ email: 'test@test.com', password: 'pass' });
+
+      expect(jwtService.sign).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          mfa_verified: false,
+          mfa_setup_required: true,
+        }),
+        expect.objectContaining({ expiresIn: '15m' }),
+      );
+    });
+
+    // ── MFA au choix pour ADMIN / DIRECTEUR ────────────────────────────────
+
+    it('n’impose pas d’enrôlement à un DIRECTEUR sans secret : la MFA est à son choix', async () => {
+      userModel.findOne.mockResolvedValue({
+        ...mockUser,
         roles: [Role.DIRECTEUR],
         mfaSecret: null,
+        mfaEnabled: false,
+      });
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      await service.login({ email: 'test@test.com', password: 'pass' });
+
+      expect(jwtService.sign).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          mfa_verified: true,
+          mfa_setup_required: false,
+        }),
+        expect.objectContaining({ expiresIn: '15m' }),
+      );
+    });
+
+    it('challenge un ADMIN qui a choisi la MFA', async () => {
+      userModel.findOne.mockResolvedValue({
+        ...mockUser,
+        roles: [Role.ADMIN],
+        mfaSecret: 'SECRET',
+        mfaEnabled: true,
+      });
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      await service.login({ email: 'test@test.com', password: 'pass' });
+
+      expect(jwtService.sign).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          mfa_verified: false,
+          mfa_setup_required: false,
+        }),
+        expect.objectContaining({ expiresIn: '15m' }),
+      );
+    });
+
+    it('continue de challenger un ADMIN enrôlé avant l’introduction de mfaEnabled', async () => {
+      // Comptes historiques : l'attribut n'existe pas en base (mockUser ne le
+      // porte pas). Les lire comme un refus désactiverait silencieusement la
+      // MFA de tous les administrateurs déjà protégés.
+      userModel.findOne.mockResolvedValue({
+        ...mockUser,
+        roles: [Role.ADMIN],
+        mfaSecret: 'SECRET',
+      });
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      await service.login({ email: 'test@test.com', password: 'pass' });
+
+      expect(jwtService.sign).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ mfa_verified: false }),
+        expect.objectContaining({ expiresIn: '15m' }),
+      );
+    });
+
+    it('garde la MFA obligatoire pour un ADMIN qui cumule un rôle contraint', async () => {
+      // Le rôle le plus strict l'emporte : sinon, s'ajouter le rôle « au
+      // choix » suffirait à se soustraire à l'obligation.
+      userModel.findOne.mockResolvedValue({
+        ...mockUser,
+        roles: [Role.ADMIN, Role.ENSEIGNANT],
+        mfaSecret: null,
+        mfaEnabled: false,
       });
       (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
 
@@ -466,6 +554,56 @@ describe('AuthService', () => {
         service.refresh({ refresh_token: 'wrong-type' }),
       ).rejects.toThrow(UnauthorizedException);
     });
+
+    it('ne bloque pas un ADMIN ayant renoncé à la MFA lors de la rotation', async () => {
+      // Le régime doit être recalculé sur l'état réel du compte. Dérivé du
+      // seul rôle, il valait « MFA requise » pour un ADMIN, et comme son
+      // refresh token porte mfa_required=false, la rotation lui rendait
+      // mfa_verified=false — MfaGuard le bloquait alors partout.
+      jwtService.verify.mockReturnValue({
+        sub: USER_ID,
+        type: 'refresh',
+        mfa_required: false,
+        mfa_verified: true,
+      });
+      userModel.findById.mockResolvedValue({
+        ...mockUser,
+        roles: [Role.ADMIN],
+        mfaSecret: null,
+        mfaEnabled: false,
+      });
+
+      await service.refresh({ refresh_token: 'valid-refresh' });
+
+      expect(jwtService.sign).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ mfa_verified: true }),
+        expect.objectContaining({ expiresIn: '15m' }),
+      );
+    });
+
+    it('ne réhabilite pas une session MFA non vérifiée d’un ADMIN ayant choisi la MFA', async () => {
+      jwtService.verify.mockReturnValue({
+        sub: USER_ID,
+        type: 'refresh',
+        mfa_required: true,
+        mfa_verified: false,
+      });
+      userModel.findById.mockResolvedValue({
+        ...mockUser,
+        roles: [Role.ADMIN],
+        mfaSecret: 'SECRET',
+        mfaEnabled: true,
+      });
+
+      await service.refresh({ refresh_token: 'valid-refresh' });
+
+      expect(jwtService.sign).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ mfa_verified: false }),
+        expect.objectContaining({ expiresIn: '15m' }),
+      );
+    });
   });
 
   // ── logout ────────────────────────────────────────────────────────────────
@@ -523,6 +661,134 @@ describe('AuthService', () => {
           user_id: 'autre-user',
         }),
       ).rejects.toThrow(ForbiddenException);
+    });
+  });
+
+  // ── activation / désactivation au choix (ADMIN, DIRECTEUR) ───────────────
+
+  describe('activateMfa', () => {
+    it('grave le choix en base en même temps que le secret', async () => {
+      mockedVerify.mockReturnValueOnce(true as ReturnType<typeof totpVerify>);
+      userModel.findById.mockResolvedValueOnce({
+        ...mockUser,
+        pendingMfaSecret: 'PENDING',
+      });
+
+      await service.activateMfa(USER_ID, '123456');
+
+      expect(userModel.updateOne).toHaveBeenCalledWith(
+        { _id: USER_ID },
+        expect.objectContaining({
+          $set: { mfaSecret: 'PENDING', mfaEnabled: true },
+        }),
+      );
+    });
+  });
+
+  describe('disableMfa', () => {
+    const adminAvecMfa = {
+      ...mockUser,
+      roles: [Role.ADMIN],
+      mfaSecret: 'SECRET',
+      mfaEnabled: true,
+    };
+
+    it('efface la préférence ET le secret après un code valide', async () => {
+      mockedVerify.mockReturnValueOnce(true as ReturnType<typeof totpVerify>);
+      userModel.findById.mockResolvedValueOnce(adminAvecMfa);
+
+      const result = await service.disableMfa(USER_ID, '123456');
+
+      expect(result).toEqual({ disabled: true });
+      expect(userModel.updateOne).toHaveBeenCalledWith(
+        { _id: USER_ID },
+        expect.objectContaining({
+          $set: { mfaEnabled: false, mfaSecret: null },
+        }),
+      );
+    });
+
+    it('refuse un code TOTP invalide et ne touche pas au compte', async () => {
+      mockedVerify.mockReturnValueOnce(false as ReturnType<typeof totpVerify>);
+      userModel.findById.mockResolvedValueOnce(adminAvecMfa);
+
+      await expect(service.disableMfa(USER_ID, '000000')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(userModel.updateOne).not.toHaveBeenCalled();
+    });
+
+    it('refuse la désactivation à un rôle où la MFA est obligatoire', async () => {
+      userModel.findById.mockResolvedValueOnce({
+        ...mockUser,
+        roles: [Role.ENSEIGNANT],
+        mfaSecret: 'SECRET',
+        mfaEnabled: true,
+      });
+
+      await expect(service.disableMfa(USER_ID, '123456')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(userModel.updateOne).not.toHaveBeenCalled();
+    });
+
+    it('refuse la désactivation à un ADMIN cumulant un rôle contraint', async () => {
+      userModel.findById.mockResolvedValueOnce({
+        ...mockUser,
+        roles: [Role.ADMIN, Role.GESTIONNAIRE_CANTINE],
+        mfaSecret: 'SECRET',
+        mfaEnabled: true,
+      });
+
+      await expect(service.disableMfa(USER_ID, '123456')).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('refuse si aucune MFA n’est active sur le compte', async () => {
+      userModel.findById.mockResolvedValueOnce({
+        ...mockUser,
+        roles: [Role.ADMIN],
+        mfaSecret: null,
+        mfaEnabled: false,
+      });
+
+      await expect(service.disableMfa(USER_ID, '123456')).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+  });
+
+  describe('getMfaStatus', () => {
+    it('déclare la MFA cochable et désactivable pour un DIRECTEUR équipé', async () => {
+      userModel.findById.mockResolvedValueOnce({
+        ...mockUser,
+        roles: [Role.DIRECTEUR],
+        mfaSecret: 'SECRET',
+        mfaEnabled: true,
+      });
+
+      await expect(service.getMfaStatus(USER_ID)).resolves.toEqual({
+        enabled: true,
+        mandatory: false,
+        canChoose: true,
+        canDisable: true,
+      });
+    });
+
+    it('déclare la MFA verrouillée pour un rôle contraint', async () => {
+      userModel.findById.mockResolvedValueOnce({
+        ...mockUser,
+        roles: [Role.ENSEIGNANT],
+        mfaSecret: 'SECRET',
+      });
+
+      await expect(service.getMfaStatus(USER_ID)).resolves.toEqual({
+        enabled: true,
+        mandatory: true,
+        canChoose: false,
+        canDisable: false,
+      });
     });
   });
 

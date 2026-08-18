@@ -183,9 +183,32 @@ export class InscriptionLadonisoComponent {
     }));
   }
 
+  /**
+   * Pièce d'identité de l'enfant, jointe au formulaire.
+   *
+   * Le dépôt d'une pièce exige le numéro de dossier et la date de naissance —
+   * autrement dit un dossier qui existe déjà. Le fichier est donc gardé en
+   * mémoire et envoyé JUSTE APRÈS la création, de façon invisible pour la
+   * famille : pour elle, il fait partie du formulaire.
+   */
+  private pieceIdentite: File | null = null;
+  readonly pieceIdentiteNom = signal<string | null>(null);
+  readonly pieceIdentiteEnvoyee = signal<boolean | null>(null);
+
+  choisirPieceIdentite(evenement: Event): void {
+    const champ = evenement.target as HTMLInputElement;
+    this.pieceIdentite = champ.files?.[0] ?? null;
+    this.pieceIdentiteNom.set(this.pieceIdentite?.name ?? null);
+  }
+
+  retirerPieceIdentite(): void {
+    this.pieceIdentite = null;
+    this.pieceIdentiteNom.set(null);
+  }
+
   submit(): void {
     if (!this.formValide()) {
-      this.error.set('Merci de remplir les champs obligatoires et d’accepter les engagements.');
+      this.error.set('Merci de remplir les champs obligatoires.');
       return;
     }
     const payload: FormModel = {
@@ -202,6 +225,7 @@ export class InscriptionLadonisoComponent {
         this.confirmation.set(res.message);
         this.submitted.set(true);
         this.loading.set(false);
+        this.envoyerPieceIdentite(res.numeroDossier);
       },
       error: (reponse: { error?: { message?: string } }) => {
         // Le serveur explique précisément pourquoi il refuse (campagne close,
@@ -213,6 +237,39 @@ export class InscriptionLadonisoComponent {
         );
         this.loading.set(false);
       },
+    });
+  }
+
+  /**
+   * Envoie la pièce jointe au formulaire, une fois le dossier créé.
+   *
+   * Volontairement APRÈS la confirmation et sans bloquer : le dossier est
+   * enregistré, la famille tient son numéro. Un échec ici ne doit rien
+   * remettre en cause — le document reste déposable depuis l'écran de suivi,
+   * et c'est ce que dit le message.
+   */
+  private envoyerPieceIdentite(numeroDossier: string): void {
+    const fichier = this.pieceIdentite;
+    if (!fichier) return;
+    const dateNaissance = this.form().enfant.dateNaissance;
+
+    this.api.suivi(this.slug, numeroDossier, dateNaissance).subscribe({
+      next: (suivi) => {
+        // Le code du référentiel, et non le libellé : celui-ci peut être
+        // reformulé sans préavis.
+        const acte = (suivi.pieces ?? []).find((p) => p.code === 'EXTRAIT_NAISSANCE');
+        if (!acte) {
+          this.pieceIdentiteEnvoyee.set(false);
+          return;
+        }
+        this.api
+          .deposerPiece(this.slug, acte.id, { numeroDossier, dateNaissance }, fichier)
+          .subscribe({
+            next: () => this.pieceIdentiteEnvoyee.set(true),
+            error: () => this.pieceIdentiteEnvoyee.set(false),
+          });
+      },
+      error: () => this.pieceIdentiteEnvoyee.set(false),
     });
   }
 
@@ -248,32 +305,10 @@ export class InscriptionLadonisoComponent {
         pere: { prenom: '', nom: '', telephone: '', email: '' },
         mere: { prenom: '', nom: '', telephone: '', email: '' },
       },
-      // Deux lignes proposées, aucune obligatoire : la famille en ajoute si
-      // elle en a davantage, et laisse vide si elle n'en a pas.
-      contactsUrgence: [
-        { nomComplet: '', lien: '', telephone: '' },
-        { nomComplet: '', lien: '', telephone: '' },
-      ],
-      autorisations: {
-        initiationIslamique: false,
-        activitesSorties: false,
-        // ⚠ Pré-coché sur demande de la direction (2026-08-17).
-        //
-        // Un consentement pré-coché n'est PAS un consentement libre : le
-        // registre enregistrera un accord que le parent n'a jamais donné
-        // activement, ce qui est le point le plus attaquable du dossier
-        // d'autorisation ARTCI. Repasser à `false` suffit à revenir à un
-        // opt-in franc, sans autre changement.
-        droitImage: true,
-        retraitParPersonnesAutorisees: false,
-        reglementInterieurAccepte: false,
-        vaccinationsAJour: false,
-        autorisationUrgenceDoliprane: false,
-      },
-      financier: {
-        modePaiement: 'mensuel',
-        engagementAccepte: false,
-      },
+      // Une seule ligne, désormais OBLIGATOIRE : l'école pouvait jusqu'ici
+      // recevoir un dossier sans aucun contact de secours. La famille en
+      // ajoute autant qu'elle veut.
+      contactsUrgence: [{ nomComplet: '', lien: '', telephone: '' }],
     };
   }
 
@@ -301,14 +336,14 @@ export class InscriptionLadonisoComponent {
       missing.push('nom et prénom de la mère');
     }
     if (!hasText(payload.parents.mere.telephone)) missing.push('téléphone de la mère');
-    if (!payload.autorisations.vaccinationsAJour) missing.push('vaccinations obligatoires à jour');
-    if (!payload.autorisations.autorisationUrgenceDoliprane) {
-      missing.push('autorisation soins d’urgence / Doliprane');
+
+    // Un nom sans numéro ne permet de joindre personne : les deux comptent.
+    const joignable = payload.contactsUrgence.some(
+      (c) => hasText(c.nomComplet) && hasText(c.telephone),
+    );
+    if (!joignable) {
+      missing.push('une personne à contacter en cas d’urgence (nom et téléphone)');
     }
-    if (!payload.autorisations.reglementInterieurAccepte) {
-      missing.push('acceptation du règlement intérieur');
-    }
-    if (!payload.financier.engagementAccepte) missing.push('engagement de paiement');
 
     return missing;
   }

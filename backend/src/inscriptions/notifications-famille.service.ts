@@ -1,0 +1,298 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import { MailService } from '../mail/mail.service';
+import { School, SchoolDocument } from '../schools/school.schema';
+import { CryptoService } from '../crypto/crypto.service';
+import {
+  NotificationBusinessEventType,
+  NotificationRulesService,
+} from '../notifications/notification-rules.service';
+import {
+  DossierScolarite,
+  DossierScolariteDocument,
+  MomentNotificationFamille,
+} from './dossier-scolarite.schema';
+import { dechiffrerDossier } from './dossier-chiffrement';
+import { nomAffichage } from './dossier-eleve.mapper';
+
+/**
+ * Information de la famille aux moments qui la concernent.
+ *
+ * Deux canaux, pour une raison structurelle et non par goût du choix :
+ *
+ *  - avant l'inscription, la famille n'a AUCUN compte — le dossier est
+ *    déposé sur le portail public et le compte parent n'existe qu'à
+ *    l'inscription effective. La notification interne, qui vise des
+ *    `userId`, n'a donc personne à viser : reste l'adresse portée par le
+ *    dossier ;
+ *  - à l'inscription, le compte vient d'être ouvert : la notification
+ *    interne devient possible, et c'est elle qui fait foi dans l'application.
+ *
+ * Rien ici ne lève. Une décision est prise et enregistrée avant que ce
+ * service soit appelé : un serveur SMTP injoignable ne doit pas annuler un
+ * refus ni une acceptation. L'échec est consigné SUR le dossier, pour que la
+ * direction lise « non transmis » au lieu de supposer la famille prévenue.
+ */
+@Injectable()
+export class NotificationsFamilleService {
+  private readonly logger = new Logger(NotificationsFamilleService.name);
+
+  constructor(
+    @InjectModel(DossierScolarite.name)
+    private dossierModel: Model<DossierScolariteDocument>,
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
+    private mail: MailService,
+    private crypto: CryptoService,
+    private notificationRules: NotificationRulesService,
+  ) {}
+
+  /**
+   * Informe la famille d'un changement d'état, par courriel.
+   *
+   * `manquantes` n'a de sens que pour `PIECES_MANQUANTES` : le message liste
+   * ce qui reste à fournir, sans quoi il demanderait à la famille de deviner.
+   */
+  async surTransition(
+    dossierId: Types.ObjectId,
+    moment: Exclude<MomentNotificationFamille, 'INSCRIT'>,
+    manquantes: string[] = [],
+  ): Promise<void> {
+    try {
+      const contexte = await this.contexte(dossierId);
+      if (!contexte) return;
+      const { dossier, enfant, ecoleNom, slug, adresses, motif } = contexte;
+
+      if (adresses.length === 0) {
+        await this.tracer(dossierId, {
+          moment,
+          canal: 'email',
+          destinataire: null,
+          succes: false,
+          erreur: 'Aucune adresse e-mail au dossier.',
+        });
+        return;
+      }
+
+      for (const to of adresses) {
+        try {
+          if (moment === 'RECU') {
+            await this.mail.sendDossierRecu({
+              to,
+              enfant,
+              numeroDossier: dossier.numeroDossier,
+              nomEcole: ecoleNom,
+              slug,
+              anneeScol: dossier.anneeScol,
+              // Au dépôt, rien n'a encore été fourni : « ce qui manque » est
+              // exactement la liste de ce qu'il faut apporter.
+              aFournir: manquantes,
+            });
+          } else if (moment === 'PIECES_MANQUANTES') {
+            await this.mail.sendDossierPiecesManquantes({
+              to,
+              enfant,
+              numeroDossier: dossier.numeroDossier,
+              nomEcole: ecoleNom,
+              slug,
+              manquantes,
+              // Repli quand la direction a placé le dossier en « pièces
+              // manquantes » à la main, pour un document hors référentiel.
+              motif,
+            });
+          } else if (moment === 'ACCEPTE') {
+            await this.mail.sendDossierAccepte({
+              to,
+              enfant,
+              numeroDossier: dossier.numeroDossier,
+              nomEcole: ecoleNom,
+              slug,
+            });
+          } else {
+            await this.mail.sendDossierRefuse({
+              to,
+              enfant,
+              numeroDossier: dossier.numeroDossier,
+              nomEcole: ecoleNom,
+              motif,
+            });
+          }
+          await this.tracer(dossierId, {
+            moment,
+            canal: 'email',
+            destinataire: to,
+            succes: true,
+            erreur: null,
+          });
+        } catch (erreur) {
+          const message =
+            erreur instanceof Error ? erreur.message : String(erreur);
+          this.logger.warn(
+            `Dossier ${dossier.numeroDossier} : ${moment} non transmis à ${to} — ${message}`,
+          );
+          await this.tracer(dossierId, {
+            moment,
+            canal: 'email',
+            destinataire: to,
+            succes: false,
+            erreur: message,
+          });
+        }
+      }
+    } catch (erreur) {
+      // Dernier filet : la décision est déjà enregistrée, elle ne peut pas
+      // être défaite par un incident de notification.
+      const message = erreur instanceof Error ? erreur.message : String(erreur);
+      this.logger.warn(
+        `Notification famille impossible pour le dossier ${dossierId.toString()} : ${message}`,
+      );
+    }
+  }
+
+  /**
+   * Informe les parents de l'inscription et de la classe affectée.
+   *
+   * Ici seulement la notification interne : les comptes viennent d'être
+   * ouverts par l'inscription, et c'est le premier contenu que la famille
+   * trouvera en se connectant.
+   */
+  async surInscription(params: {
+    ecoleId: Types.ObjectId;
+    dossierId: Types.ObjectId;
+    numeroDossier: string;
+    parentIds: string[];
+    enfant: string;
+    sectionNom: string;
+    eleveId: string;
+  }): Promise<void> {
+    if (params.parentIds.length === 0) {
+      await this.tracer(params.dossierId, {
+        moment: 'INSCRIT',
+        canal: 'interne',
+        destinataire: null,
+        succes: false,
+        erreur: 'Aucun compte parent rattaché à l’élève.',
+      });
+      return;
+    }
+    try {
+      const { requested } = await this.notificationRules.dispatch({
+        ecoleId: params.ecoleId.toString(),
+        // Stable : rejouer l'inscription ne produit pas un second message.
+        eventId: `dossier-inscrit:${params.numeroDossier}`,
+        type: NotificationBusinessEventType.DOSSIER_INSCRIT,
+        recipients: { parents: params.parentIds },
+        ressourceId: params.eleveId,
+        message: `${params.enfant} est inscrit(e) en ${params.sectionNom}. Bienvenue !`,
+      });
+
+      // `dispatch` ne lève pas quand le type d'événement ne vise pas
+      // l'audience fournie : il ne cible simplement personne. Sans ce
+      // contrôle, une règle mal appariée serait tracée comme un envoi réussi
+      // — c'est exactement l'erreur qui a été commise ici une première fois.
+      if (requested === 0) {
+        throw new Error(
+          'Aucun destinataire retenu : la règle de diffusion ne vise pas les parents.',
+        );
+      }
+
+      await this.tracer(params.dossierId, {
+        moment: 'INSCRIT',
+        canal: 'interne',
+        destinataire: params.parentIds.join(', '),
+        succes: true,
+        erreur: null,
+      });
+    } catch (erreur) {
+      const message = erreur instanceof Error ? erreur.message : String(erreur);
+      this.logger.warn(
+        `Dossier ${params.numeroDossier} : inscription non notifiée — ${message}`,
+      );
+      await this.tracer(params.dossierId, {
+        moment: 'INSCRIT',
+        canal: 'interne',
+        destinataire: params.parentIds.join(', '),
+        succes: false,
+        erreur: message,
+      });
+    }
+  }
+
+  /**
+   * Contexte d'envoi : identité de l'enfant, école, et adresses des
+   * responsables — déchiffrées, puisque les coordonnées le sont en base.
+   */
+  private async contexte(dossierId: Types.ObjectId) {
+    const brut = await this.dossierModel.findById(dossierId).lean().exec();
+    if (!brut) return null;
+
+    const dossier = dechiffrerDossier(
+      brut as unknown as Record<string, unknown>,
+      this.crypto,
+    ) as Record<string, unknown>;
+
+    const ecole = await this.schoolModel
+      .findById(brut.ecoleId)
+      .select('nom slug')
+      .lean()
+      .exec();
+
+    const responsables =
+      (dossier.responsables as Array<{ email?: string | null }>) ?? [];
+    // Une adresse de foyer saisie deux fois ne fait pas deux envois.
+    const adresses = [
+      ...new Set(
+        responsables
+          .map((r) => r.email?.trim().toLowerCase())
+          .filter((e): e is string => !!e),
+      ),
+    ];
+
+    return {
+      dossier: brut,
+      enfant: nomAffichage(
+        (dossier.enfant as { prenom?: string; nom?: string }) ?? {},
+      ),
+      ecoleNom: ecole?.nom ?? 'votre établissement',
+      slug: ecole?.slug ?? '',
+      adresses,
+      motif: brut.motifDecision ?? null,
+    };
+  }
+
+  private async tracer(
+    dossierId: Types.ObjectId,
+    trace: {
+      moment: MomentNotificationFamille;
+      canal: string;
+      destinataire: string | null;
+      succes: boolean;
+      erreur: string | null;
+    },
+  ): Promise<void> {
+    try {
+      await this.dossierModel
+        .updateOne(
+          { _id: dossierId },
+          {
+            $push: {
+              notificationsFamille: {
+                ...trace,
+                // Même traitement que `responsables[].email`, dont c'est une
+                // copie : la trace ne doit pas être la porte dérobée du
+                // chiffrement. `detail()` la rend lisible à la direction.
+                destinataire: this.crypto.encryptIfPresent(trace.destinataire),
+                le: new Date(),
+              },
+            },
+          },
+        )
+        .exec();
+    } catch (erreur) {
+      const message = erreur instanceof Error ? erreur.message : String(erreur);
+      this.logger.warn(
+        `Trace de notification non enregistrée (dossier ${dossierId.toString()}) : ${message}`,
+      );
+    }
+  }
+}

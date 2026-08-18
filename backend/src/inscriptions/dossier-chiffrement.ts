@@ -36,6 +36,15 @@ const CHAMPS_RESPONSABLE_SENSIBLES = [
   'situationFamiliale',
 ] as const;
 
+/**
+ * Destinataire d'une information envoyée à la famille.
+ *
+ * C'est la MÊME adresse que `responsables[].email`, recopiée au moment de
+ * l'envoi : la laisser en clair ici annulerait le chiffrement d'à côté, pour
+ * la seule commodité d'une trace.
+ */
+const CHAMPS_NOTIFICATION_SENSIBLES = ['destinataire'] as const;
+
 type Enregistrement = Record<string, unknown>;
 
 function transformerChamps(
@@ -89,6 +98,11 @@ function transformerDossier(
     personnesAutorisees: transformerListe(
       dossier.personnesAutorisees as Enregistrement[],
       CHAMPS_CONTACT_SENSIBLES,
+      transformer,
+    ),
+    notificationsFamille: transformerListe(
+      dossier.notificationsFamille as Enregistrement[],
+      CHAMPS_NOTIFICATION_SENSIBLES,
       transformer,
     ),
   };

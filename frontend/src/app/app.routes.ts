@@ -589,23 +589,20 @@ export const routes: Routes = [
           ),
       },
       {
+        // Écran unique d'instruction : liste ou tableau, campagne, pièces et
+        // relances au même endroit. C'est la cible du menu (`nav.inscriptions`).
         path: 'inscriptions',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
-          import('./features/inscriptions/inscriptions.component').then(
-            (m) => m.InscriptionsComponent,
-          ),
+          import('./features/dossiers/dossiers.component').then((m) => m.DossiersComponent),
       },
       {
-        // Dossiers de scolarité (EPIC-INS lot 2) — campagne, jetons et
-        // instruction. Coexiste avec `inscriptions` tant que la bascule
-        // depuis l'ancien modèle n'est pas terminée.
+        // L'ancienne adresse reste vivante : le dashboard y renvoie depuis
+        // l'alerte de rentrée, et la direction l'a en favori.
         path: 'dossiers',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-        data: { roles: ['DIRECTEUR', 'ADMIN'] },
-        loadComponent: () =>
-          import('./features/dossiers/dossiers.component').then((m) => m.DossiersComponent),
+        redirectTo: 'inscriptions',
+        pathMatch: 'full',
       },
       {
         path: 'sante',

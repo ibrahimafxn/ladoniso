@@ -62,6 +62,8 @@ export interface DepotDossierReponse {
 /** Une pièce telle que la famille la voit : libellés et avancement, rien d'autre. */
 export interface PieceSuivi {
   id: string;
+  /** Code du référentiel — permet de viser une pièce sans lire son libellé. */
+  code: string;
   libelle: string;
   obligatoire: boolean;
   statut: 'ATTENDUE' | 'DEPOSEE' | 'VALIDEE' | 'REPORTEE';
@@ -86,9 +88,13 @@ export interface SuiviDossierReponse {
  * `typeDemande` : le portail ne dépose que des premières inscriptions.
  *
  * Pas de fiche médicale non plus — la santé se constate sur pièce et se tient
- * à jour sur la fiche élève. Restent deux cases qui engagent l'école
- * (vaccinations, Doliprane), rangées avec les autres autorisations parce que
- * ce sont des consentements.
+ * à jour sur la fiche élève.
+ *
+ * Depuis le 2026-08-18, la fiche ne collecte plus NI consentements NI
+ * engagement financier (décision direction) : ils sont recueillis hors ligne,
+ * au guichet. Le formulaire se termine désormais sur la personne à contacter
+ * en cas d'urgence, qui devient obligatoire — l'école pouvait jusqu'ici
+ * recevoir un dossier sans aucun contact de secours.
  */
 export interface CreateInscriptionPayload {
   /** Premier champ du formulaire — rien d'autre n'a de sens sans lui. */
@@ -112,20 +118,8 @@ export interface CreateInscriptionPayload {
     pere: InscriptionIdentite;
     mere: InscriptionIdentite;
   };
+  /** Au moins une personne joignable si les parents ne le sont pas. */
   contactsUrgence: InscriptionContactUrgence[];
-  autorisations: {
-    initiationIslamique: boolean;
-    activitesSorties: boolean;
-    droitImage: boolean;
-    retraitParPersonnesAutorisees: boolean;
-    reglementInterieurAccepte: boolean;
-    vaccinationsAJour: boolean;
-    autorisationUrgenceDoliprane: boolean;
-  };
-  financier: {
-    modePaiement: 'mensuel' | 'trimestriel' | 'annuel';
-    engagementAccepte: boolean;
-  };
   creche?: {
     nombreBiberons?: string;
     quantiteEauMl?: string;

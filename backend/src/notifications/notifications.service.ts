@@ -348,6 +348,8 @@ export class NotificationsService {
         return 'securite';
       case TypeNotification.APPEL_NON_FAIT:
       case TypeNotification.VALIDATION_REQUISE:
+      case TypeNotification.DOSSIER_DEPOSE:
+      case TypeNotification.DOSSIER_INSCRIT:
       case TypeNotification.CONSENTEMENT_EXPIRE:
       case TypeNotification.EXPORT_DISPONIBLE:
         return 'administratif';

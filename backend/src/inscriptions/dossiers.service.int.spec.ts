@@ -30,6 +30,10 @@ import {
   CounterSchema,
 } from '../frais/counter.schema';
 import { Eleve, EleveDocument, EleveSchema } from '../eleves/eleve.schema';
+import { User, UserDocument, UserSchema } from '../auth/user.schema';
+import { ComptesParentsService } from './comptes-parents.service';
+import { NotificationsFamilleService } from './notifications-famille.service';
+import { NotificationRulesService } from '../notifications/notification-rules.service';
 import { School, SchoolDocument, SchoolSchema } from '../schools/school.schema';
 import {
   Section,
@@ -70,6 +74,7 @@ describe('DossiersService — intégration MongoDB', () => {
   let consentementModel: Model<ConsentementDocument>;
   let documentEcoleModel: Model<DocumentEcoleDocument>;
   let consentements: RegistreConsentementsService;
+  let userModel: Model<UserDocument>;
 
   /**
    * MinIO n'a rien à faire dans un test d'index : le stockage est remplacé
@@ -91,14 +96,72 @@ describe('DossiersService — intégration MongoDB', () => {
   const ECOLE_A = new Types.ObjectId();
   const ECOLE_B = new Types.ObjectId();
 
-  /** Aucun destinataire : la notification de dépôt n'est pas l'objet du test. */
-  const userModelVide = {
-    find: () => ({
-      select: () => ({ lean: () => ({ exec: async () => [] }) }),
-    }),
-  };
-
   const notificationRules = { dispatch: jest.fn(async () => undefined) };
+
+  /**
+   * Rend un dossier complet, comme le ferait la direction en validant chaque
+   * pièce. Raccourci assumé : ces tests portent sur l'inscription, pas sur le
+   * parcours documentaire — qui a ses propres tests, plus haut.
+   */
+  /**
+   * Mène l'entretien de présentation, prérequis bloquant de l'inscription.
+   * Passe par le VRAI service : c'est lui qui écrit consentements, santé et
+   * engagement sur le dossier.
+   */
+  async function menerEntretien(
+    dossierId: string,
+    overrides: Record<string, unknown> = {},
+  ) {
+    await service.enregistrerEntretien(
+      ECOLE_A.toString(),
+      dossierId,
+      'dir@l.ml',
+      {
+        droitImage: true,
+        initiationIslamique: false,
+        activitesSorties: true,
+        retraitParPersonnesAutorisees: true,
+        reglementInterieurAccepte: true,
+        vaccinationsAJour: true,
+        autorisationDoliprane: true,
+        modePaiement: 'mensuel',
+        engagementAccepte: true,
+        ...overrides,
+      } as never,
+    );
+  }
+
+  async function validerToutesLesPieces(dossierId: string) {
+    await pieceModel.updateMany(
+      { dossierId: new Types.ObjectId(dossierId) },
+      { statut: 'VALIDEE' },
+    );
+  }
+
+  /**
+   * Envoi simulé. Ce qu'on éprouve ici, ce n'est pas nodemailer : c'est que
+   * la bonne adresse soit résolue (elle est chiffrée en base), au bon moment,
+   * et que la trace suive.
+   */
+  const mail = {
+    sendDossierRecu: jest.fn(async () => undefined),
+    sendDossierPiecesManquantes: jest.fn(async () => undefined),
+    sendDossierAccepte: jest.fn(async () => undefined),
+    sendDossierRefuse: jest.fn(async () => undefined),
+  };
+  let notificationsFamille: NotificationsFamilleService;
+
+  /**
+   * Notifications réellement créées.
+   *
+   * Le service de règles est le VRAI : lui seul sait qu'un type d'événement
+   * ne vise pas forcément l'audience qu'on lui passe. Un double aurait laissé
+   * passer une règle qui ne cible personne — c'est précisément l'erreur
+   * commise ici une première fois, invisible avec un mock complaisant.
+   */
+  const notificationsCreees = {
+    create: jest.fn(async (n: Record<string, unknown>) => n),
+  };
 
   /**
    * Dossier de Petite Section. Le niveau n'y figure PAS : il est déduit de
@@ -126,7 +189,11 @@ describe('DossiersService — intégration MongoDB', () => {
         },
         mere: { prenom: 'Mariam', nom: 'Traoré', telephone: '+22370000002' },
       },
-      contactsUrgence: [],
+      // Obligatoire depuis le 2026-08-18 : un dossier sans personne joignable
+      // laisse l'école sans recours si les parents ne répondent pas.
+      contactsUrgence: [
+        { nomComplet: 'Salif Keïta', lien: 'Oncle', telephone: '+22370000010' },
+      ],
       autorisations: {
         droitImage: true,
         reglementInterieurAccepte: true,
@@ -158,6 +225,7 @@ describe('DossiersService — intégration MongoDB', () => {
       CounterSchema,
     );
     eleveModel = mongoose.model<EleveDocument>(Eleve.name, EleveSchema);
+    userModel = mongoose.model<UserDocument>(User.name, UserSchema);
     schoolModel = mongoose.model<SchoolDocument>(School.name, SchoolSchema);
     sectionModel = mongoose.model<SectionDocument>(Section.name, SectionSchema);
     pieceModel = mongoose.model<PieceJustificativeDocument>(
@@ -182,11 +250,22 @@ describe('DossiersService — intégration MongoDB', () => {
       pieceModel.syncIndexes(),
       consentementModel.syncIndexes(),
       documentEcoleModel.syncIndexes(),
+      userModel.syncIndexes(),
     ]);
 
     const crypto = new CryptoService({
       getOrThrow: () => 'a'.repeat(64),
     } as never);
+
+    // Construit avant PiecesService, qui s'en sert pour prévenir la famille
+    // quand la complétude des pièces fait basculer le dossier.
+    notificationsFamille = new NotificationsFamilleService(
+      dossierModel,
+      schoolModel,
+      mail as never,
+      crypto,
+      new NotificationRulesService(notificationsCreees as never),
+    );
 
     pieces = new PiecesService(
       pieceModel,
@@ -194,6 +273,7 @@ describe('DossiersService — intégration MongoDB', () => {
       campagneModel,
       schoolModel,
       stockage as never,
+      notificationsFamille,
     );
 
     consentements = new RegistreConsentementsService(
@@ -207,9 +287,9 @@ describe('DossiersService — intégration MongoDB', () => {
       dossierModel,
       campagneModel,
       eleveModel,
-      // Destinataires de la notification de dépôt : aucun ici, ce test porte
-      // sur les index et les courses, pas sur la diffusion.
-      userModelVide as never,
+      // Collection réelle mais vide : aucun destinataire de notification,
+      // et le provisionnement des comptes parents s'exécute pour de vrai.
+      userModel,
       sectionModel,
       schoolModel,
       counterModel,
@@ -217,6 +297,8 @@ describe('DossiersService — intégration MongoDB', () => {
       pieces,
       consentements,
       notificationRules as never,
+      new ComptesParentsService(userModel, eleveModel),
+      notificationsFamille,
     );
   });
 
@@ -235,6 +317,7 @@ describe('DossiersService — intégration MongoDB', () => {
       pieceModel.deleteMany({}),
       consentementModel.deleteMany({}),
       documentEcoleModel.deleteMany({}),
+      userModel.deleteMany({}),
       mongoose.connection.collection('counters').deleteMany({}),
     ]);
     stockage.objets.clear();
@@ -490,6 +573,8 @@ describe('DossiersService — intégration MongoDB', () => {
       'dir@l.ml',
     );
 
+    await validerToutesLesPieces(depot.id);
+    await menerEntretien(depot.id);
     const res = await service.inscrireDepuisDossier(
       ecole,
       depot.id,
@@ -564,6 +649,8 @@ describe('DossiersService — intégration MongoDB', () => {
       'ACCEPTE_SOUS_RESERVE_PAIEMENT',
       'dir@l.ml',
     );
+    await validerToutesLesPieces(depot.id);
+    await menerEntretien(depot.id);
     await service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml');
 
     const apres = await eleveModel.findById(eleve._id).lean();
@@ -621,6 +708,8 @@ describe('DossiersService — intégration MongoDB', () => {
       anneeScol: '2026-2027',
       active: true,
     });
+    await validerToutesLesPieces(depot.id);
+    await menerEntretien(depot.id);
     const res = await service.inscrireDepuisDossier(
       ecole,
       depot.id,
@@ -664,6 +753,8 @@ describe('DossiersService — intégration MongoDB', () => {
       'dir@l.ml',
     );
 
+    await validerToutesLesPieces(depot.id);
+    await menerEntretien(depot.id);
     await expect(
       service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml'),
     ).rejects.toThrow(/complètes/);
@@ -717,8 +808,16 @@ describe('DossiersService — intégration MongoDB', () => {
       'ladoniso',
       dossierPS({
         contactsUrgence: [
-          { nomComplet: 'Awa Traoré', lien: 'Tante' },
-          { nomComplet: 'Sekou Camara', lien: 'Oncle' },
+          {
+            nomComplet: 'Awa Traoré',
+            lien: 'Tante',
+            telephone: '+22370000011',
+          },
+          {
+            nomComplet: 'Sekou Camara',
+            lien: 'Oncle',
+            telephone: '+22370000012',
+          },
         ],
       }),
     );
@@ -1042,6 +1141,14 @@ describe('DossiersService — intégration MongoDB', () => {
       'ACCEPTE_SOUS_RESERVE_PAIEMENT',
       'dir@l.ml',
     );
+    await validerToutesLesPieces(depot.id);
+    await menerEntretien(depot.id, {
+      droitImage: true,
+      initiationIslamique: false,
+      activitesSorties: true,
+      retraitParPersonnesAutorisees: false,
+      reglementInterieurAccepte: true,
+    });
     await service.inscrireDepuisDossier(
       ECOLE_A.toString(),
       depot.id,
@@ -1055,9 +1162,10 @@ describe('DossiersService — intégration MongoDB', () => {
     expect(parType.get('DROIT_IMAGE')!.accord).toBe(true);
     // Le refus est conservé comme une DÉCISION, pas comme une absence.
     expect(parType.get('INITIATION_RELIGIEUSE')!.accord).toBe(false);
-    // Non renseigné dans le dossier : aucune ligne, on ne prête au parent
-    // ni accord ni refus.
-    expect(parType.has('RETRAIT_PAR_TIERS')).toBe(false);
+    // Depuis que les consentements se recueillent à l'entretien, il n'y a
+    // plus de « non renseigné » : chaque case est cochée ou refusée devant
+    // la famille, et le registre porte la décision dans les deux sens.
+    expect(parType.get('RETRAIT_PAR_TIERS')!.accord).toBe(false);
     // Le seuil de fièvre vit avec la décision qu'il qualifie.
     expect(parType.get('ADMINISTRATION_DOLIPRANE')!.parametres).toEqual({
       seuilTemperature: 38.5,
@@ -1191,5 +1299,1014 @@ describe('DossiersService — intégration MongoDB', () => {
     expect(suivi.pieces.length).toBeGreaterThan(0);
     expect(JSON.stringify(suivi)).not.toContain('minioPath');
     expect(JSON.stringify(suivi)).not.toContain('dossiers/');
+  });
+
+  // ── Ouverture de l'accès famille (parentIds) ───────────────────────────
+
+  /**
+   * L'inscription créait un élève que personne ne pouvait voir : tout l'accès
+   * parent est filtré sur `eleve.parentIds`, et rien n'écrivait ce champ.
+   * Ces tests tiennent le chaînon.
+   */
+  describe('comptes parents', () => {
+    async function classePS() {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS A',
+        niveau: 'PS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+    }
+
+    /** Dépose puis mène le dossier jusqu'à l'inscription effective. */
+    async function inscrire(overrides: Record<string, unknown> = {}) {
+      const depot = await service.deposer('ladoniso', dossierPS(overrides));
+      await service.changerStatut(
+        ECOLE_A.toString(),
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      await service.changerStatut(
+        ECOLE_A.toString(),
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+      await validerToutesLesPieces(depot.id);
+      await menerEntretien(depot.id);
+      return service.inscrireDepuisDossier(
+        ECOLE_A.toString(),
+        depot.id,
+        'dir@l.ml',
+      );
+    }
+
+    const parentsAvecEmail = {
+      pere: {
+        prenom: 'Adama',
+        nom: 'Coulibaly',
+        telephone: '+22370000001',
+        email: 'adama.coulibaly@example.ml',
+      },
+      mere: {
+        prenom: 'Mariam',
+        nom: 'Traoré',
+        telephone: '+22370000002',
+        email: 'mariam.traore@example.ml',
+      },
+    };
+
+    it('ouvre un compte par parent et relie l’élève à chacun', async () => {
+      await classePS();
+
+      const res = await inscrire({ parents: parentsAvecEmail });
+
+      const comptes = await userModel.find({}).lean();
+      expect(comptes).toHaveLength(2);
+      for (const compte of comptes) {
+        expect(compte.roles).toContain('PARENT');
+        expect(compte.ecoleId).toBe(ECOLE_A.toString());
+        // Mot de passe imposé par l'école : il doit être changé à la
+        // première connexion.
+        expect(compte.mustChangePassword).toBe(true);
+      }
+
+      // Le lien RBAC, qui est tout l'objet de l'opération.
+      const eleve = await eleveModel.findById(res.eleveId).lean();
+      const relies = (eleve!.parentIds ?? []).map((p) => p.toString()).sort();
+      expect(relies).toEqual(comptes.map((c) => c._id.toString()).sort());
+
+      // Les identifiants ne sortent qu'ici, et une seule fois.
+      const crees = res.comptesParents.filter((c) => c.statut === 'CREE');
+      expect(crees).toHaveLength(2);
+      for (const compte of crees) {
+        // Politique maison : 10 caractères minimum, une majuscule, une
+        // minuscule, un chiffre.
+        expect(compte.motDePasseTemporaire).toMatch(
+          /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{10,}$/,
+        );
+      }
+    });
+
+    it('ne stocke jamais le mot de passe temporaire en clair', async () => {
+      await classePS();
+
+      const res = await inscrire({ parents: parentsAvecEmail });
+      const clair = res.comptesParents[0].motDePasseTemporaire!;
+
+      const compte = await userModel
+        .findOne({ email: 'adama.coulibaly@example.ml' })
+        .lean();
+      expect(compte!.passwordHash).not.toContain(clair);
+      expect(JSON.stringify(compte)).not.toContain(clair);
+    });
+
+    /**
+     * Le cadet arrive : le compte du parent existe déjà. Il doit être
+     * rattaché au nouvel enfant, pas dupliqué — et surtout pas se voir
+     * attribuer un nouveau mot de passe, qui invaliderait celui que la
+     * famille utilise depuis un an.
+     */
+    it('rattache le compte existant au deuxième enfant de la fratrie', async () => {
+      await classePS();
+      await inscrire({ parents: parentsAvecEmail });
+      const avant = await userModel
+        .findOne({ email: 'adama.coulibaly@example.ml' })
+        .lean();
+
+      const cadet = await inscrire({
+        parents: parentsAvecEmail,
+        enfant: {
+          prenom: 'Ibrahim',
+          nom: 'Coulibaly',
+          dateNaissance: '2023-09-30',
+          genre: 'Garçon',
+          villeNaissance: 'Bamako',
+          paysNaissance: 'Mali',
+          nationalite: 'Malienne',
+        },
+        idempotencyKey: 'cadet',
+      });
+
+      // Toujours deux comptes, pas quatre.
+      expect(await userModel.countDocuments({})).toBe(2);
+
+      const apres = await userModel
+        .findOne({ email: 'adama.coulibaly@example.ml' })
+        .lean();
+      expect(apres!.passwordHash).toBe(avant!.passwordHash);
+      expect(cadet.comptesParents.every((c) => c.statut === 'RATTACHE')).toBe(
+        true,
+      );
+      expect(
+        cadet.comptesParents.every((c) => c.motDePasseTemporaire === undefined),
+      ).toBe(true);
+
+      // Le parent voit bien ses DEUX enfants.
+      const vus = await eleveModel
+        .countDocuments({ parentIds: avant!._id })
+        .exec();
+      expect(vus).toBe(2);
+    });
+
+    /**
+     * L'unicité de l'adresse est globale. Rattacher un compte d'une autre
+     * école ouvrirait le dossier d'un enfant à un inconnu : le service
+     * refuse, sans rien modifier du compte visé.
+     */
+    it('ne détourne pas un compte appartenant à une autre école', async () => {
+      await classePS();
+      const etranger = await userModel.create({
+        email: 'adama.coulibaly@example.ml',
+        passwordHash: 'inchange',
+        roles: ['ENSEIGNANT'],
+        ecoleId: ECOLE_B.toString(),
+      });
+
+      const res = await inscrire({ parents: parentsAvecEmail });
+
+      const intact = await userModel.findById(etranger._id).lean();
+      expect(intact!.ecoleId).toBe(ECOLE_B.toString());
+      expect(intact!.roles).toEqual(['ENSEIGNANT']);
+      expect(intact!.passwordHash).toBe('inchange');
+
+      const eleve = await eleveModel.findById(res.eleveId).lean();
+      expect((eleve!.parentIds ?? []).map((p) => p.toString())).not.toContain(
+        etranger._id.toString(),
+      );
+
+      const refus = res.comptesParents.find(
+        (c) => c.email === 'adama.coulibaly@example.ml',
+      );
+      expect(refus!.statut).toBe('IGNORE');
+      expect(refus!.motif).toContain('autre établissement');
+    });
+
+    /**
+     * Beaucoup de familles n'ont pas d'adresse e-mail. L'inscription doit
+     * aboutir quand même — l'enfant a sa place — mais la direction doit
+     * savoir que l'accès reste à ouvrir.
+     */
+    it('inscrit l’enfant même sans adresse, et le signale', async () => {
+      await classePS();
+
+      // `dossierPS` par défaut : des parents sans e-mail.
+      const res = await inscrire();
+
+      expect(res.eleveId).toBeDefined();
+      expect(res.sectionNom).toBe('PS A');
+      expect(await userModel.countDocuments({})).toBe(0);
+
+      const eleve = await eleveModel.findById(res.eleveId).lean();
+      expect(eleve!.parentIds ?? []).toHaveLength(0);
+      expect(res.comptesParents.every((c) => c.statut === 'IGNORE')).toBe(true);
+      expect(res.comptesParents[0].motif).toContain('Aucune adresse');
+    });
+
+    it('ne crée qu’un compte quand les deux parents partagent une adresse', async () => {
+      await classePS();
+
+      const res = await inscrire({
+        parents: {
+          pere: {
+            prenom: 'Adama',
+            nom: 'Coulibaly',
+            email: 'foyer@example.ml',
+          },
+          mere: { prenom: 'Mariam', nom: 'Traoré', email: 'FOYER@example.ml' },
+        },
+      });
+
+      // La casse ne fait pas deux foyers.
+      expect(await userModel.countDocuments({})).toBe(1);
+      expect(res.comptesParents).toHaveLength(1);
+    });
+  });
+
+  // ── Information de la famille ──────────────────────────────────────────
+
+  /**
+   * Avant l'inscription, la famille n'a AUCUN compte : la notification
+   * interne n'a personne à viser, et le seul canal est l'adresse portée par
+   * le dossier — qui est chiffrée en base. Ces tests tiennent la chaîne
+   * complète : déchiffrement, bon moment, et trace lisible par la direction.
+   */
+  describe('notifications famille', () => {
+    const parentsAvecEmail = {
+      pere: {
+        prenom: 'Adama',
+        nom: 'Coulibaly',
+        telephone: '+22370000001',
+        email: 'adama.coulibaly@example.ml',
+      },
+      mere: {
+        prenom: 'Mariam',
+        nom: 'Traoré',
+        telephone: '+22370000002',
+        email: 'mariam.traore@example.ml',
+      },
+    };
+
+    beforeEach(() => {
+      mail.sendDossierRecu.mockClear();
+      mail.sendDossierPiecesManquantes.mockClear();
+      mail.sendDossierAccepte.mockClear();
+      mail.sendDossierRefuse.mockClear();
+      notificationRules.dispatch.mockClear();
+      notificationsCreees.create.mockClear();
+    });
+
+    /** Traces d'un moment précis — l'accusé de réception est toujours là. */
+    function tracesDe(
+      dossier: { notificationsFamille?: Array<{ moment: string }> } | null,
+      moment: string,
+    ) {
+      return (dossier?.notificationsFamille ?? []).filter(
+        (t) => t.moment === moment,
+      );
+    }
+
+    async function deposerEtInstruire(overrides: Record<string, unknown> = {}) {
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS({ parents: parentsAvecEmail, ...overrides }),
+      );
+      await service.changerStatut(
+        ECOLE_A.toString(),
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      return depot;
+    }
+
+    /**
+     * Le message le plus important de la chaîne. Le numéro de dossier
+     * n'était transmis nulle part : il s'affichait une fois à l'écran de
+     * confirmation, et une famille qui fermait l'onglet perdait l'accès au
+     * suivi de sa propre demande.
+     */
+    it('accuse réception au dépôt, avec le numéro et les pièces à fournir', async () => {
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS({ parents: parentsAvecEmail }),
+      );
+
+      expect(mail.sendDossierRecu).toHaveBeenCalledTimes(2);
+      const envoi = mail.sendDossierRecu.mock.calls[0][0] as never as {
+        to: string;
+        numeroDossier: string;
+        enfant: string;
+        anneeScol: string;
+        slug: string;
+        aFournir: string[];
+      };
+      expect(envoi.numeroDossier).toBe(depot.numeroDossier);
+      expect(envoi.enfant).toBe('Awa Coulibaly');
+      expect(envoi.anneeScol).toBe('2026-2027');
+      expect(envoi.slug).toBe('ladoniso');
+      // Rien n'a encore été fourni : la famille doit lire tout de suite ce
+      // qu'on attend d'elle, au lieu de l'apprendre par une relance.
+      expect(envoi.aFournir).toContain("Extrait d'acte de naissance");
+
+      const relu = await dossierModel.findById(depot.id).lean();
+      const traces = tracesDe(relu, 'RECU');
+      expect(traces).toHaveLength(2);
+      expect(traces.every((t) => t.succes && t.canal === 'email')).toBe(true);
+    });
+
+    /**
+     * Un double clic, ou une reprise de connexion, rejoue la soumission :
+     * l'index d'idempotence rend le même dossier. Il ne doit pas produire un
+     * second accusé.
+     */
+    it('n’accuse pas réception deux fois d’une soumission rejouée', async () => {
+      const dto = dossierPS({
+        parents: parentsAvecEmail,
+        idempotencyKey: 'double-clic',
+      });
+      const premier = await service.deposer('ladoniso', dto);
+      mail.sendDossierRecu.mockClear();
+
+      const second = await service.deposer('ladoniso', dto);
+
+      expect(second.id).toBe(premier.id);
+      expect(mail.sendDossierRecu).not.toHaveBeenCalled();
+      const relu = await dossierModel.findById(premier.id).lean();
+      expect(tracesDe(relu, 'RECU')).toHaveLength(2);
+    });
+
+    /**
+     * La famille tient son numéro à l'écran de confirmation : un serveur de
+     * courriel en panne ne peut pas faire échouer un dépôt déjà enregistré.
+     */
+    it('n’échoue pas le dépôt quand l’accusé ne part pas', async () => {
+      mail.sendDossierRecu.mockRejectedValue(new Error('SMTP injoignable'));
+
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS({ parents: parentsAvecEmail }),
+      );
+
+      expect(depot.numeroDossier).toMatch(/^INS-/);
+      const relu = await dossierModel.findById(depot.id).lean();
+      expect(relu!.statut).toBe('SOUMIS');
+      const traces = tracesDe(relu, 'RECU');
+      expect(traces).toHaveLength(2);
+      expect(traces.every((t) => !t.succes)).toBe(true);
+      expect(traces[0].erreur).toContain('SMTP injoignable');
+
+      mail.sendDossierRecu.mockResolvedValue(undefined);
+    });
+
+    it('adresse le refus motivé aux parents et le trace', async () => {
+      const depot = await deposerEtInstruire();
+
+      await service.changerStatut(
+        ECOLE_A.toString(),
+        depot.id,
+        'REFUSE',
+        'dir@l.ml',
+        'Effectif complet en Petite Section.',
+      );
+
+      expect(mail.sendDossierRefuse).toHaveBeenCalledTimes(2);
+      const envoi = mail.sendDossierRefuse.mock.calls[0][0] as never as {
+        to: string;
+        enfant: string;
+        motif: string;
+        numeroDossier: string;
+      };
+      // L'adresse est stockée chiffrée : la retrouver en clair prouve que le
+      // déchiffrement a bien eu lieu côté notification.
+      expect([
+        'adama.coulibaly@example.ml',
+        'mariam.traore@example.ml',
+      ]).toContain(envoi.to);
+      expect(envoi.enfant).toBe('Awa Coulibaly');
+      expect(envoi.motif).toBe('Effectif complet en Petite Section.');
+
+      const relu = await dossierModel.findById(depot.id).lean();
+      const traces = tracesDe(relu, 'REFUSE');
+      expect(traces).toHaveLength(2);
+      expect(traces.every((t) => t.succes && t.canal === 'email')).toBe(true);
+    });
+
+    /**
+     * L'adresse tracée est la MÊME que `responsables[].email`, qui est
+     * chiffrée par ADR-018. La recopier en clair dans la trace annulerait le
+     * chiffrement d'à côté pour la seule commodité d'un journal.
+     */
+    it('ne laisse pas l’adresse en clair dans la trace', async () => {
+      const depot = await deposerEtInstruire();
+      await service.changerStatut(
+        ECOLE_A.toString(),
+        depot.id,
+        'REFUSE',
+        'dir@l.ml',
+        'Effectif complet.',
+      );
+
+      // En base : illisible.
+      const brut = await dossierModel.findById(depot.id).lean();
+      const traces = tracesDe(brut, 'REFUSE');
+      expect(traces).toHaveLength(2);
+      for (const trace of traces) {
+        expect(trace.destinataire).not.toContain('@example.ml');
+      }
+
+      // À l'écran d'instruction : lisible.
+      const detail = (await service.detail(ECOLE_A.toString(), depot.id)) as {
+        notificationsFamille: Array<{
+          moment: string;
+          destinataire: string | null;
+        }>;
+      };
+      const adresses = detail.notificationsFamille
+        .filter((t) => t.moment === 'REFUSE')
+        .map((t) => t.destinataire)
+        .sort();
+      expect(adresses).toEqual([
+        'adama.coulibaly@example.ml',
+        'mariam.traore@example.ml',
+      ]);
+    });
+
+    it('annonce l’acceptation', async () => {
+      const depot = await deposerEtInstruire();
+
+      await service.changerStatut(
+        ECOLE_A.toString(),
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+
+      expect(mail.sendDossierAccepte).toHaveBeenCalledTimes(2);
+      expect(mail.sendDossierRefuse).not.toHaveBeenCalled();
+    });
+
+    /**
+     * Le passage en instruction est un mouvement de bureau. L'annoncer
+     * apprendrait à la famille à ne plus lire les messages de l'école.
+     */
+    it('reste muet sur les mouvements internes', async () => {
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS({ parents: parentsAvecEmail }),
+      );
+
+      await service.changerStatut(
+        ECOLE_A.toString(),
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+
+      expect(mail.sendDossierAccepte).not.toHaveBeenCalled();
+      expect(mail.sendDossierRefuse).not.toHaveBeenCalled();
+      expect(mail.sendDossierPiecesManquantes).not.toHaveBeenCalled();
+
+      // Seul l'accusé de réception a été envoyé, au dépôt : la mise en
+      // instruction n'ajoute rien.
+      const relu = await dossierModel.findById(depot.id).lean();
+      const moments = new Set(
+        (relu!.notificationsFamille ?? []).map((t) => t.moment),
+      );
+      expect([...moments]).toEqual(['RECU']);
+    });
+
+    /**
+     * Le chemin le PLUS fréquent vers PIECES_MANQUANTES n'est pas une
+     * décision manuelle : c'est le refus d'une pièce par la direction, qui
+     * fait basculer le dossier tout seul.
+     */
+    it('prévient quand le refus d’une pièce fait basculer le dossier', async () => {
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS({ parents: parentsAvecEmail }),
+      );
+      const ecole = ECOLE_A.toString();
+      const liste = await pieces.listerPourDossier(ecole, depot.id);
+      const acte = liste.pieces.find((p) => p.code === 'EXTRAIT_NAISSANCE')!;
+
+      await pieces.deposerParDirection(ecole, acte.id, FICHIER, 'dir@l.ml');
+      await pieces.refuser(ecole, acte.id, 'Document illisible', 'dir@l.ml');
+
+      const relu = await dossierModel.findById(depot.id).lean();
+      expect(relu!.statut).toBe('PIECES_MANQUANTES');
+
+      expect(mail.sendDossierPiecesManquantes).toHaveBeenCalledTimes(2);
+      const envoi = mail.sendDossierPiecesManquantes.mock
+        .calls[0][0] as never as { manquantes: string[] };
+      // La famille doit lire CE qui manque, pas deviner.
+      expect(envoi.manquantes.length).toBeGreaterThan(0);
+      expect(envoi.manquantes.join(' ')).toContain('naissance');
+
+      expect(tracesDe(relu, 'PIECES_MANQUANTES')).toHaveLength(2);
+    });
+
+    /**
+     * La direction peut placer un dossier en « pièces manquantes » à la main,
+     * pour un document que le référentiel ne connaît pas — un certificat
+     * papier, par exemple. La liste est alors vide, et c'est son motif qui
+     * porte l'information : sans repli, la famille recevait un
+     * « Pièces attendues : » suivi de rien.
+     */
+    it('retombe sur le motif quand le référentiel ne voit rien à réclamer', async () => {
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS({ parents: parentsAvecEmail }),
+      );
+      await validerToutesLesPieces(depot.id);
+
+      await service.changerStatut(
+        ECOLE_A.toString(),
+        depot.id,
+        'PIECES_MANQUANTES',
+        'dir@l.ml',
+        'Il manque le certificat médical papier, à remettre au secrétariat.',
+      );
+
+      expect(mail.sendDossierPiecesManquantes).toHaveBeenCalledTimes(2);
+      const envoi = mail.sendDossierPiecesManquantes.mock
+        .calls[0][0] as never as { manquantes: string[]; motif: string };
+      expect(envoi.manquantes).toHaveLength(0);
+      expect(envoi.motif).toContain('certificat médical papier');
+    });
+
+    it('consigne l’absence d’adresse au lieu de faire silence', async () => {
+      // `dossierPS` par défaut : des parents sans e-mail.
+      const depot = await deposerEtInstruire({
+        parents: {
+          pere: {
+            prenom: 'Adama',
+            nom: 'Coulibaly',
+            telephone: '+22370000001',
+          },
+          mere: { prenom: 'Mariam', nom: 'Traoré', telephone: '+22370000002' },
+        },
+      });
+
+      await service.changerStatut(
+        ECOLE_A.toString(),
+        depot.id,
+        'REFUSE',
+        'dir@l.ml',
+        'Dossier incomplet.',
+      );
+
+      expect(mail.sendDossierRefuse).not.toHaveBeenCalled();
+      const relu = await dossierModel.findById(depot.id).lean();
+      const traces = tracesDe(relu, 'REFUSE');
+      expect(traces).toHaveLength(1);
+      expect(traces[0].succes).toBe(false);
+      expect(traces[0].erreur).toContain('Aucune adresse');
+      // La décision, elle, est bien passée.
+      expect(relu!.statut).toBe('REFUSE');
+    });
+
+    /**
+     * Un serveur SMTP injoignable ne doit pas annuler une décision déjà
+     * enregistrée — mais la direction doit pouvoir lire « non transmis ».
+     */
+    it('n’annule pas la décision quand l’envoi échoue, et le dit', async () => {
+      const depot = await deposerEtInstruire();
+      mail.sendDossierRefuse.mockRejectedValueOnce(
+        new Error('SMTP injoignable'),
+      );
+
+      await expect(
+        service.changerStatut(
+          ECOLE_A.toString(),
+          depot.id,
+          'REFUSE',
+          'dir@l.ml',
+          'Effectif complet.',
+        ),
+      ).resolves.toMatchObject({ statut: 'REFUSE' });
+
+      const relu = await dossierModel.findById(depot.id).lean();
+      expect(relu!.statut).toBe('REFUSE');
+      const traces = tracesDe(relu, 'REFUSE');
+      const echec = traces.find((t) => !t.succes);
+      expect(echec!.erreur).toContain('SMTP injoignable');
+      // L'autre parent a bien été servi : un échec n'interrompt pas la boucle.
+      expect(traces.filter((t) => t.succes)).toHaveLength(1);
+    });
+
+    it('notifie les parents en interne à l’inscription, avec la classe', async () => {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS A',
+        niveau: 'PS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const depot = await deposerEtInstruire();
+      await service.changerStatut(
+        ECOLE_A.toString(),
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+      notificationRules.dispatch.mockClear();
+
+      await validerToutesLesPieces(depot.id);
+      await menerEntretien(depot.id);
+      await service.inscrireDepuisDossier(
+        ECOLE_A.toString(),
+        depot.id,
+        'dir@l.ml',
+      );
+
+      // Une notification RÉELLEMENT créée par parent, et pas seulement un
+      // appel au répartiteur : c'est la différence entre « la règle vise les
+      // parents » et « on a demandé qu'elle les vise ».
+      expect(notificationsCreees.create).toHaveBeenCalledTimes(2);
+      const creee = notificationsCreees.create.mock.calls[0][0] as {
+        destinataireId: string;
+        type: string;
+        corps: string;
+      };
+      expect(creee.type).toBe('DOSSIER_INSCRIT');
+      expect(creee.corps).toContain('PS A');
+      expect(creee.corps).toContain('Awa Coulibaly');
+
+      // Les destinataires sont bien les comptes reliés à l'élève.
+      const eleve = await eleveModel.findOne({ prenom: 'Awa' }).lean();
+      const attendus = (eleve!.parentIds ?? []).map((p) => p.toString()).sort();
+      const vises = notificationsCreees.create.mock.calls
+        .map((c) => (c[0] as { destinataireId: string }).destinataireId)
+        .sort();
+      expect(vises).toEqual(attendus);
+
+      const relu = await dossierModel.findById(depot.id).lean();
+      const trace = (relu!.notificationsFamille ?? []).find(
+        (t) => t.moment === 'INSCRIT',
+      );
+      expect(trace!.canal).toBe('interne');
+      expect(trace!.succes).toBe(true);
+    });
+  });
+
+  // ── Garde de complétude à l'inscription ────────────────────────────────
+
+  /**
+   * Le trou : l'alignement automatique de l'état sur les pièces ne redescend
+   * un dossier en PIECES_MANQUANTES que depuis SOUMIS ou EN_INSTRUCTION. Une
+   * pièce refusée APRÈS l'acceptation ne faisait plus rien bouger, et
+   * l'enfant entrait en classe avec un extrait de naissance refusé.
+   */
+  describe('complétude à l’inscription', () => {
+    async function accepte() {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS A',
+        niveau: 'PS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const depot = await service.deposer('ladoniso', dossierPS());
+      const ecole = ECOLE_A.toString();
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+      // L'entretien est un prérequis DISTINCT : ces tests portent sur les
+      // pièces, il est donc tenu pour fait.
+      await menerEntretien(depot.id);
+      return depot;
+    }
+
+    it('refuse d’inscrire un dossier dont une pièce obligatoire manque', async () => {
+      const depot = await accepte();
+
+      await expect(
+        service.inscrireDepuisDossier(ECOLE_A.toString(), depot.id, 'dir@l.ml'),
+      ).rejects.toThrow(/Dossier incomplet/);
+
+      // Rien n'a été entamé : ni élève, ni changement d'état.
+      expect(await eleveModel.countDocuments({ prenom: 'Awa' })).toBe(0);
+      const relu = await dossierModel.findById(depot.id).lean();
+      expect(relu!.statut).toBe('ACCEPTE_SOUS_RESERVE_PAIEMENT');
+    });
+
+    /**
+     * Le cas précis que la garde vient fermer : le dossier a été accepté
+     * complet, puis une pièce a été refusée. L'état reste « accepté » — c'est
+     * voulu, la décision d'admission tient — mais l'inscription, elle, doit
+     * s'arrêter.
+     */
+    it('bloque quand une pièce est refusée APRÈS l’acceptation', async () => {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS A',
+        niveau: 'PS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const depot = await service.deposer('ladoniso', dossierPS());
+      const ecole = ECOLE_A.toString();
+      await validerToutesLesPieces(depot.id);
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+      await menerEntretien(depot.id);
+
+      const liste = await pieces.listerPourDossier(ecole, depot.id);
+      const acte = liste.pieces.find((p) => p.code === 'EXTRAIT_NAISSANCE')!;
+      await pieces.refuser(ecole, acte.id, 'Document illisible', 'dir@l.ml');
+
+      // L'état d'admission n'a PAS bougé — c'est là tout le piège.
+      const relu = await dossierModel.findById(depot.id).lean();
+      expect(relu!.statut).toBe('ACCEPTE_SOUS_RESERVE_PAIEMENT');
+
+      await expect(
+        service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml'),
+      ).rejects.toThrow(/Dossier incomplet/);
+    });
+
+    it('nomme les pièces qui manquent, pour que la direction sache quoi réclamer', async () => {
+      const depot = await accepte();
+
+      await expect(
+        service.inscrireDepuisDossier(ECOLE_A.toString(), depot.id, 'dir@l.ml'),
+      ).rejects.toThrow(/Extrait d'acte de naissance/);
+    });
+
+    /**
+     * La dérogation existe parce que rien ne la remplace : « reportée » n'est
+     * posé qu'automatiquement, pour une pièce déjà fournie l'an passé. Un
+     * enfant dont l'acte est en réédition à la mairie serait sinon
+     * inscriptible nulle part.
+     */
+    it('inscrit malgré tout sur dérogation explicite, et la trace', async () => {
+      const depot = await accepte();
+
+      const res = await service.inscrireDepuisDossier(
+        ECOLE_A.toString(),
+        depot.id,
+        'dir@l.ml',
+        undefined,
+        undefined,
+        true,
+      );
+
+      expect(res.sectionNom).toBe('PS A');
+      const relu = await dossierModel.findById(depot.id).lean();
+      expect(relu!.statut).toBe('INSCRIT');
+
+      const inscription = relu!.historique.find((h) => h.vers === 'INSCRIT')!;
+      expect(inscription.motif).toContain('Dérogation');
+      expect(inscription.motif).toContain("Extrait d'acte de naissance");
+      expect(inscription.par).toBe('dir@l.ml');
+    });
+
+    it('consigne ensemble la correction de classe et la dérogation', async () => {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'MS A',
+        niveau: 'MS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const depot = await accepte();
+
+      await service.inscrireDepuisDossier(
+        ECOLE_A.toString(),
+        depot.id,
+        'dir@l.ml',
+        undefined,
+        'MS',
+        true,
+      );
+
+      const relu = await dossierModel.findById(depot.id).lean();
+      const inscription = relu!.historique.find((h) => h.vers === 'INSCRIT')!;
+      // Les deux écarts sont lisibles, aucun n'efface l'autre.
+      expect(inscription.motif).toContain('Niveau corrigé');
+      expect(inscription.motif).toContain('Dérogation');
+    });
+
+    it('n’invente pas de dérogation quand le dossier est complet', async () => {
+      const depot = await accepte();
+      await validerToutesLesPieces(depot.id);
+
+      await service.inscrireDepuisDossier(
+        ECOLE_A.toString(),
+        depot.id,
+        'dir@l.ml',
+        undefined,
+        undefined,
+        // Le drapeau est là, mais il n'a rien à couvrir.
+        true,
+      );
+
+      const relu = await dossierModel.findById(depot.id).lean();
+      const inscription = relu!.historique.find((h) => h.vers === 'INSCRIT')!;
+      expect(inscription.motif).toBeNull();
+    });
+
+    /**
+     * Les dossiers antérieurs au suivi documentaire n'ont aucune pièce. Les
+     * bloquer les rendrait ininscriptibles pour toujours.
+     */
+    it('laisse passer un dossier sans aucune pièce attendue', async () => {
+      const depot = await accepte();
+      await pieceModel.deleteMany({
+        dossierId: new Types.ObjectId(depot.id),
+      });
+
+      const res = await service.inscrireDepuisDossier(
+        ECOLE_A.toString(),
+        depot.id,
+        'dir@l.ml',
+      );
+
+      expect(res.sectionNom).toBe('PS A');
+      const relu = await dossierModel.findById(depot.id).lean();
+      const inscription = relu!.historique.find((h) => h.vers === 'INSCRIT')!;
+      expect(inscription.motif).toBeNull();
+    });
+  });
+
+  // ── Entretien de présentation ──────────────────────────────────────────
+
+  /**
+   * Depuis que la fiche en ligne ne collecte plus ni consentements ni
+   * engagement, l'entretien est leur UNIQUE porte d'entrée — et le seul
+   * moment où le registre ARTCI peut être alimenté. D'où le blocage.
+   */
+  describe('entretien de présentation', () => {
+    async function accepte() {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS A',
+        niveau: 'PS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const depot = await service.deposer('ladoniso', dossierPS());
+      const ecole = ECOLE_A.toString();
+      await validerToutesLesPieces(depot.id);
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+      return depot;
+    }
+
+    it('refuse l’inscription tant que l’entretien n’a pas eu lieu', async () => {
+      const depot = await accepte();
+
+      await expect(
+        service.inscrireDepuisDossier(ECOLE_A.toString(), depot.id, 'dir@l.ml'),
+      ).rejects.toMatchObject({
+        response: { code: 'ENTRETIEN_REQUIS' },
+      });
+
+      // Rien n'a été entamé.
+      expect(await eleveModel.countDocuments({ prenom: 'Awa' })).toBe(0);
+      const relu = await dossierModel.findById(depot.id).lean();
+      expect(relu!.statut).toBe('ACCEPTE_SOUS_RESERVE_PAIEMENT');
+    });
+
+    /**
+     * La dérogation « pièces » ne doit PAS ouvrir l'inscription : les deux
+     * gardes sont indépendantes, et l'entretien n'en a aucune.
+     */
+    it('ne se laisse pas contourner par la dérogation sur les pièces', async () => {
+      const depot = await accepte();
+      await pieceModel.deleteMany({ dossierId: new Types.ObjectId(depot.id) });
+
+      await expect(
+        service.inscrireDepuisDossier(
+          ECOLE_A.toString(),
+          depot.id,
+          'dir@l.ml',
+          undefined,
+          undefined,
+          true,
+        ),
+      ).rejects.toMatchObject({ response: { code: 'ENTRETIEN_REQUIS' } });
+    });
+
+    it('écrit consentements, santé et engagement sur le dossier', async () => {
+      const depot = await accepte();
+
+      await service.enregistrerEntretien(
+        ECOLE_A.toString(),
+        depot.id,
+        'bintou@ladoniso.ml',
+        {
+          droitImage: false,
+          initiationIslamique: true,
+          activitesSorties: true,
+          retraitParPersonnesAutorisees: true,
+          reglementInterieurAccepte: true,
+          vaccinationsAJour: true,
+          autorisationDoliprane: true,
+          modePaiement: 'trimestriel',
+          engagementAccepte: true,
+          signataireNom: 'Mariam Traoré',
+        } as never,
+      );
+
+      const relu = await dossierModel.findById(depot.id).lean();
+      expect(relu!.autorisations!.droitImage).toBe(false);
+      expect(relu!.autorisations!.initiationIslamique).toBe(true);
+      // Le seuil accompagne l'autorisation qu'il qualifie.
+      expect(relu!.autorisations!.seuilTemperatureDoliprane).toBe(38.5);
+      expect(relu!.financier!.modePaiement).toBe('trimestriel');
+      expect(relu!.entretien!.faitPar).toBe('bintou@ladoniso.ml');
+      expect(relu!.entretien!.signataireNom).toBe('Mariam Traoré');
+    });
+
+    it('n’attribue pas de seuil quand le Doliprane est refusé', async () => {
+      const depot = await accepte();
+
+      await menerEntretien(depot.id, { autorisationDoliprane: false });
+
+      const relu = await dossierModel.findById(depot.id).lean();
+      expect(relu!.autorisations!.autorisationDoliprane).toBe(false);
+      expect(relu!.autorisations!.seuilTemperatureDoliprane).toBeNull();
+    });
+
+    it('se corrige : c’est le dernier entretien qui fait foi', async () => {
+      const depot = await accepte();
+      await menerEntretien(depot.id, { droitImage: true });
+
+      await menerEntretien(depot.id, { droitImage: false });
+
+      const relu = await dossierModel.findById(depot.id).lean();
+      expect(relu!.autorisations!.droitImage).toBe(false);
+    });
+
+    /** L'entretien précède la décision, il ne la corrige pas après coup. */
+    it('refuse de modifier l’entretien d’un dossier tranché', async () => {
+      const depot = await accepte();
+      await menerEntretien(depot.id);
+      await service.inscrireDepuisDossier(
+        ECOLE_A.toString(),
+        depot.id,
+        'dir@l.ml',
+      );
+
+      await expect(menerEntretien(depot.id)).rejects.toThrow(/INSCRIT/);
+    });
+
+    /**
+     * Le parent présent à l'entretien a signé devant témoin : c'est lui que
+     * le registre doit porter, pas le premier nom listé au dossier.
+     */
+    it('porte le signataire de l’entretien dans le registre', async () => {
+      const depot = await accepte();
+      await menerEntretien(depot.id, { signataireNom: 'Adama Coulibaly' });
+
+      await service.inscrireDepuisDossier(
+        ECOLE_A.toString(),
+        depot.id,
+        'dir@l.ml',
+      );
+
+      const consentement = await consentementModel
+        .findOne({ ecoleId: ECOLE_A, type: 'DROIT_IMAGE' })
+        .lean();
+      expect(consentement!.signataireNom).toBe('Adama Coulibaly');
+    });
   });
 });

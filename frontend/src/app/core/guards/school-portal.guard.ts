@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { SchoolsApiService } from '../services/schools-api.service';
+import { PwaBrandingService } from '../services/pwa-branding.service';
 
 /**
  * Garde le portail de connexion d'établissement (`/login/:slug`).
@@ -18,13 +19,22 @@ import { SchoolsApiService } from '../services/schools-api.service';
  */
 export const schoolPortalGuard: CanActivateFn = (route) => {
   const schools = inject(SchoolsApiService);
+  const pwaBranding = inject(PwaBrandingService);
   const router = inject(Router);
 
   const slug = route.paramMap.get('slug');
   if (!slug) return router.parseUrl('/introuvable');
 
   return schools.getPublicLoginBrandingBySlug(slug).pipe(
-    map((branding) => (branding ? true : router.parseUrl('/introuvable'))),
+    map((branding) => {
+      if (!branding) return router.parseUrl('/introuvable');
+
+      pwaBranding.cacheLoginBranding(slug, branding);
+      if (branding._id?.trim()) {
+        pwaBranding.cacheLoginBranding(branding._id, branding);
+      }
+      return true;
+    }),
     // Slug inconnu → le backend répond 404 : on ne révèle pas davantage, on
     // renvoie la même page « introuvable » que pour n'importe quelle typo.
     catchError(() => of(router.parseUrl('/introuvable'))),

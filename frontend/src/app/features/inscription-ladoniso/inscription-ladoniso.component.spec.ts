@@ -34,6 +34,7 @@ describe('InscriptionLadonisoComponent', () => {
       }),
     ),
     suivi: jest.fn(),
+    deposerPiece: jest.fn(),
   };
 
   /**
@@ -53,10 +54,11 @@ describe('InscriptionLadonisoComponent', () => {
     comp.update('parents.mere.prenom', 'Mariam');
     comp.update('parents.mere.nom', 'Coulibaly');
     comp.update('parents.mere.telephone', '+22370000000');
-    comp.update('autorisations.vaccinationsAJour', true);
-    comp.update('autorisations.autorisationUrgenceDoliprane', true);
-    comp.update('autorisations.reglementInterieurAccepte', true);
-    comp.update('financier.engagementAccepte', true);
+    // Obligatoire depuis le 2026-08-18 : au moins une personne autorisée au
+    // retrait, joignable. Consentements et engagement ne sont plus collectés
+    // en ligne.
+    comp.update('contactsUrgence.0.nomComplet', 'Salif Keïta');
+    comp.update('contactsUrgence.0.telephone', '+22370000010');
   }
 
   beforeEach(async () => {
@@ -269,26 +271,28 @@ describe('InscriptionLadonisoComponent', () => {
    * n'est pas un consentement libre — ce test verrouille le comportement
    * demandé, pas sa conformité.
    */
-  it('pré-coche le droit à l’image, et lui seul parmi les consentements', () => {
-    const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
-    const autorisations = fixture.componentInstance.form().autorisations;
-
-    expect(autorisations.droitImage).toBe(true);
-    expect(autorisations.initiationIslamique).toBe(false);
-    expect(autorisations.activitesSorties).toBe(false);
-    expect(autorisations.retraitParPersonnesAutorisees).toBe(false);
-    expect(autorisations.reglementInterieurAccepte).toBe(false);
-  });
-
-  it('reste décochable par la famille', () => {
+  /**
+   * Décision direction du 2026-08-18 : consentements et engagement financier
+   * sortent de la fiche en ligne et se recueillent au guichet. Le test veille
+   * à ce qu'ils ne reviennent pas par inadvertance — un consentement
+   * pré-coché était le point le plus attaquable du dossier ARTCI.
+   */
+  it('ne collecte plus ni consentements ni engagement financier', () => {
     const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
     const comp = fixture.componentInstance;
+    fixture.detectChanges();
+
+    const texte = fixture.nativeElement.textContent as string;
+    expect(texte).not.toContain('Droit à l’image');
+    expect(texte).not.toContain('règlement intérieur');
+    expect(texte).not.toContain('Mode de paiement');
 
     remplirDossierComplet(comp, 'CP', '2020-04-12');
-    comp.update('autorisations.droitImage', false);
     comp.submit();
 
-    expect(api.submit.mock.calls[0][1].autorisations.droitImage).toBe(false);
+    const envoye = api.submit.mock.calls[0][1] as unknown as Record<string, unknown>;
+    expect(envoye.autorisations).toBeUndefined();
+    expect(envoye.financier).toBeUndefined();
   });
 
   it('ne transmet ni parcours, ni type de demande, ni fiche médicale', () => {
@@ -306,18 +310,95 @@ describe('InscriptionLadonisoComponent', () => {
     expect(envoye.niveauDemande).toBe('CP');
   });
 
-  it('gère une liste unique de contacts d’urgence', () => {
+  // ── Pièce d'identité jointe au formulaire ────────────────────────────
+
+  /**
+   * Le dépôt d'une pièce exige un dossier existant : le fichier part donc
+   * APRÈS la création, de façon invisible pour la famille. Un envoi qui
+   * échoue sans le dire laisserait croire le document transmis.
+   */
+  describe('pièce d’identité facultative', () => {
+    function joindre(comp: InscriptionLadonisoComponent) {
+      const fichier = new File(['x'], 'acte-naissance.pdf', {
+        type: 'application/pdf',
+      });
+      comp.choisirPieceIdentite({
+        target: { files: [fichier] },
+      } as unknown as Event);
+      return fichier;
+    }
+
+    it('envoie la pièce sur le dossier créé, en visant le bon code', () => {
+      api.suivi.mockReturnValue(
+        of({
+          numeroDossier: 'INS-2026-00001',
+          statut: 'SOUMIS',
+          motifDecision: null,
+          pieces: [
+            { id: 'p1', code: 'PHOTO_IDENTITE', libelle: 'Photo' },
+            { id: 'p2', code: 'EXTRAIT_NAISSANCE', libelle: 'Extrait' },
+          ],
+        }),
+      );
+      api.deposerPiece.mockReturnValue(of({ message: 'ok', piece: { statut: 'DEPOSEE' } }));
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+
+      remplirDossierComplet(comp, 'CP', '2020-04-12');
+      const fichier = joindre(comp);
+      comp.submit();
+
+      // Le code du référentiel, pas le libellé ni le premier de la liste.
+      expect(api.deposerPiece).toHaveBeenCalledWith(
+        'ladoniso',
+        'p2',
+        { numeroDossier: 'INS-2026-00001', dateNaissance: '2020-04-12' },
+        fichier,
+      );
+      expect(comp.pieceIdentiteEnvoyee()).toBe(true);
+    });
+
+    it('n’envoie rien quand aucune pièce n’est jointe', () => {
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+
+      remplirDossierComplet(comp, 'CP', '2020-04-12');
+      comp.submit();
+
+      expect(api.suivi).not.toHaveBeenCalled();
+      expect(api.deposerPiece).not.toHaveBeenCalled();
+    });
+
+    it('confirme le dossier même si la pièce ne part pas, et le dit', () => {
+      api.suivi.mockReturnValue(throwError(() => new Error('réseau')));
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+
+      remplirDossierComplet(comp, 'CP', '2020-04-12');
+      joindre(comp);
+      comp.submit();
+      fixture.detectChanges();
+
+      // Le dossier est bien enregistré : c'est l'essentiel.
+      expect(comp.numeroDossier()).toBe('INS-2026-00001');
+      expect(comp.pieceIdentiteEnvoyee()).toBe(false);
+      expect(fixture.nativeElement.textContent).toContain('n’a pas pu être envoyée');
+    });
+  });
+
+  it('gère la liste des personnes autorisées au retrait', () => {
     const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
     const comp = fixture.componentInstance;
 
-    expect(comp.form().contactsUrgence).toHaveLength(2);
+    // Une seule ligne au départ, puisqu'elle est désormais obligatoire.
+    expect(comp.form().contactsUrgence).toHaveLength(1);
     comp.ajouterContactUrgence();
-    comp.update('contactsUrgence.2.nomComplet', 'Salif Keïta');
-    expect(comp.form().contactsUrgence).toHaveLength(3);
+    comp.update('contactsUrgence.1.nomComplet', 'Salif Keïta');
+    expect(comp.form().contactsUrgence).toHaveLength(2);
 
     comp.retirerContactUrgence(0);
-    expect(comp.form().contactsUrgence).toHaveLength(2);
-    expect(comp.form().contactsUrgence[1].nomComplet).toBe('Salif Keïta');
+    expect(comp.form().contactsUrgence).toHaveLength(1);
+    expect(comp.form().contactsUrgence[0].nomComplet).toBe('Salif Keïta');
   });
 
   // ── Validation et dépôt ──────────────────────────────────────────────
@@ -343,16 +424,20 @@ describe('InscriptionLadonisoComponent', () => {
     expect(button.disabled).toBe(false);
   });
 
-  it('exige vaccinations et autorisation de soins', () => {
+  /**
+   * L'école pouvait recevoir un dossier sans personne à qui confier l'enfant
+   * ni personne à appeler. Un nom sans numéro ne vaut pas mieux.
+   */
+  it('exige une personne autorisée au retrait, nom ET téléphone', () => {
     const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
     const comp = fixture.componentInstance;
 
     remplirDossierComplet(comp, 'CP', '2020-04-12');
-    comp.update('autorisations.autorisationUrgenceDoliprane', false);
+    comp.update('contactsUrgence.0.telephone', '');
 
     expect(comp.formValide()).toBe(false);
-    expect(comp.champsObligatoiresManquants()).toContain(
-      'autorisation soins d’urgence / Doliprane',
+    expect(comp.champsObligatoiresManquants().join(' ')).toContain(
+      'personne à contacter en cas d’urgence',
     );
   });
 

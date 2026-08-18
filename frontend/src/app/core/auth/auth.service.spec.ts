@@ -45,6 +45,7 @@ describe('AuthService', () => {
           { path: 'login', component: StubComponent },
           { path: 'login/ministere', component: StubComponent },
           { path: 'login/ecole/:schoolId', component: StubComponent },
+          { path: 'login/:slug', component: StubComponent },
           { path: 'super-admin/login', component: StubComponent },
           { path: 'eleves', component: StubComponent },
           { path: 'dashboard', component: StubComponent },
@@ -172,6 +173,60 @@ describe('AuthService', () => {
       expect(navigateSpy).toHaveBeenCalledWith('/login/ecole/ecole-abc', { replaceUrl: true });
     });
 
+    it("force une direction d'école vers le portail école par slug quand il est connu", () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigateByUrl');
+      const ecoleJwt =
+        'eyJhbGciOiJIUzI1NiJ9.' +
+        btoa(
+          JSON.stringify({
+            sub: 'uid-dir',
+            email: 'dir@ladoniso.demo',
+            realm_access: { roles: ['DIRECTEUR'] },
+            ecole_id: 'ecole-ladoniso',
+            ecole_slug: 'ladoniso',
+          }),
+        ).replace(/=/g, '') +
+        '.signature';
+      tokenStorage.setTokens(ecoleJwt, 'ref-token');
+      service['_currentUser'].set(service['decodeUser'](ecoleJwt));
+
+      service.logout();
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
+      req.flush({});
+
+      expect(navigateSpy).toHaveBeenCalledWith('/login/ladoniso', { replaceUrl: true });
+    });
+
+    it('force un parent vers la page parent de son école par slug quand il est connu', () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigateByUrl');
+      const parentJwt =
+        'eyJhbGciOiJIUzI1NiJ9.' +
+        btoa(
+          JSON.stringify({
+            sub: 'uid-parent',
+            email: 'parent@ladoniso.demo',
+            realm_access: { roles: ['PARENT'] },
+            ecole_id: 'ecole-ladoniso',
+            ecole_slug: 'ladoniso',
+          }),
+        ).replace(/=/g, '') +
+        '.signature';
+      tokenStorage.setTokens(parentJwt, 'ref-token');
+      service['_currentUser'].set(service['decodeUser'](parentJwt));
+
+      service.logout();
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
+      req.flush({});
+
+      expect(navigateSpy).toHaveBeenCalledWith('/login/ladoniso?audience=family', {
+        replaceUrl: true,
+      });
+    });
+
     it("force un parent vers l'école mémorisée si le token ne porte pas ecole_id", () => {
       const router = TestBed.inject(Router);
       const navigateSpy = jest.spyOn(router, 'navigateByUrl');
@@ -197,6 +252,32 @@ describe('AuthService', () => {
       expect(navigateSpy).toHaveBeenCalledWith('/login/ecole/ecole-parent?audience=family', {
         replaceUrl: true,
       });
+    });
+
+    it('ne mélange pas un compte ministère avec un portail école même si ecole_id existe', () => {
+      const router = TestBed.inject(Router);
+      const navigateSpy = jest.spyOn(router, 'navigateByUrl');
+      const ministryJwt =
+        'eyJhbGciOiJIUzI1NiJ9.' +
+        btoa(
+          JSON.stringify({
+            sub: 'uid-dren',
+            email: 'dren@test.com',
+            realm_access: { roles: ['DREN'] },
+            ecole_id: 'ecole-abc',
+            ecole_slug: 'ladoniso',
+          }),
+        ).replace(/=/g, '') +
+        '.signature';
+      tokenStorage.setTokens(ministryJwt, 'ref-token');
+      service['_currentUser'].set(service['decodeUser'](ministryJwt));
+
+      service.logout();
+
+      const req = httpMock.expectOne((r) => r.url.includes('/auth/logout'));
+      req.flush({});
+
+      expect(navigateSpy).toHaveBeenCalledWith('/login/ministere', { replaceUrl: true });
     });
 
     it('force un compte ministère vers /login/ministere', () => {

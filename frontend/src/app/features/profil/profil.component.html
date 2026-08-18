@@ -113,14 +113,96 @@
           </div>
           <span class="np-row__chevron"></span>
         </a>
-        <a class="np-row" routerLink="/securite/mfa">
-          <span class="np-row__icon np-row__icon--green">🛡</span>
-          <div class="np-row__body">
-            <span class="np-row__title">{{ ts.t('securiteMfa.heroTitle') }}</span>
-          </div>
-          <span class="np-row__chevron"></span>
-        </a>
+        @if (mfa(); as m) {
+          @if (m.canChoose) {
+            <!--
+              La case est pilotée par le statut serveur, jamais par le
+              navigateur : `preventDefault()` annule la bascule native du
+              checkbox, si bien que l'interrupteur ne bouge qu'une fois le
+              changement confirmé côté API. Sans cela, il basculerait
+              visuellement sur « inactif » dès l'ouverture du panneau de
+              confirmation, alors que la MFA est toujours en place.
+            -->
+            <label class="np-row">
+              <span class="np-row__icon np-row__icon--green">🛡</span>
+              <div class="np-row__body">
+                <span class="np-row__title">{{ ts.t('securiteMfa.heroTitle') }}</span>
+                <span class="np-row__subtitle">{{ ts.t('securiteMfa.optionSous') }}</span>
+              </div>
+              <span class="np-toggle">
+                <input
+                  type="checkbox"
+                  [checked]="m.enabled"
+                  [disabled]="mfaBusy()"
+                  (click)="$event.preventDefault(); basculerMfa()"
+                />
+                <span class="np-toggle__slider"></span>
+              </span>
+            </label>
+          } @else {
+            <a class="np-row" routerLink="/securite/mfa">
+              <span class="np-row__icon np-row__icon--green">🛡</span>
+              <div class="np-row__body">
+                <span class="np-row__title">{{ ts.t('securiteMfa.heroTitle') }}</span>
+                <span class="np-row__subtitle">{{ ts.t('securiteMfa.obligatoireSous') }}</span>
+              </div>
+              <span class="np-row__chevron"></span>
+            </a>
+          }
+        } @else {
+          <a class="np-row" routerLink="/securite/mfa">
+            <span class="np-row__icon np-row__icon--green">🛡</span>
+            <div class="np-row__body">
+              <span class="np-row__title">{{ ts.t('securiteMfa.heroTitle') }}</span>
+            </div>
+            <span class="np-row__chevron"></span>
+          </a>
+        }
       </div>
+
+      @if (mfaDesactivationOuverte()) {
+        <div class="profil-mfa-off">
+          <p class="profil-mfa-off__title">{{ ts.t('securiteMfa.desactiverTitre') }}</p>
+          <p class="profil-mfa-off__hint">{{ ts.t('securiteMfa.desactiverExplication') }}</p>
+          <input
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            class="profil-mfa-off__code"
+            [ngModel]="mfaCode()"
+            (ngModelChange)="mfaCode.set($event)"
+            [disabled]="mfaBusy()"
+            placeholder="000000"
+          />
+          @if (mfaError()) {
+            <p class="profil-mfa-off__error">{{ mfaError() }}</p>
+          }
+          <p class="profil-mfa-off__warn">{{ ts.t('securiteMfa.avertissementDesactivation') }}</p>
+          <div class="profil-mfa-off__actions">
+            <button
+              type="button"
+              class="np-btn np-btn--ghost"
+              [disabled]="mfaBusy()"
+              (click)="annulerDesactivationMfa()"
+            >
+              {{ ts.t('common.cancel') }}
+            </button>
+            <button
+              type="button"
+              class="np-btn np-btn--danger"
+              [disabled]="mfaBusy()"
+              (click)="confirmerDesactivationMfa()"
+            >
+              {{
+                mfaBusy()
+                  ? ts.t('securiteMfa.desactivationEnCours')
+                  : ts.t('securiteMfa.confirmerDesactivation')
+              }}
+            </button>
+          </div>
+        </div>
+      }
     </section>
 
     <!-- Confidentialité -->

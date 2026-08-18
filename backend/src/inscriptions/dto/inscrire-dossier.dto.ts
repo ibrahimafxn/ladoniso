@@ -1,4 +1,4 @@
-import { IsIn, IsMongoId, IsOptional } from 'class-validator';
+import { IsBoolean, IsIn, IsMongoId, IsOptional } from 'class-validator';
 
 const TOUS_NIVEAUX = [
   'NIDO',
@@ -34,4 +34,20 @@ export class InscrireDossierDto {
   @IsOptional()
   @IsIn(TOUS_NIVEAUX)
   niveauDemande?: (typeof TOUS_NIVEAUX)[number];
+
+  /**
+   * Inscrire malgré des pièces obligatoires manquantes.
+   *
+   * L'inscription est refusée par défaut sur un dossier incomplet. La
+   * dérogation existe parce que rien d'autre ne la remplace : le statut
+   * « reportée » n'est posé qu'automatiquement, pour une pièce déjà fournie
+   * l'année précédente. Un enfant dont l'acte de naissance est en cours de
+   * réédition à la mairie serait sinon inscriptible nulle part.
+   *
+   * Elle doit donc être demandée explicitement, et elle est écrite dans
+   * l'historique du dossier avec la liste de ce qui manquait.
+   */
+  @IsOptional()
+  @IsBoolean()
+  forcerDossierIncomplet?: boolean;
 }

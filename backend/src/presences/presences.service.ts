@@ -4,9 +4,11 @@ import {
   ForbiddenException,
   BadRequestException,
   Optional,
+  Logger,
+  InternalServerErrorException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { isValidObjectId, Model, Types } from 'mongoose';
 import { createHmac, timingSafeEqual } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -15,10 +17,17 @@ import {
   SessionPresence,
   StatutPresence,
 } from './presence.schema';
+import {
+  AbsenceJustification,
+  AbsenceJustificationDocument,
+  StatutAbsenceJustification,
+} from './absence-justification.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { BulkPresenceDto } from './dto/bulk-presence.dto';
 import { UpdatePresenceDto } from './dto/update-presence.dto';
+import { CreateAbsenceJustificationDto } from './dto/create-absence-justification.dto';
+import { ReviewAbsenceJustificationDto } from './dto/review-absence-justification.dto';
 import {
   NotificationBusinessEventType,
   NotificationRulesService,
@@ -27,9 +36,30 @@ import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
 import { SmsService } from '../sms/sms.service';
 import { CalendrierScolaireService } from '../calendrier-scolaire/calendrier-scolaire.service';
+import { UploadService } from '../upload/upload.service';
+
+type JustificationFile = {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+};
+
+export const ABSENCE_JUSTIFICATION_MIMES = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+];
+
+export const ABSENCE_JUSTIFICATION_MAX_SIZE = 10 * 1024 * 1024;
 
 @Injectable()
 export class PresencesService {
+  private readonly logger = new Logger(PresencesService.name);
+
   constructor(
     @InjectModel(Presence.name) private presenceModel: Model<PresenceDocument>,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
@@ -43,6 +73,11 @@ export class PresencesService {
     // CalendrierScolaireModule.
     @Optional()
     private calendrierScolaire?: CalendrierScolaireService,
+    @Optional()
+    @InjectModel(AbsenceJustification.name)
+    private absenceJustificationModel?: Model<AbsenceJustificationDocument>,
+    @Optional()
+    private uploadService?: UploadService,
   ) {}
 
   /**
@@ -261,6 +296,318 @@ export class PresencesService {
       modified: result.modifiedCount,
       total: dto.presences.length,
     };
+  }
+
+  async declarerAbsenceJustifieeParent(
+    ecoleId: string,
+    parentId: string,
+    dto: CreateAbsenceJustificationDto,
+    file?: JustificationFile,
+  ) {
+    const justificationModel = this.getAbsenceJustificationModel();
+    const note = this.normalizeText(dto.note);
+    if (!note && !file) {
+      throw new BadRequestException(
+        'Ajoutez une note ou une pièce justificative.',
+      );
+    }
+    const date = this.parseAbsenceJustificationDate(dto.date);
+    const dateKey = this.dateKey(date);
+    const ecoleObjectId = this.toObjectId(ecoleId, 'École');
+    const eleveObjectId = this.toObjectId(dto.eleveId, 'Élève');
+    const parentObjectId = this.toObjectId(parentId, 'Parent');
+
+    const eleve = await this.eleveModel
+      .findOne({
+        _id: eleveObjectId,
+        ecoleId: ecoleObjectId,
+        parentIds: parentObjectId,
+        actif: true,
+      })
+      .select('_id prenom nom parentIds')
+      .lean()
+      .exec();
+    if (!eleve) {
+      throw new ForbiddenException(
+        'Accès refusé : élève hors périmètre parent',
+      );
+    }
+
+    const session = dto.session ?? SessionPresence.MATIN;
+    const query = {
+      ecoleId: ecoleObjectId,
+      eleveId: eleveObjectId,
+      date,
+      session,
+    };
+    const existing = await justificationModel.findOne(query).lean().exec();
+    if (existing?.statut === StatutAbsenceJustification.ACCEPTEE) {
+      throw new BadRequestException('Cette absence a déjà été validée.');
+    }
+
+    const piece = file
+      ? await this.storeAbsenceJustificationFile(
+          ecoleId,
+          dto.eleveId,
+          dateKey,
+          session,
+          file,
+        )
+      : null;
+
+    const demande = await justificationModel
+      .findOneAndUpdate(
+        query,
+        {
+          $set: {
+            ...query,
+            parentId: parentObjectId,
+            statut: StatutAbsenceJustification.EN_ATTENTE,
+            note,
+            piece,
+            decisionNote: null,
+            decidedBy: null,
+            decidedAt: null,
+          },
+        },
+        { upsert: true, returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+
+    await this.notifyDirectionAbsenceJustification(
+      ecoleId,
+      demande._id.toString(),
+      this.submissionVersion(demande),
+      eleve.prenom,
+      eleve.nom,
+      dateKey,
+    );
+
+    return this.toAbsenceJustificationDto(demande as unknown, {
+      eleves: new Map([[dto.eleveId, eleve]]),
+      users: new Map(),
+    });
+  }
+
+  async listerDemandesAbsenceJustifiee(
+    ecoleId: string,
+    statut: string | undefined = StatutAbsenceJustification.EN_ATTENTE,
+  ) {
+    const justificationModel = this.getAbsenceJustificationModel();
+    const requestedStatut =
+      this.normalizeText(statut) ?? StatutAbsenceJustification.EN_ATTENTE;
+    const filter: Record<string, unknown> = {
+      ecoleId: this.toObjectId(ecoleId, 'École'),
+    };
+    if (requestedStatut !== 'toutes') {
+      if (
+        !Object.values(StatutAbsenceJustification).includes(
+          requestedStatut as StatutAbsenceJustification,
+        )
+      ) {
+        throw new BadRequestException('Statut de justification invalide');
+      }
+      filter.statut = requestedStatut;
+    }
+
+    const demandes = await justificationModel
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .lean()
+      .exec();
+
+    return this.enrichAbsenceJustifications(demandes, true);
+  }
+
+  async listerDemandesAbsenceJustifieeParent(
+    ecoleId: string,
+    parentId: string,
+    eleveId?: string,
+  ) {
+    const justificationModel = this.getAbsenceJustificationModel();
+    const filter: Record<string, unknown> = {
+      ecoleId: this.toObjectId(ecoleId, 'École'),
+      parentId: this.toObjectId(parentId, 'Parent'),
+    };
+    const requestedEleveId = this.normalizeText(eleveId);
+    if (requestedEleveId) {
+      await this.assertParentOwnsActiveEleve(
+        ecoleId,
+        parentId,
+        requestedEleveId,
+      );
+      filter.eleveId = this.toObjectId(requestedEleveId, 'Élève');
+    }
+
+    const demandes = await justificationModel
+      .find(filter)
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .lean()
+      .exec();
+
+    return this.enrichAbsenceJustifications(demandes, false);
+  }
+
+  async accepterDemandeAbsenceJustifiee(
+    id: string,
+    ecoleId: string,
+    user: { userId: string; roles: string[] },
+    dto: ReviewAbsenceJustificationDto = {},
+  ) {
+    const justificationModel = this.getAbsenceJustificationModel();
+    const demandeObjectId = this.toObjectId(id, 'Demande');
+    const ecoleObjectId = this.toObjectId(ecoleId, 'École');
+    const userObjectId = this.toObjectId(user.userId, 'Utilisateur');
+    const demande = await justificationModel
+      .findOne({
+        _id: demandeObjectId,
+        ecoleId: ecoleObjectId,
+      })
+      .lean()
+      .exec();
+    if (!demande) throw new NotFoundException('Demande introuvable');
+    if (demande.statut !== StatutAbsenceJustification.EN_ATTENTE) {
+      throw new BadRequestException('Cette demande a déjà été traitée.');
+    }
+
+    const eleve = await this.eleveModel
+      .findOne({
+        _id: demande.eleveId,
+        ecoleId: ecoleObjectId,
+      })
+      .select('_id prenom nom parentIds')
+      .lean()
+      .exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    const updated = await justificationModel
+      .findOneAndUpdate(
+        {
+          _id: demandeObjectId,
+          ecoleId: ecoleObjectId,
+          statut: StatutAbsenceJustification.EN_ATTENTE,
+        },
+        {
+          $set: {
+            statut: StatutAbsenceJustification.ACCEPTEE,
+            decisionNote: this.normalizeText(dto.decisionNote),
+            decidedBy: userObjectId,
+            decidedAt: new Date(),
+          },
+        },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+    if (!updated) {
+      throw new BadRequestException('Cette demande a déjà été traitée.');
+    }
+
+    await this.presenceModel
+      .findOneAndUpdate(
+        {
+          ecoleId: ecoleObjectId,
+          eleveId: demande.eleveId,
+          date: demande.date,
+          session: demande.session,
+        },
+        {
+          $set: {
+            ecoleId: ecoleObjectId,
+            eleveId: demande.eleveId,
+            date: demande.date,
+            session: demande.session,
+            statut: StatutPresence.JUSTIFIE,
+            note: this.buildJustifiedAbsenceNote(
+              demande.note,
+              dto.decisionNote,
+            ),
+            saisiPar: user.userId,
+          },
+        },
+        { upsert: true, returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+
+    await this.notifyParentsJustificationDecision(
+      ecoleId,
+      updated._id?.toString() ?? id,
+      eleve,
+      demande.date,
+      true,
+    );
+
+    return (await this.enrichAbsenceJustifications([updated], true))[0];
+  }
+
+  async rejeterDemandeAbsenceJustifiee(
+    id: string,
+    ecoleId: string,
+    user: { userId: string; roles: string[] },
+    dto: ReviewAbsenceJustificationDto = {},
+  ) {
+    const justificationModel = this.getAbsenceJustificationModel();
+    const demandeObjectId = this.toObjectId(id, 'Demande');
+    const ecoleObjectId = this.toObjectId(ecoleId, 'École');
+    const userObjectId = this.toObjectId(user.userId, 'Utilisateur');
+    const demande = await justificationModel
+      .findOne({
+        _id: demandeObjectId,
+        ecoleId: ecoleObjectId,
+      })
+      .lean()
+      .exec();
+    if (!demande) throw new NotFoundException('Demande introuvable');
+    if (demande.statut !== StatutAbsenceJustification.EN_ATTENTE) {
+      throw new BadRequestException('Cette demande a déjà été traitée.');
+    }
+
+    const eleve = await this.eleveModel
+      .findOne({
+        _id: demande.eleveId,
+        ecoleId: ecoleObjectId,
+      })
+      .select('_id prenom nom parentIds')
+      .lean()
+      .exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+
+    const updated = await justificationModel
+      .findOneAndUpdate(
+        {
+          _id: demandeObjectId,
+          ecoleId: ecoleObjectId,
+          statut: StatutAbsenceJustification.EN_ATTENTE,
+        },
+        {
+          $set: {
+            statut: StatutAbsenceJustification.REJETEE,
+            decisionNote: this.normalizeText(dto.decisionNote),
+            decidedBy: userObjectId,
+            decidedAt: new Date(),
+          },
+        },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+    if (!updated) {
+      throw new BadRequestException('Cette demande a déjà été traitée.');
+    }
+
+    await this.notifyParentsJustificationDecision(
+      ecoleId,
+      updated._id?.toString() ?? id,
+      eleve,
+      demande.date,
+      false,
+    );
+
+    return (await this.enrichAbsenceJustifications([updated], true))[0];
   }
 
   async update(
@@ -717,6 +1064,355 @@ export class PresencesService {
       eleveId: (r._id as Types.ObjectId).toString(),
       absences: r.absences as number,
     }));
+  }
+
+  private getAbsenceJustificationModel(): Model<AbsenceJustificationDocument> {
+    if (!this.absenceJustificationModel) {
+      throw new InternalServerErrorException(
+        'Module des justificatifs d’absence indisponible',
+      );
+    }
+    return this.absenceJustificationModel;
+  }
+
+  private getUploadService(): UploadService {
+    if (!this.uploadService) {
+      throw new InternalServerErrorException('Service upload indisponible');
+    }
+    return this.uploadService;
+  }
+
+  private async assertParentOwnsActiveEleve(
+    ecoleId: string,
+    parentId: string,
+    eleveId: string,
+  ) {
+    const eleve = await this.eleveModel
+      .findOne({
+        _id: this.toObjectId(eleveId, 'Élève'),
+        ecoleId: this.toObjectId(ecoleId, 'École'),
+        parentIds: this.toObjectId(parentId, 'Parent'),
+        actif: true,
+      })
+      .select('_id')
+      .lean()
+      .exec();
+    if (!eleve) {
+      throw new ForbiddenException(
+        'Accès refusé : élève hors périmètre parent',
+      );
+    }
+    return eleve;
+  }
+
+  private async storeAbsenceJustificationFile(
+    ecoleId: string,
+    eleveId: string,
+    date: string,
+    session: SessionPresence,
+    file: JustificationFile,
+  ) {
+    if (!ABSENCE_JUSTIFICATION_MIMES.includes(file.mimetype)) {
+      throw new BadRequestException(
+        'Format accepté : photo (JPEG, PNG, WebP, HEIC) ou PDF.',
+      );
+    }
+    if (file.size > ABSENCE_JUSTIFICATION_MAX_SIZE) {
+      throw new BadRequestException('Pièce justificative trop volumineuse.');
+    }
+
+    const filename = this.safeFileName(file.originalname);
+    const objectPath = `${ecoleId}/${eleveId}/absence-justifications/${date}-${session}-${Date.now()}-${filename}`;
+    const storedPath = await this.getUploadService().uploadFile(
+      objectPath,
+      file.buffer,
+      file.mimetype,
+    );
+
+    return {
+      objectPath: storedPath,
+      originalName: file.originalname,
+      mimeType: file.mimetype,
+      size: file.size,
+    };
+  }
+
+  private async enrichAbsenceJustifications(
+    demandes: unknown[],
+    includePieceUrl: boolean,
+  ) {
+    const docs = demandes as Array<Record<string, unknown>>;
+    const eleveIds = [
+      ...new Set(docs.map((d) => d.eleveId?.toString()).filter(Boolean)),
+    ];
+    const userIds = [
+      ...new Set(
+        docs
+          .flatMap((d) => [d.parentId?.toString(), d.decidedBy?.toString()])
+          .filter(Boolean),
+      ),
+    ];
+
+    const [eleves, users] = await Promise.all([
+      eleveIds.length
+        ? this.eleveModel
+            .find({
+              _id: { $in: eleveIds.map((id) => new Types.ObjectId(id)) },
+            })
+            .select('prenom nom sectionId')
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      userIds.length
+        ? this.userModel
+            .find({ _id: { $in: userIds.map((id) => new Types.ObjectId(id)) } })
+            .select('email prenom nom')
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+    ]);
+
+    const context: {
+      eleves: Map<string, unknown>;
+      users: Map<string, unknown>;
+    } = {
+      eleves: new Map(eleves.map((e) => [e._id.toString(), e])),
+      users: new Map(users.map((u) => [u._id.toString(), u])),
+    };
+
+    return Promise.all(
+      docs.map(async (demande) => {
+        let pieceUrl: string | null = null;
+        const piece = demande.piece as
+          | { objectPath?: string }
+          | null
+          | undefined;
+        if (includePieceUrl && piece?.objectPath) {
+          try {
+            pieceUrl = await this.getUploadService().getSignedUrl(
+              piece.objectPath,
+              15 * 60,
+            );
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : String(error);
+            this.logger.warn(
+              `URL justificatif absence non générée (${demande._id?.toString()}): ${message}`,
+            );
+          }
+        }
+        return this.toAbsenceJustificationDto(demande, context, pieceUrl);
+      }),
+    );
+  }
+
+  private toAbsenceJustificationDto(
+    rawDemande: unknown,
+    context: {
+      eleves: Map<string, unknown>;
+      users: Map<string, unknown>;
+    },
+    pieceUrl: string | null = null,
+  ) {
+    const demande = rawDemande as Record<string, unknown>;
+    const eleveId = demande.eleveId?.toString() ?? '';
+    const parentId = demande.parentId?.toString() ?? '';
+    const decidedBy = demande.decidedBy?.toString() ?? null;
+    const eleve = context.eleves.get(eleveId) as
+      | Record<string, unknown>
+      | undefined;
+    const parent = context.users.get(parentId) as
+      | Record<string, unknown>
+      | undefined;
+    const decideur = decidedBy
+      ? (context.users.get(decidedBy) as Record<string, unknown> | undefined)
+      : undefined;
+    const piece = demande.piece as
+      | {
+          objectPath?: string;
+          originalName?: string;
+          mimeType?: string;
+          size?: number;
+        }
+      | null
+      | undefined;
+
+    return {
+      _id: demande._id?.toString(),
+      ecoleId: demande.ecoleId?.toString(),
+      eleveId,
+      parentId,
+      date:
+        demande.date instanceof Date
+          ? demande.date.toISOString()
+          : demande.date?.toString(),
+      session: demande.session,
+      statut: demande.statut,
+      note: demande.note ?? null,
+      decisionNote: demande.decisionNote ?? null,
+      decidedAt:
+        demande.decidedAt instanceof Date
+          ? demande.decidedAt.toISOString()
+          : (demande.decidedAt?.toString() ?? null),
+      decidedBy,
+      piece: piece
+        ? {
+            originalName: piece.originalName ?? 'justificatif',
+            mimeType: piece.mimeType ?? '',
+            size: piece.size ?? 0,
+            url: pieceUrl,
+          }
+        : null,
+      elevePrenom: eleve?.prenom ?? null,
+      eleveNom: eleve?.nom ?? null,
+      parentEmail: parent?.email ?? null,
+      parentPrenom: parent?.prenom ?? null,
+      parentNom: parent?.nom ?? null,
+      decideurEmail: decideur?.email ?? null,
+      createdAt:
+        demande.createdAt instanceof Date
+          ? demande.createdAt.toISOString()
+          : (demande.createdAt?.toString() ?? null),
+    };
+  }
+
+  private normalizeText(value?: string | null): string | null {
+    const normalized = value?.trim();
+    return normalized ? normalized : null;
+  }
+
+  private toObjectId(value: string, label = 'Identifiant'): Types.ObjectId {
+    if (!isValidObjectId(value)) {
+      throw new BadRequestException(`${label} invalide`);
+    }
+    return new Types.ObjectId(value);
+  }
+
+  private parseAbsenceJustificationDate(value: string): Date {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      throw new BadRequestException(
+        'La date d’absence doit être au format YYYY-MM-DD.',
+      );
+    }
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime()) || this.dateKey(date) !== value) {
+      throw new BadRequestException('Date d’absence invalide.');
+    }
+    return date;
+  }
+
+  private dateKey(date: Date): string {
+    return date.toISOString().slice(0, 10);
+  }
+
+  private submissionVersion(rawDemande: unknown): string {
+    const updatedAt = (rawDemande as { updatedAt?: Date | string | null })
+      .updatedAt;
+    const updatedAtMs = updatedAt ? new Date(updatedAt).getTime() : Number.NaN;
+    return Number.isFinite(updatedAtMs)
+      ? updatedAtMs.toString()
+      : Date.now().toString();
+  }
+
+  private buildJustifiedAbsenceNote(
+    parentNote?: string | null,
+    decisionNote?: string | null,
+  ): string {
+    const parts = [
+      'Justification parent validée par la direction.',
+      this.normalizeText(parentNote)
+        ? `Motif parent : ${this.normalizeText(parentNote)}`
+        : null,
+      this.normalizeText(decisionNote)
+        ? `Note direction : ${this.normalizeText(decisionNote)}`
+        : null,
+    ].filter(Boolean);
+    return parts.join(' ');
+  }
+
+  private safeFileName(originalName: string): string {
+    const sanitized = originalName
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-zA-Z0-9._-]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 100);
+    return sanitized || 'justificatif';
+  }
+
+  private async notifyDirectionAbsenceJustification(
+    ecoleId: string,
+    demandeId: string,
+    submissionVersion: string,
+    elevePrenom: string,
+    eleveNom: string,
+    date: string,
+  ): Promise<void> {
+    try {
+      const directionAdmins = await this.userModel
+        .find({
+          ecoleId,
+          roles: { $in: [Role.DIRECTEUR, Role.ADMIN] },
+        })
+        .select('_id')
+        .lean()
+        .exec();
+      const destinataireIds = directionAdmins.map((u) => u._id.toString());
+      if (destinataireIds.length === 0) return;
+
+      await this.notificationRules.dispatch({
+        ecoleId,
+        eventId: `absence-justification:${demandeId}:soumise:${submissionVersion}`,
+        type: NotificationBusinessEventType.VALIDATION_REQUISE,
+        recipients: { directionAdmins: destinataireIds },
+        subject: {
+          elevePrenom,
+          eleveNom,
+        },
+        ressourceId: demandeId,
+        occurredAt: date,
+        message: `${elevePrenom} ${eleveNom} — justificatif d'absence à valider.`,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Notification justificatif absence non envoyée (${demandeId}): ${message}`,
+      );
+    }
+  }
+
+  private async notifyParentsJustificationDecision(
+    ecoleId: string,
+    demandeId: string,
+    eleve: { parentIds?: unknown[]; prenom?: string; nom?: string },
+    date: Date,
+    accepted: boolean,
+  ): Promise<void> {
+    const parentIds = (eleve.parentIds ?? [])
+      .map((id) => id?.toString())
+      .filter((id): id is string => Boolean(id));
+    if (parentIds.length === 0) return;
+    const child = `${eleve.prenom ?? ''} ${eleve.nom ?? ''}`.trim();
+    const dateLabel = date.toLocaleDateString('fr-FR');
+    await this.notificationRules
+      .dispatch({
+        ecoleId,
+        eventId: `absence-justification:${demandeId}:${accepted ? 'acceptee' : 'rejetee'}`,
+        type: accepted
+          ? NotificationBusinessEventType.ABSENCE_ENREGISTREE
+          : NotificationBusinessEventType.JUSTIFICATION_DEMANDEE,
+        recipients: { parents: parentIds },
+        subject: {
+          elevePrenom: eleve.prenom,
+          eleveNom: eleve.nom,
+        },
+        ressourceId: demandeId,
+        occurredAt: date,
+        message: accepted
+          ? `La justification d'absence de ${child} du ${dateLabel} a été validée.`
+          : `La justification d'absence de ${child} du ${dateLabel} a été rejetée par la direction.`,
+      })
+      .catch(() => {});
   }
 
   private async assertEleveAccessible(

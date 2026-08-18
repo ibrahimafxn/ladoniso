@@ -9,6 +9,7 @@ import { SectionsApiService, Section } from '../../core/services/sections-api.se
 import { AgendaApiService } from '../../core/services/agenda-api.service';
 import { MessagesApiService } from '../../core/services/messages-api.service';
 import { ParentApiService, ParentSummary } from '../../core/services/parent-api.service';
+import { PresencesApiService } from '../../core/services/presences-api.service';
 import { NotificationsApiService } from '../../core/services/notifications-api.service';
 import { AnimationsApiService } from '../../core/services/animations-api.service';
 import { TranslationService } from '../../core/services/translation.service';
@@ -115,6 +116,10 @@ describe('ParentDashboardComponent', () => {
   let fixture: ComponentFixture<ParentDashboardComponent>;
   let elevesApi: { getEleves: jest.Mock };
   let parentApi: { getSummary: jest.Mock; getBilanSemaine: jest.Mock };
+  let presencesApi: {
+    getMesJustifications: jest.Mock;
+    declarerAbsenceJustifiee: jest.Mock;
+  };
 
   beforeEach(async () => {
     localStorage.clear();
@@ -148,6 +153,32 @@ describe('ParentDashboardComponent', () => {
         }),
       ),
     };
+    presencesApi = {
+      getMesJustifications: jest.fn().mockReturnValue(of([])),
+      declarerAbsenceJustifiee: jest.fn().mockReturnValue(
+        of({
+          _id: 'j1',
+          ecoleId: 'ecole-1',
+          eleveId: 'child-a',
+          parentId: 'parent-1',
+          date: '2026-05-22',
+          session: 'matin',
+          statut: 'en_attente',
+          note: 'Certificat médical',
+          decisionNote: null,
+          decidedAt: null,
+          decidedBy: null,
+          piece: null,
+          elevePrenom: 'Aminata',
+          eleveNom: 'Kone',
+          parentEmail: 'parent@test.ci',
+          parentPrenom: 'Awa',
+          parentNom: 'Parent',
+          decideurEmail: null,
+          createdAt: '2026-05-22T08:00:00.000Z',
+        }),
+      ),
+    };
     await TestBed.configureTestingModule({
       imports: [ParentDashboardComponent],
       providers: [
@@ -170,6 +201,7 @@ describe('ParentDashboardComponent', () => {
           useValue: { countUnread: jest.fn().mockReturnValue(of({ nonLus: 0 })) },
         },
         { provide: ParentApiService, useValue: parentApi },
+        { provide: PresencesApiService, useValue: presencesApi },
         {
           provide: NotificationsApiService,
           useValue: { unreadCount: signal(0), refresh: jest.fn() },
@@ -236,11 +268,92 @@ describe('ParentDashboardComponent', () => {
   it('mémorise le nouvel enfant quand le parent change de carte', () => {
     fixture = TestBed.createComponent(ParentDashboardComponent);
     fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.absenceNote.set('Ancien motif');
+    component.absencePieceName.set('certificat.pdf');
+    component.absenceError.set('Erreur');
+    component.absenceSuccess.set('Succès');
 
-    fixture.componentInstance.selectChild('child-b');
+    component.selectChild('child-b');
 
-    expect(fixture.componentInstance.selectedChildId()).toBe('child-b');
+    expect(component.selectedChildId()).toBe('child-b');
     expect(localStorage.getItem('parent-selected-child:ecole-1:parent-1')).toBe('child-b');
+    expect(component.absenceNote()).toBe('');
+    expect(component.absencePieceName()).toBeNull();
+    expect(component.absenceError()).toBeNull();
+    expect(component.absenceSuccess()).toBeNull();
+    expect(component.absenceDemandes()).toEqual([]);
+  });
+
+  it("ignore les justificatifs reçus pour l'ancien enfant après un changement", () => {
+    const streams: Record<string, Subject<unknown[]>> = {};
+    presencesApi.getMesJustifications.mockImplementation((childId: string) => {
+      streams[childId] = new Subject<unknown[]>();
+      return streams[childId].asObservable();
+    });
+
+    fixture = TestBed.createComponent(ParentDashboardComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.selectChild('child-b');
+    streams['child-a'].next([
+      {
+        _id: 'old',
+        eleveId: 'child-a',
+        statut: 'en_attente',
+      },
+    ]);
+    expect(component.absenceDemandes()).toEqual([]);
+
+    streams['child-b'].next([
+      {
+        _id: 'new',
+        eleveId: 'child-b',
+        statut: 'en_attente',
+      },
+    ]);
+    expect(component.absenceDemandes()).toEqual([
+      expect.objectContaining({ _id: 'new', eleveId: 'child-b' }),
+    ]);
+  });
+
+  it("envoie une demande de justification d'absence pour l'enfant sélectionné", () => {
+    fixture = TestBed.createComponent(ParentDashboardComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.absenceDate.set('2026-05-22');
+    component.absenceSession.set('apres_midi');
+    component.absenceNote.set('Certificat médical');
+
+    component.submitAbsenceJustification();
+
+    expect(presencesApi.declarerAbsenceJustifiee).toHaveBeenCalled();
+    const formData = presencesApi.declarerAbsenceJustifiee.mock.calls[0][0] as FormData;
+    expect(formData.get('eleveId')).toBe('child-a');
+    expect(formData.get('date')).toBe('2026-05-22');
+    expect(formData.get('session')).toBe('apres_midi');
+    expect(formData.get('note')).toBe('Certificat médical');
+    expect(component.absenceSuccess()).toBe('parentDashboard.absenceJustifEnvoyee');
+  });
+
+  it("n'affiche pas une réponse tardive de justification sur le nouvel enfant", () => {
+    const submit$ = new Subject<unknown>();
+    presencesApi.declarerAbsenceJustifiee.mockReturnValue(submit$.asObservable());
+
+    fixture = TestBed.createComponent(ParentDashboardComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.absenceNote.set('Certificat médical');
+
+    component.submitAbsenceJustification();
+    component.selectChild('child-b');
+    submit$.next({ _id: 'j1', statut: 'en_attente' });
+    submit$.complete();
+
+    expect(component.selectedChildId()).toBe('child-b');
+    expect(component.absenceSuccess()).toBeNull();
   });
 
   it('compte cantine comme présence effective et justifié comme absence dans les KPI parent', () => {

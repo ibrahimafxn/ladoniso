@@ -25,6 +25,7 @@ import {
   NotificationBusinessEventType,
   NotificationRulesService,
 } from '../notifications/notification-rules.service';
+import { RegistreConsentementsService } from '../consentements/registre-consentements.service';
 
 const PARTAGE_TTL_SECONDS = 7 * 24 * 3600; // 7 jours
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 Mo
@@ -58,6 +59,7 @@ export class GalerieService {
     private readonly sectionAccess: SectionAccessService,
     private readonly blocklist: TokenBlocklistService,
     private readonly notificationRules: NotificationRulesService,
+    private readonly consentements: RegistreConsentementsService,
   ) {}
 
   private applyOrFilter(
@@ -249,6 +251,16 @@ export class GalerieService {
       sectionId,
       eleveId,
     );
+
+    // Une photo nominative ne se publie qu'avec un droit à l'image ACTIF.
+    // Le contrôle précède l'envoi vers le stockage : téléverser d'abord
+    // laisserait l'image sur le serveur d'objets même en cas de refus.
+    if (eleveId) {
+      await this.consentements.assertPublicationImageAutorisee(
+        ecoleId,
+        eleveId,
+      );
+    }
 
     const type = this.detectType(file.mimetype);
     const maxBytes = type === 'video' ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES;

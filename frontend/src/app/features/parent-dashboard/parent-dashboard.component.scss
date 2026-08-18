@@ -725,6 +725,196 @@
   }
 }
 
+// ── Déclaration parent d'absence justifiée ───────────────────────────────────
+.p-absence-request {
+  margin: 0 1.5rem 1rem;
+  padding: 0.95rem;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  box-shadow: var(--p-shadow);
+
+  &__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.8rem;
+
+    div {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      min-width: 0;
+    }
+
+    span {
+      color: var(--p-amber);
+      font-size: 0.7rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    strong {
+      color: var(--p-slate-900);
+      font-size: 0.95rem;
+      line-height: 1.25;
+    }
+  }
+
+  &__child {
+    display: inline-flex;
+    align-items: center;
+    max-width: 40%;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #92400e !important;
+    font-size: 0.72rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+
+  &__submit {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 0.7rem;
+  }
+
+  &__message {
+    margin: 0.65rem 0 0;
+    padding: 0.6rem 0.7rem;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+
+    &--error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    &--success {
+      background: #dcfce7;
+      color: #166534;
+    }
+  }
+
+  &__list {
+    display: grid;
+    gap: 0.45rem;
+    margin-top: 0.8rem;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    min-height: 38px;
+    padding: 0.5rem 0.65rem;
+    border-radius: 10px;
+    background: var(--p-slate-50);
+    color: var(--p-slate-600);
+    font-size: 0.78rem;
+
+    strong {
+      font-size: 0.74rem;
+      white-space: nowrap;
+    }
+
+    &--pending strong {
+      color: #92400e;
+    }
+
+    &--accepted strong {
+      color: #166534;
+    }
+
+    &--rejected strong {
+      color: #991b1b;
+    }
+  }
+}
+
+.p-absence-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  margin-top: 0.65rem;
+
+  span {
+    color: var(--p-slate-600);
+    font-size: 0.74rem;
+    font-weight: 800;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--p-slate-200);
+    border-radius: 10px;
+    background: var(--p-slate-50);
+    color: var(--p-slate-900);
+    font: inherit;
+    font-size: 0.86rem;
+    padding: 0.62rem 0.72rem;
+  }
+
+  textarea {
+    min-height: 92px;
+    resize: vertical;
+  }
+}
+
+.p-absence-file {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 46px;
+  margin-top: 0.7rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1px dashed rgba(217, 119, 6, 0.45);
+  color: #92400e;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &__icon {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: #fef3c7;
+    flex: none;
+  }
+}
+
 // ── Semaine ───────────────────────────────────────────────────────────────────
 .p-week {
   padding: 0 1.5rem 1rem;
