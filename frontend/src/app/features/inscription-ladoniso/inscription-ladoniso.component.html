@@ -1,6 +1,6 @@
 <main class="re-page">
   <section class="re-hero">
-    <a [routerLink]="['/login', slug]" class="re-back">Retour au portail</a>
+    <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }" class="re-back">Retour au portail</a>
     <span>{{ anneeScol() ? 'Année scolaire ' + anneeScol() : 'Année scolaire —' }}</span>
     <h1>Inscription en ligne</h1>
     <p>
@@ -40,7 +40,7 @@
       @if (numeroDossier()) {
         <a [routerLink]="['/suivi-dossier', slug]">Suivre mon dossier</a>
       }
-      <a [routerLink]="['/login', slug]">Revenir au portail école</a>
+      <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }">Revenir au portail école</a>
     </section>
   } @else {
     <form class="re-form" (ngSubmit)="submit()">
