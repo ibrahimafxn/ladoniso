@@ -137,6 +137,31 @@
       </div>
     }
 
+    @if (vue() === 'liste') {
+      <div class="dos-filtres">
+        <button
+          type="button"
+          class="dos-chip"
+          [class.dos-chip--actif]="filtreStatut() === ''"
+          (click)="filtreStatut.set('')"
+        >
+          Tous ({{ dossiers().length }})
+        </button>
+        @for (statut of statuts; track statut.code) {
+          @if (compteurs()[statut.code]) {
+            <button
+              type="button"
+              class="dos-chip"
+              [class.dos-chip--actif]="filtreStatut() === statut.code"
+              (click)="filtreStatut.set(statut.code)"
+            >
+              {{ statut.libelle }} ({{ compteurs()[statut.code] }})
+            </button>
+          }
+        }
+      </div>
+    }
+
     @if (chargement()) {
       <p class="dos-help">Chargement…</p>
     } @else if (vue() === 'tableau') {
