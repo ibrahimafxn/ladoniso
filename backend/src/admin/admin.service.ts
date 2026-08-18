@@ -256,9 +256,9 @@ export class AdminService {
 
   /** Liste des écoles avec leurs indicateurs */
   async getEcoles(statut?: string) {
-    const filter = statut ? { statut } : {};
+    const filter = statut ? { statut: statut as any } : {};
     const ecoles = await this.schoolModel
-      .find(filter)
+      .find(filter as any)
       .sort({ createdAt: -1 })
       .select('-setupToken -setupTokenExpiresAt')
       .lean()

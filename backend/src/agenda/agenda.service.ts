@@ -145,7 +145,7 @@ export class AgendaService {
       dateDebut: new Date(dto.dateDebut),
       dateFin: new Date(dto.dateFin),
       type: dto.type,
-      destinataires: dto.destinataires ?? 'ecole',
+      destinataires: (dto.destinataires ?? 'ecole') as any,
       sectionId: dto.sectionId ? new Types.ObjectId(dto.sectionId) : null,
       coverMinioPath: dto.coverMinioPath ?? null,
       creePar: new Types.ObjectId(user.userId),

@@ -379,7 +379,7 @@ export class FraisService {
               fraisId: new Types.ObjectId(dto.fraisId),
               eleveId: frais.eleveId,
               montant: dto.montant,
-              modePaiement: dto.modePaiement,
+              modePaiement: dto.modePaiement as any,
               reference: dto.reference ?? null,
               saisiPar,
               numeroRecu,

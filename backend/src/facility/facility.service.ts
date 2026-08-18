@@ -29,16 +29,16 @@ export class FacilityService {
     return this.facilityModel.create({
       ...dto,
       ecoleId: new Types.ObjectId(ecoleId),
-      etat: dto.etat ?? 'bon',
+      etat: (dto.etat ?? 'bon') as any,
       usage: dto.usage ?? this.inferUsage(dto.type),
       equipements:
         dto.equipements ?? equipementsDetails.map((item) => item.nom),
-      equipementsDetails,
+      equipementsDetails: equipementsDetails as any,
       besoinUrgent:
         dto.besoinUrgent ??
         ['urgent', 'critique'].includes(dto.niveauUrgence ?? ''),
       niveauUrgence:
-        dto.niveauUrgence ?? (dto.besoinUrgent ? 'urgent' : 'normal'),
+        (dto.niveauUrgence ?? (dto.besoinUrgent ? 'urgent' : 'normal')) as any,
       photosJustificatives: dto.photosJustificatives ?? [],
     });
   }

@@ -156,10 +156,10 @@ export class PortfolioService {
       eleveId: new Types.ObjectId(dto.eleveId),
       titre: dto.titre,
       description: dto.description ?? null,
-      typeFichier: this.mimeToType(file.mimetype),
+      typeFichier: this.mimeToType(file.mimetype) as any,
       minioPath: objectPath,
       ajoutePar: user.userId,
-      domaine: dto.domaine ?? null,
+      domaine: (dto.domaine ?? null) as any,
       competenceIds: (dto.competenceIds ?? []).map(
         (id) => new Types.ObjectId(id),
       ),

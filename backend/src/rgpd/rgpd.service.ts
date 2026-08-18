@@ -697,7 +697,7 @@ export class RgpdService {
     await this.journalModel.create({
       ecoleId: eleve.ecoleId,
       userId: id.toString(),
-      action: 'DELETE',
+      action: 'DELETE' as any,
       ressource: `eleve:${eleveId}`,
       timestamp: new Date(),
     });
@@ -718,7 +718,7 @@ export class RgpdService {
     await this.journalModel.create({
       ecoleId: eleve.ecoleId,
       userId: user.userId,
-      action: 'DELETE',
+      action: 'DELETE' as any,
       ressource: `opposition:${dto.module}:${dto.eleveId}`,
       timestamp: new Date(),
     });
@@ -746,7 +746,7 @@ export class RgpdService {
     await this.journalModel.create({
       ecoleId: eleve.ecoleId,
       userId: user.userId,
-      action: 'UPDATE_ELEVE',
+      action: 'UPDATE_ELEVE' as any,
       ressource: `rectification:${dto.champ}:${dto.eleveId}`,
       timestamp: new Date(),
     });

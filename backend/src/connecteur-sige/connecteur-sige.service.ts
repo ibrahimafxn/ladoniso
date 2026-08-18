@@ -613,13 +613,13 @@ export class ConnecteurSigeService {
           ...filterEcole,
           actif: true,
           genre: 'Garçon',
-        }),
+        } as any),
         this.eleveModel.countDocuments({
           ...filterEcole,
           actif: true,
           genre: 'Fille',
-        }),
-        this.sectionModel.find(filterEcole).select('niveau').lean(),
+        } as any),
+        this.sectionModel.find(filterEcole as any).select('niveau').lean(),
         this.userModel.countDocuments({
           ecoleId: ecoleIdString,
           roles: Role.ENSEIGNANT,
