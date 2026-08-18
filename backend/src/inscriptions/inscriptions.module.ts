@@ -33,6 +33,7 @@ import { PiecesController } from './pieces.controller';
 import { ComptesParentsService } from './comptes-parents.service';
 import { NotificationsFamilleService } from './notifications-famille.service';
 import { MailModule } from '../mail/mail.module';
+import { CompletudeModule } from '../completude/completude.module';
 import { CryptoModule } from '../crypto/crypto.module';
 import { SchoolsModule } from '../schools/schools.module';
 import { UploadModule } from '../upload/upload.module';
@@ -58,6 +59,9 @@ import { NotificationsModule } from '../notifications/notifications.module';
     // Avant l'inscription, la famille n'a pas de compte : le courriel du
     // dossier est le seul canal pour lui transmettre une décision.
     MailModule,
+    // Le score de complétude se rafraîchit dès qu'une inscription ou une
+    // pièce validée déplace le contenu du dossier.
+    CompletudeModule,
     MongooseModule.forFeature([
       { name: Eleve.name, schema: EleveSchema },
       // Destinataires de la notification de dépôt : directeur et admins.

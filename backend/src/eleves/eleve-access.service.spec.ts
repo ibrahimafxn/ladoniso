@@ -102,9 +102,11 @@ describe('EleveAccessService — cloisonnement par élève', () => {
     ).rejects.toThrow(ForbiddenException);
   });
 
-  it("REFUSE à un ENSEIGNANT un élève hors de ses sections", async () => {
+  it('REFUSE à un ENSEIGNANT un élève hors de ses sections', async () => {
     // L'enseignant n'a QUE la section X ; l'élève est en SECTION_A.
-    const service = buildService(eleveEcoleA, [new Types.ObjectId().toString()]);
+    const service = buildService(eleveEcoleA, [
+      new Types.ObjectId().toString(),
+    ]);
 
     await expect(
       service.assertCanAccessEleve(
@@ -139,7 +141,7 @@ describe('EleveAccessService — cloisonnement par élève', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
-  it("lève NotFoundException sur un identifiant non-ObjectId (pas de crash Mongo)", async () => {
+  it('lève NotFoundException sur un identifiant non-ObjectId (pas de crash Mongo)', async () => {
     const service = buildService(eleveEcoleA);
 
     await expect(

@@ -142,6 +142,49 @@ export interface DossierDetail extends DossierSummary {
   historique: DossierTransition[];
 }
 
+/** Une personne du dossier : contact d'urgence ou personne habilitée. */
+export interface DossierPersonne {
+  nomComplet: string;
+  lien: string | null;
+  telephone: string | null;
+  email?: string | null;
+}
+
+export interface DossierResponsable {
+  type: 'pere' | 'mere' | 'tuteur';
+  prenom: string;
+  nom: string;
+  telephone: string | null;
+  email: string | null;
+  adresse?: string | null;
+  situationFamiliale?: string | null;
+  autoriteParentale?: boolean;
+}
+
+/**
+ * Correction d'un dossier en cours d'instruction.
+ *
+ * Tout est facultatif, et les listes se remplacent en entier : c'est le seul
+ * moyen d'en retirer une entrée, et l'écran les envoie toujours complètes.
+ */
+export interface DossierPatch {
+  niveauDemande?: string;
+  formuleHoraire?: string;
+  enfant?: {
+    prenom?: string;
+    nom?: string;
+    dateNaissance?: string;
+    genre?: 'Fille' | 'Garçon';
+    villeNaissance?: string | null;
+    paysNaissance?: string | null;
+    nationalite?: string | null;
+  };
+  responsables?: DossierResponsable[];
+  contactsUrgence?: DossierPersonne[];
+  personnesAutorisees?: DossierPersonne[];
+  creche?: Record<string, string | null>;
+}
+
 /**
  * Sort du compte d'un responsable à l'inscription.
  *
@@ -221,6 +264,38 @@ export interface LigneRelance {
   validees: number;
 }
 
+/** Un point du dossier qui reste à renseigner. */
+export interface PointCompletude {
+  code: string;
+  domaine: string;
+  libelle: string;
+  action: string;
+  poids: number;
+  bloquant: boolean;
+  rasPossible: boolean;
+  /** Ce que combler ce point ferait gagner, en points de pourcentage. */
+  gain: number;
+}
+
+export interface ScoreDomaine {
+  domaine: string;
+  libelle: string;
+  /** `null` = sans objet pour cet enfant, et non « tout manque ». */
+  score: number | null;
+  acquis: number;
+  total: number;
+}
+
+export interface Completude {
+  score: number;
+  bloquants: number;
+  domaines: ScoreDomaine[];
+  manquants: PointCompletude[];
+  calculeLe: string;
+  eleveId: string | null;
+  nomComplet: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DossiersApiService {
   private readonly http = inject(HttpClient);
@@ -239,6 +314,19 @@ export class DossiersApiService {
 
   detail(id: string) {
     return this.http.get<DossierDetail>(`${this.base}/${encodeURIComponent(id)}`);
+  }
+
+  /**
+   * Correction du dossier par la direction, avant l'admission.
+   *
+   * Seules les clés transmises sont écrites — un téléphone rectifié n'efface
+   * pas les habitudes de crèche que l'écran n'avait pas à l'affichage.
+   */
+  mettreAJourFiche(id: string, patch: DossierPatch) {
+    return this.http.patch<DossierDetail>(
+      `${this.base}/${encodeURIComponent(id)}/fiche`,
+      patch,
+    );
   }
 
   changerStatut(id: string, statut: StatutDossier, motif?: string) {
@@ -289,6 +377,24 @@ export class DossiersApiService {
       niveauDemande,
       forcerDossierIncomplet,
     });
+  }
+
+  /**
+   * Complétude du dossier — avant l'admission elle se lit sur le dossier,
+   * après sur la fiche élève. Le serveur bascule tout seul.
+   */
+  completudeDossier(dossierId: string) {
+    return this.http.get<Completude>(
+      `${environment.apiUrl}/completude/dossier/${encodeURIComponent(dossierId)}`,
+    );
+  }
+
+  /** « Aucune allergie connue » : une affirmation datée, pas un vide. */
+  marquerRienASignaler(eleveId: string, code: string) {
+    return this.http.post<Completude>(
+      `${environment.apiUrl}/completude/${encodeURIComponent(eleveId)}/rien-a-signaler`,
+      { code },
+    );
   }
 
   /**

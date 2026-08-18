@@ -118,6 +118,7 @@
               [ngModel]="form().enfant.prenom"
               (ngModelChange)="update('enfant.prenom', $event)"
               name="enfantPrenom"
+              [attr.maxlength]="longueurs.prenom"
               autocomplete="given-name"
               required
             />
@@ -128,6 +129,7 @@
               [ngModel]="form().enfant.nom"
               (ngModelChange)="update('enfant.nom', $event)"
               name="enfantNom"
+              [attr.maxlength]="longueurs.nom"
               autocomplete="family-name"
               required
             />
@@ -164,6 +166,7 @@
               [ngModel]="form().enfant.villeNaissance"
               (ngModelChange)="update('enfant.villeNaissance', $event)"
               name="villeNaissance"
+              [attr.maxlength]="longueurs.ville"
               required
             />
           </label>
@@ -173,6 +176,7 @@
               [ngModel]="form().enfant.paysNaissance"
               (ngModelChange)="update('enfant.paysNaissance', $event)"
               name="paysNaissance"
+              [attr.maxlength]="longueurs.pays"
               autocomplete="country-name"
               required
             />
@@ -184,6 +188,7 @@
             [ngModel]="form().enfant.nationalite"
             (ngModelChange)="update('enfant.nationalite', $event)"
             name="nationalite"
+            [attr.maxlength]="longueurs.nationalite"
             required
           />
         </label>
@@ -220,6 +225,7 @@
               [ngModel]="form().parents.pere.prenom"
               (ngModelChange)="update('parents.pere.prenom', $event)"
               name="perePrenom"
+              [attr.maxlength]="longueurs.prenom"
             />
           </label>
           <label>
@@ -228,6 +234,7 @@
               [ngModel]="form().parents.pere.nom"
               (ngModelChange)="update('parents.pere.nom', $event)"
               name="pereNom"
+              [attr.maxlength]="longueurs.nom"
             />
           </label>
         </div>
@@ -239,6 +246,7 @@
               [ngModel]="form().parents.pere.telephone"
               (ngModelChange)="update('parents.pere.telephone', $event)"
               name="pereTelephone"
+              [attr.maxlength]="longueurs.telephone"
             />
           </label>
           <label>
@@ -248,6 +256,7 @@
               [ngModel]="form().parents.pere.email"
               (ngModelChange)="update('parents.pere.email', $event)"
               name="pereEmail"
+              [attr.maxlength]="longueurs.email"
             />
           </label>
         </div>
@@ -258,6 +267,7 @@
               [ngModel]="form().parents.mere.prenom"
               (ngModelChange)="update('parents.mere.prenom', $event)"
               name="merePrenom"
+              [attr.maxlength]="longueurs.prenom"
               required
             />
           </label>
@@ -267,6 +277,7 @@
               [ngModel]="form().parents.mere.nom"
               (ngModelChange)="update('parents.mere.nom', $event)"
               name="mereNom"
+              [attr.maxlength]="longueurs.nom"
               required
             />
           </label>
@@ -279,6 +290,7 @@
               [ngModel]="form().parents.mere.telephone"
               (ngModelChange)="update('parents.mere.telephone', $event)"
               name="mereTelephone"
+              [attr.maxlength]="longueurs.telephone"
               required
             />
           </label>
@@ -289,6 +301,7 @@
               [ngModel]="form().parents.mere.email"
               (ngModelChange)="update('parents.mere.email', $event)"
               name="mereEmail"
+              [attr.maxlength]="longueurs.email"
             />
           </label>
         </div>
@@ -308,6 +321,7 @@
                 [ngModel]="contact.nomComplet"
                 (ngModelChange)="update('contactsUrgence.' + $index + '.nomComplet', $event)"
                 [name]="'urgenceNom' + $index"
+                [attr.maxlength]="longueurs.nomComplet"
               />
             </label>
             <label>
@@ -316,6 +330,7 @@
                 [ngModel]="contact.lien"
                 (ngModelChange)="update('contactsUrgence.' + $index + '.lien', $event)"
                 [name]="'urgenceLien' + $index"
+                [attr.maxlength]="longueurs.lien"
                 placeholder="Ex. tante, grand-père, chauffeur"
               />
             </label>
@@ -326,6 +341,7 @@
                 [ngModel]="contact.telephone"
                 (ngModelChange)="update('contactsUrgence.' + $index + '.telephone', $event)"
                 [name]="'urgenceTel' + $index"
+                [attr.maxlength]="longueurs.telephone"
               />
             </label>
           </div>

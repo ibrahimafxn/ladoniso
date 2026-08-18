@@ -357,9 +357,11 @@ describe('InscriptionsService', () => {
       });
       expect(sectionModel.updateMany).toHaveBeenCalled();
       // Le cloisonnement s'applique aussi à la désaffectation des élèves.
+      // `actif: false` est le pendant indispensable : sans lui la promotion
+      // clôturée restait comptée comme l'effectif courant de l'école.
       expect(eleveModel.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({ ecoleId: expect.anything() }),
-        { $unset: { sectionId: '' } },
+        { $unset: { sectionId: '' }, $set: { actif: false } },
       );
       expect(schoolsService.basculerApresCloture).toHaveBeenCalledWith(
         ECOLE_ID.toHexString(),
@@ -367,6 +369,8 @@ describe('InscriptionsService', () => {
       );
       expect(result.sectionsArchivees).toBe(1);
       expect(result.elevesDesaffectes).toBe(8);
+      expect(result.elevesArchives).toBe(8);
+      expect(result.message).toContain('archivé');
       expect(result.anneeActivee).toBe('2026-2027');
     });
 

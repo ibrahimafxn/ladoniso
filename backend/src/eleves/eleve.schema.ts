@@ -156,6 +156,11 @@ export enum TypeResponsable {
 
 @Schema({ _id: true })
 export class PersonneAutoriseeRetrait {
+  // Auto-généré par Mongoose. Déclaré ici pour la même raison que sur
+  // `ResponsableLegalSubdoc` : c'est par lui que l'édition de la liste
+  // retrouve la photo déjà déposée, au lieu de la perdre.
+  _id?: Types.ObjectId;
+
   @Prop({ required: true, trim: true })
   prenom: string;
 
@@ -287,6 +292,33 @@ class ConsentementImage {
   dateRetrait: Date | null;
 }
 
+/** Un point du dossier que la direction déclare sans objet, et qui l'atteste. */
+@Schema({ _id: false })
+export class RienASignaler {
+  @Prop({ required: true })
+  code: string;
+
+  @Prop({ type: Date, default: Date.now })
+  le: Date;
+
+  @Prop({ required: true })
+  par: string;
+}
+
+/** Photographie du niveau de remplissage, pour lecture et agrégation. */
+@Schema({ _id: false })
+export class CompletudeDossier {
+  @Prop({ required: true, index: true })
+  score: number;
+
+  /** Points bloquants encore manquants — ce qui empêche vraiment d'avancer. */
+  @Prop({ required: true, default: 0 })
+  bloquants: number;
+
+  @Prop({ type: Date, default: Date.now })
+  calculeLe: Date;
+}
+
 @Schema({
   timestamps: true,
   collection: 'eleves',
@@ -378,6 +410,35 @@ export class Eleve {
 
   @Prop({ type: ConsentementImage, default: null })
   consentementImage: ConsentementImage | null;
+
+  /**
+   * Habitudes de crèche, vivantes (US-INS-13).
+   *
+   * Projetées depuis le dossier à l'inscription, puis tenues à jour par
+   * l'équipe : un enfant passe des biberons au verre en cours d'année, là où
+   * le dossier d'inscription est figé après décision.
+   */
+  @Prop({ type: Object, default: null })
+  creche: Record<string, unknown> | null;
+
+  /**
+   * Points explicitement déclarés « rien à signaler ».
+   *
+   * Sans cette liste, `allergies: null` reste ambigu : on ne distingue pas
+   * l'enfant qui n'a pas d'allergie de celui à qui personne n'a posé la
+   * question. C'est elle qui rend le 100 % de complétude atteignable.
+   */
+  @Prop({ type: [RienASignaler], default: [] })
+  riensASignaler: RienASignaler[];
+
+  /**
+   * Complétude du dossier, recalculée à chaque écriture.
+   *
+   * Stockée et indexée : la vue école devient une agrégation, pas un parcours
+   * de toutes les pièces de tous les enfants.
+   */
+  @Prop({ type: CompletudeDossier, default: null })
+  completude: CompletudeDossier | null;
 }
 
 export const EleveSchema = SchemaFactory.createForClass(Eleve);
@@ -386,3 +447,5 @@ export const EleveSchema = SchemaFactory.createForClass(Eleve);
 EleveSchema.index({ ecoleId: 1, actif: 1 });
 EleveSchema.index({ actif: 1, ecoleId: 1 });
 EleveSchema.index({ ecoleId: 1, sectionId: 1 });
+// Vue école « quels dossiers ne sont pas tenus » : tri et seuils sur le score.
+EleveSchema.index({ ecoleId: 1, 'completude.score': 1 });

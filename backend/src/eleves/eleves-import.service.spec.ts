@@ -8,7 +8,14 @@ const ECOLE_ID = new Types.ObjectId().toString();
 async function buildXlsx(rows: unknown[][]): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('Élèves');
-  ws.addRow(['Prénom', 'Nom', 'Date de naissance', 'Genre', 'Classe', 'Nationalité']);
+  ws.addRow([
+    'Prénom',
+    'Nom',
+    'Date de naissance',
+    'Genre',
+    'Classe',
+    'Nationalité',
+  ]);
   for (const row of rows) ws.addRow(row);
   const buf = await wb.xlsx.writeBuffer();
   return Buffer.from(buf);
@@ -72,9 +79,9 @@ describe('ElevesImportService', () => {
         makeEleveModel() as never,
         makeSectionModel() as never,
       );
-      await expect(
-        service.analyser(buffer, ECOLE_ID, false),
-      ).rejects.toThrow(BadRequestException);
+      await expect(service.analyser(buffer, ECOLE_ID, false)).rejects.toThrow(
+        BadRequestException,
+      );
     });
 
     it('ignore les lignes entièrement vides', async () => {
@@ -205,7 +212,9 @@ describe('ElevesImportService', () => {
         makeSectionModel({
           find: jest.fn().mockReturnValue({
             select: jest.fn().mockReturnThis(),
-            lean: jest.fn().mockResolvedValue([{ _id: sectionId, nom: 'PS A' }]),
+            lean: jest
+              .fn()
+              .mockResolvedValue([{ _id: sectionId, nom: 'PS A' }]),
           }),
         }) as never,
       );
@@ -286,7 +295,9 @@ describe('ElevesImportService', () => {
         makeSectionModel({
           find: jest.fn().mockReturnValue({
             select: jest.fn().mockReturnThis(),
-            lean: jest.fn().mockResolvedValue([{ _id: sectionId, nom: 'PS A' }]),
+            lean: jest
+              .fn()
+              .mockResolvedValue([{ _id: sectionId, nom: 'PS A' }]),
           }),
         }) as never,
       );
@@ -308,9 +319,7 @@ describe('ElevesImportService', () => {
     });
 
     it("n'insère rien si commit=true mais aucune ligne valide", async () => {
-      const buffer = await buildXlsx([
-        ['', 'Manquant', '', '', '', 'CI'],
-      ]);
+      const buffer = await buildXlsx([['', 'Manquant', '', '', '', 'CI']]);
       const eleveModel = makeEleveModel();
       const service = new ElevesImportService(
         eleveModel as never,

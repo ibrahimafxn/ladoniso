@@ -26,6 +26,7 @@ import {
   CampagneInscriptionDocument,
 } from './campagne-inscription.schema';
 import {
+  CategorieScolarite,
   DossierScolarite,
   DossierScolariteDocument,
   StatutDossier,
@@ -46,9 +47,14 @@ import {
 import { PiecesService } from './pieces.service';
 import { ComptesParentsService } from './comptes-parents.service';
 import { NotificationsFamilleService } from './notifications-famille.service';
+import { CompletudeService } from '../completude/completude.service';
 import { RegistreConsentementsService } from '../consentements/registre-consentements.service';
 import { DeposerDossierDto } from './dto/deposer-dossier.dto';
 import { EnregistrerEntretienDto } from './dto/enregistrer-entretien.dto';
+import {
+  MajPersonneDto,
+  MettreAJourDossierDto,
+} from './dto/mettre-a-jour-dossier.dto';
 import { categorieDuNiveau } from './reinscription-niveaux.rules';
 
 /**
@@ -79,6 +85,7 @@ export class DossiersService {
     private notificationRules: NotificationRulesService,
     private comptesParents: ComptesParentsService,
     private notificationsFamille: NotificationsFamilleService,
+    private completude: CompletudeService,
   ) {}
 
   // ── Dépôt public ─────────────────────────────────────────────────────
@@ -422,6 +429,196 @@ export class DossiersService {
       dossier as unknown as Record<string, unknown>,
       this.crypto,
     );
+  }
+
+  /**
+   * Corrige un dossier en cours d'instruction.
+   *
+   * Le dépôt en ligne est rempli par une famille, souvent depuis un téléphone :
+   * il arrive avec un numéro faux d'un chiffre, une ville mal orthographiée,
+   * une mère enregistrée comme père, un champ crèche laissé vide. La direction
+   * n'avait jusqu'ici aucun moyen d'y toucher — elle instruisait ce qu'elle
+   * voyait, et l'erreur se propageait telle quelle jusqu'à la fiche élève.
+   *
+   * Deux refus, et ils disent la même chose : le dossier est un ACTE, pas un
+   * brouillon perpétuel.
+   *  - un dossier terminal (refusé, annulé) ne se réécrit pas : ce qui a été
+   *    décidé sur pièces doit rester lisible tel qu'il a été décidé ;
+   *  - un dossier INSCRIT non plus : la fiche élève est devenue la source de
+   *    vérité, et l'écran y renvoie. Deux copies modifiables du même enfant
+   *    divergent toujours, et on ne sait plus laquelle fait foi.
+   */
+  async mettreAJourFiche(
+    ecoleIdStr: string,
+    id: string,
+    acteur: string,
+    dto: MettreAJourDossierDto,
+  ) {
+    const brut = await this.chargerPourEcole(ecoleIdStr, id);
+
+    if (brut.statut === 'REFUSE' || brut.statut === 'ANNULE') {
+      throw new BadRequestException(
+        `Ce dossier est ${brut.statut === 'REFUSE' ? 'refusé' : 'annulé'} : il n’est plus modifiable.`,
+      );
+    }
+    if (brut.eleveId) {
+      throw new BadRequestException(
+        'Cet enfant est inscrit : ses informations se modifient désormais sur sa fiche élève.',
+      );
+    }
+
+    const patch: Record<string, unknown> = {};
+    const modifications: string[] = [];
+
+    if (dto.niveauDemande && dto.niveauDemande !== brut.niveauDemande) {
+      // La catégorie tarifaire et le référentiel de pièces se DÉDUISENT du
+      // niveau : les laisser à leur ancienne valeur réclamerait les pièces
+      // d'une crèche à un élève de CM2.
+      patch.niveauDemande = dto.niveauDemande;
+      patch.categorie = categorieDuNiveau(dto.niveauDemande);
+      modifications.push(`classe ${brut.niveauDemande} → ${dto.niveauDemande}`);
+    }
+
+    if (dto.formuleHoraire && dto.formuleHoraire !== brut.formuleHoraire) {
+      patch.formuleHoraire = dto.formuleHoraire;
+      modifications.push('formule horaire');
+    }
+
+    if (dto.enfant) {
+      // Fusion champ par champ : l'écran n'envoie que ce qu'il affiche, et
+      // une correction de ville ne doit pas effacer la nationalité.
+      const enfant = { ...brut.enfant };
+      for (const [cle, valeur] of Object.entries(dto.enfant)) {
+        if (valeur !== undefined) {
+          (enfant as Record<string, unknown>)[cle] = valeur;
+        }
+      }
+      patch.enfant = enfant;
+      modifications.push('identité de l’enfant');
+    }
+
+    if (dto.responsables) {
+      patch.responsables = dto.responsables.map((r) => ({
+        type: r.type,
+        prenom: r.prenom.trim(),
+        nom: r.nom.trim(),
+        telephone: r.telephone ?? null,
+        email: r.email ?? null,
+        adresse: r.adresse ?? null,
+        situationFamiliale: r.situationFamiliale ?? null,
+        autoriteParentale: r.autoriteParentale ?? true,
+      }));
+      modifications.push('responsables légaux');
+    }
+
+    if (dto.contactsUrgence) {
+      patch.contactsUrgence = this.normaliserPersonnes(dto.contactsUrgence);
+      modifications.push('contacts d’urgence');
+    }
+
+    if (dto.personnesAutorisees) {
+      patch.personnesAutorisees = this.normaliserPersonnes(
+        dto.personnesAutorisees,
+      );
+      modifications.push('personnes autorisées au retrait');
+    }
+
+    if (dto.creche) {
+      const categorie =
+        (patch.categorie as CategorieScolarite | undefined) ?? brut.categorie;
+      if (categorie !== 'CRECHE') {
+        throw new BadRequestException(
+          'Les habitudes de crèche ne se renseignent que sur un dossier de crèche.',
+        );
+      }
+      patch.creche = this.normaliserCreche(
+        brut.creche,
+        dto.creche as unknown as Record<string, unknown>,
+      );
+      modifications.push('habitudes de crèche');
+    }
+
+    if (modifications.length === 0) {
+      return this.detail(ecoleIdStr, id);
+    }
+
+    // Les listes de personnes portent des coordonnées : elles repartent en
+    // base chiffrées, exactement comme au dépôt.
+    const chiffre = chiffrerDossier(patch, this.crypto);
+
+    await this.dossierModel
+      .updateOne(
+        { _id: brut._id },
+        {
+          // `chiffrerDossier` rend TOUJOURS les quatre listes qu'il connaît,
+          // vides comprises : n'écrire que les clés réellement corrigées
+          // évite d'effacer une liste que l'écran n'avait pas envoyée.
+          $set: Object.fromEntries(
+            Object.keys(patch).map((cle) => [cle, chiffre[cle]]),
+          ),
+          $push: {
+            historique: {
+              de: brut.statut,
+              vers: brut.statut,
+              par: acteur,
+              motif: `Dossier corrigé : ${modifications.join(', ')}`,
+              le: new Date(),
+            },
+          },
+        },
+      )
+      .exec();
+
+    // L'entourage commande le référentiel de pièces : une personne habilitée
+    // ajoutée doit voir sa pièce d'identité réclamée, une personne retirée ne
+    // doit plus bloquer le dossier avec une pièce que nul ne fournira.
+    if (dto.responsables || dto.personnesAutorisees || patch.categorie) {
+      const apres = await this.chargerPourEcole(ecoleIdStr, id);
+      await this.pieces.synchroniserPiecesIdentite({
+        _id: apres._id,
+        ecoleId: apres.ecoleId,
+        anneeScol: apres.anneeScol,
+        campagneId: apres.campagneId,
+        typeDemande: apres.typeDemande,
+        categorie: apres.categorie,
+        eleveId: apres.eleveId,
+        responsables: apres.responsables,
+        personnesAutorisees: apres.personnesAutorisees,
+      });
+    }
+
+    return this.detail(ecoleIdStr, id);
+  }
+
+  /** Une personne sans nom n'est pas une entrée : elle est un oubli. */
+  private normaliserPersonnes(personnes: MajPersonneDto[]) {
+    return personnes
+      .filter((p) => p.nomComplet?.trim())
+      .map((p) => ({
+        nomComplet: p.nomComplet.trim(),
+        lien: p.lien ?? null,
+        telephone: p.telephone ?? null,
+        email: p.email ?? null,
+      }));
+  }
+
+  /**
+   * Fusionne les habitudes de crèche, clé par clé.
+   *
+   * Une chaîne vide vaut effacement — c'est la seule façon, depuis un
+   * formulaire, de revenir sur une saisie erronée.
+   */
+  private normaliserCreche(
+    existante: Record<string, unknown> | null,
+    patch: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const fusion: Record<string, unknown> = { ...(existante ?? {}) };
+    for (const [cle, valeur] of Object.entries(patch)) {
+      if (valeur === undefined) continue;
+      const net = typeof valeur === 'string' ? valeur.trim() : valeur;
+      fusion[cle] = net === '' ? null : net;
+    }
+    return fusion;
   }
 
   /**
@@ -795,6 +992,18 @@ export class DossiersService {
         },
       )
       .exec();
+
+    // Les pièces ont été créées au dépôt, quand l'élève n'existait pas : on
+    // les lui rattache MAINTENANT. Sans cela sa complétude ne trouve plus
+    // aucune pièce obligatoire, tout le domaine PIÈCES sort du dénominateur,
+    // et le score bondit à l'inscription pour la seule raison qu'on a cessé
+    // de compter ce qui manque.
+    await this.pieces.rattacherAEleve(brut._id, eleveId);
+
+    // Le dossier vient d'alimenter la fiche élève : le score de complétude
+    // doit refléter cet apport immédiatement, sinon la vue école affiche un
+    // dossier « vide » alors qu'il vient d'être rempli.
+    await this.completude.rafraichir(ecoleIdStr, eleveId.toString());
 
     // Les comptes viennent d'être ouverts : la notification interne a enfin
     // des destinataires. On relit `parentIds` sur l'élève plutôt que de se

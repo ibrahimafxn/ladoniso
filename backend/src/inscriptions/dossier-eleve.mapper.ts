@@ -74,6 +74,7 @@ interface DossierDechiffre {
     Nommee & { lien?: string | null; telephone?: string | null }
   >;
   autorisations?: Record<string, unknown> | null;
+  creche?: Record<string, unknown> | null;
 }
 
 /**
@@ -152,6 +153,13 @@ export function construireElevePatch(
       lien: c.lien || null,
     }));
   if (contactsUrgence.length > 0) patch.contactsUrgence = contactsUrgence;
+
+  // Les habitudes de crèche quittent le dossier — figé après décision —
+  // pour la fiche élève, où l'équipe les tient à jour : un enfant passe des
+  // biberons au verre en cours d'année (US-INS-13).
+  if (dossier.creche && Object.keys(dossier.creche).length > 0) {
+    patch.creche = dossier.creche;
+  }
 
   if (dossier.autorisations) {
     const a = dossier.autorisations as Record<string, boolean | null>;

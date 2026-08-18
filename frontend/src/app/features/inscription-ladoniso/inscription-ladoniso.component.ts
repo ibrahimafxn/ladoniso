@@ -14,6 +14,13 @@ import {
   niveauDepuisDateNaissance,
 } from './inscription-ladoniso.rules';
 
+import {
+  LONGUEURS_MAX,
+  estDateNaissanceValide,
+  estEmailValide,
+  estTelephoneValide,
+} from '../../core/model/saisie-famille';
+
 type FormModel = CreateInscriptionPayload;
 
 @Component({
@@ -26,6 +33,12 @@ type FormModel = CreateInscriptionPayload;
 export class InscriptionLadonisoComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(InscriptionsPubliquesApiService);
+
+  /**
+   * Bornes de saisie, exposées au gabarit : le navigateur empêche le dépassement
+   * au lieu de le laisser partir et revenir en 400.
+   */
+  readonly longueurs = LONGUEURS_MAX;
 
   readonly slug = this.route.snapshot.paramMap.get('slug') ?? 'ladoniso';
   readonly loading = signal(false);
@@ -344,6 +357,37 @@ export class InscriptionLadonisoComponent {
     if (!joignable) {
       missing.push('une personne à contacter en cas d’urgence (nom et téléphone)');
     }
+
+    // ── Contrôles de fond ──────────────────────────────────────────────
+    //
+    // Le serveur les refait — la route est publique — mais laisser une
+    // famille remplir toute la fiche pour se voir renvoyer un 400 sur un
+    // numéro mal saisi est la meilleure façon de la faire abandonner.
+
+    if (
+      hasText(payload.enfant.dateNaissance) &&
+      !estDateNaissanceValide(payload.enfant.dateNaissance)
+    ) {
+      missing.push('une date de naissance réelle et passée');
+    }
+
+    for (const [role, parent] of [
+      ['de la mère', payload.parents.mere],
+      ['du père', payload.parents.pere],
+    ] as const) {
+      if (hasText(parent.telephone) && !estTelephoneValide(parent.telephone!)) {
+        missing.push(`un téléphone joignable ${role}`);
+      }
+      if (hasText(parent.email) && !estEmailValide(parent.email!)) {
+        missing.push(`une adresse e-mail valide ${role}`);
+      }
+    }
+
+    payload.contactsUrgence.forEach((c, i) => {
+      if (hasText(c.telephone) && !estTelephoneValide(c.telephone!)) {
+        missing.push(`un téléphone joignable pour la personne ${i + 1}`);
+      }
+    });
 
     return missing;
   }

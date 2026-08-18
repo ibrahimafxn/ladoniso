@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
   Campagne,
@@ -16,52 +17,17 @@ import {
   TypeDemande,
 } from '../../core/services/dossiers-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { synchroniserDialogueModal } from '../../core/model/dialogue-modal';
 import { ToastService } from '../../core/services/toast.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
-
-/**
- * Libellés et intentions des statuts. L'ordre est celui de la vie réelle
- * d'un dossier, pas l'ordre alphabétique : c'est ce que la directrice suit
- * des yeux.
- */
-const STATUTS: Array<{
-  code: StatutDossier;
-  libelle: string;
-  ton: 'attente' | 'action' | 'succes' | 'refus';
-}> = [
-  { code: 'SOUMIS', libelle: 'Reçu', ton: 'attente' },
-  { code: 'EN_INSTRUCTION', libelle: 'En instruction', ton: 'action' },
-  { code: 'PIECES_MANQUANTES', libelle: 'Pièces manquantes', ton: 'action' },
-  { code: 'LISTE_ATTENTE', libelle: "Liste d'attente", ton: 'attente' },
-  {
-    code: 'ACCEPTE_SOUS_RESERVE_PAIEMENT',
-    libelle: 'Accepté, en attente de paiement',
-    ton: 'action',
-  },
-  { code: 'INSCRIT', libelle: 'Inscrit', ton: 'succes' },
-  { code: 'REFUSE', libelle: 'Refusé', ton: 'refus' },
-  { code: 'ANNULE', libelle: 'Annulé', ton: 'refus' },
-];
-
-/**
- * Transitions proposées à la direction, miroir de la table serveur.
- * `INSCRIT` en est volontairement absent : ce passage a des effets de bord
- * (fiche élève, affectation) et se fait par le bouton dédié.
- */
-const TRANSITIONS: Partial<Record<StatutDossier, StatutDossier[]>> = {
-  SOUMIS: ['EN_INSTRUCTION', 'PIECES_MANQUANTES', 'ANNULE'],
-  EN_INSTRUCTION: [
-    'PIECES_MANQUANTES',
-    'ACCEPTE_SOUS_RESERVE_PAIEMENT',
-    'LISTE_ATTENTE',
-    'REFUSE',
-    'ANNULE',
-  ],
-  PIECES_MANQUANTES: ['EN_INSTRUCTION', 'REFUSE', 'ANNULE'],
-  ACCEPTE_SOUS_RESERVE_PAIEMENT: ['LISTE_ATTENTE', 'ANNULE'],
-  LISTE_ATTENTE: ['ACCEPTE_SOUS_RESERVE_PAIEMENT', 'REFUSE', 'ANNULE'],
-  INSCRIT: ['ANNULE'],
-};
+import {
+  STATUTS,
+  libelleStatut,
+  nomEnfant,
+  peutInscrire,
+  tonStatut,
+  transitionsPossibles,
+} from '../../core/model/dossier-statuts';
 
 /**
  * Décisions qu'un glisser-déposer ne déclenche pas tout seul : il ouvre le
@@ -164,6 +130,7 @@ export class DossiersComponent {
   private readonly api = inject(DossiersApiService);
   private readonly toast = inject(ToastService);
   private readonly anneeActive = inject(AnneeScolaireActiveService);
+  private readonly router = inject(Router);
   readonly auth = inject(AuthService);
 
   readonly statuts = STATUTS;
@@ -338,9 +305,12 @@ export class DossiersComponent {
     // dossier pour que la direction motive, au lieu d'envoyer un couperet
     // muet. La carte ne bouge pas tant que la décision n'est pas signée.
     if (DECISIONS_MOTIVEES.includes(cible)) {
-      // Après l'ouverture, qui remet la cible à zéro.
-      this.ouvrirDetail(dossier);
-      this.cibleProposee.set(cible);
+      // La décision se motive sur la page du dossier : on y emmène la
+      // direction avec la cible qu'elle visait, plutôt que de lui demander
+      // de la retrouver.
+      void this.router.navigate(['/inscriptions', dossier._id], {
+        queryParams: { cible },
+      });
       return;
     }
 
@@ -390,23 +360,6 @@ export class DossiersComponent {
     this.refleterCampagne();
   }
 
-  libelleStatut(code: StatutDossier): string {
-    return STATUTS.find((s) => s.code === code)?.libelle ?? code;
-  }
-
-  tonStatut(code: StatutDossier): string {
-    return STATUTS.find((s) => s.code === code)?.ton ?? 'attente';
-  }
-
-  transitionsPossibles(statut: StatutDossier): StatutDossier[] {
-    return TRANSITIONS[statut] ?? [];
-  }
-
-  /** L'inscription effective n'est offerte qu'aux dossiers acceptés. */
-  peutInscrire(dossier: DossierSummary): boolean {
-    return dossier.statut === 'ACCEPTE_SOUS_RESERVE_PAIEMENT';
-  }
-
   charger(): void {
     this.chargement.set(true);
     this.api.lister({ anneeScol: this.anneeScol() || undefined }).subscribe({
@@ -422,327 +375,39 @@ export class DossiersComponent {
     });
   }
 
-  ouvrirDetail(dossier: DossierSummary): void {
-    this.motif.set('');
-    this.cibleProposee.set(null);
-    // Le sélecteur part de la classe demandée par la famille : il rectifie,
-    // il ne redemande pas — rien à saisir dans le cas courant.
-    this.niveauInscription.set(dossier.niveauDemande);
-    this.detailOuvert.set(true);
-    this.detail.set(null);
-    this.pieces.set(null);
-    this.motifsRefus.set({});
-    this.api.detail(dossier._id).subscribe({
-      next: (d) => {
-        this.detail.set(d);
-        this.refleterEntretien(d);
-      },
-      error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Impossible d’ouvrir ce dossier.');
-        this.detailOuvert.set(false);
-      },
-    });
-    this.chargerPieces(dossier._id);
-  }
+  /**
+   * L'instruction se fait sur une PAGE, plus dans une modale.
+   *
+   * Un écran de travail où l'on saisit un entretien et suit une progression
+   * doit pouvoir s'ouvrir dans un onglet, se partager par lien et survivre à
+   * un rechargement — trois choses qu'une modale ne sait pas faire.
+   */
+  libelleStatut = libelleStatut;
+  tonStatut = tonStatut;
+  transitionsPossibles = transitionsPossibles;
+  peutInscrire = peutInscrire;
+  nomEnfant = nomEnfant;
 
-  fermerDetail(): void {
-    this.detailOuvert.set(false);
-    this.detail.set(null);
-    this.pieces.set(null);
-    this.cibleProposee.set(null);
-    // Aucun résidu de classe d'un dossier à l'autre.
-    this.niveauInscription.set('');
-  }
-
+  /**
+   * Transition sans motif, déclenchée par un glisser-déposer.
+   *
+   * Les décisions qui se motivent ne passent pas par ici : elles ouvrent la
+   * page du dossier, où la direction écrit ce que la famille lira.
+   */
   changerStatut(dossier: DossierSummary, statut: StatutDossier): void {
-    this.api.changerStatut(dossier._id, statut, this.motif() || undefined).subscribe({
+    this.api.changerStatut(dossier._id, statut).subscribe({
       next: (res) => {
         this.toast.success(res.message);
-        this.fermerDetail();
         this.charger();
       },
       error: (e: { error?: { message?: string } }) => {
-        // Le serveur refuse les transitions non déclarées : son motif est
-        // plus utile qu'un message générique.
         this.toast.error(e?.error?.message ?? 'Cette décision n’a pas pu être enregistrée.');
       },
     });
   }
 
-  /** « Prénom Nom » d'un enfant, pour l'affichage. */
-  nomEnfant(enfant: { prenom: string; nom: string }): string {
-    return `${enfant.prenom} ${enfant.nom}`.trim();
-  }
-
-  // ── Entretien de présentation ────────────────────────────────────────
-
-  /**
-   * Saisie de l'entretien.
-   *
-   * Tout part à FAUX : la fiche en ligne pré-cochait le droit à l'image, ce
-   * qui enregistrait un accord que le parent n'avait jamais donné — le point
-   * le plus attaquable du dossier ARTCI. Ici chaque case est cochée devant la
-   * famille, ou reste refusée.
-   */
-  private static readonly ENTRETIEN_VIERGE: EntretienPayload = {
-    droitImage: false,
-    initiationIslamique: false,
-    activitesSorties: false,
-    retraitParPersonnesAutorisees: false,
-    reglementInterieurAccepte: false,
-    vaccinationsAJour: false,
-    autorisationDoliprane: false,
-    modePaiement: 'mensuel',
-    engagementAccepte: false,
-  };
-
-  readonly entretien = signal<EntretienPayload>({
-    ...DossiersComponent.ENTRETIEN_VIERGE,
-  });
-  readonly signataire = signal('');
-  readonly entretienEnCours = signal(false);
-
-  /** Les sept cases de l'entretien, dans l'ordre où la direction les lit. */
-  readonly casesEntretien: Array<{ cle: keyof EntretienPayload; libelle: string }> = [
-    { cle: 'vaccinationsAJour', libelle: 'Vaccinations obligatoires à jour' },
-    { cle: 'autorisationDoliprane', libelle: 'Soins d’urgence / Doliprane (au-delà de 38,5 °C)' },
-    { cle: 'initiationIslamique', libelle: 'Initiation islamique' },
-    { cle: 'activitesSorties', libelle: 'Activités et sorties' },
-    { cle: 'droitImage', libelle: 'Droit à l’image' },
-    { cle: 'retraitParPersonnesAutorisees', libelle: 'Retrait par les personnes autorisées' },
-    { cle: 'reglementInterieurAccepte', libelle: 'Règlement intérieur accepté' },
-  ];
-
-  caseEntretien(cle: keyof EntretienPayload): boolean {
-    return this.entretien()[cle] === true;
-  }
-
-  basculerCaseEntretien(cle: keyof EntretienPayload, valeur: boolean): void {
-    this.entretien.update((e) => ({ ...e, [cle]: valeur }));
-  }
-
-  changerModePaiement(mode: EntretienPayload['modePaiement']): void {
-    this.entretien.update((e) => ({ ...e, modePaiement: mode }));
-  }
-
-  enregistrerEntretien(): void {
-    const dossier = this.detail();
-    if (!dossier) return;
-    this.entretienEnCours.set(true);
-    const signataire = this.signataire().trim();
-    this.api
-      .enregistrerEntretien(dossier._id, {
-        ...this.entretien(),
-        ...(signataire ? { signataireNom: signataire } : {}),
-      })
-      .subscribe({
-        next: (res) => {
-          this.toast.success(res.message);
-          this.entretienEnCours.set(false);
-          // Recharge le dossier : la trace d'entretien conditionne
-          // l'inscription, elle doit être visible immédiatement.
-          this.rechargerDetail(dossier._id);
-        },
-        error: (e: { error?: { message?: string } }) => {
-          this.toast.error(e?.error?.message ?? 'L’entretien n’a pas pu être enregistré.');
-          this.entretienEnCours.set(false);
-        },
-      });
-  }
-
-  private rechargerDetail(dossierId: string): void {
-    this.api.detail(dossierId).subscribe({
-      next: (d) => {
-        this.detail.set(d);
-        this.refleterEntretien(d);
-      },
-    });
-  }
-
-  /** Recopie l'entretien déjà enregistré dans les contrôles, s'il existe. */
-  private refleterEntretien(dossier: DossierDetail): void {
-    const a = dossier.autorisations;
-    const f = dossier.financier;
-    if (!dossier.entretien || !a) {
-      this.entretien.set({ ...DossiersComponent.ENTRETIEN_VIERGE });
-      this.signataire.set('');
-      return;
-    }
-    this.entretien.set({
-      droitImage: a['droitImage'] === true,
-      initiationIslamique: a['initiationIslamique'] === true,
-      activitesSorties: a['activitesSorties'] === true,
-      retraitParPersonnesAutorisees: a['retraitParPersonnesAutorisees'] === true,
-      reglementInterieurAccepte: a['reglementInterieurAccepte'] === true,
-      vaccinationsAJour: a['vaccinationsAJour'] === true,
-      autorisationDoliprane: a['autorisationDoliprane'] === true,
-      modePaiement: (f?.['modePaiement'] as EntretienPayload['modePaiement']) ?? 'mensuel',
-      engagementAccepte: f?.['engagementAccepte'] === true,
-    });
-    this.signataire.set(dossier.entretien.signataireNom ?? '');
-  }
-
-  /** Libellé du moment notifié, tel que la direction le nomme. */
-  libelleMomentNotifie(moment: string): string {
-    return (
-      {
-        RECU: 'Accusé de réception envoyé',
-        PIECES_MANQUANTES: 'Pièces manquantes signalées',
-        ACCEPTE: 'Acceptation annoncée',
-        REFUSE: 'Refus transmis',
-        INSCRIT: 'Inscription annoncée',
-      }[moment] ?? moment
-    );
-  }
-
-  // ── Lecture du dossier avant décision ────────────────────────────────
-
-  /**
-   * Une valeur vide s'affiche « Non renseigné », elle ne disparaît pas.
-   *
-   * Masquer un champ vide laisse croire qu'il n'existe pas : la direction
-   * doit pouvoir distinguer « le parent n'a rien mis » de « la fiche ne le
-   * demande pas », puisque c'est sur cette lecture qu'elle valide.
-   */
-  valeur(v: unknown, table?: Record<string, string>): string {
-    if (v === null || v === undefined || v === '') return 'Non renseigné';
-    const brut = String(v).trim();
-    if (!brut) return 'Non renseigné';
-    return table?.[brut] ?? brut;
-  }
-
-  /** Un consentement non répondu n'est ni un accord ni un refus. */
-  ouiNon(v: boolean | null | undefined): string {
-    if (v === true) return 'Oui';
-    if (v === false) return 'Non';
-    return 'Non renseigné';
-  }
-
-  libelleFormule(code: string): string {
-    return this.valeur(code, LIBELLES_FORMULE);
-  }
-
-  libellePaiement(code: unknown): string {
-    return this.valeur(code, LIBELLES_PAIEMENT);
-  }
-
-  /** Les sept consentements du dossier, prêts à afficher. */
-  consentements(
-    autorisations: Record<string, boolean | null> | null,
-  ): Array<{ libelle: string; reponse: string }> {
-    return CONSENTEMENTS.map(({ cle, libelle }) => ({
-      libelle,
-      reponse: this.ouiNon(autorisations?.[cle]),
-    }));
-  }
-
-  /** Habitudes de crèche, prêtes à afficher — vides comprises. */
-  habitudesCreche(
-    creche: Record<string, unknown> | null,
-  ): Array<{ libelle: string; reponse: string }> {
-    return CHAMPS_CRECHE.map(({ cle, libelle, table }) => ({
-      libelle,
-      reponse: this.valeur(creche?.[cle], table),
-    }));
-  }
-
-  /** Le bloc crèche n'existe que sur un dossier de cette catégorie. */
-  estDossierCreche(dossier: DossierSummary): boolean {
-    return dossier.categorie === 'CRECHE';
-  }
-
-  /** Idem pour un responsable légal, dont l'identité est aussi en deux champs. */
-  nomResponsable(personne: { prenom: string; nom: string }): string {
-    return `${personne.prenom} ${personne.nom}`.trim();
-  }
-
-  /**
-   * Accès famille ouverts par la dernière inscription.
-   *
-   * Les mots de passe temporaires ne transitent qu'une fois : ce panneau est
-   * le seul endroit où la direction peut les lire, et il se ferme sur un
-   * geste explicite — pas sur un clic à côté.
-   */
-  readonly comptesOuverts = signal<CompteParent[]>([]);
-
-  fermerComptes(): void {
-    this.comptesOuverts.set([]);
-  }
-
-  /** Un identifiant à recopier existe-t-il dans ce lot ? */
-  aDesIdentifiants(): boolean {
-    return this.comptesOuverts().some((c) => !!c.motDePasseTemporaire);
-  }
-
-  /**
-   * Dossier que le serveur refuse d'inscrire faute de pièces, et la liste de
-   * ce qui manque.
-   *
-   * La dérogation n'est jamais le comportement du bouton « Inscrire » : elle
-   * n'apparaît qu'après ce refus, et elle est réclamée par un second geste.
-   */
-  readonly blocageCompletude = signal<{
-    dossier: DossierSummary;
-    manquantes: string[];
-  } | null>(null);
-
-  abandonnerDerogation(): void {
-    this.blocageCompletude.set(null);
-  }
-
-  /** Second geste : la direction assume l'écart, qui sera tracé au dossier. */
-  inscrireMalgreIncompletude(): void {
-    const blocage = this.blocageCompletude();
-    if (!blocage) return;
-    this.blocageCompletude.set(null);
-    this.inscrire(blocage.dossier, true);
-  }
-
-  inscrire(dossier: DossierSummary, forcerDossierIncomplet = false): void {
-    // La correction ne vaut que pour le dossier ACTUELLEMENT ouvert.
-    //
-    // Le bouton « Inscrire » de la liste appelle cette même méthode sans que
-    // le sélecteur soit à l'écran : sans ce garde-fou, la valeur laissée par
-    // un dossier consulté juste avant réaffectait un autre enfant, avec une
-    // « correction » dans l'historique que personne n'avait demandée.
-    const ouvertSurCeDossier = this.detail()?._id === dossier._id;
-    const niveau = ouvertSurCeDossier ? this.niveauInscription().trim() : '';
-    // N'envoyer la classe que si elle a réellement changé : transmettre la
-    // même ferait apparaître une « correction » dans l'historique du dossier.
-    const correction = niveau && niveau !== dossier.niveauDemande ? niveau : undefined;
-    this.api
-      .inscrire(dossier._id, undefined, correction, forcerDossierIncomplet || undefined)
-      .subscribe({
-        next: (res) => {
-          this.toast.success(res.message);
-          this.fermerDetail();
-          this.charger();
-          // Affiché APRÈS la fermeture du panneau d'instruction, sinon les
-          // identifiants s'ouvriraient derrière lui.
-          this.comptesOuverts.set(res.comptesParents ?? []);
-        },
-        error: (e: { error?: { message?: string; code?: string; manquantes?: string[] } }) => {
-          // Dossier incomplet : ce n'est pas une impasse mais une décision à
-          // prendre. On propose la dérogation plutôt qu'un toast sans suite.
-          // L'entretien n'a pas de dérogation : on renvoie la direction vers
-          // le volet à remplir, plutôt qu'un message qu'elle ne peut pas suivre.
-          if (e?.error?.code === 'ENTRETIEN_REQUIS') {
-            this.toast.error(e.error.message ?? 'L’entretien de présentation est requis.');
-            if (this.detail()?._id !== dossier._id) this.ouvrirDetail(dossier);
-            return;
-          }
-          if (e?.error?.code === 'DOSSIER_INCOMPLET') {
-            this.blocageCompletude.set({
-              dossier,
-              manquantes: e.error.manquantes ?? [],
-            });
-            return;
-          }
-          // Classe pleine, aucune classe du niveau, capacité atteinte : autant
-          // de refus métier que la directrice doit lire tels quels.
-          this.toast.error(e?.error?.message ?? 'L’inscription n’a pas pu être effectuée.');
-        },
-      });
+  ouvrirDossier(dossier: DossierSummary): void {
+    void this.router.navigate(['/inscriptions', dossier._id]);
   }
 
   // ── Campagne ─────────────────────────────────────────────────────────
@@ -798,123 +463,16 @@ export class DossiersComponent {
 
   // ── Pièces justificatives ────────────────────────────────────────────
 
-  private chargerPieces(dossierId: string): void {
-    this.api.pieces(dossierId).subscribe({
-      next: (p) => this.pieces.set(p),
-      error: () => {
-        // Non bloquant : l'instruction reste possible sans le volet pièces.
-        this.pieces.set(null);
-      },
-    });
-  }
-
-  /** Recharge le volet ET la liste : la complétude peut avoir changé l'état. */
-  private rafraichirApresPiece(): void {
-    const dossierId = this.pieces()?.dossierId ?? this.detail()?._id;
-    if (dossierId) this.chargerPieces(dossierId);
-    this.charger();
-  }
-
   /**
-   * Rattrapage : un dossier repris de l'ancienne collection, ou dont la
-   * génération avait échoué, arrive sans aucune pièce. Sans ce bouton, il
-   * resterait sans référentiel pour toujours.
+   * Référence au <dialog> natif — voir `synchroniserDialogueModal` pour la
+   * raison : c'est la seule façon de sortir du cadre de route, qui isole et
+   * rogne tout ce que la page positionne.
    */
-  regenererPieces(): void {
-    const dossierId = this.pieces()?.dossierId ?? this.detail()?._id;
-    if (!dossierId) return;
-    this.api.regenererPieces(dossierId).subscribe({
-      next: (res) => {
-        this.toast.success(res.message);
-        this.rafraichirApresPiece();
-      },
-      error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Les pièces n’ont pas pu être générées.');
-      },
-    });
-  }
-
-  motifRefus(pieceId: string): string {
-    return this.motifsRefus()[pieceId] ?? '';
-  }
-
-  setMotifRefus(pieceId: string, valeur: string): void {
-    this.motifsRefus.set({ ...this.motifsRefus(), [pieceId]: valeur });
-  }
-
-  /** Dépôt au guichet : la famille apporte le papier, l'école le numérise. */
-  deposerFichier(piece: Piece, evenement: Event): void {
-    const champ = evenement.target as HTMLInputElement;
-    const fichier = champ.files?.[0];
-    // Vidé tout de suite : sans cela, redéposer le même fichier ne
-    // déclencherait aucun événement `change`.
-    champ.value = '';
-    if (!fichier) return;
-
-    this.pieceEnCours.set(piece.id);
-    this.api.deposerFichier(piece.id, fichier).subscribe({
-      next: (res) => {
-        this.toast.success(res.message);
-        this.pieceEnCours.set(null);
-        this.rafraichirApresPiece();
-      },
-      error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Le fichier n’a pas pu être enregistré.');
-        this.pieceEnCours.set(null);
-      },
-    });
-  }
-
-  /**
-   * Ouvre un fichier dans un nouvel onglet via une URL signée demandée à
-   * l'instant. Rien n'est mis en cache : un lien qui traîne est un lien
-   * partageable.
-   */
-  ouvrirFichier(piece: Piece, index: number): void {
-    this.api.urlFichier(piece.id, index).subscribe({
-      next: (res) => window.open(res.url, '_blank', 'noopener'),
-      error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Ce document n’a pas pu être ouvert.');
-      },
-    });
-  }
-
-  validerPiece(piece: Piece): void {
-    this.api.validerPiece(piece.id).subscribe({
-      next: (res) => {
-        this.toast.success(res.message);
-        this.rafraichirApresPiece();
-      },
-      error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Cette pièce n’a pas pu être validée.');
-      },
-    });
-  }
-
-  refuserPiece(piece: Piece): void {
-    const motif = this.motifRefus(piece.id).trim();
-    if (!motif) {
-      // Le serveur refuserait de toute façon : autant le dire ici, où la
-      // directrice peut corriger immédiatement.
-      this.toast.info('Indiquez ce que la famille doit corriger.');
-      return;
-    }
-    this.api.refuserPiece(piece.id, motif).subscribe({
-      next: (res) => {
-        this.toast.success(res.message);
-        this.setMotifRefus(piece.id, '');
-        this.rafraichirApresPiece();
-      },
-      error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Ce refus n’a pas pu être enregistré.');
-      },
-    });
-  }
-
-  // ── Relances ─────────────────────────────────────────────────────────
+  private readonly dialogueRelances = viewChild<ElementRef<HTMLDialogElement>>('dialogueRelances');
 
   ouvrirRelances(): void {
     this.relancesOuvertes.set(true);
+    synchroniserDialogueModal(this.dialogueRelances()?.nativeElement, true);
     this.relancesChargement.set(true);
     this.relancesSelection.set(new Set());
     this.api.relances(this.anneeScol() || undefined).subscribe({
@@ -930,7 +488,21 @@ export class DossiersComponent {
   }
 
   fermerRelances(): void {
+    synchroniserDialogueModal(this.dialogueRelances()?.nativeElement, false);
+    // `close()` émet l'évènement (close) qui repose déjà le signal ; on le
+    // repose ici pour le repli jsdom, où l'évènement n'existe pas.
     this.relancesOuvertes.set(false);
+  }
+
+  /**
+   * Un clic sur le <dialog> lui-même, et non sur le panneau qu'il contient,
+   * est un clic sur le fond : c'est la zone que le navigateur peint en
+   * ::backdrop, et le geste attendu est la fermeture.
+   */
+  fermerSiFondClique(evenement: MouseEvent): void {
+    if (evenement.target === this.dialogueRelances()?.nativeElement) {
+      this.fermerRelances();
+    }
   }
 
   relanceSelectionnee(dossierId: string): boolean {

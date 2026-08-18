@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 import { DossiersComponent } from './dossiers.component';
 import { DossiersApiService } from '../../core/services/dossiers-api.service';
@@ -138,7 +138,9 @@ describe('DossiersComponent', () => {
     await TestBed.configureTestingModule({
       imports: [DossiersComponent],
       providers: [
-        provideRouter([]),
+        // La liste NAVIGUE vers la page d'instruction : sans cette route,
+        // le routeur de test lève au lieu de laisser passer.
+        provideRouter([{ path: 'inscriptions/:id', children: [] }]),
         { provide: DossiersApiService, useValue: api },
         { provide: ToastService, useValue: toast },
         { provide: AnneeScolaireActiveService, useValue: anneeActive },
@@ -191,24 +193,6 @@ describe('DossiersComponent', () => {
     expect(comp.transitionsPossibles('ANNULE')).toEqual([]);
   });
 
-  it('transmet le motif saisi avec la décision et recharge', () => {
-    api.changerStatut.mockReturnValue(
-      of({ message: 'Dossier mis à jour', statut: 'PIECES_MANQUANTES' }),
-    );
-    const { comp } = creer();
-    api.lister.mockClear();
-
-    comp.motif.set('Extrait de naissance manquant');
-    comp.changerStatut(dossierSoumis as never, 'PIECES_MANQUANTES');
-
-    expect(api.changerStatut).toHaveBeenCalledWith(
-      'd1',
-      'PIECES_MANQUANTES',
-      'Extrait de naissance manquant',
-    );
-    expect(api.lister).toHaveBeenCalled();
-  });
-
   it('relaie le refus du serveur au lieu d’un message générique', () => {
     api.changerStatut.mockReturnValue(
       throwError(() => ({
@@ -223,115 +207,6 @@ describe('DossiersComponent', () => {
 
     expect(toast.error).toHaveBeenCalledWith(
       'Transition interdite : un dossier REFUSE ne peut pas passer à EN_INSTRUCTION.',
-    );
-  });
-
-  /**
-   * Régression : `niveauInscription` était posé par `ouvrirDetail` et jamais
-   * remis à zéro. Le bouton « Inscrire » de la LISTE appelant la même
-   * méthode, la classe d'un dossier consulté juste avant repartait en
-   * correction sur un autre enfant — avec une trace dans l'historique que
-   * personne n'avait demandée.
-   */
-  it('n’applique aucune correction de classe depuis la liste', () => {
-    api.inscrire.mockReturnValue(
-      of({
-        message: 'ok',
-        eleveId: 'e1',
-        sectionId: 's1',
-        sectionNom: 'PS A',
-        niveauDemande: 'PS',
-      }),
-    );
-    const { comp } = creer();
-
-    // On consulte un dossier demandé en PS, puis on referme.
-    comp.ouvrirDetail(dossierSoumis as never);
-    expect(comp.niveauInscription()).toBe('PS');
-    comp.fermerDetail();
-    expect(comp.niveauInscription()).toBe('');
-
-    // Puis on inscrit, depuis la liste, un dossier demandé en CM2.
-    const dossierCM2 = { ...dossierAccepte, _id: 'd9', niveauDemande: 'CM2' };
-    comp.inscrire(dossierCM2 as never);
-
-    // Aucune correction : l'enfant reste en CM2.
-    expect(api.inscrire).toHaveBeenCalledWith('d9', undefined, undefined, undefined);
-  });
-
-  it('applique la correction de classe du dossier réellement ouvert', () => {
-    api.inscrire.mockReturnValue(
-      of({
-        message: 'ok',
-        eleveId: 'e1',
-        sectionId: 's1',
-        sectionNom: 'MS A',
-        niveauDemande: 'MS',
-      }),
-    );
-    // Le panneau doit porter CE dossier-là : c'est la condition même du
-    // garde-fou, donc le double doit la respecter.
-    api.detail.mockReturnValue(
-      of({
-        ...dossierAccepte,
-        historique: [],
-        responsables: [],
-        contactsUrgence: [],
-        personnesAutorisees: [],
-        autorisations: {},
-        financier: {},
-        creche: null,
-      }),
-    );
-    const { comp } = creer();
-
-    comp.ouvrirDetail(dossierAccepte as never);
-    comp.niveauInscription.set('MS');
-    comp.inscrire(dossierAccepte as never);
-
-    expect(api.inscrire).toHaveBeenCalledWith('d2', undefined, 'MS', undefined);
-  });
-
-  /**
-   * Le panneau se remplit de façon asynchrone. Cliquer « Inscrire » avant
-   * que le dossier soit chargé ne doit rien corriger — mieux vaut la classe
-   * demandée qu'une classe devinée.
-   */
-  it('n’applique pas de correction tant que le dossier n’est pas chargé', () => {
-    api.inscrire.mockReturnValue(
-      of({
-        message: 'ok',
-        eleveId: 'e1',
-        sectionId: 's1',
-        sectionNom: 'PS A',
-        niveauDemande: 'PS',
-      }),
-    );
-    api.detail.mockReturnValue(new Subject());
-    const { comp } = creer();
-
-    comp.ouvrirDetail(dossierAccepte as never);
-    expect(comp.detail()).toBeNull();
-    comp.niveauInscription.set('MS');
-    comp.inscrire(dossierAccepte as never);
-
-    expect(api.inscrire).toHaveBeenCalledWith('d2', undefined, undefined, undefined);
-  });
-
-  it('remonte le motif métier quand l’inscription échoue', () => {
-    api.inscrire.mockReturnValue(
-      throwError(() => ({
-        error: {
-          message: 'Toutes les classes de niveau PS (2026-2027) sont complètes.',
-        },
-      })),
-    );
-    const { comp } = creer();
-
-    comp.inscrire(dossierAccepte as never);
-
-    expect(toast.error).toHaveBeenCalledWith(
-      'Toutes les classes de niveau PS (2026-2027) sont complètes.',
     );
   });
 
@@ -456,110 +331,9 @@ describe('DossiersComponent', () => {
   });
 
   /**
-   * Régression : le panneau lisait encore `lieuNaissance`, champ que le
-   * dossier n'écrit plus depuis la scission ville/pays. Le `@if` masquait
-   * l'absence — la direction ne voyait simplement plus le lieu de naissance.
+   * Fermer les deux types reviendrait à fermer la campagne sans le dire :
+   * le portail refuserait tout dépôt en s'affichant « ouvert ».
    */
-  it('affiche la ville ET le pays de naissance dans le panneau de détail', () => {
-    const { fixture, comp } = creer();
-
-    comp.ouvrirDetail(dossierSoumis as never);
-    fixture.detectChanges();
-
-    const texte = fixture.nativeElement.textContent as string;
-    expect(texte).toContain('Bamako');
-    expect(texte).toContain('Mali');
-    expect(texte).toContain('Classe demandée');
-  });
-
-  /**
-   * La direction valide sur ce qu'elle lit. Consentements, paiement et
-   * formule horaire n'étaient affichés NULLE PART : la décision se prenait
-   * sur une fraction du dossier.
-   */
-  it('affiche tout ce que la famille a rempli avant la décision', () => {
-    api.detail.mockReturnValue(
-      of({
-        ...dossierSoumis,
-        historique: [],
-        responsables: [
-          {
-            type: 'mere',
-            prenom: 'Mariam',
-            nom: 'Traoré',
-            telephone: '+22370000002',
-            email: 'mariam@example.ml',
-          },
-        ],
-        contactsUrgence: [{ nomComplet: 'Salif Keïta', lien: 'Oncle', telephone: '+22370000010' }],
-        personnesAutorisees: [],
-        autorisations: {
-          vaccinationsAJour: true,
-          autorisationDoliprane: true,
-          seuilTemperatureDoliprane: 38.5,
-          droitImage: false,
-          initiationIslamique: null,
-          activitesSorties: true,
-          retraitParPersonnesAutorisees: true,
-          reglementInterieurAccepte: true,
-        },
-        financier: { modePaiement: 'trimestriel', engagementAccepte: true },
-        creche: null,
-      }),
-    );
-    const { fixture, comp } = creer();
-
-    comp.ouvrirDetail(dossierSoumis as never);
-    fixture.detectChanges();
-    const texte = fixture.nativeElement.textContent as string;
-
-    // Formule horaire en clair, pas le code brut.
-    expect(texte).toContain('Demi-journée sans cantine');
-    expect(texte).not.toContain('demi_journee_sans_cantine');
-    // Coordonnées complètes des parents, courriel compris.
-    expect(texte).toContain('mariam@example.ml');
-    // Les sept consentements, refus inclus.
-    expect(texte).toContain('Droit à l’image');
-    expect(texte).toContain('Règlement intérieur accepté');
-    expect(texte).toContain('Seuil Doliprane');
-    // Paiement.
-    expect(texte).toContain('Trimestriel');
-    expect(texte).toContain('Engagement signé');
-  });
-
-  it('n’affiche les habitudes de crèche que sur un dossier de crèche', () => {
-    const { fixture, comp } = creer();
-
-    // dossierSoumis est de catégorie MATERNELLE.
-    comp.ouvrirDetail(dossierSoumis as never);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).not.toContain('Habitudes de crèche');
-
-    const dossierCreche = { ...dossierSoumis, categorie: 'CRECHE', niveauDemande: 'NIDO' };
-    api.detail.mockReturnValue(
-      of({
-        ...dossierCreche,
-        historique: [],
-        responsables: [],
-        contactsUrgence: [],
-        personnesAutorisees: [],
-        autorisations: {},
-        financier: {},
-        creche: { nombreBiberons: '3', couches: 'journee', toilettes: 'accompagne' },
-      }),
-    );
-    comp.ouvrirDetail(dossierCreche as never);
-    fixture.detectChanges();
-
-    const texte = fixture.nativeElement.textContent as string;
-    expect(texte).toContain('Habitudes de crèche');
-    expect(texte).toContain('Nombre de biberons');
-    // Les codes deviennent lisibles, et les champs vides restent visibles.
-    expect(texte).toContain('Journée');
-    expect(texte).toContain('Besoin d’être accompagné');
-    expect(texte).toContain('Non renseigné');
-  });
-
   it('refuse de fermer les deux types de demande à la fois', () => {
     const { comp } = creer();
 
@@ -573,119 +347,6 @@ describe('DossiersComponent', () => {
     comp.basculerType('REINSCRIPTION');
     expect(comp.campagneTypes()).toEqual(['REINSCRIPTION']);
     expect(toast.info).toHaveBeenCalled();
-  });
-
-  // ── Pièces justificatives ────────────────────────────────────────────
-
-  it('charge le volet pièces à l’ouverture d’un dossier', () => {
-    const { comp } = creer();
-
-    comp.ouvrirDetail(dossierSoumis as never);
-
-    expect(api.pieces).toHaveBeenCalledWith('d1');
-    expect(comp.pieces()!.complet).toBe(false);
-    expect(comp.pieces()!.pieces).toHaveLength(2);
-  });
-
-  it('n’empêche pas l’instruction si le volet pièces échoue', () => {
-    api.pieces.mockReturnValue(throwError(() => ({ error: {} })));
-    const { comp } = creer();
-
-    comp.ouvrirDetail(dossierSoumis as never);
-
-    // Le dossier reste ouvert : la décision doit rester possible.
-    expect(comp.detailOuvert()).toBe(true);
-    expect(comp.pieces()).toBeNull();
-  });
-
-  it('recharge le volet ET la liste après validation — la complétude change l’état', () => {
-    api.validerPiece.mockReturnValue(
-      of({ message: 'Pièce validée.', complet: true, manquantes: [] }),
-    );
-    const { comp } = creer();
-    comp.ouvrirDetail(dossierSoumis as never);
-    api.pieces.mockClear();
-    api.lister.mockClear();
-
-    comp.validerPiece(pieceDeposee as never);
-
-    expect(api.validerPiece).toHaveBeenCalledWith('pi2');
-    expect(api.pieces).toHaveBeenCalledWith('d1');
-    expect(api.lister).toHaveBeenCalled();
-  });
-
-  it('refuse d’envoyer un refus sans motif', () => {
-    const { comp } = creer();
-    comp.ouvrirDetail(dossierSoumis as never);
-
-    comp.refuserPiece(pieceDeposee as never);
-
-    // Le serveur refuserait de toute façon : autant le dire ici.
-    expect(api.refuserPiece).not.toHaveBeenCalled();
-    expect(toast.info).toHaveBeenCalledWith('Indiquez ce que la famille doit corriger.');
-  });
-
-  it('transmet le motif de refus et vide le champ de la pièce concernée', () => {
-    api.refuserPiece.mockReturnValue(
-      of({ message: 'Pièce refusée.', complet: false, manquantes: ['Photo'] }),
-    );
-    const { comp } = creer();
-    comp.ouvrirDetail(dossierSoumis as never);
-
-    comp.setMotifRefus('pi2', '  Photo trop sombre  ');
-    comp.refuserPiece(pieceDeposee as never);
-
-    expect(api.refuserPiece).toHaveBeenCalledWith('pi2', 'Photo trop sombre');
-    expect(comp.motifRefus('pi2')).toBe('');
-  });
-
-  it('garde les motifs de refus distincts d’une pièce à l’autre', () => {
-    const { comp } = creer();
-
-    comp.setMotifRefus('pi1', 'Acte illisible');
-    comp.setMotifRefus('pi2', 'Photo floue');
-
-    expect(comp.motifRefus('pi1')).toBe('Acte illisible');
-    expect(comp.motifRefus('pi2')).toBe('Photo floue');
-  });
-
-  it('n’envoie rien quand aucun scan n’a été choisi', () => {
-    const { comp } = creer();
-    const champ = { files: [], value: '' } as unknown as HTMLInputElement;
-
-    comp.deposerFichier(pieceAttendue as never, { target: champ } as unknown as Event);
-
-    expect(api.deposerFichier).not.toHaveBeenCalled();
-  });
-
-  it('permet de générer le référentiel d’un dossier qui n’en a pas', () => {
-    // Cas des dossiers repris de l'ancienne collection : sans ce rattrapage,
-    // ils resteraient sans pièces pour toujours.
-    api.pieces.mockReturnValue(of(voletPieces({ totalPieces: 0, pieces: [] })));
-    api.regenererPieces.mockReturnValue(
-      of({ creees: 5, echecs: 0, message: '5 pièce(s) ajoutée(s).' }),
-    );
-    const { comp } = creer();
-    comp.ouvrirDetail(dossierSoumis as never);
-
-    comp.regenererPieces();
-
-    expect(api.regenererPieces).toHaveBeenCalledWith('d1');
-    expect(toast.success).toHaveBeenCalledWith('5 pièce(s) ajoutée(s).');
-  });
-
-  it('demande une URL signée à chaque ouverture de document', () => {
-    const ouvrir = jest.spyOn(window, 'open').mockImplementation(() => null);
-    api.urlFichier.mockReturnValue(
-      of({ url: 'https://minio/signe', expireDansSecondes: 300, nomOriginal: 'photo.jpg' }),
-    );
-    const { comp } = creer();
-
-    comp.ouvrirFichier(pieceDeposee as never, 0);
-
-    expect(api.urlFichier).toHaveBeenCalledWith('pi2', 0);
-    expect(ouvrir).toHaveBeenCalledWith('https://minio/signe', '_blank', 'noopener');
-    ouvrir.mockRestore();
   });
 
   // ── Relances ─────────────────────────────────────────────────────────
@@ -706,6 +367,33 @@ describe('DossiersComponent', () => {
     totalPieces: 2,
     validees: 1,
   };
+
+  /**
+   * Le cadre de route porte `isolation: isolate` : une surcouche en
+   * `position: fixed` y reste enfermée et passe sous le bandeau. Le panneau
+   * doit donc être un <dialog> réellement ouvert, pas un simple bloc affiché.
+   */
+  it('ouvre le panneau de relance dans un <dialog>, hors du cadre de route', () => {
+    api.relances.mockReturnValue(of({ total: 1, items: [ligneRelance] }));
+    const { fixture, comp } = creer();
+    fixture.detectChanges();
+
+    const dialogue: HTMLDialogElement = fixture.nativeElement.querySelector('dialog.dos-dialogue');
+    expect(dialogue).toBeTruthy();
+    expect(dialogue.open).toBe(false);
+
+    comp.ouvrirRelances();
+    fixture.detectChanges();
+
+    expect(dialogue.open).toBe(true);
+    expect(dialogue.textContent).toContain('Pièces manquantes');
+
+    comp.fermerRelances();
+    fixture.detectChanges();
+
+    expect(dialogue.open).toBe(false);
+    expect(comp.relancesOuvertes()).toBe(false);
+  });
 
   it('charge la liste de relance sur l’année active', () => {
     api.relances.mockReturnValue(of({ total: 1, items: [ligneRelance] }));
@@ -771,396 +459,6 @@ describe('DossiersComponent', () => {
     expect(comp.relanceSelectionnee('d1')).toBe(false);
   });
 
-  // ── Entretien de présentation ──────────────────────────────────────
-
-  /**
-   * Seule porte d'entrée des consentements depuis qu'ils ont quitté la fiche
-   * en ligne, et prérequis bloquant de l'inscription.
-   */
-  describe('entretien de présentation', () => {
-    it('part de cases toutes décochées, sans consentement présumé', () => {
-      const { comp } = creer();
-
-      comp.ouvrirDetail(dossierSoumis as never);
-
-      // La fiche en ligne pré-cochait le droit à l'image : un accord jamais
-      // donné, et le point le plus attaquable du dossier ARTCI.
-      expect(comp.caseEntretien('droitImage')).toBe(false);
-      expect(comp.caseEntretien('reglementInterieurAccepte')).toBe(false);
-      expect(comp.entretien().modePaiement).toBe('mensuel');
-    });
-
-    it('transmet les cases cochées et le signataire', () => {
-      api.enregistrerEntretien.mockReturnValue(of({ message: 'Entretien enregistré.' }));
-      const { comp } = creer();
-      comp.ouvrirDetail(dossierSoumis as never);
-
-      comp.basculerCaseEntretien('vaccinationsAJour', true);
-      comp.basculerCaseEntretien('droitImage', true);
-      comp.changerModePaiement('annuel');
-      comp.signataire.set('Mariam Traoré');
-      comp.enregistrerEntretien();
-
-      expect(api.enregistrerEntretien).toHaveBeenCalledWith(
-        'd1',
-        expect.objectContaining({
-          vaccinationsAJour: true,
-          droitImage: true,
-          // Non cochée : refusée, pas oubliée.
-          initiationIslamique: false,
-          modePaiement: 'annuel',
-          signataireNom: 'Mariam Traoré',
-        }),
-      );
-    });
-
-    it('n’envoie pas de signataire vide', () => {
-      api.enregistrerEntretien.mockReturnValue(of({ message: 'ok' }));
-      const { comp } = creer();
-      comp.ouvrirDetail(dossierSoumis as never);
-
-      comp.enregistrerEntretien();
-
-      const envoye = api.enregistrerEntretien.mock.calls[0][1] as Record<string, unknown>;
-      expect(envoye.signataireNom).toBeUndefined();
-    });
-
-    it('reflète un entretien déjà mené à l’ouverture du dossier', () => {
-      api.detail.mockReturnValue(
-        of({
-          ...dossierSoumis,
-          historique: [],
-          responsables: [],
-          contactsUrgence: [],
-          personnesAutorisees: [],
-          autorisations: { droitImage: true, vaccinationsAJour: true },
-          financier: { modePaiement: 'trimestriel', engagementAccepte: true },
-          creche: null,
-          entretien: {
-            faitLe: '2026-08-18T09:00:00.000Z',
-            faitPar: 'bintou@ladoniso.ml',
-            signataireNom: 'Adama Coulibaly',
-          },
-        }),
-      );
-      const { fixture, comp } = creer();
-
-      comp.ouvrirDetail(dossierSoumis as never);
-      fixture.detectChanges();
-
-      expect(comp.caseEntretien('droitImage')).toBe(true);
-      expect(comp.entretien().modePaiement).toBe('trimestriel');
-      expect(comp.signataire()).toBe('Adama Coulibaly');
-      const texte = fixture.nativeElement.textContent as string;
-      expect(texte).toContain('bintou@ladoniso.ml');
-      expect(texte).toContain('Adama Coulibaly');
-    });
-
-    /**
-     * L'entretien n'a pas de dérogation, contrairement aux pièces : le refus
-     * doit renvoyer la direction vers le volet, pas vers une impasse.
-     */
-    it('renvoie vers le volet quand l’inscription est refusée faute d’entretien', () => {
-      api.inscrire.mockReturnValue(
-        throwError(() => ({
-          error: {
-            code: 'ENTRETIEN_REQUIS',
-            message: 'L’entretien de présentation n’a pas été enregistré.',
-          },
-        })),
-      );
-      const { comp } = creer();
-
-      comp.inscrire(dossierAccepte as never);
-
-      // Pas de panneau de dérogation : il n'y en a pas pour l'entretien.
-      expect(comp.blocageCompletude()).toBeNull();
-      expect(comp.detailOuvert()).toBe(true);
-      expect(toast.error).toHaveBeenCalledWith(
-        'L’entretien de présentation n’a pas été enregistré.',
-      );
-    });
-  });
-
-  // ── Dossier incomplet : dérogation ─────────────────────────────────
-
-  /**
-   * Le serveur refuse d'inscrire un dossier incomplet. Ce n'est pas une
-   * impasse mais une décision : l'écran doit la présenter, pas se contenter
-   * d'un message d'erreur sans suite.
-   */
-  describe('dérogation sur dossier incomplet', () => {
-    const refusIncomplet = throwError(() => ({
-      error: {
-        code: 'DOSSIER_INCOMPLET',
-        manquantes: ["Extrait d'acte de naissance", 'Carnet de vaccination'],
-        message: 'Dossier incomplet : …',
-      },
-    }));
-
-    it('présente les pièces manquantes au lieu d’un simple message d’erreur', () => {
-      api.inscrire.mockReturnValue(refusIncomplet);
-      const { fixture, comp } = creer();
-
-      comp.inscrire(dossierAccepte as never);
-      fixture.detectChanges();
-
-      expect(toast.error).not.toHaveBeenCalled();
-      const texte = fixture.nativeElement.textContent as string;
-      expect(texte).toContain('Dossier incomplet');
-      expect(texte).toContain("Extrait d'acte de naissance");
-      expect(texte).toContain('Carnet de vaccination');
-    });
-
-    it('n’envoie la dérogation qu’au second geste', () => {
-      api.inscrire.mockReturnValue(refusIncomplet);
-      const { comp } = creer();
-
-      comp.inscrire(dossierAccepte as never);
-      // Premier appel : jamais de dérogation.
-      expect(api.inscrire).toHaveBeenCalledWith('d2', undefined, undefined, undefined);
-
-      api.inscrire.mockReturnValue(
-        of({
-          message: 'ok',
-          eleveId: 'e1',
-          sectionId: 's1',
-          sectionNom: 'PS A',
-          niveauDemande: 'PS',
-          comptesParents: [],
-        }),
-      );
-      comp.inscrireMalgreIncompletude();
-
-      expect(api.inscrire).toHaveBeenLastCalledWith('d2', undefined, undefined, true);
-      expect(comp.blocageCompletude()).toBeNull();
-    });
-
-    it('renonce sans rien envoyer quand la direction préfère réclamer les pièces', () => {
-      api.inscrire.mockReturnValue(refusIncomplet);
-      const { comp } = creer();
-      comp.inscrire(dossierAccepte as never);
-      api.inscrire.mockClear();
-
-      comp.abandonnerDerogation();
-
-      expect(comp.blocageCompletude()).toBeNull();
-      expect(api.inscrire).not.toHaveBeenCalled();
-    });
-
-    /**
-     * Les autres refus métier (classe pleine, aucune classe du niveau) ne
-     * sont pas des dérogations possibles : ils restent des messages.
-     */
-    it('laisse les autres refus en message', () => {
-      api.inscrire.mockReturnValue(
-        throwError(() => ({
-          error: { message: 'La classe "PS A" est complète (25 élèves max).' },
-        })),
-      );
-      const { comp } = creer();
-
-      comp.inscrire(dossierAccepte as never);
-
-      expect(comp.blocageCompletude()).toBeNull();
-      expect(toast.error).toHaveBeenCalledWith('La classe "PS A" est complète (25 élèves max).');
-    });
-  });
-
-  // ── Information de la famille ──────────────────────────────────────
-
-  /**
-   * La direction doit voir l'écart entre « décidé » et « transmis ». Un envoi
-   * échoué affiché comme un succès enverrait la directrice attendre un rappel
-   * de la famille qui n'a jamais rien reçu.
-   */
-  describe('information de la famille', () => {
-    it('montre ce qui est parti, et à qui', () => {
-      api.detail.mockReturnValue(
-        of({
-          ...dossierSoumis,
-          historique: [],
-          responsables: [],
-          contactsUrgence: [],
-          personnesAutorisees: [],
-          autorisations: {},
-          financier: {},
-          creche: null,
-          notificationsFamille: [
-            {
-              moment: 'REFUSE',
-              canal: 'email',
-              destinataire: 'adama@example.ml',
-              succes: true,
-              erreur: null,
-              le: '2026-08-17T10:00:00.000Z',
-            },
-          ],
-        }),
-      );
-      const { fixture, comp } = creer();
-
-      comp.ouvrirDetail(dossierSoumis as never);
-      fixture.detectChanges();
-
-      const texte = fixture.nativeElement.textContent as string;
-      expect(texte).toContain('Refus transmis');
-      expect(texte).toContain('adama@example.ml');
-    });
-
-    it('affiche un envoi échoué comme un échec, avec sa cause', () => {
-      api.detail.mockReturnValue(
-        of({
-          ...dossierSoumis,
-          historique: [],
-          responsables: [],
-          contactsUrgence: [],
-          personnesAutorisees: [],
-          autorisations: {},
-          financier: {},
-          creche: null,
-          notificationsFamille: [
-            {
-              moment: 'ACCEPTE',
-              canal: 'email',
-              destinataire: null,
-              succes: false,
-              erreur: 'Aucune adresse e-mail au dossier.',
-              le: '2026-08-17T10:00:00.000Z',
-            },
-          ],
-        }),
-      );
-      const { fixture, comp } = creer();
-
-      comp.ouvrirDetail(dossierSoumis as never);
-      fixture.detectChanges();
-
-      const texte = fixture.nativeElement.textContent as string;
-      expect(texte).toContain('non transmis');
-      expect(texte).toContain('Aucune adresse e-mail au dossier.');
-    });
-
-    it('dit clairement quand rien n’est encore parti', () => {
-      const { fixture, comp } = creer();
-
-      // Le mock par défaut ne porte aucune trace.
-      comp.ouvrirDetail(dossierSoumis as never);
-      fixture.detectChanges();
-
-      expect(fixture.nativeElement.textContent).toContain(
-        "La famille n'a encore été informée de rien",
-      );
-    });
-  });
-
-  // ── Accès famille ouverts à l'inscription ──────────────────────────
-
-  /**
-   * Le mot de passe provisoire ne transite qu'une fois et n'est stocké nulle
-   * part. S'il ne s'affiche pas, il est perdu et la famille reste dehors :
-   * c'est une panne silencieuse, donc elle se teste.
-   */
-  describe('accès des parents', () => {
-    const reponseInscription = {
-      message: 'Dossier inscrit en PS A',
-      eleveId: 'e1',
-      sectionId: 's1',
-      sectionNom: 'PS A',
-      niveauDemande: 'PS',
-      comptesParents: [
-        {
-          nomComplet: 'Adama Coulibaly',
-          email: 'adama@example.ml',
-          statut: 'CREE',
-          motDePasseTemporaire: 'Kfrb7Mzq4Xtn',
-        },
-        { nomComplet: 'Mariam Traoré', email: 'mariam@example.ml', statut: 'RATTACHE' },
-      ],
-    };
-
-    it('affiche l’identifiant et le mot de passe provisoire après inscription', () => {
-      api.inscrire.mockReturnValue(of(reponseInscription));
-      const { fixture, comp } = creer();
-
-      comp.inscrire(dossierAccepte as never);
-      fixture.detectChanges();
-
-      const texte = fixture.nativeElement.textContent as string;
-      expect(texte).toContain('adama@example.ml');
-      expect(texte).toContain('Kfrb7Mzq4Xtn');
-      // L'avertissement doit accompagner tout identifiant affiché.
-      expect(texte).toContain("ne s'afficheront plus");
-    });
-
-    it('n’annonce pas de nouveau mot de passe pour un compte rattaché', () => {
-      api.inscrire.mockReturnValue(
-        of({ ...reponseInscription, comptesParents: [reponseInscription.comptesParents[1]] }),
-      );
-      const { fixture, comp } = creer();
-
-      comp.inscrire(dossierAccepte as never);
-      fixture.detectChanges();
-
-      const texte = fixture.nativeElement.textContent as string;
-      expect(texte).toContain('Compte existant rattaché');
-      expect(comp.aDesIdentifiants()).toBe(false);
-      // Rien à noter : pas d'avertissement anxiogène.
-      expect(texte).not.toContain("ne s'afficheront plus");
-    });
-
-    it('ne se referme que sur le geste explicite de la direction', () => {
-      api.inscrire.mockReturnValue(of(reponseInscription));
-      const { comp } = creer();
-      comp.inscrire(dossierAccepte as never);
-
-      expect(comp.comptesOuverts()).toHaveLength(2);
-
-      comp.fermerComptes();
-
-      expect(comp.comptesOuverts()).toHaveLength(0);
-    });
-
-    /**
-     * Sans adresse au dossier, l'enfant est inscrit quand même : l'écran doit
-     * dire que l'accès reste à ouvrir, pas rester muet.
-     */
-    it('signale qu’aucun compte n’a pu être ouvert', () => {
-      api.inscrire.mockReturnValue(
-        of({
-          ...reponseInscription,
-          comptesParents: [
-            {
-              nomComplet: 'Adama Coulibaly',
-              email: null,
-              statut: 'IGNORE',
-              motif: 'Aucune adresse e-mail au dossier.',
-            },
-          ],
-        }),
-      );
-      const { fixture, comp } = creer();
-
-      comp.inscrire(dossierAccepte as never);
-      fixture.detectChanges();
-
-      const texte = fixture.nativeElement.textContent as string;
-      expect(texte).toContain('Aucun compte');
-      expect(texte).toContain('Aucune adresse e-mail au dossier.');
-    });
-
-    it('ne laisse pas les identifiants derrière le panneau d’instruction', () => {
-      api.inscrire.mockReturnValue(of(reponseInscription));
-      const { comp } = creer();
-      comp.ouvrirDetail(dossierAccepte as never);
-
-      comp.inscrire(dossierAccepte as never);
-
-      expect(comp.detailOuvert()).toBe(false);
-      expect(comp.comptesOuverts()).toHaveLength(2);
-    });
-  });
-
   // ── Vue tableau ────────────────────────────────────────────────────
 
   /**
@@ -1221,44 +519,43 @@ describe('DossiersComponent', () => {
 
       comp.deposer(depot(dossierSoumis, 'EN_INSTRUCTION'));
 
-      expect(api.changerStatut).toHaveBeenCalledWith('d1', 'EN_INSTRUCTION', undefined);
+      // Sans motif : le geste vaut la décision, il n'y a rien à écrire.
+      expect(api.changerStatut).toHaveBeenCalledWith('d1', 'EN_INSTRUCTION');
     });
 
     /**
      * Le cœur du garde-fou : refuser un enfant ou réclamer une pièce part
-     * chez la famille. Le geste ouvre le dossier pour que la direction écrive
-     * ce qu'elle lira — il ne décide pas tout seul.
+     * chez la famille. Le geste emmène sur la page du dossier pour que la
+     * direction écrive ce qu'elle lira — il ne décide pas tout seul.
      */
-    it('ouvre le dossier au lieu de refuser d’un geste de souris', () => {
+    it('emmène sur le dossier au lieu de refuser d’un geste de souris', () => {
       const { comp } = creer();
+      const naviguer = jest.spyOn(TestBed.inject(Router), 'navigate');
 
       comp.deposer(depot(dossierSoumis, 'PIECES_MANQUANTES'));
 
       expect(api.changerStatut).not.toHaveBeenCalled();
-      expect(comp.detailOuvert()).toBe(true);
-      expect(comp.cibleProposee()).toBe('PIECES_MANQUANTES');
+      // La cible visée voyage en paramètre : la direction n'a pas à
+      // retrouver le bouton qu'elle venait de viser.
+      expect(naviguer).toHaveBeenCalledWith(['/inscriptions', 'd1'], {
+        queryParams: { cible: 'PIECES_MANQUANTES' },
+      });
     });
 
     /**
      * `ANNULE` est terminal : aucune transition n'en repart. Une carte lâchée
      * trop tôt ne doit pas pouvoir clore un dossier sans un clic explicite.
      */
-    it('ne clôt pas un dossier sans passer par le panneau', () => {
+    it('ne clôt pas un dossier d’un simple geste', () => {
       const { comp } = creer();
+      const naviguer = jest.spyOn(TestBed.inject(Router), 'navigate');
 
       comp.deposer(depot(dossierSoumis, 'ANNULE'));
 
       expect(api.changerStatut).not.toHaveBeenCalled();
-      expect(comp.cibleProposee()).toBe('ANNULE');
-    });
-
-    it('oublie la cible visée dès que le panneau se ferme', () => {
-      const { comp } = creer();
-      comp.deposer(depot(dossierSoumis, 'PIECES_MANQUANTES'));
-
-      comp.fermerDetail();
-
-      expect(comp.cibleProposee()).toBeNull();
+      expect(naviguer).toHaveBeenCalledWith(['/inscriptions', 'd1'], {
+        queryParams: { cible: 'ANNULE' },
+      });
     });
 
     it('ne fait rien quand la carte retombe dans sa propre colonne', () => {

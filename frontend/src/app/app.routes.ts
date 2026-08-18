@@ -598,6 +598,18 @@ export const routes: Routes = [
           import('./features/dossiers/dossiers.component').then((m) => m.DossiersComponent),
       },
       {
+        // Instruction d'un dossier : une PAGE, pas une modale. On l'ouvre dans
+        // un onglet, on la partage par lien, et un rechargement n'en fait pas
+        // perdre le fil.
+        path: 'inscriptions/:id',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/dossier-detail/dossier-detail.component').then(
+            (m) => m.DossierDetailComponent,
+          ),
+      },
+      {
         // L'ancienne adresse reste vivante : le dashboard y renvoie depuis
         // l'alerte de rentrée, et la direction l'a en favori.
         path: 'dossiers',

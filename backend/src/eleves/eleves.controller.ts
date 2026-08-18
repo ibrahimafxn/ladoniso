@@ -23,6 +23,7 @@ import { ElevesService } from './eleves.service';
 import { ElevesImportService } from './eleves-import.service';
 import { CreateEleveDto } from './dto/create-eleve.dto';
 import { UpdateVulnerabiliteDto } from './dto/update-vulnerabilite.dto';
+import { MettreAJourFicheDto } from './dto/mettre-a-jour-fiche.dto';
 import { UpdateEleveDto } from './dto/update-eleve.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -140,6 +141,24 @@ export class ElevesController {
     @Request() req: AuthRequest,
   ) {
     return this.elevesService.update(id, dto, ecoleId, req.user);
+  }
+
+  /**
+   * PATCH /:id/fiche — tenue de la fiche par la direction.
+   *
+   * Réservée à DIRECTEUR/ADMIN, à la différence de `PUT /:id` : un enseignant
+   * peut corriger une identité, il n'a pas à réécrire l'entourage d'un enfant
+   * ni la liste de qui a le droit de repartir avec lui.
+   */
+  @Patch(':id/fiche')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  mettreAJourFiche(
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() dto: MettreAJourFicheDto,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.elevesService.mettreAJourFiche(id, dto, ecoleId, req.user);
   }
 
   @Patch(':id/cantine')

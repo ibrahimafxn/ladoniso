@@ -333,19 +333,44 @@
 
 /* ── Panneau d'instruction ────────────────────────────────────────── */
 
-.dos-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgb(0 0 0 / 45%);
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+/*
+ * Le <dialog> sert lui-même de zone de fond : il occupe l'écran et centre le
+ * panneau. Les valeurs par défaut du navigateur (bordure, marge automatique,
+ * largeur ajustée au contenu) sont donc remises à plat.
+ *
+ * Aucun z-index : la top layer passe au-dessus de toute la page par
+ * construction. C'est précisément ce que l'ancienne surcouche ne pouvait pas
+ * faire — le cadre de route l'isolait et la rognait.
+ */
+.dos-dialogue {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  margin: 0;
   padding: 0;
-  z-index: 60;
+  border: none;
+  background: transparent;
+  color: inherit;
+  overflow: visible;
+
+  &[open] {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  &::backdrop {
+    background: rgb(0 0 0 / 45%);
+  }
 
   @media (min-width: 720px) {
-    align-items: center;
     padding: 1.5rem;
+
+    &[open] {
+      align-items: center;
+    }
   }
 }
 

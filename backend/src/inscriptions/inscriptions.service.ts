@@ -219,12 +219,25 @@ export class InscriptionsService {
       .exec();
     const sectionIds = sections.map((s) => s._id);
 
-    // Désaffecter les élèves de l'école encore rattachés à ces sections.
+    /*
+     * Désaffecter ET archiver la promotion de l'année clôturée.
+     *
+     * La clôture ne faisait que retirer le `sectionId`. Les élèves restaient
+     * `actif: true`, et comme l'élève ne porte pas d'année scolaire — c'est
+     * sa section qui la porte — ils restaient comptés comme l'effectif de
+     * l'école : « 160 actifs · 0 archivé » au lendemain d'une clôture, avec
+     * les alertes de sécurité et les « nouveaux inscrits » qui allaient avec.
+     *
+     * L'archivage est le pendant exact de la réinscription : `inscrire`
+     * depuis un dossier repose `actif: true` en même temps que la nouvelle
+     * section. Un élève qui ne revient pas reste archivé — c'est bien l'état
+     * qu'on veut, et celui que la purge RGPD attend.
+     */
     const updateResult =
       sectionIds.length > 0
         ? await this.eleveModel.updateMany(
             { ecoleId, sectionId: { $in: sectionIds } },
-            { $unset: { sectionId: '' } },
+            { $unset: { sectionId: '' }, $set: { actif: false } },
           )
         : { modifiedCount: 0 };
 
@@ -241,11 +254,14 @@ export class InscriptionsService {
     );
 
     return {
-      message: `Clôture ${dto.anneeScol} effectuée — ${config.anneeActivee} est maintenant l'année active`,
+      message:
+        `Clôture ${dto.anneeScol} effectuée — ${config.anneeActivee} est maintenant l'année active. ` +
+        `${updateResult.modifiedCount} élève(s) archivé(s) : leur réinscription les réactivera.`,
       anneeCloturee: dto.anneeScol,
       anneeActivee: config.anneeActivee,
       sectionsArchivees: sections.length,
       elevesDesaffectes: updateResult.modifiedCount,
+      elevesArchives: updateResult.modifiedCount,
       anneesScolaires: config.anneesScolaires,
       anneeScolaireActive: config.anneeScolaireActive,
     };

@@ -401,6 +401,29 @@ describe('InscriptionLadonisoComponent', () => {
     expect(comp.form().contactsUrgence[0].nomComplet).toBe('Salif Keïta');
   });
 
+  /**
+   * Le serveur borne désormais chaque texte libre : sans `maxlength` à
+   * l'écran, un copier-coller trop long part et revient en 400 après coup.
+   */
+  it('borne la saisie des champs texte comme le serveur', () => {
+    const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+    fixture.detectChanges();
+
+    const champ = (name: string): HTMLInputElement =>
+      fixture.nativeElement.querySelector(`input[name="${name}"]`);
+
+    expect(champ('enfantPrenom').getAttribute('maxlength')).toBe('80');
+    expect(champ('paysNaissance').getAttribute('maxlength')).toBe('60');
+    expect(champ('mereEmail').getAttribute('maxlength')).toBe('160');
+    // Les contacts d'urgence lient `[name]` — Angular le consomme pour NgModel
+    // et ne le pose pas dans le DOM : on cible la ligne, pas le nom.
+    const urgence: HTMLInputElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('.re-grid--three input'),
+    );
+    expect(urgence[0].getAttribute('maxlength')).toBe('120');
+    expect(urgence[1].getAttribute('maxlength')).toBe('60');
+  });
+
   // ── Validation et dépôt ──────────────────────────────────────────────
 
   it('désactive le bouton de validation tant que le formulaire est incomplet', () => {
@@ -428,6 +451,81 @@ describe('InscriptionLadonisoComponent', () => {
    * L'école pouvait recevoir un dossier sans personne à qui confier l'enfant
    * ni personne à appeler. Un nom sans numéro ne vaut pas mieux.
    */
+  // ── Contrôles de fond ────────────────────────────────────────────────
+
+  /**
+   * Le format seul laissait passer une date qui n'existe pas et une date à
+   * venir. Or elle détermine la classe proposée ET sert de second facteur au
+   * suivi public du dossier : une date fausse se propage partout.
+   */
+  it('refuse une date de naissance impossible ou à venir', () => {
+    const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+    const comp = fixture.componentInstance;
+    remplirDossierComplet(comp, 'CP', '2020-04-12');
+
+    comp.update('enfant.dateNaissance', '2023-02-31');
+    expect(comp.formValide()).toBe(false);
+
+    comp.update('enfant.dateNaissance', '2099-01-01');
+    expect(comp.formValide()).toBe(false);
+    expect(comp.champsObligatoiresManquants().join(' ')).toContain('réelle et passée');
+  });
+
+  /**
+   * Le téléphone est le SEUL moyen de joindre une famille en urgence : un
+   * numéro fautif ne se découvre que le jour où l'école doit appeler.
+   */
+  it('refuse un téléphone qui ne permet pas d’appeler', () => {
+    const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+    const comp = fixture.componentInstance;
+    remplirDossierComplet(comp, 'CP', '2020-04-12');
+
+    comp.update('parents.mere.telephone', '12345');
+    expect(comp.formValide()).toBe(false);
+    expect(comp.champsObligatoiresManquants().join(' ')).toContain('téléphone joignable');
+  });
+
+  it('tolère les espaces et les points dans un numéro', () => {
+    const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+    const comp = fixture.componentInstance;
+    remplirDossierComplet(comp, 'CP', '2020-04-12');
+
+    // Une famille n'a pas à soigner sa mise en page pour être jointe.
+    comp.update('parents.mere.telephone', '+223 76 12 34 56');
+    expect(comp.formValide()).toBe(true);
+
+    comp.update('parents.mere.telephone', '76.12.34.56');
+    expect(comp.formValide()).toBe(true);
+  });
+
+  /**
+   * Toute la chaîne d'information de la famille repose sur cette adresse :
+   * une faute de frappe se traduit par un envoi tracé en échec, et une
+   * famille qui n'a jamais rien reçu.
+   */
+  it('refuse une adresse e-mail invalide', () => {
+    const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+    const comp = fixture.componentInstance;
+    remplirDossierComplet(comp, 'CP', '2020-04-12');
+
+    comp.update('parents.mere.email', 'mariam@');
+    expect(comp.formValide()).toBe(false);
+    expect(comp.champsObligatoiresManquants().join(' ')).toContain('adresse e-mail valide');
+
+    comp.update('parents.mere.email', 'mariam@example.ml');
+    expect(comp.formValide()).toBe(true);
+  });
+
+  it('n’exige rien d’un champ facultatif laissé vide', () => {
+    const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+    const comp = fixture.componentInstance;
+    remplirDossierComplet(comp, 'CP', '2020-04-12');
+
+    // Le père n'est pas obligatoire : ses champs vides ne doivent rien
+    // déclencher.
+    expect(comp.formValide()).toBe(true);
+  });
+
   it('exige une personne autorisée au retrait, nom ET téléphone', () => {
     const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
     const comp = fixture.componentInstance;

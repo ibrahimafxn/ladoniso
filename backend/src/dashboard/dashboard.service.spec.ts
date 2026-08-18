@@ -179,6 +179,83 @@ describe('DashboardService', () => {
     });
   });
 
+  /**
+   * L'élève ne porte pas d'année scolaire : c'est sa section qui la porte.
+   * Compter sur le seul `actif: true` cumulait donc toutes les promotions,
+   * et après une clôture le tableau de bord affichait encore l'effectif de
+   * l'année qu'on venait de fermer.
+   */
+  describe('portée annuelle des compteurs élèves', () => {
+    const SECTION_A = new Types.ObjectId();
+    const SECTION_B = new Types.ObjectId();
+
+    function serviceAvecSections() {
+      const eleveModel = makeEleveModel(42, []);
+      const sectionModel = {
+        find: jest.fn().mockReturnValue({
+          sort: jest.fn().mockReturnThis(),
+          limit: jest.fn().mockReturnThis(),
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest
+            .fn()
+            .mockResolvedValue([{ _id: SECTION_A }, { _id: SECTION_B }]),
+        }),
+        countDocuments: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
+      };
+      const service = new DashboardService(
+        eleveModel as never,
+        makePresenceModel([]) as never,
+        makeAcquisModel([]) as never,
+        makeMessageModel(0) as never,
+        sectionModel as never,
+        makeEvenementModel() as never,
+        makePointageModel() as never,
+        makeReinscriptionModel(0) as never,
+        makeCrypto(),
+      );
+      return { service, eleveModel, sectionModel };
+    }
+
+    it('borne les élèves actifs aux sections de l’année demandée', async () => {
+      const { service, eleveModel, sectionModel } = serviceAvecSections();
+
+      await service.getCompteurs(
+        ECOLE_ID.toHexString(),
+        USER_ID.toHexString(),
+        '2026-2027',
+      );
+
+      expect(sectionModel.find).toHaveBeenCalledWith(
+        expect.objectContaining({ anneeScol: '2026-2027', active: true }),
+      );
+      const query = eleveModel.countDocuments.mock.calls[0][0] as Record<
+        string,
+        unknown
+      >;
+      expect(query.actif).toBe(true);
+      expect(query.sectionId).toEqual({ $in: [SECTION_A, SECTION_B] });
+    });
+
+    it('borne l’alerte « sans autorisation de retrait » à la même année', async () => {
+      const { service, eleveModel } = serviceAvecSections();
+
+      await service.getAlertesSecurite(ECOLE_ID.toHexString(), '2026-2027');
+
+      const requetes = eleveModel.countDocuments.mock.calls.map(
+        (c) => c[0] as Record<string, unknown>,
+      );
+      const retrait = requetes.find((q) => 'personnesAutorisees' in q);
+      expect(retrait).toBeDefined();
+      expect(retrait!.sectionId).toEqual({ $in: [SECTION_A, SECTION_B] });
+
+      const sante = eleveModel.find.mock.calls[0][0] as Record<string, unknown>;
+      expect(sante.sectionId).toEqual({ $in: [SECTION_A, SECTION_B] });
+    });
+  });
+
   describe('getPresencesJour', () => {
     it('retourne 0 si aucune présence', async () => {
       const service = makeService({ presences: [] });
@@ -334,7 +411,7 @@ describe('DashboardService', () => {
       expect(calendrierScolaire.getFermetureDuJour).toHaveBeenCalledTimes(8);
     });
 
-    it("expose fermeture: null un jour ouvré, sans requête supplémentaire", async () => {
+    it('expose fermeture: null un jour ouvré, sans requête supplémentaire', async () => {
       const calendrierScolaire = {
         getFermetureDuJour: jest.fn().mockResolvedValue(null),
       };

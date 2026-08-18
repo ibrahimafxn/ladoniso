@@ -3,13 +3,18 @@ import {
   Logger,
   NotFoundException,
   ForbiddenException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument, SanteSubdoc } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { CryptoService } from '../crypto/crypto.service';
-import { UpdateSanteDto } from './dto/update-sante.dto';
+import {
+  UpdateSanteDto,
+  UpdateSanteDirectionDto,
+} from './dto/update-sante.dto';
+import { CompletudeService } from '../completude/completude.service';
 import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
 import {
@@ -33,10 +38,27 @@ type SanteDemandeStored = Record<SanteFieldKey, string | null> & {
   statut?: 'en_attente';
 };
 
-type SanteDto = Record<SanteFieldKey, string | null> & {
-  updatedAt?: Date | string | null;
-  demandeParent?: SanteDemandeDto | null;
+/**
+ * Le reste de la fiche santé : constats et décisions qui n'appartiennent
+ * qu'à la direction, et que la proposition parent ne touche jamais.
+ */
+type SanteDirectionDto = {
+  asthme: boolean | null;
+  eczema: boolean | null;
+  vaccinationsAJour: boolean | null;
+  autorisationDoliprane: boolean | null;
+  seuilTemperatureDoliprane: number | null;
+  numeroAssuranceMaladie: string | null;
+  poids: string | null;
+  taille: string | null;
+  dateMesures: Date | string | null;
 };
+
+type SanteDto = Record<SanteFieldKey, string | null> &
+  Partial<SanteDirectionDto> & {
+    updatedAt?: Date | string | null;
+    demandeParent?: SanteDemandeDto | null;
+  };
 
 type SanteDemandeDto = Record<SanteFieldKey, string | null> & {
   submittedAt: Date | string | null;
@@ -60,6 +82,13 @@ export class SanteService {
     private sectionAccess: SectionAccessService,
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     private notificationRules: NotificationRulesService,
+    /**
+     * Optionnelle : plusieurs suites instancient ce service à la main pour
+     * éprouver le chiffrement et le cloisonnement, sans rien vouloir savoir
+     * du score de complétude.
+     */
+    @Optional()
+    private completude?: CompletudeService,
   ) {}
 
   async getSante(
@@ -107,6 +136,10 @@ export class SanteService {
       pathologies: official?.pathologies ?? null,
       traitements: official?.traitements ?? null,
       medecinContact: official?.medecinContact ?? null,
+      // Vaccinations, autorisation de soins, mesures : la fiche santé ne se
+      // limitait à quatre textes que parce que l'écran ne montrait qu'eux.
+      // Le reste existait déjà en base, sans jamais ressortir.
+      ...this.champsDirection((eleve.sante as SanteSubdoc | null) ?? null),
       updatedAt: official?.updatedAt ?? null,
       demandeParent,
     };
@@ -114,7 +147,7 @@ export class SanteService {
 
   async updateSante(
     eleveId: string,
-    dto: UpdateSanteDto,
+    dto: UpdateSanteDirectionDto,
     ecoleId?: string,
   ): Promise<SanteDto> {
     const eleve = await this.eleveModel.findById(eleveId).exec();
@@ -124,18 +157,31 @@ export class SanteService {
     }
 
     const normalized = this.normalizeDto(dto);
-    eleve.sante = this.mergeSante(eleve.sante, {
-      allergies: this.crypto.encryptIfPresent(normalized.allergies),
-      pathologies: this.crypto.encryptIfPresent(normalized.pathologies),
-      traitements: this.crypto.encryptIfPresent(normalized.traitements),
-      medecinContact: this.crypto.encryptIfPresent(normalized.medecinContact),
-    });
+    eleve.sante = this.mergeSante(
+      eleve.sante,
+      {
+        allergies: this.crypto.encryptIfPresent(normalized.allergies),
+        pathologies: this.crypto.encryptIfPresent(normalized.pathologies),
+        traitements: this.crypto.encryptIfPresent(normalized.traitements),
+        medecinContact: this.crypto.encryptIfPresent(normalized.medecinContact),
+      },
+      dto,
+    );
     eleve.santeDemandeParent = null;
 
     await eleve.save();
 
+    // Allergies, vaccinations, mesures : la moitié du domaine SANTÉ du score
+    // se saisit ici. Sans ce rafraîchissement, la fiche se remplissait et le
+    // pourcentage restait figé sur l'état d'avant — la direction voyait son
+    // travail refusé par un compteur qui n'avait simplement pas été relu.
+    if (ecoleId) {
+      await this.completude?.rafraichir(ecoleId, eleveId);
+    }
+
     return {
       ...normalized,
+      ...this.champsDirection(eleve.sante),
       updatedAt: eleve.sante.updatedAt,
       demandeParent: null,
     };
@@ -280,14 +326,14 @@ export class SanteService {
   }
 
   /**
-   * Applique une mise à jour des quatre champs de texte libre en
-   * PRÉSERVANT le reste de la fiche santé.
+   * Applique une mise à jour en PRÉSERVANT tout ce qui n'est pas transmis.
    *
-   * Ce service ne pilote que les champs couverts par `UpdateSanteDto`. Le
-   * statut vaccinal, l'autorisation Doliprane et son seuil, le numéro
-   * d'assurance et les mesures viennent du dossier d'inscription : les
-   * remplacer en bloc effacerait des informations de sécurité que
-   * personne n'a demandé à modifier.
+   * La règle vaut champ par champ, et c'est le point important : une clé
+   * ABSENTE du patch garde sa valeur, une clé présente à `null` est un
+   * effacement voulu. Écraser en bloc effacerait, à chaque enregistrement
+   * partiel, des informations de sécurité que personne n'a demandé à
+   * modifier — un statut vaccinal perdu parce qu'on venait de corriger une
+   * allergie.
    */
   private mergeSante(
     existante: SanteSubdoc | null,
@@ -295,20 +341,93 @@ export class SanteService {
       SanteSubdoc,
       'allergies' | 'pathologies' | 'traitements' | 'medecinContact'
     >,
+    direction?: UpdateSanteDirectionDto,
   ): SanteSubdoc {
+    const fourni = <T>(cle: keyof UpdateSanteDirectionDto, actuelle: T): T =>
+      direction && cle in direction
+        ? (direction[cle] as unknown as T)
+        : actuelle;
+
+    const poids = this.normalizeSensitiveValue(
+      fourni('poids', existante?.poids ?? null),
+    );
+    const taille = this.normalizeSensitiveValue(
+      fourni('taille', existante?.taille ?? null),
+    );
+    // Une mesure n'a de valeur que datée : un poids de 12 kg ne dit rien sans
+    // le jour où il a été relevé. On horodate au moment où il change.
+    const mesuresModifiees =
+      poids !== (existante?.poids ?? null) ||
+      taille !== (existante?.taille ?? null);
+
+    const assurance = this.normalizeSensitiveValue(
+      fourni<string | null>('numeroAssuranceMaladie', null),
+    );
+
     return {
       ...champs,
-      asthme: existante?.asthme ?? null,
-      eczema: existante?.eczema ?? null,
-      vaccinationsAJour: existante?.vaccinationsAJour ?? null,
-      autorisationDoliprane: existante?.autorisationDoliprane ?? null,
-      seuilTemperatureDoliprane: existante?.seuilTemperatureDoliprane ?? null,
-      numeroAssuranceMaladie: existante?.numeroAssuranceMaladie ?? null,
-      poids: existante?.poids ?? null,
-      taille: existante?.taille ?? null,
-      dateMesures: existante?.dateMesures ?? null,
+      asthme: fourni('asthme', existante?.asthme ?? null),
+      eczema: fourni('eczema', existante?.eczema ?? null),
+      vaccinationsAJour: fourni(
+        'vaccinationsAJour',
+        existante?.vaccinationsAJour ?? null,
+      ),
+      autorisationDoliprane: fourni(
+        'autorisationDoliprane',
+        existante?.autorisationDoliprane ?? null,
+      ),
+      seuilTemperatureDoliprane: fourni(
+        'seuilTemperatureDoliprane',
+        existante?.seuilTemperatureDoliprane ?? null,
+      ),
+      // Donnée de santé identifiante : chiffrée comme les textes libres.
+      numeroAssuranceMaladie:
+        direction && 'numeroAssuranceMaladie' in direction
+          ? this.crypto.encryptIfPresent(assurance)
+          : (existante?.numeroAssuranceMaladie ?? null),
+      poids,
+      taille,
+      dateMesures: mesuresModifiees
+        ? new Date()
+        : (existante?.dateMesures ?? null),
       updatedAt: new Date(),
     };
+  }
+
+  /**
+   * Partie non textuelle de la fiche, déchiffrée pour l'affichage.
+   *
+   * Rendue séparément des quatre champs libres : elle ne suit pas le même
+   * circuit d'autorisation, et un parent n'en propose jamais la correction.
+   */
+  private champsDirection(sante: SanteSubdoc | null): SanteDirectionDto {
+    return {
+      asthme: sante?.asthme ?? null,
+      eczema: sante?.eczema ?? null,
+      vaccinationsAJour: sante?.vaccinationsAJour ?? null,
+      autorisationDoliprane: sante?.autorisationDoliprane ?? null,
+      seuilTemperatureDoliprane: sante?.seuilTemperatureDoliprane ?? null,
+      numeroAssuranceMaladie: this.normalizeSensitiveValue(
+        this.dechiffrerSansEchouer(sante?.numeroAssuranceMaladie ?? null),
+      ),
+      poids: sante?.poids ?? null,
+      taille: sante?.taille ?? null,
+      dateMesures: sante?.dateMesures ?? null,
+    };
+  }
+
+  /**
+   * Un champ illisible ne fait pas échouer la consultation : il ressort à
+   * `null`, comme le fait déjà `dechiffrerDossier`. Refuser d'afficher la
+   * fiche entière pour un numéro d'assurance corrompu rendrait inaccessibles
+   * des allergies parfaitement lisibles.
+   */
+  private dechiffrerSansEchouer(valeur: string | null): string | null {
+    try {
+      return this.crypto.decryptIfPresent(valeur);
+    } catch {
+      return null;
+    }
   }
 
   private normalizeDto(

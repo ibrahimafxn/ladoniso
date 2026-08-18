@@ -63,11 +63,39 @@ export class DashboardService {
     private calendrierScolaire?: CalendrierScolaireService,
   ) {}
 
-  /** Compteurs généraux de l'école */
-  async getCompteurs(ecoleId: string, userId: string) {
+  /**
+   * Sections de l'année scolaire donnée — le périmètre de l'effectif courant.
+   *
+   * L'élève ne porte PAS d'année scolaire : c'est sa section qui la porte.
+   * Compter les élèves sur le seul `actif: true` revenait donc à cumuler
+   * toutes les promotions depuis l'ouverture de l'école, et à afficher après
+   * une clôture l'effectif de l'année qu'on venait de fermer.
+   */
+  private async sectionIdsDeLAnnee(
+    ecoleId: Types.ObjectId,
+    anneeScol: string,
+  ): Promise<Types.ObjectId[]> {
+    const sections = await this.sectionModel
+      .find({ ecoleId, anneeScol, active: true })
+      .select('_id')
+      .lean()
+      .exec();
+    return sections.map((s) => s._id);
+  }
+
+  /** Compteurs généraux de l'école, sur l'année scolaire active */
+  async getCompteurs(ecoleId: string, userId: string, anneeScol?: string) {
     const id = new Types.ObjectId(ecoleId);
+    const annee = await this.resolveActiveSchoolYear(ecoleId, anneeScol);
+    const sectionIds = await this.sectionIdsDeLAnnee(id, annee);
     const [elevesActifs, messagesNonLus] = await Promise.all([
-      this.eleveModel.countDocuments({ ecoleId: id, actif: true }).exec(),
+      this.eleveModel
+        .countDocuments({
+          ecoleId: id,
+          actif: true,
+          sectionId: { $in: sectionIds },
+        })
+        .exec(),
       // Bug corrigé : comptait tous les messages non lus de TOUTE l'école
       // (tous destinataires confondus) au lieu de ceux adressés à
       // l'utilisateur courant — un directeur sans message personnel voyait
@@ -339,14 +367,24 @@ export class DashboardService {
     };
   }
 
-  /** Alertes santé + personnes manquantes */
-  async getAlertesSecurite(ecoleId: string) {
+  /**
+   * Alertes santé + personnes manquantes, sur les élèves RÉELLEMENT présents
+   * cette année.
+   *
+   * Sans la borne d'année, « 160 élèves sans autorisation de retrait »
+   * dénombrait les promotions passées : une alerte permanente, que rien ne
+   * pouvait faire redescendre, et que la direction apprend donc à ignorer.
+   */
+  async getAlertesSecurite(ecoleId: string, anneeScol?: string) {
     const id = new Types.ObjectId(ecoleId);
+    const annee = await this.resolveActiveSchoolYear(ecoleId, anneeScol);
+    const sectionIds = await this.sectionIdsDeLAnnee(id, annee);
     const [elevesAvecSante, sansSortieAutorisee] = await Promise.all([
       this.eleveModel
         .find({
           ecoleId: id,
           actif: true,
+          sectionId: { $in: sectionIds },
           sante: { $ne: null },
         })
         .select('sante.allergies sante.traitements')
@@ -356,6 +394,7 @@ export class DashboardService {
         .countDocuments({
           ecoleId: id,
           actif: true,
+          sectionId: { $in: sectionIds },
           personnesAutorisees: { $size: 0 },
         })
         .exec(),
@@ -396,6 +435,11 @@ export class DashboardService {
       ecoleId,
       anneeScolaire,
     );
+    // Périmètre des élèves de l'année, pour les requêtes menées ici même.
+    // `getCompteurs` et `getAlertesSecurite` le refont chez eux : ils sont
+    // aussi appelés seuls, et l'année leur est passée pour éviter au moins
+    // la relecture de la configuration de l'école.
+    const sectionIdsAnnee = await this.sectionIdsDeLAnnee(id, anneeScolaire);
     const [
       compteurs,
       presencesAujourdhui,
@@ -411,7 +455,7 @@ export class DashboardService {
       reinscriptionsEnAttente,
       integriteEffectifs,
     ] = await Promise.all([
-      this.getCompteurs(ecoleId, userId),
+      this.getCompteurs(ecoleId, userId, anneeScolaire),
       this.getPresencesJour(ecoleId, today),
       this.getSyntheseAcquis(ecoleId, acquisPeriode),
       this.getPresences7Jours(ecoleId),
@@ -424,15 +468,23 @@ export class DashboardService {
         .select('titre type dateDebut dateFin destinataires')
         .lean()
         .exec(),
+      // Nouveaux inscrits — de l'année en cours, pas de l'école depuis
+      // toujours. Sans la borne, la clôture laissait la promotion précédente
+      // en tête de liste : la direction voyait « nouveaux » des enfants
+      // partis l'été précédent.
       this.eleveModel
-        .find({ ecoleId: id, actif: true })
+        .find({
+          ecoleId: id,
+          actif: true,
+          sectionId: { $in: sectionIdsAnnee },
+        })
         .sort({ createdAt: -1 })
         .limit(5)
         .select('prenom nom genre createdAt sectionId')
         .lean()
         .exec(),
       this.getPointageJour(ecoleId),
-      this.getAlertesSecurite(ecoleId),
+      this.getAlertesSecurite(ecoleId, anneeScolaire),
       // Élèves actifs non affectés à une classe — typiquement juste après
       // une clôture d'année, en attente de validation de réinscription.
       this.eleveModel

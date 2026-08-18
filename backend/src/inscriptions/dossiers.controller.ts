@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Query,
   Request,
@@ -21,6 +22,7 @@ import { DeposerDossierDto } from './dto/deposer-dossier.dto';
 import { ChangerStatutDossierDto } from './dto/changer-statut-dossier.dto';
 import { InscrireDossierDto } from './dto/inscrire-dossier.dto';
 import { EnregistrerEntretienDto } from './dto/enregistrer-entretien.dto';
+import { MettreAJourDossierDto } from './dto/mettre-a-jour-dossier.dto';
 import { DefinirCampagneDto } from './dto/definir-campagne.dto';
 import type { StatutDossier, TypeDemande } from './dossier-scolarite.schema';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -77,6 +79,25 @@ export class DossiersController {
   @Roles(Role.ADMIN, Role.DIRECTEUR)
   detail(@CurrentEcole() ecoleId: string, @Param('id') id: string) {
     return this.dossiers.detail(ecoleId, id);
+  }
+
+  /**
+   * PATCH /:id/fiche — correction du dossier par la direction.
+   *
+   * Le dépôt en ligne arrive avec les fautes d'une saisie faite au téléphone.
+   * Sans cette route, la direction instruisait ce qu'elle voyait sans pouvoir
+   * y toucher, et l'erreur se propageait jusqu'à la fiche élève.
+   */
+  @Patch(':id/fiche')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  mettreAJourFiche(
+    @CurrentEcole() ecoleId: string,
+    @Param('id') id: string,
+    @Body() dto: MettreAJourDossierDto,
+    @Request() req: AuthRequest,
+  ) {
+    const acteur = req.user.email ?? req.user.userId;
+    return this.dossiers.mettreAJourFiche(ecoleId, id, acteur, dto);
   }
 
   /** POST /:id/statut — transition d'état contrôlée par la table. */
