@@ -15,6 +15,7 @@ import {
 } from './dossier-scolarite.schema';
 import { dechiffrerDossier } from './dossier-chiffrement';
 import { nomAffichage } from './dossier-eleve.mapper';
+import { UploadService } from '../upload/upload.service';
 
 /**
  * Information de la famille aux moments qui la concernent.
@@ -45,6 +46,7 @@ export class NotificationsFamilleService {
     private mail: MailService,
     private crypto: CryptoService,
     private notificationRules: NotificationRulesService,
+    private uploadService: UploadService,
   ) {}
 
   /**
@@ -61,7 +63,7 @@ export class NotificationsFamilleService {
     try {
       const contexte = await this.contexte(dossierId);
       if (!contexte) return;
-      const { dossier, enfant, ecoleNom, slug, adresses, motif } = contexte;
+      const { dossier, enfant, ecoleNom, slug, adresses, motif, logoUrl } = contexte;
 
       if (adresses.length === 0) {
         await this.tracer(dossierId, {
@@ -84,9 +86,8 @@ export class NotificationsFamilleService {
               nomEcole: ecoleNom,
               slug,
               anneeScol: dossier.anneeScol,
-              // Au dépôt, rien n'a encore été fourni : « ce qui manque » est
-              // exactement la liste de ce qu'il faut apporter.
               aFournir: manquantes,
+              logoUrl,
             });
           } else if (moment === 'PIECES_MANQUANTES') {
             await this.mail.sendDossierPiecesManquantes({
@@ -96,9 +97,8 @@ export class NotificationsFamilleService {
               nomEcole: ecoleNom,
               slug,
               manquantes,
-              // Repli quand la direction a placé le dossier en « pièces
-              // manquantes » à la main, pour un document hors référentiel.
               motif,
+              logoUrl,
             });
           } else if (moment === 'ACCEPTE') {
             await this.mail.sendDossierAccepte({
@@ -107,6 +107,7 @@ export class NotificationsFamilleService {
               numeroDossier: dossier.numeroDossier,
               nomEcole: ecoleNom,
               slug,
+              logoUrl,
             });
           } else {
             await this.mail.sendDossierRefuse({
@@ -115,6 +116,7 @@ export class NotificationsFamilleService {
               numeroDossier: dossier.numeroDossier,
               nomEcole: ecoleNom,
               motif,
+              logoUrl,
             });
           }
           await this.tracer(dossierId, {
@@ -233,9 +235,13 @@ export class NotificationsFamilleService {
 
     const ecole = await this.schoolModel
       .findById(brut.ecoleId)
-      .select('nom slug')
+      .select('nom slug logoMinioPath')
       .lean()
       .exec();
+
+    const logoUrl = ecole?.logoMinioPath
+      ? await this.uploadService.getSignedUrl(ecole.logoMinioPath).catch(() => null)
+      : null;
 
     const responsables =
       (dossier.responsables as Array<{ email?: string | null }>) ?? [];
@@ -257,6 +263,7 @@ export class NotificationsFamilleService {
       slug: ecole?.slug ?? '',
       adresses,
       motif: brut.motifDecision ?? null,
+      logoUrl,
     };
   }
 

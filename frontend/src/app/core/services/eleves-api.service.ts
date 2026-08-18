@@ -38,6 +38,87 @@ export interface Eleve {
   amenagementRequis?: boolean;
 }
 
+/** Responsable légal, tel que la fiche le porte. */
+export interface ResponsableLegal {
+  _id?: string;
+  type: 'pere' | 'mere' | 'tuteur';
+  prenom: string;
+  nom: string;
+  telephone: string | null;
+  email: string | null;
+  adresse: string | null;
+  situationFamiliale: string | null;
+  autoriteParentale: boolean;
+  /** Compte famille rattaché — jamais saisi, jamais renvoyé en écriture. */
+  userId?: string | null;
+}
+
+export interface ContactUrgence {
+  _id?: string;
+  nomComplet: string;
+  telephone: string | null;
+  email: string | null;
+  lien: string | null;
+}
+
+/** Autorisations diverses — `null` = question jamais posée. */
+export interface AutorisationsFiche {
+  initiationIslamique: boolean | null;
+  activitesSorties: boolean | null;
+  retraitParPersonnesAutorisees: boolean | null;
+  reglementInterieurAccepte: boolean | null;
+  dateSignature?: string | null;
+}
+
+/**
+ * Fiche élève complète, telle que la direction la tient.
+ *
+ * Distincte de `Eleve`, qui n'en expose que la partie affichée dans les
+ * listes : ici figure tout ce que la page d'instruction doit pouvoir
+ * relire et corriger.
+ */
+export interface FicheEleve extends Eleve {
+  lieuNaissance: string | null;
+  paysNaissance: string | null;
+  nombreFreresSoeurs: number | null;
+  attentesObjectifs: string | null;
+  responsablesLegaux: ResponsableLegal[];
+  contactsUrgence: ContactUrgence[];
+  personnesAutorisees: PersonneAutorisee[];
+  creche: Record<string, string | null> | null;
+  autorisations: AutorisationsFiche | null;
+  parentIds?: string[];
+}
+
+/**
+ * Ce que la direction envoie pour corriger la fiche.
+ *
+ * Toutes les clés sont facultatives : le serveur n'écrit que ce qu'il reçoit,
+ * de sorte qu'un enregistrement partiel n'efface jamais le reste.
+ */
+export interface FichePatch {
+  prenom?: string;
+  nom?: string;
+  genre?: Genre;
+  lieuNaissance?: string | null;
+  paysNaissance?: string | null;
+  nationalite?: string | null;
+  nombreFreresSoeurs?: number | null;
+  attentesObjectifs?: string | null;
+  inscritCantine?: boolean;
+  responsablesLegaux?: Array<Omit<ResponsableLegal, 'userId'>>;
+  contactsUrgence?: ContactUrgence[];
+  personnesAutorisees?: Array<{
+    _id?: string;
+    prenom: string;
+    nom: string;
+    lienAvecEnfant: string;
+    telephone: string | null;
+  }>;
+  creche?: Record<string, string | null>;
+  autorisations?: Omit<AutorisationsFiche, 'dateSignature'>;
+}
+
 export interface PersonneAutorisee {
   _id: string;
   prenom: string;
@@ -85,6 +166,19 @@ export class ElevesApiService {
 
   updateEleve(id: string, payload: Partial<CreateElevePayload>) {
     return this.http.put<Eleve>(`${this.base}/${id}`, payload);
+  }
+
+  /** Fiche complète : entourage, crèche, autorisations — pas seulement l'identité. */
+  getFiche(id: string) {
+    return this.http.get<FicheEleve>(`${this.base}/${id}`);
+  }
+
+  /**
+   * Tenue de la fiche par la direction. Seules les clés transmises sont
+   * écrites : corriger un téléphone n'efface pas les habitudes de crèche.
+   */
+  mettreAJourFiche(id: string, patch: FichePatch) {
+    return this.http.patch<FicheEleve>(`${this.base}/${id}/fiche`, patch);
   }
 
   setCantine(id: string, inscrit: boolean) {

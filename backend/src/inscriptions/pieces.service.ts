@@ -10,6 +10,7 @@ import { Model, Types } from 'mongoose';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { UploadService } from '../upload/upload.service';
 import { NotificationsFamilleService } from './notifications-famille.service';
+import { CompletudeService } from '../completude/completude.service';
 import {
   DossierScolarite,
   DossierScolariteDocument,
@@ -105,7 +106,157 @@ export class PiecesService {
      */
     @Optional()
     private notificationsFamille?: NotificationsFamilleService,
+    /**
+     * Optionnelle pour la même raison que ci-dessus. Nommée `completudeService`
+     * et non `completude` : cette classe expose déjà une méthode `completude()`
+     * qui répond à une autre question — la complétude documentaire d'un
+     * DOSSIER, là où le service calcule celle d'un ÉLÈVE.
+     */
+    @Optional()
+    private completudeService?: CompletudeService,
   ) {}
+
+  /**
+   * Une pièce validée ou refusée déplace le score de complétude — mais
+   * seulement une fois l'élève créé : avant l'inscription, les pièces vivent
+   * sur le dossier et il n'y a personne à rafraîchir.
+   */
+  private async rafraichirCompletude(piece: {
+    ecoleId: Types.ObjectId;
+    eleveId?: Types.ObjectId | null;
+  }): Promise<void> {
+    if (!piece.eleveId || !this.completudeService) return;
+    await this.completudeService.rafraichir(
+      piece.ecoleId.toString(),
+      piece.eleveId.toString(),
+    );
+  }
+
+  /**
+   * Rattache à l'élève toutes les pièces d'un dossier, au moment de
+   * l'inscription.
+   *
+   * Les pièces sont créées AU DÉPÔT, quand `dossier.eleveId` vaut encore
+   * `null` : sans ce rattrapage elles le restaient pour toujours, avec trois
+   * conséquences silencieuses et toutes fausses —
+   *
+   *  1. la complétude de l'élève ne trouvait plus aucune pièce obligatoire,
+   *     donc tout le domaine PIÈCES (que des points bloquants) sortait du
+   *     dénominateur : le score BONDISSAIT à l'inscription, précisément parce
+   *     qu'on cessait de compter ce qui manquait ;
+   *  2. valider une pièce après l'inscription ne rafraîchissait plus rien,
+   *     `rafraichirCompletude` s'arrêtant sur `eleveId` nul ;
+   *  3. le report d'année en année (`chercherReport`) ne retrouvait jamais
+   *     l'acte de naissance déjà validé, et le redemandait chaque année.
+   *
+   * Idempotent : rejouable sans effet de bord.
+   */
+  async rattacherAEleve(
+    dossierId: Types.ObjectId,
+    eleveId: Types.ObjectId,
+  ): Promise<number> {
+    const resultat = await this.pieceModel
+      .updateMany({ dossierId, eleveId: null }, { $set: { eleveId } })
+      .exec();
+    return resultat.modifiedCount ?? 0;
+  }
+
+  /**
+   * Réaligne les pièces d'identité sur l'entourage réellement déclaré.
+   *
+   * Le référentiel démultiplie « pièce d'identité » par responsable et par
+   * personne habilitée, en les repérant par leur POSITION dans la liste.
+   * Depuis que la direction peut corriger cet entourage, trois dérives
+   * deviennent possibles, et les trois faussent la complétude :
+   *
+   *  - une personne ajoutée n'a pas de pièce réclamée — la régénération, qui
+   *    est idempotente, s'en charge ;
+   *  - une personne retirée laisse une pièce orpheline, obligatoire et
+   *    impossible à fournir : le dossier reste bloqué pour toujours ;
+   *  - une personne renommée garde l'ancien nom sur sa pièce, et la direction
+   *    ne sait plus qui relancer.
+   *
+   * Le retrait ne touche QUE les pièces encore vides et jamais validées.
+   * Supprimer une pièce porteuse d'un fichier détruirait un document déposé
+   * par une famille : une liste corrigée ne vaut pas cet effacement, et la
+   * pièce restante se voit, là où le fichier perdu ne se verrait pas.
+   */
+  async synchroniserPiecesIdentite(dossier: {
+    _id: Types.ObjectId;
+    ecoleId: Types.ObjectId;
+    anneeScol: string;
+    campagneId?: Types.ObjectId | null;
+    typeDemande: 'INSCRIPTION' | 'REINSCRIPTION';
+    categorie: 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
+    eleveId?: Types.ObjectId | null;
+    responsables?: Array<{ prenom?: string; nom?: string }>;
+    personnesAutorisees?: Array<{ nomComplet: string }>;
+  }): Promise<{ ajoutees: number; retirees: number }> {
+    const { creees } = await this.genererPourDossier(dossier);
+
+    // Mêmes règles de filtrage que le référentiel, sinon les positions
+    // calculées ici ne désigneraient pas les mêmes personnes que les siennes.
+    const nommees = (personnes: Array<{ nomComplet?: string | null }>) =>
+      personnes
+        .map((p) => p.nomComplet?.trim() ?? '')
+        .filter((nom) => nom.length > 0);
+
+    const responsables = nommees(
+      (dossier.responsables ?? []).map((r) => ({ nomComplet: nomAffichage(r) })),
+    );
+    const personnesAutorisees = nommees(dossier.personnesAutorisees ?? []);
+
+    const retirees = await this.pieceModel
+      .deleteMany({
+        dossierId: dossier._id,
+        statut: 'ATTENDUE',
+        fichiers: { $size: 0 },
+        $or: [
+          {
+            'rattacheA.type': 'RESPONSABLE',
+            'rattacheA.index': { $gte: responsables.length },
+          },
+          {
+            'rattacheA.type': 'PERSONNE_AUTORISEE',
+            'rattacheA.index': { $gte: personnesAutorisees.length },
+          },
+        ],
+      })
+      .exec();
+
+    // Le libellé de la PIÈCE reste figé — c'est l'archive de ce qui a été
+    // réclamé. Celui de la PERSONNE suit, lui, la correction : il ne sert
+    // qu'à savoir qui rappeler.
+    await Promise.all([
+      ...responsables.map((nom, index) =>
+        this.majLibelleRattachement(dossier._id, 'RESPONSABLE', index, nom),
+      ),
+      ...personnesAutorisees.map((nom, index) =>
+        this.majLibelleRattachement(
+          dossier._id,
+          'PERSONNE_AUTORISEE',
+          index,
+          nom,
+        ),
+      ),
+    ]);
+
+    return { ajoutees: creees, retirees: retirees.deletedCount ?? 0 };
+  }
+
+  private async majLibelleRattachement(
+    dossierId: Types.ObjectId,
+    type: 'RESPONSABLE' | 'PERSONNE_AUTORISEE',
+    index: number,
+    libelle: string,
+  ): Promise<void> {
+    await this.pieceModel
+      .updateMany(
+        { dossierId, 'rattacheA.type': type, 'rattacheA.index': index },
+        { $set: { 'rattacheA.libelle': libelle } },
+      )
+      .exec();
+  }
 
   // ── Génération du référentiel ────────────────────────────────────────
 
@@ -459,6 +610,7 @@ export class PiecesService {
     await piece.save();
 
     const completude = await this.resynchroniserDossier(piece.dossierId);
+    await this.rafraichirCompletude(piece);
     return {
       message: `${piece.libelle} validée.`,
       piece: this.resumePiece(piece.toObject()),
@@ -495,6 +647,7 @@ export class PiecesService {
     await piece.save();
 
     const completude = await this.resynchroniserDossier(piece.dossierId);
+    await this.rafraichirCompletude(piece);
     return {
       message: `${piece.libelle} refusée : ${nettoye}`,
       piece: this.resumePiece(piece.toObject()),

@@ -11,6 +11,16 @@ conformite: RGPD art. 8 (mineurs), Loi 2013-450 CI
 
 # 📋 Workflow — Inscription élève + rattachement parent
 
+> ⚠️ **PARTIELLEMENT CADUC (2026-08-18).** Ce diagramme décrit la saisie d'un
+> dossier **papier** par la direction, telle qu'elle existait en mai 2026. La
+> chaîne en vigueur part désormais d'un **dépôt en ligne par la famille**
+> (portail public → dossier → instruction → entretien → inscription), décrite
+> par [ADR-019](../adr/ADR-019-acces-famille-suivi-dossier.md) et les stories
+> US-INS-15 à US-INS-21. Restent valables ici : la vérification du lien
+> parent-enfant, le consentement du responsable légal et les opt-in
+> notifications — mais le recueil des consentements a lieu à l'entretien de
+> présentation (US-INS-19), plus au moment de la saisie.
+
 > Workflow critique car il établit la **vérification du lien parent-enfant** (responsable légal), le **consentement parental** pour mineur (art. 8 RGPD) et configure les **opt-in/opt-out** notifications dès le départ.
 
 ## 1. Acteurs

@@ -34,6 +34,7 @@ import { User, UserDocument, UserSchema } from '../auth/user.schema';
 import { ComptesParentsService } from './comptes-parents.service';
 import { NotificationsFamilleService } from './notifications-famille.service';
 import { NotificationRulesService } from '../notifications/notification-rules.service';
+import { CompletudeService } from '../completude/completude.service';
 import { School, SchoolDocument, SchoolSchema } from '../schools/school.schema';
 import {
   Section,
@@ -299,6 +300,9 @@ describe('DossiersService — intégration MongoDB', () => {
       notificationRules as never,
       new ComptesParentsService(userModel, eleveModel),
       notificationsFamille,
+      // Le VRAI service : on veut vérifier que le score est réellement écrit
+      // sur la fiche au moment de l'inscription.
+      new CompletudeService(eleveModel, sectionModel, pieceModel, dossierModel),
     );
   });
 
@@ -2307,6 +2311,93 @@ describe('DossiersService — intégration MongoDB', () => {
         .findOne({ ecoleId: ECOLE_A, type: 'DROIT_IMAGE' })
         .lean();
       expect(consentement!.signataireNom).toBe('Adama Coulibaly');
+    });
+  });
+
+  // ── Complétude du dossier ──────────────────────────────────────────────
+
+  describe('complétude', () => {
+    async function inscrire(
+      niveau: string,
+      nomSection: string,
+      overrides = {},
+    ) {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: nomSection,
+        niveau,
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const depot = await service.deposer('ladoniso', dossierPS(overrides));
+      const ecole = ECOLE_A.toString();
+      await validerToutesLesPieces(depot.id);
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+      await menerEntretien(depot.id);
+      return service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml');
+    }
+
+    /**
+     * Sans écriture du score à l'inscription, la vue école afficherait un
+     * dossier « vide » alors qu'il vient précisément d'être rempli.
+     */
+    it('écrit le score sur la fiche élève dès l’inscription', async () => {
+      const res = await inscrire('PS', 'PS A');
+
+      const eleve = await eleveModel.findById(res.eleveId).lean();
+      expect(eleve!.completude).toBeTruthy();
+      expect(eleve!.completude!.score).toBeGreaterThan(0);
+      expect(eleve!.completude!.calculeLe).toBeInstanceOf(Date);
+    });
+
+    /**
+     * L'entretien alimente consentements et santé : un dossier instruit de
+     * bout en bout doit valoir nettement mieux qu'un dossier vide.
+     */
+    it('reflète ce que l’entretien a apporté', async () => {
+      const res = await inscrire('PS', 'PS A');
+
+      const eleve = await eleveModel.findById(res.eleveId).lean();
+      expect(eleve!.completude!.score).toBeGreaterThanOrEqual(60);
+    });
+
+    /**
+     * US-INS-13 : les habitudes de crèche quittent le dossier, figé après
+     * décision, pour la fiche élève que l'équipe tient à jour.
+     */
+    it('projette les habitudes de crèche sur la fiche élève', async () => {
+      const res = await inscrire('NIDO', 'NIDO A', {
+        niveauDemande: 'NIDO',
+        enfant: {
+          prenom: 'Fatoumata',
+          nom: 'Diarra',
+          dateNaissance: '2025-06-01',
+          genre: 'Fille',
+          villeNaissance: 'Bamako',
+          paysNaissance: 'Mali',
+          nationalite: 'Malienne',
+        },
+        creche: {
+          nombreBiberons: '3',
+          couches: 'journee',
+          toilettes: 'accompagne',
+        },
+      });
+
+      const eleve = await eleveModel.findById(res.eleveId).lean();
+      expect(eleve!.creche).toMatchObject({ nombreBiberons: '3' });
     });
   });
 });

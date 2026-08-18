@@ -135,6 +135,11 @@ function makePiecesService(o: Record<string, unknown> = {}) {
       o.genererPourDossier ?? jest.fn().mockResolvedValue({ creees: 0 }),
     manquantesPourFamille:
       o.manquantesPourFamille ?? jest.fn().mockResolvedValue([]),
+    // Rattachement des pièces à l'élève, au moment de l'inscription.
+    rattacherAEleve: o.rattacherAEleve ?? jest.fn().mockResolvedValue(0),
+    synchroniserPiecesIdentite:
+      o.synchroniserPiecesIdentite ??
+      jest.fn().mockResolvedValue({ ajoutees: 0, retirees: 0 }),
     // Complet par défaut : la garde de complétude a ses propres tests, et
     // ceux de ce fichier portent sur l'affectation et la décision.
     completude:
@@ -185,6 +190,14 @@ function makeNotificationsFamille() {
   };
 }
 
+/**
+ * Complétude. Muette ici : le calcul a ses propres tests, ce fichier vérifie
+ * seulement que l'inscription pense à la rafraîchir.
+ */
+function makeCompletude() {
+  return { rafraichir: jest.fn(async () => undefined) };
+}
+
 function makeNotificationRules() {
   return {
     dispatch: jest.fn().mockResolvedValue({ requested: 0, created: 0 }),
@@ -206,6 +219,7 @@ function makeService(o: Record<string, unknown> = {}) {
     (o.notificationRules ?? makeNotificationRules()) as never,
     (o.comptesParents ?? makeComptesParents()) as never,
     (o.notificationsFamille ?? makeNotificationsFamille()) as never,
+    (o.completude ?? makeCompletude()) as never,
   );
 }
 

@@ -1,7 +1,7 @@
 ---
 id: BACKLOG-INDEX-GENERATED
 titre: Index automatique du backlog Donisô
-date_génération: 2026-07-30
+date_génération: 2026-08-18
 généré_par: scripts/docs/sync-backlog.ts
 note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 ---
@@ -15,11 +15,11 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 
 | Indicateur | Valeur |
 |------------|--------|
-| Épics totaux | **19** |
-| User stories | **103** |
-| Points totaux | **761 pts** |
-| Points livrés | **52 pts** (7%) |
-| Points faits partiels | **13 pts** |
+| Épics totaux | **20** |
+| User stories | **124** |
+| Points totaux | **932 pts** |
+| Points livrés | **118 pts** (13%) |
+| Points faits partiels | **60 pts** |
 | Points en recette | **118 pts** |
 | Points en cours | **364 pts** |
 | Issues détectées | 1 (0 erreurs / 1 warnings) |
@@ -37,6 +37,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [EPIC-GAL](epics/EPIC-GAL-galerie-enrichie.md) | Galerie enrichie (médias, engagement parents) | 🟡 Moyenne | 🟡 En cours | 6 | 34 |
 | [EPIC-GOV](epics/EPIC-GOV-profils-institutionnels-menanet.md) | Profils institutionnels MENANET | 🟠 Haute | 🟡 En cours | 4 | 31 |
 | [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | IA & Analyses avancées | 🟠 Haute | 🟡 En cours | 11 | 88 |
+| [EPIC-INS](epics/EPIC-INS-inscription-reinscription.md) | Inscription & réinscription — dossier de scolarité complet | 🔴 Critique | 🟡 En cours | 21 | 171 |
 | [EPIC-JV](epics/EPIC-JV-journal-vie.md) | Journal de vie pédagogique | 🟡 Moyenne | 🟡 En cours | 3 | 11 |
 | [EPIC-MOB](epics/EPIC-MOB-mobile.md) | Mobile | 🟠 Haute | 🟡 En cours | 3 | 34 |
 | [EPIC-MVOC](epics/EPIC-MVOC-messagerie-vocale-inclusive.md) | Messagerie vocale inclusive parents | 🟠 Haute | 🟡 En cours | 6 | 34 |
@@ -140,6 +141,32 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-IA-09](user-stories/US-IA-09-bibliotheque-guides-maison-staff.md) | Bibliothèque staff de guides maison | 🟠 Haute | 5 | 🟡 En cours | PERSONA-03 |
 | [US-IA-10](user-stories/US-IA-10-assistant-ia-staff-transversal.md) | Assistant IA staff transversal | 🟠 Haute | 8 | 🟡 En cours | PERSONA-02 |
 | [US-IA-11](user-stories/US-IA-11-ews-decrochage-dob-connect.md) | Système d'alerte précoce décrochage (EWS) interopérable DOB Connect | 🟠 Haute | 13 | 🧪 En recette | PERSONA-07 |
+
+### EPIC-INS — Inscription & réinscription — dossier de scolarité complet
+
+| ID | Titre | Priorité | Pts | Statut | Persona |
+|----|-------|----------|----:|--------|---------|
+| [US-INS-01](user-stories/US-INS-01-persister-champs-perdus-dossier.md) | Persister les champs du dossier aujourd'hui perdus | 🔴 Critique | 8 | ✅ Fait | PERSONA-03 |
+| [US-INS-02](user-stories/US-INS-02-fiche-medicale-complete.md) | Fiche médicale complète (vaccinations, Doliprane, assurance) | 🔴 Critique | 5 | ✅ Fait | PERSONA-04 |
+| [US-INS-03](user-stories/US-INS-03-validation-serveur-niveau-annee-naissance.md) | Validation serveur du niveau maternelle-élémentaire | 🔴 Critique | 3 | ✅ Fait | PERSONA-03 |
+| [US-INS-04](user-stories/US-INS-04-annee-scolaire-hors-code.md) | Sortir l'année scolaire et les catégories du code | 🟠 Haute | 5 | ✅ Fait | PERSONA-03 |
+| [US-INS-05](user-stories/US-INS-05-dossier-scolarite-machine-etats.md) | DossierScolarite — deux types d'entrée, machine à états | 🔴 Critique | 13 | 🟢 Fait partiel | PERSONA-03 |
+| [US-INS-06](user-stories/US-INS-06-chiffrement-au-champ.md) | Chiffrement au champ et minimisation de l'exposition | 🔴 Critique | 8 | 🟢 Fait partiel | PERSONA-03 |
+| [US-INS-07](user-stories/US-INS-07-resolution-eleve-par-jeton.md) | Résolution de l'élève par jeton (fin du rapprochement par nom) | 🔴 Critique | 5 | 🟢 Fait partiel | PERSONA-03 |
+| [US-INS-08](user-stories/US-INS-08-numero-dossier-suivi-parent.md) | Numéro de dossier, idempotence et suivi parent | 🟠 Haute | 8 | 🟢 Fait partiel | PERSONA-01 |
+| [US-INS-09](user-stories/US-INS-09-pieces-justificatives.md) | Pièces justificatives — référentiel, dépôt, complétude, relances | 🔴 Critique | 13 | 🟢 Fait partiel | PERSONA-03 |
+| [US-INS-10](user-stories/US-INS-10-consentements-versionnes.md) | Consentements versionnés et documents de l'école | 🔴 Critique | 8 | · Fait — source de recueil déplacée (voir note) | PERSONA-01 |
+| [US-INS-11](user-stories/US-INS-11-grille-tarifaire-foyers.md) | Grille tarifaire versionnée et foyers (remise fratrie) | 🔴 Critique | 13 | ⚪ À démarrer | PERSONA-03 |
+| [US-INS-12](user-stories/US-INS-12-engagement-financier-echeancier.md) | Engagement financier → génération de l'échéancier | 🔴 Critique | 13 | ⚪ À démarrer | PERSONA-03 |
+| [US-INS-13](user-stories/US-INS-13-fiche-habitudes-creche.md) | Fiche d'habitudes crèche, vivante | 🟠 Haute | 8 | ⚪ À démarrer | PERSONA-04 |
+| [US-INS-14](user-stories/US-INS-14-periode-adaptation.md) | Période d'adaptation crèche/maternelle | 🟡 Moyenne | 3 | ⚪ À démarrer | PERSONA-03 |
+| [US-INS-15](user-stories/US-INS-15-ouverture-acces-famille.md) | Ouverture de l'accès famille à l'inscription (comptes parents et rattachement) | 🔴 Critique | 8 | ✅ Fait | PERSONA-03 |
+| [US-INS-16](user-stories/US-INS-16-information-famille-etapes.md) | Information de la famille à chaque étape, et trace opposable | 🔴 Critique | 13 | · Fait (canal e-mail ; SMS à brancher) | PERSONA-03 |
+| [US-INS-17](user-stories/US-INS-17-garde-completude-inscription.md) | Garde de complétude à l'inscription, avec dérogation tracée | 🟠 Haute | 3 | ✅ Fait | PERSONA-03 |
+| [US-INS-18](user-stories/US-INS-18-ecran-unique-instruction.md) | Écran unique d'instruction — liste et tableau | 🟠 Haute | 8 | ✅ Fait | PERSONA-03 |
+| [US-INS-19](user-stories/US-INS-19-fiche-allegee-entretien.md) | Fiche allégée et entretien de présentation — consentements recueillis en présence | 🔴 Critique | 8 | ✅ Fait | PERSONA-03 |
+| [US-INS-20](user-stories/US-INS-20-completude-dossier-page-instruction.md) | Complétude du dossier — page d'instruction et progression chiffrée | 🟠 Haute | 13 | ✅ Fait | PERSONA-03 |
+| [US-INS-21](user-stories/US-INS-21-typage-saisies-inscription.md) | Typage des saisies d'inscription — contrôles de fond côté famille et direction | 🟠 Haute | 5 | ✅ Fait | PERSONA-03 |
 
 ### EPIC-JV — Journal de vie pédagogique
 

@@ -11,7 +11,10 @@ import {
   Request,
 } from '@nestjs/common';
 import { SanteService } from './sante.service';
-import { UpdateSanteDto } from './dto/update-sante.dto';
+import {
+  UpdateSanteDto,
+  UpdateSanteDirectionDto,
+} from './dto/update-sante.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -174,7 +177,7 @@ export class SanteController {
   @HttpCode(HttpStatus.OK)
   async updateSante(
     @Param('id', ParseObjectIdPipe) id: string,
-    @Body() dto: UpdateSanteDto,
+    @Body() dto: UpdateSanteDirectionDto,
     @CurrentEcole() ecoleId: string,
     @Request() req: AuthRequest,
   ) {

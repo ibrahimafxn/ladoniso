@@ -129,13 +129,17 @@ export class MailService {
   }
 
   /** Gabarit commun : même en-tête, même pied, un seul corps à écrire. */
-  private gabaritDossier(titre: string, corps: string): string {
+  private gabaritDossier(titre: string, corps: string, logoUrl: string | null): string {
+    const logoHtml = logoUrl
+      ? `<img src="${logoUrl}" alt="Logo de l'école" style="max-height:80px;margin-bottom:16px;">`
+      : `<h1 style="color:#fff;margin:0">Donisô</h1>`;
+
     return `<!DOCTYPE html>
 <html lang="fr">
 <body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#1565c0;padding:32px;text-align:center">
-      <h1 style="color:#fff;margin:0">Donisô</h1>
+      ${logoHtml}
     </div>
     <div style="padding:40px;color:#333;line-height:1.6">
       <h2 style="color:#1565c0;margin-top:0">${titre}</h2>
@@ -182,6 +186,7 @@ export class MailService {
     slug: string;
     anneeScol: string;
     aFournir: string[];
+    logoUrl: string | null;
   }): Promise<void> {
     const pieces = opts.aFournir.length
       ? `<p>Pour que le dossier puisse être instruit, il reste à fournir :</p>
@@ -201,6 +206,7 @@ export class MailService {
         vous permet de suivre l'avancement de la demande à tout moment.</p>
        ${pieces}
        ${this.boutonSuivi(opts.slug)}`,
+      opts.logoUrl,
     );
 
     await this.transporter.sendMail({
@@ -218,8 +224,8 @@ export class MailService {
     nomEcole: string;
     slug: string;
     manquantes: string[];
-    /** Précision saisie par la direction, quand elle a tranché à la main. */
     motif?: string | null;
+    logoUrl: string | null;
   }): Promise<void> {
     // La direction peut placer un dossier en « pièces manquantes » à la main,
     // pour un document que le référentiel ne connaît pas. La liste est alors
@@ -242,6 +248,7 @@ export class MailService {
         suivi de votre dossier. Munissez-vous de votre numéro de dossier et de la
         date de naissance de l'enfant.</p>
        ${this.boutonSuivi(opts.slug)}`,
+      opts.logoUrl,
     );
 
     await this.transporter.sendMail({
@@ -258,6 +265,7 @@ export class MailService {
     numeroDossier: string;
     nomEcole: string;
     slug: string;
+    logoUrl: string | null;
   }): Promise<void> {
     const html = this.gabaritDossier(
       'Votre dossier est accepté',
@@ -268,6 +276,7 @@ export class MailService {
         Rapprochez-vous de la direction pour finaliser l'inscription et connaître
         la classe de votre enfant.</p>
        ${this.boutonSuivi(opts.slug)}`,
+      opts.logoUrl,
     );
 
     await this.transporter.sendMail({
@@ -289,6 +298,7 @@ export class MailService {
     numeroDossier: string;
     nomEcole: string;
     motif: string | null;
+    logoUrl: string | null;
   }): Promise<void> {
     const motif = opts.motif?.trim()
       ? `<p><strong>Motif :</strong> ${this.echapper(opts.motif.trim())}</p>`
@@ -301,6 +311,7 @@ export class MailService {
        ${motif}
        <p>Pour toute question sur cette décision, contactez directement la direction
         de l'établissement.</p>`,
+      opts.logoUrl,
     );
 
     await this.transporter.sendMail({

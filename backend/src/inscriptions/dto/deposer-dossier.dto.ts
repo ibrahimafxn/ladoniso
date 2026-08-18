@@ -1,14 +1,17 @@
 import {
   IsArray,
   IsBoolean,
+  IsEmail,
   IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
-  Matches,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import { EstTelephoneAfriqueOuest } from '../../common/validators/telephone-afrique-ouest.validator';
+import { EstDateNaissancePlausible } from '../../common/validators/date-naissance.validator';
 
 /**
  * Tous les niveaux servis par l'école, de la crèche au CM2.
@@ -32,6 +35,22 @@ export const NIVEAUX_INSCRIPTION = [
 ] as const;
 
 export type NiveauInscription = (typeof NIVEAUX_INSCRIPTION)[number];
+
+/**
+ * Formules horaires servies par l'école.
+ *
+ * Extraites en constante parce que la direction peut désormais les rectifier
+ * à l'instruction : deux listes littérales auraient fini par diverger, et
+ * l'écart n'aurait été visible qu'au moment où le serveur refuse une valeur
+ * que l'écran propose.
+ */
+export const FORMULES_HORAIRE = [
+  'journee_complete_cantine',
+  'demi_journee_sans_cantine',
+  'journee_complete_sans_cantine_bebe',
+] as const;
+
+export type FormuleHoraireInscription = (typeof FORMULES_HORAIRE)[number];
 
 /**
  * Dossier tel que la FAMILLE le remplit sur le portail public.
@@ -64,67 +83,128 @@ export type NiveauInscription = (typeof NIVEAUX_INSCRIPTION)[number];
  * Doliprane. C'est au guichet de les recueillir.
  */
 
+/**
+ * Rogne les espaces AVANT la validation.
+ *
+ * `@IsNotEmpty()` laisse passer « ␣␣␣ » : le service rognait ensuite, et
+ * l'enfant se retrouvait enregistré sans prénom. Nettoyer d'abord fait
+ * échouer la saisie au lieu de la vider en silence.
+ */
+const Rogner = () =>
+  Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  );
+
+/**
+ * Idem, pour un champ facultatif : une case laissée vide vaut ABSENTE.
+ *
+ * Le formulaire public envoie toujours l'objet complet — un père non
+ * renseigné arrive en `{ prenom: '', telephone: '', email: '' }`. Sans cette
+ * conversion, les contrôles de fond (téléphone, e-mail) s'appliqueraient à la
+ * chaîne vide et refuseraient un dossier parfaitement valide. C'est aussi ce
+ * qui évite de stocker des chaînes vides à la place d'un champ non rempli.
+ */
+const RognerOptionnel = () =>
+  Transform(({ value }: { value: unknown }) => {
+    if (typeof value !== 'string') return value;
+    const net = value.trim();
+    return net === '' ? undefined : net;
+  });
+
 export class DossierIdentiteDto {
   @IsOptional()
+  @RognerOptionnel()
   @IsString()
+  @MaxLength(80)
   prenom?: string;
 
   @IsOptional()
+  @RognerOptionnel()
   @IsString()
+  @MaxLength(80)
   nom?: string;
 
   @IsOptional()
-  @IsString()
+  @RognerOptionnel()
+  @EstTelephoneAfriqueOuest()
   telephone?: string;
 
+  /**
+   * Adresse réellement vérifiée, et non plus une simple chaîne : toute la
+   * chaîne d'information de la famille repose dessus. Une adresse fautive ne
+   * se découvrait qu'au premier envoi, tracé en échec.
+   */
   @IsOptional()
-  @IsString()
+  @RognerOptionnel()
+  @IsEmail({}, { message: 'L’adresse e-mail saisie n’est pas valide' })
+  @MaxLength(160)
   email?: string;
 }
 
 export class DossierContactUrgenceDto {
   @IsOptional()
+  @RognerOptionnel()
   @IsString()
+  @MaxLength(120)
   nomComplet?: string;
 
   @IsOptional()
+  @RognerOptionnel()
   @IsString()
+  @MaxLength(60)
   lien?: string;
 
   @IsOptional()
-  @IsString()
+  @RognerOptionnel()
+  @EstTelephoneAfriqueOuest()
   telephone?: string;
 
   @IsOptional()
-  @IsString()
+  @RognerOptionnel()
+  @IsEmail()
+  @MaxLength(160)
   email?: string;
 }
 
 export class DossierEnfantDto {
+  @Rogner()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(80)
   prenom: string;
 
+  @Rogner()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(80)
   nom: string;
 
-  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  /**
+   * Contrôlée sur le fond, pas seulement sur la forme : cette date détermine
+   * la classe proposée et sert de second facteur au suivi public du dossier.
+   */
+  @EstDateNaissancePlausible()
   dateNaissance: string;
 
   @IsIn(['Fille', 'Garçon'])
   genre: 'Fille' | 'Garçon';
 
+  @Rogner()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(80)
   villeNaissance: string;
 
+  @Rogner()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(60)
   paysNaissance: string;
 
+  @Rogner()
   @IsString()
   @IsNotEmpty()
+  @MaxLength(60)
   nationalite: string;
 }
 
@@ -216,15 +296,8 @@ export class DeposerDossierDto {
   @IsString()
   idempotencyKey?: string;
 
-  @IsIn([
-    'journee_complete_cantine',
-    'demi_journee_sans_cantine',
-    'journee_complete_sans_cantine_bebe',
-  ])
-  formuleHoraire:
-    | 'journee_complete_cantine'
-    | 'demi_journee_sans_cantine'
-    | 'journee_complete_sans_cantine_bebe';
+  @IsIn(FORMULES_HORAIRE)
+  formuleHoraire: FormuleHoraireInscription;
 
   @ValidateNested()
   @Type(() => DossierEnfantDto)

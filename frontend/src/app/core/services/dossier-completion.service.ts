@@ -8,30 +8,42 @@ export class DossierCompletionService {
 
   constructor() { }
 
+  private isFilled(value: any): boolean {
+    if (value === null || value === undefined) return false;
+    if (typeof value === 'string') return value.trim() !== '';
+    if (typeof value === 'boolean') return value === true; // Un consentement doit être "true" pour compter.
+    if (Array.isArray(value)) return value.length > 0;
+    return true;
+  }
+
   calculateCompletion(eleve: Eleve | null): { inscription: number, conformite: number } {
     if (!eleve) {
       return { inscription: 0, conformite: 0 };
     }
 
-    // Calcul du pourcentage du dossier d'inscription
-    const inscriptionFields = [
-      eleve.nom,
-      eleve.prenom,
-      eleve.dateNaissance,
-      eleve.genre,
+    // --- Dossier d'inscription ---
+    const inscriptionChecks = [
+      this.isFilled(eleve.nom),
+      this.isFilled(eleve.prenom),
+      this.isFilled(eleve.dateNaissance),
+      this.isFilled(eleve.genre),
+      // Au moins un responsable légal doit être présent
       eleve.responsablesLegaux && eleve.responsablesLegaux.length > 0,
     ];
-    const inscriptionFilled = inscriptionFields.filter(Boolean).length;
-    const inscriptionPercentage = Math.round((inscriptionFilled / inscriptionFields.length) * 100);
+    const filledInscription = inscriptionChecks.filter(v => v).length;
+    const inscriptionPercentage = Math.round((filledInscription / inscriptionChecks.length) * 100);
 
-    // Calcul du pourcentage du dossier de conformité
-    const conformiteFields = [
-      eleve.sante?.medecinTraitant,
-      eleve.sante?.allergies?.length,
-      eleve.consentementImage?.accord,
+    // --- Dossier de conformité ---
+    const conformiteChecks = [
+      this.isFilled(eleve.sante?.medecinTraitant),
+      // La section "allergies" est considérée comme remplie même si le tableau est vide (signifie "aucune allergie")
+      eleve.sante?.hasOwnProperty('allergies'),
+      this.isFilled(eleve.consentementImage?.accord),
+      // L'entretien de présentation doit avoir une réponse (Oui ou Non)
+      eleve.entretienPresentation === 'OUI' || eleve.entretienPresentation === 'NON',
     ];
-    const conformiteFilled = conformiteFields.filter(f => f !== undefined && f !== null && f !== false).length;
-    const conformitePercentage = Math.round((conformiteFilled / conformiteFields.length) * 100);
+    const filledConformite = conformiteChecks.filter(v => v).length;
+    const conformitePercentage = Math.round((filledConformite / conformiteChecks.length) * 100);
 
     return {
       inscription: inscriptionPercentage,

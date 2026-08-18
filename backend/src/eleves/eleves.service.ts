@@ -3,12 +3,15 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from './eleve.schema';
+import { CompletudeService } from '../completude/completude.service';
 import { CreateEleveDto } from './dto/create-eleve.dto';
 import { UpdateEleveDto } from './dto/update-eleve.dto';
+import { MettreAJourFicheDto } from './dto/mettre-a-jour-fiche.dto';
 import { Role } from '../common/enums/roles.enum';
 import { UploadService } from '../upload/upload.service';
 import { SectionAccessService } from '../sections/section-access.service';
@@ -26,6 +29,12 @@ export class ElevesService {
     private uploadService: UploadService,
     private sectionAccessService: SectionAccessService,
     private eleveAccess: EleveAccessService,
+    /**
+     * Optionnelle : plusieurs suites instancient ce service à la main pour
+     * éprouver le cloisonnement, sans rien vouloir savoir du score.
+     */
+    @Optional()
+    private completude?: CompletudeService,
   ) {}
 
   private async assertScopedAccess(
@@ -207,7 +216,168 @@ export class ElevesService {
       .findByIdAndUpdate(id, patch, { returnDocument: 'after' })
       .lean()
       .exec();
+    // Santé, entourage, photo : presque tout ce qui s'édite ici pèse sur la
+    // complétude. La rafraîchir ici évite un score périmé sur la vue école.
+    await this.completude?.rafraichir(ecoleId, id);
     return eleve;
+  }
+
+  /**
+   * Tenue de la fiche élève par la direction.
+   *
+   * Distincte d'`update()`, qui ne connaît que l'identité et l'affectation.
+   * C'est ici que se saisit ce dont l'équipe a besoin au quotidien —
+   * entourage, personnes habilitées, habitudes de crèche, autorisations — et
+   * ce que le score de complétude réclame.
+   *
+   * Deux règles gouvernent l'écriture, et elles ne sont pas décoratives :
+   *
+   *  1. **Seules les clés transmises sont écrites.** L'écran envoie ce qu'il
+   *     affiche ; enregistrer une correction de téléphone ne doit pas effacer
+   *     des habitudes de crèche qui n'étaient pas à l'écran.
+   *
+   *  2. **Les listes fusionnent par `_id`.** Un responsable porte `userId`,
+   *     le lien vers le compte famille, et une personne habilitée porte
+   *     `photoMinioPath` : remplacer la liste en bloc couperait l'accès des
+   *     parents à leur propre enfant et ferait disparaître la photo qui sert
+   *     à reconnaître qui repart avec lui.
+   */
+  async mettreAJourFiche(
+    id: string,
+    dto: MettreAJourFicheDto,
+    ecoleId: string,
+    user: RequestUser,
+  ) {
+    const existing = await this.eleveModel
+      .findById(id)
+      .select(
+        'ecoleId sectionId parentIds responsablesLegaux personnesAutorisees contactsUrgence creche autorisations',
+      )
+      .lean()
+      .exec();
+    if (!existing) throw new NotFoundException('Élève introuvable');
+    await this.assertScopedAccess(existing, user, ecoleId);
+
+    const {
+      responsablesLegaux,
+      contactsUrgence,
+      personnesAutorisees,
+      creche,
+      autorisations,
+      ...scalaires
+    } = dto;
+
+    const patch: Record<string, unknown> = {};
+    for (const [cle, valeur] of Object.entries(scalaires)) {
+      if (valeur !== undefined) patch[cle] = valeur;
+    }
+
+    if (responsablesLegaux) {
+      const parId = new Map(
+        (existing.responsablesLegaux ?? []).map((r) => [
+          r._id?.toString() ?? '',
+          r,
+        ]),
+      );
+      patch.responsablesLegaux = responsablesLegaux.map((r) => {
+        const ancien = r._id ? parId.get(r._id) : undefined;
+        return {
+          ...(ancien?._id ? { _id: ancien._id } : {}),
+          type: r.type,
+          prenom: r.prenom,
+          nom: r.nom,
+          telephone: r.telephone ?? null,
+          email: r.email ?? null,
+          adresse: r.adresse ?? null,
+          situationFamiliale: r.situationFamiliale ?? null,
+          autoriteParentale: r.autoriteParentale ?? true,
+          // Le compte famille ne se ressaisit pas depuis un formulaire : il se
+          // conserve, sous peine de rompre le cloisonnement parent.
+          userId: ancien?.userId ?? null,
+        };
+      });
+    }
+
+    if (contactsUrgence) {
+      patch.contactsUrgence = contactsUrgence
+        .filter((c) => c.nomComplet?.trim())
+        .map((c) => ({
+          ...(c._id ? { _id: c._id } : {}),
+          nomComplet: c.nomComplet,
+          telephone: c.telephone ?? null,
+          email: c.email ?? null,
+          lien: c.lien ?? null,
+        }));
+    }
+
+    if (personnesAutorisees) {
+      const parId = new Map(
+        (existing.personnesAutorisees ?? []).map((p) => [
+          p._id?.toString() ?? '',
+          p,
+        ]),
+      );
+      patch.personnesAutorisees = personnesAutorisees.map((p) => {
+        const ancienne = p._id ? parId.get(p._id) : undefined;
+        return {
+          ...(ancienne?._id ? { _id: ancienne._id } : {}),
+          prenom: p.prenom,
+          nom: p.nom,
+          lienAvecEnfant: p.lienAvecEnfant,
+          telephone: p.telephone ?? null,
+          // Déposée par une route séparée : elle survit à l'édition de la liste.
+          photoMinioPath: ancienne?.photoMinioPath ?? null,
+        };
+      });
+    }
+
+    if (creche) {
+      patch.creche = this.fusionner(
+        existing.creche,
+        creche as unknown as Record<string, unknown>,
+      );
+    }
+
+    if (autorisations) {
+      // `dateSignature` horodate le recueil : la fiche atteste que quelqu'un
+      // a posé la question, elle ne se contente pas d'un booléen orphelin.
+      patch.autorisations = {
+        ...this.fusionner(
+          existing.autorisations as unknown as Record<string, unknown> | null,
+          autorisations as unknown as Record<string, unknown>,
+        ),
+        dateSignature: new Date(),
+      };
+    }
+
+    if (Object.keys(patch).length === 0) {
+      return this.findOne(id, user, ecoleId);
+    }
+
+    const eleve = await this.eleveModel
+      .findByIdAndUpdate(id, { $set: patch }, { returnDocument: 'after' })
+      .lean()
+      .exec();
+
+    // Entourage, crèche, autorisations : presque tout ce qui s'édite ici pèse
+    // sur le score. Le laisser figé, c'est afficher à la direction un dossier
+    // incomplet qu'elle vient précisément de compléter.
+    await this.completude?.rafraichir(ecoleId, id);
+
+    const [avecUrl] = await this.attachPhotoUrls([eleve!]);
+    return avecUrl;
+  }
+
+  /** Fusion clé à clé : `undefined` conserve, une valeur écrase. */
+  private fusionner(
+    existante: Record<string, unknown> | null | undefined,
+    patch: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const fusion: Record<string, unknown> = { ...(existante ?? {}) };
+    for (const [cle, valeur] of Object.entries(patch)) {
+      if (valeur !== undefined) fusion[cle] = valeur;
+    }
+    return fusion;
   }
 
   /**
@@ -235,11 +405,19 @@ export class ElevesService {
       if (valeur !== undefined) set[`vulnerabilite.${cle}`] = valeur;
     }
 
-    return this.eleveModel
+    const misAJour = await this.eleveModel
       .findByIdAndUpdate(id, { $set: set }, { returnDocument: 'after' })
       .select('vulnerabilite')
       .lean()
       .exec();
+
+    // `vulnerabilite.miseAJour` EST le point de complétude « situation de
+    // l'enfant examinée » : tous les autres champs ont une valeur par défaut,
+    // seule cette date atteste que quelqu'un les a regardés. Ne pas
+    // rafraîchir laissait le point manquant après l'avoir traité.
+    await this.completude?.rafraichir(ecoleId, id);
+
+    return misAJour;
   }
 
   async setCantine(

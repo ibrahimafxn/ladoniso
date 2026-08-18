@@ -202,7 +202,9 @@ export class ElevesImportService {
 
     const valides = lignes.filter((l) => l.valide);
     const doublons = lignes.filter((l) =>
-      l.erreurs.some((e) => e === MSG_DEJA_EN_BASE || e === MSG_DOUBLON_FICHIER),
+      l.erreurs.some(
+        (e) => e === MSG_DEJA_EN_BASE || e === MSG_DOUBLON_FICHIER,
+      ),
     ).length;
 
     let importes = 0;

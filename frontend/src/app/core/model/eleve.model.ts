@@ -5,12 +5,26 @@ export interface Eleve {
   dateNaissance: string;
   genre: 'Garçon' | 'Fille';
   responsablesLegaux: any[];
+
   sante?: {
     medecinTraitant?: string;
     allergies?: string[];
     nombreBiberons?: number;
   };
+
+  creche?: {
+    dortSurLeVentre?: boolean;
+    aUneTetine?: boolean;
+    aUnDoudou?: boolean;
+  };
+
+  financier?: {
+    modeDePaiement?: 'PRELEVEMENT' | 'VIREMENT' | 'CHEQUE' | 'ESPECES';
+  };
+
   consentementImage?: {
     accord: boolean;
   };
+
+  entretienPresentation?: 'OUI' | 'NON' | null;
 }
