@@ -22,12 +22,18 @@ export class RappelsService {
   @Cron('0 8 * * 1')
   async rappelsHebdo() {
     this.logger.log('Cron rappels impayés — démarrage');
-    const ecoles = await this.schoolModel.find({}).select('_id').lean();
+    const ecoles = await this.schoolModel
+      .find({})
+      .select('_id anneeScolaireActive')
+      .lean();
     for (const ecole of ecoles) {
-      await this.envoyerRappelsEcole(
-        ecole._id.toString(),
-        this.currentAnnee(),
-      ).catch((err) =>
+      // L'année de référence est celle que l'école a ouverte, pas celle que
+      // le calendrier suggère : entre janvier et août, les deux divergent
+      // dès que la rentrée suivante est déclarée, et relancer sur l'année
+      // close revient à réclamer des soldes gelés en ignorant les impayés
+      // de l'année en cours.
+      const annee = ecole.anneeScolaireActive?.trim() || this.currentAnnee();
+      await this.envoyerRappelsEcole(ecole._id.toString(), annee).catch((err) =>
         this.logger.error(
           `Rappels échoués pour école ${ecole._id}: ${String(err)}`,
         ),

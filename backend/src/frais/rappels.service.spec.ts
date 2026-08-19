@@ -191,4 +191,69 @@ describe('RappelsService', () => {
     expect(sms.triggerPaiementRetard).toHaveBeenCalledTimes(1);
     expect(result.envoyes).toBe(0);
   });
+
+  describe('cron hebdomadaire', () => {
+    function serviceAvecEcoles(ecoles: unknown[]) {
+      const schoolModel = makeModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockResolvedValue(ecoles),
+        }),
+      });
+      const service = new RappelsService(
+        makeModel(),
+        makeEleveModel(),
+        schoolModel,
+        makeSms(),
+      );
+      const envoi = jest.fn().mockResolvedValue({ envoyes: 0 });
+      service.envoyerRappelsEcole = envoi;
+      return { service, envoi };
+    }
+
+    it("relance sur l'année ouverte par l'école, pas sur celle du calendrier", async () => {
+      // Une année que l'horloge ne peut pas produire : si la valeur remonte
+      // jusqu'à l'envoi, c'est bien la fiche école qui l'a dictée. La relance
+      // suivait le calendrier, donc l'année close dès qu'une école ouvrait la
+      // rentrée suivante — elle réclamait des soldes gelés en laissant filer
+      // les impayés de l'année en cours.
+      const { service, envoi } = serviceAvecEcoles([
+        { _id: new Types.ObjectId(ECOLE_ID), anneeScolaireActive: '2031-2032' },
+      ]);
+
+      await service.rappelsHebdo();
+
+      expect(envoi).toHaveBeenCalledWith(ECOLE_ID, '2031-2032');
+    });
+
+    it('retombe sur le calendrier pour une école sans année déclarée', async () => {
+      const { service, envoi } = serviceAvecEcoles([
+        { _id: new Types.ObjectId(ECOLE_ID) },
+      ]);
+
+      await service.rappelsHebdo();
+
+      const annee = envoi.mock.calls[0][1] as string;
+      expect(annee).toMatch(/^\d{4}-\d{4}$/);
+    });
+
+    it("n'interrompt pas la tournée quand une école échoue", async () => {
+      const secondeEcole = new Types.ObjectId().toHexString();
+      const { service, envoi } = serviceAvecEcoles([
+        { _id: new Types.ObjectId(ECOLE_ID), anneeScolaireActive: '2026-2027' },
+        {
+          _id: new Types.ObjectId(secondeEcole),
+          anneeScolaireActive: '2026-2027',
+        },
+      ]);
+      envoi
+        .mockRejectedValueOnce(new Error('mongo indisponible'))
+        .mockResolvedValueOnce({ envoyes: 3 });
+
+      await expect(service.rappelsHebdo()).resolves.toBeUndefined();
+
+      expect(envoi).toHaveBeenCalledTimes(2);
+      expect(envoi).toHaveBeenLastCalledWith(secondeEcole, '2026-2027');
+    });
+  });
 });
