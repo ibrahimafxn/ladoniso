@@ -857,6 +857,16 @@
           </ul>
 
           <div class="dos-actions">
+            @if (destinatairesIdentifiants().length) {
+              <button
+                type="button"
+                class="dos-btn dos-btn--primaire"
+                [disabled]="envoiIdentifiants()"
+                (click)="envoyerIdentifiants()"
+              >
+                {{ envoiIdentifiants() ? 'Envoi…' : 'Envoyer les identifiants' }}
+              </button>
+            }
             <button type="button" class="dos-btn" (click)="fermerComptes()">
               {{ aDesIdentifiants() ? 'J’ai noté les identifiants' : 'Fermer' }}
             </button>

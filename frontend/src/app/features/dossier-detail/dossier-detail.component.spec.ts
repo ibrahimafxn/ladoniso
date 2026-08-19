@@ -110,6 +110,9 @@ describe('DossierDetailComponent', () => {
     regenererPieces: jest.fn(),
     urlFichier: jest.fn(),
     deposerFichier: jest.fn(),
+    envoyerIdentifiantsParents: jest.fn(),
+    urlJustificatif: jest.fn(),
+    enregistrerVersement: jest.fn(),
   };
   const toast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
 
@@ -622,6 +625,68 @@ describe('DossierDetailComponent', () => {
       });
 
       expect(sansDestination).toEqual([]);
+    });
+  });
+  /*
+   * Envoi des identifiants aux parents.
+   *
+   * Le mot de passe provisoire n'existe QUE dans ce panneau : le refermer sur
+   * un échec le perdrait définitivement.
+   */
+  describe('identifiants des parents', () => {
+    const comptes = [
+      {
+        nomComplet: 'Amara Diaby',
+        email: 'mr.amara.diaby@gmail.com',
+        statut: 'RATTACHE' as const,
+      },
+      {
+        nomComplet: 'Ali Ioiikhkh',
+        email: 'briwinzin10@gmail.com',
+        statut: 'CREE' as const,
+        motDePasseTemporaire: 'Nnbypx38G8Dc',
+      },
+      {
+        nomComplet: 'Sans adresse',
+        email: null,
+        statut: 'IGNORE' as const,
+      },
+    ];
+
+    it('n’envoie qu’aux parents qui ont une adresse', () => {
+      const { fixture, comp } = creer();
+      fixture.detectChanges();
+      comp.comptesOuverts.set(comptes);
+      api.envoyerIdentifiantsParents.mockReturnValue(
+        of({ envoyes: 2, echecs: [] }),
+      );
+
+      comp.envoyerIdentifiants();
+
+      const envoyes = api.envoyerIdentifiantsParents.mock
+        .calls[0][1] as Array<{ email: string }>;
+      expect(envoyes.map((d) => d.email)).toEqual([
+        'mr.amara.diaby@gmail.com',
+        'briwinzin10@gmail.com',
+      ]);
+    });
+
+    it('garde le panneau ouvert quand un envoi échoue', () => {
+      const { fixture, comp } = creer();
+      fixture.detectChanges();
+      comp.comptesOuverts.set(comptes);
+      api.envoyerIdentifiantsParents.mockReturnValue(
+        of({
+          envoyes: 1,
+          echecs: [{ email: 'briwinzin10@gmail.com', motif: 'Envoi refusé' }],
+        }),
+      );
+
+      comp.envoyerIdentifiants();
+
+      // Le mot de passe provisoire n'existe nulle part ailleurs.
+      expect(comp.comptesOuverts().length).toBeGreaterThan(0);
+      expect(toast.error).toHaveBeenCalled();
     });
   });
 });

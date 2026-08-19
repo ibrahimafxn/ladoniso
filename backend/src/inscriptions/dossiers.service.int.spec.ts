@@ -153,6 +153,8 @@ describe('DossiersService — intégration MongoDB', () => {
     sendDossierPiecesManquantes: jest.fn(async () => undefined),
     sendDossierAccepte: jest.fn(async () => undefined),
     sendDossierRefuse: jest.fn(async () => undefined),
+    sendDossierRelancePaiement: jest.fn(async () => undefined),
+    sendIdentifiantsParent: jest.fn(async () => undefined),
   };
   let notificationsFamille: NotificationsFamilleService;
 
@@ -2056,6 +2058,176 @@ describe('DossiersService — intégration MongoDB', () => {
    * pièce refusée APRÈS l'acceptation ne faisait plus rien bouger, et
    * l'enfant entrait en classe avec un extrait de naissance refusé.
    */
+  /*
+   * Double inscription.
+   *
+   * Le passage à INSCRIT ne s'écrivait qu'à la toute fin : deux appels
+   * concurrents — un double clic suffit — lisaient tous deux un dossier sans
+   * `eleveId`, franchissaient la garde de statut, et créaient CHACUN une fiche
+   * élève. Le dossier ne gardait que la dernière ; la première restait
+   * orpheline mais rattachée aux parents, et la famille voyait deux fois le
+   * même enfant. Constaté le 19/08/2026 sur INS-2026-00009.
+   */
+  describe('inscription concurrente', () => {
+    async function pretAInscrire() {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS A',
+        niveau: 'PS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const depot = await service.deposer('ladoniso', dossierPS());
+      const ecole = ECOLE_A.toString();
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+      await menerEntretien(depot.id);
+      await validerToutesLesPieces(depot.id);
+      return depot;
+    }
+
+    it('ne crée qu’une seule fiche élève sous deux appels simultanés', async () => {
+      const depot = await pretAInscrire();
+      const ecole = ECOLE_A.toString();
+
+      const resultats = await Promise.allSettled([
+        service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml'),
+        service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml'),
+      ]);
+
+      const reussis = resultats.filter((r) => r.status === 'fulfilled');
+      expect(reussis).toHaveLength(1);
+
+      const eleves = await eleveModel
+        .find({ ecoleId: ECOLE_A, prenom: 'Awa' })
+        .lean();
+      expect(eleves).toHaveLength(1);
+
+      // Et le dossier pointe bien sur celle qui existe.
+      const enBase = await dossierModel.findById(depot.id).lean();
+      expect(enBase!.eleveId?.toString()).toBe(eleves[0]._id.toString());
+    });
+
+    it('reste inscriptible une seule fois, même en séquence', async () => {
+      const depot = await pretAInscrire();
+      const ecole = ECOLE_A.toString();
+
+      await service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml');
+
+      await expect(
+        service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml'),
+      ).rejects.toThrow();
+      expect(
+        await eleveModel.countDocuments({ ecoleId: ECOLE_A, prenom: 'Awa' }),
+      ).toBe(1);
+    });
+  });
+
+  /*
+   * Envoi des identifiants aux parents.
+   *
+   * La direction recopiait un mot de passe provisoire à la main pour le
+   * dicter au téléphone. Ce qui compte ici : l'adresse visée appartient bien
+   * à un parent de CET enfant — sinon la route deviendrait un envoyeur de
+   * courriels arbitraire au nom de l'école.
+   */
+  describe('identifiants des parents', () => {
+    async function inscrit() {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS A',
+        niveau: 'PS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS({
+          parents: {
+            pere: {
+              prenom: 'Adama',
+              nom: 'Coulibaly',
+              telephone: '+22370000001',
+              email: 'adama@example.ml',
+            },
+            mere: {
+              prenom: 'Mariam',
+              nom: 'Traoré',
+              telephone: '+22370000002',
+            },
+          },
+        }),
+      );
+      const ecole = ECOLE_A.toString();
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+      await menerEntretien(depot.id);
+      await validerToutesLesPieces(depot.id);
+      await service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml');
+      return depot;
+    }
+
+    it('envoie les identifiants au parent rattaché à l’enfant', async () => {
+      const depot = await inscrit();
+
+      const bilan = await service.envoyerIdentifiantsParents(
+        ECOLE_A.toString(),
+        depot.id,
+        [{ email: 'adama@example.ml', motDePasseTemporaire: 'Prov1234' }],
+      );
+
+      expect(bilan.envoyes).toBe(1);
+      expect(bilan.echecs).toEqual([]);
+    });
+
+    it('refuse une adresse étrangère à l’enfant', async () => {
+      // Sans ce contrôle, la route expédierait n'importe quoi à n'importe qui
+      // au nom de l'école.
+      const depot = await inscrit();
+
+      const bilan = await service.envoyerIdentifiantsParents(
+        ECOLE_A.toString(),
+        depot.id,
+        [{ email: 'inconnu@example.ml', motDePasseTemporaire: 'Prov1234' }],
+      );
+
+      expect(bilan.envoyes).toBe(0);
+      expect(bilan.echecs[0].motif).toMatch(/pas rattachée/);
+    });
+
+    it('refuse tant que l’enfant n’est pas inscrit', async () => {
+      const depot = await service.deposer('ladoniso', dossierPS());
+
+      await expect(
+        service.envoyerIdentifiantsParents(ECOLE_A.toString(), depot.id, [
+          { email: 'adama@example.ml' },
+        ]),
+      ).rejects.toThrow(/inscrivez-le/);
+    });
+  });
+
   describe('complétude à l’inscription', () => {
     async function accepte() {
       await sectionModel.create({

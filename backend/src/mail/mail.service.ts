@@ -177,6 +177,23 @@ export class MailService {
    * Rend une chaîne vide si l'école n'a pas de slug : un bouton menant à une
    * URL tronquée est pire que pas de bouton du tout.
    */
+  /**
+   * Bouton vers la connexion FAMILLE de l'école.
+   *
+   * Distinct du suivi de dossier : un parent qui a un compte n'a plus à
+   * saisir numéro et date de naissance, et `audience=family` lui présente le
+   * portail des familles plutôt que celui de l'établissement.
+   */
+  private boutonEspaceParent(slug: string): string {
+    if (!slug) return '';
+    const url = `${this.appUrl}/login/${encodeURIComponent(slug)}?audience=family`;
+    return `<div style="text-align:center;margin:32px 0">
+         <a href="${url}" style="background:#1565c0;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-weight:600">
+           Accéder à mon espace
+         </a>
+       </div>`;
+  }
+
   private boutonSuivi(slug: string, libelle = 'Suivre mon dossier'): string {
     if (!slug) return '';
     const url = `${this.appUrl}/suivi-dossier/${encodeURIComponent(slug)}`;
@@ -304,6 +321,54 @@ export class MailService {
       from: this.from,
       to: opts.to,
       subject: `Dossier accepté — ${opts.numeroDossier}`,
+      html,
+    });
+  }
+
+  /**
+   * Identifiants d'accès à l'espace parent.
+   *
+   * Le mot de passe provisoire n'est stocké nulle part : il n'existe qu'ici,
+   * le temps de l'envoi. C'est aussi pourquoi le message insiste sur le
+   * changement à la première connexion — un mot de passe qui dort dans une
+   * boîte mail n'est un secret que jusqu'à ce que quelqu'un lise la boîte.
+   *
+   * Sans mot de passe (compte préexistant rattaché à l'enfant), le message
+   * dit simplement que les identifiants habituels restent valables : envoyer
+   * « votre mot de passe : (vide) » aurait fait croire à un incident.
+   */
+  async sendIdentifiantsParent(opts: {
+    to: string;
+    nomParent: string;
+    enfant: string;
+    nomEcole: string;
+    slug: string;
+    motDePasseTemporaire: string | null;
+    logoUrl: string | null;
+  }): Promise<void> {
+    const acces = opts.motDePasseTemporaire
+      ? `<p>Identifiant : <strong>${this.echapper(opts.to)}</strong><br>
+          Mot de passe provisoire :
+          <strong style="font-family:monospace">${this.echapper(opts.motDePasseTemporaire)}</strong></p>
+         <p>Il vous sera demandé de choisir votre propre mot de passe à la
+          première connexion.</p>`
+      : `<p>Vous disposez déjà d'un compte : connectez-vous avec vos
+          identifiants habituels, ils sont inchangés.</p>`;
+
+    const html = this.gabaritDossier(
+      'Votre accès à l’espace parent',
+      `<p>Bonjour ${this.echapper(opts.nomParent)},</p>
+       <p>${this.echapper(opts.nomEcole)} a ouvert votre accès à l'espace parent
+        pour le suivi de <strong>${this.echapper(opts.enfant)}</strong>.</p>
+       ${acces}
+       ${this.boutonEspaceParent(opts.slug)}`,
+      opts.logoUrl,
+    );
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: opts.to,
+      subject: `Votre accès à l'espace parent — ${opts.nomEcole}`,
       html,
     });
   }

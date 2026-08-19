@@ -74,6 +74,12 @@ function makeDossierModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       select: jest.fn().mockReturnThis(),
     }),
     updateOne: jest.fn().mockReturnValue(execOf({ modifiedCount: 1 })),
+    /*
+     * Réservation atomique du dossier avant création de la fiche élève : rend
+     * le dossier tant que personne ne l'a réservé. Rendre `null` simule la
+     * course perdue — un second appel concurrent.
+     */
+    findOneAndUpdate: jest.fn().mockReturnValue(execOf({ _id: DOSSIER_ID })),
     find: jest.fn().mockReturnValue(selectLeanExecOf([])),
     aggregate: jest.fn().mockReturnValue(execOf([])),
     ...overrides,

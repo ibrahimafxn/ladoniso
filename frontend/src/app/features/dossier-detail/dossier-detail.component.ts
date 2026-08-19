@@ -661,6 +661,66 @@ export class DossierDetailComponent {
     return this.valeur(code, LIBELLES_PAIEMENT);
   }
 
+  // ── Envoi des identifiants aux parents ─────────────────────────────
+
+  readonly envoiIdentifiants = signal(false);
+
+  /** Destinataires possibles : ceux qui ont une adresse au dossier. */
+  readonly destinatairesIdentifiants = computed(() =>
+    this.comptesOuverts().filter((c) => !!c.email && c.statut !== 'IGNORE'),
+  );
+
+  /**
+   * Envoie leurs accès aux parents, puis referme le panneau.
+   *
+   * La direction recopiait jusqu'ici un mot de passe provisoire à la main
+   * pour le dicter au téléphone — illisible, fastidieux, et perdu dès que
+   * l'écran se refermait. Le panneau ne se referme QU'EN CAS de succès
+   * complet : un échec doit laisser les identifiants sous les yeux, puisque
+   * c'est le seul endroit où ils existent encore.
+   */
+  envoyerIdentifiants(): void {
+    const destinataires = this.destinatairesIdentifiants();
+    if (destinataires.length === 0) {
+      this.fermerComptes();
+      return;
+    }
+
+    this.envoiIdentifiants.set(true);
+    this.api
+      .envoyerIdentifiantsParents(
+        this.dossierId,
+        destinataires.map((c) => ({
+          email: c.email as string,
+          motDePasseTemporaire: c.motDePasseTemporaire,
+        })),
+      )
+      .subscribe({
+        next: ({ envoyes, echecs }) => {
+          this.envoiIdentifiants.set(false);
+          if (echecs.length === 0) {
+            this.toast.success(
+              `Identifiants envoyés à ${envoyes} parent${envoyes > 1 ? 's' : ''}.`,
+            );
+            this.fermerComptes();
+            return;
+          }
+          this.toast.error(
+            `${envoyes} envoi(s) réussi(s), ${echecs.length} échec(s) : ` +
+              echecs.map((e) => e.email).join(', ') +
+              '. Notez les identifiants avant de fermer.',
+          );
+        },
+        error: (e: { error?: { message?: string } }) => {
+          this.envoiIdentifiants.set(false);
+          this.toast.error(
+            e?.error?.message ??
+              'L’envoi a échoué. Notez les identifiants avant de fermer.',
+          );
+        },
+      });
+  }
+
   // ── Premier versement des frais d'inscription ──────────────────────
 
   readonly versementMontant = signal<number | null>(null);

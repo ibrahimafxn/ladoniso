@@ -26,6 +26,7 @@ import { ChangerStatutDossierDto } from './dto/changer-statut-dossier.dto';
 import { InscrireDossierDto } from './dto/inscrire-dossier.dto';
 import { EnregistrerEntretienDto } from './dto/enregistrer-entretien.dto';
 import { EnregistrerVersementDto } from './dto/enregistrer-versement.dto';
+import { EnvoyerIdentifiantsDto } from './dto/envoyer-identifiants.dto';
 import { MettreAJourDossierDto } from './dto/mettre-a-jour-dossier.dto';
 import { DefinirCampagneDto } from './dto/definir-campagne.dto';
 import type { StatutDossier, TypeDemande } from './dossier-scolarite.schema';
@@ -181,6 +182,28 @@ export class DossiersController {
     @Param('index', ParseIntPipe) index: number,
   ) {
     return this.dossiers.urlJustificatif(ecoleId, id, index);
+  }
+
+  /**
+   * POST /:id/comptes-parents/identifiants — envoie leurs accès aux parents.
+   *
+   * Le mot de passe provisoire n'est stocké nulle part : l'écran le renvoie
+   * pour l'expédier. Le service vérifie que chaque adresse appartient bien à
+   * un parent de cet enfant.
+   */
+  @Post(':id/comptes-parents/identifiants')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  envoyerIdentifiants(
+    @CurrentEcole() ecoleId: string,
+    @Param('id') id: string,
+    @Body() dto: EnvoyerIdentifiantsDto,
+  ) {
+    return this.dossiers.envoyerIdentifiantsParents(
+      ecoleId,
+      id,
+      dto.destinataires,
+    );
   }
 
   /** POST /:id/inscrire — crée/rattache l'élève, l'affecte, passe à INSCRIT. */

@@ -510,6 +510,24 @@ export class DossiersApiService {
   }
 
   /**
+   * Envoie aux parents leurs identifiants d'accès.
+   *
+   * Le mot de passe provisoire n'est stocké nulle part : l'écran le renvoie
+   * ici pour l'expédier, et rien n'en garde trace ensuite.
+   */
+  envoyerIdentifiantsParents(
+    id: string,
+    destinataires: Array<{ email: string; motDePasseTemporaire?: string }>,
+  ) {
+    return this.http.post<{
+      envoyes: number;
+      echecs: Array<{ email: string; motif: string }>;
+    }>(`${this.base}/${encodeURIComponent(id)}/comptes-parents/identifiants`, {
+      destinataires,
+    });
+  }
+
+  /**
    * Encaissement du premier versement, par la direction.
    *
    * Point BLOQUANT du score de complétude, jamais du bouton « Inscrire » :

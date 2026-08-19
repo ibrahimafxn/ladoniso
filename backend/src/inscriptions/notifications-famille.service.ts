@@ -297,6 +297,44 @@ export class NotificationsFamilleService {
     return { envoyes };
   }
 
+  /**
+   * Identifiants d'accès à l'espace parent, par courriel.
+   *
+   * Placé ici et non dans `DossiersService` : le courriel, le logo de l'école
+   * et sa résolution y sont déjà branchés. Lève en cas d'échec — l'appelant
+   * rend un verdict par destinataire, et un envoi silencieusement raté ferait
+   * croire à la direction que la famille a reçu ses accès.
+   */
+  async envoyerIdentifiantsParent(opts: {
+    ecoleId: Types.ObjectId;
+    to: string;
+    nomParent: string;
+    enfant: string;
+    motDePasseTemporaire: string | null;
+  }): Promise<void> {
+    const ecole = await this.schoolModel
+      .findById(opts.ecoleId)
+      .select('nom slug logoMinioPath')
+      .lean()
+      .exec();
+
+    const logoUrl = ecole?.logoMinioPath
+      ? await this.uploadService
+          .getSignedUrl(ecole.logoMinioPath)
+          .catch(() => null)
+      : null;
+
+    await this.mail.sendIdentifiantsParent({
+      to: opts.to,
+      nomParent: opts.nomParent,
+      enfant: opts.enfant,
+      nomEcole: ecole?.nom ?? 'Votre établissement',
+      slug: ecole?.slug ?? '',
+      motDePasseTemporaire: opts.motDePasseTemporaire,
+      logoUrl,
+    });
+  }
+
   private async contexte(dossierId: Types.ObjectId) {
     const brut = await this.dossierModel.findById(dossierId).lean().exec();
     if (!brut) return null;

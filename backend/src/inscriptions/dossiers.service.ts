@@ -666,6 +666,94 @@ export class DossiersService {
     return Math.max(0, attendu - (verse ?? 0));
   }
 
+  /**
+   * Envoie aux parents leurs identifiants d'accès à l'espace famille.
+   *
+   * Jusqu'ici, la direction devait recopier un mot de passe provisoire à la
+   * main et le dicter au téléphone : illisible (`0`/`O`, `1`/`l`), fastidieux,
+   * et perdu dès que l'écran se refermait.
+   *
+   * Deux garde-fous :
+   *  - chaque adresse doit appartenir à un parent DE CET ENFANT. Sans ce
+   *    contrôle, la route deviendrait un envoyeur de courriels arbitraire au
+   *    nom de l'école ;
+   *  - un échec par destinataire n'interrompt pas les autres, et le verdict
+   *    est rendu adresse par adresse : la direction doit savoir qui n'a rien
+   *    reçu, pour décrocher son téléphone pour celui-là seulement.
+   */
+  async envoyerIdentifiantsParents(
+    ecoleIdStr: string,
+    id: string,
+    destinataires: Array<{ email: string; motDePasseTemporaire?: string }>,
+  ): Promise<{
+    envoyes: number;
+    echecs: Array<{ email: string; motif: string }>;
+  }> {
+    const dossier = await this.chargerPourEcole(ecoleIdStr, id);
+    if (!dossier.eleveId) {
+      throw new BadRequestException(
+        "Aucun élève n'est encore rattaché à ce dossier : inscrivez-le d'abord.",
+      );
+    }
+
+    const eleve = await this.eleveModel
+      .findOne({ _id: dossier.eleveId, ecoleId: dossier.ecoleId })
+      .select('prenom nom parentIds')
+      .lean()
+      .exec();
+    if (!eleve) throw new NotFoundException('Élève introuvable.');
+
+    // Les comptes réellement rattachés à cet enfant, seuls destinataires
+    // légitimes.
+    const parents = await this.userModel
+      .find({ _id: { $in: eleve.parentIds ?? [] } })
+      .select('email prenom nom')
+      .lean()
+      .exec();
+    const parEmail = new Map(
+      parents.map((p) => [p.email.trim().toLowerCase(), p]),
+    );
+
+    const enfant = nomAffichage(eleve as never);
+    const echecs: Array<{ email: string; motif: string }> = [];
+    let envoyes = 0;
+
+    for (const destinataire of destinataires) {
+      const adresse = destinataire.email.trim().toLowerCase();
+      const parent = parEmail.get(adresse);
+      if (!parent) {
+        echecs.push({
+          email: destinataire.email,
+          motif: 'Cette adresse n’est pas rattachée à cet enfant.',
+        });
+        continue;
+      }
+
+      try {
+        await this.notificationsFamille.envoyerIdentifiantsParent({
+          ecoleId: dossier.ecoleId,
+          to: adresse,
+          nomParent: nomAffichage(parent as never) || 'Madame, Monsieur',
+          enfant,
+          motDePasseTemporaire: destinataire.motDePasseTemporaire ?? null,
+        });
+        envoyes += 1;
+      } catch (erreur) {
+        const message =
+          erreur instanceof Error ? erreur.message : String(erreur);
+        this.logger.warn(
+          `Identifiants non transmis à ${adresse} (dossier ${dossier.numeroDossier}) : ${message}`,
+        );
+        echecs.push({
+          email: destinataire.email,
+          motif: 'L’envoi a échoué. Réessayez ou communiquez-les autrement.',
+        });
+      }
+    }
+
+    return { envoyes, echecs };
+  }
+
   // ── Portail famille (compte parent) ──────────────────────────────────
 
   /*
@@ -1880,8 +1968,43 @@ export class DossiersService {
         })
         .exec();
     } else {
+      /*
+       * Réservation ATOMIQUE du dossier avant de créer la fiche.
+       *
+       * Le passage à INSCRIT ne s'écrivait qu'à la toute fin : deux appels
+       * concurrents — un double clic suffit — lisaient tous deux un dossier
+       * sans `eleveId`, franchissaient la garde de statut, et créaient CHACUN
+       * une fiche élève. Le dossier ne gardait que la dernière ; la première
+       * restait orpheline, rattachée aux parents, et la famille voyait deux
+       * fois le même enfant. C'est arrivé le 19/08/2026 sur INS-2026-00009,
+       * à 2,4 secondes d'intervalle.
+       *
+       * L'identifiant est tiré ici puis posé par un `findOneAndUpdate`
+       * conditionné à l'absence d'`eleveId` : un seul appel peut gagner, le
+       * second se voit refuser. Une écriture sur un seul document est
+       * atomique dans MongoDB — pas besoin de transaction.
+       */
+      const nouvelEleveId = new Types.ObjectId();
+      const reserve = await this.dossierModel
+        .findOneAndUpdate(
+          {
+            _id: brut._id,
+            $or: [{ eleveId: null }, { eleveId: { $exists: false } }],
+          },
+          { $set: { eleveId: nouvelEleveId } },
+        )
+        .exec();
+
+      if (!reserve) {
+        throw new ConflictException(
+          'Une inscription est déjà en cours ou terminée pour ce dossier. ' +
+            'Rechargez la page pour voir son état.',
+        );
+      }
+
       const sante = construireSanteInitiale(autorisations);
       const cree = await this.eleveModel.create({
+        _id: nouvelEleveId,
         ...patch,
         ...(sante ? { sante } : {}),
         ecoleId,
