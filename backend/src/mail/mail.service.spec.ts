@@ -146,4 +146,78 @@ describe('MailService', () => {
       expect.stringContaining('Échec email expiration à warn@example.ci:'),
     );
   });
+
+  describe('lien envoyé aux familles', () => {
+    function serviceAvecAppUrl(appUrl: unknown): MailService {
+      const config = {
+        get: jest.fn((key: string, defaultValue: unknown) => {
+          const values: Record<string, unknown> = {
+            SMTP_FROM: 'Donisô <noreply@doniso.ci>',
+            APP_URL: appUrl,
+            SMTP_HOST: 'smtp.test.ci',
+            SMTP_PORT: 587,
+            SMTP_USER: 'user',
+            SMTP_PASS: 'pass',
+          };
+          return values[key] ?? defaultValue;
+        }),
+      } as never;
+      return new MailService(config);
+    }
+
+    const dossier = {
+      to: 'famille@example.ci',
+      enfant: 'Awa Diallo',
+      numeroDossier: 'INS-2026-00042',
+      nomEcole: 'LadoniSô',
+      slug: 'ladoniso',
+      logoUrl: null,
+    };
+
+    it("pointe sur l'adresse publique quand elle est configurée", async () => {
+      await serviceAvecAppUrl('https://doniso.test/').sendDossierAccepte(
+        dossier,
+      );
+
+      const html = mockSendMail.mock.calls[0][0].html as string;
+      expect(html).toContain('https://doniso.test/suivi-dossier/ladoniso');
+      expect(html).not.toContain('localhost');
+    });
+
+    it('refuse l’envoi en production plutôt qu’un lien localhost', async () => {
+      const avant = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        // Un courriel parti ne se rattrape pas : mieux vaut un échec tracé
+        // sur le dossier qu'un lien mort diffusé à toutes les familles.
+        await expect(
+          serviceAvecAppUrl(undefined).sendDossierAccepte(dossier),
+        ).rejects.toThrow(/APP_URL/);
+        expect(mockSendMail).not.toHaveBeenCalled();
+      } finally {
+        process.env.NODE_ENV = avant;
+      }
+    });
+
+    it('refuse aussi une APP_URL restée sur localhost', async () => {
+      const avant = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        await expect(
+          serviceAvecAppUrl('http://localhost:4200').sendDossierAccepte(
+            dossier,
+          ),
+        ).rejects.toThrow(/APP_URL/);
+      } finally {
+        process.env.NODE_ENV = avant;
+      }
+    });
+
+    it('laisse travailler en local hors production', async () => {
+      await expect(
+        serviceAvecAppUrl(undefined).sendDossierAccepte(dossier),
+      ).resolves.toBeUndefined();
+      expect(mockSendMail).toHaveBeenCalledTimes(1);
+    });
+  });
 });

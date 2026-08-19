@@ -1,4 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
@@ -7,12 +11,12 @@ import type { Transporter } from 'nodemailer';
 export class MailService {
   private readonly transporter: Transporter;
   private readonly from: string;
-  private readonly appUrl: string;
+  private readonly appUrlBrute: string;
   private readonly logger = new Logger(MailService.name);
 
   constructor(private readonly config: ConfigService) {
     this.from = config.get<string>('SMTP_FROM', 'Donisô <noreply@doniso.ci>');
-    this.appUrl = config.get<string>('APP_URL', 'http://localhost:4200');
+    this.appUrlBrute = config.get<string>('APP_URL', '');
 
     const user = config.get<string>('SMTP_USER', '');
     const pass = config.get<string>('SMTP_PASS', '');
@@ -48,7 +52,7 @@ export class MailService {
     setupToken: string;
     typeEtablissement: string;
   }): Promise<void> {
-    const setupUrl = `${this.appUrl}/setup-compte?token=${opts.setupToken}`;
+    const setupUrl = `${this.baseApp()}/setup-compte?token=${opts.setupToken}`;
     const typeLabel =
       (
         {
@@ -184,9 +188,41 @@ export class MailService {
    * saisir numéro et date de naissance, et `audience=family` lui présente le
    * portail des familles plutôt que celui de l'établissement.
    */
+  /**
+   * Base des liens envoyés par courriel.
+   *
+   * Un courriel parti ne se rattrape pas : si `APP_URL` manque en
+   * production, chaque accusé de réception, chaque décision d'admission et
+   * chaque relance dirige les familles vers « localhost », c'est-à-dire vers
+   * rien — et personne ne le voit, puisque l'envoi, lui, réussit.
+   *
+   * On refuse donc l'envoi plutôt que de diffuser un lien mort. L'appelant
+   * trace l'échec sur le dossier concerné, où la direction le lit. Le
+   * démarrage, lui, reste permis : le logiciel doit tourner même sans
+   * courriel (voir l'avertissement du constructeur).
+   */
+  private baseApp(): string {
+    const base = this.appUrlBrute.trim().replace(/\/+$/, '');
+    const hoteLocal =
+      /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|\/|$)/i;
+
+    if (
+      (!base || hoteLocal.test(base)) &&
+      process.env.NODE_ENV === 'production'
+    ) {
+      throw new ServiceUnavailableException(
+        "Courriel non envoyé : la variable APP_URL n'est pas configurée sur " +
+          'le serveur. Sans elle, le lien reçu par la famille pointerait sur ' +
+          '« localhost ».',
+      );
+    }
+
+    return base || 'http://localhost:4200';
+  }
+
   private boutonEspaceParent(slug: string): string {
     if (!slug) return '';
-    const url = `${this.appUrl}/login/${encodeURIComponent(slug)}?audience=family`;
+    const url = `${this.baseApp()}/login/${encodeURIComponent(slug)}?audience=family`;
     return `<div style="text-align:center;margin:32px 0">
          <a href="${url}" style="background:#1565c0;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-weight:600">
            Accéder à mon espace
@@ -196,7 +232,7 @@ export class MailService {
 
   private boutonSuivi(slug: string, libelle = 'Suivre mon dossier'): string {
     if (!slug) return '';
-    const url = `${this.appUrl}/suivi-dossier/${encodeURIComponent(slug)}`;
+    const url = `${this.baseApp()}/suivi-dossier/${encodeURIComponent(slug)}`;
     return `<div style="text-align:center;margin:32px 0">
          <a href="${url}" style="background:#1565c0;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-weight:600">
            ${libelle}
@@ -471,7 +507,7 @@ export class MailService {
         Vous pouvez vous connecter à tout moment depuis votre navigateur ou l'application mobile.
       </p>
       <div style="text-align:center;margin:32px 0">
-        <a href="${this.appUrl}/connexion" style="background:#1565c0;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-size:16px;font-weight:600">
+        <a href="${this.baseApp()}/connexion" style="background:#1565c0;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-size:16px;font-weight:600">
           Se connecter
         </a>
       </div>
@@ -576,7 +612,7 @@ export class MailService {
         L'accès à la plateforme est temporairement suspendu.
       </p>
       <div style="text-align:center;margin:32px 0">
-        <a href="${this.appUrl}/abonnement" style="background:#c62828;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-size:16px;font-weight:600">
+        <a href="${this.baseApp()}/abonnement" style="background:#c62828;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-size:16px;font-weight:600">
           Renouveler mon abonnement
         </a>
       </div>
@@ -625,7 +661,7 @@ export class MailService {
         expire le <strong>${dateFinStr}</strong>. Renouvelez avant cette date pour éviter toute interruption.
       </p>
       <div style="text-align:center;margin:32px 0">
-        <a href="${this.appUrl}/abonnement" style="background:#f57c00;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-size:16px;font-weight:600">
+        <a href="${this.baseApp()}/abonnement" style="background:#f57c00;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-size:16px;font-weight:600">
           Renouveler maintenant
         </a>
       </div>
@@ -668,7 +704,7 @@ export class MailService {
         Pour continuer à utiliser Donisô sans interruption, souscrivez un abonnement.
       </p>
       <div style="text-align:center;margin:32px 0">
-        <a href="${this.appUrl}/abonnement" style="background:#f57c00;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-size:16px;font-weight:600">
+        <a href="${this.baseApp()}/abonnement" style="background:#f57c00;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-size:16px;font-weight:600">
           Voir les offres
         </a>
       </div>
