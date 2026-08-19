@@ -256,20 +256,16 @@ export class PremierVersement {
 }
 
 /**
- * Pièce justificative de paiement déposée par la famille.
- *
- * La famille peut déposer jusqu'à 5 fichiers (photo de reçu, capture de
- * virement Mobile Money, PDF) avant que la direction n'enregistre le
- * versement. Ce tableau est vidé automatiquement une fois le versement
- * confirmé — les chemins MinIO sont supprimables via une tâche cron.
+ * Justificatif de versement déposé par la famille (photo de reçu, virement,
+ * PDF). Stocké dans MinIO ; les chemins ne sont jamais exposés au portail
+ * famille — seule la direction y accède pour vérification.
  *
  * Le champ `deposeParFamille` distingue un dépôt parent d'un dépôt
- * éventuel par la direction (scan au guichet) : le mode d'encaissement
- * reste la seule source de vérité sur QUI a encaissé.
+ * éventuel par la direction (scan au guichet).
  */
 @Schema({ _id: false })
 export class JustificatifVersement {
-  /** Chemin dans le bucket MinIO, jamais exposé au frontend. */
+  /** Chemin objet MinIO, ex. justificatifs-versement/<dossierId>/1234567890.pdf */
   @Prop({ required: true })
   cheminObjet: string;
 
@@ -279,7 +275,7 @@ export class JustificatifVersement {
   @Prop({ type: String, default: null })
   nomOriginal: string | null;
 
-  /** `true` = famille, `false` = direction (scan au guichet). */
+  /** `true` = déposé par la famille ; `false` = ajouté par la direction. */
   @Prop({ required: true, default: true })
   deposeParFamille: boolean;
 
