@@ -7,6 +7,8 @@ import { FamilleApiService } from '../../../core/services/famille-api.service';
 import { ConsentsApiService } from '../../../core/services/consentements-api.service';
 import { AppreciationsApiService } from '../../../core/services/appreciations-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { DossiersApiService } from '../../../core/services/dossiers-api.service';
+import { Router } from '@angular/router';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { TranslationService } from '../../../core/services/translation.service';
 import { translationStub } from '../../../../testing/translation-stub';
@@ -25,6 +27,7 @@ const MOCK_ELEVE: Eleve = {
 
 describe('EleveDetailComponent', () => {
   let elevesApi: { getEleve: jest.Mock; updateEleve: jest.Mock; toggleCantine: jest.Mock };
+  let dossiersApi: { dossierDeLEleve: jest.Mock };
   let authService: Partial<AuthService>;
 
   beforeEach(async () => {
@@ -33,6 +36,7 @@ describe('EleveDetailComponent', () => {
       updateEleve: jest.fn().mockReturnValue(of(MOCK_ELEVE)),
       toggleCantine: jest.fn().mockReturnValue(of(MOCK_ELEVE)),
     };
+    dossiersApi = { dossierDeLEleve: jest.fn().mockReturnValue(of(null)) };
     authService = {
       currentUser: jest
         .fn()
@@ -60,6 +64,7 @@ describe('EleveDetailComponent', () => {
           provide: AppreciationsApiService,
           useValue: { getByEleve: jest.fn().mockReturnValue(of([])) },
         },
+        { provide: DossiersApiService, useValue: dossiersApi },
         { provide: AuthService, useValue: authService },
         { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
         { provide: TranslationService, useValue: translationStub() },
@@ -137,4 +142,50 @@ describe('EleveDetailComponent', () => {
     expect(elevesApi.updateEleve).not.toHaveBeenCalled();
     expect(component.editError()).toContain('obligatoires');
   });
+
+  describe('aiguillage fiche ou dossier', () => {
+    function monter(dossier: unknown, role = 'DIRECTEUR') {
+      dossiersApi.dossierDeLEleve.mockReturnValue(of(dossier));
+      (authService.hasRole as jest.Mock).mockImplementation((r) => r === role);
+      const fixture = TestBed.createComponent(EleveDetailComponent);
+      const navigate = jest.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      fixture.componentInstance.id = 'id1';
+      fixture.detectChanges();
+      return navigate;
+    }
+
+    it("ouvre le dossier quand l'instruction n'est pas terminée", () => {
+      const navigate = monter({ id: 'dos1', statut: 'EN_INSTRUCTION' });
+
+      // `replaceUrl` : sans lui, le bouton Retour du navigateur ramènerait
+      // sur la fiche, qui redirigerait aussitôt — l'utilisateur serait pris.
+      expect(navigate).toHaveBeenCalledWith(['/inscriptions', 'dos1'], {
+        replaceUrl: true,
+      });
+    });
+
+    it('reste sur la fiche pour un élève inscrit', () => {
+      const navigate = monter({ id: 'dos1', statut: 'INSCRIT' });
+
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('reste sur la fiche pour un dossier refusé ou annulé', () => {
+      expect(monter({ id: 'dos1', statut: 'REFUSE' })).not.toHaveBeenCalled();
+    });
+
+    it("reste sur la fiche quand l'élève vient d'un import", () => {
+      const navigate = monter(null);
+
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("n'interroge pas la route direction pour un enseignant", () => {
+      const navigate = monter({ id: 'dos1', statut: 'SOUMIS' }, 'ENSEIGNANT');
+
+      expect(dossiersApi.dossierDeLEleve).not.toHaveBeenCalled();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+  });
+
 });

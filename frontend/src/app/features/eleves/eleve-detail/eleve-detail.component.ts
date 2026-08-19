@@ -32,6 +32,10 @@ import {
 import { ConsentsApiService, Consentement } from '../../../core/services/consentements-api.service';
 import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
 import { AnneeScolaireActiveService } from '../../../core/services/annee-scolaire-active.service';
+import { DossiersApiService } from '../../../core/services/dossiers-api.service';
+
+/** Dossiers dont l'instruction est terminée : la fiche élève fait foi. */
+const DOSSIERS_CLOS = ['INSCRIT', 'REFUSE', 'ANNULE'];
 
 @Component({
   selector: 'app-eleve-detail',
@@ -48,6 +52,7 @@ export class EleveDetailComponent implements OnInit {
   private consentsApi = inject(ConsentsApiService);
   private sectionsApi = inject(SectionsApiService);
   private router = inject(Router);
+  private dossiersApi = inject(DossiersApiService);
   readonly auth = inject(AuthService);
   private confirmSvc = inject(ConfirmService);
   private appreciationsApi = inject(AppreciationsApiService);
@@ -606,6 +611,9 @@ export class EleveDetailComponent implements OnInit {
       next: (data) => {
         this.eleve.set(data);
         this.loading.set(false);
+        // Avant les chargements annexes : la décision « fiche ou dossier »
+        // ne doit dépendre d'aucun d'entre eux.
+        this.rediriger_si_dossier_en_cours();
         this.loadSections(data.ecoleId);
         this.loadAppreciations();
         // Contacts parents (responsables légaux, comptes parents) : réservés
@@ -624,6 +632,37 @@ export class EleveDetailComponent implements OnInit {
         this.error.set('Impossible de charger le dossier.');
         this.loading.set(false);
       },
+    });
+  }
+
+  /**
+   * Un enfant dont le dossier n'est pas encore instruit a bien une fiche —
+   * l'inscription la crée avant la décision — mais cette fiche est presque
+   * vide : ni classe, ni bulletin, ni appréciation. Le travail qui reste à
+   * faire est dans le dossier (pièces, entretien, décision, versement). On y
+   * envoie donc la direction, une fois, plutôt que de lui montrer une coquille.
+   *
+   * Trois garde-fous, parce que cet aiguillage a déjà bouclé une fois :
+   *  - l'écran dossier ne renvoie JAMAIS vers la fiche : le saut est terminal ;
+   *  - `replaceUrl` retire la fiche de l'historique, sinon le bouton Retour
+   *    du navigateur y reviendrait et relancerait aussitôt la redirection ;
+   *  - un dossier clos (INSCRIT, REFUSE, ANNULE) laisse sur place : la fiche
+   *    est alors le bon écran, et c'est le cas de l'immense majorité.
+   */
+  private rediriger_si_dossier_en_cours(): void {
+    // Route réservée à la direction ; inutile de la solliciter pour les autres.
+    if (!this.auth.hasRole('DIRECTEUR') && !this.auth.hasRole('ADMIN')) return;
+
+    this.dossiersApi.dossierDeLEleve(this.id).subscribe({
+      next: (dossier) => {
+        if (!dossier || DOSSIERS_CLOS.includes(dossier.statut)) return;
+        void this.router.navigate(['/inscriptions', dossier.id], {
+          replaceUrl: true,
+        });
+      },
+      // Import sans dossier, droits insuffisants, réseau : on reste sur la
+      // fiche. Elle se suffit à elle-même.
+      error: () => {},
     });
   }
 
