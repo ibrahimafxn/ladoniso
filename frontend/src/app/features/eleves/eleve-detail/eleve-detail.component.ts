@@ -1,4 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -10,6 +16,7 @@ import { ElevesService } from '../../../core/services/eleves.service';
 import {
   ElevesApiService,
   FicheEleve,
+  Vulnerabilite,
 } from '../../../core/services/eleves-api.service';
 import {
   AcquisApiService,
@@ -26,6 +33,10 @@ import {
 } from '../../../core/services/sections-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { DossierCompletionService } from '../../../core/services/dossier-completion.service';
+import {
+  AppreciationsApiService,
+  Appreciation,
+} from '../../../core/services/appreciations-api.service';
 import { RadarClasseComponent } from '../../radar-classe/radar-classe.component';
 import { FicheIdentiteComponent } from './fiche-identite/fiche-identite.component';
 import { FicheSanteComponent } from './fiche-sante/fiche-sante.component';
@@ -71,6 +82,7 @@ type FicheAffichee = FicheEleve & {
   styleUrls: ['./eleve-detail.component.scss'],
 })
 export class EleveDetailComponent {
+  private readonly hote: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly elevesService = inject(ElevesService);
@@ -80,6 +92,7 @@ export class EleveDetailComponent {
   private readonly sectionsApi = inject(SectionsApiService);
   private readonly completionService = inject(DossierCompletionService);
   private readonly auth = inject(AuthService);
+  private readonly appreciationsApi = inject(AppreciationsApiService);
 
   readonly libelleStatut = libelleStatut;
   readonly eleveId = this.route.snapshot.paramMap.get('id') ?? '';
@@ -103,6 +116,40 @@ export class EleveDetailComponent {
   eleve: Eleve | null = null;
   private original: Eleve | null = null;
   completion = { inscription: 0, conformite: 0 };
+
+  // ── Cantine / Archivage ──────────────────────────────────────────────
+  readonly actionCantine = signal(false);
+  readonly actionArchive = signal(false);
+
+  // ── Appréciation pédagogique ─────────────────────────────────────────
+  readonly periodesDisponibles = this.buildPeriodes();
+  periodeSelectionnee = this.periodesDisponibles[0]?.valeur ?? '';
+  readonly chargementAppreciation = signal(false);
+  readonly appreciationCourante = signal<Appreciation | null>(null);
+  readonly editionAppreciation = signal(false);
+  readonly sauvegardeAppreciation = signal(false);
+  drafAppreciation = '';
+
+  // ── Inclusion & vulnérabilité ────────────────────────────────────────
+  readonly editionVulnerabilite = signal(false);
+  readonly sauvegardeVulnerabilite = signal(false);
+  readonly vulnerabilite = computed<Vulnerabilite | null>(
+    () => (this.fiche() as FicheAffichee & { vulnerabilite?: Vulnerabilite | null })?.vulnerabilite ?? null,
+  );
+  readonly nombreMarqueurs = computed(() => {
+    const v = this.vulnerabilite();
+    if (!v) return 0;
+    let n = 0;
+    if (v.situationHandicap) n++;
+    if (v.amenagementRequis) n++;
+    if (v.orphelin && v.orphelin !== 'non') n++;
+    if (v.deplaceInterne) n++;
+    if (v.enfantRefugie) n++;
+    if (v.risqueDecrochage && v.risqueDecrochage !== 'aucun') n++;
+    if (v.priseEnChargeSociale) n++;
+    return n;
+  });
+  vulnEdit: Partial<Vulnerabilite> = {};
 
   constructor() {
     this.charger();
@@ -163,6 +210,8 @@ export class EleveDetailComponent {
         this.original = JSON.parse(JSON.stringify(this.eleve)) as Eleve;
         this.completion = this.completionService.calculateCompletion(this.eleve);
         this.chargement.set(false);
+        // Charger l'appréciation pédagogique de la période courante
+        this.chargerAppreciation(this.periodeSelectionnee);
       },
       error: () => {
         this.chargement.set(false);
@@ -208,6 +257,49 @@ export class EleveDetailComponent {
       nbEleves: 1,
       domaines,
     };
+  }
+
+  // ── Ce qu'il reste à faire ──────────────────────────────────────────
+
+  /**
+   * Section de CETTE fiche où se règle un point de complétude.
+   *
+   * Le score seul — « 86 %, 1 point bloquant » — dit qu'il manque quelque
+   * chose sans dire quoi ni où : la direction devait ouvrir le dossier pour
+   * l'apprendre. Ce qui se corrige ici y mène directement ; le reste renvoie
+   * au dossier, qui porte les pièces, l'entretien et la décision.
+   */
+  private static sectionDe(code: string): string | null {
+    if (code.startsWith('SANTE_')) return 'SANTE';
+    if (code.startsWith('ENTOURAGE_')) return 'ENTOURAGE';
+    if (code.startsWith('ARTCI_')) return 'AUTORISATIONS';
+    if (code.startsWith('VULNERABILITE_')) return 'INCLUSION';
+    // Identité, pièces, classe, versement : hors de cet écran.
+    return null;
+  }
+
+  readonly pointsManquants = computed(() =>
+    (this.completude()?.manquants ?? []).map((point) => ({
+      ...point,
+      section: EleveDetailComponent.sectionDe(point.code),
+    })),
+  );
+
+  /** Halo de repérage, le temps qu'on trouve le bloc des yeux. */
+  private static readonly DUREE_HALO_MS = 2200;
+
+  allerAuPoint(section: string | null): void {
+    if (!section) return;
+    const bloc = this.hote.nativeElement.querySelector<HTMLElement>(
+      `[data-ancre="${section}"]`,
+    );
+    if (!bloc) return;
+    bloc.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    bloc.classList.add('ed-vise');
+    setTimeout(
+      () => bloc.classList.remove('ed-vise'),
+      EleveDetailComponent.DUREE_HALO_MS,
+    );
   }
 
   readonly nomComplet = computed(() => {
@@ -309,6 +401,147 @@ export class EleveDetailComponent {
         this.erreur.set(
           'Les modifications n’ont pas pu être enregistrées. Réessayez.',
         );
+      },
+    });
+  }
+
+  // ── Cantine ──────────────────────────────────────────────────────────
+
+  toggleCantine(inscrire: boolean): void {
+    const msg = inscrire
+      ? 'Inscrire cet élève à la cantine ?'
+      : 'Désinscrire cet élève de la cantine ?';
+    if (!confirm(msg)) return;
+    this.actionCantine.set(true);
+    this.elevesApi.setCantine(this.eleveId, inscrire).subscribe({
+      next: () => {
+        const f = this.fiche();
+        if (f) this.fiche.set({ ...f, inscritCantine: inscrire });
+        this.actionCantine.set(false);
+      },
+      error: () => {
+        this.erreur.set('Impossible de modifier le statut cantine. Réessayez.');
+        this.actionCantine.set(false);
+      },
+    });
+  }
+
+  // ── Archivage ─────────────────────────────────────────────────────────
+
+  archiver(): void {
+    const nom = this.nomComplet();
+    if (!confirm(`Archiver ${nom} ? Cette action est irréversible.`)) return;
+    this.actionArchive.set(true);
+    this.elevesApi.archiveEleve(this.eleveId).subscribe({
+      next: () => void this.router.navigate(['/eleves']),
+      error: () => {
+        this.erreur.set("Impossible d'archiver cet élève. Réessayez.");
+        this.actionArchive.set(false);
+      },
+    });
+  }
+
+  // ── Appréciations pédagogiques ────────────────────────────────────────
+
+  private buildPeriodes(): { valeur: string; label: string }[] {
+    const annee = new Date().getFullYear();
+    return [
+      { valeur: `${annee}-${annee + 1}`, label: `${annee}-${annee + 1}` },
+      { valeur: `${annee - 1}-${annee}`, label: `${annee - 1}-${annee}` },
+      { valeur: `${annee - 2}-${annee - 1}`, label: `${annee - 2}-${annee - 1}` },
+    ];
+  }
+
+  chargerAppreciation(periode: string): void {
+    this.periodeSelectionnee = periode;
+    this.appreciationCourante.set(null);
+    this.editionAppreciation.set(false);
+    this.chargementAppreciation.set(true);
+    this.appreciationsApi.getByEleve(this.eleveId, periode).subscribe({
+      next: (list) => {
+        this.appreciationCourante.set(list[0] ?? null);
+        this.chargementAppreciation.set(false);
+      },
+      error: () => this.chargementAppreciation.set(false),
+    });
+  }
+
+  ouvrirEditionAppreciation(): void {
+    this.drafAppreciation = this.appreciationCourante()?.texte ?? '';
+    this.editionAppreciation.set(true);
+  }
+
+  annulerEditionAppreciation(): void {
+    this.editionAppreciation.set(false);
+    this.drafAppreciation = '';
+  }
+
+  sauvegarderAppreciation(): void {
+    const texte = this.drafAppreciation.trim();
+    if (!texte) return;
+    const ecoleId = this.auth.currentUser()?.ecoleId ?? '';
+    this.sauvegardeAppreciation.set(true);
+    this.appreciationsApi
+      .upsert({ eleveId: this.eleveId, ecoleId, periode: this.periodeSelectionnee, texte })
+      .subscribe({
+        next: (app) => {
+          this.appreciationCourante.set(app);
+          this.editionAppreciation.set(false);
+          this.drafAppreciation = '';
+          this.sauvegardeAppreciation.set(false);
+        },
+        error: () => {
+          this.erreur.set("Impossible d'enregistrer l'appréciation. Réessayez.");
+          this.sauvegardeAppreciation.set(false);
+        },
+      });
+  }
+
+  supprimerAppreciation(id: string): void {
+    if (!confirm('Supprimer cette appréciation ?')) return;
+    this.appreciationsApi.delete(id).subscribe({
+      next: () => this.appreciationCourante.set(null),
+      error: () => this.erreur.set("Impossible de supprimer l'appréciation. Réessayez."),
+    });
+  }
+
+  // ── Inclusion & vulnérabilité ─────────────────────────────────────────
+
+  basculerEditionVulnerabilite(): void {
+    if (!this.editionVulnerabilite()) {
+      const v = this.vulnerabilite();
+      this.vulnEdit = v
+        ? { ...v }
+        : {
+            situationHandicap: false,
+            typeHandicap: null,
+            amenagementRequis: false,
+            orphelin: 'non',
+            deplaceInterne: false,
+            enfantRefugie: false,
+            risqueDecrochage: 'aucun',
+            priseEnChargeSociale: false,
+            observations: null,
+          };
+    }
+    this.editionVulnerabilite.set(!this.editionVulnerabilite());
+  }
+
+  sauvegarderVulnerabilite(): void {
+    this.sauvegardeVulnerabilite.set(true);
+    this.elevesApi.updateVulnerabilite(this.eleveId, this.vulnEdit).subscribe({
+      next: ({ vulnerabilite }) => {
+        const f = this.fiche();
+        if (f)
+          this.fiche.set(
+            { ...f, vulnerabilite } as FicheAffichee & { vulnerabilite: Vulnerabilite },
+          );
+        this.editionVulnerabilite.set(false);
+        this.sauvegardeVulnerabilite.set(false);
+      },
+      error: () => {
+        this.erreur.set("Impossible de sauvegarder les marqueurs d'inclusion. Réessayez.");
+        this.sauvegardeVulnerabilite.set(false);
       },
     });
   }

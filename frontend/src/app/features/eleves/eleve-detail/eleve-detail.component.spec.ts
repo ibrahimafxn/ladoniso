@@ -108,7 +108,31 @@ describe('EleveDetailComponent', () => {
     elevesApi.getFiche.mockReturnValue(of({ ...fiche }));
     acquisApi.getByEleve.mockReturnValue(of(acquis));
     dossiersApi.completudeEleve.mockReturnValue(
-      of({ score: 86, bloquants: 0, domaines: [], manquants: [] }),
+      of({
+        score: 86,
+        bloquants: 1,
+        domaines: [],
+        manquants: [
+          {
+            code: 'SANTE_ALLERGIES',
+            domaine: 'SANTE',
+            libelle: 'Allergies',
+            action: 'Saisir les allergies, ou marquer « aucune »',
+            gain: 5,
+            bloquant: false,
+            rasPossible: true,
+          },
+          {
+            code: 'PIECE_0',
+            domaine: 'PIECES',
+            libelle: 'Extrait de naissance',
+            action: 'Obtenir et valider la pièce',
+            gain: 12,
+            bloquant: true,
+            rasPossible: false,
+          },
+        ],
+      }),
     );
     dossiersApi.dossierDeLEleve.mockReturnValue(
       of({ id: 'd1', numeroDossier: 'INS-2026-00009', statut: 'INSCRIT' }),
@@ -284,6 +308,49 @@ describe('EleveDetailComponent', () => {
 
     expect(comp.fiche()).not.toBeNull();
     expect(comp.introuvable()).toBe(false);
+  });
+
+  /*
+   * Le score seul — « 86 %, 1 point bloquant » — dit qu'il manque quelque
+   * chose sans dire quoi ni où. La direction devait ouvrir le dossier pour
+   * l'apprendre.
+   */
+  describe('à faire ensuite', () => {
+    it('liste les points manquants et vise la section qui les porte', () => {
+      const { fixture, comp } = creer();
+
+      const points = comp.pointsManquants();
+      expect(points.map((p) => p.code)).toEqual(['SANTE_ALLERGIES', 'PIECE_0']);
+      // La santé se règle ICI ; la pièce relève du dossier.
+      expect(points[0].section).toBe('SANTE');
+      expect(points[1].section).toBeNull();
+      expect(fixture.nativeElement.textContent).toContain('À faire ensuite');
+    });
+
+    it('renvoie au dossier ce qui ne se règle pas sur la fiche', () => {
+      const { fixture } = creer();
+      const liens: HTMLAnchorElement[] = Array.from(
+        fixture.nativeElement.querySelectorAll('.ed-action-txt'),
+      );
+      const versDossier = liens.find((l) =>
+        (l.textContent ?? '').includes('sur le dossier'),
+      );
+
+      expect(versDossier).toBeDefined();
+      expect(versDossier!.getAttribute('href')).toContain('/inscriptions/d1');
+    });
+
+    it('n’offre pas de lien mort quand l’enfant n’a aucun dossier', () => {
+      // 160 élèves sur 161 : entrés par import, sans dossier.
+      dossiersApi.dossierDeLEleve.mockReturnValue(of(null));
+
+      const { fixture } = creer();
+      const textes: string[] = Array.from(
+        fixture.nativeElement.querySelectorAll('.ed-action-txt'),
+      ).map((n) => (n as HTMLElement).tagName);
+
+      expect(textes).not.toContain('A');
+    });
   });
 
   it('annonce une fiche introuvable au lieu d’une page muette', () => {

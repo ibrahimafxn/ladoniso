@@ -55,14 +55,45 @@
       </div>
 
       <div class="ed-actions">
-        <a class="ed-btn" [routerLink]="['/bulletin', f._id]">Bulletin</a>
+        <a class="ed-btn" [routerLink]="['/bulletin', f._id]">🖨️ Bulletin</a>
         @if (dossier(); as d) {
           <a class="ed-btn" [routerLink]="['/inscriptions', d.id]">
             Dossier {{ d.numeroDossier }} · {{ libelleStatut(d.statut) }}
           </a>
         }
         <button type="button" class="ed-btn ed-btn--primaire" (click)="basculerEdition()">
-          {{ edition() ? 'Annuler' : 'Modifier la fiche' }}
+          {{ edition() ? 'Annuler' : '✏️ Modifier' }}
+        </button>
+      </div>
+
+      <!-- ── Actions cantine / archiver ──────────────────────────── -->
+      <div class="ed-actions ed-actions--secondaires">
+        @if (!f.inscritCantine) {
+          <button
+            type="button"
+            class="ed-btn"
+            [disabled]="actionCantine()"
+            (click)="toggleCantine(true)"
+          >
+            🍽️ Inscrire à la cantine
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="ed-btn"
+            [disabled]="actionCantine()"
+            (click)="toggleCantine(false)"
+          >
+            🍽️ Désinscrire de la cantine
+          </button>
+        }
+        <button
+          type="button"
+          class="ed-btn ed-btn--danger"
+          [disabled]="actionArchive()"
+          (click)="archiver()"
+        >
+          📦 Archiver
         </button>
       </div>
     </header>
@@ -75,6 +106,46 @@
     }
 
     @if (!edition()) {
+      <!-- ── Ce qu'il reste à faire ─────────────────────────────────── -->
+      @if (pointsManquants().length) {
+        <section class="ed-card ed-actions-card">
+          <h2>À faire ensuite</h2>
+          <p class="ed-help">
+            Cliquez sur un point pour aller à l'endroit où il se renseigne. Ce qui
+            relève des pièces, de l'entretien ou de la décision se règle sur le
+            dossier.
+          </p>
+          <ul class="ed-actions-liste">
+            @for (point of pointsManquants(); track point.code) {
+              <li class="ed-action" [attr.data-bloquant]="point.bloquant ? 'oui' : 'non'">
+                @if (point.section) {
+                  <button
+                    type="button"
+                    class="ed-action-txt"
+                    (click)="allerAuPoint(point.section)"
+                    [attr.aria-label]="'Aller à : ' + point.libelle"
+                  >
+                    <span class="ed-action-nom">{{ point.libelle }}</span>
+                    <span class="ed-action-quoi">{{ point.action }}</span>
+                  </button>
+                } @else if (dossier(); as d) {
+                  <a class="ed-action-txt" [routerLink]="['/inscriptions', d.id]">
+                    <span class="ed-action-nom">{{ point.libelle }}</span>
+                    <span class="ed-action-quoi">{{ point.action }} — sur le dossier</span>
+                  </a>
+                } @else {
+                  <div class="ed-action-txt">
+                    <span class="ed-action-nom">{{ point.libelle }}</span>
+                    <span class="ed-action-quoi">{{ point.action }}</span>
+                  </div>
+                }
+                <span class="ed-gain">+ {{ point.gain }} %</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
       <!-- ── Compétences ───────────────────────────────────────────── -->
       <section class="ed-card">
         <h2>Compétences</h2>
@@ -86,7 +157,7 @@
           } @else {
             <p class="ed-help">
               {{ donnees.domaines.length }} domaine(s) évalué(s) — il en faut au moins
-              trois pour tracer un radar. Les acquis se saisissent depuis l’écran
+              trois pour tracer un radar. Les acquis se saisissent depuis l'écran
               Acquis.
             </p>
           }
@@ -99,7 +170,7 @@
       </section>
 
       <!-- ── Entourage ─────────────────────────────────────────────── -->
-      <section class="ed-card">
+      <section class="ed-card" data-ancre="ENTOURAGE">
         <h2>Responsables légaux</h2>
         @if (f.responsablesLegaux.length) {
           <ul class="ed-liste">
@@ -150,7 +221,7 @@
       <!-- ── Santé ─────────────────────────────────────────────────── -->
       @if (aDesInfosSante()) {
         @if (sante(); as s) {
-          <section class="ed-card">
+          <section class="ed-card" data-ancre="SANTE">
             <h2>Santé</h2>
             <dl class="ed-dl">
               <dt>Allergies</dt>
@@ -172,7 +243,7 @@
 
       <!-- ── Autorisations ─────────────────────────────────────────── -->
       @if (autorisations().length) {
-        <section class="ed-card">
+        <section class="ed-card" data-ancre="AUTORISATIONS">
           <h2>Autorisations</h2>
           <dl class="ed-dl">
             @for (a of autorisations(); track a.libelle) {
@@ -182,6 +253,190 @@
           </dl>
         </section>
       }
+
+      <!-- ── Appréciation pédagogique ─────────────────────────────── -->
+      <section class="ed-card">
+        <h2>📝 Appréciation pédagogique</h2>
+        <div class="ed-appre-header">
+          <select class="ed-select" [(ngModel)]="periodeSelectionnee" (ngModelChange)="chargerAppreciation($event)">
+            @for (p of periodesDisponibles; track p.valeur) {
+              <option [value]="p.valeur">{{ p.label }}</option>
+            }
+          </select>
+          @if (!appreciationCourante()) {
+            <button type="button" class="ed-btn ed-btn--primaire" (click)="ouvrirEditionAppreciation()">
+              + Ajouter
+            </button>
+          }
+        </div>
+
+        @if (chargementAppreciation()) {
+          <p class="ed-help">Chargement…</p>
+        } @else if (editionAppreciation()) {
+          <div class="ed-appre-form">
+            <textarea
+              class="ed-textarea"
+              rows="4"
+              [(ngModel)]="drafAppreciation"
+              placeholder="Rédigez l'appréciation pédagogique…"
+            ></textarea>
+            <div class="ed-actions">
+              <button
+                type="button"
+                class="ed-btn ed-btn--primaire"
+                [disabled]="!drafAppreciation.trim() || sauvegardeAppreciation()"
+                (click)="sauvegarderAppreciation()"
+              >
+                {{ sauvegardeAppreciation() ? 'Enregistrement…' : '💾 Enregistrer' }}
+              </button>
+              <button type="button" class="ed-btn" (click)="annulerEditionAppreciation()">
+                Annuler
+              </button>
+            </div>
+          </div>
+        } @else if (appreciationCourante(); as app) {
+          <p class="ed-appre-texte">{{ app.texte }}</p>
+          <div class="ed-actions">
+            <button type="button" class="ed-btn" (click)="ouvrirEditionAppreciation()">
+              ✏️ Modifier
+            </button>
+            <button
+              type="button"
+              class="ed-btn ed-btn--danger"
+              (click)="supprimerAppreciation(app._id)"
+            >
+              Supprimer
+            </button>
+          </div>
+        } @else {
+          <p class="ed-help">Aucune appréciation pour cette période.</p>
+        }
+      </section>
+
+      <!-- ── Inclusion & vulnérabilité ─────────────────────────────── -->
+      <section class="ed-card">
+        <div class="ed-incl-header">
+          <div>
+            <h2>🤝 Inclusion &amp; vulnérabilité</h2>
+            @if (nombreMarqueurs() > 0) {
+              <span class="ed-badge-marqueurs">{{ nombreMarqueurs() }} marqueur(s)</span>
+            }
+          </div>
+          <button type="button" class="ed-btn" (click)="basculerEditionVulnerabilite()">
+            ✏️ Modifier
+          </button>
+        </div>
+
+        @if (editionVulnerabilite()) {
+          <div class="ed-vuln-form">
+            <label class="ed-vuln-label">
+              <input type="checkbox" [(ngModel)]="vulnEdit.situationHandicap" />
+              Situation de handicap
+            </label>
+            @if (vulnEdit.situationHandicap) {
+              <select class="ed-select" [(ngModel)]="vulnEdit.typeHandicap">
+                <option [ngValue]="null">— Type de handicap</option>
+                <option value="moteur">Moteur</option>
+                <option value="visuel">Visuel</option>
+                <option value="auditif">Auditif</option>
+                <option value="intellectuel">Intellectuel</option>
+                <option value="langage">Langage</option>
+                <option value="multiple">Multiple</option>
+                <option value="autre">Autre</option>
+              </select>
+            }
+            <label class="ed-vuln-label">
+              <input type="checkbox" [(ngModel)]="vulnEdit.amenagementRequis" />
+              Aménagement pédagogique requis
+            </label>
+            <label class="ed-vuln-label">
+              Orphelin :
+              <select class="ed-select" [(ngModel)]="vulnEdit.orphelin">
+                <option value="non">Non</option>
+                <option value="partiel">Partiel</option>
+                <option value="total">Total</option>
+              </select>
+            </label>
+            <label class="ed-vuln-label">
+              <input type="checkbox" [(ngModel)]="vulnEdit.deplaceInterne" />
+              Déplacé interne
+            </label>
+            <label class="ed-vuln-label">
+              <input type="checkbox" [(ngModel)]="vulnEdit.enfantRefugie" />
+              Enfant réfugié
+            </label>
+            <label class="ed-vuln-label">
+              Risque de décrochage :
+              <select class="ed-select" [(ngModel)]="vulnEdit.risqueDecrochage">
+                <option value="aucun">Aucun</option>
+                <option value="surveille">À surveiller</option>
+                <option value="eleve">Élevé</option>
+              </select>
+            </label>
+            <label class="ed-vuln-label">
+              <input type="checkbox" [(ngModel)]="vulnEdit.priseEnChargeSociale" />
+              Prise en charge sociale
+            </label>
+            <textarea
+              class="ed-textarea"
+              rows="3"
+              [(ngModel)]="vulnEdit.observations"
+              placeholder="Observations complémentaires…"
+            ></textarea>
+            <div class="ed-actions">
+              <button
+                type="button"
+                class="ed-btn ed-btn--primaire"
+                [disabled]="sauvegardeVulnerabilite()"
+                (click)="sauvegarderVulnerabilite()"
+              >
+                {{ sauvegardeVulnerabilite() ? 'Enregistrement…' : '💾 Enregistrer' }}
+              </button>
+              <button type="button" class="ed-btn" (click)="basculerEditionVulnerabilite()">
+                Annuler
+              </button>
+            </div>
+          </div>
+        } @else {
+          @if (vulnerabilite(); as v) {
+            <ul class="ed-incl-liste">
+              @if (v.situationHandicap) {
+                <li>♿ Situation de handicap{{ v.typeHandicap ? ' · ' + v.typeHandicap : '' }}</li>
+              }
+              @if (v.amenagementRequis) {
+                <li>📋 Aménagement pédagogique requis</li>
+              }
+              @if (v.orphelin && v.orphelin !== 'non') {
+                <li>Orphelin : {{ v.orphelin }}</li>
+              }
+              @if (v.deplaceInterne) {
+                <li>Déplacé interne</li>
+              }
+              @if (v.enfantRefugie) {
+                <li>Enfant réfugié</li>
+              }
+              @if (v.risqueDecrochage && v.risqueDecrochage !== 'aucun') {
+                <li class="ed-incl-risque">
+                  <span class="ed-dot ed-dot--{{ v.risqueDecrochage }}"></span>
+                  Risque de décrochage :
+                  {{ v.risqueDecrochage === 'surveille' ? 'à surveiller' : 'élevé' }}
+                </li>
+              }
+              @if (v.priseEnChargeSociale) {
+                <li>Prise en charge sociale</li>
+              }
+              @if (v.observations) {
+                <li class="ed-incl-obs">{{ v.observations }}</li>
+              }
+            </ul>
+            @if (nombreMarqueurs() === 0) {
+              <p class="ed-help">Aucun marqueur d'inclusion renseigné.</p>
+            }
+          } @else {
+            <p class="ed-help">Données d'inclusion non renseignées.</p>
+          }
+        }
+      </section>
     } @else if (eleve) {
       <!-- ── Édition ───────────────────────────────────────────────── -->
       <section class="ed-card">
