@@ -1,4 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { messageErreurApi } from '../../core/http/message-erreur';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Location } from '@angular/common';
 import {
@@ -37,7 +39,7 @@ const TAILLE_LOT = 200;
 @Component({
   selector: 'app-affectation-classes',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, DatePipe],
   templateUrl: './affectation-classes.component.html',
   styleUrls: ['./affectation-classes.component.scss'],
 })
@@ -185,7 +187,7 @@ export class AffectationClassesComponent {
         error: (e: { error?: { message?: string } }) => {
           this.enregistrement.set(false);
           this.toast.error(
-            e?.error?.message ?? 'L’affectation n’a pas pu être enregistrée.',
+            messageErreurApi(e, 'L’affectation n’a pas pu être enregistrée.'),
           );
         },
       });

@@ -315,7 +315,7 @@ export const routes: Routes = [
       {
         path: 'inscription',
         canActivate: [rolesGuard],
-        data: { roles: ['PARENT', 'DIRECTEUR', 'ADMIN'] }, // Ouvert aux parents et à la direction
+        data: { roles: ['PARENT', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/inscription-ladoniso/inscription-ladoniso.component').then(
             (m) => m.InscriptionLadonisoComponent,
@@ -331,6 +331,17 @@ export const routes: Routes = [
           ),
       },
       {
+        /*
+         * L'écran d'INSTRUCTION du dossier — pièces, entretien, décision,
+         * versement. Il avait été remplacé par une redirection qui renvoyait
+         * vers la fiche élève dès qu'un élève existait : le dossier devenait
+         * alors inatteignable, et comme la fiche renvoie au dossier pour un
+         * enfant non encore inscrit, les deux écrans se relançaient l'un
+         * l'autre sans fin.
+         *
+         * L'aiguillage « fiche ou dossier » se fait du côté de l'ÉLÈVE, là où
+         * commence le parcours (la liste des élèves) — pas ici.
+         */
         path: 'inscriptions/:id',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['DIRECTEUR', 'ADMIN'] },
@@ -349,13 +360,6 @@ export const routes: Routes = [
         redirectTo: 'inscriptions/:id',
       },
       {
-        /**
-         * Suivi du dossier d'inscription par la famille.
-         *
-         * Distinct du tableau de bord parent, qui suppose un ENFANT rattaché :
-         * entre la création du compte et la validation par la direction, le
-         * parent n'a pas d'élève — seulement un dossier.
-         */
         path: 'mon-dossier',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['PARENT'] },
@@ -562,10 +566,6 @@ export const routes: Routes = [
           ),
       },
       {
-        /**
-         * Affectation des élèves sans classe. Distinct de l'écran Classes :
-         * on y compose des listes d'enfants, pas des contenants.
-         */
         path: 'affectation-classes',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['DIRECTEUR', 'ADMIN'] },

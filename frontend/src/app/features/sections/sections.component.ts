@@ -1,4 +1,5 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { messageErreurApi } from '../../core/http/message-erreur';
 import { CommonModule, Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin, of, switchMap } from 'rxjs';
@@ -248,7 +249,7 @@ export class SectionsComponent implements OnInit {
         },
         error: (e: { error?: { message?: string } }) =>
           this.error.set(
-            e?.error?.message ?? 'La reconduction n’a pas pu être effectuée.',
+            messageErreurApi(e, 'La reconduction n’a pas pu être effectuée.'),
           ),
       });
   }

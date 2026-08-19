@@ -7,6 +7,25 @@ import { schoolContextGuard } from './core/guards/school-context.guard';
 import { redirectIfAuthenticatedGuard } from './core/guards/redirect-if-authenticated.guard';
 import { legacyRedirectGuard } from './core/guards/legacy-redirect.guard';
 import { schoolPortalGuard } from './core/guards/school-portal.guard';
+import { UserJourneyService } from './core/services/user-journey.service';
+
+/**
+ * Rôles dont l'accueil doit rester accessible.
+ *
+ * Ceux que `homeRouteFor` sait router : les autres retombent sur `/login`,
+ * cas déjà couvert par les gardes d'authentification.
+ */
+const ROLES_A_VERIFIER = [
+  'SUPER_ADMIN',
+  'DIRECTEUR',
+  'ADMIN',
+  'ENSEIGNANT',
+  'ATSEM',
+  'SURVEILLANT',
+  'PARENT',
+  'GESTIONNAIRE_CANTINE',
+  'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE',
+];
 
 /**
  * COMPLÉTUDE DES GARDES DE ROUTES — « aucune page atteignable sans autorisation ».
@@ -55,6 +74,8 @@ interface FlatRoute {
   roles: string[] | undefined;
   loadsComponent: boolean;
   redirectsOnly: boolean;
+  /** Code source du chargeur : dit QUEL écran la route ouvre réellement. */
+  componentPath: string;
 }
 
 function flatten(routeList: Route[], parentPath = '', parentGuards: Function[] = []): FlatRoute[] {
@@ -74,6 +95,8 @@ function flatten(routeList: Route[], parentPath = '', parentGuards: Function[] =
       roles,
       loadsComponent: typeof r.loadComponent === 'function',
       redirectsOnly: typeof r.redirectTo === 'string',
+      componentPath:
+        typeof r.loadComponent === 'function' ? r.loadComponent.toString() : '',
     });
 
     if (r.children?.length) {
@@ -130,6 +153,47 @@ describe('Complétude des gardes de routes (SEC — accès aux pages)', () => {
     expect(gardeSansRoles.map((p) => p.fullPath)).toEqual([]);
   });
 
+  /*
+   * Boucle de redirection.
+   *
+   * `rolesGuard` renvoie l'utilisateur non autorisé vers SON accueil, calculé
+   * par `homeRouteFor`. Si cet accueil est lui-même fermé à son rôle, le
+   * garde le redirige à nouveau — indéfiniment, jusqu'à ce que le navigateur
+   * coupe. L'écran reste alors blanc, sans message et sans erreur en console.
+   *
+   * Ce test relie les deux moitiés du mécanisme, qui vivent dans des fichiers
+   * différents et n'avaient jamais été confrontées.
+   */
+  it('l’accueil de chaque rôle lui est ouvert — pas de redirection sans fin', () => {
+    const journey = new UserJourneyService();
+    const parRoute = new Map(flat.map((r) => [`/${r.fullPath}`, r]));
+
+    const inaccessibles: string[] = [];
+    for (const role of ROLES_A_VERIFIER) {
+      const accueil = journey.homeRouteFor([role as never]);
+      if (accueil === '/login') continue;
+
+      // Les routes sont déclarées à plat (`/dashboard`) ou sous l'espace
+      // établissement (`:schoolSlug/logiciel/dashboard`) : les deux formes
+      // mènent au même écran, on cherche donc les deux.
+      const page =
+        parRoute.get(accueil) ??
+        flat.find((r) => `/${r.ownPath}` === accueil) ??
+        flat.find((r) => r.fullPath.endsWith(accueil.slice(1)));
+
+      if (!page) {
+        inaccessibles.push(`${role} → ${accueil} (route introuvable)`);
+        continue;
+      }
+      const roles = page.roles ?? rolesHerites(flat, page.fullPath);
+      if (roles && !roles.includes(role)) {
+        inaccessibles.push(`${role} → ${accueil} (réservé à ${roles.join(', ')})`);
+      }
+    }
+
+    expect(inaccessibles).toEqual([]);
+  });
+
   it('les pages sensibles à rôle strict portent bien rolesGuard + rôles (échantillon critique)', () => {
     const parRoute = new Map(flat.map((r) => [r.fullPath, r]));
     const attendus: Array<[string, string[]]> = [
@@ -143,6 +207,22 @@ describe('Complétude des gardes de routes (SEC — accès aux pages)', () => {
       expect(r!.guards).toContain(rolesGuard);
       expect(r!.roles).toEqual(expect.arrayContaining(roles));
     }
+  });
+
+  /*
+   * Deux écrans qui se renvoient l'un à l'autre.
+   *
+   * `inscriptions/:id` avait été remplacé par une redirection vers la fiche
+   * élève ; or la fiche renvoie au dossier tant que l'enfant n'est pas
+   * inscrit. Sur un enfant créé mais non affecté, les deux se relançaient
+   * sans fin, et l'écran d'instruction devenait inatteignable.
+   */
+  it('la route du dossier ouvre bien l’écran d’instruction, pas une redirection', () => {
+    const dossier = flat.find((r) => r.fullPath.endsWith('inscriptions/:id'));
+
+    expect(dossier).toBeDefined();
+    expect(dossier!.loadsComponent).toBe(true);
+    expect(dossier!.componentPath).toContain('dossier-detail');
   });
 
   it('les gardes de portail (login) redirigent un utilisateur déjà connecté', () => {
@@ -166,6 +246,17 @@ describe('Complétude des gardes de routes (SEC — accès aux pages)', () => {
     expect(typeof schoolOnlyGuard).toBe('function');
   });
 });
+
+/** Rôles hérités d'un ancêtre, quand la route elle-même n'en déclare pas. */
+function rolesHerites(flat: FlatRoute[], fullPath: string): string[] | undefined {
+  const ancetre = flat.find(
+    (r) =>
+      r.roles !== undefined &&
+      r.fullPath !== fullPath &&
+      fullPath.startsWith(`${r.fullPath}/`),
+  );
+  return ancetre?.roles;
+}
 
 /** Vrai si une route ancêtre de `fullPath` déclare des rôles. */
 function hasAncestorRoles(flat: FlatRoute[], fullPath: string): boolean {

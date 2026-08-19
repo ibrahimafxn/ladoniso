@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -53,19 +53,6 @@ type FicheAffichee = FicheEleve & {
   sante?: SanteFiche | null;
 };
 
-/**
- * Fiche d'un élève.
- *
- * Cet écran n'affichait qu'un formulaire à cinq blocs — identité, santé,
- * crèche, conformité, financier — sans responsables, sans classe, sans
- * compétences : la direction qui cliquait sur un enfant depuis la liste
- * tombait sur une page de saisie, alors que tout ce qui se consulte vivait
- * ailleurs (le dossier d'inscription, le bulletin, le radar de la classe).
- *
- * Il devient la page de référence de l'enfant, indépendante de son dossier :
- * sur 161 élèves, 160 sont entrés par un import et n'en ont aucun. Le
- * formulaire n'a pas disparu pour autant — il passe derrière « Modifier ».
- */
 @Component({
   selector: 'app-eleve-detail',
   standalone: true,
@@ -85,6 +72,7 @@ type FicheAffichee = FicheEleve & {
 })
 export class EleveDetailComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly elevesService = inject(ElevesService);
   private readonly elevesApi = inject(ElevesApiService);
   private readonly acquisApi = inject(AcquisApiService);
@@ -96,12 +84,6 @@ export class EleveDetailComponent {
   readonly libelleStatut = libelleStatut;
   readonly eleveId = this.route.snapshot.paramMap.get('id') ?? '';
 
-  /*
-   * État en signaux, et non en champs simples : l'application tourne sans
-   * zone.js. Une affectation ordinaire faite depuis une réponse HTTP ne marque
-   * aucune vue à rafraîchir — l'écran précédent s'en sortait à coups de
-   * `detectChanges()` manuels, un par callback.
-   */
   readonly chargement = signal(true);
   readonly introuvable = signal(false);
   readonly fiche = signal<FicheAffichee | null>(null);
@@ -114,12 +96,10 @@ export class EleveDetailComponent {
     statut: StatutDossier;
   } | null>(null);
 
-  // ── Édition ─────────────────────────────────────────────────────────
   readonly edition = signal(false);
   readonly enregistrement = signal(false);
   readonly succes = signal(false);
   readonly erreur = signal<string | null>(null);
-  /** Objet de travail du formulaire : les sous-fiches le mutent en place. */
   eleve: Eleve | null = null;
   private original: Eleve | null = null;
   completion = { inscription: 0, conformite: 0 };
@@ -136,11 +116,6 @@ export class EleveDetailComponent {
     }
     const ecoleId = this.auth.currentUser()?.ecoleId ?? '';
 
-    /*
-     * Une seule salve, et chaque source tolère son propre échec : la
-     * complétude et le dossier sont réservés à la direction, un enseignant
-     * reçoit un 403 sur ces deux-là et doit malgré tout voir la fiche.
-     */
     forkJoin({
       fiche: this.elevesApi.getFiche(this.eleveId),
       acquis: this.acquisApi
@@ -158,6 +133,24 @@ export class EleveDetailComponent {
     }).subscribe({
       next: ({ fiche, acquis, completude, dossier, sections }) => {
         const affichee = fiche as FicheAffichee;
+
+        /*
+         * Un enfant ENCORE EN INSTRUCTION n'a rien à faire sur sa fiche : ce
+         * qui le concerne — pièces, entretien, décision, versement — vit sur
+         * son dossier. On l'y emmène, en remplaçant l'entrée d'historique
+         * pour que « retour » ramène à la liste et non ici.
+         *
+         * Inscrit = affecté à une classe, ou dossier passé à INSCRIT. Sans
+         * dossier (160 élèves sur 161, entrés par import), la fiche reste le
+         * seul écran possible : on n'y touche pas.
+         */
+        const inscrit = !!affichee.sectionId || dossier?.statut === 'INSCRIT';
+        if (!inscrit && dossier) {
+          void this.router.navigate(['/inscriptions', dossier.id], {
+            replaceUrl: true,
+          });
+          return;
+        }
         this.fiche.set(affichee);
         this.completude.set(completude);
         this.dossier.set(dossier);
@@ -166,9 +159,6 @@ export class EleveDetailComponent {
           sections.find((s) => s._id === affichee.sectionId) ?? null,
         );
 
-        // L'objet de travail du formulaire reste l'ancien modèle : les
-        // sous-fiches n'ont pas été réécrites, et le faire ici mêlerait deux
-        // chantiers.
         this.eleve = this.completerVides(fiche as unknown as Eleve);
         this.original = JSON.parse(JSON.stringify(this.eleve)) as Eleve;
         this.completion = this.completionService.calculateCompletion(this.eleve);
@@ -181,14 +171,6 @@ export class EleveDetailComponent {
     });
   }
 
-  /**
-   * Radar des compétences de l'ENFANT, au format du radar de classe.
-   *
-   * Calculé ici plutôt que servi par l'API : les acquis d'un élève tiennent
-   * dans une requête, et le serveur n'expose de synthèse par domaine qu'à
-   * l'échelle d'une section. Le dessin, lui, reste celui de la classe — deux
-   * radars aux géométries différentes ne se compareraient plus.
-   */
   private static radarDe(
     acquis: Array<{ domaine: string | null; niveau: string; periode?: string }>,
   ): RadarSectionData | null {
@@ -200,8 +182,6 @@ export class EleveDetailComponent {
     >();
 
     for (const item of acquis) {
-      // Une compétence sans domaine ne peut pas porter d'axe : la ranger
-      // sous « Autres » vaut mieux que la perdre.
       const domaine = item.domaine?.trim() || 'Autres';
       const ligne =
         parDomaine.get(domaine) ??
@@ -217,8 +197,6 @@ export class EleveDetailComponent {
       .map(([domaine, l]) => ({
         domaine,
         ...l,
-        // Un « en cours » vaut la moitié d'un acquis : sans cela, un enfant
-        // qui progresse partout resterait à zéro jusqu'à la validation.
         pct: l.total
           ? Math.round(((l.acquis + l.enCours * 0.5) / l.total) * 100)
           : 0,
@@ -231,8 +209,6 @@ export class EleveDetailComponent {
       domaines,
     };
   }
-
-  // ── Lecture ─────────────────────────────────────────────────────────
 
   readonly nomComplet = computed(() => {
     const f = this.fiche();
@@ -253,7 +229,6 @@ export class EleveDetailComponent {
 
   readonly sante = computed<SanteFiche | null>(() => this.fiche()?.sante ?? null);
 
-  /** Vrai quand le volet santé porte au moins une information. */
   readonly aDesInfosSante = computed(() => {
     const s = this.sante();
     if (!s) return false;
@@ -274,7 +249,6 @@ export class EleveDetailComponent {
   reponse(valeur: boolean | null | undefined): string {
     if (valeur === true) return 'Oui';
     if (valeur === false) return 'Non';
-    // Trois états : « sans réponse » n'est pas un refus.
     return 'Sans réponse';
   }
 
@@ -282,12 +256,9 @@ export class EleveDetailComponent {
     return { pere: 'Père', mere: 'Mère', tuteur: 'Tuteur' }[type] ?? type;
   }
 
-  // ── Édition ─────────────────────────────────────────────────────────
-
   basculerEdition(): void {
     const suivant = !this.edition();
     if (!suivant && this.original) {
-      // Annuler restaure la copie prise au chargement.
       this.eleve = JSON.parse(JSON.stringify(this.original)) as Eleve;
       this.majCompletion();
     }
@@ -330,8 +301,8 @@ export class EleveDetailComponent {
         this.enregistrement.set(false);
         this.edition.set(false);
         this.succes.set(true);
-        // La fiche affichée doit refléter ce qui vient d'être écrit.
-        this.charger();
+        // Mettre à jour la fiche principale avec les nouvelles données
+        this.fiche.set(maj as FicheAffichee);
       },
       error: () => {
         this.enregistrement.set(false);

@@ -1,7 +1,7 @@
 <main class="re-page">
   <section class="re-hero">
     @if (auth.isAuthenticated()) {
-      <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']" class="re-back">← Retour à l'espace parent</a>
+      <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']" class="dn-retour">← Retour à l'espace parent</a>
     } @else {
       <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }" class="re-back">Retour au portail</a>
     }

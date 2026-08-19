@@ -367,12 +367,6 @@ export class UserJourneyService {
           { route: '/eleves', icon: '👧', labelKey: 'nav.eleves' },
           { route: '/sections', icon: '🏛️', labelKey: 'nav.sections' },
           { route: '/inscriptions', icon: '✍️', labelKey: 'nav.inscriptions' },
-          {
-            route: '/inscriptions',
-            queryParams: { action: 'inviter' },
-            icon: '📢',
-            labelKey: 'nav.invitationsWhatsapp',
-          },
           { route: '/utilisateurs', icon: '👥', labelKey: 'menu.enseignantsParents' },
           { route: '/import-eleves', icon: '⬆️', labelKey: 'menu.importEleves' },
           { route: '/import-enseignants', icon: '⬆️', labelKey: 'menu.importEnseignants' },

@@ -187,6 +187,36 @@ describe('DefinirCampagneDto — saisie de la direction', () => {
     expect(champsEnErreur(campagne())).toEqual([]);
   });
 
+  /*
+   * Le barème des frais, tel que l'écran de campagne l'envoie.
+   *
+   * La validation globale refuse toute propriété inconnue
+   * (`forbidNonWhitelisted`) : un champ ajouté au formulaire mais absent du
+   * DTO ne serait pas ignoré, il ferait échouer TOUT l'enregistrement de la
+   * campagne. D'où ces cas, qui figent la charge réellement postée.
+   */
+  it('accepte le barème des frais d’inscription', () => {
+    expect(
+      champsEnErreur(
+        campagne({
+          ouverte: true,
+          typesDemandeOuverts: ['INSCRIPTION'],
+          fraisInscription: { INSCRIPTION: 50000, REINSCRIPTION: 30000 },
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it('accepte un barème vidé — l’école retire son tarif', () => {
+    expect(champsEnErreur(campagne({ fraisInscription: {} }))).toEqual([]);
+  });
+
+  it('refuse un montant négatif', () => {
+    expect(
+      champsEnErreur(campagne({ fraisInscription: { INSCRIPTION: -1 } })),
+    ).not.toEqual([]);
+  });
+
   /**
    * Une campagne « 2026-2030 » ne correspond à l'année d'aucun dossier : le
    * portail refuse tous les dépôts en s'affichant pourtant ouvert.

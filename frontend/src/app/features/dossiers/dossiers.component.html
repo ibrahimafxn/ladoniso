@@ -5,6 +5,25 @@
       <p class="dos-sub">
         Année {{ anneeScol() || '—' }} · {{ aTraiter() }} dossier(s) en attente d'une décision
       </p>
+      <!--
+        L'état de la campagne se lit ici, en tête : le portail public est muet
+        sans campagne ouverte, et rien ne le signalait — l'écran affichait une
+        année, ce qui laissait croire que les dépôts étaient possibles.
+      -->
+      @if (campagnesChargees()) {
+        @if (campagneActive(); as active) {
+          <p class="dos-campagne-etat" data-ton="ouverte">
+            ● Campagne {{ active.anneeScol }} ouverte · {{ libellesTypesOuverts() }}
+            @if (active.fraisInscription?.INSCRIPTION; as montant) {
+              · frais {{ montant | number: '1.0-0' }} FCFA
+            }
+          </p>
+        } @else {
+          <p class="dos-campagne-etat" data-ton="fermee">
+            ● Aucune campagne ouverte — le portail public refuse tout dépôt.
+          </p>
+        }
+      }
     </div>
     <div class="dos-header-actions">
       <button type="button" class="dos-btn dos-btn--whatsapp" (click)="ouvrirModalInvitation()">
@@ -20,7 +39,10 @@
     <div class="dos-whatsapp-top-content">
       <div class="dos-whatsapp-top-icon">📢</div>
       <div class="dos-whatsapp-top-text">
-        <h2>Inscriptions 2026-2027 : Partager l'accès aux parents</h2>
+        <h2>
+          Inscriptions {{ campagneActive()?.anneeScol || anneeCampagne() || '' }} :
+          Partager l'accès aux parents
+        </h2>
         <p>
           Transmettez le code école ou le lien d'accès direct sur votre groupe WhatsApp des parents pour qu'ils inscrivent leurs enfants en toute autonomie.
         </p>
@@ -207,30 +229,6 @@
       </div>
     }
 
-    @if (vue() === 'liste') {
-      <div class="dos-filtres">
-        <button
-          type="button"
-          class="dos-chip"
-          [class.dos-chip--actif]="filtreStatut() === ''"
-          (click)="filtreStatut.set('')"
-        >
-          Tous ({{ dossiers().length }})
-        </button>
-        @for (statut of statuts; track statut.code) {
-          @if (compteurs()[statut.code]) {
-            <button
-              type="button"
-              class="dos-chip"
-              [class.dos-chip--actif]="filtreStatut() === statut.code"
-              (click)="filtreStatut.set(statut.code)"
-            >
-              {{ statut.libelle }} ({{ compteurs()[statut.code] }})
-            </button>
-          }
-        }
-      </div>
-    }
 
     @if (chargement()) {
       <p class="dos-help">Chargement…</p>
@@ -485,14 +483,26 @@
               </div>
 
               <div class="dos-whatsapp-field">
-                <span class="dos-whatsapp-field-label">Lien d'accès direct :</span>
-                <input
-                  type="text"
-                  class="dos-invitation-input"
-                  [value]="grp.url"
-                  readonly
-                />
+                <span class="dos-whatsapp-field-label">Lien d'inscription (nouveau parent) :</span>
+                <a class="dos-lien" [href]="grp.url" target="_blank" rel="noopener noreferrer">
+                  {{ grp.url }}
+                </a>
               </div>
+
+              <!--
+                Deux liens, deux publics : celui du dessus crée le compte,
+                celui-ci ouvre l'espace d'un parent qui en a déjà un. Les
+                confondre renvoyait les familles déjà inscrites sur un
+                formulaire de création.
+              -->
+              @if (lienPortailFamille(); as portail) {
+                <div class="dos-whatsapp-field">
+                  <span class="dos-whatsapp-field-label">Espace famille (parent déjà inscrit) :</span>
+                  <a class="dos-lien" [href]="portail" target="_blank" rel="noopener noreferrer">
+                    {{ portail }}
+                  </a>
+                </div>
+              }
 
               <div class="dos-whatsapp-field">
                 <div class="dos-whatsapp-field-header">

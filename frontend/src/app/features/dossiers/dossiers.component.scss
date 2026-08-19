@@ -88,6 +88,12 @@
   flex-wrap: wrap;
   gap: 0.75rem 1.5rem;
   margin: 0;
+  /* Contraint le fieldset à sa largeur de colonne — sans cela, il déborde
+     sur iPad (et tout conteneur flex) car son intrinsic min-width ignore
+     le bord du parent. */
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 
   legend {
     font-size: 0.8rem;
@@ -97,6 +103,7 @@
     padding: 0 0.35rem;
   }
 }
+
 
 .dos-label {
   display: flex;
@@ -204,18 +211,19 @@
 .dos-filtres {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.3rem;
 }
 
 .dos-chip {
   font: inherit;
-  font-size: 0.85rem;
-  padding: 0.35rem 0.75rem;
+  font-size: 0.82rem;
+  padding: 0.25rem 0.65rem;
   border-radius: 999px;
   border: 1px solid var(--border, var(--color-border));
   background: var(--surface-muted, #f8fafc);
   color: inherit;
   cursor: pointer;
+  line-height: 1.4;
 
   &--actif {
     background: var(--brand, var(--color-primary));
@@ -228,6 +236,7 @@
     outline-offset: 2px;
   }
 }
+
 
 /* ── Tableaux ─────────────────────────────────────────────────────── */
 
@@ -242,43 +251,55 @@
 .dos-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 
   caption {
     caption-side: top;
     text-align: left;
-    padding: 0.6rem 0.8rem 0.2rem;
-    font-size: 0.82rem;
+    padding: 0.5rem 0.75rem 0.15rem;
+    font-size: 0.8rem;
     color: var(--muted, var(--color-text-light));
   }
 
   th,
   td {
-    padding: 0.55rem 0.8rem;
+    padding: 0.4rem 0.7rem;
     text-align: left;
     border-bottom: 1px solid var(--border, var(--color-border));
-    vertical-align: top;
+    vertical-align: middle;
   }
 
   thead th {
-    font-size: 0.76rem;
+    font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--muted, var(--color-text-light));
     background: var(--surface-muted, #f8fafc);
     white-space: nowrap;
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
   }
 
   tbody tr:last-child td {
     border-bottom: none;
   }
+
+  /* Ligne zébrée légère pour aider le balayage visuel */
+  tbody tr:nth-child(even) td {
+    background: var(--surface-muted, #f8fafc);
+  }
+
+  tbody tr:hover td {
+    background: var(--surface-hover, #f1f5f9);
+  }
 }
 
 .dos-cell-actions {
   display: flex;
-  gap: 0.4rem;
+  gap: 0.3rem;
   flex-wrap: wrap;
 }
+
 
 .dos-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -1197,18 +1218,24 @@
 
 .dos-frais {
   display: grid;
-  gap: 0.7rem;
+  gap: 0.6rem;
+  /* Évite que le grid dépasse la largeur de son conteneur (débordement iPad) */
+  width: 100%;
+  min-width: 0;
 }
 
 .dos-frais label {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  min-width: 0; /* empêche le label de dépasser la colonne */
 }
 
 .dos-frais input {
-  padding: 0.55rem 0.6rem;
+  width: 100%; /* colle à la colonne de grille, jamais plus large */
+  box-sizing: border-box;
+  padding: 0.5rem 0.6rem;
   border: 1px solid var(--color-border);
   border-radius: 10px;
   background: var(--surface, #fff);
@@ -1216,9 +1243,11 @@
   font: inherit;
   /* 16px minimum : en dessous, iOS zoome sur le champ à la mise au point. */
   font-size: 16px;
+  min-width: 0;
 }
 
-@media (min-width: 640px) {
+/* Dès 600px (avant iPad 768px) : 2 colonnes compactes côte à côte */
+@media (min-width: 600px) {
   .dos-frais {
     grid-template-columns: 1fr 1fr;
   }
@@ -1226,6 +1255,52 @@
 
 .dos-campagne-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  flex-direction: column; /* mobile-first : colonne */
+  gap: 0.5rem;
+
+  /* Tablette/desktop : côte à côte */
+  @media (min-width: 540px) {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  /* Les boutons s'étirent en pleine largeur sur mobile */
+  .dos-btn {
+    width: 100%;
+    justify-content: center;
+
+    @media (min-width: 540px) {
+      width: auto;
+    }
+  }
+}
+
+/* ── Liens partagés aux familles ───────────────────────────────────── */
+
+.dos-lien {
+  display: inline-block;
+  word-break: break-all;
+  color: var(--color-primary);
+  text-decoration: underline;
+  /* Cible tactile : ces liens se copient depuis un téléphone. */
+  padding: 0.3rem 0;
+  min-height: 32px;
+}
+
+/* ── État de la campagne ───────────────────────────────────────────── */
+
+.dos-campagne-etat {
+  margin: 0.25rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.dos-campagne-etat[data-ton='ouverte'] {
+  color: var(--success, var(--color-success));
+}
+
+/* Fermée = le portail public refuse les dépôts : c'est un blocage, pas une
+   information de confort. */
+.dos-campagne-etat[data-ton='fermee'] {
+  color: var(--action-cancel-text, #b3261e);
 }

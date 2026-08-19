@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { messageErreurApi } from '../../core/http/message-erreur';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -191,6 +192,29 @@ export class DossiersComponent {
     const debut = Number.parseInt(active.slice(0, 4), 10);
     if (Number.isNaN(debut)) return [];
     return [0, 1, 2].map((n) => `${debut + n}-${debut + n + 1}`);
+  });
+
+  /**
+   * La campagne réellement OUVERTE, quelle que soit l'année sélectionnée.
+   *
+   * Le portail public est muet sans elle : une école qui croit ses
+   * inscriptions ouvertes parce que l'écran affiche une année n'a aucun moyen
+   * de s'apercevoir qu'aucune campagne ne porte le dépôt. La plus récente
+   * l'emporte s'il y en a plusieurs — l'année se lit en clair à côté.
+   */
+  readonly campagneActive = computed(() => {
+    const ouvertes = this.campagnes()
+      .filter((c) => c.ouverte)
+      .sort((a, b) => b.anneeScol.localeCompare(a.anneeScol));
+    return ouvertes[0] ?? null;
+  });
+
+  readonly libellesTypesOuverts = computed(() => {
+    const types = this.campagneActive()?.typesDemandeOuverts ?? [];
+    if (types.length === 0) return 'aucun type ouvert';
+    return types
+      .map((t) => (t === 'INSCRIPTION' ? '1re inscription' : 'réinscription'))
+      .join(' et ');
   });
 
   /** La campagne correspondant à l'année sélectionnée, si elle existe. */
@@ -392,7 +416,7 @@ export class DossiersComponent {
         this.chargement.set(false);
       },
       error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Impossible de charger les dossiers.');
+        this.toast.error(messageErreurApi(e, 'Impossible de charger les dossiers.'));
         this.chargement.set(false);
       },
     });
@@ -424,7 +448,7 @@ export class DossiersComponent {
         this.charger();
       },
       error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Cette décision n’a pas pu être enregistrée.');
+        this.toast.error(messageErreurApi(e, 'Cette décision n’a pas pu être enregistrée.'));
       },
     });
   }
@@ -434,6 +458,28 @@ export class DossiersComponent {
   }
 
   // ── Campagne ─────────────────────────────────────────────────────────
+
+  /**
+   * Adresse du portail famille de l'école.
+   *
+   * Construite sur l'origine du lien d'invitation, que le serveur fabrique à
+   * partir d'`APP_URL` : en production elle vaut « https://ladoniso.vercel.app »,
+   * en développement l'hôte local. La coder en dur aurait donné l'adresse de
+   * LadoniSô à toutes les écoles, et un lien mort en développement.
+   *
+   * Distincte du lien d'invitation : celle-ci sert au parent qui a DÉJÀ un
+   * compte, celui-là au parent qui doit encore en créer un.
+   */
+  readonly lienPortailFamille = computed(() => {
+    const grp = this.codeGroupeWhatsapp();
+    if (!grp?.url || !grp.schoolSlug) return null;
+    try {
+      const origine = new URL(grp.url).origin;
+      return `${origine}/login/${grp.schoolSlug}?audience=family`;
+    } catch {
+      return null;
+    }
+  });
 
   readonly relanceEnCours = signal(false);
 
@@ -461,7 +507,7 @@ export class DossiersComponent {
       error: (e: { error?: { message?: string } }) => {
         this.relanceEnCours.set(false);
         this.toast.error(
-          e?.error?.message ?? 'Les relances n’ont pas pu être envoyées.',
+          messageErreurApi(e, 'Les relances n’ont pas pu être envoyées.'),
         );
       },
     });
@@ -502,7 +548,7 @@ export class DossiersComponent {
           );
         },
         error: (e: { error?: { message?: string } }) => {
-          this.toast.error(e?.error?.message ?? 'La campagne n’a pas pu être enregistrée.');
+          this.toast.error(messageErreurApi(e, 'La campagne n’a pas pu être enregistrée.'));
         },
       });
   }
@@ -545,7 +591,7 @@ export class DossiersComponent {
         this.relancesChargement.set(false);
       },
       error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'La liste de relance n’a pas pu être chargée.');
+        this.toast.error(messageErreurApi(e, 'La liste de relance n’a pas pu être chargée.'));
         this.relancesChargement.set(false);
       },
     });
@@ -600,7 +646,7 @@ export class DossiersComponent {
         this.ouvrirRelances();
       },
       error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'La relance n’a pas pu être enregistrée.');
+        this.toast.error(messageErreurApi(e, 'La relance n’a pas pu être enregistrée.'));
       },
     });
   }
@@ -625,6 +671,8 @@ export class DossiersComponent {
     url: string;
     message: string;
     ecoleNom: string;
+    /** Slug de l'école : c'est lui qui compose l'adresse du portail famille. */
+    schoolSlug: string;
   } | null>(null);
   readonly chargementCodeGroupe = signal(false);
   readonly messageWhatsappCopie = signal(false);
@@ -661,6 +709,7 @@ export class DossiersComponent {
           url: res.invitationUrl,
           message: res.whatsappMessage,
           ecoleNom: res.schoolName,
+          schoolSlug: res.schoolSlug,
         });
         if (!this.messageWhatsappPersonnalise()) {
           this.messageWhatsappPersonnalise.set(res.whatsappMessage);
@@ -762,7 +811,7 @@ export class DossiersComponent {
         },
         error: (e: { error?: { message?: string } }) => {
           this.invitationChargement.set(false);
-          this.invitationErreur.set(e?.error?.message ?? 'Impossible de générer l’invitation.');
+          this.invitationErreur.set(messageErreurApi(e, 'Impossible de générer l’invitation.'));
         },
       });
   }

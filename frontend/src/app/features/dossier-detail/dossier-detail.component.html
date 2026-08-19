@@ -4,12 +4,12 @@
   } @else if (introuvable()) {
     <div class="dd-etat">
       <p>Ce dossier est introuvable, ou il appartient à un autre établissement.</p>
-      <a class="dd-btn dd-btn--fantome" routerLink="/inscriptions">Revenir aux dossiers</a>
+      <a class="dn-retour" routerLink="/inscriptions">← Revenir aux dossiers</a>
     </div>
   } @else if (dossier(); as d) {
     <!-- ── Héro : le verdict avant le détail ──────────────────────── -->
     <header class="dd-hero" [attr.data-ton]="ton()">
-      <a class="dd-retour" routerLink="/inscriptions">← Dossiers</a>
+      <a class="dn-retour" routerLink="/inscriptions">← Dossiers</a>
 
       <div class="dd-hero-corps">
         @if (completude(); as c) {
@@ -876,7 +876,7 @@
     </dialog>
 
     <div class="dd-pied">
-      <a class="dd-btn dd-btn--fantome" routerLink="/inscriptions">Revenir aux dossiers</a>
+      <a class="dn-retour" routerLink="/inscriptions">← Revenir aux dossiers</a>
     </div>
   }
 </main>

@@ -1,6 +1,6 @@
 <div class="af-page">
   <header class="af-tete">
-    <button type="button" class="af-retour" (click)="retour()">← Classes</button>
+    <button type="button" class="dn-retour" (click)="retour()">← Classes</button>
     <h1>Affecter les élèves sans classe</h1>
   </header>
 
@@ -36,7 +36,9 @@
       @for (l of lignes(); track l.eleve._id) {
         <div class="af-ligne" role="row" [attr.data-propose]="l.propose ? 'oui' : 'non'">
           <span class="af-nom" role="cell">{{ l.eleve.prenom }} {{ l.eleve.nom }}</span>
-          <span class="af-date" role="cell">{{ l.eleve.dateNaissance || '—' }}</span>
+          <span class="af-date" role="cell">
+            {{ (l.eleve.dateNaissance | date: 'dd/MM/yyyy') || '—' }}
+          </span>
           <span role="cell">
             <select
               class="af-select"

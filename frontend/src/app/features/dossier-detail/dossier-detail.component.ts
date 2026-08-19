@@ -1,4 +1,5 @@
 import { CommonModule } from '@angular/common';
+import { messageErreurApi } from '../../core/http/message-erreur';
 import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -400,7 +401,7 @@ export class DossierDetailComponent {
         this.toast.success(`« ${point.libelle} » marqué sans objet.`);
       },
       error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Ce point n’a pas pu être marqué.');
+        this.toast.error(messageErreurApi(e, 'Ce point n’a pas pu être marqué.'));
       },
     });
   }
@@ -459,7 +460,7 @@ export class DossierDetailComponent {
       error: (e: { error?: { message?: string } }) => {
         // Le serveur refuse les transitions non déclarées : son motif est
         // plus utile qu'un message générique.
-        this.toast.error(e?.error?.message ?? 'Cette décision n’a pas pu être enregistrée.');
+        this.toast.error(messageErreurApi(e, 'Cette décision n’a pas pu être enregistrée.'));
       },
     });
   }
@@ -577,7 +578,7 @@ export class DossierDetailComponent {
           this.rafraichir();
         },
         error: (e: { error?: { message?: string } }) => {
-          this.toast.error(e?.error?.message ?? 'L’entretien n’a pas pu être enregistré.');
+          this.toast.error(messageErreurApi(e, 'L’entretien n’a pas pu être enregistré.'));
           this.entretienEnCours.set(false);
         },
       });
@@ -714,8 +715,7 @@ export class DossierDetailComponent {
         error: (e: { error?: { message?: string } }) => {
           this.envoiIdentifiants.set(false);
           this.toast.error(
-            e?.error?.message ??
-              'L’envoi a échoué. Notez les identifiants avant de fermer.',
+            messageErreurApi(e, 'L’envoi a échoué. Notez les identifiants avant de fermer.'),
           );
         },
       });
@@ -796,7 +796,7 @@ export class DossierDetailComponent {
         error: (e: { error?: { message?: string } }) => {
           this.versementEnCours.set(false);
           this.toast.error(
-            e?.error?.message ?? 'Le versement n’a pas pu être enregistré.',
+            messageErreurApi(e, 'Le versement n’a pas pu être enregistré.'),
           );
         },
       });
@@ -922,7 +922,7 @@ export class DossierDetailComponent {
           }
           // Classe pleine, aucune classe du niveau, capacité atteinte : autant
           // de refus métier que la directrice doit lire tels quels.
-          this.toast.error(e?.error?.message ?? 'L’inscription n’a pas pu être effectuée.');
+          this.toast.error(messageErreurApi(e, 'L’inscription n’a pas pu être effectuée.'));
         },
       });
   }
@@ -960,7 +960,7 @@ export class DossierDetailComponent {
         this.rafraichirApresPiece();
       },
       error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Les pièces n’ont pas pu être générées.');
+        this.toast.error(messageErreurApi(e, 'Les pièces n’ont pas pu être générées.'));
       },
     });
   }
@@ -990,7 +990,7 @@ export class DossierDetailComponent {
         this.rafraichirApresPiece();
       },
       error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Le fichier n’a pas pu être enregistré.');
+        this.toast.error(messageErreurApi(e, 'Le fichier n’a pas pu être enregistré.'));
         this.pieceEnCours.set(null);
       },
     });
@@ -1005,7 +1005,7 @@ export class DossierDetailComponent {
     this.api.urlFichier(piece.id, index).subscribe({
       next: (res) => window.open(res.url, '_blank', 'noopener'),
       error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Ce document n’a pas pu être ouvert.');
+        this.toast.error(messageErreurApi(e, 'Ce document n’a pas pu être ouvert.'));
       },
     });
   }
@@ -1017,7 +1017,7 @@ export class DossierDetailComponent {
         this.rafraichirApresPiece();
       },
       error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Cette pièce n’a pas pu être validée.');
+        this.toast.error(messageErreurApi(e, 'Cette pièce n’a pas pu être validée.'));
       },
     });
   }
@@ -1037,7 +1037,7 @@ export class DossierDetailComponent {
         this.rafraichirApresPiece();
       },
       error: (e: { error?: { message?: string } }) => {
-        this.toast.error(e?.error?.message ?? 'Ce refus n’a pas pu être enregistré.');
+        this.toast.error(messageErreurApi(e, 'Ce refus n’a pas pu être enregistré.'));
       },
     });
   }

@@ -1,4 +1,5 @@
 import { Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
+import { messageErreurApi } from '../../core/http/message-erreur';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -173,8 +174,7 @@ export class MonDossierComponent {
       error: (e: { error?: { message?: string } }) => {
         this.rattachementEnCours.set(false);
         this.toast.error(
-          e?.error?.message ??
-            'Aucun dossier ne correspond à ce numéro et à cette date.',
+          messageErreurApi(e, 'Aucun dossier ne correspond à ce numéro et à cette date.'),
         );
       },
     });
@@ -324,7 +324,7 @@ export class MonDossierComponent {
         error: (e: { error?: { message?: string } }) => {
           this.enregistrement.set(false);
           this.toast.error(
-            e?.error?.message ?? 'Vos corrections n’ont pas pu être enregistrées.',
+            messageErreurApi(e, 'Vos corrections n’ont pas pu être enregistrées.'),
           );
         },
       });
@@ -433,8 +433,7 @@ export class MonDossierComponent {
       error: (e: { error?: { message?: string } }) => {
         this.uploadEnCours.set(false);
         this.uploadErreur.set(
-          e?.error?.message ??
-            'Le fichier n’a pas pu être envoyé. Vérifiez sa taille (max 10 Mo) et réessayez.',
+          messageErreurApi(e, 'Le fichier n’a pas pu être envoyé. Vérifiez sa taille (max 10 Mo) et réessayez.'),
         );
         input.value = '';
       },

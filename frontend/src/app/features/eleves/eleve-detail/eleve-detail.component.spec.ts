@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { EleveDetailComponent } from './eleve-detail.component';
 import { ElevesService } from '../../../core/services/eleves.service';
@@ -88,9 +88,19 @@ describe('EleveDetailComponent', () => {
         },
       ],
     });
+    /*
+     * Le routeur est neutralisé AVANT la création : le composant peut
+     * rediriger dès son chargement, et une navigation réelle sur un routeur
+     * sans routes fait tomber le worker de test entier (NG04002).
+     */
+    const router = TestBed.inject(Router);
+    const navigate = jest
+      .spyOn(router, 'navigate')
+      .mockImplementation(() => Promise.resolve(true));
+
     const fixture = TestBed.createComponent(EleveDetailComponent);
     fixture.detectChanges();
-    return { fixture, comp: fixture.componentInstance };
+    return { fixture, comp: fixture.componentInstance, navigate };
   }
 
   beforeEach(() => {
@@ -229,6 +239,51 @@ describe('EleveDetailComponent', () => {
 
     expect(comp.eleve?.prenom).toBe('Awa Kadidia');
     expect(comp.completion).toEqual({ inscription: 100, conformite: 90 });
+  });
+
+  /*
+   * Un enfant encore en instruction n'a rien à faire sur sa fiche : pièces,
+   * entretien, décision et versement vivent sur son dossier.
+   */
+  it('emmène au dossier quand l’enfant n’est pas encore inscrit', () => {
+    elevesApi.getFiche.mockReturnValue(of({ ...fiche, sectionId: null }));
+    dossiersApi.dossierDeLEleve.mockReturnValue(
+      of({ id: 'd1', numeroDossier: 'INS-2026-00009', statut: 'EN_INSTRUCTION' }),
+    );
+
+    const { navigate, comp } = creer();
+
+    expect(navigate).toHaveBeenCalledWith(['/inscriptions', 'd1'], {
+      // « Retour » doit ramener à la liste, pas à la fiche qu'on vient de
+      // quitter — sinon le parcours boucle.
+      replaceUrl: true,
+    });
+    // La fiche ne s'affiche pas : on part ailleurs.
+    expect(comp.fiche()).toBeNull();
+  });
+
+  it('n’emmène nulle part quand l’enfant n’a aucun dossier', () => {
+    // 160 élèves sur 161 : entrés par import, sans dossier. Les rediriger
+    // vers un dossier inexistant les enfermerait dans une page d'erreur.
+    elevesApi.getFiche.mockReturnValue(of({ ...fiche, sectionId: null }));
+    dossiersApi.dossierDeLEleve.mockReturnValue(of(null));
+
+    const { navigate, comp } = creer();
+
+    expect(navigate).not.toHaveBeenCalled();
+    expect(comp.fiche()).not.toBeNull();
+  });
+
+  it('reste sur la fiche quand l’enfant est affecté à une classe', () => {
+    // Une classe affectée vaut inscription : le dossier n'a plus la main.
+    dossiersApi.dossierDeLEleve.mockReturnValue(
+      of({ id: 'd1', numeroDossier: 'INS-2026-00009', statut: 'INSCRIT' }),
+    );
+
+    const { comp } = creer();
+
+    expect(comp.fiche()).not.toBeNull();
+    expect(comp.introuvable()).toBe(false);
   });
 
   it('annonce une fiche introuvable au lieu d’une page muette', () => {

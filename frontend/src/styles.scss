@@ -14133,3 +14133,36 @@ html[dir='rtl'] {
     background: linear-gradient(180deg, #1f3a75 0%, #6f8bc9 100%);
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════
+   Bouton « retour »
+   ──────────────────────────────────────────────────────────────────────
+   Un seul style pour tous les retours de l'application, qu'ils portent une
+   flèche ou le nom de l'écran précédent. Chaque page en avait le sien —
+   lien souligné ici, bouton plein là, bouton fantôme ailleurs — si bien
+   que le même geste changeait d'aspect d'un écran à l'autre.
+
+   Discret par construction : revenir en arrière n'est pas l'action que la
+   page propose, c'est celle qu'on retrouve quand on renonce.
+   ══════════════════════════════════════════════════════════════════════ */
+.dn-retour {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: none;
+  border: 0;
+  padding: 0.4rem 0;
+  color: var(--color-text-light);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: none;
+  cursor: pointer;
+  /* Cible tactile : ces écrans se consultent aussi au téléphone. */
+  min-height: 40px;
+}
+
+.dn-retour:hover,
+.dn-retour:focus-visible {
+  color: var(--color-text);
+  text-decoration: underline;
+}
