@@ -61,6 +61,17 @@
   line-height: 1.5;
 }
 
+.dos-alerte {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--danger, #c62828);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--danger, #c62828) 8%, transparent);
+  color: var(--danger, #c62828);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
 .dos-vide {
   margin: 0;
   padding: 1.5rem;

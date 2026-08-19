@@ -681,6 +681,14 @@ export class DossiersComponent {
     schoolSlug: string;
   } | null>(null);
   readonly chargementCodeGroupe = signal(false);
+  /**
+   * Pourquoi le code de groupe manque.
+   *
+   * Le serveur refuse de produire un lien qui pointerait sur « localhost »
+   * et le dit ; l'écran avalait ce refus et n'affichait plus rien. La
+   * direction croyait alors à un écran vide, pas à une variable absente.
+   */
+  readonly erreurCodeGroupe = signal<string | null>(null);
   readonly messageWhatsappCopie = signal(false);
   readonly codeWhatsappCopie = signal(false);
   readonly afficherFormulaireIndividuel = signal(false);
@@ -707,6 +715,7 @@ export class DossiersComponent {
     if (!schoolId) return;
 
     this.chargementCodeGroupe.set(true);
+    this.erreurCodeGroupe.set(null);
     this.invitationsApi.getGroupCode(schoolId).subscribe({
       next: (res) => {
         this.chargementCodeGroupe.set(false);
@@ -721,8 +730,14 @@ export class DossiersComponent {
           this.messageWhatsappPersonnalise.set(res.whatsappMessage);
         }
       },
-      error: () => {
+      error: (e: unknown) => {
         this.chargementCodeGroupe.set(false);
+        this.erreurCodeGroupe.set(
+          messageErreurApi(
+            e,
+            "Le code d'accès de l'école n'a pas pu être récupéré.",
+          ),
+        );
       },
     });
   }

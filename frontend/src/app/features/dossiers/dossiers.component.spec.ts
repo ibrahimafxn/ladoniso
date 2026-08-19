@@ -9,6 +9,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { InvitationsApiService } from '../../core/services/invitations-api.service';
 
 describe('DossiersComponent', () => {
+  let invitationsApi: { getGroupCode: jest.Mock; createInvitation: jest.Mock };
   const dossierSoumis = {
     _id: 'd1',
     numeroDossier: 'INS-2026-00001',
@@ -148,7 +149,7 @@ describe('DossiersComponent', () => {
         { provide: AuthService, useValue: { currentUser: () => ({ ecoleId: 'ecole-1', ecoleSlug: 'ecole-a' }) } },
         {
           provide: InvitationsApiService,
-          useValue: {
+          useValue: (invitationsApi = {
             getGroupCode: jest.fn().mockReturnValue(
               of({
                 success: true,
@@ -169,7 +170,7 @@ describe('DossiersComponent', () => {
                 invitation: { id: 'inv1', email: 'parent@example.com', status: 'PENDING' },
               }),
             ),
-          },
+          }),
         },
       ],
     }).compileComponents();
@@ -634,4 +635,25 @@ describe('DossiersComponent', () => {
       expect(comp.messageWhatsappPersonnalise()).toBe('📢 Inscriptions ouvertes...');
     });
   });
+
+  it("dit pourquoi le code d'accès manque au lieu d'un écran vide", () => {
+    // Le serveur refuse de fabriquer un lien qui pointerait sur « localhost » ;
+    // ce refus doit arriver jusqu'à la direction, sinon elle voit un blanc.
+    const fixture = TestBed.createComponent(DossiersComponent);
+    fixture.detectChanges();
+    invitationsApi.getGroupCode.mockReturnValue(
+      throwError(() => ({
+        error: {
+          message:
+            "Lien d'invitation indisponible : la variable APP_URL n'est pas configurée sur le serveur.",
+        },
+      })),
+    );
+
+    fixture.componentInstance.chargerCodeGroupeWhatsapp();
+
+    expect(fixture.componentInstance.erreurCodeGroupe()).toContain('APP_URL');
+    expect(fixture.componentInstance.codeGroupeWhatsapp()).toBeNull();
+  });
+
 });

@@ -466,6 +466,8 @@
 
           @if (chargementCodeGroupe()) {
             <p class="dos-help">Chargement du code groupe…</p>
+          } @else if (erreurCodeGroupe(); as raison) {
+            <p class="dos-alerte" role="alert">{{ raison }}</p>
           } @else if (codeGroupeWhatsapp(); as grp) {
             <div class="dos-whatsapp-details">
               <div class="dos-whatsapp-field">
