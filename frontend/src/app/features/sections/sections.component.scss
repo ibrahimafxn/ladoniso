@@ -1235,3 +1235,24 @@
     min-width: 620px;
   }
 }
+
+/* ── Reconduction des classes après clôture ────────────────────────── */
+
+.sections-reconduction {
+  margin: 1rem 0;
+  padding: 1.1rem 1rem;
+  border: 1px dashed var(--color-border);
+  border-radius: 14px;
+  background: var(--surface, #fff);
+  text-align: center;
+}
+
+.sections-reconduction p {
+  margin: 0 0 0.6rem;
+  text-wrap: balance;
+}
+
+.sections-reconduction-note {
+  font-size: 0.86rem;
+  color: var(--color-text-light);
+}

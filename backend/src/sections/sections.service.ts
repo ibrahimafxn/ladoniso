@@ -145,6 +145,138 @@ export class SectionsService {
     });
   }
 
+  /**
+   * Reconduit la structure de classes d'une année vers l'année active.
+   *
+   * `clotureAnnee` archive les classes de l'année close et bascule l'année
+   * active, mais ne recrée RIEN : l'école repart avec zéro classe, sans que
+   * rien ne le signale. Il fallait ressaisir vingt classes à la main, et
+   * l'oubli d'un cycle entier — le primaire, chez LadoniSô — ne se découvrait
+   * qu'au moment où un surveillant s'étonnait de ne pas voir le CP.
+   *
+   * Ce que la reconduction copie : le nom, le niveau, la série, la capacité.
+   * Ce qu'elle ne copie PAS :
+   *  - les élèves. Une classe se remplit par (ré)inscription, dossier par
+   *    dossier ; recopier des affectations reviendrait à inscrire des enfants
+   *    que personne n'a réinscrits ;
+   *  - un enseignant qui a quitté l'école ou perdu son rôle. Il est alors
+   *    laissé vide, et le compte rendu le dit — plutôt qu'affecter une classe
+   *    à quelqu'un qui n'est plus là.
+   *
+   * Idempotente : une classe dont le nom existe déjà pour l'année cible est
+   * ignorée, jamais dupliquée. Relancer l'opération ne fait rien de plus.
+   */
+  async reconduire(
+    ecoleId: string,
+    depuisAnnee?: string,
+  ): Promise<{
+    depuis: string;
+    vers: string;
+    creees: string[];
+    ignorees: string[];
+    enseignantsNonRepris: string[];
+  }> {
+    const vers = await this.resolveActiveSchoolYear(ecoleId);
+    const ecoleObjectId = new Types.ObjectId(ecoleId);
+
+    const depuis =
+      depuisAnnee ?? (await this.derniereAnneeAvecClasses(ecoleId, vers));
+    if (!depuis) {
+      throw new BadRequestException(
+        'Aucune année antérieure ne porte de classes à reconduire.',
+      );
+    }
+    if (depuis === vers) {
+      throw new BadRequestException(
+        `L'année ${vers} est déjà l'année active : il n'y a rien à reconduire.`,
+      );
+    }
+
+    const modeles = await this.sectionModel
+      .find({ ecoleId: ecoleObjectId, anneeScol: depuis })
+      .sort({ niveau: 1, nom: 1 })
+      .lean()
+      .exec();
+    if (modeles.length === 0) {
+      throw new BadRequestException(`Aucune classe trouvée pour ${depuis}.`);
+    }
+
+    const existantes = new Set(
+      (
+        await this.sectionModel
+          .find({ ecoleId: ecoleObjectId, anneeScol: vers })
+          .select('nom')
+          .lean()
+          .exec()
+      ).map((s) => s.nom),
+    );
+
+    const creees: string[] = [];
+    const ignorees: string[] = [];
+    const enseignantsNonRepris: string[] = [];
+
+    for (const modele of modeles) {
+      if (existantes.has(modele.nom)) {
+        ignorees.push(modele.nom);
+        continue;
+      }
+
+      // Le type d'établissement peut avoir changé depuis : une classe dont le
+      // cycle n'est plus autorisé est écartée plutôt que recréée en fraude.
+      try {
+        await this.assertSectionAllowedForSchool(ecoleId, modele.niveau);
+      } catch {
+        ignorees.push(modele.nom);
+        continue;
+      }
+
+      let enseignantId: Types.ObjectId | null = null;
+      if (modele.enseignantId) {
+        const encoreLa = await this.userModel
+          .exists({
+            _id: modele.enseignantId,
+            ecoleId,
+            roles: { $in: [Role.ENSEIGNANT, Role.ATSEM] },
+          })
+          .exec();
+        if (encoreLa) enseignantId = modele.enseignantId;
+        else enseignantsNonRepris.push(modele.nom);
+      }
+
+      await this.sectionModel.create({
+        ecoleId: ecoleObjectId,
+        nom: modele.nom,
+        niveau: modele.niveau,
+        serie: modele.serie ?? null,
+        enseignantId,
+        capacite: modele.capacite ?? 25,
+        anneeScol: vers,
+        active: true,
+      });
+      creees.push(modele.nom);
+      existantes.add(modele.nom);
+    }
+
+    return { depuis, vers, creees, ignorees, enseignantsNonRepris };
+  }
+
+  /**
+   * Année la plus récente portant des classes, l'année cible exclue.
+   *
+   * Les années sont au format « 2025-2026 » : l'ordre lexicographique suffit
+   * et évite d'analyser des dates que le champ ne contient pas.
+   */
+  private async derniereAnneeAvecClasses(
+    ecoleId: string,
+    exclue: string,
+  ): Promise<string | null> {
+    const annees = await this.sectionModel
+      .distinct('anneeScol', { ecoleId: new Types.ObjectId(ecoleId) })
+      .exec();
+    const candidates = annees.filter((a) => a && a !== exclue).sort();
+    return candidates.length ? candidates[candidates.length - 1] : null;
+  }
+
   async update(id: string, dto: UpdateSectionDto, ecoleId: string) {
     const existing = await this.sectionModel
       .findById(id)

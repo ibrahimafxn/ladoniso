@@ -62,6 +62,23 @@ export class SectionsController {
     );
   }
 
+  /**
+   * POST /reconduire — recrée la structure de classes pour l'année active.
+   *
+   * Réservée à la direction : c'est un geste de rentrée, pas une opération
+   * courante. Le corps est facultatif — sans `depuisAnnee`, la dernière année
+   * portant des classes sert de modèle.
+   */
+  @Post('reconduire')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  reconduire(
+    @CurrentEcole() ecoleId: string,
+    @Body() body: { depuisAnnee?: string } = {},
+  ) {
+    return this.sectionsService.reconduire(ecoleId, body?.depuisAnnee);
+  }
+
   /** GET /:id — détail (restreint à ses sections pour ENSEIGNANT/ATSEM) */
   @Get(':id')
   @Roles(Role.ENSEIGNANT, Role.ATSEM, Role.DIRECTEUR, Role.ADMIN)

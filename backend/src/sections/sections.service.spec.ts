@@ -414,4 +414,235 @@ describe('SectionsService', () => {
       ).rejects.toThrow(ForbiddenException);
     });
   });
+  /*
+   * Reconduction des classes.
+   *
+   * `clotureAnnee` archive l'année close sans rien recréer : l'école repart
+   * avec zéro classe, et l'oubli d'un cycle entier ne se découvre qu'au
+   * moment où quelqu'un s'étonne de ne pas voir le CP.
+   */
+  describe('reconduire', () => {
+    const ANCIENNE = '2025-2026';
+    const ENSEIGNANT = new Types.ObjectId();
+
+    /** École dont l'année active est explicitement 2026-2027. */
+    function ecoleApresCloture() {
+      return makeSchoolModel({
+        findById: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            _id: ECOLE_ID,
+            typeEtablissement: 'maternelle_primaire',
+            anneeScolaireActive: '2026-2027',
+          }),
+        }),
+      });
+    }
+
+    function modeles(items: Array<Record<string, unknown>>) {
+      return makeSectionModel({
+        distinct: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue([ANCIENNE, '2026-2027']),
+        }),
+        find: jest
+          .fn()
+          // 1er appel : les classes modèles de l'année source.
+          .mockReturnValueOnce({
+            sort: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue(items),
+          })
+          // 2e appel : ce qui existe déjà pour l'année cible.
+          .mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue([]),
+          }),
+      });
+    }
+
+    it('recrée les classes de la dernière année vers l’année active', async () => {
+      const model = modeles([
+        {
+          nom: 'CP',
+          niveau: NiveauSection.CP,
+          capacite: 30,
+          enseignantId: null,
+        },
+        {
+          nom: 'CE1',
+          niveau: NiveauSection.CE1,
+          capacite: 28,
+          enseignantId: null,
+        },
+      ]);
+      const service = makeService(
+        model,
+        makeEleveModel(),
+        makeSectionAccess(),
+        ecoleApresCloture(),
+      );
+
+      const bilan = await service.reconduire(ECOLE_ID.toHexString());
+
+      expect(bilan).toMatchObject({
+        depuis: ANCIENNE,
+        vers: '2026-2027',
+        creees: ['CP', 'CE1'],
+      });
+      expect(model.create).toHaveBeenCalledTimes(2);
+      expect(model.create).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          nom: 'CP',
+          anneeScol: '2026-2027',
+          capacite: 30,
+          active: true,
+        }),
+      );
+    });
+
+    it('n’emporte AUCUN élève', async () => {
+      // Une classe se remplit par (ré)inscription : recopier des affectations
+      // reviendrait à inscrire des enfants que personne n'a réinscrits.
+      const model = modeles([
+        {
+          nom: 'CP',
+          niveau: NiveauSection.CP,
+          capacite: 30,
+          enseignantId: null,
+        },
+      ]);
+      const eleves = makeEleveModel();
+      const service = makeService(
+        model,
+        eleves,
+        makeSectionAccess(),
+        ecoleApresCloture(),
+      );
+
+      await service.reconduire(ECOLE_ID.toHexString());
+
+      expect(eleves.updateMany).not.toHaveBeenCalled();
+      const cree = model.create.mock.calls[0][0] as Record<string, unknown>;
+      expect(cree).not.toHaveProperty('eleveIds');
+    });
+
+    it('ignore une classe dont le nom existe déjà pour l’année cible', async () => {
+      const model = makeSectionModel({
+        distinct: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue([ANCIENNE]),
+        }),
+        find: jest
+          .fn()
+          .mockReturnValueOnce({
+            sort: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue([
+              { nom: 'CP', niveau: NiveauSection.CP, capacite: 30 },
+              { nom: 'CE1', niveau: NiveauSection.CE1, capacite: 28 },
+            ]),
+          })
+          .mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue([{ nom: 'CP' }]),
+          }),
+      });
+      const service = makeService(
+        model,
+        makeEleveModel(),
+        makeSectionAccess(),
+        ecoleApresCloture(),
+      );
+
+      const bilan = await service.reconduire(ECOLE_ID.toHexString());
+
+      expect(bilan.creees).toEqual(['CE1']);
+      expect(bilan.ignorees).toEqual(['CP']);
+      expect(model.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('laisse la classe sans enseignant quand celui-ci a quitté l’école', async () => {
+      // Mieux vaut une classe sans titulaire qu'une classe confiée à
+      // quelqu'un qui n'est plus là.
+      const model = modeles([
+        {
+          nom: 'CP',
+          niveau: NiveauSection.CP,
+          capacite: 30,
+          enseignantId: ENSEIGNANT,
+        },
+      ]);
+      const users = makeUserModel({
+        exists: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(null),
+        }),
+      });
+      const service = makeService(
+        model,
+        makeEleveModel(),
+        makeSectionAccess(),
+        ecoleApresCloture(),
+        users,
+      );
+
+      const bilan = await service.reconduire(ECOLE_ID.toHexString());
+
+      expect(bilan.enseignantsNonRepris).toEqual(['CP']);
+      expect(model.create).toHaveBeenCalledWith(
+        expect.objectContaining({ enseignantId: null }),
+      );
+    });
+
+    it('reprend le titulaire encore en poste', async () => {
+      const model = modeles([
+        {
+          nom: 'CP',
+          niveau: NiveauSection.CP,
+          capacite: 30,
+          enseignantId: ENSEIGNANT,
+        },
+      ]);
+      const users = makeUserModel({
+        exists: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue({ _id: ENSEIGNANT }),
+        }),
+      });
+      const service = makeService(
+        model,
+        makeEleveModel(),
+        makeSectionAccess(),
+        ecoleApresCloture(),
+        users,
+      );
+
+      const bilan = await service.reconduire(ECOLE_ID.toHexString());
+
+      expect(bilan.enseignantsNonRepris).toEqual([]);
+      expect(model.create).toHaveBeenCalledWith(
+        expect.objectContaining({ enseignantId: ENSEIGNANT }),
+      );
+    });
+
+    it('refuse quand aucune année antérieure ne porte de classes', async () => {
+      const model = makeSectionModel({
+        distinct: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(['2026-2027']),
+        }),
+      });
+      const service = makeService(
+        model,
+        makeEleveModel(),
+        makeSectionAccess(),
+        ecoleApresCloture(),
+      );
+
+      await expect(service.reconduire(ECOLE_ID.toHexString())).rejects.toThrow(
+        /Aucune année antérieure/,
+      );
+      expect(model.create).not.toHaveBeenCalled();
+    });
+  });
 });

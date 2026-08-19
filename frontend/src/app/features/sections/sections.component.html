@@ -34,6 +34,35 @@
     @if (success()) {
       <div class="alert alert--success">{{ success() }}</div>
     }
+    @if (messageReconduction(); as bilan) {
+      <div class="alert alert--success">{{ bilan }}</div>
+    }
+
+    <!--
+      La clôture d'année archive les classes sans rien recréer : l'école
+      repart avec zéro classe, et l'oubli d'un cycle entier ne se découvre
+      qu'au moment où une classe manque à l'appel. Le bouton n'apparaît que
+      lorsqu'il a un sens — aucune classe pour l'année active.
+    -->
+    @if (!loading() && filteredSections().length === 0) {
+      <div class="sections-reconduction">
+        <p>
+          Aucune classe pour {{ anneeScol() }}. La clôture de l’année précédente les a
+          archivées : vous pouvez reconduire la même structure, puis l’ajuster.
+        </p>
+        <p class="sections-reconduction-note">
+          Les élèves ne sont pas repris : chacun retrouve une classe par sa
+          réinscription.
+        </p>
+        <button
+          class="btn-primary"
+          [disabled]="reconductionEnCours()"
+          (click)="reconduireClasses()"
+        >
+          {{ reconductionEnCours() ? 'Reconduction…' : 'Reconduire les classes de l’an dernier' }}
+        </button>
+      </div>
+    }
 
     <!-- ── Formulaire de création ── -->
     @if (showForm()) {

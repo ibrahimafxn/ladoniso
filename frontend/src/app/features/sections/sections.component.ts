@@ -197,6 +197,46 @@ export class SectionsComponent implements OnInit {
       });
   }
 
+  readonly reconductionEnCours = signal(false);
+
+  /**
+   * Reconduit la structure de classes vers l'année active.
+   *
+   * Le compte rendu nomme ce qui a été créé ET ce qui a été laissé de côté :
+   * une classe déjà présente, ou un titulaire qui n'est plus dans l'école.
+   * Un simple « c'est fait » obligerait la direction à tout recompter.
+   */
+  reconduireClasses(): void {
+    this.reconductionEnCours.set(true);
+    this.error.set(null);
+    this.sectionsApi
+      .reconduire()
+      .pipe(finalize(() => this.reconductionEnCours.set(false)))
+      .subscribe({
+        next: (bilan) => {
+          this.loadSections();
+          const parts = [
+            `${bilan.creees.length} classe${bilan.creees.length > 1 ? 's' : ''} reconduite${bilan.creees.length > 1 ? 's' : ''} de ${bilan.depuis} vers ${bilan.vers}`,
+          ];
+          if (bilan.ignorees.length) {
+            parts.push(`${bilan.ignorees.length} déjà présente(s)`);
+          }
+          if (bilan.enseignantsNonRepris.length) {
+            parts.push(
+              `titulaire à réaffecter : ${bilan.enseignantsNonRepris.join(', ')}`,
+            );
+          }
+          this.messageReconduction.set(parts.join(' · '));
+        },
+        error: (e: { error?: { message?: string } }) =>
+          this.error.set(
+            e?.error?.message ?? 'La reconduction n’a pas pu être effectuée.',
+          ),
+      });
+  }
+
+  readonly messageReconduction = signal<string | null>(null);
+
   allowedNiveaux(): NiveauSection[] {
     return this.allowedCycles().flatMap((cycle) => NIVEAUX_PAR_CYCLE[cycle]);
   }

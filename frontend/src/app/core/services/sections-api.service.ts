@@ -103,6 +103,23 @@ export class SectionsApiService {
     return this.http.get<Section[]>(this.base, { params: scopedParams });
   }
 
+  /**
+   * Recrée la structure de classes de l'an dernier pour l'année active.
+   *
+   * La clôture d'année archive les classes sans rien recréer : sans ce geste,
+   * il faut ressaisir toute la structure à la main, et l'oubli d'un cycle
+   * entier ne se voit qu'au moment où une classe manque à l'appel.
+   */
+  reconduire(depuisAnnee?: string) {
+    return this.http.post<{
+      depuis: string;
+      vers: string;
+      creees: string[];
+      ignorees: string[];
+      enseignantsNonRepris: string[];
+    }>(`${this.base}/reconduire`, depuisAnnee ? { depuisAnnee } : {});
+  }
+
   create(dto: CreateSectionDto) {
     return this.http.post<Section>(this.base, dto);
   }
