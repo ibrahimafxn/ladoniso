@@ -22,6 +22,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { InvitationsApiService } from '../../core/services/invitations-api.service';
 import { synchroniserDialogueModal } from '../../core/model/dialogue-modal';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import {
   STATUTS,
@@ -132,6 +133,7 @@ const NIVEAUX: Array<{ code: string; libelle: string }> = [
 export class DossiersComponent {
   private readonly api = inject(DossiersApiService);
   private readonly toast = inject(ToastService);
+  private readonly confirmSvc = inject(ConfirmService);
   private readonly anneeActive = inject(AnneeScolaireActiveService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute, { optional: true });
@@ -213,6 +215,15 @@ export class DossiersComponent {
      * même qui empêche l'écran de tomber quand aucune campagne n'est ouverte.
      */
     return ouvertes.at(0) ?? null;
+  });
+
+  /** Les types cochés dans le formulaire, avant enregistrement. */
+  readonly libellesTypesChoisis = computed(() => {
+    const types = this.campagneTypes();
+    if (types.length === 0) return 'aucune';
+    return types
+      .map((t) => (t === 'INSCRIPTION' ? '1re inscription' : 'réinscription'))
+      .join(' et ');
   });
 
   readonly libellesTypesOuverts = computed(() => {
@@ -330,7 +341,7 @@ export class DossiersComponent {
     return predicat;
   }
 
-  deposer(evenement: CdkDragDrop<StatutDossier>): void {
+  async deposer(evenement: CdkDragDrop<StatutDossier>): Promise<void> {
     this.carteSaisie.set(null);
     const cible = evenement.container.data;
     const dossier = evenement.item.data as DossierSummary;
@@ -356,7 +367,7 @@ export class DossiersComponent {
       return;
     }
 
-    this.changerStatut(dossier, cible);
+    await this.changerStatut(dossier, cible);
   }
 
   /**
@@ -447,7 +458,41 @@ export class DossiersComponent {
    * Les décisions qui se motivent ne passent pas par ici : elles ouvrent la
    * page du dossier, où la direction écrit ce que la famille lira.
    */
-  changerStatut(dossier: DossierSummary, statut: StatutDossier): void {
+  /**
+   * Ce que la famille verra partir, selon la décision.
+   *
+   * Une confirmation qui se contente de redemander « êtes-vous sûr ? » ne
+   * retient personne. Ce qui arrête la main, c'est de lire qu'un courriel
+   * part, ou qu'une place est retenue.
+   */
+  private consequencesStatut(statut: StatutDossier): string[] {
+    switch (statut) {
+      case 'ACCEPTE_SOUS_RESERVE_PAIEMENT':
+        return [
+          'Un courriel d’admission part à la famille.',
+          'La place est retenue sous réserve du versement.',
+        ];
+      case 'PIECES_MANQUANTES':
+        return ['La famille reçoit la liste des pièces qui manquent.'];
+      case 'REFUSE':
+        return ['Un courriel de refus part à la famille.'];
+      case 'LISTE_ATTENTE':
+        return ['Le dossier quitte l’instruction pour la liste d’attente.'];
+      default:
+        return [];
+    }
+  }
+
+  async changerStatut(dossier: DossierSummary, statut: StatutDossier): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: `Passer le dossier à « ${this.libelleStatut(statut)} » ?`,
+      message: `Dossier ${dossier.numeroDossier} — ${dossier.enfant.prenom} ${dossier.enfant.nom}.`,
+      details: this.consequencesStatut(statut),
+      confirmLabel: 'Enregistrer la décision',
+      type: statut === 'REFUSE' ? 'danger' : 'primary',
+    });
+    if (!ok) return;
+
     this.api.changerStatut(dossier._id, statut).subscribe({
       next: (res) => {
         this.toast.success(res.message);
@@ -496,7 +541,18 @@ export class DossiersComponent {
    * une famille sans adresse au dossier ne reçoit rien, et la direction doit
    * le savoir pour décrocher son téléphone.
    */
-  relancerPaiements(): void {
+  async relancerPaiements(): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: 'Relancer les familles qui n’ont pas versé ?',
+      message: 'Tous les dossiers acceptés dont le versement manque seront relancés.',
+      details: [
+        'Un courriel part à chaque famille concernée.',
+        'Les familles sans adresse au dossier ne recevront rien : le compte rendu les signale.',
+      ],
+      confirmLabel: 'Envoyer les relances',
+    });
+    if (!ok) return;
+
     this.relanceEnCours.set(true);
     this.api.relancerPaiements().subscribe({
       next: ({ dossiers, famillesRelancees }) => {
@@ -512,19 +568,40 @@ export class DossiersComponent {
       },
       error: (e: { error?: { message?: string } }) => {
         this.relanceEnCours.set(false);
-        this.toast.error(
-          messageErreurApi(e, 'Les relances n’ont pas pu être envoyées.'),
-        );
+        this.toast.error(messageErreurApi(e, 'Les relances n’ont pas pu être envoyées.'));
       },
     });
   }
 
-  enregistrerCampagne(): void {
+  async enregistrerCampagne(): Promise<void> {
     const anneeScol = this.anneeCampagne();
     if (!anneeScol) {
       this.toast.error('Aucune année scolaire active pour cet établissement.');
       return;
     }
+
+    const ouverte = this.campagneOuverte();
+    const ok = await this.confirmSvc.confirm({
+      title: ouverte
+        ? `Ouvrir les inscriptions ${anneeScol} ?`
+        : `Fermer les inscriptions ${anneeScol} ?`,
+      message: ouverte
+        ? 'Le formulaire public deviendra accessible aux familles.'
+        : 'Le formulaire public cessera d’accepter de nouveaux dossiers.',
+      details: ouverte
+        ? [
+            // Ce que le formulaire s'apprête à enregistrer, pas ce qui est
+            // déjà en base : la confirmation doit décrire l'écran, sinon elle
+            // rassure sur autre chose que ce qu'on valide.
+            `Demandes acceptées : ${this.libellesTypesChoisis()}.`,
+            'Les dossiers déjà déposés ne sont pas touchés.',
+          ]
+        : ['Les dossiers déjà déposés restent instruisables.'],
+      confirmLabel: 'Enregistrer la campagne',
+      type: ouverte ? 'primary' : 'danger',
+    });
+    if (!ok) return;
+
     this.api
       .definirCampagne({
         anneeScol,
@@ -638,12 +715,21 @@ export class DossiersComponent {
     this.relancesSelection.set(tousDeja ? new Set() : new Set(tous));
   }
 
-  envoyerRelances(): void {
+  async envoyerRelances(): Promise<void> {
     const ids = [...this.relancesSelection()];
     if (ids.length === 0) {
       this.toast.info('Sélectionnez au moins un dossier à relancer.');
       return;
     }
+
+    const ok = await this.confirmSvc.confirm({
+      title: `Marquer ${ids.length} dossier${ids.length > 1 ? 's' : ''} comme relancé${ids.length > 1 ? 's' : ''} ?`,
+      message: 'La date de relance sera inscrite sur chaque dossier retenu.',
+      details: ['L’envoi lui-même reste à faire : le logiciel ne l’automatise pas.'],
+      confirmLabel: 'Marquer comme relancés',
+    });
+    if (!ok) return;
+
     this.api.marquerRelance(ids).subscribe({
       next: (res) => {
         // Le message dit explicitement que l'envoi automatique n'est pas
@@ -733,10 +819,7 @@ export class DossiersComponent {
       error: (e: unknown) => {
         this.chargementCodeGroupe.set(false);
         this.erreurCodeGroupe.set(
-          messageErreurApi(
-            e,
-            "Le code d'accès de l'école n'a pas pu être récupéré.",
-          ),
+          messageErreurApi(e, "Le code d'accès de l'école n'a pas pu être récupéré."),
         );
       },
     });
@@ -758,7 +841,9 @@ export class DossiersComponent {
     navigator.clipboard.writeText(messageAEnvoyer).then(
       () => {
         this.messageWhatsappCopie.set(true);
-        this.toast.success('Message WhatsApp copié ! Vous pouvez le coller dans votre groupe parents.');
+        this.toast.success(
+          'Message WhatsApp copié ! Vous pouvez le coller dans votre groupe parents.',
+        );
         setTimeout(() => this.messageWhatsappCopie.set(false), 3500);
       },
       () => {

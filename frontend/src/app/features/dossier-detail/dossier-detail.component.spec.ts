@@ -4,8 +4,10 @@ import { of, throwError } from 'rxjs';
 import { DossierDetailComponent } from './dossier-detail.component';
 import { DossiersApiService } from '../../core/services/dossiers-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 
 describe('DossierDetailComponent', () => {
+  let confirmSvc: { confirm: jest.Mock };
   const dossier = {
     _id: 'd1',
     numeroDossier: 'INS-2026-00001',
@@ -147,6 +149,12 @@ describe('DossierDetailComponent', () => {
         provideRouter([{ path: 'inscriptions', children: [] }]),
         { provide: DossiersApiService, useValue: api },
         { provide: ToastService, useValue: toast },
+        // Les actions conséquentes passent par une modale ; les tests qui
+        // ne la visent pas répondent « oui » pour observer l'action.
+        {
+          provide: ConfirmService,
+          useValue: (confirmSvc = { confirm: jest.fn().mockResolvedValue(true) }),
+        },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -281,23 +289,23 @@ describe('DossierDetailComponent', () => {
       expect(comp.entretienValidable()).toBe(true);
     });
 
-    it('refuse de valider un entretien incomplet, même si on le demande', () => {
+    it('refuse de valider un entretien incomplet, même si on le demande', async () => {
       api.enregistrerEntretien.mockReturnValue(of({ message: 'ok', valide: true }));
       const { comp } = creer();
 
-      comp.enregistrerEntretien(true);
+      await comp.enregistrerEntretien(true);
 
       expect(api.enregistrerEntretien).not.toHaveBeenCalled();
     });
 
-    it('enregistre un brouillon sans transformer les silences en refus', () => {
+    it('enregistre un brouillon sans transformer les silences en refus', async () => {
       api.enregistrerEntretien.mockReturnValue(of({ message: 'ok', valide: false }));
       const { comp } = creer();
 
       comp.changerReponseEntretien('vaccinationsAJour', 'oui');
       comp.changerModePaiement('annuel');
       comp.signataire.set('Mariam Traoré');
-      comp.enregistrerEntretien();
+      await comp.enregistrerEntretien();
 
       expect(api.enregistrerEntretien).toHaveBeenCalledWith(
         'd1',
@@ -317,14 +325,14 @@ describe('DossierDetailComponent', () => {
      * c'est le geste qui fait le plus monter le score. Laisser l'anneau figé
      * priverait la direction du seul retour qui récompense son effort.
      */
-    it('rafraîchit le score dès l’entretien enregistré', () => {
+    it('rafraîchit le score dès l’entretien enregistré', async () => {
       api.enregistrerEntretien.mockReturnValue(of({ message: 'ok', valide: false }));
       const { comp } = creer();
       api.detail.mockClear();
       api.completudeDossier.mockClear();
       api.completudeDossier.mockReturnValue(of({ ...completude, score: 91, bloquants: 0 }));
 
-      comp.enregistrerEntretien();
+      await comp.enregistrerEntretien();
 
       expect(api.completudeDossier).toHaveBeenCalledWith('d1');
       expect(api.detail).toHaveBeenCalledWith('d1');
@@ -373,22 +381,22 @@ describe('DossierDetailComponent', () => {
   });
 
   describe('décision et inscription', () => {
-    it('transmet le motif saisi avec la décision', () => {
+    it('transmet le motif saisi avec la décision', async () => {
       api.changerStatut.mockReturnValue(of({ message: 'ok', statut: 'REFUSE' }));
       const { comp } = creer();
 
       comp.motif.set('Effectif complet.');
-      comp.changerStatut(comp.dossier()!, 'REFUSE');
+      await comp.changerStatut(comp.dossier()!, 'REFUSE');
 
       expect(api.changerStatut).toHaveBeenCalledWith('d1', 'REFUSE', 'Effectif complet.');
     });
 
-    it('revient à la liste une fois la décision prise', () => {
+    it('revient à la liste une fois la décision prise', async () => {
       api.changerStatut.mockReturnValue(of({ message: 'ok', statut: 'REFUSE' }));
       const { comp } = creer();
       const naviguer = jest.spyOn(TestBed.inject(Router), 'navigate');
 
-      comp.changerStatut(comp.dossier()!, 'REFUSE');
+      await comp.changerStatut(comp.dossier()!, 'REFUSE');
 
       expect(naviguer).toHaveBeenCalledWith(['/inscriptions']);
     });
@@ -397,7 +405,7 @@ describe('DossierDetailComponent', () => {
      * Les identifiants ne transitent qu'une fois : la page ne doit pas se
      * refermer toute seule pendant que la direction les recopie.
      */
-    it('affiche les accès ouverts et reste sur place', () => {
+    it('affiche les accès ouverts et reste sur place', async () => {
       api.inscrire.mockReturnValue(
         of({
           message: 'Inscrit en PS A',
@@ -418,7 +426,7 @@ describe('DossierDetailComponent', () => {
       const { comp } = creer();
       const naviguer = jest.spyOn(TestBed.inject(Router), 'navigate');
 
-      comp.inscrire(comp.dossier()!);
+      await comp.inscrire(comp.dossier()!);
 
       expect(comp.comptesOuverts()).toHaveLength(1);
       expect(comp.aDesIdentifiants()).toBe(true);
@@ -430,7 +438,7 @@ describe('DossierDetailComponent', () => {
      * `position: fixed` y reste enfermée et passe sous le bandeau. Le panneau
      * doit être un <dialog> réellement ouvert, pas un bloc simplement affiché.
      */
-    it('présente la dérogation dans un <dialog> ouvert', () => {
+    it('présente la dérogation dans un <dialog> ouvert', async () => {
       api.inscrire.mockReturnValue(
         throwError(() => ({
           error: { code: 'DOSSIER_INCOMPLET', manquantes: ['Extrait de naissance'] },
@@ -445,7 +453,7 @@ describe('DossierDetailComponent', () => {
       expect(dialogue).toBeTruthy();
       expect(dialogue.open).toBe(false);
 
-      comp.inscrire(comp.dossier()!);
+      await comp.inscrire(comp.dossier()!);
       fixture.detectChanges();
 
       expect(dialogue.open).toBe(true);
@@ -457,7 +465,7 @@ describe('DossierDetailComponent', () => {
       expect(dialogue.open).toBe(false);
     });
 
-    it('propose la dérogation quand le dossier est incomplet', () => {
+    it('propose la dérogation quand le dossier est incomplet', async () => {
       api.inscrire.mockReturnValue(
         throwError(() => ({
           error: { code: 'DOSSIER_INCOMPLET', manquantes: ['Extrait de naissance'] },
@@ -465,14 +473,14 @@ describe('DossierDetailComponent', () => {
       );
       const { comp } = creer();
 
-      comp.inscrire(comp.dossier()!);
+      await comp.inscrire(comp.dossier()!);
 
       expect(comp.blocageCompletude()?.manquantes).toEqual(['Extrait de naissance']);
       expect(toast.error).not.toHaveBeenCalled();
     });
 
     /** L'entretien, lui, n'a pas de dérogation : le volet est sur la page. */
-    it('renvoie un message quand l’entretien manque, sans dérogation', () => {
+    it('renvoie un message quand l’entretien manque, sans dérogation', async () => {
       api.inscrire.mockReturnValue(
         throwError(() => ({
           error: { code: 'ENTRETIEN_REQUIS', message: 'L’entretien est requis.' },
@@ -480,7 +488,7 @@ describe('DossierDetailComponent', () => {
       );
       const { comp } = creer();
 
-      comp.inscrire(comp.dossier()!);
+      await comp.inscrire(comp.dossier()!);
 
       expect(comp.blocageCompletude()).toBeNull();
       expect(toast.error).toHaveBeenCalledWith('L’entretien est requis.');
@@ -653,25 +661,22 @@ describe('DossierDetailComponent', () => {
       },
     ];
 
-    it('n’envoie qu’aux parents qui ont une adresse', () => {
+    it('n’envoie qu’aux parents qui ont une adresse', async () => {
       const { fixture, comp } = creer();
       fixture.detectChanges();
       comp.comptesOuverts.set(comptes);
-      api.envoyerIdentifiantsParents.mockReturnValue(
-        of({ envoyes: 2, echecs: [] }),
-      );
+      api.envoyerIdentifiantsParents.mockReturnValue(of({ envoyes: 2, echecs: [] }));
 
-      comp.envoyerIdentifiants();
+      await comp.envoyerIdentifiants();
 
-      const envoyes = api.envoyerIdentifiantsParents.mock
-        .calls[0][1] as Array<{ email: string }>;
+      const envoyes = api.envoyerIdentifiantsParents.mock.calls[0][1] as Array<{ email: string }>;
       expect(envoyes.map((d) => d.email)).toEqual([
         'mr.amara.diaby@gmail.com',
         'briwinzin10@gmail.com',
       ]);
     });
 
-    it('garde le panneau ouvert quand un envoi échoue', () => {
+    it('garde le panneau ouvert quand un envoi échoue', async () => {
       const { fixture, comp } = creer();
       fixture.detectChanges();
       comp.comptesOuverts.set(comptes);
@@ -682,11 +687,61 @@ describe('DossierDetailComponent', () => {
         }),
       );
 
-      comp.envoyerIdentifiants();
+      await comp.envoyerIdentifiants();
 
       // Le mot de passe provisoire n'existe nulle part ailleurs.
       expect(comp.comptesOuverts().length).toBeGreaterThan(0);
       expect(toast.error).toHaveBeenCalled();
+    });
+  });
+
+  describe('confirmation des actions conséquentes', () => {
+    it('n’inscrit pas l’enfant si la modale est annulée', async () => {
+      const { comp } = creer();
+      confirmSvc.confirm.mockResolvedValue(false);
+
+      await comp.inscrire(comp.dossier()!);
+
+      expect(api.inscrire).not.toHaveBeenCalled();
+    });
+
+    it('n’envoie pas les identifiants si la modale est annulée', async () => {
+      const { comp } = creer();
+      confirmSvc.confirm.mockResolvedValue(false);
+
+      await comp.envoyerIdentifiants();
+
+      expect(api.envoyerIdentifiantsParents).not.toHaveBeenCalled();
+    });
+
+    it('enregistre le brouillon d’entretien sans rien demander', async () => {
+      api.enregistrerEntretien.mockReturnValue(of({ message: 'ok', valide: false }));
+      const { comp } = creer();
+
+      await comp.enregistrerEntretien();
+
+      // Un brouillon se reprend : le confirmer à chaque frappe userait la
+      // modale jusqu'à ce qu'on la clique sans lire.
+      expect(confirmSvc.confirm).not.toHaveBeenCalled();
+      expect(api.enregistrerEntretien).toHaveBeenCalled();
+    });
+
+    it('demande confirmation avant de VALIDER l’entretien', async () => {
+      const { comp } = creer();
+      // Sans un entretien réellement validable, la méthode sort avant la
+      // modale et le test passerait sans rien prouver.
+      for (const q of comp.questionsEntretien) {
+        comp.changerReponseEntretien(q.cle, 'oui');
+      }
+      comp.changerModePaiement('annuel');
+      comp.changerReponseEntretien('engagementAccepte', 'oui');
+      expect(comp.entretienValidable()).toBe(true);
+      confirmSvc.confirm.mockResolvedValue(false);
+
+      await comp.enregistrerEntretien(true);
+
+      expect(confirmSvc.confirm).toHaveBeenCalled();
+      expect(api.enregistrerEntretien).not.toHaveBeenCalled();
     });
   });
 });

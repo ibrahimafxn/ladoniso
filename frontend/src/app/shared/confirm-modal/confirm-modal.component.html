@@ -1,19 +1,33 @@
 @if (svc.modal(); as m) {
-  <div class="modal-backdrop" (click)="svc.cancel()" role="dialog" aria-modal="true">
+  <div
+    class="modal-backdrop"
+    (click)="svc.cancel()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="confirm-titre"
+  >
     <div class="modal-dialog" (click)="$event.stopPropagation()">
       <div class="modal-header" [class.modal-header--danger]="m.type === 'danger'">
-        <h3 class="modal-title">{{ m.title }}</h3>
+        <h3 class="modal-title" id="confirm-titre">{{ m.title }}</h3>
       </div>
 
       <div class="modal-body">
         <p>{{ m.message }}</p>
+        @if (m.details?.length) {
+          <ul class="modal-consequences">
+            @for (ligne of m.details; track ligne) {
+              <li>{{ ligne }}</li>
+            }
+          </ul>
+        }
       </div>
 
       <div class="modal-footer">
         <button class="btn-secondary" dnActionButton="cancel" (click)="svc.cancel()">
-          Annuler
+          {{ m.cancelLabel ?? 'Annuler' }}
         </button>
         <button
+          #confirmer
           [class]="m.type === 'danger' ? 'btn-danger' : 'btn-primary'"
           [dnActionButton]="m.type === 'danger' ? 'delete' : 'validate'"
           (click)="svc.accept()"

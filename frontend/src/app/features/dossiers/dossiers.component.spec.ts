@@ -5,11 +5,15 @@ import { DossiersComponent } from './dossiers.component';
 import { DossiersApiService } from '../../core/services/dossiers-api.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { InvitationsApiService } from '../../core/services/invitations-api.service';
 
 describe('DossiersComponent', () => {
   let invitationsApi: { getGroupCode: jest.Mock; createInvitation: jest.Mock };
+  // Les actions conséquentes passent par une modale ; les tests qui ne la
+  // visent pas répondent « oui » pour continuer d'observer l'action.
+  let confirmSvc: { confirm: jest.Mock };
   const dossierSoumis = {
     _id: 'd1',
     numeroDossier: 'INS-2026-00001',
@@ -101,6 +105,7 @@ describe('DossiersComponent', () => {
     refuserPiece: jest.fn(),
     relances: jest.fn(),
     marquerRelance: jest.fn(),
+    relancerPaiements: jest.fn(),
     regenererPieces: jest.fn(),
     enregistrerEntretien: jest.fn(),
   };
@@ -145,8 +150,15 @@ describe('DossiersComponent', () => {
         provideRouter([{ path: 'inscriptions/:id', children: [] }]),
         { provide: DossiersApiService, useValue: api },
         { provide: ToastService, useValue: toast },
+        {
+          provide: ConfirmService,
+          useValue: (confirmSvc = { confirm: jest.fn().mockResolvedValue(true) }),
+        },
         { provide: AnneeScolaireActiveService, useValue: anneeActive },
-        { provide: AuthService, useValue: { currentUser: () => ({ ecoleId: 'ecole-1', ecoleSlug: 'ecole-a' }) } },
+        {
+          provide: AuthService,
+          useValue: { currentUser: () => ({ ecoleId: 'ecole-1', ecoleSlug: 'ecole-a' }) },
+        },
         {
           provide: InvitationsApiService,
           useValue: (invitationsApi = {
@@ -220,7 +232,7 @@ describe('DossiersComponent', () => {
     expect(comp.transitionsPossibles('ANNULE')).toEqual([]);
   });
 
-  it('relaie le refus du serveur au lieu d’un message générique', () => {
+  it('relaie le refus du serveur au lieu d’un message générique', async () => {
     api.changerStatut.mockReturnValue(
       throwError(() => ({
         error: {
@@ -230,7 +242,7 @@ describe('DossiersComponent', () => {
     );
     const { comp } = creer();
 
-    comp.changerStatut(dossierSoumis as never, 'EN_INSTRUCTION');
+    await comp.changerStatut(dossierSoumis as never, 'EN_INSTRUCTION');
 
     expect(toast.error).toHaveBeenCalledWith(
       'Transition interdite : un dossier REFUSE ne peut pas passer à EN_INSTRUCTION.',
@@ -253,12 +265,12 @@ describe('DossiersComponent', () => {
     expect(comp.anneesCampagne()).toEqual(['2026-2027', '2027-2028', '2028-2029']);
   });
 
-  it('ouvre la campagne sur l’année choisie', () => {
+  it('ouvre la campagne sur l’année choisie', async () => {
     api.definirCampagne.mockReturnValue(of({ anneeScol: '2027-2028', ouverte: true }));
     const { comp } = creer();
 
     comp.campagneOuverte.set(true);
-    comp.enregistrerCampagne();
+    await comp.enregistrerCampagne();
 
     expect(api.definirCampagne).toHaveBeenCalledWith(
       expect.objectContaining({ anneeScol: '2027-2028', ouverte: true }),
@@ -433,18 +445,18 @@ describe('DossiersComponent', () => {
     expect(comp.relancesOuvertes()).toBe(true);
   });
 
-  it('refuse une relance sans sélection', () => {
+  it('refuse une relance sans sélection', async () => {
     api.relances.mockReturnValue(of({ total: 1, items: [ligneRelance] }));
     const { comp } = creer();
     comp.ouvrirRelances();
 
-    comp.envoyerRelances();
+    await comp.envoyerRelances();
 
     expect(api.marquerRelance).not.toHaveBeenCalled();
     expect(toast.info).toHaveBeenCalled();
   });
 
-  it('bascule la sélection et relance les dossiers retenus', () => {
+  it('bascule la sélection et relance les dossiers retenus', async () => {
     api.relances.mockReturnValue(of({ total: 1, items: [ligneRelance] }));
     api.marquerRelance.mockReturnValue(
       of({ relances: 1, le: '2026-08-16', message: '1 dossier(s) marqué(s).' }),
@@ -455,7 +467,7 @@ describe('DossiersComponent', () => {
     comp.basculerRelance('d1');
     expect(comp.relanceSelectionnee('d1')).toBe(true);
 
-    comp.envoyerRelances();
+    await comp.envoyerRelances();
     expect(api.marquerRelance).toHaveBeenCalledWith(['d1']);
     // La liste est relue et la sélection remise à zéro : relancer deux fois
     // de suite le même foyer par simple double-clic n'a pas de sens.
@@ -540,11 +552,11 @@ describe('DossiersComponent', () => {
       expect(comp.depotAutorise('INSCRIT')()).toBe(false);
     });
 
-    it('applique directement une transition qui n’a rien à motiver', () => {
+    it('applique directement une transition qui n’a rien à motiver', async () => {
       api.changerStatut.mockReturnValue(of({ message: 'ok', statut: 'EN_INSTRUCTION' }));
       const { comp } = creer();
 
-      comp.deposer(depot(dossierSoumis, 'EN_INSTRUCTION'));
+      await comp.deposer(depot(dossierSoumis, 'EN_INSTRUCTION'));
 
       // Sans motif : le geste vaut la décision, il n'y a rien à écrire.
       expect(api.changerStatut).toHaveBeenCalledWith('d1', 'EN_INSTRUCTION');
@@ -629,7 +641,9 @@ describe('DossiersComponent', () => {
 
       comp.messageWhatsappPersonnalise.set('Message sur mesure pour la rentrée');
       comp.copierMessageWhatsapp();
-      expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Message sur mesure pour la rentrée');
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        'Message sur mesure pour la rentrée',
+      );
 
       comp.reinitialiserMessageWhatsapp();
       expect(comp.messageWhatsappPersonnalise()).toBe('📢 Inscriptions ouvertes...');
@@ -656,4 +670,45 @@ describe('DossiersComponent', () => {
     expect(fixture.componentInstance.codeGroupeWhatsapp()).toBeNull();
   });
 
+  describe('confirmation des actions conséquentes', () => {
+    it('n’enregistre aucune décision si la modale est annulée', async () => {
+      confirmSvc.confirm.mockResolvedValue(false);
+      const { comp } = creer();
+
+      await comp.changerStatut(dossierSoumis as never, 'EN_INSTRUCTION');
+
+      expect(api.changerStatut).not.toHaveBeenCalled();
+    });
+
+    it('n’enregistre pas la campagne si la modale est annulée', async () => {
+      confirmSvc.confirm.mockResolvedValue(false);
+      const { comp } = creer();
+
+      await comp.enregistrerCampagne();
+
+      expect(api.definirCampagne).not.toHaveBeenCalled();
+    });
+
+    it('ne relance aucune famille si la modale est annulée', async () => {
+      confirmSvc.confirm.mockResolvedValue(false);
+      const { comp } = creer();
+
+      await comp.relancerPaiements();
+
+      expect(api.relancerPaiements).not.toHaveBeenCalled();
+    });
+
+    it('annonce la conséquence de la décision, pas seulement la question', async () => {
+      const { comp } = creer();
+
+      await comp.changerStatut(dossierSoumis as never, 'ACCEPTE_SOUS_RESERVE_PAIEMENT');
+
+      // Ce qui retient la main, c'est de lire ce qui part chez la famille.
+      expect(confirmSvc.confirm).toHaveBeenCalledWith(
+        expect.objectContaining({
+          details: expect.arrayContaining([expect.stringContaining('courriel d’admission')]),
+        }),
+      );
+    });
+  });
 });

@@ -6352,6 +6352,20 @@ $niveau-colors: (
   }
 }
 
+.modal-consequences {
+  margin: 0.7rem 0 0;
+  padding: 0.6rem 0.9rem 0.6rem 1.6rem;
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-primary-light);
+  border-radius: 0 8px 8px 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+
+  li + li {
+    margin-top: 0.25rem;
+  }
+}
+
 .modal-footer {
   padding: 0.85rem 1.5rem 1.1rem;
   display: flex;

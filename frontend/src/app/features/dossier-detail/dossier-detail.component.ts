@@ -18,11 +18,9 @@ import {
   StatutDossier,
 } from '../../core/services/dossiers-api.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { synchroniserDialogueModal } from '../../core/model/dialogue-modal';
-import {
-  FicheEditionComponent,
-  ficheSertPoint,
-} from './fiche-edition/fiche-edition.component';
+import { FicheEditionComponent, ficheSertPoint } from './fiche-edition/fiche-edition.component';
 import {
   STATUTS,
   libelleStatut,
@@ -154,6 +152,7 @@ const DUREE_HALO_MS = 2200;
 export class DossierDetailComponent {
   private readonly api = inject(DossiersApiService);
   private readonly toast = inject(ToastService);
+  private readonly confirmSvc = inject(ConfirmService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -360,10 +359,7 @@ export class DossierDetailComponent {
    * les présenter comme des liens promettrait un saut sans destination.
    */
   estAtteignable(point: PointCompletude): boolean {
-    return (
-      ficheSertPoint(point.code, this.stadeFiche()) ||
-      this.ancreEcran(point.code) !== null
-    );
+    return ficheSertPoint(point.code, this.stadeFiche()) || this.ancreEcran(point.code) !== null;
   }
 
   /** Sur quoi la fiche écrit : le dossier avant l'admission, l'élève après. */
@@ -379,9 +375,7 @@ export class DossierDetailComponent {
     }
     const ancre = this.ancreEcran(point.code);
     if (!ancre) return;
-    const bloc = this.hote.nativeElement.querySelector<HTMLElement>(
-      `[data-ancre="${ancre}"]`,
-    );
+    const bloc = this.hote.nativeElement.querySelector<HTMLElement>(`[data-ancre="${ancre}"]`);
     if (!bloc) return;
     bloc.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     bloc.classList.add('dd-vise');
@@ -451,7 +445,25 @@ export class DossierDetailComponent {
   transitionsPossibles = transitionsPossibles;
 
   peutInscrire = peutInscrire;
-  changerStatut(dossier: DossierSummary, statut: StatutDossier): void {
+  async changerStatut(dossier: DossierSummary, statut: StatutDossier): Promise<void> {
+    const partChezLaFamille: Partial<Record<StatutDossier, string>> = {
+      ACCEPTE_SOUS_RESERVE_PAIEMENT: 'Un courriel d’admission part à la famille.',
+      PIECES_MANQUANTES: 'La famille reçoit la liste des pièces qui manquent.',
+      REFUSE: 'Un courriel de refus part à la famille.',
+    };
+    const motif = this.motif().trim();
+    const ok = await this.confirmSvc.confirm({
+      title: `Passer le dossier à « ${this.libelleStatut(statut)} » ?`,
+      message: `Dossier ${dossier.numeroDossier} — ${nomEnfant(dossier.enfant)}.`,
+      details: [
+        ...(partChezLaFamille[statut] ? [partChezLaFamille[statut]] : []),
+        motif ? `Motif transmis : « ${motif} »` : 'Aucun motif n’accompagnera la décision.',
+      ],
+      confirmLabel: 'Enregistrer la décision',
+      type: statut === 'REFUSE' ? 'danger' : 'primary',
+    });
+    if (!ok) return;
+
     this.api.changerStatut(dossier._id, statut, this.motif() || undefined).subscribe({
       next: (res) => {
         this.toast.success(res.message);
@@ -512,13 +524,29 @@ export class DossierDetailComponent {
     libelle: string;
     code: string;
   }> = [
-    { cle: 'vaccinationsAJour', libelle: 'Vaccinations obligatoires à jour', code: 'SANTE_VACCINATIONS' },
-    { cle: 'autorisationDoliprane', libelle: 'Soins d’urgence / Doliprane (au-delà de 38,5 °C)', code: 'SANTE_DOLIPRANE' },
+    {
+      cle: 'vaccinationsAJour',
+      libelle: 'Vaccinations obligatoires à jour',
+      code: 'SANTE_VACCINATIONS',
+    },
+    {
+      cle: 'autorisationDoliprane',
+      libelle: 'Soins d’urgence / Doliprane (au-delà de 38,5 °C)',
+      code: 'SANTE_DOLIPRANE',
+    },
     { cle: 'initiationIslamique', libelle: 'Initiation islamique', code: 'ARTCI_INITIATION' },
     { cle: 'activitesSorties', libelle: 'Activités et sorties', code: 'ARTCI_SORTIES' },
     { cle: 'droitImage', libelle: 'Droit à l’image', code: 'ARTCI_DROIT_IMAGE' },
-    { cle: 'retraitParPersonnesAutorisees', libelle: 'Retrait par les personnes autorisées', code: 'ARTCI_RETRAIT_TIERS' },
-    { cle: 'reglementInterieurAccepte', libelle: 'Règlement intérieur accepté', code: 'ARTCI_REGLEMENT' },
+    {
+      cle: 'retraitParPersonnesAutorisees',
+      libelle: 'Retrait par les personnes autorisées',
+      code: 'ARTCI_RETRAIT_TIERS',
+    },
+    {
+      cle: 'reglementInterieurAccepte',
+      libelle: 'Règlement intérieur accepté',
+      code: 'ARTCI_REGLEMENT',
+    },
   ];
 
   /** Valeur du contrôle : '' (sans réponse), 'oui' ou 'non'. */
@@ -556,10 +584,26 @@ export class DossierDetailComponent {
 
   readonly entretienValidable = computed(() => this.reponsesManquantes().length === 0);
 
-  enregistrerEntretien(valide = false): void {
+  async enregistrerEntretien(valide = false): Promise<void> {
     const dossier = this.dossier();
     if (!dossier) return;
     if (valide && !this.entretienValidable()) return;
+
+    // Le brouillon s'enregistre sans cérémonie : il se reprend. La
+    // validation, elle, fige les consentements et l'engagement financier.
+    if (valide) {
+      const ok = await this.confirmSvc.confirm({
+        title: 'Valider l’entretien de présentation ?',
+        message: `Dossier ${dossier.numeroDossier} — ${nomEnfant(dossier.enfant)}.`,
+        details: [
+          'Les consentements et les déclarations de santé sont figés à cette date.',
+          'L’engagement financier de la famille est enregistré.',
+        ],
+        confirmLabel: 'Valider l’entretien',
+      });
+      if (!ok) return;
+    }
+
     this.entretienEnCours.set(true);
     const signataire = this.signataire().trim();
     this.api
@@ -601,8 +645,7 @@ export class DossierDetailComponent {
     }
     // `=== true` écrasait un refus en « sans réponse » : on distingue
     // désormais les trois états.
-    const rep = (v: unknown): boolean | null =>
-      typeof v === 'boolean' ? v : null;
+    const rep = (v: unknown): boolean | null => (typeof v === 'boolean' ? v : null);
     this.entretien.set({
       droitImage: rep(a?.['droitImage']),
       initiationIslamique: rep(a?.['initiationIslamique']),
@@ -611,8 +654,7 @@ export class DossierDetailComponent {
       reglementInterieurAccepte: rep(a?.['reglementInterieurAccepte']),
       vaccinationsAJour: rep(a?.['vaccinationsAJour']),
       autorisationDoliprane: rep(a?.['autorisationDoliprane']),
-      modePaiement:
-        (f?.['modePaiement'] as EntretienPayload['modePaiement']) ?? null,
+      modePaiement: (f?.['modePaiement'] as EntretienPayload['modePaiement']) ?? null,
       engagementAccepte: rep(f?.['engagementAccepte']),
     });
     this.signataire.set(dossier.entretien?.signataireNom ?? '');
@@ -680,12 +722,23 @@ export class DossierDetailComponent {
    * complet : un échec doit laisser les identifiants sous les yeux, puisque
    * c'est le seul endroit où ils existent encore.
    */
-  envoyerIdentifiants(): void {
+  async envoyerIdentifiants(): Promise<void> {
     const destinataires = this.destinatairesIdentifiants();
     if (destinataires.length === 0) {
       this.fermerComptes();
       return;
     }
+
+    const ok = await this.confirmSvc.confirm({
+      title: `Envoyer les identifiants à ${destinataires.length} parent${destinataires.length > 1 ? 's' : ''} ?`,
+      message: destinataires.map((c) => c.email).join(', '),
+      details: [
+        'Chaque parent reçoit son mot de passe provisoire par courriel.',
+        'Le mot de passe ne sera plus affiché ici après l’envoi.',
+      ],
+      confirmLabel: 'Envoyer les identifiants',
+    });
+    if (!ok) return;
 
     this.envoiIdentifiants.set(true);
     this.api
@@ -741,13 +794,9 @@ export class DossierDetailComponent {
   }
 
   /** Preuves déposées par la famille, en attente de vérification. */
-  readonly justificatifs = computed(
-    () => this.dossier()?.justificatifsVersement ?? [],
-  );
+  readonly justificatifs = computed(() => this.dossier()?.justificatifsVersement ?? []);
 
-  readonly montantAttendu = computed(
-    () => this.dossier()?.montantAttendu ?? null,
-  );
+  readonly montantAttendu = computed(() => this.dossier()?.montantAttendu ?? null);
   readonly resteAPayer = computed(() => this.dossier()?.resteAPayer ?? null);
 
   /**
@@ -760,8 +809,7 @@ export class DossierDetailComponent {
   ouvrirJustificatif(index: number): void {
     this.api.urlJustificatif(this.dossierId, index).subscribe({
       next: ({ url }) => window.open(url, '_blank', 'noopener,noreferrer'),
-      error: () =>
-        this.toast.error('Ce justificatif n’a pas pu être ouvert.'),
+      error: () => this.toast.error('Ce justificatif n’a pas pu être ouvert.'),
     });
   }
 
@@ -773,9 +821,19 @@ export class DossierDetailComponent {
    * école qui accueille un enfant dont la famille paie en retard doit pouvoir
    * le faire.
    */
-  enregistrerVersement(): void {
+  async enregistrerVersement(): Promise<void> {
     const montant = this.versementMontant();
     if (!montant || montant <= 0) return;
+
+    const ok = await this.confirmSvc.confirm({
+      title: 'Enregistrer ce versement ?',
+      message: `${montant.toLocaleString('fr-FR')} FCFA — ${this.versementMoyen()}.`,
+      details: [
+        'Le premier versement ne s’enregistre qu’une fois : une correction demandera la comptabilité.',
+      ],
+      confirmLabel: 'Enregistrer le versement',
+    });
+    if (!ok) return;
 
     this.versementEnCours.set(true);
     this.api
@@ -795,9 +853,7 @@ export class DossierDetailComponent {
         },
         error: (e: { error?: { message?: string } }) => {
           this.versementEnCours.set(false);
-          this.toast.error(
-            messageErreurApi(e, 'Le versement n’a pas pu être enregistré.'),
-          );
+          this.toast.error(messageErreurApi(e, 'Le versement n’a pas pu être enregistré.'));
         },
       });
   }
@@ -881,7 +937,7 @@ export class DossierDetailComponent {
     this.inscrire(blocage.dossier, true);
   }
 
-  inscrire(dossier: DossierSummary, forcerDossierIncomplet = false): void {
+  async inscrire(dossier: DossierSummary, forcerDossierIncomplet = false): Promise<void> {
     // La correction ne vaut que pour le dossier ACTUELLEMENT ouvert.
     //
     // Le bouton « Inscrire » de la liste appelle cette même méthode sans que
@@ -893,6 +949,22 @@ export class DossierDetailComponent {
     // N'envoyer la classe que si elle a réellement changé : transmettre la
     // même ferait apparaître une « correction » dans l'historique du dossier.
     const correction = niveau && niveau !== dossier.niveauDemande ? niveau : undefined;
+
+    const ok = await this.confirmSvc.confirm({
+      title: `Inscrire ${nomEnfant(dossier.enfant)} ?`,
+      message: `Dossier ${dossier.numeroDossier} — classe ${correction ?? dossier.niveauDemande}.`,
+      details: [
+        'La fiche élève est créée et l’enfant rejoint la classe.',
+        ...(correction ? [`Classe corrigée : ${dossier.niveauDemande} → ${correction}.`] : []),
+        ...(forcerDossierIncomplet
+          ? ['Dossier incomplet : la dérogation sera inscrite à l’historique.']
+          : []),
+        'L’opération ne se rejoue pas : un second appel sera refusé.',
+      ],
+      confirmLabel: 'Inscrire l’enfant',
+    });
+    if (!ok) return;
+
     this.api
       .inscrire(dossier._id, undefined, correction, forcerDossierIncomplet || undefined)
       .subscribe({
@@ -951,9 +1023,18 @@ export class DossierDetailComponent {
    * génération avait échoué, arrive sans aucune pièce. Sans ce bouton, il
    * resterait sans référentiel pour toujours.
    */
-  regenererPieces(): void {
+  async regenererPieces(): Promise<void> {
     const dossierId = this.pieces()?.dossierId ?? this.dossier()?._id;
     if (!dossierId) return;
+
+    const ok = await this.confirmSvc.confirm({
+      title: 'Régénérer la liste des pièces ?',
+      message: 'La liste sera recalculée à partir du référentiel en vigueur.',
+      details: ['Les pièces déjà déposées et validées sont conservées.'],
+      confirmLabel: 'Régénérer',
+    });
+    if (!ok) return;
+
     this.api.regenererPieces(dossierId).subscribe({
       next: (res) => {
         this.toast.success(res.message);
