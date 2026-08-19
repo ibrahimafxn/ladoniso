@@ -46,6 +46,14 @@ services:
       # diffusait des liens morts aux familles — d'où la forme obligatoire.
       APP_URL: ${APP_URL:?APP_URL is required}
       APP_API_URL: ${APP_API_URL:-}
+      # Courriel sortant. Facultatif au démarrage : le backend le signale dans
+      # ses journaux et trace chaque échec sur le dossier concerné, plutôt que
+      # de refuser de démarrer pour une dépendance non vitale.
+      SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-Donisô <noreply@doniso.ci>}
       MONGO_URI: mongodb://${MONGO_ROOT_USER:?MONGO_ROOT_USER is required}:${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD is required}@mongodb:27017/${MONGO_DB:-ent_maternelle}?authSource=admin
       REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}

@@ -3160,6 +3160,30 @@ describe('DossiersService — intégration MongoDB', () => {
       expect(vu.financier.resteAPayer).toBe(30_000);
     });
 
+    it('enregistre et efface le barème depuis l’écran de campagne', async () => {
+      const ecole = ECOLE_A.toString();
+
+      await service.definirCampagne(ecole, '2026-2027', {
+        fraisInscription: { INSCRIPTION: 50_000, REINSCRIPTION: 30_000 },
+      } as never);
+      const avec = await service.campagnePublique('ladoniso');
+      expect(avec.fraisInscription).toEqual({
+        INSCRIPTION: 50_000,
+        REINSCRIPTION: 30_000,
+      });
+
+      // Un champ vidé EFFACE le barème : une école qui retire son tarif ne
+      // veut pas continuer à l'annoncer aux familles.
+      await service.definirCampagne(ecole, '2026-2027', {
+        fraisInscription: {},
+      } as never);
+      const sans = await service.campagnePublique('ladoniso');
+      expect(sans.fraisInscription).toEqual({
+        INSCRIPTION: null,
+        REINSCRIPTION: null,
+      });
+    });
+
     it('ne montre aucun montant quand l’école n’a pas fixé de barème', async () => {
       // Zéro passerait pour la gratuité : mieux vaut ne rien annoncer.
       const compte = new Types.ObjectId();

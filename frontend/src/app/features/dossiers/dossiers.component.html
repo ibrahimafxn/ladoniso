@@ -104,9 +104,56 @@
       </label>
     </fieldset>
 
-    <button type="button" class="dos-btn" (click)="enregistrerCampagne()">
-      Enregistrer la campagne
-    </button>
+    <fieldset class="dos-fieldset">
+      <legend>Frais d’inscription (FCFA)</legend>
+      <p class="dos-help">
+        Annoncés aux familles avant la saisie du dossier, et repris dans les relances.
+        Laissés vides, aucun montant n’est affiché — la famille est invitée à se
+        rapprocher de la direction.
+      </p>
+      <div class="dos-frais">
+        <label>
+          Première inscription
+          <input
+            type="number"
+            min="0"
+            inputmode="numeric"
+            [ngModel]="fraisInscription()"
+            (ngModelChange)="fraisInscription.set($event)"
+            name="fraisInscription"
+          />
+        </label>
+        <label>
+          Réinscription
+          <input
+            type="number"
+            min="0"
+            inputmode="numeric"
+            [ngModel]="fraisReinscription()"
+            (ngModelChange)="fraisReinscription.set($event)"
+            name="fraisReinscription"
+          />
+        </label>
+      </div>
+    </fieldset>
+
+    <div class="dos-campagne-actions">
+      <button type="button" class="dos-btn" (click)="enregistrerCampagne()">
+        Enregistrer la campagne
+      </button>
+      <!--
+        Le cron passe le lundi ; ce bouton sert à la direction qui veut agir
+        tout de suite, et à rejouer une passe qu'un incident aurait manquée.
+      -->
+      <button
+        type="button"
+        class="dos-btn dos-btn--fantome"
+        [disabled]="relanceEnCours()"
+        (click)="relancerPaiements()"
+      >
+        {{ relanceEnCours() ? 'Envoi…' : 'Relancer les frais impayés' }}
+      </button>
+    </div>
   </section>
 
   <!-- ── Dossiers reçus ─────────────────────────────────────────────── -->

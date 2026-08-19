@@ -230,6 +230,14 @@ export interface Campagne {
   dateFermeture: string | null;
   typesDemandeOuverts: TypeDemande[];
   niveauxOuverts: string[];
+  /**
+   * Frais d'inscription attendus, en francs CFA, par type d'entrée.
+   *
+   * Portés par la campagne : un tarif change d'une rentrée à l'autre. Absent
+   * ou nul, aucun montant n'est annoncé aux familles — un zéro passerait pour
+   * la gratuité.
+   */
+  fraisInscription?: Partial<Record<TypeDemande, number>>;
 }
 
 export type StatutPiece = 'ATTENDUE' | 'DEPOSEE' | 'VALIDEE' | 'REPORTEE';
@@ -476,6 +484,19 @@ export class DossiersApiService {
       niveauDemande,
       forcerDossierIncomplet,
     });
+  }
+
+  /**
+   * Relance immédiate des dossiers acceptés impayés.
+   *
+   * Le cron hebdomadaire fait le travail de fond ; ce geste sert à la
+   * direction qui veut agir tout de suite, ou à rejouer une passe manquée.
+   */
+  relancerPaiements() {
+    return this.http.post<{ dossiers: number; famillesRelancees: number }>(
+      `${this.base}/relances-paiement`,
+      {},
+    );
   }
 
   /**

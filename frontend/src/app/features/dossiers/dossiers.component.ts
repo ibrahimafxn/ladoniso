@@ -166,6 +166,15 @@ export class DossiersComponent {
   readonly campagneTypes = signal<TypeDemande[]>(['INSCRIPTION', 'REINSCRIPTION']);
 
   /**
+   * Barème des frais, en francs CFA. Vide = aucun montant annoncé.
+   *
+   * Deux lignes parce qu'une première inscription comporte des droits
+   * d'entrée que la réinscription n'a pas.
+   */
+  readonly fraisInscription = signal<number | null>(null);
+  readonly fraisReinscription = signal<number | null>(null);
+
+  /**
    * Année visée par la campagne — la RENTRÉE À VENIR, pas l'année en cours.
    *
    * Une campagne d'inscription prépare l'année suivante : la caler sur
@@ -365,6 +374,8 @@ export class DossiersComponent {
     this.campagneTypes.set(
       c?.typesDemandeOuverts?.length ? c.typesDemandeOuverts : ['INSCRIPTION'],
     );
+    this.fraisInscription.set(c?.fraisInscription?.INSCRIPTION ?? null);
+    this.fraisReinscription.set(c?.fraisInscription?.REINSCRIPTION ?? null);
   }
 
   changerAnneeCampagne(annee: string): void {
@@ -424,6 +435,38 @@ export class DossiersComponent {
 
   // ── Campagne ─────────────────────────────────────────────────────────
 
+  readonly relanceEnCours = signal(false);
+
+  /**
+   * Relance les familles dont le dossier est accepté sans versement.
+   *
+   * Le compte rendu dit ce qui est réellement PARTI, pas ce qui a été tenté :
+   * une famille sans adresse au dossier ne reçoit rien, et la direction doit
+   * le savoir pour décrocher son téléphone.
+   */
+  relancerPaiements(): void {
+    this.relanceEnCours.set(true);
+    this.api.relancerPaiements().subscribe({
+      next: ({ dossiers, famillesRelancees }) => {
+        this.relanceEnCours.set(false);
+        if (dossiers === 0) {
+          this.toast.success('Aucun dossier accepté n’attend de versement.');
+          return;
+        }
+        this.toast.success(
+          `${famillesRelancees} famille${famillesRelancees > 1 ? 's' : ''} relancée${famillesRelancees > 1 ? 's' : ''} ` +
+            `sur ${dossiers} dossier${dossiers > 1 ? 's' : ''} en attente.`,
+        );
+      },
+      error: (e: { error?: { message?: string } }) => {
+        this.relanceEnCours.set(false);
+        this.toast.error(
+          e?.error?.message ?? 'Les relances n’ont pas pu être envoyées.',
+        );
+      },
+    });
+  }
+
   enregistrerCampagne(): void {
     const anneeScol = this.anneeCampagne();
     if (!anneeScol) {
@@ -435,6 +478,15 @@ export class DossiersComponent {
         anneeScol,
         ouverte: this.campagneOuverte(),
         typesDemandeOuverts: this.campagneTypes(),
+        /*
+         * Un champ vidé doit EFFACER le barème, pas le laisser en place :
+         * une école qui retire son tarif ne veut pas continuer à l'annoncer.
+         * D'où l'envoi d'un objet complet plutôt que des seules clés remplies.
+         */
+        fraisInscription: {
+          INSCRIPTION: this.fraisInscription() ?? undefined,
+          REINSCRIPTION: this.fraisReinscription() ?? undefined,
+        },
       })
       .subscribe({
         next: (c) => {

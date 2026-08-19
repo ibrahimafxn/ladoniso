@@ -16,7 +16,9 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
+import { Types } from 'mongoose';
 import { DossiersService } from './dossiers.service';
+import { RelancesInscriptionService } from './relances-inscription.service';
 import { PiecesService } from './pieces.service';
 import { OPTIONS_UPLOAD_PIECE } from './pieces.controller';
 import { DeposerDossierDto } from './dto/deposer-dossier.dto';
@@ -46,7 +48,10 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 @Controller('api/v1/dossiers')
 @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
 export class DossiersController {
-  constructor(private readonly dossiers: DossiersService) {}
+  constructor(
+    private readonly dossiers: DossiersService,
+    private readonly relances: RelancesInscriptionService,
+  ) {}
 
   /** GET / — dossiers de l'école, résumés seuls (aucun déchiffrement). */
   @Get()
@@ -200,6 +205,21 @@ export class DossiersController {
   }
 
   /** POST /campagne — ouvre, ferme ou reconfigure la campagne d'une année. */
+  /**
+   * POST /relances-paiement — relance immédiate, sans attendre le lundi.
+   *
+   * Le cron hebdomadaire fait le travail de fond ; ce bouton existe pour la
+   * direction qui vient d'ouvrir sa liste et veut agir tout de suite — et
+   * pour rejouer une passe qu'un incident aurait interrompue. Un cron qu'on
+   * ne peut pas déclencher à la main est un cron qu'on ne peut pas déboguer.
+   */
+  @Post('relances-paiement')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  relancerPaiements(@CurrentEcole() ecoleId: string) {
+    return this.relances.relancerEcole(new Types.ObjectId(ecoleId));
+  }
+
   @Post('campagne')
   @Roles(Role.ADMIN, Role.DIRECTEUR)
   @HttpCode(HttpStatus.OK)

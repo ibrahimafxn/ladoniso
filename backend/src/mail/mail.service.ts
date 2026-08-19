@@ -14,14 +14,31 @@ export class MailService {
     this.from = config.get<string>('SMTP_FROM', 'Donisô <noreply@doniso.ci>');
     this.appUrl = config.get<string>('APP_URL', 'http://localhost:4200');
 
+    const user = config.get<string>('SMTP_USER', '');
+    const pass = config.get<string>('SMTP_PASS', '');
+
+    /*
+     * Sans compte SMTP, chaque envoi échoue un par un : accusés de réception,
+     * décisions d'admission et relances de paiement partent dans le vide, et
+     * l'incident ne se lit qu'au fond des traces d'un dossier. Le dire au
+     * démarrage évite qu'une école croie ses familles prévenues.
+     *
+     * Pas d'exception : un serveur qui refuserait de démarrer pour cela
+     * priverait l'école de TOUT le logiciel à cause du courriel.
+     */
+    if (!user || !pass) {
+      this.logger.warn(
+        'SMTP_USER/SMTP_PASS absents : aucun courriel ne pourra être envoyé ' +
+          '(accusés de réception, décisions, relances de paiement). ' +
+          'Les échecs seront tracés sur les dossiers concernés.',
+      );
+    }
+
     this.transporter = nodemailer.createTransport({
       host: config.get<string>('SMTP_HOST', 'smtp.gmail.com'),
       port: config.get<number>('SMTP_PORT', 587),
       secure: config.get<number>('SMTP_PORT', 587) === 465,
-      auth: {
-        user: config.get<string>('SMTP_USER', ''),
-        pass: config.get<string>('SMTP_PASS', ''),
-      },
+      auth: { user, pass },
     });
   }
 
