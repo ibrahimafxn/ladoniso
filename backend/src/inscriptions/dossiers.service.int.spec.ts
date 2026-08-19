@@ -2135,6 +2135,89 @@ describe('DossiersService — intégration MongoDB', () => {
   });
 
   /*
+   * Dossier d'un élève.
+   *
+   * Cette lecture décide, au clic sur un enfant, si la direction atterrit sur
+   * sa fiche ou sur son dossier. Elle est donc consultée pour n'importe quel
+   * identifiant d'élève affiché à l'écran : son cloisonnement doit tenir.
+   */
+  describe('dossier d’un élève', () => {
+    async function inscritAvecEleve() {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS A',
+        niveau: 'PS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const depot = await service.deposer('ladoniso', dossierPS());
+      const ecole = ECOLE_A.toString();
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+      await menerEntretien(depot.id);
+      await validerToutesLesPieces(depot.id);
+      await service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml');
+      const enBase = await dossierModel.findById(depot.id).lean();
+      return { dossierId: depot.id, eleveId: enBase!.eleveId!.toString() };
+    }
+
+    it('retourne le dossier de l’élève, sans champ chiffré', async () => {
+      const { dossierId, eleveId } = await inscritAvecEleve();
+
+      const trouve = await service.dossierDeLEleve(ECOLE_A.toString(), eleveId);
+
+      expect(trouve).toMatchObject({
+        id: dossierId,
+        statut: 'INSCRIT',
+        typeDemande: 'INSCRIPTION',
+        anneeScol: '2026-2027',
+      });
+      // La projection ne doit rien laisser passer du contenu du dossier.
+      expect(Object.keys(trouve!).sort()).toEqual([
+        'anneeScol',
+        'id',
+        'numeroDossier',
+        'statut',
+        'typeDemande',
+      ]);
+    });
+
+    it('ne traverse pas la frontière d’établissement', async () => {
+      const { eleveId } = await inscritAvecEleve();
+
+      await expect(
+        service.dossierDeLEleve(ECOLE_B.toString(), eleveId),
+      ).resolves.toBeNull();
+    });
+
+    it('rend null pour un élève sans dossier', async () => {
+      const orphelin = new Types.ObjectId().toHexString();
+
+      await expect(
+        service.dossierDeLEleve(ECOLE_A.toString(), orphelin),
+      ).resolves.toBeNull();
+    });
+
+    it('rend null sur un identifiant qui n’en est pas un', async () => {
+      // Un 500 ici transformerait une faute de frappe d'URL en incident.
+      await expect(
+        service.dossierDeLEleve(ECOLE_A.toString(), 'pas-un-objectid'),
+      ).resolves.toBeNull();
+    });
+  });
+
+  /*
    * Envoi des identifiants aux parents.
    *
    * La direction recopiait un mot de passe provisoire à la main pour le
