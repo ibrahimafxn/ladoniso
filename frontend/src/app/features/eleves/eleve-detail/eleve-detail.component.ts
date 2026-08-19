@@ -182,17 +182,20 @@ export class EleveDetailComponent {
         const affichee = fiche as FicheAffichee;
 
         /*
-         * Un enfant ENCORE EN INSTRUCTION n'a rien à faire sur sa fiche : ce
-         * qui le concerne — pièces, entretien, décision, versement — vit sur
-         * son dossier. On l'y emmène, en remplaçant l'entrée d'historique
-         * pour que « retour » ramène à la liste et non ici.
-         *
-         * Inscrit = affecté à une classe, ou dossier passé à INSCRIT. Sans
-         * dossier (160 élèves sur 161, entrés par import), la fiche reste le
-         * seul écran possible : on n'y touche pas.
+         * Seuls les dossiers encore ACTIVEMENT en instruction redirigent vers
+         * le dossier. Dès qu'il est ACCEPTE_SOUS_RESERVE_PAIEMENT ou plus
+         * avancé (INSCRIT, LISTE_ATTENTE…), l'élève a toute sa place sur la
+         * fiche. Sans dossier (élèves importés), on affiche toujours la fiche.
          */
-        const inscrit = !!affichee.sectionId || dossier?.statut === 'INSCRIT';
-        if (!inscrit && dossier) {
+        const STATUTS_EN_COURS: StatutDossier[] = [
+          'BROUILLON',
+          'SOUMIS',
+          'EN_INSTRUCTION',
+          'PIECES_MANQUANTES',
+        ];
+        const encoreEnInstruction =
+          dossier && STATUTS_EN_COURS.includes(dossier.statut);
+        if (encoreEnInstruction) {
           void this.router.navigate(['/inscriptions', dossier.id], {
             replaceUrl: true,
           });

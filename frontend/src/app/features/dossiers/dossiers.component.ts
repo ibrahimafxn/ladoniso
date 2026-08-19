@@ -206,7 +206,13 @@ export class DossiersComponent {
     const ouvertes = this.campagnes()
       .filter((c) => c.ouverte)
       .sort((a, b) => b.anneeScol.localeCompare(a.anneeScol));
-    return ouvertes[0] ?? null;
+    /*
+     * `.at(0)` et non `ouvertes[0]` : l'indexation rend le type `Campagne`
+     * même sur un tableau vide, si bien que le `?? null` passait pour mort et
+     * que le compilateur signalait comme inutile le `?.` du gabarit — celui-là
+     * même qui empêche l'écran de tomber quand aucune campagne n'est ouverte.
+     */
+    return ouvertes.at(0) ?? null;
   });
 
   readonly libellesTypesOuverts = computed(() => {
