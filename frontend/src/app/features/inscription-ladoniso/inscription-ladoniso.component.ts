@@ -257,6 +257,65 @@ export class InscriptionLadonisoComponent {
     }));
   }
 
+  // ── Préremplissage depuis le compte connecté ───────────────────────
+
+  /**
+   * Qualité déclarée par la personne qui remplit le dossier.
+   *
+   * Le compte ne dit pas QUI il est : un jeton parent porte un prénom, un nom
+   * et une adresse, jamais un lien de parenté. Préremplir le bloc « père »
+   * sans demander inscrirait une mère comme père dans le registre de l'école,
+   * silencieusement — et ce registre sert ensuite à autoriser les retraits.
+   */
+  readonly qualiteDeclarant = signal<'pere' | 'mere' | 'autre' | null>(null);
+
+  /** Le préremplissage n'a de sens que si un compte porte les valeurs. */
+  readonly peutPreremplir = computed(() => {
+    const u = this.auth.currentUser();
+    return !!u && (!!u.prenom || !!u.nom || !!u.email);
+  });
+
+  choisirQualite(qualite: 'pere' | 'mere' | 'autre'): void {
+    this.qualiteDeclarant.set(qualite);
+    const compte = this.auth.currentUser();
+    if (!compte) return;
+
+    const valeurs = {
+      prenom: compte.prenom ?? '',
+      nom: compte.nom ?? '',
+      telephone: compte.telephone ?? '',
+      email: compte.email ?? '',
+    };
+
+    this.form.update((current) => {
+      const parents = {
+        pere: { ...current.parents.pere },
+        mere: { ...current.parents.mere },
+      };
+
+      /*
+       * On ne remplit que les champs VIDES, et on ne vide que ce que le
+       * préremplissage avait lui-même posé : un parent qui se trompe de
+       * bouton, puis se corrige, ne doit pas perdre ce qu'il a tapé.
+       */
+      for (const bloc of ['pere', 'mere'] as const) {
+        if (bloc === qualite) {
+          for (const champ of ['prenom', 'nom', 'telephone', 'email'] as const) {
+            if (!parents[bloc][champ]) parents[bloc][champ] = valeurs[champ];
+          }
+        } else {
+          for (const champ of ['prenom', 'nom', 'telephone', 'email'] as const) {
+            if (parents[bloc][champ] === valeurs[champ] && valeurs[champ]) {
+              parents[bloc][champ] = '';
+            }
+          }
+        }
+      }
+
+      return { ...current, parents };
+    });
+  }
+
   /** Ajoute une ligne de contact d'urgence, à la demande de la famille. */
   ajouterContactUrgence(): void {
     this.form.update((current) => ({

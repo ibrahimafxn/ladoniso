@@ -269,6 +269,57 @@
 
       <section class="re-card">
         <h2>3. Parents</h2>
+
+        <!--
+          Le jeton porte un prénom, un nom et une adresse — jamais un lien de
+          parenté. Demander évite d'inscrire une mère comme père dans le
+          registre qui sert ensuite à autoriser les retraits.
+        -->
+        @if (peutPreremplir()) {
+          <fieldset class="re-qualite">
+            <legend>Je remplis ce dossier en tant que</legend>
+            <div class="re-qualite-choix">
+              <button
+                type="button"
+                class="re-qualite-btn"
+                [class.re-qualite-btn--actif]="qualiteDeclarant() === 'pere'"
+                [attr.aria-pressed]="qualiteDeclarant() === 'pere'"
+                (click)="choisirQualite('pere')"
+              >
+                Père
+              </button>
+              <button
+                type="button"
+                class="re-qualite-btn"
+                [class.re-qualite-btn--actif]="qualiteDeclarant() === 'mere'"
+                [attr.aria-pressed]="qualiteDeclarant() === 'mere'"
+                (click)="choisirQualite('mere')"
+              >
+                Mère
+              </button>
+              <button
+                type="button"
+                class="re-qualite-btn"
+                [class.re-qualite-btn--actif]="qualiteDeclarant() === 'autre'"
+                [attr.aria-pressed]="qualiteDeclarant() === 'autre'"
+                (click)="choisirQualite('autre')"
+              >
+                Tuteur ou autre proche
+              </button>
+            </div>
+            @if (qualiteDeclarant() === 'autre') {
+              <small class="re-help">
+                Renseignez les parents de l’enfant ci-dessous. Ajoutez-vous en contact
+                d’urgence pour que l’école puisse vous joindre.
+              </small>
+            } @else if (qualiteDeclarant()) {
+              <small class="re-help">
+                Vos informations ont été reprises de votre compte. Corrigez-les si besoin.
+              </small>
+            }
+          </fieldset>
+        }
+
         <div class="re-grid">
           <label>
             Père - Prénom

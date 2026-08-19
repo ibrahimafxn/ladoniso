@@ -665,4 +665,78 @@ describe('InscriptionLadonisoComponent', () => {
     comp.update('parents.mere.nom', 'Coulibaly');
     expect(comp.formValide()).toBe(true);
   });
+  /*
+   * Préremplissage depuis le compte connecté.
+   *
+   * Le jeton ne dit PAS qui est son porteur — père, mère ou tuteur : c'est
+   * pourquoi la qualité est demandée avant de recopier quoi que ce soit dans
+   * le registre des responsables, qui sert ensuite à autoriser les retraits.
+   */
+  describe('préremplissage depuis le compte', () => {
+    const compte = {
+      userId: 'u1',
+      email: 'adama@example.ml',
+      prenom: 'Adama',
+      nom: 'Coulibaly',
+      telephone: '+22370000001',
+      roles: ['PARENT'],
+      ecoleId: 'e1',
+      mfaVerified: false,
+    };
+
+    it('ne propose rien à une famille sans compte', () => {
+      mockAuthService.currentUser.mockReturnValue(null);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+
+      expect(fixture.componentInstance.peutPreremplir()).toBe(false);
+    });
+
+    it('recopie le compte dans le bloc choisi, et pas dans l’autre', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+
+      comp.choisirQualite('pere');
+
+      expect(comp.form().parents.pere.prenom).toBe('Adama');
+      expect(comp.form().parents.pere.email).toBe('adama@example.ml');
+      expect(comp.form().parents.mere.prenom).toBe('');
+    });
+
+    it('déplace le préremplissage quand le parent se corrige', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+
+      comp.choisirQualite('pere');
+      comp.choisirQualite('mere');
+
+      expect(comp.form().parents.mere.nom).toBe('Coulibaly');
+      // Sans ce nettoyage, la même personne figurait comme père ET comme mère.
+      expect(comp.form().parents.pere.nom).toBe('');
+    });
+
+    it('n’écrase jamais ce que la famille a déjà saisi', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+      comp.update('parents.pere.prenom', 'Ibrahim');
+
+      comp.choisirQualite('pere');
+
+      expect(comp.form().parents.pere.prenom).toBe('Ibrahim');
+      expect(comp.form().parents.pere.nom).toBe('Coulibaly');
+    });
+
+    it('ne recopie rien pour un tuteur : il n’est pas un parent de l’enfant', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+
+      comp.choisirQualite('autre');
+
+      expect(comp.form().parents.pere.prenom).toBe('');
+      expect(comp.form().parents.mere.prenom).toBe('');
+    });
+  });
 });

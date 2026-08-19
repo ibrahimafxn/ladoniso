@@ -512,3 +512,43 @@
     cursor: not-allowed;
   }
 }
+
+/* ── Qualité du déclarant (préremplissage depuis le compte) ─────────── */
+
+.re-qualite {
+  margin: 0 0 1rem;
+  padding: 0.8rem 0.9rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+}
+
+.re-qualite legend {
+  padding: 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.re-qualite-choix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.re-qualite-btn {
+  flex: 1 1 auto;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  /* Cible tactile confortable : ce formulaire se remplit au téléphone. */
+  min-height: 44px;
+}
+
+.re-qualite-btn--actif {
+  border-color: var(--color-primary);
+  background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  font-weight: 600;
+}
