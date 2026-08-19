@@ -1,489 +1,1340 @@
-<div class="ed-page">
-  @if (chargement()) {
-    <p class="ed-etat">Chargement de la fiche…</p>
-  } @else if (introuvable()) {
-    <section class="ed-card ed-vide">
-      <h1>Fiche introuvable</h1>
-      <p>Cet élève n’existe pas, ou ne relève pas de votre établissement.</p>
-      <a class="ed-btn" routerLink="/eleves">Revenir à la liste</a>
-    </section>
-  } @else if (fiche(); as f) {
-    <!-- ── En-tête ─────────────────────────────────────────────────── -->
-    <header class="ed-hero">
-      <a class="dn-retour" routerLink="/eleves">← Élèves</a>
+<div class="eleve-detail">
+  <header class="np-appbar">
+    <div class="np-appbar__row">
+      <a [routerLink]="['/eleves']" class="np-appbar__back">{{ ts.t('common.back') }}</a>
+      <h1 class="np-appbar__title">{{ ts.t('eleveDetail.titre') }}</h1>
+      <span class="np-appbar__spacer" aria-hidden="true"></span>
+    </div>
+  </header>
 
-      <div class="ed-hero-corps">
-        @if (f.photoUrl) {
-          <img class="ed-photo" [src]="f.photoUrl" [alt]="'Photo de ' + nomComplet()" />
-        } @else {
-          <div class="ed-photo ed-photo--vide" aria-hidden="true">
-            {{ f.prenom.charAt(0) }}{{ f.nom.charAt(0) }}
-          </div>
-        }
+  @if (loading()) {
+    <p class="loading">{{ ts.t('eleves.chargementDossier') }}</p>
+  }
+  @if (error()) {
+    <div class="error-message" role="alert">{{ error() }}</div>
+  }
+  @if (editSuccess()) {
+    <div class="success" role="status">{{ editSuccess() }}</div>
+  }
 
-        <div class="ed-hero-txt">
-          <h1>{{ nomComplet() }}</h1>
-          <p class="ed-sous">
-            @if (section(); as s) {
-              {{ s.nom }} · {{ s.niveau }}
-            } @else {
-              <span class="ed-alerte">Aucune classe</span>
-            }
-            @if (age() !== null) {
-              · {{ age() }} ans
-            }
-          </p>
-          <p class="ed-sous">
-            Né(e) le {{ f.dateNaissance | date: 'dd/MM/yyyy' }} · {{ f.genre }}
-            @if (f.nationalite) {
-              · {{ f.nationalite }}
-            }
-          </p>
+  @if (eleve() && isFieldStaffOnly()) {
+    <!-- ── Fiche enfant allégée (ENSEIGNANT / ATSEM / SURVEILLANT) ──
+         Lecture seule : identité, section, photo. Pas de coordonnées
+         parents, pas de santé/vulnérabilité, pas de personnes autorisées,
+         pas d'action de modification/archivage — voir eleve-detail.component.ts
+         isFieldStaffOnly() et backend ElevesService.findOne. -->
+    <div class="ed-hero" [class.ed-hero--fille]="eleve()!.genre === 'Fille'">
+      <div class="ed-hero-content">
+        <div class="ed-avatar-zone">
+          @if (displayedPhotoUrl()) {
+            <img [src]="displayedPhotoUrl()!" [alt]="eleve()!.prenom" class="ed-avatar-photo" />
+          } @else {
+            <div class="ed-avatar">
+              <svg class="ed-avatar-silhouette" viewBox="0 0 64 64" fill="none">
+                <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.25)" />
+                <path d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24" fill="rgba(255,255,255,0.25)" />
+              </svg>
+              <span class="ed-avatar-initiales">{{ initiales(eleve()!) }}</span>
+            </div>
+          }
         </div>
-
-        @if (completude(); as c) {
-          <div class="ed-completude" [attr.data-ton]="c.bloquants > 0 ? 'bloc' : 'ok'">
-            <span class="ed-completude-val">{{ c.score }}%</span>
-            <span class="ed-completude-lbl">dossier complété</span>
-            @if (c.bloquants > 0) {
-              <span class="ed-completude-bloc">
-                {{ c.bloquants }} point{{ c.bloquants > 1 ? 's' : '' }} bloquant{{ c.bloquants > 1 ? 's' : '' }}
-              </span>
+        <div class="ed-hero-info">
+          <h2 class="ed-hero-name">{{ eleve()!.prenom }} {{ eleve()!.nom }}</h2>
+          <div class="ed-hero-badges">
+            @if (age(eleve()!) !== null) {
+              <span class="ed-badge ed-badge--age"
+                >🎂 {{ age(eleve()!) }} {{ ts.t('eleves.ans') }}</span
+              >
             }
+            <span class="ed-badge ed-badge--genre"
+              >{{ eleve()!.genre === 'Fille' ? '👧' : '👦' }} {{ eleve()!.genre }}</span
+            >
+            <span
+              class="ed-badge"
+              [class.ed-badge--actif]="eleve()!.actif"
+              [class.ed-badge--archive]="!eleve()!.actif"
+            >
+              {{ eleve()!.actif ? '✅ ' + ts.t('eleves.actif') : '📦 ' + ts.t('eleves.archive') }}
+            </span>
           </div>
-        }
+        </div>
       </div>
+      <svg class="ed-hero-hills" viewBox="0 0 800 50" preserveAspectRatio="none">
+        <path
+          d="M0,50 L0,28 Q200,5 400,28 Q600,48 800,20 L800,50 Z"
+          fill="var(--color-bg)"
+          opacity="0.4"
+        />
+        <path d="M0,50 L0,38 Q200,18 400,38 Q600,54 800,34 L800,50 Z" fill="var(--color-bg)" />
+      </svg>
+    </div>
 
-      <div class="ed-actions">
-        <a class="ed-btn" [routerLink]="['/bulletin', f._id]">🖨️ Bulletin</a>
-        @if (dossier(); as d) {
-          <a class="ed-btn" [routerLink]="['/inscriptions', d.id]">
-            Dossier {{ d.numeroDossier }} · {{ libelleStatut(d.statut) }}
-          </a>
-        }
-        <button type="button" class="ed-btn ed-btn--primaire" (click)="basculerEdition()">
-          {{ edition() ? 'Annuler' : '✏️ Modifier' }}
-        </button>
+    <div class="ed-tiles">
+      <div class="ed-tile">
+        <span class="ed-tile-icon">📅</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.naissance') }}</span>
+        <span class="ed-tile-val">{{ eleve()!.dateNaissance | date: 'dd/MM/yyyy' }}</span>
       </div>
-
-      <!-- ── Actions cantine / archiver ──────────────────────────── -->
-      <div class="ed-actions ed-actions--secondaires">
-        @if (!f.inscritCantine) {
-          <button
-            type="button"
-            class="ed-btn"
-            [disabled]="actionCantine()"
-            (click)="toggleCantine(true)"
-          >
-            🍽️ Inscrire à la cantine
-          </button>
-        } @else {
-          <button
-            type="button"
-            class="ed-btn"
-            [disabled]="actionCantine()"
-            (click)="toggleCantine(false)"
-          >
-            🍽️ Désinscrire de la cantine
-          </button>
-        }
-        <button
-          type="button"
-          class="ed-btn ed-btn--danger"
-          [disabled]="actionArchive()"
-          (click)="archiver()"
-        >
-          📦 Archiver
-        </button>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">🌍</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.nationalite') }}</span>
+        <span class="ed-tile-val">{{ eleve()!.nationalite }}</span>
       </div>
-    </header>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">🏫</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.section') }}</span>
+        <span class="ed-tile-val">{{ sectionNom(eleve()!.sectionId) }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">{{ eleve()!.genre === 'Fille' ? '👧' : '👦' }}</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.genre') }}</span>
+        <span class="ed-tile-val">{{ eleve()!.genre }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">{{ eleve()!.actif ? '✅' : '📦' }}</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.statut') }}</span>
+        <span class="ed-tile-val">{{
+          eleve()!.actif ? ts.t('eleves.actif') : ts.t('eleves.archive')
+        }}</span>
+      </div>
+      <div class="ed-tile" [class.ed-tile--cantine]="eleve()!.inscritCantine">
+        <span class="ed-tile-icon">🍽</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.cantine') }}</span>
+        <span class="ed-tile-val">{{
+          eleve()!.inscritCantine ? ts.t('eleves.inscritCantine') : ts.t('eleves.nonInscritCantine')
+        }}</span>
+      </div>
+    </div>
 
-    @if (succes()) {
-      <p class="ed-succes">Modifications enregistrées.</p>
-    }
-    @if (erreur(); as e) {
-      <p class="ed-erreur" role="alert">{{ e }}</p>
-    }
+    <!-- ── Droit à l'image (lecture seule) ── -->
+    <div class="ed-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title"><span>📸</span> {{ ts.t('eleveDetail.droitImage') }}</div>
+      </div>
+      @if (consentement() === undefined) {
+        <p class="ed-empty">Chargement…</p>
+      } @else if (!consentement()) {
+        <p class="ed-empty">{{ ts.t('eleveDetail.photoBloqueeAucunConsentement') }}</p>
+      } @else if (consentement()!.dateRetrait) {
+        <p class="ed-empty">{{ ts.t('eleveDetail.photoBloqueeRevoque') }}</p>
+      } @else if (!consentement()!.accord) {
+        <p class="ed-empty">{{ ts.t('eleveDetail.photoBloqueeRefuse') }}</p>
+      } @else {
+        <p class="ed-appreciation-text">✅ {{ ts.t('eleveDetail.accorde') }}</p>
+      }
+    </div>
 
-    @if (!edition()) {
-      <!-- ── Ce qu'il reste à faire ─────────────────────────────────── -->
-      @if (pointsManquants().length) {
-        <section class="ed-card ed-actions-card">
-          <h2>À faire ensuite</h2>
-          <p class="ed-help">
-            Cliquez sur un point pour aller à l'endroit où il se renseigne. Ce qui
-            relève des pièces, de l'entretien ou de la décision se règle sur le
-            dossier.
-          </p>
-          <ul class="ed-actions-liste">
-            @for (point of pointsManquants(); track point.code) {
-              <li class="ed-action" [attr.data-bloquant]="point.bloquant ? 'oui' : 'non'">
-                @if (point.section) {
+    <!-- ── Personnes autorisées au retrait (lecture seule) ── -->
+    <div class="ed-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title">
+          <span>🚪</span> {{ ts.t('eleveDetail.personnesAutorisees') }}
+        </div>
+      </div>
+      @if (personnesAutorisees().length > 0) {
+        <div class="ed-resp-list">
+          @for (p of personnesAutorisees(); track p._id) {
+            <div class="ed-resp-card">
+              @if (p.photoUrl) {
+                <img [src]="p.photoUrl" [alt]="p.prenom" class="personne-badge-photo" />
+              } @else {
+                <div class="ed-resp-avatar ed-resp-avatar--personne">
+                  {{ personneInitiales(p) }}
+                </div>
+              }
+              <div class="ed-resp-info">
+                <div class="ed-resp-name">
+                  {{ p.prenom }} {{ p.nom }}
+                  <span class="ed-resp-type">{{ p.lienAvecEnfant }}</span>
+                </div>
+                <div class="ed-resp-chips">
+                  @if (p.telephone) {
+                    <span class="ed-chip">📞 {{ p.telephone }}</span>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="ed-empty">{{ ts.t('eleveDetail.aucunePersonne') }}</p>
+      }
+    </div>
+
+    <p class="ed-empty" style="margin-top: 1rem">
+      Fiche allégée : les coordonnées des responsables et les actions de modification/archivage sont
+      réservées à la direction de l'école.
+    </p>
+  }
+  @if (eleve() && !editMode() && !isFieldStaffOnly()) {
+    <!-- ── Hero Profile ── -->
+    <div class="ed-hero" [class.ed-hero--fille]="eleve()!.genre === 'Fille'">
+      <div class="ed-hero-content">
+        <div class="ed-avatar-zone">
+          @if (displayedPhotoUrl()) {
+            <img [src]="displayedPhotoUrl()!" [alt]="eleve()!.prenom" class="ed-avatar-photo" />
+          } @else {
+            <div class="ed-avatar">
+              <svg class="ed-avatar-silhouette" viewBox="0 0 64 64" fill="none">
+                <circle cx="32" cy="20" r="13" fill="rgba(255,255,255,0.25)" />
+                <path d="M8 58c0-13.3 10.7-24 24-24s24 10.7 24 24" fill="rgba(255,255,255,0.25)" />
+              </svg>
+              <span class="ed-avatar-initiales">{{ initiales(eleve()!) }}</span>
+            </div>
+          }
+
+          @if (canManageConsent()) {
+            <div class="ed-photo-panel">
+              @if (canUploadPhoto()) {
+                <label class="ed-photo-picker" [class.ed-photo-picker--disabled]="photoUploading()">
+                  {{ eleve()!.photoUrl ? 'Changer photo' : 'Ajouter photo' }}
+                  <input
+                    class="ed-photo-input"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    [disabled]="photoUploading()"
+                    (change)="onElevePhotoChange($event)"
+                  />
+                </label>
+              } @else {
+                <button
+                  type="button"
+                  class="ed-photo-consent"
+                  (click)="openConsentFromPhoto()"
+                  [disabled]="consentement() === undefined"
+                >
+                  {{ photoConsentCtaLabel() }}
+                </button>
+              }
+              @if (photoFile()) {
+                <div class="ed-photo-actions">
                   <button
                     type="button"
-                    class="ed-action-txt"
-                    (click)="allerAuPoint(point.section)"
-                    [attr.aria-label]="'Aller à : ' + point.libelle"
+                    class="ed-photo-save"
+                    (click)="uploadElevePhoto()"
+                    [disabled]="photoUploading()"
                   >
-                    <span class="ed-action-nom">{{ point.libelle }}</span>
-                    <span class="ed-action-quoi">{{ point.action }}</span>
+                    {{ photoUploading() ? 'Envoi…' : 'Valider' }}
                   </button>
-                } @else if (dossier(); as d) {
-                  <a class="ed-action-txt" [routerLink]="['/inscriptions', d.id]">
-                    <span class="ed-action-nom">{{ point.libelle }}</span>
-                    <span class="ed-action-quoi">{{ point.action }} — sur le dossier</span>
-                  </a>
-                } @else {
-                  <div class="ed-action-txt">
-                    <span class="ed-action-nom">{{ point.libelle }}</span>
-                    <span class="ed-action-quoi">{{ point.action }}</span>
-                  </div>
-                }
-                <span class="ed-gain">+ {{ point.gain }} %</span>
-              </li>
-            }
-          </ul>
-        </section>
-      }
-
-      <!-- ── Compétences ───────────────────────────────────────────── -->
-      <section class="ed-card">
-        <h2>Compétences</h2>
-        @if (radar(); as donnees) {
-          @if (donnees.domaines.length >= 3) {
-            <!-- Même dessin que le radar de la classe : deux géométries
-                 différentes ne se compareraient plus. -->
-            <app-radar-classe [donnees]="donnees" />
-          } @else {
-            <p class="ed-help">
-              {{ donnees.domaines.length }} domaine(s) évalué(s) — il en faut au moins
-              trois pour tracer un radar. Les acquis se saisissent depuis l'écran
-              Acquis.
-            </p>
+                  <button
+                    type="button"
+                    class="ed-photo-cancel"
+                    (click)="clearElevePhotoSelection()"
+                    [disabled]="photoUploading()"
+                  >
+                    {{ ts.t('common.cancel') }}
+                  </button>
+                </div>
+              }
+              @if (photoBlockedReason()) {
+                <p class="ed-photo-note">{{ photoBlockedReason() }}</p>
+              }
+              @if (photoError()) {
+                <p class="ed-photo-error">{{ photoError() }}</p>
+              }
+              @if (photoSuccess()) {
+                <p class="ed-photo-success">{{ photoSuccess() }}</p>
+              }
+            </div>
           }
-        } @else {
-          <p class="ed-help">
-            Aucun acquis enregistré pour cet enfant. Le radar apparaîtra dès les
-            premières évaluations.
-          </p>
-        }
-      </section>
-
-      <!-- ── Entourage ─────────────────────────────────────────────── -->
-      <section class="ed-card" data-ancre="ENTOURAGE">
-        <h2>Responsables légaux</h2>
-        @if (f.responsablesLegaux.length) {
-          <ul class="ed-liste">
-            @for (r of f.responsablesLegaux; track r._id || r.prenom + r.nom) {
-              <li>
-                <strong>{{ r.prenom }} {{ r.nom }}</strong>
-                <span class="ed-etiquette">{{ libelleResponsable(r.type) }}</span>
-                <span>{{ r.telephone || 'téléphone non renseigné' }}</span>
-                @if (r.email) {
-                  <span class="ed-mono">{{ r.email }}</span>
-                }
-              </li>
+        </div>
+        <div class="ed-hero-info">
+          <h2 class="ed-hero-name">{{ eleve()!.prenom }} {{ eleve()!.nom }}</h2>
+          <div class="ed-hero-badges">
+            @if (age(eleve()!) !== null) {
+              <span class="ed-badge ed-badge--age"
+                >🎂 {{ age(eleve()!) }} {{ ts.t('eleves.ans') }}</span
+              >
             }
-          </ul>
-        } @else {
-          <p class="ed-help">Aucun responsable légal enregistré.</p>
-        }
+            <span class="ed-badge ed-badge--genre"
+              >{{ eleve()!.genre === 'Fille' ? '👧' : '👦' }} {{ eleve()!.genre }}</span
+            >
+            <span
+              class="ed-badge"
+              [class.ed-badge--actif]="eleve()!.actif"
+              [class.ed-badge--archive]="!eleve()!.actif"
+            >
+              {{ eleve()!.actif ? '✅ ' + ts.t('eleves.actif') : '📦 ' + ts.t('eleves.archive') }}
+            </span>
+          </div>
+        </div>
+      </div>
+      <!-- Collines décoratives -->
+      <svg class="ed-hero-hills" viewBox="0 0 800 50" preserveAspectRatio="none">
+        <path
+          d="M0,50 L0,28 Q200,5 400,28 Q600,48 800,20 L800,50 Z"
+          fill="var(--color-bg)"
+          opacity="0.4"
+        />
+        <path d="M0,50 L0,38 Q200,18 400,38 Q600,54 800,34 L800,50 Z" fill="var(--color-bg)" />
+      </svg>
+    </div>
 
-        <h3>Contacts d’urgence</h3>
-        @if (f.contactsUrgence.length) {
-          <ul class="ed-liste">
-            @for (c of f.contactsUrgence; track c._id || c.nomComplet) {
-              <li>
-                <strong>{{ c.nomComplet }}</strong>
-                <span>{{ c.lien || '—' }} · {{ c.telephone || 'téléphone non renseigné' }}</span>
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="ed-help">Aucun contact d’urgence enregistré.</p>
-        }
+    <!-- ── Tuiles infos ── -->
+    <div class="ed-tiles">
+      <div class="ed-tile">
+        <span class="ed-tile-icon">📅</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.naissance') }}</span>
+        <span class="ed-tile-val">{{ eleve()!.dateNaissance | date: 'dd/MM/yyyy' }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">🌍</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.nationalite') }}</span>
+        <span class="ed-tile-val">{{ eleve()!.nationalite }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">🏫</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.section') }}</span>
+        <span class="ed-tile-val">{{ sectionNom(eleve()!.sectionId) }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">{{ eleve()!.genre === 'Fille' ? '👧' : '👦' }}</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.genre') }}</span>
+        <span class="ed-tile-val">{{ eleve()!.genre }}</span>
+      </div>
+      <div class="ed-tile">
+        <span class="ed-tile-icon">{{ eleve()!.actif ? '✅' : '📦' }}</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.statut') }}</span>
+        <span class="ed-tile-val">{{
+          eleve()!.actif ? ts.t('eleves.actif') : ts.t('eleves.archive')
+        }}</span>
+      </div>
+      <div class="ed-tile" [class.ed-tile--cantine]="eleve()!.inscritCantine">
+        <span class="ed-tile-icon">🍽</span>
+        <span class="ed-tile-label">{{ ts.t('eleves.cantine') }}</span>
+        <span class="ed-tile-val">{{
+          eleve()!.inscritCantine ? ts.t('eleves.inscritCantine') : ts.t('eleves.nonInscritCantine')
+        }}</span>
+      </div>
+    </div>
 
-        <h3>Personnes autorisées au retrait</h3>
-        @if (f.personnesAutorisees.length) {
-          <ul class="ed-liste">
-            @for (p of f.personnesAutorisees; track p._id) {
-              <li>
-                <strong>{{ p.prenom }} {{ p.nom }}</strong>
-                <span>{{ p.lienAvecEnfant }} · {{ p.telephone || 'téléphone non renseigné' }}</span>
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="ed-help">Aucune personne habilitée enregistrée.</p>
-        }
-      </section>
-
-      <!-- ── Santé ─────────────────────────────────────────────────── -->
-      @if (aDesInfosSante()) {
-        @if (sante(); as s) {
-          <section class="ed-card" data-ancre="SANTE">
-            <h2>Santé</h2>
-            <dl class="ed-dl">
-              <dt>Allergies</dt>
-              <dd>{{ s.allergies || 'aucune signalée' }}</dd>
-              <dt>Pathologies</dt>
-              <dd>{{ s.pathologies || 'aucune signalée' }}</dd>
-              <dt>Traitements</dt>
-              <dd>{{ s.traitements || 'aucun' }}</dd>
-              <dt>Médecin</dt>
-              <dd>{{ s.medecinContact || '—' }}</dd>
-              <dt>Vaccinations à jour</dt>
-              <dd>{{ reponse(s.vaccinationsAJour) }}</dd>
-              <dt>Doliprane autorisé</dt>
-              <dd>{{ reponse(s.autorisationDoliprane) }}</dd>
-            </dl>
-          </section>
-        }
+    <!-- ── Actions ── -->
+    <div class="ed-actions">
+      @if (!auth.hasRole('PARENT')) {
+        <button class="ed-btn ed-btn--primary" dnActionButton="edit" (click)="startEdit()">
+          ✏️ {{ ts.t('eleves.modifier') }}
+        </button>
       }
-
-      <!-- ── Autorisations ─────────────────────────────────────────── -->
-      @if (autorisations().length) {
-        <section class="ed-card" data-ancre="AUTORISATIONS">
-          <h2>Autorisations</h2>
-          <dl class="ed-dl">
-            @for (a of autorisations(); track a.libelle) {
-              <dt>{{ a.libelle }}</dt>
-              <dd [attr.data-reponse]="reponse(a.valeur)">{{ reponse(a.valeur) }}</dd>
-            }
-          </dl>
-        </section>
+      <a
+        class="ed-btn ed-btn--secondary"
+        data-button-action-ignore
+        [routerLink]="['/bulletin', eleve()!._id]"
+        [queryParams]="{ periode: appreciationPeriode() }"
+      >
+        🖨 {{ ts.t('eleves.bulletin') }}
+      </a>
+      @if (auth.hasRole('PARENT')) {
+        <a class="ed-btn ed-btn--primary" routerLink="/messages" data-button-action-ignore>
+          ✉️ {{ ts.t('eleves.ecrireEnseignant') }}
+        </a>
       }
+      @if (auth.hasRole('ENSEIGNANT') || auth.hasRole('DIRECTEUR') || auth.hasRole('ADMIN')) {
+        <button
+          class="ed-btn"
+          [dnActionButton]="eleve()!.inscritCantine ? 'cancel' : 'validate'"
+          [class.ed-btn--cantine-on]="eleve()!.inscritCantine"
+          [class.ed-btn--cantine-off]="!eleve()!.inscritCantine"
+          (click)="toggleCantine()"
+          [disabled]="cantineSaving()"
+        >
+          🍽
+          {{
+            cantineSaving()
+              ? ts.t('eleves.enregistrement')
+              : eleve()!.inscritCantine
+                ? ts.t('eleves.desinscrireCantine')
+                : ts.t('eleves.inscrireCantine')
+          }}
+        </button>
+      }
+      @if (!auth.hasRole('PARENT')) {
+        <button
+          class="ed-btn ed-btn--danger"
+          dnActionButton="delete"
+          (click)="archiver()"
+          [disabled]="deleting()"
+        >
+          📦 {{ deleting() ? ts.t('eleves.archivage') : ts.t('eleves.archiver') }}
+        </button>
+      }
+    </div>
 
-      <!-- ── Appréciation pédagogique ─────────────────────────────── -->
-      <section class="ed-card">
-        <h2>📝 Appréciation pédagogique</h2>
-        <div class="ed-appre-header">
-          <select class="ed-select" [(ngModel)]="periodeSelectionnee" (ngModelChange)="chargerAppreciation($event)">
-            @for (p of periodesDisponibles; track p.valeur) {
-              <option [value]="p.valeur">{{ p.label }}</option>
+    <!-- ── Appréciation pédagogique ── -->
+    <div class="ed-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title"><span>📝</span> {{ ts.t('eleves.appreciation') }}</div>
+        <div style="display: flex; gap: 0.5rem; align-items: center">
+          <select
+            [value]="appreciationPeriode()"
+            (change)="appreciationPeriode.set($any($event.target).value); loadAppreciations()"
+            class="ed-select"
+          >
+            @for (annee of appreciationAnnees; track annee) {
+              <option [value]="annee" [selected]="annee === appreciationPeriode()">
+                {{ annee }}
+              </option>
             }
           </select>
-          @if (!appreciationCourante()) {
-            <button type="button" class="ed-btn ed-btn--primaire" (click)="ouvrirEditionAppreciation()">
-              + Ajouter
+          @if (!auth.hasRole('PARENT')) {
+            <button
+              class="btn-secondary btn-sm"
+              [dnActionButton]="
+                showAppreciationForm() ? 'cancel' : appreciations().length ? 'edit' : 'new'
+              "
+              (click)="showAppreciationForm.set(!showAppreciationForm())"
+            >
+              {{
+                showAppreciationForm()
+                  ? ts.t('eleves.annuler')
+                  : appreciations().length
+                    ? ts.t('eleves.modifier')
+                    : ts.t('common.add')
+              }}
+            </button>
+          }
+        </div>
+      </div>
+      @if (showAppreciationForm()) {
+        <div style="margin-top: 0.75rem">
+          <textarea
+            [value]="appreciationTexte()"
+            (input)="appreciationTexte.set($any($event.target).value)"
+            [placeholder]="ts.t('eleves.saisirAppreciation')"
+          ></textarea>
+          <div class="form-actions" style="margin-top: 0.5rem">
+            <button
+              class="btn-primary btn-sm"
+              dnActionButton="save"
+              (click)="saveAppreciation()"
+              [disabled]="appreciationSaving() || !appreciationTexte().trim()"
+            >
+              {{
+                appreciationSaving() ? ts.t('eleves.enregistrement') : ts.t('eleves.enregistrer')
+              }}
+            </button>
+          </div>
+        </div>
+      } @else if (appreciations().length > 0) {
+        <p class="ed-appreciation-text">{{ appreciations()[0].texte }}</p>
+      } @else {
+        <p class="ed-empty">{{ ts.t('eleves.aucuneAppreciation') }}</p>
+      }
+    </div>
+
+    <!-- ── Inclusion & vulnérabilité ── -->
+    @if (!auth.hasRole('PARENT')) {
+      <div class="ed-section ed-vuln">
+        <div class="ed-section-header">
+          <div class="ed-section-title">
+            <span>🤝</span> Inclusion &amp; vulnérabilité
+            @if (nbMarqueursVuln() > 0) {
+              <span class="ed-vuln-badge">{{ nbMarqueursVuln() }} marqueur(s)</span>
+            }
+          </div>
+          @if (!vulnEdit()) {
+            <button class="btn-secondary btn-sm" dnActionButton="edit" (click)="startVulnEdit()">
+              ✏️ {{ ts.t('eleves.modifier') }}
             </button>
           }
         </div>
 
-        @if (chargementAppreciation()) {
-          <p class="ed-help">Chargement…</p>
-        } @else if (editionAppreciation()) {
-          <div class="ed-appre-form">
-            <textarea
-              class="ed-textarea"
-              rows="4"
-              [(ngModel)]="drafAppreciation"
-              placeholder="Rédigez l'appréciation pédagogique…"
-            ></textarea>
-            <div class="ed-actions">
-              <button
-                type="button"
-                class="ed-btn ed-btn--primaire"
-                [disabled]="!drafAppreciation.trim() || sauvegardeAppreciation()"
-                (click)="sauvegarderAppreciation()"
+        @if (vulnEdit(); as v) {
+          <!-- Formulaire d'édition -->
+          <div class="ed-vuln-form">
+            <label class="ed-vuln-check">
+              <input
+                type="checkbox"
+                [checked]="v.situationHandicap"
+                (change)="majVuln('situationHandicap', $any($event.target).checked)"
+              />
+              {{ ts.t('eleveDetail.situationHandicap') }}
+            </label>
+
+            @if (v.situationHandicap) {
+              <div class="ed-vuln-sub">
+                <label>
+                  {{ ts.t('eleveDetail.typeHandicap') }}
+                  <select
+                    [value]="v.typeHandicap ?? ''"
+                    (change)="majVuln('typeHandicap', $any($event.target).value || null)"
+                    class="ed-select"
+                  >
+                    <option value="">{{ ts.t('eleveDetail.aPreciser') }}</option>
+                    <option value="moteur">{{ ts.t('eleveDetail.handicaps.moteur') }}</option>
+                    <option value="visuel">{{ ts.t('eleveDetail.handicaps.visuel') }}</option>
+                    <option value="auditif">{{ ts.t('eleveDetail.handicaps.auditif') }}</option>
+                    <option value="intellectuel">
+                      {{ ts.t('eleveDetail.handicaps.intellectuel') }}
+                    </option>
+                    <option value="langage">{{ ts.t('eleveDetail.handicaps.langage') }}</option>
+                    <option value="multiple">{{ ts.t('eleveDetail.handicaps.multiple') }}</option>
+                    <option value="autre">{{ ts.t('eleveDetail.handicaps.autre') }}</option>
+                  </select>
+                </label>
+                <label class="ed-vuln-check">
+                  <input
+                    type="checkbox"
+                    [checked]="v.amenagementRequis"
+                    (change)="majVuln('amenagementRequis', $any($event.target).checked)"
+                  />
+                  {{ ts.t('eleveDetail.amenagementsPai') }}
+                </label>
+              </div>
+            }
+
+            <label>
+              {{ ts.t('eleveDetail.statutOrphelin') }}
+              <select
+                [value]="v.orphelin"
+                (change)="majVuln('orphelin', $any($event.target).value)"
+                class="ed-select"
               >
-                {{ sauvegardeAppreciation() ? 'Enregistrement…' : '💾 Enregistrer' }}
+                <option value="non">{{ ts.t('eleveDetail.orphelins.non') }}</option>
+                <option value="partiel">{{ ts.t('eleveDetail.orphelins.partiel') }}</option>
+                <option value="total">{{ ts.t('eleveDetail.orphelins.total') }}</option>
+              </select>
+            </label>
+
+            <label class="ed-vuln-check">
+              <input
+                type="checkbox"
+                [checked]="v.deplaceInterne"
+                (change)="majVuln('deplaceInterne', $any($event.target).checked)"
+              />
+              {{ ts.t('eleveDetail.deplaceInterne') }}
+            </label>
+            <label class="ed-vuln-check">
+              <input
+                type="checkbox"
+                [checked]="v.enfantRefugie"
+                (change)="majVuln('enfantRefugie', $any($event.target).checked)"
+              />
+              {{ ts.t('eleveDetail.enfantRefugie') }}
+            </label>
+
+            <label>
+              {{ ts.t('eleveDetail.risqueDecrochage') }}
+              <select
+                [value]="v.risqueDecrochage"
+                (change)="majVuln('risqueDecrochage', $any($event.target).value)"
+                class="ed-select"
+              >
+                <option value="aucun">{{ ts.t('eleveDetail.decrochage.aucun') }}</option>
+                <option value="surveille">{{ ts.t('eleveDetail.decrochage.surveille') }}</option>
+                <option value="eleve">{{ ts.t('eleveDetail.decrochage.eleve') }}</option>
+              </select>
+            </label>
+
+            <label class="ed-vuln-check">
+              <input
+                type="checkbox"
+                [checked]="v.priseEnChargeSociale"
+                (change)="majVuln('priseEnChargeSociale', $any($event.target).checked)"
+              />
+              {{ ts.t('eleveDetail.priseEnChargeSocialeLong') }}
+            </label>
+
+            <label>
+              {{ ts.t('eleveDetail.observations') }}
+              <textarea
+                [value]="v.observations ?? ''"
+                (input)="majVuln('observations', $any($event.target).value || null)"
+                maxlength="500"
+                [placeholder]="ts.t('eleveDetail.observationsPlaceholder')"
+              ></textarea>
+            </label>
+
+            <div class="form-actions">
+              <button
+                class="btn-primary btn-sm"
+                dnActionButton="save"
+                (click)="saveVulnerabilite()"
+                [disabled]="vulnSaving()"
+              >
+                {{ vulnSaving() ? ts.t('eleves.enregistrement') : ts.t('eleves.enregistrer') }}
               </button>
-              <button type="button" class="ed-btn" (click)="annulerEditionAppreciation()">
-                Annuler
+              <button
+                class="btn-secondary btn-sm"
+                dnActionButton="cancel"
+                (click)="cancelVulnEdit()"
+                [disabled]="vulnSaving()"
+              >
+                {{ ts.t('eleves.annuler') }}
               </button>
             </div>
           </div>
-        } @else if (appreciationCourante(); as app) {
-          <p class="ed-appre-texte">{{ app.texte }}</p>
-          <div class="ed-actions">
-            <button type="button" class="ed-btn" (click)="ouvrirEditionAppreciation()">
-              ✏️ Modifier
-            </button>
-            <button
-              type="button"
-              class="ed-btn ed-btn--danger"
-              (click)="supprimerAppreciation(app._id)"
-            >
-              Supprimer
-            </button>
-          </div>
-        } @else {
-          <p class="ed-help">Aucune appréciation pour cette période.</p>
-        }
-      </section>
-
-      <!-- ── Inclusion & vulnérabilité ─────────────────────────────── -->
-      <section class="ed-card">
-        <div class="ed-incl-header">
-          <div>
-            <h2>🤝 Inclusion &amp; vulnérabilité</h2>
-            @if (nombreMarqueurs() > 0) {
-              <span class="ed-badge-marqueurs">{{ nombreMarqueurs() }} marqueur(s)</span>
+        } @else if (eleve()?.vulnerabilite; as v) {
+          <!-- Affichage -->
+          <ul class="ed-vuln-list">
+            @if (v.situationHandicap) {
+              <li>
+                <span class="ed-vuln-dot dot-handicap"></span>
+                {{ ts.t('eleveDetail.situationHandicap')
+                }}{{ v.typeHandicap ? ' — ' + handicapLabel(v.typeHandicap) : '' }}
+                {{ v.amenagementRequis ? ' ' + ts.t('eleveDetail.amenagementsRequis') : '' }}
+              </li>
             }
+            @if (v.orphelin === 'partiel' || v.orphelin === 'total') {
+              <li>
+                <span class="ed-vuln-dot dot-orphelin"></span>
+                {{ ts.t('eleveDetail.orphelinsCourt.' + v.orphelin) }}
+              </li>
+            }
+            @if (v.deplaceInterne) {
+              <li>
+                <span class="ed-vuln-dot dot-deplace"></span>
+                {{ ts.t('eleveDetail.deplaceInterne') }}
+              </li>
+            }
+            @if (v.enfantRefugie) {
+              <li>
+                <span class="ed-vuln-dot dot-deplace"></span>
+                {{ ts.t('eleveDetail.enfantRefugie') }}
+              </li>
+            }
+            @if (v.risqueDecrochage !== 'aucun') {
+              <li>
+                <span class="ed-vuln-dot dot-decrochage"></span>
+                {{ ts.t('eleveDetail.risqueDecrochageCourt') }} :
+                {{ ts.t('eleveDetail.decrochage.' + v.risqueDecrochage) | lowercase }}
+              </li>
+            }
+            @if (v.priseEnChargeSociale) {
+              <li>
+                <span class="ed-vuln-dot dot-social"></span>
+                {{ ts.t('eleveDetail.priseEnChargeSociale') }}
+              </li>
+            }
+            @if (nbMarqueursVuln() === 0) {
+              <li class="ed-empty">{{ ts.t('eleveDetail.aucunMarqueur') }}</li>
+            }
+          </ul>
+          @if (v.observations) {
+            <p class="ed-vuln-obs">{{ v.observations }}</p>
+          }
+        } @else {
+          <p class="ed-empty">{{ ts.t('eleveDetail.aucuneInclusion') }}</p>
+        }
+      </div>
+    }
+
+    <!-- ── Responsables légaux ── -->
+    <div class="ed-section" id="ed-section-responsables">
+      <div class="ed-section-header">
+        <div class="ed-section-title"><span>👨‍👩‍👧</span> {{ ts.t('eleves.responsables') }}</div>
+        @if (!auth.hasRole('PARENT')) {
+          <button
+            class="btn-secondary btn-sm"
+            [dnActionButton]="showResponsableForm() ? 'cancel' : 'new'"
+            (click)="showResponsableForm.set(!showResponsableForm())"
+          >
+            {{ showResponsableForm() ? ts.t('eleves.annuler') : ts.t('common.add') }}
+          </button>
+        }
+      </div>
+
+      @if (respSuccess()) {
+        <p class="success">{{ respSuccess() }}</p>
+      }
+
+      @if (showResponsableForm()) {
+        <div class="parent-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>{{ ts.t('eleves.lien') }}</label>
+              <select [value]="respType()" (change)="respType.set($any($event.target).value)">
+                @for (opt of typeResponsableOptions; track opt) {
+                  <option [value]="opt">{{ typeResponsableLabel(opt) }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
+              <label>{{ ts.t('eleves.prenom') }} *</label>
+              <input
+                type="text"
+                [value]="respPrenom()"
+                (input)="respPrenom.set($any($event.target).value)"
+              />
+            </div>
+            <div class="form-group">
+              <label>{{ ts.t('eleves.nom') }} *</label>
+              <input
+                type="text"
+                [value]="respNom()"
+                (input)="respNom.set($any($event.target).value)"
+              />
+            </div>
           </div>
-          <button type="button" class="ed-btn" (click)="basculerEditionVulnerabilite()">
-            ✏️ Modifier
+          <div class="form-row">
+            <div class="form-group">
+              <label>{{ ts.t('eleves.telephone') }}</label>
+              <input
+                type="tel"
+                [value]="respTelephone()"
+                (input)="respTelephone.set($any($event.target).value)"
+                placeholder="+223 XX XX XX XX"
+              />
+            </div>
+            <div class="form-group">
+              <label>{{ ts.t('eleves.email') }}</label>
+              <input
+                type="email"
+                [value]="respEmail()"
+                (input)="respEmail.set($any($event.target).value)"
+              />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="flex: 1 1 100%">
+              <label>{{ ts.t('eleves.adresse') }}</label>
+              <input
+                type="text"
+                [value]="respAdresse()"
+                (input)="respAdresse.set($any($event.target).value)"
+                [placeholder]="ts.t('eleveDetail.adressePlaceholder')"
+              />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>{{ ts.t('eleves.situationFamiliale') }}</label>
+              <select
+                [value]="respSituation()"
+                (change)="respSituation.set($any($event.target).value)"
+              >
+                @for (opt of situationFamilialeOptions; track opt) {
+                  <option [value]="opt">
+                    {{ opt ? situationFamilialeLabel(opt) : ts.t('eleves.nonRenseigne') }}
+                  </option>
+                }
+              </select>
+            </div>
+            <div class="form-group form-check" style="align-self: flex-end">
+              <label>
+                <input
+                  type="checkbox"
+                  [checked]="respAutorite()"
+                  (change)="respAutorite.set($any($event.target).checked)"
+                />
+                {{ ts.t('eleves.autoriteParentale') }}
+              </label>
+            </div>
+          </div>
+          <button
+            class="btn-primary"
+            dnActionButton="new"
+            (click)="addResponsable()"
+            [disabled]="respLoading()"
+          >
+            {{ respLoading() ? ts.t('eleves.enregistrement') : ts.t('eleves.ajouterResponsable') }}
           </button>
         </div>
+      }
 
-        @if (editionVulnerabilite()) {
-          <div class="ed-vuln-form">
-            <label class="ed-vuln-label">
-              <input type="checkbox" [(ngModel)]="vulnEdit.situationHandicap" />
-              Situation de handicap
-            </label>
-            @if (vulnEdit.situationHandicap) {
-              <select class="ed-select" [(ngModel)]="vulnEdit.typeHandicap">
-                <option [ngValue]="null">— Type de handicap</option>
-                <option value="moteur">Moteur</option>
-                <option value="visuel">Visuel</option>
-                <option value="auditif">Auditif</option>
-                <option value="intellectuel">Intellectuel</option>
-                <option value="langage">Langage</option>
-                <option value="multiple">Multiple</option>
-                <option value="autre">Autre</option>
-              </select>
-            }
-            <label class="ed-vuln-label">
-              <input type="checkbox" [(ngModel)]="vulnEdit.amenagementRequis" />
-              Aménagement pédagogique requis
-            </label>
-            <label class="ed-vuln-label">
-              Orphelin :
-              <select class="ed-select" [(ngModel)]="vulnEdit.orphelin">
-                <option value="non">Non</option>
-                <option value="partiel">Partiel</option>
-                <option value="total">Total</option>
-              </select>
-            </label>
-            <label class="ed-vuln-label">
-              <input type="checkbox" [(ngModel)]="vulnEdit.deplaceInterne" />
-              Déplacé interne
-            </label>
-            <label class="ed-vuln-label">
-              <input type="checkbox" [(ngModel)]="vulnEdit.enfantRefugie" />
-              Enfant réfugié
-            </label>
-            <label class="ed-vuln-label">
-              Risque de décrochage :
-              <select class="ed-select" [(ngModel)]="vulnEdit.risqueDecrochage">
-                <option value="aucun">Aucun</option>
-                <option value="surveille">À surveiller</option>
-                <option value="eleve">Élevé</option>
-              </select>
-            </label>
-            <label class="ed-vuln-label">
-              <input type="checkbox" [(ngModel)]="vulnEdit.priseEnChargeSociale" />
-              Prise en charge sociale
-            </label>
-            <textarea
-              class="ed-textarea"
-              rows="3"
-              [(ngModel)]="vulnEdit.observations"
-              placeholder="Observations complémentaires…"
-            ></textarea>
-            <div class="ed-actions">
-              <button
-                type="button"
-                class="ed-btn ed-btn--primaire"
-                [disabled]="sauvegardeVulnerabilite()"
-                (click)="sauvegarderVulnerabilite()"
+      @if (responsables().length > 0) {
+        <div class="ed-resp-list">
+          @for (r of responsables(); track $index) {
+            <div class="ed-resp-card">
+              <div class="ed-resp-avatar" [class]="typeClass(r.type)">{{ respInitiales(r) }}</div>
+              <div class="ed-resp-info">
+                <div class="ed-resp-name">
+                  {{ r.prenom }} {{ r.nom }}
+                  <span class="ed-resp-type" [class]="typeClass(r.type)"
+                    >{{ typeIcon(r.type) }} {{ typeLabel(r.type) }}</span
+                  >
+                  @if (r.autoriteParentale) {
+                    <span class="ed-badge-autorite">⚖️ {{ ts.t('eleves.autoriteParentale') }}</span>
+                  }
+                </div>
+              </div>
+              <div class="ed-resp-details">
+                @if (r.telephone) {
+                  <div class="ed-resp-detail-row">
+                    <span class="ed-resp-detail-icon">📞</span>
+                    <span class="ed-resp-detail-text">{{ r.telephone }}</span>
+                  </div>
+                }
+                @if (r.email) {
+                  <div class="ed-resp-detail-row">
+                    <span class="ed-resp-detail-icon">✉️</span>
+                    <span class="ed-resp-detail-text">{{ r.email }}</span>
+                  </div>
+                }
+                @if (r.adresse) {
+                  <div class="ed-resp-detail-row">
+                    <span class="ed-resp-detail-icon">📍</span>
+                    <span class="ed-resp-detail-text">{{ r.adresse }}</span>
+                  </div>
+                }
+                @if (r.situationFamiliale) {
+                  <div class="ed-resp-detail-row">
+                    <span class="ed-resp-detail-icon">👨‍👩‍👧</span>
+                    <span class="ed-resp-detail-text">{{ r.situationFamiliale }}</span>
+                  </div>
+                }
+              </div>
+              @if (!auth.hasRole('PARENT')) {
+                <button
+                  class="btn-sm btn-danger ed-resp-delete"
+                  dnActionButton="delete"
+                  (click)="removeResponsable($index)"
+                >
+                  {{ ts.t('eleves.supprimer') }}
+                </button>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="ed-empty">{{ ts.t('eleves.aucunResponsable') }}</p>
+      }
+    </div>
+
+    <!-- ── Comptes parents ── -->
+    <div class="ed-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title"><span>👤</span> {{ ts.t('eleves.comptesParents') }}</div>
+        @if (!auth.hasRole('PARENT')) {
+          <div class="ed-section-actions">
+            @if (parents().length > 0) {
+              <a
+                class="btn-secondary btn-sm"
+                data-button-action-ignore
+                routerLink="/messages"
+                [queryParams]="messageParentsQuery()"
               >
-                {{ sauvegardeVulnerabilite() ? 'Enregistrement…' : '💾 Enregistrer' }}
-              </button>
-              <button type="button" class="ed-btn" (click)="basculerEditionVulnerabilite()">
-                Annuler
-              </button>
+                ✉️ Écrire aux parents
+              </a>
+            }
+            <button
+              class="btn-secondary btn-sm"
+              [dnActionButton]="showParentForm() ? 'cancel' : 'new'"
+              (click)="openParentForm()"
+            >
+              {{ showParentForm() ? ts.t('eleves.annuler') : ts.t('eleves.ajouterCompte') }}
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (parentSuccess()) {
+        <p class="success">{{ parentSuccess() }}</p>
+      }
+
+      @if (showParentForm()) {
+        <div class="parent-form">
+          @if (aucunResponsableLiable()) {
+            <p class="ed-empty">{{ ts.t('eleves.aucunResponsablePourCompte') }}</p>
+            <button class="btn-secondary btn-sm" type="button" (click)="allerAjouterResponsable()">
+              {{ ts.t('eleves.ajouterResponsable') }}
+            </button>
+          } @else {
+            <div class="form-group">
+              <label>{{ ts.t('eleves.choisirResponsable') }}</label>
+              <div class="parent-picker">
+                @for (r of responsablesLiables(); track r.id) {
+                  <div
+                    class="parent-pick-item"
+                    [class]="typeClass(r.type)"
+                    [class.selected]="selectedResponsableId() === r.id"
+                    (click)="selectedResponsableId.set(r.id ?? null)"
+                  >
+                    <span class="parent-name">
+                      <span class="ed-resp-type" [class]="typeClass(r.type)"
+                        >{{ typeIcon(r.type) }} {{ typeLabel(r.type) }}</span
+                      >
+                      — {{ r.prenom }} {{ r.nom }}
+                    </span>
+                    @if (r.userId) {
+                      <span class="parent-email">{{ ts.t('eleves.compteDejaLie') }}</span>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          @if (!aucunResponsableLiable() && selectedResponsableId() !== null) {
+            <div class="form-group">
+              <label>{{ ts.t('eleves.selectionnerParent') }}</label>
+              <input
+                type="text"
+                [value]="parentSearch()"
+                (input)="parentSearch.set($any($event.target).value)"
+                [placeholder]="ts.t('eleves.rechercherParent')"
+              />
+            </div>
+            <div class="parent-picker">
+              @for (p of filteredParents(); track p._id) {
+                <div
+                  class="parent-pick-item"
+                  [class.selected]="selectedParentId() === p._id"
+                  (click)="selectedParentId.set(p._id)"
+                >
+                  <span class="parent-name">{{ p.prenom }} {{ p.nom }}</span>
+                  <span class="parent-email">{{ p.email }}</span>
+                </div>
+              }
+              @if (filteredParents().length === 0 && parentSearch().length > 0) {
+                <div
+                  class="parent-pick-item"
+                  style="color: var(--color-text-light); cursor: default"
+                >
+                  {{ ts.t('eleves.aucunResultatParent') }}
+                </div>
+              }
+              <div
+                class="parent-pick-item"
+                [class.selected]="selectedParentId() === 'new'"
+                (click)="chooseNewParent()"
+              >
+                <span class="parent-name">{{ ts.t('eleves.creerNouveauCompte') }}</span>
+              </div>
+            </div>
+          }
+          @if (isNewParent()) {
+            <div class="form-row" style="margin-top: 0.75rem">
+              <div class="form-group">
+                <label>{{ ts.t('eleves.prenom') }}</label>
+                <input
+                  type="text"
+                  [value]="parentPrenom()"
+                  (input)="parentPrenom.set($any($event.target).value)"
+                />
+              </div>
+              <div class="form-group">
+                <label>{{ ts.t('eleves.nom') }}</label>
+                <input
+                  type="text"
+                  [value]="parentNom()"
+                  (input)="parentNom.set($any($event.target).value)"
+                />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>{{ ts.t('eleves.email') }}</label>
+                <input
+                  type="email"
+                  [value]="parentEmail()"
+                  (input)="parentEmail.set($any($event.target).value)"
+                  placeholder="parent@exemple.com"
+                />
+              </div>
+              <div class="form-group">
+                <label>{{ ts.t('eleves.motDePasseProvisoire') }}</label>
+                <input
+                  type="password"
+                  [value]="parentPassword()"
+                  (input)="parentPassword.set($any($event.target).value)"
+                  [placeholder]="ts.t('eleves.minCaracteres')"
+                />
+              </div>
+            </div>
+          }
+          <button
+            class="btn-primary"
+            [dnActionButton]="isNewParent() ? 'new' : 'validate'"
+            (click)="createParent()"
+            [disabled]="parentLoading() || !selectedParentId() || !selectedResponsableId()"
+          >
+            {{
+              parentLoading()
+                ? ts.t('eleves.enCours')
+                : isNewParent()
+                  ? ts.t('eleves.creerEtLier')
+                  : ts.t('eleves.lierParent')
+            }}
+          </button>
+        </div>
+      }
+
+      @if (parents().length > 0) {
+        <div class="ed-resp-list">
+          @for (p of parents(); track p._id) {
+            <div class="ed-resp-card">
+              <div class="ed-resp-avatar ed-resp-avatar--parent">{{ parentInitiales(p) }}</div>
+              <div class="ed-resp-info">
+                <div class="ed-resp-name">
+                  {{ p.prenom ?? '' }} {{ p.nom ?? '' }}
+                  @if (p.responsableType) {
+                    <span class="ed-resp-type" [class]="typeClass(p.responsableType)"
+                      >{{ typeIcon(p.responsableType) }} {{ typeLabel(p.responsableType) }}</span
+                    >
+                  }
+                  @if (!p.prenom && !p.nom) {
+                    <span style="color: var(--color-text-light)">—</span>
+                  }
+                </div>
+                <div class="ed-resp-chips">
+                  <span class="ed-chip">✉️ {{ p.email }}</span>
+                </div>
+              </div>
+              @if (!auth.hasRole('PARENT')) {
+                <div class="ed-resp-actions">
+                  <a
+                    class="btn-sm btn-secondary"
+                    data-button-action-ignore
+                    routerLink="/messages"
+                    [queryParams]="messageParentsQuery(p._id)"
+                  >
+                    ✉️ Message
+                  </a>
+                  <button
+                    class="btn-sm btn-danger"
+                    dnActionButton="delete"
+                    (click)="unlinkParent(p._id, p.email)"
+                  >
+                    {{ ts.t('eleves.delierParent') }}
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="ed-empty">{{ ts.t('eleves.aucunParent') }}</p>
+      }
+    </div>
+  }
+
+  <!-- ── Personnes autorisées retrait ── -->
+  @if (!auth.hasRole('PARENT') && !isFieldStaffOnly()) {
+    <div class="ed-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title">
+          <span>🚪</span> {{ ts.t('eleveDetail.personnesAutorisees') }}
+        </div>
+        <button
+          class="btn-secondary btn-sm"
+          [dnActionButton]="showPersonneForm() ? 'cancel' : 'new'"
+          (click)="showPersonneForm.set(!showPersonneForm())"
+        >
+          {{ showPersonneForm() ? ts.t('common.cancel') : ts.t('common.add') }}
+        </button>
+      </div>
+
+      @if (personneSuccess()) {
+        <p class="success">{{ personneSuccess() }}</p>
+      }
+      @if (personneError()) {
+        <p class="error-message">{{ personneError() }}</p>
+      }
+
+      @if (showPersonneForm()) {
+        <div class="parent-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>{{ ts.t('eleves.prenom') }} *</label>
+              <input
+                type="text"
+                [value]="personnePrenom()"
+                (input)="personnePrenom.set($any($event.target).value)"
+                [placeholder]="ts.t('eleves.prenom')"
+              />
+            </div>
+            <div class="form-group">
+              <label>{{ ts.t('eleves.nom') }} *</label>
+              <input
+                type="text"
+                [value]="personneNom()"
+                (input)="personneNom.set($any($event.target).value)"
+                [placeholder]="ts.t('eleves.nom')"
+              />
+            </div>
+            <div class="form-group">
+              <label>{{ ts.t('eleveDetail.lienAvecEnfant') }} *</label>
+              <input
+                type="text"
+                [value]="personneLien()"
+                (input)="personneLien.set($any($event.target).value)"
+                [placeholder]="ts.t('eleveDetail.lienPlaceholder')"
+              />
             </div>
           </div>
-        } @else {
-          @if (vulnerabilite(); as v) {
-            <ul class="ed-incl-liste">
-              @if (v.situationHandicap) {
-                <li>♿ Situation de handicap{{ v.typeHandicap ? ' · ' + v.typeHandicap : '' }}</li>
+          <div class="form-row">
+            <div class="form-group">
+              <label>{{ ts.t('eleves.telephone') }}</label>
+              <input
+                type="tel"
+                [value]="personneTelephone()"
+                (input)="personneTelephone.set($any($event.target).value)"
+                placeholder="+225 XX XX XX XX XX"
+              />
+            </div>
+            <div class="form-group">
+              <label>{{ ts.t('eleveDetail.photoIdentite') }}</label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                (change)="onPersonnePhotoChange($event)"
+              />
+              @if (personnePhotoPreview()) {
+                <img
+                  [src]="personnePhotoPreview()!"
+                  class="personne-photo-preview"
+                  [alt]="ts.t('eleveDetail.apercu')"
+                />
               }
-              @if (v.amenagementRequis) {
-                <li>📋 Aménagement pédagogique requis</li>
-              }
-              @if (v.orphelin && v.orphelin !== 'non') {
-                <li>Orphelin : {{ v.orphelin }}</li>
-              }
-              @if (v.deplaceInterne) {
-                <li>Déplacé interne</li>
-              }
-              @if (v.enfantRefugie) {
-                <li>Enfant réfugié</li>
-              }
-              @if (v.risqueDecrochage && v.risqueDecrochage !== 'aucun') {
-                <li class="ed-incl-risque">
-                  <span class="ed-dot ed-dot--{{ v.risqueDecrochage }}"></span>
-                  Risque de décrochage :
-                  {{ v.risqueDecrochage === 'surveille' ? 'à surveiller' : 'élevé' }}
-                </li>
-              }
-              @if (v.priseEnChargeSociale) {
-                <li>Prise en charge sociale</li>
-              }
-              @if (v.observations) {
-                <li class="ed-incl-obs">{{ v.observations }}</li>
-              }
-            </ul>
-            @if (nombreMarqueurs() === 0) {
-              <p class="ed-help">Aucun marqueur d'inclusion renseigné.</p>
-            }
-          } @else {
-            <p class="ed-help">Données d'inclusion non renseignées.</p>
-          }
-        }
-      </section>
-    } @else if (eleve) {
-      <!-- ── Édition ───────────────────────────────────────────────── -->
-      <section class="ed-card">
-        <h2>Modifier la fiche</h2>
-        <div class="ed-completion">
-          <label>Dossier d’inscription ({{ completion.inscription }} %)</label>
-          <progress [value]="completion.inscription" max="100"></progress>
-          <label>Dossier de conformité ({{ completion.conformite }} %)</label>
-          <progress [value]="completion.conformite" max="100"></progress>
-        </div>
-
-        <form #eleveForm="ngForm" (ngSubmit)="enregistrer()">
-          <app-fiche-identite
-            [(eleve)]="eleve"
-            (eleveChange)="surChangementEleve($event)"
-          ></app-fiche-identite>
-          <app-fiche-sante
-            [(eleve)]="eleve"
-            (eleveChange)="surChangementEleve($event)"
-          ></app-fiche-sante>
-          <app-fiche-creche
-            [(eleve)]="eleve"
-            (eleveChange)="surChangementEleve($event)"
-          ></app-fiche-creche>
-          <app-fiche-conformite
-            [(eleve)]="eleve"
-            (eleveChange)="surChangementEleve($event)"
-          ></app-fiche-conformite>
-          <app-fiche-financier
-            [(eleve)]="eleve"
-            (eleveChange)="surChangementEleve($event)"
-          ></app-fiche-financier>
-
-          <div class="ed-actions">
-            <button
-              type="submit"
-              class="ed-btn ed-btn--primaire"
-              [disabled]="!eleveForm.form.valid || enregistrement()"
-            >
-              {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer' }}
-            </button>
-            <button type="button" class="ed-btn" (click)="basculerEdition()">
-              Annuler
-            </button>
+            </div>
           </div>
-        </form>
-      </section>
-    }
+          <button
+            class="btn-primary"
+            dnActionButton="new"
+            (click)="addPersonneAutorisee()"
+            [disabled]="personneLoading() || !personnePrenom() || !personneNom() || !personneLien()"
+          >
+            {{
+              personneLoading()
+                ? ts.t('eleves.enregistrement')
+                : ts.t('eleveDetail.ajouterPersonne')
+            }}
+          </button>
+        </div>
+      }
+
+      @if (personnesAutorisees().length > 0) {
+        <div class="ed-resp-list">
+          @for (p of personnesAutorisees(); track p._id) {
+            <div class="ed-resp-card">
+              @if (p.photoUrl) {
+                <img [src]="p.photoUrl" [alt]="p.prenom" class="personne-badge-photo" />
+              } @else {
+                <div class="ed-resp-avatar ed-resp-avatar--personne">
+                  {{ personneInitiales(p) }}
+                </div>
+              }
+              <div class="ed-resp-info">
+                <div class="ed-resp-name">
+                  {{ p.prenom }} {{ p.nom }}
+                  <span class="ed-resp-type">{{ p.lienAvecEnfant }}</span>
+                </div>
+                <div class="ed-resp-chips">
+                  @if (p.telephone) {
+                    <span class="ed-chip">📞 {{ p.telephone }}</span>
+                  }
+                </div>
+              </div>
+              <button
+                class="btn-sm btn-danger"
+                dnActionButton="delete"
+                (click)="removePersonneAutorisee(p._id, p.prenom + ' ' + p.nom)"
+              >
+                {{ ts.t('common.delete') }}
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="ed-empty">{{ ts.t('eleveDetail.aucunePersonne') }}</p>
+      }
+    </div>
+  }
+
+  <!-- ── Consentement photo (droit à l'image) ── -->
+  @if ((canManageConsent() || auth.hasRole('PARENT')) && !isFieldStaffOnly()) {
+    <div class="ed-section" id="consentement-image-section">
+      <div class="ed-section-header">
+        <div class="ed-section-title"><span>📸</span> {{ ts.t('eleveDetail.droitImage') }}</div>
+        @if (canManageConsent() && consentement() !== undefined) {
+          <div style="display: flex; gap: 0.5rem">
+            @if (!consentement() || consentement()!.dateRetrait || !consentement()!.accord) {
+              <button
+                class="btn-secondary btn-sm"
+                [dnActionButton]="showConsentForm() ? 'cancel' : consentement() ? 'edit' : 'save'"
+                (click)="showConsentForm.set(!showConsentForm())"
+              >
+                {{
+                  showConsentForm()
+                    ? ts.t('common.cancel')
+                    : consentement()
+                      ? ts.t('common.edit')
+                      : ts.t('common.save')
+                }}
+              </button>
+            }
+            @if (canRevokeConsent() && consentement()?.accord && !consentement()?.dateRetrait) {
+              <button
+                class="btn-sm btn-danger"
+                dnActionButton="cancel"
+                (click)="revoquerConsentement()"
+                [disabled]="consentRevoking()"
+              >
+                {{ consentRevoking() ? '…' : '🚫 ' + ts.t('eleveDetail.revoquer') }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (consentSuccess()) {
+        <p class="success">{{ consentSuccess() }}</p>
+      }
+      @if (consentError()) {
+        <p class="error-message">{{ consentError() }}</p>
+      }
+
+      <!-- Statut actuel -->
+      @if (consentement() === undefined) {
+        <p class="ed-empty">{{ ts.t('common.loading') }}</p>
+      } @else if (!consentement()) {
+        <div class="consent-status consent-status--none">
+          <span class="consent-icon">⚪</span>
+          <div>
+            <strong>{{ ts.t('eleveDetail.aucunConsentement') }}</strong>
+            @if (!canManageConsent()) {
+              <p class="cs-note">{{ ts.t('eleveDetail.contactezEcole') }}</p>
+            }
+          </div>
+        </div>
+      } @else if (consentement()!.dateRetrait) {
+        <div class="consent-status consent-status--revoked">
+          <span class="consent-icon">🚫</span>
+          <div>
+            <strong>{{ ts.t('eleveDetail.consentementRevoque') }}</strong>
+            <p class="cs-note">
+              {{ ts.t('eleveDetail.retireLe') }}
+              {{ formatConsentDate(consentement()!.dateRetrait) }}
+            </p>
+          </div>
+        </div>
+      } @else if (consentement()!.accord) {
+        <div class="consent-status consent-status--ok">
+          <span class="consent-icon">✅</span>
+          <div>
+            <strong>{{ ts.t('eleveDetail.accorde') }}</strong>
+            @if (consentement()!.dateSignature) {
+              <p class="cs-note">Signé le {{ formatConsentDate(consentement()!.dateSignature) }}</p>
+            }
+            @if (consentement()!.fichierSigneUrl) {
+              <p class="cs-note">
+                <a [href]="consentement()!.fichierSigneUrl!" target="_blank"
+                  >📎 {{ ts.t('eleveDetail.voirDocument') }}</a
+                >
+              </p>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="consent-status consent-status--refused">
+          <span class="consent-icon">❌</span>
+          <div>
+            <strong>{{ ts.t('eleveDetail.refuse') }}</strong>
+            @if (consentement()!.dateSignature) {
+              <p class="cs-note">Signé le {{ formatConsentDate(consentement()!.dateSignature) }}</p>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Formulaire de saisie (staff uniquement) -->
+      @if (showConsentForm() && canManageConsent()) {
+        <div class="parent-form" style="margin-top: 1rem">
+          <div class="form-row">
+            <div class="form-group">
+              <label>{{ ts.t('eleveDetail.decisionParent') }}</label>
+              <select
+                [value]="consentAccord() ? 'true' : 'false'"
+                (change)="consentAccord.set($any($event.target).value === 'true')"
+              >
+                <option value="true">✅ {{ ts.t('eleveDetail.accorde') }}</option>
+                <option value="false">❌ {{ ts.t('eleveDetail.refuse') }}</option>
+              </select>
+            </div>
+            <div class="form-group" style="flex: 2">
+              <label>{{ ts.t('eleveDetail.urlDocument') }}</label>
+              <input
+                type="url"
+                [value]="consentFichierUrl()"
+                (input)="consentFichierUrl.set($any($event.target).value)"
+                placeholder="https://…"
+              />
+            </div>
+          </div>
+          <button
+            class="btn-primary"
+            dnActionButton="save"
+            (click)="saveConsentement()"
+            [disabled]="consentSaving()"
+          >
+            {{
+              consentSaving()
+                ? ts.t('eleves.enregistrement')
+                : ts.t('eleveDetail.enregistrerConsentement')
+            }}
+          </button>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ── Formulaire d'édition ── -->
+  @if (editMode() && !isFieldStaffOnly()) {
+    <h3>{{ ts.t('eleves.modifierEleve') }}</h3>
+    <div class="form-card">
+      <div class="form-group">
+        <label>{{ ts.t('eleves.prenom') }}</label>
+        <input type="text" [value]="prenom()" (input)="prenom.set($any($event.target).value)" />
+      </div>
+      <div class="form-group">
+        <label>{{ ts.t('eleves.nom') }}</label>
+        <input type="text" [value]="nom()" (input)="nom.set($any($event.target).value)" />
+      </div>
+      <div class="form-group">
+        <label>{{ ts.t('eleves.dateNaissance') }}</label>
+        <input
+          type="date"
+          [value]="dateNaissance()"
+          (input)="dateNaissance.set($any($event.target).value)"
+        />
+      </div>
+      <div class="form-group">
+        <label>{{ ts.t('eleves.genre') }}</label>
+        <select [value]="genre()" (change)="genre.set($any($event.target).value)">
+          @for (g of genreOptions; track g) {
+            <option [value]="g">{{ genreLabel(g) }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-group">
+        <label>{{ ts.t('eleveDetail.nationalite') }}</label>
+        <select [value]="nationalite()" (change)="nationalite.set($any($event.target).value)">
+          @for (n of nationaliteOptions; track n) {
+            <option [value]="n">{{ nationaliteLabel(n) }}</option>
+          }
+        </select>
+        @if (nationalite() === 'OTHER') {
+          <input
+            type="text"
+            style="margin-top: 0.5rem"
+            [value]="nationaliteAutre()"
+            (input)="nationaliteAutre.set($any($event.target).value)"
+            [placeholder]="ts.t('eleveDetail.preciserNationalite')"
+          />
+        }
+      </div>
+      @if (editError()) {
+        <div class="error-message" role="alert">{{ editError() }}</div>
+      }
+      <div class="form-actions">
+        <button
+          type="button"
+          class="btn-primary"
+          dnActionButton="save"
+          (click)="saveEdit()"
+          [disabled]="saving()"
+        >
+          {{ saving() ? ts.t('eleves.enregistrement') : ts.t('eleves.sauvegarder') }}
+        </button>
+        <button
+          type="button"
+          class="btn-secondary"
+          dnActionButton="cancel"
+          (click)="editMode.set(false)"
+        >
+          {{ ts.t('eleves.annuler') }}
+        </button>
+      </div>
+    </div>
   }
 </div>

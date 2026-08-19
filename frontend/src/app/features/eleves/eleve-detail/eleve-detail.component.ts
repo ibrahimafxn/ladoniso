@@ -1,551 +1,1043 @@
-import {
-  Component,
-  ElementRef,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
-import { DatePipe } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
-
-import { Eleve } from '../../../core/model/eleve.model';
-import { ElevesService } from '../../../core/services/eleves.service';
+import { Component, inject, signal, computed, OnInit, Input } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import {
   ElevesApiService,
-  FicheEleve,
+  Eleve,
+  Genre,
+  PersonneAutorisee,
+  AddPersonneDto,
   Vulnerabilite,
 } from '../../../core/services/eleves-api.service';
+import { SectionsApiService, Section } from '../../../core/services/sections-api.service';
 import {
-  AcquisApiService,
-  RadarSectionData,
-} from '../../../core/services/acquis-api.service';
-import {
-  Completude,
-  DossiersApiService,
-  StatutDossier,
-} from '../../../core/services/dossiers-api.service';
-import {
-  Section,
-  SectionsApiService,
-} from '../../../core/services/sections-api.service';
+  FamilleApiService,
+  ParentCompte,
+  ResponsableLegal,
+  TypeResponsable,
+} from '../../../core/services/famille-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
-import { DossierCompletionService } from '../../../core/services/dossier-completion.service';
+import { ConfirmService } from '../../../core/services/confirm.service';
 import {
   AppreciationsApiService,
   Appreciation,
 } from '../../../core/services/appreciations-api.service';
-import { RadarClasseComponent } from '../../radar-classe/radar-classe.component';
-import { FicheIdentiteComponent } from './fiche-identite/fiche-identite.component';
-import { FicheSanteComponent } from './fiche-sante/fiche-sante.component';
-import { FicheCrecheComponent } from './fiche-creche/fiche-creche.component';
-import { FicheConformiteComponent } from './fiche-conformite/fiche-conformite.component';
-import { FicheFinancierComponent } from './fiche-financier/fiche-financier.component';
-import { libelleStatut } from '../../../core/model/dossier-statuts';
-
-/** Volet santé, tel que le serveur le rend — absent sur la fiche allégée. */
-interface SanteFiche {
-  allergies?: string | null;
-  pathologies?: string | null;
-  traitements?: string | null;
-  medecinContact?: string | null;
-  vaccinationsAJour?: boolean | null;
-  autorisationDoliprane?: boolean | null;
-  numeroAssuranceMaladie?: string | null;
-}
-
-type FicheAffichee = FicheEleve & {
-  sectionId?: string | null;
-  photoUrl?: string | null;
-  actif?: boolean;
-  inscritCantine?: boolean;
-  sante?: SanteFiche | null;
-};
+import { TranslationService } from '../../../core/services/translation.service';
+import {
+  currentSchoolYearForContext,
+  schoolYearOptionsForContext,
+} from '../../../shared/utils/school-year';
+import { ConsentsApiService, Consentement } from '../../../core/services/consentements-api.service';
+import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
+import { AnneeScolaireActiveService } from '../../../core/services/annee-scolaire-active.service';
 
 @Component({
   selector: 'app-eleve-detail',
   standalone: true,
-  imports: [
-    DatePipe,
-    FormsModule,
-    RouterLink,
-    RadarClasseComponent,
-    FicheIdentiteComponent,
-    FicheSanteComponent,
-    FicheCrecheComponent,
-    FicheConformiteComponent,
-    FicheFinancierComponent,
-  ],
+  imports: [CommonModule, RouterLink, ActionButtonDirective],
   templateUrl: './eleve-detail.component.html',
   styleUrls: ['./eleve-detail.component.scss'],
 })
-export class EleveDetailComponent {
-  private readonly hote: ElementRef<HTMLElement> = inject(ElementRef);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly elevesService = inject(ElevesService);
-  private readonly elevesApi = inject(ElevesApiService);
-  private readonly acquisApi = inject(AcquisApiService);
-  private readonly dossiersApi = inject(DossiersApiService);
-  private readonly sectionsApi = inject(SectionsApiService);
-  private readonly completionService = inject(DossierCompletionService);
-  private readonly auth = inject(AuthService);
-  private readonly appreciationsApi = inject(AppreciationsApiService);
+export class EleveDetailComponent implements OnInit {
+  @Input() id!: string;
 
-  readonly libelleStatut = libelleStatut;
-  readonly eleveId = this.route.snapshot.paramMap.get('id') ?? '';
+  private elevesApi = inject(ElevesApiService);
+  private familleApi = inject(FamilleApiService);
+  private consentsApi = inject(ConsentsApiService);
+  private sectionsApi = inject(SectionsApiService);
+  private router = inject(Router);
+  readonly auth = inject(AuthService);
+  private confirmSvc = inject(ConfirmService);
+  private appreciationsApi = inject(AppreciationsApiService);
+  private anneeActive = inject(AnneeScolaireActiveService);
+  readonly ts = inject(TranslationService);
 
-  readonly chargement = signal(true);
-  readonly introuvable = signal(false);
-  readonly fiche = signal<FicheAffichee | null>(null);
-  readonly completude = signal<Completude | null>(null);
-  readonly radar = signal<RadarSectionData | null>(null);
-  readonly section = signal<Section | null>(null);
-  readonly dossier = signal<{
-    id: string;
-    numeroDossier: string;
-    statut: StatutDossier;
-  } | null>(null);
+  eleve = signal<Eleve | null>(null);
+  sections = signal<Section[]>([]);
+  loading = signal(false);
+  saving = signal(false);
+  deleting = signal(false);
+  cantineSaving = signal(false);
+  error = signal<string | null>(null);
+  editError = signal<string | null>(null);
+  editSuccess = signal<string | null>(null);
+  editMode = signal(false);
 
-  readonly edition = signal(false);
-  readonly enregistrement = signal(false);
-  readonly succes = signal(false);
-  readonly erreur = signal<string | null>(null);
-  eleve: Eleve | null = null;
-  private original: Eleve | null = null;
-  completion = { inscription: 0, conformite: 0 };
+  // Responsables légaux
+  responsables = signal<ResponsableLegal[]>([]);
+  showResponsableForm = signal(false);
+  respType = signal<TypeResponsable>('pere');
+  respPrenom = signal('');
+  respNom = signal('');
+  respTelephone = signal('');
+  respEmail = signal('');
+  respAdresse = signal('');
+  respSituation = signal('');
+  respAutorite = signal(true);
 
-  // ── Cantine / Archivage ──────────────────────────────────────────────
-  readonly actionCantine = signal(false);
-  readonly actionArchive = signal(false);
+  readonly situationFamilialeOptions = [
+    '',
+    'Marié(e)',
+    'Célibataire',
+    'Divorcé(e)',
+    'Séparé(e)',
+    'Veuf/Veuve',
+    'Union libre',
+  ];
+  respLoading = signal(false);
+  respSuccess = signal<string | null>(null);
 
-  // ── Appréciation pédagogique ─────────────────────────────────────────
-  readonly periodesDisponibles = this.buildPeriodes();
-  periodeSelectionnee = this.periodesDisponibles[0]?.valeur ?? '';
-  readonly chargementAppreciation = signal(false);
-  readonly appreciationCourante = signal<Appreciation | null>(null);
-  readonly editionAppreciation = signal(false);
-  readonly sauvegardeAppreciation = signal(false);
-  drafAppreciation = '';
+  readonly typeResponsableOptions: TypeResponsable[] = ['pere', 'mere', 'tuteur'];
 
-  // ── Inclusion & vulnérabilité ────────────────────────────────────────
-  readonly editionVulnerabilite = signal(false);
-  readonly sauvegardeVulnerabilite = signal(false);
-  readonly vulnerabilite = computed<Vulnerabilite | null>(
-    () => (this.fiche() as FicheAffichee & { vulnerabilite?: Vulnerabilite | null })?.vulnerabilite ?? null,
+  // Gestion des comptes parents
+  parents = signal<ParentCompte[]>([]);
+  allParents = signal<ParentCompte[]>([]);
+  showParentForm = signal(false);
+  parentSearch = signal('');
+  selectedParentId = signal<string | null>(null);
+  selectedResponsableId = signal<string | null>(null);
+  parentEmail = signal('');
+  parentPassword = signal('');
+  parentPrenom = signal('');
+  parentNom = signal('');
+  parentLoading = signal(false);
+  parentSuccess = signal<string | null>(null);
+
+  // Responsables père/mère éligibles à la liaison d'un compte. Identifiés
+  // par leur `id` stable (et non leur position dans le tableau) : un ajout
+  // ou une suppression concurrente d'un autre responsable ne doit pas
+  // risquer de faire pointer la sélection vers le mauvais responsable.
+  responsablesLiables = computed(() =>
+    this.responsables().filter((r) => r.type === 'pere' || r.type === 'mere'),
   );
-  readonly nombreMarqueurs = computed(() => {
-    const v = this.vulnerabilite();
-    if (!v) return 0;
-    let n = 0;
-    if (v.situationHandicap) n++;
-    if (v.amenagementRequis) n++;
-    if (v.orphelin && v.orphelin !== 'non') n++;
-    if (v.deplaceInterne) n++;
-    if (v.enfantRefugie) n++;
-    if (v.risqueDecrochage && v.risqueDecrochage !== 'aucun') n++;
-    if (v.priseEnChargeSociale) n++;
-    return n;
+
+  aucunResponsableLiable = computed(() => this.responsablesLiables().length === 0);
+
+  filteredParents = computed(() => {
+    const q = this.parentSearch().toLowerCase();
+    const linked = new Set(this.parents().map((p) => p._id));
+    return this.allParents()
+      .filter((p) => !linked.has(p._id))
+      .filter(
+        (p) =>
+          !q ||
+          p.email.toLowerCase().includes(q) ||
+          (p.nom ?? '').toLowerCase().includes(q) ||
+          (p.prenom ?? '').toLowerCase().includes(q),
+      );
   });
-  vulnEdit: Partial<Vulnerabilite> = {};
 
-  constructor() {
-    this.charger();
+  isNewParent = computed(() => this.selectedParentId() === 'new');
+
+  // Champs d'édition
+  prenom = signal('');
+  nom = signal('');
+  dateNaissance = signal('');
+  genre = signal<Genre>('Garçon');
+  nationalite = signal('CI');
+  nationaliteAutre = signal('');
+
+  readonly genreOptions: Genre[] = ['Garçon', 'Fille'];
+  readonly nationaliteOptions = [
+    'CI',
+    'BF',
+    'ML',
+    'SN',
+    'GN',
+    'GH',
+    'NG',
+    'CM',
+    'FR',
+    'LB',
+    'OTHER',
+  ];
+
+  /* Les valeurs de `situationFamilialeOptions` et `genreOptions` sont persistées
+     telles quelles côté backend : on ne traduit que leur affichage. */
+  private readonly situationFamilialeSlugs: Record<string, string> = {
+    'Marié(e)': 'marie',
+    Célibataire: 'celibataire',
+    'Divorcé(e)': 'divorce',
+    'Séparé(e)': 'separe',
+    'Veuf/Veuve': 'veuf',
+    'Union libre': 'unionLibre',
+  };
+
+  private readonly genreSlugs: Record<string, string> = {
+    Garçon: 'garcon',
+    Fille: 'fille',
+  };
+
+  /** Traduit `key`, ou retourne `fallback` si la clé est absente du bundle. */
+  private tOr(key: string, fallback: string): string {
+    const label = this.ts.t(key);
+    return label === key ? fallback : label;
   }
 
-  private charger(): void {
-    if (!this.eleveId) {
-      this.chargement.set(false);
-      this.introuvable.set(true);
-      return;
-    }
-    const ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-
-    forkJoin({
-      fiche: this.elevesApi.getFiche(this.eleveId),
-      acquis: this.acquisApi
-        .getByEleve(this.eleveId)
-        .pipe(catchError(() => of([]))),
-      completude: this.dossiersApi
-        .completudeEleve(this.eleveId)
-        .pipe(catchError(() => of(null))),
-      dossier: this.dossiersApi
-        .dossierDeLEleve(this.eleveId)
-        .pipe(catchError(() => of(null))),
-      sections: ecoleId
-        ? this.sectionsApi.getByEcole(ecoleId).pipe(catchError(() => of([])))
-        : of([] as Section[]),
-    }).subscribe({
-      next: ({ fiche, acquis, completude, dossier, sections }) => {
-        const affichee = fiche as FicheAffichee;
-
-        /*
-         * Seuls les dossiers encore ACTIVEMENT en instruction redirigent vers
-         * le dossier. Dès qu'il est ACCEPTE_SOUS_RESERVE_PAIEMENT ou plus
-         * avancé (INSCRIT, LISTE_ATTENTE…), l'élève a toute sa place sur la
-         * fiche. Sans dossier (élèves importés), on affiche toujours la fiche.
-         */
-        const STATUTS_EN_COURS: StatutDossier[] = [
-          'BROUILLON',
-          'SOUMIS',
-          'EN_INSTRUCTION',
-          'PIECES_MANQUANTES',
-        ];
-        const encoreEnInstruction =
-          dossier && STATUTS_EN_COURS.includes(dossier.statut);
-        if (encoreEnInstruction) {
-          void this.router.navigate(['/inscriptions', dossier.id], {
-            replaceUrl: true,
-          });
-          return;
-        }
-        this.fiche.set(affichee);
-        this.completude.set(completude);
-        this.dossier.set(dossier);
-        this.radar.set(EleveDetailComponent.radarDe(acquis));
-        this.section.set(
-          sections.find((s) => s._id === affichee.sectionId) ?? null,
-        );
-
-        this.eleve = this.completerVides(fiche as unknown as Eleve);
-        this.original = JSON.parse(JSON.stringify(this.eleve)) as Eleve;
-        this.completion = this.completionService.calculateCompletion(this.eleve);
-        this.chargement.set(false);
-        // Charger l'appréciation pédagogique de la période courante
-        this.chargerAppreciation(this.periodeSelectionnee);
-      },
-      error: () => {
-        this.chargement.set(false);
-        this.introuvable.set(true);
-      },
-    });
+  typeResponsableLabel(v: TypeResponsable): string {
+    return this.tOr(`eleveDetail.typesResponsable.${v}`, v);
   }
 
-  private static radarDe(
-    acquis: Array<{ domaine: string | null; niveau: string; periode?: string }>,
-  ): RadarSectionData | null {
-    if (acquis.length === 0) return null;
+  /** Icône visuelle pour distinguer père/mère/tuteur d'un coup d'œil. */
+  typeIcon(v: TypeResponsable): string {
+    return v === 'pere' ? '👨' : v === 'mere' ? '👩' : '🧑';
+  }
 
-    const parDomaine = new Map<
-      string,
-      { acquis: number; enCours: number; nonEvalue: number; total: number }
-    >();
+  /** Classe CSS pour la coloration distincte père/mère/tuteur. */
+  typeClass(v: TypeResponsable): string {
+    return `ed-resp-type--${v}`;
+  }
 
-    for (const item of acquis) {
-      const domaine = item.domaine?.trim() || 'Autres';
-      const ligne =
-        parDomaine.get(domaine) ??
-        { acquis: 0, enCours: 0, nonEvalue: 0, total: 0 };
-      if (item.niveau === 'acquis') ligne.acquis += 1;
-      else if (item.niveau === 'en_cours') ligne.enCours += 1;
-      else ligne.nonEvalue += 1;
-      ligne.total += 1;
-      parDomaine.set(domaine, ligne);
-    }
+  nationaliteLabel(code: string): string {
+    return this.tOr(`eleveDetail.nationalites.${code}`, code);
+  }
 
-    const domaines = [...parDomaine.entries()]
-      .map(([domaine, l]) => ({
-        domaine,
-        ...l,
-        pct: l.total
-          ? Math.round(((l.acquis + l.enCours * 0.5) / l.total) * 100)
-          : 0,
-      }))
-      .sort((a, b) => a.domaine.localeCompare(b.domaine));
+  handicapLabel(v: string): string {
+    return this.tOr(`eleveDetail.handicaps.${v}`, v);
+  }
 
+  genreLabel(v: string): string {
+    return this.tOr(`eleveDetail.genres.${this.genreSlugs[v] ?? v}`, v);
+  }
+
+  situationFamilialeLabel(v: string): string {
+    return this.tOr(`eleveDetail.situations.${this.situationFamilialeSlugs[v] ?? v}`, v);
+  }
+
+  initiales(e: Eleve): string {
+    return `${e.prenom[0] ?? ''}${e.nom[0] ?? ''}`.toUpperCase();
+  }
+
+  age(e: Eleve): number | null {
+    if (!e.dateNaissance) return null;
+    const birth = new Date(e.dateNaissance);
+    const today = new Date();
+    let a = today.getFullYear() - birth.getFullYear();
+    if (today < new Date(today.getFullYear(), birth.getMonth(), birth.getDate())) a--;
+    return a;
+  }
+
+  respInitiales(r: ResponsableLegal): string {
+    return `${r.prenom[0] ?? ''}${r.nom[0] ?? ''}`.toUpperCase();
+  }
+
+  parentInitiales(p: ParentCompte): string {
+    return (p.prenom?.[0] ?? p.email[0] ?? '').toUpperCase();
+  }
+
+  messageParentsQuery(parentId?: string): Record<string, string> {
+    const eleve = this.eleve();
+    const parentIds = parentId ? [parentId] : this.parents().map((parent) => parent._id);
     return {
-      periode: acquis[0]?.periode ?? '',
-      nbEleves: 1,
-      domaines,
+      to: parentIds.join(','),
+      sujet: eleve ? `À propos de ${eleve.prenom} ${eleve.nom}` : 'Message aux parents',
     };
   }
 
-  // ── Ce qu'il reste à faire ──────────────────────────────────────────
+  // Consentement photo
+  consentement = signal<Consentement | null | undefined>(undefined); // undefined = non chargé
+  consentSaving = signal(false);
+  consentRevoking = signal(false);
+  consentError = signal<string | null>(null);
+  consentSuccess = signal<string | null>(null);
+  showConsentForm = signal(false);
+  consentAccord = signal(true);
+  consentFichierUrl = signal('');
+  photoFile = signal<File | null>(null);
+  photoPreviewUrl = signal<string | null>(null);
+  photoUploading = signal(false);
+  photoError = signal<string | null>(null);
+  photoSuccess = signal<string | null>(null);
 
   /**
-   * Section de CETTE fiche où se règle un point de complétude.
-   *
-   * Le score seul — « 86 %, 1 point bloquant » — dit qu'il manque quelque
-   * chose sans dire quoi ni où : la direction devait ouvrir le dossier pour
-   * l'apprendre. Ce qui se corrige ici y mène directement ; le reste renvoie
-   * au dossier, qui porte les pièces, l'entretien et la décision.
+   * Vrai pour le personnel de terrain (ENSEIGNANT/ATSEM/SURVEILLANT) sans
+   * casquette direction ni parent : cette page bascule alors sur une fiche
+   * enfant allégée (identité, section, photo) — pas de contacts parents,
+   * pas de santé/vulnérabilité, pas de personnes autorisées, pas d'édition.
+   * Reflète exactement la restriction appliquée côté backend dans
+   * ElevesService.findOne (isFieldStaffOnly).
    */
-  private static sectionDe(code: string): string | null {
-    if (code.startsWith('SANTE_')) return 'SANTE';
-    if (code.startsWith('ENTOURAGE_')) return 'ENTOURAGE';
-    if (code.startsWith('ARTCI_')) return 'AUTORISATIONS';
-    if (code.startsWith('VULNERABILITE_')) return 'INCLUSION';
-    // Identité, pièces, classe, versement : hors de cet écran.
-    return null;
-  }
+  readonly isFieldStaffOnly = computed(() => {
+    const isStaffAdmin = this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN');
+    const isParent = this.auth.hasRole('PARENT');
+    const isFieldStaff =
+      this.auth.hasRole('ENSEIGNANT') ||
+      this.auth.hasRole('ATSEM') ||
+      this.auth.hasRole('SURVEILLANT');
+    return isFieldStaff && !isStaffAdmin && !isParent;
+  });
 
-  readonly pointsManquants = computed(() =>
-    (this.completude()?.manquants ?? []).map((point) => ({
-      ...point,
-      section: EleveDetailComponent.sectionDe(point.code),
-    })),
+  readonly canManageConsent = computed(
+    () =>
+      this.auth.hasRole('ENSEIGNANT') ||
+      this.auth.hasRole('DIRECTEUR') ||
+      this.auth.hasRole('ADMIN'),
+  );
+  readonly canRevokeConsent = computed(
+    () => this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN'),
+  );
+  readonly canUploadPhoto = computed(() => {
+    const consent = this.consentement();
+    return this.canManageConsent() && !!consent?.accord && !consent.dateRetrait;
+  });
+  readonly photoBlockedReason = computed(() => {
+    if (!this.canManageConsent()) return null;
+    const consent = this.consentement();
+    if (consent === undefined) return 'Chargement du consentement image…';
+    if (!consent) return this.ts.t('eleveDetail.photoBloqueeAucunConsentement');
+    if (consent.dateRetrait) return this.ts.t('eleveDetail.photoBloqueeRevoque');
+    if (!consent.accord) return this.ts.t('eleveDetail.photoBloqueeRefuse');
+    return null;
+  });
+  readonly photoConsentCtaLabel = computed(() => {
+    const consent = this.consentement();
+    if (consent === undefined) return 'Chargement…';
+    if (!consent) return 'Enregistrer droit image';
+    if (consent.dateRetrait) return this.ts.t('eleveDetail.reactiverDroitImage');
+    if (!consent.accord) return this.ts.t('eleveDetail.changerDecision');
+    return 'Droit image requis';
+  });
+  readonly displayedPhotoUrl = computed(
+    () => this.photoPreviewUrl() ?? this.eleve()?.photoUrl ?? null,
   );
 
-  /** Halo de repérage, le temps qu'on trouve le bloc des yeux. */
-  private static readonly DUREE_HALO_MS = 2200;
-
-  allerAuPoint(section: string | null): void {
-    if (!section) return;
-    const bloc = this.hote.nativeElement.querySelector<HTMLElement>(
-      `[data-ancre="${section}"]`,
-    );
-    if (!bloc) return;
-    bloc.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    bloc.classList.add('ed-vise');
-    setTimeout(
-      () => bloc.classList.remove('ed-vise'),
-      EleveDetailComponent.DUREE_HALO_MS,
-    );
-  }
-
-  readonly nomComplet = computed(() => {
-    const f = this.fiche();
-    return f ? `${f.prenom} ${f.nom}`.trim() : '';
-  });
-
-  readonly age = computed(() => {
-    const naissance = this.fiche()?.dateNaissance;
-    if (!naissance) return null;
-    const jour = new Date(naissance);
-    if (Number.isNaN(jour.getTime())) return null;
-    const maintenant = new Date();
-    let ans = maintenant.getFullYear() - jour.getFullYear();
-    const mois = maintenant.getMonth() - jour.getMonth();
-    if (mois < 0 || (mois === 0 && maintenant.getDate() < jour.getDate())) ans -= 1;
-    return ans;
-  });
-
-  readonly sante = computed<SanteFiche | null>(() => this.fiche()?.sante ?? null);
-
-  readonly aDesInfosSante = computed(() => {
-    const s = this.sante();
-    if (!s) return false;
-    return Object.values(s).some((v) => v !== null && v !== undefined && v !== '');
-  });
-
-  readonly autorisations = computed(() => {
-    const a = this.fiche()?.autorisations;
-    if (!a) return [];
-    return [
-      { libelle: 'Initiation religieuse', valeur: a.initiationIslamique },
-      { libelle: 'Sorties et activités', valeur: a.activitesSorties },
-      { libelle: 'Retrait par un tiers', valeur: a.retraitParPersonnesAutorisees },
-      { libelle: 'Règlement intérieur', valeur: a.reglementInterieurAccepte },
-    ];
-  });
-
-  reponse(valeur: boolean | null | undefined): string {
-    if (valeur === true) return 'Oui';
-    if (valeur === false) return 'Non';
-    return 'Sans réponse';
-  }
-
-  libelleResponsable(type: string): string {
-    return { pere: 'Père', mere: 'Mère', tuteur: 'Tuteur' }[type] ?? type;
-  }
-
-  basculerEdition(): void {
-    const suivant = !this.edition();
-    if (!suivant && this.original) {
-      this.eleve = JSON.parse(JSON.stringify(this.original)) as Eleve;
-      this.majCompletion();
-    }
-    this.edition.set(suivant);
-    this.succes.set(false);
-    this.erreur.set(null);
-  }
-
-  surChangementEleve(maj: Eleve): void {
-    this.eleve = maj;
-    this.majCompletion();
-  }
-
-  private majCompletion(): void {
-    this.completion = this.completionService.calculateCompletion(this.eleve);
-  }
-
-  private completerVides(eleve: Eleve): Eleve {
-    eleve.sante = eleve.sante ?? { allergies: [], nombreBiberons: 0 };
-    eleve.creche = eleve.creche ?? {};
-    eleve.financier = eleve.financier ?? {};
-    eleve.consentementImage = eleve.consentementImage ?? { accord: false };
-    eleve.entretienPresentation = eleve.entretienPresentation ?? null;
-    return eleve;
-  }
-
-  enregistrer(): void {
-    const eleve = this.eleve;
-    if (!eleve) return;
-
-    this.enregistrement.set(true);
-    this.succes.set(false);
-    this.erreur.set(null);
-
-    this.elevesService.update(eleve._id, eleve).subscribe({
-      next: (maj) => {
-        this.eleve = this.completerVides(maj);
-        this.original = JSON.parse(JSON.stringify(this.eleve)) as Eleve;
-        this.majCompletion();
-        this.enregistrement.set(false);
-        this.edition.set(false);
-        this.succes.set(true);
-        // Mettre à jour la fiche principale avec les nouvelles données
-        this.fiche.set(maj as FicheAffichee);
-      },
-      error: () => {
-        this.enregistrement.set(false);
-        this.erreur.set(
-          'Les modifications n’ont pas pu être enregistrées. Réessayez.',
-        );
-      },
+  loadConsentement(): void {
+    this.consentsApi.getByEleve(this.id).subscribe({
+      next: (c) => this.consentement.set(c),
+      error: () => this.consentement.set(null),
     });
   }
 
-  // ── Cantine ──────────────────────────────────────────────────────────
-
-  toggleCantine(inscrire: boolean): void {
-    const msg = inscrire
-      ? 'Inscrire cet élève à la cantine ?'
-      : 'Désinscrire cet élève de la cantine ?';
-    if (!confirm(msg)) return;
-    this.actionCantine.set(true);
-    this.elevesApi.setCantine(this.eleveId, inscrire).subscribe({
-      next: () => {
-        const f = this.fiche();
-        if (f) this.fiche.set({ ...f, inscritCantine: inscrire });
-        this.actionCantine.set(false);
-      },
-      error: () => {
-        this.erreur.set('Impossible de modifier le statut cantine. Réessayez.');
-        this.actionCantine.set(false);
-      },
+  async saveConsentement(): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: 'Enregistrer le consentement',
+      message: `${this.ts.t('eleveDetail.confirmConsentement')} (${
+        this.consentAccord() ? this.ts.t('eleveDetail.accorde') : this.ts.t('eleveDetail.refuse')
+      }) ?`,
     });
-  }
-
-  // ── Archivage ─────────────────────────────────────────────────────────
-
-  archiver(): void {
-    const nom = this.nomComplet();
-    if (!confirm(`Archiver ${nom} ? Cette action est irréversible.`)) return;
-    this.actionArchive.set(true);
-    this.elevesApi.archiveEleve(this.eleveId).subscribe({
-      next: () => void this.router.navigate(['/eleves']),
-      error: () => {
-        this.erreur.set("Impossible d'archiver cet élève. Réessayez.");
-        this.actionArchive.set(false);
-      },
-    });
-  }
-
-  // ── Appréciations pédagogiques ────────────────────────────────────────
-
-  private buildPeriodes(): { valeur: string; label: string }[] {
-    const annee = new Date().getFullYear();
-    return [
-      { valeur: `${annee}-${annee + 1}`, label: `${annee}-${annee + 1}` },
-      { valeur: `${annee - 1}-${annee}`, label: `${annee - 1}-${annee}` },
-      { valeur: `${annee - 2}-${annee - 1}`, label: `${annee - 2}-${annee - 1}` },
-    ];
-  }
-
-  chargerAppreciation(periode: string): void {
-    this.periodeSelectionnee = periode;
-    this.appreciationCourante.set(null);
-    this.editionAppreciation.set(false);
-    this.chargementAppreciation.set(true);
-    this.appreciationsApi.getByEleve(this.eleveId, periode).subscribe({
-      next: (list) => {
-        this.appreciationCourante.set(list[0] ?? null);
-        this.chargementAppreciation.set(false);
-      },
-      error: () => this.chargementAppreciation.set(false),
-    });
-  }
-
-  ouvrirEditionAppreciation(): void {
-    this.drafAppreciation = this.appreciationCourante()?.texte ?? '';
-    this.editionAppreciation.set(true);
-  }
-
-  annulerEditionAppreciation(): void {
-    this.editionAppreciation.set(false);
-    this.drafAppreciation = '';
-  }
-
-  sauvegarderAppreciation(): void {
-    const texte = this.drafAppreciation.trim();
-    if (!texte) return;
-    const ecoleId = this.auth.currentUser()?.ecoleId ?? '';
-    this.sauvegardeAppreciation.set(true);
-    this.appreciationsApi
-      .upsert({ eleveId: this.eleveId, ecoleId, periode: this.periodeSelectionnee, texte })
+    if (!ok) return;
+    this.consentSaving.set(true);
+    this.consentError.set(null);
+    this.consentsApi
+      .create({
+        eleveId: this.id,
+        accord: this.consentAccord(),
+        fichierSigneUrl: this.consentFichierUrl() || undefined,
+      })
+      .pipe(finalize(() => this.consentSaving.set(false)))
       .subscribe({
-        next: (app) => {
-          this.appreciationCourante.set(app);
-          this.editionAppreciation.set(false);
-          this.drafAppreciation = '';
-          this.sauvegardeAppreciation.set(false);
+        next: (c) => {
+          this.consentement.set(c);
+          this.showConsentForm.set(false);
+          this.consentSuccess.set(this.ts.t('eleveDetail.succesConsentement'));
+          setTimeout(() => this.consentSuccess.set(null), 3000);
         },
-        error: () => {
-          this.erreur.set("Impossible d'enregistrer l'appréciation. Réessayez.");
-          this.sauvegardeAppreciation.set(false);
+        error: () => this.consentError.set("Erreur lors de l'enregistrement."),
+      });
+  }
+
+  async revoquerConsentement(): Promise<void> {
+    const e = this.eleve();
+    const ok = await this.confirmSvc.confirm({
+      title: this.ts.t('eleveDetail.confirmRevoquerTitre'),
+      message: `${this.ts.t('eleveDetail.confirmRevoquer1')} ${e?.prenom} ${e?.nom} ? ${this.ts.t('eleveDetail.confirmRevoquer2')}`,
+      confirmLabel: this.ts.t('eleveDetail.revoquer'),
+      type: 'danger',
+    });
+    if (!ok) return;
+    this.consentRevoking.set(true);
+    this.consentError.set(null);
+    this.consentsApi
+      .revoke(this.id)
+      .pipe(finalize(() => this.consentRevoking.set(false)))
+      .subscribe({
+        next: () => {
+          this.consentement.set(null);
+          const current = this.eleve();
+          if (current) this.eleve.set({ ...current, photoUrl: null });
+          this.clearElevePhotoSelection();
+          this.consentSuccess.set(this.ts.t('eleveDetail.succesRevoque'));
+          setTimeout(() => this.consentSuccess.set(null), 3000);
+        },
+        error: () => this.consentError.set(this.ts.t('eleveDetail.erreurRevocation')),
+      });
+  }
+
+  clearElevePhotoSelection(): void {
+    this.photoFile.set(null);
+    this.photoPreviewUrl.set(null);
+  }
+
+  openConsentFromPhoto(): void {
+    if (!this.canManageConsent() || this.consentement() === undefined) return;
+    this.consentAccord.set(true);
+    this.showConsentForm.set(true);
+    this.photoError.set(null);
+    this.photoSuccess.set(null);
+    setTimeout(() => {
+      document.getElementById('consentement-image-section')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    });
+  }
+
+  onElevePhotoChange(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    this.photoError.set(null);
+    this.photoSuccess.set(null);
+
+    if (!file) {
+      this.clearElevePhotoSelection();
+      return;
+    }
+
+    if (!this.canUploadPhoto()) {
+      this.photoError.set(this.photoBlockedReason() ?? this.ts.t('eleveDetail.photoNonAutorisee'));
+      input.value = '';
+      this.clearElevePhotoSelection();
+      return;
+    }
+
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      this.photoError.set(this.ts.t('eleveDetail.formatsAcceptes'));
+      input.value = '';
+      this.clearElevePhotoSelection();
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      this.photoError.set('Photo trop lourde : 5 Mo maximum.');
+      input.value = '';
+      this.clearElevePhotoSelection();
+      return;
+    }
+
+    this.photoFile.set(file);
+    const reader = new FileReader();
+    reader.onload = (e) => this.photoPreviewUrl.set(e.target?.result as string);
+    reader.readAsDataURL(file);
+  }
+
+  async uploadElevePhoto(): Promise<void> {
+    const file = this.photoFile();
+    const eleve = this.eleve();
+    if (!file || !eleve || !this.canUploadPhoto()) return;
+
+    const ok = await this.confirmSvc.confirm({
+      title: eleve.photoUrl
+        ? this.ts.t('eleveDetail.changerPhoto')
+        : this.ts.t('eleveDetail.ajouterPhoto'),
+      message: `Enregistrer cette photo comme photo de profil de ${eleve.prenom} ${eleve.nom} ?`,
+    });
+    if (!ok) return;
+
+    this.photoUploading.set(true);
+    this.photoError.set(null);
+    this.elevesApi
+      .uploadPhoto(this.id, file)
+      .pipe(finalize(() => this.photoUploading.set(false)))
+      .subscribe({
+        next: (updated) => {
+          this.eleve.set(updated);
+          this.clearElevePhotoSelection();
+          this.photoSuccess.set(this.ts.t('eleveDetail.succesPhoto'));
+          setTimeout(() => this.photoSuccess.set(null), 3000);
+        },
+        error: (err: unknown) => {
+          const message = (err as { error?: { message?: string | string[] } }).error?.message;
+          this.photoError.set(
+            Array.isArray(message)
+              ? message.join(', ')
+              : (message ?? 'Impossible d’enregistrer la photo.'),
+          );
         },
       });
   }
 
-  supprimerAppreciation(id: string): void {
-    if (!confirm('Supprimer cette appréciation ?')) return;
-    this.appreciationsApi.delete(id).subscribe({
-      next: () => this.appreciationCourante.set(null),
-      error: () => this.erreur.set("Impossible de supprimer l'appréciation. Réessayez."),
+  formatConsentDate(d: string | null | undefined): string {
+    if (!d) return '—';
+    return new Date(d).toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
     });
   }
 
-  // ── Inclusion & vulnérabilité ─────────────────────────────────────────
+  // Personnes autorisées retrait
+  personnesAutorisees = signal<PersonneAutorisee[]>([]);
+  showPersonneForm = signal(false);
+  personnePrenom = signal('');
+  personneNom = signal('');
+  personneTelephone = signal('');
+  personneLien = signal('');
+  personnePhoto = signal<File | null>(null);
+  personnePhotoPreview = signal<string | null>(null);
+  personneLoading = signal(false);
+  personneError = signal<string | null>(null);
+  personneSuccess = signal<string | null>(null);
 
-  basculerEditionVulnerabilite(): void {
-    if (!this.editionVulnerabilite()) {
-      const v = this.vulnerabilite();
-      this.vulnEdit = v
-        ? { ...v }
-        : {
-            situationHandicap: false,
-            typeHandicap: null,
-            amenagementRequis: false,
-            orphelin: 'non',
-            deplaceInterne: false,
-            enfantRefugie: false,
-            risqueDecrochage: 'aucun',
-            priseEnChargeSociale: false,
-            observations: null,
-          };
-    }
-    this.editionVulnerabilite.set(!this.editionVulnerabilite());
+  loadPersonnesAutorisees(): void {
+    this.elevesApi.getPersonnesAutorisees(this.id).subscribe({
+      next: (list) => this.personnesAutorisees.set(list),
+      error: () => {},
+    });
   }
 
-  sauvegarderVulnerabilite(): void {
-    this.sauvegardeVulnerabilite.set(true);
-    this.elevesApi.updateVulnerabilite(this.eleveId, this.vulnEdit).subscribe({
-      next: ({ vulnerabilite }) => {
-        const f = this.fiche();
-        if (f)
-          this.fiche.set(
-            { ...f, vulnerabilite } as FicheAffichee & { vulnerabilite: Vulnerabilite },
-          );
-        this.editionVulnerabilite.set(false);
-        this.sauvegardeVulnerabilite.set(false);
+  onPersonnePhotoChange(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.personnePhoto.set(file);
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => this.personnePhotoPreview.set(e.target?.result as string);
+      reader.readAsDataURL(file);
+    } else {
+      this.personnePhotoPreview.set(null);
+    }
+  }
+
+  personneInitiales(p: PersonneAutorisee): string {
+    return `${p.prenom[0] ?? ''}${p.nom[0] ?? ''}`.toUpperCase();
+  }
+
+  async addPersonneAutorisee(): Promise<void> {
+    if (!this.personnePrenom() || !this.personneNom() || !this.personneLien()) return;
+    const dto: AddPersonneDto = {
+      prenom: this.personnePrenom(),
+      nom: this.personneNom(),
+      lienAvecEnfant: this.personneLien(),
+      telephone: this.personneTelephone() || undefined,
+    };
+    this.personneLoading.set(true);
+    this.personneError.set(null);
+    this.elevesApi
+      .addPersonneAutorisee(this.id, dto, this.personnePhoto() ?? undefined)
+      .pipe(finalize(() => this.personneLoading.set(false)))
+      .subscribe({
+        next: (list) => {
+          this.personnesAutorisees.set(list);
+          this.personneSuccess.set(this.ts.t('eleveDetail.succesPersonne'));
+          this.showPersonneForm.set(false);
+          this.personnePrenom.set('');
+          this.personneNom.set('');
+          this.personneTelephone.set('');
+          this.personneLien.set('');
+          this.personnePhoto.set(null);
+          this.personnePhotoPreview.set(null);
+          setTimeout(() => this.personneSuccess.set(null), 3000);
+        },
+        error: () => this.personneError.set("Impossible d'ajouter la personne."),
+      });
+  }
+
+  async removePersonneAutorisee(personneId: string, nom: string): Promise<void> {
+    const ok = await this.confirmSvc.confirm({
+      title: this.ts.t('eleveDetail.confirmSupprPersonneTitre'),
+      message: `${this.ts.t('eleveDetail.confirmSupprPersonne1')} ${nom} ${this.ts.t('eleveDetail.confirmSupprPersonne2')}`,
+      confirmLabel: 'Supprimer',
+      type: 'danger',
+    });
+    if (!ok) return;
+    this.elevesApi.removePersonneAutorisee(this.id, personneId).subscribe({
+      next: () => this.loadPersonnesAutorisees(),
+      error: () => this.personneError.set('Impossible de supprimer la personne.'),
+    });
+  }
+
+  // Appréciations
+  appreciations = signal<Appreciation[]>([]);
+  appreciationPeriode = signal(currentSchoolYearForContext(this.auth.currentUser()));
+  readonly appreciationAnnees = schoolYearOptionsForContext(this.auth.currentUser());
+  appreciationTexte = signal('');
+  appreciationSaving = signal(false);
+  showAppreciationForm = signal(false);
+
+  loadAppreciations(): void {
+    // Appelée à la fois depuis `loadEleve()` et depuis la résolution de
+    // l'année active (ngOnInit) : deux requêtes peuvent être en vol en
+    // parallèle sur des périodes différentes (repli, puis corrigée). Si la
+    // réponse au repli arrive APRÈS celle de la période corrigée, elle ne
+    // doit pas écraser un état déjà à jour pour une autre période.
+    const periodeDemandee = this.appreciationPeriode();
+    this.appreciationsApi.getByEleve(this.id, periodeDemandee).subscribe({
+      next: (list) => {
+        if (this.appreciationPeriode() !== periodeDemandee) return;
+        this.appreciations.set(list);
+        this.appreciationTexte.set(list[0]?.texte ?? '');
+      },
+    });
+  }
+
+  saveAppreciation(): void {
+    if (!this.appreciationTexte().trim()) return;
+    this.appreciationSaving.set(true);
+    this.appreciationsApi
+      .upsert({
+        eleveId: this.id,
+        ecoleId: this.auth.currentUser()?.ecoleId ?? '',
+        periode: this.appreciationPeriode(),
+        texte: this.appreciationTexte(),
+      })
+      .subscribe({
+        next: (saved) => {
+          this.appreciations.set([saved]);
+          this.showAppreciationForm.set(false);
+          this.appreciationSaving.set(false);
+        },
+        error: () => this.appreciationSaving.set(false),
+      });
+  }
+
+  ngOnInit() {
+    this.anneeActive.resolve().subscribe((code) => {
+      this.appreciationPeriode.set(code);
+      this.loadAppreciations();
+    });
+    this.loadEleve();
+  }
+
+  loadEleve() {
+    if (!this.id) return;
+    this.loading.set(true);
+    this.elevesApi.getEleve(this.id).subscribe({
+      next: (data) => {
+        this.eleve.set(data);
+        this.loading.set(false);
+        this.loadSections(data.ecoleId);
+        this.loadAppreciations();
+        // Contacts parents (responsables légaux, comptes parents) : réservés
+        // à la direction et au parent concerné (backend renvoie 403 sinon).
+        // Droit à l'image et personnes autorisées au retrait restent
+        // visibles (lecture seule) pour le personnel de terrain : ce sont
+        // des informations de sécurité utiles à la sortie des classes.
+        if (!this.isFieldStaffOnly()) {
+          this.loadParents();
+          this.loadResponsables();
+        }
+        this.loadPersonnesAutorisees();
+        this.loadConsentement();
       },
       error: () => {
-        this.erreur.set("Impossible de sauvegarder les marqueurs d'inclusion. Réessayez.");
-        this.sauvegardeVulnerabilite.set(false);
+        this.error.set('Impossible de charger le dossier.');
+        this.loading.set(false);
       },
     });
+  }
+
+  loadResponsables() {
+    this.familleApi.getResponsables(this.id).subscribe({
+      next: (data) => this.responsables.set(data),
+      error: () => {},
+    });
+  }
+
+  loadSections(ecoleId: string): void {
+    this.sectionsApi.getByEcole(ecoleId).subscribe({
+      next: (list) => this.sections.set(list),
+      error: () => {},
+    });
+  }
+
+  sectionNom(sectionId: string | null | undefined): string {
+    if (!sectionId) return '—';
+    return this.sections().find((s) => s._id === sectionId)?.nom ?? '—';
+  }
+
+  typeLabel(type: TypeResponsable): string {
+    return this.typeResponsableLabel(type);
+  }
+
+  async addResponsable(): Promise<void> {
+    if (!this.respPrenom() || !this.respNom()) return;
+    const ok = await this.confirmSvc.confirm({
+      title: 'Ajouter un responsable',
+      message: `Ajouter ${this.typeLabel(this.respType())} ${this.respPrenom()} ${this.respNom()} ?`,
+    });
+    if (!ok) return;
+
+    const liste = [
+      ...this.responsables(),
+      {
+        type: this.respType(),
+        prenom: this.respPrenom(),
+        nom: this.respNom(),
+        telephone: this.respTelephone() || null,
+        email: this.respEmail() || null,
+        adresse: this.respAdresse() || null,
+        situationFamiliale: this.respSituation() || null,
+        autoriteParentale: this.respAutorite(),
+      } as ResponsableLegal,
+    ];
+
+    this.respLoading.set(true);
+    this.familleApi.updateResponsables(this.id, liste).subscribe({
+      next: (data) => {
+        this.responsables.set(data);
+        this.respSuccess.set(this.ts.t('eleveDetail.succesResponsable'));
+        this.showResponsableForm.set(false);
+        this.respPrenom.set('');
+        this.respNom.set('');
+        this.respTelephone.set('');
+        this.respEmail.set('');
+        this.respAdresse.set('');
+        this.respSituation.set('');
+        this.respAutorite.set(true);
+        this.respLoading.set(false);
+      },
+      error: () => {
+        this.error.set("Impossible d'ajouter le responsable.");
+        this.respLoading.set(false);
+      },
+    });
+  }
+
+  async removeResponsable(index: number): Promise<void> {
+    const r = this.responsables()[index];
+    const ok = await this.confirmSvc.confirm({
+      title: 'Supprimer le responsable',
+      message: `Supprimer ${this.typeLabel(r.type)} ${r.prenom} ${r.nom} ?`,
+      confirmLabel: 'Supprimer',
+      type: 'danger',
+    });
+    if (!ok) return;
+    const liste = this.responsables().filter((_, i) => i !== index);
+    this.familleApi.updateResponsables(this.id, liste).subscribe({
+      next: (data) => this.responsables.set(data),
+      error: () => this.error.set('Impossible de supprimer le responsable.'),
+    });
+  }
+
+  loadParents() {
+    this.familleApi.getParents(this.id).subscribe({
+      next: (data) => this.parents.set(data),
+      error: () => {},
+    });
+  }
+
+  allerAjouterResponsable(): void {
+    this.showParentForm.set(false);
+    this.showResponsableForm.set(true);
+    document
+      .getElementById('ed-section-responsables')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  openParentForm() {
+    this.showParentForm.set(!this.showParentForm());
+    if (this.showParentForm() && this.allParents().length === 0) {
+      this.familleApi
+        .listAllParents()
+        .subscribe({ next: (data) => this.allParents.set(data), error: () => {} });
+    }
+    this.selectedParentId.set(null);
+    this.selectedResponsableId.set(null);
+    this.parentSearch.set('');
+    this.parentEmail.set('');
+    this.parentPassword.set('');
+    this.parentPrenom.set('');
+    this.parentNom.set('');
+  }
+
+  /**
+   * Choisit "créer un nouveau compte" et pré-remplit nom/prénom depuis le
+   * responsable déjà sélectionné : sans ça, les comptes créés ici n'avaient
+   * ni nom ni prénom (le formulaire ne demandait que l'email/mot de passe)
+   * et apparaissaient "sans nom" dans l'écran Utilisateurs.
+   */
+  chooseNewParent(): void {
+    this.selectedParentId.set('new');
+    const responsable = this.responsables().find((r) => r.id === this.selectedResponsableId());
+    this.parentPrenom.set(responsable?.prenom ?? '');
+    this.parentNom.set(responsable?.nom ?? '');
+  }
+
+  async createParent() {
+    const sel = this.selectedParentId();
+    const responsableId = this.selectedResponsableId();
+    if (!sel || !responsableId) return;
+
+    let email: string;
+    let label: string;
+
+    if (sel === 'new') {
+      if (!this.parentEmail() || !this.parentPassword()) return;
+      email = this.parentEmail();
+      label = email;
+    } else {
+      const p = this.allParents().find((p) => p._id === sel);
+      if (!p) return;
+      email = p.email;
+      label = `${p.prenom ?? ''} ${p.nom ?? ''} (${p.email})`.trim();
+    }
+
+    const responsable = this.responsables().find((r) => r.id === responsableId);
+    if (!responsable) return;
+    const responsableLabel = `${this.typeLabel(responsable.type)} (${responsable.prenom} ${responsable.nom})`;
+    const remplace = !!responsable.userId;
+
+    const ok = await this.confirmSvc.confirm({
+      title:
+        sel === 'new'
+          ? this.ts.t('eleveDetail.confirmCreerParent')
+          : this.ts.t('eleveDetail.confirmLierParent'),
+      message: `${
+        sel === 'new'
+          ? this.ts.t('eleveDetail.creerEtLierVerbe')
+          : this.ts.t('eleveDetail.lierVerbe')
+      } ${label} ${this.ts.t('eleves.pourResponsable')} ${responsableLabel}.${
+        remplace ? ' ' + this.ts.t('eleves.remplaceCompteExistant') : ''
+      }`,
+      type: remplace ? 'danger' : undefined,
+    });
+    if (!ok) return;
+
+    this.parentLoading.set(true);
+    const dto =
+      sel === 'new'
+        ? {
+            email: this.parentEmail(),
+            password: this.parentPassword(),
+            prenom: this.parentPrenom() || undefined,
+            nom: this.parentNom() || undefined,
+            responsableId,
+          }
+        : { email, responsableId };
+
+    this.familleApi.createParent(this.id, dto).subscribe({
+      next: (res) => {
+        this.parentSuccess.set(
+          res.linked
+            ? this.ts.t('eleveDetail.succesCompteLie')
+            : this.ts.t('eleveDetail.succesCompteCree'),
+        );
+        this.showParentForm.set(false);
+        this.selectedParentId.set(null);
+        this.selectedResponsableId.set(null);
+        this.parentEmail.set('');
+        this.parentPassword.set('');
+        this.parentPrenom.set('');
+        this.parentNom.set('');
+        this.loadParents();
+        this.loadResponsables();
+        this.allParents.set([]);
+        this.parentLoading.set(false);
+      },
+      error: (err: HttpErrorResponse) => {
+        const apiMessage = Array.isArray(err.error?.message)
+          ? err.error.message.join(' ')
+          : err.error?.message;
+        this.error.set(apiMessage || 'Impossible de lier le compte parent.');
+        this.parentLoading.set(false);
+        // La liste des responsables affichée peut être périmée (ex: un autre
+        // utilisateur a modifié la fiche entre-temps, cf. contrôle backend
+        // sur `responsableId`) : on la recharge et on force un nouveau choix
+        // pour qu'un simple nouvel essai ne reproduise pas la même erreur en
+        // boucle.
+        this.selectedResponsableId.set(null);
+        this.loadResponsables();
+      },
+    });
+  }
+
+  async unlinkParent(userId: string, email: string) {
+    const ok = await this.confirmSvc.confirm({
+      title: this.ts.t('eleveDetail.confirmDelierTitre'),
+      message: `${this.ts.t('eleveDetail.confirmDelier1')} ${email} ${this.ts.t('eleveDetail.aCetEleve')}`,
+      confirmLabel: this.ts.t('eleveDetail.delier'),
+      type: 'danger',
+    });
+    if (!ok) return;
+    this.familleApi.unlinkParent(this.id, userId).subscribe({
+      next: () => {
+        this.loadParents();
+        this.loadResponsables();
+      },
+      error: () => this.error.set(this.ts.t('eleveDetail.erreurDelier')),
+    });
+  }
+
+  async toggleCantine(): Promise<void> {
+    const e = this.eleve();
+    if (!e) return;
+    const newState = !e.inscritCantine;
+    const label = newState
+      ? this.ts.t('eleves.inscrireCantine')
+      : this.ts.t('eleves.desinscrireCantine');
+    const ok = await this.confirmSvc.confirm({
+      title: label,
+      message: newState
+        ? `${this.ts.t('eleveDetail.confirmCantineInscrire')} ${e.prenom} ${e.nom} ?`
+        : `${this.ts.t('eleveDetail.confirmCantineDesinscrire')} ${e.prenom} ${e.nom} ?`,
+    });
+    if (!ok) return;
+    this.cantineSaving.set(true);
+    this.elevesApi
+      .setCantine(this.id, newState)
+      .pipe(finalize(() => this.cantineSaving.set(false)))
+      .subscribe({
+        next: (updated) => this.eleve.set(updated),
+        error: () => this.error.set('Impossible de modifier le statut cantine.'),
+      });
+  }
+
+  // ── Inclusion / vulnérabilité ──────────────────────────────────────────────
+  vulnSaving = signal(false);
+  vulnEdit = signal<Vulnerabilite | null>(null);
+
+  startVulnEdit(): void {
+    const v = this.eleve()?.vulnerabilite;
+    this.vulnEdit.set({
+      situationHandicap: v?.situationHandicap ?? false,
+      typeHandicap: v?.typeHandicap ?? null,
+      amenagementRequis: v?.amenagementRequis ?? false,
+      orphelin: v?.orphelin ?? 'non',
+      deplaceInterne: v?.deplaceInterne ?? false,
+      enfantRefugie: v?.enfantRefugie ?? false,
+      risqueDecrochage: v?.risqueDecrochage ?? 'aucun',
+      priseEnChargeSociale: v?.priseEnChargeSociale ?? false,
+      observations: v?.observations ?? null,
+      miseAJour: v?.miseAJour ?? null,
+    });
+  }
+
+  cancelVulnEdit(): void {
+    this.vulnEdit.set(null);
+  }
+
+  majVuln<K extends keyof Vulnerabilite>(cle: K, valeur: Vulnerabilite[K]): void {
+    const cur = this.vulnEdit();
+    if (cur) this.vulnEdit.set({ ...cur, [cle]: valeur });
+  }
+
+  saveVulnerabilite(): void {
+    const patch = this.vulnEdit();
+    if (!patch) return;
+    // Si pas de handicap, on neutralise le type pour rester cohérent.
+    const payload: Partial<Vulnerabilite> = { ...patch };
+    if (!payload.situationHandicap) payload.typeHandicap = null;
+    this.vulnSaving.set(true);
+    this.elevesApi
+      .updateVulnerabilite(this.id, payload)
+      .pipe(finalize(() => this.vulnSaving.set(false)))
+      .subscribe({
+        next: (res) => {
+          const e = this.eleve();
+          if (e) this.eleve.set({ ...e, vulnerabilite: res.vulnerabilite });
+          this.vulnEdit.set(null);
+        },
+        error: () => this.error.set(this.ts.t('eleveDetail.erreurVulnerabilite')),
+      });
+  }
+
+  /** Nombre de marqueurs de vulnérabilité actifs (pour le badge récap). */
+  nbMarqueursVuln(): number {
+    const v = this.eleve()?.vulnerabilite;
+    if (!v) return 0;
+    let n = 0;
+    if (v.situationHandicap) n++;
+    if (v.orphelin === 'partiel' || v.orphelin === 'total') n++;
+    if (v.deplaceInterne) n++;
+    if (v.enfantRefugie) n++;
+    if (v.risqueDecrochage !== 'aucun') n++;
+    if (v.priseEnChargeSociale) n++;
+    return n;
+  }
+
+  startEdit() {
+    const e = this.eleve();
+    if (!e) return;
+    this.prenom.set(e.prenom);
+    this.nom.set(e.nom);
+    this.dateNaissance.set(e.dateNaissance.slice(0, 10));
+    this.genre.set(e.genre);
+    const knownCodes = this.nationaliteOptions;
+    const nat = e.nationalite ?? 'CI';
+    if (knownCodes.includes(nat)) {
+      this.nationalite.set(nat);
+      this.nationaliteAutre.set('');
+    } else {
+      this.nationalite.set('OTHER');
+      this.nationaliteAutre.set(nat);
+    }
+    this.editError.set(null);
+    this.editSuccess.set(null);
+    this.editMode.set(true);
+  }
+
+  async saveEdit(): Promise<void> {
+    if (this.saving()) return;
+
+    const prenom = this.prenom().trim();
+    const nom = this.nom().trim();
+    const dateNaissance = this.dateNaissance();
+    const nationalite =
+      this.nationalite() === 'OTHER' ? this.nationaliteAutre().trim() : this.nationalite();
+
+    this.editError.set(null);
+    this.editSuccess.set(null);
+
+    if (!prenom || !nom || !dateNaissance) {
+      this.editError.set(this.ts.t('eleveDetail.errChampsObligatoires'));
+      return;
+    }
+    if (!nationalite || nationalite === 'OTHER') {
+      this.editError.set(this.ts.t('eleveDetail.errNationalite'));
+      return;
+    }
+
+    const ok = await this.confirmSvc.confirm({
+      title: 'Sauvegarder les modifications',
+      message: `Modifier le dossier de ${prenom} ${nom} ?`,
+      confirmLabel: 'Enregistrer',
+    });
+    if (!ok) return;
+    this.saving.set(true);
+    this.elevesApi
+      .updateEleve(this.id, {
+        prenom,
+        nom,
+        dateNaissance,
+        genre: this.genre(),
+        nationalite,
+      })
+      .pipe(finalize(() => this.saving.set(false)))
+      .subscribe({
+        next: (updated) => {
+          this.eleve.set(updated);
+          this.editMode.set(false);
+          this.editSuccess.set(
+            `${this.ts.t('eleveDetail.succesDossier1')} ${updated.prenom} ${updated.nom} ${this.ts.t('eleveDetail.succesDossier2')}`,
+          );
+          setTimeout(() => this.editSuccess.set(null), 4000);
+        },
+        error: (err: HttpErrorResponse) => {
+          const apiMessage = Array.isArray(err.error?.message)
+            ? err.error.message.join(' ')
+            : err.error?.message;
+          this.editError.set(apiMessage || 'Erreur lors de la modification du dossier.');
+        },
+      });
+  }
+
+  async archiver() {
+    const e = this.eleve();
+    const ok = await this.confirmSvc.confirm({
+      title: this.ts.t('eleveDetail.confirmArchiverTitre'),
+      message: `${this.ts.t('eleveDetail.confirmArchiver1')} ${e?.prenom} ${e?.nom} ? ${this.ts.t('eleveDetail.confirmArchiver2')}`,
+      confirmLabel: this.ts.t('eleves.archiver'),
+      type: 'danger',
+    });
+    if (!ok) return;
+    this.deleting.set(true);
+    this.elevesApi
+      .archiveEleve(this.id)
+      .pipe(finalize(() => this.deleting.set(false)))
+      .subscribe({
+        next: () => void this.router.navigate(['/eleves']),
+        error: () => this.error.set("Erreur lors de l'archivage."),
+      });
   }
 }
