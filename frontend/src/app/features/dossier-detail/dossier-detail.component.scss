@@ -1105,3 +1105,43 @@
     align-items: end;
   }
 }
+
+/* ── Preuves de paiement déposées par la famille ───────────────────── */
+
+.dos-justificatifs {
+  margin-top: 0.9rem;
+}
+
+.dos-justificatifs h4 {
+  margin: 0 0 0.4rem;
+  font-size: 0.92rem;
+}
+
+.dos-justificatifs ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.dos-justificatifs li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.dos-muet {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Le reste à payer se lit d'un coup d'œil : c'est le chiffre qui décide. */
+.dos-reste {
+  display: block;
+  margin-top: 0.15rem;
+  font-weight: 650;
+  color: var(--ton-bloc);
+}

@@ -183,17 +183,91 @@
 
 /* Le versement dû est le geste le plus utile de la page : il se voit. */
 .md-paiement[data-du='oui'] {
-  border-color: color-mix(in srgb, var(--ton-bloc) 45%, var(--border));
+  border-color: color-mix(in srgb, var(--ton-bloc) 55%, var(--border));
+  background: color-mix(in srgb, var(--ton-bloc) 5%, var(--surface, #fff));
 }
 .md-paiement-du {
   margin: 0;
   font-weight: 600;
   color: var(--ton-bloc);
 }
+.md-montant {
+  margin: 0 0 0.4rem;
+}
+
 .md-paiement-ok {
   margin: 0;
   color: var(--ton-ok);
   font-weight: 600;
+}
+
+/* ── Justificatif de paiement ──────────────────────────────────────── */
+
+.md-justificatif {
+  margin-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.md-justificatif-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* L'input natif est invisible — c'est le bouton ci-dessous qui sert d'appel */
+.md-justificatif-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.md-btn--alerte {
+  background: var(--ton-bloc);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 0.7rem 1.1rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  width: 100%;
+  text-align: center;
+  transition: opacity 0.15s;
+
+  &:hover:not(:disabled) {
+    opacity: 0.88;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.md-justificatif-succes {
+  margin: 0;
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--ton-ok);
+  padding: 0.5rem 0.7rem;
+  background: color-mix(in srgb, var(--ton-ok) 10%, transparent);
+  border-radius: 8px;
+}
+
+.md-justificatif-erreur {
+  margin: 0;
+  font-size: 0.87rem;
+  font-weight: 600;
+  color: var(--ton-bloc);
+  padding: 0.5rem 0.7rem;
+  background: color-mix(in srgb, var(--ton-bloc) 10%, transparent);
+  border-radius: 8px;
 }
 
 /* ── Ce qu'il reste à faire ────────────────────────────────────────── */

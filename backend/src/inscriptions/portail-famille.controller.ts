@@ -8,10 +8,14 @@ import {
   Patch,
   Post,
   Request,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { DossiersService } from './dossiers.service';
+import { OPTIONS_UPLOAD_PIECE } from './pieces.controller';
 import { RattacherDossierDto } from './dto/rattacher-dossier.dto';
 import { DeposerDossierDto } from './dto/deposer-dossier.dto';
 import { MettreAJourDossierDto } from './dto/mettre-a-jour-dossier.dto';
@@ -125,5 +129,28 @@ export class PortailFamilleController {
   ) {
     const acteur = `Famille — ${req.user.email ?? req.user.userId}`;
     return this.dossiers.majParFamille(req.user.userId, id, dto, acteur);
+  }
+
+  /**
+   * POST /dossiers/:id/justificatif-versement — dépôt d'une preuve de paiement.
+   *
+   * Reçoit le fichier en multipart/form-data (champ `fichier`).
+   * Limité à 5 tentatives par minute pour décourager le bourrage de boîtes
+   * MinIO. Le service fait la vérification d'accès et le plafond de 5 fichiers.
+   */
+  @Post('dossiers/:id/justificatif-versement')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('fichier', OPTIONS_UPLOAD_PIECE))
+  @HttpCode(HttpStatus.OK)
+  ajouterJustificatif(
+    @Request() req: AuthRequest,
+    @Param('id') id: string,
+    @UploadedFile() fichier: Express.Multer.File,
+  ) {
+    return this.dossiers.ajouterJustificatifVersement(
+      req.user.userId,
+      id,
+      fichier,
+    );
   }
 }

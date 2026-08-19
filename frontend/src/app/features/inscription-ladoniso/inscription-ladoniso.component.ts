@@ -289,6 +289,28 @@ export class InscriptionLadonisoComponent {
     return !!u && (!!u.prenom || !!u.nom || !!u.email);
   });
 
+  /**
+   * Déclare le père non connu ou non joignable.
+   *
+   * Vide le bloc au passage : garder une saisie partielle contredirait la
+   * déclaration, et ferait naître un responsable sans identité au dossier.
+   */
+  declarerPereAbsent(absent: boolean): void {
+    this.form.update((current) => ({
+      ...current,
+      pereNonRenseigne: absent,
+      parents: absent
+        ? {
+            ...current.parents,
+            pere: { prenom: '', nom: '', telephone: '', email: '' },
+          }
+        : current.parents,
+    }));
+    if (absent && this.qualiteDeclarant() === 'pere') {
+      this.qualiteDeclarant.set(null);
+    }
+  }
+
   choisirQualite(qualite: 'pere' | 'mere' | 'autre'): void {
     this.qualiteDeclarant.set(qualite);
     const compte = this.auth.currentUser();
@@ -482,6 +504,7 @@ export class InscriptionLadonisoComponent {
         pere: { prenom: '', nom: '', telephone: '', email: '' },
         mere: { prenom: '', nom: '', telephone: '', email: '' },
       },
+      pereNonRenseigne: false,
       // Une seule ligne, désormais OBLIGATOIRE : l'école pouvait jusqu'ici
       // recevoir un dossier sans aucun contact de secours. La famille en
       // ajoute autant qu'elle veut.
@@ -517,14 +540,19 @@ export class InscriptionLadonisoComponent {
     }
     if (!hasText(payload.parents.mere.telephone)) missing.push('téléphone de la mère');
 
-    // Le père reste facultatif — mais pas à moitié. Une fiche où seul son
-    // téléphone est saisi crée un responsable sans identité : le dossier
-    // porte alors un numéro que personne ne sait rattacher à quelqu'un.
+    /*
+     * Le père est exigé au même titre que la mère depuis le 19/08/2026 : trop
+     * de dossiers arrivaient avec un seul parent joignable, faute d'avoir posé
+     * la question. L'échappatoire est explicite — « père non connu ou non
+     * joignable » — parce qu'une exigence sans issue aurait fermé la porte aux
+     * familles concernées au lieu de les faire répondre.
+     */
     const pere = payload.parents.pere;
-    const pereCommence =
-      hasText(pere.prenom) || hasText(pere.nom) || hasText(pere.telephone) || hasText(pere.email);
-    if (pereCommence && (!hasText(pere.prenom) || !hasText(pere.nom))) {
-      missing.push('nom et prénom du père');
+    if (!payload.pereNonRenseigne) {
+      if (!hasText(pere.prenom) || !hasText(pere.nom)) {
+        missing.push('nom et prénom du père');
+      }
+      if (!hasText(pere.telephone)) missing.push('téléphone du père');
     }
 
     // Un nom sans numéro ne permet de joindre personne : les deux comptent.

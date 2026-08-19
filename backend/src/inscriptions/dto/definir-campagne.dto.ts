@@ -4,12 +4,29 @@ import {
   IsBoolean,
   IsDate,
   IsIn,
+  IsInt,
   IsNotEmpty,
+  IsObject,
   IsOptional,
+  Min,
+  ValidateNested,
 } from 'class-validator';
 import type { TypeDemande } from '../dossier-scolarite.schema';
 import { NIVEAUX_INSCRIPTION } from './deposer-dossier.dto';
 import { EstAnneeScolaire } from '../../common/validators/annee-scolaire.validator';
+
+/** Barème des frais d'inscription d'une campagne, en francs CFA. */
+export class FraisInscriptionDto {
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  INSCRIPTION?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  REINSCRIPTION?: number;
+}
 
 export class DefinirCampagneDto {
   /**
@@ -36,6 +53,19 @@ export class DefinirCampagneDto {
   @Type(() => Date)
   @IsDate()
   dateFermeture?: Date;
+
+  /**
+   * Montants attendus par type d'entrée, en francs CFA entiers.
+   *
+   * Le contrôle est volontairement large : les écoles pratiquent des
+   * arrangements, et le logiciel n'a pas à trancher un barème. Il refuse
+   * seulement l'absurde — un montant négatif.
+   */
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => FraisInscriptionDto)
+  fraisInscription?: FraisInscriptionDto;
 
   /** Vide ou absent = les deux types d'entrée sont acceptés. */
   @IsOptional()

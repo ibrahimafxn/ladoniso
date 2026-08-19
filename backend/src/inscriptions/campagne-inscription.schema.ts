@@ -62,6 +62,21 @@ export class CampagneInscription {
    * La forme courte (`['PHOTO_IDENTITE']`) reste acceptée et vaut « une
    * pièce obligatoire en un exemplaire ».
    */
+  /**
+   * Frais d'inscription attendus, par type d'entrée, en francs CFA.
+   *
+   * Portés par la CAMPAGNE et non par l'école : un tarif change d'une rentrée
+   * à l'autre, et le rattacher à l'école aurait réécrit le passé. Deux
+   * montants parce qu'une première inscription comporte des droits d'entrée
+   * que la réinscription n'a pas (cf. ADR-018).
+   *
+   * Laissés nuls, aucun montant n'est annoncé : l'écran dit alors « à voir
+   * avec la direction » plutôt que d'afficher un zéro qui passerait pour la
+   * gratuité.
+   */
+  @Prop({ type: Object, default: {} })
+  fraisInscription: Partial<Record<TypeDemande, number>>;
+
   @Prop({ type: Object, default: {} })
   piecesRequises: Partial<
     Record<

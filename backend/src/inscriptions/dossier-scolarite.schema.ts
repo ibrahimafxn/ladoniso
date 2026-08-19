@@ -255,6 +255,38 @@ export class PremierVersement {
   encaissePar: string;
 }
 
+/**
+ * Pièce justificative de paiement déposée par la famille.
+ *
+ * La famille peut déposer jusqu'à 5 fichiers (photo de reçu, capture de
+ * virement Mobile Money, PDF) avant que la direction n'enregistre le
+ * versement. Ce tableau est vidé automatiquement une fois le versement
+ * confirmé — les chemins MinIO sont supprimables via une tâche cron.
+ *
+ * Le champ `deposeParFamille` distingue un dépôt parent d'un dépôt
+ * éventuel par la direction (scan au guichet) : le mode d'encaissement
+ * reste la seule source de vérité sur QUI a encaissé.
+ */
+@Schema({ _id: false })
+export class JustificatifVersement {
+  /** Chemin dans le bucket MinIO, jamais exposé au frontend. */
+  @Prop({ required: true })
+  cheminObjet: string;
+
+  @Prop({ required: true })
+  mimeType: string;
+
+  @Prop({ type: String, default: null })
+  nomOriginal: string | null;
+
+  /** `true` = famille, `false` = direction (scan au guichet). */
+  @Prop({ required: true, default: true })
+  deposeParFamille: boolean;
+
+  @Prop({ type: Date, default: Date.now })
+  deposeLe: Date;
+}
+
 @Schema({ _id: false })
 export class DossierFinancier {
   @Prop({
@@ -336,6 +368,7 @@ export type MomentNotificationFamille =
   | 'PIECES_MANQUANTES'
   | 'ACCEPTE'
   | 'REFUSE'
+  | 'RELANCE_PAIEMENT'
   | 'INSCRIT';
 
 /**
@@ -451,6 +484,16 @@ export class DossierScolarite {
 
   @Prop({ type: DossierFinancier, default: null })
   financier: DossierFinancier | null;
+
+  /**
+   * Preuves de paiement déposées par la famille avant confirmation.
+   *
+   * La direction les consulte pour vérifier le virement ou le reçu Mobile
+   * Money avant d'enregistrer le versement. Max 5 fichiers : au-delà, la
+   * famille est invitée à contacter l'école directement.
+   */
+  @Prop({ type: [JustificatifVersement], default: [] })
+  justificatifsVersement: JustificatifVersement[];
 
   /**
    * Entretien de présentation. Nul tant qu'il n'a pas eu lieu — et

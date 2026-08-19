@@ -118,6 +118,12 @@ export interface CreateInscriptionPayload {
     pere: InscriptionIdentite;
     mere: InscriptionIdentite;
   };
+  /**
+   * Absence du père déclarée, et non subie. Les deux parents sont exigés ;
+   * cette case ouvre la porte aux familles dont le père est inconnu, décédé
+   * ou injoignable, et la déclaration est consignée dans le dossier.
+   */
+  pereNonRenseigne?: boolean;
   /** Au moins une personne joignable si les parents ne le sont pas. */
   contactsUrgence: InscriptionContactUrgence[];
   creche?: {

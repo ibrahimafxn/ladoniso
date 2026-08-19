@@ -243,6 +243,14 @@
           <dd [attr.data-reponse]="ouiNon($any(dossier()!.financier?.['engagementAccepte']))">
             {{ ouiNon($any(dossier()!.financier?.['engagementAccepte'])) }}
           </dd>
+          <dt>Frais attendus</dt>
+          <dd>
+            @if (montantAttendu(); as attendu) {
+              {{ attendu }} FCFA
+            } @else {
+              <span class="dos-muet">Aucun barème pour cette campagne</span>
+            }
+          </dd>
           <dt>Premier versement</dt>
           <dd>
             @if (premierVersement(); as v) {
@@ -250,11 +258,39 @@
               @if (v.reference) {
                 · {{ v.reference }}
               }
+              @if (resteAPayer(); as reste) {
+                <span class="dos-reste">Reste à payer : {{ reste }} FCFA</span>
+              }
             } @else {
               Non encaissé
             }
           </dd>
         </dl>
+
+        <!--
+          Preuves déposées par la famille depuis son portail. Sans cet accès,
+          elle envoyait des reçus que personne ne pouvait ouvrir : le dépôt
+          existait, la vérification non.
+        -->
+        @if (justificatifs().length) {
+          <div class="dos-justificatifs">
+            <h4>Preuves déposées par la famille</h4>
+            <ul>
+              @for (j of justificatifs(); track $index) {
+                <li>
+                  <button
+                    type="button"
+                    class="dos-btn dos-btn--discret"
+                    (click)="ouvrirJustificatif($index)"
+                  >
+                    {{ j.nomOriginal || 'Justificatif' }}
+                  </button>
+                  <span class="dos-muet">{{ j.deposeLe | date: 'dd/MM/yyyy' }}</span>
+                </li>
+              }
+            </ul>
+          </div>
+        }
 
         @if (!premierVersement()) {
           <!--

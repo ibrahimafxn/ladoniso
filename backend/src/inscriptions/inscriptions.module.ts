@@ -16,6 +16,7 @@ import { User, UserSchema } from '../auth/user.schema';
 import { Section, SectionSchema } from '../sections/section.schema';
 import { School, SchoolSchema } from '../schools/school.schema';
 import { Counter, CounterSchema } from '../frais/counter.schema';
+import { Frais, FraisSchema } from '../frais/frais.schema';
 import { Reinscription, ReinscriptionSchema } from './reinscription.schema';
 import {
   DossierScolarite,
@@ -33,6 +34,7 @@ import { PiecesService } from './pieces.service';
 import { PiecesController } from './pieces.controller';
 import { ComptesParentsService } from './comptes-parents.service';
 import { NotificationsFamilleService } from './notifications-famille.service';
+import { RelancesInscriptionService } from './relances-inscription.service';
 import { MailModule } from '../mail/mail.module';
 import { CompletudeModule } from '../completude/completude.module';
 import { CryptoModule } from '../crypto/crypto.module';
@@ -72,6 +74,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
       // Compteur atomique partagé avec le module frais : la numérotation
       // des dossiers suit le même pattern que celle des reçus.
       { name: Counter.name, schema: CounterSchema },
+      { name: Frais.name, schema: FraisSchema },
       { name: Reinscription.name, schema: ReinscriptionSchema },
       { name: DossierScolarite.name, schema: DossierScolariteSchema },
       { name: CampagneInscription.name, schema: CampagneInscriptionSchema },
@@ -96,6 +99,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     // Informe la famille des décisions qui la visent, et en garde la trace
     // sur le dossier.
     NotificationsFamilleService,
+    RelancesInscriptionService,
   ],
 })
 export class InscriptionsModule {}

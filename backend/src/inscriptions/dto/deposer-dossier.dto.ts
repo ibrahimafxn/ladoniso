@@ -307,6 +307,20 @@ export class DeposerDossierDto {
   @Type(() => DossierParentsDto)
   parents: DossierParentsDto;
 
+  /**
+   * Absence du père DÉCLARÉE, et non subie.
+   *
+   * Le père est exigé au même titre que la mère depuis le 19/08/2026 — trop
+   * de dossiers arrivaient avec un seul parent joignable, faute d'avoir posé
+   * la question. Mais l'exiger sans échappatoire aurait fermé la porte aux
+   * familles dont le père est inconnu, décédé ou injoignable. La case le dit
+   * explicitement, et la déclaration est consignée dans l'historique : c'est
+   * la différence entre « personne n'a demandé » et « la famille a répondu ».
+   */
+  @IsOptional()
+  @IsBoolean()
+  pereNonRenseigne?: boolean;
+
   /** Contacts joignables en plus des parents, personnes habilitées incluses. */
   @IsArray()
   @ValidateNested({ each: true })

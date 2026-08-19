@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
   Query,
@@ -159,6 +160,22 @@ export class DossiersController {
   ) {
     const acteur = req.user.email ?? req.user.userId;
     return this.dossiers.enregistrerVersement(ecoleId, id, dto, acteur);
+  }
+
+  /**
+   * GET /:id/justificatifs/:index/url — lien de consultation d'une preuve de
+   * paiement déposée par la famille.
+   *
+   * Rendu signé et court : le chemin de stockage ne quitte jamais le serveur.
+   */
+  @Get(':id/justificatifs/:index/url')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  urlJustificatif(
+    @CurrentEcole() ecoleId: string,
+    @Param('id') id: string,
+    @Param('index', ParseIntPipe) index: number,
+  ) {
+    return this.dossiers.urlJustificatif(ecoleId, id, index);
   }
 
   /** POST /:id/inscrire — crée/rattache l'élève, l'affecte, passe à INSCRIT. */

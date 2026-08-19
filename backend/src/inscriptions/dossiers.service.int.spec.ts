@@ -29,6 +29,7 @@ import {
   CounterDocument,
   CounterSchema,
 } from '../frais/counter.schema';
+import { Frais, FraisDocument, FraisSchema } from '../frais/frais.schema';
 import { Eleve, EleveDocument, EleveSchema } from '../eleves/eleve.schema';
 import { User, UserDocument, UserSchema } from '../auth/user.schema';
 import { ComptesParentsService } from './comptes-parents.service';
@@ -77,6 +78,7 @@ describe('DossiersService — intégration MongoDB', () => {
   let documentEcoleModel: Model<DocumentEcoleDocument>;
   let consentements: RegistreConsentementsService;
   let userModel: Model<UserDocument>;
+  let fraisModel: Model<FraisDocument>;
 
   /**
    * MinIO n'a rien à faire dans un test d'index : le stockage est remplacé
@@ -227,6 +229,7 @@ describe('DossiersService — intégration MongoDB', () => {
       Counter.name,
       CounterSchema,
     );
+    fraisModel = mongoose.model<FraisDocument>(Frais.name, FraisSchema);
     eleveModel = mongoose.model<EleveDocument>(Eleve.name, EleveSchema);
     userModel = mongoose.model<UserDocument>(User.name, UserSchema);
     schoolModel = mongoose.model<SchoolDocument>(School.name, SchoolSchema);
@@ -296,6 +299,7 @@ describe('DossiersService — intégration MongoDB', () => {
       sectionModel,
       schoolModel,
       counterModel,
+      fraisModel,
       crypto,
       pieces,
       consentements,
@@ -1525,15 +1529,94 @@ describe('DossiersService — intégration MongoDB', () => {
           pere: {
             prenom: 'Adama',
             nom: 'Coulibaly',
+            telephone: '+22370000001',
             email: 'foyer@example.ml',
           },
-          mere: { prenom: 'Mariam', nom: 'Traoré', email: 'FOYER@example.ml' },
+          mere: {
+            prenom: 'Mariam',
+            nom: 'Traoré',
+            telephone: '+22370000002',
+            email: 'FOYER@example.ml',
+          },
         },
       });
 
       // La casse ne fait pas deux foyers.
       expect(await userModel.countDocuments({})).toBe(1);
       expect(res.comptesParents).toHaveLength(1);
+    });
+  });
+
+  /*
+   * Joignabilité des parents.
+   *
+   * La règle ne vivait que dans le formulaire : un appel direct à l'API
+   * déposait un dossier sans aucun parent. Une règle métier qui ne vit que
+   * dans l'écran n'est pas une règle.
+   */
+  describe('parents exigés au dépôt', () => {
+    it('refuse un dossier sans téléphone de la mère', async () => {
+      await expect(
+        service.deposer(
+          'ladoniso',
+          dossierPS({
+            parents: {
+              pere: {
+                prenom: 'Adama',
+                nom: 'Coulibaly',
+                telephone: '+22370000001',
+              },
+              mere: { prenom: 'Mariam', nom: 'Traoré' },
+            },
+          }),
+        ),
+      ).rejects.toThrow(/mère/);
+    });
+
+    it('refuse un dossier sans père tant que son absence n’est pas déclarée', async () => {
+      await expect(
+        service.deposer(
+          'ladoniso',
+          dossierPS({
+            parents: {
+              pere: {},
+              mere: {
+                prenom: 'Mariam',
+                nom: 'Traoré',
+                telephone: '+22370000002',
+              },
+            },
+          }),
+        ),
+      ).rejects.toThrow(/père/);
+    });
+
+    it('accepte l’absence du père quand la famille la déclare, et la consigne', async () => {
+      // Père inconnu, décédé ou injoignable : exiger sans échappatoire aurait
+      // fermé la porte à ces familles. La case rend l'absence explicite.
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS({
+          parents: {
+            pere: {},
+            mere: {
+              prenom: 'Mariam',
+              nom: 'Traoré',
+              telephone: '+22370000002',
+            },
+          },
+          pereNonRenseigne: true,
+        }),
+      );
+
+      const enBase = await dossierModel.findById(depot.id).lean();
+      expect(
+        (enBase!.historique ?? []).some((h) =>
+          h.motif?.includes('père non connu'),
+        ),
+      ).toBe(true);
+      // Un seul responsable : le référentiel de pièces s'aligne dessus.
+      expect(enBase!.responsables).toHaveLength(1);
     });
   });
 
@@ -3050,6 +3133,110 @@ describe('DossiersService — intégration MongoDB', () => {
         (dossier.financier as { premierVersement: { montant: number } })
           .premierVersement.montant,
       ).toBe(20_000);
+    });
+
+    it('annonce le montant attendu et le reste à payer', async () => {
+      // Le barème vit sur la CAMPAGNE : un tarif change d'une rentrée à
+      // l'autre, et le lire ailleurs réécrirait le passé des dossiers déjà
+      // instruits.
+      await campagneModel.updateOne(
+        { ecoleId: ECOLE_A, anneeScol: '2026-2027' },
+        { $set: { fraisInscription: { INSCRIPTION: 50_000 } } },
+      );
+      const compte = new Types.ObjectId();
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: compte.toString(),
+      });
+
+      await service.enregistrerVersement(
+        ECOLE_A.toString(),
+        depot.id,
+        { montant: 20_000, moyen: 'especes' },
+        'dir@l.ml',
+      );
+
+      const vu = await service.detailFamille(compte.toString(), depot.id);
+      expect(vu.financier.montantAttendu).toBe(50_000);
+      expect(vu.financier.resteAPayer).toBe(30_000);
+    });
+
+    it('ne montre aucun montant quand l’école n’a pas fixé de barème', async () => {
+      // Zéro passerait pour la gratuité : mieux vaut ne rien annoncer.
+      const compte = new Types.ObjectId();
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: compte.toString(),
+      });
+
+      const vu = await service.detailFamille(compte.toString(), depot.id);
+      expect(vu.financier.montantAttendu).toBeNull();
+      expect(vu.financier.resteAPayer).toBeNull();
+    });
+
+    it('ouvre la ligne de frais de l’élève avec le versement déjà encaissé', async () => {
+      /*
+       * Le versement vivait sur le dossier — la collection `frais` exige un
+       * `eleveId` qui n'existe pas avant l'admission. Sans reprise, la
+       * comptabilité repartait de zéro et une famille ayant versé 20 000 F
+       * apparaissait comme n'ayant rien payé.
+       */
+      await campagneModel.updateOne(
+        { ecoleId: ECOLE_A, anneeScol: '2026-2027' },
+        { $set: { fraisInscription: { INSCRIPTION: 50_000 } } },
+      );
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS A',
+        niveau: 'PS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const depot = await service.deposer('ladoniso', dossierPS());
+      const ecole = ECOLE_A.toString();
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+      await menerEntretien(depot.id);
+      await validerToutesLesPieces(depot.id);
+      await service.enregistrerVersement(
+        ecole,
+        depot.id,
+        { montant: 20_000, moyen: 'especes' },
+        'dir@l.ml',
+      );
+
+      const res = await service.inscrireDepuisDossier(
+        ecole,
+        depot.id,
+        'dir@l.ml',
+      );
+
+      /*
+       * `Frais.eleveId` est déclaré `@Prop({ type: Types.ObjectId })`, ce que
+       * Mongoose traite en Mixed : aucun cast n'est appliqué, et interroger
+       * avec la chaîne rendue par le service ne trouve RIEN, en silence.
+       */
+      const frais = await fraisModel
+        .findOne({
+          eleveId: new Types.ObjectId(String(res.eleveId)),
+          type: 'INSCRIPTION',
+        })
+        .lean();
+      expect(frais).toMatchObject({
+        montantDu: 50_000,
+        montantPaye: 20_000,
+        statut: 'PARTIEL',
+        anneeScol: '2026-2027',
+      });
     });
 
     it('rend le versement visible à la famille', async () => {

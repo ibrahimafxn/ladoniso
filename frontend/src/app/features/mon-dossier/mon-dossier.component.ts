@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -380,6 +380,63 @@ export class MonDossierComponent {
       queryParams: {
         numeroDossier: d.numeroDossier,
         dateNaissance: d.enfant.dateNaissance,
+      },
+    });
+  }
+
+  // ── Upload justificatif de paiement ────────────────────────────────
+
+  @ViewChild('inputJustificatif')
+  private readonly inputJustificatif!: ElementRef<HTMLInputElement>;
+
+  /** Vrai pendant l'envoi du justificatif. */
+  readonly uploadEnCours = signal(false);
+  /** Message de succès après dépôt du justificatif. */
+  readonly uploadSucces = signal(false);
+  /** Message d'erreur après échec du dépôt. */
+  readonly uploadErreur = signal<string | null>(null);
+
+  /** Ouvre le sélecteur de fichier natif. */
+  ouvrirSelecteurFichier(): void {
+    this.uploadSucces.set(false);
+    this.uploadErreur.set(null);
+    this.inputJustificatif.nativeElement.click();
+  }
+
+  /**
+   * Envoie le fichier sélectionné au serveur.
+   *
+   * Formats acceptés : images (JPEG, PNG, WEBP) et PDF. Le serveur peut
+   * renvoyer une erreur 400 si le format n'est pas supporté.
+   */
+  soumettreJustificatif(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const fichier = input.files?.[0];
+    if (!fichier) return;
+
+    const d = this.dossier();
+    if (!d) return;
+
+    this.uploadEnCours.set(true);
+    this.uploadSucces.set(false);
+    this.uploadErreur.set(null);
+
+    this.api.uploaderJustificatifVersement(d.id, fichier).subscribe({
+      next: () => {
+        this.uploadEnCours.set(false);
+        this.uploadSucces.set(true);
+        input.value = '';
+        this.toast.success(
+          'Votre justificatif a bien été transmis. La direction le vérifiera et enregistrera le versement.',
+        );
+      },
+      error: (e: { error?: { message?: string } }) => {
+        this.uploadEnCours.set(false);
+        this.uploadErreur.set(
+          e?.error?.message ??
+            'Le fichier n’a pas pu être envoyé. Vérifiez sa taille (max 10 Mo) et réessayez.',
+        );
+        input.value = '';
       },
     });
   }

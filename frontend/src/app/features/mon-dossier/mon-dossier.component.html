@@ -86,6 +86,12 @@
     <!-- ── Frais d'inscription ─────────────────────────────────────── -->
     <section class="md-card md-paiement" [attr.data-du]="versementAttendu() ? 'oui' : 'non'">
       <h2>Frais d’inscription</h2>
+      @if (d.financier.montantAttendu; as attendu) {
+        <p class="md-montant">
+          Montant attendu : <strong>{{ attendu | number: '1.0-0' }} FCFA</strong>
+        </p>
+      }
+
       @if (d.financier.premierVersement; as v) {
         <p class="md-paiement-ok">
           Premier versement reçu : <strong>{{ v.montant | number: '1.0-0' }} FCFA</strong>
@@ -93,6 +99,12 @@
         </p>
         @if (v.reference) {
           <p class="md-help">Référence : {{ v.reference }}</p>
+        }
+        @if (d.financier.resteAPayer) {
+          <p class="md-paiement-du">
+            Reste à payer :
+            <strong>{{ d.financier.resteAPayer | number: '1.0-0' }} FCFA</strong>
+          </p>
         }
       } @else {
         <p class="md-paiement-du">
@@ -103,6 +115,46 @@
           n’aura pas été reçu. L’école enregistrera le versement elle-même, et il
           apparaîtra ici.
         </p>
+
+        <!-- Bouton d'envoi de justificatif -->
+        <div class="md-justificatif">
+          <p class="md-justificatif-hint">
+            Vous avez déjà effectué un virement ou un paiement mobile ? Envoyez une
+            preuve (photo du reçu, capture d'écran, PDF) — la direction vérifiera et
+            confirmera le versement.
+          </p>
+
+          <!-- Input file caché, déclenché par le bouton ci-dessous -->
+          <input
+            #inputJustificatif
+            type="file"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            class="md-justificatif-input"
+            (change)="soumettreJustificatif($event)"
+          />
+
+          <button
+            type="button"
+            class="md-btn md-btn--alerte"
+            [disabled]="uploadEnCours()"
+            (click)="ouvrirSelecteurFichier()"
+          >
+            @if (uploadEnCours()) {
+              ⏳ Envoi en cours…
+            } @else {
+              📎 Envoyer une preuve de paiement
+            }
+          </button>
+
+          @if (uploadSucces()) {
+            <p class="md-justificatif-succes">
+              ✓ Justificatif transmis. La direction va vérifier et enregistrer le versement.
+            </p>
+          }
+          @if (uploadErreur(); as err) {
+            <p class="md-justificatif-erreur">{{ err }}</p>
+          }
+        </div>
       }
     </section>
 

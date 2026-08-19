@@ -55,6 +55,11 @@ describe('InscriptionLadonisoComponent', () => {
     comp.update('parents.mere.prenom', 'Mariam');
     comp.update('parents.mere.nom', 'Coulibaly');
     comp.update('parents.mere.telephone', '+22370000000');
+    // Les deux parents sont exigés depuis le 2026-08-19 : un dossier complet
+    // en porte donc deux, sauf absence du père explicitement déclarée.
+    comp.update('parents.pere.prenom', 'Adama');
+    comp.update('parents.pere.nom', 'Coulibaly');
+    comp.update('parents.pere.telephone', '+22370000001');
     // Obligatoire depuis le 2026-08-18 : au moins une personne autorisée au
     // retrait, joignable. Consentements et engagement ne sont plus collectés
     // en ligne.
@@ -639,18 +644,82 @@ describe('InscriptionLadonisoComponent', () => {
    * un téléphone que personne ne sait rattacher à quelqu'un. C'est aussi
    * cette identité qui sert à lui ouvrir son accès famille à l'inscription.
    */
-  it('exige l’identité d’un père dès qu’un de ses champs est renseigné', () => {
+  /*
+   * Ancienne règle : le père était facultatif, mais pas à moitié — un numéro
+   * sans identité créait un responsable que personne ne savait nommer. La
+   * règle a changé le 19/08/2026 (les deux parents sont exigés) ; ce cas de
+   * saisie incomplète reste, lui, tout aussi refusé.
+   */
+  it('refuse un père réduit à un numéro de téléphone', () => {
     const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
     const comp = fixture.componentInstance;
     remplirDossierComplet(comp, 'CP', '2020-04-12');
 
-    comp.update('parents.pere.telephone', '+22370000001');
+    comp.update('parents.pere.prenom', '');
+    comp.update('parents.pere.nom', '');
     expect(comp.formValide()).toBe(false);
     expect(comp.champsObligatoiresManquants().join(' ')).toContain('nom et prénom du père');
 
     comp.update('parents.pere.prenom', 'Adama');
     comp.update('parents.pere.nom', 'Coulibaly');
     expect(comp.formValide()).toBe(true);
+  });
+
+  /*
+   * Les deux parents sont exigés depuis le 19/08/2026 : trop de dossiers
+   * arrivaient avec un seul parent joignable, faute d'avoir posé la question.
+   */
+  describe('père exigé, absence déclarable', () => {
+    it('bloque l’envoi tant que le père n’est ni renseigné ni déclaré absent', () => {
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+      remplirDossierComplet(comp, 'CP', '2020-04-12');
+      comp.update('parents.pere.prenom', '');
+      comp.update('parents.pere.nom', '');
+      comp.update('parents.pere.telephone', '');
+
+      expect(comp.formValide()).toBe(false);
+      expect(comp.champsObligatoiresManquants().join(' ')).toContain('père');
+    });
+
+    it('débloque l’envoi quand la famille déclare le père absent', () => {
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+      remplirDossierComplet(comp, 'CP', '2020-04-12');
+      comp.update('parents.pere.prenom', '');
+      comp.update('parents.pere.nom', '');
+      comp.update('parents.pere.telephone', '');
+
+      comp.declarerPereAbsent(true);
+
+      expect(comp.formValide()).toBe(true);
+    });
+
+    it('vide le bloc père quand l’absence est déclarée', () => {
+      // Garder une saisie partielle contredirait la déclaration et créerait
+      // un responsable sans identité au dossier.
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+      remplirDossierComplet(comp, 'CP', '2020-04-12');
+      comp.update('parents.pere.telephone', '+22370000001');
+
+      comp.declarerPereAbsent(true);
+
+      expect(comp.form().parents.pere.telephone).toBe('');
+      expect(comp.form().pereNonRenseigne).toBe(true);
+    });
+
+    it('exige aussi le téléphone du père quand il est renseigné', () => {
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+      remplirDossierComplet(comp, 'CP', '2020-04-12');
+      comp.update('parents.pere.telephone', '');
+
+      expect(comp.formValide()).toBe(false);
+      expect(comp.champsObligatoiresManquants().join(' ')).toContain(
+        'téléphone du père',
+      );
+    });
   });
 
   it('exige le prénom ET le nom de la mère, pas l’un des deux', () => {

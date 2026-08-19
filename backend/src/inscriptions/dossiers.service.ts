@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import { randomUUID } from 'node:crypto';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
@@ -21,6 +22,7 @@ import {
 } from '../sections/section.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { Counter, CounterDocument } from '../frais/counter.schema';
+import { Frais, FraisDocument } from '../frais/frais.schema';
 import { CryptoService } from '../crypto/crypto.service';
 import {
   CampagneInscription,
@@ -30,6 +32,7 @@ import {
   CategorieScolarite,
   DossierScolarite,
   DossierScolariteDocument,
+  JustificatifVersement,
   StatutDossier,
   TypeDemande,
   transitionAutorisee,
@@ -45,11 +48,12 @@ import {
   construireSantePatch,
   nomAffichage,
 } from './dossier-eleve.mapper';
-import { PiecesService } from './pieces.service';
+import { PiecesService, MIMES_PIECE_ACCEPTES } from './pieces.service';
 import { ComptesParentsService } from './comptes-parents.service';
 import { NotificationsFamilleService } from './notifications-famille.service';
 import { CompletudeService } from '../completude/completude.service';
 import { RegistreConsentementsService } from '../consentements/registre-consentements.service';
+import { UploadService } from '../upload/upload.service';
 import { DeposerDossierDto } from './dto/deposer-dossier.dto';
 import { EnregistrerEntretienDto } from './dto/enregistrer-entretien.dto';
 import { EnregistrerVersementDto } from './dto/enregistrer-versement.dto';
@@ -127,6 +131,7 @@ export class DossiersService {
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     @InjectModel(Counter.name) private counterModel: Model<CounterDocument>,
+    @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
     private crypto: CryptoService,
     private pieces: PiecesService,
     private consentements: RegistreConsentementsService,
@@ -134,6 +139,7 @@ export class DossiersService {
     private comptesParents: ComptesParentsService,
     private notificationsFamille: NotificationsFamilleService,
     private completude: CompletudeService,
+    private upload: UploadService,
   ) {}
 
   // ── Dépôt public ─────────────────────────────────────────────────────
@@ -176,6 +182,7 @@ export class DossiersService {
     const niveauDemande = dto.niveauDemande;
     this.assertNiveauOuvert(campagne, niveauDemande);
     this.assertContactUrgenceJoignable(dto);
+    DossiersService.assertParentsRenseignes(dto);
 
     // Rejouer une soumission identique doit rendre le même dossier, pas en
     // créer un second.
@@ -240,6 +247,18 @@ export class DossiersService {
             : null,
         statut: 'SOUMIS' as StatutDossier,
         historique: [
+          ...(dto.pereNonRenseigne === true
+            ? [
+                {
+                  de: 'BROUILLON' as StatutDossier,
+                  vers: 'BROUILLON' as StatutDossier,
+                  par: 'portail-public',
+                  motif:
+                    'La famille a déclaré le père non connu ou non joignable',
+                  le: new Date(),
+                },
+              ]
+            : []),
           {
             de: 'BROUILLON',
             vers: 'SOUMIS',
@@ -295,6 +314,77 @@ export class DossiersService {
     await this.accuserReceptionALaFamille(created);
 
     return this.reponseDepot(created, false);
+  }
+
+  /**
+   * Ouvre la ligne de frais d'inscription de l'élève, versement inclus.
+   *
+   * Le premier versement vivait sur le DOSSIER — il le fallait bien, la
+   * collection `frais` exige un `eleveId` qui n'existe pas avant l'admission.
+   * Mais rien ne le reprenait ensuite : la comptabilité de l'école repartait
+   * de zéro, et une famille ayant déjà versé 20 000 F apparaissait comme
+   * n'ayant rien payé.
+   *
+   * Ne lève jamais : une inscription qui a créé l'élève et consommé une place
+   * en classe ne doit pas échouer sur une écriture comptable. Idempotent —
+   * réinscrire deux fois ne crée pas deux lignes.
+   */
+  private async ouvrirFraisInscription(
+    dossier: {
+      _id: Types.ObjectId;
+      ecoleId: Types.ObjectId;
+      anneeScol: string;
+      typeDemande: TypeDemande;
+      campagneId?: Types.ObjectId | null;
+      financier?: { premierVersement?: { montant?: number } | null } | null;
+    },
+    eleveId: Types.ObjectId,
+  ): Promise<void> {
+    try {
+      const attendu = await this.montantAttendu(dossier);
+      const verse = dossier.financier?.premierVersement?.montant ?? 0;
+
+      // Ni barème ni versement : il n'y a rien à écrire, et une ligne à zéro
+      // polluerait les impayés de l'école.
+      if (!attendu && !verse) return;
+
+      const dejaOuverte = await this.fraisModel
+        .exists({
+          ecoleId: dossier.ecoleId,
+          eleveId,
+          type: 'INSCRIPTION',
+          anneeScol: dossier.anneeScol,
+        })
+        .exec();
+      if (dejaOuverte) return;
+
+      const montantDu = attendu ?? verse;
+      const montantPaye = Math.min(verse, montantDu);
+      await this.fraisModel.create({
+        ecoleId: dossier.ecoleId,
+        eleveId,
+        libelle:
+          dossier.typeDemande === 'INSCRIPTION'
+            ? 'Frais de première inscription'
+            : 'Frais de réinscription',
+        type: 'INSCRIPTION',
+        montantDu,
+        montantPaye,
+        statut:
+          montantPaye >= montantDu
+            ? 'SOLDE'
+            : montantPaye > 0
+              ? 'PARTIEL'
+              : 'IMPAYE',
+        anneeScol: dossier.anneeScol,
+        dateEcheance: null,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Frais d'inscription non ouverts pour l'élève ${eleveId.toString()}: ${message}`,
+      );
+    }
   }
 
   /** Ajoute un compte aux suiveurs d'un dossier, si un compte est connu. */
@@ -411,6 +501,16 @@ export class DossiersService {
         : (['INSCRIPTION', 'REINSCRIPTION'] as TypeDemande[]),
       niveauxOuverts: campagne.niveauxOuverts ?? [],
       dateFermeture: campagne.dateFermeture ?? null,
+      /*
+       * Montants annoncés avant la saisie : une famille doit savoir ce que
+       * coûte l'inscription avant de remplir vingt champs, pas après. Absents,
+       * ils valent « à voir avec la direction » — jamais zéro, qui passerait
+       * pour la gratuité.
+       */
+      fraisInscription: {
+        INSCRIPTION: campagne.fraisInscription?.INSCRIPTION ?? null,
+        REINSCRIPTION: campagne.fraisInscription?.REINSCRIPTION ?? null,
+      },
     };
   }
 
@@ -528,6 +628,44 @@ export class DossiersService {
     return this.detail(ecoleIdStr, id);
   }
 
+  /**
+   * Montant attendu au titre des frais d'inscription, en francs CFA.
+   *
+   * Lu sur la CAMPAGNE du dossier : un tarif change d'une rentrée à l'autre,
+   * et le lire ailleurs réécrirait le passé des dossiers déjà instruits.
+   * Rend `null` quand l'école n'a pas renseigné de barème — l'écran dit alors
+   * « à voir avec la direction » plutôt que d'afficher un zéro qui passerait
+   * pour la gratuité.
+   */
+  private async montantAttendu(dossier: {
+    campagneId?: Types.ObjectId | null;
+    ecoleId: Types.ObjectId;
+    anneeScol: string;
+    typeDemande: TypeDemande;
+  }): Promise<number | null> {
+    const campagne = await this.campagneModel
+      .findOne(
+        dossier.campagneId
+          ? { _id: dossier.campagneId }
+          : { ecoleId: dossier.ecoleId, anneeScol: dossier.anneeScol },
+      )
+      .select('fraisInscription')
+      .lean()
+      .exec();
+
+    const montant = campagne?.fraisInscription?.[dossier.typeDemande];
+    return typeof montant === 'number' && montant > 0 ? montant : null;
+  }
+
+  /** Ce qu'il reste à régler, quand un barème existe. */
+  private static resteAPayer(
+    attendu: number | null,
+    verse: number | null | undefined,
+  ): number | null {
+    if (attendu === null) return null;
+    return Math.max(0, attendu - (verse ?? 0));
+  }
+
   // ── Portail famille (compte parent) ──────────────────────────────────
 
   /*
@@ -592,6 +730,7 @@ export class DossiersService {
     ) as unknown as VueClaireDossier;
 
     const pieces = await this.pieces.manquantesPourFamille(dossier._id);
+    const attendu = await this.montantAttendu(dossier);
 
     return {
       id: dossier._id.toString(),
@@ -612,6 +751,11 @@ export class DossiersService {
         modePaiement: clair.financier?.modePaiement ?? null,
         engagementAccepte: clair.financier?.engagementAccepte ?? null,
         premierVersement: clair.financier?.premierVersement ?? null,
+        montantAttendu: attendu,
+        resteAPayer: DossiersService.resteAPayer(
+          attendu,
+          dossier.financier?.premierVersement?.montant,
+        ),
       },
       // La famille voit QUE l'entretien a eu lieu, pas qui l'a mené ni ce qui
       // s'y est dit.
@@ -972,6 +1116,174 @@ export class DossiersService {
     return dossier;
   }
 
+  // ── Portail famille — justificatif de versement ───────────────────────
+
+  /**
+   * Dépôt d'un justificatif de paiement par la famille.
+   *
+   * Limité à 5 fichiers par dossier et aux formats déjà acceptés pour les
+   * pièces justificatives (JPEG, PNG, WebP, HEIC, PDF). Le versement peut
+   * avoir été enregistré par la direction en parallèle — si c'est le cas, le
+   * dossier est complet côté paiement et la famille n'a pas à déposer de
+   * justificatif supplémentaire.
+   *
+   * Ne lève jamais sur la notification : le fichier est déjà uploadé quand
+   * elle est tentée.
+   */
+  async ajouterJustificatifVersement(
+    userId: string,
+    dossierId: string,
+    fichier: Express.Multer.File,
+  ): Promise<{ message: string }> {
+    if (!Types.ObjectId.isValid(dossierId)) {
+      throw new NotFoundException('Dossier introuvable.');
+    }
+
+    const id = new Types.ObjectId(dossierId);
+    const dossier = await this.dossierModel
+      .findOne({ _id: id, comptesFamille: new Types.ObjectId(userId) })
+      .lean()
+      .exec();
+
+    if (!dossier) {
+      // Masquer l'existence du dossier d'autrui : même message qu'introuvable.
+      throw new NotFoundException('Dossier introuvable.');
+    }
+
+    // Multer ne remplit rien quand le champ attendu est absent : sans ce
+    // garde-fou, `fichier.mimetype` levait une TypeError rendue en 500 là où
+    // la réponse juste est « aucun fichier reçu ».
+    if (!fichier?.buffer) {
+      throw new BadRequestException('Aucun fichier reçu.');
+    }
+
+    // Le versement déjà enregistré rend le justificatif sans objet : accepter
+    // le fichier ferait croire à la famille qu'une vérification reste due.
+    if (dossier.financier?.premierVersement) {
+      throw new BadRequestException(
+        'Votre versement a déjà été enregistré par l’école : aucun justificatif n’est nécessaire.',
+      );
+    }
+
+    if ((dossier.justificatifsVersement ?? []).length >= 5) {
+      throw new BadRequestException(
+        'Vous avez déjà déposé 5 justificatifs pour ce dossier. Contactez directement l’école.',
+      );
+    }
+
+    if (!MIMES_PIECE_ACCEPTES.includes(fichier.mimetype)) {
+      throw new BadRequestException(
+        'Format accepté : photo (JPEG, PNG, WebP, HEIC) ou PDF.',
+      );
+    }
+
+    /*
+     * Nom d'objet ENTIÈREMENT généré, jamais dérivé du nom d'origine : celui-ci
+     * vient d'un téléphone et peut contenir des séparateurs de chemin, des
+     * caractères de contrôle ou 200 signes. Le nom lisible est conservé à
+     * part, en base, pour l'afficher à la direction.
+     */
+    const extension = (fichier.originalname ?? '')
+      .split('.')
+      .pop()
+      ?.toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+      .slice(0, 5);
+    const objectPath = `justificatifs-versement/${dossierId}/${Date.now()}-${randomUUID()}${extension ? `.${extension}` : ''}`;
+    const cheminObjet = await this.upload.uploadFile(
+      objectPath,
+      fichier.buffer,
+      fichier.mimetype,
+    );
+
+    const justificatif: JustificatifVersement = {
+      cheminObjet,
+      mimeType: fichier.mimetype,
+      nomOriginal: fichier.originalname ?? null,
+      deposeParFamille: true,
+      deposeLe: new Date(),
+    };
+
+    await this.dossierModel
+      .updateOne(
+        { _id: id },
+        { $push: { justificatifsVersement: justificatif } },
+      )
+      .exec();
+
+    // Notification direction — ne lève jamais.
+    void this.notifierJustificatifALaDirection(dossier).catch((err) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      this.logger.warn(
+        `Notification justificatif non envoyée pour le dossier ${dossier.numeroDossier}: ${msg}`,
+      );
+    });
+
+    return {
+      message: 'Justificatif transmis. La direction le vérifiera sous peu.',
+    };
+  }
+
+  /**
+   * Prévient la direction qu'un justificatif de versement vient d'être déposé
+   * par la famille. Groupé par dossier + jour pour éviter les alertes en
+   * rafale. Ne lève jamais.
+   */
+  private async notifierJustificatifALaDirection(dossier: {
+    _id: Types.ObjectId;
+    ecoleId: Types.ObjectId;
+    numeroDossier: string;
+    enfant?: unknown;
+  }): Promise<void> {
+    const direction = await this.userModel
+      .find({
+        ecoleId: dossier.ecoleId.toString(),
+        roles: { $in: [Role.DIRECTEUR, Role.ADMIN] },
+      })
+      .select('_id')
+      .lean()
+      .exec();
+    if (direction.length === 0) return;
+
+    const enfant = nomAffichage(dossier.enfant as never);
+    const jour = new Date().toISOString().slice(0, 10);
+    await this.notificationRules.dispatch({
+      ecoleId: dossier.ecoleId.toString(),
+      eventId: `dossier-justificatif:${dossier.numeroDossier}:${jour}`,
+      type: NotificationBusinessEventType.DOSSIER_MODIFIE_FAMILLE,
+      recipients: { directionAdmins: direction.map((u) => u._id.toString()) },
+      ressourceId: dossier._id.toString(),
+      message: `La famille de ${enfant} a déposé un justificatif de versement (dossier ${dossier.numeroDossier}). À vérifier.`,
+    });
+  }
+
+  /**
+   * Lien de consultation d'un justificatif, pour la DIRECTION.
+   *
+   * Sans lui, la famille déposait des preuves que personne ne pouvait
+   * ouvrir : le dépôt existait, la vérification non. Le chemin MinIO n'est
+   * jamais renvoyé tel quel — l'écran reçoit une URL signée, courte, et
+   * l'index plutôt que le chemin, pour qu'un identifiant deviné ne donne
+   * accès à rien.
+   *
+   * L'école est revérifiée ici : la route est indexée par identifiant de
+   * dossier, donc invisible du `TenantGuard`.
+   */
+  async urlJustificatif(
+    ecoleIdStr: string,
+    id: string,
+    index: number,
+  ): Promise<{ url: string }> {
+    const dossier = await this.chargerPourEcole(ecoleIdStr, id);
+    const justificatif = (dossier.justificatifsVersement ?? [])[index];
+    if (!justificatif) {
+      throw new NotFoundException('Justificatif introuvable.');
+    }
+    // Une heure : le temps de le regarder, pas celui de le faire circuler.
+    const url = await this.upload.getSignedUrl(justificatif.cheminObjet, 3600);
+    return { url };
+  }
+
   // ── Instruction (direction) ──────────────────────────────────────────
 
   /** Liste des dossiers de l'école — aucun déchiffrement, par construction. */
@@ -1021,10 +1333,21 @@ export class DossiersService {
   /** Détail complet, déchiffré pour instruction. */
   async detail(ecoleIdStr: string, id: string) {
     const dossier = await this.chargerPourEcole(ecoleIdStr, id);
-    return dechiffrerDossier(
+    const clair = dechiffrerDossier(
       dossier as unknown as Record<string, unknown>,
       this.crypto,
     );
+    // Le barème vit sur la campagne : sans lui, l'écran d'instruction ne peut
+    // afficher qu'un montant encaissé, jamais un reste à payer.
+    const attendu = await this.montantAttendu(dossier);
+    return {
+      ...clair,
+      montantAttendu: attendu,
+      resteAPayer: DossiersService.resteAPayer(
+        attendu,
+        dossier.financier?.premierVersement?.montant,
+      ),
+    };
   }
 
   /**
@@ -1607,6 +1930,10 @@ export class DossiersService {
         .exec();
     }
 
+    // Le versement encaissé pendant l'instruction rejoint la comptabilité de
+    // l'école : sans cela, elle repartait de zéro à l'inscription.
+    await this.ouvrirFraisInscription(brut, eleveId);
+
     // Les consentements sont instanciés maintenant, et pas au dépôt : ils
     // sont indexés par élève, or un dossier de première inscription n'a pas
     // d'élève avant cet instant précis.
@@ -1831,6 +2158,37 @@ export class DossiersService {
    * formulaire propose une ligne vide, qui ne vaut pas une personne — et un
    * nom sans numéro ne permet de joindre personne.
    */
+  /**
+   * Les DEUX parents sont exigés, sauf absence déclarée du père.
+   *
+   * La règle n'existait que dans le formulaire : un appel direct à l'API
+   * déposait un dossier sans aucun parent, et l'école héritait d'un enfant
+   * sans responsable joignable. Une règle métier qui ne vit que dans l'écran
+   * n'est pas une règle.
+   *
+   * Le téléphone fait partie du minimum : un parent sans numéro n'est pas un
+   * parent joignable, et c'est la joignabilité qui est en jeu ici.
+   */
+  private static assertParentsRenseignes(dto: DeposerDossierDto) {
+    const complet = (p?: {
+      prenom?: string;
+      nom?: string;
+      telephone?: string;
+    }) => !!p?.prenom?.trim() && !!p?.nom?.trim() && !!p?.telephone?.trim();
+
+    if (!complet(dto.parents?.mere)) {
+      throw new BadRequestException(
+        'Renseignez le prénom, le nom et le téléphone de la mère.',
+      );
+    }
+    if (!complet(dto.parents?.pere) && dto.pereNonRenseigne !== true) {
+      throw new BadRequestException(
+        'Renseignez le prénom, le nom et le téléphone du père, ou indiquez ' +
+          'qu’il n’est pas connu ou pas joignable.',
+      );
+    }
+  }
+
   private assertContactUrgenceJoignable(dto: DeposerDossierDto) {
     const joignable = (dto.contactsUrgence ?? []).some(
       (c) => c.nomComplet?.trim() && c.telephone?.trim(),

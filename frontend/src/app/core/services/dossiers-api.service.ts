@@ -115,7 +115,19 @@ export interface Entretien {
 }
 
 /** Dossier complet, déchiffré côté serveur pour instruction. */
+/** Preuve de paiement déposée par la famille, vue de la direction. */
+export interface JustificatifVersement {
+  mimeType: string;
+  nomOriginal: string | null;
+  deposeParFamille: boolean;
+  deposeLe: string;
+}
+
 export interface DossierDetail extends DossierSummary {
+  /** Barème de la campagne ; nul quand l'école n'en a pas renseigné. */
+  montantAttendu?: number | null;
+  resteAPayer?: number | null;
+  justificatifsVersement?: JustificatifVersement[];
   notificationsFamille: NotificationFamille[];
   /** Nul tant que l'entretien n'a pas eu lieu — l'inscription le refuse alors. */
   entretien: Entretien | null;
@@ -373,6 +385,9 @@ export interface DossierFamille {
     modePaiement: 'mensuel' | 'trimestriel' | 'annuel' | null;
     engagementAccepte: boolean | null;
     premierVersement: PremierVersement | null;
+    /** Barème de la campagne ; nul quand l'école n'en a pas renseigné. */
+    montantAttendu: number | null;
+    resteAPayer: number | null;
   };
   entretienFaitLe: string | null;
   pieces: PieceFamille[];
@@ -494,6 +509,17 @@ export class DossiersApiService {
     );
   }
 
+  /**
+   * Lien de consultation d'un justificatif déposé par la famille.
+   *
+   * Signé et court : le chemin de stockage ne quitte jamais le serveur.
+   */
+  urlJustificatif(dossierId: string, index: number) {
+    return this.http.get<{ url: string }>(
+      `${this.base}/${encodeURIComponent(dossierId)}/justificatifs/${index}/url`,
+    );
+  }
+
   // ── Portail famille ────────────────────────────────────────────────
 
   /** Les dossiers rattachés au compte connecté. */
@@ -530,6 +556,22 @@ export class DossiersApiService {
     return this.http.patch<DossierDetail>(
       `${this.portail}/dossiers/${encodeURIComponent(id)}`,
       patch,
+    );
+  }
+
+  /**
+   * La famille dépose une pièce justificative de paiement (photo de reçu,
+   * capture de virement mobile, etc.) depuis son espace.
+   *
+   * Le fichier est transmis en multipart/form-data. Le serveur le stocke et
+   * l'associe au dossier pour examen par la direction.
+   */
+  uploaderJustificatifVersement(dossierId: string, fichier: File) {
+    const corps = new FormData();
+    corps.append('fichier', fichier);
+    return this.http.post<{ message: string }>(
+      `${this.portail}/dossiers/${encodeURIComponent(dossierId)}/justificatif-versement`,
+      corps,
     );
   }
 

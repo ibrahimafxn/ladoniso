@@ -292,6 +292,49 @@ export class MailService {
   }
 
   /**
+   * Relance de paiement des frais d'inscription.
+   *
+   * Le ton compte autant que le contenu : une place est retenue, pas perdue.
+   * Le message rappelle le montant quand l'école en a fixé un, et se garde
+   * d'inventer une échéance que le logiciel ne connaît pas.
+   */
+  async sendDossierRelancePaiement(opts: {
+    to: string;
+    enfant: string;
+    numeroDossier: string;
+    nomEcole: string;
+    slug: string;
+    montantAttendu: number | null;
+    logoUrl: string | null;
+  }): Promise<void> {
+    const montant =
+      opts.montantAttendu !== null
+        ? `<p>Montant attendu : <strong>${opts.montantAttendu.toLocaleString('fr-FR')} FCFA</strong>.</p>`
+        : '<p>Rapprochez-vous de la direction pour connaître le montant exact.</p>';
+
+    const html = this.gabaritDossier(
+      'Frais d’inscription en attente',
+      `<p>La place de <strong>${this.echapper(opts.enfant)}</strong>
+        (dossier n° ${this.echapper(opts.numeroDossier)}) est retenue par
+        ${this.echapper(opts.nomEcole)}, en attente du premier versement des
+        frais d'inscription.</p>
+       ${montant}
+       <p>Vous pouvez régler auprès de la direction. Si le paiement a déjà été
+        effectué, déposez la preuve depuis votre espace : l'école la vérifiera
+        et enregistrera le versement.</p>
+       ${this.boutonSuivi(opts.slug)}`,
+      opts.logoUrl,
+    );
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: opts.to,
+      subject: `Frais d'inscription en attente — ${opts.numeroDossier}`,
+      html,
+    });
+  }
+
+  /**
    * Un refus se lit une fois et reste. Le message est sobre, porte le motif
    * tel que la direction l'a écrit, et ne renvoie pas la famille vers un
    * bouton d'action qui n'a plus d'objet.

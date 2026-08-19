@@ -84,6 +84,14 @@ function makeCampagneModel(campagne: unknown = baseCampagne) {
   return {
     findOne: jest.fn().mockReturnValue({
       sort: jest.fn().mockReturnThis(),
+      // `select` depuis la lecture du barème de frais d'inscription : le
+      // double doit suivre la chaîne réellement appelée, sinon il ment.
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue(campagne),
+    }),
+    findById: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(campagne),
     }),
@@ -121,6 +129,26 @@ function makeSchoolModel(
 function makeCounterModel(seq = 1) {
   return {
     findOneAndUpdate: jest.fn().mockReturnValue(execOf({ seq })),
+  };
+}
+
+/**
+ * Frais de scolarité : le service y ouvre la ligne d'inscription au moment de
+ * l'admission, avec le versement déjà encaissé. Double simple — la
+ * comptabilité a ses propres tests.
+ */
+function makeFraisModel() {
+  return {
+    exists: jest.fn().mockReturnValue(execOf(null)),
+    create: jest.fn().mockResolvedValue({}),
+  };
+}
+
+/** Stockage objet : seul le dépôt de justificatif s'en sert. */
+function makeUpload() {
+  return {
+    uploadFile: jest.fn().mockResolvedValue('chemin/objet'),
+    getSignedUrl: jest.fn().mockResolvedValue('https://exemple/objet'),
   };
 }
 
@@ -213,6 +241,7 @@ function makeService(o: Record<string, unknown> = {}) {
     (o.sectionModel ?? makeSectionModel()) as never,
     (o.schoolModel ?? makeSchoolModel()) as never,
     (o.counterModel ?? makeCounterModel()) as never,
+    (o.fraisModel ?? makeFraisModel()) as never,
     cryptoService as never,
     (o.piecesService ?? makePiecesService()) as never,
     (o.registreConsentements ?? makeRegistreConsentements()) as never,
@@ -220,6 +249,7 @@ function makeService(o: Record<string, unknown> = {}) {
     (o.comptesParents ?? makeComptesParents()) as never,
     (o.notificationsFamille ?? makeNotificationsFamille()) as never,
     (o.completude ?? makeCompletude()) as never,
+    (o.upload ?? makeUpload()) as never,
   );
 }
 

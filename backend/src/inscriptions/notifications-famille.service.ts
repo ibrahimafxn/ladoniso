@@ -225,6 +225,78 @@ export class NotificationsFamilleService {
    * Contexte d'envoi : identité de l'enfant, école, et adresses des
    * responsables — déchiffrées, puisque les coordonnées le sont en base.
    */
+  /**
+   * Relance de paiement des frais d'inscription.
+   *
+   * Même machinerie que les transitions — contexte déchiffré, envoi par
+   * adresse, trace sur le dossier — mais déclenchée par le temps et non par
+   * une décision. La trace vaut aussi garde-fou : c'est elle qui empêche de
+   * relancer la même famille toutes les semaines.
+   */
+  async relancerPaiement(
+    dossierId: Types.ObjectId,
+    montantAttendu: number | null,
+  ): Promise<{ envoyes: number }> {
+    let envoyes = 0;
+    try {
+      const contexte = await this.contexte(dossierId);
+      if (!contexte) return { envoyes };
+      const { dossier, enfant, ecoleNom, slug, adresses, logoUrl } = contexte;
+
+      if (adresses.length === 0) {
+        await this.tracer(dossierId, {
+          moment: 'RELANCE_PAIEMENT',
+          canal: 'email',
+          destinataire: null,
+          succes: false,
+          erreur: 'Aucune adresse e-mail au dossier.',
+        });
+        return { envoyes };
+      }
+
+      for (const to of adresses) {
+        try {
+          await this.mail.sendDossierRelancePaiement({
+            to,
+            enfant,
+            numeroDossier: dossier.numeroDossier,
+            nomEcole: ecoleNom,
+            slug,
+            montantAttendu,
+            logoUrl,
+          });
+          envoyes += 1;
+          await this.tracer(dossierId, {
+            moment: 'RELANCE_PAIEMENT',
+            canal: 'email',
+            destinataire: to,
+            succes: true,
+            erreur: null,
+          });
+        } catch (erreur) {
+          const message =
+            erreur instanceof Error ? erreur.message : String(erreur);
+          this.logger.warn(
+            `Dossier ${dossier.numeroDossier} : relance de paiement non transmise à ${to} — ${message}`,
+          );
+          await this.tracer(dossierId, {
+            moment: 'RELANCE_PAIEMENT',
+            canal: 'email',
+            destinataire: to,
+            succes: false,
+            erreur: message,
+          });
+        }
+      }
+    } catch (erreur) {
+      const message = erreur instanceof Error ? erreur.message : String(erreur);
+      this.logger.warn(
+        `Relance de paiement impossible pour le dossier ${dossierId.toString()} : ${message}`,
+      );
+    }
+    return { envoyes };
+  }
+
   private async contexte(dossierId: Types.ObjectId) {
     const brut = await this.dossierModel.findById(dossierId).lean().exec();
     if (!brut) return null;

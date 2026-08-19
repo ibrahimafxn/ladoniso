@@ -680,6 +680,31 @@ export class DossierDetailComponent {
     return this.valeur(code, LIBELLES_MOYEN);
   }
 
+  /** Preuves déposées par la famille, en attente de vérification. */
+  readonly justificatifs = computed(
+    () => this.dossier()?.justificatifsVersement ?? [],
+  );
+
+  readonly montantAttendu = computed(
+    () => this.dossier()?.montantAttendu ?? null,
+  );
+  readonly resteAPayer = computed(() => this.dossier()?.resteAPayer ?? null);
+
+  /**
+   * Ouvre un justificatif dans un onglet.
+   *
+   * L'URL est demandée au moment du clic, jamais rendue avec la page : une
+   * URL signée qui traîne dans le HTML d'un écran resté ouvert survivrait à
+   * la session qui l'a obtenue.
+   */
+  ouvrirJustificatif(index: number): void {
+    this.api.urlJustificatif(this.dossierId, index).subscribe({
+      next: ({ url }) => window.open(url, '_blank', 'noopener,noreferrer'),
+      error: () =>
+        this.toast.error('Ce justificatif n’a pas pu être ouvert.'),
+    });
+  }
+
   /**
    * Encaissement saisi par la direction.
    *
