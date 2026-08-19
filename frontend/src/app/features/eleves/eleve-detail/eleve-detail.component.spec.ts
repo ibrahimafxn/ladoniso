@@ -28,7 +28,9 @@ const MOCK_ELEVE: Eleve = {
 describe('EleveDetailComponent', () => {
   let elevesApi: { getEleve: jest.Mock; updateEleve: jest.Mock; toggleCantine: jest.Mock };
   let dossiersApi: { dossierDeLEleve: jest.Mock };
-  let authService: Partial<AuthService>;
+  // `currentUser` est un signal côté service : un jest.fn() ne s'y assigne
+  // pas sans mentir au compilateur. On type le double par ce qu'il EST.
+  let authService: { currentUser: jest.Mock; hasRole: jest.Mock };
 
   beforeEach(async () => {
     elevesApi = {
@@ -65,7 +67,7 @@ describe('EleveDetailComponent', () => {
           useValue: { getByEleve: jest.fn().mockReturnValue(of([])) },
         },
         { provide: DossiersApiService, useValue: dossiersApi },
-        { provide: AuthService, useValue: authService },
+        { provide: AuthService, useValue: authService as unknown as AuthService },
         { provide: ConfirmService, useValue: { confirm: jest.fn().mockResolvedValue(true) } },
         { provide: TranslationService, useValue: translationStub() },
       ],
