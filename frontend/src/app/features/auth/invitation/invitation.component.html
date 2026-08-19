@@ -19,9 +19,21 @@
             type="email"
             formControlName="email"
             class="form-control"
-            readonly
+            placeholder="prenom.nom@exemple.com"
+            [readonly]="emailImposeParEcole"
+            [class.is-invalid]="form.get('email')?.invalid && form.get('email')?.touched"
           />
-          <small class="hint">Votre adresse email associée à l'école</small>
+          <small class="hint">
+            {{
+              emailImposeParEcole
+                ? 'Adresse indiquée par l’école — elle ne peut pas être modifiée.'
+                : 'Elle vous servira d’identifiant pour vous connecter.'
+            }}
+          </small>
+          <div class="error-message" *ngIf="form.get('email')?.invalid && form.get('email')?.touched">
+            <span *ngIf="form.get('email')?.errors?.['required']">L'adresse e-mail est requise</span>
+            <span *ngIf="form.get('email')?.errors?.['email']">Cette adresse e-mail n'est pas valide</span>
+          </div>
         </div>
 
         <div class="form-row">

@@ -10,7 +10,11 @@ import {
   ValidationErrors,
 } from '@angular/forms';
 import { ToastService } from '../../../core/services/toast.service';
-import { InvitationsApiService } from '../../../core/services/invitations-api.service';
+import {
+  AcceptInvitationResponse,
+  InvitationsApiService,
+  ValidateInvitationResponse,
+} from '../../../core/services/invitations-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
@@ -33,7 +37,18 @@ export class InvitationComponent implements OnInit {
   schoolSlug: string | null = null;
   loading = false;
   tokenValid = false;
-  invitationDetails: any = null;
+  invitationDetails: ValidateInvitationResponse | null = null;
+
+  /**
+   * L'adresse n'est verrouillée que lorsque l'école l'a elle-même désignée,
+   * c'est-à-dire sur une invitation individuelle. Le code de groupe circule
+   * sur WhatsApp sans adresse attachée : chaque parent doit y saisir la
+   * sienne, faute de quoi le champ reste vide, `Validators.required` échoue
+   * et le formulaire ne peut jamais être soumis.
+   */
+  get emailImposeParEcole(): boolean {
+    return !!this.invitationDetails?.email && !this.invitationDetails?.isGroupCode;
+  }
 
   constructor() {
     this.form = this.fb.group(
@@ -78,7 +93,7 @@ export class InvitationComponent implements OnInit {
     this.invitationsApi
       .validateToken(this.token!, this.schoolSlug!)
       .subscribe({
-        next: (response: any) => {
+        next: (response: ValidateInvitationResponse) => {
           this.tokenValid = true;
           this.invitationDetails = response;
           this.form.patchValue({
@@ -112,9 +127,14 @@ export class InvitationComponent implements OnInit {
     };
 
     this.invitationsApi.acceptInvitation(payload).subscribe({
-      next: (response: any) => {
-        if (response?.access_token && response?.refresh_token) {
-          this.auth.setSession(response);
+      next: (response: AcceptInvitationResponse) => {
+        const { access_token, refresh_token, expires_in } = response;
+        if (access_token && refresh_token) {
+          this.auth.setSession({
+            access_token,
+            refresh_token,
+            expires_in: expires_in ?? 0,
+          });
         }
         this.toast.success('Compte créé avec succès ! Redirection vers l’inscription…');
         const targetSlug = response?.schoolSlug || this.schoolSlug;
@@ -122,7 +142,7 @@ export class InvitationComponent implements OnInit {
           this.router.navigate([`/${targetSlug}/logiciel/inscription`]);
         }, 1200);
       },
-      error: (error: any) => {
+      error: (error: { error?: { message?: string } }) => {
         this.toast.error(
           error?.error?.message ??
             'Une erreur est survenue lors de la création de votre compte',

@@ -2,6 +2,7 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  ConflictException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -271,29 +272,30 @@ export class InvitationsService {
     const normalizedEmail = email.trim().toLowerCase();
     const passwordHash = await hash(password, SALT_ROUNDS);
 
-    let user = await this.userModel.findOne({ email: normalizedEmail });
-    if (!user) {
-      user = await this.userModel.create({
-        email: normalizedEmail,
-        passwordHash,
-        roles: [Role.PARENT],
-        ecoleId: invitation.schoolId.toString(),
-        nom: lastName?.trim() || null,
-        prenom: firstName?.trim() || null,
-        mfaSecret: null,
-        mustChangePassword: false,
-      });
-    } else {
-      if (!user.roles.includes(Role.PARENT)) {
-        user.roles.push(Role.PARENT);
-      }
-      user.ecoleId = invitation.schoolId.toString();
-      user.passwordHash = passwordHash;
-      user.nom = lastName?.trim() || user.nom;
-      user.prenom = firstName?.trim() || user.prenom;
-      user.mustChangePassword = false;
-      await user.save();
+    // Un compte existant n'est JAMAIS réécrit ici. Le code de groupe circule
+    // sur WhatsApp : quiconque le détient pourrait sinon saisir l'adresse d'un
+    // compte connu (direction, enseignant) et en réécrire le mot de passe et
+    // l'établissement de rattachement — prise de contrôle pure et simple.
+    // Accepter une invitation ne prouve pas la possession de la boîte mail.
+    const existant = await this.userModel.findOne({ email: normalizedEmail });
+    if (existant) {
+      throw new ConflictException(
+        'Un compte existe déjà avec cette adresse e-mail. Connectez-vous ' +
+          'avec votre mot de passe habituel, ou utilisez « Mot de passe ' +
+          'oublié » depuis la page de connexion.',
+      );
     }
+
+    await this.userModel.create({
+      email: normalizedEmail,
+      passwordHash,
+      roles: [Role.PARENT],
+      ecoleId: invitation.schoolId.toString(),
+      nom: lastName?.trim() || null,
+      prenom: firstName?.trim() || null,
+      mfaSecret: null,
+      mustChangePassword: false,
+    });
 
     // Si invitation individuelle, on la marque comme ACCEPTED.
     // Si c'est un code de groupe WhatsApp, il reste PENDING pour que les autres parents puissent l'utiliser.

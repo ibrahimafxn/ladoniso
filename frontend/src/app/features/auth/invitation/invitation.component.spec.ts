@@ -69,6 +69,52 @@ describe('InvitationComponent', () => {
     expect(comp.form.value.lastName).toBe('Diallo');
   });
 
+  it("laisse le parent saisir son adresse quand l'invitation vient d'un code de groupe", () => {
+    // Le code de groupe circule sur WhatsApp sans adresse attachée : le champ
+    // e-mail arrivait vide ET verrouillé, donc `required` ne pouvait jamais
+    // être satisfait et le bouton restait désactivé pour toutes les familles.
+    mockInvitationsApi.validateToken.mockReturnValue(
+      of({
+        schoolId: 'ecole-1',
+        schoolSlug: 'ladoniso',
+        schoolName: 'LadoniSô',
+        isGroupCode: true,
+        code: 'LADONISO-2026',
+        message: 'Invitation valide',
+      }),
+    );
+
+    const fixture = TestBed.createComponent(InvitationComponent);
+    fixture.detectChanges();
+
+    const comp = fixture.componentInstance;
+    expect(comp.emailImposeParEcole).toBe(false);
+
+    const champ: HTMLInputElement =
+      fixture.nativeElement.querySelector('#email');
+    expect(champ.readOnly).toBe(false);
+  });
+
+  it("verrouille l'adresse désignée par l'école sur une invitation individuelle", () => {
+    mockInvitationsApi.validateToken.mockReturnValue(
+      of({
+        email: 'parent@example.com',
+        schoolId: 'ecole-1',
+        schoolSlug: 'ecole-a',
+        schoolName: 'École A',
+        message: 'Invitation valide',
+      }),
+    );
+
+    const fixture = TestBed.createComponent(InvitationComponent);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.emailImposeParEcole).toBe(true);
+    const champ: HTMLInputElement =
+      fixture.nativeElement.querySelector('#email');
+    expect(champ.readOnly).toBe(true);
+  });
+
   it('redirige vers login en cas de token invalide', () => {
     mockInvitationsApi.validateToken.mockReturnValue(throwError(() => new Error('Invalide')));
 

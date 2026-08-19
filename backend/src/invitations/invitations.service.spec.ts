@@ -3,6 +3,7 @@ import { getModelToken } from '@nestjs/mongoose';
 import { Types } from 'mongoose';
 import {
   BadRequestException,
+  ConflictException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -267,6 +268,53 @@ describe('InvitationsService', () => {
     expect(res.success).toBe(true);
     expect(fakeGroupInvitation.status).toBe('PENDING'); // reste PENDING pour les autres parents
     expect(fakeGroupInvitation.save).not.toHaveBeenCalled();
+  });
+
+  it("refuse de réécrire un compte existant plutôt que d'en changer le mot de passe", async () => {
+    const schoolId = new Types.ObjectId();
+    mockInvitationModel.findOne.mockResolvedValue({
+      _id: new Types.ObjectId(),
+      token: 'tok',
+      code: 'LADONISO-2026',
+      schoolId,
+      isGroupCode: true,
+      status: 'PENDING',
+      expiresAt: new Date(Date.now() + 60_000),
+      save: jest.fn(),
+    });
+    mockSchoolModel.findById.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({
+        _id: schoolId,
+        slug: 'ladoniso',
+        nom: 'LadoniSô',
+      }),
+    });
+    // La directrice a déjà un compte : le code de groupe circule sur WhatsApp,
+    // n'importe qui pourrait saisir son adresse pour s'approprier le compte.
+    const compteDirection = {
+      _id: new Types.ObjectId(),
+      email: 'directrice@ladoniso.ci',
+      passwordHash: 'hash-origine',
+      roles: [Role.DIRECTEUR],
+      ecoleId: schoolId.toString(),
+      save: jest.fn(),
+    };
+    mockUserModel.findOne.mockResolvedValue(compteDirection);
+
+    await expect(
+      service.acceptInvitation(
+        'LADONISO-2026',
+        'Faux',
+        'Parent',
+        'directrice@ladoniso.ci',
+        'MotDePasse123',
+      ),
+    ).rejects.toBeInstanceOf(ConflictException);
+
+    expect(compteDirection.passwordHash).toBe('hash-origine');
+    expect(compteDirection.save).not.toHaveBeenCalled();
+    expect(mockUserModel.create).not.toHaveBeenCalled();
+    expect(mockAuthService.login).not.toHaveBeenCalled();
   });
 
   it('révoque une invitation existante', async () => {
