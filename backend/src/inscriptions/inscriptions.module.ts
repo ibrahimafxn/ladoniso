@@ -6,6 +6,7 @@ import {
   InscriptionsController,
   ReinscriptionsPublicController,
 } from './inscriptions.controller';
+import { PortailFamilleController } from './portail-famille.controller';
 import {
   DossiersController,
   DossiersPublicController,
@@ -82,6 +83,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     ReinscriptionsPublicController,
     DossiersController,
     DossiersPublicController,
+    PortailFamilleController,
     PiecesController,
   ],
   providers: [

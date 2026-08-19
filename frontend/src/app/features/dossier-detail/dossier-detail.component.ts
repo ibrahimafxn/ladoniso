@@ -9,9 +9,11 @@ import {
   DossierSummary,
   DossiersApiService,
   EntretienPayload,
+  MoyenVersement,
   Piece,
   PiecesDossier,
   PointCompletude,
+  PremierVersement,
   StatutDossier,
 } from '../../core/services/dossiers-api.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -59,6 +61,13 @@ const LIBELLES_PAIEMENT: Record<string, string> = {
   mensuel: 'Mensuel (avant le 05)',
   trimestriel: 'Trimestriel',
   annuel: 'Annuel',
+};
+
+const LIBELLES_MOYEN: Record<string, string> = {
+  especes: 'Espèces',
+  mobile_money: 'Mobile Money',
+  virement: 'Virement',
+  cheque: 'Chèque',
 };
 
 const LIBELLES_COUCHES: Record<string, string> = {
@@ -339,6 +348,8 @@ export class DossierDetailComponent {
     // Consentements, vaccinations et Doliprane se recueillent à l'entretien :
     // avant l'admission, c'est le seul endroit où ils s'écrivent.
     if (this.questionsEntretien.some((q) => q.code === code)) return code;
+    // Le versement se saisit dans le bloc « Paiement », qui porte l'ancre.
+    if (code === 'FINANCES_PREMIER_VERSEMENT') return code;
     return null;
   }
 
@@ -648,6 +659,62 @@ export class DossierDetailComponent {
 
   libellePaiement(code: unknown): string {
     return this.valeur(code, LIBELLES_PAIEMENT);
+  }
+
+  // ── Premier versement des frais d'inscription ──────────────────────
+
+  readonly versementMontant = signal<number | null>(null);
+  readonly versementMoyen = signal<MoyenVersement>('especes');
+  readonly versementReference = signal('');
+  readonly versementEnCours = signal(false);
+
+  /** Le versement déjà encaissé, s'il y en a un. */
+  readonly premierVersement = computed(() => {
+    const brut = this.dossier()?.financier?.['premierVersement'];
+    return (brut as PremierVersement | null | undefined) ?? null;
+  });
+
+  readonly versementValide = computed(() => (this.versementMontant() ?? 0) > 0);
+
+  libelleMoyen(code: string): string {
+    return this.valeur(code, LIBELLES_MOYEN);
+  }
+
+  /**
+   * Encaissement saisi par la direction.
+   *
+   * Ce geste satisfait un point BLOQUANT de complétude, visible aussi de la
+   * famille sur son portail — mais il ne conditionne pas l'inscription : une
+   * école qui accueille un enfant dont la famille paie en retard doit pouvoir
+   * le faire.
+   */
+  enregistrerVersement(): void {
+    const montant = this.versementMontant();
+    if (!montant || montant <= 0) return;
+
+    this.versementEnCours.set(true);
+    this.api
+      .enregistrerVersement(this.dossierId, {
+        montant,
+        moyen: this.versementMoyen(),
+        reference: this.versementReference().trim() || undefined,
+      })
+      .subscribe({
+        next: (d) => {
+          this.versementEnCours.set(false);
+          this.versementMontant.set(null);
+          this.versementReference.set('');
+          this.dossier.set(d);
+          this.chargerCompletude();
+          this.toast.success('Versement enregistré.');
+        },
+        error: (e: { error?: { message?: string } }) => {
+          this.versementEnCours.set(false);
+          this.toast.error(
+            e?.error?.message ?? 'Le versement n’a pas pu être enregistré.',
+          );
+        },
+      });
   }
 
   /** Les sept consentements du dossier, prêts à afficher. */

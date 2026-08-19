@@ -234,7 +234,7 @@
       </section>
 
       <!-- ── Paiement ─────────────────────────────────────────── -->
-      <section class="dos-lecture">
+      <section class="dos-lecture" data-ancre="FINANCES_PREMIER_VERSEMENT">
         <h3>Paiement</h3>
         <dl class="dos-dl">
           <dt>Mode de paiement</dt>
@@ -243,7 +243,67 @@
           <dd [attr.data-reponse]="ouiNon($any(dossier()!.financier?.['engagementAccepte']))">
             {{ ouiNon($any(dossier()!.financier?.['engagementAccepte'])) }}
           </dd>
+          <dt>Premier versement</dt>
+          <dd>
+            @if (premierVersement(); as v) {
+              {{ v.montant }} FCFA · {{ libelleMoyen(v.moyen) }}
+              @if (v.reference) {
+                · {{ v.reference }}
+              }
+            } @else {
+              Non encaissé
+            }
+          </dd>
         </dl>
+
+        @if (!premierVersement()) {
+          <!--
+            Saisi par la direction, jamais déclaré par la famille. Le point de
+            complétude qu'il satisfait est bloquant au score — donc visible du
+            parent — mais n'empêche pas le bouton « Inscrire » d'aboutir.
+          -->
+          <div class="dos-versement">
+            <label class="dos-versement-champ">
+              <span>Montant reçu (FCFA)</span>
+              <input
+                type="number"
+                min="1"
+                inputmode="numeric"
+                [ngModel]="versementMontant()"
+                (ngModelChange)="versementMontant.set($event)"
+              />
+            </label>
+            <label class="dos-versement-champ">
+              <span>Moyen</span>
+              <select
+                [ngModel]="versementMoyen()"
+                (ngModelChange)="versementMoyen.set($event)"
+              >
+                <option value="especes">Espèces</option>
+                <option value="mobile_money">Mobile Money</option>
+                <option value="virement">Virement</option>
+                <option value="cheque">Chèque</option>
+              </select>
+            </label>
+            <label class="dos-versement-champ">
+              <span>Référence (facultatif)</span>
+              <input
+                type="text"
+                placeholder="N° de reçu, OM-4412…"
+                [ngModel]="versementReference()"
+                (ngModelChange)="versementReference.set($event)"
+              />
+            </label>
+            <button
+              type="button"
+              class="dos-btn dos-btn--primaire"
+              [disabled]="!versementValide() || versementEnCours()"
+              (click)="enregistrerVersement()"
+            >
+              {{ versementEnCours() ? 'Enregistrement…' : 'Enregistrer le versement' }}
+            </button>
+          </div>
+        }
       </section>
 
       <!-- ── Habitudes de crèche / petite enfance ───────────── -->

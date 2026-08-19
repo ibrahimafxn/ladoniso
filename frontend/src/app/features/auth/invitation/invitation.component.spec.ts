@@ -125,7 +125,7 @@ describe('InvitationComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/login']);
   });
 
-  it('accepte l’invitation, initialise la session et redirige vers /:schoolSlug/logiciel/inscription', (done) => {
+  it('accepte l’invitation, initialise la session et redirige vers le SUIVI du dossier', (done) => {
     mockInvitationsApi.validateToken.mockReturnValue(
       of({
         email: 'parent@example.com',
@@ -162,7 +162,10 @@ describe('InvitationComponent', () => {
     expect(mockAuthService.setSession).toHaveBeenCalled();
 
     setTimeout(() => {
-      expect(router.navigate).toHaveBeenCalledWith(['/ecole-a/logiciel/inscription']);
+      // Vers « Mon dossier », pas vers le formulaire : la plupart des parents
+      // qui créent leur compte ont déjà déposé, et repartaient sinon sur un
+      // second dossier.
+      expect(router.navigate).toHaveBeenCalledWith(['/ecole-a/logiciel/mon-dossier']);
       done();
     }, 1300);
   });

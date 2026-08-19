@@ -213,6 +213,52 @@ export class DossierAutorisations {
   seuilTemperatureDoliprane: number | null;
 }
 
+/** Moyens d'encaissement effectivement pratiqués par les écoles. */
+export type MoyenVersement =
+  | 'especes'
+  | 'mobile_money'
+  | 'virement'
+  | 'cheque';
+
+export const MOYENS_VERSEMENT: MoyenVersement[] = [
+  'especes',
+  'mobile_money',
+  'virement',
+  'cheque',
+];
+
+/**
+ * Premier versement des frais d'inscription.
+ *
+ * Il vit sur le DOSSIER et non dans la collection `frais`, qui exige un
+ * `eleveId` : avant l'admission, l'élève n'existe pas. C'est la trace de
+ * l'encaissement pendant l'instruction ; le rattachement à l'échéancier de
+ * l'année se fera à la création de la fiche élève.
+ */
+@Schema({ _id: false })
+export class PremierVersement {
+  @Prop({ required: true, min: 1 })
+  montant: number;
+
+  @Prop({ type: Date, default: Date.now })
+  recuLe: Date;
+
+  @Prop({
+    type: String,
+    required: true,
+    enum: ['especes', 'mobile_money', 'virement', 'cheque'],
+  })
+  moyen: MoyenVersement;
+
+  /** Référence Mobile Money, numéro de chèque, ou numéro de reçu papier. */
+  @Prop({ type: String, default: null })
+  reference: string | null;
+
+  /** Membre de la direction qui a encaissé — jamais la famille. */
+  @Prop({ required: true })
+  encaissePar: string;
+}
+
 @Schema({ _id: false })
 export class DossierFinancier {
   @Prop({
@@ -229,6 +275,15 @@ export class DossierFinancier {
    */
   @Prop({ type: Boolean, default: null })
   engagementAccepte: boolean | null;
+
+  /**
+   * Nul tant que rien n'est encaissé. Compte comme point BLOQUANT de
+   * complétude — il pèse sur le score que la famille voit — mais n'empêche
+   * jamais techniquement l'inscription en classe : c'est un levier
+   * d'incitation, pas un verrou. Cf. `inscrireDepuisDossier`.
+   */
+  @Prop({ type: PremierVersement, default: null })
+  premierVersement: PremierVersement | null;
 }
 
 /**
@@ -332,6 +387,19 @@ export class DossierScolarite {
 
   @Prop({ type: Types.ObjectId, default: null, index: true })
   campagneId: Types.ObjectId | null;
+
+  /**
+   * Comptes famille autorisés à suivre et amender CE dossier.
+   *
+   * Volontairement distinct de `eleve.parentIds`, qui donne accès à l'ENFANT
+   * (vie quotidienne, acquis, carnet, galerie) et n'est écrit qu'à
+   * l'inscription, par la direction. Tant que le dossier est en instruction,
+   * il n'y a pas d'élève : le parent suit un dossier, il n'est rattaché à
+   * personne. Séparer les deux liens est ce qui permet d'ouvrir le suivi
+   * sans ouvrir l'accès à l'enfant.
+   */
+  @Prop({ type: [Types.ObjectId], default: [], index: true })
+  comptesFamille: Types.ObjectId[];
 
   /** Référence communiquée à la famille : INS-2026-00042 ou REI-2026-00042. */
   @Prop({ required: true })

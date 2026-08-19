@@ -156,8 +156,17 @@
       <!-- ══ CARTES ENFANTS ══════════════════════════════════════════════════════ -->
       @if (!loading()) {
         @if (enfants().length === 0) {
+          <!--
+            Aucun enfant ne signifie pas « rien à faire » : entre la création du
+            compte et la validation par la direction, le parent suit un DOSSIER.
+            Sans ce renvoi, il croyait l'application cassée et appelait l'école.
+          -->
           <div class="p-section">
             <p class="p-section__empty">{{ ts.t('parentDashboard.aucunEnfant') }}</p>
+            <p class="p-section__empty">{{ ts.t('parentDashboard.dossierEnAttente') }}</p>
+            <a class="p-section__link" routerLink="../../mon-dossier">
+              {{ ts.t('parentDashboard.suivreMonDossier') }}
+            </a>
           </div>
         }
 

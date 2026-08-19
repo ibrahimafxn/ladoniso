@@ -2293,10 +2293,15 @@ describe('DossiersService — intégration MongoDB', () => {
         const depot = await accepte();
 
         await expect(
-          service.enregistrerEntretien(ECOLE_A.toString(), depot.id, 'dir@l.ml', {
-            ...(partiel as object),
-            valide: true,
-          } as never),
+          service.enregistrerEntretien(
+            ECOLE_A.toString(),
+            depot.id,
+            'dir@l.ml',
+            {
+              ...(partiel as object),
+              valide: true,
+            } as never,
+          ),
         ).rejects.toThrow(/initiation islamique/);
       });
 
@@ -2511,6 +2516,341 @@ describe('DossiersService — intégration MongoDB', () => {
 
       const eleve = await eleveModel.findById(res.eleveId).lean();
       expect(eleve!.creche).toMatchObject({ nombreBiberons: '3' });
+    });
+  });
+  /*
+   * Portail famille.
+   *
+   * Ce que ces tests protègent tient en une phrase : un parent suit un
+   * DOSSIER, il n'est rattaché à aucun ÉLÈVE tant que la direction n'a pas
+   * inscrit l'enfant. Toute la conception en découle — deux liens distincts,
+   * `dossier.comptesFamille` et `eleve.parentIds`.
+   */
+  describe('portail famille', () => {
+    const COMPTE_PARENT = new Types.ObjectId();
+    const AUTRE_PARENT = new Types.ObjectId();
+
+    async function classePS() {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS A',
+        niveau: 'PS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+    }
+
+    it('rattache le dossier déposé depuis une session parent', async () => {
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS(),
+        COMPTE_PARENT.toString(),
+      );
+
+      const mes = await service.mesDossiers(
+        COMPTE_PARENT.toString(),
+        ECOLE_A.toString(),
+      );
+      expect(mes).toHaveLength(1);
+      expect(mes[0].numeroDossier).toBe(depot.numeroDossier);
+      expect(mes[0].inscrit).toBe(false);
+    });
+
+    it('rattache un dossier déjà déposé sur numéro + date de naissance', async () => {
+      const depot = await service.deposer('ladoniso', dossierPS());
+
+      const vu = await service.rattacherAMonCompte(
+        COMPTE_PARENT.toString(),
+        ECOLE_A.toString(),
+        depot.numeroDossier,
+        '2023-04-12',
+      );
+
+      expect(vu.numeroDossier).toBe(depot.numeroDossier);
+      expect(
+        await service.mesDossiers(COMPTE_PARENT.toString(), ECOLE_A.toString()),
+      ).toHaveLength(1);
+    });
+
+    it('refuse le rattachement sur une date de naissance qui ne correspond pas', async () => {
+      const depot = await service.deposer('ladoniso', dossierPS());
+
+      await expect(
+        service.rattacherAMonCompte(
+          COMPTE_PARENT.toString(),
+          ECOLE_A.toString(),
+          depot.numeroDossier,
+          '2020-01-01',
+        ),
+      ).rejects.toThrow(/Aucun dossier/);
+    });
+
+    it('rend introuvable le dossier d’une autre famille de la même école', async () => {
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS(),
+        COMPTE_PARENT.toString(),
+      );
+
+      // Même école, mais pas le même foyer : appartenir à l'établissement ne
+      // donne aucun droit sur le dossier du voisin.
+      await expect(
+        service.detailFamille(AUTRE_PARENT.toString(), depot.id),
+      ).rejects.toThrow(/introuvable/);
+    });
+
+    it('ne rattache le parent à aucun élève avant la validation', async () => {
+      await service.deposer('ladoniso', dossierPS(), COMPTE_PARENT.toString());
+
+      const elevesDuParent = await eleveModel
+        .find({ parentIds: COMPTE_PARENT })
+        .lean();
+      expect(elevesDuParent).toHaveLength(0);
+    });
+
+    it('rattache le parent à l’élève au moment où la direction inscrit', async () => {
+      await classePS();
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS(),
+        COMPTE_PARENT.toString(),
+      );
+      const ecole = ECOLE_A.toString();
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+      await menerEntretien(depot.id);
+      await validerToutesLesPieces(depot.id);
+
+      const res = await service.inscrireDepuisDossier(
+        ecole,
+        depot.id,
+        'dir@l.ml',
+      );
+
+      const eleve = await eleveModel.findById(res.eleveId).lean();
+      expect((eleve!.parentIds ?? []).map((p) => p.toString())).toContain(
+        COMPTE_PARENT.toString(),
+      );
+    });
+
+    it('n’accepte de la famille que les champs de la liste blanche', async () => {
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS(),
+        COMPTE_PARENT.toString(),
+      );
+
+      await service.majParFamille(
+        COMPTE_PARENT.toString(),
+        depot.id,
+        {
+          niveauDemande: 'CM2',
+          enfant: { villeNaissance: 'Sikasso', dateNaissance: '2019-01-01' },
+          contactsUrgence: [
+            { nomComplet: 'Aminata Traoré', telephone: '+22370000099' },
+          ],
+        } as never,
+        'Famille — parent@test.ml',
+      );
+
+      const apres = await service.detailFamille(
+        COMPTE_PARENT.toString(),
+        depot.id,
+      );
+      // Retenu : la ville de naissance et le contact d'urgence.
+      expect(apres.enfant.villeNaissance).toBe('Sikasso');
+      expect(apres.contactsUrgence).toHaveLength(1);
+      // Écarté : le niveau commande le tarif et le référentiel de pièces ;
+      // la date de naissance est la preuve d'accès au dossier.
+      expect(apres.niveauDemande).toBe('PS');
+      expect(apres.enfant.dateNaissance).toBe('2023-04-12');
+    });
+
+    it('ne renvoie pas l’historique d’instruction en réponse à une correction', async () => {
+      // La réponse du PATCH est une porte de sortie : elle doit passer par la
+      // même projection que la lecture, sinon la liste blanche ne sert à rien.
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS(),
+        COMPTE_PARENT.toString(),
+      );
+
+      const reponse = (await service.majParFamille(
+        COMPTE_PARENT.toString(),
+        depot.id,
+        {
+          contactsUrgence: [
+            { nomComplet: 'Aminata Traoré', telephone: '+22370000099' },
+          ],
+        } as never,
+        'Famille — parent@test.ml',
+      )) as unknown as Record<string, unknown>;
+
+      expect(reponse.historique).toBeUndefined();
+      expect(reponse.notificationsFamille).toBeUndefined();
+      expect(reponse.numeroDossier).toBe(depot.numeroDossier);
+    });
+
+    it('ferme l’édition famille dès que la décision est prise', async () => {
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS(),
+        COMPTE_PARENT.toString(),
+      );
+      const ecole = ECOLE_A.toString();
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+
+      await expect(
+        service.majParFamille(
+          COMPTE_PARENT.toString(),
+          depot.id,
+          { contactsUrgence: [] } as never,
+          'Famille — parent@test.ml',
+        ),
+      ).rejects.toThrow(/plus modifiable/);
+    });
+
+    it('ne montre à la famille ni historique ni identité du menant d’entretien', async () => {
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS(),
+        COMPTE_PARENT.toString(),
+      );
+      await menerEntretien(depot.id);
+
+      const vu = (await service.detailFamille(
+        COMPTE_PARENT.toString(),
+        depot.id,
+      )) as unknown as Record<string, unknown>;
+
+      expect(vu.historique).toBeUndefined();
+      expect(vu.entretien).toBeUndefined();
+      expect(vu.notificationsFamille).toBeUndefined();
+      expect(vu.comptesFamille).toBeUndefined();
+      // Elle voit en revanche QUE l'entretien a eu lieu.
+      expect(vu.entretienFaitLe).not.toBeNull();
+    });
+  });
+
+  /*
+   * Premier versement des frais.
+   *
+   * Arbitrage explicite : le versement pèse sur le score de complétude — donc
+   * sur ce que la famille voit — mais n'interdit JAMAIS l'inscription en
+   * classe. Une école qui accueille un enfant dont la famille paie en retard
+   * doit pouvoir le faire.
+   */
+  describe('premier versement des frais', () => {
+    async function pretAInscrire() {
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS A',
+        niveau: 'PS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const depot = await service.deposer('ladoniso', dossierPS());
+      const ecole = ECOLE_A.toString();
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'EN_INSTRUCTION',
+        'dir@l.ml',
+      );
+      await service.changerStatut(
+        ecole,
+        depot.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'dir@l.ml',
+      );
+      await menerEntretien(depot.id);
+      await validerToutesLesPieces(depot.id);
+      return depot;
+    }
+
+    it('n’empêche pas l’inscription quand rien n’a été versé', async () => {
+      const depot = await pretAInscrire();
+
+      const res = await service.inscrireDepuisDossier(
+        ECOLE_A.toString(),
+        depot.id,
+        'dir@l.ml',
+      );
+
+      expect(res.eleveId).toBeDefined();
+    });
+
+    it('compte comme point bloquant tant que rien n’est encaissé', async () => {
+      const depot = await service.deposer('ladoniso', dossierPS());
+
+      const avant = await completudeService.pourDossier(
+        ECOLE_A.toString(),
+        depot.id,
+      );
+      expect(avant.manquants.map((m) => m.code)).toContain(
+        'FINANCES_PREMIER_VERSEMENT',
+      );
+
+      await service.enregistrerVersement(
+        ECOLE_A.toString(),
+        depot.id,
+        { montant: 20_000, moyen: 'especes' },
+        'dir@l.ml',
+      );
+
+      const apres = await completudeService.pourDossier(
+        ECOLE_A.toString(),
+        depot.id,
+      );
+      expect(apres.manquants.map((m) => m.code)).not.toContain(
+        'FINANCES_PREMIER_VERSEMENT',
+      );
+      expect(apres.score).toBeGreaterThan(avant.score);
+    });
+
+    it('rend le versement visible à la famille', async () => {
+      const compte = new Types.ObjectId();
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS(),
+        compte.toString(),
+      );
+
+      await service.enregistrerVersement(
+        ECOLE_A.toString(),
+        depot.id,
+        { montant: 20_000, moyen: 'mobile_money', reference: 'OM-4412' },
+        'dir@l.ml',
+      );
+
+      const vu = await service.detailFamille(compte.toString(), depot.id);
+      expect(vu.financier.premierVersement).toMatchObject({
+        montant: 20_000,
+        moyen: 'mobile_money',
+      });
     });
   });
 });

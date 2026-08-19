@@ -349,6 +349,31 @@ export const routes: Routes = [
         redirectTo: 'inscriptions/:id',
       },
       {
+        /**
+         * Suivi du dossier d'inscription par la famille.
+         *
+         * Distinct du tableau de bord parent, qui suppose un ENFANT rattaché :
+         * entre la création du compte et la validation par la direction, le
+         * parent n'a pas d'élève — seulement un dossier.
+         */
+        path: 'mon-dossier',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT'] },
+        loadComponent: () =>
+          import('./features/mon-dossier/mon-dossier.component').then(
+            (m) => m.MonDossierComponent,
+          ),
+      },
+      {
+        path: 'mon-dossier/:id',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['PARENT'] },
+        loadComponent: () =>
+          import('./features/mon-dossier/mon-dossier.component').then(
+            (m) => m.MonDossierComponent,
+          ),
+      },
+      {
         path: 'parent/dashboard',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['PARENT'] },

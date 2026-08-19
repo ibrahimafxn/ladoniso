@@ -88,8 +88,17 @@ export class SuiviDossierComponent {
 
   readonly slug = this.route.snapshot.paramMap.get('slug') ?? 'ladoniso';
 
-  readonly numeroDossier = signal('');
-  readonly dateNaissance = signal('');
+  /*
+   * Préremplis quand on arrive depuis « Mon dossier » : le parent connecté a
+   * déjà ces deux valeurs sous les yeux, les lui faire retaper pour déposer
+   * une pièce serait une brimade — et sur un téléphone, un abandon.
+   */
+  readonly numeroDossier = signal(
+    this.route.snapshot.queryParamMap.get('numeroDossier') ?? '',
+  );
+  readonly dateNaissance = signal(
+    this.route.snapshot.queryParamMap.get('dateNaissance') ?? '',
+  );
   readonly chargement = signal(false);
   readonly erreur = signal<string | null>(null);
   readonly resultat = signal<SuiviDossier | null>(null);
@@ -168,6 +177,12 @@ export class SuiviDossierComponent {
           this.envoiEnCours.set(null);
         },
       });
+  }
+
+  constructor() {
+    // Le couple est complet dès l'arrivée : chercher tout de suite évite un
+    // écran de formulaire déjà rempli qu'il faudrait valider pour rien.
+    if (this.peutChercher()) this.chercher();
   }
 
   chercher(): void {

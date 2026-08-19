@@ -1,0 +1,266 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { MonDossierComponent } from './mon-dossier.component';
+import { DossiersApiService } from '../../core/services/dossiers-api.service';
+import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { Router } from '@angular/router';
+
+describe('MonDossierComponent', () => {
+  const resume = {
+    id: 'd1',
+    numeroDossier: 'INS-2026-00042',
+    anneeScol: '2026-2027',
+    typeDemande: 'INSCRIPTION',
+    niveauDemande: 'PS',
+    statut: 'EN_INSTRUCTION',
+    motifDecision: null,
+    enfantNomComplet: 'Awa Coulibaly',
+    premierVersementRecu: false,
+    inscrit: false,
+    misAJourLe: '2026-08-18T09:00:00.000Z',
+  };
+
+  const detail = {
+    ...resume,
+    categorie: 'MATERNELLE',
+    formuleHoraire: 'demi_journee_sans_cantine',
+    enfant: {
+      prenom: 'Awa',
+      nom: 'Coulibaly',
+      dateNaissance: '2023-04-12',
+      genre: 'Fille',
+      villeNaissance: 'Bamako',
+      paysNaissance: 'Mali',
+      nationalite: 'Malienne',
+    },
+    responsables: [
+      {
+        type: 'mere',
+        prenom: 'Mariam',
+        nom: 'Traoré',
+        telephone: '+223700',
+        email: 'm@ex.ml',
+      },
+    ],
+    contactsUrgence: [
+      { nomComplet: 'Salif Keïta', lien: 'Oncle', telephone: '+223701' },
+    ],
+    personnesAutorisees: [],
+    creche: null,
+    financier: {
+      modePaiement: 'mensuel',
+      engagementAccepte: true,
+      premierVersement: null,
+    },
+    entretienFaitLe: null,
+    pieces: [
+      {
+        id: 'p1',
+        code: 'ACTE_NAISSANCE',
+        libelle: 'Extrait de naissance',
+        obligatoire: true,
+        statut: 'ATTENDUE',
+        motifRefus: null,
+        deposes: 0,
+        attendus: 1,
+      },
+    ],
+    modifiable: true,
+    misAJourLe: '2026-08-18T09:00:00.000Z',
+  };
+
+  const completude = {
+    score: 82,
+    bloquants: 1,
+    calculeLe: '2026-08-18T09:00:00.000Z',
+    eleveId: null,
+    nomComplet: 'Awa Coulibaly',
+    domaines: [],
+    manquants: [
+      {
+        code: 'FINANCES_PREMIER_VERSEMENT',
+        domaine: 'FINANCES',
+        libelle: 'Premier versement des frais d’inscription',
+        action: 'Encaisser et enregistrer le premier versement',
+        gain: 5,
+        bloquant: true,
+        rasPossible: false,
+      },
+    ],
+  };
+
+  const api = {
+    mesDossiersFamille: jest.fn(),
+    detailFamille: jest.fn(),
+    completudeFamille: jest.fn(),
+    rattacherDossier: jest.fn(),
+    majDossierFamille: jest.fn(),
+  };
+
+  const toast = { success: jest.fn(), error: jest.fn() };
+
+  function creer(idRoute: string | null = null) {
+    TestBed.configureTestingModule({
+      imports: [MonDossierComponent],
+      providers: [
+        provideRouter([]),
+        { provide: DossiersApiService, useValue: api },
+        { provide: ToastService, useValue: toast },
+        {
+          provide: AuthService,
+          useValue: { currentUser: () => ({ ecoleSlug: 'ladoniso' }) },
+        },
+        {
+          provide: ActivatedRoute,
+          useValue: { snapshot: { paramMap: { get: () => idRoute } } },
+        },
+      ],
+    });
+    const fixture = TestBed.createComponent(MonDossierComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    TestBed.resetTestingModule();
+    api.detailFamille.mockReturnValue(of(detail));
+    api.completudeFamille.mockReturnValue(of(completude));
+  });
+
+  it('ouvre directement le dossier quand il n’y en a qu’un', () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+
+    const fixture = creer();
+
+    expect(api.detailFamille).toHaveBeenCalledWith('d1');
+    expect(fixture.componentInstance.dossier()?.numeroDossier).toBe(
+      'INS-2026-00042',
+    );
+  });
+
+  /*
+   * Le compte fraîchement créé par invitation n'a rien : c'est l'écran que
+   * voit la majorité des parents en campagne. Un cul-de-sac les renverrait
+   * au téléphone de l'école.
+   */
+  it('propose le rattachement quand aucun dossier n’est lié au compte', () => {
+    api.mesDossiersFamille.mockReturnValue(of([]));
+
+    const fixture = creer();
+
+    expect(api.detailFamille).not.toHaveBeenCalled();
+    const html: string = fixture.nativeElement.textContent;
+    expect(html).toContain('Aucun dossier rattaché à votre compte');
+  });
+
+  it('rattache un dossier sur numéro + date de naissance puis l’ouvre', () => {
+    api.mesDossiersFamille.mockReturnValue(of([]));
+    api.rattacherDossier.mockReturnValue(of(detail));
+
+    const fixture = creer();
+    const comp = fixture.componentInstance;
+    comp.numeroSaisi.set('INS-2026-00042');
+    comp.naissanceSaisie.set('2023-04-12');
+    comp.rattacher();
+
+    expect(api.rattacherDossier).toHaveBeenCalledWith(
+      'INS-2026-00042',
+      '2023-04-12',
+    );
+    expect(comp.dossier()?.id).toBe('d1');
+  });
+
+  it('signale le versement attendu tant que rien n’est encaissé', () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+
+    const fixture = creer();
+
+    expect(fixture.componentInstance.versementAttendu()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Le premier versement des frais d’inscription n’a pas encore été enregistré',
+    );
+  });
+
+  it('affiche le même point bloquant que la direction', () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+
+    const fixture = creer();
+
+    expect(fixture.nativeElement.textContent).toContain(
+      'Premier versement des frais d’inscription',
+    );
+    expect(fixture.componentInstance.ton()).toBe('bloc');
+  });
+
+  /*
+   * La liste blanche vit côté serveur — mais l'écran ne doit même pas
+   * proposer d'envoyer ce qui sera écarté : un champ qui semble modifiable
+   * et ne l'est pas est pire qu'un champ absent.
+   */
+  it('n’envoie ni la classe demandée ni la date de naissance', () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+    api.majDossierFamille.mockReturnValue(of(detail));
+
+    const fixture = creer();
+    const comp = fixture.componentInstance;
+    comp.commencerEdition();
+    comp.enregistrer();
+
+    const patch = api.majDossierFamille.mock.calls[0][1] as Record<
+      string,
+      Record<string, unknown>
+    >;
+    expect(patch.niveauDemande).toBeUndefined();
+    expect(patch.enfant.dateNaissance).toBeUndefined();
+    expect(patch.enfant.villeNaissance).toBe('Bamako');
+  });
+
+  it('ferme la correction quand l’école a décidé', () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+    api.detailFamille.mockReturnValue(of({ ...detail, modifiable: false }));
+
+    const fixture = creer();
+
+    expect(fixture.componentInstance.modifiable()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain(
+      'ne sont plus modifiables en ligne',
+    );
+  });
+
+  /*
+   * Le bouton visait `/suivi-dossier` sans slug — une route qui n'existe pas :
+   * il menait droit sur la page « introuvable ». La route est montée sous
+   * `suivi-dossier/:slug`.
+   */
+  it('renvoie au dépôt de pièces avec le slug et le couple prérempli', () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+
+    const fixture = creer();
+    const router = TestBed.inject(Router);
+    const navigate = jest
+      .spyOn(router, 'navigate')
+      .mockImplementation(() => Promise.resolve(true));
+
+    fixture.componentInstance.allerAuxPieces();
+
+    expect(navigate).toHaveBeenCalledWith(['/suivi-dossier', 'ladoniso'], {
+      queryParams: {
+        numeroDossier: 'INS-2026-00042',
+        dateNaissance: '2023-04-12',
+      },
+    });
+  });
+
+  it('reste lisible si le score ne peut pas être calculé', () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+    api.completudeFamille.mockReturnValue(throwError(() => new Error('500')));
+
+    const fixture = creer();
+
+    expect(fixture.componentInstance.completude()).toBeNull();
+    expect(fixture.componentInstance.dossier()).not.toBeNull();
+  });
+});

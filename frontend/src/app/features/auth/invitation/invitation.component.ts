@@ -148,7 +148,16 @@ export class InvitationComponent implements OnInit {
         );
         const targetSlug = response?.schoolSlug || this.schoolSlug;
         setTimeout(() => {
-          void this.router.navigate([`/${targetSlug}/logiciel/inscription`]);
+          /*
+           * Vers le SUIVI du dossier, pas vers le formulaire de dépôt.
+           *
+           * Le code d'invitation circule pendant la campagne, alors que les
+           * dossiers arrivent au fil de l'eau : la plupart des parents qui
+           * créent leur compte ont déjà déposé. Les renvoyer au formulaire
+           * leur faisait déposer un doublon. L'écran de suivi propose le
+           * rattachement quand aucun dossier n'est encore lié.
+           */
+          void this.router.navigate([`/${targetSlug}/logiciel/mon-dossier`]);
         }, 1200);
       },
       error: (error: { error?: { message?: string } }) => {

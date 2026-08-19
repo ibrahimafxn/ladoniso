@@ -148,6 +148,21 @@ export class InscriptionsPubliquesApiService {
     return this.http.post<DepotDossierReponse>(`${this.base}/${encodeURIComponent(slug)}`, payload);
   }
 
+  /**
+   * Dépôt depuis une session parent.
+   *
+   * Même corps que la route publique, à une différence près : le dossier est
+   * rattaché au compte d'emblée. Sans cela, un parent connecté déposait un
+   * dossier anonyme qu'il devait ensuite rattacher à la main — avec un numéro
+   * qu'il n'avait pas encore reçu.
+   */
+  submitConnecte(slug: string, payload: CreateInscriptionPayload) {
+    return this.http.post<DepotDossierReponse>(
+      `${environment.apiUrl}/portail-famille/dossiers/${encodeURIComponent(slug)}`,
+      payload,
+    );
+  }
+
   /** Suivi d'un dossier par la famille : numéro + date de naissance. */
   suivi(slug: string, numeroDossier: string, dateNaissance: string) {
     return this.http.get<SuiviDossierReponse>(`${this.base}/${encodeURIComponent(slug)}/suivi`, {

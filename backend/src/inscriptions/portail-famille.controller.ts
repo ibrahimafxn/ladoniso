@@ -1,0 +1,119 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
+import { DossiersService } from './dossiers.service';
+import { RattacherDossierDto } from './dto/rattacher-dossier.dto';
+import { DeposerDossierDto } from './dto/deposer-dossier.dto';
+import { MettreAJourDossierDto } from './dto/mettre-a-jour-dossier.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { Role } from '../common/enums/roles.enum';
+import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
+
+/**
+ * Suivi du dossier d'inscription par la famille, depuis son compte.
+ *
+ * Le cloisonnement ne passe PAS par le `TenantGuard` : ces routes sont
+ * indexées par identifiant de dossier, que le guard ne sait pas rattacher à
+ * une école. C'est le lien explicite `dossier.comptesFamille` qui autorise,
+ * et le service le revérifie à chaque chargement.
+ *
+ * Aucune de ces routes ne touche à l'élève : tant que la direction n'a pas
+ * inscrit l'enfant, il n'y a pas d'élève et le compte n'est rattaché à
+ * personne.
+ */
+@Controller('api/v1/portail-famille')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles(Role.PARENT)
+export class PortailFamilleController {
+  constructor(private readonly dossiers: DossiersService) {}
+
+  /** GET /dossiers — les dossiers rattachés à ce compte. */
+  @Get('dossiers')
+  mesDossiers(@Request() req: AuthRequest) {
+    return this.dossiers.mesDossiers(req.user.userId, req.user.ecoleId ?? '');
+  }
+
+  /**
+   * POST /dossiers/:slug — dépôt depuis une session parent.
+   *
+   * Double de la route publique, à une différence près : le dossier créé est
+   * rattaché au compte d'emblée. Sans elle, un parent connecté déposait un
+   * dossier anonyme qu'il devait ensuite rattacher à la main, avec un numéro
+   * qu'il n'avait pas encore reçu.
+   */
+  @Post('dossiers/:slug')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(HttpStatus.CREATED)
+  deposer(
+    @Request() req: AuthRequest,
+    @Param('slug') slug: string,
+    @Body() dto: DeposerDossierDto,
+  ) {
+    return this.dossiers.deposer(slug, dto, req.user.userId);
+  }
+
+  /** GET /dossiers/:id — le dossier tel que la famille peut le voir. */
+  @Get('dossiers/:id')
+  detail(@Request() req: AuthRequest, @Param('id') id: string) {
+    return this.dossiers.detailFamille(req.user.userId, id);
+  }
+
+  /**
+   * GET /dossiers/:id/completude — le MÊME score que voit la direction.
+   *
+   * C'est ce partage qui rend le dossier lisible par la famille : elle voit
+   * ce qui manque, dans le même ordre, et ce qui bloque.
+   */
+  @Get('dossiers/:id/completude')
+  completude(@Request() req: AuthRequest, @Param('id') id: string) {
+    return this.dossiers.completudeFamille(req.user.userId, id);
+  }
+
+  /**
+   * POST /dossiers/rattacher — « j'ai déjà déposé un dossier ».
+   *
+   * Preuve exigée : numéro de dossier + date de naissance de l'enfant, le
+   * même couple que le suivi public. La limite basse rend le balayage de
+   * numéros impraticable — c'est elle qui protège les dossiers d'autrui.
+   */
+  @Post('dossiers/rattacher')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @HttpCode(HttpStatus.OK)
+  rattacher(@Request() req: AuthRequest, @Body() dto: RattacherDossierDto) {
+    return this.dossiers.rattacherAMonCompte(
+      req.user.userId,
+      req.user.ecoleId ?? '',
+      dto.numeroDossier,
+      dto.dateNaissance,
+    );
+  }
+
+  /**
+   * PATCH /dossiers/:id — corrections de la famille.
+   *
+   * Le service filtre par liste blanche : niveau demandé, formule horaire,
+   * décision, entretien et versement ne sont pas amendables ici, quoi que le
+   * client envoie.
+   */
+  @Patch('dossiers/:id')
+  majDossier(
+    @Request() req: AuthRequest,
+    @Param('id') id: string,
+    @Body() dto: MettreAJourDossierDto,
+  ) {
+    const acteur = `Famille — ${req.user.email ?? req.user.userId}`;
+    return this.dossiers.majParFamille(req.user.userId, id, dto, acteur);
+  }
+}

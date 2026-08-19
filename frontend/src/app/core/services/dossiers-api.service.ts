@@ -306,11 +306,88 @@ export interface Completude {
   nomComplet: string;
 }
 
+/** Moyens d'encaissement du premier versement des frais d'inscription. */
+export type MoyenVersement =
+  | 'especes'
+  | 'mobile_money'
+  | 'virement'
+  | 'cheque';
+
+export interface PremierVersement {
+  montant: number;
+  moyen: MoyenVersement;
+  reference: string | null;
+  recuLe: string;
+  encaissePar: string;
+}
+
+/** Une pièce du dossier, telle que la famille la voit. */
+export interface PieceFamille {
+  id: string;
+  code: string;
+  libelle: string;
+  obligatoire: boolean;
+  statut: string;
+  motifRefus: string | null;
+  deposes: number;
+  attendus: number;
+}
+
+/** Résumé d'un dossier suivi par un compte famille. */
+export interface DossierFamilleResume {
+  id: string;
+  numeroDossier: string;
+  anneeScol: string;
+  typeDemande: TypeDemande;
+  niveauDemande: string;
+  statut: StatutDossier;
+  motifDecision: string | null;
+  enfantNomComplet: string | null;
+  premierVersementRecu: boolean;
+  /** Vrai dès que la direction a inscrit l'enfant. */
+  inscrit: boolean;
+  misAJourLe: string | null;
+}
+
+/**
+ * Le dossier vu par la famille. Projection en liste blanche côté serveur :
+ * ni historique d'instruction, ni identité du membre de la direction qui a
+ * mené l'entretien.
+ */
+export interface DossierFamille {
+  id: string;
+  numeroDossier: string;
+  anneeScol: string;
+  typeDemande: TypeDemande;
+  niveauDemande: string;
+  categorie: CategorieScolarite;
+  formuleHoraire: string | null;
+  statut: StatutDossier;
+  motifDecision: string | null;
+  enfant: DossierSummary['enfant'];
+  responsables: DossierDetail['responsables'];
+  contactsUrgence: DossierDetail['contactsUrgence'];
+  personnesAutorisees: DossierDetail['personnesAutorisees'];
+  creche: Record<string, unknown> | null;
+  financier: {
+    modePaiement: 'mensuel' | 'trimestriel' | 'annuel' | null;
+    engagementAccepte: boolean | null;
+    premierVersement: PremierVersement | null;
+  };
+  entretienFaitLe: string | null;
+  pieces: PieceFamille[];
+  /** Faux dès que l'école a décidé : la famille ne corrige plus en ligne. */
+  modifiable: boolean;
+  inscrit: boolean;
+  misAJourLe: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DossiersApiService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/dossiers`;
   private readonly pieceBase = `${environment.apiUrl}/pieces`;
+  private readonly portail = `${environment.apiUrl}/portail-famille`;
 
   lister(filtres: { statut?: StatutDossier; anneeScol?: string; typeDemande?: TypeDemande }) {
     let params = new HttpParams();
@@ -393,6 +470,66 @@ export class DossiersApiService {
   completudeDossier(dossierId: string) {
     return this.http.get<Completude>(
       `${environment.apiUrl}/completude/dossier/${encodeURIComponent(dossierId)}`,
+    );
+  }
+
+  /**
+   * Encaissement du premier versement, par la direction.
+   *
+   * Point BLOQUANT du score de complétude, jamais du bouton « Inscrire » :
+   * il incite la famille, il n'interdit pas à l'école d'accueillir.
+   */
+  enregistrerVersement(
+    id: string,
+    versement: {
+      montant: number;
+      moyen: MoyenVersement;
+      reference?: string;
+      recuLe?: string;
+    },
+  ) {
+    return this.http.post<DossierDetail>(
+      `${this.base}/${encodeURIComponent(id)}/versement`,
+      versement,
+    );
+  }
+
+  // ── Portail famille ────────────────────────────────────────────────
+
+  /** Les dossiers rattachés au compte connecté. */
+  mesDossiersFamille() {
+    return this.http.get<DossierFamilleResume[]>(`${this.portail}/dossiers`);
+  }
+
+  detailFamille(id: string) {
+    return this.http.get<DossierFamille>(
+      `${this.portail}/dossiers/${encodeURIComponent(id)}`,
+    );
+  }
+
+  /** Le MÊME score que celui de la direction — c'est tout l'intérêt. */
+  completudeFamille(id: string) {
+    return this.http.get<Completude>(
+      `${this.portail}/dossiers/${encodeURIComponent(id)}/completude`,
+    );
+  }
+
+  /**
+   * « J'ai déjà déposé un dossier » : numéro + date de naissance, le couple
+   * de l'accusé de réception.
+   */
+  rattacherDossier(numeroDossier: string, dateNaissance: string) {
+    return this.http.post<DossierFamille>(`${this.portail}/dossiers/rattacher`, {
+      numeroDossier,
+      dateNaissance,
+    });
+  }
+
+  /** Corrections de la famille — le serveur filtre par liste blanche. */
+  majDossierFamille(id: string, patch: Record<string, unknown>) {
+    return this.http.patch<DossierDetail>(
+      `${this.portail}/dossiers/${encodeURIComponent(id)}`,
+      patch,
     );
   }
 

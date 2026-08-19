@@ -1,0 +1,340 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  Completude,
+  DossierFamille,
+  DossierFamilleResume,
+  DossiersApiService,
+} from '../../core/services/dossiers-api.service';
+import { ToastService } from '../../core/services/toast.service';
+import { AuthService } from '../../core/auth/auth.service';
+import { libelleStatut, tonStatut } from '../../core/model/dossier-statuts';
+
+/** Circonférence de l'anneau (r = 54) — identique à l'écran de la direction. */
+const CIRCONFERENCE = 2 * Math.PI * 54;
+
+/**
+ * Le dossier d'inscription, vu par la famille.
+ *
+ * Même score, même liste « à faire », même ordre que l'écran de la direction :
+ * c'est ce partage qui donne son sens au point de paiement. Un indicateur qui
+ * changerait selon le lecteur ne serait plus un indicateur.
+ *
+ * Ce que la famille ne voit PAS est décidé côté serveur, par liste blanche :
+ * ni historique d'instruction, ni identité du membre de la direction qui a
+ * mené l'entretien.
+ */
+@Component({
+  selector: 'app-mon-dossier',
+  standalone: true,
+  imports: [FormsModule, DatePipe, DecimalPipe],
+  templateUrl: './mon-dossier.component.html',
+  styleUrls: ['./mon-dossier.component.scss'],
+})
+export class MonDossierComponent {
+  private readonly api = inject(DossiersApiService);
+  private readonly toast = inject(ToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
+
+  readonly circonference = CIRCONFERENCE;
+  readonly libelleStatut = libelleStatut;
+  readonly tonStatut = tonStatut;
+
+  readonly chargement = signal(true);
+  readonly mesDossiers = signal<DossierFamilleResume[]>([]);
+  readonly dossier = signal<DossierFamille | null>(null);
+  readonly completude = signal<Completude | null>(null);
+
+  /** Formulaire « j'ai déjà déposé un dossier ». */
+  readonly numeroSaisi = signal('');
+  readonly naissanceSaisie = signal('');
+  readonly rattachementEnCours = signal(false);
+
+  readonly edition = signal(false);
+  readonly enregistrement = signal(false);
+  readonly brouillon = signal<BrouillonFamille | null>(null);
+
+  constructor() {
+    this.charger();
+  }
+
+  private charger(): void {
+    this.chargement.set(true);
+    this.api.mesDossiersFamille().subscribe({
+      next: (liste) => {
+        this.mesDossiers.set(liste);
+        const demande = this.route.snapshot.paramMap.get('id');
+        const cible = demande ?? (liste.length === 1 ? liste[0].id : null);
+        if (cible) {
+          this.ouvrir(cible);
+        } else {
+          this.chargement.set(false);
+        }
+      },
+      error: () => {
+        this.chargement.set(false);
+        this.toast.error('Impossible de charger vos dossiers pour le moment.');
+      },
+    });
+  }
+
+  ouvrir(id: string): void {
+    this.chargement.set(true);
+    this.api.detailFamille(id).subscribe({
+      next: (d) => {
+        this.dossier.set(d);
+        this.brouillon.set(null);
+        this.edition.set(false);
+        this.chargement.set(false);
+        this.api.completudeFamille(id).subscribe({
+          next: (c) => this.completude.set(c),
+          // Non bloquant : le dossier reste lisible sans son score.
+          error: () => this.completude.set(null),
+        });
+      },
+      error: () => {
+        this.chargement.set(false);
+        this.toast.error('Ce dossier ne vous est pas accessible.');
+      },
+    });
+  }
+
+  revenirALaListe(): void {
+    this.dossier.set(null);
+    this.completude.set(null);
+  }
+
+  // ── Rattachement ───────────────────────────────────────────────────
+
+  rattacher(): void {
+    const numero = this.numeroSaisi().trim();
+    const naissance = this.naissanceSaisie().trim();
+    if (!numero || !naissance) {
+      this.toast.error(
+        'Indiquez le numéro du dossier et la date de naissance de votre enfant.',
+      );
+      return;
+    }
+
+    this.rattachementEnCours.set(true);
+    this.api.rattacherDossier(numero, naissance).subscribe({
+      next: (d) => {
+        this.rattachementEnCours.set(false);
+        this.numeroSaisi.set('');
+        this.naissanceSaisie.set('');
+        this.toast.success('Dossier rattaché à votre compte.');
+        this.mesDossiers.update((liste) =>
+          liste.some((x) => x.id === d.id)
+            ? liste
+            : [...liste, resumerPour(d)],
+        );
+        this.ouvrir(d.id);
+      },
+      error: (e: { error?: { message?: string } }) => {
+        this.rattachementEnCours.set(false);
+        this.toast.error(
+          e?.error?.message ??
+            'Aucun dossier ne correspond à ce numéro et à cette date.',
+        );
+      },
+    });
+  }
+
+  // ── Correction par la famille ──────────────────────────────────────
+
+  readonly modifiable = computed(() => this.dossier()?.modifiable ?? false);
+
+  commencerEdition(): void {
+    const d = this.dossier();
+    if (!d) return;
+    this.brouillon.set({
+      villeNaissance: d.enfant.villeNaissance ?? '',
+      paysNaissance: d.enfant.paysNaissance ?? '',
+      nationalite: d.enfant.nationalite ?? '',
+      responsables: d.responsables.map((r) => ({
+        ...r,
+        telephone: r.telephone ?? '',
+        email: r.email ?? '',
+      })),
+      contactsUrgence: d.contactsUrgence.map((c) => ({
+        nomComplet: c.nomComplet,
+        lien: c.lien ?? '',
+        telephone: c.telephone ?? '',
+      })),
+      personnesAutorisees: d.personnesAutorisees.map((p) => ({
+        nomComplet: p.nomComplet,
+        lien: p.lien ?? '',
+        telephone: p.telephone ?? '',
+      })),
+    });
+    this.edition.set(true);
+  }
+
+  annulerEdition(): void {
+    this.edition.set(false);
+    this.brouillon.set(null);
+  }
+
+  ajouterContact(liste: 'contactsUrgence' | 'personnesAutorisees'): void {
+    this.brouillon.update((b) =>
+      b
+        ? { ...b, [liste]: [...b[liste], { nomComplet: '', lien: '', telephone: '' }] }
+        : b,
+    );
+  }
+
+  retirerContact(
+    liste: 'contactsUrgence' | 'personnesAutorisees',
+    index: number,
+  ): void {
+    this.brouillon.update((b) =>
+      b ? { ...b, [liste]: b[liste].filter((_, i) => i !== index) } : b,
+    );
+  }
+
+  enregistrer(): void {
+    const d = this.dossier();
+    const b = this.brouillon();
+    if (!d || !b) return;
+
+    this.enregistrement.set(true);
+    this.api
+      .majDossierFamille(d.id, {
+        enfant: {
+          villeNaissance: b.villeNaissance.trim() || null,
+          paysNaissance: b.paysNaissance.trim() || null,
+          nationalite: b.nationalite.trim() || null,
+        },
+        responsables: b.responsables.map((r) => ({
+          type: r.type,
+          prenom: r.prenom,
+          nom: r.nom,
+          telephone: r.telephone.trim() || null,
+          email: r.email.trim() || null,
+        })),
+        contactsUrgence: b.contactsUrgence
+          .filter((c) => c.nomComplet.trim())
+          .map((c) => ({
+            nomComplet: c.nomComplet.trim(),
+            lien: c.lien.trim() || null,
+            telephone: c.telephone.trim() || null,
+          })),
+        personnesAutorisees: b.personnesAutorisees
+          .filter((p) => p.nomComplet.trim())
+          .map((p) => ({
+            nomComplet: p.nomComplet.trim(),
+            lien: p.lien.trim() || null,
+            telephone: p.telephone.trim() || null,
+          })),
+      })
+      .subscribe({
+        next: () => {
+          this.enregistrement.set(false);
+          this.toast.success('Vos corrections ont été transmises à l’école.');
+          this.ouvrir(d.id);
+        },
+        error: (e: { error?: { message?: string } }) => {
+          this.enregistrement.set(false);
+          this.toast.error(
+            e?.error?.message ?? 'Vos corrections n’ont pas pu être enregistrées.',
+          );
+        },
+      });
+  }
+
+  // ── Lecture de l'état ──────────────────────────────────────────────
+
+  readonly arc = computed(
+    () => ((this.completude()?.score ?? 0) / 100) * CIRCONFERENCE,
+  );
+
+  /** Rouge réservé à ce qui bloque : un dossier jeune n'est pas alarmant. */
+  readonly ton = computed(() => {
+    const c = this.completude();
+    if (!c) return 'warn';
+    if (c.bloquants > 0) return 'bloc';
+    return c.score >= 100 ? 'ok' : 'warn';
+  });
+
+  readonly verdict = computed(() => {
+    const c = this.completude();
+    if (!c) return '';
+    if (c.score >= 100) return 'Dossier complet';
+    if (c.bloquants > 0) {
+      return `${c.bloquants} point${c.bloquants > 1 ? 's' : ''} à régler avant l’inscription`;
+    }
+    return `${c.manquants.length} point${c.manquants.length > 1 ? 's' : ''} à compléter`;
+  });
+
+  /** Le versement attendu, mis en avant : c'est le geste le plus utile. */
+  readonly versementAttendu = computed(
+    () => !this.dossier()?.financier.premierVersement,
+  );
+
+  readonly piecesAFournir = computed(() =>
+    (this.dossier()?.pieces ?? []).filter(
+      (p) => p.statut !== 'VALIDEE' && p.statut !== 'REPORTEE',
+    ),
+  );
+
+  allerAuxPieces(): void {
+    const d = this.dossier();
+    if (!d) return;
+    // Le dépôt de pièces depuis le téléphone existe déjà sur l'écran de suivi
+    // public : on y renvoie avec le couple prérempli, plutôt que de le
+    // réimplémenter ici. La route est indexée par slug d'école.
+    const slug = this.auth.currentUser()?.ecoleSlug;
+    if (!slug) {
+      this.toast.error('Établissement introuvable dans votre session.');
+      return;
+    }
+    void this.router.navigate(['/suivi-dossier', slug], {
+      queryParams: {
+        numeroDossier: d.numeroDossier,
+        dateNaissance: d.enfant.dateNaissance,
+      },
+    });
+  }
+}
+
+interface ContactBrouillon {
+  nomComplet: string;
+  lien: string;
+  telephone: string;
+}
+
+interface BrouillonFamille {
+  villeNaissance: string;
+  paysNaissance: string;
+  nationalite: string;
+  responsables: Array<{
+    type: string;
+    prenom: string;
+    nom: string;
+    telephone: string;
+    email: string;
+  }>;
+  contactsUrgence: ContactBrouillon[];
+  personnesAutorisees: ContactBrouillon[];
+}
+
+/** Résumé dérivé d'un détail — évite un aller-retour après rattachement. */
+function resumerPour(d: DossierFamille): DossierFamilleResume {
+  return {
+    id: d.id,
+    numeroDossier: d.numeroDossier,
+    anneeScol: d.anneeScol,
+    typeDemande: d.typeDemande,
+    niveauDemande: d.niveauDemande,
+    statut: d.statut,
+    motifDecision: d.motifDecision,
+    enfantNomComplet: `${d.enfant.prenom} ${d.enfant.nom}`.trim(),
+    premierVersementRecu: !!d.financier.premierVersement,
+    inscrit: d.inscrit,
+    misAJourLe: d.misAJourLe,
+  };
+}

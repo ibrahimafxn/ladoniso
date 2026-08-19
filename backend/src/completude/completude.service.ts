@@ -95,6 +95,9 @@ export class CompletudeService {
     const resultat = calculerCompletude({
       stade: 'DOSSIER',
       niveau: dossier.niveauDemande,
+      // Volet financier du dossier : c'est lui qui porte le premier versement
+      // tant qu'aucun élève n'existe pour recevoir un échéancier.
+      financier: dossier.financier,
       pieces: pieces.map((p) => ({
         libelle: p.libelle,
         validee: p.statut === 'VALIDEE' || p.statut === 'REPORTEE',

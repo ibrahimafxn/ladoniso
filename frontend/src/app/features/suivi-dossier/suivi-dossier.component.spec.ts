@@ -7,7 +7,12 @@ import { InscriptionsPubliquesApiService } from '../../core/services/inscription
 describe('SuiviDossierComponent', () => {
   const api = { suivi: jest.fn(), deposerPiece: jest.fn() };
   const activatedRoute = {
-    snapshot: { paramMap: { get: () => 'ladoniso' } },
+    snapshot: {
+      paramMap: { get: () => 'ladoniso' },
+      // Vide par défaut : l'écran est aussi atteint sans préremplissage, par
+      // une famille sans compte qui saisit son numéro à la main.
+      queryParamMap: { get: () => null },
+    },
   };
 
   function creer() {
@@ -268,5 +273,34 @@ describe('SuiviDossierComponent', () => {
 
     expect(comp.pieces()).toEqual([]);
     expect(comp.aDesPiecesAFournir()).toBe(false);
+  });
+  /*
+   * Arrivée depuis « Mon dossier » : le parent connecté a déjà le numéro et la
+   * date sous les yeux. Les lui faire retaper sur un téléphone coûte des
+   * abandons — et le dépôt de pièce est justement ce qu'on lui demande.
+   */
+  it('préremplit et cherche aussitôt quand le couple arrive par l’URL', () => {
+    api.suivi.mockReturnValue(
+      of({ numeroDossier: 'INS-2026-00042', statut: 'EN_INSTRUCTION', pieces: [] }),
+    );
+    const parLUrl: Record<string, string> = {
+      numeroDossier: 'INS-2026-00042',
+      dateNaissance: '2023-04-12',
+    };
+    activatedRoute.snapshot.queryParamMap.get = ((cle: string) =>
+      parLUrl[cle] ?? null) as never;
+
+    try {
+      const { comp } = creer();
+
+      expect(comp.numeroDossier()).toBe('INS-2026-00042');
+      expect(api.suivi).toHaveBeenCalledWith(
+        'ladoniso',
+        'INS-2026-00042',
+        '2023-04-12',
+      );
+    } finally {
+      activatedRoute.snapshot.queryParamMap.get = (() => null) as never;
+    }
   });
 });

@@ -1,0 +1,354 @@
+<div class="md-page">
+  @if (chargement()) {
+    <p class="md-etat">Chargement de votre dossier…</p>
+  } @else if (dossier(); as d) {
+    <!-- ── En-tête : même anneau, même verdict que la direction ────── -->
+    <header class="md-hero" [attr.data-ton]="ton()">
+      @if (mesDossiers().length > 1) {
+        <button type="button" class="md-retour" (click)="revenirALaListe()">
+          ← Mes dossiers
+        </button>
+      }
+
+      <div class="md-hero-corps">
+        @if (completude(); as c) {
+          <div class="md-anneau">
+            <svg
+              viewBox="0 0 132 132"
+              role="img"
+              [attr.aria-label]="'Dossier complété à ' + c.score + ' %. ' + verdict()"
+            >
+              <circle class="md-anneau-fond" cx="66" cy="66" r="54" fill="none" stroke-width="12"></circle>
+              <circle
+                class="md-anneau-arc"
+                cx="66"
+                cy="66"
+                r="54"
+                fill="none"
+                stroke-width="12"
+                stroke-linecap="round"
+                [attr.stroke-dasharray]="arc() + ' ' + circonference"
+                transform="rotate(-90 66 66)"
+              ></circle>
+              <text class="md-anneau-val" x="66" y="64" text-anchor="middle">{{ c.score }}</text>
+              <text class="md-anneau-unite" x="66" y="84" text-anchor="middle">% complet</text>
+            </svg>
+          </div>
+        }
+
+        <div class="md-hero-txt">
+          <p class="md-eyebrow">
+            {{ d.typeDemande === 'INSCRIPTION' ? '1re inscription' : 'Réinscription' }}
+            · {{ d.anneeScol }}
+          </p>
+          <h1>{{ d.enfant.prenom }} {{ d.enfant.nom }}</h1>
+          <p class="md-sous">
+            <span class="md-mono">{{ d.numeroDossier }}</span> · {{ d.niveauDemande }}
+          </p>
+          <p class="md-statut" [attr.data-ton]="tonStatut(d.statut)">
+            {{ libelleStatut(d.statut) }}
+          </p>
+          @if (completude()) {
+            <p class="md-verdict">{{ verdict() }}</p>
+          }
+        </div>
+      </div>
+    </header>
+
+    @if (d.motifDecision) {
+      <section class="md-card md-motif">
+        <h2>Message de l’école</h2>
+        <p>{{ d.motifDecision }}</p>
+      </section>
+    }
+
+    <!-- ── Frais d'inscription ─────────────────────────────────────── -->
+    <section class="md-card md-paiement" [attr.data-du]="versementAttendu() ? 'oui' : 'non'">
+      <h2>Frais d’inscription</h2>
+      @if (d.financier.premierVersement; as v) {
+        <p class="md-paiement-ok">
+          Premier versement reçu : <strong>{{ v.montant | number: '1.0-0' }} FCFA</strong>
+          le {{ v.recuLe | date: 'dd/MM/yyyy' }}.
+        </p>
+        @if (v.reference) {
+          <p class="md-help">Référence : {{ v.reference }}</p>
+        }
+      } @else {
+        <p class="md-paiement-du">
+          Le premier versement des frais d’inscription n’a pas encore été enregistré.
+        </p>
+        <p class="md-help">
+          Réglez-le auprès de la direction : votre dossier restera incomplet tant qu’il
+          n’aura pas été reçu. L’école enregistrera le versement elle-même, et il
+          apparaîtra ici.
+        </p>
+      }
+    </section>
+
+    <!-- ── Ce qu'il reste à faire : la MÊME liste que la direction ─── -->
+    @if (completude(); as c) {
+      @if (c.manquants.length) {
+        <section class="md-card">
+          <h2>Ce qu’il reste à faire</h2>
+          <ul class="md-actions">
+            @for (point of c.manquants; track point.code) {
+              <li class="md-action" [attr.data-bloquant]="point.bloquant ? 'oui' : 'non'">
+                <span class="md-action-nom">{{ point.libelle }}</span>
+                <span class="md-action-quoi">{{ point.action }}</span>
+              </li>
+            }
+          </ul>
+          <p class="md-help">
+            Les points en rouge doivent être réglés avant l’inscription définitive.
+          </p>
+        </section>
+      } @else {
+        <section class="md-card md-complet">
+          <h2>Dossier complet</h2>
+          <p>Tout ce que l’école attend a été fourni.</p>
+        </section>
+      }
+    }
+
+    <!-- ── Pièces ──────────────────────────────────────────────────── -->
+    <section class="md-card">
+      <h2>Pièces justificatives</h2>
+      @if (piecesAFournir().length) {
+        <ul class="md-pieces">
+          @for (p of piecesAFournir(); track p.id) {
+            <li>
+              <span class="md-piece-nom">{{ p.libelle }}</span>
+              <span class="md-piece-etat" [attr.data-statut]="p.statut">
+                {{ p.statut === 'REFUSEE' ? 'À redéposer' : 'Attendue' }}
+              </span>
+              @if (p.motifRefus) {
+                <span class="md-help">{{ p.motifRefus }}</span>
+              }
+            </li>
+          }
+        </ul>
+        <button type="button" class="md-btn" (click)="allerAuxPieces()">
+          Déposer mes documents
+        </button>
+      } @else {
+        <p>Toutes les pièces demandées ont été reçues.</p>
+      }
+    </section>
+
+    <!-- ── Informations modifiables ────────────────────────────────── -->
+    <section class="md-card">
+      <h2>Informations de mon enfant</h2>
+
+      @if (!edition()) {
+        <dl class="md-infos">
+          <div><dt>Né(e) le</dt><dd>{{ d.enfant.dateNaissance }}</dd></div>
+          <div><dt>Lieu de naissance</dt><dd>{{ d.enfant.villeNaissance || '—' }}</dd></div>
+          <div><dt>Pays de naissance</dt><dd>{{ d.enfant.paysNaissance || '—' }}</dd></div>
+          <div><dt>Nationalité</dt><dd>{{ d.enfant.nationalite || '—' }}</dd></div>
+        </dl>
+
+        <h3>Responsables</h3>
+        <ul class="md-liste">
+          @for (r of d.responsables; track r.prenom + r.nom) {
+            <li>
+              <strong>{{ r.prenom }} {{ r.nom }}</strong>
+              <span>{{ r.telephone || 'téléphone non renseigné' }}</span>
+              @if (r.email) {
+                <span>{{ r.email }}</span>
+              }
+            </li>
+          }
+        </ul>
+
+        <h3>Contacts d’urgence</h3>
+        @if (d.contactsUrgence.length) {
+          <ul class="md-liste">
+            @for (c of d.contactsUrgence; track c.nomComplet) {
+              <li>
+                <strong>{{ c.nomComplet }}</strong>
+                <span>{{ c.lien || '—' }} · {{ c.telephone || 'téléphone non renseigné' }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="md-help">Aucun contact d’urgence enregistré.</p>
+        }
+
+        <h3>Personnes autorisées à venir chercher l’enfant</h3>
+        @if (d.personnesAutorisees.length) {
+          <ul class="md-liste">
+            @for (p of d.personnesAutorisees; track p.nomComplet) {
+              <li>
+                <strong>{{ p.nomComplet }}</strong>
+                <span>{{ p.lien || '—' }} · {{ p.telephone || 'téléphone non renseigné' }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="md-help">Aucune personne habilitée enregistrée.</p>
+        }
+
+        @if (modifiable()) {
+          <button type="button" class="md-btn" (click)="commencerEdition()">
+            Corriger ces informations
+          </button>
+        } @else {
+          <p class="md-help">
+            Ces informations ne sont plus modifiables en ligne : la décision de l’école
+            est prise. Contactez la direction pour toute correction.
+          </p>
+        }
+      } @else if (brouillon(); as b) {
+        <p class="md-help">
+          La classe demandée, la date de naissance et la décision de l’école ne se
+          modifient pas ici — contactez la direction.
+        </p>
+
+        <div class="md-champ">
+          <label for="ville">Lieu de naissance</label>
+          <input id="ville" type="text" [(ngModel)]="b.villeNaissance" />
+        </div>
+        <div class="md-champ">
+          <label for="pays">Pays de naissance</label>
+          <input id="pays" type="text" [(ngModel)]="b.paysNaissance" />
+        </div>
+        <div class="md-champ">
+          <label for="nat">Nationalité</label>
+          <input id="nat" type="text" [(ngModel)]="b.nationalite" />
+        </div>
+
+        <h3>Responsables</h3>
+        @for (r of b.responsables; track $index) {
+          <fieldset class="md-bloc">
+            <legend>{{ r.prenom }} {{ r.nom }}</legend>
+            <div class="md-champ">
+              <label [attr.for]="'tel-' + $index">Téléphone</label>
+              <input [id]="'tel-' + $index" type="tel" [(ngModel)]="r.telephone" />
+            </div>
+            <div class="md-champ">
+              <label [attr.for]="'mail-' + $index">Adresse e-mail</label>
+              <input [id]="'mail-' + $index" type="email" [(ngModel)]="r.email" />
+            </div>
+          </fieldset>
+        }
+
+        <h3>Contacts d’urgence</h3>
+        @for (c of b.contactsUrgence; track $index) {
+          <fieldset class="md-bloc">
+            <div class="md-champ">
+              <label [attr.for]="'cu-nom-' + $index">Nom complet</label>
+              <input [id]="'cu-nom-' + $index" type="text" [(ngModel)]="c.nomComplet" />
+            </div>
+            <div class="md-champ">
+              <label [attr.for]="'cu-lien-' + $index">Lien avec l’enfant</label>
+              <input [id]="'cu-lien-' + $index" type="text" [(ngModel)]="c.lien" />
+            </div>
+            <div class="md-champ">
+              <label [attr.for]="'cu-tel-' + $index">Téléphone</label>
+              <input [id]="'cu-tel-' + $index" type="tel" [(ngModel)]="c.telephone" />
+            </div>
+            <button type="button" class="md-btn md-btn--discret" (click)="retirerContact('contactsUrgence', $index)">
+              Retirer
+            </button>
+          </fieldset>
+        }
+        <button type="button" class="md-btn md-btn--fantome" (click)="ajouterContact('contactsUrgence')">
+          + Ajouter un contact d’urgence
+        </button>
+
+        <h3>Personnes autorisées</h3>
+        @for (p of b.personnesAutorisees; track $index) {
+          <fieldset class="md-bloc">
+            <div class="md-champ">
+              <label [attr.for]="'pa-nom-' + $index">Nom complet</label>
+              <input [id]="'pa-nom-' + $index" type="text" [(ngModel)]="p.nomComplet" />
+            </div>
+            <div class="md-champ">
+              <label [attr.for]="'pa-lien-' + $index">Lien avec l’enfant</label>
+              <input [id]="'pa-lien-' + $index" type="text" [(ngModel)]="p.lien" />
+            </div>
+            <div class="md-champ">
+              <label [attr.for]="'pa-tel-' + $index">Téléphone</label>
+              <input [id]="'pa-tel-' + $index" type="tel" [(ngModel)]="p.telephone" />
+            </div>
+            <button type="button" class="md-btn md-btn--discret" (click)="retirerContact('personnesAutorisees', $index)">
+              Retirer
+            </button>
+          </fieldset>
+        }
+        <button type="button" class="md-btn md-btn--fantome" (click)="ajouterContact('personnesAutorisees')">
+          + Ajouter une personne autorisée
+        </button>
+
+        <div class="md-actions-form">
+          <button type="button" class="md-btn md-btn--primaire" [disabled]="enregistrement()" (click)="enregistrer()">
+            {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer mes corrections' }}
+          </button>
+          <button type="button" class="md-btn md-btn--fantome" (click)="annulerEdition()">
+            Annuler
+          </button>
+        </div>
+      }
+    </section>
+  } @else if (mesDossiers().length > 1) {
+    <!-- ── Plusieurs enfants ───────────────────────────────────────── -->
+    <h1 class="md-titre">Mes dossiers d’inscription</h1>
+    <ul class="md-choix">
+      @for (r of mesDossiers(); track r.id) {
+        <li>
+          <button type="button" class="md-card md-choix-btn" (click)="ouvrir(r.id)">
+            <strong>{{ r.enfantNomComplet }}</strong>
+            <span class="md-mono">{{ r.numeroDossier }}</span>
+            <span class="md-statut" [attr.data-ton]="tonStatut(r.statut)">
+              {{ libelleStatut(r.statut) }}
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <!-- ── Aucun dossier rattaché ──────────────────────────────────── -->
+    <section class="md-card md-vide">
+      <h1>Aucun dossier rattaché à votre compte</h1>
+      <p>
+        Si vous avez déjà déposé une demande d’inscription, rattachez-la à votre compte
+        pour en suivre l’avancement. Le numéro figure sur l’accusé de réception envoyé
+        par l’école.
+      </p>
+
+      <div class="md-champ">
+        <label for="num">Numéro de dossier</label>
+        <input
+          id="num"
+          type="text"
+          placeholder="INS-2026-00042"
+          [ngModel]="numeroSaisi()"
+          (ngModelChange)="numeroSaisi.set($event)"
+        />
+      </div>
+      <div class="md-champ">
+        <label for="ddn">Date de naissance de l’enfant</label>
+        <input
+          id="ddn"
+          type="date"
+          [ngModel]="naissanceSaisie()"
+          (ngModelChange)="naissanceSaisie.set($event)"
+        />
+      </div>
+
+      <button
+        type="button"
+        class="md-btn md-btn--primaire"
+        [disabled]="rattachementEnCours()"
+        (click)="rattacher()"
+      >
+        {{ rattachementEnCours() ? 'Recherche…' : 'Rattacher mon dossier' }}
+      </button>
+
+      <p class="md-help">
+        Vous n’avez pas encore déposé de dossier ? Remplissez le formulaire
+        d’inscription depuis le menu.
+      </p>
+    </section>
+  }
+</div>

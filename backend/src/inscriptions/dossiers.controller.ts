@@ -22,6 +22,7 @@ import { DeposerDossierDto } from './dto/deposer-dossier.dto';
 import { ChangerStatutDossierDto } from './dto/changer-statut-dossier.dto';
 import { InscrireDossierDto } from './dto/inscrire-dossier.dto';
 import { EnregistrerEntretienDto } from './dto/enregistrer-entretien.dto';
+import { EnregistrerVersementDto } from './dto/enregistrer-versement.dto';
 import { MettreAJourDossierDto } from './dto/mettre-a-jour-dossier.dto';
 import { DefinirCampagneDto } from './dto/definir-campagne.dto';
 import type { StatutDossier, TypeDemande } from './dossier-scolarite.schema';
@@ -138,6 +139,26 @@ export class DossiersController {
   ) {
     const acteur = req.user.email ?? req.user.userId;
     return this.dossiers.enregistrerEntretien(ecoleId, id, acteur, dto);
+  }
+
+  /**
+   * POST /:id/versement — encaissement du premier versement des frais.
+   *
+   * Réservé à la direction : la famille ne déclare pas son propre paiement.
+   * Le point de complétude qu'il satisfait est bloquant au score, mais
+   * n'empêche pas l'inscription — cf. `inscrireDepuisDossier`.
+   */
+  @Post(':id/versement')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  enregistrerVersement(
+    @CurrentEcole() ecoleId: string,
+    @Param('id') id: string,
+    @Body() dto: EnregistrerVersementDto,
+    @Request() req: AuthRequest,
+  ) {
+    const acteur = req.user.email ?? req.user.userId;
+    return this.dossiers.enregistrerVersement(ecoleId, id, dto, acteur);
   }
 
   /** POST /:id/inscrire — crée/rattache l'élève, l'affecte, passe à INSCRIT. */

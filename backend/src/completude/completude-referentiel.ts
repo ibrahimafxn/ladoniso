@@ -31,6 +31,7 @@ export type DomaineCompletude =
   | 'SANTE'
   | 'ARTCI'
   | 'CRECHE'
+  | 'FINANCES'
   | 'VULNERABILITE';
 
 export const LIBELLES_DOMAINE: Record<DomaineCompletude, string> = {
@@ -40,6 +41,7 @@ export const LIBELLES_DOMAINE: Record<DomaineCompletude, string> = {
   SANTE: 'Santé',
   ARTCI: 'Conformité ARTCI',
   CRECHE: 'Habitudes de crèche',
+  FINANCES: 'Frais d’inscription',
   VULNERABILITE: 'Situation de l’enfant',
 };
 
@@ -123,6 +125,13 @@ export interface ContexteCompletude {
     /** Codes explicitement marqués « rien à signaler ». */
     riensASignaler?: Array<{ code: string }>;
   };
+  /**
+   * Volet financier du DOSSIER : il n'a pas d'équivalent sur la fiche élève,
+   * où l'échéancier de l'année prend le relais.
+   */
+  financier?: {
+    premierVersement?: { montant?: number | null } | null;
+  } | null;
   /** Niveau de la classe affectée — décide de l'applicabilité de la crèche. */
   niveau?: string | null;
   /** Pièces obligatoires du dossier, telles que le référentiel les connaît. */
@@ -420,6 +429,32 @@ export const ITEMS_COMPLETUDE: ItemCompletude[] = [
       renseigne: (c) => rempli(c.eleve.creche?.[champ]),
     }),
   ),
+
+  // ── Frais d'inscription ────────────────────────────────────────────
+  {
+    code: 'FINANCES_PREMIER_VERSEMENT',
+    domaine: 'FINANCES',
+    poids: 'BLOQUANT',
+    libelle: 'Premier versement des frais d’inscription',
+    action: 'Encaisser et enregistrer le premier versement',
+    rasPossible: false,
+    /*
+     * Réclamé PENDANT l'instruction seulement. Une fois l'enfant inscrit,
+     * c'est l'échéancier de l'année (`frais`) qui suit les paiements : garder
+     * le point ici ferait apparaître deux vérités concurrentes sur la même
+     * question, et l'une des deux serait fausse.
+     */
+    applicable: (c) => c.stade === 'DOSSIER',
+    /*
+     * BLOQUANT au sens du score — donc rouge, donc en tête de « À faire
+     * ensuite », donc visible de la famille — mais l'inscription en classe
+     * n'est PAS conditionnée à ce point : `inscrireDepuisDossier` ne le
+     * consulte pas. C'est un levier d'incitation, pas un verrou ; une école
+     * qui accueille un enfant dont la famille paie en retard doit pouvoir le
+     * faire.
+     */
+    renseigne: (c) => (c.financier?.premierVersement?.montant ?? 0) > 0,
+  },
 
   // ── Situation de l'enfant (pilotage national) ──────────────────────
   {

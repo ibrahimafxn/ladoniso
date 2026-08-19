@@ -1292,7 +1292,9 @@
     "badgeChampion": "Champion !",
     "badge20": "20+ acquis",
     "badge10": "10+ acquis",
-    "badge5": "5+ acquis"
+    "badge5": "5+ acquis",
+    "dossierEnAttente": "Votre dossier d’inscription est en cours d’instruction. Votre enfant apparaîtra ici dès que l’école aura validé l’inscription.",
+    "suivreMonDossier": "Suivre mon dossier d’inscription"
   },
   "hero": {
     "espaceParents": "ESPACE PARENTS",

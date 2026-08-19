@@ -122,6 +122,20 @@ const SERVICE_SCOPED = new Set<string>([
   // incident.ecoleId vs caller.ecoleId (SUPER_ADMIN bypass explicite).
   'PATCH breach-notifications/:id/notifier-personnes',
   'POST invitations/revoke/:id',
+  /*
+   * Portail famille : le cloisonnement passe par `dossier.comptesFamille`,
+   * pas par l'école. Un parent appartient bien à une école, mais y appartenir
+   * ne prouve pas qu'un dossier est le sien — le TenantGuard laisserait donc
+   * passer le dossier de l'enfant du voisin. `chargerPourFamille` interroge
+   * TOUJOURS `{ _id, comptesFamille: userId }` et rend 404 sinon (même
+   * message qu'un dossier inexistant, pour ne pas révéler son existence).
+   * Le dépôt connecté, lui, résout l'école par le slug comme la route
+   * publique dont il est le doublon.
+   */
+  'GET portail-famille/dossiers/:id',
+  'GET portail-famille/dossiers/:id/completude',
+  'PATCH portail-famille/dossiers/:id',
+  'POST portail-famille/dossiers/:slug',
 ]);
 
 describe('Complétude du cloisonnement tenant (SEC — données inter-écoles)', () => {

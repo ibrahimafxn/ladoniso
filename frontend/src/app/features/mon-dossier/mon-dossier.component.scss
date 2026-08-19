@@ -1,0 +1,389 @@
+/**
+ * Suivi du dossier par la famille.
+ *
+ * Écrit mobile d'abord : les parents consultent depuis leur téléphone, jamais
+ * depuis un poste de bureau. Mêmes tokens globaux que l'écran de la direction
+ * — le rouge reste réservé à ce qui bloque réellement.
+ */
+:host {
+  --border: var(--color-border);
+  --muted: var(--color-text-light);
+  --radius: 16px;
+
+  --ton-ok: var(--success, var(--color-success));
+  --ton-warn: var(--action-load-text, #1d4ed8);
+  --ton-bloc: var(--action-cancel-text, #b3261e);
+}
+
+.md-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1rem 0.9rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.md-etat {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.md-titre {
+  margin: 0.5rem 0 0;
+  font-size: 1.3rem;
+}
+
+/* ── En-tête ───────────────────────────────────────────────────────── */
+
+.md-hero {
+  border-radius: var(--radius);
+  padding: 1.2rem 1rem 1.3rem;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md, none);
+}
+
+.md-retour {
+  background: none;
+  border: 0;
+  padding: 0 0 0.6rem;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.md-hero-corps {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  text-align: center;
+}
+
+.md-anneau {
+  flex: none;
+  width: 118px;
+  height: 118px;
+}
+.md-anneau svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.md-anneau-fond {
+  stroke: var(--surface-muted, #eef2f1);
+}
+.md-anneau-arc {
+  stroke: var(--ton-warn);
+}
+.md-hero[data-ton='ok'] .md-anneau-arc {
+  stroke: var(--ton-ok);
+}
+.md-hero[data-ton='bloc'] .md-anneau-arc {
+  stroke: var(--ton-bloc);
+}
+.md-anneau-val {
+  fill: var(--color-text, inherit);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 30px;
+  font-weight: 700;
+}
+.md-anneau-unite {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.md-hero-txt h1 {
+  margin: 0.1rem 0 0;
+  font-size: 1.35rem;
+  text-wrap: balance;
+}
+
+.md-eyebrow {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.md-sous {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.md-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.md-verdict {
+  margin: 0.5rem 0 0;
+  font-weight: 650;
+}
+.md-hero[data-ton='ok'] .md-verdict {
+  color: var(--ton-ok);
+}
+.md-hero[data-ton='warn'] .md-verdict {
+  color: var(--ton-warn);
+}
+.md-hero[data-ton='bloc'] .md-verdict {
+  color: var(--ton-bloc);
+}
+
+.md-statut {
+  display: inline-block;
+  margin: 0.5rem 0 0;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+}
+.md-statut[data-ton='succes'] {
+  color: var(--ton-ok);
+  border-color: color-mix(in srgb, var(--ton-ok) 45%, transparent);
+}
+.md-statut[data-ton='action'] {
+  color: var(--ton-warn);
+  border-color: color-mix(in srgb, var(--ton-warn) 45%, transparent);
+}
+.md-statut[data-ton='refus'] {
+  color: var(--ton-bloc);
+  border-color: color-mix(in srgb, var(--ton-bloc) 45%, transparent);
+}
+
+/* ── Cartes ────────────────────────────────────────────────────────── */
+
+.md-card {
+  background: var(--surface, #fff);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow, none);
+  padding: 1rem;
+}
+
+.md-card h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+}
+
+.md-card h3 {
+  margin: 1.1rem 0 0.4rem;
+  font-size: 0.95rem;
+}
+
+.md-help {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+/* Le versement dû est le geste le plus utile de la page : il se voit. */
+.md-paiement[data-du='oui'] {
+  border-color: color-mix(in srgb, var(--ton-bloc) 45%, var(--border));
+}
+.md-paiement-du {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ton-bloc);
+}
+.md-paiement-ok {
+  margin: 0;
+  color: var(--ton-ok);
+  font-weight: 600;
+}
+
+/* ── Ce qu'il reste à faire ────────────────────────────────────────── */
+
+.md-actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.md-action {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.6rem 0.7rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--ton-warn);
+}
+.md-action[data-bloquant='oui'] {
+  border-left-color: var(--ton-bloc);
+}
+
+.md-action-nom {
+  font-weight: 600;
+}
+.md-action-quoi {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.md-complet h2 {
+  color: var(--ton-ok);
+}
+
+/* ── Pièces ────────────────────────────────────────────────────────── */
+
+.md-pieces,
+.md-liste,
+.md-choix {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.md-pieces li,
+.md-liste li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+.md-pieces li:last-child,
+.md-liste li:last-child {
+  border-bottom: 0;
+}
+
+.md-piece-etat {
+  font-size: 0.82rem;
+  color: var(--ton-warn);
+}
+.md-piece-etat[data-statut='REFUSEE'] {
+  color: var(--ton-bloc);
+}
+
+/* ── Informations ──────────────────────────────────────────────────── */
+
+.md-infos {
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.md-infos > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.4rem;
+}
+.md-infos dt {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.md-infos dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+.md-champ {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.7rem;
+}
+.md-champ label {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.md-champ input {
+  padding: 0.65rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+  /* 16px minimum : en dessous, iOS zoome sur le champ à la mise au point. */
+  font-size: 16px;
+}
+
+.md-bloc {
+  margin: 0.8rem 0 0;
+  padding: 0.7rem 0.8rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.md-bloc legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+
+.md-actions-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1.2rem;
+}
+
+/* ── Boutons ───────────────────────────────────────────────────────── */
+
+.md-btn {
+  margin-top: 0.9rem;
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  /* Cible tactile confortable : ces écrans se lisent au téléphone. */
+  min-height: 44px;
+}
+.md-btn--primaire {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary, #fff);
+}
+.md-btn--fantome {
+  background: none;
+}
+.md-btn--discret {
+  font-weight: 500;
+  color: var(--muted);
+}
+.md-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.md-choix-btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+.md-vide h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+@media (min-width: 640px) {
+  .md-hero-corps {
+    flex-direction: row;
+    text-align: left;
+    align-items: center;
+    gap: 1.4rem;
+  }
+  .md-actions-form {
+    flex-direction: row;
+  }
+}

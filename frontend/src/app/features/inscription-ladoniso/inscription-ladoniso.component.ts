@@ -309,7 +309,20 @@ export class InscriptionLadonisoComponent {
     };
     this.loading.set(true);
     this.error.set(null);
-    this.api.submit(this.slug, payload).subscribe({
+    /*
+     * Un parent connecté dépose par la route authentifiée : le dossier lui est
+     * rattaché d'emblée, et il le retrouve dans « Mon dossier » sans avoir à
+     * saisir un numéro qu'il n'a pas encore reçu. Le formulaire reste ouvert
+     * aux familles sans compte — c'est le cas majoritaire en campagne.
+     */
+    const connecteCommeParent = (
+      this.auth.currentUser()?.roles ?? []
+    ).includes('PARENT');
+    const envoi = connecteCommeParent
+      ? this.api.submitConnecte(this.slug, payload)
+      : this.api.submit(this.slug, payload);
+
+    envoi.subscribe({
       next: (res) => {
         this.numeroDossier.set(res.numeroDossier);
         this.confirmation.set(res.message);

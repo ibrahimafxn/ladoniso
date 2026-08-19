@@ -281,6 +281,9 @@ describe('calculerCompletude', () => {
           },
           consentementImage: { dateSignature: new Date() },
         },
+        // Le premier versement des frais fait partie de ce qu'un dossier
+        // complet porte : sans lui, le dossier reste bloquant.
+        financier: { premierVersement: { montant: 50_000 } },
         ...overrides,
       };
     }
@@ -323,6 +326,37 @@ describe('calculerCompletude', () => {
       expect(surLaFiche.score).toBeLessThan(100);
       expect(surLaFiche.manquants.map((m) => m.code)).toContain(
         'IDENTITE_CLASSE',
+      );
+    });
+
+    /*
+     * Le premier versement compte comme point BLOQUANT du dossier — c'est ce
+     * qui le rend visible en tête de « À faire ensuite », côté direction comme
+     * côté famille. Il n'empêche pour autant jamais l'inscription en classe :
+     * cette garantie-là se teste dans `dossiers.service.int.spec.ts`.
+     */
+    it('compte le premier versement comme point bloquant du dossier', () => {
+      const impaye = calculerCompletude(
+        contexteDossierComplet({ financier: null }),
+      );
+
+      expect(impaye.score).toBeLessThan(100);
+      expect(impaye.bloquants).toBe(1);
+      expect(impaye.manquants.map((m) => m.code)).toContain(
+        'FINANCES_PREMIER_VERSEMENT',
+      );
+    });
+
+    it('cesse de réclamer le versement une fois l’enfant admis', () => {
+      // L'échéancier de l'année prend le relais : deux vérités concurrentes
+      // sur la même question en donneraient forcément une fausse.
+      const surLaFiche = calculerCompletude({
+        ...contexteDossierComplet({ financier: null }),
+        stade: 'ELEVE',
+      });
+
+      expect(surLaFiche.manquants.map((m) => m.code)).not.toContain(
+        'FINANCES_PREMIER_VERSEMENT',
       );
     });
 

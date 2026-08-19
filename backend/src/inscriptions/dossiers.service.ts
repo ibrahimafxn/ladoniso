@@ -51,6 +51,7 @@ import { CompletudeService } from '../completude/completude.service';
 import { RegistreConsentementsService } from '../consentements/registre-consentements.service';
 import { DeposerDossierDto } from './dto/deposer-dossier.dto';
 import { EnregistrerEntretienDto } from './dto/enregistrer-entretien.dto';
+import { EnregistrerVersementDto } from './dto/enregistrer-versement.dto';
 import {
   MajPersonneDto,
   MettreAJourDossierDto,
@@ -64,6 +65,34 @@ import { categorieDuNiveau } from './reinscription-niveaux.rules';
  * défaut.
  */
 const SEUIL_TEMPERATURE_DOLIPRANE = 38.5;
+
+/**
+ * Ce que la projection famille lit du dossier déchiffré. Déclaré plutôt que
+ * traversé en `any` : la liste blanche n'a de valeur que si le compilateur
+ * sait ce qu'elle laisse passer.
+ */
+interface VueClaireDossier {
+  numeroDossier: string;
+  anneeScol: string;
+  typeDemande: TypeDemande;
+  niveauDemande: string;
+  categorie: CategorieScolarite;
+  formuleHoraire?: string | null;
+  statut: StatutDossier;
+  motifDecision?: string | null;
+  enfant: Record<string, unknown>;
+  responsables?: unknown[];
+  contactsUrgence?: unknown[];
+  personnesAutorisees?: unknown[];
+  creche?: Record<string, unknown> | null;
+  financier?: {
+    modePaiement?: string | null;
+    engagementAccepte?: boolean | null;
+    premierVersement?: Record<string, unknown> | null;
+  } | null;
+  entretien?: { faitLe?: Date | null } | null;
+  updatedAt?: Date | null;
+}
 
 @Injectable()
 export class DossiersService {
@@ -103,7 +132,7 @@ export class DossiersService {
    * client — il serait sinon possible de forger un dossier de réinscription
    * en appelant la route publique directement.
    */
-  async deposer(slug: string, dto: DeposerDossierDto) {
+  async deposer(slug: string, dto: DeposerDossierDto, userIdStr?: string) {
     const school = await this.findSchoolBySlug(slug);
     const ecoleId = new Types.ObjectId(school._id.toString());
     const campagne = await this.assertCampagneOuverte(ecoleId);
@@ -118,7 +147,12 @@ export class DossiersService {
     // Rejouer une soumission identique doit rendre le même dossier, pas en
     // créer un second.
     const existant = await this.retrouverParIdempotence(ecoleId, dto);
-    if (existant) return this.reponseDepot(existant, true);
+    if (existant) {
+      // Un dépôt rejoué depuis une session connectée doit tout de même
+      // rattacher le compte : c'est le cas du parent qui recharge la page.
+      await this.rattacherCompteAuDossier(existant._id, userIdStr);
+      return this.reponseDepot(existant, true);
+    }
 
     const categorie = categorieDuNiveau(niveauDemande);
     const numeroDossier = await this.genererNumeroDossier(
@@ -220,10 +254,28 @@ export class DossiersService {
       personnesAutorisees: created.personnesAutorisees,
     });
 
+    // Dépôt depuis une session parent : le dossier lui appartient d'emblée,
+    // sans passer par le rattachement manuel.
+    await this.rattacherCompteAuDossier(created._id, userIdStr);
+
     await this.notifierDepotALaDirection(created);
     await this.accuserReceptionALaFamille(created);
 
     return this.reponseDepot(created, false);
+  }
+
+  /** Ajoute un compte aux suiveurs d'un dossier, si un compte est connu. */
+  private async rattacherCompteAuDossier(
+    dossierId: Types.ObjectId,
+    userIdStr?: string,
+  ): Promise<void> {
+    if (!userIdStr || !Types.ObjectId.isValid(userIdStr)) return;
+    await this.dossierModel
+      .updateOne(
+        { _id: dossierId },
+        { $addToSet: { comptesFamille: new Types.ObjectId(userIdStr) } },
+      )
+      .exec();
   }
 
   /**
@@ -375,6 +427,339 @@ export class DossiersService {
       motifDecision: dossier.motifDecision ?? null,
       misAJourLe: dossier.updatedAt ?? null,
     };
+  }
+
+  /**
+   * Encaissement du premier versement des frais d'inscription.
+   *
+   * Saisi par la direction, jamais par la famille : un paiement qu'on
+   * déclare soi-même n'atteste rien. Le montant attendu n'est pas contrôlé
+   * ici — les écoles pratiquent des arrangements (versement partiel, report
+   * d'une partie) que le logiciel n'a pas à trancher ; ce qui compte est
+   * qu'un premier versement ait eu lieu.
+   *
+   * Ce versement pèse sur le score de complétude comme point BLOQUANT, mais
+   * n'empêche jamais `inscrireDepuisDossier` d'aboutir : il incite, il
+   * n'interdit pas. Cf. le test « n'empêche pas l'inscription ».
+   */
+  async enregistrerVersement(
+    ecoleIdStr: string,
+    id: string,
+    dto: EnregistrerVersementDto,
+    acteur: string,
+  ) {
+    const brut = await this.chargerPourEcole(ecoleIdStr, id);
+
+    if (brut.statut === 'REFUSE' || brut.statut === 'ANNULE') {
+      throw new BadRequestException(
+        `Ce dossier est ${brut.statut === 'REFUSE' ? 'refusé' : 'annulé'} : aucun versement ne peut y être enregistré.`,
+      );
+    }
+
+    const versement = {
+      montant: dto.montant,
+      moyen: dto.moyen,
+      reference: dto.reference?.trim() || null,
+      recuLe: dto.recuLe ? new Date(dto.recuLe) : new Date(),
+      encaissePar: acteur,
+    };
+
+    await this.dossierModel
+      .updateOne(
+        { _id: brut._id },
+        {
+          $set: { 'financier.premierVersement': versement },
+          $push: {
+            historique: {
+              de: brut.statut,
+              vers: brut.statut,
+              par: acteur,
+              motif: `Premier versement encaissé : ${dto.montant} FCFA (${dto.moyen})`,
+              le: new Date(),
+            },
+          },
+        },
+      )
+      .exec();
+
+    return this.detail(ecoleIdStr, id);
+  }
+
+  // ── Portail famille (compte parent) ──────────────────────────────────
+
+  /*
+   * Deux liens, jamais un seul.
+   *
+   * `dossier.comptesFamille` ouvre le SUIVI d'un dossier en instruction.
+   * `eleve.parentIds` ouvre l'accès à l'ENFANT — vie quotidienne, acquis,
+   * carnet, galerie — et n'est écrit qu'à l'inscription, par la direction,
+   * via `ComptesParentsService`. Confondre les deux reviendrait à rattacher
+   * un parent à un élève qui n'existe pas encore pour lui montrer son
+   * dossier ; c'est exactement ce que cette séparation interdit.
+   */
+
+  /** Dossiers rattachés à ce compte, résumés — pour la page d'accueil famille. */
+  async mesDossiers(userIdStr: string, ecoleIdStr: string) {
+    // Un compte sans école n'a rien à suivre — et `ObjectId('')` lèverait une
+    // BSONError rendue en 500 là où la réponse juste est « aucun dossier ».
+    if (!Types.ObjectId.isValid(ecoleIdStr)) return [];
+
+    const dossiers = await this.dossierModel
+      .find({
+        ecoleId: new Types.ObjectId(ecoleIdStr),
+        comptesFamille: new Types.ObjectId(userIdStr),
+      })
+      .select(
+        'numeroDossier statut typeDemande niveauDemande anneeScol enfant motifDecision financier eleveId updatedAt',
+      )
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+
+    return dossiers.map((d) => ({
+      id: d._id.toString(),
+      numeroDossier: d.numeroDossier,
+      anneeScol: d.anneeScol,
+      typeDemande: d.typeDemande,
+      niveauDemande: d.niveauDemande,
+      statut: d.statut,
+      motifDecision: d.motifDecision ?? null,
+      enfantNomComplet: d.enfant ? nomAffichage(d.enfant) : null,
+      premierVersementRecu: !!d.financier?.premierVersement,
+      // Vrai dès que la direction a inscrit l'enfant : c'est le moment où le
+      // compte cesse de suivre un dossier et devient parent d'un élève.
+      inscrit: !!d.eleveId,
+      misAJourLe: d.updatedAt ?? null,
+    }));
+  }
+
+  /**
+   * Détail d'un dossier pour la famille qui le porte.
+   *
+   * Projection en LISTE BLANCHE, jamais en liste noire : un champ ajouté au
+   * schéma demain ne doit pas se retrouver exposé par défaut. L'historique
+   * d'instruction, les traces de notification et l'identité du membre de la
+   * direction qui a mené l'entretien restent internes.
+   */
+  async detailFamille(userIdStr: string, id: string) {
+    const dossier = await this.chargerPourFamille(userIdStr, id);
+    const clair = dechiffrerDossier(
+      dossier as unknown as Record<string, unknown>,
+      this.crypto,
+    ) as unknown as VueClaireDossier;
+
+    const pieces = await this.pieces.manquantesPourFamille(dossier._id);
+
+    return {
+      id: dossier._id.toString(),
+      numeroDossier: clair.numeroDossier,
+      anneeScol: clair.anneeScol,
+      typeDemande: clair.typeDemande,
+      niveauDemande: clair.niveauDemande,
+      categorie: clair.categorie,
+      formuleHoraire: clair.formuleHoraire ?? null,
+      statut: clair.statut,
+      motifDecision: clair.motifDecision ?? null,
+      enfant: clair.enfant,
+      responsables: clair.responsables ?? [],
+      contactsUrgence: clair.contactsUrgence ?? [],
+      personnesAutorisees: clair.personnesAutorisees ?? [],
+      creche: clair.creche ?? null,
+      financier: {
+        modePaiement: clair.financier?.modePaiement ?? null,
+        engagementAccepte: clair.financier?.engagementAccepte ?? null,
+        premierVersement: clair.financier?.premierVersement ?? null,
+      },
+      // La famille voit QUE l'entretien a eu lieu, pas qui l'a mené ni ce qui
+      // s'y est dit.
+      entretienFaitLe: clair.entretien?.faitLe ?? null,
+      pieces,
+      modifiable: DossiersService.editionFamilleOuverte(dossier.statut),
+      inscrit: !!dossier.eleveId,
+      misAJourLe: clair.updatedAt ?? null,
+    };
+  }
+
+  /**
+   * Complétude du dossier, pour la famille qui le porte.
+   *
+   * Le référentiel est le MÊME que celui de la direction — c'est le point :
+   * les deux voient le même score, la même liste, le même point de paiement
+   * en tête. Un indicateur qui différerait selon le lecteur ne serait plus un
+   * indicateur, et le levier d'incitation au paiement tomberait à plat.
+   *
+   * Au stade DOSSIER, aucun point du référentiel ne porte de donnée interne :
+   * ni vulnérabilité, ni santé détaillée n'y sont applicables.
+   */
+  async completudeFamille(userIdStr: string, id: string) {
+    const dossier = await this.chargerPourFamille(userIdStr, id);
+    return this.completude.pourDossier(dossier.ecoleId.toString(), id);
+  }
+
+  /**
+   * Rattache un dossier déjà déposé au compte de la famille.
+   *
+   * La preuve exigée est CELLE DU SUIVI PUBLIC — numéro de dossier + date de
+   * naissance de l'enfant — et pas autre chose : elle est déjà entre les
+   * mains de la famille (accusé de réception), et elle interdit l'énumération
+   * des dossiers d'autrui. Le rattachement est nécessaire parce que le dépôt
+   * précède presque toujours la création du compte : le code d'invitation
+   * circule pendant la campagne, alors que les dossiers arrivent au fil de
+   * l'eau.
+   */
+  async rattacherAMonCompte(
+    userIdStr: string,
+    ecoleIdStr: string,
+    numeroDossier: string,
+    dateNaissance: string,
+  ) {
+    const numero = numeroDossier?.trim().toUpperCase();
+    const naissance = dateNaissance?.trim();
+    if (!numero || !naissance) {
+      throw new BadRequestException(
+        'Le numéro de dossier et la date de naissance de l’enfant sont requis.',
+      );
+    }
+    if (!Types.ObjectId.isValid(ecoleIdStr)) {
+      throw new NotFoundException(
+        'Aucun dossier ne correspond à ce numéro et à cette date de naissance.',
+      );
+    }
+
+    const dossier = await this.dossierModel
+      .findOne({
+        ecoleId: new Types.ObjectId(ecoleIdStr),
+        numeroDossier: numero,
+        'enfant.dateNaissance': naissance,
+      })
+      .exec();
+
+    if (!dossier) {
+      throw new NotFoundException(
+        'Aucun dossier ne correspond à ce numéro et à cette date de naissance.',
+      );
+    }
+
+    // `$addToSet` plutôt qu'un push : un parent qui rattache deux fois le
+    // même dossier ne doit pas y figurer en double.
+    await this.dossierModel
+      .updateOne(
+        { _id: dossier._id },
+        { $addToSet: { comptesFamille: new Types.ObjectId(userIdStr) } },
+      )
+      .exec();
+
+    return this.detailFamille(userIdStr, dossier._id.toString());
+  }
+
+  /**
+   * Correction du dossier par la famille.
+   *
+   * Passe par le MÊME chemin d'écriture que la direction — chiffrement,
+   * historique, resynchronisation des pièces — après filtrage par liste
+   * blanche. Deux chemins d'écriture parallèles auraient divergé au premier
+   * champ ajouté.
+   */
+  async majParFamille(
+    userIdStr: string,
+    id: string,
+    dto: MettreAJourDossierDto,
+    acteur: string,
+  ) {
+    const dossier = await this.chargerPourFamille(userIdStr, id);
+
+    if (!DossiersService.editionFamilleOuverte(dossier.statut)) {
+      throw new BadRequestException(
+        'Ce dossier n’est plus modifiable en ligne : la décision de l’école est prise. ' +
+          'Contactez la direction pour toute correction.',
+      );
+    }
+
+    const filtre = DossiersService.filtrerPourFamille(dto);
+    if (Object.keys(filtre).length === 0) {
+      throw new BadRequestException(
+        'Aucune information modifiable par la famille dans cette demande.',
+      );
+    }
+
+    // La réponse repasse par la projection famille : `mettreAJourFiche` rend
+    // le dossier COMPLET — historique d'instruction compris — et le renvoyer
+    // tel quel aurait livré par la porte de sortie ce que la liste blanche
+    // ferme à l'entrée.
+    await this.mettreAJourFiche(dossier.ecoleId.toString(), id, acteur, filtre);
+    return this.detailFamille(userIdStr, id);
+  }
+
+  /**
+   * Champs qu'une famille peut corriger elle-même.
+   *
+   * Liste blanche par CHAMP, pas par écran : un écran gagne des champs avec
+   * le temps, une liste blanche non. Sont exclus le niveau demandé et la
+   * formule horaire (ils commandent le tarif et le référentiel de pièces), et
+   * la date de naissance de l'enfant — c'est la preuve d'accès au suivi et au
+   * rattachement, une famille qui la corrigerait se fermerait la porte.
+   */
+  private static filtrerPourFamille(
+    dto: MettreAJourDossierDto,
+  ): MettreAJourDossierDto {
+    const retenu: MettreAJourDossierDto = {};
+    if (dto.enfant) {
+      const { dateNaissance: _ignore, ...reste } = dto.enfant;
+      if (Object.keys(reste).length) retenu.enfant = reste;
+    }
+    if (dto.responsables) retenu.responsables = dto.responsables;
+    if (dto.contactsUrgence) retenu.contactsUrgence = dto.contactsUrgence;
+    if (dto.personnesAutorisees) {
+      retenu.personnesAutorisees = dto.personnesAutorisees;
+    }
+    if (dto.creche) retenu.creche = dto.creche;
+    return retenu;
+  }
+
+  /**
+   * Fenêtre d'édition famille : ouverte tant que l'école instruit, fermée dès
+   * qu'elle a décidé. Après l'acceptation, ces données servent de base à la
+   * fiche élève et à la facturation — les laisser bouger reviendrait à laisser
+   * changer les termes d'une décision déjà prise.
+   */
+  private static editionFamilleOuverte(statut: StatutDossier): boolean {
+    return (
+      statut === 'BROUILLON' ||
+      statut === 'SOUMIS' ||
+      statut === 'EN_INSTRUCTION' ||
+      statut === 'PIECES_MANQUANTES'
+    );
+  }
+
+  /**
+   * Charge un dossier au nom d'un compte famille.
+   *
+   * Le cloisonnement ne passe PAS par l'école ici mais par le lien explicite
+   * `comptesFamille` : une route indexée par identifiant de dossier est
+   * invisible du `TenantGuard`, et l'appartenance à l'école ne prouverait pas
+   * l'appartenance à la famille.
+   */
+  private async chargerPourFamille(userIdStr: string, id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new NotFoundException('Dossier introuvable.');
+    }
+    // `.lean()` comme `chargerPourEcole` : `dechiffrerDossier` construit sa
+    // sortie par diffusion d'objet, et un document Mongoose hydraté n'y
+    // laisse voir aucun champ de schéma.
+    const dossier = await this.dossierModel
+      .findOne({
+        _id: new Types.ObjectId(id),
+        comptesFamille: new Types.ObjectId(userIdStr),
+      })
+      .lean()
+      .exec();
+
+    if (!dossier) {
+      // Même message qu'un dossier inexistant : distinguer « pas le vôtre » de
+      // « n'existe pas » renseignerait sur l'existence du dossier d'autrui.
+      throw new NotFoundException('Dossier introuvable.');
+    }
+    return dossier;
   }
 
   // ── Instruction (direction) ──────────────────────────────────────────
@@ -782,8 +1167,8 @@ export class DossiersService {
         // un silence : on refuse d'attester un entretien incomplet.
         throw new BadRequestException(
           `L'entretien ne peut être validé : ${manquants.join(', ')} ` +
-          `${manquants.length > 1 ? 'restent' : 'reste'} sans réponse. ` +
-          `Enregistrez un brouillon en attendant.`,
+            `${manquants.length > 1 ? 'restent' : 'reste'} sans réponse. ` +
+            `Enregistrez un brouillon en attendant.`,
         );
       }
     }
@@ -812,7 +1197,10 @@ export class DossiersService {
   /** Libellés des réponses encore absentes, dans l'ordre de l'entretien. */
   private static reponsesManquantes(
     autorisations: Record<string, unknown>,
-    financier: { modePaiement: string | null; engagementAccepte: boolean | null },
+    financier: {
+      modePaiement: string | null;
+      engagementAccepte: boolean | null;
+    },
   ): string[] {
     const attendus: Array<[string, string]> = [
       ['vaccinationsAJour', 'les vaccinations'],
@@ -820,7 +1208,10 @@ export class DossiersService {
       ['initiationIslamique', 'l’initiation islamique'],
       ['activitesSorties', 'les activités et sorties'],
       ['droitImage', 'le droit à l’image'],
-      ['retraitParPersonnesAutorisees', 'le retrait par les personnes autorisées'],
+      [
+        'retraitParPersonnesAutorisees',
+        'le retrait par les personnes autorisées',
+      ],
       ['reglementInterieurAccepte', 'le règlement intérieur'],
     ];
     const manquants = attendus
@@ -980,6 +1371,31 @@ export class DossiersService {
           email?: string | null;
         }>) ?? [],
     });
+
+    /*
+     * Les comptes qui SUIVAIENT le dossier deviennent parents de l'élève.
+     *
+     * `provisionnerPourEleve` ne sait relier que par ADRESSE E-MAIL, celle
+     * inscrite dans `responsables`. Un parent qui a créé son compte avec une
+     * autre adresse que celle du dossier — cas courant, l'invitation circule
+     * par WhatsApp — restait donc sans enfant après l'inscription, sans que
+     * rien ne le signale. Le lien explicite du dossier est la source sûre.
+     */
+    const comptesSuiveurs = brut.comptesFamille ?? [];
+    if (comptesSuiveurs.length) {
+      await this.eleveModel
+        .updateOne(
+          { _id: eleveId },
+          { $addToSet: { parentIds: { $each: comptesSuiveurs } } },
+        )
+        .exec();
+      await this.userModel
+        .updateMany(
+          { _id: { $in: comptesSuiveurs } },
+          { $addToSet: { roles: Role.PARENT } },
+        )
+        .exec();
+    }
 
     // Les consentements sont instanciés maintenant, et pas au dépôt : ils
     // sont indexés par élève, or un dossier de première inscription n'a pas
