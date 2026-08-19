@@ -754,6 +754,36 @@ export class DossiersService {
     return { envoyes, echecs };
   }
 
+  /**
+   * Dossier d'inscription d'un élève, s'il en a un.
+   *
+   * La fiche élève et le dossier sont deux écrans distincts, reliés dans un
+   * seul sens : le dossier sait quel élève il a créé, l'élève ignore d'où il
+   * vient. Depuis la fiche, il n'y avait donc aucun moyen d'ouvrir le dossier
+   * — et sur 161 élèves, 160 sont entrés par un import et n'en ont aucun.
+   * Rend `null` dans ce cas, plutôt qu'une erreur : ne pas avoir de dossier
+   * est un état normal, pas un incident.
+   */
+  async dossierDeLEleve(ecoleIdStr: string, eleveId: string) {
+    if (!Types.ObjectId.isValid(eleveId)) return null;
+    const dossier = await this.dossierModel
+      .findOne({
+        ecoleId: new Types.ObjectId(ecoleIdStr),
+        eleveId: new Types.ObjectId(eleveId),
+      })
+      .select('numeroDossier statut anneeScol typeDemande')
+      .lean()
+      .exec();
+    if (!dossier) return null;
+    return {
+      id: dossier._id.toString(),
+      numeroDossier: dossier.numeroDossier,
+      statut: dossier.statut,
+      anneeScol: dossier.anneeScol,
+      typeDemande: dossier.typeDemande,
+    };
+  }
+
   // ── Portail famille (compte parent) ──────────────────────────────────
 
   /*

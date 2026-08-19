@@ -1,54 +1,234 @@
-<div *ngIf="eleve">
-  <div class="header">
-    <h2>Fiche de l'élève : {{ eleve.prenom }} {{ eleve.nom }}</h2>
-    <button (click)="toggleEdit()" [disabled]="isSaving">
-      {{ isEditing ? 'Annuler' : 'Modifier' }}
-    </button>
-  </div>
+<div class="ed-page">
+  @if (chargement()) {
+    <p class="ed-etat">Chargement de la fiche…</p>
+  } @else if (introuvable()) {
+    <section class="ed-card ed-vide">
+      <h1>Fiche introuvable</h1>
+      <p>Cet élève n’existe pas, ou ne relève pas de votre établissement.</p>
+      <a class="ed-btn" routerLink="/eleves">Revenir à la liste</a>
+    </section>
+  } @else if (fiche(); as f) {
+    <!-- ── En-tête ─────────────────────────────────────────────────── -->
+    <header class="ed-hero">
+      <a class="ed-retour" routerLink="/eleves">← Élèves</a>
 
-  <div class="feedback-messages">
-    <div *ngIf="saveSuccess" class="alert alert-success">
-      Modifications enregistrées avec succès.
-    </div>
-    <div *ngIf="saveError" class="alert alert-danger">{{ saveError }}</div>
-  </div>
+      <div class="ed-hero-corps">
+        @if (f.photoUrl) {
+          <img class="ed-photo" [src]="f.photoUrl" [alt]="'Photo de ' + nomComplet()" />
+        } @else {
+          <div class="ed-photo ed-photo--vide" aria-hidden="true">
+            {{ f.prenom.charAt(0) }}{{ f.nom.charAt(0) }}
+          </div>
+        }
 
-  <div class="completion-section">
-    <div>
-      <label>Dossier d'inscription ({{ completion.inscription }}%)</label>
-      <progress [value]="completion.inscription" max="100"></progress>
-    </div>
-    <div>
-      <label>Dossier de conformité ({{ completion.conformite }}%)</label>
-      <progress [value]="completion.conformite" max="100"></progress>
-    </div>
-  </div>
+        <div class="ed-hero-txt">
+          <h1>{{ nomComplet() }}</h1>
+          <p class="ed-sous">
+            @if (section(); as s) {
+              {{ s.nom }} · {{ s.niveau }}
+            } @else {
+              <span class="ed-alerte">Aucune classe</span>
+            }
+            @if (age() !== null) {
+              · {{ age() }} ans
+            }
+          </p>
+          <p class="ed-sous">
+            Né(e) le {{ f.dateNaissance | date: 'dd/MM/yyyy' }} · {{ f.genre }}
+            @if (f.nationalite) {
+              · {{ f.nationalite }}
+            }
+          </p>
+        </div>
 
-  <form #eleveForm="ngForm" (ngSubmit)="save()">
-    <div
-      [ngStyle]="{ 'pointer-events': !isEditing ? 'none' : 'auto', opacity: !isEditing ? 0.7 : 1 }"
-    >
-      <app-fiche-identite
-        [(eleve)]="eleve"
-        (eleveChange)="onEleveChange($event)"
-      ></app-fiche-identite>
-      <app-fiche-sante [(eleve)]="eleve" (eleveChange)="onEleveChange($event)"></app-fiche-sante>
-      <app-fiche-creche [(eleve)]="eleve" (eleveChange)="onEleveChange($event)"></app-fiche-creche>
-      <app-fiche-conformite
-        [(eleve)]="eleve"
-        (eleveChange)="onEleveChange($event)"
-      ></app-fiche-conformite>
-      <app-fiche-financier
-        [(eleve)]="eleve"
-        (eleveChange)="onEleveChange($event)"
-      ></app-fiche-financier>
-    </div>
+        @if (completude(); as c) {
+          <div class="ed-completude" [attr.data-ton]="c.bloquants > 0 ? 'bloc' : 'ok'">
+            <span class="ed-completude-val">{{ c.score }}%</span>
+            <span class="ed-completude-lbl">dossier complété</span>
+            @if (c.bloquants > 0) {
+              <span class="ed-completude-bloc">
+                {{ c.bloquants }} point{{ c.bloquants > 1 ? 's' : '' }} bloquant{{ c.bloquants > 1 ? 's' : '' }}
+              </span>
+            }
+          </div>
+        }
+      </div>
 
-    <div class="actions" *ngIf="isEditing">
-      <button type="submit" [disabled]="!eleveForm.form.valid || isSaving">
-        <span *ngIf="!isSaving">Enregistrer</span>
-        <span *ngIf="isSaving">Enregistrement...</span>
-      </button>
-    </div>
-  </form>
+      <div class="ed-actions">
+        <a class="ed-btn" [routerLink]="['/bulletin', f._id]">Bulletin</a>
+        @if (dossier(); as d) {
+          <a class="ed-btn" [routerLink]="['/inscriptions', d.id]">
+            Dossier {{ d.numeroDossier }} · {{ libelleStatut(d.statut) }}
+          </a>
+        }
+        <button type="button" class="ed-btn ed-btn--primaire" (click)="basculerEdition()">
+          {{ edition() ? 'Annuler' : 'Modifier la fiche' }}
+        </button>
+      </div>
+    </header>
+
+    @if (succes()) {
+      <p class="ed-succes">Modifications enregistrées.</p>
+    }
+    @if (erreur(); as e) {
+      <p class="ed-erreur" role="alert">{{ e }}</p>
+    }
+
+    @if (!edition()) {
+      <!-- ── Compétences ───────────────────────────────────────────── -->
+      <section class="ed-card">
+        <h2>Compétences</h2>
+        @if (radar(); as donnees) {
+          @if (donnees.domaines.length >= 3) {
+            <!-- Même dessin que le radar de la classe : deux géométries
+                 différentes ne se compareraient plus. -->
+            <app-radar-classe [donnees]="donnees" />
+          } @else {
+            <p class="ed-help">
+              {{ donnees.domaines.length }} domaine(s) évalué(s) — il en faut au moins
+              trois pour tracer un radar. Les acquis se saisissent depuis l’écran
+              Acquis.
+            </p>
+          }
+        } @else {
+          <p class="ed-help">
+            Aucun acquis enregistré pour cet enfant. Le radar apparaîtra dès les
+            premières évaluations.
+          </p>
+        }
+      </section>
+
+      <!-- ── Entourage ─────────────────────────────────────────────── -->
+      <section class="ed-card">
+        <h2>Responsables légaux</h2>
+        @if (f.responsablesLegaux.length) {
+          <ul class="ed-liste">
+            @for (r of f.responsablesLegaux; track r._id || r.prenom + r.nom) {
+              <li>
+                <strong>{{ r.prenom }} {{ r.nom }}</strong>
+                <span class="ed-etiquette">{{ libelleResponsable(r.type) }}</span>
+                <span>{{ r.telephone || 'téléphone non renseigné' }}</span>
+                @if (r.email) {
+                  <span class="ed-mono">{{ r.email }}</span>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="ed-help">Aucun responsable légal enregistré.</p>
+        }
+
+        <h3>Contacts d’urgence</h3>
+        @if (f.contactsUrgence.length) {
+          <ul class="ed-liste">
+            @for (c of f.contactsUrgence; track c._id || c.nomComplet) {
+              <li>
+                <strong>{{ c.nomComplet }}</strong>
+                <span>{{ c.lien || '—' }} · {{ c.telephone || 'téléphone non renseigné' }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="ed-help">Aucun contact d’urgence enregistré.</p>
+        }
+
+        <h3>Personnes autorisées au retrait</h3>
+        @if (f.personnesAutorisees.length) {
+          <ul class="ed-liste">
+            @for (p of f.personnesAutorisees; track p._id) {
+              <li>
+                <strong>{{ p.prenom }} {{ p.nom }}</strong>
+                <span>{{ p.lienAvecEnfant }} · {{ p.telephone || 'téléphone non renseigné' }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="ed-help">Aucune personne habilitée enregistrée.</p>
+        }
+      </section>
+
+      <!-- ── Santé ─────────────────────────────────────────────────── -->
+      @if (aDesInfosSante()) {
+        @if (sante(); as s) {
+          <section class="ed-card">
+            <h2>Santé</h2>
+            <dl class="ed-dl">
+              <dt>Allergies</dt>
+              <dd>{{ s.allergies || 'aucune signalée' }}</dd>
+              <dt>Pathologies</dt>
+              <dd>{{ s.pathologies || 'aucune signalée' }}</dd>
+              <dt>Traitements</dt>
+              <dd>{{ s.traitements || 'aucun' }}</dd>
+              <dt>Médecin</dt>
+              <dd>{{ s.medecinContact || '—' }}</dd>
+              <dt>Vaccinations à jour</dt>
+              <dd>{{ reponse(s.vaccinationsAJour) }}</dd>
+              <dt>Doliprane autorisé</dt>
+              <dd>{{ reponse(s.autorisationDoliprane) }}</dd>
+            </dl>
+          </section>
+        }
+      }
+
+      <!-- ── Autorisations ─────────────────────────────────────────── -->
+      @if (autorisations().length) {
+        <section class="ed-card">
+          <h2>Autorisations</h2>
+          <dl class="ed-dl">
+            @for (a of autorisations(); track a.libelle) {
+              <dt>{{ a.libelle }}</dt>
+              <dd [attr.data-reponse]="reponse(a.valeur)">{{ reponse(a.valeur) }}</dd>
+            }
+          </dl>
+        </section>
+      }
+    } @else if (eleve) {
+      <!-- ── Édition ───────────────────────────────────────────────── -->
+      <section class="ed-card">
+        <h2>Modifier la fiche</h2>
+        <div class="ed-completion">
+          <label>Dossier d’inscription ({{ completion.inscription }} %)</label>
+          <progress [value]="completion.inscription" max="100"></progress>
+          <label>Dossier de conformité ({{ completion.conformite }} %)</label>
+          <progress [value]="completion.conformite" max="100"></progress>
+        </div>
+
+        <form #eleveForm="ngForm" (ngSubmit)="enregistrer()">
+          <app-fiche-identite
+            [(eleve)]="eleve"
+            (eleveChange)="surChangementEleve($event)"
+          ></app-fiche-identite>
+          <app-fiche-sante
+            [(eleve)]="eleve"
+            (eleveChange)="surChangementEleve($event)"
+          ></app-fiche-sante>
+          <app-fiche-creche
+            [(eleve)]="eleve"
+            (eleveChange)="surChangementEleve($event)"
+          ></app-fiche-creche>
+          <app-fiche-conformite
+            [(eleve)]="eleve"
+            (eleveChange)="surChangementEleve($event)"
+          ></app-fiche-conformite>
+          <app-fiche-financier
+            [(eleve)]="eleve"
+            (eleveChange)="surChangementEleve($event)"
+          ></app-fiche-financier>
+
+          <div class="ed-actions">
+            <button
+              type="submit"
+              class="ed-btn ed-btn--primaire"
+              [disabled]="!eleveForm.form.valid || enregistrement()"
+            >
+              {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer' }}
+            </button>
+            <button type="button" class="ed-btn" (click)="basculerEdition()">
+              Annuler
+            </button>
+          </div>
+        </form>
+      </section>
+    }
+  }
 </div>

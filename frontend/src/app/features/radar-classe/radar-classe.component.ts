@@ -54,6 +54,16 @@ export class RadarClasseComponent implements OnChanges {
   @Input() sectionId?: string;
   @Input() periode: string = currentSchoolYear();
 
+  /**
+   * Données déjà calculées, quand l'appelant ne veut pas d'une section.
+   *
+   * La fiche d'un élève affiche le MÊME radar, sur ses seuls acquis : la
+   * géométrie, les couleurs et les libellés sont identiques, seule la source
+   * change. Dupliquer le composant aurait fait diverger deux dessins censés
+   * se lire de la même façon.
+   */
+  @Input() donnees?: RadarSectionData | null;
+
   private acquisApi = inject(AcquisApiService);
 
   radarData = signal<RadarSectionData | null>(null);
@@ -110,6 +120,14 @@ export class RadarClasseComponent implements OnChanges {
   });
 
   ngOnChanges(changes: SimpleChanges): void {
+    // Données fournies : rien à charger, l'appelant fait autorité.
+    if (changes['donnees']) {
+      this.radarData.set(this.donnees ?? null);
+      this.loading.set(false);
+      this.error.set(false);
+      return;
+    }
+    if (this.donnees !== undefined) return;
     if (changes['sectionId'] || changes['periode']) {
       this.load();
     }

@@ -82,6 +82,21 @@ export class DossiersController {
     return this.dossiers.campagnes(ecoleId);
   }
 
+  /**
+   * GET /par-eleve/:eleveId — le dossier d'un élève, ou `null`.
+   *
+   * DÉCLARÉE AVANT `GET /:id` : Nest résout dans l'ordre, et le paramètre
+   * avalerait sinon le littéral « par-eleve ».
+   */
+  @Get('par-eleve/:eleveId')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  dossierDeLEleve(
+    @CurrentEcole() ecoleId: string,
+    @Param('eleveId') eleveId: string,
+  ) {
+    return this.dossiers.dossierDeLEleve(ecoleId, eleveId);
+  }
+
   /** GET /:id — dossier complet, déchiffré pour instruction. */
   @Get(':id')
   @Roles(Role.ADMIN, Role.DIRECTEUR)

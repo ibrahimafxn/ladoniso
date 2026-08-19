@@ -3,75 +3,175 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { EleveDetailComponent } from './eleve-detail.component';
 import { ElevesService } from '../../../core/services/eleves.service';
+import { ElevesApiService } from '../../../core/services/eleves-api.service';
+import { AcquisApiService } from '../../../core/services/acquis-api.service';
+import { DossiersApiService } from '../../../core/services/dossiers-api.service';
+import { SectionsApiService } from '../../../core/services/sections-api.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { DossierCompletionService } from '../../../core/services/dossier-completion.service';
-import type { Eleve } from '../../../core/model/eleve.model';
 
 /**
- * Fiche élève en onglets, telle que la refonte l'a laissée.
+ * Fiche d'un élève.
  *
- * Le test précédent visait l'écran d'AVANT la refonte (`startEdit`,
- * `saveEdit`, services intégrés) : il est resté en place quand le composant a
- * été remplacé, et la suite était rouge sur la branche depuis. Il vise
- * désormais l'API réellement exposée.
+ * L'écran n'affichait qu'un formulaire de saisie : ni responsables, ni classe,
+ * ni compétences. Ce qui se joue désormais ici, c'est qu'il RESTE lisible
+ * quand les sources annexes manquent — un enseignant n'a pas accès à la
+ * complétude ni au dossier, et 160 des 161 élèves de LadoniSô n'ont aucun
+ * dossier d'inscription.
  */
 describe('EleveDetailComponent', () => {
-  const eleve = {
+  const fiche = {
     _id: 'id1',
+    ecoleId: 'e1',
     prenom: 'Awa',
     nom: 'Coulibaly',
     dateNaissance: '2020-01-01',
     genre: 'Fille',
-  } as unknown as Eleve;
+    nationalite: 'Malienne',
+    actif: true,
+    inscritCantine: true,
+    sectionId: 's1',
+    photoUrl: null,
+    responsablesLegaux: [
+      {
+        _id: 'r1',
+        type: 'mere',
+        prenom: 'Mariam',
+        nom: 'Traoré',
+        telephone: '+22370000002',
+        email: 'mariam@example.ml',
+      },
+    ],
+    contactsUrgence: [
+      { _id: 'c1', nomComplet: 'Salif Keïta', telephone: '+223700', email: null, lien: 'Oncle' },
+    ],
+    personnesAutorisees: [],
+    autorisations: {
+      initiationIslamique: null,
+      activitesSorties: true,
+      retraitParPersonnesAutorisees: true,
+      reglementInterieurAccepte: true,
+    },
+    sante: { allergies: 'arachide', vaccinationsAJour: true },
+    creche: null,
+  };
+
+  const acquis = [
+    { _id: 'a1', eleveId: 'id1', competence: 'Compter', domaine: 'Nombres', niveau: 'acquis', periode: '2026-S1' },
+    { _id: 'a2', eleveId: 'id1', competence: 'Écrire', domaine: 'Langage', niveau: 'en_cours', periode: '2026-S1' },
+    { _id: 'a3', eleveId: 'id1', competence: 'Sauter', domaine: 'Motricité', niveau: 'non_evalue', periode: '2026-S1' },
+  ];
 
   const elevesService = { getById: jest.fn(), update: jest.fn() };
+  const elevesApi = { getFiche: jest.fn() };
+  const acquisApi = { getByEleve: jest.fn() };
+  const dossiersApi = { completudeEleve: jest.fn(), dossierDeLEleve: jest.fn() };
+  const sectionsApi = { getByEcole: jest.fn() };
   const completionService = { calculateCompletion: jest.fn() };
 
-  function creer(id: string | null = 'id1') {
-    const fixture = TestBed.createComponent(EleveDetailComponent);
-    void id;
-    fixture.detectChanges();
-    return { fixture, comp: fixture.componentInstance };
-  }
-
-  beforeEach(async () => {
-    jest.clearAllMocks();
-    elevesService.getById.mockReturnValue(of({ ...eleve }));
-    elevesService.update.mockReturnValue(of({ ...eleve, prenom: 'Awa Kadidia' }));
-    completionService.calculateCompletion.mockReturnValue({
-      inscription: 80,
-      conformite: 60,
-    });
-
-    await TestBed.configureTestingModule({
+  function creer() {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
       imports: [EleveDetailComponent],
       providers: [
         provideRouter([]),
         { provide: ElevesService, useValue: elevesService },
+        { provide: ElevesApiService, useValue: elevesApi },
+        { provide: AcquisApiService, useValue: acquisApi },
+        { provide: DossiersApiService, useValue: dossiersApi },
+        { provide: SectionsApiService, useValue: sectionsApi },
         { provide: DossierCompletionService, useValue: completionService },
+        { provide: AuthService, useValue: { currentUser: () => ({ ecoleId: 'e1' }) } },
         {
           provide: ActivatedRoute,
-          useValue: {
-            snapshot: { paramMap: { get: jest.fn(() => 'id1') } },
-          },
+          useValue: { snapshot: { paramMap: { get: () => 'id1' } } },
         },
       ],
-    }).compileComponents();
+    });
+    const fixture = TestBed.createComponent(EleveDetailComponent);
+    fixture.detectChanges();
+    return { fixture, comp: fixture.componentInstance };
+  }
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    elevesApi.getFiche.mockReturnValue(of({ ...fiche }));
+    acquisApi.getByEleve.mockReturnValue(of(acquis));
+    dossiersApi.completudeEleve.mockReturnValue(
+      of({ score: 86, bloquants: 0, domaines: [], manquants: [] }),
+    );
+    dossiersApi.dossierDeLEleve.mockReturnValue(
+      of({ id: 'd1', numeroDossier: 'INS-2026-00009', statut: 'INSCRIT' }),
+    );
+    sectionsApi.getByEcole.mockReturnValue(
+      of([{ _id: 's1', nom: 'PS A', niveau: 'PS', capacite: 25, anneeScol: '2026-2027', active: true }]),
+    );
+    elevesService.update.mockReturnValue(of({ ...fiche, prenom: 'Awa Kadidia' }));
+    completionService.calculateCompletion.mockReturnValue({
+      inscription: 80,
+      conformite: 60,
+    });
   });
 
-  it('charge l’élève de la route et calcule sa complétude', () => {
-    const { comp } = creer();
+  it('affiche l’entourage, la classe et le dossier', () => {
+    const { fixture, comp } = creer();
+    const texte: string = fixture.nativeElement.textContent;
 
-    expect(elevesService.getById).toHaveBeenCalledWith('id1');
-    expect(comp.eleve?.prenom).toBe('Awa');
-    expect(comp.completion).toEqual({ inscription: 80, conformite: 60 });
+    expect(comp.nomComplet()).toBe('Awa Coulibaly');
+    expect(comp.section()?.nom).toBe('PS A');
+    expect(texte).toContain('Mariam Traoré');
+    expect(texte).toContain('Salif Keïta');
+    expect(texte).toContain('INS-2026-00009');
   });
 
-  /**
-   * Les sous-fiches lisent `eleve.sante`, `eleve.creche`, `eleve.financier`
-   * sans les tester : une fiche arrivant sans ces blocs les ferait planter à
-   * l'affichage, avant même que l'équipe ait pu saisir quoi que ce soit.
+  /*
+   * Le radar pondère : un « en cours » vaut la moitié d'un acquis. Sans cela,
+   * un enfant qui progresse partout resterait à zéro jusqu'à la validation.
    */
-  it('complète les blocs absents avant de rendre la fiche', () => {
+  it('construit le radar des compétences par domaine', () => {
+    const { comp } = creer();
+    const domaines = comp.radar()?.domaines ?? [];
+
+    expect(domaines.map((d) => d.domaine)).toEqual([
+      'Langage',
+      'Motricité',
+      'Nombres',
+    ]);
+    expect(domaines.find((d) => d.domaine === 'Nombres')?.pct).toBe(100);
+    expect(domaines.find((d) => d.domaine === 'Langage')?.pct).toBe(50);
+    expect(domaines.find((d) => d.domaine === 'Motricité')?.pct).toBe(0);
+  });
+
+  it('reste lisible sans acquis, sans complétude et sans dossier', () => {
+    // Le cas de 160 élèves sur 161 : entrés par un import, ils n'ont ni
+    // dossier ni évaluation. La fiche doit s'afficher quand même.
+    acquisApi.getByEleve.mockReturnValue(of([]));
+    dossiersApi.completudeEleve.mockReturnValue(throwError(() => new Error('403')));
+    dossiersApi.dossierDeLEleve.mockReturnValue(throwError(() => new Error('403')));
+
+    const { fixture, comp } = creer();
+
+    expect(comp.introuvable()).toBe(false);
+    expect(comp.radar()).toBeNull();
+    expect(comp.completude()).toBeNull();
+    expect(comp.dossier()).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Awa Coulibaly');
+  });
+
+  it('signale l’élève sans classe plutôt que de laisser un vide', () => {
+    sectionsApi.getByEcole.mockReturnValue(of([]));
+
+    const { fixture, comp } = creer();
+
+    expect(comp.section()).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Aucune classe');
+  });
+
+  /*
+   * Les sous-fiches d'édition lisent `sante`, `creche`, `financier` sans les
+   * tester : une fiche arrivant sans ces blocs les ferait planter.
+   */
+  it('complète les blocs absents avant d’ouvrir le formulaire', () => {
     const { comp } = creer();
 
     expect(comp.eleve?.sante).toBeDefined();
@@ -80,49 +180,42 @@ describe('EleveDetailComponent', () => {
     expect(comp.eleve?.consentementImage).toBeDefined();
   });
 
-  /**
-   * Annuler doit rendre la fiche telle qu'elle était : sans cette copie, une
-   * saisie abandonnée restait à l'écran et repartait au prochain
-   * enregistrement.
-   */
   it('restaure la fiche d’origine quand la modification est annulée', () => {
     const { comp } = creer();
 
-    comp.toggleEdit();
-    expect(comp.isEditing).toBe(true);
-
+    comp.basculerEdition();
+    expect(comp.edition()).toBe(true);
     comp.eleve!.prenom = 'Modifié à tort';
-    comp.toggleEdit();
+    comp.basculerEdition();
 
-    expect(comp.isEditing).toBe(false);
+    expect(comp.edition()).toBe(false);
     expect(comp.eleve?.prenom).toBe('Awa');
   });
 
   it('enregistre et referme le mode édition', () => {
     const { comp } = creer();
-    comp.toggleEdit();
+    comp.basculerEdition();
 
-    comp.save();
+    comp.enregistrer();
 
     expect(elevesService.update).toHaveBeenCalledWith('id1', expect.any(Object));
-    expect(comp.isEditing).toBe(false);
-    expect(comp.isSaving).toBe(false);
-    expect(comp.saveSuccess).toBe(true);
-    expect(comp.saveError).toBeNull();
+    expect(comp.edition()).toBe(false);
+    expect(comp.enregistrement()).toBe(false);
+    expect(comp.succes()).toBe(true);
+    expect(comp.erreur()).toBeNull();
   });
 
   it('laisse la saisie à l’écran quand l’enregistrement échoue', () => {
+    // La direction doit pouvoir réessayer sans tout ressaisir.
     elevesService.update.mockReturnValue(throwError(() => new Error('réseau')));
     const { comp } = creer();
-    comp.toggleEdit();
+    comp.basculerEdition();
 
-    comp.save();
+    comp.enregistrer();
 
-    // La direction doit pouvoir réessayer sans tout ressaisir : on ne referme
-    // ni le mode édition, ni le formulaire.
-    expect(comp.saveError).not.toBeNull();
-    expect(comp.isSaving).toBe(false);
-    expect(comp.saveSuccess).toBe(false);
+    expect(comp.erreur()).not.toBeNull();
+    expect(comp.edition()).toBe(true);
+    expect(comp.succes()).toBe(false);
   });
 
   it('recalcule la complétude quand une sous-fiche remonte un changement', () => {
@@ -132,9 +225,18 @@ describe('EleveDetailComponent', () => {
       conformite: 90,
     });
 
-    comp.onEleveChange({ ...comp.eleve!, prenom: 'Awa Kadidia' });
+    comp.surChangementEleve({ ...comp.eleve!, prenom: 'Awa Kadidia' });
 
     expect(comp.eleve?.prenom).toBe('Awa Kadidia');
     expect(comp.completion).toEqual({ inscription: 100, conformite: 90 });
+  });
+
+  it('annonce une fiche introuvable au lieu d’une page muette', () => {
+    elevesApi.getFiche.mockReturnValue(throwError(() => new Error('404')));
+
+    const { fixture, comp } = creer();
+
+    expect(comp.introuvable()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Fiche introuvable');
   });
 });

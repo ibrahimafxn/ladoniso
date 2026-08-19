@@ -614,6 +614,24 @@ export class DossiersApiService {
     );
   }
 
+  /** Complétude d'un élève déjà inscrit — la fiche, plus le dossier. */
+  completudeEleve(eleveId: string) {
+    return this.http.get<Completude>(
+      `${environment.apiUrl}/completude/${encodeURIComponent(eleveId)}`,
+    );
+  }
+
+  /** Le dossier d'inscription d'un élève, ou `null` s'il vient d'un import. */
+  dossierDeLEleve(eleveId: string) {
+    return this.http.get<{
+      id: string;
+      numeroDossier: string;
+      statut: StatutDossier;
+      anneeScol: string;
+      typeDemande: TypeDemande;
+    } | null>(`${this.base}/par-eleve/${encodeURIComponent(eleveId)}`);
+  }
+
   /** « Aucune allergie connue » : une affirmation datée, pas un vide. */
   marquerRienASignaler(eleveId: string, code: string) {
     return this.http.post<Completude>(
