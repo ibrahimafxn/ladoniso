@@ -50,7 +50,10 @@ describe('AuthController', () => {
 
       const req = {
         ip: '10.0.0.9',
-        headers: { 'user-agent': 'jest', 'x-forwarded-for': '41.66.1.2, 10.0.0.1' },
+        headers: {
+          'user-agent': 'jest',
+          'x-forwarded-for': '41.66.1.2, 10.0.0.1',
+        },
       };
       const result = await controller.login(
         { email: 'test@test.com', password: 'pass' },

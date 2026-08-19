@@ -76,7 +76,11 @@ describe('AuthService', () => {
   let userModel: ReturnType<typeof makeUserModel>;
   let schoolModel: ReturnType<typeof makeSchoolModel>;
   let jwtService: { sign: jest.Mock; verify: jest.Mock };
-  let logsMock: { logAudit: jest.Mock; log: jest.Mock; logConsultation: jest.Mock };
+  let logsMock: {
+    logAudit: jest.Mock;
+    log: jest.Mock;
+    logConsultation: jest.Mock;
+  };
   let adminAuditMock: { log: jest.Mock };
 
   beforeEach(async () => {
@@ -294,7 +298,7 @@ describe('AuthService', () => {
       expect(userModel.updateOne).not.toHaveBeenCalled();
     });
 
-    it("trace une tentative sur un e-mail inconnu dans la chaîne plateforme", async () => {
+    it('trace une tentative sur un e-mail inconnu dans la chaîne plateforme', async () => {
       userModel.findOne.mockResolvedValue(null);
 
       await expect(
@@ -327,7 +331,12 @@ describe('AuthService', () => {
       spy.mockRestore();
     });
 
-    it('émet un token non vérifié et setup requis quand un rôle MFA n’a pas encore de secret', async () => {
+    /*
+     * Depuis le 19/08/2026, la MFA est désactivée par défaut sur TOUS les
+     * comptes et s'active depuis le profil : aucun rôle n'impose plus
+     * l'enrôlement, et un compte sans second facteur entre normalement.
+     */
+    it('n’impose plus d’enrôlement à un enseignant sans secret', async () => {
       userModel.findOne.mockResolvedValue({
         ...mockUser,
         roles: [Role.ENSEIGNANT],
@@ -340,9 +349,29 @@ describe('AuthService', () => {
       expect(jwtService.sign).toHaveBeenNthCalledWith(
         1,
         expect.objectContaining({
-          mfa_verified: false,
-          mfa_setup_required: true,
+          mfa_required: false,
+          mfa_verified: true,
+          mfa_setup_required: false,
         }),
+        expect.objectContaining({ expiresIn: '15m' }),
+      );
+    });
+
+    it('challenge le compte qui a CHOISI la double authentification', async () => {
+      // Le choix du titulaire prime : c'est lui, et non le rôle, qui décide.
+      userModel.findOne.mockResolvedValue({
+        ...mockUser,
+        roles: [Role.PARENT],
+        mfaSecret: 'SECRET',
+        mfaEnabled: true,
+      });
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      await service.login({ email: 'test@test.com', password: 'pass' });
+
+      expect(jwtService.sign).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({ mfa_required: true, mfa_verified: false }),
         expect.objectContaining({ expiresIn: '15m' }),
       );
     });
@@ -411,9 +440,9 @@ describe('AuthService', () => {
       );
     });
 
-    it('garde la MFA obligatoire pour un ADMIN qui cumule un rôle contraint', async () => {
-      // Le rôle le plus strict l'emporte : sinon, s'ajouter le rôle « au
-      // choix » suffirait à se soustraire à l'obligation.
+    it('n’impose rien à un compte cumulant plusieurs rôles', async () => {
+      // Le cumul faisait autrefois primer le rôle le plus strict. Plus aucun
+      // rôle n'étant contraint, il n'y a plus de plus strict.
       userModel.findOne.mockResolvedValue({
         ...mockUser,
         roles: [Role.ADMIN, Role.ENSEIGNANT],
@@ -427,8 +456,8 @@ describe('AuthService', () => {
       expect(jwtService.sign).toHaveBeenNthCalledWith(
         1,
         expect.objectContaining({
-          mfa_verified: false,
-          mfa_setup_required: true,
+          mfa_required: false,
+          mfa_setup_required: false,
         }),
         expect.objectContaining({ expiresIn: '15m' }),
       );
@@ -810,30 +839,29 @@ describe('AuthService', () => {
       expect(userModel.updateOne).not.toHaveBeenCalled();
     });
 
-    it('refuse la désactivation à un rôle où la MFA est obligatoire', async () => {
+    it('laisse un enseignant désactiver sa double authentification', async () => {
+      // Elle n'est plus imposée à aucun rôle : la refuser reviendrait à
+      // enfermer un titulaire dans un choix qu'il n'a pas fait.
       userModel.findById.mockResolvedValueOnce({
         ...mockUser,
         roles: [Role.ENSEIGNANT],
         mfaSecret: 'SECRET',
         mfaEnabled: true,
       });
+      // Le code TOTP reste exigé : une session ouverte sur un poste non
+      // verrouillé ne doit pas suffire à retirer la protection du compte.
+      mockedVerify.mockReturnValueOnce(true as ReturnType<typeof totpVerify>);
 
-      await expect(service.disableMfa(USER_ID, '123456')).rejects.toThrow(
-        ForbiddenException,
-      );
-      expect(userModel.updateOne).not.toHaveBeenCalled();
-    });
-
-    it('refuse la désactivation à un ADMIN cumulant un rôle contraint', async () => {
-      userModel.findById.mockResolvedValueOnce({
-        ...mockUser,
-        roles: [Role.ADMIN, Role.GESTIONNAIRE_CANTINE],
-        mfaSecret: 'SECRET',
-        mfaEnabled: true,
+      await expect(service.disableMfa(USER_ID, '123456')).resolves.toEqual({
+        disabled: true,
       });
-
-      await expect(service.disableMfa(USER_ID, '123456')).rejects.toThrow(
-        ForbiddenException,
+      // Le secret part avec la préférence : une réactivation repasse par un
+      // enrôlement complet.
+      expect(userModel.updateOne).toHaveBeenCalledWith(
+        { _id: USER_ID },
+        expect.objectContaining({
+          $set: { mfaEnabled: false, mfaSecret: null },
+        }),
       );
     });
 
@@ -868,7 +896,7 @@ describe('AuthService', () => {
       });
     });
 
-    it('déclare la MFA verrouillée pour un rôle contraint', async () => {
+    it('ne déclare plus aucun compte verrouillé', async () => {
       userModel.findById.mockResolvedValueOnce({
         ...mockUser,
         roles: [Role.ENSEIGNANT],
@@ -877,9 +905,9 @@ describe('AuthService', () => {
 
       await expect(service.getMfaStatus(USER_ID)).resolves.toEqual({
         enabled: true,
-        mandatory: true,
-        canChoose: false,
-        canDisable: false,
+        mandatory: false,
+        canChoose: true,
+        canDisable: true,
       });
     });
   });

@@ -5,6 +5,11 @@ export interface RequestUser {
   nom?: string | null;
   roles: string[];
   mfaVerified?: boolean;
+  /**
+   * Régime figé à l'émission du jeton. Absent sur les jetons émis avant le
+   * 19/08/2026 : le garde retombe alors sur les rôles.
+   */
+  mfaRequired?: boolean;
   mfaSetupRequired?: boolean;
   mustChangePassword?: boolean;
   ecoleId?: string;

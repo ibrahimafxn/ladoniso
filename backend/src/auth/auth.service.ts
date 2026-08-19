@@ -910,6 +910,13 @@ export class AuthService {
       prenom: user.prenom ?? null,
       nom: user.nom ?? null,
       realm_access: { roles: rolesArr },
+      /*
+       * Le RÉGIME voyage avec le jeton, plutôt que d'être redéduit des rôles
+       * par le garde. Depuis que la MFA est un choix ouvert à tous, le rôle ne
+       * dit plus si elle s'applique : seul le compte le sait, et c'est ici
+       * qu'on le fige.
+       */
+      mfa_required: requiresMfa,
       mfa_verified: mfaVerified,
       mfa_setup_required: mfaSetupRequired, // flag pour le frontend
       must_change_password: user.mustChangePassword ?? false,
