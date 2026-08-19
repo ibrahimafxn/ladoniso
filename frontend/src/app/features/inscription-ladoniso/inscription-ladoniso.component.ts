@@ -10,6 +10,7 @@ import {
 import {
   NIVEAUX_ORDONNES,
   estNiveauCreche,
+  estNiveauPetiteEnfance,
   libelleNiveau,
   niveauDepuisDateNaissance,
 } from './inscription-ladoniso.rules';
@@ -20,6 +21,7 @@ import {
   estEmailValide,
   estTelephoneValide,
 } from '../../core/model/saisie-famille';
+import { AuthService } from '../../core/auth/auth.service';
 
 type FormModel = CreateInscriptionPayload;
 
@@ -33,6 +35,7 @@ type FormModel = CreateInscriptionPayload;
 export class InscriptionLadonisoComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(InscriptionsPubliquesApiService);
+  readonly auth = inject(AuthService);
 
   /**
    * Bornes de saisie, exposées au gabarit : le navigateur empêche le dépassement
@@ -40,7 +43,12 @@ export class InscriptionLadonisoComponent {
    */
   readonly longueurs = LONGUEURS_MAX;
 
-  readonly slug = this.route.snapshot.paramMap.get('slug') ?? 'ladoniso';
+  readonly slug =
+    this.route.snapshot.paramMap.get('schoolSlug') ??
+    this.route.snapshot.paramMap.get('slug') ??
+    this.route.parent?.snapshot.paramMap.get('schoolSlug') ??
+    this.route.parent?.snapshot.paramMap.get('slug') ??
+    'ladoniso';
   readonly loading = signal(false);
   readonly submitted = signal(false);
   readonly error = signal<string | null>(null);
@@ -87,6 +95,7 @@ export class InscriptionLadonisoComponent {
    */
   readonly niveauChoisi = computed(() => this.form().niveauDemande);
   readonly isCreche = computed(() => estNiveauCreche(this.niveauChoisi()));
+  readonly isPetiteEnfance = computed(() => estNiveauPetiteEnfance(this.niveauChoisi()));
 
   /**
    * Niveau que suggère la date de naissance.
@@ -114,6 +123,72 @@ export class InscriptionLadonisoComponent {
     this.getChampsObligatoiresManquants(this.form()),
   );
   readonly formValide = computed(() => this.isValid(this.form()));
+
+  /** Jauge de complétude progressive en % (0 à 100%). */
+  readonly scoreCompletude = computed<number>(() => {
+    const f = this.form();
+    const hasText = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
+    let points = 0;
+
+    // 1. Classe demandée (15 pts)
+    if (hasText(f.niveauDemande)) points += 15;
+
+    // 2. Enfant (35 pts)
+    if (hasText(f.enfant.prenom)) points += 7;
+    if (hasText(f.enfant.nom)) points += 7;
+    if (hasText(f.enfant.dateNaissance) && estDateNaissanceValide(f.enfant.dateNaissance)) points += 7;
+    if (hasText(f.enfant.villeNaissance)) points += 5;
+    if (hasText(f.enfant.paysNaissance)) points += 5;
+    if (hasText(f.enfant.nationalite)) points += 4;
+
+    // 3. Parents (25 pts)
+    if (hasText(f.parents.mere.prenom) && hasText(f.parents.mere.nom)) points += 12;
+    if (hasText(f.parents.mere.telephone) && estTelephoneValide(f.parents.mere.telephone!)) points += 13;
+
+    // 4. Contacts d'urgence (15 pts)
+    const urgenceValide = f.contactsUrgence.some(
+      (c) => hasText(c.nomComplet) && hasText(c.telephone) && estTelephoneValide(c.telephone!),
+    );
+    if (urgenceValide) points += 15;
+
+    // 5. Pièce jointe ou Habitudes (10 pts)
+    if (this.pieceIdentiteNom() || (f.creche && Object.values(f.creche).some((v) => hasText(v)))) {
+      points += 10;
+    }
+
+    return Math.min(100, points);
+  });
+
+  /** Défilement doux et ciblé vers le premier champ requis manquant (mobile-first). */
+  scrollVersPremierChampManquant(): void {
+    const f = this.form();
+    const hasText = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
+
+    let targetId = '';
+    if (!hasText(f.niveauDemande)) targetId = 'champ-niveauDemande';
+    else if (!hasText(f.enfant.prenom)) targetId = 'champ-enfantPrenom';
+    else if (!hasText(f.enfant.nom)) targetId = 'champ-enfantNom';
+    else if (!hasText(f.enfant.dateNaissance) || !estDateNaissanceValide(f.enfant.dateNaissance)) targetId = 'champ-dateNaissance';
+    else if (!hasText(f.enfant.villeNaissance)) targetId = 'champ-villeNaissance';
+    else if (!hasText(f.enfant.paysNaissance)) targetId = 'champ-paysNaissance';
+    else if (!hasText(f.enfant.nationalite)) targetId = 'champ-nationalite';
+    else if (!hasText(f.parents.mere.prenom)) targetId = 'champ-merePrenom';
+    else if (!hasText(f.parents.mere.nom)) targetId = 'champ-mereNom';
+    else if (!hasText(f.parents.mere.telephone) || !estTelephoneValide(f.parents.mere.telephone!)) targetId = 'champ-mereTelephone';
+    else if (!f.contactsUrgence.some((c) => hasText(c.nomComplet) && hasText(c.telephone))) {
+      targetId = 'champ-urgenceNom-0';
+    }
+
+    if (targetId) {
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.focus();
+        el.classList.add('re-input--highlight');
+        setTimeout(() => el.classList.remove('re-input--highlight'), 2000);
+      }
+    }
+  }
 
   constructor() {
     this.chargerCampagne();
@@ -170,10 +245,11 @@ export class InscriptionLadonisoComponent {
    * habitudes de biberon et une formule « journée sans cantine bébé ».
    */
   private adapterAuNiveau(): void {
+    const petiteEnfance = this.isPetiteEnfance();
     const creche = this.isCreche();
     this.form.update((current) => ({
       ...current,
-      creche: creche ? (current.creche ?? this.crecheParDefaut()) : undefined,
+      creche: petiteEnfance ? (current.creche ?? this.crecheParDefaut()) : undefined,
       formuleHoraire:
         !creche && current.formuleHoraire === 'journee_complete_sans_cantine_bebe'
           ? 'journee_complete_cantine'
@@ -221,7 +297,8 @@ export class InscriptionLadonisoComponent {
 
   submit(): void {
     if (!this.formValide()) {
-      this.error.set('Merci de remplir les champs obligatoires.');
+      this.error.set('Merci de remplir tous les champs obligatoires.');
+      this.scrollVersPremierChampManquant();
       return;
     }
     const payload: FormModel = {

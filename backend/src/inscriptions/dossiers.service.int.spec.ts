@@ -65,6 +65,7 @@ describe('DossiersService — intégration MongoDB', () => {
 
   let replSet: MongoMemoryReplSet;
   let service: DossiersService;
+  let completudeService: CompletudeService;
   let dossierModel: Model<DossierScolariteDocument>;
   let campagneModel: Model<CampagneInscriptionDocument>;
   let eleveModel: Model<EleveDocument>;
@@ -127,6 +128,7 @@ describe('DossiersService — intégration MongoDB', () => {
         autorisationDoliprane: true,
         modePaiement: 'mensuel',
         engagementAccepte: true,
+        valide: true,
         ...overrides,
       } as never,
     );
@@ -302,7 +304,12 @@ describe('DossiersService — intégration MongoDB', () => {
       notificationsFamille,
       // Le VRAI service : on veut vérifier que le score est réellement écrit
       // sur la fiche au moment de l'inscription.
-      new CompletudeService(eleveModel, sectionModel, pieceModel, dossierModel),
+      (completudeService = new CompletudeService(
+        eleveModel,
+        sectionModel,
+        pieceModel,
+        dossierModel,
+      )),
     );
   });
 
@@ -2229,6 +2236,111 @@ describe('DossiersService — intégration MongoDB', () => {
       ).rejects.toMatchObject({ response: { code: 'ENTRETIEN_REQUIS' } });
     });
 
+    describe('brouillon et validation', () => {
+      /** Entretien partiel : deux réponses obtenues, le reste en attente. */
+      const partiel = {
+        vaccinationsAJour: true,
+        droitImage: false,
+      } as never;
+
+      it('enregistre un brouillon sans attester l’entretien', async () => {
+        const depot = await accepte();
+
+        const res = await service.enregistrerEntretien(
+          ECOLE_A.toString(),
+          depot.id,
+          'dir@l.ml',
+          partiel,
+        );
+
+        expect(res.valide).toBe(false);
+        const relu = await dossierModel.findById(depot.id).lean();
+        // Les réponses obtenues sont conservées…
+        expect(relu!.autorisations!.vaccinationsAJour).toBe(true);
+        expect(relu!.autorisations!.droitImage).toBe(false);
+        // …les autres restent des questions ouvertes, pas des refus.
+        expect(relu!.autorisations!.initiationIslamique).toBeNull();
+        expect(relu!.autorisations!.reglementInterieurAccepte).toBeNull();
+        expect(relu!.financier!.engagementAccepte).toBeNull();
+        // Et l'entretien n'est pas attesté : l'inscription reste fermée.
+        expect(relu!.entretien).toBeNull();
+      });
+
+      it('laisse un brouillon compter dans la complétude, sans le résoudre', async () => {
+        const depot = await accepte();
+        await service.enregistrerEntretien(
+          ECOLE_A.toString(),
+          depot.id,
+          'dir@l.ml',
+          partiel,
+        );
+
+        const c = await completudeService.pourDossier(
+          ECOLE_A.toString(),
+          depot.id,
+        );
+        const codes = c.manquants.map((m) => m.code);
+        // Répondu : sort de la liste.
+        expect(codes).not.toContain('SANTE_VACCINATIONS');
+        // Refusé explicitement : c'est une décision, elle sort aussi.
+        expect(codes).not.toContain('ARTCI_DROIT_IMAGE');
+        // Sans réponse : reste à faire.
+        expect(codes).toContain('ARTCI_INITIATION');
+        expect(codes).toContain('ARTCI_REGLEMENT');
+      });
+
+      it('refuse de valider tant qu’une réponse manque, et dit lesquelles', async () => {
+        const depot = await accepte();
+
+        await expect(
+          service.enregistrerEntretien(ECOLE_A.toString(), depot.id, 'dir@l.ml', {
+            ...(partiel as object),
+            valide: true,
+          } as never),
+        ).rejects.toThrow(/initiation islamique/);
+      });
+
+      it('n’ouvre pas l’inscription sur un brouillon', async () => {
+        const depot = await accepte();
+        await service.enregistrerEntretien(
+          ECOLE_A.toString(),
+          depot.id,
+          'dir@l.ml',
+          partiel,
+        );
+        await validerToutesLesPieces(depot.id);
+
+        await expect(
+          service.inscrireDepuisDossier(
+            ECOLE_A.toString(),
+            depot.id,
+            'dir@l.ml',
+            undefined,
+            undefined,
+            true,
+          ),
+        ).rejects.toMatchObject({ response: { code: 'ENTRETIEN_REQUIS' } });
+      });
+
+      it('conserve l’attestation quand un brouillon suit une validation', async () => {
+        const depot = await accepte();
+        await menerEntretien(depot.id);
+
+        await service.enregistrerEntretien(
+          ECOLE_A.toString(),
+          depot.id,
+          'dir@l.ml',
+          { ...(partiel as object) } as never,
+        );
+
+        const relu = await dossierModel.findById(depot.id).lean();
+        // Corriger une réponse après coup ne doit pas effacer la preuve que
+        // l'entretien a eu lieu — sinon l'inscription se refermerait seule.
+        expect(relu!.entretien).not.toBeNull();
+        expect(relu!.autorisations!.vaccinationsAJour).toBe(true);
+      });
+    });
+
     it('écrit consentements, santé et engagement sur le dossier', async () => {
       const depot = await accepte();
 
@@ -2246,6 +2358,7 @@ describe('DossiersService — intégration MongoDB', () => {
           autorisationDoliprane: true,
           modePaiement: 'trimestriel',
           engagementAccepte: true,
+          valide: true,
           signataireNom: 'Mariam Traoré',
         } as never,
       );

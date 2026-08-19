@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
-import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
   Campagne,
@@ -17,6 +18,7 @@ import {
   TypeDemande,
 } from '../../core/services/dossiers-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { InvitationsApiService } from '../../core/services/invitations-api.service';
 import { synchroniserDialogueModal } from '../../core/model/dialogue-modal';
 import { ToastService } from '../../core/services/toast.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
@@ -131,6 +133,7 @@ export class DossiersComponent {
   private readonly toast = inject(ToastService);
   private readonly anneeActive = inject(AnneeScolaireActiveService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   readonly auth = inject(AuthService);
 
   readonly statuts = STATUTS;
@@ -325,12 +328,21 @@ export class DossiersComponent {
   readonly cibleProposee = signal<StatutDossier | null>(null);
 
   constructor() {
-    this.anneeActive.resolve().subscribe((annee) => {
-      this.anneeScol.set(annee ?? '');
-      // La campagne prépare la rentrée SUIVANTE, pas l'année en cours.
-      this.anneeCampagne.set(this.anneesCampagne()[1] ?? this.anneeScol());
-      this.charger();
-      this.chargerCampagnes();
+    this.anneeActive
+      .resolve()
+      .pipe(takeUntilDestroyed())
+      .subscribe((annee) => {
+        this.anneeScol.set(annee ?? '');
+        // La campagne prépare la rentrée SUIVANTE, pas l'année en cours.
+        this.anneeCampagne.set(this.anneesCampagne()[1] ?? this.anneeScol());
+        this.charger();
+        this.chargerCampagnes();
+      });
+
+    this.route?.queryParamMap?.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (params.get('action') === 'inviter') {
+        setTimeout(() => this.ouvrirModalInvitation(), 150);
+      }
     });
   }
 
@@ -539,5 +551,182 @@ export class DossiersComponent {
         this.toast.error(e?.error?.message ?? 'La relance n’a pas pu être enregistrée.');
       },
     });
+  }
+
+  // ── Invitations Parents & Groupe WhatsApp ───────────────────────────
+
+  private readonly invitationsApi = inject(InvitationsApiService);
+
+  readonly dialogueInvitation = viewChild<ElementRef<HTMLDialogElement>>('dialogueInvitation');
+  readonly invitationOuverte = signal(false);
+  readonly invitationEmail = signal('');
+  readonly invitationPrenom = signal('');
+  readonly invitationNom = signal('');
+  readonly invitationChargement = signal(false);
+  readonly invitationErreur = signal<string | null>(null);
+  readonly invitationGeneree = signal<{ url: string; token: string } | null>(null);
+  readonly invitationCopiee = signal(false);
+
+  // Groupe WhatsApp
+  readonly codeGroupeWhatsapp = signal<{
+    code: string;
+    url: string;
+    message: string;
+    ecoleNom: string;
+  } | null>(null);
+  readonly chargementCodeGroupe = signal(false);
+  readonly messageWhatsappCopie = signal(false);
+  readonly codeWhatsappCopie = signal(false);
+  readonly afficherFormulaireIndividuel = signal(false);
+
+  ouvrirModalInvitation(): void {
+    this.invitationOuverte.set(true);
+    this.invitationEmail.set('');
+    this.invitationPrenom.set('');
+    this.invitationNom.set('');
+    this.invitationErreur.set(null);
+    this.invitationGeneree.set(null);
+    this.invitationCopiee.set(false);
+    this.messageWhatsappCopie.set(false);
+    this.codeWhatsappCopie.set(false);
+    this.afficherFormulaireIndividuel.set(false);
+    synchroniserDialogueModal(this.dialogueInvitation()?.nativeElement, true);
+    this.chargerCodeGroupeWhatsapp();
+  }
+
+  readonly messageWhatsappPersonnalise = signal('');
+
+  chargerCodeGroupeWhatsapp(): void {
+    const schoolId = this.auth.currentUser()?.ecoleId;
+    if (!schoolId) return;
+
+    this.chargementCodeGroupe.set(true);
+    this.invitationsApi.getGroupCode(schoolId).subscribe({
+      next: (res) => {
+        this.chargementCodeGroupe.set(false);
+        this.codeGroupeWhatsapp.set({
+          code: res.code,
+          url: res.invitationUrl,
+          message: res.whatsappMessage,
+          ecoleNom: res.schoolName,
+        });
+        if (!this.messageWhatsappPersonnalise()) {
+          this.messageWhatsappPersonnalise.set(res.whatsappMessage);
+        }
+      },
+      error: () => {
+        this.chargementCodeGroupe.set(false);
+      },
+    });
+  }
+
+  reinitialiserMessageWhatsapp(): void {
+    const grp = this.codeGroupeWhatsapp();
+    if (grp) {
+      this.messageWhatsappPersonnalise.set(grp.message);
+      this.toast.info('Modèle initial du message rétabli.');
+    }
+  }
+
+  copierMessageWhatsapp(): void {
+    const grp = this.codeGroupeWhatsapp();
+    const messageAEnvoyer = this.messageWhatsappPersonnalise().trim() || grp?.message;
+    if (!messageAEnvoyer) return;
+
+    navigator.clipboard.writeText(messageAEnvoyer).then(
+      () => {
+        this.messageWhatsappCopie.set(true);
+        this.toast.success('Message WhatsApp copié ! Vous pouvez le coller dans votre groupe parents.');
+        setTimeout(() => this.messageWhatsappCopie.set(false), 3500);
+      },
+      () => {
+        this.toast.error('Erreur lors de la copie du message.');
+      },
+    );
+  }
+
+  copierCodeWhatsapp(): void {
+    const grp = this.codeGroupeWhatsapp();
+    if (!grp) return;
+
+    navigator.clipboard.writeText(grp.code).then(
+      () => {
+        this.codeWhatsappCopie.set(true);
+        this.toast.success(`Code ${grp.code} copié !`);
+        setTimeout(() => this.codeWhatsappCopie.set(false), 3000);
+      },
+      () => {
+        this.toast.error('Erreur lors de la copie du code.');
+      },
+    );
+  }
+
+  ouvrirPartageWhatsapp(): void {
+    const grp = this.codeGroupeWhatsapp();
+    const messageAEnvoyer = this.messageWhatsappPersonnalise().trim() || grp?.message;
+    if (!messageAEnvoyer) return;
+
+    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(messageAEnvoyer)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  fermerModalInvitation(): void {
+    synchroniserDialogueModal(this.dialogueInvitation()?.nativeElement, false);
+    this.invitationOuverte.set(false);
+  }
+
+  fermerInvitationParFond(evenement: MouseEvent): void {
+    if (evenement.target === this.dialogueInvitation()?.nativeElement) {
+      this.fermerModalInvitation();
+    }
+  }
+
+  genererInvitation(): void {
+    const email = this.invitationEmail().trim();
+    if (!email) {
+      this.invitationErreur.set('Merci de renseigner l’adresse e-mail du parent.');
+      return;
+    }
+    const schoolId = this.auth.currentUser()?.ecoleId;
+    if (!schoolId) {
+      this.toast.error('Identifiant d’école introuvable.');
+      return;
+    }
+
+    this.invitationChargement.set(true);
+    this.invitationErreur.set(null);
+    this.invitationsApi
+      .createInvitation(
+        schoolId,
+        email,
+        this.invitationPrenom().trim() || undefined,
+        this.invitationNom().trim() || undefined,
+      )
+      .subscribe({
+        next: (res) => {
+          this.invitationChargement.set(false);
+          this.invitationGeneree.set({ url: res.invitationUrl, token: res.token });
+          this.toast.success('Lien d’invitation généré avec succès !');
+        },
+        error: (e: { error?: { message?: string } }) => {
+          this.invitationChargement.set(false);
+          this.invitationErreur.set(e?.error?.message ?? 'Impossible de générer l’invitation.');
+        },
+      });
+  }
+
+  copierLienInvitation(): void {
+    const gen = this.invitationGeneree();
+    if (!gen) return;
+    navigator.clipboard.writeText(gen.url).then(
+      () => {
+        this.invitationCopiee.set(true);
+        this.toast.success('Lien d’invitation copié dans le presse-papiers !');
+        setTimeout(() => this.invitationCopiee.set(false), 3000);
+      },
+      () => {
+        this.toast.error('Erreur lors de la copie du lien.');
+      },
+    );
   }
 }

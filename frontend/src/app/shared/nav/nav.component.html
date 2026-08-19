@@ -83,7 +83,12 @@
                 <span class="nav-label">{{ linkLabel(link) }}</span>
               </button>
             } @else {
-              <a [routerLink]="link.route" routerLinkActive="active" (click)="closeNav()">
+              <a
+                [routerLink]="link.route"
+                [queryParams]="link.queryParams || null"
+                routerLinkActive="active"
+                (click)="closeNav()"
+              >
                 <span class="nav-icon">{{ link.icon }}</span>
                 <span class="nav-label">{{ linkLabel(link) }}</span>
                 @if (badgeCount(link.badge) > 0) {
@@ -121,7 +126,7 @@
 
         <div class="nav-group-body">
           <ul class="nav-list nav-group-links">
-            @for (link of group.links; track link.route) {
+            @for (link of group.links; track (link.route + (link.queryParams?.['action'] || ''))) {
               <li>
                 @if (link.disabled) {
                   <button type="button" class="nav-link-disabled" disabled aria-disabled="true">
@@ -129,7 +134,12 @@
                     <span class="nav-label">{{ linkLabel(link) }}</span>
                   </button>
                 } @else {
-                  <a [routerLink]="link.route" routerLinkActive="active" (click)="closeNav()">
+                  <a
+                    [routerLink]="link.route"
+                    [queryParams]="link.queryParams || null"
+                    routerLinkActive="active"
+                    (click)="closeNav()"
+                  >
                     <span class="nav-icon">{{ link.icon }}</span>
                     <span class="nav-label">{{ linkLabel(link) }}</span>
                     @if (badgeCount(link.badge) > 0) {

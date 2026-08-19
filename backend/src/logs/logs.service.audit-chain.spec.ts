@@ -2,6 +2,14 @@ import { LogsService } from './logs.service';
 import { ActionLog, GENESIS_HASH } from './journal-acces.schema';
 import { Types } from 'mongoose';
 
+/** Stub du service de pré-agrégation : seul `stats()` s'en sert. */
+function rollupsStub() {
+  return {
+    rollupsPour: jest.fn().mockResolvedValue([]),
+    calculerPlage: jest.fn(),
+  };
+}
+
 const ECOLE_A = new Types.ObjectId();
 const ECOLE_B = new Types.ObjectId();
 
@@ -188,7 +196,11 @@ describe('LogsService.verifyChain', () => {
       timestamp: new Date(t0.getTime() + 2000),
     });
     const model = mockJournalModelWith([e1, e2, e3]);
-    const service = new LogsService(model as never, {} as never);
+    const service = new LogsService(
+      model as never,
+      {} as never,
+      rollupsStub() as never,
+    );
 
     const result = await service.verifyChain({ ecoleId: ECOLE_A.toString() });
 
@@ -213,7 +225,11 @@ describe('LogsService.verifyChain', () => {
     });
 
     const model = mockJournalModelWith([a1, a2, b1, b2]);
-    const service = new LogsService(model as never, {} as never);
+    const service = new LogsService(
+      model as never,
+      {} as never,
+      rollupsStub() as never,
+    );
 
     const result = await service.verifyChain({});
 
@@ -237,7 +253,11 @@ describe('LogsService.verifyChain', () => {
     const tampered: Entry = { ...e2, action: 'CREATE_SANTE' };
 
     const model = mockJournalModelWith([e1, tampered]);
-    const service = new LogsService(model as never, {} as never);
+    const service = new LogsService(
+      model as never,
+      {} as never,
+      rollupsStub() as never,
+    );
 
     const result = await service.verifyChain({ ecoleId: ECOLE_A.toString() });
 
@@ -262,7 +282,11 @@ describe('LogsService.verifyChain', () => {
     });
 
     const model = mockJournalModelWith([e1, e2]);
-    const service = new LogsService(model as never, {} as never);
+    const service = new LogsService(
+      model as never,
+      {} as never,
+      rollupsStub() as never,
+    );
 
     const result = await service.verifyChain({ ecoleId: ECOLE_A.toString() });
 
@@ -292,7 +316,11 @@ describe('LogsService.verifyChain', () => {
     });
 
     const model = mockJournalModelWith([legacy, chained]);
-    const service = new LogsService(model as never, {} as never);
+    const service = new LogsService(
+      model as never,
+      {} as never,
+      rollupsStub() as never,
+    );
 
     const result = await service.verifyChain({ ecoleId: ECOLE_A.toString() });
 
@@ -305,7 +333,11 @@ describe('LogsService.verifyChain', () => {
 describe('LogsService.log chaînage', () => {
   it('insère une nouvelle entrée avec prevHash = GENESIS_HASH au premier log', async () => {
     const model = mockJournalModelWith([]);
-    const service = new LogsService(model as never, {} as never);
+    const service = new LogsService(
+      model as never,
+      {} as never,
+      rollupsStub() as never,
+    );
 
     await service.log(ActionLog.ACCESS_SANTE, 'eleve:42', {
       userId: 'u-1',
@@ -325,7 +357,11 @@ describe('LogsService.log chaînage', () => {
   it('chaîne au currentHash de la dernière entrée du même tenant', async () => {
     const prev = buildEntry({ ecoleId: ECOLE_A, prevHash: GENESIS_HASH });
     const model = mockJournalModelWith([prev]);
-    const service = new LogsService(model as never, {} as never);
+    const service = new LogsService(
+      model as never,
+      {} as never,
+      rollupsStub() as never,
+    );
 
     await service.log(ActionLog.LOGIN, 'auth', {
       userId: 'u-2',
@@ -341,7 +377,11 @@ describe('LogsService.log chaînage', () => {
 
   it('catégorise standard les actions non sensibles (CREATE_ELEVE)', async () => {
     const model = mockJournalModelWith([]);
-    const service = new LogsService(model as never, {} as never);
+    const service = new LogsService(
+      model as never,
+      {} as never,
+      rollupsStub() as never,
+    );
 
     await service.log(ActionLog.CREATE_ELEVE, 'eleve:99', {
       userId: 'u-3',

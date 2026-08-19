@@ -26,6 +26,24 @@ import { isMfaMandatory, isMfaOptional } from './guards/mfa.guard';
 import { rolesNonAttribuables } from '../common/roles-policy';
 import { TOKEN_USE_ACCESS } from './strategies/jwt.strategy';
 import { Role } from '../common/enums/roles.enum';
+import { LogsService } from '../logs/logs.service';
+import { AdminAuditService } from '../admin/admin-audit.service';
+import { ActionLog } from '../logs/journal-acces.schema';
+
+/**
+ * Contexte HTTP d'un évènement d'authentification. Transmis par le
+ * contrôleur : le service n'a pas accès à la requête Express.
+ */
+export interface ActeurAuth {
+  id: string;
+  ecoleId: string | null;
+  roles: string[];
+}
+
+export interface AuthRequestContext {
+  ip?: string | null;
+  userAgent?: string | null;
+}
 
 const SALT_ROUNDS = 12;
 // Le token d'accès est désormais révocable (cf. JwtStrategy, qui consulte la
@@ -113,6 +131,8 @@ export class AuthService {
     private config: ConfigService,
     private jwtService: JwtService,
     private blocklist: TokenBlocklistService,
+    private logs: LogsService,
+    private adminAudit: AdminAuditService,
   ) {
     this.jwtSecret = this.config.getOrThrow<string>('JWT_SECRET');
   }
@@ -173,17 +193,131 @@ export class AuthService {
   }
 
   // ── Connexion ────────────────────────────────────────────────────────────
-  async login(dto: LoginDto) {
-    const user = await this.userModel.findOne({
-      email: dto.email.toLowerCase(),
-    });
-    if (!user) throw new UnauthorizedException('Identifiants invalides');
+  async login(dto: LoginDto, ctx: AuthRequestContext = {}) {
+    const email = dto.email.toLowerCase();
+    const user = await this.userModel.findOne({ email });
+    if (!user) {
+      await this.journaliserAuth(ActionLog.LOGIN_FAILED, null, email, ctx, {
+        motif: 'compte inconnu',
+      });
+      throw new UnauthorizedException('Identifiants invalides');
+    }
 
     const valid = await compare(dto.password, user.passwordHash);
-    if (!valid) throw new UnauthorizedException('Identifiants invalides');
+    if (!valid) {
+      await this.journaliserAuth(
+        ActionLog.LOGIN_FAILED,
+        AuthService.acteurDe(user),
+        email,
+        ctx,
+        { motif: 'mot de passe invalide' },
+      );
+      throw new UnauthorizedException('Identifiants invalides');
+    }
 
-    this.assertLoginPortal(user, dto);
-    return this.issueTokens(user);
+    try {
+      this.assertLoginPortal(user, dto);
+    } catch (err) {
+      await this.journaliserAuth(
+        ActionLog.LOGIN_FAILED,
+        AuthService.acteurDe(user),
+        email,
+        ctx,
+        { motif: 'portail non autorisé', audience: dto.audience ?? null },
+      );
+      throw err;
+    }
+
+    const tokens = await this.issueTokens(user);
+    await this.enregistrerConnexion(user, email, ctx);
+    return tokens;
+  }
+
+  /**
+   * Trace une connexion réussie : entrée d'audit (source probante) ET
+   * dénormalisation sur le compte (`derniereConnexion`, `nbConnexions`) pour
+   * répondre sans agrégation à « qui utilise l'application, et quand ? ».
+   */
+  private static acteurDe(user: UserDocument): ActeurAuth {
+    return {
+      id: user._id.toString(),
+      ecoleId: user.ecoleId ?? null,
+      roles: user.roles ?? [],
+    };
+  }
+
+  private async enregistrerConnexion(
+    user: UserDocument,
+    email: string,
+    ctx: AuthRequestContext,
+  ): Promise<void> {
+    await this.journaliserAuth(
+      ActionLog.LOGIN,
+      AuthService.acteurDe(user),
+      email,
+      ctx,
+    );
+    try {
+      await this.userModel.updateOne(
+        { _id: user._id },
+        { $set: { derniereConnexion: new Date() }, $inc: { nbConnexions: 1 } },
+      );
+    } catch (err) {
+      console.error('[AuthService] échec MAJ derniereConnexion :', err);
+    }
+  }
+
+  /**
+   * Journalise un évènement d'authentification. Les comptes rattachés à un
+   * établissement alimentent la chaîne du tenant (`journal_acces`) ; les
+   * acteurs hors école (SUPER_ADMIN, profils institutionnels) et les
+   * tentatives sur un e-mail inconnu vont dans la chaîne plateforme
+   * (`admin_audit`), seule capable de les accueillir sans `ecoleId`.
+   *
+   * N'échoue jamais : un défaut de journalisation ne doit pas empêcher
+   * quelqu'un de se connecter, ni masquer la vraie cause d'un refus.
+   */
+  private async journaliserAuth(
+    action: ActionLog.LOGIN | ActionLog.LOGIN_FAILED | ActionLog.LOGOUT,
+    acteur: ActeurAuth | null,
+    email: string,
+    ctx: AuthRequestContext,
+    metadata: Record<string, unknown> = {},
+  ): Promise<void> {
+    try {
+      const ecoleId = acteur?.ecoleId ?? null;
+      if (acteur && ecoleId) {
+        await this.logs.logAudit(action, `auth:${action.toLowerCase()}`, {
+          userId: acteur.id,
+          userEmail: email,
+          roles: acteur.roles,
+          ecoleId,
+          resourceId: acteur.id,
+          details: Object.keys(metadata).length
+            ? JSON.stringify(metadata)
+            : undefined,
+          method: 'POST',
+          success: action !== ActionLog.LOGIN_FAILED,
+          module: 'auth',
+          ipAddress: ctx.ip ?? undefined,
+          userAgent: ctx.userAgent ?? undefined,
+        });
+        return;
+      }
+      await this.adminAudit.log({
+        actorId: acteur?.id ?? 'inconnu',
+        actorEmail: email,
+        actorRoles: acteur?.roles ?? [],
+        action: `AUTH.${action}`,
+        targetId: acteur?.id ?? null,
+        targetLabel: email,
+        metadata,
+        ip: ctx.ip ?? null,
+        userAgent: ctx.userAgent ?? null,
+      });
+    } catch (err) {
+      console.error('[AuthService] échec journalisation auth :', err);
+    }
   }
 
   // ── Incarnation d'établissement (SUPER_ADMIN → ADMIN/DIRECTEUR) ─────────
@@ -413,8 +547,28 @@ export class AuthService {
   async logout(
     refreshToken?: string,
     accessToken?: { jti: string | null; exp: number | null },
+    acteur?: {
+      userId?: string | null;
+      email?: string | null;
+      ecoleId?: string | null;
+      roles?: string[];
+    },
+    ctx: AuthRequestContext = {},
   ): Promise<void> {
     const now = Math.floor(Date.now() / 1000);
+
+    if (acteur?.userId) {
+      await this.journaliserAuth(
+        ActionLog.LOGOUT,
+        {
+          id: acteur.userId,
+          ecoleId: acteur.ecoleId ?? null,
+          roles: acteur.roles ?? [],
+        },
+        acteur.email ?? 'inconnu',
+        ctx,
+      );
+    }
 
     if (accessToken?.jti && accessToken.exp) {
       await this.blocklist.revoke(

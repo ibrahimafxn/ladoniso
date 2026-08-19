@@ -74,10 +74,22 @@
           <ul class="dd-actions">
             @for (point of prioritaires(); track point.code) {
               <li class="dd-action" [attr.data-bloquant]="point.bloquant ? 'oui' : 'non'">
-                <div class="dd-action-txt">
-                  <span class="dd-action-nom">{{ point.libelle }}</span>
-                  <span class="dd-action-quoi">{{ point.action }}</span>
-                </div>
+                @if (estAtteignable(point)) {
+                  <button
+                    type="button"
+                    class="dd-action-txt dd-action-txt--lien"
+                    (click)="allerAuPoint(point)"
+                    [attr.aria-label]="'Aller à : ' + point.libelle"
+                  >
+                    <span class="dd-action-nom">{{ point.libelle }}</span>
+                    <span class="dd-action-quoi">{{ point.action }}</span>
+                  </button>
+                } @else {
+                  <div class="dd-action-txt">
+                    <span class="dd-action-nom">{{ point.libelle }}</span>
+                    <span class="dd-action-quoi">{{ point.action }}</span>
+                  </div>
+                }
                 <span class="dd-gain">+ {{ point.gain }} %</span>
                 @if (peutMarquerRas(point)) {
                   <button type="button" class="dd-btn dd-btn--discret" (click)="marquerRas(point)">
@@ -234,10 +246,10 @@
         </dl>
       </section>
 
-      <!-- ── Habitudes de crèche ──────────────────────────────── -->
+      <!-- ── Habitudes de crèche / petite enfance ───────────── -->
       @if (estDossierCreche(dossier()!)) {
         <section class="dos-lecture">
-          <h3>Habitudes de crèche</h3>
+          <h3>Habitudes de vie & petite enfance</h3>
           <dl class="dos-dl">
             @for (habitude of habitudesCreche(dossier()!.creche); track habitude.libelle) {
               <dt>{{ habitude.libelle }}</dt>
@@ -266,40 +278,58 @@
           </p>
         }
 
-        <div class="dos-checks">
-          @for (item of casesEntretien; track item.cle) {
-            <label class="dos-check">
-              <input
-                type="checkbox"
-                [checked]="caseEntretien(item.cle)"
-                (change)="basculerCaseEntretien(item.cle, $any($event.target).checked)"
-              />
-              {{ item.libelle }}
+        <p class="dos-help">
+          « Sans réponse » n’est pas un refus : tant que la question n’a pas été
+          posée, elle reste comptée dans l’état du dossier.
+        </p>
+
+        <div class="dos-questions">
+          @for (item of questionsEntretien; track item.cle) {
+            <label class="dos-question" [attr.data-ancre]="item.code">
+              <span class="dos-question-txt">{{ item.libelle }}</span>
+              <select
+                [value]="reponseEntretien(item.cle)"
+                (change)="changerReponseEntretien(item.cle, $any($event.target).value)"
+                [attr.data-repondu]="reponseEntretien(item.cle) ? 'oui' : 'non'"
+                [attr.aria-label]="item.libelle"
+              >
+                <option value="">Sans réponse</option>
+                <option value="oui">Oui</option>
+                <option value="non">Non</option>
+              </select>
             </label>
           }
+
+          <label class="dos-question">
+            <span class="dos-question-txt">Mode de paiement</span>
+            <select
+              [value]="entretien().modePaiement ?? ''"
+              (change)="changerModePaiement($any($event.target).value)"
+              [attr.data-repondu]="entretien().modePaiement ? 'oui' : 'non'"
+              name="modePaiementEntretien"
+              aria-label="Mode de paiement"
+            >
+              <option value="">Sans réponse</option>
+              <option value="mensuel">Mensuel (avant le 05)</option>
+              <option value="trimestriel">Trimestriel</option>
+              <option value="annuel">Annuel</option>
+            </select>
+          </label>
+
+          <label class="dos-question">
+            <span class="dos-question-txt">Engagement de paiement accepté</span>
+            <select
+              [value]="reponseEntretien('engagementAccepte')"
+              (change)="changerReponseEntretien('engagementAccepte', $any($event.target).value)"
+              [attr.data-repondu]="reponseEntretien('engagementAccepte') ? 'oui' : 'non'"
+              aria-label="Engagement de paiement accepté"
+            >
+              <option value="">Sans réponse</option>
+              <option value="oui">Oui</option>
+              <option value="non">Non</option>
+            </select>
+          </label>
         </div>
-
-        <label class="dos-label">
-          Mode de paiement
-          <select
-            [ngModel]="entretien().modePaiement"
-            (ngModelChange)="changerModePaiement($event)"
-            name="modePaiementEntretien"
-          >
-            <option value="mensuel">Mensuel (avant le 05)</option>
-            <option value="trimestriel">Trimestriel</option>
-            <option value="annuel">Annuel</option>
-          </select>
-        </label>
-
-        <label class="dos-check">
-          <input
-            type="checkbox"
-            [checked]="caseEntretien('engagementAccepte')"
-            (change)="basculerCaseEntretien('engagementAccepte', $any($event.target).checked)"
-          />
-          Engagement de paiement accepté
-        </label>
 
         <label class="dos-label">
           Parent présent à l’entretien
@@ -312,17 +342,40 @@
           />
         </label>
 
-        <button
-          type="button"
-          class="dos-btn"
-          [disabled]="entretienEnCours()"
-          (click)="enregistrerEntretien()"
-        >
-          {{ entretienEnCours() ? 'Enregistrement…' : 'Enregistrer l’entretien' }}
-        </button>
+        @if (reponsesManquantes().length) {
+          <p class="dos-avertissement dos-manquants">
+            Encore sans réponse :
+            @for (m of reponsesManquantes(); track m; let dernier = $last) {
+              {{ m }}{{ dernier ? '.' : ', ' }}
+            }
+            L’entretien peut être enregistré en brouillon, mais pas validé.
+          </p>
+        }
+
+        <div class="dos-actions">
+          <button
+            type="button"
+            class="dos-btn dos-btn--secondaire"
+            [disabled]="entretienEnCours()"
+            (click)="enregistrerEntretien(false)"
+          >
+            {{ entretienEnCours() ? 'Enregistrement…' : 'Enregistrer le brouillon' }}
+          </button>
+          <button
+            type="button"
+            class="dos-btn"
+            [disabled]="entretienEnCours() || !entretienValidable()"
+            (click)="enregistrerEntretien(true)"
+            [attr.title]="
+              entretienValidable() ? null : 'Toutes les questions doivent avoir une réponse.'
+            "
+          >
+            Valider l’entretien
+          </button>
+        </div>
       </section>
 
-      <section class="dos-decision">
+      <section class="dos-decision" data-ancre="DECISION">
         <h3>Décision</h3>
 
         <!-- Le geste fait au tableau est rappelé ici : la direction sait
@@ -394,7 +447,7 @@
 
       <!-- ── Pièces justificatives ────────────────────────────── -->
       @if (pieces(); as volet) {
-        <section class="dos-pieces">
+        <section class="dos-pieces" data-ancre="PIECES">
           <h3>
             Pièces justificatives
             <span class="dos-pieces-verdict" [attr.data-complet]="volet.complet ? 'oui' : 'non'">

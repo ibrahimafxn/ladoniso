@@ -16,7 +16,10 @@ import {
 } from '../../core/services/dossiers-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { synchroniserDialogueModal } from '../../core/model/dialogue-modal';
-import { FicheEditionComponent } from './fiche-edition/fiche-edition.component';
+import {
+  FicheEditionComponent,
+  ficheSertPoint,
+} from './fiche-edition/fiche-edition.component';
 import {
   STATUTS,
   libelleStatut,
@@ -128,6 +131,9 @@ const CIRCONFERENCE = 2 * Math.PI * 54;
  * progression — on ne peut ni l'ouvrir dans un onglet, ni la partager par
  * lien, ni y revenir après un rechargement.
  */
+/** Durée du halo qui désigne le bloc atteint depuis « À faire ensuite ». */
+const DUREE_HALO_MS = 2200;
+
 @Component({
   selector: 'app-dossier-detail',
   standalone: true,
@@ -318,6 +324,58 @@ export class DossierDetailComponent {
    * « Rien à signaler » n'est possible qu'une fois l'élève créé : c'est sur sa
    * fiche que la déclaration est datée et signée.
    */
+  // ── Aller à la donnée manquante ──────────────────────────────────────
+  private readonly fiche = viewChild(FicheEditionComponent);
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /**
+   * Points qui ne se règlent pas dans le formulaire mais ailleurs sur l'écran.
+   * `PIECE_*` est indexé (`PIECE_0`, `PIECE_1`…) : on cible le bloc, pas la
+   * ligne, car l'ordre des pièces n'est pas garanti d'un calcul à l'autre.
+   */
+  private ancreEcran(code: string): string | null {
+    if (code.startsWith('PIECE_')) return 'PIECES';
+    if (code === 'IDENTITE_CLASSE') return 'DECISION';
+    // Consentements, vaccinations et Doliprane se recueillent à l'entretien :
+    // avant l'admission, c'est le seul endroit où ils s'écrivent.
+    if (this.questionsEntretien.some((q) => q.code === code)) return code;
+    return null;
+  }
+
+  /**
+   * Un point n'est cliquable que si l'écran sait vraiment où l'emmener.
+   * Photo, droit à l'image et accès des parents se traitent ailleurs :
+   * les présenter comme des liens promettrait un saut sans destination.
+   */
+  estAtteignable(point: PointCompletude): boolean {
+    return (
+      ficheSertPoint(point.code, this.stadeFiche()) ||
+      this.ancreEcran(point.code) !== null
+    );
+  }
+
+  /** Sur quoi la fiche écrit : le dossier avant l'admission, l'élève après. */
+  private stadeFiche(): 'DOSSIER' | 'ELEVE' {
+    return this.dossier()?.eleveId ? 'ELEVE' : 'DOSSIER';
+  }
+
+  /** Emmène à la donnée manquante, comme une ancre. */
+  allerAuPoint(point: PointCompletude): void {
+    if (ficheSertPoint(point.code, this.stadeFiche())) {
+      this.fiche()?.ciblerPoint(point.code);
+      return;
+    }
+    const ancre = this.ancreEcran(point.code);
+    if (!ancre) return;
+    const bloc = this.hote.nativeElement.querySelector<HTMLElement>(
+      `[data-ancre="${ancre}"]`,
+    );
+    if (!bloc) return;
+    bloc.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    bloc.classList.add('dd-vise');
+    setTimeout(() => bloc.classList.remove('dd-vise'), DUREE_HALO_MS);
+  }
+
   peutMarquerRas(point: PointCompletude): boolean {
     return point.rasPossible && !!this.completude()?.eleveId;
   }
@@ -407,16 +465,23 @@ export class DossierDetailComponent {
    * le plus attaquable du dossier ARTCI. Ici chaque case est cochée devant la
    * famille, ou reste refusée.
    */
+  /**
+   * Aucune réponse n'est présumée.
+   *
+   * Ces champs valaient `false` : une case non cochée partait donc en REFUS,
+   * et la complétude la comptait comme renseignée — le score montait sans
+   * que personne ait répondu. `null` veut dire « question encore ouverte ».
+   */
   private static readonly ENTRETIEN_VIERGE: EntretienPayload = {
-    droitImage: false,
-    initiationIslamique: false,
-    activitesSorties: false,
-    retraitParPersonnesAutorisees: false,
-    reglementInterieurAccepte: false,
-    vaccinationsAJour: false,
-    autorisationDoliprane: false,
-    modePaiement: 'mensuel',
-    engagementAccepte: false,
+    droitImage: null,
+    initiationIslamique: null,
+    activitesSorties: null,
+    retraitParPersonnesAutorisees: null,
+    reglementInterieurAccepte: null,
+    vaccinationsAJour: null,
+    autorisationDoliprane: null,
+    modePaiement: null,
+    engagementAccepte: null,
   };
 
   readonly entretien = signal<EntretienPayload>({
@@ -425,37 +490,70 @@ export class DossierDetailComponent {
   readonly signataire = signal('');
   readonly entretienEnCours = signal(false);
 
-  /** Les sept cases de l'entretien, dans l'ordre où la direction les lit. */
-  readonly casesEntretien: Array<{ cle: keyof EntretienPayload; libelle: string }> = [
-    { cle: 'vaccinationsAJour', libelle: 'Vaccinations obligatoires à jour' },
-    { cle: 'autorisationDoliprane', libelle: 'Soins d’urgence / Doliprane (au-delà de 38,5 °C)' },
-    { cle: 'initiationIslamique', libelle: 'Initiation islamique' },
-    { cle: 'activitesSorties', libelle: 'Activités et sorties' },
-    { cle: 'droitImage', libelle: 'Droit à l’image' },
-    { cle: 'retraitParPersonnesAutorisees', libelle: 'Retrait par les personnes autorisées' },
-    { cle: 'reglementInterieurAccepte', libelle: 'Règlement intérieur accepté' },
+  /**
+   * Les sept questions de l'entretien, dans l'ordre où la direction les lit.
+   * `code` est celui de la complétude : c'est lui qui fait de chaque ligne une
+   * destination atteignable depuis « À faire ensuite ».
+   */
+  readonly questionsEntretien: Array<{
+    cle: keyof EntretienPayload;
+    libelle: string;
+    code: string;
+  }> = [
+    { cle: 'vaccinationsAJour', libelle: 'Vaccinations obligatoires à jour', code: 'SANTE_VACCINATIONS' },
+    { cle: 'autorisationDoliprane', libelle: 'Soins d’urgence / Doliprane (au-delà de 38,5 °C)', code: 'SANTE_DOLIPRANE' },
+    { cle: 'initiationIslamique', libelle: 'Initiation islamique', code: 'ARTCI_INITIATION' },
+    { cle: 'activitesSorties', libelle: 'Activités et sorties', code: 'ARTCI_SORTIES' },
+    { cle: 'droitImage', libelle: 'Droit à l’image', code: 'ARTCI_DROIT_IMAGE' },
+    { cle: 'retraitParPersonnesAutorisees', libelle: 'Retrait par les personnes autorisées', code: 'ARTCI_RETRAIT_TIERS' },
+    { cle: 'reglementInterieurAccepte', libelle: 'Règlement intérieur accepté', code: 'ARTCI_REGLEMENT' },
   ];
 
-  caseEntretien(cle: keyof EntretienPayload): boolean {
-    return this.entretien()[cle] === true;
+  /** Valeur du contrôle : '' (sans réponse), 'oui' ou 'non'. */
+  reponseEntretien(cle: keyof EntretienPayload): string {
+    const v = this.entretien()[cle];
+    if (v === true) return 'oui';
+    if (v === false) return 'non';
+    return '';
   }
 
-  basculerCaseEntretien(cle: keyof EntretienPayload, valeur: boolean): void {
-    this.entretien.update((e) => ({ ...e, [cle]: valeur }));
+  changerReponseEntretien(cle: keyof EntretienPayload, valeur: string): void {
+    const reponse = valeur === 'oui' ? true : valeur === 'non' ? false : null;
+    this.entretien.update((e) => ({ ...e, [cle]: reponse }));
   }
 
-  changerModePaiement(mode: EntretienPayload['modePaiement']): void {
-    this.entretien.update((e) => ({ ...e, modePaiement: mode }));
+  changerModePaiement(mode: string): void {
+    this.entretien.update((e) => ({
+      ...e,
+      modePaiement: (mode || null) as EntretienPayload['modePaiement'],
+    }));
   }
 
-  enregistrerEntretien(): void {
+  /** Ce qui manque encore pour pouvoir attester l'entretien. */
+  readonly reponsesManquantes = computed<string[]>(() => {
+    const e = this.entretien();
+    const manquants = this.questionsEntretien
+      .filter((q) => typeof e[q.cle] !== 'boolean')
+      .map((q) => q.libelle);
+    if (!e.modePaiement) manquants.push('Mode de paiement');
+    if (typeof e.engagementAccepte !== 'boolean') {
+      manquants.push('Engagement de paiement');
+    }
+    return manquants;
+  });
+
+  readonly entretienValidable = computed(() => this.reponsesManquantes().length === 0);
+
+  enregistrerEntretien(valide = false): void {
     const dossier = this.dossier();
     if (!dossier) return;
+    if (valide && !this.entretienValidable()) return;
     this.entretienEnCours.set(true);
     const signataire = this.signataire().trim();
     this.api
       .enregistrerEntretien(dossier._id, {
         ...this.entretien(),
+        valide,
         ...(signataire ? { signataireNom: signataire } : {}),
       })
       .subscribe({
@@ -474,27 +572,38 @@ export class DossierDetailComponent {
       });
   }
 
-  /** Recopie l'entretien déjà enregistré dans les contrôles, s'il existe. */
+  /**
+   * Recopie dans les contrôles ce qui a déjà été recueilli.
+   *
+   * On lit `autorisations`/`financier` SANS exiger que l'entretien soit
+   * attesté : sinon un brouillon enregistré serait réaffiché vierge, et le
+   * ré-enregistrer effacerait les réponses déjà obtenues.
+   */
   private refleterEntretien(dossier: DossierDetail): void {
     const a = dossier.autorisations;
     const f = dossier.financier;
-    if (!dossier.entretien || !a) {
+    if (!a && !f) {
       this.entretien.set({ ...DossierDetailComponent.ENTRETIEN_VIERGE });
       this.signataire.set('');
       return;
     }
+    // `=== true` écrasait un refus en « sans réponse » : on distingue
+    // désormais les trois états.
+    const rep = (v: unknown): boolean | null =>
+      typeof v === 'boolean' ? v : null;
     this.entretien.set({
-      droitImage: a['droitImage'] === true,
-      initiationIslamique: a['initiationIslamique'] === true,
-      activitesSorties: a['activitesSorties'] === true,
-      retraitParPersonnesAutorisees: a['retraitParPersonnesAutorisees'] === true,
-      reglementInterieurAccepte: a['reglementInterieurAccepte'] === true,
-      vaccinationsAJour: a['vaccinationsAJour'] === true,
-      autorisationDoliprane: a['autorisationDoliprane'] === true,
-      modePaiement: (f?.['modePaiement'] as EntretienPayload['modePaiement']) ?? 'mensuel',
-      engagementAccepte: f?.['engagementAccepte'] === true,
+      droitImage: rep(a?.['droitImage']),
+      initiationIslamique: rep(a?.['initiationIslamique']),
+      activitesSorties: rep(a?.['activitesSorties']),
+      retraitParPersonnesAutorisees: rep(a?.['retraitParPersonnesAutorisees']),
+      reglementInterieurAccepte: rep(a?.['reglementInterieurAccepte']),
+      vaccinationsAJour: rep(a?.['vaccinationsAJour']),
+      autorisationDoliprane: rep(a?.['autorisationDoliprane']),
+      modePaiement:
+        (f?.['modePaiement'] as EntretienPayload['modePaiement']) ?? null,
+      engagementAccepte: rep(f?.['engagementAccepte']),
     });
-    this.signataire.set(dossier.entretien.signataireNom ?? '');
+    this.signataire.set(dossier.entretien?.signataireNom ?? '');
   }
 
   /** Libellé du moment notifié, tel que la direction le nomme. */
@@ -561,9 +670,16 @@ export class DossierDetailComponent {
     }));
   }
 
-  /** Le bloc crèche n'existe que sur un dossier de cette catégorie. */
-  estDossierCreche(dossier: DossierSummary): boolean {
-    return dossier.categorie === 'CRECHE';
+  /** Le bloc petite enfance concerne la crèche et la maternelle. */
+  estDossierCreche(dossier: DossierDetail | DossierSummary): boolean {
+    const niveauxPetiteEnfance = ['NIDO', 'NIDO+', 'NIDO_PLUS', 'TPS', 'PS', 'MS', 'GS'];
+    const crecheObj = 'creche' in dossier ? dossier.creche : null;
+    return (
+      dossier.categorie === 'CRECHE' ||
+      dossier.categorie === 'MATERNELLE' ||
+      niveauxPetiteEnfance.includes(dossier.niveauDemande) ||
+      !!(crecheObj && Object.values(crecheObj).some((v) => v !== null && v !== ''))
+    );
   }
 
   /** Idem pour un responsable légal, dont l'identité est aussi en deux champs. */

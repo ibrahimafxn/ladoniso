@@ -165,11 +165,12 @@ export class DossiersService {
         personnesAutorisees: [],
         autorisations: this.construireAutorisations(dto),
         financier: dto.financier ?? null,
-        // Les habitudes de crèche n'ont de sens qu'en crèche. Le formulaire
-        // ne les propose pas ailleurs, mais la route est publique : un
-        // client bricolé en enverrait sur un dossier de CM2, et on
-        // conserverait des données que plus rien n'affiche.
-        creche: categorie === 'CRECHE' ? (dto.creche ?? null) : null,
+        // Les habitudes de petite enfance (biberon, sieste, couches) s'appliquent
+        // en crèche et en maternelle.
+        creche:
+          categorie === 'CRECHE' || categorie === 'MATERNELLE'
+            ? (dto.creche ?? null)
+            : null,
         statut: 'SOUMIS' as StatutDossier,
         historique: [
           {
@@ -526,9 +527,9 @@ export class DossiersService {
     if (dto.creche) {
       const categorie =
         (patch.categorie as CategorieScolarite | undefined) ?? brut.categorie;
-      if (categorie !== 'CRECHE') {
+      if (categorie !== 'CRECHE' && categorie !== 'MATERNELLE') {
         throw new BadRequestException(
-          'Les habitudes de crèche ne se renseignent que sur un dossier de crèche.',
+          'Les habitudes de petite enfance (biberons, sieste, couches) ne se renseignent que sur un dossier de crèche ou maternelle.',
         );
       }
       patch.creche = this.normaliserCreche(
@@ -744,40 +745,93 @@ export class DossiersService {
       );
     }
 
-    await this.dossierModel
-      .updateOne(
-        { _id: dossier._id },
-        {
-          autorisations: {
-            droitImage: dto.droitImage,
-            initiationIslamique: dto.initiationIslamique,
-            activitesSorties: dto.activitesSorties,
-            retraitParPersonnesAutorisees: dto.retraitParPersonnesAutorisees,
-            reglementInterieurAccepte: dto.reglementInterieurAccepte,
-            vaccinationsAJour: dto.vaccinationsAJour,
-            autorisationDoliprane: dto.autorisationDoliprane,
-            // Le seuil accompagne l'autorisation : sans elle il n'a pas
-            // d'objet, avec elle il doit être opposable.
-            seuilTemperatureDoliprane: dto.autorisationDoliprane
-              ? SEUIL_TEMPERATURE_DOLIPRANE
-              : null,
-          },
-          financier: {
-            modePaiement: dto.modePaiement,
-            engagementAccepte: dto.engagementAccepte,
-          },
-          entretien: {
-            faitLe: new Date(),
-            faitPar: acteur,
-            signataireNom: dto.signataireNom?.trim() || null,
-          },
-        },
-      )
-      .exec();
+    // Trois états : accordé, refusé, ou pas encore répondu. Tout ce qui
+    // n'est pas un booléen explicite reste une question ouverte.
+    const reponse = (v: boolean | null | undefined): boolean | null =>
+      typeof v === 'boolean' ? v : null;
+
+    const autorisations = {
+      droitImage: reponse(dto.droitImage),
+      initiationIslamique: reponse(dto.initiationIslamique),
+      activitesSorties: reponse(dto.activitesSorties),
+      retraitParPersonnesAutorisees: reponse(dto.retraitParPersonnesAutorisees),
+      reglementInterieurAccepte: reponse(dto.reglementInterieurAccepte),
+      vaccinationsAJour: reponse(dto.vaccinationsAJour),
+      autorisationDoliprane: reponse(dto.autorisationDoliprane),
+      // Le seuil accompagne l'autorisation : sans elle il n'a pas d'objet,
+      // avec elle il doit être opposable.
+      seuilTemperatureDoliprane:
+        reponse(dto.autorisationDoliprane) === true
+          ? SEUIL_TEMPERATURE_DOLIPRANE
+          : null,
+    };
+
+    const financier = {
+      modePaiement: dto.modePaiement ?? null,
+      engagementAccepte: reponse(dto.engagementAccepte),
+    };
+
+    const valider = dto.valide === true;
+    if (valider) {
+      const manquants = DossiersService.reponsesManquantes(
+        autorisations,
+        financier,
+      );
+      if (manquants.length) {
+        // Le registre ARTCI doit pouvoir opposer un accord ou un refus, pas
+        // un silence : on refuse d'attester un entretien incomplet.
+        throw new BadRequestException(
+          `L'entretien ne peut être validé : ${manquants.join(', ')} ` +
+          `${manquants.length > 1 ? 'restent' : 'reste'} sans réponse. ` +
+          `Enregistrez un brouillon en attendant.`,
+        );
+      }
+    }
+
+    const maj: Record<string, unknown> = { autorisations, financier };
+    // Le bloc `entretien` atteste que l'entretien a EU LIEU, et c'est lui qui
+    // ouvre l'inscription : un brouillon ne doit donc pas le poser.
+    if (valider) {
+      maj.entretien = {
+        faitLe: new Date(),
+        faitPar: acteur,
+        signataireNom: dto.signataireNom?.trim() || null,
+      };
+    }
+
+    await this.dossierModel.updateOne({ _id: dossier._id }, maj).exec();
 
     return {
-      message: `Entretien enregistré pour le dossier ${dossier.numeroDossier}.`,
+      message: valider
+        ? `Entretien validé pour le dossier ${dossier.numeroDossier}.`
+        : `Brouillon d'entretien enregistré pour le dossier ${dossier.numeroDossier}.`,
+      valide: valider,
     };
+  }
+
+  /** Libellés des réponses encore absentes, dans l'ordre de l'entretien. */
+  private static reponsesManquantes(
+    autorisations: Record<string, unknown>,
+    financier: { modePaiement: string | null; engagementAccepte: boolean | null },
+  ): string[] {
+    const attendus: Array<[string, string]> = [
+      ['vaccinationsAJour', 'les vaccinations'],
+      ['autorisationDoliprane', 'les soins d’urgence'],
+      ['initiationIslamique', 'l’initiation islamique'],
+      ['activitesSorties', 'les activités et sorties'],
+      ['droitImage', 'le droit à l’image'],
+      ['retraitParPersonnesAutorisees', 'le retrait par les personnes autorisées'],
+      ['reglementInterieurAccepte', 'le règlement intérieur'],
+    ];
+    const manquants = attendus
+      .filter(([cle]) => typeof autorisations[cle] !== 'boolean')
+      .map(([, libelle]) => libelle);
+
+    if (!financier.modePaiement) manquants.push('le mode de paiement');
+    if (typeof financier.engagementAccepte !== 'boolean') {
+      manquants.push('l’engagement de paiement');
+    }
+    return manquants;
   }
 
   /**

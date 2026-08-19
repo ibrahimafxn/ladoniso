@@ -1,0 +1,110 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { InvitationsController } from './invitations.controller';
+import { InvitationsService } from './invitations.service';
+import { Role } from '../common/enums/roles.enum';
+
+describe('InvitationsController', () => {
+  let controller: InvitationsController;
+
+  const mockInvitationsService = {
+    createInvitation: jest.fn(),
+    validateToken: jest.fn(),
+    acceptInvitation: jest.fn(),
+    revokeInvitation: jest.fn(),
+    listInvitations: jest.fn(),
+  };
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [InvitationsController],
+      providers: [
+        {
+          provide: InvitationsService,
+          useValue: mockInvitationsService,
+        },
+      ],
+    }).compile();
+
+    controller = module.get<InvitationsController>(InvitationsController);
+  });
+
+  it('POST /create crée une invitation pour l’école de l’administrateur', async () => {
+    mockInvitationsService.createInvitation.mockResolvedValue({
+      invitation: { _id: 'inv1', email: 'parent@example.com', status: 'PENDING' },
+      token: 'tok-abc',
+      invitationUrl: 'http://localhost:4200/invitation/ecole-a?token=tok-abc',
+    });
+
+    const req: any = { user: { ecoleId: 'ecole-1', roles: [Role.DIRECTEUR], email: 'dir@ecole.ci' } };
+    const res = await controller.createInvitation(
+      { schoolId: 'ecole-1', email: 'parent@example.com', firstName: 'Awa', lastName: 'Diallo' },
+      req,
+    );
+
+    expect(res.success).toBe(true);
+    expect(res.invitationUrl).toBe('http://localhost:4200/invitation/ecole-a?token=tok-abc');
+    expect(mockInvitationsService.createInvitation).toHaveBeenCalledWith(
+      'ecole-1',
+      'parent@example.com',
+      'Awa',
+      'Diallo',
+      'dir@ecole.ci',
+    );
+  });
+
+  it('POST /validate valide le token et renvoie les métadonnées', async () => {
+    mockInvitationsService.validateToken.mockResolvedValue({
+      invitation: { email: 'parent@example.com', schoolId: 'ecole-1', firstName: 'Awa', lastName: 'Diallo' },
+      schoolSlug: 'ecole-a',
+      schoolName: 'École A',
+    });
+
+    const res = await controller.validateToken({ token: 'tok-abc' });
+
+    expect(res.email).toBe('parent@example.com');
+    expect(res.schoolSlug).toBe('ecole-a');
+    expect(res.schoolName).toBe('École A');
+  });
+
+  it('POST /accept transmet au service', async () => {
+    mockInvitationsService.acceptInvitation.mockResolvedValue({
+      success: true,
+      message: 'Compte créé',
+      access_token: 'jwt',
+    });
+
+    const res = await controller.acceptInvitation({
+      token: 'tok-abc',
+      firstName: 'Awa',
+      lastName: 'Diallo',
+      email: 'parent@example.com',
+      password: 'password123',
+    });
+
+    expect(res.success).toBe(true);
+  });
+
+  it('GET /school/:ecoleId liste les invitations de l’école', async () => {
+    mockInvitationsService.listInvitations.mockResolvedValue([
+      {
+        _id: 'inv1',
+        email: 'parent@example.com',
+        firstName: 'Awa',
+        lastName: 'Diallo',
+        status: 'PENDING',
+        createdAt: new Date(),
+        expiresAt: new Date(),
+        createdBy: 'dir@ecole.ci',
+      },
+    ]);
+
+    const req: any = { user: { ecoleId: 'ecole-1', roles: [Role.DIRECTEUR] } };
+    const res = await controller.listInvitations('ecole-1', undefined, req);
+
+    expect(res.success).toBe(true);
+    expect(res.count).toBe(1);
+    expect(res.invitations[0].email).toBe('parent@example.com');
+  });
+});

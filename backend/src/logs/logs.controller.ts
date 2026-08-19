@@ -46,6 +46,7 @@ export class LogsController {
     @Query('format') format: 'json' | 'csv' = 'json',
     @Query('ecoleId') ecoleId?: string,
     @Query('action') action?: string,
+    @Query('categorie') categorie?: string,
     @Query('from') from?: string,
     @Query('to') to?: string,
     @Query('limit') limit?: string,
@@ -57,6 +58,7 @@ export class LogsController {
         format,
         ecoleId: ecoleId ?? null,
         action: action ?? null,
+        categorie: categorie ?? null,
         from: from ?? null,
         to: to ?? null,
       },
@@ -64,6 +66,7 @@ export class LogsController {
     const payload = await this.logsService.exportDisi({
       ecoleId,
       action,
+      categorie,
       from: from ? new Date(from) : undefined,
       to: to ? new Date(to) : undefined,
       limit: limit ? parseInt(limit, 10) : undefined,
@@ -113,6 +116,26 @@ export class LogsController {
   }
 
   /**
+   * GET /api/v2/logs/:ecoleId/stats?from=<ISO>&to=<ISO>
+   * Statistiques d'usage de l'établissement : connexions (volume, répartition
+   * horaire et journalière), utilisateurs actifs, répartition CRUD, modules
+   * les plus sollicités et actions en échec.
+   */
+  @Get(':ecoleId/stats')
+  @UseGuards(TenantGuard)
+  @Roles(Role.ADMIN, Role.DIRECTEUR, Role.SUPER_ADMIN)
+  stats(
+    @Param('ecoleId') ecoleId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.logsService.stats(ecoleId, {
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+    });
+  }
+
+  /**
    * GET /api/v1/logs/:ecoleId?page=1&limit=50&action=CREATE_ELEVE&userId=xxx&from=2026-01-01&to=2026-12-31
    */
   @Get(':ecoleId')
@@ -124,6 +147,9 @@ export class LogsController {
     @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit: number,
     @Query('action') action?: string,
     @Query('userId') userId?: string,
+    @Query('categorie') categorie?: string,
+    @Query('module') module?: string,
+    @Query('success') success?: string,
     @Query('from') from?: string,
     @Query('to') to?: string,
   ) {
@@ -132,6 +158,12 @@ export class LogsController {
       limit,
       action,
       userId,
+      categorie,
+      module,
+      success:
+        success === undefined || success === ''
+          ? undefined
+          : success === 'true',
       from: from ? new Date(from) : undefined,
       to: to ? new Date(to) : undefined,
     });

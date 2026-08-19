@@ -33,7 +33,7 @@
       @if (canManageSchoolYear() && (d.reinscriptionsEnAttente > 0 || d.elevesSansClasse > 0)) {
         <!-- Le compteur porte sur les dossiers du portail : il mène à l'écran
              qui les instruit, pas à l'ancienne page d'inscription. -->
-        <a class="d-rentree-alerte" routerLink="/dossiers">
+        <a class="d-rentree-alerte" routerLink="/inscriptions">
           <span class="d-rentree-alerte__icon">✍️</span>
           <span class="d-rentree-alerte__text">
             @if (d.reinscriptionsEnAttente > 0) {

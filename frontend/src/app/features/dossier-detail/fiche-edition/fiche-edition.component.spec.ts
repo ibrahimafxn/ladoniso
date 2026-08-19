@@ -1,6 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { FicheEditionComponent } from './fiche-edition.component';
+import {
+  CODES_ANCRES_FICHE,
+  FicheEditionComponent,
+  ficheSertPoint,
+} from './fiche-edition.component';
 import { DossierDetail, DossiersApiService } from '../../../core/services/dossiers-api.service';
 import { ElevesApiService } from '../../../core/services/eleves-api.service';
 import { SanteApiService } from '../../../core/services/sante-api.service';
@@ -152,22 +156,24 @@ describe('FicheEditionComponent', () => {
     });
 
     /**
-     * Le serveur refuse un bloc crèche sur un dossier qui n'en est pas un.
-     * L'écran ne doit donc pas l'envoyer — sans quoi toute correction d'un
-     * dossier de maternelle échouerait sur un champ que personne n'a rempli.
+     * Le serveur refuse un bloc crèche sur un dossier élémentaire (hors petite enfance).
+     * L'écran ne doit donc pas l'envoyer pour les niveaux élémentaires.
      */
-    it('n’envoie pas d’habitudes de crèche hors crèche', () => {
-      const { componentInstance: comp } = creer();
+    it('n’envoie pas d’habitudes de petite enfance hors crèche et maternelle', () => {
+      const { componentInstance: comp } = creer({
+        categorie: 'ELEMENTAIRE',
+        niveauDemande: 'CM2',
+      });
       comp.enregistrer();
 
       const [, patch] = dossiersApi.mettreAJourFiche.mock.calls[0];
       expect(patch.creche).toBeUndefined();
     });
 
-    it('envoie les habitudes de crèche sur un dossier de crèche', () => {
+    it('envoie les habitudes de petite enfance sur un dossier de crèche ou maternelle', () => {
       const { componentInstance: comp } = creer({
-        categorie: 'CRECHE',
-        niveauDemande: 'NIDO',
+        categorie: 'MATERNELLE',
+        niveauDemande: 'PS',
       });
       comp.majCreche('nombreBiberons', '3 par jour');
       comp.enregistrer();
@@ -331,6 +337,109 @@ describe('FicheEditionComponent', () => {
       const champs = (fixture.nativeElement as HTMLElement).querySelectorAll('.fe-ligne');
       // Une mère au dossier, un contact d'urgence, plus les trois ajoutées.
       expect(champs.length).toBe(5);
+    });
+  });
+
+  describe('aller à une donnée manquante (ancres)', () => {
+    /** Les ancres ne vivent que volet déplié. */
+    function ancresRendues(fixture: ComponentFixture<FicheEditionComponent>) {
+      fixture.componentInstance.ouvert.set(true);
+      fixture.detectChanges();
+      return new Set(
+        Array.from(
+          fixture.nativeElement.querySelectorAll('[data-ancre]') as NodeListOf<HTMLElement>,
+        ).map((el) => el.dataset['ancre'] as string),
+      );
+    }
+
+    /**
+     * Garde-fou anti-dérive : un champ renommé, déplacé ou passé derrière une
+     * condition sans mettre à jour la liste rendrait un point cliquable qui
+     * n'emmène nulle part — exactement ce que cette fonctionnalité promet
+     * d'éviter.
+     */
+    it.each([
+      ['avant admission', { eleveId: null }, 'DOSSIER' as const],
+      ['après admission', { eleveId: 'e1' }, 'ELEVE' as const],
+    ])('sert exactement ce qu’il annonce (%s)', (_libelle, surcharge, cible) => {
+      const rendues = ancresRendues(creer({ niveauDemande: 'PS', ...surcharge }));
+      const annonces = [...CODES_ANCRES_FICHE].filter((c) => ficheSertPoint(c, cible));
+
+      const promessesNonTenues = annonces.filter((c) => !rendues.has(c));
+      const ancresOrphelines = [...rendues].filter((c) => !annonces.includes(c));
+
+      expect(promessesNonTenues).toEqual([]);
+      expect(ancresOrphelines).toEqual([]);
+    });
+
+    it('ne promet pas la santé ni les consentements avant l’admission', () => {
+      // Le référentiel les réclame dès le stade dossier, mais le formulaire
+      // ne les porte qu'ensuite : mieux vaut un point non cliquable qu'un
+      // saut vers un champ absent.
+      expect(ficheSertPoint('SANTE_VACCINATIONS', 'DOSSIER')).toBe(false);
+      expect(ficheSertPoint('ARTCI_REGLEMENT', 'DOSSIER')).toBe(false);
+      expect(ficheSertPoint('SANTE_VACCINATIONS', 'ELEVE')).toBe(true);
+      expect(ficheSertPoint('ARTCI_REGLEMENT', 'ELEVE')).toBe(true);
+      // L'identité et l'entourage, eux, se corrigent à tout moment.
+      expect(ficheSertPoint('IDENTITE_LIEU_NAISSANCE', 'DOSSIER')).toBe(true);
+      expect(ficheSertPoint('ENTOURAGE_RESPONSABLE', 'DOSSIER')).toBe(true);
+    });
+
+    it('déplie le volet quand il est replié', () => {
+      const fixture = creer({ eleveId: 'e1' });
+      const comp = fixture.componentInstance;
+      expect(comp.ouvert()).toBe(false);
+
+      comp.ciblerPoint('SANTE_ALLERGIES');
+
+      expect(comp.ouvert()).toBe(true);
+    });
+
+    it('ne referme jamais un volet déjà ouvert', () => {
+      const fixture = creer({ eleveId: 'e1' });
+      const comp = fixture.componentInstance;
+      comp.ouvert.set(true);
+      fixture.detectChanges();
+
+      comp.ciblerPoint('SANTE_ALLERGIES');
+
+      // `basculer()` aurait replié le volet, donc caché la donnée visée.
+      expect(comp.ouvert()).toBe(true);
+    });
+
+    it('donne le focus au champ visé', async () => {
+      const fixture = creer({ eleveId: 'e1' });
+      const comp = fixture.componentInstance;
+
+      comp.ciblerPoint('SANTE_MEDECIN');
+      fixture.detectChanges();
+      await new Promise((r) => setTimeout(r, 60));
+      fixture.detectChanges();
+
+      const champ = fixture.nativeElement.querySelector(
+        '[data-ancre="SANTE_MEDECIN"] input',
+      ) as HTMLInputElement;
+      expect(document.activeElement).toBe(champ);
+    });
+
+    it('désigne le champ atteint par un halo transitoire', async () => {
+      const fixture = creer({ eleveId: 'e1' });
+      fixture.componentInstance.ciblerPoint('SANTE_ALLERGIES');
+      fixture.detectChanges();
+      await new Promise((r) => setTimeout(r, 60));
+
+      const cible = fixture.nativeElement.querySelector('[data-ancre="SANTE_ALLERGIES"]');
+      expect(cible.classList.contains('fe-vise')).toBe(true);
+    });
+
+    it('ignore un code que ce formulaire ne sert pas', () => {
+      const fixture = creer();
+      const comp = fixture.componentInstance;
+
+      comp.ciblerPoint('IDENTITE_PHOTO');
+
+      // Ni ouverture inutile du volet, ni saut sans destination.
+      expect(comp.ouvert()).toBe(false);
     });
   });
 });

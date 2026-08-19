@@ -48,15 +48,21 @@ describe('AuthController', () => {
       };
       mockAuthService.login.mockResolvedValueOnce(tokens);
 
-      const result = await controller.login({
-        email: 'test@test.com',
-        password: 'pass',
-      });
+      const req = {
+        ip: '10.0.0.9',
+        headers: { 'user-agent': 'jest', 'x-forwarded-for': '41.66.1.2, 10.0.0.1' },
+      };
+      const result = await controller.login(
+        { email: 'test@test.com', password: 'pass' },
+        req as never,
+      );
       expect(result).toEqual(tokens);
-      expect(mockAuthService.login).toHaveBeenCalledWith({
-        email: 'test@test.com',
-        password: 'pass',
-      });
+      // L'IP retenue est celle du client (1er maillon de x-forwarded-for),
+      // pas celle du reverse proxy.
+      expect(mockAuthService.login).toHaveBeenCalledWith(
+        { email: 'test@test.com', password: 'pass' },
+        { ip: '41.66.1.2', userAgent: 'jest' },
+      );
     });
   });
 
@@ -148,12 +154,28 @@ describe('AuthController', () => {
     it('appelle authService.logout', async () => {
       mockAuthService.logout.mockResolvedValueOnce(undefined);
       await controller.logout({ refresh_token: 'ref' }, {
-        user: { tokenJti: 'access-jti', tokenExp: 123456 },
+        user: {
+          tokenJti: 'access-jti',
+          tokenExp: 123456,
+          userId: 'u1',
+          email: 'test@test.com',
+          ecoleId: 'ecole-1',
+          roles: ['ENSEIGNANT'],
+        },
+        ip: '10.0.0.9',
+        headers: { 'user-agent': 'jest' },
       } as never);
-      expect(mockAuthService.logout).toHaveBeenCalledWith('ref', {
-        jti: 'access-jti',
-        exp: 123456,
-      });
+      expect(mockAuthService.logout).toHaveBeenCalledWith(
+        'ref',
+        { jti: 'access-jti', exp: 123456 },
+        {
+          userId: 'u1',
+          email: 'test@test.com',
+          ecoleId: 'ecole-1',
+          roles: ['ENSEIGNANT'],
+        },
+        { ip: '10.0.0.9', userAgent: 'jest' },
+      );
     });
   });
 

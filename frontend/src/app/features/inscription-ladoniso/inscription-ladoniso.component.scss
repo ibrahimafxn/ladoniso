@@ -337,3 +337,178 @@
 .re-piece-ko {
   color: var(--action-cancel-text, #b3261e);
 }
+
+/* Jauge de complétude progressive */
+.re-jauge {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(22, 132, 81, 0.22);
+  border-radius: 16px;
+  padding: 1rem 1.25rem;
+  box-shadow: 0 0.5rem 1.5rem rgba(22, 132, 81, 0.08);
+  display: grid;
+  gap: 0.5rem;
+}
+
+.re-jauge-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.re-jauge-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.re-jauge-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.re-jauge-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+
+  &--full {
+    background: #dcfce7;
+    color: #15803d;
+  }
+}
+
+.re-jauge-percent {
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: #168451;
+
+  &--full {
+    color: #15803d;
+  }
+}
+
+.re-jauge-track {
+  width: 100%;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.re-jauge-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #168451, #22c55e);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.re-jauge-aide {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.re-jauge-btn-scroll {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #168451;
+  cursor: pointer;
+  text-decoration: underline;
+
+  &:hover {
+    color: #15803d;
+  }
+}
+
+/* Surbrillance lors du scroll automatique */
+.re-input--highlight {
+  animation: re-pulse 1.8s ease;
+  border-color: #d4143f !important;
+  box-shadow: 0 0 0 4px rgba(212, 20, 63, 0.25) !important;
+}
+
+@keyframes re-pulse {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.02); }
+  60% { transform: scale(1); }
+  100% { transform: scale(1); }
+}
+
+/* Barre d'action mobile flottante (Mobile-First) */
+.re-floating-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid rgba(22, 132, 81, 0.2);
+  box-shadow: 0 -0.5rem 1.5rem rgba(0, 0, 0, 0.08);
+  padding: 0.65rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+
+  @media (min-width: 721px) {
+    display: none;
+  }
+}
+
+.re-floating-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.re-floating-percent {
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #168451;
+}
+
+.re-floating-status {
+  font-size: 0.72rem;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.re-floating-btn {
+  flex-shrink: 0;
+  min-height: 2.6rem;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  background: #26312a;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+  border: none;
+  cursor: pointer;
+  transition: background 0.2s ease;
+
+  &--ready {
+    background: #168451;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}

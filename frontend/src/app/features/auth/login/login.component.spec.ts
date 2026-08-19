@@ -563,4 +563,63 @@ describe('LoginComponent', () => {
     expect(comp.error()).toBe('Erreur lors de la connexion: erreur inattendue.');
     expect(comp.loading()).toBe(false);
   });
+
+  describe('modale invitation parent', () => {
+    it('ouvre et ferme la modale d’invitation', () => {
+      const fixture = TestBed.createComponent(LoginComponent);
+      const comp = fixture.componentInstance;
+
+      comp.ouvrirModalInvitation();
+      expect(comp.invitationModalOuverte()).toBe(true);
+
+      comp.fermerModalInvitation();
+      expect(comp.invitationModalOuverte()).toBe(false);
+    });
+
+    it('signale une erreur si le champ de code d’invitation est vide', () => {
+      const fixture = TestBed.createComponent(LoginComponent);
+      const comp = fixture.componentInstance;
+
+      comp.ouvrirModalInvitation();
+      comp.invitationCode.set('');
+      comp.activerInvitation();
+
+      expect(comp.invitationErreur()).toBe('Veuillez saisir votre code ou lien d’invitation.');
+    });
+
+    it('extrait le token et navigue vers /invitation/:slug avec queryParams', () => {
+      const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+      activatedRoute.snapshot.paramMap.get.mockImplementation((k: string) => (k === 'slug' ? 'ladoniso' : null));
+
+      const fixture = TestBed.createComponent(LoginComponent);
+      const comp = fixture.componentInstance;
+
+      comp.ouvrirModalInvitation();
+      comp.invitationCode.set('http://localhost:4200/invitation/ladoniso?token=tok-abc-123');
+      comp.activerInvitation();
+
+      expect(navigateSpy).toHaveBeenCalledWith(['/invitation', 'ladoniso'], {
+        queryParams: { token: 'tok-abc-123' },
+      });
+      expect(comp.invitationModalOuverte()).toBe(false);
+    });
+
+    it('configure returnUrl vers l’inscription lors de la connexion avec compte existant', () => {
+      const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
+      activatedRoute.snapshot.paramMap.get.mockImplementation((k: string) => (k === 'slug' ? 'ladoniso' : null));
+
+      const fixture = TestBed.createComponent(LoginComponent);
+      const comp = fixture.componentInstance;
+
+      comp.ouvrirModalInvitation();
+      comp.seConnecterPourInscription();
+
+      expect(navigateSpy).toHaveBeenCalledWith([], {
+        relativeTo: activatedRoute,
+        queryParams: { returnUrl: '/ladoniso/logiciel/inscription' },
+        queryParamsHandling: 'merge',
+      });
+      expect(comp.invitationModalOuverte()).toBe(false);
+    });
+  });
 });

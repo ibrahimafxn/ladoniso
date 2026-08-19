@@ -1,0 +1,23 @@
+import { Module, forwardRef } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { InvitationsService } from './invitations.service';
+import { InvitationsController } from './invitations.controller';
+import { ParentInvitation, ParentInvitationSchema } from './parent-invitation.schema';
+import { User, UserSchema } from '../auth/user.schema';
+import { School, SchoolSchema } from '../schools/school.schema';
+import { AuthModule } from '../auth/auth.module';
+
+@Module({
+  imports: [
+    MongooseModule.forFeature([
+      { name: ParentInvitation.name, schema: ParentInvitationSchema },
+      { name: User.name, schema: UserSchema },
+      { name: School.name, schema: SchoolSchema },
+    ]),
+    forwardRef(() => AuthModule),
+  ],
+  providers: [InvitationsService],
+  controllers: [InvitationsController],
+  exports: [InvitationsService],
+})
+export class InvitationsModule {}

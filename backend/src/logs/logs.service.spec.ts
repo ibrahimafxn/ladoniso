@@ -2,6 +2,14 @@ import { LogsService } from './logs.service';
 import { ActionLog, GENESIS_HASH } from './journal-acces.schema';
 import { Types } from 'mongoose';
 
+/** Stub du service de pré-agrégation : seul `stats()` s'en sert. */
+function rollupsStub() {
+  return {
+    rollupsPour: jest.fn().mockResolvedValue([]),
+    calculerPlage: jest.fn(),
+  };
+}
+
 const ECOLE_ID = new Types.ObjectId().toString();
 const USER_ID = 'user-abc';
 
@@ -55,7 +63,11 @@ describe('LogsService', () => {
   describe('log', () => {
     it('crée un document JournalAcces', async () => {
       const model = makeModel();
-      const service = new LogsService(model as never, {} as never);
+      const service = new LogsService(
+        model as never,
+        {} as never,
+        rollupsStub() as never,
+      );
       await service.log(ActionLog.ACCESS_SANTE, 'eleve:123', {
         userId: USER_ID,
         ecoleId: ECOLE_ID,
@@ -75,7 +87,11 @@ describe('LogsService', () => {
 
     it('stocke null pour ipAddress et userAgent absents', async () => {
       const model = makeModel();
-      const service = new LogsService(model as never, {} as never);
+      const service = new LogsService(
+        model as never,
+        {} as never,
+        rollupsStub() as never,
+      );
       await service.log(ActionLog.UPDATE_SANTE, 'eleve:456', {
         userId: USER_ID,
         ecoleId: ECOLE_ID,
@@ -90,7 +106,11 @@ describe('LogsService', () => {
 
     it('ne fait rien si l’ecoleId est invalide', async () => {
       const model = makeModel();
-      const service = new LogsService(model as never, {} as never);
+      const service = new LogsService(
+        model as never,
+        {} as never,
+        rollupsStub() as never,
+      );
       await expect(
         service.log(ActionLog.LOGIN, 'user:1', {
           userId: USER_ID,
@@ -104,7 +124,11 @@ describe('LogsService', () => {
   describe('logAudit', () => {
     it('ajoute resourceId et details dans l’entrée', async () => {
       const model = makeModel();
-      const service = new LogsService(model as never, {} as never);
+      const service = new LogsService(
+        model as never,
+        {} as never,
+        rollupsStub() as never,
+      );
       await service.logAudit(ActionLog.LOGIN, 'user:1', {
         userId: USER_ID,
         ecoleId: ECOLE_ID,
@@ -121,7 +145,11 @@ describe('LogsService', () => {
 
     it("conserve le super-admin à l'origine d'une action incarnée", async () => {
       const model = makeModel();
-      const service = new LogsService(model as never, {} as never);
+      const service = new LogsService(
+        model as never,
+        {} as never,
+        rollupsStub() as never,
+      );
       await service.logAudit(ActionLog.UPDATE_ELEVE, 'eleve:1', {
         userId: 'admin-ecole-1',
         userEmail: 'direction@ecole.test',
@@ -150,7 +178,11 @@ describe('LogsService', () => {
     it('filtre les résultats et retourne pagination', async () => {
       const entries = [{ action: ActionLog.LOGIN, userId: USER_ID }];
       const model = makeJournalModel(entries);
-      const service = new LogsService(model as never, {} as never);
+      const service = new LogsService(
+        model as never,
+        {} as never,
+        rollupsStub() as never,
+      );
       const result = await service.findAll(ECOLE_ID, {
         action: ActionLog.LOGIN,
         userId: USER_ID,
@@ -161,7 +193,13 @@ describe('LogsService', () => {
       });
 
       expect(model.find).toHaveBeenCalled();
-      expect(result).toEqual({ items: entries, total: 1, page: 2, limit: 10 });
+      expect(result).toEqual({
+        items: entries,
+        total: 1,
+        page: 2,
+        limit: 10,
+        pages: 1,
+      });
     });
   });
 
@@ -178,7 +216,11 @@ describe('LogsService', () => {
         lean: jest.fn().mockReturnThis(),
         exec: jest.fn().mockResolvedValue([{ action: ActionLog.LOGIN }]),
       });
-      const service = new LogsService(model as never, {} as never);
+      const service = new LogsService(
+        model as never,
+        {} as never,
+        rollupsStub() as never,
+      );
       const result = await service.findByEcole(ECOLE_ID, 1, 50);
       expect(result.total).toBe(42);
       expect(result.items).toHaveLength(1);
@@ -193,7 +235,11 @@ describe('LogsService', () => {
       model.countDocuments.mockReturnValue({
         exec: jest.fn().mockResolvedValue(5),
       });
-      const service = new LogsService(model as never, {} as never);
+      const service = new LogsService(
+        model as never,
+        {} as never,
+        rollupsStub() as never,
+      );
       await service.findByUser(ECOLE_ID, USER_ID, 1, 20);
       expect(model.countDocuments).toHaveBeenCalledWith(
         expect.objectContaining({ userId: USER_ID }),
@@ -237,7 +283,11 @@ describe('LogsService', () => {
         }),
       };
       const model = makeJournalModel([first, second]);
-      const service = new LogsService(model as never, {} as never);
+      const service = new LogsService(
+        model as never,
+        {} as never,
+        rollupsStub() as never,
+      );
       const result = await service.verifyChain({ ecoleId: ECOLE_ID });
       expect(result.ok).toBe(true);
       expect(result.legacyEntries).toBe(1);
@@ -268,7 +318,11 @@ describe('LogsService', () => {
         }),
       };
       const model = makeJournalModel([bad]);
-      const service = new LogsService(model as never, {} as never);
+      const service = new LogsService(
+        model as never,
+        {} as never,
+        rollupsStub() as never,
+      );
       const result = await service.verifyChain({ ecoleId: ECOLE_ID });
       expect(result.ok).toBe(false);
       expect(result.brokenEntries[0].reason).toContain('prevHash divergent');
@@ -316,7 +370,7 @@ describe('LogsService', () => {
         action: 'LOGIN',
         limit: 2,
       });
-      expect(result.meta.format).toBe('DONISO-DISI-AUDIT-v1');
+      expect(result.meta.format).toBe('DONISO-DISI-AUDIT-v2');
       expect(result.meta.total).toBe(2);
       expect(result.items[0].source).toBe('admin_audit');
       expect(result.items[1].source).toBe('journal_acces');

@@ -60,10 +60,8 @@ describe('app routes access rules', () => {
       'login/:slug',
       'partage-album/:token',
       'confidentialite',
-      // Dépôt d'un dossier d'inscription : publique par nécessité, la
-      // famille n'ayant pas encore de compte. Rien n'y est lu, seulement
-      // déposé, et la route serveur est limitée à 5 requêtes/min.
-      'inscription/:slug',
+      // Invitation parent pour création de compte
+      'invitation/:schoolSlug',
       // Suivi de dossier : publique par nécessité (la famille n'a pas de
       // compte), mais l'accès exige numéro + date de naissance et la
       // réponse se limite à l'avancement.
@@ -272,27 +270,12 @@ describe('app routes access rules', () => {
   });
 
   /**
-   * L'ancienne URL par parcours vit dans des liens et des QR codes déjà
-   * distribués aux familles. Sa redirection n'était vérifiée par rien — et
-   * le mode d'échec typique est silencieux : un paramètre mal orthographié
-   * dans `redirectTo` (`:schoolSlug` au lieu de `:slug`) laisse la route en
-   * place et mène à une URL cassée, pas à une erreur.
+   * Le formulaire d'inscription est privé et spécifique à chaque école :
+   * accessible aux parents connectés, directeurs et admins.
    */
-  it('redirige l’ancienne URL de réinscription vers la fiche unique', () => {
-    const ancienne = findRoute('reinscription/:slug/:parcours');
-    expect(ancienne.redirectTo).toBe('inscription/:slug');
-    expect(ancienne.loadComponent).toBeUndefined();
-
-    // Tout paramètre visé par la cible doit exister dans le chemin source,
-    // sinon Angular redirige vers une URL contenant « :slug » littéral.
-    const parametresSource = (ancienne.path ?? '').split('/').filter((s) => s.startsWith(':'));
-    const parametresCible = (ancienne.redirectTo ?? '').split('/').filter((s) => s.startsWith(':'));
-    for (const parametre of parametresCible) {
-      expect(parametresSource).toContain(parametre);
-    }
-
-    // Et la cible doit être une route réellement déclarée.
-    expect(findRoute('inscription/:slug').loadComponent).toBeDefined();
+  it('sécurise le formulaire d’inscription sous l’espace école pour les parents et la direction', () => {
+    expectGuards('inscription', [rolesGuard]);
+    expect(roles('inscription')).toEqual(['PARENT', 'DIRECTEUR', 'ADMIN']);
   });
 
   it("empêche un utilisateur déjà connecté de voir l'écran de connexion d'un autre portail", () => {

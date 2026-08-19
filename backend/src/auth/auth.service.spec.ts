@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
 import { TokenBlocklistService } from './token-blocklist.service';
+import { LogsService } from '../logs/logs.service';
+import { AdminAuditService } from '../admin/admin-audit.service';
 import { getModelToken } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -14,6 +16,7 @@ import {
 import { User } from './user.schema';
 import { School } from '../schools/school.schema';
 import { Role } from '../common/enums/roles.enum';
+import { ActionLog } from '../logs/journal-acces.schema';
 
 // Mock bcryptjs
 jest.mock('bcryptjs', () => ({
@@ -73,6 +76,8 @@ describe('AuthService', () => {
   let userModel: ReturnType<typeof makeUserModel>;
   let schoolModel: ReturnType<typeof makeSchoolModel>;
   let jwtService: { sign: jest.Mock; verify: jest.Mock };
+  let logsMock: { logAudit: jest.Mock; log: jest.Mock; logConsultation: jest.Mock };
+  let adminAuditMock: { log: jest.Mock };
 
   beforeEach(async () => {
     userModel = makeUserModel();
@@ -81,6 +86,13 @@ describe('AuthService', () => {
       sign: jest.fn().mockReturnValue('mock-token'),
       verify: jest.fn(),
     };
+
+    logsMock = {
+      logAudit: jest.fn().mockResolvedValue(undefined),
+      log: jest.fn().mockResolvedValue(undefined),
+      logConsultation: jest.fn(),
+    };
+    adminAuditMock = { log: jest.fn().mockResolvedValue(undefined) };
 
     const blocklistMock = {
       revoke: jest.fn().mockResolvedValue(undefined),
@@ -103,6 +115,8 @@ describe('AuthService', () => {
         },
         { provide: JwtService, useValue: jwtService },
         { provide: TokenBlocklistService, useValue: blocklistMock },
+        { provide: LogsService, useValue: logsMock },
+        { provide: AdminAuditService, useValue: adminAuditMock },
       ],
     }).compile();
 
@@ -233,6 +247,84 @@ describe('AuthService', () => {
       expect(result.access_token).toBe('mock-token');
       expect(result.refresh_token).toBe('mock-token');
       expect(result.expires_in).toBe(900);
+    });
+
+    it('journalise la connexion réussie et horodate le compte', async () => {
+      userModel.findOne.mockResolvedValue(mockUser);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+
+      await service.login(
+        { email: 'test@test.com', password: 'pass' },
+        { ip: '41.66.1.2', userAgent: 'Chrome' },
+      );
+
+      expect(logsMock.logAudit).toHaveBeenCalledWith(
+        ActionLog.LOGIN,
+        'auth:login',
+        expect.objectContaining({
+          userId: USER_ID,
+          userEmail: 'test@test.com',
+          ecoleId: 'ecole-123',
+          roles: ['DIRECTEUR'],
+          module: 'auth',
+          success: true,
+          ipAddress: '41.66.1.2',
+          userAgent: 'Chrome',
+        }),
+      );
+      expect(userModel.updateOne).toHaveBeenCalledWith(
+        { _id: mockUser._id },
+        expect.objectContaining({ $inc: { nbConnexions: 1 } }),
+      );
+    });
+
+    it('journalise un échec de mot de passe sans bloquer le refus', async () => {
+      userModel.findOne.mockResolvedValue(mockUser);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(false);
+
+      await expect(
+        service.login({ email: 'test@test.com', password: 'faux' }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      expect(logsMock.logAudit).toHaveBeenCalledWith(
+        ActionLog.LOGIN_FAILED,
+        'auth:login_failed',
+        expect.objectContaining({ success: false, ecoleId: 'ecole-123' }),
+      );
+      expect(userModel.updateOne).not.toHaveBeenCalled();
+    });
+
+    it("trace une tentative sur un e-mail inconnu dans la chaîne plateforme", async () => {
+      userModel.findOne.mockResolvedValue(null);
+
+      await expect(
+        service.login({ email: 'inconnu@test.com', password: 'x' }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      // Aucun ecoleId ne peut être déterminé : la chaîne tenant ne peut pas
+      // accueillir l'évènement, admin_audit prend le relais.
+      expect(logsMock.logAudit).not.toHaveBeenCalled();
+      expect(adminAuditMock.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: `AUTH.${ActionLog.LOGIN_FAILED}`,
+          actorEmail: 'inconnu@test.com',
+        }),
+      );
+    });
+
+    it('une panne de journalisation ne casse pas la connexion', async () => {
+      userModel.findOne.mockResolvedValue(mockUser);
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+      logsMock.logAudit.mockRejectedValueOnce(new Error('mongo down'));
+      const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      const result = await service.login({
+        email: 'test@test.com',
+        password: 'pass',
+      });
+
+      expect(result.access_token).toBe('mock-token');
+      spy.mockRestore();
     });
 
     it('émet un token non vérifié et setup requis quand un rôle MFA n’a pas encore de secret', async () => {

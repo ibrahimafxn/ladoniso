@@ -934,3 +934,264 @@
   flex-direction: column;
   gap: 0.4rem;
 }
+
+/* ── Modal Invitation Parent ── */
+.dos-invitation-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dos-erreur-banniere {
+  background: var(--color-danger-subtle, #fde8e8);
+  color: var(--color-danger, #c53030);
+  border: 1px solid var(--color-danger-border, #feb2b2);
+  border-radius: var(--radius-sm, 8px);
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+}
+
+.dos-invitation-succes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dos-invitation-label {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--color-text, #1f2937);
+  margin: 0;
+}
+
+.dos-invitation-lien-box {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.dos-invitation-input {
+  flex: 1;
+  font-family: monospace;
+  font-size: 0.85rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border, #d1d5db);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--color-surface-subtle, #f9fafb);
+  color: var(--color-text, #111827);
+  min-width: 0;
+}
+
+/* ── Carte Groupe WhatsApp ── */
+.dos-whatsapp-card {
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.dos-whatsapp-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+
+  h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #14532d;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: #166534;
+    line-height: 1.35;
+  }
+}
+
+.dos-badge-whatsapp {
+  width: fit-content;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: #22c55e;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.dos-whatsapp-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dos-whatsapp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.dos-whatsapp-field-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dos-btn-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: #15803d;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+
+  &:hover {
+    color: #166534;
+  }
+}
+
+.dos-whatsapp-textarea {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #86efac;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  resize: vertical;
+  min-height: 80px;
+
+  &:focus {
+    outline: none;
+    border-color: #22c55e;
+    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+  }
+}
+
+.dos-whatsapp-code-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.dos-whatsapp-code-badge {
+  font-family: monospace;
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  background: #ffffff;
+  color: #15803d;
+  padding: 0.35rem 0.75rem;
+  border: 1.5px dashed #22c55e;
+  border-radius: 8px;
+}
+
+.dos-whatsapp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.dos-btn--whatsapp {
+  background: #15803d;
+  color: #ffffff;
+  font-weight: 600;
+  border: none;
+
+  &:hover {
+    background: #166534;
+  }
+}
+
+.dos-invitation-individuelle-toggle {
+  margin-top: 0.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+/* ── Bannière Haute WhatsApp ── */
+.dos-whatsapp-top-banner {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  border: 1.5px solid #86efac;
+  border-radius: 16px;
+  padding: 1.15rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  box-shadow: 0 4px 6px -1px rgba(22, 101, 52, 0.08);
+
+  @media (min-width: 768px) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.dos-whatsapp-top-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.dos-whatsapp-top-icon {
+  font-size: 1.8rem;
+  line-height: 1;
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+
+.dos-whatsapp-top-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #14532d;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: #166534;
+    line-height: 1.35;
+  }
+}
+
+.dos-btn--whatsapp-banner {
+  background: #15803d;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding: 0.65rem 1.15rem;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 6px -1px rgba(21, 128, 61, 0.25);
+  transition: transform 0.15s ease, background 0.15s ease;
+  flex-shrink: 0;
+
+  &:hover {
+    background: #166534;
+    transform: translateY(-1px);
+  }
+}
+
+
+

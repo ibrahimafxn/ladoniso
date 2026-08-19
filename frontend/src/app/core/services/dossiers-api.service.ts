@@ -84,16 +84,26 @@ export interface NotificationFamille {
  * des données qui se valident ensemble, en présence de la famille. Chaque
  * case est un booléen EXPLICITE — « non coché » veut dire refusé, pas oublié.
  */
+/**
+ * Réponse à trois états : accordée, refusée, ou pas encore posée.
+ *
+ * `null` n'est pas un refus. Un refus est une décision opposable ; une
+ * absence de réponse est une question qui doit rester dans « À faire ».
+ */
+export type ReponseEntretien = boolean | null;
+
 export interface EntretienPayload {
-  droitImage: boolean;
-  initiationIslamique: boolean;
-  activitesSorties: boolean;
-  retraitParPersonnesAutorisees: boolean;
-  reglementInterieurAccepte: boolean;
-  vaccinationsAJour: boolean;
-  autorisationDoliprane: boolean;
-  modePaiement: 'mensuel' | 'trimestriel' | 'annuel';
-  engagementAccepte: boolean;
+  droitImage: ReponseEntretien;
+  initiationIslamique: ReponseEntretien;
+  activitesSorties: ReponseEntretien;
+  retraitParPersonnesAutorisees: ReponseEntretien;
+  reglementInterieurAccepte: ReponseEntretien;
+  vaccinationsAJour: ReponseEntretien;
+  autorisationDoliprane: ReponseEntretien;
+  modePaiement: 'mensuel' | 'trimestriel' | 'annuel' | null;
+  engagementAccepte: ReponseEntretien;
+  /** `true` atteste l'entretien et ouvre l'inscription ; sinon brouillon. */
+  valide?: boolean;
   signataireNom?: string;
 }
 
@@ -338,7 +348,7 @@ export class DossiersApiService {
    * engagement financier. Prérequis bloquant de l'inscription.
    */
   enregistrerEntretien(id: string, entretien: EntretienPayload) {
-    return this.http.post<{ message: string }>(
+    return this.http.post<{ message: string; valide: boolean }>(
       `${this.base}/${encodeURIComponent(id)}/entretien`,
       entretien,
     );

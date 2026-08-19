@@ -1,0 +1,130 @@
+<div class="invitation-container">
+  <div class="invitation-card">
+    <div class="invitation-header">
+      <h1>Bienvenue!</h1>
+      <p class="subtitle">Créez votre compte pour accéder à l'espace parent</p>
+    </div>
+
+    <div *ngIf="loading" class="loading-state">
+      <div class="spinner"></div>
+      <p>Vérification de votre invitation...</p>
+    </div>
+
+    <div *ngIf="!loading && tokenValid && invitationDetails">
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="invitation-form">
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            class="form-control"
+            readonly
+          />
+          <small class="hint">Votre adresse email associée à l'école</small>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="firstName">Prénom</label>
+            <input
+              id="firstName"
+              type="text"
+              formControlName="firstName"
+              class="form-control"
+              placeholder="Votre prénom"
+              [class.is-invalid]="form.get('firstName')?.invalid && form.get('firstName')?.touched"
+            />
+            <div class="error-message" *ngIf="form.get('firstName')?.invalid && form.get('firstName')?.touched">
+              Le prénom est requis
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="lastName">Nom</label>
+            <input
+              id="lastName"
+              type="text"
+              formControlName="lastName"
+              class="form-control"
+              placeholder="Votre nom"
+              [class.is-invalid]="form.get('lastName')?.invalid && form.get('lastName')?.touched"
+            />
+            <div class="error-message" *ngIf="form.get('lastName')?.invalid && form.get('lastName')?.touched">
+              Le nom est requis
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="password">Mot de passe</label>
+          <input
+            id="password"
+            type="password"
+            formControlName="password"
+            class="form-control"
+            placeholder="Minimum 8 caractères"
+            [class.is-invalid]="form.get('password')?.invalid && form.get('password')?.touched"
+          />
+          <small class="hint">Minimum 8 caractères, avec majuscules et caractères spéciaux recommandés</small>
+          <div class="error-message" *ngIf="form.get('password')?.invalid && form.get('password')?.touched">
+            <span *ngIf="form.get('password')?.errors?.['required']">Le mot de passe est requis</span>
+            <span *ngIf="form.get('password')?.errors?.['minlength']">Minimum 8 caractères</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="confirmPassword">Confirmez le mot de passe</label>
+          <input
+            id="confirmPassword"
+            type="password"
+            formControlName="confirmPassword"
+            class="form-control"
+            placeholder="Confirmez votre mot de passe"
+            [class.is-invalid]="
+              (form.get('confirmPassword')?.invalid || form.errors?.['passwordMismatch']) &&
+              form.get('confirmPassword')?.touched
+            "
+          />
+          <div class="error-message" *ngIf="form.errors?.['passwordMismatch'] && form.get('confirmPassword')?.touched">
+            Les mots de passe ne correspondent pas
+          </div>
+        </div>
+
+        <div class="form-group checkbox">
+          <input
+            id="acceptTerms"
+            type="checkbox"
+            formControlName="acceptTerms"
+            class="form-checkbox"
+            [class.is-invalid]="form.get('acceptTerms')?.invalid && form.get('acceptTerms')?.touched"
+          />
+          <label for="acceptTerms">
+            J'accepte les conditions d'utilisation et la politique de confidentialité
+          </label>
+          <div class="error-message" *ngIf="form.get('acceptTerms')?.invalid && form.get('acceptTerms')?.touched">
+            Vous devez accepter les conditions
+          </div>
+        </div>
+
+        <button
+          type="submit"
+          class="btn btn-primary btn-block"
+          [disabled]="form.invalid || loading"
+        >
+          <span *ngIf="!loading">Créer mon compte</span>
+          <span *ngIf="loading" class="btn-loading">Création en cours...</span>
+        </button>
+      </form>
+
+      <div class="login-link">
+        <p>Vous avez déjà un compte? <a [routerLink]="['/login', schoolSlug]">Connectez-vous</a></p>
+      </div>
+    </div>
+
+    <div *ngIf="!loading && !tokenValid" class="error-state">
+      <p class="error-message">Lien d'invitation invalide ou expiré.</p>
+      <p>Veuillez demander un nouveau lien à votre école.</p>
+    </div>
+  </div>
+</div>

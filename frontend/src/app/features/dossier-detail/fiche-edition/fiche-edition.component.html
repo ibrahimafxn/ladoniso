@@ -63,7 +63,7 @@
               <option value="Garçon">Garçon</option>
             </select>
           </label>
-          <label class="fe-champ">
+          <label class="fe-champ" data-ancre="IDENTITE_LIEU_NAISSANCE">
             Ville de naissance
             <input
               type="text"
@@ -73,7 +73,7 @@
               autocomplete="off"
             />
           </label>
-          <label class="fe-champ">
+          <label class="fe-champ" data-ancre="IDENTITE_PAYS_NAISSANCE">
             Pays de naissance
             <input
               type="text"
@@ -134,7 +134,7 @@
       }
 
       <!-- ── Responsables légaux ──────────────────────────────────────── -->
-      <fieldset class="fe-bloc">
+      <fieldset class="fe-bloc" data-ancre="ENTOURAGE_RESPONSABLE">
         <legend>Responsables légaux</legend>
         <p class="fe-help">
           Au moins un responsable joignable est exigé : c’est le point qui bloque l’inscription, et
@@ -301,7 +301,7 @@
       </fieldset>
 
       <!-- ── Personnes autorisées au retrait ──────────────────────────── -->
-      <fieldset class="fe-bloc">
+      <fieldset class="fe-bloc" data-ancre="ENTOURAGE_RETRAIT">
         <legend>Personnes autorisées au retrait</legend>
         <p class="fe-help">
           Qui peut repartir avec l’enfant. La liste est opposable, et chaque personne ajoutée fait
@@ -355,16 +355,16 @@
         </button>
       </fieldset>
 
-      <!-- ── Habitudes de crèche ──────────────────────────────────────── -->
+      <!-- ── Habitudes de crèche / petite enfance ────────────────────── -->
       @if (crecheApplicable()) {
         <fieldset class="fe-bloc">
-          <legend>Habitudes de crèche</legend>
+          <legend>Habitudes de vie & petite enfance</legend>
           <p class="fe-help">
             Ce qui organise la première journée de l’enfant. « Aucun » est une réponse : la laisser
             vide, non — le point resterait indéfiniment à compléter.
           </p>
           <div class="fe-grille">
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="CRECHE_BIBERONS">
               Nombre de biberons
               <input
                 type="text"
@@ -374,7 +374,7 @@
                 placeholder="3 par jour"
               />
             </label>
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="CRECHE_EAU">
               Quantité d’eau / température
               <input
                 type="text"
@@ -384,7 +384,7 @@
                 placeholder="150 ml, tiède"
               />
             </label>
-            <label class="fe-champ fe-champ-large">
+            <label class="fe-champ fe-champ-large" data-ancre="CRECHE_REGIMES">
               Régimes particuliers
               <input
                 type="text"
@@ -394,7 +394,7 @@
                 placeholder="Aucun"
               />
             </label>
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="CRECHE_COUCHES">
               Couches
               <select
                 [ngModel]="creche().couches"
@@ -407,7 +407,7 @@
                 <option value="non">Non</option>
               </select>
             </label>
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="CRECHE_TOILETTES">
               Passage aux toilettes
               <select
                 [ngModel]="creche().toilettes"
@@ -433,7 +433,7 @@
             Aucune » vaut réponse et fait avancer le dossier.
           </p>
           <div class="fe-grille">
-            <label class="fe-champ fe-champ-large">
+            <label class="fe-champ fe-champ-large" data-ancre="SANTE_ALLERGIES">
               Allergies
               <input
                 type="text"
@@ -443,7 +443,7 @@
                 placeholder="Aucune"
               />
             </label>
-            <label class="fe-champ fe-champ-large">
+            <label class="fe-champ fe-champ-large" data-ancre="SANTE_PATHOLOGIES">
               Pathologies connues
               <input
                 type="text"
@@ -453,7 +453,7 @@
                 placeholder="Aucune"
               />
             </label>
-            <label class="fe-champ fe-champ-large">
+            <label class="fe-champ fe-champ-large" data-ancre="SANTE_TRAITEMENTS">
               Traitements en cours
               <input
                 type="text"
@@ -463,7 +463,7 @@
                 placeholder="Aucun"
               />
             </label>
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="SANTE_MEDECIN">
               Médecin traitant
               <input
                 type="text"
@@ -472,7 +472,7 @@
                 name="feMedecin"
               />
             </label>
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="SANTE_ASSURANCE">
               N° d’assurance maladie
               <input
                 type="text"
@@ -481,7 +481,7 @@
                 name="feAssurance"
               />
             </label>
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="SANTE_MESURES">
               Poids
               <input
                 type="text"
@@ -501,7 +501,7 @@
                 placeholder="95 cm"
               />
             </label>
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="SANTE_VACCINATIONS">
               Vaccinations à jour
               <select
                 [ngModel]="sante().vaccinationsAJour"
@@ -513,7 +513,7 @@
                 <option value="non">Non</option>
               </select>
             </label>
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="SANTE_DOLIPRANE">
               Soins d’urgence (Doliprane)
               <select
                 [ngModel]="sante().autorisationDoliprane"
@@ -572,7 +572,7 @@
             que « Oui » pour la complétude.
           </p>
           <div class="fe-grille">
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="ARTCI_INITIATION">
               Initiation islamique
               <select
                 [ngModel]="autorisations().initiationIslamique"
@@ -584,7 +584,7 @@
                 <option value="non">Refusée</option>
               </select>
             </label>
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="ARTCI_SORTIES">
               Activités et sorties
               <select
                 [ngModel]="autorisations().activitesSorties"
@@ -596,7 +596,7 @@
                 <option value="non">Refusée</option>
               </select>
             </label>
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="ARTCI_RETRAIT_TIERS">
               Retrait par les personnes habilitées
               <select
                 [ngModel]="autorisations().retraitParPersonnesAutorisees"
@@ -608,7 +608,7 @@
                 <option value="non">Refusée</option>
               </select>
             </label>
-            <label class="fe-champ">
+            <label class="fe-champ" data-ancre="ARTCI_REGLEMENT">
               Règlement intérieur accepté
               <select
                 [ngModel]="autorisations().reglementInterieurAccepte"
@@ -623,7 +623,7 @@
           </div>
         </fieldset>
 
-        <fieldset class="fe-bloc">
+        <fieldset class="fe-bloc" data-ancre="VULNERABILITE_EXAMINEE">
           <legend>Situation de l’enfant</legend>
           <p class="fe-help">
             Handicap, orphelinage, déplacement. Tous ces champs ont une valeur par défaut : seul le

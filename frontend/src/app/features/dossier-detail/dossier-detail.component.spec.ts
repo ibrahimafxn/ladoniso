@@ -238,20 +238,60 @@ describe('DossierDetailComponent', () => {
   });
 
   describe('entretien de présentation', () => {
-    it('part de cases toutes décochées, sans consentement présumé', () => {
+    it('ne présume aucune réponse : tout part « sans réponse »', () => {
       const { comp } = creer();
 
-      // La fiche en ligne pré-cochait le droit à l'image : un accord jamais
-      // donné, et le point le plus attaquable du dossier ARTCI.
-      expect(comp.caseEntretien('droitImage')).toBe(false);
-      expect(comp.caseEntretien('reglementInterieurAccepte')).toBe(false);
+      // Ces champs valaient `false` : une question jamais posée partait donc
+      // en REFUS, et la complétude la comptait comme renseignée — le score
+      // montait sans que personne ait répondu.
+      expect(comp.entretien().droitImage).toBeNull();
+      expect(comp.entretien().reglementInterieurAccepte).toBeNull();
+      expect(comp.entretien().modePaiement).toBeNull();
+      expect(comp.reponseEntretien('droitImage')).toBe('');
     });
 
-    it('transmet les cases cochées et le signataire', () => {
-      api.enregistrerEntretien.mockReturnValue(of({ message: 'ok' }));
+    it('distingue un refus explicite d’une absence de réponse', () => {
       const { comp } = creer();
 
-      comp.basculerCaseEntretien('vaccinationsAJour', true);
+      comp.changerReponseEntretien('droitImage', 'non');
+      expect(comp.entretien().droitImage).toBe(false);
+      expect(comp.reponseEntretien('droitImage')).toBe('non');
+
+      comp.changerReponseEntretien('droitImage', '');
+      expect(comp.entretien().droitImage).toBeNull();
+    });
+
+    it('énumère ce qui reste sans réponse et interdit la validation', () => {
+      const { comp } = creer();
+
+      expect(comp.entretienValidable()).toBe(false);
+      expect(comp.reponsesManquantes()).toContain('Droit à l’image');
+      expect(comp.reponsesManquantes()).toContain('Mode de paiement');
+
+      for (const q of comp.questionsEntretien) {
+        comp.changerReponseEntretien(q.cle, 'oui');
+      }
+      comp.changerModePaiement('annuel');
+      comp.changerReponseEntretien('engagementAccepte', 'oui');
+
+      expect(comp.reponsesManquantes()).toEqual([]);
+      expect(comp.entretienValidable()).toBe(true);
+    });
+
+    it('refuse de valider un entretien incomplet, même si on le demande', () => {
+      api.enregistrerEntretien.mockReturnValue(of({ message: 'ok', valide: true }));
+      const { comp } = creer();
+
+      comp.enregistrerEntretien(true);
+
+      expect(api.enregistrerEntretien).not.toHaveBeenCalled();
+    });
+
+    it('enregistre un brouillon sans transformer les silences en refus', () => {
+      api.enregistrerEntretien.mockReturnValue(of({ message: 'ok', valide: false }));
+      const { comp } = creer();
+
+      comp.changerReponseEntretien('vaccinationsAJour', 'oui');
       comp.changerModePaiement('annuel');
       comp.signataire.set('Mariam Traoré');
       comp.enregistrerEntretien();
@@ -260,9 +300,10 @@ describe('DossierDetailComponent', () => {
         'd1',
         expect.objectContaining({
           vaccinationsAJour: true,
-          // Non cochée : refusée, pas oubliée.
-          droitImage: false,
+          // Question non posée : elle reste ouverte, elle n'est pas refusée.
+          droitImage: null,
           modePaiement: 'annuel',
+          valide: false,
           signataireNom: 'Mariam Traoré',
         }),
       );
@@ -274,7 +315,7 @@ describe('DossierDetailComponent', () => {
      * priverait la direction du seul retour qui récompense son effort.
      */
     it('rafraîchit le score dès l’entretien enregistré', () => {
-      api.enregistrerEntretien.mockReturnValue(of({ message: 'ok' }));
+      api.enregistrerEntretien.mockReturnValue(of({ message: 'ok', valide: false }));
       const { comp } = creer();
       api.detail.mockClear();
       api.completudeDossier.mockClear();
@@ -304,9 +345,27 @@ describe('DossierDetailComponent', () => {
       );
       const { comp } = creer();
 
-      expect(comp.caseEntretien('droitImage')).toBe(true);
+      expect(comp.entretien().droitImage).toBe(true);
       expect(comp.entretien().modePaiement).toBe('trimestriel');
       expect(comp.signataire()).toBe('Adama Coulibaly');
+    });
+
+    it('relit un brouillon même sans entretien attesté', () => {
+      api.detail.mockReturnValue(
+        of({
+          ...dossier,
+          // Réponses obtenues, entretien pas encore validé.
+          autorisations: { vaccinationsAJour: true, droitImage: false },
+          financier: null,
+          entretien: null,
+        }),
+      );
+      const { comp } = creer();
+
+      // Sans cette relecture, ré-enregistrer aurait effacé le travail déjà fait.
+      expect(comp.entretien().vaccinationsAJour).toBe(true);
+      expect(comp.entretien().droitImage).toBe(false);
+      expect(comp.entretien().reglementInterieurAccepte).toBeNull();
     });
   });
 
@@ -443,5 +502,94 @@ describe('DossierDetailComponent', () => {
 
     expect(comp.introuvable()).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('introuvable');
+  });
+
+  describe('aller à la donnée manquante', () => {
+    const point = (code: string) => ({
+      code,
+      domaine: 'X',
+      libelle: code,
+      action: 'Renseigner',
+      poids: 1,
+      bloquant: false,
+      rasPossible: false,
+      gain: 3,
+    });
+
+    it('rend cliquables les points que l’écran sait atteindre', () => {
+      const { comp } = creer();
+
+      expect(comp.estAtteignable(point('IDENTITE_LIEU_NAISSANCE'))).toBe(true);
+      expect(comp.estAtteignable(point('ENTOURAGE_RESPONSABLE'))).toBe(true);
+      // Les pièces et l'affectation de classe se règlent ailleurs sur l'écran,
+      // mais restent atteignables.
+      expect(comp.estAtteignable(point('PIECE_0'))).toBe(true);
+      expect(comp.estAtteignable(point('PIECE_7'))).toBe(true);
+      expect(comp.estAtteignable(point('IDENTITE_CLASSE'))).toBe(true);
+    });
+
+    it('laisse en texte simple ce qui ne se règle pas ici', () => {
+      const { comp } = creer();
+
+      // Photo et accès des parents n'ont aucun champ sur cet écran : un lien
+      // promettrait un saut sans destination. Ils se traitent ailleurs.
+      expect(comp.estAtteignable(point('IDENTITE_PHOTO'))).toBe(false);
+      expect(comp.estAtteignable(point('ENTOURAGE_ACCES_FAMILLE'))).toBe(false);
+    });
+
+    it('emmène aux questions de l’entretien dès le stade dossier', () => {
+      const { fixture, comp } = creer();
+      fixture.detectChanges();
+
+      // Consentements, vaccinations et Doliprane ne s'écrivent qu'à
+      // l'entretien avant l'admission : c'est là qu'il faut emmener.
+      for (const code of [
+        'ARTCI_DROIT_IMAGE',
+        'ARTCI_REGLEMENT',
+        'SANTE_VACCINATIONS',
+        'SANTE_DOLIPRANE',
+      ]) {
+        expect(comp.estAtteignable(point(code))).toBe(true);
+      }
+
+      comp.allerAuPoint(point('ARTCI_DROIT_IMAGE'));
+      fixture.detectChanges();
+
+      const cible = fixture.nativeElement.querySelector('[data-ancre="ARTCI_DROIT_IMAGE"]');
+      expect(cible).toBeTruthy();
+      expect(cible.classList.contains('dd-vise')).toBe(true);
+    });
+
+    it('ne promet la santé qu’une fois l’enfant admis', () => {
+      const { fixture, comp } = creer();
+      fixture.detectChanges();
+      const charge = comp.dossier()!;
+
+      comp.dossier.set({ ...charge, eleveId: null });
+      expect(comp.estAtteignable(point('SANTE_ALLERGIES'))).toBe(false);
+
+      comp.dossier.set({ ...charge, eleveId: 'e1' });
+      expect(comp.estAtteignable(point('SANTE_ALLERGIES'))).toBe(true);
+    });
+
+    it('emmène au bloc des pièces, sans dépendre de leur ordre', () => {
+      const { fixture, comp } = creer();
+      fixture.detectChanges();
+
+      comp.allerAuPoint(point('PIECE_3'));
+      fixture.detectChanges();
+
+      const cible = fixture.nativeElement.querySelector('[data-ancre="PIECES"]');
+      expect(cible).toBeTruthy();
+      expect(cible.classList.contains('dd-vise')).toBe(true);
+    });
+
+    it('ne fait rien sur un point sans destination', () => {
+      const { fixture, comp } = creer();
+      fixture.detectChanges();
+
+      expect(() => comp.allerAuPoint(point('IDENTITE_PHOTO'))).not.toThrow();
+      expect(fixture.nativeElement.querySelector('.dd-vise')).toBeNull();
+    });
   });
 });

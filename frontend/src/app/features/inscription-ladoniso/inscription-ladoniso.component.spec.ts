@@ -3,6 +3,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { InscriptionLadonisoComponent } from './inscription-ladoniso.component';
 import { InscriptionsPubliquesApiService } from '../../core/services/inscriptions-publiques-api.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 describe('InscriptionLadonisoComponent', () => {
   const activatedRoute = {
@@ -61,6 +62,11 @@ describe('InscriptionLadonisoComponent', () => {
     comp.update('contactsUrgence.0.telephone', '+22370000010');
   }
 
+  const mockAuthService = {
+    currentUser: jest.fn().mockReturnValue(null),
+    isAuthenticated: jest.fn().mockReturnValue(false),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
     await TestBed.configureTestingModule({
@@ -69,6 +75,7 @@ describe('InscriptionLadonisoComponent', () => {
         provideRouter([]),
         { provide: ActivatedRoute, useValue: activatedRoute },
         { provide: InscriptionsPubliquesApiService, useValue: api },
+        { provide: AuthService, useValue: mockAuthService },
       ],
     }).compileComponents();
   });
@@ -131,16 +138,20 @@ describe('InscriptionLadonisoComponent', () => {
 
   // ── Le niveau commande le reste du formulaire ────────────────────────
 
-  it('n’ouvre le bloc crèche que pour un niveau de crèche', () => {
+  it('n’ouvre le bloc habitudes que pour un niveau de petite enfance (crèche/maternelle)', () => {
     const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
     const comp = fixture.componentInstance;
 
     comp.update('niveauDemande', 'CP');
-    expect(comp.isCreche()).toBe(false);
+    expect(comp.isPetiteEnfance()).toBe(false);
     expect(comp.form().creche).toBeUndefined();
 
     comp.update('niveauDemande', 'NIDO');
-    expect(comp.isCreche()).toBe(true);
+    expect(comp.isPetiteEnfance()).toBe(true);
+    expect(comp.form().creche).toBeDefined();
+
+    comp.update('niveauDemande', 'PS');
+    expect(comp.isPetiteEnfance()).toBe(true);
     expect(comp.form().creche).toBeDefined();
   });
 

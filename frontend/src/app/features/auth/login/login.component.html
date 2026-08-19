@@ -173,7 +173,13 @@
             <h2>Inscription en ligne</h2>
             <p>Un seul dossier, de la crèche au CM2.</p>
             <div>
-              <a [routerLink]="['/inscription', resolvedSchoolSlug()]"> Inscription 2026-2027 </a>
+              <button
+                type="button"
+                class="ladoniso-inscription-btn"
+                (click)="ouvrirModalInvitation()"
+              >
+                Inscription 2026-2027
+              </button>
             </div>
           </section>
         }
@@ -184,6 +190,86 @@
         </footer>
       </section>
     </main>
+
+    <!-- ── Modal Invitation / Inscription Parent ──────────────────────── -->
+    <dialog
+      #dialogueInvitationParent
+      class="login-invitation-dialogue"
+      (click)="fermerInvitationParFond($event)"
+      (close)="invitationModalOuverte.set(false)"
+      aria-labelledby="titre-modal-invitation"
+    >
+      @if (invitationModalOuverte()) {
+        <div class="login-invitation-card" role="document">
+          <header class="login-invitation-header">
+            <div class="login-invitation-title-group">
+              <span class="login-invitation-badge">Inscription 2026-2027</span>
+              <h2 id="titre-modal-invitation">{{ displayName() }}</h2>
+            </div>
+            <button
+              type="button"
+              class="login-invitation-close"
+              (click)="fermerModalInvitation()"
+              aria-label="Fermer"
+            >
+              ✕
+            </button>
+          </header>
+
+          <div class="login-invitation-body">
+            <!-- Option A : Invitation -->
+            <div class="login-invitation-section">
+              <label class="login-invitation-label" for="codeInvitationInput">
+                <strong>Vous avez reçu un code ou lien d'invitation ?</strong>
+                <span>Collez le lien ou code envoyé par l'école pour créer votre compte</span>
+              </label>
+
+              @if (invitationErreur()) {
+                <div class="login-invitation-error" role="alert">
+                  {{ invitationErreur() }}
+                </div>
+              }
+
+              <form (ngSubmit)="activerInvitation()" class="login-invitation-form">
+                <input
+                  id="codeInvitationInput"
+                  type="text"
+                  class="login-invitation-input"
+                  placeholder="Lien ou code d'invitation…"
+                  [ngModel]="invitationCode()"
+                  (ngModelChange)="invitationCode.set($event)"
+                  name="invitationCode"
+                  autocomplete="off"
+                />
+                <button type="submit" class="login-invitation-btn login-invitation-btn--primary">
+                  Activer mon inscription
+                </button>
+              </form>
+            </div>
+
+            <!-- Option B : Compte existant -->
+            <div class="login-invitation-section login-invitation-section--alt">
+              <div class="login-invitation-alt-text">
+                <strong>Déjà un compte parent ?</strong>
+                <span>Connectez-vous pour inscrire un enfant</span>
+              </div>
+              <button
+                type="button"
+                class="login-invitation-btn login-invitation-btn--outline"
+                (click)="seConnecterPourInscription()"
+              >
+                Se connecter
+              </button>
+            </div>
+
+            <!-- Aide & contact école -->
+            <p class="login-invitation-help">
+              Pas encore d'invitation ? Contactez la direction de l'école pour obtenir votre accès.
+            </p>
+          </div>
+        </div>
+      }
+    </dialog>
   </div>
 } @else {
   <div class="ministry-page">

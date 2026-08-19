@@ -93,6 +93,18 @@ export class User {
    */
   @Prop({ type: Boolean, default: false })
   mustChangePassword: boolean;
+
+  /**
+   * Horodatage de la dernière connexion réussie. Dupliqué depuis le journal
+   * d'audit pour répondre en une requête à « qui utilise l'application ? »
+   * sans agréger `journal_acces` (qui reste la source probante).
+   */
+  @Prop({ type: Date, default: null, index: true })
+  derniereConnexion: Date | null;
+
+  /** Compteur cumulé de connexions réussies. */
+  @Prop({ type: Number, default: 0 })
+  nbConnexions: number;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

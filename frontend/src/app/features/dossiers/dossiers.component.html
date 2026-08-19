@@ -7,10 +7,33 @@
       </p>
     </div>
     <div class="dos-header-actions">
-      <button type="button" class="dos-btn" (click)="ouvrirRelances()">Pièces manquantes</button>
+      <button type="button" class="dos-btn dos-btn--whatsapp" (click)="ouvrirModalInvitation()">
+        💬 Partager sur WhatsApp / Inviter
+      </button>
+      <button type="button" class="dos-btn dos-btn--ghost" (click)="ouvrirRelances()">Pièces manquantes</button>
       <button type="button" class="dos-btn dos-btn--ghost" (click)="charger()">Actualiser</button>
     </div>
   </header>
+
+  <!-- ── Bannière Partage Inscription / WhatsApp ─────────────────────── -->
+  <section class="dos-whatsapp-top-banner">
+    <div class="dos-whatsapp-top-content">
+      <div class="dos-whatsapp-top-icon">📢</div>
+      <div class="dos-whatsapp-top-text">
+        <h2>Inscriptions 2026-2027 : Partager l'accès aux parents</h2>
+        <p>
+          Transmettez le code école ou le lien d'accès direct sur votre groupe WhatsApp des parents pour qu'ils inscrivent leurs enfants en toute autonomie.
+        </p>
+      </div>
+    </div>
+    <button
+      type="button"
+      class="dos-btn dos-btn--whatsapp-banner"
+      (click)="ouvrirModalInvitation()"
+    >
+      💬 Obtenir le message WhatsApp & Code
+    </button>
+  </section>
 
   <!-- ── Campagne ───────────────────────────────────────────────────── -->
   <section class="dos-card">
@@ -355,6 +378,203 @@
               </li>
             }
           </ul>
+        }
+      </div>
+    }
+  </dialog>
+
+  <!-- ── Modal Invitation Parent & Groupe WhatsApp ──────────────────── -->
+  <dialog
+    #dialogueInvitation
+    class="dos-dialogue"
+    (click)="fermerInvitationParFond($event)"
+    (close)="invitationOuverte.set(false)"
+    aria-labelledby="titre-invitation"
+  >
+    @if (invitationOuverte()) {
+      <div class="dos-panneau" role="document">
+        <header class="dos-panneau-tete">
+          <div>
+            <h2 id="titre-invitation">Partager l'inscription aux parents</h2>
+            <p class="dos-help">
+              Transmettez le code ou le lien d'accès à l'ensemble des parents via votre groupe WhatsApp ou par e-mail.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="dos-btn dos-btn--ghost dos-btn--sm"
+            (click)="fermerModalInvitation()"
+          >
+            Fermer
+          </button>
+        </header>
+
+        <!-- 1. PARTAGE GROUPE WHATSAPP -->
+        <section class="dos-whatsapp-card">
+          <div class="dos-whatsapp-header">
+            <span class="dos-badge-whatsapp">Recommandé pour tous les parents</span>
+            <h3>Groupe WhatsApp des parents</h3>
+            <p>
+              Un seul code et un seul lien réutilisables par toutes les familles de l'école.
+            </p>
+          </div>
+
+          @if (chargementCodeGroupe()) {
+            <p class="dos-help">Chargement du code groupe…</p>
+          } @else if (codeGroupeWhatsapp(); as grp) {
+            <div class="dos-whatsapp-details">
+              <div class="dos-whatsapp-field">
+                <span class="dos-whatsapp-field-label">Code d'accès école :</span>
+                <div class="dos-whatsapp-code-row">
+                  <span class="dos-whatsapp-code-badge">{{ grp.code }}</span>
+                  <button
+                    type="button"
+                    class="dos-btn dos-btn--ghost dos-btn--sm"
+                    (click)="copierCodeWhatsapp()"
+                  >
+                    {{ codeWhatsappCopie() ? '✓ Code copié !' : 'Copier code' }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="dos-whatsapp-field">
+                <span class="dos-whatsapp-field-label">Lien d'accès direct :</span>
+                <input
+                  type="text"
+                  class="dos-invitation-input"
+                  [value]="grp.url"
+                  readonly
+                />
+              </div>
+
+              <div class="dos-whatsapp-field">
+                <div class="dos-whatsapp-field-header">
+                  <span class="dos-whatsapp-field-label">Message WhatsApp prêt à l'envoi :</span>
+                  <button
+                    type="button"
+                    class="dos-btn-link"
+                    (click)="reinitialiserMessageWhatsapp()"
+                    title="Rétablir le modèle initial"
+                  >
+                    ↺ Rétablir modèle initial
+                  </button>
+                </div>
+                <textarea
+                  class="dos-whatsapp-textarea"
+                  rows="4"
+                  [ngModel]="messageWhatsappPersonnalise()"
+                  (ngModelChange)="messageWhatsappPersonnalise.set($event)"
+                  placeholder="Texte du message WhatsApp…"
+                ></textarea>
+              </div>
+
+              <div class="dos-whatsapp-actions">
+                <button
+                  type="button"
+                  class="dos-btn dos-btn--whatsapp"
+                  (click)="copierMessageWhatsapp()"
+                >
+                  {{ messageWhatsappCopie() ? '✓ Message WhatsApp copié !' : '📋 Copier le message WhatsApp' }}
+                </button>
+                <button
+                  type="button"
+                  class="dos-btn dos-btn--ghost dos-btn--sm"
+                  (click)="ouvrirPartageWhatsapp()"
+                >
+                  💬 Ouvrir WhatsApp
+                </button>
+              </div>
+            </div>
+          }
+        </section>
+
+        <!-- 2. OPTIONNEL : INVITATION INDIVIDUELLE -->
+        <div class="dos-invitation-individuelle-toggle">
+          <button
+            type="button"
+            class="dos-btn dos-btn--ghost dos-btn--sm"
+            (click)="afficherFormulaireIndividuel.set(!afficherFormulaireIndividuel())"
+          >
+            {{ afficherFormulaireIndividuel() ? '▲ Masquer l’invitation individuelle' : '▼ Ou inviter un parent individuel par e-mail' }}
+          </button>
+        </div>
+
+        @if (afficherFormulaireIndividuel()) {
+          @if (invitationErreur()) {
+            <div class="dos-erreur-banniere" role="alert">
+              {{ invitationErreur() }}
+            </div>
+          }
+
+          @if (invitationGeneree(); as gen) {
+            <div class="dos-invitation-succes">
+              <p class="dos-invitation-label">Lien individuel généré :</p>
+              <div class="dos-invitation-lien-box">
+                <input
+                  type="text"
+                  class="dos-invitation-input"
+                  [value]="gen.url"
+                  readonly
+                />
+                <button
+                  type="button"
+                  class="dos-btn dos-btn--sm"
+                  (click)="copierLienInvitation()"
+                >
+                  {{ invitationCopiee() ? '✓ Copié !' : 'Copier le lien' }}
+                </button>
+              </div>
+            </div>
+          } @else {
+            <form class="dos-invitation-form" (ngSubmit)="genererInvitation()">
+              <label class="dos-label">
+                Prénom du parent (optionnel)
+                <input
+                  type="text"
+                  class="dos-input"
+                  [ngModel]="invitationPrenom()"
+                  (ngModelChange)="invitationPrenom.set($event)"
+                  name="invitationPrenom"
+                  placeholder="Ex. Aminata"
+                />
+              </label>
+
+              <label class="dos-label">
+                Nom de famille (optionnel)
+                <input
+                  type="text"
+                  class="dos-input"
+                  [ngModel]="invitationNom()"
+                  (ngModelChange)="invitationNom.set($event)"
+                  name="invitationNom"
+                  placeholder="Ex. Touré"
+                />
+              </label>
+
+              <label class="dos-label">
+                Adresse e-mail du parent *
+                <input
+                  type="email"
+                  class="dos-input"
+                  [ngModel]="invitationEmail()"
+                  (ngModelChange)="invitationEmail.set($event)"
+                  name="invitationEmail"
+                  placeholder="parent@example.com"
+                  required
+                />
+              </label>
+
+              <div class="dos-actions" style="margin-top: 10px;">
+                <button
+                  type="submit"
+                  class="dos-btn dos-btn--sm"
+                  [disabled]="invitationChargement() || !invitationEmail().trim()"
+                >
+                  {{ invitationChargement() ? 'Génération…' : 'Générer le lien individuel' }}
+                </button>
+              </div>
+            </form>
+          }
         }
       </div>
     }

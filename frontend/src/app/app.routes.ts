@@ -11,25 +11,9 @@ import { policiesGuard } from './core/guards/policies.guard';
 import { passwordChangeGuard } from './core/guards/password-change.guard';
 import { INSTITUTION_ROLES } from './core/services/user-journey.service';
 
-// ── Module de redirection multi-tenant ──────────────────────────────────────
-// Trois espaces canoniques, calculés selon le rôle de l'utilisateur :
-//   Super-admin → /supervision/**
-//   Ministère   → /ministere/**
-//   École       → /:schoolSlug/logiciel/**
-// Toute ancienne URL à plat (favoris, icônes PWA déjà installées, liens
-// internes non modifiés) reste fonctionnelle : le filet `legacyRedirectGuard`
-// (dernière route, `**`) la réécrit transparemment vers son équivalent
-// canonique. Voir SUPERVISION_ROADMAP.md.
-
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
 
-  // ── Authentification (public) ────────────────────────────────────────────
-  // redirectIfAuthenticatedGuard sur chaque route : un utilisateur déjà
-  // connecté ne doit jamais pouvoir afficher l'écran de connexion d'un
-  // AUTRE portail (ex. un DIRECTEUR d'école qui tape /super-admin/login
-  // dans la barre d'adresse pendant sa session) — il est immédiatement
-  // renvoyé vers son propre atterrissage canonique.
   {
     path: 'login',
     canActivate: [redirectIfAuthenticatedGuard],
@@ -59,33 +43,18 @@ export const routes: Routes = [
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
-    // Portail de connexion dédié par établissement, via slug lisible
-    // (ex. /login/epv-les-collinettes). Déclaré après les routes login
-    // statiques (ministere) pour ne pas les masquer.
-    //
-    // `schoolPortalGuard` vérifie que le slug désigne un établissement RÉEL :
-    // sans lui, `/login/nimporte-quoi` affichait un « Portail école » complet
-    // pour une école inexistante, et la page de connexion servait de fourre-tout
-    // à toutes les URL erronées.
     path: 'login/:slug',
     canActivate: [redirectIfAuthenticatedGuard, schoolPortalGuard],
     loadComponent: () =>
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
-
-  // ── Page « introuvable » publique (404) ──────────────────────────────────
-  // Atterrissage de toute URL erronée saisie hors session. Doit rester
-  // accessible sans authentification.
   {
     path: 'introuvable',
     loadComponent: () =>
       import('./features/introuvable/introuvable.component').then((m) => m.IntrouvableComponent),
   },
-
-  // ── Pages publiques ───────────────────────────────────────────────────────
   {
     path: 'partage-album/:token',
-    // Route publique — pas de canActivate
     loadComponent: () =>
       import('./features/galerie-partage/galerie-partage.component').then(
         (m) => m.GaleriePartageComponent,
@@ -93,41 +62,25 @@ export const routes: Routes = [
   },
   {
     path: 'confidentialite',
-    // Route publique — pas de canActivate
     loadComponent: () =>
       import('./features/politique-confidentialite/politique-confidentialite.component').then(
         (m) => m.PolitiqueConfidentialiteComponent,
       ),
   },
   {
-    path: 'inscription/:slug',
-    // Route publique — dépôt de dossier famille avant connexion.
-    // Une seule fiche pour tous les niveaux : le parcours a disparu de l'URL.
-    loadComponent: () =>
-      import('./features/inscription-ladoniso/inscription-ladoniso.component').then(
-        (m) => m.InscriptionLadonisoComponent,
-      ),
-  },
-  {
-    // Ancienne URL par parcours, restée dans des liens et des QR codes déjà
-    // imprimés : elle mène à la fiche unique plutôt qu'à un 404.
-    path: 'reinscription/:slug/:parcours',
-    redirectTo: 'inscription/:slug',
-  },
-  {
-    // Route publique — suivi d'un dossier par la famille, sans compte.
-    // L'accès exige le couple numéro de dossier + date de naissance.
     path: 'suivi-dossier/:slug',
     loadComponent: () =>
       import('./features/suivi-dossier/suivi-dossier.component').then(
         (m) => m.SuiviDossierComponent,
       ),
   },
-
-  // ── Utilitaires transverses (hors périmètre école/ministère/super-admin) ─
-  // Comptes personnels ou pages mélangeant école + super-admin/tutelle :
-  // rattacher artificiellement l'une des trois racines n'apporterait rien,
-  // elles restent volontairement à plat.
+  {
+    path: 'invitation/:schoolSlug',
+    loadComponent: () =>
+      import('./features/auth/invitation/invitation.component').then(
+        (m) => m.InvitationComponent,
+      ),
+  },
   {
     path: 'paiements/retour',
     canActivate: [authGuard],
@@ -187,15 +140,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/utilisateurs/utilisateurs.component').then((m) => m.UtilisateursComponent),
   },
-
-  // ── Console super-admin — ladoniso.ci/supervision ────────────────────────
   {
-    // Console d'administration plateforme (super-admin) — layout premium
-    // commun (US-ADM-08). Les gardes portées par le parent s'appliquent à
-    // toutes les pages enfants.
-    // NB : mfaGuard temporairement désactivé (US-ADM-07) le temps de valider
-    // le parcours MFA de bout en bout ; l'accès console est protégé côté
-    // layout par un mot de passe démo. Réactiver mfaGuard ensuite.
     path: '',
     canActivate: [authGuard, rolesGuard],
     data: { roles: ['SUPER_ADMIN'] },
@@ -245,9 +190,6 @@ export const routes: Routes = [
           ),
       },
       {
-        // 404 de l'espace supervision. DOIT exister : le legacyRedirectGuard y
-        // envoie les URL déjà canoniques mais non résolues. Sans cette route,
-        // elles retomberaient sur `**` et reboucleraient indéfiniment.
         path: 'supervision/introuvable',
         loadComponent: () =>
           import('./features/introuvable/introuvable.component').then(
@@ -256,8 +198,6 @@ export const routes: Routes = [
       },
     ],
   },
-
-  // ── Portail ministère — ladoniso.ci/ministere/** ─────────────────────────
   {
     path: 'ministere',
     canActivate: [authGuard, rolesGuard],
@@ -360,7 +300,6 @@ export const routes: Routes = [
           ),
       },
       {
-        // 404 de l'espace ministère (cf. legacyRedirectGuard).
         path: 'introuvable',
         loadComponent: () =>
           import('./features/introuvable/introuvable.component').then(
@@ -369,12 +308,46 @@ export const routes: Routes = [
       },
     ],
   },
-
-  // ── Espace établissement — ladoniso.ci/:schoolSlug/logiciel/** ──────────
   {
     path: ':schoolSlug/logiciel',
     canActivate: [authGuard, schoolContextGuard, passwordChangeGuard, policiesGuard],
     children: [
+      {
+        path: 'inscription',
+        canActivate: [rolesGuard],
+        data: { roles: ['PARENT', 'DIRECTEUR', 'ADMIN'] }, // Ouvert aux parents et à la direction
+        loadComponent: () =>
+          import('./features/inscription-ladoniso/inscription-ladoniso.component').then(
+            (m) => m.InscriptionLadonisoComponent,
+          ),
+      },
+      {
+        path: 'inscriptions',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/dossiers-kanban/dossiers-kanban.component').then(
+            (m) => m.DossiersKanbanComponent,
+          ),
+      },
+      {
+        path: 'inscriptions/:id',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/dossier-detail/dossier-detail.component').then(
+            (m) => m.DossierDetailComponent,
+          ),
+      },
+      {
+        path: 'dossiers',
+        redirectTo: 'inscriptions',
+        pathMatch: 'full',
+      },
+      {
+        path: 'dossiers/:id',
+        redirectTo: 'inscriptions/:id',
+      },
       {
         path: 'parent/dashboard',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
@@ -563,8 +536,6 @@ export const routes: Routes = [
             (m) => m.BulletinTrimestreComponent,
           ),
       },
-      // Portfolio temporairement désactivé (S9-02) — composant conservé pour réactivation
-      // { path: 'portfolio', loadComponent: () => import('./features/portfolio/portfolio.component').then((m) => m.PortfolioComponent) },
       {
         path: 'sections',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
@@ -587,34 +558,6 @@ export const routes: Routes = [
           import('./features/calendrier-scolaire/calendrier-scolaire.component').then(
             (m) => m.CalendrierScolaireComponent,
           ),
-      },
-      {
-        // Écran unique d'instruction : liste ou tableau, campagne, pièces et
-        // relances au même endroit. C'est la cible du menu (`nav.inscriptions`).
-        path: 'inscriptions',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-        data: { roles: ['DIRECTEUR', 'ADMIN'] },
-        loadComponent: () =>
-          import('./features/dossiers/dossiers.component').then((m) => m.DossiersComponent),
-      },
-      {
-        // Instruction d'un dossier : une PAGE, pas une modale. On l'ouvre dans
-        // un onglet, on la partage par lien, et un rechargement n'en fait pas
-        // perdre le fil.
-        path: 'inscriptions/:id',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
-        data: { roles: ['DIRECTEUR', 'ADMIN'] },
-        loadComponent: () =>
-          import('./features/dossier-detail/dossier-detail.component').then(
-            (m) => m.DossierDetailComponent,
-          ),
-      },
-      {
-        // L'ancienne adresse reste vivante : le dashboard y renvoie depuis
-        // l'alerte de rentrée, et la direction l'a en favori.
-        path: 'dossiers',
-        redirectTo: 'inscriptions',
-        pathMatch: 'full',
       },
       {
         path: 'sante',
@@ -646,9 +589,6 @@ export const routes: Routes = [
         canActivate: [authGuard, schoolOnlyGuard],
         children: [
           {
-            // Annuaire complet des élèves : réservé au personnel (un parent ne
-            // doit pas parcourir tous les élèves). La fiche `:id` reste ouverte au
-            // parent pour SON enfant — le backend cloisonne l'accès aux données.
             path: '',
             canActivate: [rolesGuard],
             data: { roles: ['DIRECTEUR', 'ADMIN', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT'] },
@@ -935,8 +875,6 @@ export const routes: Routes = [
           ),
       },
       {
-        // 404 de l'espace établissement (cf. legacyRedirectGuard). Sans cette
-        // route, `/{slug}/logiciel/typo` rebouclait à l'infini.
         path: 'introuvable',
         loadComponent: () =>
           import('./features/introuvable/introuvable.component').then(
@@ -945,11 +883,6 @@ export const routes: Routes = [
       },
     ],
   },
-
-  // ── Filet de compatibilité — anciennes URLs à plat ──────────────────────
-  // Réécrit toute URL non résolue par les blocs ci-dessus vers son
-  // équivalent canonique préfixé (cf. `legacyRedirectGuard`). Doit rester
-  // en tout dernier : Angular résout les routes dans l'ordre déclaré.
   {
     path: '**',
     canActivate: [legacyRedirectGuard],

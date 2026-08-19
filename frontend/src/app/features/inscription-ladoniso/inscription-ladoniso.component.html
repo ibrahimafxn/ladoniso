@@ -1,6 +1,10 @@
 <main class="re-page">
   <section class="re-hero">
-    <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }" class="re-back">Retour au portail</a>
+    @if (auth.isAuthenticated()) {
+      <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']" class="re-back">← Retour à l'espace parent</a>
+    } @else {
+      <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }" class="re-back">Retour au portail</a>
+    }
     <span>{{ anneeScol() ? 'Année scolaire ' + anneeScol() : 'Année scolaire —' }}</span>
     <h1>Inscription en ligne</h1>
     <p>
@@ -40,13 +44,43 @@
       @if (numeroDossier()) {
         <a [routerLink]="['/suivi-dossier', slug]">Suivre mon dossier</a>
       }
-      <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }">Revenir au portail école</a>
+      @if (auth.isAuthenticated()) {
+        <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']">Revenir à l'espace parent</a>
+      } @else {
+        <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }">Revenir au portail école</a>
+      }
     </section>
   } @else {
     <form class="re-form" (ngSubmit)="submit()">
       @if (error()) {
         <div class="re-error" role="alert">{{ error() }}</div>
       }
+
+      <!-- Jauge de complétude progressive en temps réel -->
+      <aside class="re-jauge" aria-label="Progression du dossier">
+        <div class="re-jauge-header">
+          <div class="re-jauge-info">
+            <span class="re-jauge-title">Complétude de votre dossier</span>
+            <span class="re-jauge-badge" [class.re-jauge-badge--full]="formValide()">
+              {{ formValide() ? '✓ Prêt à l’envoi' : 'En cours de saisie' }}
+            </span>
+          </div>
+          <span class="re-jauge-percent" [class.re-jauge-percent--full]="scoreCompletude() === 100">
+            {{ scoreCompletude() }}%
+          </span>
+        </div>
+        <div class="re-jauge-track">
+          <div class="re-jauge-fill" [style.width.%]="scoreCompletude()"></div>
+        </div>
+        @if (!formValide() && champsObligatoiresManquants().length > 0) {
+          <div class="re-jauge-aide">
+            <span>Reste à compléter : <strong>{{ champsObligatoiresManquants()[0] }}</strong></span>
+            <button type="button" class="re-jauge-btn-scroll" (click)="scrollVersPremierChampManquant()">
+              Compléter ce champ ↓
+            </button>
+          </div>
+        }
+      </aside>
 
       <!-- Premier choix de la famille : il commande tout le reste. -->
       <section class="re-card re-card--niveau">
@@ -69,6 +103,7 @@
           <label>
             Classe pour la rentrée {{ anneeScol() }}
             <select
+              id="champ-niveauDemande"
               [ngModel]="form().niveauDemande"
               (ngModelChange)="update('niveauDemande', $event)"
               name="niveauDemande"
@@ -115,6 +150,7 @@
           <label>
             Prénom de l’enfant
             <input
+              id="champ-enfantPrenom"
               [ngModel]="form().enfant.prenom"
               (ngModelChange)="update('enfant.prenom', $event)"
               name="enfantPrenom"
@@ -126,6 +162,7 @@
           <label>
             Nom de l’enfant
             <input
+              id="champ-enfantNom"
               [ngModel]="form().enfant.nom"
               (ngModelChange)="update('enfant.nom', $event)"
               name="enfantNom"
@@ -139,6 +176,7 @@
           <label>
             Date de naissance
             <input
+              id="champ-dateNaissance"
               type="date"
               [ngModel]="form().enfant.dateNaissance"
               (ngModelChange)="update('enfant.dateNaissance', $event)"
@@ -163,6 +201,7 @@
           <label>
             Ville de naissance
             <input
+              id="champ-villeNaissance"
               [ngModel]="form().enfant.villeNaissance"
               (ngModelChange)="update('enfant.villeNaissance', $event)"
               name="villeNaissance"
@@ -173,6 +212,7 @@
           <label>
             Pays de naissance
             <input
+              id="champ-paysNaissance"
               [ngModel]="form().enfant.paysNaissance"
               (ngModelChange)="update('enfant.paysNaissance', $event)"
               name="paysNaissance"
@@ -185,6 +225,7 @@
         <label>
           Nationalité
           <input
+            id="champ-nationalite"
             [ngModel]="form().enfant.nationalite"
             (ngModelChange)="update('enfant.nationalite', $event)"
             name="nationalite"
@@ -264,6 +305,7 @@
           <label>
             Mère - Prénom
             <input
+              id="champ-merePrenom"
               [ngModel]="form().parents.mere.prenom"
               (ngModelChange)="update('parents.mere.prenom', $event)"
               name="merePrenom"
@@ -274,6 +316,7 @@
           <label>
             Mère - Nom
             <input
+              id="champ-mereNom"
               [ngModel]="form().parents.mere.nom"
               (ngModelChange)="update('parents.mere.nom', $event)"
               name="mereNom"
@@ -286,6 +329,7 @@
           <label>
             Mère - Téléphone
             <input
+              id="champ-mereTelephone"
               type="tel"
               [ngModel]="form().parents.mere.telephone"
               (ngModelChange)="update('parents.mere.telephone', $event)"
@@ -318,6 +362,7 @@
             <label>
               Nom et prénom
               <input
+                [id]="'champ-urgenceNom-' + $index"
                 [ngModel]="contact.nomComplet"
                 (ngModelChange)="update('contactsUrgence.' + $index + '.nomComplet', $event)"
                 [name]="'urgenceNom' + $index"
@@ -337,6 +382,7 @@
             <label>
               Téléphone
               <input
+                [id]="'champ-urgenceTel-' + $index"
                 type="tel"
                 [ngModel]="contact.telephone"
                 (ngModelChange)="update('contactsUrgence.' + $index + '.telephone', $event)"
@@ -356,12 +402,12 @@
         </button>
       </section>
 
-      <!-- N'apparaît que pour une classe de crèche, et rien n'y est exigé :
+      <!-- N'apparaît que pour la crèche et la maternelle (petite enfance), et rien n'y est exigé :
            ces habitudes aident l'équipe le premier jour, elles ne
            conditionnent pas l'inscription. -->
-      @if (isCreche()) {
+      @if (isPetiteEnfance()) {
         <section class="re-card">
-          <h2>5. Habitudes de crèche <span class="re-facultatif">facultatif</span></h2>
+          <h2>5. Habitudes de vie & petite enfance <span class="re-facultatif">facultatif</span></h2>
           <p class="re-help">
             Alimentation et soins de votre enfant. Vous pouvez laisser ces champs vides et en parler
             à l’équipe à la rentrée.
@@ -431,6 +477,25 @@
       <button class="re-submit" type="submit" [disabled]="loading() || !formValide()">
         {{ loading() ? 'Envoi en cours...' : 'Valider et transmettre le dossier' }}
       </button>
+
+      <!-- Barre mobile flottante action au pouce -->
+      <aside class="re-floating-bar" aria-label="Validation mobile">
+        <div class="re-floating-info">
+          <span class="re-floating-percent">{{ scoreCompletude() }}%</span>
+          <span class="re-floating-status">
+            {{ formValide() ? 'Dossier complet' : (champsObligatoiresManquants()[0] || 'Incomplet') }}
+          </span>
+        </div>
+        <button
+          type="button"
+          class="re-floating-btn"
+          [class.re-floating-btn--ready]="formValide()"
+          [disabled]="loading()"
+          (click)="formValide() ? submit() : scrollVersPremierChampManquant()"
+        >
+          {{ loading() ? 'Envoi…' : formValide() ? 'Valider ✓' : 'Compléter ↓' }}
+        </button>
+      </aside>
     </form>
   }
 </main>

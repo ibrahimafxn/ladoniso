@@ -207,6 +207,10 @@ export class AuthService {
     return this._currentUser()?.roles.includes(role as User['roles'][number]) ?? false;
   }
 
+  setSession(tokens: TokenResponse): void {
+    this.applyTokenResponse(tokens);
+  }
+
   private applyTokenResponse(tokens: TokenResponse): void {
     this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
     this._currentUser.set(this.decodeUser(tokens.access_token));

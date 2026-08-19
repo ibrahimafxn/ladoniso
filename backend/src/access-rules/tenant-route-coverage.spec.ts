@@ -121,6 +121,7 @@ const SERVICE_SCOPED = new Set<string>([
   // BreachNotificationService.findAccessible : fail-closed sur
   // incident.ecoleId vs caller.ecoleId (SUPER_ADMIN bypass explicite).
   'PATCH breach-notifications/:id/notifier-personnes',
+  'POST invitations/revoke/:id',
 ]);
 
 describe('Complétude du cloisonnement tenant (SEC — données inter-écoles)', () => {

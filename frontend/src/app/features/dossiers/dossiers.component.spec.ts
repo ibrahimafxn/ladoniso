@@ -6,6 +6,7 @@ import { DossiersApiService } from '../../core/services/dossiers-api.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { InvitationsApiService } from '../../core/services/invitations-api.service';
 
 describe('DossiersComponent', () => {
   const dossierSoumis = {
@@ -144,7 +145,32 @@ describe('DossiersComponent', () => {
         { provide: DossiersApiService, useValue: api },
         { provide: ToastService, useValue: toast },
         { provide: AnneeScolaireActiveService, useValue: anneeActive },
-        { provide: AuthService, useValue: { currentUser: () => null } },
+        { provide: AuthService, useValue: { currentUser: () => ({ ecoleId: 'ecole-1', ecoleSlug: 'ecole-a' }) } },
+        {
+          provide: InvitationsApiService,
+          useValue: {
+            getGroupCode: jest.fn().mockReturnValue(
+              of({
+                success: true,
+                code: 'ECOLE-2026',
+                token: 'tok-grp-123',
+                invitationUrl: 'http://localhost:4200/invitation/ecole-a?code=ECOLE-2026',
+                whatsappMessage: '📢 Inscriptions ouvertes...',
+                schoolName: 'École A',
+                schoolSlug: 'ecole-a',
+              }),
+            ),
+            createInvitation: jest.fn().mockReturnValue(
+              of({
+                success: true,
+                message: 'Invitation envoyée',
+                token: 'tok-123',
+                invitationUrl: 'http://localhost:4200/invitation/ecole-a?token=tok-123',
+                invitation: { id: 'inv1', email: 'parent@example.com', status: 'PENDING' },
+              }),
+            ),
+          },
+        },
       ],
     }).compileComponents();
   });
@@ -565,6 +591,47 @@ describe('DossiersComponent', () => {
 
       expect(api.changerStatut).not.toHaveBeenCalled();
       expect(toast.info).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('invitation d’un parent', () => {
+    it('génère un lien d’invitation et permet de le copier', () => {
+      const { comp } = creer();
+      comp.ouvrirModalInvitation();
+      expect(comp.invitationOuverte()).toBe(true);
+      expect(comp.codeGroupeWhatsapp()?.code).toBe('ECOLE-2026');
+
+      comp.invitationEmail.set('parent@example.com');
+      comp.invitationPrenom.set('Aminata');
+      comp.invitationNom.set('Touré');
+
+      comp.genererInvitation();
+
+      expect(comp.invitationGeneree()).toEqual({
+        url: 'http://localhost:4200/invitation/ecole-a?token=tok-123',
+        token: 'tok-123',
+      });
+      expect(toast.success).toHaveBeenCalled();
+    });
+
+    it('permet de copier et de personnaliser le message WhatsApp du groupe', async () => {
+      const { comp } = creer();
+      comp.ouvrirModalInvitation();
+
+      Object.assign(navigator, {
+        clipboard: {
+          writeText: jest.fn().mockResolvedValue(undefined),
+        },
+      });
+
+      expect(comp.messageWhatsappPersonnalise()).toBe('📢 Inscriptions ouvertes...');
+
+      comp.messageWhatsappPersonnalise.set('Message sur mesure pour la rentrée');
+      comp.copierMessageWhatsapp();
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Message sur mesure pour la rentrée');
+
+      comp.reinitialiserMessageWhatsapp();
+      expect(comp.messageWhatsappPersonnalise()).toBe('📢 Inscriptions ouvertes...');
     });
   });
 });

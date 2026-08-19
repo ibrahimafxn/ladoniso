@@ -231,12 +231,21 @@ describe('EnregistrerEntretienDto — saisie de la direction', () => {
   });
 
   /**
-   * Chaque consentement est OBLIGATOIRE : « non coché » doit vouloir dire
-   * refusé, pas oublié. C'est ce qui distingue un registre opposable d'une
-   * collection de cases vides.
+   * Une réponse manquante n'est plus un refus.
+   *
+   * Le DTO accepte l'omission et le `null` : c'est ce qui permet à la
+   * direction d'enregistrer un brouillon en cours d'entretien, sans que le
+   * dossier prétende détenir des accords qu'elle n'a pas obtenus. L'exigence
+   * ARTCI d'un registre opposable n'est pas relâchée — elle est vérifiée à la
+   * VALIDATION, côté service (`DossiersService.enregistrerEntretien`).
    */
-  it('refuse un consentement omis', () => {
-    expect(champsEnErreur(entretien({ droitImage: undefined }))).toContain(
+  it('accepte un consentement encore sans réponse (brouillon)', () => {
+    expect(champsEnErreur(entretien({ droitImage: undefined }))).toEqual([]);
+    expect(champsEnErreur(entretien({ droitImage: null }))).toEqual([]);
+  });
+
+  it('refuse toujours une réponse qui n’est pas un booléen', () => {
+    expect(champsEnErreur(entretien({ droitImage: 'oui' }))).toContain(
       'droitImage',
     );
   });

@@ -30,13 +30,21 @@ export const NIVEAUX_ORDONNES: InscriptionNiveau[] = [
 ];
 
 const NIVEAUX_CRECHE: InscriptionNiveau[] = ['NIDO', 'NIDO_PLUS', 'TPS'];
+const NIVEAUX_PETITE_ENFANCE: InscriptionNiveau[] = ['NIDO', 'NIDO_PLUS', 'TPS', 'PS', 'MS', 'GS'];
 
 /**
- * La crèche est la seule catégorie à demander des habitudes de vie
- * (biberons, couches, toilettes) et à ouvrir la journée sans cantine bébé.
+ * La crèche propose des formules adaptées (journée sans cantine bébé).
  */
 export function estNiveauCreche(niveau: string | null | undefined): boolean {
   return NIVEAUX_CRECHE.includes(niveau as InscriptionNiveau);
+}
+
+/**
+ * Crèche et maternelle (petite enfance) permettent d'indiquer les habitudes de vie
+ * (biberons, alimentation, couches, toilettes).
+ */
+export function estNiveauPetiteEnfance(niveau: string | null | undefined): boolean {
+  return NIVEAUX_PETITE_ENFANCE.includes(niveau as InscriptionNiveau);
 }
 
 const ECART_TPS = 2;

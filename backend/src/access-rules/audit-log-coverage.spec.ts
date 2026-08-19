@@ -36,10 +36,12 @@ function makeHandler(): CallHandler {
 /**
  * Routes mutantes authentifiées volontairement hors du périmètre de
  * `AuditInterceptor` — chacune est déjà tracée par un autre mécanisme :
- *  - Auth (login/refresh/logout/MFA) : pas d'`ecoleId` porté par la requête
- *    elle-même avant authentification complète ; le login est déjà couvert
- *    (ActionLog.LOGIN) — le reste (refresh/logout/MFA setup) ne modifie pas
- *    de donnée métier.
+ *  - Auth (login/refresh/logout/MFA) : hors de portée de l'interceptor, qui
+ *    lit `req.user` — absent sur `/auth/login` (route publique). Ces
+ *    évènements sont journalisés depuis `AuthService` lui-même
+ *    (ActionLog.LOGIN / LOGIN_FAILED / LOGOUT), qui dispose du compte et de
+ *    son `ecoleId`. Le reste (refresh, MFA setup) ne modifie pas de donnée
+ *    métier.
  *  - Routes réservées SUPER_ADMIN (plateforme, hors tenant) : tracées par
  *    `AdminAuditService` (chaîne de hachage dédiée), pas par ce mécanisme
  *    par-`ecoleId`.

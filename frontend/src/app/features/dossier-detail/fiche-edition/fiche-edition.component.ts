@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -39,6 +40,76 @@ import { ToastService } from '../../../core/services/toast.service';
  * laquelle fait foi.
  */
 export type CibleSaisie = 'DOSSIER' | 'ELEVE';
+
+/**
+ * Points de complétude que ce formulaire porte à tout stade du dossier.
+ *
+ * Doit rester aligné avec les attributs `data-ancre` du gabarit — un test
+ * échoue si l'un des deux dérive (`fiche-edition.component.spec.ts`).
+ */
+const ANCRES_TOUJOURS: ReadonlySet<string> = new Set([
+  'IDENTITE_LIEU_NAISSANCE',
+  'IDENTITE_PAYS_NAISSANCE',
+  'ENTOURAGE_RESPONSABLE',
+  'ENTOURAGE_RETRAIT',
+  'CRECHE_BIBERONS',
+  'CRECHE_EAU',
+  'CRECHE_REGIMES',
+  'CRECHE_COUCHES',
+  'CRECHE_TOILETTES',
+]);
+
+/**
+ * Points que le formulaire ne porte qu'une fois l'enfant admis, parce qu'ils
+ * s'écrivent sur la fiche élève et non sur le dossier.
+ *
+ * ATTENTION — le référentiel de complétude en réclame une partie DÈS le stade
+ * dossier (vaccinations, Doliprane, les quatre consentements ARTCI). Ces
+ * points apparaissent donc dans « À faire ensuite » avant l'admission, sans
+ * que cet écran offre où les saisir : ils y restent volontairement non
+ * cliquables, plutôt que d'ouvrir un volet où la donnée est absente.
+ */
+const ANCRES_APRES_ADMISSION: ReadonlySet<string> = new Set([
+  'SANTE_VACCINATIONS',
+  'SANTE_DOLIPRANE',
+  'SANTE_ALLERGIES',
+  'SANTE_PATHOLOGIES',
+  'SANTE_TRAITEMENTS',
+  'SANTE_MEDECIN',
+  'SANTE_ASSURANCE',
+  'SANTE_MESURES',
+  'ARTCI_REGLEMENT',
+  'ARTCI_RETRAIT_TIERS',
+  'ARTCI_SORTIES',
+  'ARTCI_INITIATION',
+  'VULNERABILITE_EXAMINEE',
+]);
+
+/** Tous les points que ce formulaire sait montrer, stades confondus. */
+export const CODES_ANCRES_FICHE: ReadonlySet<string> = new Set([
+  ...ANCRES_TOUJOURS,
+  ...ANCRES_APRES_ADMISSION,
+]);
+
+/**
+ * Ce formulaire peut-il vraiment montrer ce point, à ce stade ?
+ *
+ * Les codes absents (photo, droit à l'image, accès des parents) ne se règlent
+ * pas sur cet écran : les rendre cliquables promettrait un saut sans
+ * destination.
+ */
+export function ficheSertPoint(code: string, cible: CibleSaisie): boolean {
+  if (ANCRES_TOUJOURS.has(code)) return true;
+  return cible === 'ELEVE' && ANCRES_APRES_ADMISSION.has(code);
+}
+
+/** Contrôles vers lesquels porter le focus une fois l'ancre atteinte. */
+const SELECTEUR_SAISIE = 'input, select, textarea, button';
+/** Le volet s'ouvre puis se peuple : l'ancre n'existe pas au premier essai. */
+const ESSAIS_ANCRE = 12;
+const DELAI_ESSAI_MS = 40;
+/** Durée du halo qui désigne le champ atteint. */
+const DUREE_HALO_MS = 2200;
 
 /** Réponse à trois états : oui, non, ou personne n'a posé la question. */
 type TroisEtats = 'oui' | 'non' | '';
@@ -134,8 +205,8 @@ const FORMULES: Array<{ code: string; libelle: string }> = [
   },
 ];
 
-/** Niveaux où les habitudes de crèche ont un sens — même liste qu'au serveur. */
-const NIVEAUX_CRECHE = ['NIDO', 'NIDO+', 'NIDO_PLUS', 'TPS'];
+/** Niveaux où les habitudes de crèche & petite enfance ont un sens. */
+const NIVEAUX_PETITE_ENFANCE = ['NIDO', 'NIDO+', 'NIDO_PLUS', 'TPS', 'PS', 'MS', 'GS'];
 
 const RESPONSABLE_VIERGE = (): ResponsableSaisi => ({
   type: 'tuteur',
@@ -191,6 +262,8 @@ export class FicheEditionComponent {
   readonly formules = FORMULES;
 
   readonly ouvert = signal(false);
+
+  private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly enCours = signal(false);
   /** Fiche élève chargée après l'admission — nulle avant. */
   readonly fiche = signal<FicheEleve | null>(null);
@@ -198,13 +271,17 @@ export class FicheEditionComponent {
   readonly cible = computed<CibleSaisie>(() => (this.dossier().eleveId ? 'ELEVE' : 'DOSSIER'));
 
   /**
-   * Les habitudes de crèche ne se demandent qu'à la crèche. Avant l'admission
-   * la catégorie du dossier le dit ; après, c'est la classe retenue — un
-   * enfant reclassé en PS ne doit plus se voir réclamer des biberons.
+   * Les habitudes de petite enfance (biberon, sieste, couches) sont éditables
+   * pour la crèche et la maternelle (NIDO, TPS, PS, MS, GS).
    */
   readonly crecheApplicable = computed(() => {
     const d = this.dossier();
-    return d.categorie === 'CRECHE' || NIVEAUX_CRECHE.includes(d.niveauDemande);
+    return (
+      d.categorie === 'CRECHE' ||
+      d.categorie === 'MATERNELLE' ||
+      NIVEAUX_PETITE_ENFANCE.includes(d.niveauDemande) ||
+      NIVEAUX_PETITE_ENFANCE.includes(this.niveauDemande())
+    );
   });
 
   // ── Brouillons ───────────────────────────────────────────────────────
@@ -295,6 +372,50 @@ export class FicheEditionComponent {
       this.refleterDossier(d);
       if (d.eleveId) this.chargerFicheEleve(d.eleveId);
     });
+  }
+
+  /**
+   * Amène à l'écran la donnée qui manque, depuis « À faire ensuite ».
+   *
+   * Ouvre le volet s'il est replié : sans cela le clic ne produirait rien de
+   * visible, le champ n'étant pas dans le document. On ne passe pas par
+   * `basculer()`, qui refermerait un volet déjà ouvert.
+   */
+  ciblerPoint(code: string): void {
+    if (!ficheSertPoint(code, this.cible())) return;
+    if (!this.ouvert()) {
+      const eleveId = this.dossier().eleveId;
+      if (eleveId) this.chargerFicheEleve(eleveId);
+      this.ouvert.set(true);
+    }
+    this.viser(code, 0);
+  }
+
+  /**
+   * Le volet vient peut-être d'être déplié : on retente quelques trames le
+   * temps que le gabarit soit rendu, plutôt que de parier sur un délai fixe.
+   */
+  private viser(code: string, essai: number): void {
+    const cible = this.hote.nativeElement.querySelector<HTMLElement>(
+      `[data-ancre="${code}"]`,
+    );
+    if (!cible) {
+      if (essai >= ESSAIS_ANCRE) return;
+      setTimeout(() => this.viser(code, essai + 1), DELAI_ESSAI_MS);
+      return;
+    }
+
+    cible.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    // `preventScroll` : le focus ne doit pas contrarier le défilement doux.
+    const champ = cible.matches(SELECTEUR_SAISIE)
+      ? cible
+      : cible.querySelector<HTMLElement>(SELECTEUR_SAISIE);
+    champ?.focus?.({ preventScroll: true });
+
+    // Un halo temporaire : après un défilement, l'œil a besoin qu'on lui
+    // désigne le champ, surtout quand le bloc en contient une dizaine.
+    cible.classList.add('fe-vise');
+    setTimeout(() => cible.classList.remove('fe-vise'), DUREE_HALO_MS);
   }
 
   basculer(): void {

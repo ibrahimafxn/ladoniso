@@ -28,6 +28,7 @@ import { AgendaModule } from './agenda/agenda.module';
 import { CalendrierScolaireModule } from './calendrier-scolaire/calendrier-scolaire.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { InscriptionsModule } from './inscriptions/inscriptions.module';
+import { InvitationsModule } from './invitations/invitations.module';
 import { CompletudeModule } from './completude/completude.module';
 import { HealthModule } from './health/health.module';
 import { MetricsModule } from './metrics/metrics.module';
@@ -166,6 +167,7 @@ const redisQueuesEnabled = envFlag('REDIS_ENABLED') && envFlag('SMS_ENABLED');
     CalendrierScolaireModule,
     DashboardModule,
     InscriptionsModule,
+    InvitationsModule,
     CompletudeModule,
     HealthModule,
     MetricsModule,

@@ -6,6 +6,12 @@ export type JournalAccesDocument = JournalAcces & Document;
 export enum ActionLog {
   // Auth
   LOGIN = 'LOGIN',
+  LOGIN_FAILED = 'LOGIN_FAILED',
+  LOGOUT = 'LOGOUT',
+  // Consultation générique : toute lecture (GET) non couverte par un
+  // ACCESS_* dédié. Volume élevé → catégorie `consultation`, hors chaîne
+  // de hachage et purgée à 90 jours (cf. CONSULTATION_TTL_DAYS).
+  READ = 'READ',
   // Santé
   ACCESS_SANTE = 'ACCESS_SANTE',
   CREATE_SANTE = 'CREATE_SANTE',
@@ -83,13 +89,24 @@ export enum ActionLog {
 export enum AuditCategorie {
   STANDARD = 'standard',
   DISI = 'disi',
+  /**
+   * Consultations (lectures GET) ordinaires. Volume élevé, valeur probante
+   * faible → hors chaîne de hachage, purge Mongo à 90 jours. Les lectures
+   * de données sensibles restent classées DISI via les actions ACCESS_*.
+   */
+  CONSULTATION = 'consultation',
 }
+
+/** Rétention Mongo des consultations, en jours. */
+export const CONSULTATION_TTL_DAYS = 90;
 
 // Actions sensibles classées DISI : accès à des données personnelles,
 // révocations, suppressions et exports. Conservées sans TTL Mongo (la purge
 // applicative gère la rétention longue exigée par la DISI, > 12 mois).
 export const DISI_ACTIONS: ReadonlySet<ActionLog> = new Set<ActionLog>([
   ActionLog.LOGIN,
+  ActionLog.LOGIN_FAILED,
+  ActionLog.LOGOUT,
   ActionLog.ACCESS_SANTE,
   ActionLog.CREATE_SANTE,
   ActionLog.UPDATE_SANTE,
@@ -121,9 +138,39 @@ export const DISI_ACTIONS: ReadonlySet<ActionLog> = new Set<ActionLog>([
 ]);
 
 export function categorieOf(action: ActionLog): AuditCategorie {
+  if (action === ActionLog.READ) return AuditCategorie.CONSULTATION;
   return DISI_ACTIONS.has(action)
     ? AuditCategorie.DISI
     : AuditCategorie.STANDARD;
+}
+
+/**
+ * Verbe CRUD normalisé — sert aux statistiques d'usage (`LogsService.stats`)
+ * sans avoir à énumérer les dizaines de valeurs d'`ActionLog` côté client.
+ */
+export type VerbeCrud =
+  | 'creation'
+  | 'lecture'
+  | 'modification'
+  | 'suppression'
+  | 'autre';
+
+export function verbeCrudOf(action: string): VerbeCrud {
+  // `action` arrive d'une agrégation Mongo : c'est une chaîne, pas un membre
+  // d'enum. On compare donc aux valeurs, élargies en `string`.
+  const READ: string = ActionLog.READ;
+  const CREATE_CONSENTEMENT: string = ActionLog.CREATE_CONSENTEMENT;
+  const SAISIE_REPAS: string = ActionLog.SAISIE_REPAS_CANTINE;
+  const REVOKE_CONSENTEMENT: string = ActionLog.REVOKE_CONSENTEMENT;
+
+  if (action === READ || action.startsWith('ACCESS_')) return 'lecture';
+  if (action.startsWith('CREATE_') || action === CREATE_CONSENTEMENT)
+    return 'creation';
+  if (action.startsWith('UPDATE_') || action === SAISIE_REPAS)
+    return 'modification';
+  if (action.startsWith('DELETE') || action === REVOKE_CONSENTEMENT)
+    return 'suppression';
+  return 'autre';
 }
 
 // Hash genesis (64 zéros) — première entrée d'une chaîne d'un tenant.
@@ -131,14 +178,23 @@ export const GENESIS_HASH = '0'.repeat(64);
 
 @Schema({ collection: 'journal_acces' })
 export class JournalAcces {
-  @Prop({ type: Types.ObjectId, required: true, index: true })
-  ecoleId: Types.ObjectId;
+  /**
+   * Tenant porteur de l'action. `null` uniquement pour les consultations
+   * d'acteurs hors école (SUPER_ADMIN, profils institutionnels) : leurs
+   * MUTATIONS sont tracées dans `admin_audit` (chaîne plateforme dédiée).
+   */
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  ecoleId: Types.ObjectId | null;
 
   @Prop({ required: true })
   userId: string;
 
   @Prop({ type: String, default: null })
   userEmail: string | null;
+
+  /** Snapshot des rôles de l'acteur au moment de l'action. */
+  @Prop({ type: [String], default: [] })
+  roles: string[];
 
   @Prop({ required: true, enum: ActionLog })
   action: ActionLog;
@@ -151,6 +207,34 @@ export class JournalAcces {
 
   @Prop({ type: String, default: null })
   details: string | null;
+
+  /** Verbe HTTP (GET/POST/PATCH/PUT/DELETE). */
+  @Prop({ type: String, default: null })
+  method: string | null;
+
+  /** Code HTTP de la réponse — distingue une action refusée d'une réussie. */
+  @Prop({ type: Number, default: null })
+  statusCode: number | null;
+
+  /**
+   * `false` si la requête s'est soldée par une erreur (4xx/5xx).
+   * Pas d'index dédié : cardinalité 2, et toute requête le filtre déjà
+   * sous `ecoleId` + `timestamp`. Chaque index supplémentaire se paie à
+   * l'écriture, et cette collection encaisse désormais toutes les lectures.
+   */
+  @Prop({ type: Boolean, default: true })
+  success: boolean;
+
+  /** Durée de traitement serveur en millisecondes. */
+  @Prop({ type: Number, default: null })
+  durationMs: number | null;
+
+  /**
+   * Module métier déduit du premier segment de l'URL (`eleves`, `bulletins`,
+   * `messages`…). Sert aux statistiques « quels modules sont utilisés ».
+   */
+  @Prop({ type: String, default: null })
+  module: string | null;
 
   @Prop({ type: String, default: null })
   ipAddress: string | null;
@@ -184,9 +268,9 @@ export class JournalAcces {
   @Prop({ default: false })
   alerteGeneree: boolean;
 
-  // Classification rétention. `standard` (TTL Mongo 12 mois) vs `disi`
-  // (rétention longue, purge applicative). Calculée à l'insertion à partir
-  // de l'action via `categorieOf(action)`.
+  // Classification rétention. `standard` (TTL Mongo 12 mois), `consultation`
+  // (TTL Mongo 90 jours via `expiresAt`) vs `disi` (rétention longue, purge
+  // applicative). Calculée à l'insertion via `categorieOf(action)`.
   @Prop({
     type: String,
     enum: AuditCategorie,
@@ -195,10 +279,20 @@ export class JournalAcces {
   })
   categorie: AuditCategorie;
 
+  /**
+   * Échéance de purge Mongo, positionnée UNIQUEMENT sur les consultations.
+   * Champ dédié (plutôt qu'un second index TTL sur `timestamp`) car MongoDB
+   * refuse deux index de même clé ne différant que par leurs options.
+   * `null` ⇒ jamais purgé par ce mécanisme.
+   */
+  @Prop({ type: Date, default: null })
+  expiresAt: Date | null;
+
   // Chaînage append-only. `prevHash` = currentHash de l'entrée précédente
   // du même tenant ; `currentHash` = SHA-256 du payload signifiant + prevHash.
   // Permet à `LogsService.verifyChain()` de détecter toute mutation a posteriori.
-  // Les entrées pré-migration ont prevHash/currentHash = null (statut "legacy").
+  // Les entrées pré-migration ont prevHash/currentHash = null (statut "legacy"),
+  // tout comme les consultations (volontairement hors chaîne).
   @Prop({ type: String, default: null })
   prevHash: string | null;
 
@@ -218,10 +312,15 @@ JournalAccesSchema.index(
     partialFilterExpression: { categorie: AuditCategorie.STANDARD },
   },
 );
+// TTL des consultations : l'échéance est portée par le document lui-même
+// (`expiresAt`), les autres catégories ayant `expiresAt: null` ne sont
+// jamais concernées.
+JournalAccesSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 // Index de lecture
 JournalAccesSchema.index({ ecoleId: 1, userId: 1, timestamp: -1 });
 JournalAccesSchema.index({ ecoleId: 1, action: 1, timestamp: -1 });
-// Index nécessaire au chaînage : récupérer la dernière entrée d'un tenant
-// (la requête `findOne({ecoleId}).sort({timestamp: -1})` est consommée
-// par `LogsService.appendChained()`).
+JournalAccesSchema.index({ ecoleId: 1, categorie: 1, timestamp: -1 });
+// Index nécessaire au chaînage : récupérer la dernière entrée chaînée d'un
+// tenant (la requête `findOne({ecoleId, categorie: {$ne: consultation}})
+// .sort({timestamp: -1})` est consommée par `LogsService.getLastHash()`).
 JournalAccesSchema.index({ ecoleId: 1, timestamp: -1 });

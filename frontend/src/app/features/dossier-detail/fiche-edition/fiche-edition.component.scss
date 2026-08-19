@@ -220,3 +220,28 @@
     width: 100%;
   }
 }
+
+
+/* Champ atteint depuis « À faire ensuite ». Voir `.dd-vise` côté écran :
+   même intention, appliquée ici à un champ plutôt qu'à un bloc. */
+.fe-vise {
+  animation: fe-halo 2.2s ease-out;
+  border-radius: 8px;
+}
+
+@keyframes fe-halo {
+  0%,
+  60% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fe-vise {
+    animation: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 45%, transparent);
+  }
+}

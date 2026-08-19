@@ -1175,15 +1175,20 @@ describe('DossiersService — correction de la fiche', () => {
     ).rejects.toThrow(BadRequestException);
   });
 
-  it('refuse les habitudes de crèche hors crèche', async () => {
-    const dossierModel = modeleAvec(enInstruction());
+  it('refuse les habitudes de petite enfance hors crèche et maternelle', async () => {
+    const dossierModel = modeleAvec(
+      enInstruction({
+        categorie: 'ELEMENTAIRE',
+        niveauDemande: 'CM2',
+      }),
+    );
     const service = makeService({ dossierModel });
 
     await expect(
       service.mettreAJourFiche(...ids, acteur, {
         creche: { nombreBiberons: '3' },
       }),
-    ).rejects.toThrow(/dossier de crèche/);
+    ).rejects.toThrow(/crèche ou maternelle/);
   });
 
   it('fusionne les habitudes de crèche sans effacer les autres', async () => {

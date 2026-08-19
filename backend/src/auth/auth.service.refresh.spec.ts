@@ -7,6 +7,8 @@ import { AuthService } from './auth.service';
 import { TokenBlocklistService } from './token-blocklist.service';
 import { User } from './user.schema';
 import { School } from '../schools/school.schema';
+import { LogsService } from '../logs/logs.service';
+import { AdminAuditService } from '../admin/admin-audit.service';
 
 /**
  * SEC-09 — vérifie le contrat rotation/révocation des refresh tokens :
@@ -67,6 +69,17 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
           useValue: { getOrThrow: () => 'jwt-secret' },
         },
         { provide: TokenBlocklistService, useValue: blocklist },
+        {
+          provide: LogsService,
+          useValue: {
+            logAuth: jest.fn().mockResolvedValue(undefined),
+            logConsultation: jest.fn().mockResolvedValue(undefined),
+          },
+        },
+        {
+          provide: AdminAuditService,
+          useValue: { log: jest.fn().mockResolvedValue(undefined) },
+        },
       ],
     }).compile();
 

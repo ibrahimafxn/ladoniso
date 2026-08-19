@@ -60,8 +60,29 @@ export class AuthController {
   @Post('login')
   @Throttle({ login: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
-  login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  login(@Body() dto: LoginDto, @Request() req: ExpressRequest) {
+    return this.authService.login(dto, this.contexteRequete(req));
+  }
+
+  /**
+   * IP et User-Agent de la requête, pour la traçabilité des évènements
+   * d'authentification. L'IP réelle est derrière le reverse proxy :
+   * `x-forwarded-for` prime sur `req.ip`.
+   */
+  private contexteRequete(req: ExpressRequest): {
+    ip: string | null;
+    userAgent: string | null;
+  } {
+    const xff = req.headers['x-forwarded-for'];
+    const premier = Array.isArray(xff)
+      ? xff[0]
+      : typeof xff === 'string'
+        ? xff.split(',')[0]?.trim()
+        : null;
+    return {
+      ip: premier ?? req.ip ?? null,
+      userAgent: (req.headers['user-agent'] as string) ?? null,
+    };
   }
 
   /**
@@ -81,10 +102,20 @@ export class AuthController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
   logout(@Body() dto: RefreshTokenDto, @Request() req: AuthRequest) {
-    return this.authService.logout(dto.refresh_token, {
-      jti: req.user.tokenJti ?? null,
-      exp: req.user.tokenExp ?? null,
-    });
+    return this.authService.logout(
+      dto.refresh_token,
+      {
+        jti: req.user.tokenJti ?? null,
+        exp: req.user.tokenExp ?? null,
+      },
+      {
+        userId: req.user.userId ?? null,
+        email: req.user.email ?? null,
+        ecoleId: req.user.ecoleId ?? null,
+        roles: req.user.roles ?? [],
+      },
+      this.contexteRequete(req as unknown as ExpressRequest),
+    );
   }
 
   /** PATCH /me — mettre à jour le profil (telephone, smsOptIn) */

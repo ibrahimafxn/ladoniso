@@ -222,8 +222,13 @@ export class DossierFinancier {
   })
   modePaiement: 'mensuel' | 'trimestriel' | 'annuel' | null;
 
-  @Prop({ default: false })
-  engagementAccepte: boolean;
+  /**
+   * Trois états, comme les consentements : accordé, refusé, ou pas encore
+   * répondu. Un défaut à `false` faisait passer « personne n'a posé la
+   * question » pour « la famille a refusé de s'engager ».
+   */
+  @Prop({ type: Boolean, default: null })
+  engagementAccepte: boolean | null;
 }
 
 /**

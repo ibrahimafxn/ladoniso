@@ -17,29 +17,81 @@
   </div>
 
   <div class="journal-page">
-    <!-- Filtres -->
-    <div class="journal-filters">
-      <select
-        [value]="action()"
-        (change)="action.set($any($event.target).value); applyFilters()"
-        class="filter-select"
+    <!-- Onglets -->
+    <div class="journal-tabs" role="tablist" [attr.aria-label]="ts.t('journal.title')">
+      <button
+        type="button"
+        role="tab"
+        class="journal-tab"
+        [class.is-active]="onglet() === 'tableau'"
+        [attr.aria-selected]="onglet() === 'tableau'"
+        (click)="changerOnglet('tableau')"
       >
-        <option value="">{{ ts.t('journal.toutesActions') }}</option>
-        @for (a of actionOptions; track a) {
-          <option [value]="a">{{ label(a) }}</option>
-        }
-      </select>
+        {{ ts.t('journal.ongletTableau') }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="journal-tab"
+        [class.is-active]="onglet() === 'journal'"
+        [attr.aria-selected]="onglet() === 'journal'"
+        (click)="changerOnglet('journal')"
+      >
+        {{ ts.t('journal.ongletJournal') }}
+      </button>
+    </div>
+
+    <!-- Filtres (communs aux deux onglets) -->
+    <div class="journal-filters">
+      @if (onglet() === 'journal') {
+        <select
+          [value]="action()"
+          (change)="action.set($any($event.target).value); applyFilters()"
+          class="filter-select"
+          [attr.aria-label]="ts.t('journal.action')"
+        >
+          <option value="">{{ ts.t('journal.toutesActions') }}</option>
+          @for (a of actionOptions; track a) {
+            <option [value]="a">{{ label(a) }}</option>
+          }
+        </select>
+
+        <select
+          [value]="categorie()"
+          (change)="categorie.set($any($event.target).value); applyFilters()"
+          class="filter-select"
+          [attr.aria-label]="ts.t('journal.categorie')"
+        >
+          <option value="">{{ ts.t('journal.toutesCategories') }}</option>
+          <option value="disi">{{ ts.t('journal.catDisi') }}</option>
+          <option value="standard">{{ ts.t('journal.catStandard') }}</option>
+          <option value="consultation">{{ ts.t('journal.catConsultation') }}</option>
+        </select>
+
+        <select
+          [value]="succes()"
+          (change)="succes.set($any($event.target).value); applyFilters()"
+          class="filter-select"
+          [attr.aria-label]="ts.t('journal.resultat')"
+        >
+          <option value="">{{ ts.t('journal.tousResultats') }}</option>
+          <option value="true">{{ ts.t('journal.reussies') }}</option>
+          <option value="false">{{ ts.t('journal.echouees') }}</option>
+        </select>
+      }
 
       <div class="filter-dates">
-        <label>{{ ts.t('journal.du') }}</label>
+        <label for="jdu">{{ ts.t('journal.du') }}</label>
         <input
+          id="jdu"
           type="date"
           [value]="from()"
           (change)="from.set($any($event.target).value); applyFilters()"
           class="filter-input"
         />
-        <label>{{ ts.t('journal.au') }}</label>
+        <label for="jau">{{ ts.t('journal.au') }}</label>
         <input
+          id="jau"
           type="date"
           [value]="to()"
           (change)="to.set($any($event.target).value); applyFilters()"
@@ -52,68 +104,291 @@
       </button>
     </div>
 
-    @if (loading()) {
-      <p class="loading">{{ ts.t('journal.chargement') }}</p>
-    } @else if (entries().length === 0) {
-      <div class="empty-state-full">
-        <p>{{ ts.t('journal.aucuneEntree') }}</p>
-      </div>
-    } @else {
-      <div class="journal-table-wrap">
-        <table class="journal-table">
-          <thead>
-            <tr>
-              <th>{{ ts.t('journal.dateHeure') }}</th>
-              <th>{{ ts.t('journal.utilisateur') }}</th>
-              <th>{{ ts.t('journal.action') }}</th>
-              <th>{{ ts.t('journal.ressource') }}</th>
-              <th>{{ ts.t('journal.ip') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (e of entries(); track e._id) {
-              <tr>
-                <td class="col-date">{{ formatDate(e.timestamp) }}</td>
-                <td class="col-user">{{ e.userEmail ?? e.userId }}</td>
-                <td class="col-action">
-                  <span class="action-badge {{ badgeClass(e.action) }}">{{ label(e.action) }}</span>
-                </td>
-                <td class="col-resource">{{ e.details ?? '—' }}</td>
-                <td class="col-ip">{{ e.ipAddress ?? '—' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-
-      <!-- Pagination -->
-      @if (pages() > 1) {
-        <div class="pagination">
-          <button
-            [disabled]="page() === 1"
-            (click)="goPage(page() - 1)"
-            [attr.aria-label]="ts.t('common.pagePrecedente')"
-          >
-            ←
-          </button>
-          @for (p of pageRange(); track p) {
-            <button
-              [class.active]="p === page()"
-              (click)="goPage(p)"
-              [attr.aria-current]="p === page() ? 'page' : null"
-              [attr.aria-label]="'Page ' + p"
-            >
-              {{ p }}
-            </button>
-          }
-          <button
-            [disabled]="page() === pages()"
-            (click)="goPage(page() + 1)"
-            [attr.aria-label]="ts.t('common.pageSuivante')"
-          >
-            →
-          </button>
+    <!-- ══════════════ Tableau de bord ══════════════ -->
+    @if (onglet() === 'tableau') {
+      @if (statsLoading()) {
+        <p class="loading">{{ ts.t('journal.chargement') }}</p>
+      } @else if (statsErreur() || !stats()) {
+        <div class="empty-state-full">
+          <p>{{ ts.t('journal.statsIndisponibles') }}</p>
         </div>
+      } @else {
+        <!-- Chiffres-clés -->
+        <div class="stat-tiles">
+          <div class="stat-tile">
+            <span class="stat-value">{{ stats()!.totaux.utilisateursActifs }}</span>
+            <span class="stat-label">{{ ts.t('journal.utilisateursActifs') }}</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-value">{{ stats()!.totaux.connexions }}</span>
+            <span class="stat-label">{{ ts.t('journal.connexions') }}</span>
+          </div>
+          <div class="stat-tile" [class.is-alerte]="tauxEchecConnexion() >= 20">
+            <span class="stat-value">
+              {{ stats()!.totaux.connexionsEchouees }}
+              @if (tauxEchecConnexion() > 0) {
+                <small>({{ tauxEchecConnexion() }} %)</small>
+              }
+            </span>
+            <span class="stat-label">
+              @if (tauxEchecConnexion() >= 20) { <span aria-hidden="true">⚠️</span> }
+              {{ ts.t('journal.connexionsRefusees') }}
+            </span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-value">{{ stats()!.totaux.evenements }}</span>
+            <span class="stat-label">{{ ts.t('journal.evenements') }}</span>
+          </div>
+        </div>
+
+        <!-- Connexions par jour : barres empilées, échelle unique -->
+        <section class="chart-card">
+          <header class="chart-head">
+            <h2>{{ ts.t('journal.chartConnexionsJour') }}</h2>
+            <ul class="chart-legend">
+              <li><span class="swatch swatch-ok" aria-hidden="true"></span>{{ ts.t('journal.reussies') }}</li>
+              <li><span class="swatch swatch-ko" aria-hidden="true"></span>{{ ts.t('journal.echouees') }}</li>
+            </ul>
+          </header>
+          @if (barresJour().length === 0) {
+            <p class="chart-empty">{{ ts.t('journal.aucuneConnexion') }}</p>
+          } @else {
+            <div class="bars bars-jour" role="img"
+                 [attr.aria-label]="ts.t('journal.chartConnexionsJour')">
+              @for (b of barresJour(); track b.jour) {
+                <div class="bar-col">
+                  <div
+                    class="bar-stack"
+                    tabindex="0"
+                    [attr.aria-label]="b.label + ' : ' + b.reussies + ' ' + ts.t('journal.reussies') + ', ' + b.echouees + ' ' + ts.t('journal.echouees')"
+                  >
+                    @if (b.echouees > 0) {
+                      <span class="bar-seg bar-ko" [style.height.%]="b.hEchouees"></span>
+                    }
+                    @if (b.reussies > 0) {
+                      <span class="bar-seg bar-ok" [style.height.%]="b.hReussies"></span>
+                    }
+                    <span class="bar-tip" role="tooltip">
+                      <strong>{{ b.label }}</strong>
+                      <span>{{ b.reussies }} {{ ts.t('journal.reussies') }}</span>
+                      <span>{{ b.echouees }} {{ ts.t('journal.echouees') }}</span>
+                    </span>
+                  </div>
+                  <span class="bar-axis">{{ b.label }}</span>
+                </div>
+              }
+            </div>
+          }
+        </section>
+
+        <!-- Répartition horaire : série unique, pas de légende -->
+        <section class="chart-card">
+          <header class="chart-head">
+            <h2>{{ ts.t('journal.chartConnexionsHeure') }}</h2>
+            @if (heurePointe(); as hp) {
+              <span class="chart-note">
+                {{ ts.t('journal.heurePointe') }} {{ heureLabel(hp.heure) }}
+              </span>
+            }
+          </header>
+          <div class="bars bars-heure" role="img"
+               [attr.aria-label]="ts.t('journal.chartConnexionsHeure')">
+            @for (h of barresHeure(); track h.heure) {
+              <div class="bar-col">
+                <div
+                  class="bar-stack"
+                  tabindex="0"
+                  [attr.aria-label]="heureLabel(h.heure) + ' : ' + h.count"
+                >
+                  @if (h.count > 0) {
+                    <span class="bar-seg bar-brand" [style.height.%]="h.hauteur"></span>
+                  }
+                  <span class="bar-tip" role="tooltip">
+                    <strong>{{ heureLabel(h.heure) }}</strong>
+                    <span>{{ h.count }} {{ ts.t('journal.connexions') }}</span>
+                  </span>
+                </div>
+                @if (h.heure % 3 === 0) {
+                  <span class="bar-axis">{{ heureLabel(h.heure) }}</span>
+                } @else {
+                  <span class="bar-axis" aria-hidden="true"></span>
+                }
+              </div>
+            }
+          </div>
+        </section>
+
+        <!-- Répartition CRUD -->
+        <section class="chart-card">
+          <header class="chart-head">
+            <h2>{{ ts.t('journal.chartCrud') }}</h2>
+          </header>
+          @if (totalCrud() === 0) {
+            <p class="chart-empty">{{ ts.t('journal.aucuneEntree') }}</p>
+          } @else {
+            <ul class="crud-list">
+              @for (v of crudOrder; track v) {
+                <li class="crud-row">
+                  <span class="crud-label">{{ crudLabel(v) }}</span>
+                  <span class="crud-track">
+                    <span class="crud-fill crud-{{ v }}" [style.width.%]="crudPourcent(v)"></span>
+                  </span>
+                  <span class="crud-value">{{ crudValeur(v) }}</span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+
+        <!-- Qui utilise l'application -->
+        <section class="chart-card">
+          <header class="chart-head">
+            <h2>{{ ts.t('journal.topUtilisateurs') }}</h2>
+          </header>
+          @if (stats()!.utilisateurs.length === 0) {
+            <p class="chart-empty">{{ ts.t('journal.aucuneEntree') }}</p>
+          } @else {
+            <div class="journal-table-wrap">
+              <table class="journal-table">
+                <thead>
+                  <tr>
+                    <th>{{ ts.t('journal.utilisateur') }}</th>
+                    <th>{{ ts.t('journal.role') }}</th>
+                    <th class="num">{{ ts.t('journal.connexions') }}</th>
+                    <th class="num">{{ ts.t('journal.evenements') }}</th>
+                    <th>{{ ts.t('journal.derniereActivite') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (u of stats()!.utilisateurs; track u.userId) {
+                    <tr class="row-clickable" (click)="voirUtilisateur(u.userId)">
+                      <td class="col-user">{{ u.userEmail ?? u.userId }}</td>
+                      <td>{{ u.roles.join(', ') || '—' }}</td>
+                      <td class="num">{{ u.connexions }}</td>
+                      <td class="num">{{ u.evenements }}</td>
+                      <td class="col-date">{{ formatDateCourte(u.derniereActivite) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+
+        <!-- Modules les plus utilisés -->
+        @if (stats()!.modules.length > 0) {
+          <section class="chart-card">
+            <header class="chart-head">
+              <h2>{{ ts.t('journal.modulesUtilises') }}</h2>
+            </header>
+            <ul class="chip-list">
+              @for (m of stats()!.modules; track m.module) {
+                <li class="chip">{{ m.module }} <strong>{{ m.count }}</strong></li>
+              }
+            </ul>
+          </section>
+        }
+
+        <!-- Actions refusées -->
+        @if (stats()!.echecs.length > 0) {
+          <section class="chart-card">
+            <header class="chart-head">
+              <h2><span aria-hidden="true">⚠️</span> {{ ts.t('journal.actionsRefusees') }}</h2>
+            </header>
+            <ul class="chip-list">
+              @for (e of stats()!.echecs; track e.action) {
+                <li class="chip chip-ko">{{ label(e.action) }} <strong>{{ e.count }}</strong></li>
+              }
+            </ul>
+          </section>
+        }
+      }
+    }
+
+    <!-- ══════════════ Journal détaillé ══════════════ -->
+    @if (onglet() === 'journal') {
+      @if (loading()) {
+        <p class="loading">{{ ts.t('journal.chargement') }}</p>
+      } @else if (entries().length === 0) {
+        <div class="empty-state-full">
+          <p>{{ ts.t('journal.aucuneEntree') }}</p>
+        </div>
+      } @else {
+        <div class="journal-table-wrap">
+          <table class="journal-table">
+            <thead>
+              <tr>
+                <th>{{ ts.t('journal.dateHeure') }}</th>
+                <th>{{ ts.t('journal.utilisateur') }}</th>
+                <th>{{ ts.t('journal.action') }}</th>
+                <th>{{ ts.t('journal.ressource') }}</th>
+                <th>{{ ts.t('journal.resultat') }}</th>
+                <th>{{ ts.t('journal.ip') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of entries(); track e._id) {
+                <tr [class.row-echec]="e.success === false">
+                  <td class="col-date">{{ formatDate(e.timestamp) }}</td>
+                  <td class="col-user">
+                    {{ e.userEmail ?? e.userId }}
+                    @if (e.roles; as roles) {
+                      @if (roles.length) {
+                        <small class="col-roles">{{ roles.join(', ') }}</small>
+                      }
+                    }
+                  </td>
+                  <td class="col-action">
+                    <span class="action-badge {{ badgeClass(e.action) }}">{{ label(e.action) }}</span>
+                  </td>
+                  <td class="col-resource">{{ e.details ?? e.ressource }}</td>
+                  <td class="col-statut">
+                    @if (e.success === false) {
+                      <span class="statut statut-ko">
+                        <span aria-hidden="true">✕</span> {{ e.statusCode ?? '—' }}
+                      </span>
+                    } @else {
+                      <span class="statut statut-ok">
+                        <span aria-hidden="true">✓</span> {{ e.statusCode ?? '—' }}
+                      </span>
+                    }
+                  </td>
+                  <td class="col-ip">{{ e.ipAddress ?? '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        @if (pages() > 1) {
+          <div class="pagination">
+            <button
+              [disabled]="page() === 1"
+              (click)="goPage(page() - 1)"
+              [attr.aria-label]="ts.t('common.pagePrecedente')"
+            >
+              ←
+            </button>
+            @for (p of pageRange(); track p) {
+              <button
+                [class.active]="p === page()"
+                (click)="goPage(p)"
+                [attr.aria-current]="p === page() ? 'page' : null"
+                [attr.aria-label]="'Page ' + p"
+              >
+                {{ p }}
+              </button>
+            }
+            <button
+              [disabled]="page() === pages()"
+              (click)="goPage(page() + 1)"
+              [attr.aria-label]="ts.t('common.pageSuivante')"
+            >
+              →
+            </button>
+          </div>
+        }
       }
     }
   </div>

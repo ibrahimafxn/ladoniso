@@ -12,12 +12,14 @@ import { TenantGuard } from './guards/tenant.guard';
 import { TokenBlocklistService } from './token-blocklist.service';
 import { User, UserSchema } from './user.schema';
 import { AdminModule } from '../admin/admin.module';
+import { LogsModule } from '../logs/logs.module';
 import { School, SchoolSchema } from '../schools/school.schema';
 
 @Module({
   imports: [
     PassportModule,
     AdminModule,
+    LogsModule,
     MongooseModule.forFeature([
       { name: User.name, schema: UserSchema },
       { name: School.name, schema: SchoolSchema },

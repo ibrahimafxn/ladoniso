@@ -1,5 +1,5 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -10,6 +10,7 @@ import { SchoolLoginBranding, SchoolsApiService } from '../../../core/services/s
 import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
 import { UserJourneyService } from '../../../core/services/user-journey.service';
 import { sanitizeReturnUrl } from '../../../core/auth/return-url';
+import { synchroniserDialogueModal } from '../../../core/model/dialogue-modal';
 
 type LoginAudience = 'institution' | 'family';
 
@@ -126,6 +127,80 @@ export class LoginComponent {
   readonly showLadonisoInscription = computed(
     () => this.audienceIsFamily() && this.isLadonisoSchool() && !!this.resolvedSchoolSlug(),
   );
+
+  // ── Invitation & Inscription ──
+  readonly dialogueInvitation = viewChild<ElementRef<HTMLDialogElement>>('dialogueInvitationParent');
+  readonly invitationModalOuverte = signal(false);
+  readonly invitationCode = signal('');
+  readonly invitationErreur = signal<string | null>(null);
+
+  ouvrirModalInvitation(): void {
+    this.invitationErreur.set(null);
+    this.invitationCode.set('');
+    this.invitationModalOuverte.set(true);
+    synchroniserDialogueModal(this.dialogueInvitation()?.nativeElement, true);
+  }
+
+  fermerModalInvitation(): void {
+    synchroniserDialogueModal(this.dialogueInvitation()?.nativeElement, false);
+    this.invitationModalOuverte.set(false);
+  }
+
+  fermerInvitationParFond(evenement: MouseEvent): void {
+    if (evenement.target === this.dialogueInvitation()?.nativeElement) {
+      this.fermerModalInvitation();
+    }
+  }
+
+  activerInvitation(): void {
+    const raw = this.invitationCode().trim();
+    if (!raw) {
+      this.invitationErreur.set('Veuillez saisir votre code ou lien d’invitation.');
+      return;
+    }
+
+    let token = raw;
+    let targetSlug = this.resolvedSchoolSlug() || 'ladoniso';
+
+    // Extraction robuste si URL ou paramètres collés
+    if (raw.includes('token=')) {
+      try {
+        const urlObj = new URL(raw.startsWith('http') ? raw : `http://localhost/${raw}`);
+        const extractedToken = urlObj.searchParams.get('token');
+        if (extractedToken) {
+          token = extractedToken;
+        }
+        const match = urlObj.pathname.match(/\/invitation\/([^/?#]+)/);
+        if (match && match[1]) {
+          targetSlug = match[1];
+        }
+      } catch {
+        const match = raw.match(/token=([a-zA-Z0-9_-]+)/);
+        if (match && match[1]) {
+          token = match[1];
+        }
+      }
+    }
+
+    this.fermerModalInvitation();
+    void this.router.navigate(['/invitation', targetSlug], {
+      queryParams: { token },
+    });
+  }
+
+  seConnecterPourInscription(): void {
+    this.fermerModalInvitation();
+    const slug = this.resolvedSchoolSlug() || 'ladoniso';
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { returnUrl: `/${slug}/logiciel/inscription` },
+      queryParamsHandling: 'merge',
+    });
+    const emailEl = this.document.querySelector<HTMLInputElement>('input[type="email"]');
+    if (emailEl) {
+      emailEl.focus();
+    }
+  }
 
   constructor() {
     const cacheKey = this.schoolId() ?? this.slug;
