@@ -656,6 +656,11 @@ export class EleveDetailComponent implements OnInit {
     this.dossiersApi.dossierDeLEleve(this.id).subscribe({
       next: (dossier) => {
         if (!dossier || DOSSIERS_CLOS.includes(dossier.statut)) return;
+        // Une RÉINSCRIPTION porte sur un enfant déjà scolarisé : sa fiche est
+        // pleine (classe, bulletins, appréciations) et c'est bien elle qu'on
+        // vient consulter. Seule une première inscription en cours justifie
+        // d'ouvrir le dossier à la place.
+        if (dossier.typeDemande !== 'INSCRIPTION') return;
         void this.router.navigate(['/inscriptions', dossier.id], {
           replaceUrl: true,
         });

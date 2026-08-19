@@ -155,7 +155,7 @@ describe('EleveDetailComponent', () => {
     }
 
     it("ouvre le dossier quand l'instruction n'est pas terminée", () => {
-      const navigate = monter({ id: 'dos1', statut: 'EN_INSTRUCTION' });
+      const navigate = monter({ id: 'dos1', statut: 'EN_INSTRUCTION', typeDemande: 'INSCRIPTION' });
 
       // `replaceUrl` : sans lui, le bouton Retour du navigateur ramènerait
       // sur la fiche, qui redirigerait aussitôt — l'utilisateur serait pris.
@@ -165,13 +165,13 @@ describe('EleveDetailComponent', () => {
     });
 
     it('reste sur la fiche pour un élève inscrit', () => {
-      const navigate = monter({ id: 'dos1', statut: 'INSCRIT' });
+      const navigate = monter({ id: 'dos1', statut: 'INSCRIT', typeDemande: 'INSCRIPTION' });
 
       expect(navigate).not.toHaveBeenCalled();
     });
 
     it('reste sur la fiche pour un dossier refusé ou annulé', () => {
-      expect(monter({ id: 'dos1', statut: 'REFUSE' })).not.toHaveBeenCalled();
+      expect(monter({ id: 'dos1', statut: 'REFUSE', typeDemande: 'INSCRIPTION' })).not.toHaveBeenCalled();
     });
 
     it("reste sur la fiche quand l'élève vient d'un import", () => {
@@ -180,8 +180,21 @@ describe('EleveDetailComponent', () => {
       expect(navigate).not.toHaveBeenCalled();
     });
 
+
+    it('laisse la fiche visible pendant une réinscription', () => {
+      // L'enfant est en classe cette année : sa fiche porte bulletins et
+      // appréciations, c'est elle qu'on vient voir.
+      const navigate = monter({
+        id: 'dos1',
+        statut: 'EN_INSTRUCTION',
+        typeDemande: 'REINSCRIPTION',
+      });
+
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
     it("n'interroge pas la route direction pour un enseignant", () => {
-      const navigate = monter({ id: 'dos1', statut: 'SOUMIS' }, 'ENSEIGNANT');
+      const navigate = monter({ id: 'dos1', statut: 'SOUMIS', typeDemande: 'INSCRIPTION' }, 'ENSEIGNANT');
 
       expect(dossiersApi.dossierDeLEleve).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
