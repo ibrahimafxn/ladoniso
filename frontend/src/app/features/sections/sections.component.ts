@@ -184,7 +184,16 @@ export class SectionsComponent implements OnInit {
     });
   }
 
+  private compterElevesSansClasse(): void {
+    this.sectionsApi.elevesSansClasse().subscribe({
+      next: (eleves) => this.elevesSansClasse.set(eleves.length),
+      // Non bloquant : l'écran des classes reste utilisable sans ce compteur.
+      error: () => this.elevesSansClasse.set(0),
+    });
+  }
+
   loadSections(): void {
+    this.compterElevesSansClasse();
     this.loading.set(true);
     this.error.set(null);
 
@@ -198,6 +207,15 @@ export class SectionsComponent implements OnInit {
   }
 
   readonly reconductionEnCours = signal(false);
+
+  /**
+   * Élèves actifs qu'aucune classe ne porte.
+   *
+   * Compté ici parce que c'est ici qu'on s'en aperçoit : une classe vide au
+   * pointage ne dit pas si elle est vide ou si les enfants n'y sont pas
+   * rattachés.
+   */
+  readonly elevesSansClasse = signal(0);
 
   /**
    * Reconduit la structure de classes vers l'année active.

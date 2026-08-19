@@ -1,0 +1,96 @@
+<div class="af-page">
+  <header class="af-tete">
+    <button type="button" class="af-retour" (click)="retour()">← Classes</button>
+    <h1>Affecter les élèves sans classe</h1>
+  </header>
+
+  @if (chargement()) {
+    <p class="af-etat">Chargement…</p>
+  } @else if (lignes().length === 0) {
+    <p class="af-etat">
+      Tous les élèves actifs sont rattachés à une classe.
+    </p>
+  } @else {
+    <p class="af-intro">
+      {{ lignes().length }} élève{{ lignes().length > 1 ? 's' : '' }} actif{{ lignes().length > 1 ? 's' : '' }}
+      n’{{ lignes().length > 1 ? 'ont' : 'a' }} aucune classe pour {{ anneeScol() }}.
+      La classe proposée découle de la date de naissance : vérifiez-la, un
+      redoublement ou une avance ne se devine pas.
+    </p>
+
+    @if (sansProposition().length) {
+      <p class="af-alerte">
+        {{ sansProposition().length }} élève{{ sansProposition().length > 1 ? 's' : '' }}
+        sans proposition — date de naissance absente ou hors des cohortes de l’école.
+        Choisissez leur classe à la main, ou laissez-les de côté.
+      </p>
+    }
+
+    <div class="af-table" role="table">
+      <div class="af-ligne af-ligne--tete" role="row">
+        <span role="columnheader">Élève</span>
+        <span role="columnheader">Né(e) le</span>
+        <span role="columnheader">Classe</span>
+      </div>
+
+      @for (l of lignes(); track l.eleve._id) {
+        <div class="af-ligne" role="row" [attr.data-propose]="l.propose ? 'oui' : 'non'">
+          <span class="af-nom" role="cell">{{ l.eleve.prenom }} {{ l.eleve.nom }}</span>
+          <span class="af-date" role="cell">{{ l.eleve.dateNaissance || '—' }}</span>
+          <span role="cell">
+            <select
+              class="af-select"
+              [ngModel]="l.sectionId"
+              (ngModelChange)="changerSection(l.eleve._id, $event)"
+              [attr.aria-label]="'Classe de ' + l.eleve.prenom + ' ' + l.eleve.nom"
+            >
+              <option [ngValue]="null">— Aucune —</option>
+              @for (s of sections(); track s._id) {
+                <option [ngValue]="s._id">{{ s.nom }} ({{ s.niveau }})</option>
+              }
+            </select>
+          </span>
+        </div>
+      }
+    </div>
+
+    <!-- Effectifs prévus : la capacité se vérifie AVANT l'envoi, pas après. -->
+    <div class="af-recap">
+      <h2>Ce qui sera enregistré</h2>
+      <ul>
+        @for (s of sections(); track s._id) {
+          @if (effectifPrevu(s._id) > 0) {
+            <li [class.af-depasse]="effectifPrevu(s._id) > s.capacite">
+              {{ s.nom }} : {{ effectifPrevu(s._id) }} élève(s)
+              <span class="af-cap">capacité {{ s.capacite }}</span>
+            </li>
+          }
+        }
+      </ul>
+    </div>
+
+    @if (refuses().length) {
+      <div class="af-refus">
+        <h2>Non affectés</h2>
+        <ul>
+          @for (r of refuses(); track r.eleve) {
+            <li><strong>{{ r.eleve }}</strong> — {{ r.motif }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <div class="af-actions">
+      <button
+        type="button"
+        class="af-btn af-btn--primaire"
+        [disabled]="enregistrement() || aAffecter().length === 0"
+        (click)="enregistrer()"
+      >
+        {{ enregistrement()
+          ? 'Enregistrement…'
+          : 'Affecter ' + aAffecter().length + ' élève(s)' }}
+      </button>
+    </div>
+  }
+</div>

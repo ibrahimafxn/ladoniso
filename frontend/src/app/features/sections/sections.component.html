@@ -39,6 +39,22 @@
     }
 
     <!--
+      Des élèves actifs sans classe n'apparaissent nulle part : ni au pointage,
+      ni à l'appel, ni sur un bulletin. Rien ne le signalait — d'où ce rappel
+      là où la direction compose ses classes.
+    -->
+    @if (elevesSansClasse() > 0) {
+      <div class="alert alert--warning sections-sans-classe">
+        <span>
+          {{ elevesSansClasse() }} élève{{ elevesSansClasse() > 1 ? 's' : '' }} actif{{ elevesSansClasse() > 1 ? 's' : '' }}
+          n’{{ elevesSansClasse() > 1 ? 'ont' : 'a' }} aucune classe : {{ elevesSansClasse() > 1 ? 'ils n’apparaissent' : 'il n’apparaît' }}
+          ni au pointage, ni à l’appel, ni sur un bulletin.
+        </span>
+        <a class="btn-primary" routerLink="../affectation-classes">Les affecter</a>
+      </div>
+    }
+
+    <!--
       La clôture d'année archive les classes sans rien recréer : l'école
       repart avec zéro classe, et l'oubli d'un cycle entier ne se découvre
       qu'au moment où une classe manque à l'appel. Le bouton n'apparaît que

@@ -15,6 +15,7 @@ import {
 import { SectionsService } from './sections.service';
 import { CreateSectionDto } from './dto/create-section.dto';
 import { UpdateSectionDto } from './dto/update-section.dto';
+import { AffecterEnLotDto } from './dto/affecter-en-lot.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { TenantGuard } from '../auth/guards/tenant.guard';
@@ -77,6 +78,35 @@ export class SectionsController {
     @Body() body: { depuisAnnee?: string } = {},
   ) {
     return this.sectionsService.reconduire(ecoleId, body?.depuisAnnee);
+  }
+
+  /**
+   * GET /sans-classe — élèves actifs qu'aucune classe ne porte.
+   *
+   * DÉCLARÉE AVANT `GET /:id` : Nest résout dans l'ordre, et le paramètre
+   * avalerait sinon le littéral « sans-classe ».
+   */
+  @Get('sans-classe')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  elevesSansClasse(@CurrentEcole() ecoleId: string) {
+    return this.sectionsService.elevesSansClasse(ecoleId);
+  }
+
+  /**
+   * POST /affectations — affecte plusieurs élèves à leur classe.
+   *
+   * Réservée à la direction : c'est elle qui compose les classes. Le verdict
+   * est rendu ligne par ligne, un refus n'annulant pas les affectations
+   * valides de la même liste.
+   */
+  @Post('affectations')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.OK)
+  affecterEnLot(
+    @CurrentEcole() ecoleId: string,
+    @Body() dto: AffecterEnLotDto,
+  ) {
+    return this.sectionsService.affecterEnLot(ecoleId, dto.affectations);
   }
 
   /** GET /:id — détail (restreint à ses sections pour ENSEIGNANT/ATSEM) */

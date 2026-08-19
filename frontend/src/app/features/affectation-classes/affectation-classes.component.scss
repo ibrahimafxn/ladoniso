@@ -1,0 +1,172 @@
+/**
+ * Affectation des élèves sans classe.
+ *
+ * Écran de bureau avant tout — la direction compose ses classes assise, pas
+ * dans un couloir — mais la table reste lisible sur téléphone : chaque ligne
+ * s'empile plutôt que de déborder horizontalement.
+ */
+:host {
+  --border: var(--color-border);
+  --muted: var(--color-text-light);
+}
+
+.af-page {
+  max-width: var(--page-max-width, 1180px);
+  margin: 0 auto;
+  padding: 1rem 1rem 4rem;
+}
+
+.af-tete {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.af-tete h1 {
+  font-size: 1.25rem;
+  margin: 0.2rem 0 0.8rem;
+}
+
+.af-retour {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.af-etat,
+.af-intro {
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.af-alerte {
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--action-cancel-text, #b3261e) 40%, var(--border));
+  color: var(--action-cancel-text, #b3261e);
+}
+
+.af-table {
+  margin-top: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.af-ligne {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.3rem;
+  padding: 0.7rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.af-ligne:last-child {
+  border-bottom: 0;
+}
+
+.af-ligne--tete {
+  display: none;
+  font-weight: 600;
+  background: var(--surface-muted, #f7f9f8);
+}
+
+/* Une proposition automatique se distingue d'un choix humain : la direction
+   doit savoir ce qu'elle n'a pas encore relu. */
+.af-ligne[data-propose='oui'] {
+  border-left: 3px solid var(--action-load-text, #1d4ed8);
+}
+
+.af-nom {
+  font-weight: 600;
+}
+
+.af-date {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.af-select {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.af-recap,
+.af-refus {
+  margin-top: 1.2rem;
+}
+
+.af-recap h2,
+.af-refus h2 {
+  font-size: 1rem;
+  margin: 0 0 0.4rem;
+}
+
+.af-recap ul,
+.af-refus ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.af-cap {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-left: 0.4rem;
+}
+
+.af-depasse {
+  color: var(--action-cancel-text, #b3261e);
+  font-weight: 600;
+}
+
+.af-actions {
+  margin-top: 1.4rem;
+}
+
+.af-btn {
+  padding: 0.7rem 1.1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.af-btn--primaire {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-on-primary, #fff);
+}
+
+.af-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+@media (min-width: 760px) {
+  .af-ligne {
+    grid-template-columns: 2fr 1fr 2fr;
+    align-items: center;
+    gap: 1rem;
+  }
+  .af-ligne--tete {
+    display: grid;
+  }
+}

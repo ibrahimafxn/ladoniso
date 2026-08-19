@@ -49,6 +49,9 @@ describe('SectionsComponent', () => {
       update: jest.fn().mockReturnValue(of({})),
       remove: jest.fn().mockReturnValue(of({})),
       getEleves: jest.fn().mockReturnValue(of([])),
+      // Compteur des élèves sans classe : l'écran le charge au démarrage.
+      elevesSansClasse: jest.fn().mockReturnValue(of([])),
+      reconduire: jest.fn().mockReturnValue(of({})),
     };
     utilisateursApi = {
       list: jest.fn().mockReturnValue(of([])),
@@ -152,5 +155,22 @@ describe('SectionsComponent', () => {
 
     expect(fixture.componentInstance.error()).toBe('Impossible de charger les sections.');
     expect(fixture.componentInstance.loading()).toBe(false);
+  });
+  /*
+   * Des élèves actifs sans classe n'apparaissent nulle part : ni au pointage,
+   * ni à l'appel, ni sur un bulletin. Rien ne le signalait.
+   */
+  it('signale les élèves qu’aucune classe ne porte', async () => {
+    sectionsApi.elevesSansClasse.mockReturnValue(
+      of([{ _id: 'e1' }, { _id: 'e2' }]),
+    );
+
+    const fixture = TestBed.createComponent(SectionsComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.elevesSansClasse()).toBe(2);
+    expect(fixture.nativeElement.textContent).toContain('aucune classe');
   });
 });

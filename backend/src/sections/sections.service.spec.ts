@@ -645,4 +645,155 @@ describe('SectionsService', () => {
       expect(model.create).not.toHaveBeenCalled();
     });
   });
+  /*
+   * Affectation en lot.
+   *
+   * La clôture d'année désaffecte tout le monde et un import crée des élèves
+   * sans classe : deux cents enfants actifs peuvent n'apparaître sur aucune
+   * liste, sans que rien ne le signale.
+   */
+  describe('affecterEnLot', () => {
+    const ELEVE_A = new Types.ObjectId();
+    const ELEVE_B = new Types.ObjectId();
+    const CLASSE = new Types.ObjectId();
+
+    function modeleAvecClasse(overrides: Record<string, unknown> = {}) {
+      return makeSectionModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            {
+              _id: CLASSE,
+              nom: 'CP',
+              capacite: 2,
+              anneeScol: '2026-2027',
+              active: true,
+              ...overrides,
+            },
+          ]),
+        }),
+      });
+    }
+
+    function eleves(compteInitial = 0, matched = 1) {
+      return makeEleveModel({
+        countDocuments: jest.fn().mockResolvedValue(compteInitial),
+        updateOne: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue({ matchedCount: matched }),
+        }),
+      });
+    }
+
+    function service(sectionModel: unknown, eleveModel: unknown) {
+      return makeService(
+        sectionModel as never,
+        eleveModel as never,
+        makeSectionAccess(),
+        makeSchoolModel({
+          findById: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue({
+              _id: ECOLE_ID,
+              typeEtablissement: 'maternelle_primaire',
+              anneeScolaireActive: '2026-2027',
+            }),
+          }),
+        }),
+      );
+    }
+
+    it('affecte les élèves demandés', async () => {
+      const eleveModel = eleves();
+      const svc = service(modeleAvecClasse(), eleveModel);
+
+      const bilan = await svc.affecterEnLot(ECOLE_ID.toHexString(), [
+        { eleveId: ELEVE_A.toHexString(), sectionId: CLASSE.toHexString() },
+        { eleveId: ELEVE_B.toHexString(), sectionId: CLASSE.toHexString() },
+      ]);
+
+      expect(bilan).toEqual({ affectes: 2, refuses: [] });
+      expect(eleveModel.updateOne).toHaveBeenCalledTimes(2);
+    });
+
+    it('refuse au-delà de la capacité, en comptant ce qu’il vient d’écrire', async () => {
+      // Sans ce cumul, une liste de trente élèves entrait tout entière dans
+      // une classe de vingt-cinq places.
+      const eleveModel = eleves(1);
+      const svc = service(modeleAvecClasse(), eleveModel);
+
+      const bilan = await svc.affecterEnLot(ECOLE_ID.toHexString(), [
+        { eleveId: ELEVE_A.toHexString(), sectionId: CLASSE.toHexString() },
+        { eleveId: ELEVE_B.toHexString(), sectionId: CLASSE.toHexString() },
+      ]);
+
+      expect(bilan.affectes).toBe(1);
+      expect(bilan.refuses).toHaveLength(1);
+      expect(bilan.refuses[0].motif).toMatch(/complète/);
+    });
+
+    it('un refus n’annule pas les affectations valides de la même liste', async () => {
+      const eleveModel = makeEleveModel({
+        countDocuments: jest.fn().mockResolvedValue(0),
+        updateOne: jest
+          .fn()
+          .mockReturnValueOnce({
+            exec: jest.fn().mockResolvedValue({ matchedCount: 0 }),
+          })
+          .mockReturnValue({
+            exec: jest.fn().mockResolvedValue({ matchedCount: 1 }),
+          }),
+      });
+      const svc = service(modeleAvecClasse(), eleveModel);
+
+      const bilan = await svc.affecterEnLot(ECOLE_ID.toHexString(), [
+        { eleveId: ELEVE_A.toHexString(), sectionId: CLASSE.toHexString() },
+        { eleveId: ELEVE_B.toHexString(), sectionId: CLASSE.toHexString() },
+      ]);
+
+      expect(bilan.affectes).toBe(1);
+      expect(bilan.refuses[0].motif).toMatch(/introuvable/);
+    });
+
+    it('refuse une classe d’une autre année', async () => {
+      const eleveModel = eleves();
+      const svc = service(
+        modeleAvecClasse({ anneeScol: '2025-2026' }),
+        eleveModel,
+      );
+
+      const bilan = await svc.affecterEnLot(ECOLE_ID.toHexString(), [
+        { eleveId: ELEVE_A.toHexString(), sectionId: CLASSE.toHexString() },
+      ]);
+
+      expect(bilan.affectes).toBe(0);
+      expect(bilan.refuses[0].motif).toMatch(/année active/);
+      expect(eleveModel.updateOne).not.toHaveBeenCalled();
+    });
+
+    it('refuse une classe qui n’est pas de l’école', async () => {
+      // Le filtre de chargement porte déjà sur l'école : une classe absente
+      // du résultat est, par construction, celle d'un autre établissement.
+      const eleveModel = eleves();
+      const svc = service(
+        makeSectionModel({
+          find: jest.fn().mockReturnValue({
+            select: jest.fn().mockReturnThis(),
+            lean: jest.fn().mockReturnThis(),
+            exec: jest.fn().mockResolvedValue([]),
+          }),
+        }),
+        eleveModel,
+      );
+
+      const bilan = await svc.affecterEnLot(ECOLE_ID.toHexString(), [
+        { eleveId: ELEVE_A.toHexString(), sectionId: CLASSE.toHexString() },
+      ]);
+
+      expect(bilan.affectes).toBe(0);
+      expect(bilan.refuses[0].motif).toMatch(/inconnue/);
+      expect(eleveModel.updateOne).not.toHaveBeenCalled();
+    });
+  });
 });

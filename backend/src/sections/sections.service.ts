@@ -261,6 +261,130 @@ export class SectionsService {
   }
 
   /**
+   * Affecte plusieurs élèves à leur classe, en une opération.
+   *
+   * Les rentrées se préparent par cohortes de cent à deux cents enfants :
+   * affecter un par un depuis chaque fiche est irréaliste, et c'est ce qui
+   * laisse des écoles entières avec des élèves actifs sans classe — donc
+   * invisibles au pointage, à l'appel et aux bulletins.
+   *
+   * Écrit élève par élève plutôt qu'en `updateMany` : chaque ligne a sa propre
+   * classe, et surtout son propre verdict. Un refus — classe pleine, classe
+   * d'une autre année, élève inconnu — ne doit pas annuler les affectations
+   * valides de la même liste, sinon la direction reprend deux cents lignes
+   * pour une seule fautive.
+   *
+   * La capacité tient compte de ce que la boucle vient d'écrire : sans cela,
+   * une liste de trente élèves entrerait tout entière dans une classe de
+   * vingt-cinq places.
+   */
+  async affecterEnLot(
+    ecoleId: string,
+    affectations: Array<{ eleveId: string; sectionId: string }>,
+  ): Promise<{
+    affectes: number;
+    refuses: Array<{ eleveId: string; motif: string }>;
+  }> {
+    const ecoleObjectId = new Types.ObjectId(ecoleId);
+    const anneeActive = await this.resolveActiveSchoolYear(ecoleId);
+
+    const sectionIds = [...new Set(affectations.map((a) => a.sectionId))];
+    const sections = await this.sectionModel
+      .find({
+        _id: { $in: sectionIds.map((id) => new Types.ObjectId(id)) },
+        ecoleId: ecoleObjectId,
+      })
+      .select('_id nom capacite anneeScol active')
+      .lean()
+      .exec();
+    const parSection = new Map(sections.map((s) => [s._id.toString(), s]));
+
+    // Effectif déjà en place, par classe : le point de départ du contrôle.
+    const effectifs = new Map<string, number>();
+    for (const id of sectionIds) {
+      effectifs.set(
+        id,
+        await this.eleveModel.countDocuments({
+          ecoleId: ecoleObjectId,
+          sectionId: new Types.ObjectId(id),
+          actif: true,
+        }),
+      );
+    }
+
+    const refuses: Array<{ eleveId: string; motif: string }> = [];
+    let affectes = 0;
+
+    for (const { eleveId, sectionId } of affectations) {
+      const section = parSection.get(sectionId);
+      if (!section) {
+        refuses.push({
+          eleveId,
+          motif: 'Classe inconnue dans cet établissement.',
+        });
+        continue;
+      }
+      if (section.anneeScol !== anneeActive || section.active === false) {
+        refuses.push({
+          eleveId,
+          motif: `« ${section.nom} » n'appartient pas à l'année active (${anneeActive}).`,
+        });
+        continue;
+      }
+
+      const occupees = effectifs.get(sectionId) ?? 0;
+      const capacite = section.capacite ?? 25;
+      if (occupees >= capacite) {
+        refuses.push({
+          eleveId,
+          motif: `« ${section.nom} » est complète (${capacite} places).`,
+        });
+        continue;
+      }
+
+      const maj = await this.eleveModel
+        .updateOne(
+          { _id: new Types.ObjectId(eleveId), ecoleId: ecoleObjectId },
+          { $set: { sectionId: new Types.ObjectId(sectionId), actif: true } },
+        )
+        .exec();
+
+      if (maj.matchedCount === 0) {
+        refuses.push({
+          eleveId,
+          motif: 'Élève introuvable dans cet établissement.',
+        });
+        continue;
+      }
+
+      effectifs.set(sectionId, occupees + 1);
+      affectes += 1;
+    }
+
+    return { affectes, refuses };
+  }
+
+  /**
+   * Élèves actifs sans classe pour l'année en cours.
+   *
+   * C'est l'angle mort de la rentrée : ces enfants existent, comptent dans les
+   * effectifs, mais n'apparaissent sur aucune liste de classe. Les lister est
+   * le préalable à toute affectation en lot.
+   */
+  async elevesSansClasse(ecoleId: string) {
+    return this.eleveModel
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        actif: true,
+        $or: [{ sectionId: null }, { sectionId: { $exists: false } }],
+      })
+      .select('prenom nom dateNaissance genre')
+      .sort({ nom: 1, prenom: 1 })
+      .lean()
+      .exec();
+  }
+
+  /**
    * Année la plus récente portant des classes, l'année cible exclue.
    *
    * Les années sont au format « 2025-2026 » : l'ordre lexicographique suffit

@@ -92,6 +92,15 @@ export interface CreateSectionDto {
   anneeScol: string;
 }
 
+/** Élève actif sans classe — l'angle mort de la rentrée. */
+export interface EleveSansClasse {
+  _id: string;
+  prenom: string;
+  nom: string;
+  dateNaissance: string | null;
+  genre?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SectionsApiService {
   private http = inject(HttpClient);
@@ -118,6 +127,24 @@ export class SectionsApiService {
       ignorees: string[];
       enseignantsNonRepris: string[];
     }>(`${this.base}/reconduire`, depuisAnnee ? { depuisAnnee } : {});
+  }
+
+  /** Élèves actifs qu'aucune classe ne porte pour l'année en cours. */
+  elevesSansClasse() {
+    return this.http.get<EleveSansClasse[]>(`${this.base}/sans-classe`);
+  }
+
+  /**
+   * Affecte plusieurs élèves à leur classe.
+   *
+   * Le verdict est rendu ligne par ligne : un refus — classe pleine, élève
+   * inconnu — n'annule pas les affectations valides de la même liste.
+   */
+  affecterEnLot(affectations: Array<{ eleveId: string; sectionId: string }>) {
+    return this.http.post<{
+      affectes: number;
+      refuses: Array<{ eleveId: string; motif: string }>;
+    }>(`${this.base}/affectations`, { affectations });
   }
 
   create(dto: CreateSectionDto) {

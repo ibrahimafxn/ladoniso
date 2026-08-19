@@ -562,6 +562,19 @@ export const routes: Routes = [
           ),
       },
       {
+        /**
+         * Affectation des élèves sans classe. Distinct de l'écran Classes :
+         * on y compose des listes d'enfants, pas des contenants.
+         */
+        path: 'affectation-classes',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/affectation-classes/affectation-classes.component').then(
+            (m) => m.AffectationClassesComponent,
+          ),
+      },
+      {
         path: 'sections',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['DIRECTEUR', 'ADMIN'] },
