@@ -381,6 +381,25 @@
   font-size: 1.15rem;
 }
 
+.md-vide h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1rem;
+}
+
+/* Le rattachement est le chemin secondaire : il est visuellement détaché du
+   geste principal, sans être caché. */
+.md-secondaire {
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.md-btn--lien {
+  display: inline-block;
+  text-align: center;
+  text-decoration: none;
+}
+
 @media (min-width: 640px) {
   .md-hero-corps {
     flex-direction: row;

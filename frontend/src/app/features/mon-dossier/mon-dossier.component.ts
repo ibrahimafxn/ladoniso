@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   Completude,
   DossierFamille,
@@ -29,7 +29,7 @@ const CIRCONFERENCE = 2 * Math.PI * 54;
 @Component({
   selector: 'app-mon-dossier',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe],
   templateUrl: './mon-dossier.component.html',
   styleUrls: ['./mon-dossier.component.scss'],
 })
@@ -51,7 +51,24 @@ export class MonDossierComponent {
   readonly dossier = signal<DossierFamille | null>(null);
   readonly completude = signal<Completude | null>(null);
 
-  /** Formulaire « j'ai déjà déposé un dossier ». */
+  /**
+   * Formulaire « j'ai déjà déposé un dossier », replié par défaut : c'est le
+   * cas minoritaire. Le parcours normal part du formulaire d'inscription.
+   */
+  readonly rattachementOuvert = signal(false);
+
+  /**
+   * Lien vers le formulaire de dépôt.
+   *
+   * Absolu dès que le jeton porte le slug de l'école : un `../inscription`
+   * dépend de l'endroit où la route est montée et se casserait en silence si
+   * elle bougeait. Le repli relatif ne sert qu'aux jetons anciens, émis avant
+   * que le slug n'y figure.
+   */
+  readonly lienInscription = computed(() => {
+    const slug = this.auth.currentUser()?.ecoleSlug;
+    return slug ? `/${slug}/logiciel/inscription` : '../inscription';
+  });
   readonly numeroSaisi = signal('');
   readonly naissanceSaisie = signal('');
   readonly rattachementEnCours = signal(false);

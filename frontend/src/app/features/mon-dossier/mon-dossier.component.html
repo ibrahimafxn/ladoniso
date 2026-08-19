@@ -328,48 +328,70 @@
       }
     </ul>
   } @else {
-    <!-- ── Aucun dossier rattaché ──────────────────────────────────── -->
+    <!--
+      Aucun dossier : le geste attendu est de REMPLIR le formulaire, pas de
+      rattacher. Un parent qui vient de créer son compte par code WhatsApp n'a
+      aucun numéro de dossier — le lui réclamer d'entrée le laissait sans issue.
+      Le rattachement reste offert, mais en second, pour la famille qui a déjà
+      déposé avant d'avoir un compte.
+    -->
     <section class="md-card md-vide">
-      <h1>Aucun dossier rattaché à votre compte</h1>
+      <h1>Inscrivez votre enfant</h1>
       <p>
-        Si vous avez déjà déposé une demande d’inscription, rattachez-la à votre compte
-        pour en suivre l’avancement. Le numéro figure sur l’accusé de réception envoyé
-        par l’école.
+        Vous n’avez pas encore de dossier d’inscription. Remplissez le formulaire :
+        vous pourrez ensuite suivre son avancement ici, déposer vos documents et
+        corriger vos informations.
       </p>
 
-      <div class="md-champ">
-        <label for="num">Numéro de dossier</label>
-        <input
-          id="num"
-          type="text"
-          placeholder="INS-2026-00042"
-          [ngModel]="numeroSaisi()"
-          (ngModelChange)="numeroSaisi.set($event)"
-        />
-      </div>
-      <div class="md-champ">
-        <label for="ddn">Date de naissance de l’enfant</label>
-        <input
-          id="ddn"
-          type="date"
-          [ngModel]="naissanceSaisie()"
-          (ngModelChange)="naissanceSaisie.set($event)"
-        />
-      </div>
+      <a class="md-btn md-btn--primaire md-btn--lien" [routerLink]="lienInscription()">
+        Remplir le dossier d’inscription
+      </a>
 
-      <button
-        type="button"
-        class="md-btn md-btn--primaire"
-        [disabled]="rattachementEnCours()"
-        (click)="rattacher()"
-      >
-        {{ rattachementEnCours() ? 'Recherche…' : 'Rattacher mon dossier' }}
-      </button>
+      <div class="md-secondaire">
+        @if (!rattachementOuvert()) {
+          <button
+            type="button"
+            class="md-btn md-btn--fantome"
+            (click)="rattachementOuvert.set(true)"
+          >
+            J’ai déjà déposé un dossier
+          </button>
+        } @else {
+          <h2>Rattacher un dossier déjà déposé</h2>
+          <p class="md-help">
+            Le numéro figure sur l’accusé de réception envoyé par l’école.
+          </p>
 
-      <p class="md-help">
-        Vous n’avez pas encore déposé de dossier ? Remplissez le formulaire
-        d’inscription depuis le menu.
-      </p>
+          <div class="md-champ">
+            <label for="num">Numéro de dossier</label>
+            <input
+              id="num"
+              type="text"
+              placeholder="INS-2026-00042"
+              [ngModel]="numeroSaisi()"
+              (ngModelChange)="numeroSaisi.set($event)"
+            />
+          </div>
+          <div class="md-champ">
+            <label for="ddn">Date de naissance de l’enfant</label>
+            <input
+              id="ddn"
+              type="date"
+              [ngModel]="naissanceSaisie()"
+              (ngModelChange)="naissanceSaisie.set($event)"
+            />
+          </div>
+
+          <button
+            type="button"
+            class="md-btn"
+            [disabled]="rattachementEnCours()"
+            (click)="rattacher()"
+          >
+            {{ rattachementEnCours() ? 'Recherche…' : 'Rattacher mon dossier' }}
+          </button>
+        }
+      </div>
     </section>
   }
 </div>

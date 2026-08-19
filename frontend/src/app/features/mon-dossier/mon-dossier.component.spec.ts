@@ -142,18 +142,33 @@ describe('MonDossierComponent', () => {
   });
 
   /*
-   * Le compte fraîchement créé par invitation n'a rien : c'est l'écran que
-   * voit la majorité des parents en campagne. Un cul-de-sac les renverrait
-   * au téléphone de l'école.
+   * Le compte fraîchement créé par code WhatsApp n'a AUCUN numéro de dossier :
+   * le parcours normal est de remplir le formulaire. Réclamer un numéro
+   * d'entrée de jeu laissait ces parents sans issue.
    */
-  it('propose le rattachement quand aucun dossier n’est lié au compte', () => {
+  it('met le formulaire d’inscription en premier quand le compte n’a pas de dossier', () => {
     api.mesDossiersFamille.mockReturnValue(of([]));
 
     const fixture = creer();
 
     expect(api.detailFamille).not.toHaveBeenCalled();
-    const html: string = fixture.nativeElement.textContent;
-    expect(html).toContain('Aucun dossier rattaché à votre compte');
+    const lien: HTMLAnchorElement = fixture.nativeElement.querySelector(
+      'a.md-btn--primaire',
+    );
+    expect(lien.textContent).toContain('Remplir le dossier d’inscription');
+    expect(lien.getAttribute('href')).toContain('inscription');
+    // Le numéro n'est pas réclamé tant que la famille ne l'a pas demandé.
+    expect(fixture.nativeElement.querySelector('#num')).toBeNull();
+  });
+
+  it('garde le rattachement accessible pour qui a déposé sans compte', () => {
+    api.mesDossiersFamille.mockReturnValue(of([]));
+
+    const fixture = creer();
+    fixture.componentInstance.rattachementOuvert.set(true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#num')).not.toBeNull();
   });
 
   it('rattache un dossier sur numéro + date de naissance puis l’ouvre', () => {
@@ -162,6 +177,7 @@ describe('MonDossierComponent', () => {
 
     const fixture = creer();
     const comp = fixture.componentInstance;
+    comp.rattachementOuvert.set(true);
     comp.numeroSaisi.set('INS-2026-00042');
     comp.naissanceSaisie.set('2023-04-12');
     comp.rattacher();

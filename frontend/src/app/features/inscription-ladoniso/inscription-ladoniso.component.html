@@ -42,7 +42,17 @@
       }
 
       @if (numeroDossier()) {
-        <a [routerLink]="['/suivi-dossier', slug]">Suivre mon dossier</a>
+        <!--
+          Le parent connecté a déjà son dossier rattaché à son compte : on
+          l'envoie sur son suivi, où il retrouvera le score, les pièces et le
+          versement attendu. Sans compte, le suivi public reste le seul accès
+          — d'où le couple numéro + date de naissance qu'il faudra y saisir.
+        -->
+        @if (auth.isAuthenticated()) {
+          <a [routerLink]="['/', slug, 'logiciel', 'mon-dossier']">Suivre mon dossier</a>
+        } @else {
+          <a [routerLink]="['/suivi-dossier', slug]">Suivre mon dossier</a>
+        }
       }
       @if (auth.isAuthenticated()) {
         <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']">Revenir à l'espace parent</a>
