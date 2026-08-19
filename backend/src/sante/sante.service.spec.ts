@@ -243,7 +243,9 @@ describe('SanteService', () => {
             lean: () => ({
               exec: jest
                 .fn()
-                .mockResolvedValue(directionAdminIds.map((id) => ({ _id: id }))),
+                .mockResolvedValue(
+                  directionAdminIds.map((id) => ({ _id: id })),
+                ),
             }),
           }),
         }),
@@ -251,7 +253,9 @@ describe('SanteService', () => {
     }
 
     function makeNotificationRules() {
-      return { dispatch: jest.fn().mockResolvedValue({ requested: 1, created: 1 }) };
+      return {
+        dispatch: jest.fn().mockResolvedValue({ requested: 1, created: 1 }),
+      };
     }
 
     it('filtre par école, élève et parent avant de stocker la demande chiffrée, et notifie la direction', async () => {
@@ -380,7 +384,10 @@ describe('SanteService', () => {
 
       expect(save).toHaveBeenCalled();
       expect(eleveDoc.santeDemandeParent).toBeNull();
-      const stored = eleveDoc.sante as { allergies: string; traitements: string };
+      const stored = eleveDoc.sante as {
+        allergies: string;
+        traitements: string;
+      };
       expect(crypto.decrypt(stored.allergies)).toBe('Asthme');
       expect(crypto.decrypt(stored.traitements)).toBe('Ventoline');
       expect(result.allergies).toBe('Asthme');
@@ -398,9 +405,9 @@ describe('SanteService', () => {
         {} as never,
       );
 
-      await expect(
-        service.accepterDemandeParent('1', ECOLE),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.accepterDemandeParent('1', ECOLE)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('refuse si l’école ne correspond pas', async () => {
@@ -417,9 +424,9 @@ describe('SanteService', () => {
         {} as never,
       );
 
-      await expect(
-        service.accepterDemandeParent('1', ECOLE),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.accepterDemandeParent('1', ECOLE)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -466,9 +473,9 @@ describe('SanteService', () => {
         {} as never,
       );
 
-      await expect(
-        service.rejeterDemandeParent('1', ECOLE),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.rejeterDemandeParent('1', ECOLE)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 

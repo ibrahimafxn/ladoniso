@@ -51,7 +51,9 @@ const ROUTES_DE_COMPTE_PERSONNEL = new Set<string>([
 ]);
 
 describe('Complétude RBAC (SEC — toutes versions confondues)', () => {
-  const routes = enumerateRoutes(collectControllers(AppModule as unknown as Ctor));
+  const routes = enumerateRoutes(
+    collectControllers(AppModule as unknown as Ctor),
+  );
 
   it('énumère bien l’application entière', () => {
     // Garde-fou du garde-fou : une énumération qui se viderait rendrait le

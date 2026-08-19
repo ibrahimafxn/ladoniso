@@ -619,7 +619,10 @@ export class ConnecteurSigeService {
           actif: true,
           genre: 'Fille',
         } as any),
-        this.sectionModel.find(filterEcole as any).select('niveau').lean(),
+        this.sectionModel
+          .find(filterEcole as any)
+          .select('niveau')
+          .lean(),
         this.userModel.countDocuments({
           ecoleId: ecoleIdString,
           roles: Role.ENSEIGNANT,

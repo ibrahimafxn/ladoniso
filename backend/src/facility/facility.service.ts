@@ -37,8 +37,8 @@ export class FacilityService {
       besoinUrgent:
         dto.besoinUrgent ??
         ['urgent', 'critique'].includes(dto.niveauUrgence ?? ''),
-      niveauUrgence:
-        (dto.niveauUrgence ?? (dto.besoinUrgent ? 'urgent' : 'normal')) as any,
+      niveauUrgence: (dto.niveauUrgence ??
+        (dto.besoinUrgent ? 'urgent' : 'normal')) as any,
       photosJustificatives: dto.photosJustificatives ?? [],
     });
   }
