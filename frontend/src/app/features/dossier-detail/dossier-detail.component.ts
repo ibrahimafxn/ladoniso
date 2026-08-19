@@ -934,7 +934,7 @@ export class DossierDetailComponent {
     const blocage = this.blocageCompletude();
     if (!blocage) return;
     this.blocageCompletude.set(null);
-    this.inscrire(blocage.dossier, true);
+    void this.inscrire(blocage.dossier, true);
   }
 
   async inscrire(dossier: DossierSummary, forcerDossierIncomplet = false): Promise<void> {
@@ -950,19 +950,28 @@ export class DossierDetailComponent {
     // même ferait apparaître une « correction » dans l'historique du dossier.
     const correction = niveau && niveau !== dossier.niveauDemande ? niveau : undefined;
 
-    const ok = await this.confirmSvc.confirm({
-      title: `Inscrire ${nomEnfant(dossier.enfant)} ?`,
-      message: `Dossier ${dossier.numeroDossier} — classe ${correction ?? dossier.niveauDemande}.`,
-      details: [
-        'La fiche élève est créée et l’enfant rejoint la classe.',
-        ...(correction ? [`Classe corrigée : ${dossier.niveauDemande} → ${correction}.`] : []),
-        ...(forcerDossierIncomplet
-          ? ['Dossier incomplet : la dérogation sera inscrite à l’historique.']
-          : []),
-        'L’opération ne se rejoue pas : un second appel sera refusé.',
-      ],
-      confirmLabel: 'Inscrire l’enfant',
-    });
+    /*
+     * La dérogation EST la confirmation.
+     *
+     * Quand la direction arrive par le panneau d'incomplétude, elle a déjà lu
+     * les points bloquants et cliqué « inscrire quand même ». Rouvrir une
+     * modale par-dessus ferait trois gestes pour une seule décision — et
+     * c'est ainsi qu'on apprend à cliquer sans lire.
+     */
+    const ok =
+      forcerDossierIncomplet ||
+      (await this.confirmSvc.confirm({
+        title: `Inscrire ${nomEnfant(dossier.enfant)} ?`,
+        message: `Dossier ${dossier.numeroDossier} — classe ${correction ?? dossier.niveauDemande}.`,
+        details: [
+          'La fiche élève est créée et l’enfant rejoint la classe.',
+          ...(correction
+            ? [`Classe corrigée : ${dossier.niveauDemande} → ${correction}.`]
+            : []),
+          'L’opération ne se rejoue pas : un second appel sera refusé.',
+        ],
+        confirmLabel: 'Inscrire l’enfant',
+      }));
     if (!ok) return;
 
     this.api

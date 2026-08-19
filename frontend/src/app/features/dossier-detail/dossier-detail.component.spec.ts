@@ -705,6 +705,23 @@ describe('DossierDetailComponent', () => {
       expect(api.inscrire).not.toHaveBeenCalled();
     });
 
+    it('n’ajoute pas de modale par-dessus la dérogation', async () => {
+      const { comp } = creer();
+      api.inscrire.mockReturnValue(of({ message: 'ok', comptesParents: [] }));
+      comp['blocageCompletude'].set({
+        dossier: comp.dossier()!,
+        manquantes: ['acte de naissance'],
+      });
+
+      comp.inscrireMalgreIncompletude();
+      await Promise.resolve();
+
+      // Le panneau d'incomplétude a déjà servi de confirmation : une modale
+      // de plus ferait trois gestes pour une seule décision.
+      expect(confirmSvc.confirm).not.toHaveBeenCalled();
+      expect(api.inscrire).toHaveBeenCalledWith('d1', undefined, undefined, true);
+    });
+
     it('n’envoie pas les identifiants si la modale est annulée', async () => {
       const { comp } = creer();
       confirmSvc.confirm.mockResolvedValue(false);
