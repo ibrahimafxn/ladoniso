@@ -1,6 +1,17 @@
 <div class="md-page">
   @if (chargement()) {
     <p class="md-etat">Chargement de votre dossier…</p>
+  } @else if (erreurChargement()) {
+    <section class="md-card md-vide">
+      <h1>Dossier momentanément indisponible</h1>
+      <p>
+        Votre dossier existe, mais il n’a pas pu être chargé. Vérifiez votre connexion
+        et réessayez.
+      </p>
+      <button type="button" class="md-btn md-btn--primaire" (click)="reessayer()">
+        Réessayer
+      </button>
+    </section>
   } @else if (dossier(); as d) {
     <!-- ── En-tête : même anneau, même verdict que la direction ────── -->
     <header class="md-hero" [attr.data-ton]="ton()">
@@ -55,6 +66,16 @@
       </div>
     </header>
 
+    @if (d.inscrit) {
+      <section class="md-card md-inscrit">
+        <h2>Votre enfant est inscrit</h2>
+        <p>
+          L’instruction du dossier est terminée. Le suivi de la scolarité se poursuit
+          dans votre espace parent.
+        </p>
+      </section>
+    }
+
     @if (d.motifDecision) {
       <section class="md-card md-motif">
         <h2>Message de l’école</h2>
@@ -86,7 +107,7 @@
     </section>
 
     <!-- ── Ce qu'il reste à faire : la MÊME liste que la direction ─── -->
-    @if (completude(); as c) {
+    @if (!d.inscrit && completude(); as c) {
       @if (c.manquants.length) {
         <section class="md-card">
           <h2>Ce qu’il reste à faire</h2>

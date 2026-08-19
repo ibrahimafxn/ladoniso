@@ -214,11 +214,7 @@ export class DossierAutorisations {
 }
 
 /** Moyens d'encaissement effectivement pratiqués par les écoles. */
-export type MoyenVersement =
-  | 'especes'
-  | 'mobile_money'
-  | 'virement'
-  | 'cheque';
+export type MoyenVersement = 'especes' | 'mobile_money' | 'virement' | 'cheque';
 
 export const MOYENS_VERSEMENT: MoyenVersement[] = [
   'especes',

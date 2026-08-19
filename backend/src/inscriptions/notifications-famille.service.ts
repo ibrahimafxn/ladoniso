@@ -63,7 +63,8 @@ export class NotificationsFamilleService {
     try {
       const contexte = await this.contexte(dossierId);
       if (!contexte) return;
-      const { dossier, enfant, ecoleNom, slug, adresses, motif, logoUrl } = contexte;
+      const { dossier, enfant, ecoleNom, slug, adresses, motif, logoUrl } =
+        contexte;
 
       if (adresses.length === 0) {
         await this.tracer(dossierId, {
@@ -240,7 +241,9 @@ export class NotificationsFamilleService {
       .exec();
 
     const logoUrl = ecole?.logoMinioPath
-      ? await this.uploadService.getSignedUrl(ecole.logoMinioPath).catch(() => null)
+      ? await this.uploadService
+          .getSignedUrl(ecole.logoMinioPath)
+          .catch(() => null)
       : null;
 
     const responsables =

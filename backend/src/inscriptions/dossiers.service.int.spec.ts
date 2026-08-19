@@ -2542,11 +2542,9 @@ describe('DossiersService — intégration MongoDB', () => {
     }
 
     it('rattache le dossier déposé depuis une session parent', async () => {
-      const depot = await service.deposer(
-        'ladoniso',
-        dossierPS(),
-        COMPTE_PARENT.toString(),
-      );
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: COMPTE_PARENT.toString(),
+      });
 
       const mes = await service.mesDossiers(
         COMPTE_PARENT.toString(),
@@ -2573,6 +2571,37 @@ describe('DossiersService — intégration MongoDB', () => {
       ).toHaveLength(1);
     });
 
+    it('laisse une trace du rattachement dans l’historique du dossier', async () => {
+      // Le rattachement ouvre le dossier — coordonnées comprises — au compte
+      // qui réussit le couple. La direction doit pouvoir constater qui.
+      const depot = await service.deposer('ladoniso', dossierPS());
+
+      await service.rattacherAMonCompte(
+        COMPTE_PARENT.toString(),
+        ECOLE_A.toString(),
+        depot.numeroDossier,
+        '2023-04-12',
+        'Famille — parent@test.ml',
+      );
+      // Rejoué : le compte y est déjà, aucune seconde ligne ne doit s'ajouter.
+      await service.rattacherAMonCompte(
+        COMPTE_PARENT.toString(),
+        ECOLE_A.toString(),
+        depot.numeroDossier,
+        '2023-04-12',
+        'Famille — parent@test.ml',
+      );
+
+      const enBase = await dossierModel.findById(depot.id).lean();
+      const rattachements = (enBase!.historique ?? []).filter((h) =>
+        h.motif?.includes('rattaché à un compte famille'),
+      );
+      expect(rattachements).toHaveLength(1);
+      expect(rattachements[0].par).toBe('Famille — parent@test.ml');
+      // Et le compte ne figure qu'une fois parmi les suiveurs.
+      expect(enBase!.comptesFamille).toHaveLength(1);
+    });
+
     it('refuse le rattachement sur une date de naissance qui ne correspond pas', async () => {
       const depot = await service.deposer('ladoniso', dossierPS());
 
@@ -2587,11 +2616,9 @@ describe('DossiersService — intégration MongoDB', () => {
     });
 
     it('rend introuvable le dossier d’une autre famille de la même école', async () => {
-      const depot = await service.deposer(
-        'ladoniso',
-        dossierPS(),
-        COMPTE_PARENT.toString(),
-      );
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: COMPTE_PARENT.toString(),
+      });
 
       // Même école, mais pas le même foyer : appartenir à l'établissement ne
       // donne aucun droit sur le dossier du voisin.
@@ -2601,7 +2628,9 @@ describe('DossiersService — intégration MongoDB', () => {
     });
 
     it('ne rattache le parent à aucun élève avant la validation', async () => {
-      await service.deposer('ladoniso', dossierPS(), COMPTE_PARENT.toString());
+      await service.deposer('ladoniso', dossierPS(), {
+        userId: COMPTE_PARENT.toString(),
+      });
 
       const elevesDuParent = await eleveModel
         .find({ parentIds: COMPTE_PARENT })
@@ -2611,11 +2640,9 @@ describe('DossiersService — intégration MongoDB', () => {
 
     it('rattache le parent à l’élève au moment où la direction inscrit', async () => {
       await classePS();
-      const depot = await service.deposer(
-        'ladoniso',
-        dossierPS(),
-        COMPTE_PARENT.toString(),
-      );
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: COMPTE_PARENT.toString(),
+      });
       const ecole = ECOLE_A.toString();
       await service.changerStatut(
         ecole,
@@ -2645,11 +2672,9 @@ describe('DossiersService — intégration MongoDB', () => {
     });
 
     it('n’accepte de la famille que les champs de la liste blanche', async () => {
-      const depot = await service.deposer(
-        'ladoniso',
-        dossierPS(),
-        COMPTE_PARENT.toString(),
-      );
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: COMPTE_PARENT.toString(),
+      });
 
       await service.majParFamille(
         COMPTE_PARENT.toString(),
@@ -2677,14 +2702,88 @@ describe('DossiersService — intégration MongoDB', () => {
       expect(apres.enfant.dateNaissance).toBe('2023-04-12');
     });
 
+    it('préserve les champs de responsable que la famille ne voit pas', async () => {
+      /*
+       * `mettreAJourFiche` REMPLACE la liste des responsables. L'écran famille
+       * n'affiche ni l'adresse, ni la situation familiale, ni l'autorité
+       * parentale : sans fusion, chaque enregistrement les effaçait — et
+       * remettait l'autorité parentale à `true`.
+       */
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: COMPTE_PARENT.toString(),
+      });
+      await service.mettreAJourFiche(ECOLE_A.toString(), depot.id, 'dir@l.ml', {
+        responsables: [
+          {
+            type: 'pere',
+            prenom: 'Adama',
+            nom: 'Coulibaly',
+            telephone: '+22370000001',
+            adresse: 'Badalabougou, Bamako',
+            situationFamiliale: 'Séparé',
+            autoriteParentale: false,
+          },
+        ],
+      } as never);
+
+      await service.majParFamille(
+        COMPTE_PARENT.toString(),
+        depot.id,
+        {
+          responsables: [
+            {
+              type: 'pere',
+              prenom: 'Adama',
+              nom: 'Coulibaly',
+              telephone: '+22370000042',
+            },
+          ],
+        } as never,
+        'Famille — parent@test.ml',
+      );
+
+      const apres = await service.detailFamille(
+        COMPTE_PARENT.toString(),
+        depot.id,
+      );
+      const pere = apres.responsables[0] as Record<string, unknown>;
+      expect(pere.telephone).toBe('+22370000042');
+      expect(pere.adresse).toBe('Badalabougou, Bamako');
+      expect(pere.situationFamiliale).toBe('Séparé');
+      expect(pere.autoriteParentale).toBe(false);
+    });
+
+    it('ne laisse pas la famille retirer un responsable', async () => {
+      // Le nombre de responsables commande le référentiel de pièces
+      // d'identité : en retirer un ferait disparaître une pièce obligatoire.
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: COMPTE_PARENT.toString(),
+      });
+      const avant = await service.detailFamille(
+        COMPTE_PARENT.toString(),
+        depot.id,
+      );
+
+      await service.majParFamille(
+        COMPTE_PARENT.toString(),
+        depot.id,
+        { responsables: [] } as never,
+        'Famille — parent@test.ml',
+      );
+
+      const apres = await service.detailFamille(
+        COMPTE_PARENT.toString(),
+        depot.id,
+      );
+      expect(apres.responsables).toHaveLength(avant.responsables.length);
+    });
+
     it('ne renvoie pas l’historique d’instruction en réponse à une correction', async () => {
       // La réponse du PATCH est une porte de sortie : elle doit passer par la
       // même projection que la lecture, sinon la liste blanche ne sert à rien.
-      const depot = await service.deposer(
-        'ladoniso',
-        dossierPS(),
-        COMPTE_PARENT.toString(),
-      );
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: COMPTE_PARENT.toString(),
+      });
 
       const reponse = (await service.majParFamille(
         COMPTE_PARENT.toString(),
@@ -2703,11 +2802,9 @@ describe('DossiersService — intégration MongoDB', () => {
     });
 
     it('ferme l’édition famille dès que la décision est prise', async () => {
-      const depot = await service.deposer(
-        'ladoniso',
-        dossierPS(),
-        COMPTE_PARENT.toString(),
-      );
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: COMPTE_PARENT.toString(),
+      });
       const ecole = ECOLE_A.toString();
       await service.changerStatut(
         ecole,
@@ -2733,11 +2830,9 @@ describe('DossiersService — intégration MongoDB', () => {
     });
 
     it('ne montre à la famille ni historique ni identité du menant d’entretien', async () => {
-      const depot = await service.deposer(
-        'ladoniso',
-        dossierPS(),
-        COMPTE_PARENT.toString(),
-      );
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: COMPTE_PARENT.toString(),
+      });
       await menerEntretien(depot.id);
 
       const vu = (await service.detailFamille(
@@ -2831,13 +2926,36 @@ describe('DossiersService — intégration MongoDB', () => {
       expect(apres.score).toBeGreaterThan(avant.score);
     });
 
+    it('refuse un second versement plutôt que d’écraser le premier', async () => {
+      const depot = await service.deposer('ladoniso', dossierPS());
+      await service.enregistrerVersement(
+        ECOLE_A.toString(),
+        depot.id,
+        { montant: 20_000, moyen: 'especes' },
+        'dir@l.ml',
+      );
+
+      await expect(
+        service.enregistrerVersement(
+          ECOLE_A.toString(),
+          depot.id,
+          { montant: 5_000, moyen: 'especes' },
+          'dir@l.ml',
+        ),
+      ).rejects.toThrow(/déjà enregistré/);
+
+      const dossier = await service.detail(ECOLE_A.toString(), depot.id);
+      expect(
+        (dossier.financier as { premierVersement: { montant: number } })
+          .premierVersement.montant,
+      ).toBe(20_000);
+    });
+
     it('rend le versement visible à la famille', async () => {
       const compte = new Types.ObjectId();
-      const depot = await service.deposer(
-        'ladoniso',
-        dossierPS(),
-        compte.toString(),
-      );
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: compte.toString(),
+      });
 
       await service.enregistrerVersement(
         ECOLE_A.toString(),

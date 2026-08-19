@@ -16,6 +16,10 @@ import {
 } from './parent-invitation.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
+import {
+  CampagneInscription,
+  CampagneInscriptionDocument,
+} from '../inscriptions/campagne-inscription.schema';
 import { genererSlugUniqueUtil } from '../schools/slug.util';
 import { AuthService } from '../auth/auth.service';
 import { Role } from '../common/enums/roles.enum';
@@ -31,6 +35,8 @@ export class InvitationsService {
     private readonly userModel: Model<UserDocument>,
     @InjectModel(School.name)
     private readonly schoolModel: Model<SchoolDocument>,
+    @InjectModel(CampagneInscription.name)
+    private readonly campagneModel: Model<CampagneInscriptionDocument>,
     private readonly authService: AuthService,
     private readonly config: ConfigService,
   ) {}
@@ -66,6 +72,34 @@ export class InvitationsService {
     }
 
     return base || 'http://localhost:4200';
+  }
+
+  /**
+   * Année de la campagne ouverte, pour le message et le code d'accès.
+   *
+   * Elle était écrite en dur (« Inscriptions 2026-2027 », suffixe « -2026 ») :
+   * exact le jour où ce code a été écrit, faux dès la campagne suivante — et
+   * faux SANS erreur, dans un message envoyé à toutes les familles.
+   */
+  private async anneeCampagne(ecoleId: string): Promise<string> {
+    const campagne = await this.campagneModel
+      .findOne({ ecoleId: new Types.ObjectId(ecoleId), ouverte: true })
+      .sort({ anneeScol: -1 })
+      .lean()
+      .exec();
+    if (campagne?.anneeScol) return campagne.anneeScol;
+
+    /*
+     * Aucune campagne ouverte : on retombe sur l'année de la RENTRÉE À VENIR
+     * — celle qu'une campagne vise toujours. Avant septembre, c'est la
+     * rentrée de l'année civile en cours ; après, celle de l'année suivante.
+     */
+    const maintenant = new Date();
+    const premiere =
+      maintenant.getMonth() >= 8
+        ? maintenant.getFullYear() + 1
+        : maintenant.getFullYear();
+    return `${premiere}-${premiere + 1}`;
   }
 
   /**
@@ -167,10 +201,12 @@ export class InvitationsService {
       expiresAt: { $gt: new Date() },
     });
 
+    const anneeScol = await this.anneeCampagne(schoolId);
+    const premiereAnnee = anneeScol.split('-')[0];
     const code =
       customCode?.trim().toUpperCase() ||
       groupInv?.code ||
-      `${schoolSlug.replace(/[^a-zA-Z0-9]/g, '').toUpperCase()}-2026`;
+      `${schoolSlug.replace(/[^a-zA-Z0-9]/g, '').toUpperCase()}-${premiereAnnee}`;
 
     const frontendUrl = this.urlPublique();
 
@@ -191,7 +227,7 @@ export class InvitationsService {
 
     const invitationUrl = `${frontendUrl}/invitation/${schoolSlug}?code=${groupInv.code || code}`;
 
-    const whatsappMessage = `📢 *Inscriptions 2026-2027 — ${schoolName}*\n\nChers parents,\nLes inscriptions et réinscriptions sont ouvertes !\n\nPour inscrire votre enfant en ligne :\n1️⃣ Cliquez sur le lien : ${invitationUrl}\n2️⃣ Créez votre mot de passe parent\n3️⃣ Remplissez le formulaire d'inscription\n\n🔑 *Code d'accès école* : ${groupInv.code || code}`;
+    const whatsappMessage = `📢 *Inscriptions ${anneeScol} — ${schoolName}*\n\nChers parents,\nLes inscriptions et réinscriptions sont ouvertes !\n\nPour inscrire votre enfant en ligne :\n1️⃣ Cliquez sur le lien : ${invitationUrl}\n2️⃣ Créez votre mot de passe parent\n3️⃣ Remplissez le formulaire d'inscription\n\n🔑 *Code d'accès école* : ${groupInv.code || code}`;
 
     return {
       code: groupInv.code || code,

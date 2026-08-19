@@ -45,6 +45,8 @@ export class MonDossierComponent {
   readonly tonStatut = tonStatut;
 
   readonly chargement = signal(true);
+  /** Le dossier existe mais n'a pas pu être chargé : ni liste, ni formulaire. */
+  readonly erreurChargement = signal(false);
   readonly mesDossiers = signal<DossierFamilleResume[]>([]);
   readonly dossier = signal<DossierFamille | null>(null);
   readonly completude = signal<Completude | null>(null);
@@ -62,7 +64,7 @@ export class MonDossierComponent {
     this.charger();
   }
 
-  private charger(): void {
+  charger(): void {
     this.chargement.set(true);
     this.api.mesDossiersFamille().subscribe({
       next: (liste) => {
@@ -84,12 +86,21 @@ export class MonDossierComponent {
 
   ouvrir(id: string): void {
     this.chargement.set(true);
+    this.erreurChargement.set(false);
     this.api.detailFamille(id).subscribe({
       next: (d) => {
         this.dossier.set(d);
         this.brouillon.set(null);
         this.edition.set(false);
         this.chargement.set(false);
+
+        // Une fois l'enfant inscrit, le score bascule sur la fiche élève, qui
+        // porte des appréciations internes : le serveur refuse de le servir,
+        // et le demander n'aurait de toute façon plus d'objet ici.
+        if (d.inscrit) {
+          this.completude.set(null);
+          return;
+        }
         this.api.completudeFamille(id).subscribe({
           next: (c) => this.completude.set(c),
           // Non bloquant : le dossier reste lisible sans son score.
@@ -98,9 +109,17 @@ export class MonDossierComponent {
       },
       error: () => {
         this.chargement.set(false);
-        this.toast.error('Ce dossier ne vous est pas accessible.');
+        // Sans cet état, l'écran retombait sur « aucun dossier rattaché » et
+        // invitait à rattacher un dossier que le compte possède déjà.
+        this.erreurChargement.set(true);
+        this.toast.error('Ce dossier n’a pas pu être ouvert.');
       },
     });
+  }
+
+  reessayer(): void {
+    this.erreurChargement.set(false);
+    this.charger();
   }
 
   revenirALaListe(): void {

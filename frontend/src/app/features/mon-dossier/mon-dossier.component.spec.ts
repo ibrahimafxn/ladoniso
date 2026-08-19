@@ -254,6 +254,33 @@ describe('MonDossierComponent', () => {
     });
   });
 
+  it('n’interroge plus le score une fois l’enfant inscrit', () => {
+    // Le score bascule alors sur la fiche élève, qui porte des appréciations
+    // internes : le serveur le refuse, et l'écran n'a plus à le demander.
+    api.mesDossiersFamille.mockReturnValue(of([{ ...resume, inscrit: true }]));
+    api.detailFamille.mockReturnValue(of({ ...detail, inscrit: true }));
+
+    const fixture = creer();
+
+    expect(api.completudeFamille).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain(
+      'Votre enfant est inscrit',
+    );
+  });
+
+  it('propose de réessayer plutôt que de rattacher un dossier déjà lié', () => {
+    // L'écran retombait sur « aucun dossier rattaché » : il invitait à
+    // rattacher un dossier que le compte possède déjà.
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+    api.detailFamille.mockReturnValue(throwError(() => new Error('réseau')));
+
+    const fixture = creer();
+
+    const texte: string = fixture.nativeElement.textContent;
+    expect(texte).toContain('Dossier momentanément indisponible');
+    expect(texte).not.toContain('Aucun dossier rattaché');
+  });
+
   it('reste lisible si le score ne peut pas être calculé', () => {
     api.mesDossiersFamille.mockReturnValue(of([resume]));
     api.completudeFamille.mockReturnValue(throwError(() => new Error('500')));

@@ -228,8 +228,13 @@
   color: var(--muted);
 }
 
-.md-complet h2 {
+.md-complet h2,
+.md-inscrit h2 {
   color: var(--ton-ok);
+}
+
+.md-inscrit {
+  border-color: color-mix(in srgb, var(--ton-ok) 45%, var(--border));
 }
 
 /* ── Pièces ────────────────────────────────────────────────────────── */

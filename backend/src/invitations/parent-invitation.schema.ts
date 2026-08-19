@@ -26,10 +26,17 @@ export class ParentInvitation {
   @Prop()
   lastName?: string;
 
-  @Prop({ type: String, enum: ['PENDING', 'ACCEPTED', 'EXPIRED', 'REVOKED'], default: 'PENDING' })
+  @Prop({
+    type: String,
+    enum: ['PENDING', 'ACCEPTED', 'EXPIRED', 'REVOKED'],
+    default: 'PENDING',
+  })
   status: 'PENDING' | 'ACCEPTED' | 'EXPIRED' | 'REVOKED';
 
-  @Prop({ type: Date, default: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) })
+  @Prop({
+    type: Date,
+    default: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+  })
   expiresAt: Date;
 
   @Prop()
@@ -45,7 +52,8 @@ export class ParentInvitation {
   updatedAt: Date;
 }
 
-export const ParentInvitationSchema = SchemaFactory.createForClass(ParentInvitation);
+export const ParentInvitationSchema =
+  SchemaFactory.createForClass(ParentInvitation);
 ParentInvitationSchema.index({ token: 1 });
 ParentInvitationSchema.index({ code: 1 });
 ParentInvitationSchema.index({ schoolId: 1, email: 1 });

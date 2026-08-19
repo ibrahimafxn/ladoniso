@@ -591,5 +591,37 @@ describe('DossierDetailComponent', () => {
       expect(() => comp.allerAuPoint(point('IDENTITE_PHOTO'))).not.toThrow();
       expect(fixture.nativeElement.querySelector('.dd-vise')).toBeNull();
     });
+    /*
+     * Garde-fou anti-dérive, au niveau de la PAGE cette fois — le pendant de
+     * celui de la fiche.
+     *
+     * Un bloc renommé, déplacé ou passé derrière une condition rendait le
+     * point « cliquable » sans destination : le clic ne faisait alors
+     * strictement rien, sans erreur. C'est exactement le défaut qui a été
+     * trouvé sur le bouton de dépôt de pièces du portail famille.
+     */
+    it('offre une destination réelle à chaque point annoncé atteignable', () => {
+      const { fixture, comp } = creer();
+      fixture.detectChanges();
+
+      const codesDePage = [
+        'PIECE_0',
+        'IDENTITE_CLASSE',
+        'FINANCES_PREMIER_VERSEMENT',
+        ...comp.questionsEntretien.map((q) => q.code),
+      ];
+
+      const sansDestination = codesDePage.filter((code) => {
+        const cible = point(code);
+        if (!comp.estAtteignable(cible)) return false;
+        comp.allerAuPoint(cible);
+        fixture.detectChanges();
+        const vise = fixture.nativeElement.querySelector('.dd-vise');
+        vise?.classList.remove('dd-vise');
+        return !vise;
+      });
+
+      expect(sansDestination).toEqual([]);
+    });
   });
 });

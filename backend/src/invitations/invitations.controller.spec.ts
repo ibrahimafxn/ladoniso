@@ -32,19 +32,36 @@ describe('InvitationsController', () => {
 
   it('POST /create crée une invitation pour l’école de l’administrateur', async () => {
     mockInvitationsService.createInvitation.mockResolvedValue({
-      invitation: { _id: 'inv1', email: 'parent@example.com', status: 'PENDING' },
+      invitation: {
+        _id: 'inv1',
+        email: 'parent@example.com',
+        status: 'PENDING',
+      },
       token: 'tok-abc',
       invitationUrl: 'http://localhost:4200/invitation/ecole-a?token=tok-abc',
     });
 
-    const req: any = { user: { ecoleId: 'ecole-1', roles: [Role.DIRECTEUR], email: 'dir@ecole.ci' } };
+    const req: any = {
+      user: {
+        ecoleId: 'ecole-1',
+        roles: [Role.DIRECTEUR],
+        email: 'dir@ecole.ci',
+      },
+    };
     const res = await controller.createInvitation(
-      { schoolId: 'ecole-1', email: 'parent@example.com', firstName: 'Awa', lastName: 'Diallo' },
+      {
+        schoolId: 'ecole-1',
+        email: 'parent@example.com',
+        firstName: 'Awa',
+        lastName: 'Diallo',
+      },
       req,
     );
 
     expect(res.success).toBe(true);
-    expect(res.invitationUrl).toBe('http://localhost:4200/invitation/ecole-a?token=tok-abc');
+    expect(res.invitationUrl).toBe(
+      'http://localhost:4200/invitation/ecole-a?token=tok-abc',
+    );
     expect(mockInvitationsService.createInvitation).toHaveBeenCalledWith(
       'ecole-1',
       'parent@example.com',
@@ -56,7 +73,12 @@ describe('InvitationsController', () => {
 
   it('POST /validate valide le token et renvoie les métadonnées', async () => {
     mockInvitationsService.validateToken.mockResolvedValue({
-      invitation: { email: 'parent@example.com', schoolId: 'ecole-1', firstName: 'Awa', lastName: 'Diallo' },
+      invitation: {
+        email: 'parent@example.com',
+        schoolId: 'ecole-1',
+        firstName: 'Awa',
+        lastName: 'Diallo',
+      },
       schoolSlug: 'ecole-a',
       schoolName: 'École A',
     });

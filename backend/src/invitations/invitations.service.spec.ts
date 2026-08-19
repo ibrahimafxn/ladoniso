@@ -11,6 +11,7 @@ import { InvitationsService } from './invitations.service';
 import { ParentInvitation } from './parent-invitation.schema';
 import { User } from '../auth/user.schema';
 import { School } from '../schools/school.schema';
+import { CampagneInscription } from '../inscriptions/campagne-inscription.schema';
 import { AuthService } from '../auth/auth.service';
 import { Role } from '../common/enums/roles.enum';
 
@@ -34,6 +35,11 @@ describe('InvitationsService', () => {
     exists: jest.fn(),
   };
 
+  /** Campagne ouverte de l'école : elle donne l'année du message et du code. */
+  const mockCampagneModel = {
+    findOne: jest.fn(),
+  };
+
   /** APP_URL vue par le service ; surchargée dans les tests de lien public. */
   let appUrl: string | undefined;
   const mockConfig = {
@@ -48,6 +54,11 @@ describe('InvitationsService', () => {
     jest.clearAllMocks();
     appUrl = 'https://app.doniso.ci';
     mockSchoolModel.exists.mockResolvedValue(null);
+    mockCampagneModel.findOne.mockReturnValue({
+      sort: () => ({
+        lean: () => ({ exec: async () => ({ anneeScol: '2026-2027' }) }),
+      }),
+    });
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -63,6 +74,10 @@ describe('InvitationsService', () => {
         {
           provide: getModelToken(School.name),
           useValue: mockSchoolModel,
+        },
+        {
+          provide: getModelToken(CampagneInscription.name),
+          useValue: mockCampagneModel,
         },
         {
           provide: AuthService,
@@ -406,6 +421,39 @@ describe('InvitationsService', () => {
       } finally {
         process.env.NODE_ENV = envOrigine;
       }
+    });
+
+    it('reprend l’année de la campagne ouverte, jamais une année écrite en dur', async () => {
+      /*
+       * Le message et le code portaient « 2026 » en dur : exacts le jour où
+       * ils ont été écrits, faux dès la campagne suivante — et faux sans la
+       * moindre erreur, dans un message envoyé à toutes les familles.
+       */
+      mockCampagneModel.findOne.mockReturnValue({
+        sort: () => ({
+          lean: () => ({ exec: async () => ({ anneeScol: '2031-2032' }) }),
+        }),
+      });
+      const schoolId = new Types.ObjectId().toString();
+      mockInvitationModel.findOne.mockResolvedValue(null);
+      mockSchoolModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue({
+          _id: schoolId,
+          slug: 'ladoniso',
+          nom: 'LadoniSô',
+        }),
+      });
+      mockInvitationModel.create.mockImplementation(
+        (doc: { code?: string; token: string }) => ({
+          ...doc,
+          _id: new Types.ObjectId(),
+        }),
+      );
+
+      const res = await service.getOrCreateGroupCode(schoolId);
+
+      expect(res.code).toBe('LADONISO-2031');
+      expect(res.whatsappMessage).toContain('Inscriptions 2031-2032');
     });
 
     it("crée et enregistre le slug d'une école qui n'en a pas encore", async () => {

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -54,6 +55,7 @@ import { EnregistrerEntretienDto } from './dto/enregistrer-entretien.dto';
 import { EnregistrerVersementDto } from './dto/enregistrer-versement.dto';
 import {
   MajPersonneDto,
+  MajResponsableDto,
   MettreAJourDossierDto,
 } from './dto/mettre-a-jour-dossier.dto';
 import { categorieDuNiveau } from './reinscription-niveaux.rules';
@@ -71,6 +73,23 @@ const SEUIL_TEMPERATURE_DOLIPRANE = 38.5;
  * traversé en `any` : la liste blanche n'a de valeur que si le compilateur
  * sait ce qu'elle laisse passer.
  */
+/** Compte connecté à l'origine d'un dépôt, quand il y en a un. */
+interface CompteDeposant {
+  userId: string;
+  ecoleId?: string;
+}
+
+interface ResponsableStocke {
+  type: 'pere' | 'mere' | 'tuteur';
+  prenom: string;
+  nom: string;
+  telephone?: string | null;
+  email?: string | null;
+  adresse?: string | null;
+  situationFamiliale?: string | null;
+  autoriteParentale?: boolean;
+}
+
 interface VueClaireDossier {
   numeroDossier: string;
   anneeScol: string;
@@ -132,9 +151,23 @@ export class DossiersService {
    * client — il serait sinon possible de forger un dossier de réinscription
    * en appelant la route publique directement.
    */
-  async deposer(slug: string, dto: DeposerDossierDto, userIdStr?: string) {
+  async deposer(slug: string, dto: DeposerDossierDto, compte?: CompteDeposant) {
     const school = await this.findSchoolBySlug(slug);
     const ecoleId = new Types.ObjectId(school._id.toString());
+
+    /*
+     * Dépôt connecté : l'école visée par le slug doit être celle du compte.
+     * Sans ce contrôle, un parent pouvait s'attacher un dossier déposé dans
+     * un AUTRE établissement — un dossier bien à lui, donc sans fuite, mais
+     * invisible de sa liste (filtrée par école) et pourtant modifiable par
+     * identifiant. Un état que rien ne permettait ensuite de rattraper.
+     */
+    if (compte?.ecoleId && compte.ecoleId !== ecoleId.toString()) {
+      throw new BadRequestException(
+        'Votre compte est rattaché à un autre établissement : déposez ce dossier depuis le portail de l’école concernée.',
+      );
+    }
+    const userIdStr = compte?.userId;
     const campagne = await this.assertCampagneOuverte(ecoleId);
 
     const typeDemande: TypeDemande = 'INSCRIPTION';
@@ -456,6 +489,16 @@ export class DossiersService {
       );
     }
 
+    // Un second appel écrasait le premier encaissement sans laisser de trace :
+    // le champ est unique par construction. Le refus est explicite plutôt que
+    // silencieux — c'est une somme reçue, pas un brouillon.
+    if (brut.financier?.premierVersement) {
+      throw new ConflictException(
+        'Un premier versement est déjà enregistré sur ce dossier. ' +
+          'Les versements suivants se saisissent sur l’échéancier de l’élève.',
+      );
+    }
+
     const versement = {
       montant: dto.montant,
       moyen: dto.moyen,
@@ -593,6 +636,20 @@ export class DossiersService {
    */
   async completudeFamille(userIdStr: string, id: string) {
     const dossier = await this.chargerPourFamille(userIdStr, id);
+
+    /*
+     * `pourDossier` bascule d'elle-même sur la fiche ÉLÈVE dès que l'enfant
+     * est inscrit, et cette fiche porte des points d'appréciation interne —
+     * situation de vulnérabilité, santé détaillée — qui n'ont pas à être
+     * servis à la famille. Une fois l'inscription faite, le suivi du dossier
+     * n'a d'ailleurs plus d'objet : l'espace parent prend le relais.
+     */
+    if (dossier.eleveId) {
+      throw new BadRequestException(
+        'Cet enfant est inscrit : son suivi se poursuit dans votre espace parent.',
+      );
+    }
+
     return this.completude.pourDossier(dossier.ecoleId.toString(), id);
   }
 
@@ -612,6 +669,7 @@ export class DossiersService {
     ecoleIdStr: string,
     numeroDossier: string,
     dateNaissance: string,
+    acteur = 'Famille',
   ) {
     const numero = numeroDossier?.trim().toUpperCase();
     const naissance = dateNaissance?.trim();
@@ -640,6 +698,13 @@ export class DossiersService {
       );
     }
 
+    // Décidé sur l'état LU, pas sur le compte-rendu de l'écriture : le
+    // `modifiedCount` d'un `$addToSet` dépend du cast appliqué au tableau, et
+    // s'est révélé peu fiable ici pour distinguer un ajout d'un rejeu.
+    const dejaRattache = (dossier.comptesFamille ?? []).some(
+      (compte) => compte?.toString() === userIdStr,
+    );
+
     // `$addToSet` plutôt qu'un push : un parent qui rattache deux fois le
     // même dossier ne doit pas y figurer en double.
     await this.dossierModel
@@ -648,6 +713,34 @@ export class DossiersService {
         { $addToSet: { comptesFamille: new Types.ObjectId(userIdStr) } },
       )
       .exec();
+
+    /*
+     * Tracé dans l'historique du dossier, et seulement à la PREMIÈRE fois.
+     *
+     * Ce geste ouvre durablement le dossier — coordonnées comprises — au
+     * compte qui le réussit. La direction doit pouvoir constater qui s'y est
+     * rattaché : sans cette ligne, un rattachement obtenu en devinant le
+     * couple numéro + date de naissance n'aurait laissé aucune trace lisible
+     * dans le dossier lui-même.
+     */
+    if (!dejaRattache) {
+      await this.dossierModel
+        .updateOne(
+          { _id: dossier._id },
+          {
+            $push: {
+              historique: {
+                de: dossier.statut,
+                vers: dossier.statut,
+                par: acteur,
+                motif: 'Dossier rattaché à un compte famille',
+                le: new Date(),
+              },
+            },
+          },
+        )
+        .exec();
+    }
 
     return this.detailFamille(userIdStr, dossier._id.toString());
   }
@@ -675,7 +768,18 @@ export class DossiersService {
       );
     }
 
-    const filtre = DossiersService.filtrerPourFamille(dto);
+    /*
+     * Fusion sur les valeurs EN CLAIR : le document stocké porte des
+     * coordonnées chiffrées, et les réinjecter telles quelles dans le patch
+     * les faisait rechiffrer une seconde fois par `chiffrerDossier` —
+     * l'adresse ressortait en charabia, définitivement perdue.
+     */
+    const clair = dechiffrerDossier(
+      dossier as unknown as Record<string, unknown>,
+      this.crypto,
+    ) as unknown as { responsables?: unknown[] };
+
+    const filtre = DossiersService.filtrerPourFamille(dto, clair);
     if (Object.keys(filtre).length === 0) {
       throw new BadRequestException(
         'Aucune information modifiable par la famille dans cette demande.',
@@ -701,19 +805,59 @@ export class DossiersService {
    */
   private static filtrerPourFamille(
     dto: MettreAJourDossierDto,
+    stocke: { responsables?: unknown[] },
   ): MettreAJourDossierDto {
     const retenu: MettreAJourDossierDto = {};
     if (dto.enfant) {
       const { dateNaissance: _ignore, ...reste } = dto.enfant;
       if (Object.keys(reste).length) retenu.enfant = reste;
     }
-    if (dto.responsables) retenu.responsables = dto.responsables;
+    if (dto.responsables) {
+      retenu.responsables = DossiersService.fusionnerResponsables(
+        (stocke.responsables ?? []) as ResponsableStocke[],
+        dto.responsables,
+      );
+    }
     if (dto.contactsUrgence) retenu.contactsUrgence = dto.contactsUrgence;
     if (dto.personnesAutorisees) {
       retenu.personnesAutorisees = dto.personnesAutorisees;
     }
     if (dto.creche) retenu.creche = dto.creche;
     return retenu;
+  }
+
+  /**
+   * Coordonnées des responsables corrigées par la famille, tout le reste
+   * conservé.
+   *
+   * `mettreAJourFiche` REMPLACE la liste entière : un écran famille qui
+   * n'affiche pas l'adresse et la situation familiale les effaçait à chaque
+   * enregistrement, et remettait l'autorité parentale à `true`. Le nombre de
+   * responsables est en outre figé — il commande le référentiel de pièces
+   * d'identité, et une famille qui en retirerait un ferait disparaître une
+   * pièce obligatoire du dossier.
+   *
+   * Reçoit les valeurs EN CLAIR : un rechiffrement en cascade rendrait
+   * l'adresse illisible.
+   */
+  private static fusionnerResponsables(
+    stockes: ResponsableStocke[],
+    envoyes: MajResponsableDto[],
+  ): MajResponsableDto[] {
+    return stockes.map((stocke, index) => {
+      const envoye = envoyes[index];
+      return {
+        type: stocke.type,
+        prenom: stocke.prenom,
+        nom: stocke.nom,
+        telephone: envoye ? (envoye.telephone ?? null) : stocke.telephone,
+        email: envoye ? (envoye.email ?? null) : stocke.email,
+        adresse:
+          envoye?.adresse !== undefined ? envoye.adresse : stocke.adresse,
+        situationFamiliale: stocke.situationFamiliale,
+        autoriteParentale: stocke.autoriteParentale,
+      } as MajResponsableDto;
+    });
   }
 
   /**

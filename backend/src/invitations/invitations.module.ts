@@ -2,9 +2,16 @@ import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { InvitationsService } from './invitations.service';
 import { InvitationsController } from './invitations.controller';
-import { ParentInvitation, ParentInvitationSchema } from './parent-invitation.schema';
+import {
+  ParentInvitation,
+  ParentInvitationSchema,
+} from './parent-invitation.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { School, SchoolSchema } from '../schools/school.schema';
+import {
+  CampagneInscription,
+  CampagneInscriptionSchema,
+} from '../inscriptions/campagne-inscription.schema';
 import { AuthModule } from '../auth/auth.module';
 
 @Module({
@@ -13,6 +20,7 @@ import { AuthModule } from '../auth/auth.module';
       { name: ParentInvitation.name, schema: ParentInvitationSchema },
       { name: User.name, schema: UserSchema },
       { name: School.name, schema: SchoolSchema },
+      { name: CampagneInscription.name, schema: CampagneInscriptionSchema },
     ]),
     forwardRef(() => AuthModule),
   ],

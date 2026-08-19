@@ -61,7 +61,10 @@ export class PortailFamilleController {
     @Param('slug') slug: string,
     @Body() dto: DeposerDossierDto,
   ) {
-    return this.dossiers.deposer(slug, dto, req.user.userId);
+    return this.dossiers.deposer(slug, dto, {
+      userId: req.user.userId,
+      ecoleId: req.user.ecoleId,
+    });
   }
 
   /** GET /dossiers/:id — le dossier tel que la famille peut le voir. */
@@ -89,7 +92,13 @@ export class PortailFamilleController {
    * numéros impraticable — c'est elle qui protège les dossiers d'autrui.
    */
   @Post('dossiers/rattacher')
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  /*
+   * Limite basse et volontairement plus stricte que le suivi public : ce
+   * geste ne se contente pas de lire un avancement, il ouvre durablement le
+   * dossier — coordonnées comprises — au compte qui le réussit. Les échecs
+   * sont journalisés par l'intercepteur d'audit, un balayage se voit donc.
+   */
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   rattacher(@Request() req: AuthRequest, @Body() dto: RattacherDossierDto) {
     return this.dossiers.rattacherAMonCompte(
@@ -97,6 +106,7 @@ export class PortailFamilleController {
       req.user.ecoleId ?? '',
       dto.numeroDossier,
       dto.dateNaissance,
+      `Famille — ${req.user.email ?? req.user.userId}`,
     );
   }
 

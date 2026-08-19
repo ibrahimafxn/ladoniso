@@ -29,7 +29,13 @@ export class InvitationsController {
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
   @HttpCode(201)
   async createInvitation(
-    @Body() body: { schoolId: string; email: string; firstName?: string; lastName?: string },
+    @Body()
+    body: {
+      schoolId: string;
+      email: string;
+      firstName?: string;
+      lastName?: string;
+    },
     @Req() req: AuthRequest,
   ) {
     const user = req.user;
@@ -37,13 +43,14 @@ export class InvitationsController {
       ? body.schoolId
       : user?.ecoleId || body.schoolId;
 
-    const { invitation, token, invitationUrl } = await this.invitationsService.createInvitation(
-      ecoleId,
-      body.email,
-      body.firstName,
-      body.lastName,
-      user?.email,
-    );
+    const { invitation, token, invitationUrl } =
+      await this.invitationsService.createInvitation(
+        ecoleId,
+        body.email,
+        body.firstName,
+        body.lastName,
+        user?.email,
+      );
 
     return {
       success: true,
@@ -144,10 +151,7 @@ export class InvitationsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
   @HttpCode(200)
-  async revokeInvitation(
-    @Param('id') id: string,
-    @Req() req: AuthRequest,
-  ) {
+  async revokeInvitation(@Param('id') id: string, @Req() req: AuthRequest) {
     const user = req.user;
     await this.invitationsService.revokeInvitation(
       id,
@@ -176,7 +180,10 @@ export class InvitationsController {
     const targetEcoleId = user?.roles?.includes(Role.SUPER_ADMIN)
       ? ecoleId
       : user?.ecoleId || ecoleId;
-    const invitations = await this.invitationsService.listInvitations(targetEcoleId, status);
+    const invitations = await this.invitationsService.listInvitations(
+      targetEcoleId,
+      status,
+    );
 
     return {
       success: true,
