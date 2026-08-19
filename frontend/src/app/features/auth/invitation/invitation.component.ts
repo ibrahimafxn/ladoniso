@@ -1,5 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   FormBuilder,
@@ -20,7 +19,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 @Component({
   selector: 'app-invitation',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './invitation.component.html',
   styleUrls: ['./invitation.component.scss'],
 })
@@ -35,9 +34,16 @@ export class InvitationComponent implements OnInit {
   form: FormGroup;
   token: string | null = null;
   schoolSlug: string | null = null;
-  loading = false;
-  tokenValid = false;
-  invitationDetails: ValidateInvitationResponse | null = null;
+
+  /**
+   * État en signaux, et non en champs simples : l'application tourne sans
+   * zone.js. Une affectation ordinaire faite depuis une réponse HTTP ne
+   * marque aucune vue à rafraîchir — l'écran restait figé sur son spinner et
+   * la passe de vérification du mode développement signalait un NG0100.
+   */
+  readonly loading = signal(false);
+  readonly tokenValid = signal(false);
+  readonly invitationDetails = signal<ValidateInvitationResponse | null>(null);
 
   /**
    * L'adresse n'est verrouillée que lorsque l'école l'a elle-même désignée,
@@ -46,9 +52,10 @@ export class InvitationComponent implements OnInit {
    * sienne, faute de quoi le champ reste vide, `Validators.required` échoue
    * et le formulaire ne peut jamais être soumis.
    */
-  get emailImposeParEcole(): boolean {
-    return !!this.invitationDetails?.email && !this.invitationDetails?.isGroupCode;
-  }
+  readonly emailImposeParEcole = computed(() => {
+    const details = this.invitationDetails();
+    return !!details?.email && !details.isGroupCode;
+  });
 
   constructor() {
     this.form = this.fb.group(
@@ -70,7 +77,9 @@ export class InvitationComponent implements OnInit {
 
     if (!password || !confirmPassword) return null;
 
-    return password.value === confirmPassword.value ? null : { passwordMismatch: true };
+    return password.value === confirmPassword.value
+      ? null
+      : { passwordMismatch: true };
   }
 
   ngOnInit(): void {
@@ -80,8 +89,8 @@ export class InvitationComponent implements OnInit {
     this.schoolSlug = this.route.snapshot.paramMap.get('schoolSlug');
 
     if (!this.token || !this.schoolSlug) {
-      this.toast.error('Lien ou code d\'invitation manquant');
-      this.router.navigate(['/login', this.schoolSlug || '']);
+      this.toast.error("Lien ou code d'invitation manquant");
+      void this.router.navigate(['/login', this.schoolSlug || '']);
       return;
     }
 
@@ -89,26 +98,24 @@ export class InvitationComponent implements OnInit {
   }
 
   validateToken(): void {
-    this.loading = true;
-    this.invitationsApi
-      .validateToken(this.token!, this.schoolSlug!)
-      .subscribe({
-        next: (response: ValidateInvitationResponse) => {
-          this.tokenValid = true;
-          this.invitationDetails = response;
-          this.form.patchValue({
-            email: response.email || '',
-            firstName: response.firstName || '',
-            lastName: response.lastName || '',
-          });
-          this.loading = false;
-        },
-        error: () => {
-          this.toast.error('Lien d\'invitation expiré ou invalide');
-          this.router.navigate(['/login']);
-          this.loading = false;
-        },
-      });
+    this.loading.set(true);
+    this.invitationsApi.validateToken(this.token!, this.schoolSlug!).subscribe({
+      next: (response: ValidateInvitationResponse) => {
+        this.tokenValid.set(true);
+        this.invitationDetails.set(response);
+        this.form.patchValue({
+          email: response.email || '',
+          firstName: response.firstName || '',
+          lastName: response.lastName || '',
+        });
+        this.loading.set(false);
+      },
+      error: () => {
+        this.toast.error("Lien d'invitation expiré ou invalide");
+        void this.router.navigate(['/login']);
+        this.loading.set(false);
+      },
+    });
   }
 
   onSubmit(): void {
@@ -116,7 +123,7 @@ export class InvitationComponent implements OnInit {
       return;
     }
 
-    this.loading = true;
+    this.loading.set(true);
     const payload = {
       token: this.token,
       schoolSlug: this.schoolSlug,
@@ -136,10 +143,12 @@ export class InvitationComponent implements OnInit {
             expires_in: expires_in ?? 0,
           });
         }
-        this.toast.success('Compte créé avec succès ! Redirection vers l’inscription…');
+        this.toast.success(
+          'Compte créé avec succès ! Redirection vers l’inscription…',
+        );
         const targetSlug = response?.schoolSlug || this.schoolSlug;
         setTimeout(() => {
-          this.router.navigate([`/${targetSlug}/logiciel/inscription`]);
+          void this.router.navigate([`/${targetSlug}/logiciel/inscription`]);
         }, 1200);
       },
       error: (error: { error?: { message?: string } }) => {
@@ -147,7 +156,7 @@ export class InvitationComponent implements OnInit {
           error?.error?.message ??
             'Une erreur est survenue lors de la création de votre compte',
         );
-        this.loading = false;
+        this.loading.set(false);
       },
     });
   }

@@ -63,7 +63,7 @@ describe('InvitationComponent', () => {
     fixture.detectChanges();
 
     const comp = fixture.componentInstance;
-    expect(comp.tokenValid).toBe(true);
+    expect(comp.tokenValid()).toBe(true);
     expect(comp.form.value.email).toBe('parent@example.com');
     expect(comp.form.value.firstName).toBe('Awa');
     expect(comp.form.value.lastName).toBe('Diallo');
@@ -88,7 +88,7 @@ describe('InvitationComponent', () => {
     fixture.detectChanges();
 
     const comp = fixture.componentInstance;
-    expect(comp.emailImposeParEcole).toBe(false);
+    expect(comp.emailImposeParEcole()).toBe(false);
 
     const champ: HTMLInputElement =
       fixture.nativeElement.querySelector('#email');
@@ -109,7 +109,7 @@ describe('InvitationComponent', () => {
     const fixture = TestBed.createComponent(InvitationComponent);
     fixture.detectChanges();
 
-    expect(fixture.componentInstance.emailImposeParEcole).toBe(true);
+    expect(fixture.componentInstance.emailImposeParEcole()).toBe(true);
     const champ: HTMLInputElement =
       fixture.nativeElement.querySelector('#email');
     expect(champ.readOnly).toBe(true);
