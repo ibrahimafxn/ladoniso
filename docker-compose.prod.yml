@@ -40,6 +40,12 @@ services:
       NODE_ENV: production
       NEST_PORT: 3000
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?ALLOWED_ORIGINS is required}
+      # Base publique de TOUS les liens fabriqués côté serveur : invitations
+      # parents, e-mails de réinitialisation, manifeste PWA, retours de
+      # paiement. Absente, le backend se repliait sur http://localhost:4200 et
+      # diffusait des liens morts aux familles — d'où la forme obligatoire.
+      APP_URL: ${APP_URL:?APP_URL is required}
+      APP_API_URL: ${APP_API_URL:-}
       MONGO_URI: mongodb://${MONGO_ROOT_USER:?MONGO_ROOT_USER is required}:${MONGO_ROOT_PASSWORD:?MONGO_ROOT_PASSWORD is required}@mongodb:27017/${MONGO_DB:-ent_maternelle}?authSource=admin
       REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD is required}@redis:6379
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}

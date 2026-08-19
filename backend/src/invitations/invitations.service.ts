@@ -2,14 +2,20 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { randomBytes } from 'crypto';
 import { hash } from 'bcryptjs';
-import { ParentInvitation, ParentInvitationDocument } from './parent-invitation.schema';
+import {
+  ParentInvitation,
+  ParentInvitationDocument,
+} from './parent-invitation.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
+import { genererSlugUniqueUtil } from '../schools/slug.util';
 import { AuthService } from '../auth/auth.service';
 import { Role } from '../common/enums/roles.enum';
 
@@ -25,7 +31,56 @@ export class InvitationsService {
     @InjectModel(School.name)
     private readonly schoolModel: Model<SchoolDocument>,
     private readonly authService: AuthService,
+    private readonly config: ConfigService,
   ) {}
+
+  /**
+   * Base publique des liens transmis aux familles.
+   *
+   * On réutilise `APP_URL` — la variable historique du dépôt, déjà lue par
+   * les e-mails, le manifeste PWA et les retours de paiement — plutôt que
+   * d'en introduire une seconde : une variable inédite n'est renseignée sur
+   * aucun environnement déployé et se replierait silencieusement sur
+   * `localhost`.
+   *
+   * Hors développement, on refuse d'émettre un lien qui pointe sur la
+   * machine du serveur : le message part vers un groupe WhatsApp de parents
+   * et n'est plus rattrapable une fois envoyé. Mieux vaut une erreur visible
+   * par la direction qu'un lien mort diffusé à toutes les familles.
+   */
+  private urlPublique(): string {
+    const base = (this.config.get<string>('APP_URL') ?? '')
+      .trim()
+      .replace(/\/+$/, '');
+    const hoteLocal =
+      /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0)(:|\/|$)/i;
+    const pointeEnLocal = !base || hoteLocal.test(base);
+
+    if (pointeEnLocal && process.env.NODE_ENV === 'production') {
+      throw new ServiceUnavailableException(
+        "Lien d'invitation indisponible : la variable APP_URL n'est pas " +
+          'configurée sur le serveur. Sans elle, le lien transmis aux ' +
+          'parents pointerait sur « localhost ».',
+      );
+    }
+
+    return base || 'http://localhost:4200';
+  }
+
+  /**
+   * Slug public de l'établissement, créé et enregistré à la volée s'il
+   * manque. Les écoles antérieures au champ `slug` le portent à `null` : sans
+   * ce rattrapage, le lien retombait sur l'ObjectId, que `/login/:slug` ne
+   * sait pas résoudre après l'acceptation. Même rattrapage paresseux que
+   * `AuthService.resolveEcoleSlug`.
+   */
+  private async assurerSlug(school: SchoolDocument): Promise<string> {
+    if (school.slug) return school.slug;
+    const slug = await genererSlugUniqueUtil(this.schoolModel, school.nom);
+    school.slug = slug;
+    await school.save();
+    return slug;
+  }
 
   /**
    * Crée une invitation pour un parent
@@ -36,7 +91,14 @@ export class InvitationsService {
     firstName?: string,
     lastName?: string,
     createdBy?: string,
-  ): Promise<{ invitation: ParentInvitationDocument; token: string; invitationUrl: string }> {
+  ): Promise<{
+    invitation: ParentInvitationDocument;
+    token: string;
+    invitationUrl: string;
+  }> {
+    // Résolu avant toute écriture : en production sans APP_URL, mieux vaut
+    // refuser d'emblée que laisser une invitation orpheline en base.
+    const baseUrl = this.urlPublique();
     const normalizedEmail = email.trim().toLowerCase();
 
     // Vérifie si une invitation active existe déjà
@@ -49,8 +111,7 @@ export class InvitationsService {
     if (existing) {
       if (existing.expiresAt > new Date()) {
         const schoolSlug = await this.getSchoolSlug(schoolId);
-        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4200';
-        const invitationUrl = `${frontendUrl}/invitation/${schoolSlug}?token=${existing.token}`;
+        const invitationUrl = `${baseUrl}/invitation/${schoolSlug}?token=${existing.token}`;
         return { invitation: existing, token: existing.token, invitationUrl };
       }
       existing.status = 'EXPIRED';
@@ -72,8 +133,7 @@ export class InvitationsService {
     });
 
     const schoolSlug = await this.getSchoolSlug(schoolId);
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4200';
-    const invitationUrl = `${frontendUrl}/invitation/${schoolSlug}?token=${token}`;
+    const invitationUrl = `${baseUrl}/invitation/${schoolSlug}?token=${token}`;
 
     return { invitation, token, invitationUrl };
   }
@@ -94,8 +154,9 @@ export class InvitationsService {
     schoolSlug: string;
   }> {
     const school = await this.schoolModel.findById(schoolId).exec();
-    const schoolSlug = school?.slug || schoolId;
-    const schoolName = school?.nom || 'Établissement';
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    const schoolSlug = await this.assurerSlug(school);
+    const schoolName = school.nom || 'Établissement';
 
     // Recherche d'un code de groupe actif existant
     let groupInv = await this.invitationModel.findOne({
@@ -110,7 +171,7 @@ export class InvitationsService {
       groupInv?.code ||
       `${schoolSlug.replace(/[^a-zA-Z0-9]/g, '').toUpperCase()}-2026`;
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:4200';
+    const frontendUrl = this.urlPublique();
 
     if (!groupInv) {
       const token = randomBytes(24).toString('hex');
@@ -156,10 +217,7 @@ export class InvitationsService {
 
     const cleanInput = tokenOrCode.trim();
     const invitation = await this.invitationModel.findOne({
-      $or: [
-        { token: cleanInput },
-        { code: cleanInput.toUpperCase() },
-      ],
+      $or: [{ token: cleanInput }, { code: cleanInput.toUpperCase() }],
     });
 
     if (!invitation) {
@@ -179,8 +237,9 @@ export class InvitationsService {
     }
 
     const school = await this.schoolModel.findById(invitation.schoolId).exec();
-    const schoolSlug = school?.slug || invitation.schoolId.toString();
-    const schoolName = school?.nom || 'Établissement';
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    const schoolSlug = await this.assurerSlug(school);
+    const schoolName = school.nom || 'Établissement';
 
     return {
       invitation,
@@ -200,10 +259,13 @@ export class InvitationsService {
     email: string,
     password: string,
   ) {
-    const { invitation, schoolSlug, schoolName, isGroupCode } = await this.validateToken(tokenOrCode);
+    const { invitation, schoolSlug, schoolName, isGroupCode } =
+      await this.validateToken(tokenOrCode);
 
     if (!password || password.length < 8) {
-      throw new BadRequestException('Le mot de passe doit contenir au moins 8 caractères');
+      throw new BadRequestException(
+        'Le mot de passe doit contenir au moins 8 caractères',
+      );
     }
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -245,7 +307,10 @@ export class InvitationsService {
     }
 
     // Authentifie immédiatement le nouvel utilisateur
-    const tokens = await this.authService.login({ email: normalizedEmail, password });
+    const tokens = await this.authService.login({
+      email: normalizedEmail,
+      password,
+    });
 
     return {
       success: true,
@@ -269,10 +334,9 @@ export class InvitationsService {
     if (!isSuperAdmin && callerEcoleId) {
       query.schoolId = new Types.ObjectId(callerEcoleId);
     }
-    const result = await this.invitationModel.updateOne(
-      query,
-      { status: 'REVOKED' },
-    );
+    const result = await this.invitationModel.updateOne(query, {
+      status: 'REVOKED',
+    });
 
     if (result.matchedCount === 0) {
       throw new NotFoundException('Invitation non trouvée');
@@ -299,7 +363,7 @@ export class InvitationsService {
    */
   private async getSchoolSlug(schoolId: string): Promise<string> {
     const school = await this.schoolModel.findById(schoolId).exec();
-    return school?.slug || schoolId;
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    return this.assurerSlug(school);
   }
 }
-

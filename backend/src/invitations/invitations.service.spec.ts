@@ -1,7 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { Types } from 'mongoose';
-import { BadRequestException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InvitationsService } from './invitations.service';
 import { ParentInvitation } from './parent-invitation.schema';
 import { User } from '../auth/user.schema';
@@ -26,6 +30,13 @@ describe('InvitationsService', () => {
 
   const mockSchoolModel = {
     findById: jest.fn(),
+    exists: jest.fn(),
+  };
+
+  /** APP_URL vue par le service ; surchargée dans les tests de lien public. */
+  let appUrl: string | undefined;
+  const mockConfig = {
+    get: jest.fn((cle: string) => (cle === 'APP_URL' ? appUrl : undefined)),
   };
 
   const mockAuthService = {
@@ -34,6 +45,8 @@ describe('InvitationsService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    appUrl = 'https://app.doniso.ci';
+    mockSchoolModel.exists.mockResolvedValue(null);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -54,6 +67,10 @@ describe('InvitationsService', () => {
           provide: AuthService,
           useValue: mockAuthService,
         },
+        {
+          provide: ConfigService,
+          useValue: mockConfig,
+        },
       ],
     }).compile();
 
@@ -64,7 +81,11 @@ describe('InvitationsService', () => {
     const schoolId = new Types.ObjectId().toString();
     mockInvitationModel.findOne.mockResolvedValue(null);
     mockSchoolModel.findById.mockReturnValue({
-      exec: jest.fn().mockResolvedValue({ _id: schoolId, slug: 'ecole-test', nom: 'École Test' }),
+      exec: jest.fn().mockResolvedValue({
+        _id: schoolId,
+        slug: 'ecole-test',
+        nom: 'École Test',
+      }),
     });
     mockInvitationModel.create.mockResolvedValue({
       _id: new Types.ObjectId(),
@@ -73,7 +94,13 @@ describe('InvitationsService', () => {
       status: 'PENDING',
     });
 
-    const res = await service.createInvitation(schoolId, 'parent@example.com', 'Awa', 'Diallo', 'admin@ecole.ci');
+    const res = await service.createInvitation(
+      schoolId,
+      'parent@example.com',
+      'Awa',
+      'Diallo',
+      'admin@ecole.ci',
+    );
 
     expect(res.invitationUrl).toContain('/invitation/ecole-test?token=');
     expect(res.token).toBeDefined();
@@ -93,7 +120,9 @@ describe('InvitationsService', () => {
     };
     mockInvitationModel.findOne.mockResolvedValue(fakeInvitation);
     mockSchoolModel.findById.mockReturnValue({
-      exec: jest.fn().mockResolvedValue({ _id: schoolId, slug: 'ecole-a', nom: 'École A' }),
+      exec: jest
+        .fn()
+        .mockResolvedValue({ _id: schoolId, slug: 'ecole-a', nom: 'École A' }),
     });
 
     const res = await service.validateToken('valid-tok');
@@ -112,7 +141,9 @@ describe('InvitationsService', () => {
     };
     mockInvitationModel.findOne.mockResolvedValue(fakeInvitation);
 
-    await expect(service.validateToken('expired-tok')).rejects.toThrow(BadRequestException);
+    await expect(service.validateToken('expired-tok')).rejects.toThrow(
+      BadRequestException,
+    );
     expect(fakeInvitation.status).toBe('EXPIRED');
     expect(fakeInvitation.save).toHaveBeenCalled();
   });
@@ -130,7 +161,9 @@ describe('InvitationsService', () => {
     };
     mockInvitationModel.findOne.mockResolvedValue(fakeInvitation);
     mockSchoolModel.findById.mockReturnValue({
-      exec: jest.fn().mockResolvedValue({ _id: schoolId, slug: 'ecole-a', nom: 'École A' }),
+      exec: jest
+        .fn()
+        .mockResolvedValue({ _id: schoolId, slug: 'ecole-a', nom: 'École A' }),
     });
     mockUserModel.findOne.mockResolvedValue(null);
     mockUserModel.create.mockResolvedValue({
@@ -144,7 +177,13 @@ describe('InvitationsService', () => {
       expires_in: 3600,
     });
 
-    const res = await service.acceptInvitation('valid-tok', 'Awa', 'Diallo', 'parent@example.com', 'SuperSecretPass123');
+    const res = await service.acceptInvitation(
+      'valid-tok',
+      'Awa',
+      'Diallo',
+      'parent@example.com',
+      'SuperSecretPass123',
+    );
 
     expect(res.success).toBe(true);
     expect(res.access_token).toBe('jwt-access');
@@ -162,7 +201,11 @@ describe('InvitationsService', () => {
   it('crée ou retourne un code groupe WhatsApp pour l’école', async () => {
     const schoolId = new Types.ObjectId().toString();
     mockSchoolModel.findById.mockReturnValue({
-      exec: jest.fn().mockResolvedValue({ _id: schoolId, slug: 'ladoniso', nom: 'LadoniSô' }),
+      exec: jest.fn().mockResolvedValue({
+        _id: schoolId,
+        slug: 'ladoniso',
+        nom: 'LadoniSô',
+      }),
     });
     mockInvitationModel.findOne.mockResolvedValue(null);
     mockInvitationModel.create.mockResolvedValue({
@@ -176,7 +219,9 @@ describe('InvitationsService', () => {
     const res = await service.getOrCreateGroupCode(schoolId);
 
     expect(res.code).toBe('LADONISO-2026');
-    expect(res.invitationUrl).toContain('/invitation/ladoniso?code=LADONISO-2026');
+    expect(res.invitationUrl).toContain(
+      '/invitation/ladoniso?code=LADONISO-2026',
+    );
     expect(res.whatsappMessage).toContain('LADONISO-2026');
   });
 
@@ -194,7 +239,11 @@ describe('InvitationsService', () => {
     };
     mockInvitationModel.findOne.mockResolvedValue(fakeGroupInvitation);
     mockSchoolModel.findById.mockReturnValue({
-      exec: jest.fn().mockResolvedValue({ _id: schoolId, slug: 'ladoniso', nom: 'LadoniSô' }),
+      exec: jest.fn().mockResolvedValue({
+        _id: schoolId,
+        slug: 'ladoniso',
+        nom: 'LadoniSô',
+      }),
     });
     mockUserModel.findOne.mockResolvedValue(null);
     mockUserModel.create.mockResolvedValue({
@@ -207,7 +256,13 @@ describe('InvitationsService', () => {
       refresh_token: 'jwt-refresh-1',
     });
 
-    const res = await service.acceptInvitation('LADONISO-2026', 'Moussa', 'Koné', 'parent1@test.com', 'Pass123456');
+    const res = await service.acceptInvitation(
+      'LADONISO-2026',
+      'Moussa',
+      'Koné',
+      'parent1@test.com',
+      'Pass123456',
+    );
 
     expect(res.success).toBe(true);
     expect(fakeGroupInvitation.status).toBe('PENDING'); // reste PENDING pour les autres parents
@@ -215,9 +270,117 @@ describe('InvitationsService', () => {
   });
 
   it('révoque une invitation existante', async () => {
-    mockInvitationModel.updateOne.mockResolvedValue({ matchedCount: 1, modifiedCount: 1 });
+    mockInvitationModel.updateOne.mockResolvedValue({
+      matchedCount: 1,
+      modifiedCount: 1,
+    });
 
     await service.revokeInvitation(new Types.ObjectId().toString());
     expect(mockInvitationModel.updateOne).toHaveBeenCalled();
+  });
+  // ── Lien public transmis aux familles ────────────────────────────────
+  // Le message part sur un groupe WhatsApp de parents : une fois envoyé, un
+  // lien faux n'est plus rattrapable. D'où deux garanties testées ici — la
+  // base d'URL vient de la configuration, et l'école a toujours un slug.
+  describe('lien transmis aux familles', () => {
+    const ecoleSansSlug = (schoolId: string) => {
+      const doc = {
+        _id: schoolId,
+        slug: null as string | null,
+        nom: 'Les Collinettes',
+        save: jest.fn(),
+      };
+      mockSchoolModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue(doc),
+      });
+      return doc;
+    };
+
+    it("reprend APP_URL et jamais l'hôte local", async () => {
+      const schoolId = new Types.ObjectId().toString();
+      mockInvitationModel.findOne.mockResolvedValue(null);
+      mockSchoolModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue({
+          _id: schoolId,
+          slug: 'ladoniso',
+          nom: 'LadoniSô',
+        }),
+      });
+      mockInvitationModel.create.mockResolvedValue({
+        _id: new Types.ObjectId(),
+        token: 'tok',
+        status: 'PENDING',
+      });
+
+      const res = await service.createInvitation(schoolId, 'parent@test.com');
+
+      expect(res.invitationUrl).toBe(
+        `https://app.doniso.ci/invitation/ladoniso?token=${res.token}`,
+      );
+      expect(res.invitationUrl).not.toContain('localhost');
+    });
+
+    it('tolère une barre finale sur APP_URL', async () => {
+      appUrl = 'https://app.doniso.ci/';
+      const schoolId = new Types.ObjectId().toString();
+      mockInvitationModel.findOne.mockResolvedValue(null);
+      mockSchoolModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue({
+          _id: schoolId,
+          slug: 'ladoniso',
+          nom: 'LadoniSô',
+        }),
+      });
+      mockInvitationModel.create.mockResolvedValue({
+        _id: new Types.ObjectId(),
+        token: 'tok',
+        status: 'PENDING',
+      });
+
+      const res = await service.createInvitation(schoolId, 'parent@test.com');
+
+      expect(res.invitationUrl).toBe(
+        `https://app.doniso.ci/invitation/ladoniso?token=${res.token}`,
+      );
+    });
+
+    it("refuse d'émettre un lien local en production plutôt que de le diffuser", async () => {
+      const envOrigine = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      appUrl = undefined;
+      const schoolId = new Types.ObjectId().toString();
+      mockInvitationModel.findOne.mockResolvedValue(null);
+
+      try {
+        await expect(
+          service.getOrCreateGroupCode(schoolId),
+        ).rejects.toBeInstanceOf(ServiceUnavailableException);
+      } finally {
+        process.env.NODE_ENV = envOrigine;
+      }
+    });
+
+    it("crée et enregistre le slug d'une école qui n'en a pas encore", async () => {
+      const schoolId = new Types.ObjectId().toString();
+      const school = ecoleSansSlug(schoolId);
+      mockInvitationModel.findOne.mockResolvedValue(null);
+      mockInvitationModel.create.mockImplementation(
+        (doc: { code?: string; token: string }) => ({
+          ...doc,
+          _id: new Types.ObjectId(),
+        }),
+      );
+
+      const res = await service.getOrCreateGroupCode(schoolId);
+
+      expect(school.slug).toBe('les-collinettes');
+      expect(school.save).toHaveBeenCalled();
+      expect(res.invitationUrl).toBe(
+        'https://app.doniso.ci/invitation/les-collinettes?code=LESCOLLINETTES-2026',
+      );
+      // Sans rattrapage, l'ObjectId servait de segment : /login/:slug ne sait
+      // pas le résoudre après l'acceptation de l'invitation.
+      expect(res.invitationUrl).not.toContain(schoolId);
+    });
   });
 });
