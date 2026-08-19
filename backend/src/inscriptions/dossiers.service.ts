@@ -791,7 +791,58 @@ export class DossiersService {
     // tel quel aurait livré par la porte de sortie ce que la liste blanche
     // ferme à l'entrée.
     await this.mettreAJourFiche(dossier.ecoleId.toString(), id, acteur, filtre);
+    await this.signalerCorrectionALaDirection(dossier, acteur);
     return this.detailFamille(userIdStr, id);
+  }
+
+  /**
+   * Prévient la direction qu'une famille a corrigé son dossier.
+   *
+   * Sans cela, la correction n'existait que dans l'historique du dossier —
+   * c'est-à-dire nulle part pour quelqu'un qui ne l'ouvre pas. C'est le même
+   * défaut que le dépôt silencieux corrigé en août : une information qui
+   * arrive sans prévenir n'arrive pas.
+   *
+   * Groupée par JOUR : une famille qui reprend son dossier trois fois dans la
+   * soirée ne doit pas produire trois alertes. Ne lève jamais — une
+   * notification manquée ne doit pas faire échouer une correction déjà écrite.
+   */
+  private async signalerCorrectionALaDirection(
+    dossier: {
+      _id: Types.ObjectId;
+      ecoleId: Types.ObjectId;
+      numeroDossier: string;
+      enfant?: unknown;
+    },
+    acteur: string,
+  ): Promise<void> {
+    try {
+      const direction = await this.userModel
+        .find({
+          ecoleId: dossier.ecoleId.toString(),
+          roles: { $in: [Role.DIRECTEUR, Role.ADMIN] },
+        })
+        .select('_id')
+        .lean()
+        .exec();
+      if (direction.length === 0) return;
+
+      const enfant = nomAffichage(dossier.enfant as never);
+      const jour = new Date().toISOString().slice(0, 10);
+      await this.notificationRules.dispatch({
+        ecoleId: dossier.ecoleId.toString(),
+        eventId: `dossier-modifie-famille:${dossier.numeroDossier}:${jour}`,
+        type: NotificationBusinessEventType.DOSSIER_MODIFIE_FAMILLE,
+        recipients: { directionAdmins: direction.map((u) => u._id.toString()) },
+        ressourceId: dossier._id.toString(),
+        message: `${acteur} a corrigé le dossier ${dossier.numeroDossier} — ${enfant}. À relire avant décision.`,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Notification de correction non envoyée pour le dossier ${dossier.numeroDossier}: ${message}`,
+      );
+    }
   }
 
   /**
@@ -844,7 +895,7 @@ export class DossiersService {
     stockes: ResponsableStocke[],
     envoyes: MajResponsableDto[],
   ): MajResponsableDto[] {
-    return stockes.map((stocke, index) => {
+    const existants = stockes.map((stocke, index) => {
       const envoye = envoyes[index];
       return {
         type: stocke.type,
@@ -858,6 +909,21 @@ export class DossiersService {
         autoriteParentale: stocke.autoriteParentale,
       } as MajResponsableDto;
     });
+
+    /*
+     * Les responsables SUPPLÉMENTAIRES sont acceptés, en entier.
+     *
+     * Le père est facultatif au dépôt : sans cet ajout, une famille qui
+     * n'avait rempli que la mère ne pouvait plus jamais le déclarer, et
+     * l'école restait avec un dossier durablement incomplet. Le référentiel
+     * de pièces se resynchronise ensuite et réclame de lui-même la pièce
+     * d'identité du nouveau venu.
+     */
+    const ajoutes = envoyes
+      .slice(stockes.length)
+      .filter((r) => r?.prenom?.trim() && r?.nom?.trim());
+
+    return [...existants, ...ajoutes];
   }
 
   /**

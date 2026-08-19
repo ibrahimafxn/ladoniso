@@ -184,4 +184,34 @@ describe('NotificationRulesService', () => {
       }),
     );
   });
+  /*
+   * Une règle qui ne vise personne se traduit par `created: 0` — et un test
+   * qui se contenterait de vérifier l'appel au répartiteur ne le verrait pas.
+   * C'est le piège que ce fichier existe pour fermer.
+   */
+  it('notifie la direction quand une famille corrige son dossier', async () => {
+    const notifications = makeNotifications();
+    const service = new NotificationRulesService(notifications as never);
+
+    const result = await service.dispatch({
+      ecoleId: 'ecole-1',
+      eventId: 'dossier-modifie-famille:INS-2026-00042:2026-08-19',
+      type: NotificationBusinessEventType.DOSSIER_MODIFIE_FAMILLE,
+      recipients: { directionAdmins: ['dir-1'] },
+      ressourceId: 'dossier-1',
+      message: 'La famille a corrigé le dossier INS-2026-00042.',
+    });
+
+    expect(result).toEqual({ requested: 1, created: 1 });
+    expect(notifications.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        destinataireId: 'dir-1',
+        type: TypeNotification.DOSSIER_MODIFIE_FAMILLE,
+        // NORMALE : une correction de coordonnées n'appelle pas le même geste
+        // qu'un dossier neuf à instruire.
+        priorite: PrioriteNotification.NORMALE,
+        ressourceId: 'dossier-1',
+      }),
+    );
+  });
 });

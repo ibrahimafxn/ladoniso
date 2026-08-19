@@ -215,6 +215,49 @@ export class MonDossierComponent {
     this.brouillon.set(null);
   }
 
+  /**
+   * Déclare un responsable absent du dépôt.
+   *
+   * Le père est facultatif au formulaire : une famille qui n'avait rempli que
+   * la mère n'avait ensuite aucun moyen de le déclarer, et le dossier restait
+   * incomplet sans recours. Un responsable déjà enregistré, lui, ne peut être
+   * ni renommé ni retiré — il commande le référentiel de pièces d'identité.
+   */
+  ajouterResponsable(): void {
+    this.brouillon.update((b) =>
+      b
+        ? {
+            ...b,
+            responsables: [
+              ...b.responsables,
+              {
+                type: 'pere',
+                prenom: '',
+                nom: '',
+                telephone: '',
+                email: '',
+                nouveau: true,
+              },
+            ],
+          }
+        : b,
+    );
+  }
+
+  retirerResponsable(index: number): void {
+    this.brouillon.update((b) =>
+      b
+        ? {
+            ...b,
+            // Seules les lignes jamais enregistrées s'enlèvent.
+            responsables: b.responsables.filter(
+              (r, i) => i !== index || !r.nouveau,
+            ),
+          }
+        : b,
+    );
+  }
+
   ajouterContact(liste: 'contactsUrgence' | 'personnesAutorisees'): void {
     this.brouillon.update((b) =>
       b
@@ -245,13 +288,18 @@ export class MonDossierComponent {
           paysNaissance: b.paysNaissance.trim() || null,
           nationalite: b.nationalite.trim() || null,
         },
-        responsables: b.responsables.map((r) => ({
-          type: r.type,
-          prenom: r.prenom,
-          nom: r.nom,
-          telephone: r.telephone.trim() || null,
-          email: r.email.trim() || null,
-        })),
+        // Une ligne neuve sans identité n'est pas une déclaration : elle est
+        // un champ ouvert puis abandonné. Le serveur l'écarterait de toute
+        // façon, autant ne pas l'envoyer.
+        responsables: b.responsables
+          .filter((r) => !r.nouveau || (r.prenom.trim() && r.nom.trim()))
+          .map((r) => ({
+            type: r.type,
+            prenom: r.prenom.trim(),
+            nom: r.nom.trim(),
+            telephone: r.telephone.trim() || null,
+            email: r.email.trim() || null,
+          })),
         contactsUrgence: b.contactsUrgence
           .filter((c) => c.nomComplet.trim())
           .map((c) => ({
@@ -353,6 +401,8 @@ interface BrouillonFamille {
     nom: string;
     telephone: string;
     email: string;
+    /** Déclaré à l'instant : son identité est saisissable, pas celle des autres. */
+    nouveau?: boolean;
   }>;
   contactsUrgence: ContactBrouillon[];
   personnesAutorisees: ContactBrouillon[];

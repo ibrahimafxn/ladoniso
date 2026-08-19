@@ -305,7 +305,8 @@
   font-size: 0.85rem;
   color: var(--muted);
 }
-.md-champ input {
+.md-champ input,
+.md-champ select {
   padding: 0.65rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: 10px;

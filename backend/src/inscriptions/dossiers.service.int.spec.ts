@@ -2753,6 +2753,59 @@ describe('DossiersService — intégration MongoDB', () => {
       expect(pere.autoriteParentale).toBe(false);
     });
 
+    it('laisse la famille déclarer un responsable manquant', async () => {
+      /*
+       * Le père est FACULTATIF au dépôt. Sans cette possibilité, une famille
+       * qui n'avait rempli que la mère ne pouvait plus jamais le déclarer, et
+       * l'école gardait un dossier incomplet sans recours.
+       */
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: COMPTE_PARENT.toString(),
+      });
+      // On ramène le dossier à un seul responsable, comme un dépôt sans père.
+      await service.mettreAJourFiche(ECOLE_A.toString(), depot.id, 'dir@l.ml', {
+        responsables: [
+          {
+            type: 'mere',
+            prenom: 'Mariam',
+            nom: 'Traoré',
+            telephone: '+22370000002',
+          },
+        ],
+      } as never);
+
+      await service.majParFamille(
+        COMPTE_PARENT.toString(),
+        depot.id,
+        {
+          responsables: [
+            {
+              type: 'mere',
+              prenom: 'Mariam',
+              nom: 'Traoré',
+              telephone: '+22370000002',
+            },
+            {
+              type: 'pere',
+              prenom: 'Adama',
+              nom: 'Coulibaly',
+              telephone: '+22370000001',
+            },
+          ],
+        } as never,
+        'Famille — parent@test.ml',
+      );
+
+      const apres = await service.detailFamille(
+        COMPTE_PARENT.toString(),
+        depot.id,
+      );
+      expect(apres.responsables).toHaveLength(2);
+      const pere = apres.responsables[1] as Record<string, unknown>;
+      expect(pere.prenom).toBe('Adama');
+      expect(pere.telephone).toBe('+22370000001');
+    });
+
     it('ne laisse pas la famille retirer un responsable', async () => {
       // Le nombre de responsables commande le référentiel de pièces
       // d'identité : en retirer un ferait disparaître une pièce obligatoire.
@@ -2776,6 +2829,54 @@ describe('DossiersService — intégration MongoDB', () => {
         depot.id,
       );
       expect(apres.responsables).toHaveLength(avant.responsables.length);
+    });
+
+    it('prévient la direction qu’une famille a corrigé son dossier', async () => {
+      /*
+       * Sans notification, la correction n'existait que dans l'historique du
+       * dossier — nulle part, donc, pour qui ne l'ouvre pas. Même défaut que
+       * le dépôt silencieux corrigé en août.
+       */
+      await userModel.create({
+        email: 'directrice@ladoniso.ml',
+        passwordHash: 'x',
+        roles: ['DIRECTEUR'],
+        ecoleId: ECOLE_A.toString(),
+      });
+      const depot = await service.deposer('ladoniso', dossierPS(), {
+        userId: COMPTE_PARENT.toString(),
+      });
+      notificationRules.dispatch.mockClear();
+
+      await service.majParFamille(
+        COMPTE_PARENT.toString(),
+        depot.id,
+        {
+          contactsUrgence: [
+            { nomComplet: 'Aminata Traoré', telephone: '+22370000099' },
+          ],
+        } as never,
+        'Famille — parent@test.ml',
+      );
+
+      /*
+       * Le répartiteur est un double dans ce spec : on vérifie ici qu'il est
+       * saisi, avec la bonne audience et un identifiant d'événement groupé par
+       * jour. Que la règle vise RÉELLEMENT quelqu'un se prouve dans
+       * `notification-rules.service.spec.ts`, avec le vrai service.
+       */
+      const appels = notificationRules.dispatch.mock.calls
+        .map(([e]) => e as Record<string, unknown>)
+        .filter((e) => e.type === 'DOSSIER_MODIFIE_FAMILLE');
+      expect(appels).toHaveLength(1);
+      expect(String(appels[0].message)).toContain(depot.numeroDossier);
+      expect(
+        (appels[0].recipients as { directionAdmins?: string[] })
+          .directionAdmins,
+      ).toHaveLength(1);
+      expect(String(appels[0].eventId)).toContain(
+        new Date().toISOString().slice(0, 10),
+      );
     });
 
     it('ne renvoie pas l’historique d’instruction en réponse à une correction', async () => {

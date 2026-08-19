@@ -234,6 +234,51 @@ describe('MonDossierComponent', () => {
     expect(patch.enfant.villeNaissance).toBe('Bamako');
   });
 
+  it('n’envoie pas une ligne de responsable ouverte puis abandonnée', () => {
+    // Un champ ouvert par mégarde n'est pas une déclaration.
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+    api.majDossierFamille.mockReturnValue(of(detail));
+
+    const fixture = creer();
+    const comp = fixture.componentInstance;
+    comp.commencerEdition();
+    comp.ajouterResponsable();
+    comp.enregistrer();
+
+    const patch = api.majDossierFamille.mock.calls[0][1] as {
+      responsables: unknown[];
+    };
+    expect(patch.responsables).toHaveLength(1);
+  });
+
+  it('transmet le responsable manquant que la famille déclare', () => {
+    // Le père est facultatif au dépôt : sans cet ajout, il ne pouvait plus
+    // jamais être déclaré et le dossier restait incomplet.
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+    api.majDossierFamille.mockReturnValue(of(detail));
+
+    const fixture = creer();
+    const comp = fixture.componentInstance;
+    comp.commencerEdition();
+    comp.ajouterResponsable();
+    const brouillon = comp.brouillon()!;
+    const ajoute = brouillon.responsables[brouillon.responsables.length - 1];
+    ajoute.prenom = 'Adama';
+    ajoute.nom = 'Coulibaly';
+    ajoute.telephone = '+22370000001';
+    comp.enregistrer();
+
+    const patch = api.majDossierFamille.mock.calls[0][1] as {
+      responsables: Array<Record<string, unknown>>;
+    };
+    expect(patch.responsables).toHaveLength(2);
+    expect(patch.responsables[1]).toMatchObject({
+      type: 'pere',
+      prenom: 'Adama',
+      telephone: '+22370000001',
+    });
+  });
+
   it('ferme la correction quand l’école a décidé', () => {
     api.mesDossiersFamille.mockReturnValue(of([resume]));
     api.detailFamille.mockReturnValue(of({ ...detail, modifiable: false }));

@@ -233,6 +233,10 @@ export class InscriptionLadonisoComponent {
     cursor[keys[keys.length - 1]] = value;
     this.form.set(next as unknown as FormModel);
 
+    // Un champ corrigé à la main n'appartient plus au préremplissage : il ne
+    // doit pas être effacé si la famille change ensuite de qualité.
+    this.champsPreremplis.delete(path);
+
     // Changer de niveau fait apparaître ou disparaître le bloc crèche, et
     // peut invalider la formule horaire réservée aux bébés.
     if (path === 'niveauDemande') this.adapterAuNiveau();
@@ -269,6 +273,16 @@ export class InscriptionLadonisoComponent {
    */
   readonly qualiteDeclarant = signal<'pere' | 'mere' | 'autre' | null>(null);
 
+  /**
+   * Chemins effectivement posés par le préremplissage.
+   *
+   * Le nettoyage ne peut PAS se faire par comparaison de valeurs : dans une
+   * famille, la mère porte très souvent le même nom que le titulaire du
+   * compte. Un parent qui avait tapé « Coulibaly » à la main pour la mère, puis
+   * cliquait « Père », voyait ce nom effacé parce qu'il ressemblait au sien.
+   */
+  private champsPreremplis = new Set<string>();
+
   /** Le préremplissage n'a de sens que si un compte porte les valeurs. */
   readonly peutPreremplir = computed(() => {
     const u = this.auth.currentUser();
@@ -299,15 +313,16 @@ export class InscriptionLadonisoComponent {
        * bouton, puis se corrige, ne doit pas perdre ce qu'il a tapé.
        */
       for (const bloc of ['pere', 'mere'] as const) {
-        if (bloc === qualite) {
-          for (const champ of ['prenom', 'nom', 'telephone', 'email'] as const) {
-            if (!parents[bloc][champ]) parents[bloc][champ] = valeurs[champ];
-          }
-        } else {
-          for (const champ of ['prenom', 'nom', 'telephone', 'email'] as const) {
-            if (parents[bloc][champ] === valeurs[champ] && valeurs[champ]) {
-              parents[bloc][champ] = '';
+        for (const champ of ['prenom', 'nom', 'telephone', 'email'] as const) {
+          const chemin = `parents.${bloc}.${champ}`;
+          if (bloc === qualite) {
+            if (!parents[bloc][champ] && valeurs[champ]) {
+              parents[bloc][champ] = valeurs[champ];
+              this.champsPreremplis.add(chemin);
             }
+          } else if (this.champsPreremplis.has(chemin)) {
+            parents[bloc][champ] = '';
+            this.champsPreremplis.delete(chemin);
           }
         }
       }

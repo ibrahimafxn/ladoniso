@@ -241,7 +241,27 @@
         <h3>Responsables</h3>
         @for (r of b.responsables; track $index) {
           <fieldset class="md-bloc">
-            <legend>{{ r.prenom }} {{ r.nom }}</legend>
+            @if (r.nouveau) {
+              <legend>Nouveau responsable</legend>
+              <div class="md-champ">
+                <label [attr.for]="'rtype-' + $index">Lien avec l’enfant</label>
+                <select [id]="'rtype-' + $index" [(ngModel)]="r.type">
+                  <option value="pere">Père</option>
+                  <option value="mere">Mère</option>
+                  <option value="tuteur">Tuteur</option>
+                </select>
+              </div>
+              <div class="md-champ">
+                <label [attr.for]="'rprenom-' + $index">Prénom</label>
+                <input [id]="'rprenom-' + $index" type="text" [(ngModel)]="r.prenom" />
+              </div>
+              <div class="md-champ">
+                <label [attr.for]="'rnom-' + $index">Nom</label>
+                <input [id]="'rnom-' + $index" type="text" [(ngModel)]="r.nom" />
+              </div>
+            } @else {
+              <legend>{{ r.prenom }} {{ r.nom }}</legend>
+            }
             <div class="md-champ">
               <label [attr.for]="'tel-' + $index">Téléphone</label>
               <input [id]="'tel-' + $index" type="tel" [(ngModel)]="r.telephone" />
@@ -250,8 +270,24 @@
               <label [attr.for]="'mail-' + $index">Adresse e-mail</label>
               <input [id]="'mail-' + $index" type="email" [(ngModel)]="r.email" />
             </div>
+            @if (r.nouveau) {
+              <button
+                type="button"
+                class="md-btn md-btn--discret"
+                (click)="retirerResponsable($index)"
+              >
+                Retirer
+              </button>
+            }
           </fieldset>
         }
+        <button type="button" class="md-btn md-btn--fantome" (click)="ajouterResponsable()">
+          + Déclarer un autre responsable
+        </button>
+        <p class="md-help">
+          Un responsable déjà enregistré ne peut pas être retiré en ligne : sa pièce
+          d’identité fait partie du dossier. Contactez la direction si nécessaire.
+        </p>
 
         <h3>Contacts d’urgence</h3>
         @for (c of b.contactsUrgence; track $index) {

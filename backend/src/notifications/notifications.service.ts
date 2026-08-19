@@ -349,6 +349,7 @@ export class NotificationsService {
       case TypeNotification.APPEL_NON_FAIT:
       case TypeNotification.VALIDATION_REQUISE:
       case TypeNotification.DOSSIER_DEPOSE:
+      case TypeNotification.DOSSIER_MODIFIE_FAMILLE:
       case TypeNotification.DOSSIER_INSCRIT:
       case TypeNotification.CONSENTEMENT_EXPIRE:
       case TypeNotification.EXPORT_DISPONIBLE:

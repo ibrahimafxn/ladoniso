@@ -728,6 +728,40 @@ describe('InscriptionLadonisoComponent', () => {
       expect(comp.form().parents.pere.nom).toBe('Coulibaly');
     });
 
+    it('n’efface pas un nom saisi à la main qui ressemble à celui du compte', () => {
+      /*
+       * Dans une famille, la mère porte très souvent le même nom que le
+       * titulaire du compte. Un nettoyage par comparaison de valeurs effaçait
+       * ce nom tapé à la main dès que le parent cliquait « Père ».
+       */
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+      comp.update('parents.mere.nom', 'Coulibaly');
+      comp.update('parents.mere.prenom', 'Mariam');
+
+      comp.choisirQualite('pere');
+
+      expect(comp.form().parents.mere.nom).toBe('Coulibaly');
+      expect(comp.form().parents.mere.prenom).toBe('Mariam');
+      expect(comp.form().parents.pere.nom).toBe('Coulibaly');
+    });
+
+    it('laisse la main à la saisie manuelle après un préremplissage', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+
+      comp.choisirQualite('pere');
+      // Le parent corrige le nom prérempli, puis se ravise sur la qualité.
+      comp.update('parents.pere.nom', 'Coulibaly-Traoré');
+      comp.choisirQualite('mere');
+
+      expect(comp.form().parents.pere.nom).toBe('Coulibaly-Traoré');
+      // Le prénom, lui, était bien resté du préremplissage : il repart.
+      expect(comp.form().parents.pere.prenom).toBe('');
+    });
+
     it('ne recopie rien pour un tuteur : il n’est pas un parent de l’enfant', () => {
       mockAuthService.currentUser.mockReturnValue(compte);
       const fixture = TestBed.createComponent(InscriptionLadonisoComponent);

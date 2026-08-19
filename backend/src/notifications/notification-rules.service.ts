@@ -28,6 +28,8 @@ export enum NotificationBusinessEventType {
   ACCES_SENSIBLE = 'ACCES_SENSIBLE',
   /** Dossier déposé sur le portail — destiné à la DIRECTION. */
   DOSSIER_DEPOSE = 'DOSSIER_DEPOSE',
+  /** Dossier corrigé par la famille depuis son portail — vers la DIRECTION. */
+  DOSSIER_MODIFIE_FAMILLE = 'DOSSIER_MODIFIE_FAMILLE',
   /** Admission prononcée et classe affectée — destiné à la FAMILLE. */
   DOSSIER_INSCRIT = 'DOSSIER_INSCRIT',
 }
@@ -332,6 +334,22 @@ export class NotificationRulesService {
             priorite: PrioriteNotification.IMPORTANTE,
             titre: 'Nouveau dossier à instruire',
             corps: message ?? `Un dossier vient d'être déposé pour ${child}.`,
+          },
+        ];
+      case NotificationBusinessEventType.DOSSIER_MODIFIE_FAMILLE:
+        return [
+          {
+            audience: 'directionAdmins',
+            /*
+             * NORMALE, et non IMPORTANTE : une correction de coordonnées
+             * n'appelle pas le même geste qu'un dossier neuf à instruire.
+             * L'inflation d'alertes importantes finit par les rendre toutes
+             * ignorables.
+             */
+            type: TypeNotification.DOSSIER_MODIFIE_FAMILLE,
+            priorite: PrioriteNotification.NORMALE,
+            titre: 'Dossier corrigé par la famille',
+            corps: message ?? `La famille de ${child} a corrigé son dossier.`,
           },
         ];
       case NotificationBusinessEventType.DOSSIER_INSCRIT:
