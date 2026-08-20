@@ -56,7 +56,7 @@ describe('InscriptionLadonisoComponent', () => {
     comp.update('parents.mere.nom', 'Coulibaly');
     comp.update('parents.mere.telephone', '+22370000000');
     // Les deux parents sont exigés depuis le 2026-08-19 : un dossier complet
-    // en porte donc deux, sauf absence du père explicitement déclarée.
+    // en porte donc deux.
     comp.update('parents.pere.prenom', 'Adama');
     comp.update('parents.pere.nom', 'Coulibaly');
     comp.update('parents.pere.telephone', '+22370000001');
@@ -665,12 +665,8 @@ describe('InscriptionLadonisoComponent', () => {
     expect(comp.formValide()).toBe(true);
   });
 
-  /*
-   * Les deux parents sont exigés depuis le 19/08/2026 : trop de dossiers
-   * arrivaient avec un seul parent joignable, faute d'avoir posé la question.
-   */
-  describe('père exigé, absence déclarable', () => {
-    it('bloque l’envoi tant que le père n’est ni renseigné ni déclaré absent', () => {
+  describe('père exigé', () => {
+    it('bloque l’envoi tant que le père n’est pas renseigné', () => {
       const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
       const comp = fixture.componentInstance;
       remplirDossierComplet(comp, 'CP', '2020-04-12');
@@ -680,33 +676,6 @@ describe('InscriptionLadonisoComponent', () => {
 
       expect(comp.formValide()).toBe(false);
       expect(comp.champsObligatoiresManquants().join(' ')).toContain('père');
-    });
-
-    it('débloque l’envoi quand la famille déclare le père absent', () => {
-      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
-      const comp = fixture.componentInstance;
-      remplirDossierComplet(comp, 'CP', '2020-04-12');
-      comp.update('parents.pere.prenom', '');
-      comp.update('parents.pere.nom', '');
-      comp.update('parents.pere.telephone', '');
-
-      comp.declarerPereAbsent(true);
-
-      expect(comp.formValide()).toBe(true);
-    });
-
-    it('vide le bloc père quand l’absence est déclarée', () => {
-      // Garder une saisie partielle contredirait la déclaration et créerait
-      // un responsable sans identité au dossier.
-      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
-      const comp = fixture.componentInstance;
-      remplirDossierComplet(comp, 'CP', '2020-04-12');
-      comp.update('parents.pere.telephone', '+22370000001');
-
-      comp.declarerPereAbsent(true);
-
-      expect(comp.form().parents.pere.telephone).toBe('');
-      expect(comp.form().pereNonRenseigne).toBe(true);
     });
 
     it('exige aussi le téléphone du père quand il est renseigné', () => {

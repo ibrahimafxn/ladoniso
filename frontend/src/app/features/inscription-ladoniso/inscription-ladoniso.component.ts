@@ -293,28 +293,6 @@ export class InscriptionLadonisoComponent {
     return !!u && (!!u.prenom || !!u.nom || !!u.email);
   });
 
-  /**
-   * Déclare le père non connu ou non joignable.
-   *
-   * Vide le bloc au passage : garder une saisie partielle contredirait la
-   * déclaration, et ferait naître un responsable sans identité au dossier.
-   */
-  declarerPereAbsent(absent: boolean): void {
-    this.form.update((current) => ({
-      ...current,
-      pereNonRenseigne: absent,
-      parents: absent
-        ? {
-            ...current.parents,
-            pere: { prenom: '', nom: '', telephone: '', email: '' },
-          }
-        : current.parents,
-    }));
-    if (absent && this.qualiteDeclarant() === 'pere') {
-      this.qualiteDeclarant.set(null);
-    }
-  }
-
   choisirQualite(qualite: 'pere' | 'mere' | 'autre'): void {
     this.qualiteDeclarant.set(qualite);
     const compte = this.auth.currentUser();
@@ -543,19 +521,14 @@ export class InscriptionLadonisoComponent {
     if (!hasText(payload.parents.mere.telephone)) missing.push('téléphone de la mère');
 
     /*
-     * Le père est exigé au même titre que la mère depuis le 19/08/2026 : trop
-     * de dossiers arrivaient avec un seul parent joignable, faute d'avoir posé
-     * la question. L'échappatoire est explicite — « père non connu ou non
-     * joignable » — parce qu'une exigence sans issue aurait fermé la porte aux
-     * familles concernées au lieu de les faire répondre.
+     * Le père est exigé au même titre que la mère : trop de dossiers
+     * arrivaient avec un seul parent joignable, faute d'avoir posé la question.
      */
     const pere = payload.parents.pere;
-    if (!payload.pereNonRenseigne) {
-      if (!hasText(pere.prenom) || !hasText(pere.nom)) {
-        missing.push('nom et prénom du père');
-      }
-      if (!hasText(pere.telephone)) missing.push('téléphone du père');
+    if (!hasText(pere.prenom) || !hasText(pere.nom)) {
+      missing.push('nom et prénom du père');
     }
+    if (!hasText(pere.telephone)) missing.push('téléphone du père');
 
     // Un nom sans numéro ne permet de joindre personne : les deux comptent.
     const joignable = payload.contactsUrgence.some(

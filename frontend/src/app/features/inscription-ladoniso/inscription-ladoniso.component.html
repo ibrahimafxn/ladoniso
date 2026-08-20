@@ -334,71 +334,54 @@
           </fieldset>
         }
 
-        <!--
-          Les deux parents sont exigés. L'échappatoire est explicite : une
-          exigence sans issue aurait fermé la porte aux familles dont le père
-          est inconnu, décédé ou injoignable, au lieu de les faire répondre.
-        -->
-        <label class="re-case">
-          <input
-            type="checkbox"
-            [ngModel]="form().pereNonRenseigne"
-            (ngModelChange)="declarerPereAbsent($event)"
-            name="pereNonRenseigne"
-          />
-          <span>Le père n’est pas connu ou n’est pas joignable</span>
-        </label>
-
-        @if (!form().pereNonRenseigne) {
-          <div class="re-grid">
-            <label>
-              Père - Prénom
-              <input
-                [ngModel]="form().parents.pere.prenom"
-                (ngModelChange)="update('parents.pere.prenom', $event)"
-                id="champ-perePrenom"
-                name="perePrenom"
-                [attr.maxlength]="longueurs.prenom"
-                required
-              />
-            </label>
-            <label>
-              Père - Nom
-              <input
-                [ngModel]="form().parents.pere.nom"
-                (ngModelChange)="update('parents.pere.nom', $event)"
-                id="champ-pereNom"
-                name="pereNom"
-                [attr.maxlength]="longueurs.nom"
-                required
-              />
-            </label>
-          </div>
-          <div class="re-grid">
-            <label>
-              Père - Téléphone
-              <input
-                type="tel"
-                [ngModel]="form().parents.pere.telephone"
-                (ngModelChange)="update('parents.pere.telephone', $event)"
-                id="champ-pereTelephone"
-                name="pereTelephone"
-                [attr.maxlength]="longueurs.telephone"
-                required
-              />
-            </label>
-            <label>
-              Père - Courriel
-              <input
-                type="email"
-                [ngModel]="form().parents.pere.email"
-                (ngModelChange)="update('parents.pere.email', $event)"
-                name="pereEmail"
-                [attr.maxlength]="longueurs.email"
-              />
-            </label>
-          </div>
-        }
+        <div class="re-grid">
+          <label>
+            Père - Prénom
+            <input
+              [ngModel]="form().parents.pere.prenom"
+              (ngModelChange)="update('parents.pere.prenom', $event)"
+              id="champ-perePrenom"
+              name="perePrenom"
+              [attr.maxlength]="longueurs.prenom"
+              required
+            />
+          </label>
+          <label>
+            Père - Nom
+            <input
+              [ngModel]="form().parents.pere.nom"
+              (ngModelChange)="update('parents.pere.nom', $event)"
+              id="champ-pereNom"
+              name="pereNom"
+              [attr.maxlength]="longueurs.nom"
+              required
+            />
+          </label>
+        </div>
+        <div class="re-grid">
+          <label>
+            Père - Téléphone
+            <input
+              type="tel"
+              [ngModel]="form().parents.pere.telephone"
+              (ngModelChange)="update('parents.pere.telephone', $event)"
+              id="champ-pereTelephone"
+              name="pereTelephone"
+              [attr.maxlength]="longueurs.telephone"
+              required
+            />
+          </label>
+          <label>
+            Père - Courriel
+            <input
+              type="email"
+              [ngModel]="form().parents.pere.email"
+              (ngModelChange)="update('parents.pere.email', $event)"
+              name="pereEmail"
+              [attr.maxlength]="longueurs.email"
+            />
+          </label>
+        </div>
         <div class="re-grid">
           <label>
             Mère - Prénom

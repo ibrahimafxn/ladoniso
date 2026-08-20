@@ -142,32 +142,37 @@
       position: relative;
 
       .form-control {
-        padding-right: 48px;
+        padding-right: 54px;
       }
     }
 
     .password-toggle {
       position: absolute;
       top: 50%;
-      right: 6px;
-      width: 36px;
-      height: 36px;
+      right: 7px;
+      width: 40px;
+      height: 40px;
       transform: translateY(-50%);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      border: 0;
+      border: 1px solid #bba987;
       border-radius: 8px;
-      background: transparent;
-      color: #5f5650;
+      background: #fff4dc;
+      color: #071711;
       cursor: pointer;
+      box-shadow: 0 2px 6px rgba(19, 44, 34, 0.16);
       transition:
         background 0.15s ease,
-        color 0.15s ease;
+        border-color 0.15s ease,
+        color 0.15s ease,
+        box-shadow 0.15s ease;
 
       &:hover {
-        background: #f1eee8;
-        color: #132c22;
+        background: #ffe7ad;
+        border-color: #8e7138;
+        color: #071711;
+        box-shadow: 0 3px 9px rgba(19, 44, 34, 0.2);
       }
 
       &:focus-visible {
@@ -176,8 +181,14 @@
       }
 
       svg {
-        width: 18px;
-        height: 18px;
+        width: 22px;
+        height: 22px;
+      }
+
+      path,
+      circle {
+        stroke: currentColor;
+        stroke-width: 2.45;
       }
     }
 
