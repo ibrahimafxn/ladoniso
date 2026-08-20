@@ -138,6 +138,49 @@
       }
     }
 
+    .password-field {
+      position: relative;
+
+      .form-control {
+        padding-right: 48px;
+      }
+    }
+
+    .password-toggle {
+      position: absolute;
+      top: 50%;
+      right: 6px;
+      width: 36px;
+      height: 36px;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #5f5650;
+      cursor: pointer;
+      transition:
+        background 0.15s ease,
+        color 0.15s ease;
+
+      &:hover {
+        background: #f1eee8;
+        color: #132c22;
+      }
+
+      &:focus-visible {
+        outline: 2px solid #667eea;
+        outline-offset: 2px;
+      }
+
+      svg {
+        width: 18px;
+        height: 18px;
+      }
+    }
+
     .hint {
       display: block;
       font-size: 12px;
@@ -188,6 +231,14 @@
     display: block;
     color: #d32f2f;
     font-size: 12px;
+    margin-top: 6px;
+  }
+
+  .success-message {
+    display: block;
+    color: #0f7b45;
+    font-size: 12px;
+    font-weight: 600;
     margin-top: 6px;
   }
 }
