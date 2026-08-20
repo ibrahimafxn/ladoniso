@@ -32,10 +32,22 @@ import {
 import { ConsentsApiService, Consentement } from '../../../core/services/consentements-api.service';
 import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
 import { AnneeScolaireActiveService } from '../../../core/services/annee-scolaire-active.service';
-import { DossiersApiService } from '../../../core/services/dossiers-api.service';
+import {
+  DossiersApiService,
+  StatutDossier,
+  TypeDemande,
+} from '../../../core/services/dossiers-api.service';
 
 /** Dossiers dont l'instruction est terminée : la fiche élève fait foi. */
 const DOSSIERS_CLOS = ['INSCRIT', 'REFUSE', 'ANNULE'];
+
+interface DossierEleveResume {
+  id: string;
+  numeroDossier: string;
+  statut: StatutDossier;
+  anneeScol: string;
+  typeDemande: TypeDemande;
+}
 
 @Component({
   selector: 'app-eleve-detail',
@@ -69,6 +81,7 @@ export class EleveDetailComponent implements OnInit {
   editError = signal<string | null>(null);
   editSuccess = signal<string | null>(null);
   editMode = signal(false);
+  dossierEleve = signal<DossierEleveResume | null>(null);
 
   // Responsables légaux
   responsables = signal<ResponsableLegal[]>([]);
@@ -651,10 +664,14 @@ export class EleveDetailComponent implements OnInit {
    */
   private rediriger_si_dossier_en_cours(): void {
     // Route réservée à la direction ; inutile de la solliciter pour les autres.
-    if (!this.auth.hasRole('DIRECTEUR') && !this.auth.hasRole('ADMIN')) return;
+    if (!this.auth.hasRole('DIRECTEUR') && !this.auth.hasRole('ADMIN')) {
+      this.dossierEleve.set(null);
+      return;
+    }
 
     this.dossiersApi.dossierDeLEleve(this.id).subscribe({
       next: (dossier) => {
+        this.dossierEleve.set(dossier);
         if (!dossier || DOSSIERS_CLOS.includes(dossier.statut)) return;
         // Une RÉINSCRIPTION porte sur un enfant déjà scolarisé : sa fiche est
         // pleine (classe, bulletins, appréciations) et c'est bien elle qu'on
@@ -667,7 +684,7 @@ export class EleveDetailComponent implements OnInit {
       },
       // Import sans dossier, droits insuffisants, réseau : on reste sur la
       // fiche. Elle se suffit à elle-même.
-      error: () => {},
+      error: () => this.dossierEleve.set(null),
     });
   }
 

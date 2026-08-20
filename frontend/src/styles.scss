@@ -1363,6 +1363,13 @@ main.app-main--login {
     color: #fff;
   }
 
+  &--active {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.34);
+    color: #fff;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 36%, transparent);
+  }
+
   &--disabled,
   &--disabled:hover {
     cursor: not-allowed;

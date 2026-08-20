@@ -29,6 +29,7 @@ import {
   SanteDirectionPayload,
   SanteDto,
 } from '../../../core/services/sante-api.service';
+import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
 import { ToastService } from '../../../core/services/toast.service';
 
 /**
@@ -244,7 +245,7 @@ const PERSONNE_VIERGE = (): PersonneSaisie => ({
 @Component({
   selector: 'app-fiche-edition',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './fiche-edition.component.html',
   styleUrl: './fiche-edition.component.scss',
   /*

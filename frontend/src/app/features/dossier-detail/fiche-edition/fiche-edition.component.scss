@@ -165,12 +165,17 @@
 .fe-btn,
 .fe-btn-secondaire,
 .fe-btn-retrait {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
   font: inherit;
   font-weight: 600;
   border-radius: 8px;
   padding: 0.5rem 1rem;
   cursor: pointer;
   border: 1px solid transparent;
+  text-align: center;
 }
 
 .fe-btn {

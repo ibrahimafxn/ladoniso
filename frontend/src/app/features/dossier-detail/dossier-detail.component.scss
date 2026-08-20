@@ -245,21 +245,27 @@
 
 .dd-action-txt {
   flex: 1 1 15rem;
+  min-width: min(100%, 12rem);
+  min-height: 3rem;
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  background: var(--action-open-bg, var(--surface-muted));
+  color: var(--action-open-text, var(--brand));
+  text-align: center;
 }
+
 /* Le point mène à la donnée manquante : c'est une commande, donc un bouton,
    mais il garde la mise en page du bloc de texte qu'il remplace. */
 .dd-action-txt--lien {
   appearance: none;
   border: 0;
-  background: transparent;
-  padding: 0;
   margin: 0;
   font: inherit;
-  color: inherit;
-  text-align: start;
   cursor: pointer;
 
   &:hover .dd-action-nom,
@@ -505,6 +511,10 @@
 }
 
 .dos-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
   font: inherit;
   font-weight: 600;
   padding: 0.55rem 1rem;
@@ -513,6 +523,7 @@
   background: var(--brand, var(--color-primary));
   color: var(--on-brand, #fff);
   cursor: pointer;
+  text-align: center;
 
   &:hover:not(:disabled) {
     filter: brightness(0.95);

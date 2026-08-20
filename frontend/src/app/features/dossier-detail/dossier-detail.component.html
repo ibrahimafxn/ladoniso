@@ -348,6 +348,7 @@
             <button
               type="button"
               class="dos-btn dos-btn--primaire"
+              dnActionButton="save"
               [disabled]="!versementValide() || versementEnCours()"
               (click)="enregistrerVersement()"
             >
@@ -467,6 +468,7 @@
           <button
             type="button"
             class="dos-btn dos-btn--secondaire"
+            dnActionButton="save"
             [disabled]="entretienEnCours()"
             (click)="enregistrerEntretien(false)"
           >
@@ -475,6 +477,7 @@
           <button
             type="button"
             class="dos-btn"
+            dnActionButton="validate"
             [disabled]="entretienEnCours() || !entretienValidable()"
             (click)="enregistrerEntretien(true)"
             [attr.title]="
@@ -642,6 +645,7 @@
                       <button
                         type="button"
                         class="dos-btn dos-btn--sm"
+                        dnActionButton="validate"
                         (click)="validerPiece(piece)"
                       >
                         Valider
@@ -657,6 +661,7 @@
                       <button
                         type="button"
                         class="dos-btn dos-btn--ghost dos-btn--sm"
+                        dnActionButton="reject"
                         (click)="refuserPiece(piece)"
                       >
                         Refuser
@@ -894,13 +899,19 @@
               <button
                 type="button"
                 class="dos-btn dos-btn--primaire"
+                dnActionButton="send"
                 [disabled]="envoiIdentifiants()"
                 (click)="envoyerIdentifiants()"
               >
                 {{ envoiIdentifiants() ? 'Envoi…' : 'Envoyer les identifiants' }}
               </button>
             }
-            <button type="button" class="dos-btn" (click)="fermerComptes()">
+            <button
+              type="button"
+              class="dos-btn"
+              [dnActionButton]="aDesIdentifiants() ? 'validate' : 'cancel'"
+              (click)="fermerComptes()"
+            >
               {{ aDesIdentifiants() ? 'J’ai noté les identifiants' : 'Fermer' }}
             </button>
           </div>

@@ -186,24 +186,28 @@
       <button
         type="button"
         class="nav-tool"
+        [class.nav-tool--active]="preferences.panelOpen()"
         data-button-action-ignore
         (click)="openPreferences()"
         [attr.aria-label]="ts.t('nav.preferences')"
         [attr.title]="ts.t('nav.preferences')"
+        [attr.aria-expanded]="preferences.panelOpen()"
       >
         <span class="nav-tool-icon">⚙️</span>
         <span class="nav-tool-label">{{ ts.t('nav.preferences') }}</span>
       </button>
       <button
         type="button"
-        class="nav-tool nav-tool--disabled"
+        class="nav-tool"
+        [class.nav-tool--active]="isDarkModeActive()"
         data-button-action-ignore
-        disabled
-        [attr.aria-label]="ts.t('nav.modeSombreDesactive')"
-        [attr.title]="ts.t('nav.modeSombreDesactive')"
+        (click)="toggleDarkMode()"
+        [attr.aria-label]="themeToggleLabel()"
+        [attr.title]="themeToggleLabel()"
+        [attr.aria-pressed]="isDarkModeActive()"
       >
-        <span class="nav-tool-icon">🌙</span>
-        <span class="nav-tool-label">{{ ts.t('nav.indisponible') }}</span>
+        <span class="nav-tool-icon">{{ themeToggleIcon() }}</span>
+        <span class="nav-tool-label">{{ themeToggleLabel() }}</span>
       </button>
     </div>
 

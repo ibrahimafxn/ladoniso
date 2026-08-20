@@ -12,7 +12,12 @@
         }
       </p>
     </div>
-    <button type="button" class="fe-btn-secondaire" (click)="basculer()">
+    <button
+      type="button"
+      class="fe-btn-secondaire"
+      [dnActionButton]="ouvert() ? 'cancel' : 'edit'"
+      (click)="basculer()"
+    >
       {{ ouvert() ? 'Fermer' : 'Modifier la fiche' }}
     </button>
   </header>
@@ -223,7 +228,12 @@
                 />
                 Autorité parentale
               </label>
-              <button type="button" class="fe-btn-retrait" (click)="retirerResponsable($index)">
+              <button
+                type="button"
+                class="fe-btn-retrait"
+                dnActionButton="delete"
+                (click)="retirerResponsable($index)"
+              >
                 Retirer
               </button>
             </div>
@@ -231,7 +241,12 @@
         } @empty {
           <p class="fe-vide">Aucun responsable enregistré.</p>
         }
-        <button type="button" class="fe-btn-secondaire" (click)="ajouterResponsable()">
+        <button
+          type="button"
+          class="fe-btn-secondaire"
+          dnActionButton="new"
+          (click)="ajouterResponsable()"
+        >
           Ajouter un responsable
         </button>
       </fieldset>
@@ -287,7 +302,12 @@
               </label>
             </div>
             <div class="fe-ligne-actions">
-              <button type="button" class="fe-btn-retrait" (click)="retirerContact($index)">
+              <button
+                type="button"
+                class="fe-btn-retrait"
+                dnActionButton="delete"
+                (click)="retirerContact($index)"
+              >
                 Retirer
               </button>
             </div>
@@ -295,7 +315,12 @@
         } @empty {
           <p class="fe-vide">Aucun contact d’urgence enregistré.</p>
         }
-        <button type="button" class="fe-btn-secondaire" (click)="ajouterContact()">
+        <button
+          type="button"
+          class="fe-btn-secondaire"
+          dnActionButton="new"
+          (click)="ajouterContact()"
+        >
           Ajouter un contact
         </button>
       </fieldset>
@@ -342,7 +367,12 @@
               </label>
             </div>
             <div class="fe-ligne-actions">
-              <button type="button" class="fe-btn-retrait" (click)="retirerPersonne($index)">
+              <button
+                type="button"
+                class="fe-btn-retrait"
+                dnActionButton="delete"
+                (click)="retirerPersonne($index)"
+              >
                 Retirer
               </button>
             </div>
@@ -350,7 +380,12 @@
         } @empty {
           <p class="fe-vide">Aucune personne habilitée enregistrée.</p>
         }
-        <button type="button" class="fe-btn-secondaire" (click)="ajouterPersonne()">
+        <button
+          type="button"
+          class="fe-btn-secondaire"
+          dnActionButton="new"
+          (click)="ajouterPersonne()"
+        >
           Ajouter une personne
         </button>
       </fieldset>
@@ -725,7 +760,13 @@
       }
 
       <div class="fe-pied">
-        <button type="button" class="fe-btn" [disabled]="enCours()" (click)="enregistrer()">
+        <button
+          type="button"
+          class="fe-btn"
+          dnActionButton="save"
+          [disabled]="enCours()"
+          (click)="enregistrer()"
+        >
           {{ enCours() ? 'Enregistrement…' : 'Enregistrer la fiche' }}
         </button>
       </div>
