@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { DossiersComponent } from '../dossiers/dossiers.component';
 
 /**
@@ -18,5 +18,7 @@ import { DossiersComponent } from '../dossiers/dossiers.component';
   standalone: true,
   imports: [DossiersComponent],
   template: '<app-dossiers />',
+  // Enveloppe sans état : rien à re-vérifier, jamais.
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DossiersKanbanComponent {}

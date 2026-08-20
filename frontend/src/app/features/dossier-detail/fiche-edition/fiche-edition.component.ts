@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
   Component,
-  ElementRef,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   output,
@@ -246,6 +247,13 @@ const PERSONNE_VIERGE = (): PersonneSaisie => ({
   imports: [CommonModule, FormsModule],
   templateUrl: './fiche-edition.component.html',
   styleUrl: './fiche-edition.component.scss',
+  /*
+   * `OnPush` — même raison que sur l'écran qui l'héberge (voir
+   * `dossier-detail.component.ts`). Ce volet compte une centaine de champs
+   * liés : le laisser en `Default` faisait re-vérifier la saisie en cours
+   * à chaque battement d'horloge.
+   */
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FicheEditionComponent {
   private readonly dossiersApi = inject(DossiersApiService);
@@ -370,7 +378,30 @@ export class FicheEditionComponent {
 
       this.dossierReflete = cible;
       this.refleterDossier(d);
-      if (d.eleveId) this.chargerFicheEleve(d.eleveId);
+
+      /*
+       * La fiche élève ne se lit QUE si le volet est déplié.
+       *
+       * La page recharge le dossier après chaque geste d'instruction — pièce
+       * validée, pièce refusée, entretien enregistré, décision prise — et cet
+       * effet repart à chaque fois. Volet replié, la requête ramenait une
+       * fiche que personne ne regardait : sur un dossier de huit pièces, huit
+       * allers-retours pour rien, en concurrence avec ceux qui, eux, peignent
+       * l'écran. `basculer()` et `ciblerPoint()` relisent déjà la fiche au
+       * moment de déplier, qui est le seul moment où elle est lue.
+       *
+       * `untracked` sur l'appel : partir en requête ne doit pas abonner cet
+       * effet à ce que la couche HTTP touche au passage. Un intercepteur qui
+       * lirait un signal — l'indicateur de chargement le faisait — rendrait
+       * l'effet dépendant d'un compteur que sa propre requête incrémente,
+       * donc relançable par lui-même. La boucle est silencieuse et fatale :
+       * elle mange la mémoire du processus de rendu jusqu'à ce que l'onglet
+       * meure.
+       */
+      const eleveId = d.eleveId;
+      if (eleveId && untracked(this.ouvert)) {
+        untracked(() => this.chargerFicheEleve(eleveId));
+      }
     });
   }
 
@@ -396,9 +427,7 @@ export class FicheEditionComponent {
    * temps que le gabarit soit rendu, plutôt que de parier sur un délai fixe.
    */
   private viser(code: string, essai: number): void {
-    const cible = this.hote.nativeElement.querySelector<HTMLElement>(
-      `[data-ancre="${code}"]`,
-    );
+    const cible = this.hote.nativeElement.querySelector<HTMLElement>(`[data-ancre="${code}"]`);
     if (!cible) {
       if (essai >= ESSAIS_ANCRE) return;
       setTimeout(() => this.viser(code, essai + 1), DELAI_ESSAI_MS);
