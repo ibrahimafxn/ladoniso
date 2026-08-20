@@ -57,6 +57,7 @@
                 <button
                   type="button"
                   class="student-selected"
+                  data-button-action-ignore
                   (click)="clearSelectedEleve()"
                   [attr.aria-label]="ts.t('frais.changerEleve')"
                 >
@@ -98,6 +99,7 @@
                       <button
                         type="button"
                         class="student-option"
+                        data-button-action-ignore
                         role="option"
                         [attr.aria-selected]="fEleveId() === e._id"
                         (click)="selectEleve(e)"
@@ -167,6 +169,7 @@
       <button
         type="button"
         class="tab-btn"
+        data-button-action-ignore
         [class.active]="activeTab() === 'dashboard'"
         (click)="setTab('dashboard')"
       >
@@ -175,6 +178,7 @@
       <button
         type="button"
         class="tab-btn"
+        data-button-action-ignore
         [class.active]="activeTab() === 'frais'"
         (click)="setTab('frais')"
       >
@@ -183,6 +187,7 @@
       <button
         type="button"
         class="tab-btn"
+        data-button-action-ignore
         [class.active]="activeTab() === 'impayes'"
         (click)="setTab('impayes')"
       >
@@ -284,6 +289,7 @@
             <button
               type="button"
               class="tab-btn"
+              data-button-action-ignore
               [class.active]="filterStatut() === s"
               (click)="setFiltreStatut(s)"
             >

@@ -51,6 +51,42 @@ describe('CinetPayService', () => {
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
+  it('refuses production initialization when public callback URLs are missing', async () => {
+    mockedAxios.post.mockClear();
+    const module = await Test.createTestingModule({
+      providers: [
+        CinetPayService,
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn((key: string, fallback?: string) => {
+              if (key === 'CINETPAY_API_KEY') return 'test-api-key';
+              if (key === 'CINETPAY_SITE_ID') return 'test-site-id';
+              if (key === 'NODE_ENV') return 'production';
+              if (key === 'APP_URL') return 'https://app.doniso.ci';
+              if (key === 'APP_API_URL') return '';
+              return fallback;
+            }),
+          },
+        },
+      ],
+    }).compile();
+
+    const service = module.get(CinetPayService);
+
+    await expect(
+      service.initierPaiement({
+        transactionId: 'txn-123',
+        montant: 1000,
+        devise: 'XOF',
+        description: 'Test',
+        nomClient: 'Admin',
+        emailClient: 'admin@example.com',
+      }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
   describe('verifierPaiement', () => {
     async function makeConfiguredService() {
       const module = await Test.createTestingModule({

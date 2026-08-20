@@ -6,23 +6,14 @@
       "name": "app-shell",
       "installMode": "prefetch",
       "resources": {
-        "files": [
-          "/favicon.ico",
-          "/index.html",
-          "/manifest.webmanifest",
-          "/*.css",
-          "/*.js"
-        ]
+        "files": ["/favicon.ico", "/index.html", "/manifest.webmanifest", "/*.css", "/*.js"]
       }
     },
     {
       "name": "brand-assets",
       "installMode": "prefetch",
       "resources": {
-        "files": [
-          "/assets/icons/**",
-          "/assets/i18n/**"
-        ]
+        "files": ["/assets/icons/**", "/assets/i18n/**"]
       }
     },
     {
@@ -30,57 +21,7 @@
       "installMode": "lazy",
       "updateMode": "prefetch",
       "resources": {
-        "files": [
-          "/assets/**",
-          "!/assets/icons/**",
-          "!/assets/i18n/**"
-        ]
-      }
-    }
-  ],
-  "dataGroups": [
-    {
-      "name": "sections-shared",
-      "version": 1,
-      "urls": ["/api/v1/sections"],
-      "cacheConfig": {
-        "strategy": "freshness",
-        "maxSize": 20,
-        "maxAge": "1h",
-        "timeout": "10s"
-      }
-    },
-    {
-      "name": "agenda-shared",
-      "version": 1,
-      "urls": ["/api/v1/agenda"],
-      "cacheConfig": {
-        "strategy": "freshness",
-        "maxSize": 20,
-        "maxAge": "15m",
-        "timeout": "10s"
-      }
-    },
-    {
-      "name": "animations-shared",
-      "version": 1,
-      "urls": ["/api/v1/animations"],
-      "cacheConfig": {
-        "strategy": "freshness",
-        "maxSize": 30,
-        "maxAge": "1h",
-        "timeout": "10s"
-      }
-    },
-    {
-      "name": "posts-du-jour-shared",
-      "version": 1,
-      "urls": ["/api/v1/posts-du-jour"],
-      "cacheConfig": {
-        "strategy": "freshness",
-        "maxSize": 30,
-        "maxAge": "15m",
-        "timeout": "10s"
+        "files": ["/assets/**", "!/assets/icons/**", "!/assets/i18n/**"]
       }
     }
   ]

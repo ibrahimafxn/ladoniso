@@ -173,7 +173,9 @@ describe('EleveDetailComponent', () => {
     });
 
     it('reste sur la fiche pour un dossier refusé ou annulé', () => {
-      expect(monter({ id: 'dos1', statut: 'REFUSE', typeDemande: 'INSCRIPTION' })).not.toHaveBeenCalled();
+      expect(
+        monter({ id: 'dos1', statut: 'REFUSE', typeDemande: 'INSCRIPTION' }),
+      ).not.toHaveBeenCalled();
     });
 
     it("reste sur la fiche quand l'élève vient d'un import", () => {
@@ -181,7 +183,6 @@ describe('EleveDetailComponent', () => {
 
       expect(navigate).not.toHaveBeenCalled();
     });
-
 
     it('laisse la fiche visible pendant une réinscription', () => {
       // L'enfant est en classe cette année : sa fiche porte bulletins et
@@ -196,11 +197,13 @@ describe('EleveDetailComponent', () => {
     });
 
     it("n'interroge pas la route direction pour un enseignant", () => {
-      const navigate = monter({ id: 'dos1', statut: 'SOUMIS', typeDemande: 'INSCRIPTION' }, 'ENSEIGNANT');
+      const navigate = monter(
+        { id: 'dos1', statut: 'SOUMIS', typeDemande: 'INSCRIPTION' },
+        'ENSEIGNANT',
+      );
 
       expect(dossiersApi.dossierDeLEleve).not.toHaveBeenCalled();
       expect(navigate).not.toHaveBeenCalled();
     });
   });
-
 });

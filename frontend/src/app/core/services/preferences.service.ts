@@ -27,6 +27,9 @@ export interface UiPreferences {
 }
 
 const STORAGE_KEY = 'doniso.uiPreferences';
+const DEFAULT_LIGHT_THEME_COLOR = '#0f5f46';
+const DARK_THEME_COLOR = '#07110f';
+const CONTRAST_THEME_COLOR = '#000000';
 
 const DEFAULT_PREFERENCES: UiPreferences = {
   theme: 'system',
@@ -156,6 +159,37 @@ export class PreferencesService {
     root.classList.toggle('dark', effectiveTheme === 'dark' || effectiveTheme === 'contrast');
     root.classList.toggle('contrast', effectiveTheme === 'contrast');
     root.classList.toggle('reduce-motion', preferences.reduceMotion);
+    root.style.colorScheme = effectiveTheme === 'light' ? 'light' : 'dark';
+    this.applyBrowserChrome(effectiveTheme);
+  }
+
+  private applyBrowserChrome(effectiveTheme: EffectiveTheme): void {
+    const themeColorMeta = this.ensureMeta('theme-color');
+    if (!themeColorMeta.dataset['lightColor']) {
+      themeColorMeta.dataset['lightColor'] = themeColorMeta.content || DEFAULT_LIGHT_THEME_COLOR;
+    }
+    themeColorMeta.content = this.themeColorFor(
+      effectiveTheme,
+      themeColorMeta.dataset['lightColor'],
+    );
+
+    this.ensureMeta('color-scheme').content = 'light dark';
+  }
+
+  private themeColorFor(effectiveTheme: EffectiveTheme, lightColor?: string): string {
+    if (effectiveTheme === 'contrast') return CONTRAST_THEME_COLOR;
+    if (effectiveTheme === 'dark') return DARK_THEME_COLOR;
+    return lightColor || DEFAULT_LIGHT_THEME_COLOR;
+  }
+
+  private ensureMeta(name: string): HTMLMetaElement {
+    let meta = document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.name = name;
+      document.head.appendChild(meta);
+    }
+    return meta;
   }
 
   private readStorage(key: string): string | null {

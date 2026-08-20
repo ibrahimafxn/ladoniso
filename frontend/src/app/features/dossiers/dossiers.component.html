@@ -26,11 +26,30 @@
       }
     </div>
     <div class="dos-header-actions">
-      <button type="button" class="dos-btn dos-btn--whatsapp" (click)="ouvrirModalInvitation()">
+      <button
+        type="button"
+        class="dos-btn dos-btn--whatsapp"
+        dnActionButton="send"
+        (click)="ouvrirModalInvitation()"
+      >
         💬 Partager sur WhatsApp / Inviter
       </button>
-      <button type="button" class="dos-btn dos-btn--ghost" (click)="ouvrirRelances()">Pièces manquantes</button>
-      <button type="button" class="dos-btn dos-btn--ghost" (click)="charger()">Actualiser</button>
+      <button
+        type="button"
+        class="dos-btn dos-btn--ghost"
+        dnActionButton="open"
+        (click)="ouvrirRelances()"
+      >
+        Pièces manquantes
+      </button>
+      <button
+        type="button"
+        class="dos-btn dos-btn--ghost"
+        dnActionButton="load"
+        (click)="charger()"
+      >
+        Actualiser
+      </button>
     </div>
   </header>
 
@@ -40,17 +59,19 @@
       <div class="dos-whatsapp-top-icon">📢</div>
       <div class="dos-whatsapp-top-text">
         <h2>
-          Inscriptions {{ campagneActive()?.anneeScol || anneeCampagne() || '' }} :
-          Partager l'accès aux parents
+          Inscriptions {{ campagneActive()?.anneeScol || anneeCampagne() || '' }} : Partager l'accès
+          aux parents
         </h2>
         <p>
-          Transmettez le code école ou le lien d'accès direct sur votre groupe WhatsApp des parents pour qu'ils inscrivent leurs enfants en toute autonomie.
+          Transmettez le code école ou le lien d'accès direct sur votre groupe WhatsApp des parents
+          pour qu'ils inscrivent leurs enfants en toute autonomie.
         </p>
       </div>
     </div>
     <button
       type="button"
       class="dos-btn dos-btn--whatsapp-banner"
+      dnActionButton="send"
       (click)="ouvrirModalInvitation()"
     >
       💬 Obtenir le message WhatsApp & Code
@@ -129,9 +150,8 @@
     <fieldset class="dos-fieldset">
       <legend>Frais d’inscription (FCFA)</legend>
       <p class="dos-help">
-        Annoncés aux familles avant la saisie du dossier, et repris dans les relances.
-        Laissés vides, aucun montant n’est affiché — la famille est invitée à se
-        rapprocher de la direction.
+        Annoncés aux familles avant la saisie du dossier, et repris dans les relances. Laissés
+        vides, aucun montant n’est affiché — la famille est invitée à se rapprocher de la direction.
       </p>
       <div class="dos-frais">
         <label>
@@ -160,7 +180,7 @@
     </fieldset>
 
     <div class="dos-campagne-actions">
-      <button type="button" class="dos-btn" (click)="enregistrerCampagne()">
+      <button type="button" class="dos-btn" dnActionButton="save" (click)="enregistrerCampagne()">
         Enregistrer la campagne
       </button>
       <!--
@@ -170,6 +190,7 @@
       <button
         type="button"
         class="dos-btn dos-btn--fantome"
+        dnActionButton="send"
         [disabled]="relanceEnCours()"
         (click)="relancerPaiements()"
       >
@@ -186,6 +207,7 @@
         <button
           type="button"
           class="dos-vue"
+          data-button-action-ignore
           [class.dos-vue--actif]="vue() === 'liste'"
           [attr.aria-pressed]="vue() === 'liste'"
           (click)="vue.set('liste')"
@@ -195,6 +217,7 @@
         <button
           type="button"
           class="dos-vue"
+          data-button-action-ignore
           [class.dos-vue--actif]="vue() === 'tableau'"
           [attr.aria-pressed]="vue() === 'tableau'"
           (click)="vue.set('tableau')"
@@ -209,6 +232,7 @@
         <button
           type="button"
           class="dos-chip"
+          data-button-action-ignore
           [class.dos-chip--actif]="filtreStatut() === ''"
           (click)="filtreStatut.set('')"
         >
@@ -219,6 +243,7 @@
             <button
               type="button"
               class="dos-chip"
+              data-button-action-ignore
               [class.dos-chip--actif]="filtreStatut() === statut.code"
               (click)="filtreStatut.set(statut.code)"
             >
@@ -228,7 +253,6 @@
         }
       </div>
     }
-
 
     @if (chargement()) {
       <p class="dos-help">Chargement…</p>
@@ -272,7 +296,12 @@
                   (cdkDragStarted)="carteSaisie.set(dossier)"
                   (cdkDragEnded)="carteSaisie.set(null)"
                 >
-                  <button type="button" class="dos-carte-ouvrir" (click)="ouvrirDossier(dossier)">
+                  <button
+                    type="button"
+                    class="dos-carte-ouvrir"
+                    dnActionButton="open"
+                    (click)="ouvrirDossier(dossier)"
+                  >
                     <strong>{{ nomEnfant(dossier.enfant) }}</strong>
                     <span class="dos-mono">{{ dossier.numeroDossier }}</span>
                     <span class="dos-meta">
@@ -334,6 +363,7 @@
                   <button
                     type="button"
                     class="dos-btn dos-btn--ghost dos-btn--sm"
+                    dnActionButton="open"
                     (click)="ouvrirDossier(dossier)"
                   >
                     Instruire
@@ -374,6 +404,7 @@
           <button
             type="button"
             class="dos-btn dos-btn--ghost dos-btn--sm"
+            dnActionButton="cancel"
             (click)="fermerRelances()"
           >
             Fermer
@@ -389,11 +420,17 @@
             <button
               type="button"
               class="dos-btn dos-btn--ghost dos-btn--sm"
+              data-button-action-ignore
               (click)="toutSelectionner()"
             >
               Tout sélectionner
             </button>
-            <button type="button" class="dos-btn dos-btn--sm" (click)="envoyerRelances()">
+            <button
+              type="button"
+              class="dos-btn dos-btn--sm"
+              dnActionButton="send"
+              (click)="envoyerRelances()"
+            >
               Marquer comme relancés
             </button>
           </div>
@@ -442,12 +479,14 @@
           <div>
             <h2 id="titre-invitation">Partager l'inscription aux parents</h2>
             <p class="dos-help">
-              Transmettez le code ou le lien d'accès à l'ensemble des parents via votre groupe WhatsApp ou par e-mail.
+              Transmettez le code ou le lien d'accès à l'ensemble des parents via votre groupe
+              WhatsApp ou par e-mail.
             </p>
           </div>
           <button
             type="button"
             class="dos-btn dos-btn--ghost dos-btn--sm"
+            dnActionButton="cancel"
             (click)="fermerModalInvitation()"
           >
             Fermer
@@ -459,9 +498,7 @@
           <div class="dos-whatsapp-header">
             <span class="dos-badge-whatsapp">Recommandé pour tous les parents</span>
             <h3>Groupe WhatsApp des parents</h3>
-            <p>
-              Un seul code et un seul lien réutilisables par toutes les familles de l'école.
-            </p>
+            <p>Un seul code et un seul lien réutilisables par toutes les familles de l'école.</p>
           </div>
 
           @if (chargementCodeGroupe()) {
@@ -477,6 +514,7 @@
                   <button
                     type="button"
                     class="dos-btn dos-btn--ghost dos-btn--sm"
+                    dnActionButton="export"
                     (click)="copierCodeWhatsapp()"
                   >
                     {{ codeWhatsappCopie() ? '✓ Code copié !' : 'Copier code' }}
@@ -499,7 +537,9 @@
               -->
               @if (lienPortailFamille(); as portail) {
                 <div class="dos-whatsapp-field">
-                  <span class="dos-whatsapp-field-label">Espace famille (parent déjà inscrit) :</span>
+                  <span class="dos-whatsapp-field-label"
+                    >Espace famille (parent déjà inscrit) :</span
+                  >
                   <a class="dos-lien" [href]="portail" target="_blank" rel="noopener noreferrer">
                     {{ portail }}
                   </a>
@@ -512,6 +552,7 @@
                   <button
                     type="button"
                     class="dos-btn-link"
+                    data-button-action-ignore
                     (click)="reinitialiserMessageWhatsapp()"
                     title="Rétablir le modèle initial"
                   >
@@ -531,13 +572,19 @@
                 <button
                   type="button"
                   class="dos-btn dos-btn--whatsapp"
+                  dnActionButton="export"
                   (click)="copierMessageWhatsapp()"
                 >
-                  {{ messageWhatsappCopie() ? '✓ Message WhatsApp copié !' : '📋 Copier le message WhatsApp' }}
+                  {{
+                    messageWhatsappCopie()
+                      ? '✓ Message WhatsApp copié !'
+                      : '📋 Copier le message WhatsApp'
+                  }}
                 </button>
                 <button
                   type="button"
                   class="dos-btn dos-btn--ghost dos-btn--sm"
+                  dnActionButton="send"
                   (click)="ouvrirPartageWhatsapp()"
                 >
                   💬 Ouvrir WhatsApp
@@ -552,9 +599,14 @@
           <button
             type="button"
             class="dos-btn dos-btn--ghost dos-btn--sm"
+            [dnActionButton]="afficherFormulaireIndividuel() ? 'cancel' : 'new'"
             (click)="afficherFormulaireIndividuel.set(!afficherFormulaireIndividuel())"
           >
-            {{ afficherFormulaireIndividuel() ? '▲ Masquer l’invitation individuelle' : '▼ Ou inviter un parent individuel par e-mail' }}
+            {{
+              afficherFormulaireIndividuel()
+                ? '▲ Masquer l’invitation individuelle'
+                : '▼ Ou inviter un parent individuel par e-mail'
+            }}
           </button>
         </div>
 
@@ -569,15 +621,11 @@
             <div class="dos-invitation-succes">
               <p class="dos-invitation-label">Lien individuel généré :</p>
               <div class="dos-invitation-lien-box">
-                <input
-                  type="text"
-                  class="dos-invitation-input"
-                  [value]="gen.url"
-                  readonly
-                />
+                <input type="text" class="dos-invitation-input" [value]="gen.url" readonly />
                 <button
                   type="button"
                   class="dos-btn dos-btn--sm"
+                  dnActionButton="export"
                   (click)="copierLienInvitation()"
                 >
                   {{ invitationCopiee() ? '✓ Copié !' : 'Copier le lien' }}
@@ -623,10 +671,11 @@
                 />
               </label>
 
-              <div class="dos-actions" style="margin-top: 10px;">
+              <div class="dos-actions" style="margin-top: 10px">
                 <button
                   type="submit"
                   class="dos-btn dos-btn--sm"
+                  dnActionButton="new"
                   [disabled]="invitationChargement() || !invitationEmail().trim()"
                 >
                   {{ invitationChargement() ? 'Génération…' : 'Générer le lien individuel' }}

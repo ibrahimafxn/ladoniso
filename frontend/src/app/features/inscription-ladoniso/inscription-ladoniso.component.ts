@@ -136,14 +136,16 @@ export class InscriptionLadonisoComponent {
     // 2. Enfant (35 pts)
     if (hasText(f.enfant.prenom)) points += 7;
     if (hasText(f.enfant.nom)) points += 7;
-    if (hasText(f.enfant.dateNaissance) && estDateNaissanceValide(f.enfant.dateNaissance)) points += 7;
+    if (hasText(f.enfant.dateNaissance) && estDateNaissanceValide(f.enfant.dateNaissance))
+      points += 7;
     if (hasText(f.enfant.villeNaissance)) points += 5;
     if (hasText(f.enfant.paysNaissance)) points += 5;
     if (hasText(f.enfant.nationalite)) points += 4;
 
     // 3. Parents (25 pts)
     if (hasText(f.parents.mere.prenom) && hasText(f.parents.mere.nom)) points += 12;
-    if (hasText(f.parents.mere.telephone) && estTelephoneValide(f.parents.mere.telephone!)) points += 13;
+    if (hasText(f.parents.mere.telephone) && estTelephoneValide(f.parents.mere.telephone!))
+      points += 13;
 
     // 4. Contacts d'urgence (15 pts)
     const urgenceValide = f.contactsUrgence.some(
@@ -168,13 +170,15 @@ export class InscriptionLadonisoComponent {
     if (!hasText(f.niveauDemande)) targetId = 'champ-niveauDemande';
     else if (!hasText(f.enfant.prenom)) targetId = 'champ-enfantPrenom';
     else if (!hasText(f.enfant.nom)) targetId = 'champ-enfantNom';
-    else if (!hasText(f.enfant.dateNaissance) || !estDateNaissanceValide(f.enfant.dateNaissance)) targetId = 'champ-dateNaissance';
+    else if (!hasText(f.enfant.dateNaissance) || !estDateNaissanceValide(f.enfant.dateNaissance))
+      targetId = 'champ-dateNaissance';
     else if (!hasText(f.enfant.villeNaissance)) targetId = 'champ-villeNaissance';
     else if (!hasText(f.enfant.paysNaissance)) targetId = 'champ-paysNaissance';
     else if (!hasText(f.enfant.nationalite)) targetId = 'champ-nationalite';
     else if (!hasText(f.parents.mere.prenom)) targetId = 'champ-merePrenom';
     else if (!hasText(f.parents.mere.nom)) targetId = 'champ-mereNom';
-    else if (!hasText(f.parents.mere.telephone) || !estTelephoneValide(f.parents.mere.telephone!)) targetId = 'champ-mereTelephone';
+    else if (!hasText(f.parents.mere.telephone) || !estTelephoneValide(f.parents.mere.telephone!))
+      targetId = 'champ-mereTelephone';
     else if (!f.contactsUrgence.some((c) => hasText(c.nomComplet) && hasText(c.telephone))) {
       targetId = 'champ-urgenceNom-0';
     }
@@ -411,9 +415,7 @@ export class InscriptionLadonisoComponent {
      * saisir un numéro qu'il n'a pas encore reçu. Le formulaire reste ouvert
      * aux familles sans compte — c'est le cas majoritaire en campagne.
      */
-    const connecteCommeParent = (
-      this.auth.currentUser()?.roles ?? []
-    ).includes('PARENT');
+    const connecteCommeParent = (this.auth.currentUser()?.roles ?? []).includes('PARENT');
     const envoi = connecteCommeParent
       ? this.api.submitConnecte(this.slug, payload)
       : this.api.submit(this.slug, payload);

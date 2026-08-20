@@ -40,7 +40,7 @@ export interface JwtPayload {
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
-    private config: ConfigService,
+    config: ConfigService,
     private blocklist: TokenBlocklistService,
   ) {
     super({

@@ -32,6 +32,7 @@ import { InvitationsModule } from './invitations/invitations.module';
 import { CompletudeModule } from './completude/completude.module';
 import { HealthModule } from './health/health.module';
 import { MetricsModule } from './metrics/metrics.module';
+import { MetricsInterceptor } from './metrics/metrics.interceptor';
 import { ReferentielModule } from './referentiel/referentiel.module';
 import { AppreciationsModule } from './appreciations/appreciations.module';
 import { EmploiDuTempsModule } from './emploi-du-temps/emploi-du-temps.module';
@@ -214,6 +215,7 @@ const redisQueuesEnabled = envFlag('REDIS_ENABLED') && envFlag('SMS_ENABLED');
   controllers: [AppController],
   providers: [
     AppService,
+    { provide: APP_INTERCEPTOR, useClass: MetricsInterceptor },
     { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
     // Active le ThrottlerGuard pour toutes les routes — sans cela les
     // limites ci-dessus ne s'appliquent pas. SEC-10.

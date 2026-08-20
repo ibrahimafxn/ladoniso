@@ -1,0 +1,94 @@
+import { io } from 'socket.io-client';
+import { LazySocketConnection, websocketBaseUrl } from './lazy-socket';
+
+jest.mock('socket.io-client', () => ({
+  io: jest.fn(),
+}));
+
+function makeSocket() {
+  return {
+    connected: true,
+    disconnect: jest.fn(),
+    on: jest.fn(),
+  };
+}
+
+async function flushDynamicImports(): Promise<void> {
+  await Promise.resolve();
+  await Promise.resolve();
+}
+
+describe('websocketBaseUrl', () => {
+  it("retire uniquement le suffixe d'API versionnée", () => {
+    expect(websocketBaseUrl('https://api.ladoniso.ci/api/v1')).toBe(
+      'https://api.ladoniso.ci',
+    );
+    expect(websocketBaseUrl('https://api.ladoniso.ci/api/v2/')).toBe(
+      'https://api.ladoniso.ci',
+    );
+  });
+});
+
+describe('LazySocketConnection', () => {
+  const ioMock = io as unknown as jest.Mock;
+
+  beforeEach(() => {
+    ioMock.mockReset();
+  });
+
+  it('ne connecte pas sans token', () => {
+    const connection = new LazySocketConnection({
+      namespaceUrl: 'https://api.ladoniso.ci/messages',
+      tokenProvider: () => null,
+      logTag: 'TestSocket',
+    });
+
+    connection.connect(jest.fn());
+
+    expect(ioMock).not.toHaveBeenCalled();
+  });
+
+  it('ouvre la socket avec les options communes', async () => {
+    const socket = makeSocket();
+    const registerHandlers = jest.fn();
+    ioMock.mockReturnValue(socket);
+    const connection = new LazySocketConnection({
+      namespaceUrl: 'https://api.ladoniso.ci/notifications',
+      tokenProvider: () => 'jwt-token',
+      logTag: 'TestSocket',
+    });
+
+    connection.connect(registerHandlers);
+    await flushDynamicImports();
+
+    expect(ioMock).toHaveBeenCalledWith(
+      'https://api.ladoniso.ci/notifications',
+      expect.objectContaining({
+        auth: { token: 'jwt-token' },
+        transports: ['websocket'],
+        reconnection: true,
+        reconnectionDelay: 2000,
+        reconnectionAttempts: 5,
+      }),
+    );
+    expect(registerHandlers).toHaveBeenCalledWith(socket);
+    expect(connection.connected).toBe(true);
+  });
+
+  it('déconnecte une socket ouverte après annulation', async () => {
+    const socket = makeSocket();
+    ioMock.mockReturnValue(socket);
+    const connection = new LazySocketConnection({
+      namespaceUrl: 'https://api.ladoniso.ci/messages',
+      tokenProvider: () => 'jwt-token',
+      logTag: 'TestSocket',
+    });
+
+    connection.connect(jest.fn());
+    connection.disconnect();
+    await flushDynamicImports();
+
+    expect(socket.disconnect).toHaveBeenCalled();
+    expect(connection.connected).toBe(false);
+  });
+});

@@ -38,19 +38,7 @@ import {
   tonStatut,
   transitionsPossibles,
 } from '../../core/model/dossier-statuts';
-
-/**
- * Décisions qu'un glisser-déposer ne déclenche pas tout seul : il ouvre le
- * dossier pour que la direction écrive ce que la famille lira.
- *
- * Deux raisons de figurer ici, et il suffit d'une :
- *  - la famille reçoit la décision (`REFUSE`, `PIECES_MANQUANTES`) — refuser
- *    un enfant d'un geste de souris, sans un mot, n'est pas une décision ;
- *  - elle est sans retour (`REFUSE`, `ANNULE` sont terminaux dans la table
- *    serveur) — une carte lâchée trop tôt ne doit pas pouvoir clore un
- *    dossier que plus aucune transition ne rouvrira.
- */
-const DECISIONS_MOTIVEES: StatutDossier[] = ['REFUSE', 'PIECES_MANQUANTES', 'ANNULE'];
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /**
  * Traductions des codes stockés au dossier.
@@ -154,7 +142,7 @@ const DUREE_HALO_MS = 2200;
 @Component({
   selector: 'app-dossier-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, FicheEditionComponent],
+  imports: [CommonModule, FormsModule, RouterLink, FicheEditionComponent, ActionButtonDirective],
   templateUrl: './dossier-detail.component.html',
   styleUrl: './dossier-detail.component.scss',
   /*

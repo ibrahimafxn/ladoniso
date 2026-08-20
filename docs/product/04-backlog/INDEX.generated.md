@@ -1,7 +1,7 @@
 ---
 id: BACKLOG-INDEX-GENERATED
 titre: Index automatique du backlog Donisô
-date_génération: 2026-08-18
+date_génération: 2026-08-20
 généré_par: scripts/docs/sync-backlog.ts
 note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 ---
@@ -16,13 +16,13 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | Indicateur | Valeur |
 |------------|--------|
 | Épics totaux | **20** |
-| User stories | **124** |
-| Points totaux | **932 pts** |
+| User stories | **125** |
+| Points totaux | **937 pts** |
 | Points livrés | **118 pts** (13%) |
 | Points faits partiels | **60 pts** |
 | Points en recette | **118 pts** |
-| Points en cours | **364 pts** |
-| Issues détectées | 1 (0 erreurs / 1 warnings) |
+| Points en cours | **369 pts** |
+| Issues détectées | 0 (0 erreurs / 0 warnings) |
 
 ## Épics
 
@@ -34,7 +34,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [EPIC-CN](epics/EPIC-CN-carnet-numerique.md) | Carnet numérique de l'élève | 🟠 Haute | 🧪 En recette | 3 | 16 |
 | [EPIC-ENS](epics/EPIC-ENS-ux-enseignant.md) | UX enseignant quotidienne | 🔴 Critique | 🟡 En cours | 6 | 39 |
 | [EPIC-EXT](epics/EPIC-EXT-extra-scolaire.md) | Gestion des activités extra-scolaires | 🟠 Haute | 🟡 En cours | 4 | 18 |
-| [EPIC-GAL](epics/EPIC-GAL-galerie-enrichie.md) | Galerie enrichie (médias, engagement parents) | 🟡 Moyenne | 🟡 En cours | 6 | 34 |
+| [EPIC-GAL](epics/EPIC-GAL-galerie-enrichie.md) | Galerie enrichie (médias, engagement parents) | 🟡 Moyenne | 🟡 En cours | 6 | 31 |
 | [EPIC-GOV](epics/EPIC-GOV-profils-institutionnels-menanet.md) | Profils institutionnels MENANET | 🟠 Haute | 🟡 En cours | 4 | 31 |
 | [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | IA & Analyses avancées | 🟠 Haute | 🟡 En cours | 11 | 88 |
 | [EPIC-INS](epics/EPIC-INS-inscription-reinscription.md) | Inscription & réinscription — dossier de scolarité complet | 🔴 Critique | 🟡 En cours | 21 | 171 |
@@ -47,7 +47,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [EPIC-SEC](epics/EPIC-SEC-securite-artci.md) | Sécurité & ARTCI | 🔴 Critique | 🟡 En cours | 7 | 55 |
 | [EPIC-SIGE](epics/EPIC-SIGE-interoperabilite.md) | Interopérabilité SIGE | 🔴 Critique | 🟡 En cours | 8 | 50 |
 | [EPIC-TB](epics/EPIC-TB-tableau-bord-national.md) | Tableau de bord national (Ministère) | 🟠 Haute | 🟡 En cours | 3 | 26 |
-| [EPIC-UX](epics/EPIC-UX-design-system-ergonomie.md) | Design System & Ergonomie unifiée | 🟠 Haute | 🟡 En cours | 8 | 76 |
+| [EPIC-UX](epics/EPIC-UX-design-system-ergonomie.md) | Design System & Ergonomie unifiée | 🟠 Haute | 🟡 En cours | 9 | 81 |
 
 ## User stories (groupées par épic)
 
@@ -274,9 +274,4 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-UX-06](user-stories/US-UX-06-decoupage-itcss.md) | Découpage ITCSS de styles.scss | 🟡 Moyenne | 13 | ⚪ À démarrer | PERSONA-03 |
 | [US-UX-07](user-stories/US-UX-07-gouvernance-garde-fous.md) | Gouvernance et garde-fous design system | 🟠 Haute | 8 | ⚪ À démarrer | PERSONA-08 |
 | [US-UX-08](user-stories/US-UX-08-migration-styles-inline.md) | Migration des styles inline | 🟡 Moyenne | 13 | ⚪ À démarrer | PERSONA-02 |
-
-## ⚠️ Issues de cohérence
-
-### Warnings (1)
-
-- ⚠️ Epic EPIC-GAL déclare points_total=34 mais 31 points cumulés (sur les stories rattachées)
+| [US-UX-09](user-stories/US-UX-09-audit-boutons-actions.md) | Audit automatisé des boutons d'action | 🟠 Haute | 5 | 🟡 En cours | PERSONA-08 |

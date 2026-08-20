@@ -241,16 +241,12 @@ export class SectionsComponent implements OnInit {
             parts.push(`${bilan.ignorees.length} déjà présente(s)`);
           }
           if (bilan.enseignantsNonRepris.length) {
-            parts.push(
-              `titulaire à réaffecter : ${bilan.enseignantsNonRepris.join(', ')}`,
-            );
+            parts.push(`titulaire à réaffecter : ${bilan.enseignantsNonRepris.join(', ')}`);
           }
           this.messageReconduction.set(parts.join(' · '));
         },
         error: (e: { error?: { message?: string } }) =>
-          this.error.set(
-            messageErreurApi(e, 'La reconduction n’a pas pu être effectuée.'),
-          ),
+          this.error.set(messageErreurApi(e, 'La reconduction n’a pas pu être effectuée.')),
       });
   }
 

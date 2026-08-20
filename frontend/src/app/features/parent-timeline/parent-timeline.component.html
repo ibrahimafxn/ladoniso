@@ -64,6 +64,7 @@
             <span class="j-filter-row__label">{{ ts.t('parentAideMaison.enfant') }}</span>
             <button
               class="j-pill"
+              data-button-action-ignore
               [class.j-pill--active]="filterEnfant() === 'all'"
               (click)="filterEnfant.set('all')"
             >
@@ -72,6 +73,7 @@
             @for (e of enfants(); track e._id) {
               <button
                 class="j-pill"
+                data-button-action-ignore
                 [class.j-pill--active]="filterEnfant() === e._id"
                 (click)="filterEnfant.set(e._id)"
               >
@@ -85,6 +87,7 @@
           <span class="j-filter-row__label">{{ ts.t('evaluations.type') }}</span>
           <button
             class="j-pill"
+            data-button-action-ignore
             [class.j-pill--active]="filterType() === 'all'"
             (click)="filterType.set('all')"
           >
@@ -92,6 +95,7 @@
           </button>
           <button
             class="j-pill j-pill--vie"
+            data-button-action-ignore
             [class.j-pill--active]="filterType() === 'vie'"
             (click)="filterType.set('vie')"
           >
@@ -99,6 +103,7 @@
           </button>
           <button
             class="j-pill j-pill--acquis"
+            data-button-action-ignore
             [class.j-pill--active]="filterType() === 'acquis'"
             (click)="filterType.set('acquis')"
           >
@@ -106,6 +111,7 @@
           </button>
           <button
             class="j-pill j-pill--appreciation"
+            data-button-action-ignore
             [class.j-pill--active]="filterType() === 'appreciation'"
             (click)="filterType.set('appreciation')"
           >
@@ -113,6 +119,7 @@
           </button>
           <button
             class="j-pill j-pill--post"
+            data-button-action-ignore
             [class.j-pill--active]="filterType() === 'post'"
             (click)="filterType.set('post')"
           >

@@ -3,14 +3,12 @@ import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import {
-  UtilisateursApiService,
-  UtilisateurStaff,
-} from '../../core/services/utilisateurs-api.service';
+import { ElevesApiService } from '../../core/services/eleves-api.service';
+import { UtilisateursApiService } from '../../core/services/utilisateurs-api.service';
 import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { ProfilePhotoService } from '../../core/services/profile-photo.service';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 export type CardType = 'eleve' | 'staff';
 
@@ -52,7 +50,7 @@ function colorFor(str: string): string {
 @Component({
   selector: 'app-annuaire',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ActionButtonDirective],
   templateUrl: './annuaire.component.html',
   styleUrls: ['./annuaire.component.scss'],
 })

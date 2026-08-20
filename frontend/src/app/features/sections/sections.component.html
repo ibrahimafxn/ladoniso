@@ -46,8 +46,11 @@
     @if (elevesSansClasse() > 0) {
       <div class="alert alert--warning sections-sans-classe">
         <span>
-          {{ elevesSansClasse() }} élève{{ elevesSansClasse() > 1 ? 's' : '' }} actif{{ elevesSansClasse() > 1 ? 's' : '' }}
-          n’{{ elevesSansClasse() > 1 ? 'ont' : 'a' }} aucune classe : {{ elevesSansClasse() > 1 ? 'ils n’apparaissent' : 'il n’apparaît' }}
+          {{ elevesSansClasse() }} élève{{ elevesSansClasse() > 1 ? 's' : '' }} actif{{
+            elevesSansClasse() > 1 ? 's' : ''
+          }}
+          n’{{ elevesSansClasse() > 1 ? 'ont' : 'a' }} aucune classe :
+          {{ elevesSansClasse() > 1 ? 'ils n’apparaissent' : 'il n’apparaît' }}
           ni au pointage, ni à l’appel, ni sur un bulletin.
         </span>
         <a class="btn-primary" routerLink="../affectation-classes">Les affecter</a>
@@ -63,12 +66,11 @@
     @if (!loading() && filteredSections().length === 0) {
       <div class="sections-reconduction">
         <p>
-          Aucune classe pour {{ anneeScol() }}. La clôture de l’année précédente les a
-          archivées : vous pouvez reconduire la même structure, puis l’ajuster.
+          Aucune classe pour {{ anneeScol() }}. La clôture de l’année précédente les a archivées :
+          vous pouvez reconduire la même structure, puis l’ajuster.
         </p>
         <p class="sections-reconduction-note">
-          Les élèves ne sont pas repris : chacun retrouve une classe par sa
-          réinscription.
+          Les élèves ne sont pas repris : chacun retrouve une classe par sa réinscription.
         </p>
         <button
           class="btn-primary"

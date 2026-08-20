@@ -54,7 +54,9 @@
                 formControlName="firstName"
                 class="form-control"
                 placeholder="Votre prénom"
-                [class.is-invalid]="form.get('firstName')?.invalid && form.get('firstName')?.touched"
+                [class.is-invalid]="
+                  form.get('firstName')?.invalid && form.get('firstName')?.touched
+                "
               />
               @if (form.get('firstName')?.invalid && form.get('firstName')?.touched) {
                 <div class="error-message">Le prénom est requis</div>
@@ -87,7 +89,9 @@
               placeholder="Minimum 8 caractères"
               [class.is-invalid]="form.get('password')?.invalid && form.get('password')?.touched"
             />
-            <small class="hint">Minimum 8 caractères, avec majuscules et caractères spéciaux recommandés</small>
+            <small class="hint"
+              >Minimum 8 caractères, avec majuscules et caractères spéciaux recommandés</small
+            >
             @if (form.get('password')?.invalid && form.get('password')?.touched) {
               <div class="error-message">
                 @if (form.get('password')?.errors?.['required']) {
@@ -124,7 +128,9 @@
               type="checkbox"
               formControlName="acceptTerms"
               class="form-checkbox"
-              [class.is-invalid]="form.get('acceptTerms')?.invalid && form.get('acceptTerms')?.touched"
+              [class.is-invalid]="
+                form.get('acceptTerms')?.invalid && form.get('acceptTerms')?.touched
+              "
             />
             <label for="acceptTerms">
               J'accepte les conditions d'utilisation et la politique de confidentialité
@@ -148,7 +154,9 @@
         </form>
 
         <div class="login-link">
-          <p>Vous avez déjà un compte? <a [routerLink]="['/login', schoolSlug]">Connectez-vous</a></p>
+          <p>
+            Vous avez déjà un compte? <a [routerLink]="['/login', schoolSlug]">Connectez-vous</a>
+          </p>
         </div>
       </div>
     }

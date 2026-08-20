@@ -26,6 +26,7 @@ interface JwtPayload {
   prenom?: string | null;
   nom?: string | null;
   realm_access?: { roles: string[] };
+  mfa_required?: boolean;
   mfa_verified?: boolean;
   mfa_setup_required?: boolean;
   must_change_password?: boolean;
@@ -227,6 +228,7 @@ export class AuthService {
         prenom: payload.prenom ?? null,
         nom: payload.nom ?? null,
         roles: (payload.realm_access?.roles ?? []) as User['roles'],
+        mfaRequired: payload.mfa_required ?? false,
         mfaVerified: payload.mfa_verified ?? false,
         mfaSetupRequired: payload.mfa_setup_required ?? false,
         mustChangePassword: payload.must_change_password ?? false,

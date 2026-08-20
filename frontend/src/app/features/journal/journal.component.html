@@ -131,7 +131,9 @@
               }
             </span>
             <span class="stat-label">
-              @if (tauxEchecConnexion() >= 20) { <span aria-hidden="true">⚠️</span> }
+              @if (tauxEchecConnexion() >= 20) {
+                <span aria-hidden="true">⚠️</span>
+              }
               {{ ts.t('journal.connexionsRefusees') }}
             </span>
           </div>
@@ -146,21 +148,40 @@
           <header class="chart-head">
             <h2>{{ ts.t('journal.chartConnexionsJour') }}</h2>
             <ul class="chart-legend">
-              <li><span class="swatch swatch-ok" aria-hidden="true"></span>{{ ts.t('journal.reussies') }}</li>
-              <li><span class="swatch swatch-ko" aria-hidden="true"></span>{{ ts.t('journal.echouees') }}</li>
+              <li>
+                <span class="swatch swatch-ok" aria-hidden="true"></span
+                >{{ ts.t('journal.reussies') }}
+              </li>
+              <li>
+                <span class="swatch swatch-ko" aria-hidden="true"></span
+                >{{ ts.t('journal.echouees') }}
+              </li>
             </ul>
           </header>
           @if (barresJour().length === 0) {
             <p class="chart-empty">{{ ts.t('journal.aucuneConnexion') }}</p>
           } @else {
-            <div class="bars bars-jour" role="img"
-                 [attr.aria-label]="ts.t('journal.chartConnexionsJour')">
+            <div
+              class="bars bars-jour"
+              role="img"
+              [attr.aria-label]="ts.t('journal.chartConnexionsJour')"
+            >
               @for (b of barresJour(); track b.jour) {
                 <div class="bar-col">
                   <div
                     class="bar-stack"
                     tabindex="0"
-                    [attr.aria-label]="b.label + ' : ' + b.reussies + ' ' + ts.t('journal.reussies') + ', ' + b.echouees + ' ' + ts.t('journal.echouees')"
+                    [attr.aria-label]="
+                      b.label +
+                      ' : ' +
+                      b.reussies +
+                      ' ' +
+                      ts.t('journal.reussies') +
+                      ', ' +
+                      b.echouees +
+                      ' ' +
+                      ts.t('journal.echouees')
+                    "
                   >
                     @if (b.echouees > 0) {
                       <span class="bar-seg bar-ko" [style.height.%]="b.hEchouees"></span>
@@ -191,8 +212,11 @@
               </span>
             }
           </header>
-          <div class="bars bars-heure" role="img"
-               [attr.aria-label]="ts.t('journal.chartConnexionsHeure')">
+          <div
+            class="bars bars-heure"
+            role="img"
+            [attr.aria-label]="ts.t('journal.chartConnexionsHeure')"
+          >
             @for (h of barresHeure(); track h.heure) {
               <div class="bar-col">
                 <div
@@ -283,7 +307,9 @@
             </header>
             <ul class="chip-list">
               @for (m of stats()!.modules; track m.module) {
-                <li class="chip">{{ m.module }} <strong>{{ m.count }}</strong></li>
+                <li class="chip">
+                  {{ m.module }} <strong>{{ m.count }}</strong>
+                </li>
               }
             </ul>
           </section>
@@ -297,7 +323,9 @@
             </header>
             <ul class="chip-list">
               @for (e of stats()!.echecs; track e.action) {
-                <li class="chip chip-ko">{{ label(e.action) }} <strong>{{ e.count }}</strong></li>
+                <li class="chip chip-ko">
+                  {{ label(e.action) }} <strong>{{ e.count }}</strong>
+                </li>
               }
             </ul>
           </section>
@@ -339,7 +367,9 @@
                     }
                   </td>
                   <td class="col-action">
-                    <span class="action-badge {{ badgeClass(e.action) }}">{{ label(e.action) }}</span>
+                    <span class="action-badge {{ badgeClass(e.action) }}">{{
+                      label(e.action)
+                    }}</span>
                   </td>
                   <td class="col-resource">{{ e.details ?? e.ressource }}</td>
                   <td class="col-statut">

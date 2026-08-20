@@ -93,12 +93,8 @@ export class SuiviDossierComponent {
    * déjà ces deux valeurs sous les yeux, les lui faire retaper pour déposer
    * une pièce serait une brimade — et sur un téléphone, un abandon.
    */
-  readonly numeroDossier = signal(
-    this.route.snapshot.queryParamMap.get('numeroDossier') ?? '',
-  );
-  readonly dateNaissance = signal(
-    this.route.snapshot.queryParamMap.get('dateNaissance') ?? '',
-  );
+  readonly numeroDossier = signal(this.route.snapshot.queryParamMap.get('numeroDossier') ?? '');
+  readonly dateNaissance = signal(this.route.snapshot.queryParamMap.get('dateNaissance') ?? '');
   readonly chargement = signal(false);
   readonly erreur = signal<string | null>(null);
   readonly resultat = signal<SuiviDossier | null>(null);

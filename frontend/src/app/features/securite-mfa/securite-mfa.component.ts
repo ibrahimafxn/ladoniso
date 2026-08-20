@@ -3,12 +3,12 @@ import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
-import * as QRCode from 'qrcode';
 import { MfaApiService } from '../../core/services/mfa-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 import { sanitizeReturnUrl } from '../../core/auth/return-url';
+import { toQrDataUrl } from '../../shared/utils/qrcode';
 
 /**
  * Page d'enrôlement MFA — SEC-08.
@@ -63,7 +63,7 @@ export class SecuriteMfaComponent {
           this.otpauthUrl.set(r.otpauthUrl);
           this.manualKey.set(r.manualKey);
           this.step.set('activate');
-          QRCode.toDataURL(r.otpauthUrl, { width: 240, margin: 1 })
+          toQrDataUrl(r.otpauthUrl, { width: 240, margin: 1 })
             .then((dataUrl) => this.qrDataUrl.set(dataUrl))
             .catch(() => this.qrDataUrl.set(null));
         },

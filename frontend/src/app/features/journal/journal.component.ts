@@ -69,13 +69,7 @@ const ACTION_LABELS: Record<string, string> = {
   DELETE: 'Suppression',
 };
 
-const CRUD_ORDER: VerbeCrud[] = [
-  'lecture',
-  'creation',
-  'modification',
-  'suppression',
-  'autre',
-];
+const CRUD_ORDER: VerbeCrud[] = ['lecture', 'creation', 'modification', 'suppression', 'autre'];
 
 const CRUD_LABELS: Record<VerbeCrud, string> = {
   lecture: 'Consultations',
@@ -315,9 +309,7 @@ export class JournalComponent implements OnInit {
     const t = this.stats()?.totaux;
     if (!t) return 0;
     const tentatives = t.connexions + t.connexionsEchouees;
-    return tentatives === 0
-      ? 0
-      : Math.round((t.connexionsEchouees / tentatives) * 100);
+    return tentatives === 0 ? 0 : Math.round((t.connexionsEchouees / tentatives) * 100);
   });
 
   // ── Libellés ─────────────────────────────────────────────────────────────
@@ -328,10 +320,8 @@ export class JournalComponent implements OnInit {
   badgeClass(action: string) {
     if (action === 'LOGIN_FAILED') return 'badge-delete';
     if (action.startsWith('CREATE') || action === 'LOGIN') return 'badge-create';
-    if (action.startsWith('UPDATE') || action.startsWith('ACCESS'))
-      return 'badge-update';
-    if (action.startsWith('DELETE') || action === 'REVOKE_CONSENTEMENT')
-      return 'badge-delete';
+    if (action.startsWith('UPDATE') || action.startsWith('ACCESS')) return 'badge-update';
+    if (action.startsWith('DELETE') || action === 'REVOKE_CONSENTEMENT') return 'badge-delete';
     return 'badge-other';
   }
 

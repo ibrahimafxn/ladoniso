@@ -90,8 +90,7 @@ describe('InvitationComponent', () => {
     const comp = fixture.componentInstance;
     expect(comp.emailImposeParEcole()).toBe(false);
 
-    const champ: HTMLInputElement =
-      fixture.nativeElement.querySelector('#email');
+    const champ: HTMLInputElement = fixture.nativeElement.querySelector('#email');
     expect(champ.readOnly).toBe(false);
   });
 
@@ -110,8 +109,7 @@ describe('InvitationComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.emailImposeParEcole()).toBe(true);
-    const champ: HTMLInputElement =
-      fixture.nativeElement.querySelector('#email');
+    const champ: HTMLInputElement = fixture.nativeElement.querySelector('#email');
     expect(champ.readOnly).toBe(true);
   });
 

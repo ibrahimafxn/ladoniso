@@ -34,6 +34,7 @@
           <button
             type="button"
             class="toggle-btn"
+            data-button-action-ignore
             [class.on]="settings()!.actif"
             (click)="toggleActif()"
             [attr.aria-label]="ts.t('paiementMobileSettings.activerLabel')"
@@ -55,6 +56,7 @@
             <button
               type="button"
               class="mode-btn"
+              data-button-action-ignore
               [class.active]="provider === 'paystack'"
               (click)="setProvider('paystack')"
             >
@@ -63,6 +65,7 @@
             <button
               type="button"
               class="mode-btn"
+              data-button-action-ignore
               [class.active]="provider === 'cinetpay'"
               (click)="setProvider('cinetpay')"
             >
@@ -71,6 +74,7 @@
             <button
               type="button"
               class="mode-btn"
+              data-button-action-ignore
               [class.active]="provider === 'paydunya'"
               (click)="setProvider('paydunya')"
             >
@@ -85,6 +89,7 @@
             <button
               type="button"
               class="mode-btn"
+              data-button-action-ignore
               [class.active]="settings()!.mode === 'sandbox'"
               (click)="setMode('sandbox')"
             >
@@ -93,6 +98,7 @@
             <button
               type="button"
               class="mode-btn"
+              data-button-action-ignore
               [class.active]="settings()!.mode === 'production'"
               (click)="setMode('production')"
             >

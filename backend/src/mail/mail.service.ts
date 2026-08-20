@@ -14,7 +14,7 @@ export class MailService {
   private readonly appUrlBrute: string;
   private readonly logger = new Logger(MailService.name);
 
-  constructor(private readonly config: ConfigService) {
+  constructor(config: ConfigService) {
     this.from = config.get<string>('SMTP_FROM', 'Donisô <noreply@doniso.ci>');
     this.appUrlBrute = config.get<string>('APP_URL', '');
 

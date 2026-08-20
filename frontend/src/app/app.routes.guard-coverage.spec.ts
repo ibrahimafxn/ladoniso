@@ -6,6 +6,7 @@ import { schoolOnlyGuard } from './core/guards/school-only.guard';
 import { schoolContextGuard } from './core/guards/school-context.guard';
 import { redirectIfAuthenticatedGuard } from './core/guards/redirect-if-authenticated.guard';
 import { legacyRedirectGuard } from './core/guards/legacy-redirect.guard';
+import { mfaGuard } from './core/guards/mfa.guard';
 import { schoolPortalGuard } from './core/guards/school-portal.guard';
 import { UserJourneyService } from './core/services/user-journey.service';
 
@@ -95,8 +96,7 @@ function flatten(routeList: Route[], parentPath = '', parentGuards: Function[] =
       roles,
       loadsComponent: typeof r.loadComponent === 'function',
       redirectsOnly: typeof r.redirectTo === 'string',
-      componentPath:
-        typeof r.loadComponent === 'function' ? r.loadComponent.toString() : '',
+      componentPath: typeof r.loadComponent === 'function' ? r.loadComponent.toString() : '',
     });
 
     if (r.children?.length) {
@@ -209,6 +209,23 @@ describe('Complétude des gardes de routes (SEC — accès aux pages)', () => {
     }
   });
 
+  it('les surfaces sensibles réutilisent mfaGuard au lieu de laisser le garde dormant', () => {
+    const parRoute = new Map(flat.map((r) => [r.fullPath, r]));
+    const supervision = flat.find((r) => r.componentPath.includes('supervision-layout'));
+    const attendus = [
+      parRoute.get('utilisateurs'),
+      parRoute.get('registre-ia'),
+      parRoute.get('residence-donnees'),
+      parRoute.get('ministere'),
+      supervision,
+    ];
+
+    expect(attendus.every(Boolean)).toBe(true);
+    for (const route of attendus) {
+      expect(route!.guards).toContain(mfaGuard);
+    }
+  });
+
   /*
    * Deux écrans qui se renvoient l'un à l'autre.
    *
@@ -244,6 +261,7 @@ describe('Complétude des gardes de routes (SEC — accès aux pages)', () => {
   // que le graphe compile (détecte un renommage/suppression accidentels).
   it('les gardes référencés existent', () => {
     expect(typeof schoolOnlyGuard).toBe('function');
+    expect(typeof mfaGuard).toBe('function');
   });
 });
 
@@ -251,9 +269,7 @@ describe('Complétude des gardes de routes (SEC — accès aux pages)', () => {
 function rolesHerites(flat: FlatRoute[], fullPath: string): string[] | undefined {
   const ancetre = flat.find(
     (r) =>
-      r.roles !== undefined &&
-      r.fullPath !== fullPath &&
-      fullPath.startsWith(`${r.fullPath}/`),
+      r.roles !== undefined && r.fullPath !== fullPath && fullPath.startsWith(`${r.fullPath}/`),
   );
   return ancetre?.roles;
 }

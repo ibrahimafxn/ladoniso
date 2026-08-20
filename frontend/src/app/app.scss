@@ -195,6 +195,165 @@
   --app-content-shadow: 0 1rem 2.5rem rgb(20 39 87 / 0.14);
 }
 
+:host-context(html[data-theme='dark']) .app-body--ladoniso-school {
+  --color-primary: #d81924;
+  --color-primary-dark: #ffb4b8;
+  --color-primary-light: rgba(227, 6, 19, 0.18);
+  --color-secondary: #ffd600;
+  --color-secondary-dark: #ffe978;
+  --color-tertiary: #4ade80;
+  --color-accent: #ffd600;
+  --color-accent-dark: #ffe978;
+  --color-accent-light: rgba(255, 214, 0, 0.16);
+  --color-success: #4ade80;
+  --color-warning: #ffd600;
+  --color-danger: #ff6b73;
+  --color-danger-dark: #ffb4b8;
+  --color-text: #fff8e6;
+  --color-text-light: #cfc4aa;
+  --color-text-muted: #9f9277;
+  --color-border: #403822;
+  --color-border-subtle: rgba(255, 248, 230, 0.1);
+  --color-bg: #090907;
+  --color-surface: #141411;
+  --color-surface-alt: #1d1a14;
+  --color-surface-strong: #2a2416;
+  --color-shadow: rgb(0 0 0 / 0.45);
+  --color-shadow-strong: rgb(0 0 0 / 0.6);
+  --color-ivory: #090907;
+  --color-charcoal: #fff8e6;
+  --color-nav-bg: #050505;
+  --color-nav-bg-strong: #111111;
+  --color-nav-text: #fffdf4;
+  --color-nav-text-muted: rgba(255, 253, 244, 0.78);
+  --color-nav-text-subtle: rgba(255, 253, 244, 0.58);
+  --color-nav-active-text: #ffd600;
+  --theme-school-bg: linear-gradient(135deg, #050505 0%, #1b1510 52%, #7f0610 100%);
+  --theme-school-surface: rgba(255, 214, 0, 0.13);
+  --theme-teacher-bg: linear-gradient(135deg, #050505 0%, #201a0c 52%, #755f00 100%);
+  --theme-teacher-surface: rgba(255, 214, 0, 0.12);
+  --theme-family-bg: linear-gradient(135deg, #050505 0%, #7f0610 52%, #806b00 100%);
+  --theme-family-surface: rgba(255, 214, 0, 0.13);
+  --action-new-bg: linear-gradient(135deg, #a80f18 0%, #7d5f00 100%);
+  --action-save-bg: #a80f18;
+  --action-edit-bg: rgba(255, 214, 0, 0.16);
+  --action-edit-text: #ffe978;
+  --shadow: 0 18px 42px rgb(0 0 0 / 0.42);
+  --shadow-md: 0 12px 28px rgb(0 0 0 / 0.36);
+  --app-content-shadow: 0 1rem 2.8rem rgb(0 0 0 / 0.42);
+
+  background:
+    radial-gradient(circle at 10% 10%, rgba(255, 214, 0, 0.08), transparent 26rem),
+    radial-gradient(circle at 92% 12%, rgba(227, 6, 19, 0.12), transparent 24rem),
+    linear-gradient(135deg, #090907 0%, #11100d 56%, #171204 100%);
+}
+
+:host-context(html[data-theme='dark']) .app-body--jin-school {
+  --color-primary: #5ab9ff;
+  --color-primary-dark: #b8e2ff;
+  --color-primary-light: #0d2a45;
+  --color-secondary: #7ccfff;
+  --color-secondary-dark: #c6ebff;
+  --color-tertiary: #7ccfff;
+  --color-accent: #f4c84b;
+  --color-accent-dark: #ffe39a;
+  --color-accent-light: rgba(244, 184, 31, 0.16);
+  --color-success: #4ade80;
+  --color-warning: #f4c84b;
+  --color-danger: #ff7b7b;
+  --color-danger-dark: #ffb4b4;
+  --color-text: #eef7ff;
+  --color-text-light: #afc1d4;
+  --color-text-muted: #7f93aa;
+  --color-border: #243a55;
+  --color-border-subtle: rgba(238, 247, 255, 0.1);
+  --color-bg: #07111d;
+  --color-surface: #0f1b2a;
+  --color-surface-alt: #142437;
+  --color-surface-strong: #1d334d;
+  --color-shadow: rgb(0 0 0 / 0.45);
+  --color-shadow-strong: rgb(0 0 0 / 0.6);
+  --color-ivory: #07111d;
+  --color-charcoal: #eef7ff;
+  --color-nav-bg: #061324;
+  --color-nav-bg-strong: #0b2644;
+  --color-nav-text: #eff7ff;
+  --color-nav-text-muted: rgba(239, 247, 255, 0.78);
+  --color-nav-text-subtle: rgba(239, 247, 255, 0.58);
+  --color-nav-active-text: #ffe39a;
+  --theme-school-bg: linear-gradient(135deg, #061324 0%, #0b3f74 54%, #1461c9 100%);
+  --theme-school-surface: rgba(90, 185, 255, 0.13);
+  --theme-teacher-bg: linear-gradient(135deg, #061324 0%, #0b3f74 54%, #1461c9 100%);
+  --theme-teacher-surface: rgba(90, 185, 255, 0.13);
+  --theme-family-bg: linear-gradient(135deg, #061324 0%, #1461c9 50%, #155f92 100%);
+  --theme-family-surface: rgba(90, 185, 255, 0.12);
+  --action-new-bg: linear-gradient(135deg, #0e4aa0 0%, #7a5808 100%);
+  --action-save-bg: #0e4aa0;
+  --action-edit-bg: rgba(244, 184, 31, 0.16);
+  --action-edit-text: #ffe39a;
+  --shadow: 0 18px 42px rgb(0 0 0 / 0.42);
+  --shadow-md: 0 12px 28px rgb(0 0 0 / 0.36);
+  --app-content-shadow: 0 1rem 2.8rem rgb(0 0 0 / 0.42);
+
+  background:
+    radial-gradient(circle at 10% 8%, rgba(90, 185, 255, 0.1), transparent 26rem),
+    radial-gradient(circle at 90% 12%, rgba(244, 184, 31, 0.08), transparent 24rem),
+    linear-gradient(135deg, #07111d 0%, #0b1726 56%, #0a2037 100%);
+}
+
+:host-context(html[data-theme='dark']) .app-body--hills-view {
+  --color-primary: #8fb1ff;
+  --color-primary-dark: #d7e2ff;
+  --color-primary-light: #111f43;
+  --color-secondary: #a6bdff;
+  --color-secondary-dark: #d7e2ff;
+  --color-tertiary: #a6bdff;
+  --color-accent: #ff7373;
+  --color-accent-dark: #ffc1c1;
+  --color-accent-light: rgba(220, 60, 60, 0.16);
+  --color-success: #4ade80;
+  --color-warning: #f4c84b;
+  --color-danger: #ff7b7b;
+  --color-danger-dark: #ffb4b4;
+  --color-text: #f3f6ff;
+  --color-text-light: #b8c3dc;
+  --color-text-muted: #8895b4;
+  --color-border: #2a3858;
+  --color-border-subtle: rgba(243, 246, 255, 0.1);
+  --color-bg: #070d1a;
+  --color-surface: #101827;
+  --color-surface-alt: #17233a;
+  --color-surface-strong: #223352;
+  --color-shadow: rgb(0 0 0 / 0.45);
+  --color-shadow-strong: rgb(0 0 0 / 0.6);
+  --color-ivory: #070d1a;
+  --color-charcoal: #f3f6ff;
+  --color-nav-bg: #081229;
+  --color-nav-bg-strong: #142757;
+  --color-nav-text: #f7f9ff;
+  --color-nav-text-muted: rgba(247, 249, 255, 0.78);
+  --color-nav-text-subtle: rgba(247, 249, 255, 0.58);
+  --color-nav-active-text: #ffc1c1;
+  --theme-school-bg: linear-gradient(135deg, #081229 0%, #1f3a75 56%, #7c2428 100%);
+  --theme-school-surface: rgba(143, 177, 255, 0.13);
+  --theme-teacher-bg: linear-gradient(135deg, #081229 0%, #28498b 56%, #4261ad 100%);
+  --theme-teacher-surface: rgba(143, 177, 255, 0.13);
+  --theme-family-bg: linear-gradient(135deg, #101d42 0%, #4261ad 54%, #7c2428 100%);
+  --theme-family-surface: rgba(143, 177, 255, 0.12);
+  --action-new-bg: linear-gradient(135deg, #28498b 0%, #a52f32 100%);
+  --action-save-bg: #28498b;
+  --action-edit-bg: rgba(255, 115, 115, 0.16);
+  --action-edit-text: #ffc1c1;
+  --shadow: 0 18px 42px rgb(0 0 0 / 0.42);
+  --shadow-md: 0 12px 28px rgb(0 0 0 / 0.36);
+  --app-content-shadow: 0 1rem 2.8rem rgb(0 0 0 / 0.42);
+
+  background:
+    radial-gradient(circle at 10% 8%, rgba(143, 177, 255, 0.1), transparent 26rem),
+    radial-gradient(circle at 90% 12%, rgba(220, 60, 60, 0.1), transparent 24rem),
+    linear-gradient(135deg, #070d1a 0%, #0b1428 56%, #111f43 100%);
+}
+
 :host main {
   flex: 1 1 auto;
   min-width: 0;

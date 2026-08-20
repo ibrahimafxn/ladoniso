@@ -6,7 +6,13 @@ export type ButtonAction =
   | 'edit'
   | 'delete'
   | 'validate'
+  | 'reject'
   | 'cancel'
+  | 'back'
+  | 'view'
+  | 'open'
+  | 'send'
+  | 'pay'
   | 'filter'
   | 'load';
 
@@ -18,7 +24,13 @@ export const ACTION_CLASSES = [
   'btn-action--edit',
   'btn-action--delete',
   'btn-action--validate',
+  'btn-action--reject',
   'btn-action--cancel',
+  'btn-action--back',
+  'btn-action--view',
+  'btn-action--open',
+  'btn-action--send',
+  'btn-action--pay',
   'btn-action--filter',
   'btn-action--load',
 ];
@@ -31,7 +43,13 @@ export const ACTION_CLASS_BY_TYPE: Record<ButtonAction, string> = {
   edit: 'btn-action--edit',
   delete: 'btn-action--delete',
   validate: 'btn-action--validate',
+  reject: 'btn-action--reject',
   cancel: 'btn-action--cancel',
+  back: 'btn-action--back',
+  view: 'btn-action--view',
+  open: 'btn-action--open',
+  send: 'btn-action--send',
+  pay: 'btn-action--pay',
   filter: 'btn-action--filter',
   load: 'btn-action--load',
 };
@@ -56,7 +74,13 @@ export function resolveButtonAction(label: string): ButtonAction | null {
   if (/\b(?:modifier|editer)\b/.test(text)) return 'edit';
   if (/\b(?:supprimer|reinitialiser)\b/.test(text)) return 'delete';
   if (/\b(?:valider|confirmer|accepter|affecter)\b/.test(text)) return 'validate';
+  if (/\b(?:refuser|rejeter|decliner)\b/.test(text)) return 'reject';
   if (/\b(?:annuler|fermer)\b/.test(text)) return 'cancel';
+  if (/\b(?:retour|revenir)\b/.test(text)) return 'back';
+  if (/\b(?:voir|details|consulter)\b/.test(text)) return 'view';
+  if (/\b(?:ouvrir|acceder)\b/.test(text)) return 'open';
+  if (/\b(?:envoyer|transmettre|notifier)\b/.test(text)) return 'send';
+  if (/\b(?:payer|paiement|encaisser|versement)\b/.test(text)) return 'pay';
   if (/\b(?:filtrer|filtre|filtres)\b/.test(text)) return 'filter';
   if (/\b(?:charger|actualiser|recharger|analyser|verifier)\b/.test(text)) return 'load';
 

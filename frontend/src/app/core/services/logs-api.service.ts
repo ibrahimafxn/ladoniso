@@ -29,12 +29,7 @@ export interface JournalEntry {
   timestamp: string;
 }
 
-export type VerbeCrud =
-  | 'creation'
-  | 'lecture'
-  | 'modification'
-  | 'suppression'
-  | 'autre';
+export type VerbeCrud = 'creation' | 'lecture' | 'modification' | 'suppression' | 'autre';
 
 /** Statistiques d'usage renvoyées par GET /logs/:ecoleId/stats. */
 export interface StatsUsage {
@@ -98,8 +93,7 @@ export class LogsApiService {
     if (opts.userId) params = params.set('userId', opts.userId);
     if (opts.categorie) params = params.set('categorie', opts.categorie);
     if (opts.module) params = params.set('module', opts.module);
-    if (opts.success !== undefined)
-      params = params.set('success', String(opts.success));
+    if (opts.success !== undefined) params = params.set('success', String(opts.success));
     if (opts.from) params = params.set('from', opts.from);
     if (opts.to) params = params.set('to', opts.to);
     return this.http.get<JournalPage>(`${this.base}/${ecoleId}`, { params });

@@ -38,4 +38,5 @@ export class Acquis {
 
 export const AcquisSchema = SchemaFactory.createForClass(Acquis);
 AcquisSchema.index({ ecoleId: 1, eleveId: 1, periode: 1 });
+AcquisSchema.index({ ecoleId: 1, periode: 1, niveau: 1 });
 AcquisSchema.index({ eleveId: 1, competence: 1, periode: 1 }, { unique: true });

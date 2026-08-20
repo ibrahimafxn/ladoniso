@@ -1,9 +1,13 @@
 <main class="re-page">
   <section class="re-hero">
     @if (auth.isAuthenticated()) {
-      <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']" class="dn-retour">← Retour à l'espace parent</a>
+      <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']" class="dn-retour"
+        >← Retour à l'espace parent</a
+      >
     } @else {
-      <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }" class="re-back">Retour au portail</a>
+      <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }" class="re-back"
+        >Retour au portail</a
+      >
     }
     <span>{{ anneeScol() ? 'Année scolaire ' + anneeScol() : 'Année scolaire —' }}</span>
     <h1>Inscription en ligne</h1>
@@ -55,9 +59,13 @@
         }
       }
       @if (auth.isAuthenticated()) {
-        <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']">Revenir à l'espace parent</a>
+        <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']"
+          >Revenir à l'espace parent</a
+        >
       } @else {
-        <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }">Revenir au portail école</a>
+        <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }"
+          >Revenir au portail école</a
+        >
       }
     </section>
   } @else {
@@ -84,8 +92,14 @@
         </div>
         @if (!formValide() && champsObligatoiresManquants().length > 0) {
           <div class="re-jauge-aide">
-            <span>Reste à compléter : <strong>{{ champsObligatoiresManquants()[0] }}</strong></span>
-            <button type="button" class="re-jauge-btn-scroll" (click)="scrollVersPremierChampManquant()">
+            <span
+              >Reste à compléter : <strong>{{ champsObligatoiresManquants()[0] }}</strong></span
+            >
+            <button
+              type="button"
+              class="re-jauge-btn-scroll"
+              (click)="scrollVersPremierChampManquant()"
+            >
               Compléter ce champ ↓
             </button>
           </div>
@@ -309,8 +323,8 @@
             </div>
             @if (qualiteDeclarant() === 'autre') {
               <small class="re-help">
-                Renseignez les parents de l’enfant ci-dessous. Ajoutez-vous en contact
-                d’urgence pour que l’école puisse vous joindre.
+                Renseignez les parents de l’enfant ci-dessous. Ajoutez-vous en contact d’urgence
+                pour que l’école puisse vous joindre.
               </small>
             } @else if (qualiteDeclarant()) {
               <small class="re-help">
@@ -336,54 +350,54 @@
         </label>
 
         @if (!form().pereNonRenseigne) {
-        <div class="re-grid">
-          <label>
-            Père - Prénom
-            <input
-              [ngModel]="form().parents.pere.prenom"
-              (ngModelChange)="update('parents.pere.prenom', $event)"
-              id="champ-perePrenom"
-              name="perePrenom"
-              [attr.maxlength]="longueurs.prenom"
-              required
-            />
-          </label>
-          <label>
-            Père - Nom
-            <input
-              [ngModel]="form().parents.pere.nom"
-              (ngModelChange)="update('parents.pere.nom', $event)"
-              id="champ-pereNom"
-              name="pereNom"
-              [attr.maxlength]="longueurs.nom"
-              required
-            />
-          </label>
-        </div>
-        <div class="re-grid">
-          <label>
-            Père - Téléphone
-            <input
-              type="tel"
-              [ngModel]="form().parents.pere.telephone"
-              (ngModelChange)="update('parents.pere.telephone', $event)"
-              id="champ-pereTelephone"
-              name="pereTelephone"
-              [attr.maxlength]="longueurs.telephone"
-              required
-            />
-          </label>
-          <label>
-            Père - Courriel
-            <input
-              type="email"
-              [ngModel]="form().parents.pere.email"
-              (ngModelChange)="update('parents.pere.email', $event)"
-              name="pereEmail"
-              [attr.maxlength]="longueurs.email"
-            />
-          </label>
-        </div>
+          <div class="re-grid">
+            <label>
+              Père - Prénom
+              <input
+                [ngModel]="form().parents.pere.prenom"
+                (ngModelChange)="update('parents.pere.prenom', $event)"
+                id="champ-perePrenom"
+                name="perePrenom"
+                [attr.maxlength]="longueurs.prenom"
+                required
+              />
+            </label>
+            <label>
+              Père - Nom
+              <input
+                [ngModel]="form().parents.pere.nom"
+                (ngModelChange)="update('parents.pere.nom', $event)"
+                id="champ-pereNom"
+                name="pereNom"
+                [attr.maxlength]="longueurs.nom"
+                required
+              />
+            </label>
+          </div>
+          <div class="re-grid">
+            <label>
+              Père - Téléphone
+              <input
+                type="tel"
+                [ngModel]="form().parents.pere.telephone"
+                (ngModelChange)="update('parents.pere.telephone', $event)"
+                id="champ-pereTelephone"
+                name="pereTelephone"
+                [attr.maxlength]="longueurs.telephone"
+                required
+              />
+            </label>
+            <label>
+              Père - Courriel
+              <input
+                type="email"
+                [ngModel]="form().parents.pere.email"
+                (ngModelChange)="update('parents.pere.email', $event)"
+                name="pereEmail"
+                [attr.maxlength]="longueurs.email"
+              />
+            </label>
+          </div>
         }
         <div class="re-grid">
           <label>
@@ -491,7 +505,9 @@
            conditionnent pas l'inscription. -->
       @if (isPetiteEnfance()) {
         <section class="re-card">
-          <h2>5. Habitudes de vie & petite enfance <span class="re-facultatif">facultatif</span></h2>
+          <h2>
+            5. Habitudes de vie & petite enfance <span class="re-facultatif">facultatif</span>
+          </h2>
           <p class="re-help">
             Alimentation et soins de votre enfant. Vous pouvez laisser ces champs vides et en parler
             à l’équipe à la rentrée.
@@ -567,7 +583,7 @@
         <div class="re-floating-info">
           <span class="re-floating-percent">{{ scoreCompletude() }}%</span>
           <span class="re-floating-status">
-            {{ formValide() ? 'Dossier complet' : (champsObligatoiresManquants()[0] || 'Incomplet') }}
+            {{ formValide() ? 'Dossier complet' : champsObligatoiresManquants()[0] || 'Incomplet' }}
           </span>
         </div>
         <button

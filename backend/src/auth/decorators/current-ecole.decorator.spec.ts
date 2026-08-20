@@ -1,4 +1,4 @@
-import { ExecutionContext } from '@nestjs/common';
+import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { extractCurrentEcole } from './current-ecole.decorator';
 import type {
   AuthRequest,
@@ -22,13 +22,17 @@ describe('extractCurrentEcole', () => {
     );
   });
 
-  it('retourne une chaîne vide si ecoleId est absent', () => {
+  it('refuse explicitement un ecoleId absent', () => {
     const ctx = makeContext({ userId: 'u1', roles: ['PARENT'] });
-    expect(extractCurrentEcole(undefined, ctx)).toBe('');
+    expect(() => extractCurrentEcole(undefined, ctx)).toThrow(
+      ForbiddenException,
+    );
   });
 
-  it('retourne une chaîne vide si user est absent (route publique mal gardée)', () => {
+  it('refuse explicitement un user absent (route publique mal gardée)', () => {
     const ctx = makeContext(undefined);
-    expect(extractCurrentEcole(undefined, ctx)).toBe('');
+    expect(() => extractCurrentEcole(undefined, ctx)).toThrow(
+      ForbiddenException,
+    );
   });
 });

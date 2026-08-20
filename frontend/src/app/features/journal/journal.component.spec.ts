@@ -4,10 +4,7 @@ import { of } from 'rxjs';
 import { JournalComponent } from './journal.component';
 import { AuthService } from '../../core/auth/auth.service';
 import { TranslationService } from '../../core/services/translation.service';
-import {
-  LogsApiService,
-  StatsUsage,
-} from '../../core/services/logs-api.service';
+import { LogsApiService, StatsUsage } from '../../core/services/logs-api.service';
 
 const ECOLE_ID = 'ecole-1';
 
@@ -47,9 +44,7 @@ describe('JournalComponent — tableau de bord d’usage', () => {
 
   beforeEach(async () => {
     api = {
-      getAll: jest
-        .fn()
-        .mockReturnValue(of({ items: [], total: 0, page: 1, limit: 50, pages: 1 })),
+      getAll: jest.fn().mockReturnValue(of({ items: [], total: 0, page: 1, limit: 50, pages: 1 })),
       getStats: jest.fn().mockReturnValue(of(stats())),
     };
 

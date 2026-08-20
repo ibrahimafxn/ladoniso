@@ -856,7 +856,7 @@ export class FraisService {
         .fontSize(7)
         .fillColor('#9ca3af')
         .text(
-          'Document généré par Doniso — www.doniso.ci',
+          'Document généré par Doniso — ladoniso.vercel.app',
           40,
           doc.page.height - 30,
           { align: 'center', width: doc.page.width - 80 },

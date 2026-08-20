@@ -1,6 +1,48 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Model, Types } from 'mongoose';
 
+export interface EcoleScope {
+  ecoleId: Types.ObjectId;
+}
+
+export function requireEcoleId(ecoleId: string | null | undefined): string {
+  const normalized = ecoleId?.trim();
+  if (!normalized) {
+    throw new ForbiddenException('Aucune école associée à ce compte');
+  }
+  return normalized;
+}
+
+export function ecoleObjectId(
+  ecoleId: string | null | undefined,
+): Types.ObjectId {
+  const normalized = requireEcoleId(ecoleId);
+  if (!Types.ObjectId.isValid(normalized)) {
+    throw new ForbiddenException('École invalide dans la session');
+  }
+  return new Types.ObjectId(normalized);
+}
+
+export function scopedByEcole<T extends Record<string, unknown>>(
+  ecoleId: string | null | undefined,
+  filter?: T,
+): T & EcoleScope {
+  return {
+    ...(filter ?? {}),
+    ecoleId: ecoleObjectId(ecoleId),
+  } as T & EcoleScope;
+}
+
+export function toObjectId(
+  id: string,
+  label = 'Ressource',
+): Types.ObjectId {
+  if (!Types.ObjectId.isValid(id)) {
+    throw new NotFoundException(`${label} introuvable`);
+  }
+  return new Types.ObjectId(id);
+}
+
 /**
  * Cloisonnement d'une ressource indexée par son identifiant propre.
  *
@@ -27,19 +69,15 @@ export async function assertOwnedByEcole<T>(
   ecoleId: string | null | undefined,
   label = 'Ressource',
 ): Promise<void> {
-  if (!ecoleId) {
-    throw new ForbiddenException('Aucune école associée à ce compte');
-  }
-  if (!Types.ObjectId.isValid(id)) {
-    throw new NotFoundException(`${label} introuvable`);
-  }
+  const tenantEcoleId = requireEcoleId(ecoleId);
+  const resourceId = toObjectId(id, label);
 
-  const doc = await model.findById(id).select('ecoleId').lean().exec();
+  const doc = await model.findById(resourceId).select('ecoleId').lean().exec();
 
   if (!doc) throw new NotFoundException(`${label} introuvable`);
 
   const proprietaire = (doc as { ecoleId?: unknown }).ecoleId;
-  if (!proprietaire || proprietaire.toString() !== ecoleId.toString()) {
+  if (!proprietaire || proprietaire.toString() !== tenantEcoleId) {
     throw new ForbiddenException('Accès refusé : école non autorisée');
   }
 }

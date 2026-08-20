@@ -7,9 +7,9 @@ import { messageErreurApi } from './message-erreur';
  */
 describe('messageErreurApi', () => {
   it('rend le message métier tel quel', () => {
-    expect(
-      messageErreurApi({ error: { message: 'Campagne déjà close.' } }, 'défaut'),
-    ).toBe('Campagne déjà close.');
+    expect(messageErreurApi({ error: { message: 'Campagne déjà close.' } }, 'défaut')).toBe(
+      'Campagne déjà close.',
+    );
   });
 
   it('rend une erreur de validation unique', () => {
@@ -24,10 +24,7 @@ describe('messageErreurApi', () => {
 
   it('assemble plusieurs erreurs de validation en une phrase lisible', () => {
     expect(
-      messageErreurApi(
-        { error: { message: ['anneeScol invalide', 'montant négatif'] } },
-        'défaut',
-      ),
+      messageErreurApi({ error: { message: ['anneeScol invalide', 'montant négatif'] } }, 'défaut'),
     ).toBe('anneeScol invalide · montant négatif');
   });
 

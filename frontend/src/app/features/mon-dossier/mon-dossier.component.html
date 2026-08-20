@@ -5,10 +5,14 @@
     <section class="md-card md-vide">
       <h1>Dossier momentanément indisponible</h1>
       <p>
-        Votre dossier existe, mais il n’a pas pu être chargé. Vérifiez votre connexion
-        et réessayez.
+        Votre dossier existe, mais il n’a pas pu être chargé. Vérifiez votre connexion et réessayez.
       </p>
-      <button type="button" class="md-btn md-btn--primaire" (click)="reessayer()">
+      <button
+        type="button"
+        class="md-btn md-btn--primaire"
+        dnActionButton="load"
+        (click)="reessayer()"
+      >
         Réessayer
       </button>
     </section>
@@ -16,7 +20,7 @@
     <!-- ── En-tête : même anneau, même verdict que la direction ────── -->
     <header class="md-hero" [attr.data-ton]="ton()">
       @if (mesDossiers().length > 1) {
-        <button type="button" class="dn-retour" (click)="revenirALaListe()">
+        <button type="button" class="dn-retour" dnActionButton="back" (click)="revenirALaListe()">
           ← Mes dossiers
         </button>
       }
@@ -29,7 +33,14 @@
               role="img"
               [attr.aria-label]="'Dossier complété à ' + c.score + ' %. ' + verdict()"
             >
-              <circle class="md-anneau-fond" cx="66" cy="66" r="54" fill="none" stroke-width="12"></circle>
+              <circle
+                class="md-anneau-fond"
+                cx="66"
+                cy="66"
+                r="54"
+                fill="none"
+                stroke-width="12"
+              ></circle>
               <circle
                 class="md-anneau-arc"
                 cx="66"
@@ -70,8 +81,8 @@
       <section class="md-card md-inscrit">
         <h2>Votre enfant est inscrit</h2>
         <p>
-          L’instruction du dossier est terminée. Le suivi de la scolarité se poursuit
-          dans votre espace parent.
+          L’instruction du dossier est terminée. Le suivi de la scolarité se poursuit dans votre
+          espace parent.
         </p>
       </section>
     }
@@ -94,8 +105,8 @@
 
       @if (d.financier.premierVersement; as v) {
         <p class="md-paiement-ok">
-          Premier versement reçu : <strong>{{ v.montant | number: '1.0-0' }} FCFA</strong>
-          le {{ v.recuLe | date: 'dd/MM/yyyy' }}.
+          Premier versement reçu : <strong>{{ v.montant | number: '1.0-0' }} FCFA</strong> le
+          {{ v.recuLe | date: 'dd/MM/yyyy' }}.
         </p>
         @if (v.reference) {
           <p class="md-help">Référence : {{ v.reference }}</p>
@@ -111,17 +122,15 @@
           Le premier versement des frais d’inscription n’a pas encore été enregistré.
         </p>
         <p class="md-help">
-          Réglez-le auprès de la direction : votre dossier restera incomplet tant qu’il
-          n’aura pas été reçu. L’école enregistrera le versement elle-même, et il
-          apparaîtra ici.
+          Réglez-le auprès de la direction : votre dossier restera incomplet tant qu’il n’aura pas
+          été reçu. L’école enregistrera le versement elle-même, et il apparaîtra ici.
         </p>
 
         <!-- Bouton d'envoi de justificatif -->
         <div class="md-justificatif">
           <p class="md-justificatif-hint">
-            Vous avez déjà effectué un virement ou un paiement mobile ? Envoyez une
-            preuve (photo du reçu, capture d'écran, PDF) — la direction vérifiera et
-            confirmera le versement.
+            Vous avez déjà effectué un virement ou un paiement mobile ? Envoyez une preuve (photo du
+            reçu, capture d'écran, PDF) — la direction vérifiera et confirmera le versement.
           </p>
 
           <!-- Input file caché, déclenché par le bouton ci-dessous -->
@@ -136,6 +145,7 @@
           <button
             type="button"
             class="md-btn md-btn--alerte"
+            dnActionButton="pay"
             [disabled]="uploadEnCours()"
             (click)="ouvrirSelecteurFichier()"
           >
@@ -200,7 +210,7 @@
             </li>
           }
         </ul>
-        <button type="button" class="md-btn" (click)="allerAuxPieces()">
+        <button type="button" class="md-btn" dnActionButton="import" (click)="allerAuxPieces()">
           Déposer mes documents
         </button>
       } @else {
@@ -214,10 +224,22 @@
 
       @if (!edition()) {
         <dl class="md-infos">
-          <div><dt>Né(e) le</dt><dd>{{ d.enfant.dateNaissance }}</dd></div>
-          <div><dt>Lieu de naissance</dt><dd>{{ d.enfant.villeNaissance || '—' }}</dd></div>
-          <div><dt>Pays de naissance</dt><dd>{{ d.enfant.paysNaissance || '—' }}</dd></div>
-          <div><dt>Nationalité</dt><dd>{{ d.enfant.nationalite || '—' }}</dd></div>
+          <div>
+            <dt>Né(e) le</dt>
+            <dd>{{ d.enfant.dateNaissance }}</dd>
+          </div>
+          <div>
+            <dt>Lieu de naissance</dt>
+            <dd>{{ d.enfant.villeNaissance || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Pays de naissance</dt>
+            <dd>{{ d.enfant.paysNaissance || '—' }}</dd>
+          </div>
+          <div>
+            <dt>Nationalité</dt>
+            <dd>{{ d.enfant.nationalite || '—' }}</dd>
+          </div>
         </dl>
 
         <h3>Responsables</h3>
@@ -262,19 +284,19 @@
         }
 
         @if (modifiable()) {
-          <button type="button" class="md-btn" (click)="commencerEdition()">
+          <button type="button" class="md-btn" dnActionButton="edit" (click)="commencerEdition()">
             Corriger ces informations
           </button>
         } @else {
           <p class="md-help">
-            Ces informations ne sont plus modifiables en ligne : la décision de l’école
-            est prise. Contactez la direction pour toute correction.
+            Ces informations ne sont plus modifiables en ligne : la décision de l’école est prise.
+            Contactez la direction pour toute correction.
           </p>
         }
       } @else if (brouillon(); as b) {
         <p class="md-help">
-          La classe demandée, la date de naissance et la décision de l’école ne se
-          modifient pas ici — contactez la direction.
+          La classe demandée, la date de naissance et la décision de l’école ne se modifient pas ici
+          — contactez la direction.
         </p>
 
         <div class="md-champ">
@@ -326,6 +348,7 @@
               <button
                 type="button"
                 class="md-btn md-btn--discret"
+                dnActionButton="delete"
                 (click)="retirerResponsable($index)"
               >
                 Retirer
@@ -333,12 +356,17 @@
             }
           </fieldset>
         }
-        <button type="button" class="md-btn md-btn--fantome" (click)="ajouterResponsable()">
+        <button
+          type="button"
+          class="md-btn md-btn--fantome"
+          dnActionButton="new"
+          (click)="ajouterResponsable()"
+        >
           + Déclarer un autre responsable
         </button>
         <p class="md-help">
-          Un responsable déjà enregistré ne peut pas être retiré en ligne : sa pièce
-          d’identité fait partie du dossier. Contactez la direction si nécessaire.
+          Un responsable déjà enregistré ne peut pas être retiré en ligne : sa pièce d’identité fait
+          partie du dossier. Contactez la direction si nécessaire.
         </p>
 
         <h3>Contacts d’urgence</h3>
@@ -356,12 +384,22 @@
               <label [attr.for]="'cu-tel-' + $index">Téléphone</label>
               <input [id]="'cu-tel-' + $index" type="tel" [(ngModel)]="c.telephone" />
             </div>
-            <button type="button" class="md-btn md-btn--discret" (click)="retirerContact('contactsUrgence', $index)">
+            <button
+              type="button"
+              class="md-btn md-btn--discret"
+              dnActionButton="delete"
+              (click)="retirerContact('contactsUrgence', $index)"
+            >
               Retirer
             </button>
           </fieldset>
         }
-        <button type="button" class="md-btn md-btn--fantome" (click)="ajouterContact('contactsUrgence')">
+        <button
+          type="button"
+          class="md-btn md-btn--fantome"
+          dnActionButton="new"
+          (click)="ajouterContact('contactsUrgence')"
+        >
           + Ajouter un contact d’urgence
         </button>
 
@@ -380,20 +418,41 @@
               <label [attr.for]="'pa-tel-' + $index">Téléphone</label>
               <input [id]="'pa-tel-' + $index" type="tel" [(ngModel)]="p.telephone" />
             </div>
-            <button type="button" class="md-btn md-btn--discret" (click)="retirerContact('personnesAutorisees', $index)">
+            <button
+              type="button"
+              class="md-btn md-btn--discret"
+              dnActionButton="delete"
+              (click)="retirerContact('personnesAutorisees', $index)"
+            >
               Retirer
             </button>
           </fieldset>
         }
-        <button type="button" class="md-btn md-btn--fantome" (click)="ajouterContact('personnesAutorisees')">
+        <button
+          type="button"
+          class="md-btn md-btn--fantome"
+          dnActionButton="new"
+          (click)="ajouterContact('personnesAutorisees')"
+        >
           + Ajouter une personne autorisée
         </button>
 
         <div class="md-actions-form">
-          <button type="button" class="md-btn md-btn--primaire" [disabled]="enregistrement()" (click)="enregistrer()">
+          <button
+            type="button"
+            class="md-btn md-btn--primaire"
+            dnActionButton="save"
+            [disabled]="enregistrement()"
+            (click)="enregistrer()"
+          >
             {{ enregistrement() ? 'Enregistrement…' : 'Enregistrer mes corrections' }}
           </button>
-          <button type="button" class="md-btn md-btn--fantome" (click)="annulerEdition()">
+          <button
+            type="button"
+            class="md-btn md-btn--fantome"
+            dnActionButton="cancel"
+            (click)="annulerEdition()"
+          >
             Annuler
           </button>
         </div>
@@ -405,7 +464,12 @@
     <ul class="md-choix">
       @for (r of mesDossiers(); track r.id) {
         <li>
-          <button type="button" class="md-card md-choix-btn" (click)="ouvrir(r.id)">
+          <button
+            type="button"
+            class="md-card md-choix-btn"
+            dnActionButton="open"
+            (click)="ouvrir(r.id)"
+          >
             <strong>{{ r.enfantNomComplet }}</strong>
             <span class="md-mono">{{ r.numeroDossier }}</span>
             <span class="md-statut" [attr.data-ton]="tonStatut(r.statut)">
@@ -426,12 +490,15 @@
     <section class="md-card md-vide">
       <h1>Inscrivez votre enfant</h1>
       <p>
-        Vous n’avez pas encore de dossier d’inscription. Remplissez le formulaire :
-        vous pourrez ensuite suivre son avancement ici, déposer vos documents et
-        corriger vos informations.
+        Vous n’avez pas encore de dossier d’inscription. Remplissez le formulaire : vous pourrez
+        ensuite suivre son avancement ici, déposer vos documents et corriger vos informations.
       </p>
 
-      <a class="md-btn md-btn--primaire md-btn--lien" [routerLink]="lienInscription()">
+      <a
+        class="md-btn md-btn--primaire md-btn--lien"
+        dnActionButton="new"
+        [routerLink]="lienInscription()"
+      >
         Remplir le dossier d’inscription
       </a>
 
@@ -440,15 +507,14 @@
           <button
             type="button"
             class="md-btn md-btn--fantome"
+            dnActionButton="open"
             (click)="rattachementOuvert.set(true)"
           >
             J’ai déjà déposé un dossier
           </button>
         } @else {
           <h2>Rattacher un dossier déjà déposé</h2>
-          <p class="md-help">
-            Le numéro figure sur l’accusé de réception envoyé par l’école.
-          </p>
+          <p class="md-help">Le numéro figure sur l’accusé de réception envoyé par l’école.</p>
 
           <div class="md-champ">
             <label for="num">Numéro de dossier</label>
@@ -473,6 +539,7 @@
           <button
             type="button"
             class="md-btn"
+            dnActionButton="validate"
             [disabled]="rattachementEnCours()"
             (click)="rattacher()"
           >

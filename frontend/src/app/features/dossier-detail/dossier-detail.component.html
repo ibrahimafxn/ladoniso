@@ -78,6 +78,7 @@
                   <button
                     type="button"
                     class="dd-action-txt dd-action-txt--lien"
+                    dnActionButton="open"
                     (click)="allerAuPoint(point)"
                     [attr.aria-label]="'Aller à : ' + point.libelle"
                   >
@@ -92,7 +93,12 @@
                 }
                 <span class="dd-gain">+ {{ point.gain }} %</span>
                 @if (peutMarquerRas(point)) {
-                  <button type="button" class="dd-btn dd-btn--discret" (click)="marquerRas(point)">
+                  <button
+                    type="button"
+                    class="dd-btn dd-btn--discret"
+                    dnActionButton="validate"
+                    (click)="marquerRas(point)"
+                  >
                     Rien à signaler
                   </button>
                 }
@@ -101,11 +107,21 @@
           </ul>
 
           @if (resteCache() > 0 && !toutAfficher()) {
-            <button type="button" class="dd-btn dd-btn--fantome" (click)="toutAfficher.set(true)">
+            <button
+              type="button"
+              class="dd-btn dd-btn--fantome"
+              data-button-action-ignore
+              (click)="toutAfficher.set(true)"
+            >
               Voir les {{ resteCache() }} points restants
             </button>
           } @else if (toutAfficher() && resteCache() > 0) {
-            <button type="button" class="dd-btn dd-btn--fantome" (click)="toutAfficher.set(false)">
+            <button
+              type="button"
+              class="dd-btn dd-btn--fantome"
+              data-button-action-ignore
+              (click)="toutAfficher.set(false)"
+            >
               Ne montrer que l’essentiel
             </button>
           }
@@ -281,6 +297,7 @@
                   <button
                     type="button"
                     class="dos-btn dos-btn--discret"
+                    dnActionButton="view"
                     (click)="ouvrirJustificatif($index)"
                   >
                     {{ j.nomOriginal || 'Justificatif' }}
@@ -311,21 +328,19 @@
             </label>
             <label class="dos-versement-champ">
               <span>Moyen</span>
-              <select
-                [ngModel]="versementMoyen()"
-                (ngModelChange)="versementMoyen.set($event)"
-              >
+              <select [ngModel]="versementMoyen()" (ngModelChange)="versementMoyen.set($event)">
                 <option value="especes">Espèces</option>
                 <option value="mobile_money">Mobile Money</option>
                 <option value="virement">Virement</option>
                 <option value="cheque">Chèque</option>
               </select>
             </label>
-            <label class="dos-versement-champ">
-              <span>Référence (facultatif)</span>
+            <label class="dos-versement-champ dos-versement-champ--reference">
+              <span>Référence</span>
               <input
                 type="text"
-                placeholder="N° de reçu, OM-4412…"
+                aria-label="Référence facultative"
+                placeholder="N° reçu, OM…"
                 [ngModel]="versementReference()"
                 (ngModelChange)="versementReference.set($event)"
               />
@@ -375,8 +390,8 @@
         }
 
         <p class="dos-help">
-          « Sans réponse » n’est pas un refus : tant que la question n’a pas été
-          posée, elle reste comptée dans l’état du dossier.
+          « Sans réponse » n’est pas un refus : tant que la question n’a pas été posée, elle reste
+          comptée dans l’état du dossier.
         </p>
 
         <div class="dos-questions">
@@ -498,6 +513,7 @@
             <button
               type="button"
               class="dos-btn dos-btn--sm"
+              [dnActionButton]="cible === 'REFUSE' || cible === 'ANNULE' ? 'reject' : 'validate'"
               [class.dos-btn--vise]="cibleProposee() === cible"
               (click)="changerStatut(dossier()!, cible)"
             >
@@ -529,7 +545,12 @@
                 >. La correction sera tracée dans l’historique du dossier.
               </p>
             }
-            <button type="button" class="dos-btn dos-btn--sm" (click)="inscrire(dossier()!)">
+            <button
+              type="button"
+              class="dos-btn dos-btn--sm"
+              dnActionButton="validate"
+              (click)="inscrire(dossier()!)"
+            >
               Inscrire et affecter à une classe
             </button>
           </div>
@@ -556,7 +577,12 @@
             <p class="dos-help">
               Aucune pièce n'est réclamée sur ce dossier — il est antérieur au suivi des documents.
             </p>
-            <button type="button" class="dos-btn dos-btn--sm" (click)="regenererPieces()">
+            <button
+              type="button"
+              class="dos-btn dos-btn--sm"
+              dnActionButton="new"
+              (click)="regenererPieces()"
+            >
               Générer les pièces attendues
             </button>
           }
@@ -589,6 +615,7 @@
                       <button
                         type="button"
                         class="dos-btn dos-btn--ghost dos-btn--sm"
+                        dnActionButton="view"
                         (click)="ouvrirFichier(piece, fichier.index)"
                       >
                         {{ fichier.nomOriginal || 'Document ' + (fichier.index + 1) }}
@@ -766,12 +793,18 @@
           </p>
 
           <div class="dos-actions">
-            <button type="button" class="dos-btn" (click)="abandonnerDerogation()">
+            <button
+              type="button"
+              class="dos-btn"
+              dnActionButton="send"
+              (click)="abandonnerDerogation()"
+            >
               Réclamer les pièces
             </button>
             <button
               type="button"
               class="dos-btn dos-btn--ghost"
+              dnActionButton="validate"
               (click)="inscrireMalgreIncompletude()"
             >
               Inscrire malgré tout

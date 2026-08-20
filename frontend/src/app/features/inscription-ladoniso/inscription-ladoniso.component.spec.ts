@@ -716,9 +716,7 @@ describe('InscriptionLadonisoComponent', () => {
       comp.update('parents.pere.telephone', '');
 
       expect(comp.formValide()).toBe(false);
-      expect(comp.champsObligatoiresManquants().join(' ')).toContain(
-        'téléphone du père',
-      );
+      expect(comp.champsObligatoiresManquants().join(' ')).toContain('téléphone du père');
     });
   });
 

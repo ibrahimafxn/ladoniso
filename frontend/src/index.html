@@ -5,6 +5,7 @@
     <title>Donisô — Crèche-Maternelle</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0f5f46" />
     <meta name="description" content="Espace Numérique de Travail — Crèche-Maternelle Donisô" />
     <meta name="application-name" content="Doniso" />
@@ -14,6 +15,43 @@
     <meta name="apple-mobile-web-app-title" content="Doniso" />
     <link rel="apple-touch-icon" href="assets/icons/doniso-symbol.svg" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <script>
+      (function () {
+        try {
+          var rawPreferences = localStorage.getItem('doniso.uiPreferences');
+          var preferences = rawPreferences ? JSON.parse(rawPreferences) : {};
+          var legacyDarkMode = localStorage.getItem('darkMode') === '1';
+          var theme = preferences.theme || (legacyDarkMode ? 'dark' : 'system');
+          var systemDark =
+            typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches;
+          var effectiveTheme =
+            theme === 'contrast'
+              ? 'contrast'
+              : theme === 'dark' || (theme === 'system' && systemDark)
+                ? 'dark'
+                : 'light';
+          var root = document.documentElement;
+          root.dataset.theme = effectiveTheme;
+          root.dataset.palette = preferences.palette || 'ivoire';
+          root.dataset.density = preferences.density || 'standard';
+          root.dataset.fontSize = preferences.fontSize || 'normal';
+          root.classList.toggle('dark', effectiveTheme === 'dark' || effectiveTheme === 'contrast');
+          root.classList.toggle('contrast', effectiveTheme === 'contrast');
+          root.classList.toggle('reduce-motion', preferences.reduceMotion === true);
+          root.style.colorScheme = effectiveTheme === 'light' ? 'light' : 'dark';
+
+          if (effectiveTheme !== 'light') {
+            var themeColor = document.querySelector('meta[name="theme-color"]');
+            if (themeColor) {
+              themeColor.dataset.lightColor = themeColor.content || '#0f5f46';
+              themeColor.content = effectiveTheme === 'contrast' ? '#000000' : '#07110f';
+            }
+          }
+        } catch (error) {
+          document.documentElement.style.colorScheme = 'light dark';
+        }
+      })();
+    </script>
   </head>
   <body>
     <app-root></app-root>

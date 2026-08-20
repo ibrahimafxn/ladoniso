@@ -161,9 +161,7 @@ describe('SectionsComponent', () => {
    * ni à l'appel, ni sur un bulletin. Rien ne le signalait.
    */
   it('signale les élèves qu’aucune classe ne porte', async () => {
-    sectionsApi.elevesSansClasse.mockReturnValue(
-      of([{ _id: 'e1' }, { _id: 'e2' }]),
-    );
+    sectionsApi.elevesSansClasse.mockReturnValue(of([{ _id: 'e1' }, { _id: 'e2' }]));
 
     const fixture = TestBed.createComponent(SectionsComponent);
     fixture.detectChanges();

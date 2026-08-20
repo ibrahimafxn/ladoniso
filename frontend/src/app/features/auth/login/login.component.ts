@@ -1,16 +1,26 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
+import { needsMfaChallenge } from '../../../core/auth/mfa-policy';
 import { TranslationService } from '../../../core/services/translation.service';
 import { SchoolLoginBranding, SchoolsApiService } from '../../../core/services/schools-api.service';
 import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
 import { UserJourneyService } from '../../../core/services/user-journey.service';
 import { sanitizeReturnUrl } from '../../../core/auth/return-url';
 import { synchroniserDialogueModal } from '../../../core/model/dialogue-modal';
+import { ActionButtonDirective } from '../../../shared/action-button/action-button.directive';
 
 type LoginAudience = 'institution' | 'family';
 
@@ -22,9 +32,13 @@ interface BeforeInstallPromptEvent extends Event {
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, ActionButtonDirective],
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.scss'],
+  styleUrls: [
+    './login.component.scss',
+    './login.school-themes.scss',
+    './login.invitation-dialogue.scss',
+  ],
 })
 export class LoginComponent {
   private auth = inject(AuthService);
@@ -129,7 +143,9 @@ export class LoginComponent {
   );
 
   // ── Invitation & Inscription ──
-  readonly dialogueInvitation = viewChild<ElementRef<HTMLDialogElement>>('dialogueInvitationParent');
+  readonly dialogueInvitation = viewChild<ElementRef<HTMLDialogElement>>(
+    'dialogueInvitationParent',
+  );
   readonly invitationModalOuverte = signal(false);
   readonly invitationCode = signal('');
   readonly invitationErreur = signal<string | null>(null);
@@ -366,8 +382,7 @@ export class LoginComponent {
    * filet `**`.
    */
   private needsMfa(): boolean {
-    const user = this.auth.currentUser();
-    return !!user && (user.mfaSetupRequired === true || user.mfaVerified === false);
+    return needsMfaChallenge(this.auth.currentUser());
   }
 
   private needsPasswordChange(): boolean {

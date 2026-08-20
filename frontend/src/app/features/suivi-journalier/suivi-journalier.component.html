@@ -199,6 +199,7 @@
         @for (s of sections(); track s._id) {
           <button
             class="sj-tab"
+            data-button-action-ignore
             [class.sj-tab--active]="selectedSectionId() === s._id"
             (click)="selectedSectionId.set(s._id)"
           >
@@ -220,17 +221,17 @@
       <div class="sj-quick-fill">
         <span class="sj-quick-label">{{ ts.t('suiviJournalier.remplissageRapide') }} :</span>
         @if (canSeeRepas()) {
-          <button class="sj-quick-btn" (click)="quickFill('repas', 'tout')">
+          <button class="sj-quick-btn" dnActionButton="edit" (click)="quickFill('repas', 'tout')">
             😄 {{ ts.t('suiviJournalier.quickTousTout') }}
           </button>
-          <button class="sj-quick-btn" (click)="quickFill('repas', 'bien')">
+          <button class="sj-quick-btn" dnActionButton="edit" (click)="quickFill('repas', 'bien')">
             😊 {{ ts.t('suiviJournalier.quickTousBien') }}
           </button>
         }
-        <button class="sj-quick-btn" (click)="quickFill('sieste', 'normale')">
+        <button class="sj-quick-btn" dnActionButton="edit" (click)="quickFill('sieste', 'normale')">
           😌 {{ ts.t('suiviJournalier.quickSiesteNormale') }}
         </button>
-        <button class="sj-quick-btn" (click)="quickFill('sieste', 'aucune')">
+        <button class="sj-quick-btn" dnActionButton="edit" (click)="quickFill('sieste', 'aucune')">
           😵 {{ ts.t('suiviJournalier.quickPasDeSieste') }}
         </button>
       </div>
@@ -289,6 +290,7 @@
                       @for (opt of REPAS_OPTS; track opt.value) {
                         <button
                           class="sj-pill"
+                          data-button-action-ignore
                           [class.sj-pill--active]="row?.repas === opt.value"
                           [title]="repasLabel(opt.value)"
                           (click)="setRepas(eleve._id, opt.value)"
@@ -307,6 +309,7 @@
                     @for (opt of SIESTE_OPTS; track opt.value) {
                       <button
                         class="sj-pill"
+                        data-button-action-ignore
                         [class.sj-pill--active]="row?.sieste === opt.value"
                         [title]="siesteLabel(opt.value)"
                         (click)="setSieste(eleve._id, opt.value)"
@@ -324,6 +327,7 @@
                     @for (opt of HUMEUR_OPTS; track opt.value) {
                       <button
                         class="sj-pill"
+                        data-button-action-ignore
                         [class.sj-pill--active]="row?.humeur === opt.value"
                         [title]="humeurLabel(opt.value)"
                         (click)="setHumeur(eleve._id, opt.value)"
@@ -339,6 +343,7 @@
                 <td class="sj-td sj-td--med">
                   <button
                     class="sj-med-toggle"
+                    data-button-action-ignore
                     [class.sj-med-toggle--on]="row?.medicamentAdministre"
                     (click)="toggleMedicament(eleve._id)"
                     [title]="

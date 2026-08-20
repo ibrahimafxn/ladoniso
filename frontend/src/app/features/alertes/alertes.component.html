@@ -1,7 +1,7 @@
 <div class="page alertes">
   <header class="np-appbar no-print">
     <div class="np-appbar__row">
-      <button type="button" class="np-appbar__back" (click)="goBack()">
+      <button type="button" class="np-appbar__back" dnActionButton="back" (click)="goBack()">
         {{ ts.t('common.back') }}
       </button>
       <h1 class="np-appbar__title">{{ ts.t('alertesReseau.titre') }}</h1>
@@ -27,7 +27,7 @@
           placeholder="2025-2026"
         />
       </label>
-      <button (click)="charger()" [disabled]="loading()">
+      <button dnActionButton="load" (click)="charger()" [disabled]="loading()">
         {{ loading() ? 'Analyse…' : '↻ Actualiser' }}
       </button>
     </div>
@@ -42,6 +42,7 @@
     <div class="severite-grid">
       <button
         class="sev-card sev-critique"
+        data-button-action-ignore
         [class.actif]="filtreSeverite() === 'critique'"
         (click)="selectionnerSeverite('critique')"
       >
@@ -50,6 +51,7 @@
       </button>
       <button
         class="sev-card sev-avert"
+        data-button-action-ignore
         [class.actif]="filtreSeverite() === 'avertissement'"
         (click)="selectionnerSeverite('avertissement')"
       >
@@ -58,6 +60,7 @@
       </button>
       <button
         class="sev-card sev-info"
+        data-button-action-ignore
         [class.actif]="filtreSeverite() === 'info'"
         (click)="selectionnerSeverite('info')"
       >
@@ -66,6 +69,7 @@
       </button>
       <button
         class="sev-card sev-total"
+        data-button-action-ignore
         [class.actif]="filtresTous()"
         (click)="reinitialiserFiltres()"
       >
@@ -79,6 +83,7 @@
       <button
         type="button"
         class="statut-chip chip-active"
+        data-button-action-ignore
         [class.actif]="filtreStatut() === 'active'"
         (click)="selectionnerStatut('active')"
       >
@@ -87,6 +92,7 @@
       <button
         type="button"
         class="statut-chip chip-acq"
+        data-button-action-ignore
         [class.actif]="filtreStatut() === 'acquittee'"
         (click)="selectionnerStatut('acquittee')"
       >
@@ -95,6 +101,7 @@
       <button
         type="button"
         class="statut-chip chip-res"
+        data-button-action-ignore
         [class.actif]="filtreStatut() === 'resolue'"
         (click)="selectionnerStatut('resolue')"
       >
@@ -103,6 +110,7 @@
       <button
         type="button"
         class="statut-chip chip-ign"
+        data-button-action-ignore
         [class.actif]="filtreStatut() === 'ignoree'"
         (click)="selectionnerStatut('ignoree')"
       >
@@ -120,25 +128,36 @@
 
     <!-- Filtre par catégorie -->
     <nav class="cat-filtres">
-      <button [class.actif]="filtreCategorie() === 'tous'" (click)="selectionnerCategorie('tous')">
+      <button
+        data-button-action-ignore
+        [class.actif]="filtreCategorie() === 'tous'"
+        (click)="selectionnerCategorie('tous')"
+      >
         {{ ts.t('alertesReseau.toutesCategories') }}
       </button>
-      <button [class.actif]="filtreCategorie() === 'saas'" (click)="selectionnerCategorie('saas')">
+      <button
+        data-button-action-ignore
+        [class.actif]="filtreCategorie() === 'saas'"
+        (click)="selectionnerCategorie('saas')"
+      >
         {{ ts.t('alertesReseau.categories.saas') }} ({{ r.parCategorie.saas }})
       </button>
       <button
+        data-button-action-ignore
         [class.actif]="filtreCategorie() === 'pedagogique'"
         (click)="selectionnerCategorie('pedagogique')"
       >
         {{ ts.t('alertesReseau.categories.pedagogique') }} ({{ r.parCategorie.pedagogique }})
       </button>
       <button
+        data-button-action-ignore
         [class.actif]="filtreCategorie() === 'couverture'"
         (click)="selectionnerCategorie('couverture')"
       >
         {{ ts.t('alertesReseau.categories.couverture') }} ({{ r.parCategorie.couverture }})
       </button>
       <button
+        data-button-action-ignore
         [class.actif]="filtreCategorie() === 'financier'"
         (click)="selectionnerCategorie('financier')"
       >
@@ -152,7 +171,7 @@
           >{{ anomaliesFiltrees().length }} {{ ts.t('alertesReseau.anomaliesAffichees') }} —
           {{ resume }}</span
         >
-        <button type="button" (click)="reinitialiserFiltres()">
+        <button type="button" data-button-action-ignore (click)="reinitialiserFiltres()">
           {{ ts.t('alertesReseau.toutAfficher') }}
         </button>
       </div>
@@ -211,6 +230,7 @@
                 @if (!a.traitement) {
                   <button
                     class="act act-acq"
+                    dnActionButton="validate"
                     (click)="traiter(a, 'acquittee')"
                     [disabled]="busyId() === a.id"
                   >
@@ -218,6 +238,7 @@
                   </button>
                   <button
                     class="act act-res"
+                    dnActionButton="validate"
                     (click)="traiter(a, 'resolue')"
                     [disabled]="busyId() === a.id"
                   >
@@ -225,6 +246,7 @@
                   </button>
                   <button
                     class="act act-ign"
+                    dnActionButton="reject"
                     (click)="traiter(a, 'ignoree')"
                     [disabled]="busyId() === a.id"
                   >
@@ -234,6 +256,7 @@
                   @if (a.traitement.statut === 'acquittee') {
                     <button
                       class="act act-res"
+                      dnActionButton="validate"
                       (click)="traiter(a, 'resolue')"
                       [disabled]="busyId() === a.id"
                     >
@@ -242,6 +265,7 @@
                   }
                   <button
                     class="act act-rouvrir"
+                    dnActionButton="validate"
                     (click)="reouvrir(a)"
                     [disabled]="busyId() === a.id"
                   >

@@ -27,4 +27,5 @@ export class Pointage {
 export const PointageSchema = SchemaFactory.createForClass(Pointage);
 
 PointageSchema.index({ ecoleId: 1, date: 1 });
+PointageSchema.index({ ecoleId: 1, date: 1, heureArrivee: 1, heureDepart: 1 });
 PointageSchema.index({ ecoleId: 1, eleveId: 1, date: 1 }, { unique: true });

@@ -12,6 +12,7 @@ import {
 } from '../../core/services/alerting-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 const CATEGORIE_LABEL: Record<CategorieAnomalie, string> = {
   saas: 'Cycle de vie & onboarding',
@@ -31,7 +32,7 @@ type FiltreStatut = 'tous' | 'active' | StatutTraitement;
 @Component({
   selector: 'app-alertes',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './alertes.component.html',
   styleUrls: ['./alertes.component.scss'],
 })

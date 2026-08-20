@@ -101,12 +101,8 @@ export class AffectationClassesComponent {
   private proposerPour(eleve: EleveSansClasse): LigneAffectation {
     const annee = this.anneeScol();
     const niveau =
-      eleve.dateNaissance && annee
-        ? niveauDepuisDateNaissance(eleve.dateNaissance, annee)
-        : null;
-    const cible = niveau
-      ? this.sections().find((s) => s.niveau === niveau)
-      : undefined;
+      eleve.dateNaissance && annee ? niveauDepuisDateNaissance(eleve.dateNaissance, annee) : null;
+    const cible = niveau ? this.sections().find((s) => s.niveau === niveau) : undefined;
     return {
       eleve,
       sectionId: cible?._id ?? null,
@@ -117,20 +113,14 @@ export class AffectationClassesComponent {
   changerSection(eleveId: string, sectionId: string): void {
     this.lignes.update((lignes) =>
       lignes.map((l) =>
-        l.eleve._id === eleveId
-          ? { ...l, sectionId: sectionId || null, propose: false }
-          : l,
+        l.eleve._id === eleveId ? { ...l, sectionId: sectionId || null, propose: false } : l,
       ),
     );
   }
 
-  readonly aAffecter = computed(() =>
-    this.lignes().filter((l) => l.sectionId !== null),
-  );
+  readonly aAffecter = computed(() => this.lignes().filter((l) => l.sectionId !== null));
 
-  readonly sansProposition = computed(() =>
-    this.lignes().filter((l) => l.sectionId === null),
-  );
+  readonly sansProposition = computed(() => this.lignes().filter((l) => l.sectionId === null));
 
   /** Effectif tel qu'il sera après enregistrement — capacité comprise. */
   effectifPrevu(sectionId: string): number {
@@ -158,9 +148,7 @@ export class AffectationClassesComponent {
 
     let affectes = 0;
     const refuses: Array<{ eleve: string; motif: string }> = [];
-    const nomDe = new Map(
-      lignes.map((l) => [l.eleve._id, `${l.eleve.prenom} ${l.eleve.nom}`]),
-    );
+    const nomDe = new Map(lignes.map((l) => [l.eleve._id, `${l.eleve.prenom} ${l.eleve.nom}`]));
 
     const envoyer = (index: number): void => {
       if (index >= lots.length) {
@@ -186,9 +174,7 @@ export class AffectationClassesComponent {
         },
         error: (e: { error?: { message?: string } }) => {
           this.enregistrement.set(false);
-          this.toast.error(
-            messageErreurApi(e, 'L’affectation n’a pas pu être enregistrée.'),
-          );
+          this.toast.error(messageErreurApi(e, 'L’affectation n’a pas pu être enregistrée.'));
         },
       });
     };

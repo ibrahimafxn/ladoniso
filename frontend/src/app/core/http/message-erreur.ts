@@ -13,9 +13,8 @@
  * d'exploitable.
  */
 export function messageErreurApi(erreur: unknown, defaut: string): string {
-  const message = (
-    erreur as { error?: { message?: unknown }; message?: unknown } | null
-  )?.error?.message;
+  const message = (erreur as { error?: { message?: unknown }; message?: unknown } | null)?.error
+    ?.message;
 
   if (typeof message === 'string' && message.trim()) return message;
 

@@ -1,0 +1,581 @@
+.school-login-page--family {
+  --parent-install-accent: #0c4f7d;
+  --parent-install-accent-rgb: 12, 79, 125;
+  --parent-install-accent-dark: #083a5d;
+  --parent-install-border: #d7e7f3;
+  --parent-install-soft: #edf7ff;
+  background-color: #f7fbff;
+
+  .school-login-nav a,
+  .school-login-kicker,
+  .school-login-footer a {
+    color: #0c4f7d;
+  }
+
+  .school-login-audience button.active {
+    border-color: #0c4f7d;
+    background: #eef6fb;
+    box-shadow: inset 0 0 0 1px rgba(12, 79, 125, 0.14);
+  }
+
+  .auth-submit {
+    background: #0c4f7d;
+
+    &:hover:not(:disabled) {
+      background: #126899;
+      box-shadow: 0 1rem 2rem rgba(12, 79, 125, 0.2);
+    }
+  }
+}
+
+.school-login-page--ladoniso {
+  --ladoniso-green: #2fb36f;
+  --ladoniso-green-dark: #168451;
+  --ladoniso-yellow: #ffd21f;
+  --ladoniso-red: #d4143f;
+  --ladoniso-blue: #2d7edb;
+  --ladoniso-ink: #26312a;
+  background:
+    radial-gradient(circle at 16% 12%, rgba(255, 210, 31, 0.28), transparent 18rem),
+    radial-gradient(circle at 88% 18%, rgba(45, 126, 219, 0.16), transparent 22rem),
+    radial-gradient(circle at 22% 88%, rgba(212, 20, 63, 0.13), transparent 18rem),
+    linear-gradient(90deg, rgba(47, 179, 111, 0.07) 1px, transparent 1px),
+    linear-gradient(rgba(47, 179, 111, 0.06) 1px, transparent 1px), #fffaf0;
+  background-size:
+    auto,
+    auto,
+    auto,
+    3rem 3rem,
+    3rem 3rem,
+    auto;
+  color: var(--ladoniso-ink);
+
+  &::before {
+    filter: saturate(1.05);
+    opacity: 0.055;
+  }
+
+  .school-login-watermark {
+    opacity: 0.075;
+  }
+
+  .school-login-shell {
+    width: min(100%, 58rem);
+  }
+
+  &::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    background-image: var(--school-login-visual-bg);
+    background-repeat: no-repeat;
+    background-position: center top 1.2rem;
+    background-size: min(96vw, 92rem) auto;
+    opacity: 0.11;
+    filter: saturate(1.05) blur(0.2px);
+    pointer-events: none;
+  }
+
+  .school-login-card {
+    padding: 0.75rem 0.75rem 1rem;
+    border-color: rgba(47, 179, 111, 0.24);
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 1.25rem 3rem rgba(38, 49, 42, 0.12);
+
+    &::before {
+      background:
+        linear-gradient(140deg, rgba(47, 179, 111, 0.12), transparent 42%),
+        linear-gradient(35deg, transparent 62%, rgba(255, 210, 31, 0.22)),
+        linear-gradient(210deg, transparent 68%, rgba(212, 20, 63, 0.1));
+      opacity: 1;
+      filter: none;
+    }
+  }
+
+  .school-login-visual {
+    position: relative;
+    z-index: 1;
+    margin: 0 auto 1rem;
+    width: min(100%, 56rem);
+    aspect-ratio: 1896 / 830;
+    overflow: hidden;
+    border-radius: 14px;
+    border: 1px solid rgba(47, 179, 111, 0.24);
+    background: #fffdf2;
+    box-shadow: 0 0.9rem 2rem rgba(38, 49, 42, 0.09);
+
+    img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: contain;
+      object-position: center center;
+      padding: 0;
+      background: #fffdf2;
+    }
+  }
+
+  .school-login-profile {
+    padding-top: 0.65rem;
+
+    .school-login-logo {
+      width: 9.4rem;
+      height: 9.4rem;
+      border-color: rgba(47, 179, 111, 0.26);
+      border-radius: 18px;
+      box-shadow: 0 1rem 2.2rem rgba(47, 179, 111, 0.18);
+    }
+
+    .school-login-kicker {
+      color: var(--ladoniso-red);
+    }
+
+    h1 {
+      color: var(--ladoniso-ink);
+      font-size: 1.48rem;
+    }
+
+    span {
+      color: #627068;
+    }
+  }
+
+  .school-login-audience button {
+    border-color: rgba(47, 179, 111, 0.24);
+    background: linear-gradient(135deg, #fff, #fbfff6);
+    color: var(--ladoniso-ink);
+
+    span {
+      color: #65736b;
+    }
+
+    &.active {
+      border-color: var(--ladoniso-green);
+      background: linear-gradient(135deg, rgba(47, 179, 111, 0.12), rgba(255, 210, 31, 0.14));
+      box-shadow: inset 0 0 0 1px rgba(47, 179, 111, 0.14);
+    }
+  }
+
+  .school-login-form-head h2 {
+    color: var(--ladoniso-ink);
+  }
+
+  .school-login-form-head p,
+  .school-login-footer {
+    color: #637169;
+  }
+
+  .school-login-footer {
+    border-top-color: rgba(47, 179, 111, 0.16);
+
+    a {
+      color: var(--ladoniso-green-dark);
+    }
+  }
+
+  .auth-field {
+    span {
+      color: var(--ladoniso-ink);
+    }
+
+    input {
+      border-color: rgba(47, 179, 111, 0.24);
+      background: #fffef9;
+
+      &:focus {
+        border-color: var(--ladoniso-green);
+        box-shadow: 0 0 0 3px rgba(47, 179, 111, 0.14);
+      }
+    }
+  }
+
+  .auth-password-toggle {
+    color: var(--ladoniso-green-dark);
+  }
+
+  .auth-submit {
+    background: linear-gradient(135deg, var(--ladoniso-green), var(--ladoniso-green-dark));
+    box-shadow: 0 1rem 2rem rgba(47, 179, 111, 0.2);
+
+    &:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--ladoniso-green-dark), var(--ladoniso-green));
+      box-shadow: 0 1rem 2rem rgba(47, 179, 111, 0.26);
+    }
+  }
+
+  &.school-login-page--family {
+    --parent-install-accent: var(--ladoniso-red);
+    --parent-install-accent-rgb: 212, 20, 63;
+    --parent-install-accent-dark: #a80f30;
+    --parent-install-border: rgba(212, 20, 63, 0.22);
+    --parent-install-soft: #fff4e1;
+    background:
+      radial-gradient(circle at 14% 14%, rgba(212, 20, 63, 0.14), transparent 18rem),
+      radial-gradient(circle at 86% 16%, rgba(255, 210, 31, 0.3), transparent 22rem),
+      radial-gradient(circle at 28% 88%, rgba(47, 179, 111, 0.16), transparent 18rem), #fffaf0;
+
+    .school-login-shell {
+      width: min(100%, 38rem);
+    }
+
+    .school-login-profile .school-login-kicker,
+    .school-login-footer a {
+      color: var(--ladoniso-red);
+    }
+
+    .school-login-audience button.active {
+      border-color: var(--ladoniso-red);
+      background: linear-gradient(135deg, rgba(212, 20, 63, 0.1), rgba(255, 210, 31, 0.15));
+      box-shadow: inset 0 0 0 1px rgba(212, 20, 63, 0.12);
+    }
+
+    .auth-submit {
+      background: linear-gradient(135deg, var(--ladoniso-red), #a80f30);
+
+      &:hover:not(:disabled) {
+        background: linear-gradient(135deg, #a80f30, var(--ladoniso-red));
+        box-shadow: 0 1rem 2rem rgba(212, 20, 63, 0.22);
+      }
+    }
+  }
+}
+
+.school-login-page--jin {
+  --jin-blue: #1eaaf1;
+  --jin-orange: #fda638;
+  --jin-green: #8cc152;
+  --jin-violet: #5d50c6;
+  --jin-ink: #173247;
+  background:
+    radial-gradient(circle at 18% 16%, rgba(253, 166, 56, 0.18), transparent 28rem),
+    radial-gradient(circle at 88% 22%, rgba(93, 80, 198, 0.14), transparent 26rem),
+    linear-gradient(90deg, rgba(30, 170, 241, 0.08) 1px, transparent 1px),
+    linear-gradient(rgba(30, 170, 241, 0.07) 1px, transparent 1px), #f7fbff;
+  background-size:
+    auto,
+    auto,
+    3rem 3rem,
+    3rem 3rem,
+    auto;
+  color: var(--jin-ink);
+
+  &::before {
+    filter: none;
+    opacity: 0.06;
+  }
+
+  .school-login-watermark {
+    opacity: 0.09;
+  }
+
+  .school-login-shell {
+    width: min(100%, 32rem);
+  }
+
+  .school-login-card {
+    padding: 0.75rem 0.75rem 1rem;
+    border-color: rgba(30, 170, 241, 0.28);
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 1.25rem 3rem rgba(23, 50, 71, 0.14);
+
+    &::before {
+      background:
+        linear-gradient(135deg, rgba(30, 170, 241, 0.14), transparent 42%),
+        linear-gradient(45deg, transparent 62%, rgba(253, 166, 56, 0.18));
+      opacity: 1;
+      filter: none;
+    }
+  }
+
+  .school-login-visual {
+    position: relative;
+    z-index: 1;
+    margin: 0 0 0.85rem;
+    width: 100%;
+    aspect-ratio: 16 / 8.5;
+    overflow: hidden;
+    border-radius: 8px;
+    border: 1px solid rgba(30, 170, 241, 0.22);
+    background: #e9f7ff;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 42%;
+      background: linear-gradient(180deg, transparent, rgba(23, 50, 71, 0.46));
+      pointer-events: none;
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+  }
+
+  .school-login-profile {
+    padding-top: 0.65rem;
+
+    .school-login-logo {
+      width: 10.4rem;
+      height: 4rem;
+      border-color: rgba(30, 170, 241, 0.26);
+      border-radius: 8px;
+      box-shadow: 0 0.8rem 2rem rgba(30, 170, 241, 0.18);
+    }
+
+    .school-login-kicker {
+      color: var(--jin-violet);
+    }
+
+    h1 {
+      color: var(--jin-ink);
+      font-size: 1.42rem;
+    }
+
+    span {
+      color: #50677a;
+    }
+  }
+
+  .school-login-audience button {
+    border-color: rgba(30, 170, 241, 0.24);
+    background: #ffffff;
+
+    &.active {
+      border-color: var(--jin-blue);
+      background: linear-gradient(135deg, rgba(30, 170, 241, 0.12), rgba(140, 193, 82, 0.1));
+      box-shadow: inset 0 0 0 1px rgba(30, 170, 241, 0.16);
+    }
+  }
+
+  .school-login-form-head h2 {
+    color: var(--jin-ink);
+  }
+
+  .school-login-form-head p,
+  .school-login-footer {
+    color: #5e7282;
+  }
+
+  .school-login-footer {
+    border-top-color: rgba(30, 170, 241, 0.16);
+
+    a {
+      color: var(--jin-blue);
+    }
+  }
+
+  .auth-field input {
+    border-color: rgba(30, 170, 241, 0.24);
+    background: #fbfdff;
+
+    &:focus {
+      border-color: var(--jin-blue);
+      box-shadow: 0 0 0 3px rgba(30, 170, 241, 0.14);
+    }
+  }
+
+  .auth-submit {
+    background: linear-gradient(135deg, var(--jin-blue), #1689c5);
+    box-shadow: 0 1rem 2rem rgba(30, 170, 241, 0.22);
+
+    &:hover:not(:disabled) {
+      background: linear-gradient(135deg, #1689c5, var(--jin-blue));
+      box-shadow: 0 1rem 2rem rgba(30, 170, 241, 0.28);
+    }
+  }
+
+  &.school-login-page--family {
+    --parent-install-accent: var(--jin-orange);
+    --parent-install-accent-rgb: 253, 166, 56;
+    --parent-install-accent-dark: #d97912;
+    --parent-install-border: rgba(253, 166, 56, 0.3);
+    --parent-install-soft: #fff7e8;
+
+    .school-login-profile .school-login-kicker,
+    .school-login-footer a {
+      color: var(--jin-orange);
+    }
+
+    .school-login-audience button.active {
+      border-color: var(--jin-orange);
+      background: linear-gradient(135deg, rgba(253, 166, 56, 0.15), rgba(30, 170, 241, 0.08));
+      box-shadow: inset 0 0 0 1px rgba(253, 166, 56, 0.16);
+    }
+
+    .auth-submit {
+      background: linear-gradient(135deg, var(--jin-orange), #e3891d);
+
+      &:hover:not(:disabled) {
+        background: linear-gradient(135deg, #e3891d, var(--jin-orange));
+        box-shadow: 0 1rem 2rem rgba(253, 166, 56, 0.24);
+      }
+    }
+  }
+}
+
+.school-login-page--hills {
+  --hills-blue: #1f3a75;
+  --hills-blue-dark: #142757;
+  --hills-blue-soft: #e8edf8;
+  --hills-red: #dc3c3c;
+  --hills-red-dark: #b32c2c;
+  --hills-ink: #101c3a;
+  background:
+    radial-gradient(circle at 14% 14%, rgba(220, 60, 60, 0.16), transparent 18rem),
+    radial-gradient(circle at 86% 18%, rgba(31, 58, 117, 0.18), transparent 22rem),
+    linear-gradient(120deg, rgba(31, 58, 117, 0.08) 1px, transparent 1px),
+    linear-gradient(rgba(220, 60, 60, 0.05) 1px, transparent 1px), #f6f8fd;
+  background-size:
+    auto,
+    auto,
+    3.2rem 3.2rem,
+    3.2rem 3.2rem,
+    auto;
+  color: var(--hills-ink);
+
+  &::before {
+    filter: saturate(0.9);
+    opacity: 0.055;
+  }
+
+  .school-login-watermark {
+    opacity: 0.07;
+  }
+
+  .school-login-card {
+    border-color: rgba(31, 58, 117, 0.18);
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 1.4rem 3.4rem rgba(20, 39, 87, 0.14);
+
+    &::before {
+      background:
+        linear-gradient(145deg, rgba(31, 58, 117, 0.12), transparent 44%),
+        linear-gradient(35deg, transparent 64%, rgba(220, 60, 60, 0.13));
+      opacity: 1;
+      filter: none;
+    }
+  }
+
+  .school-login-profile {
+    .school-login-logo {
+      width: 9.25rem;
+      height: 9.25rem;
+      border: 2px solid rgba(31, 58, 117, 0.18);
+      border-radius: 24px;
+      background: #fff;
+      box-shadow: 0 1.2rem 2.6rem rgba(20, 39, 87, 0.16);
+    }
+
+    .school-login-kicker {
+      color: var(--hills-red);
+    }
+
+    h1 {
+      color: var(--hills-blue-dark);
+      letter-spacing: -0.02em;
+    }
+
+    span {
+      color: #566481;
+    }
+  }
+
+  .school-login-audience button {
+    border-color: rgba(31, 58, 117, 0.2);
+    background: linear-gradient(135deg, #fff, #f8faff);
+    color: var(--hills-ink);
+
+    span {
+      color: #65718c;
+    }
+
+    &.active {
+      border-color: var(--hills-blue);
+      background: linear-gradient(135deg, rgba(31, 58, 117, 0.1), rgba(220, 60, 60, 0.07));
+      box-shadow: inset 0 0 0 1px rgba(31, 58, 117, 0.12);
+    }
+  }
+
+  .school-login-form-head h2 {
+    color: var(--hills-blue-dark);
+  }
+
+  .school-login-form-head p,
+  .school-login-footer {
+    color: #5e6983;
+  }
+
+  .school-login-footer {
+    border-top-color: rgba(31, 58, 117, 0.14);
+
+    a {
+      color: var(--hills-blue);
+    }
+  }
+
+  .auth-field {
+    span {
+      color: var(--hills-blue-dark);
+    }
+
+    input {
+      border-color: rgba(31, 58, 117, 0.22);
+      background: #fbfcff;
+
+      &:focus {
+        border-color: var(--hills-blue);
+        box-shadow: 0 0 0 3px rgba(31, 58, 117, 0.14);
+      }
+    }
+  }
+
+  .auth-password-toggle {
+    color: var(--hills-blue);
+  }
+
+  .auth-submit {
+    background: linear-gradient(135deg, var(--hills-blue), var(--hills-blue-dark));
+    box-shadow: 0 1rem 2rem rgba(31, 58, 117, 0.2);
+
+    &:hover:not(:disabled) {
+      background: linear-gradient(135deg, var(--hills-blue-dark), var(--hills-blue));
+      box-shadow: 0 1rem 2rem rgba(31, 58, 117, 0.26);
+    }
+  }
+
+  &.school-login-page--family {
+    --parent-install-accent: var(--hills-red);
+    --parent-install-accent-rgb: 220, 60, 60;
+    --parent-install-accent-dark: var(--hills-red-dark);
+    --parent-install-border: rgba(220, 60, 60, 0.24);
+    --parent-install-soft: #fff1f1;
+    background:
+      radial-gradient(circle at 16% 12%, rgba(220, 60, 60, 0.18), transparent 18rem),
+      radial-gradient(circle at 88% 18%, rgba(31, 58, 117, 0.16), transparent 22rem), #f8f5f6;
+
+    .school-login-profile .school-login-kicker,
+    .school-login-footer a {
+      color: var(--hills-red);
+    }
+
+    .school-login-audience button.active {
+      border-color: var(--hills-red);
+      background: linear-gradient(135deg, rgba(220, 60, 60, 0.11), rgba(31, 58, 117, 0.07));
+      box-shadow: inset 0 0 0 1px rgba(220, 60, 60, 0.12);
+    }
+
+    .auth-submit {
+      background: linear-gradient(135deg, var(--hills-red), var(--hills-red-dark));
+
+      &:hover:not(:disabled) {
+        background: linear-gradient(135deg, var(--hills-red-dark), var(--hills-red));
+        box-shadow: 0 1rem 2rem rgba(220, 60, 60, 0.24);
+      }
+    }
+  }
+}

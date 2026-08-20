@@ -44,9 +44,7 @@ describe('MonDossierComponent', () => {
         email: 'm@ex.ml',
       },
     ],
-    contactsUrgence: [
-      { nomComplet: 'Salif Keïta', lien: 'Oncle', telephone: '+223701' },
-    ],
+    contactsUrgence: [{ nomComplet: 'Salif Keïta', lien: 'Oncle', telephone: '+223701' }],
     personnesAutorisees: [],
     creche: null,
     financier: {
@@ -136,9 +134,7 @@ describe('MonDossierComponent', () => {
     const fixture = creer();
 
     expect(api.detailFamille).toHaveBeenCalledWith('d1');
-    expect(fixture.componentInstance.dossier()?.numeroDossier).toBe(
-      'INS-2026-00042',
-    );
+    expect(fixture.componentInstance.dossier()?.numeroDossier).toBe('INS-2026-00042');
   });
 
   /*
@@ -152,9 +148,7 @@ describe('MonDossierComponent', () => {
     const fixture = creer();
 
     expect(api.detailFamille).not.toHaveBeenCalled();
-    const lien: HTMLAnchorElement = fixture.nativeElement.querySelector(
-      'a.md-btn--primaire',
-    );
+    const lien: HTMLAnchorElement = fixture.nativeElement.querySelector('a.md-btn--primaire');
     expect(lien.textContent).toContain('Remplir le dossier d’inscription');
     expect(lien.getAttribute('href')).toContain('inscription');
     // Le numéro n'est pas réclamé tant que la famille ne l'a pas demandé.
@@ -182,10 +176,7 @@ describe('MonDossierComponent', () => {
     comp.naissanceSaisie.set('2023-04-12');
     comp.rattacher();
 
-    expect(api.rattacherDossier).toHaveBeenCalledWith(
-      'INS-2026-00042',
-      '2023-04-12',
-    );
+    expect(api.rattacherDossier).toHaveBeenCalledWith('INS-2026-00042', '2023-04-12');
     expect(comp.dossier()?.id).toBe('d1');
   });
 
@@ -225,10 +216,7 @@ describe('MonDossierComponent', () => {
     comp.commencerEdition();
     comp.enregistrer();
 
-    const patch = api.majDossierFamille.mock.calls[0][1] as Record<
-      string,
-      Record<string, unknown>
-    >;
+    const patch = api.majDossierFamille.mock.calls[0][1] as Record<string, Record<string, unknown>>;
     expect(patch.niveauDemande).toBeUndefined();
     expect(patch.enfant.dateNaissance).toBeUndefined();
     expect(patch.enfant.villeNaissance).toBe('Bamako');
@@ -286,9 +274,7 @@ describe('MonDossierComponent', () => {
     const fixture = creer();
 
     expect(fixture.componentInstance.modifiable()).toBe(false);
-    expect(fixture.nativeElement.textContent).toContain(
-      'ne sont plus modifiables en ligne',
-    );
+    expect(fixture.nativeElement.textContent).toContain('ne sont plus modifiables en ligne');
   });
 
   /*
@@ -301,9 +287,7 @@ describe('MonDossierComponent', () => {
 
     const fixture = creer();
     const router = TestBed.inject(Router);
-    const navigate = jest
-      .spyOn(router, 'navigate')
-      .mockImplementation(() => Promise.resolve(true));
+    const navigate = jest.spyOn(router, 'navigate').mockImplementation(() => Promise.resolve(true));
 
     fixture.componentInstance.allerAuxPieces();
 
@@ -324,9 +308,7 @@ describe('MonDossierComponent', () => {
     const fixture = creer();
 
     expect(api.completudeFamille).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain(
-      'Votre enfant est inscrit',
-    );
+    expect(fixture.nativeElement.textContent).toContain('Votre enfant est inscrit');
   });
 
   it('propose de réessayer plutôt que de rattacher un dossier déjà lié', () => {

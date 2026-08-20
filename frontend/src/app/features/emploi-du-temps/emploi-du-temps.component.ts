@@ -245,7 +245,7 @@ export class EmploiDuTempsComponent implements OnInit {
     return grid;
   });
 
-  isFirstSlot(jour: number, slot: string, creneau: Creneau): boolean {
+  isFirstSlot(_jour: number, slot: string, creneau: Creneau): boolean {
     return (
       slot === creneau.heureDebut ||
       !SLOTS.includes(creneau.heureDebut) ||

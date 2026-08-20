@@ -62,6 +62,14 @@ Depuis le 18 juillet 2026, le modèle appliqué est la directive Angular standal
 
 Les boutons de navigation, pagination, sélection, lecture média ou changement de vue qui ne portent pas une action métier doivent être marqués `data-button-action-ignore`. Le shell Angular ne scanne plus le DOM : il n'y a plus de `MutationObserver` global pour recolorer les boutons après navigation. Cette stratégie rend le comportement déterministe, réduit le bundle initial et évite les boucles de mutation.
 
+La stratégie de migration est détaillée dans
+[`STRATEGIE_ERGONOMIE_BOUTONS.md`](STRATEGIE_ERGONOMIE_BOUTONS.md). L'inventaire
+reproductible des boutons est généré dans
+[`AUDIT_BOUTONS_ACTIONS.md`](AUDIT_BOUTONS_ACTIONS.md) par
+`scripts/ux/audit-buttons.ts`. Il sert de backlog opérationnel pour réduire les
+classes locales (`dos-btn`, `md-btn`, `np-btn`, `ed-btn`...) et détecter les
+boutons à classifier explicitement.
+
 | Intention | Classe | Couleur de référence | Usage |
 |-----------|--------|----------------------|-------|
 | Nouveau / Nouvelle / Nouvel | `btn-action--new` | dégradé primaire → accent ; thème Ladonisô : jaune `#FFD600` → `#F0AD00` | création d'un nouvel objet métier |
@@ -71,7 +79,13 @@ Les boutons de navigation, pagination, sélection, lecture média ou changement 
 | Modifier | `btn-action--edit` | orange clair `#FFF7ED`, texte `#9A3412` | édition d'une donnée existante |
 | Supprimer | `btn-action--delete` | danger `--color-danger` | suppression irréversible ou sensible |
 | Valider | `btn-action--validate` | succès `--color-success` | validation pédagogique, administrative ou paiement |
+| Refuser | `btn-action--reject` | rouge clair `#FEF2F2`, texte `#991B1B` | refus administratif, rejet de justificatif ou décision négative |
 | Annuler | `btn-action--cancel` | neutre clair `#F8FAFC`, texte `#475569` | abandon de saisie ou retour d'état |
+| Retour | `btn-action--back` | neutre clair `#F8FAFC`, texte `#334155` | retour de navigation dans un parcours |
+| Voir / consulter | `btn-action--view` | bleu très clair `#F0F9FF`, texte `#075985` | consultation de détail sans mutation |
+| Ouvrir / accéder | `btn-action--open` | bleu clair `#EEF6FF`, texte `#135C96` | ouverture de module, document ou espace |
+| Envoyer / transmettre | `btn-action--send` | vert très clair `#ECFDF5`, texte `#047857` | envoi de message, document ou identifiants |
+| Payer / encaisser | `btn-action--pay` | ambre clair `#FFFBEB`, texte `#92400E` | paiement, encaissement ou versement |
 | Filtrer | `btn-action--filter` | violet clair `#F5F3FF`, texte `#5B21B6` | filtres et segments de vue |
 | Charger / Actualiser | `btn-action--load` | bleu clair `#EFF6FF`, texte `#1D4ED8` | rechargement de liste ou synchronisation |
 

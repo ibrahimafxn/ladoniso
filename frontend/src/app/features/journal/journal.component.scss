@@ -418,8 +418,12 @@
   border-radius: 3px;
   flex: none;
 }
-.swatch-ok { background: var(--color-success); }
-.swatch-ko { background: var(--color-danger); }
+.swatch-ok {
+  background: var(--color-success);
+}
+.swatch-ko {
+  background: var(--color-danger);
+}
 
 /* ── Barres ────────────────────────────────── */
 .bars {
@@ -429,11 +433,7 @@
   height: 160px;
   overflow-x: auto;
   /* Grille discrète : quatre repères horizontaux, jamais dominants. */
-  background-image: repeating-linear-gradient(
-    to top,
-    var(--border) 0 1px,
-    transparent 1px 25%
-  );
+  background-image: repeating-linear-gradient(to top, var(--border) 0 1px, transparent 1px 25%);
   background-position: 0 -18px;
   background-size: 100% calc(100% - 18px);
   padding-bottom: 18px;
@@ -486,9 +486,15 @@
   border-radius: 4px 4px 0 0;
 }
 
-.bar-ok { background: var(--color-success); }
-.bar-ko { background: var(--color-danger); }
-.bar-brand { background: var(--brand); }
+.bar-ok {
+  background: var(--color-success);
+}
+.bar-ko {
+  background: var(--color-danger);
+}
+.bar-brand {
+  background: var(--brand);
+}
 
 .bar-axis {
   height: 18px;
@@ -498,7 +504,9 @@
   white-space: nowrap;
 }
 
-.bars-heure .bar-col { min-width: 10px; }
+.bars-heure .bar-col {
+  min-width: 10px;
+}
 
 /* Infobulle : les valeurs exactes, en encre de texte (jamais la couleur série). */
 .bar-tip {
@@ -540,8 +548,14 @@
   font-size: 0.8rem;
 }
 
-.crud-label { color: var(--muted); font-weight: 600; }
-.crud-value { font-weight: 800; color: var(--color-text); }
+.crud-label {
+  color: var(--muted);
+  font-weight: 600;
+}
+.crud-value {
+  font-weight: 800;
+  color: var(--color-text);
+}
 
 .crud-track {
   height: 10px;
@@ -560,11 +574,21 @@
 
 /* Une seule teinte, graduée par intensité : c'est une magnitude, pas une
    identité — donc pas de palette catégorielle ici. */
-.crud-lecture { opacity: 0.45; }
-.crud-creation { opacity: 0.65; }
-.crud-modification { opacity: 0.8; }
-.crud-suppression { background: var(--color-danger); }
-.crud-autre { opacity: 0.3; }
+.crud-lecture {
+  opacity: 0.45;
+}
+.crud-creation {
+  opacity: 0.65;
+}
+.crud-modification {
+  opacity: 0.8;
+}
+.crud-suppression {
+  background: var(--color-danger);
+}
+.crud-autre {
+  opacity: 0.3;
+}
 
 /* ── Chips ─────────────────────────────────── */
 .chip-list {
@@ -584,7 +608,10 @@
   font-size: 0.75rem;
   color: var(--muted);
 
-  strong { color: var(--color-text); margin-left: 0.25rem; }
+  strong {
+    color: var(--color-text);
+    margin-left: 0.25rem;
+  }
 
   &.chip-ko {
     border-color: var(--color-danger);
@@ -595,13 +622,19 @@
 /* ── Compléments tableau ───────────────────── */
 .row-clickable {
   cursor: pointer;
-  &:hover { background: var(--color-surface-alt); }
+  &:hover {
+    background: var(--color-surface-alt);
+  }
 }
 
-.row-echec { background: color-mix(in srgb, var(--color-danger) 6%, transparent); }
+.row-echec {
+  background: color-mix(in srgb, var(--color-danger) 6%, transparent);
+}
 
 .journal-table th.num,
-.journal-table td.num { text-align: right; }
+.journal-table td.num {
+  text-align: right;
+}
 
 .col-roles {
   display: block;
@@ -616,10 +649,18 @@
   font-size: 0.72rem;
   font-weight: 700;
 }
-.statut-ok { color: var(--color-success); }
-.statut-ko { color: var(--color-danger); }
+.statut-ok {
+  color: var(--color-success);
+}
+.statut-ko {
+  color: var(--color-danger);
+}
 
 @media (max-width: 640px) {
-  .crud-row { grid-template-columns: 6rem 1fr auto; }
-  .bars { height: 130px; }
+  .crud-row {
+    grid-template-columns: 6rem 1fr auto;
+  }
+  .bars {
+    height: 130px;
+  }
 }

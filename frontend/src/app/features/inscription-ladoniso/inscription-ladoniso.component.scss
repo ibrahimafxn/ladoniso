@@ -441,10 +441,18 @@
 }
 
 @keyframes re-pulse {
-  0% { transform: scale(1); }
-  30% { transform: scale(1.02); }
-  60% { transform: scale(1); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.02);
+  }
+  60% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 /* Barre d'action mobile flottante (Mobile-First) */

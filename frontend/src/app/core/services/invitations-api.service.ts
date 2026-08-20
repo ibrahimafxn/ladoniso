@@ -87,7 +87,9 @@ export class InvitationsApiService {
   }
 
   getGroupCode(schoolId: string): Observable<GroupCodeResponse> {
-    return this.http.get<GroupCodeResponse>(`${this.base}/school/${encodeURIComponent(schoolId)}/group-code`);
+    return this.http.get<GroupCodeResponse>(
+      `${this.base}/school/${encodeURIComponent(schoolId)}/group-code`,
+    );
   }
 
   validateToken(tokenOrCode: string, schoolSlug?: string): Observable<ValidateInvitationResponse> {

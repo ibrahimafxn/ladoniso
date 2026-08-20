@@ -38,9 +38,7 @@ describe('ConfirmModalComponent', () => {
     expect(texte).toContain('Inscrire Awa ?');
     expect(texte).toContain('La fiche élève est créée.');
     expect(texte).toContain('Un courriel part à la famille.');
-    expect(
-      fixture.nativeElement.querySelectorAll('.modal-consequences li'),
-    ).toHaveLength(2);
+    expect(fixture.nativeElement.querySelectorAll('.modal-consequences li')).toHaveLength(2);
   });
 
   it('annule sur la touche Échap', async () => {

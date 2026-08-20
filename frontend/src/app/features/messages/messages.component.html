@@ -63,6 +63,7 @@
               @for (opt of destModeOptions; track opt.value) {
                 <button
                   class="tab-btn"
+                  data-button-action-ignore
                   [class.active]="destMode() === opt.value"
                   (click)="setDestMode(opt.value)"
                 >
@@ -137,6 +138,7 @@
                 <button
                   type="button"
                   class="bulk-recipient-actions__btn"
+                  data-button-action-ignore
                   [class.bulk-recipient-actions__btn--active]="allFilteredSelected()"
                   (click)="selectFilteredUsers()"
                   [disabled]="allFilteredSelected()"
@@ -209,6 +211,7 @@
               <button
                 type="button"
                 class="voice-category"
+                data-button-action-ignore
                 [class.voice-category--active]="newSujet() === voiceCategorySubject(category.key)"
                 (click)="applyVoiceCategory(category)"
               >
@@ -305,10 +308,20 @@
     }
 
     <div class="tabs">
-      <button class="tab-btn" [class.active]="activeTab() === 'inbox'" (click)="switchTab('inbox')">
+      <button
+        class="tab-btn"
+        data-button-action-ignore
+        [class.active]="activeTab() === 'inbox'"
+        (click)="switchTab('inbox')"
+      >
         {{ ts.t('messages.boiteReception') }}
       </button>
-      <button class="tab-btn" [class.active]="activeTab() === 'sent'" (click)="switchTab('sent')">
+      <button
+        class="tab-btn"
+        data-button-action-ignore
+        [class.active]="activeTab() === 'sent'"
+        (click)="switchTab('sent')"
+      >
         {{ ts.t('messages.envoyes') }}
       </button>
     </div>
@@ -373,7 +386,11 @@
               @if (isExpanded(msg._id)) {
                 <div class="message-body">{{ msg.corps }}</div>
               }
-              <button class="btn-sm message-read-toggle" (click)="toggleExpand(msg._id)">
+              <button
+                class="btn-sm message-read-toggle"
+                dnActionButton="view"
+                (click)="toggleExpand(msg._id)"
+              >
                 {{
                   isExpanded(msg._id)
                     ? ts.t('messages.masquerLeMessage')

@@ -2,7 +2,6 @@ import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
-import * as QRCode from 'qrcode';
 import {
   AbsenceJustification,
   PresencesApiService,
@@ -25,6 +24,7 @@ import {
   SectionAccordionGroup,
 } from '../../shared/section-accordion/section-accordion.component';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { toQrDataUrl } from '../../shared/utils/qrcode';
 
 interface PresenceSectionGroup {
   id: string;
@@ -897,7 +897,7 @@ export class PresencesComponent implements OnInit {
         next: (res) => {
           this.qrToken.set(res.token);
           this.qrExpiresAt.set(res.expiresAt);
-          QRCode.toDataURL(res.token, { width: 260, margin: 1 })
+          toQrDataUrl(res.token, { width: 260, margin: 1 })
             .then((dataUrl) => this.qrDataUrl.set(dataUrl))
             .catch(() => this.qrDataUrl.set(null));
         },
