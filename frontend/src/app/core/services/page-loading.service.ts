@@ -1,4 +1,4 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, signal, untracked } from '@angular/core';
 
 const MIN_VISIBLE_MS = 320;
 const HIDE_DELAY_MS = 220;
@@ -27,27 +27,46 @@ export class PageLoadingService {
     return 'Préparation';
   });
 
+  /**
+   * Ouvre un jalon de chargement et rend de quoi le refermer.
+   *
+   * TOUT passe par `untracked`, et ce n'est pas une précaution de style.
+   * `loadingInterceptor` appelle cette méthode au moment où la requête part,
+   * donc dans le contexte de qui l'a déclenchée. Quand c'est un `effect()`,
+   * le compteur lu ici devient une dépendance de cet effet, que l'incrément
+   * juste après fait aussitôt changer : l'effet se relance, repart en
+   * requête, relit le compteur… La boucle ne se voit pas en console — elle
+   * consomme le processus de rendu (près de 3 Go en une quinzaine de
+   * secondes, mesuré sur la fiche d'un dossier déjà inscrit) jusqu'à ce que
+   * le navigateur tue l'onglet.
+   *
+   * Le compteur d'un indicateur de progression n'a aucune raison d'être une
+   * dépendance de qui que ce soit : seul le gabarit de la barre le lit.
+   */
   start(): () => void {
-    if (this.activeRequests() === 0) {
-      this.startCycle();
-    }
+    return untracked(() => {
+      if (this.activeRequests() === 0) {
+        this.startCycle();
+      }
 
-    this.activeRequests.update((count) => count + 1);
-    this.totalRequests.update((count) => count + 1);
-    this.syncProgressWithRequests();
-
-    let closed = false;
-    return () => {
-      if (closed) return;
-      closed = true;
-      this.completedRequests.update((count) => count + 1);
-      this.activeRequests.update((count) => Math.max(0, count - 1));
+      this.activeRequests.update((count) => count + 1);
+      this.totalRequests.update((count) => count + 1);
       this.syncProgressWithRequests();
 
-      if (this.activeRequests() === 0) {
-        this.completeCycle();
-      }
-    };
+      let closed = false;
+      return () =>
+        untracked(() => {
+          if (closed) return;
+          closed = true;
+          this.completedRequests.update((count) => count + 1);
+          this.activeRequests.update((count) => Math.max(0, count - 1));
+          this.syncProgressWithRequests();
+
+          if (this.activeRequests() === 0) {
+            this.completeCycle();
+          }
+        });
+    });
   }
 
   private startCycle(): void {

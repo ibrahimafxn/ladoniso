@@ -20,6 +20,7 @@ import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 import { TranslationService } from '../../core/services/translation.service';
 import { currentSchoolYear, isLadonisoContext } from '../../shared/utils/school-year';
 import { PwaBrandingService } from '../../core/services/pwa-branding.service';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 const TYPES: TypeEtablissement[] = [
@@ -88,6 +89,7 @@ export class ParametresEcoleComponent implements OnInit {
     this.location.back();
   }
   private branding = inject(PwaBrandingService);
+  private anneeActive = inject(AnneeScolaireActiveService);
 
   typeLabel(v: TypeEtablissement): string {
     return this.ts.t(`parametresEcole.types.${v}`);
@@ -614,6 +616,10 @@ export class ParametresEcoleComponent implements OnInit {
     anneeScolaireActive: string;
     anneesScolaires: AnneeScolaireConfig[];
   }): void {
+    // L'année active mémorisée pour la session vient peut-être de changer :
+    // sans cela, les écrans déjà ouverts (dossiers, bulletins, frais…)
+    // continueraient de travailler sur l'année d'avant la bascule.
+    this.anneeActive.invalider();
     const active = config.anneeScolaireActive || currentSchoolYear();
     const annees =
       config.anneesScolaires.length > 0

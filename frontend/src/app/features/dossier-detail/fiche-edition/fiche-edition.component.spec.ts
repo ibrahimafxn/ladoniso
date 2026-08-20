@@ -208,8 +208,33 @@ describe('FicheEditionComponent', () => {
   describe('après l’admission', () => {
     const inscrit = { eleveId: 'e1', statut: 'INSCRIT' as const };
 
+    /**
+     * Volet DÉPLIÉ, parce que c'est le seul état depuis lequel la direction
+     * peut enregistrer : le bouton vit dans le volet. C'est aussi le seul où
+     * la fiche élève est relue — repliée, la page ne va plus la chercher à
+     * chaque rafraîchissement du dossier.
+     */
+    function creerOuvert() {
+      const fixture = creer(inscrit);
+      fixture.componentInstance.basculer();
+      fixture.detectChanges();
+      return fixture;
+    }
+
+    it('ne va pas chercher la fiche élève tant que le volet est replié', () => {
+      creer(inscrit);
+
+      expect(elevesApi.getFiche).not.toHaveBeenCalled();
+    });
+
+    it('relit la fiche élève au dépliage', () => {
+      creerOuvert();
+
+      expect(elevesApi.getFiche).toHaveBeenCalledWith('e1');
+    });
+
     it('bascule sur la fiche élève et n’écrit plus le dossier', () => {
-      const { componentInstance: comp } = creer(inscrit);
+      const { componentInstance: comp } = creerOuvert();
       comp.enregistrer();
 
       expect(elevesApi.mettreAJourFiche).toHaveBeenCalledTimes(1);
@@ -223,7 +248,7 @@ describe('FicheEditionComponent', () => {
      * parents à leur propre enfant.
      */
     it('conserve l’identifiant des responsables déjà en fiche', () => {
-      const { componentInstance: comp } = creer(inscrit);
+      const { componentInstance: comp } = creerOuvert();
       comp.majResponsable(0, 'telephone', '+22370000099');
       comp.enregistrer();
 
@@ -235,14 +260,14 @@ describe('FicheEditionComponent', () => {
     });
 
     it('n’horodate pas un examen de situation qui n’a pas eu lieu', () => {
-      const { componentInstance: comp } = creer(inscrit);
+      const { componentInstance: comp } = creerOuvert();
       comp.enregistrer();
 
       expect(elevesApi.updateVulnerabilite).not.toHaveBeenCalled();
     });
 
     it('écrit la situation dès qu’un marqueur est touché', () => {
-      const { componentInstance: comp } = creer(inscrit);
+      const { componentInstance: comp } = creerOuvert();
       comp.majSituation('situationHandicap', true);
       comp.enregistrer();
 
@@ -253,7 +278,7 @@ describe('FicheEditionComponent', () => {
 
     /** Un seuil non saisi n'est pas 0 °C : la clé doit sortir du corps. */
     it('omet le seuil Doliprane tant qu’il n’est pas saisi', () => {
-      const { componentInstance: comp } = creer(inscrit);
+      const { componentInstance: comp } = creerOuvert();
       comp.enregistrer();
 
       const [, patch] = santeApi.updateSante.mock.calls[0];
@@ -261,7 +286,7 @@ describe('FicheEditionComponent', () => {
     });
 
     it('découpe le nom d’une personne habilitée en prénom et nom', () => {
-      const { componentInstance: comp } = creer(inscrit);
+      const { componentInstance: comp } = creerOuvert();
       comp.ajouterPersonne();
       comp.majPersonne(0, 'nomComplet', 'Awa Diarra');
       comp.majPersonne(0, 'lien', 'nourrice');

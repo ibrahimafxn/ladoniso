@@ -1,7 +1,15 @@
 import { CommonModule } from '@angular/common';
 import { messageErreurApi } from '../../core/http/message-erreur';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -129,6 +137,14 @@ const NIVEAUX: Array<{ code: string; libelle: string }> = [
   imports: [CommonModule, FormsModule, DragDropModule],
   templateUrl: './dossiers.component.html',
   styleUrl: './dossiers.component.scss',
+  /*
+   * `OnPush` — même raison que sur l'écran d'instruction (voir
+   * `dossier-detail.component.ts`) : sans zone.js, l'horloge du bandeau
+   * écrit un signal par seconde et fait re-vérifier tout l'arbre monté.
+   * Ce tableau en est la plus grosse vue, et rien de ce qu'il affiche ne
+   * vit hors d'un signal.
+   */
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DossiersComponent {
   private readonly api = inject(DossiersApiService);

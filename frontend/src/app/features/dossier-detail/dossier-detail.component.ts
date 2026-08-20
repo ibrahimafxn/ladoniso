@@ -1,6 +1,15 @@
 import { CommonModule } from '@angular/common';
 import { messageErreurApi } from '../../core/http/message-erreur';
-import { Component, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
@@ -148,6 +157,19 @@ const DUREE_HALO_MS = 2200;
   imports: [CommonModule, FormsModule, RouterLink, FicheEditionComponent],
   templateUrl: './dossier-detail.component.html',
   styleUrl: './dossier-detail.component.scss',
+  /*
+   * L'application tourne SANS zone.js : chaque écriture de signal, d'où
+   * qu'elle vienne, déclenche un passage de détection sur tout l'arbre monté.
+   * L'horloge du bandeau en écrit une par seconde, en permanence. En stratégie
+   * `Default`, ce battement faisait re-vérifier l'intégralité de cet écran —
+   * le plus gros du module — une fois par seconde, sans qu'aucune donnée n'ait
+   * bougé. En `OnPush`, le passage saute la vue tant qu'aucun signal qu'elle
+   * lit n'a changé.
+   *
+   * Rien de ce que ce gabarit affiche ne vit hors d'un signal : c'est ce qui
+   * rend la bascule sûre.
+   */
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DossierDetailComponent {
   private readonly api = inject(DossiersApiService);
@@ -965,9 +987,7 @@ export class DossierDetailComponent {
         message: `Dossier ${dossier.numeroDossier} — classe ${correction ?? dossier.niveauDemande}.`,
         details: [
           'La fiche élève est créée et l’enfant rejoint la classe.',
-          ...(correction
-            ? [`Classe corrigée : ${dossier.niveauDemande} → ${correction}.`]
-            : []),
+          ...(correction ? [`Classe corrigée : ${dossier.niveauDemande} → ${correction}.`] : []),
           'L’opération ne se rejoue pas : un second appel sera refusé.',
         ],
         confirmLabel: 'Inscrire l’enfant',
