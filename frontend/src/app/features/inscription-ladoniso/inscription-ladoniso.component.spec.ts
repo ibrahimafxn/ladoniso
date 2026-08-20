@@ -34,6 +34,16 @@ describe('InscriptionLadonisoComponent', () => {
         message: 'Votre dossier a bien été reçu.',
       }),
     ),
+    submitConnecte: jest.fn().mockReturnValue(
+      of({
+        id: '1',
+        numeroDossier: 'INS-2026-00001',
+        anneeScol: '2026-2027',
+        typeDemande: 'INSCRIPTION',
+        statut: 'SOUMIS',
+        message: 'Votre dossier a bien été reçu.',
+      }),
+    ),
     suivi: jest.fn(),
     deposerPiece: jest.fn(),
   };
@@ -74,6 +84,8 @@ describe('InscriptionLadonisoComponent', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockAuthService.currentUser.mockReturnValue(null);
+    mockAuthService.isAuthenticated.mockReturnValue(false);
     await TestBed.configureTestingModule({
       imports: [InscriptionLadonisoComponent],
       providers: [
@@ -737,6 +749,49 @@ describe('InscriptionLadonisoComponent', () => {
       expect(comp.form().parents.pere.prenom).toBe('Adama');
       expect(comp.form().parents.pere.email).toBe('adama@example.ml');
       expect(comp.form().parents.mere.prenom).toBe('');
+    });
+
+    it('masque le bloc père vide quand la mère remplit le dossier', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+
+      comp.choisirQualite('mere');
+      fixture.detectChanges();
+
+      expect(comp.afficherBlocPere()).toBe(false);
+      expect(fixture.nativeElement.textContent).not.toContain('Père - Prénom');
+      expect(fixture.nativeElement.textContent).toContain('Mère - Prénom');
+    });
+
+    it('ne bloque pas une mère connectée sur un père vide masqué', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+      remplirDossierComplet(comp, 'CP', '2020-04-12');
+      comp.update('parents.pere.prenom', '');
+      comp.update('parents.pere.nom', '');
+      comp.update('parents.pere.telephone', '');
+
+      comp.choisirQualite('mere');
+      comp.submit();
+
+      expect(comp.formValide()).toBe(true);
+      expect(api.submitConnecte).toHaveBeenCalledWith(
+        'ladoniso',
+        expect.objectContaining({ pereNonRenseigne: true }),
+      );
+    });
+
+    it('garde le bloc père visible quand une donnée y existe déjà', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+      comp.update('parents.pere.telephone', '+22370000001');
+
+      comp.choisirQualite('mere');
+
+      expect(comp.afficherBlocPere()).toBe(true);
     });
 
     it('déplace le préremplissage quand le parent se corrige', () => {

@@ -295,30 +295,52 @@
             <div class="re-qualite-choix">
               <button
                 type="button"
-                class="re-qualite-btn"
+                class="re-qualite-btn re-qualite-btn--pere"
                 [class.re-qualite-btn--actif]="qualiteDeclarant() === 'pere'"
                 [attr.aria-pressed]="qualiteDeclarant() === 'pere'"
                 (click)="choisirQualite('pere')"
               >
-                Père
+                <span class="re-qualite-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M12 11.2a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+                    <path d="M4.8 21a7.2 7.2 0 0 1 14.4 0" />
+                    <path d="m10.5 14.4 1.5 2.1 1.5-2.1" />
+                    <path d="m11.1 16.5-.6 4.1h3l-.6-4.1" />
+                  </svg>
+                </span>
+                <span>Père</span>
               </button>
               <button
                 type="button"
-                class="re-qualite-btn"
+                class="re-qualite-btn re-qualite-btn--mere"
                 [class.re-qualite-btn--actif]="qualiteDeclarant() === 'mere'"
                 [attr.aria-pressed]="qualiteDeclarant() === 'mere'"
                 (click)="choisirQualite('mere')"
               >
-                Mère
+                <span class="re-qualite-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+                    <path d="M4.8 21a7.2 7.2 0 0 1 14.4 0" />
+                    <path d="M8.5 5.1c1.1-2 5.9-2 7 0" />
+                    <path d="M9.2 16.2 12 19l2.8-2.8" />
+                  </svg>
+                </span>
+                <span>Mère</span>
               </button>
               <button
                 type="button"
-                class="re-qualite-btn"
+                class="re-qualite-btn re-qualite-btn--autre"
                 [class.re-qualite-btn--actif]="qualiteDeclarant() === 'autre'"
                 [attr.aria-pressed]="qualiteDeclarant() === 'autre'"
                 (click)="choisirQualite('autre')"
               >
-                Tuteur ou autre proche
+                <span class="re-qualite-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M12 3.5 19 7v5.2c0 4.4-3 7.2-7 8.3-4-1.1-7-3.9-7-8.3V7l7-3.5Z" />
+                    <path d="M8.8 12.2 11 14.4l4.3-4.5" />
+                  </svg>
+                </span>
+                <span>Tuteur ou autre proche</span>
               </button>
             </div>
             @if (qualiteDeclarant() === 'autre') {
@@ -334,54 +356,56 @@
           </fieldset>
         }
 
-        <div class="re-grid">
-          <label>
-            Père - Prénom
-            <input
-              [ngModel]="form().parents.pere.prenom"
-              (ngModelChange)="update('parents.pere.prenom', $event)"
-              id="champ-perePrenom"
-              name="perePrenom"
-              [attr.maxlength]="longueurs.prenom"
-              required
-            />
-          </label>
-          <label>
-            Père - Nom
-            <input
-              [ngModel]="form().parents.pere.nom"
-              (ngModelChange)="update('parents.pere.nom', $event)"
-              id="champ-pereNom"
-              name="pereNom"
-              [attr.maxlength]="longueurs.nom"
-              required
-            />
-          </label>
-        </div>
-        <div class="re-grid">
-          <label>
-            Père - Téléphone
-            <input
-              type="tel"
-              [ngModel]="form().parents.pere.telephone"
-              (ngModelChange)="update('parents.pere.telephone', $event)"
-              id="champ-pereTelephone"
-              name="pereTelephone"
-              [attr.maxlength]="longueurs.telephone"
-              required
-            />
-          </label>
-          <label>
-            Père - Courriel
-            <input
-              type="email"
-              [ngModel]="form().parents.pere.email"
-              (ngModelChange)="update('parents.pere.email', $event)"
-              name="pereEmail"
-              [attr.maxlength]="longueurs.email"
-            />
-          </label>
-        </div>
+        @if (afficherBlocPere()) {
+          <div class="re-grid">
+            <label>
+              Père - Prénom
+              <input
+                [ngModel]="form().parents.pere.prenom"
+                (ngModelChange)="update('parents.pere.prenom', $event)"
+                id="champ-perePrenom"
+                name="perePrenom"
+                [attr.maxlength]="longueurs.prenom"
+                required
+              />
+            </label>
+            <label>
+              Père - Nom
+              <input
+                [ngModel]="form().parents.pere.nom"
+                (ngModelChange)="update('parents.pere.nom', $event)"
+                id="champ-pereNom"
+                name="pereNom"
+                [attr.maxlength]="longueurs.nom"
+                required
+              />
+            </label>
+          </div>
+          <div class="re-grid">
+            <label>
+              Père - Téléphone
+              <input
+                type="tel"
+                [ngModel]="form().parents.pere.telephone"
+                (ngModelChange)="update('parents.pere.telephone', $event)"
+                id="champ-pereTelephone"
+                name="pereTelephone"
+                [attr.maxlength]="longueurs.telephone"
+                required
+              />
+            </label>
+            <label>
+              Père - Courriel
+              <input
+                type="email"
+                [ngModel]="form().parents.pere.email"
+                (ngModelChange)="update('parents.pere.email', $event)"
+                name="pereEmail"
+                [attr.maxlength]="longueurs.email"
+              />
+            </label>
+          </div>
+        }
         <div class="re-grid">
           <label>
             Mère - Prénom

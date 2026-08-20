@@ -179,6 +179,14 @@ export class InscriptionLadonisoComponent {
     else if (!hasText(f.parents.mere.nom)) targetId = 'champ-mereNom';
     else if (!hasText(f.parents.mere.telephone) || !estTelephoneValide(f.parents.mere.telephone!))
       targetId = 'champ-mereTelephone';
+    else if (!this.peutIgnorerPere(f) && !hasText(f.parents.pere.prenom))
+      targetId = 'champ-perePrenom';
+    else if (!this.peutIgnorerPere(f) && !hasText(f.parents.pere.nom)) targetId = 'champ-pereNom';
+    else if (
+      !this.peutIgnorerPere(f) &&
+      (!hasText(f.parents.pere.telephone) || !estTelephoneValide(f.parents.pere.telephone!))
+    )
+      targetId = 'champ-pereTelephone';
     else if (!f.contactsUrgence.some((c) => hasText(c.nomComplet) && hasText(c.telephone))) {
       targetId = 'champ-urgenceNom-0';
     }
@@ -293,6 +301,8 @@ export class InscriptionLadonisoComponent {
     return !!u && (!!u.prenom || !!u.nom || !!u.email);
   });
 
+  readonly afficherBlocPere = computed(() => !this.peutIgnorerPere(this.form()));
+
   choisirQualite(qualite: 'pere' | 'mere' | 'autre'): void {
     this.qualiteDeclarant.set(qualite);
     const compte = this.auth.currentUser();
@@ -379,8 +389,10 @@ export class InscriptionLadonisoComponent {
       this.scrollVersPremierChampManquant();
       return;
     }
+    const formulaire = this.form();
     const payload: FormModel = {
-      ...this.form(),
+      ...formulaire,
+      pereNonRenseigne: this.peutIgnorerPere(formulaire) ? true : formulaire.pereNonRenseigne,
       // La clé accompagne chaque tentative : c'est elle, et non le nombre
       // de clics, qui détermine le nombre de dossiers créés.
       idempotencyKey: this.idempotencyKey,
@@ -523,12 +535,16 @@ export class InscriptionLadonisoComponent {
     /*
      * Le père est exigé au même titre que la mère : trop de dossiers
      * arrivaient avec un seul parent joignable, faute d'avoir posé la question.
+     * Seule exception côté écran : une mère connectée qui corrige son propre
+     * bloc ne doit pas voir un bloc père vide apparaître au-dessus du sien.
      */
     const pere = payload.parents.pere;
-    if (!hasText(pere.prenom) || !hasText(pere.nom)) {
-      missing.push('nom et prénom du père');
+    if (!this.peutIgnorerPere(payload)) {
+      if (!hasText(pere.prenom) || !hasText(pere.nom)) {
+        missing.push('nom et prénom du père');
+      }
+      if (!hasText(pere.telephone)) missing.push('téléphone du père');
     }
-    if (!hasText(pere.telephone)) missing.push('téléphone du père');
 
     // Un nom sans numéro ne permet de joindre personne : les deux comptent.
     const joignable = payload.contactsUrgence.some(
@@ -570,6 +586,18 @@ export class InscriptionLadonisoComponent {
     });
 
     return missing;
+  }
+
+  private peutIgnorerPere(payload: FormModel): boolean {
+    return (
+      this.qualiteDeclarant() === 'mere' && !this.responsableContientDonnees(payload.parents.pere)
+    );
+  }
+
+  private responsableContientDonnees(parent?: Partial<FormModel['parents']['pere']>): boolean {
+    return [parent?.prenom, parent?.nom, parent?.telephone, parent?.email].some(
+      (value) => typeof value === 'string' && value.trim().length > 0,
+    );
   }
 
   private cloneForm<T>(value: T): T {
