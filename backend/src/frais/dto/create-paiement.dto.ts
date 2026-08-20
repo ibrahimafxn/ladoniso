@@ -1,11 +1,13 @@
 import {
+  IsEnum,
   IsMongoId,
-  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
   Min,
 } from 'class-validator';
+import { MOYENS_PAIEMENT_FINANCIERS } from '../tarification.types';
+import type { MoyenPaiementFinancier } from '../tarification.types';
 
 export class CreatePaiementDto {
   @IsMongoId()
@@ -15,9 +17,8 @@ export class CreatePaiementDto {
   @Min(0.01)
   montant: number;
 
-  @IsString()
-  @IsNotEmpty()
-  modePaiement: string;
+  @IsEnum(MOYENS_PAIEMENT_FINANCIERS)
+  modePaiement: MoyenPaiementFinancier;
 
   @IsOptional()
   @IsString()

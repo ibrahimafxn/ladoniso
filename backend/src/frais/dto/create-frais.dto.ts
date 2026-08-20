@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Min,
 } from 'class-validator';
 import type { TypeFrais } from '../frais.schema';
@@ -12,6 +13,7 @@ import type { TypeFrais } from '../frais.schema';
 const TYPES_FRAIS: TypeFrais[] = [
   'INSCRIPTION',
   'MENSUALITE',
+  'PENALITE',
   'SORTIE',
   'MATERIEL',
   'CANTINE',
@@ -35,6 +37,7 @@ export class CreateFraisDto {
 
   @IsString()
   @IsNotEmpty()
+  @Matches(/^\d{4}-\d{4}$/)
   anneeScol: string;
 
   @IsOptional()

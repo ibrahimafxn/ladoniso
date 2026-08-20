@@ -13,11 +13,23 @@
  * transactions exigent un replica set, d'où `MongoMemoryReplSet`.
  */
 import mongoose, { Model, Types } from 'mongoose';
+import { BadRequestException } from '@nestjs/common';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { FraisService } from './frais.service';
 import { Frais, FraisDocument, FraisSchema } from './frais.schema';
 import { Paiement, PaiementDocument, PaiementSchema } from './paiement.schema';
 import { Counter, CounterDocument, CounterSchema } from './counter.schema';
+import {
+  GrilleTarifaire,
+  GrilleTarifaireDocument,
+  GrilleTarifaireSchema,
+} from './grille-tarifaire.schema';
+import { Foyer, FoyerDocument, FoyerSchema } from './foyer.schema';
+import {
+  EngagementFinancier,
+  EngagementFinancierDocument,
+  EngagementFinancierSchema,
+} from './engagement-financier.schema';
 import {
   FraisIntegriteCache,
   FraisIntegriteCacheDocument,
@@ -38,9 +50,13 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
   let service: FraisService;
   let fraisModel: Model<FraisDocument>;
   let paiementModel: Model<PaiementDocument>;
+  let grilleModel: Model<GrilleTarifaireDocument>;
+  let engagementModel: Model<EngagementFinancierDocument>;
+  let eleveModel: Model<EleveDocument>;
 
   const ECOLE_ID = new Types.ObjectId();
   const ELEVE_ID = new Types.ObjectId();
+  const ACTEUR_ID = new Types.ObjectId();
 
   beforeAll(async () => {
     replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
@@ -55,11 +71,20 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
       Counter.name,
       CounterSchema,
     );
+    grilleModel = mongoose.model<GrilleTarifaireDocument>(
+      GrilleTarifaire.name,
+      GrilleTarifaireSchema,
+    );
+    const foyerModel = mongoose.model<FoyerDocument>(Foyer.name, FoyerSchema);
+    engagementModel = mongoose.model<EngagementFinancierDocument>(
+      EngagementFinancier.name,
+      EngagementFinancierSchema,
+    );
     const integriteCacheModel = mongoose.model<FraisIntegriteCacheDocument>(
       FraisIntegriteCache.name,
       FraisIntegriteCacheSchema,
     );
-    const eleveModel = mongoose.model<EleveDocument>(Eleve.name, EleveSchema);
+    eleveModel = mongoose.model<EleveDocument>(Eleve.name, EleveSchema);
     const schoolModel = mongoose.model<SchoolDocument>(
       School.name,
       SchoolSchema,
@@ -73,6 +98,9 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
       fraisModel,
       paiementModel,
       counterModel,
+      grilleModel,
+      foyerModel,
+      engagementModel,
       integriteCacheModel,
       eleveModel,
       schoolModel,
@@ -90,9 +118,139 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
     await Promise.all([
       fraisModel.deleteMany({}),
       paiementModel.deleteMany({}),
+      eleveModel.deleteMany({}),
       mongoose.connection.collection('counters').deleteMany({}),
+      mongoose.connection.collection('grilles_tarifaires').deleteMany({}),
+      mongoose.connection.collection('foyers').deleteMany({}),
+      mongoose.connection.collection('engagements_financiers').deleteMany({}),
       mongoose.connection.collection('frais_integrite_cache').deleteMany({}),
     ]);
+  });
+
+  it("publie la grille Ladoniso et génère l'échéancier trimestriel sans doubler juin", async () => {
+    await eleveModel.create({
+      _id: ELEVE_ID,
+      ecoleId: ECOLE_ID,
+      prenom: 'Awa',
+      nom: 'Kone',
+      dateNaissance: new Date('2016-01-10T00:00:00.000Z'),
+      genre: 'Fille',
+      parentIds: [],
+    });
+
+    await service.creerGrilleLadoniso(
+      ECOLE_ID.toHexString(),
+      ACTEUR_ID.toHexString(),
+      { anneeScol: '2026-2027', publier: true },
+    );
+
+    const engagement = await service.genererEngagementFinancier(
+      ECOLE_ID.toHexString(),
+      ACTEUR_ID.toHexString(),
+      {
+        eleveId: ELEVE_ID.toHexString(),
+        anneeScol: '2026-2027',
+        typeDemande: 'REINSCRIPTION',
+        niveauCode: 'CM2',
+        formule: 'JOURNEE_COMPLETE_CANTINE',
+        planPaiement: 'TRIMESTRIEL',
+        moyenPaiementPrefere: 'ESPECES',
+      },
+    );
+
+    expect(engagement).toMatchObject({
+      totalBrut: 1_215_000,
+      totalNet: 1_215_000,
+      totalRemises: 0,
+      grilleVersion: 1,
+    });
+    expect(engagement?.echeancier.map((ligne) => ligne.code)).toEqual([
+      'DROITS_ENTREE',
+      'T1',
+      'T2',
+      'T3',
+    ]);
+
+    const frais = await fraisModel
+      .find({ engagementId: engagement?._id })
+      .sort({ echeanceCode: 1 })
+      .lean();
+    expect(frais).toHaveLength(4);
+    expect(frais.map((f) => f.echeanceCode).sort()).toEqual([
+      'DROITS_ENTREE',
+      'T1',
+      'T2',
+      'T3',
+    ]);
+    expect(await grilleModel.countDocuments({ statut: 'PUBLIEE' })).toBe(1);
+    expect(await engagementModel.countDocuments({})).toBe(1);
+  });
+
+  it('rejette en 400 une formule tarifaire incompatible avec le niveau', async () => {
+    await eleveModel.create({
+      _id: ELEVE_ID,
+      ecoleId: ECOLE_ID,
+      prenom: 'Awa',
+      nom: 'Kone',
+      dateNaissance: new Date('2023-01-10T00:00:00.000Z'),
+      genre: 'Fille',
+      parentIds: [],
+    });
+    await service.creerGrilleLadoniso(
+      ECOLE_ID.toHexString(),
+      ACTEUR_ID.toHexString(),
+      { anneeScol: '2026-2027', publier: true },
+    );
+
+    await expect(
+      service.genererEngagementFinancier(
+        ECOLE_ID.toHexString(),
+        ACTEUR_ID.toHexString(),
+        {
+          eleveId: ELEVE_ID.toHexString(),
+          anneeScol: '2026-2027',
+          typeDemande: 'INSCRIPTION',
+          niveauCode: 'PS',
+          formule: 'BEBE_12_MOIS_PLUS_AVEC_CANTINE',
+          planPaiement: 'MENSUEL',
+        },
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it("rejette un payeur principal qui n'est pas rattaché à l'élève", async () => {
+    const parentRattacheId = new Types.ObjectId();
+    await eleveModel.create({
+      _id: ELEVE_ID,
+      ecoleId: ECOLE_ID,
+      prenom: 'Awa',
+      nom: 'Kone',
+      dateNaissance: new Date('2023-01-10T00:00:00.000Z'),
+      genre: 'Fille',
+      parentIds: [parentRattacheId],
+    });
+    await service.creerGrilleLadoniso(
+      ECOLE_ID.toHexString(),
+      ACTEUR_ID.toHexString(),
+      { anneeScol: '2026-2027', publier: true },
+    );
+
+    await expect(
+      service.genererEngagementFinancier(
+        ECOLE_ID.toHexString(),
+        ACTEUR_ID.toHexString(),
+        {
+          eleveId: ELEVE_ID.toHexString(),
+          anneeScol: '2026-2027',
+          typeDemande: 'INSCRIPTION',
+          niveauCode: 'PS',
+          formule: 'MATERNELLE_MI_TEMPS',
+          planPaiement: 'MENSUEL',
+          payeurPrincipalId: new Types.ObjectId().toHexString(),
+        },
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(await engagementModel.countDocuments({})).toBe(0);
   });
 
   it('enregistre un paiement et met à jour montantPaye/statut de façon atomique', async () => {

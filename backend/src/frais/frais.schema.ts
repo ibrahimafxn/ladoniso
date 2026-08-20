@@ -1,16 +1,31 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
+import { PLANS_PAIEMENT, SOURCES_FRAIS } from './tarification.types';
+import type { PlanPaiement, SourceFrais } from './tarification.types';
 
 export type FraisDocument = HydratedDocument<Frais>;
 
 export type TypeFrais =
   | 'INSCRIPTION'
   | 'MENSUALITE'
+  | 'PENALITE'
   | 'SORTIE'
   | 'MATERIEL'
   | 'CANTINE'
   | 'AUTRE';
 export type StatutFrais = 'IMPAYE' | 'PARTIEL' | 'SOLDE';
+
+@Schema({ _id: false })
+export class RemiseFrais {
+  @Prop({ required: true, enum: ['FRATRIE'] })
+  type: 'FRATRIE';
+
+  @Prop({ required: true, min: 0 })
+  montant: number;
+
+  @Prop({ required: true })
+  justification: string;
+}
 
 @Schema({ timestamps: true, collection: 'frais' })
 export class Frais {
@@ -28,6 +43,7 @@ export class Frais {
     enum: [
       'INSCRIPTION',
       'MENSUALITE',
+      'PENALITE',
       'SORTIE',
       'MATERIEL',
       'CANTINE',
@@ -56,6 +72,41 @@ export class Frais {
   @Prop({ type: Date, default: null })
   dateEcheance: Date | null;
 
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  engagementId: Types.ObjectId | null;
+
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  dossierId: Types.ObjectId | null;
+
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  foyerId: Types.ObjectId | null;
+
+  @Prop({ type: Types.ObjectId, default: null })
+  grilleTarifaireId: Types.ObjectId | null;
+
+  @Prop({ type: String, default: null, index: true })
+  echeanceCode: string | null;
+
+  @Prop({ type: String, enum: PLANS_PAIEMENT, default: null })
+  planPaiement: PlanPaiement | null;
+
+  @Prop({ type: [RemiseFrais], default: [] })
+  remisesAppliquees: RemiseFrais[];
+
+  @Prop({
+    type: String,
+    required: true,
+    enum: SOURCES_FRAIS,
+    default: 'MANUEL',
+  })
+  source: SourceFrais;
+
+  @Prop({ type: Date, default: null })
+  periodeDebut: Date | null;
+
+  @Prop({ type: Date, default: null })
+  periodeFin: Date | null;
+
   /**
    * Verrou anti-double-paiement : posé atomiquement (via une transaction
    * Mongo, `findOneAndUpdate` conditionné sur `null`) à l'ID de la
@@ -70,3 +121,15 @@ export class Frais {
 export const FraisSchema = SchemaFactory.createForClass(Frais);
 FraisSchema.index({ ecoleId: 1, anneeScol: 1, statut: 1 });
 FraisSchema.index({ ecoleId: 1, eleveId: 1 });
+FraisSchema.index(
+  { ecoleId: 1, engagementId: 1, echeanceCode: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      engagementId: { $type: 'objectId' },
+      echeanceCode: { $type: 'string' },
+    },
+  },
+);
+FraisSchema.index({ ecoleId: 1, foyerId: 1, anneeScol: 1, statut: 1 });
+FraisSchema.index({ ecoleId: 1, dateEcheance: 1, statut: 1 });

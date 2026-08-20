@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
   BadRequestException,
+  ConflictException,
 } from '@nestjs/common';
 import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -10,6 +11,9 @@ import { FraisService } from './frais.service';
 import { Frais } from './frais.schema';
 import { Paiement } from './paiement.schema';
 import { Counter } from './counter.schema';
+import { GrilleTarifaire } from './grille-tarifaire.schema';
+import { Foyer } from './foyer.schema';
+import { EngagementFinancier } from './engagement-financier.schema';
 import { FraisIntegriteCache } from './frais-integrite-cache.schema';
 import { Eleve } from '../eleves/eleve.schema';
 import { School } from '../schools/school.schema';
@@ -104,6 +108,9 @@ describe('FraisService', () => {
   let fraisModel: ReturnType<typeof makeModel>;
   let paiementModel: ReturnType<typeof makeModel>;
   let counterModel: ReturnType<typeof makeModel>;
+  let grilleModel: ReturnType<typeof makeModel>;
+  let foyerModel: ReturnType<typeof makeModel>;
+  let engagementModel: ReturnType<typeof makeModel>;
   let integriteCacheModel: ReturnType<typeof makeModel>;
   let eleveModel: ReturnType<typeof makeModel>;
   let schoolModel: ReturnType<typeof makeModel>;
@@ -115,6 +122,9 @@ describe('FraisService', () => {
     fraisModel = makeModel();
     paiementModel = makeModel();
     counterModel = makeModel();
+    grilleModel = makeModel();
+    foyerModel = makeModel();
+    engagementModel = makeModel();
     integriteCacheModel = makeModel();
     eleveModel = makeModel();
     schoolModel = makeModel();
@@ -128,6 +138,12 @@ describe('FraisService', () => {
         { provide: getModelToken(Frais.name), useValue: fraisModel },
         { provide: getModelToken(Paiement.name), useValue: paiementModel },
         { provide: getModelToken(Counter.name), useValue: counterModel },
+        { provide: getModelToken(GrilleTarifaire.name), useValue: grilleModel },
+        { provide: getModelToken(Foyer.name), useValue: foyerModel },
+        {
+          provide: getModelToken(EngagementFinancier.name),
+          useValue: engagementModel,
+        },
         {
           provide: getModelToken(FraisIntegriteCache.name),
           useValue: integriteCacheModel,
@@ -264,6 +280,7 @@ describe('FraisService', () => {
 
       expect(result).toEqual({ deleted: true });
       expect(paiementModel.deleteMany).toHaveBeenCalledWith({
+        ecoleId: expect.anything(),
         fraisId: expect.anything(),
       });
       expect(session.withTransaction).toHaveBeenCalled();
@@ -276,6 +293,34 @@ describe('FraisService', () => {
         service.deleteFrais(ECOLE_ID, new Types.ObjectId().toHexString()),
       ).rejects.toThrow(NotFoundException);
       expect(session.endSession).toHaveBeenCalled();
+    });
+  });
+
+  describe('listPaiementsEleve', () => {
+    it('borne la résolution des libellés de frais à l’école courante', async () => {
+      const fraisId = new Types.ObjectId();
+      paiementModel.find.mockReturnValue(
+        makeSortLeanQuery([
+          {
+            _id: PAIEMENT_ID,
+            ecoleId: ECOLE_ID,
+            fraisId,
+            eleveId: ELEVE_ID,
+            montant: 1000,
+          },
+        ]),
+      );
+      fraisModel.find.mockReturnValue(
+        makeSelectLeanQuery([{ _id: fraisId, libelle: 'Scolarité' }]),
+      );
+
+      const result = await service.listPaiementsEleve(ECOLE_ID, ELEVE_ID);
+
+      expect(result[0].libelle).toBe('Scolarité');
+      expect(fraisModel.find).toHaveBeenCalledWith({
+        _id: { $in: [fraisId] },
+        ecoleId: expect.any(Types.ObjectId),
+      });
     });
   });
 
@@ -320,6 +365,26 @@ describe('FraisService', () => {
       expect(session.endSession).toHaveBeenCalled();
     });
 
+    it('refuse un paiement guichet si un paiement mobile est déjà en cours', async () => {
+      fraisModel.findOne.mockReturnValue(
+        makeSessionQuery({
+          ...fraisMock,
+          verrouPaiementId: new Types.ObjectId(),
+        }),
+      );
+
+      await expect(
+        service.enregistrerPaiement(ECOLE_ID, 'user-1', {
+          fraisId: FRAIS_ID,
+          montant: 250,
+          modePaiement: 'ESPECES',
+        }),
+      ).rejects.toThrow(ConflictException);
+      expect(fraisModel.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(paiementModel.create).not.toHaveBeenCalled();
+      expect(session.endSession).toHaveBeenCalled();
+    });
+
     it('enregistre un paiement partiel de façon atomique et transactionnelle', async () => {
       fraisModel.findOne.mockReturnValue(makeSessionQuery(fraisMock));
       fraisModel.findOneAndUpdate.mockReturnValue(
@@ -342,7 +407,15 @@ describe('FraisService', () => {
       });
 
       expect(result).toMatchObject({ montant: 250, modePaiement: 'ESPECES' });
-      expect(fraisModel.findOneAndUpdate).toHaveBeenCalled();
+      expect(fraisModel.findOneAndUpdate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          _id: fraisMock._id,
+          ecoleId: expect.any(Types.ObjectId),
+          verrouPaiementId: null,
+        }),
+        expect.any(Array),
+        expect.objectContaining({ session }),
+      );
       expect(paiementModel.create).toHaveBeenCalledWith(
         [expect.objectContaining({ numeroRecu: 'REC-2026-00001' })],
         { session },
@@ -523,14 +596,14 @@ describe('FraisService', () => {
           reference: 'REF123',
         }),
       );
-      fraisModel.findById.mockReturnValue(
+      fraisModel.findOne.mockReturnValue(
         makeLeanQuery({
           libelle: 'Frais de scolarité',
           montantDu: 1000,
           montantPaye: 1000,
         }),
       );
-      eleveModel.findById.mockReturnValue(
+      eleveModel.findOne.mockReturnValue(
         makeSelectLeanQuery({ prenom: 'A', nom: 'B' }),
       );
       schoolModel.findOne.mockReturnValue(
@@ -544,6 +617,14 @@ describe('FraisService', () => {
       const result = await service.generateRecu(ECOLE_ID, PAIEMENT_ID);
       expect(Buffer.isBuffer(result)).toBe(true);
       expect(result.length).toBeGreaterThan(0);
+      expect(fraisModel.findOne).toHaveBeenCalledWith({
+        _id: 'frais-1',
+        ecoleId: expect.any(Types.ObjectId),
+      });
+      expect(eleveModel.findOne).toHaveBeenCalledWith({
+        _id: 'eleve-1',
+        ecoleId: expect.any(Types.ObjectId),
+      });
     });
 
     it('lève NotFoundException si le paiement est introuvable', async () => {

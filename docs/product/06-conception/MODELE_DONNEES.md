@@ -475,6 +475,29 @@ Depuis que la fiche en ligne ne collecte plus consentements ni engagement financ
 
 Nul tant que l'entretien n'a pas eu lieu. Écrit par `POST /dossiers/:id/entretien`, qui remplit dans le même mouvement `autorisations` (les sept consentements, plus les deux déclarations de santé et le seuil Doliprane) et `financier` (mode de paiement, engagement). Rejouable : c'est le dernier entretien qui fait foi, et il est refusé sur un dossier `INSCRIT`, `REFUSE` ou `ANNULE`.
 
+### 3.18 Finances, grille tarifaire et engagements
+
+La stratégie détaillée de configuration tarifaire, génération d'échéancier,
+mise à jour du reste dû et notification parent est portée par
+[FINANCES_GRILLE_TARIFAIRE_PAIEMENTS](FINANCES_GRILLE_TARIFAIRE_PAIEMENTS.md).
+
+Collections cibles :
+
+- `grilles_tarifaires` : référentiel versionné par `ecoleId` et `anneeScol`,
+  avec échéances explicites par catégorie, formule et plan de paiement.
+- `foyers` : rattachement validé des responsables et élèves d'une même famille,
+  nécessaire à la remise fratrie.
+- `engagements_financiers` : snapshot signé de la grille et de l'échéancier au
+  moment de l'inscription.
+- `frais` : échéances opérationnelles de recouvrement, enrichies avec
+  `engagementId`, `dossierId`, `echeanceCode`, `planPaiement` et
+  `remisesAppliquees`.
+- `paiements` : encaissements immuables, reçus et preuves de paiement.
+
+Principe structurant : `resteDu = montantDu - montantPaye`. Le reste dû n'est
+pas saisi à la main ; il est recalculé après chaque paiement à partir des
+échéances `frais` et des `paiements` confirmés.
+
 ## 4. Stratégie multi-tenant — patterns
 
 ### 4.1 Lecture

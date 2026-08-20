@@ -2716,6 +2716,26 @@ describe('DossiersService — intégration MongoDB', () => {
       expect(relu!.entretien!.signataireNom).toBe('Mariam Traoré');
     });
 
+    it('ne perd pas le premier versement quand l’entretien est enregistré après l’encaissement', async () => {
+      const depot = await accepte();
+
+      await service.enregistrerVersement(
+        ECOLE_A.toString(),
+        depot.id,
+        { montant: 20_000, moyen: 'mobile_money', reference: 'OM-55' },
+        'dir@l.ml',
+      );
+      await menerEntretien(depot.id, { modePaiement: 'trimestriel' });
+
+      const relu = await dossierModel.findById(depot.id).lean();
+      expect(relu!.financier!.modePaiement).toBe('trimestriel');
+      expect(relu!.financier!.premierVersement).toMatchObject({
+        montant: 20_000,
+        moyen: 'mobile_money',
+        reference: 'OM-55',
+      });
+    });
+
     it('n’attribue pas de seuil quand le Doliprane est refusé', async () => {
       const depot = await accepte();
 

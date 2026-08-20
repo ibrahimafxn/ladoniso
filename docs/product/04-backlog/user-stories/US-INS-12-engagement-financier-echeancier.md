@@ -21,7 +21,7 @@ updated: 2026-08-15
 
 ## 🎯 Contexte & valeur
 
-C'est le gain le plus immédiat de l'épic. Aujourd'hui, une réinscription en journée complète élémentaire réglée au trimestre demande **quatre saisies manuelles** dans le module frais. Avec l'échéancier généré, elle produit en une opération : droits d'entrée 180 000, mois de juin 112 000, puis trois échéances de 345 000 datées.
+C'est le gain le plus immédiat de l'épic. Aujourd'hui, une réinscription en journée complète élémentaire réglée au trimestre demande **quatre saisies manuelles** dans le module frais. Avec l'échéancier généré, elle produit en une opération : droits d'entrée 180 000, puis trois échéances de 345 000 datées. Le mois de juin n'est une ligne séparée que pour le plan mensuel ; en trimestriel et en annuel, il est déjà inclus dans T3 ou dans l'annuel.
 
 Deux règles de gestion structurantes ne sont par ailleurs pas outillées :
 
@@ -37,7 +37,7 @@ La mécanique de recouvrement de `frais`/`paiements` est bonne et reste inchang�
 ```gherkin
 Given une réinscription élémentaire journée complète, mode trimestriel
 When l'engagement financier est signé
-Then cinq lignes de frais sont créées : droits d'entrée 180 000, juin 112 000, puis T1, T2 et T3 à 345 000
+Then quatre lignes de frais sont créées : droits d'entrée 180 000, puis T1, T2 et T3 à 345 000
 And les trois trimestres sont datés au 5 septembre, 5 décembre et 5 mars
 And chacune porte son code d'échéance et référence le dossier d'origine
 ```
@@ -104,7 +104,7 @@ And la directrice peut le consulter au moment du rapprochement
 ## 🛠️ Notes techniques
 
 - Nouvelle collection `engagements_financiers` : `dossierId`, formule, mode de paiement, version de grille, montants calculés, remises appliquées, **échéancier figé**, signature.
-- Extension de `frais/frais.schema.ts` : `dossierId`, `echeanceCode` (`DROITS_ENTREE`, `MOIS_JUIN`, `M09`…`M06`, `T1`|`T2`|`T3`, `ANNUEL`), `remiseAppliquee { type, montant, justification }`, et nouveau type `PENALITE`.
+- Extension de `frais/frais.schema.ts` : `dossierId`, `echeanceCode` (`DROITS_ENTREE`, `MOIS_JUIN` seulement en mensuel, `M09`…`M05` ou `M10`…`M05`, `T1`|`T2`|`T3`, `ANNUEL`), `remiseAppliquee { type, montant, justification }`, et nouveau type `PENALITE`.
 - Le contrôle de solde interroge `frais` sur l'année précédente de la même école ; la levée manuelle est tracée.
 - La preuve de paiement réutilise le module `upload` (chemin MinIO, URL signée à la volée).
 - Aucune modification de la mécanique de verrou (`verrouPaiementId`) ni de la numérotation des reçus.

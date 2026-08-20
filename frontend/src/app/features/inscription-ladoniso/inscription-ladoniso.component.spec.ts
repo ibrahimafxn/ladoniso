@@ -866,7 +866,9 @@ describe('InscriptionLadonisoComponent', () => {
       /*
        * Dans une famille, la mère porte très souvent le même nom que le
        * titulaire du compte. Un nettoyage par comparaison de valeurs effaçait
-       * ce nom tapé à la main dès que le parent cliquait « Père ».
+       * ce nom tapé à la main dès que le parent cliquait « Père ». Le clic ne
+       * doit pas non plus recopier ce compte dans l'autre parent une fois
+       * qu'une fiche parent a été commencée.
        */
       mockAuthService.currentUser.mockReturnValue(compte);
       const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
@@ -878,7 +880,7 @@ describe('InscriptionLadonisoComponent', () => {
 
       expect(comp.form().parents.mere.nom).toBe('Coulibaly');
       expect(comp.form().parents.mere.prenom).toBe('Mariam');
-      expect(comp.form().parents.pere.nom).toBe('Coulibaly');
+      expect(comp.form().parents.pere.nom).toBe('');
     });
 
     it('laisse la main à la saisie manuelle après un préremplissage', () => {
@@ -892,8 +894,33 @@ describe('InscriptionLadonisoComponent', () => {
       comp.choisirQualite('mere');
 
       expect(comp.form().parents.pere.nom).toBe('Coulibaly-Traoré');
-      // Le prénom, lui, était bien resté du préremplissage : il repart.
-      expect(comp.form().parents.pere.prenom).toBe('');
+      // Dès qu'un bloc a été corrigé, il reste au parent concerné.
+      expect(comp.form().parents.pere.prenom).toBe('Adama');
+      expect(comp.form().parents.mere.nom).toBe('');
+    });
+
+    it('ne transfère pas les informations du père vers la mère après saisie du père', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+
+      comp.choisirQualite('pere');
+      comp.update('parents.pere.prenom', 'Ibrahim');
+      comp.update('parents.pere.nom', 'Traoré');
+      comp.update('parents.pere.telephone', '+22370000003');
+
+      comp.choisirQualite('mere');
+
+      expect(comp.form().parents.pere).toEqual(
+        expect.objectContaining({
+          prenom: 'Ibrahim',
+          nom: 'Traoré',
+          telephone: '+22370000003',
+        }),
+      );
+      expect(comp.form().parents.mere.prenom).toBe('');
+      expect(comp.form().parents.mere.nom).toBe('');
+      expect(comp.form().parents.mere.telephone).toBe('');
     });
 
     it('ne recopie rien pour un tuteur : il n’est pas un parent de l’enfant', () => {

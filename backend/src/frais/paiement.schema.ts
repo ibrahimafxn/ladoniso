@@ -1,9 +1,41 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Types } from 'mongoose';
+import { MOYENS_PAIEMENT_FINANCIERS } from './tarification.types';
+import type { MoyenPaiementFinancier } from './tarification.types';
 
 export type PaiementDocument = HydratedDocument<Paiement>;
 
-export type ModePaiement = 'ESPECES' | 'MOBILE_MONEY' | 'VIREMENT' | 'CHEQUE';
+export type ModePaiement = MoyenPaiementFinancier;
+export type CanalPaiement =
+  | 'GUICHET'
+  | 'PORTAIL_PARENT'
+  | 'IMPORT'
+  | 'WEBHOOK_PROVIDER';
+export type StatutPaiement = 'CONFIRME' | 'EN_ATTENTE_VALIDATION' | 'ANNULE';
+
+@Schema({ _id: false })
+export class PreuvePaiement {
+  @Prop({ required: true })
+  cheminObjet: string;
+
+  @Prop({ required: true })
+  mimeType: string;
+
+  @Prop({ type: String, default: null })
+  nomOriginal: string | null;
+}
+
+@Schema({ _id: false })
+export class AnnulationPaiement {
+  @Prop({ required: true })
+  motif: string;
+
+  @Prop({ required: true })
+  par: string;
+
+  @Prop({ type: Date, default: Date.now })
+  date: Date;
+}
 
 @Schema({
   timestamps: { createdAt: 'date', updatedAt: false },
@@ -23,13 +55,48 @@ export class Paiement {
   montant: number;
 
   @Prop({
+    type: String,
     required: true,
-    enum: ['ESPECES', 'MOBILE_MONEY', 'VIREMENT', 'CHEQUE'],
+    enum: MOYENS_PAIEMENT_FINANCIERS,
   })
   modePaiement: ModePaiement;
 
   @Prop({ type: String, default: null })
   reference: string | null;
+
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  foyerId: Types.ObjectId | null;
+
+  @Prop({ type: Types.ObjectId, default: null, index: true })
+  engagementId: Types.ObjectId | null;
+
+  @Prop({
+    type: String,
+    required: true,
+    enum: ['GUICHET', 'PORTAIL_PARENT', 'IMPORT', 'WEBHOOK_PROVIDER'],
+    default: 'GUICHET',
+  })
+  canal: CanalPaiement;
+
+  @Prop({ type: String, default: null })
+  provider: string | null;
+
+  @Prop({ type: String, default: null })
+  providerTransactionId: string | null;
+
+  @Prop({ type: PreuvePaiement, default: null })
+  preuveObjet: PreuvePaiement | null;
+
+  @Prop({
+    type: String,
+    required: true,
+    enum: ['CONFIRME', 'EN_ATTENTE_VALIDATION', 'ANNULE'],
+    default: 'CONFIRME',
+  })
+  statut: StatutPaiement;
+
+  @Prop({ type: AnnulationPaiement, default: null })
+  annulation: AnnulationPaiement | null;
 
   @Prop({ required: true })
   saisiPar: string; // userId

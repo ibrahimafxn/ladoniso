@@ -92,6 +92,18 @@ export class SmsService {
     return this.enqueueIfEnabled(ecoleId, parentId, 'PAIEMENT_RETARD', msg);
   }
 
+  async triggerPaiementConfirme(
+    ecoleId: string,
+    parentId: string,
+    eleveNom: string,
+    montant: number,
+    numeroRecu: string,
+    resteDu: number,
+  ): Promise<boolean> {
+    const msg = `Doniso: Paiement reçu pour ${eleveNom}: ${montant.toLocaleString('fr-FR')} FCFA. Reçu ${numeroRecu}. Reste dû: ${resteDu.toLocaleString('fr-FR')} FCFA.`;
+    return this.enqueueIfEnabled(ecoleId, parentId, 'PAIEMENT_CONFIRME', msg);
+  }
+
   async triggerBulletin(
     ecoleId: string,
     parentId: string,
@@ -237,6 +249,7 @@ export class SmsService {
       ABSENCE: 'absenceEnabled',
       MESSAGE: 'messageEnabled',
       BULLETIN: 'bulletinEnabled',
+      PAIEMENT_CONFIRME: 'paiementConfirmeEnabled',
       PAIEMENT_RETARD: 'paiementRetardEnabled',
       COMPTE_CREE: 'compteCreéEnabled',
       AGENDA_J1: 'agendaJ1Enabled',

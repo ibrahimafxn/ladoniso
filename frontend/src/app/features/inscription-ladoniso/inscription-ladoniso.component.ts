@@ -191,9 +191,6 @@ export class InscriptionLadonisoComponent {
       (!hasText(f.parents.mere.telephone) || !estTelephoneValide(f.parents.mere.telephone!))
     )
       targetId = 'champ-mereTelephone';
-    else if (!f.contactsUrgence.some((c) => hasText(c.nomComplet) && hasText(c.telephone))) {
-      targetId = 'champ-urgenceNom-0';
-    }
 
     if (targetId) {
       const el = document.getElementById(targetId);
@@ -329,23 +326,58 @@ export class InscriptionLadonisoComponent {
         pere: { ...current.parents.pere },
         mere: { ...current.parents.mere },
       };
-
-      /*
-       * On ne remplit que les champs VIDES, et on ne vide que ce que le
-       * préremplissage avait lui-même posé : un parent qui se trompe de
-       * bouton, puis se corrige, ne doit pas perdre ce qu'il a tapé.
-       */
-      for (const bloc of ['pere', 'mere'] as const) {
-        for (const champ of ['prenom', 'nom', 'telephone', 'email'] as const) {
+      const champsParent = ['prenom', 'nom', 'telephone', 'email'] as const;
+      const contientSaisieManuelle = (bloc: 'pere' | 'mere') =>
+        champsParent.some((champ) => {
           const chemin = `parents.${bloc}.${champ}`;
-          if (bloc === qualite) {
-            if (!parents[bloc][champ] && valeurs[champ]) {
-              parents[bloc][champ] = valeurs[champ];
-              this.champsPreremplis.add(chemin);
-            }
-          } else if (this.champsPreremplis.has(chemin)) {
+          return !!parents[bloc][champ]?.trim() && !this.champsPreremplis.has(chemin);
+        });
+      const cibleContientSaisieManuelle =
+        (qualite === 'pere' || qualite === 'mere') && contientSaisieManuelle(qualite);
+      const autreContientSaisieManuelle =
+        qualite === 'pere'
+          ? contientSaisieManuelle('mere')
+          : qualite === 'mere'
+            ? contientSaisieManuelle('pere')
+            : contientSaisieManuelle('pere') || contientSaisieManuelle('mere');
+      const rendreBlocManuel = (bloc: 'pere' | 'mere') => {
+        for (const champ of champsParent) {
+          this.champsPreremplis.delete(`parents.${bloc}.${champ}`);
+        }
+      };
+      const effacerBlocPreRempli = (bloc: 'pere' | 'mere') => {
+        for (const champ of champsParent) {
+          const chemin = `parents.${bloc}.${champ}`;
+          if (this.champsPreremplis.has(chemin)) {
             parents[bloc][champ] = '';
             this.champsPreremplis.delete(chemin);
+          }
+        }
+      };
+
+      /*
+       * Tant qu'aucun parent n'a été saisi à la main, le bouton Père/Mère sert
+       * à corriger la qualité du titulaire du compte. Dès qu'un parent existe,
+       * le clic sert surtout à naviguer dans le formulaire : on ne déplace plus
+       * les coordonnées d'un parent vers l'autre.
+       */
+      for (const bloc of ['pere', 'mere'] as const) {
+        if (contientSaisieManuelle(bloc)) {
+          rendreBlocManuel(bloc);
+        } else if (bloc !== qualite) {
+          effacerBlocPreRempli(bloc);
+        }
+      }
+
+      if (
+        (qualite === 'pere' || qualite === 'mere') &&
+        (cibleContientSaisieManuelle || !autreContientSaisieManuelle)
+      ) {
+        for (const champ of champsParent) {
+          const chemin = `parents.${qualite}.${champ}`;
+          if (!parents[qualite][champ] && valeurs[champ]) {
+            parents[qualite][champ] = valeurs[champ];
+            this.champsPreremplis.add(chemin);
           }
         }
       }
@@ -507,9 +539,8 @@ export class InscriptionLadonisoComponent {
         mere: { prenom: '', nom: '', telephone: '', email: '' },
       },
       pereNonRenseigne: false,
-      // Une seule ligne, désormais OBLIGATOIRE : l'école pouvait jusqu'ici
-      // recevoir un dossier sans aucun contact de secours. La famille en
-      // ajoute autant qu'elle veut.
+      // Une seule ligne par défaut, désormais facultative.
+      // La famille en ajoute autant qu'elle veut.
       contactsUrgence: [{ nomComplet: '', lien: '', telephone: '' }],
     };
   }
@@ -553,14 +584,6 @@ export class InscriptionLadonisoComponent {
         missing.push('nom et prénom de la mère');
       }
       if (!hasText(mere.telephone)) missing.push('téléphone de la mère');
-    }
-
-    // Un nom sans numéro ne permet de joindre personne : les deux comptent.
-    const joignable = payload.contactsUrgence.some(
-      (c) => hasText(c.nomComplet) && hasText(c.telephone),
-    );
-    if (!joignable) {
-      missing.push('une personne à contacter en cas d’urgence (nom et téléphone)');
     }
 
     // ── Contrôles de fond ──────────────────────────────────────────────

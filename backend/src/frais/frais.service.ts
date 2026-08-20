@@ -3,12 +3,24 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ConflictException,
+  Logger,
+  Optional,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ClientSession, Connection, Model, Types } from 'mongoose';
 import { Frais, FraisDocument, StatutFrais } from './frais.schema';
 import { Paiement, PaiementDocument } from './paiement.schema';
 import { Counter, CounterDocument } from './counter.schema';
+import {
+  GrilleTarifaire,
+  GrilleTarifaireDocument,
+} from './grille-tarifaire.schema';
+import { Foyer, FoyerDocument } from './foyer.schema';
+import {
+  EngagementFinancier,
+  EngagementFinancierDocument,
+} from './engagement-financier.schema';
 import {
   FraisIntegriteCache,
   FraisIntegriteCacheDocument,
@@ -18,6 +30,19 @@ import { School, SchoolDocument } from '../schools/school.schema';
 import { Section, SectionDocument } from '../sections/section.schema';
 import { CreateFraisDto } from './dto/create-frais.dto';
 import { CreatePaiementDto } from './dto/create-paiement.dto';
+import { CreerGrilleLadonisoDto } from './dto/creer-grille-ladoniso.dto';
+import { CreateFoyerDto } from './dto/create-foyer.dto';
+import { GenererEngagementFinancierDto } from './dto/generer-engagement-financier.dto';
+import {
+  calculerEcheancierLadoniso,
+  construireGrilleLadonisoMajJuin2026,
+} from './tarification-ladoniso';
+import { NotificationsService } from '../notifications/notifications.service';
+import {
+  PrioriteNotification,
+  TypeNotification,
+} from '../notifications/notification.schema';
+import { SmsService } from '../sms/sms.service';
 import PDFDocument from 'pdfkit';
 
 /** Anomalie détectée entre l'agrégat en cache (Frais) et les paiements réels. */
@@ -50,6 +75,8 @@ export interface EleveFraisOption {
 
 @Injectable()
 export class FraisService {
+  private readonly logger = new Logger(FraisService.name);
+
   /** Fraîcheur acceptable du signal d'intégrité affiché sur le dashboard. */
   private static readonly INTEGRITY_CACHE_TTL_MS = 30 * 60 * 1000;
 
@@ -57,13 +84,385 @@ export class FraisService {
     @InjectModel(Frais.name) private fraisModel: Model<FraisDocument>,
     @InjectModel(Paiement.name) private paiementModel: Model<PaiementDocument>,
     @InjectModel(Counter.name) private counterModel: Model<CounterDocument>,
+    @InjectModel(GrilleTarifaire.name)
+    private grilleModel: Model<GrilleTarifaireDocument>,
+    @InjectModel(Foyer.name) private foyerModel: Model<FoyerDocument>,
+    @InjectModel(EngagementFinancier.name)
+    private engagementModel: Model<EngagementFinancierDocument>,
     @InjectModel(FraisIntegriteCache.name)
     private integriteCacheModel: Model<FraisIntegriteCacheDocument>,
     @InjectModel(Eleve.name) private eleveModel: Model<EleveDocument>,
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectConnection() private connection: Connection,
+    @Optional() private notifications?: NotificationsService,
+    @Optional() private sms?: SmsService,
   ) {}
+
+  // ── Grille tarifaire et engagements ──────────────────────────────────
+
+  async creerGrilleLadoniso(
+    ecoleId: string,
+    acteur: string,
+    dto: CreerGrilleLadonisoDto,
+  ) {
+    const ecoleObjectId = new Types.ObjectId(ecoleId);
+    const publier = dto.publier !== false;
+    let payload: ReturnType<typeof construireGrilleLadonisoMajJuin2026>;
+    try {
+      payload = construireGrilleLadonisoMajJuin2026(dto.anneeScol);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new BadRequestException(message);
+    }
+    const dejaPubliee = await this.grilleModel
+      .findOne({
+        ecoleId: ecoleObjectId,
+        anneeScol: dto.anneeScol,
+        statut: 'PUBLIEE',
+        'sourceDocument.version': payload.sourceDocument.version,
+      })
+      .lean()
+      .exec();
+
+    if (dejaPubliee && publier && !dto.nouvelleVersion) {
+      return dejaPubliee;
+    }
+
+    const derniere = await this.grilleModel
+      .findOne({ ecoleId: ecoleObjectId, anneeScol: dto.anneeScol })
+      .sort({ version: -1 })
+      .select('version')
+      .lean()
+      .exec();
+
+    const version = (derniere?.version ?? 0) + 1;
+    const session = await this.connection.startSession();
+    try {
+      let grille: GrilleTarifaireDocument | null = null;
+      await session.withTransaction(async () => {
+        if (publier) {
+          await this.grilleModel
+            .updateMany(
+              {
+                ecoleId: ecoleObjectId,
+                anneeScol: dto.anneeScol,
+                statut: 'PUBLIEE',
+              },
+              { $set: { statut: 'ARCHIVEE' } },
+            )
+            .session(session)
+            .exec();
+        }
+
+        const [created] = await this.grilleModel.create(
+          [
+            {
+              ...payload,
+              ecoleId: ecoleObjectId,
+              anneeScol: dto.anneeScol,
+              version,
+              statut: publier ? 'PUBLIEE' : 'BROUILLON',
+              datePublication: publier ? new Date() : null,
+              publieePar: publier ? new Types.ObjectId(acteur) : null,
+            },
+          ],
+          { session, ordered: true },
+        );
+        grille = created;
+      });
+      return grille;
+    } finally {
+      await session.endSession();
+    }
+  }
+
+  async listerGrillesTarifaires(ecoleId: string, anneeScol?: string) {
+    const filter: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
+    };
+    if (anneeScol) filter.anneeScol = anneeScol;
+    return this.grilleModel
+      .find(filter)
+      .sort({ anneeScol: -1, version: -1 })
+      .lean()
+      .exec();
+  }
+
+  async getGrillePubliee(ecoleId: string, anneeScol: string) {
+    const grille = await this.grilleModel
+      .findOne({
+        ecoleId: new Types.ObjectId(ecoleId),
+        anneeScol,
+        statut: 'PUBLIEE',
+      })
+      .lean()
+      .exec();
+    if (!grille) {
+      throw new NotFoundException(
+        `Aucune grille tarifaire publiée pour ${anneeScol}`,
+      );
+    }
+    return grille;
+  }
+
+  async creerFoyer(ecoleId: string, acteur: string, dto: CreateFoyerDto) {
+    const ecoleObjectId = new Types.ObjectId(ecoleId);
+    const eleveIds = this.toObjectIdsUniques(dto.eleveIds ?? []);
+    if (eleveIds.length) {
+      const count = await this.eleveModel
+        .countDocuments({ _id: { $in: eleveIds }, ecoleId: ecoleObjectId })
+        .exec();
+      if (count !== eleveIds.length) {
+        throw new BadRequestException(
+          'Un ou plusieurs élèves ne sont pas dans cette école',
+        );
+      }
+    }
+
+    return this.foyerModel.create({
+      ecoleId: ecoleObjectId,
+      nomAffichage: dto.nomAffichage.trim(),
+      eleveIds,
+      responsableIds: this.toObjectIdsUniques(dto.responsableIds ?? []),
+      statut: 'ACTIF',
+      creeDepuisDossierId: dto.creeDepuisDossierId
+        ? new Types.ObjectId(dto.creeDepuisDossierId)
+        : null,
+      historiqueRattachements: [
+        ...eleveIds.map((eleveId) => ({
+          action: 'RATTACHE' as const,
+          eleveId,
+          responsableId: null,
+          par: new Types.ObjectId(acteur),
+          motif: 'Création du foyer',
+          le: new Date(),
+        })),
+      ],
+    });
+  }
+
+  async listerFoyers(ecoleId: string) {
+    return this.foyerModel
+      .find({
+        ecoleId: new Types.ObjectId(ecoleId),
+        statut: { $ne: 'ARCHIVE' },
+      })
+      .sort({ nomAffichage: 1 })
+      .lean()
+      .exec();
+  }
+
+  async genererEngagementFinancier(
+    ecoleId: string,
+    acteur: string,
+    dto: GenererEngagementFinancierDto,
+  ) {
+    const ecoleObjectId = new Types.ObjectId(ecoleId);
+    const eleveId = new Types.ObjectId(dto.eleveId);
+    const dossierId = dto.dossierId ? new Types.ObjectId(dto.dossierId) : null;
+
+    if (dossierId) {
+      const existant = await this.engagementModel
+        .findOne({
+          ecoleId: ecoleObjectId,
+          dossierId,
+          anneeScol: dto.anneeScol,
+        })
+        .lean()
+        .exec();
+      if (existant) return existant;
+    }
+
+    const [eleve, grille, foyer] = await Promise.all([
+      this.eleveModel
+        .findOne({ _id: eleveId, ecoleId: ecoleObjectId })
+        .select('_id parentIds')
+        .lean()
+        .exec(),
+      this.grilleModel
+        .findOne({
+          ecoleId: ecoleObjectId,
+          anneeScol: dto.anneeScol,
+          statut: 'PUBLIEE',
+        })
+        .lean()
+        .exec(),
+      dto.foyerId
+        ? this.foyerModel
+            .findOne({
+              _id: new Types.ObjectId(dto.foyerId),
+              ecoleId: ecoleObjectId,
+              statut: { $ne: 'ARCHIVE' },
+            })
+            .lean()
+            .exec()
+        : Promise.resolve(null),
+    ]);
+
+    if (!eleve) throw new NotFoundException('Élève introuvable');
+    if (!grille) {
+      throw new NotFoundException(
+        `Aucune grille tarifaire publiée pour ${dto.anneeScol}`,
+      );
+    }
+    if (dto.foyerId && !foyer) throw new NotFoundException('Foyer introuvable');
+
+    const foyerId = dto.foyerId ? new Types.ObjectId(dto.foyerId) : null;
+    const payeurPrincipalId = dto.payeurPrincipalId
+      ? new Types.ObjectId(dto.payeurPrincipalId)
+      : null;
+    if (
+      payeurPrincipalId &&
+      !(eleve.parentIds ?? []).some(
+        (parentId) => parentId.toString() === payeurPrincipalId.toString(),
+      )
+    ) {
+      throw new BadRequestException(
+        "Le payeur principal doit être rattaché à l'élève",
+      );
+    }
+    const enfantsFoyer = foyer
+      ? new Set([
+          ...(foyer.eleveIds ?? []).map((id) => id.toString()),
+          eleveId.toString(),
+        ]).size
+      : 1;
+    let calcule: ReturnType<typeof calculerEcheancierLadoniso>;
+    try {
+      calcule = calculerEcheancierLadoniso(grille, {
+        anneeScol: dto.anneeScol,
+        typeDemande: dto.typeDemande,
+        niveauCode: dto.niveauCode,
+        formule: dto.formule,
+        planPaiement: dto.planPaiement,
+        nombreEnfantsFoyerInscrits: enfantsFoyer,
+        dateInscription: new Date(),
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new BadRequestException(message);
+    }
+
+    const session = await this.connection.startSession();
+    try {
+      let engagementId: Types.ObjectId | null = null;
+      await session.withTransaction(async () => {
+        if (foyerId) {
+          await this.foyerModel
+            .updateOne(
+              { _id: foyerId, ecoleId: ecoleObjectId },
+              {
+                $addToSet: { eleveIds: eleveId },
+                $push: {
+                  historiqueRattachements: {
+                    action: 'RATTACHE' as const,
+                    eleveId,
+                    responsableId: null,
+                    par: new Types.ObjectId(acteur),
+                    motif: 'Génération engagement financier',
+                    le: new Date(),
+                  },
+                },
+              },
+            )
+            .session(session)
+            .exec();
+        }
+
+        const [engagement] = await this.engagementModel.create(
+          [
+            {
+              ecoleId: ecoleObjectId,
+              anneeScol: dto.anneeScol,
+              dossierId,
+              eleveId,
+              foyerId,
+              grilleTarifaireId: grille._id,
+              grilleVersion: grille.version,
+              typeDemande: dto.typeDemande,
+              niveauCode: dto.niveauCode,
+              categorie: calcule.categorie,
+              formule: dto.formule,
+              planPaiement: dto.planPaiement,
+              moyenPaiementPrefere: dto.moyenPaiementPrefere ?? null,
+              payeurPrincipalId,
+              echeancier: calcule.lignes.map((ligne) => ({
+                ...ligne,
+                genererFrais: true,
+                fraisId: null,
+              })),
+              totalBrut: calcule.totalBrut,
+              totalRemises: calcule.totalRemises,
+              totalNet: calcule.totalNet,
+              signature: {
+                signePar: new Types.ObjectId(acteur),
+                signataireNom: dto.signataireNom?.trim() || null,
+                signeLe: new Date(),
+              },
+              statut: 'GENERE',
+            },
+          ],
+          { session, ordered: true },
+        );
+        engagementId = engagement._id;
+
+        const fraisCrees = await this.fraisModel.create(
+          calcule.lignes.map((ligne) => ({
+            ecoleId: ecoleObjectId,
+            eleveId,
+            libelle: ligne.libelle,
+            type: ligne.typeFrais,
+            montantDu: ligne.montantNet,
+            montantPaye: 0,
+            statut: 'IMPAYE' as StatutFrais,
+            anneeScol: dto.anneeScol,
+            dateEcheance: ligne.dateEcheance,
+            engagementId,
+            dossierId,
+            foyerId,
+            grilleTarifaireId: grille._id,
+            echeanceCode: ligne.code,
+            planPaiement: dto.planPaiement,
+            remisesAppliquees: ligne.remises,
+            source: 'ENGAGEMENT_FINANCIER',
+            periodeDebut: ligne.periodeDebut,
+            periodeFin: ligne.periodeFin,
+          })),
+          { session, ordered: true },
+        );
+
+        const fraisParCode = new Map(
+          fraisCrees.map((frais, index) => [
+            calcule.lignes[index].code,
+            frais._id,
+          ]),
+        );
+        await this.engagementModel
+          .updateOne(
+            { _id: engagementId },
+            {
+              $set: {
+                echeancier: calcule.lignes.map((ligne) => ({
+                  ...ligne,
+                  genererFrais: true,
+                  fraisId: fraisParCode.get(ligne.code) ?? null,
+                })),
+              },
+            },
+          )
+          .session(session)
+          .exec();
+      });
+
+      if (!engagementId) {
+        throw new ConflictException("L'engagement n'a pas été généré");
+      }
+      return this.engagementModel.findById(engagementId).lean().exec();
+    } finally {
+      await session.endSession();
+    }
+  }
 
   // ── Frais ──────────────────────────────────────────────────────────────
 
@@ -257,7 +656,10 @@ export class FraisService {
           .session(session);
         if (!deleted) throw new NotFoundException('Frais introuvable');
         await this.paiementModel
-          .deleteMany({ fraisId: new Types.ObjectId(fraisId) })
+          .deleteMany({
+            ecoleId: new Types.ObjectId(ecoleId),
+            fraisId: new Types.ObjectId(fraisId),
+          })
           .session(session);
       });
       return { deleted: true };
@@ -302,11 +704,18 @@ export class FraisService {
           })
           .session(session);
         if (!frais) throw new NotFoundException('Frais introuvable');
+        if (frais.verrouPaiementId) {
+          throw new ConflictException(
+            'Un paiement en ligne est déjà en cours pour ce frais',
+          );
+        }
 
         const updated = await this.fraisModel
           .findOneAndUpdate(
             {
               _id: frais._id,
+              ecoleId: new Types.ObjectId(ecoleId),
+              verrouPaiementId: null,
               $expr: {
                 $lte: [{ $add: ['$montantPaye', dto.montant] }, '$montantDu'],
               },
@@ -363,6 +772,11 @@ export class FraisService {
             .findById(frais._id)
             .session(session)
             .lean();
+          if (fraisActuel?.verrouPaiementId) {
+            throw new ConflictException(
+              'Un paiement en ligne est déjà en cours pour ce frais',
+            );
+          }
           const restant = fraisActuel
             ? fraisActuel.montantDu - fraisActuel.montantPaye
             : 0;
@@ -381,6 +795,10 @@ export class FraisService {
               montant: dto.montant,
               modePaiement: dto.modePaiement as any,
               reference: dto.reference ?? null,
+              foyerId: frais.foyerId ?? null,
+              engagementId: frais.engagementId ?? null,
+              canal: 'GUICHET',
+              statut: 'CONFIRME',
               saisiPar,
               numeroRecu,
             },
@@ -389,6 +807,17 @@ export class FraisService {
         );
         paiement = created;
       });
+      if (paiement && (this.notifications || this.sms)) {
+        await this.notifierPaiementConfirme(ecoleId, paiement).catch(
+          (error: unknown) => {
+            const message =
+              error instanceof Error ? error.message : String(error);
+            this.logger.warn(
+              `Paiement ${paiement?._id?.toString()} confirmé mais notification parent échouée: ${message}`,
+            );
+          },
+        );
+      }
       return paiement;
     } finally {
       await session.endSession();
@@ -434,7 +863,17 @@ export class FraisService {
     const [fraisList, sommesParFrais] = await Promise.all([
       this.fraisModel.find(match).lean(),
       this.paiementModel.aggregate<{ _id: Types.ObjectId; total: number }>([
-        { $match: { ecoleId: new Types.ObjectId(ecoleId) } },
+        {
+          $match: {
+            ecoleId: new Types.ObjectId(ecoleId),
+            $or: [
+              { statut: 'CONFIRME' },
+              // Les paiements historiques, créés avant l'ajout de `statut`,
+              // représentent des encaissements déjà confirmés.
+              { statut: { $exists: false } },
+            ],
+          },
+        },
         { $group: { _id: '$fraisId', total: { $sum: '$montant' } } },
       ]),
     ]);
@@ -581,7 +1020,10 @@ export class FraisService {
 
     const fraisIds = [...new Set(paiements.map((p) => p.fraisId.toString()))];
     const fraisList = await this.fraisModel
-      .find({ _id: { $in: fraisIds.map((id) => new Types.ObjectId(id)) } })
+      .find({
+        _id: { $in: fraisIds.map((id) => new Types.ObjectId(id)) },
+        ecoleId: new Types.ObjectId(ecoleId),
+      })
       .select('libelle')
       .lean();
     const libelleMap = new Map(
@@ -700,8 +1142,19 @@ export class FraisService {
     }
 
     const [frais, eleve, school] = await Promise.all([
-      this.fraisModel.findById(paiement.fraisId).lean(),
-      this.eleveModel.findById(paiement.eleveId).select('prenom nom').lean(),
+      this.fraisModel
+        .findOne({
+          _id: paiement.fraisId,
+          ecoleId: new Types.ObjectId(ecoleId),
+        })
+        .lean(),
+      this.eleveModel
+        .findOne({
+          _id: paiement.eleveId,
+          ecoleId: new Types.ObjectId(ecoleId),
+        })
+        .select('prenom nom')
+        .lean(),
       this.schoolModel
         .findOne({ _id: new Types.ObjectId(ecoleId) })
         .select('nom adresse telephone')
@@ -724,8 +1177,13 @@ export class FraisService {
       const modeMap: Record<string, string> = {
         ESPECES: 'Espèces',
         MOBILE_MONEY: 'Mobile Money',
+        ORANGE_MONEY: 'Orange Money',
+        MTN_MONEY: 'MTN Money',
+        WAVE: 'Wave',
         VIREMENT: 'Virement',
         CHEQUE: 'Chèque',
+        CINETPAY: 'CinetPay',
+        PAYDUNYA: 'PayDunya',
       };
 
       // ── En-tête ──
@@ -867,6 +1325,153 @@ export class FraisService {
   }
 
   // ── Helpers ────────────────────────────────────────────────────────────
+
+  private toObjectIdsUniques(ids: string[]): Types.ObjectId[] {
+    return [...new Set(ids.filter(Boolean))].map(
+      (id) => new Types.ObjectId(id),
+    );
+  }
+
+  private async notifierPaiementConfirme(
+    ecoleId: string,
+    paiement: PaiementDocument,
+  ): Promise<void> {
+    const [frais, eleve] = await Promise.all([
+      this.fraisModel
+        .findOne({
+          _id: paiement.fraisId,
+          ecoleId: new Types.ObjectId(ecoleId),
+        })
+        .lean()
+        .exec(),
+      this.eleveModel
+        .findOne({
+          _id: paiement.eleveId,
+          ecoleId: new Types.ObjectId(ecoleId),
+        })
+        .select('prenom nom parentIds')
+        .lean()
+        .exec(),
+    ]);
+
+    if (!frais || !eleve?.parentIds?.length) return;
+
+    const [resteEleve, prochaineEcheance] = await Promise.all([
+      this.calculerRestePaiement(ecoleId, paiement.eleveId.toString(), frais),
+      this.prochaineEcheancePaiement(
+        ecoleId,
+        paiement.eleveId.toString(),
+        frais,
+      ),
+    ]);
+
+    const eleveNom = `${eleve.prenom} ${eleve.nom}`;
+    const montant = paiement.montant.toLocaleString('fr-FR');
+    const reste = resteEleve.toLocaleString('fr-FR');
+    const prochaine = prochaineEcheance
+      ? ` Prochaine échéance: ${this.formatDateFr(prochaineEcheance.dateEcheance)} (${(prochaineEcheance.montantDu - prochaineEcheance.montantPaye).toLocaleString('fr-FR')} FCFA).`
+      : '';
+    const corps = `Paiement reçu pour ${eleveNom}: ${montant} FCFA. Reçu ${paiement.numeroRecu}. Reste à payer: ${reste} FCFA.${prochaine}`;
+
+    await Promise.all(
+      eleve.parentIds.map(async (parentId) => {
+        const destinataireId = parentId.toString();
+        await this.notifications
+          ?.create({
+            ecoleId,
+            destinataireId,
+            type: TypeNotification.PAIEMENT_CONFIRME,
+            priorite: PrioriteNotification.NORMALE,
+            titre: 'Paiement confirmé',
+            corps,
+            ressourceId: paiement._id.toString(),
+            dedupeKey: `paiement:${paiement._id.toString()}:${destinataireId}`,
+          })
+          .catch((error: unknown) => {
+            const message =
+              error instanceof Error ? error.message : String(error);
+            this.logger.warn(
+              `Notification paiement ${paiement._id.toString()} non créée pour ${destinataireId}: ${message}`,
+            );
+          });
+
+        await this.sms
+          ?.triggerPaiementConfirme(
+            ecoleId,
+            destinataireId,
+            eleveNom,
+            paiement.montant,
+            paiement.numeroRecu,
+            resteEleve,
+          )
+          .catch((error: unknown) => {
+            const message =
+              error instanceof Error ? error.message : String(error);
+            this.logger.warn(
+              `SMS paiement ${paiement._id.toString()} non mis en file pour ${destinataireId}: ${message}`,
+            );
+          });
+      }),
+    );
+  }
+
+  private async calculerRestePaiement(
+    ecoleId: string,
+    eleveId: string,
+    fraisSource: Pick<FraisDocument, 'engagementId' | 'anneeScol'>,
+  ): Promise<number> {
+    const match = this.filtrePorteePaiement(ecoleId, eleveId, fraisSource);
+    const rows = await this.fraisModel.aggregate<{ reste: number }>([
+      {
+        $match: {
+          ...match,
+          statut: { $in: ['IMPAYE', 'PARTIEL'] },
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          reste: { $sum: { $subtract: ['$montantDu', '$montantPaye'] } },
+        },
+      },
+    ]);
+    return Math.max(0, rows[0]?.reste ?? 0);
+  }
+
+  private async prochaineEcheancePaiement(
+    ecoleId: string,
+    eleveId: string,
+    fraisSource: Pick<FraisDocument, 'engagementId' | 'anneeScol'>,
+  ) {
+    const match = this.filtrePorteePaiement(ecoleId, eleveId, fraisSource);
+    return this.fraisModel
+      .findOne({
+        ...match,
+        statut: { $in: ['IMPAYE', 'PARTIEL'] },
+        dateEcheance: { $ne: null },
+      })
+      .sort({ dateEcheance: 1 })
+      .select('dateEcheance montantDu montantPaye')
+      .lean()
+      .exec();
+  }
+
+  private filtrePorteePaiement(
+    ecoleId: string,
+    eleveId: string,
+    fraisSource: Pick<FraisDocument, 'engagementId' | 'anneeScol'>,
+  ): Record<string, unknown> {
+    const match: Record<string, unknown> = {
+      ecoleId: new Types.ObjectId(ecoleId),
+      eleveId: new Types.ObjectId(eleveId),
+    };
+    if (fraisSource.engagementId) {
+      match.engagementId = fraisSource.engagementId;
+    } else {
+      match.anneeScol = fraisSource.anneeScol;
+    }
+    return match;
+  }
 
   /**
    * Génère un numéro de reçu séquentiel via un compteur atomique.

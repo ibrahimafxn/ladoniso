@@ -22,6 +22,9 @@ import { FraisService } from './frais.service';
 import { RappelsService } from './rappels.service';
 import { CreateFraisDto } from './dto/create-frais.dto';
 import { CreatePaiementDto } from './dto/create-paiement.dto';
+import { CreerGrilleLadonisoDto } from './dto/creer-grille-ladoniso.dto';
+import { CreateFoyerDto } from './dto/create-foyer.dto';
+import { GenererEngagementFinancierDto } from './dto/generer-engagement-financier.dto';
 
 interface JwtUser {
   userId: string;
@@ -35,6 +38,70 @@ export class FraisController {
     private fraisService: FraisService,
     private rappelsService: RappelsService,
   ) {}
+
+  // ── Grille tarifaire / foyers / engagements ───────────────────────────
+
+  @Post('grilles/ladoniso-maj-juin-2026')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.CREATED)
+  creerGrilleLadoniso(
+    @Request() req: { user: JwtUser },
+    @Body() dto: CreerGrilleLadonisoDto,
+  ) {
+    return this.fraisService.creerGrilleLadoniso(
+      req.user.ecoleId,
+      req.user.userId,
+      dto,
+    );
+  }
+
+  @Get('grilles')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  listerGrilles(
+    @Request() req: { user: JwtUser },
+    @Query('anneeScol') anneeScol?: string,
+  ) {
+    return this.fraisService.listerGrillesTarifaires(
+      req.user.ecoleId,
+      anneeScol,
+    );
+  }
+
+  @Get('grilles/publiee')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  grillePubliee(
+    @Request() req: { user: JwtUser },
+    @Query('anneeScol') anneeScol: string,
+  ) {
+    return this.fraisService.getGrillePubliee(req.user.ecoleId, anneeScol);
+  }
+
+  @Post('foyers')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.CREATED)
+  creerFoyer(@Request() req: { user: JwtUser }, @Body() dto: CreateFoyerDto) {
+    return this.fraisService.creerFoyer(req.user.ecoleId, req.user.userId, dto);
+  }
+
+  @Get('foyers')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  listerFoyers(@Request() req: { user: JwtUser }) {
+    return this.fraisService.listerFoyers(req.user.ecoleId);
+  }
+
+  @Post('engagements')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  @HttpCode(HttpStatus.CREATED)
+  genererEngagement(
+    @Request() req: { user: JwtUser },
+    @Body() dto: GenererEngagementFinancierDto,
+  ) {
+    return this.fraisService.genererEngagementFinancier(
+      req.user.ecoleId,
+      req.user.userId,
+      dto,
+    );
+  }
 
   // ── Frais ──────────────────────────────────────────────────────────────
 

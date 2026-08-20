@@ -141,7 +141,7 @@ Vérifiées arithmétiquement à partir de `docs/Bintou/GRILLE TARRIFAIRE…pdf`
 | Maternelle PS·MS·GS | 100 000 | 120 000 |
 | Élémentaire CP→CM1 | 180 000 | 200 000 |
 
-**Scolarité** — 6 couples catégorie × formule. Le mois de juin est réglé à l'inscription, avec abattement :
+**Scolarité** — 6 couples catégorie × formule. Le mois de juin est réglé à l'inscription uniquement pour le plan mensuel, avec abattement ; en trimestriel et en annuel, il est inclus dans T3 ou dans l'annuel :
 
 | Catégorie · formule | Mensuel | Juin | T1 | T2 | T3 | Annuel | Calendrier |
 |---------------------|--------:|-----:|---:|---:|---:|-------:|------------|
