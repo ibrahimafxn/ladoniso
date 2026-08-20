@@ -175,10 +175,6 @@ export class InscriptionLadonisoComponent {
     else if (!hasText(f.enfant.villeNaissance)) targetId = 'champ-villeNaissance';
     else if (!hasText(f.enfant.paysNaissance)) targetId = 'champ-paysNaissance';
     else if (!hasText(f.enfant.nationalite)) targetId = 'champ-nationalite';
-    else if (!hasText(f.parents.mere.prenom)) targetId = 'champ-merePrenom';
-    else if (!hasText(f.parents.mere.nom)) targetId = 'champ-mereNom';
-    else if (!hasText(f.parents.mere.telephone) || !estTelephoneValide(f.parents.mere.telephone!))
-      targetId = 'champ-mereTelephone';
     else if (!this.peutIgnorerPere(f) && !hasText(f.parents.pere.prenom))
       targetId = 'champ-perePrenom';
     else if (!this.peutIgnorerPere(f) && !hasText(f.parents.pere.nom)) targetId = 'champ-pereNom';
@@ -187,6 +183,14 @@ export class InscriptionLadonisoComponent {
       (!hasText(f.parents.pere.telephone) || !estTelephoneValide(f.parents.pere.telephone!))
     )
       targetId = 'champ-pereTelephone';
+    else if (!this.peutIgnorerMere(f) && !hasText(f.parents.mere.prenom))
+      targetId = 'champ-merePrenom';
+    else if (!this.peutIgnorerMere(f) && !hasText(f.parents.mere.nom)) targetId = 'champ-mereNom';
+    else if (
+      !this.peutIgnorerMere(f) &&
+      (!hasText(f.parents.mere.telephone) || !estTelephoneValide(f.parents.mere.telephone!))
+    )
+      targetId = 'champ-mereTelephone';
     else if (!f.contactsUrgence.some((c) => hasText(c.nomComplet) && hasText(c.telephone))) {
       targetId = 'champ-urgenceNom-0';
     }
@@ -301,7 +305,12 @@ export class InscriptionLadonisoComponent {
     return !!u && (!!u.prenom || !!u.nom || !!u.email);
   });
 
-  readonly afficherBlocPere = computed(() => !this.peutIgnorerPere(this.form()));
+  readonly afficherBlocPere = computed(
+    () => this.qualiteDeclarant() === 'autre' || !this.peutIgnorerPere(this.form()),
+  );
+  readonly afficherBlocMere = computed(
+    () => this.qualiteDeclarant() === 'autre' || !this.peutIgnorerMere(this.form()),
+  );
 
   choisirQualite(qualite: 'pere' | 'mere' | 'autre'): void {
     this.qualiteDeclarant.set(qualite);
@@ -393,6 +402,7 @@ export class InscriptionLadonisoComponent {
     const payload: FormModel = {
       ...formulaire,
       pereNonRenseigne: this.peutIgnorerPere(formulaire) ? true : formulaire.pereNonRenseigne,
+      mereNonRenseignee: this.peutIgnorerMere(formulaire) ? true : formulaire.mereNonRenseignee,
       // La clé accompagne chaque tentative : c'est elle, et non le nombre
       // de clics, qui détermine le nombre de dossiers créés.
       idempotencyKey: this.idempotencyKey,
@@ -524,19 +534,11 @@ export class InscriptionLadonisoComponent {
     if (!hasText(payload.enfant.villeNaissance)) missing.push('ville de naissance');
     if (!hasText(payload.enfant.paysNaissance)) missing.push('pays de naissance');
     if (!hasText(payload.enfant.nationalite)) missing.push('nationalité');
-    // Prénom ET nom : un « Mariam » seul ne suffit pas à identifier une
-    // responsable légale au dossier, et c'est cette identité qui sert à
-    // ouvrir son accès famille à l'inscription.
-    if (!hasText(payload.parents.mere.prenom) || !hasText(payload.parents.mere.nom)) {
-      missing.push('nom et prénom de la mère');
-    }
-    if (!hasText(payload.parents.mere.telephone)) missing.push('téléphone de la mère');
-
     /*
      * Le père est exigé au même titre que la mère : trop de dossiers
      * arrivaient avec un seul parent joignable, faute d'avoir posé la question.
-     * Seule exception côté écran : une mère connectée qui corrige son propre
-     * bloc ne doit pas voir un bloc père vide apparaître au-dessus du sien.
+     * Côté écran, le choix Père/Mère limite la saisie au déclarant quand
+     * l'autre bloc est vide ; un tuteur continue de renseigner les deux.
      */
     const pere = payload.parents.pere;
     if (!this.peutIgnorerPere(payload)) {
@@ -544,6 +546,13 @@ export class InscriptionLadonisoComponent {
         missing.push('nom et prénom du père');
       }
       if (!hasText(pere.telephone)) missing.push('téléphone du père');
+    }
+    const mere = payload.parents.mere;
+    if (!this.peutIgnorerMere(payload)) {
+      if (!hasText(mere.prenom) || !hasText(mere.nom)) {
+        missing.push('nom et prénom de la mère');
+      }
+      if (!hasText(mere.telephone)) missing.push('téléphone de la mère');
     }
 
     // Un nom sans numéro ne permet de joindre personne : les deux comptent.
@@ -591,6 +600,12 @@ export class InscriptionLadonisoComponent {
   private peutIgnorerPere(payload: FormModel): boolean {
     return (
       this.qualiteDeclarant() === 'mere' && !this.responsableContientDonnees(payload.parents.pere)
+    );
+  }
+
+  private peutIgnorerMere(payload: FormModel): boolean {
+    return (
+      this.qualiteDeclarant() === 'pere' && !this.responsableContientDonnees(payload.parents.mere)
     );
   }
 

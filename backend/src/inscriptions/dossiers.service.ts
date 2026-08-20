@@ -259,6 +259,18 @@ export class DossiersService {
                 },
               ]
             : []),
+          ...(dto.mereNonRenseignee === true
+            ? [
+                {
+                  de: 'BROUILLON' as StatutDossier,
+                  vers: 'BROUILLON' as StatutDossier,
+                  par: 'portail-public',
+                  motif:
+                    'La famille a déclaré la mère non connue ou non joignable',
+                  le: new Date(),
+                },
+              ]
+            : []),
           {
             de: 'BROUILLON',
             vers: 'SOUMIS',
@@ -2312,7 +2324,7 @@ export class DossiersService {
    * nom sans numéro ne permet de joindre personne.
    */
   /**
-   * Les DEUX parents sont exigés, sauf absence déclarée du père.
+   * Les DEUX parents sont exigés, sauf absence déclarée d'un parent.
    *
    * La règle n'existait que dans le formulaire : un appel direct à l'API
    * déposait un dossier sans aucun parent, et l'école héritait d'un enfant
@@ -2329,9 +2341,10 @@ export class DossiersService {
       telephone?: string;
     }) => !!p?.prenom?.trim() && !!p?.nom?.trim() && !!p?.telephone?.trim();
 
-    if (!complet(dto.parents?.mere)) {
+    if (!complet(dto.parents?.mere) && dto.mereNonRenseignee !== true) {
       throw new BadRequestException(
-        'Renseignez le prénom, le nom et le téléphone de la mère.',
+        'Renseignez le prénom, le nom et le téléphone de la mère, ou indiquez ' +
+          'qu’elle n’est pas connue ou pas joignable.',
       );
     }
     if (!complet(dto.parents?.pere) && dto.pereNonRenseigne !== true) {

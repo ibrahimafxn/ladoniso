@@ -65,6 +65,19 @@ describe('DeposerDossierDto — saisie des familles', () => {
     expect(champsEnErreur(d)).toEqual([]);
   });
 
+  it('conserve la déclaration de mère non renseignée', () => {
+    const d = dossier({
+      parents: {
+        pere: { prenom: 'Adama', nom: 'Coulibaly', telephone: '+22376123455' },
+        mere: { prenom: '', nom: '', telephone: '', email: '' },
+      },
+      mereNonRenseignee: true,
+    });
+
+    expect(champsEnErreur(d)).toEqual([]);
+    expect(d.mereNonRenseignee).toBe(true);
+  });
+
   it('ne conserve pas les chaînes vides : le champ devient absent', () => {
     const d = dossier({
       parents: {

@@ -321,6 +321,14 @@ export class DeposerDossierDto {
   @IsBoolean()
   pereNonRenseigne?: boolean;
 
+  /**
+   * Même déclaration pour la mère lorsque le père connecté dépose son propre
+   * bloc et que la mère n'est pas renseignée dans le formulaire.
+   */
+  @IsOptional()
+  @IsBoolean()
+  mereNonRenseignee?: boolean;
+
   /** Contacts joignables en plus des parents, personnes habilitées incluses. */
   @IsArray()
   @ValidateNested({ each: true })

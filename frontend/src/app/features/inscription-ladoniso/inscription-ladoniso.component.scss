@@ -102,6 +102,47 @@
   font-weight: 900;
 }
 
+.re-field-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-width: 0;
+}
+
+.re-field-icon {
+  --field-icon-accent: #168451;
+  --field-icon-bg: #ecfdf3;
+
+  display: inline-grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  flex: 0 0 1.55rem;
+  border-radius: 999px;
+  background: var(--field-icon-bg);
+  color: var(--field-icon-accent);
+
+  svg {
+    width: 0.92rem;
+    height: 0.92rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.re-field-icon--phone {
+  --field-icon-accent: #0f8b65;
+  --field-icon-bg: #e7f8ef;
+}
+
+.re-field-icon--mail {
+  --field-icon-accent: #2563eb;
+  --field-icon-bg: #eaf2ff;
+}
+
 .re-help {
   color: #8a6d00;
   font-size: 0.74rem;

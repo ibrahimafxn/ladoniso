@@ -794,6 +794,49 @@ describe('InscriptionLadonisoComponent', () => {
       expect(comp.afficherBlocPere()).toBe(true);
     });
 
+    it('masque le bloc mère vide quand le père remplit le dossier', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+
+      comp.choisirQualite('pere');
+      fixture.detectChanges();
+
+      expect(comp.afficherBlocMere()).toBe(false);
+      expect(fixture.nativeElement.textContent).toContain('Père - Prénom');
+      expect(fixture.nativeElement.textContent).not.toContain('Mère - Prénom');
+    });
+
+    it('ne bloque pas un père connecté sur une mère vide masquée', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+      remplirDossierComplet(comp, 'CP', '2020-04-12');
+      comp.update('parents.mere.prenom', '');
+      comp.update('parents.mere.nom', '');
+      comp.update('parents.mere.telephone', '');
+
+      comp.choisirQualite('pere');
+      comp.submit();
+
+      expect(comp.formValide()).toBe(true);
+      expect(api.submitConnecte).toHaveBeenCalledWith(
+        'ladoniso',
+        expect.objectContaining({ mereNonRenseignee: true }),
+      );
+    });
+
+    it('garde le bloc mère visible quand une donnée y existe déjà', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+      comp.update('parents.mere.telephone', '+22370000002');
+
+      comp.choisirQualite('pere');
+
+      expect(comp.afficherBlocMere()).toBe(true);
+    });
+
     it('déplace le préremplissage quand le parent se corrige', () => {
       mockAuthService.currentUser.mockReturnValue(compte);
       const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
@@ -862,6 +905,43 @@ describe('InscriptionLadonisoComponent', () => {
 
       expect(comp.form().parents.pere.prenom).toBe('');
       expect(comp.form().parents.mere.prenom).toBe('');
+    });
+
+    it('affiche le père et la mère quand le déclarant est tuteur', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+
+      comp.choisirQualite('autre');
+      fixture.detectChanges();
+
+      expect(comp.afficherBlocPere()).toBe(true);
+      expect(comp.afficherBlocMere()).toBe(true);
+      expect(fixture.nativeElement.textContent).toContain('Tuteur');
+      expect(fixture.nativeElement.textContent).toContain('Père - Prénom');
+      expect(fixture.nativeElement.textContent).toContain('Mère - Prénom');
+      expect(fixture.nativeElement.textContent).toContain('Renseignez le père et la mère');
+    });
+
+    it('exige le père et la mère quand le déclarant est tuteur', () => {
+      mockAuthService.currentUser.mockReturnValue(compte);
+      const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+      const comp = fixture.componentInstance;
+      remplirDossierComplet(comp, 'CP', '2020-04-12');
+      comp.update('parents.pere.prenom', '');
+      comp.update('parents.pere.nom', '');
+      comp.update('parents.pere.telephone', '');
+      comp.update('parents.mere.prenom', '');
+      comp.update('parents.mere.nom', '');
+      comp.update('parents.mere.telephone', '');
+
+      comp.choisirQualite('autre');
+      comp.submit();
+
+      expect(comp.formValide()).toBe(false);
+      expect(comp.champsObligatoiresManquants().join(' ')).toContain('père');
+      expect(comp.champsObligatoiresManquants().join(' ')).toContain('mère');
+      expect(api.submitConnecte).not.toHaveBeenCalled();
     });
   });
 });

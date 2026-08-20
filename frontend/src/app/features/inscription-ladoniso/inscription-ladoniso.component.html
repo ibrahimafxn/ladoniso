@@ -345,8 +345,8 @@
             </div>
             @if (qualiteDeclarant() === 'autre') {
               <small class="re-help">
-                Renseignez les parents de l’enfant ci-dessous. Ajoutez-vous en contact d’urgence
-                pour que l’école puisse vous joindre.
+                Renseignez le père et la mère de l’enfant ci-dessous. Ajoutez-vous en contact
+                d’urgence pour que l’école puisse vous joindre.
               </small>
             } @else if (qualiteDeclarant()) {
               <small class="re-help">
@@ -383,7 +383,16 @@
           </div>
           <div class="re-grid">
             <label>
-              Père - Téléphone
+              <span class="re-field-title">
+                <span class="re-field-icon re-field-icon--phone" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path
+                      d="M7.2 4.5 9 8.7l-1.6 1.2a10.8 10.8 0 0 0 6.7 6.7L15.3 15l4.2 1.8v3a1.7 1.7 0 0 1-1.9 1.7A16.9 16.9 0 0 1 2.5 6.4a1.7 1.7 0 0 1 1.7-1.9h3Z"
+                    />
+                  </svg>
+                </span>
+                <span>Père - Téléphone</span>
+              </span>
               <input
                 type="tel"
                 [ngModel]="form().parents.pere.telephone"
@@ -395,7 +404,15 @@
               />
             </label>
             <label>
-              Père - Courriel
+              <span class="re-field-title">
+                <span class="re-field-icon re-field-icon--mail" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M4.5 6.5h15v11h-15z" />
+                    <path d="m5 7 7 6 7-6" />
+                  </svg>
+                </span>
+                <span>Père - Courriel</span>
+              </span>
               <input
                 type="email"
                 [ngModel]="form().parents.pere.email"
@@ -406,54 +423,73 @@
             </label>
           </div>
         }
-        <div class="re-grid">
-          <label>
-            Mère - Prénom
-            <input
-              id="champ-merePrenom"
-              [ngModel]="form().parents.mere.prenom"
-              (ngModelChange)="update('parents.mere.prenom', $event)"
-              name="merePrenom"
-              [attr.maxlength]="longueurs.prenom"
-              required
-            />
-          </label>
-          <label>
-            Mère - Nom
-            <input
-              id="champ-mereNom"
-              [ngModel]="form().parents.mere.nom"
-              (ngModelChange)="update('parents.mere.nom', $event)"
-              name="mereNom"
-              [attr.maxlength]="longueurs.nom"
-              required
-            />
-          </label>
-        </div>
-        <div class="re-grid">
-          <label>
-            Mère - Téléphone
-            <input
-              id="champ-mereTelephone"
-              type="tel"
-              [ngModel]="form().parents.mere.telephone"
-              (ngModelChange)="update('parents.mere.telephone', $event)"
-              name="mereTelephone"
-              [attr.maxlength]="longueurs.telephone"
-              required
-            />
-          </label>
-          <label>
-            Mère - Courriel
-            <input
-              type="email"
-              [ngModel]="form().parents.mere.email"
-              (ngModelChange)="update('parents.mere.email', $event)"
-              name="mereEmail"
-              [attr.maxlength]="longueurs.email"
-            />
-          </label>
-        </div>
+        @if (afficherBlocMere()) {
+          <div class="re-grid">
+            <label>
+              Mère - Prénom
+              <input
+                id="champ-merePrenom"
+                [ngModel]="form().parents.mere.prenom"
+                (ngModelChange)="update('parents.mere.prenom', $event)"
+                name="merePrenom"
+                [attr.maxlength]="longueurs.prenom"
+                required
+              />
+            </label>
+            <label>
+              Mère - Nom
+              <input
+                id="champ-mereNom"
+                [ngModel]="form().parents.mere.nom"
+                (ngModelChange)="update('parents.mere.nom', $event)"
+                name="mereNom"
+                [attr.maxlength]="longueurs.nom"
+                required
+              />
+            </label>
+          </div>
+          <div class="re-grid">
+            <label>
+              <span class="re-field-title">
+                <span class="re-field-icon re-field-icon--phone" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path
+                      d="M7.2 4.5 9 8.7l-1.6 1.2a10.8 10.8 0 0 0 6.7 6.7L15.3 15l4.2 1.8v3a1.7 1.7 0 0 1-1.9 1.7A16.9 16.9 0 0 1 2.5 6.4a1.7 1.7 0 0 1 1.7-1.9h3Z"
+                    />
+                  </svg>
+                </span>
+                <span>Mère - Téléphone</span>
+              </span>
+              <input
+                id="champ-mereTelephone"
+                type="tel"
+                [ngModel]="form().parents.mere.telephone"
+                (ngModelChange)="update('parents.mere.telephone', $event)"
+                name="mereTelephone"
+                [attr.maxlength]="longueurs.telephone"
+                required
+              />
+            </label>
+            <label>
+              <span class="re-field-title">
+                <span class="re-field-icon re-field-icon--mail" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M4.5 6.5h15v11h-15z" />
+                    <path d="m5 7 7 6 7-6" />
+                  </svg>
+                </span>
+                <span>Mère - Courriel</span>
+              </span>
+              <input
+                type="email"
+                [ngModel]="form().parents.mere.email"
+                (ngModelChange)="update('parents.mere.email', $event)"
+                name="mereEmail"
+                [attr.maxlength]="longueurs.email"
+              />
+            </label>
+          </div>
+        }
       </section>
 
       <section class="re-card">
@@ -485,7 +521,16 @@
               />
             </label>
             <label>
-              Téléphone
+              <span class="re-field-title">
+                <span class="re-field-icon re-field-icon--phone" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path
+                      d="M7.2 4.5 9 8.7l-1.6 1.2a10.8 10.8 0 0 0 6.7 6.7L15.3 15l4.2 1.8v3a1.7 1.7 0 0 1-1.9 1.7A16.9 16.9 0 0 1 2.5 6.4a1.7 1.7 0 0 1 1.7-1.9h3Z"
+                    />
+                  </svg>
+                </span>
+                <span>Téléphone</span>
+              </span>
               <input
                 [id]="'champ-urgenceTel-' + $index"
                 type="tel"
