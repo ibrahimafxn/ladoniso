@@ -155,3 +155,24 @@ canvas {
     padding-right: max(var(--page-gutter, 1rem), env(safe-area-inset-right));
   }
 }
+
+/* DONISO_CROSS_BROWSER_FORM_NORMALIZATION */
+/*
+ * Cette couche ne décide JAMAIS des couleurs métier.
+ * Elle neutralise seulement les différences natives des navigateurs.
+ */
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  letter-spacing: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input,
+button,
+select {
+  line-height: 1.2;
+}

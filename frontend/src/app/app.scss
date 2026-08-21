@@ -487,3 +487,62 @@
     box-shadow: none;
   }
 }
+
+/* DONISO_UNIVERSAL_ACTION_COLORS */
+/*
+ * Couleurs fonctionnelles DONISÔ.
+ *
+ * Elles sont volontairement indépendantes du branding de l'établissement :
+ * une école peut choisir Noir & Or, JIN-A, Hills View ou un autre thème,
+ * sans changer la signification visuelle des actions.
+ */
+:host .app-body {
+  --action-new-bg: linear-gradient(135deg, #16603f 0%, #f68f22 100%);
+  --action-new-text: #ffffff;
+  --action-new-shadow: rgba(22, 96, 63, 0.16);
+
+  --action-import-bg: #eef6ff;
+  --action-import-text: #135c96;
+
+  --action-export-bg: #f0fdf4;
+  --action-export-text: #166534;
+
+  --action-save-bg: #16603f;
+  --action-save-text: #ffffff;
+
+  --action-edit-bg: #fff7ed;
+  --action-edit-text: #9a3412;
+
+  --action-delete-bg: #d1302f;
+  --action-delete-text: #ffffff;
+
+  --action-validate-bg: #1f8b5f;
+  --action-validate-text: #ffffff;
+
+  --action-reject-bg: #fef2f2;
+  --action-reject-text: #991b1b;
+
+  --action-cancel-bg: #f8fafc;
+  --action-cancel-text: #475569;
+
+  --action-back-bg: #f8fafc;
+  --action-back-text: #334155;
+
+  --action-view-bg: #f0f9ff;
+  --action-view-text: #075985;
+
+  --action-open-bg: #eef6ff;
+  --action-open-text: #135c96;
+
+  --action-send-bg: #ecfdf5;
+  --action-send-text: #047857;
+
+  --action-pay-bg: #fffbeb;
+  --action-pay-text: #92400e;
+
+  --action-filter-bg: #f5f3ff;
+  --action-filter-text: #5b21b6;
+
+  --action-load-bg: #eff6ff;
+  --action-load-text: #1d4ed8;
+}

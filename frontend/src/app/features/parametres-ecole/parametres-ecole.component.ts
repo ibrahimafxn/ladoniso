@@ -7,6 +7,7 @@ import {
   SchoolsApiService,
   RegimeEtablissement,
   SchoolProfile,
+  SchoolThemeConfig,
   StatutAnneeScolaire,
   TypeEtablissement,
   UpdateMonEcoleDto,
@@ -49,6 +50,31 @@ const ZONES: ZoneImplantation[] = ['urbaine', 'periurbaine', 'rurale'];
 const DEFAULT_TYPE_ETABLISSEMENT: TypeEtablissement = 'prescolaire';
 const DEFAULT_TYPE_GESTION = 'prive_laic';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+
+type SchoolThemePresetChoice = 'auto' | 'standard-doniso' | 'premium-noir-or';
+
+const STANDARD_DONISO_THEME: SchoolThemeConfig = {
+  preset: 'standard-doniso',
+  primary: '#16603f', primaryDark: '#0f4b33', primaryLight: '#e8f1eb',
+  secondary: '#3b7b2c', accent: '#f68f22', accentDark: '#c16010', accentLight: '#fff2e2',
+  background: '#f7f1e7', surface: '#ffffff', surfaceAlt: '#fbf5ec',
+  text: '#1d2a20', textMuted: '#5d6a5f', border: '#d7c8b2',
+  navBackground: '#173b2e', navBackgroundStrong: '#0f2b22',
+  navText: '#f7f1e8', navActiveText: '#fff7ed',
+  success: '#1f8b5f', warning: '#f2b93c', danger: '#d1302f',
+};
+
+const PREMIUM_NOIR_OR_THEME: SchoolThemeConfig = {
+  preset: 'premium-noir-or',
+  primary: '#141414', primaryDark: '#050505', primaryLight: '#fff7cf',
+  secondary: '#e30613', accent: '#ffd600', accentDark: '#f0ad00', accentLight: '#fff7cc',
+  background: '#fffaf0', surface: '#ffffff', surfaceAlt: '#fff7dc',
+  text: '#171717', textMuted: '#645f56', border: '#eadfbe',
+  navBackground: '#111111', navBackgroundStrong: '#050505',
+  navText: '#fffdf4', navActiveText: '#ffd600',
+  success: '#00a651', warning: '#ffd600', danger: '#e30613',
+};
 
 type MenaRequirement =
   | 'nom'
@@ -125,6 +151,8 @@ export class ParametresEcoleComponent implements OnInit {
 
   // Modèle formulaire — pré-rempli depuis l'API au chargement.
   form = signal<UpdateMonEcoleDto>({});
+
+  readonly themePreset = signal<SchoolThemePresetChoice>('auto');
 
   loading = signal(false);
   saving = signal(false);
@@ -231,6 +259,18 @@ export class ParametresEcoleComponent implements OnInit {
 
   setField<K extends keyof UpdateMonEcoleDto>(key: K, value: UpdateMonEcoleDto[K]): void {
     this.form.update((f) => ({ ...f, [key]: value }));
+  }
+
+  choisirThemePreset(preset: SchoolThemePresetChoice): void {
+    this.themePreset.set(preset);
+    const theme =
+      preset === 'premium-noir-or'
+        ? { ...PREMIUM_NOIR_OR_THEME }
+        : preset === 'standard-doniso'
+          ? { ...STANDARD_DONISO_THEME }
+          : null;
+
+    this.form.update((current) => ({ ...current, theme }));
   }
 
   setNullableSelectField<K extends 'regime' | 'zoneImplantation'>(
@@ -507,6 +547,16 @@ export class ParametresEcoleComponent implements OnInit {
         next: (persisted) => {
           this.ecole.set(persisted);
           this.syncForm(persisted);
+          this.branding.applySchoolBranding(persisted._id, {
+            _id: persisted._id,
+            slug: this.auth.currentUser()?.ecoleSlug ?? null,
+            nom: persisted.nom,
+            ville: persisted.ville,
+            typeEtablissement: persisted.typeEtablissement,
+            logoUrl: persisted.logoUrl ?? null,
+            loginMarketingUrl: persisted.loginMarketingUrl ?? null,
+            theme: persisted.theme ?? null,
+          });
           this.success.set(this.ts.t('parametresEcole.succesEnregistre'));
           this.status.set(this.ts.t('parametresEcole.statusEnregistre'));
           this.toast.success(this.ts.t('parametresEcole.toastEnregistre'));
@@ -570,7 +620,7 @@ export class ParametresEcoleComponent implements OnInit {
   /** Vide les chaînes vides → ne pas pousser pour ne pas écraser avec "". */
   private cleanForm(dto: UpdateMonEcoleDto): UpdateMonEcoleDto {
     const out: UpdateMonEcoleDto = {};
-    const nullableFields = new Set(['regime', 'zoneImplantation']);
+    const nullableFields = new Set(['regime', 'zoneImplantation', 'theme']);
     for (const [k, v] of Object.entries(dto)) {
       if (v === undefined) continue;
       if (v === null && !nullableFields.has(k)) continue;
@@ -581,6 +631,13 @@ export class ParametresEcoleComponent implements OnInit {
   }
 
   private syncForm(data: SchoolProfile): void {
+    const configuredPreset = data.theme?.preset;
+    this.themePreset.set(
+      configuredPreset === 'premium-noir-or' || configuredPreset === 'standard-doniso'
+        ? configuredPreset
+        : 'auto',
+    );
+
     this.form.set({
       nom: data.nom,
       ville: data.ville,
@@ -609,6 +666,7 @@ export class ParametresEcoleComponent implements OnInit {
       directeurNom: data.directeurNom ?? '',
       directeurTelephone: data.directeurTelephone ?? '',
       directeurEmail: data.directeurEmail ?? '',
+      theme: data.theme ?? null,
     });
   }
 

@@ -22,7 +22,10 @@ export type ZoneImplantation = 'urbaine' | 'periurbaine' | 'rurale';
 export type RegimeEtablissement = 'externat' | 'demi_pension' | 'internat' | 'mixte';
 
 
+export type SchoolThemePreset = 'standard-doniso' | 'premium-noir-or';
+
 export interface SchoolThemeConfig {
+  preset?: SchoolThemePreset;
   primary?: string;
   primaryDark?: string;
   primaryLight?: string;

@@ -45,4 +45,28 @@ describe('TenantThemeService', () => {
     expect(vars['--color-primary']).toBe('#334455');
     expect(vars['--brand-primary']).toBe('#334455');
   });
+
+  it('permet à une école quelconque de choisir le preset Premium Noir & Or', () => {
+    const branding = {
+      _id: 'tenant-generic', slug: 'ecole-generique', nom: 'École Générique', ville: 'Abidjan',
+      typeEtablissement: 'mixte', logoUrl: null, loginMarketingUrl: null,
+      theme: { preset: 'premium-noir-or' as const },
+    };
+    expect(service.presetId(branding)).toBe('premium-noir-or');
+    expect(service.resolve(branding)).toEqual(expect.objectContaining({
+      primary: '#141414', accent: '#ffd600', navBackground: '#111111',
+    }));
+  });
+
+  it('permet de revenir explicitement au preset DONISÔ Standard', () => {
+    const branding = {
+      _id: 'tenant-generic', slug: 'ecole-generique', nom: 'École Générique', ville: 'Abidjan',
+      typeEtablissement: 'mixte', logoUrl: null, loginMarketingUrl: null,
+      theme: { preset: 'standard-doniso' as const },
+    };
+    expect(service.resolve(branding)).toEqual(expect.objectContaining({
+      primary: '#16603f', accent: '#f68f22', navBackground: '#173b2e',
+    }));
+  });
+
 });

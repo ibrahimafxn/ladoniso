@@ -35,9 +35,15 @@
                 "output": "assets"
               }
             ],
-            "styles": ["src/styles.scss"],
+            "styles": [
+              "src/styles.scss",
+              "src/button-theme.scss"
+            ],
             "serviceWorker": "ngsw-config.json",
-            "allowedCommonJsDependencies": ["qrcode", "dijkstrajs"]
+            "allowedCommonJsDependencies": [
+              "qrcode",
+              "dijkstrajs"
+            ]
           },
           "configurations": {
             "production": {

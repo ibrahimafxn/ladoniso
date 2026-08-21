@@ -76,6 +76,12 @@ export class App implements OnInit {
   readonly tenantId = computed(
     () => this.auth.currentUser()?.ecoleId ?? this.pwaBranding.currentBranding()?._id ?? '',
   );
+  readonly isLadonisoSchool = computed(() =>
+    this.pwaBranding.isLadonisoSchool(this.pwaBranding.currentBranding()),
+  );
+  readonly isPremiumBlackGoldTheme = computed(
+    () => this.tenantTheme.presetId(this.pwaBranding.currentBranding()) === 'premium-noir-or',
+  );
   readonly tenantThemeStyles = computed(() =>
     this.tenantTheme.cssVariables(this.pwaBranding.currentBranding()),
   );

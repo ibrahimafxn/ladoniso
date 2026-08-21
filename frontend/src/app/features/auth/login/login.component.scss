@@ -1122,3 +1122,39 @@
     font-size: 1.35rem;
   }
 }
+
+/* DONISO_LOGIN_BROWSER_PARITY */
+/*
+ * Uniformise uniquement le remplissage automatique des champs.
+ * Les boutons gardent leurs règles de couleur définies plus haut
+ * dans ce composant.
+ */
+.auth-field input:-webkit-autofill,
+.auth-field input:-webkit-autofill:hover,
+.auth-field input:-webkit-autofill:focus,
+.auth-field input:-webkit-autofill:active {
+  -webkit-text-fill-color: #2e2926 !important;
+  caret-color: #2e2926 !important;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  border-color: #cfc6b8 !important;
+  transition: background-color 9999s ease-out 0s;
+}
+
+.auth-field input:autofill {
+  color: #2e2926 !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 1000px #ffffff inset !important;
+  border-color: #cfc6b8 !important;
+}
+
+/* On neutralise l'apparence système sans toucher au background/color. */
+.auth-submit,
+.school-login-audience button,
+.parent-install__button,
+.parent-install__done,
+.ladoniso-inscription-btn,
+.ministry-submit {
+  -webkit-appearance: none;
+  appearance: none;
+}

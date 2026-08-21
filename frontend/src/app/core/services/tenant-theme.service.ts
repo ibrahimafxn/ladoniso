@@ -1,5 +1,9 @@
 import { Injectable } from '@angular/core';
-import type { SchoolLoginBranding, SchoolThemeConfig } from './schools-api.service';
+import type {
+  SchoolLoginBranding,
+  SchoolThemeConfig,
+  SchoolThemePreset,
+} from './schools-api.service';
 
 interface ResolvedTenantTheme extends SchoolThemeConfig {
   primary: string;
@@ -45,6 +49,35 @@ const DEFAULT_THEME: ResolvedTenantTheme = {
   success: '#1f8b5f',
   warning: '#f2b93c',
   danger: '#d1302f',
+};
+
+const PREMIUM_NOIR_OR_THEME: ResolvedTenantTheme = {
+  preset: 'premium-noir-or',
+  primary: '#141414',
+  primaryDark: '#050505',
+  primaryLight: '#fff7cf',
+  secondary: '#e30613',
+  accent: '#ffd600',
+  accentDark: '#f0ad00',
+  accentLight: '#fff7cc',
+  background: '#fffaf0',
+  surface: '#ffffff',
+  surfaceAlt: '#fff7dc',
+  text: '#171717',
+  textMuted: '#645f56',
+  border: '#eadfbe',
+  navBackground: '#111111',
+  navBackgroundStrong: '#050505',
+  navText: '#fffdf4',
+  navActiveText: '#ffd600',
+  success: '#00a651',
+  warning: '#ffd600',
+  danger: '#e30613',
+};
+
+const THEME_PRESETS: Record<SchoolThemePreset, ResolvedTenantTheme> = {
+  'standard-doniso': { ...DEFAULT_THEME, preset: 'standard-doniso' },
+  'premium-noir-or': PREMIUM_NOIR_OR_THEME,
 };
 
 const LEGACY_THEMES: Array<{ match: RegExp; theme: Partial<ResolvedTenantTheme> }> = [
@@ -125,11 +158,27 @@ const LEGACY_THEMES: Array<{ match: RegExp; theme: Partial<ResolvedTenantTheme> 
 
 @Injectable({ providedIn: 'root' })
 export class TenantThemeService {
+  presetId(branding?: SchoolLoginBranding | null): SchoolThemePreset | null {
+    const configured = branding?.theme?.preset;
+    if (configured === 'standard-doniso' || configured === 'premium-noir-or') {
+      return configured;
+    }
+
+    // Compatibilité historique : Ladonisô garde le rendu premium tant que
+    // l'établissement n'a pas fait un choix explicite.
+    const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
+    return /ladoni\s*-?\s*s[oô]|ladoniso/i.test(identity) ? 'premium-noir-or' : null;
+  }
+
   resolve(branding?: SchoolLoginBranding | null): ResolvedTenantTheme {
     const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
     const legacy = LEGACY_THEMES.find((entry) => entry.match.test(identity))?.theme ?? {};
-    // API tenant configuration always wins over historical name-based fallbacks.
-    return { ...DEFAULT_THEME, ...legacy, ...(branding?.theme ?? {}) };
+    const presetId = this.presetId(branding);
+    const preset = presetId ? THEME_PRESETS[presetId] : {};
+
+    // Priorité : socle Donisô < compatibilité historique < preset partagé
+    // < éventuels overrides de couleurs du tenant.
+    return { ...DEFAULT_THEME, ...legacy, ...preset, ...(branding?.theme ?? {}) };
   }
 
   cssVariables(branding?: SchoolLoginBranding | null): Record<string, string> {

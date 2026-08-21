@@ -4,6 +4,8 @@
 <div
   class="app-body"
   [ngClass]="roleUi.profile().shellClass"
+  [class.app-body--theme-premium-noir-or]="isPremiumBlackGoldTheme()"
+  [class.app-body--ladoniso-school]="isLadonisoSchool() || isPremiumBlackGoldTheme()"
   [ngStyle]="tenantThemeStyles()"
   [attr.data-tenant-id]="tenantId() || null"
   [attr.data-viewport]="viewport.mode()"

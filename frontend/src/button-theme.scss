@@ -1,0 +1,351 @@
+/*
+ * DONISÔ — THÈME PERSONNALISÉ DES BOUTONS
+ * =========================================
+ *
+ * AUTORITÉ UNIQUE pour les couleurs des boutons métier.
+ *
+ * Pour changer une couleur, modifier UNIQUEMENT la zone
+ * « PALETTE PERSONNALISABLE » ci-dessous.
+ *
+ * Les SCSS des composants peuvent encore gérer :
+ * - largeur / hauteur
+ * - marges / placement
+ * - responsive
+ * - disposition
+ *
+ * Mais ils ne doivent plus décider de la couleur finale des actions.
+ */
+
+:root {
+  /* ================================================================
+     PALETTE PERSONNALISABLE
+     ================================================================ */
+
+  /* Nouveau / Ajouter / Créer */
+  --dn-btn-new-bg: linear-gradient(135deg, #16603f 0%, #f68f22 100%);
+  --dn-btn-new-text: #ffffff;
+  --dn-btn-new-border: transparent;
+
+  /* Importer */
+  --dn-btn-import-bg: #eef6ff;
+  --dn-btn-import-text: #135c96;
+  --dn-btn-import-border: #bfdbfe;
+
+  /* Exporter */
+  --dn-btn-export-bg: #f0fdf4;
+  --dn-btn-export-text: #166534;
+  --dn-btn-export-border: #bbf7d0;
+
+  /* Enregistrer / Sauvegarder */
+  --dn-btn-save-bg: #16603f;
+  --dn-btn-save-text: #ffffff;
+  --dn-btn-save-border: #16603f;
+
+  /* Modifier / Éditer */
+  --dn-btn-edit-bg: #fff7ed;
+  --dn-btn-edit-text: #9a3412;
+  --dn-btn-edit-border: #fed7aa;
+
+  /* Supprimer / Réinitialiser */
+  --dn-btn-delete-bg: #d1302f;
+  --dn-btn-delete-text: #ffffff;
+  --dn-btn-delete-border: #d1302f;
+
+  /* Valider / Confirmer / Accepter */
+  --dn-btn-validate-bg: #1f8b5f;
+  --dn-btn-validate-text: #ffffff;
+  --dn-btn-validate-border: #1f8b5f;
+
+  /* Refuser / Rejeter */
+  --dn-btn-reject-bg: #fef2f2;
+  --dn-btn-reject-text: #991b1b;
+  --dn-btn-reject-border: #fecaca;
+
+  /* Annuler / Fermer */
+  --dn-btn-cancel-bg: #f8fafc;
+  --dn-btn-cancel-text: #475569;
+  --dn-btn-cancel-border: #cbd5e1;
+
+  /* Retour */
+  --dn-btn-back-bg: #f8fafc;
+  --dn-btn-back-text: #334155;
+  --dn-btn-back-border: #cbd5e1;
+
+  /* Voir / Consulter / Détails */
+  --dn-btn-view-bg: #f0f9ff;
+  --dn-btn-view-text: #075985;
+  --dn-btn-view-border: #bae6fd;
+
+  /* Ouvrir / Accéder */
+  --dn-btn-open-bg: #0b5cab;
+  --dn-btn-open-text: #ffffff;
+  --dn-btn-open-border: #0b5cab;
+
+  /* Envoyer / WhatsApp / Notifier */
+  --dn-btn-send-bg: #ecfdf5;
+  --dn-btn-send-text: #047857;
+  --dn-btn-send-border: #a7f3d0;
+
+  /* Payer / Encaisser */
+  --dn-btn-pay-bg: #fffbeb;
+  --dn-btn-pay-text: #92400e;
+  --dn-btn-pay-border: #fde68a;
+
+  /* Filtrer */
+  --dn-btn-filter-bg: #f5f3ff;
+  --dn-btn-filter-text: #5b21b6;
+  --dn-btn-filter-border: #ddd6fe;
+
+  /* Charger / Actualiser / Vérifier */
+  --dn-btn-load-bg: #2563eb;
+  --dn-btn-load-text: #ffffff;
+  --dn-btn-load-border: #2563eb;
+
+  /* Bouton principal générique / submit */
+  --dn-btn-primary-bg: #16603f;
+  --dn-btn-primary-text: #ffffff;
+  --dn-btn-primary-border: #16603f;
+
+  /* Bouton secondaire générique */
+  --dn-btn-secondary-bg: #ffffff;
+  --dn-btn-secondary-text: #334155;
+  --dn-btn-secondary-border: #cbd5e1;
+
+  /* Bouton danger générique */
+  --dn-btn-danger-bg: #d1302f;
+  --dn-btn-danger-text: #ffffff;
+  --dn-btn-danger-border: #d1302f;
+
+  /* Boutons neutres / onglets / contrôles non métier */
+  --dn-btn-neutral-bg: #ffffff;
+  --dn-btn-neutral-text: #334155;
+  --dn-btn-neutral-border: #cbd5e1;
+  --dn-btn-neutral-active-bg: #f1f5f9;
+  --dn-btn-neutral-active-text: #0f172a;
+  --dn-btn-neutral-active-border: #94a3b8;
+
+  /* États communs */
+  --dn-btn-disabled-opacity: 0.72;
+  --dn-btn-focus: #2563eb;
+}
+
+
+/* États hover centralisés */
+:root {
+  --dn-btn-open-hover-bg: #084983;
+  --dn-btn-load-hover-bg: #1d4ed8;
+}
+
+.app-body button[data-button-action='open']:hover:not(:disabled),
+.app-body .btn-action--open[data-button-action='open']:hover:not(:disabled) {
+  background: var(--dn-btn-open-hover-bg) !important;
+  color: var(--dn-btn-open-text) !important;
+}
+
+.app-body button[data-button-action='load']:hover:not(:disabled),
+.app-body .btn-action--load[data-button-action='load']:hover:not(:disabled) {
+  background: var(--dn-btn-load-hover-bg) !important;
+  color: var(--dn-btn-load-text) !important;
+}
+
+/* ================================================================
+   MOTEUR — ne pas modifier sauf évolution du design system.
+   Les sélecteurs data-button-action ont volontairement une forte
+   spécificité + !important : les couleurs locales d'un composant
+   ne peuvent plus écraser le fichier personnalisé.
+   ================================================================ */
+
+.app-body button[data-button-action='new'],
+.app-body .btn-action--new[data-button-action='new'] {
+  background: var(--dn-btn-new-bg) !important;
+  color: var(--dn-btn-new-text) !important;
+  border-color: var(--dn-btn-new-border) !important;
+}
+
+.app-body button[data-button-action='import'],
+.app-body .btn-action--import[data-button-action='import'] {
+  background: var(--dn-btn-import-bg) !important;
+  color: var(--dn-btn-import-text) !important;
+  border-color: var(--dn-btn-import-border) !important;
+}
+
+.app-body button[data-button-action='export'],
+.app-body .btn-action--export[data-button-action='export'] {
+  background: var(--dn-btn-export-bg) !important;
+  color: var(--dn-btn-export-text) !important;
+  border-color: var(--dn-btn-export-border) !important;
+}
+
+.app-body button[data-button-action='save'],
+.app-body .btn-action--save[data-button-action='save'] {
+  background: var(--dn-btn-save-bg) !important;
+  color: var(--dn-btn-save-text) !important;
+  border-color: var(--dn-btn-save-border) !important;
+}
+
+.app-body button[data-button-action='edit'],
+.app-body .btn-action--edit[data-button-action='edit'] {
+  background: var(--dn-btn-edit-bg) !important;
+  color: var(--dn-btn-edit-text) !important;
+  border-color: var(--dn-btn-edit-border) !important;
+}
+
+.app-body button[data-button-action='delete'],
+.app-body .btn-action--delete[data-button-action='delete'] {
+  background: var(--dn-btn-delete-bg) !important;
+  color: var(--dn-btn-delete-text) !important;
+  border-color: var(--dn-btn-delete-border) !important;
+}
+
+.app-body button[data-button-action='validate'],
+.app-body .btn-action--validate[data-button-action='validate'] {
+  background: var(--dn-btn-validate-bg) !important;
+  color: var(--dn-btn-validate-text) !important;
+  border-color: var(--dn-btn-validate-border) !important;
+}
+
+.app-body button[data-button-action='reject'],
+.app-body .btn-action--reject[data-button-action='reject'] {
+  background: var(--dn-btn-reject-bg) !important;
+  color: var(--dn-btn-reject-text) !important;
+  border-color: var(--dn-btn-reject-border) !important;
+}
+
+.app-body button[data-button-action='cancel'],
+.app-body .btn-action--cancel[data-button-action='cancel'] {
+  background: var(--dn-btn-cancel-bg) !important;
+  color: var(--dn-btn-cancel-text) !important;
+  border-color: var(--dn-btn-cancel-border) !important;
+}
+
+.app-body button[data-button-action='back'],
+.app-body .btn-action--back[data-button-action='back'] {
+  background: var(--dn-btn-back-bg) !important;
+  color: var(--dn-btn-back-text) !important;
+  border-color: var(--dn-btn-back-border) !important;
+}
+
+.app-body button[data-button-action='view'],
+.app-body .btn-action--view[data-button-action='view'] {
+  background: var(--dn-btn-view-bg) !important;
+  color: var(--dn-btn-view-text) !important;
+  border-color: var(--dn-btn-view-border) !important;
+}
+
+.app-body button[data-button-action='open'],
+.app-body .btn-action--open[data-button-action='open'] {
+  background: var(--dn-btn-open-bg) !important;
+  color: var(--dn-btn-open-text) !important;
+  border-color: var(--dn-btn-open-border) !important;
+}
+
+.app-body button[data-button-action='send'],
+.app-body .btn-action--send[data-button-action='send'] {
+  background: var(--dn-btn-send-bg) !important;
+  color: var(--dn-btn-send-text) !important;
+  border-color: var(--dn-btn-send-border) !important;
+}
+
+.app-body button[data-button-action='pay'],
+.app-body .btn-action--pay[data-button-action='pay'] {
+  background: var(--dn-btn-pay-bg) !important;
+  color: var(--dn-btn-pay-text) !important;
+  border-color: var(--dn-btn-pay-border) !important;
+}
+
+.app-body button[data-button-action='filter'],
+.app-body .btn-action--filter[data-button-action='filter'] {
+  background: var(--dn-btn-filter-bg) !important;
+  color: var(--dn-btn-filter-text) !important;
+  border-color: var(--dn-btn-filter-border) !important;
+}
+
+.app-body button[data-button-action='load'],
+.app-body .btn-action--load[data-button-action='load'] {
+  background: var(--dn-btn-load-bg) !important;
+  color: var(--dn-btn-load-text) !important;
+  border-color: var(--dn-btn-load-border) !important;
+}
+
+/* Classes génériques historiques */
+.app-body :is(.btn-primary, .btn--primary),
+.app-body form button[type='submit']:not([data-button-action]) {
+  background: var(--dn-btn-primary-bg) !important;
+  color: var(--dn-btn-primary-text) !important;
+  border-color: var(--dn-btn-primary-border) !important;
+}
+
+.app-body :is(.btn-secondary, .btn--secondary) {
+  background: var(--dn-btn-secondary-bg) !important;
+  color: var(--dn-btn-secondary-text) !important;
+  border-color: var(--dn-btn-secondary-border) !important;
+}
+
+.app-body :is(.btn-danger, .btn--danger) {
+  background: var(--dn-btn-danger-bg) !important;
+  color: var(--dn-btn-danger-text) !important;
+  border-color: var(--dn-btn-danger-border) !important;
+}
+
+/* Disabled identique sur tous les navigateurs sans changer la couleur choisie. */
+.app-body button:disabled {
+  opacity: var(--dn-btn-disabled-opacity) !important;
+  cursor: not-allowed !important;
+}
+
+/* Focus clavier cohérent sans modifier le fond. */
+.app-body button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--dn-btn-focus) 36%, transparent) !important;
+  outline-offset: 2px;
+}
+
+/*
+ * Contrôles de contexte : onglets, chips, changement de vue, etc.
+ * Même eux prennent désormais leurs couleurs ici.
+ */
+.app-body button[data-button-action-ignore] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--dn-btn-neutral-bg) !important;
+  color: var(--dn-btn-neutral-text) !important;
+  border-color: var(--dn-btn-neutral-border) !important;
+}
+
+.app-body button[data-button-action-ignore]:is(
+    .active,
+    [aria-pressed='true'],
+    [aria-selected='true']
+  ),
+.app-body button[data-button-action-ignore][aria-pressed='true'],
+.app-body button[data-button-action-ignore][aria-selected='true'] {
+  background: var(--dn-btn-neutral-active-bg) !important;
+  color: var(--dn-btn-neutral-active-text) !important;
+  border-color: var(--dn-btn-neutral-active-border) !important;
+}
+
+/*
+ * Filet de sécurité : tout <button> qui n'a pas encore été classé par
+ * dnActionButton reçoit la palette neutre. Ainsi aucun bouton ne dépend
+ * d'une couleur native Chrome/Firefox ou d'un hex local accidentel.
+ *
+ * Les classes sémantiques ci-dessus (primary/danger/etc.) et
+ * data-button-action ont une spécificité supérieure et gardent leur rôle.
+ */
+.app-body button:not([data-button-action]):not(.btn-primary):not(.btn--primary):not(.btn-danger):not(.btn--danger):not(.btn-secondary):not(.btn--secondary):not(.auth-submit):not(.ministry-submit):not(.nav-logout) {
+  background: var(--dn-btn-neutral-bg) !important;
+  color: var(--dn-btn-neutral-text) !important;
+  border-color: var(--dn-btn-neutral-border) !important;
+}
+
+/* Cas sémantiques historiques qui ne portent pas encore dnActionButton. */
+.app-body :is(.auth-submit, .ministry-submit) {
+  background: var(--dn-btn-primary-bg) !important;
+  color: var(--dn-btn-primary-text) !important;
+  border-color: var(--dn-btn-primary-border) !important;
+}
+
+.app-body .nav-logout {
+  background: var(--dn-btn-danger-bg) !important;
+  color: var(--dn-btn-danger-text) !important;
+  border-color: var(--dn-btn-danger-border) !important;
+}
