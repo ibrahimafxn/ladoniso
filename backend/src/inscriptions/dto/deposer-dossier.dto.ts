@@ -329,7 +329,7 @@ export class DeposerDossierDto {
   @IsBoolean()
   mereNonRenseignee?: boolean;
 
-  /** Contacts joignables en plus des parents, personnes habilitées incluses. */
+  /** Personnes habilitées au retrait / contacts tiers. Liste facultative. */
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => DossierContactUrgenceDto)

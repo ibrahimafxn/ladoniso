@@ -328,6 +328,21 @@ describe('DossiersService — dépôt public', () => {
     );
   });
 
+  it('accepte un dossier sans personne autorisée au retrait', async () => {
+    const dossierModel = makeDossierModel();
+    const service = makeService({ dossierModel });
+
+    const res = await service.deposer(
+      'ladoniso',
+      dossierPS({ contactsUrgence: [] }),
+    );
+
+    expect(res.statut).toBe('SOUMIS');
+    expect(dossierModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({ contactsUrgence: [] }),
+    );
+  });
+
   it('refuse le dépôt si aucune campagne n’est ouverte', async () => {
     const dossierModel = makeDossierModel();
     const service = makeService({
@@ -721,6 +736,16 @@ describe('DossiersService — inscription effective', () => {
     expect(cree.nom).toBe('Coulibaly');
     // Les contacts d'urgence redeviennent lisibles sur la fiche élève.
     expect(cree.contactsUrgence[0].telephone).toBe('+22370000010');
+    // Le bloc public « personnes autorisées au retrait » alimente aussi le
+    // registre opérationnel de l'élève et active automatiquement l'option.
+    expect(cree.personnesAutorisees).toEqual([
+      expect.objectContaining({
+        prenom: 'Salif',
+        nom: 'Keïta',
+        telephone: '+22370000010',
+      }),
+    ]);
+    expect(cree.autorisations.retraitParPersonnesAutorisees).toBe(true);
     // Le dossier n'écrit dans la santé que les deux consentements qu'il
     // collecte — et rien d'autre, faute de quoi il écraserait le reste.
     expect(cree.sante).toEqual({

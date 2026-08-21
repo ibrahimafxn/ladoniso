@@ -126,11 +126,27 @@ export function construireElevePatch(
     .filter((r): r is NonNullable<typeof r> => Boolean(r));
   if (responsables.length > 0) patch.responsablesLegaux = responsables;
 
-  const personnesAutorisees = (dossier.personnesAutorisees ?? [])
+  // Le portail public utilise une seule liste pour les tiers : elle est
+  // affichée comme « personnes autorisées au retrait ». Une ligne n'active
+  // l'autorisation que si elle contient bien nom + prénom + téléphone.
+  // Une liste spécifique renseignée ensuite par la direction garde la priorité.
+  const sourcePersonnesAutorisees =
+    dossier.personnesAutorisees && dossier.personnesAutorisees.length > 0
+      ? dossier.personnesAutorisees
+      : (dossier.contactsUrgence ?? []).filter((c) => {
+          const identite = c.nomComplet?.trim();
+          return (
+            !!identite &&
+            identite.split(/\s+/).length >= 2 &&
+            !!c.telephone?.trim()
+          );
+        });
+
+  const personnesAutorisees = sourcePersonnesAutorisees
     .map((p) => {
       const nom = decouperNomCompletOptionnel(p.nomComplet);
-      const lien = p.lien?.trim();
-      if (!nom || !lien) return null;
+      const lien = p.lien?.trim() || 'Personne autorisée par la famille';
+      if (!nom) return null;
       return {
         prenom: nom.prenom,
         nom: nom.nom,

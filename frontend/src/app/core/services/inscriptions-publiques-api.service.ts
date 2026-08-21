@@ -92,9 +92,8 @@ export interface SuiviDossierReponse {
  *
  * Depuis le 2026-08-18, la fiche ne collecte plus NI consentements NI
  * engagement financier (décision direction) : ils sont recueillis hors ligne,
- * au guichet. Le formulaire se termine désormais sur la personne à contacter
- * en cas d'urgence, qui devient obligatoire — l'école pouvait jusqu'ici
- * recevoir un dossier sans aucun contact de secours.
+ * au guichet. Le formulaire se termine par les personnes autorisées au
+ * retrait : ce bloc est facultatif et n'empêche jamais le dépôt du dossier.
  */
 export interface CreateInscriptionPayload {
   /** Premier champ du formulaire — rien d'autre n'a de sens sans lui. */
@@ -129,7 +128,7 @@ export interface CreateInscriptionPayload {
    * bloc et que le bloc mère est vide.
    */
   mereNonRenseignee?: boolean;
-  /** Au moins une personne joignable si les parents ne le sont pas. */
+  /** Personnes autorisées au retrait, facultatives. */
   contactsUrgence: InscriptionContactUrgence[];
   creche?: {
     nombreBiberons?: string;

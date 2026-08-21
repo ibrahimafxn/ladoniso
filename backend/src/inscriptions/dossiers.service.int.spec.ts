@@ -196,8 +196,8 @@ describe('DossiersService — intégration MongoDB', () => {
         },
         mere: { prenom: 'Mariam', nom: 'Traoré', telephone: '+22370000002' },
       },
-      // Obligatoire depuis le 2026-08-18 : un dossier sans personne joignable
-      // laisse l'école sans recours si les parents ne répondent pas.
+      // Facultatif : quand une personne est renseignée avec identité et numéro,
+      // elle sera autorisée au retrait sur la fiche élève.
       contactsUrgence: [
         { nomComplet: 'Salif Keïta', lien: 'Oncle', telephone: '+22370000010' },
       ],

@@ -70,9 +70,8 @@ describe('InscriptionLadonisoComponent', () => {
     comp.update('parents.pere.prenom', 'Adama');
     comp.update('parents.pere.nom', 'Coulibaly');
     comp.update('parents.pere.telephone', '+22370000001');
-    // Obligatoire depuis le 2026-08-18 : au moins une personne autorisée au
-    // retrait, joignable. Consentements et engagement ne sont plus collectés
-    // en ligne.
+    // Facultatif : le helper renseigne aussi une personne autorisée afin de
+    // couvrir la saisie de ce bloc, sans en faire une condition de validation.
     comp.update('contactsUrgence.0.nomComplet', 'Salif Keïta');
     comp.update('contactsUrgence.0.telephone', '+22370000010');
   }
@@ -418,7 +417,7 @@ describe('InscriptionLadonisoComponent', () => {
     const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
     const comp = fixture.componentInstance;
 
-    // Une seule ligne au départ, puisqu'elle est désormais obligatoire.
+    // Une seule ligne facultative au départ pour faciliter la saisie.
     expect(comp.form().contactsUrgence).toHaveLength(1);
     comp.ajouterContactUrgence();
     comp.update('contactsUrgence.1.nomComplet', 'Salif Keïta');
@@ -554,15 +553,16 @@ describe('InscriptionLadonisoComponent', () => {
     expect(comp.formValide()).toBe(true);
   });
 
-  it('exige une personne autorisée au retrait, nom ET téléphone', () => {
+  it('n’exige pas de personne autorisée au retrait pour valider le dossier', () => {
     const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
     const comp = fixture.componentInstance;
 
     remplirDossierComplet(comp, 'CP', '2020-04-12');
+    comp.update('contactsUrgence.0.nomComplet', '');
     comp.update('contactsUrgence.0.telephone', '');
 
-    expect(comp.formValide()).toBe(false);
-    expect(comp.champsObligatoiresManquants().join(' ')).toContain(
+    expect(comp.formValide()).toBe(true);
+    expect(comp.champsObligatoiresManquants().join(' ')).not.toContain(
       'personne à contacter en cas d’urgence',
     );
   });

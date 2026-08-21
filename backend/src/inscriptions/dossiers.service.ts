@@ -191,7 +191,6 @@ export class DossiersService {
 
     const niveauDemande = dto.niveauDemande;
     this.assertNiveauOuvert(campagne, niveauDemande);
-    this.assertContactUrgenceJoignable(dto);
     DossiersService.assertParentsRenseignes(dto);
 
     // Rejouer une soumission identique doit rendre le même dossier, pas en
@@ -2308,9 +2307,20 @@ export class DossiersService {
       }
 
       const sante = construireSanteInitiale(autorisations);
+      // Le bloc « personnes autorisées au retrait » est facultatif côté
+      // famille. L'option de la fiche élève reflète les données réellement
+      // fournies : au moins une personne complète => oui, aucune => non.
+      const personnesAutorisees = Array.isArray(patch.personnesAutorisees)
+        ? patch.personnesAutorisees
+        : [];
+      const autorisationsEleve = {
+        ...((patch.autorisations as Record<string, unknown> | undefined) ?? {}),
+        retraitParPersonnesAutorisees: personnesAutorisees.length > 0,
+      };
       const cree = await this.eleveModel.create({
         _id: nouvelEleveId,
         ...patch,
+        autorisations: autorisationsEleve,
         ...(sante ? { sante } : {}),
         ecoleId,
       });
