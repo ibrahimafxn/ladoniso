@@ -14485,3 +14485,97 @@ html[data-theme='dark'] .bottom-nav {
   color: var(--color-text);
   text-decoration: underline;
 }
+
+/* DONISO_FORCE_SEMANTIC_CONTRAST_START */
+/*
+ * Autorité finale pour la lisibilité des retours sémantiques.
+ * Placé à la FIN de styles.scss pour passer après les thèmes et les
+ * anciennes règles globales. Les composants ne peuvent pas rendre
+ * ces messages illisibles.
+ */
+
+/* ---------- WARNING / AVERTISSEMENT ---------- */
+.app-body .alert.alert--warning,
+.app-body .alert--warning,
+.app-body .sections-sans-classe {
+  background: #fff4b8 !important;
+  background-image: none !important;
+  color: #332700 !important;
+  border-color: #d1a900 !important;
+  text-shadow: none !important;
+}
+
+.app-body .alert.alert--warning :where(
+    span,
+    p,
+    strong,
+    small,
+    em,
+    b
+  ),
+.app-body .sections-sans-classe :where(
+    span,
+    p,
+    strong,
+    small,
+    em,
+    b
+  ) {
+  color: #332700 !important;
+  -webkit-text-fill-color: #332700 !important;
+  text-shadow: none !important;
+}
+
+/*
+ * Premium Noir & Or : bordure/accent jaune franc, texte noir-brun.
+ * On utilise le jaune comme identité VISUELLE, jamais comme texte
+ * sur une surface claire.
+ */
+.app-body.app-body--theme-premium-noir-or .alert.alert--warning,
+.app-body.app-body--theme-premium-noir-or .sections-sans-classe,
+.app-body.app-body--ladoniso-school .alert.alert--warning,
+.app-body.app-body--ladoniso-school .sections-sans-classe {
+  background: #fff1a6 !important;
+  background-image: none !important;
+  color: #251d00 !important;
+  border: 1px solid #ffd600 !important;
+  box-shadow: inset 4px 0 0 #ffd600 !important;
+}
+
+.app-body.app-body--theme-premium-noir-or
+  .sections-sans-classe
+  :where(span, p, strong, small, em, b),
+.app-body.app-body--ladoniso-school
+  .sections-sans-classe
+  :where(span, p, strong, small, em, b) {
+  color: #251d00 !important;
+  -webkit-text-fill-color: #251d00 !important;
+}
+
+/* ---------- SUCCESS ---------- */
+.app-body .alert.alert--success,
+.app-body .alert--success {
+  background: #eaf8f0 !important;
+  color: #075a32 !important;
+  border-color: #00a651 !important;
+}
+
+/* ---------- ERROR / DANGER ---------- */
+.app-body .alert.alert--error,
+.app-body .alert--error,
+.app-body .alert.alert--danger,
+.app-body .alert--danger {
+  background: #fff0f1 !important;
+  color: #8d0710 !important;
+  border-color: #e30613 !important;
+}
+
+/* ---------- INFO ---------- */
+.app-body .alert.alert--info,
+.app-body .alert--info {
+  background: #eef5ff !important;
+  color: #123f75 !important;
+  border-color: #5b8fc9 !important;
+}
+
+/* DONISO_FORCE_SEMANTIC_CONTRAST_END */

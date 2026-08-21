@@ -73,6 +73,7 @@ export class App implements OnInit {
   readonly schoolLogoBackground = this.pwaBranding.schoolLogoBackground;
   private tenantTheme = inject(TenantThemeService);
   private nativeUi = inject(NativeUiService);
+  private preferences = inject(PreferencesService);
   readonly tenantId = computed(
     () => this.auth.currentUser()?.ecoleId ?? this.pwaBranding.currentBranding()?._id ?? '',
   );
@@ -83,12 +84,14 @@ export class App implements OnInit {
     () => this.tenantTheme.presetId(this.pwaBranding.currentBranding()) === 'premium-noir-or',
   );
   readonly tenantThemeStyles = computed(() =>
-    this.tenantTheme.cssVariables(this.pwaBranding.currentBranding()),
+    this.tenantTheme.cssVariables(
+      this.pwaBranding.currentBranding(),
+      this.preferences.effectiveTheme(),
+    ),
   );
   readonly viewport = inject(ViewportService);
   readonly roleUi = inject(RoleUiService);
   readonly immersiveView = inject(ImmersiveViewService);
-  private preferences = inject(PreferencesService);
   private manifestSchoolId = '';
   // Capturé à l'injection pour pouvoir être passé à takeUntilDestroyed()
   // depuis ngOnInit (qui n'est pas un contexte d'injection — cf. NG0203).

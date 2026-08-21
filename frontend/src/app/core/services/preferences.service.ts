@@ -32,9 +32,10 @@ const STORAGE_PREFIX = 'doniso.uiPreferences';
 const DEFAULT_LIGHT_THEME_COLOR = '#0f5f46';
 const DARK_THEME_COLOR = '#07110f';
 const CONTRAST_THEME_COLOR = '#000000';
+const SYSTEM_DEFAULT_MIGRATION_SUFFIX = '.default-light-v1';
 
 const DEFAULT_PREFERENCES: UiPreferences = {
-  theme: 'system',
+  theme: 'light',
   palette: 'ivoire',
   density: 'standard',
   fontSize: 'normal',
@@ -113,7 +114,8 @@ export class PreferencesService {
     }
 
     try {
-      return this.normalize(JSON.parse(stored) as Partial<UiPreferences>);
+      const normalized = this.normalize(JSON.parse(stored) as Partial<UiPreferences>);
+      return this.migrateOldSystemDefault(normalized, storageKey);
     } catch {
       return { ...DEFAULT_PREFERENCES };
     }
@@ -150,6 +152,26 @@ export class PreferencesService {
 
   private oneOf<T extends string | number>(value: unknown, allowed: readonly T[], fallback: T): T {
     return allowed.includes(value as T) ? (value as T) : fallback;
+  }
+
+  /**
+   * Avant l'uniformisation cross-platform, la valeur par défaut était `system`.
+   * On migre une seule fois ces anciennes préférences vers `light`.
+   *
+   * Si l'utilisateur choisit ensuite explicitement `system`, le marqueur de
+   * migration existe déjà et son choix sera conservé.
+   */
+  private migrateOldSystemDefault(
+    preferences: UiPreferences,
+    storageKey: string,
+  ): UiPreferences {
+    if (preferences.theme !== 'system') return preferences;
+
+    const migrationKey = `${storageKey}${SYSTEM_DEFAULT_MIGRATION_SUFFIX}`;
+    if (this.readStorage(migrationKey) === '1') return preferences;
+
+    this.writeStorage(migrationKey, '1');
+    return { ...preferences, theme: 'light' };
   }
 
   private savePreferences(preferences: UiPreferences, storageKey: string): void {
@@ -219,6 +241,14 @@ export class PreferencesService {
       return globalThis.localStorage?.getItem(key) ?? null;
     } catch {
       return null;
+    }
+  }
+
+  private writeStorage(key: string, value: string): void {
+    try {
+      globalThis.localStorage?.setItem(key, value);
+    } catch {
+      // Stockage non critique.
     }
   }
 

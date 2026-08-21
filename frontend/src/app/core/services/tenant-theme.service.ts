@@ -5,6 +5,8 @@ import type {
   SchoolThemePreset,
 } from './schools-api.service';
 
+type TenantColorMode = 'light' | 'dark' | 'contrast';
+
 interface ResolvedTenantTheme extends SchoolThemeConfig {
   primary: string;
   primaryDark: string;
@@ -181,8 +183,11 @@ export class TenantThemeService {
     return { ...DEFAULT_THEME, ...legacy, ...preset, ...(branding?.theme ?? {}) };
   }
 
-  cssVariables(branding?: SchoolLoginBranding | null): Record<string, string> {
-    const t = this.resolve(branding);
+  cssVariables(
+    branding?: SchoolLoginBranding | null,
+    mode: TenantColorMode = 'light',
+  ): Record<string, string> {
+    const t = this.resolveForMode(this.resolve(branding), mode);
     return {
       '--color-primary': t.primary,
       '--color-primary-dark': t.primaryDark,
@@ -225,6 +230,106 @@ export class TenantThemeService {
       '--ios-orange': t.accent,
       '--ios-red': t.danger,
     };
+  }
+
+  private resolveForMode(
+    theme: ResolvedTenantTheme,
+    mode: TenantColorMode,
+  ): ResolvedTenantTheme {
+    if (mode === 'light') return theme;
+
+    if (mode === 'contrast') {
+      return {
+        ...theme,
+        primary: '#ffd23f',
+        primaryDark: '#ffffff',
+        primaryLight: '#222222',
+        secondary: '#ffffff',
+        accent: '#ffd23f',
+        accentDark: '#ffffff',
+        accentLight: '#111111',
+        background: '#000000',
+        surface: '#111111',
+        surfaceAlt: '#000000',
+        text: '#ffffff',
+        textMuted: '#f5f5f5',
+        border: '#ffffff',
+        navBackground: '#000000',
+        navBackgroundStrong: '#000000',
+        navText: '#ffffff',
+        navActiveText: '#ffd23f',
+        success: '#4ade80',
+        warning: '#ffd23f',
+        danger: '#ff6b73',
+      };
+    }
+
+    if (theme.preset === 'premium-noir-or') {
+      return {
+        ...theme,
+        primary: '#d81924',
+        primaryDark: '#ffb4b8',
+        primaryLight: '#331317',
+        secondary: '#ffd600',
+        accent: '#ffd600',
+        accentDark: '#ffe978',
+        accentLight: '#2b260d',
+        background: '#090907',
+        surface: '#141411',
+        surfaceAlt: '#1d1a14',
+        text: '#fff8e6',
+        textMuted: '#cfc4aa',
+        border: '#403822',
+        navBackground: '#050505',
+        navBackgroundStrong: '#111111',
+        navText: '#fffdf4',
+        navActiveText: '#ffd600',
+        success: '#4ade80',
+        warning: '#ffd600',
+        danger: '#ff6b73',
+      };
+    }
+
+    return {
+      ...theme,
+      primary: this.mixHex(theme.primary, '#ffffff', 0.32),
+      primaryDark: this.mixHex(theme.primary, '#ffffff', 0.52),
+      primaryLight: this.mixHex(theme.primary, '#000000', 0.62),
+      background: '#090d0b',
+      surface: '#111713',
+      surfaceAlt: '#18211c',
+      text: '#f7faf8',
+      textMuted: '#b7c2bc',
+      border: '#314039',
+      navText: '#f8faf9',
+      navActiveText: theme.accent,
+      success: this.mixHex(theme.success, '#ffffff', 0.18),
+      danger: this.mixHex(theme.danger, '#ffffff', 0.16),
+    };
+  }
+
+  private mixHex(base: string, target: string, targetRatio: number): string {
+    const parse = (hex: string): [number, number, number] | null => {
+      const value = hex.replace('#', '');
+      if (!/^[0-9a-fA-F]{6}$/.test(value)) return null;
+      return [
+        Number.parseInt(value.slice(0, 2), 16),
+        Number.parseInt(value.slice(2, 4), 16),
+        Number.parseInt(value.slice(4, 6), 16),
+      ];
+    };
+
+    const a = parse(base);
+    const b = parse(target);
+    if (!a || !b) return base;
+
+    const ratio = Math.min(1, Math.max(0, targetRatio));
+    const channel = (index: number) =>
+      Math.round(a[index] * (1 - ratio) + b[index] * ratio)
+        .toString(16)
+        .padStart(2, '0');
+
+    return `#${channel(0)}${channel(1)}${channel(2)}`;
   }
 
   chromeColor(branding?: SchoolLoginBranding | null): string {
