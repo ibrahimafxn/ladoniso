@@ -16,6 +16,7 @@ export type StatutEcole = 'trial' | 'active' | 'suspended';
 
 
 export interface SchoolThemeConfig {
+  preset?: 'standard-doniso' | 'premium-noir-or';
   primary?: string;
   primaryDark?: string;
   primaryLight?: string;
@@ -251,6 +252,11 @@ export class School {
    */
   @Prop({
     type: {
+      preset: {
+        type: String,
+        enum: ['standard-doniso', 'premium-noir-or'],
+        required: false,
+      },
       primary: String, primaryDark: String, primaryLight: String,
       secondary: String, accent: String, accentDark: String, accentLight: String,
       background: String, surface: String, surfaceAlt: String,

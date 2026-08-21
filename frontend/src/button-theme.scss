@@ -349,3 +349,52 @@
   color: var(--dn-btn-danger-text) !important;
   border-color: var(--dn-btn-danger-border) !important;
 }
+
+/* DONISO_PREMIUM_BLACK_GOLD_ADD_BUTTONS */
+/*
+ * Premium Noir & Or :
+ * toutes les actions "Nouveau / Nouvelle / Ajouter / Créer"
+ * utilisent le jaune DONISÔ.
+ *
+ * Cette surcharge est limitée au preset Premium Noir & Or :
+ * les autres établissements conservent leur palette.
+ */
+.app-body.app-body--theme-premium-noir-or {
+  --dn-btn-new-bg: #ffd600;
+  --dn-btn-new-text: #111111;
+  --dn-btn-new-border: #d9b600;
+  --dn-btn-new-hover-bg: #e8c000;
+  --dn-btn-new-active-bg: #cfad00;
+}
+
+.app-body.app-body--theme-premium-noir-or
+  button[data-button-action='new'],
+.app-body.app-body--theme-premium-noir-or
+  .btn-action--new[data-button-action='new'] {
+  background: var(--dn-btn-new-bg) !important;
+  color: var(--dn-btn-new-text) !important;
+  border-color: var(--dn-btn-new-border) !important;
+  box-shadow: 0 10px 24px rgb(255 214 0 / 0.24) !important;
+}
+
+.app-body.app-body--theme-premium-noir-or
+  button[data-button-action='new']:hover:not(:disabled),
+.app-body.app-body--theme-premium-noir-or
+  .btn-action--new[data-button-action='new']:hover:not(:disabled) {
+  background: var(--dn-btn-new-hover-bg) !important;
+  color: #111111 !important;
+}
+
+.app-body.app-body--theme-premium-noir-or
+  button[data-button-action='new']:active:not(:disabled),
+.app-body.app-body--theme-premium-noir-or
+  .btn-action--new[data-button-action='new']:active:not(:disabled) {
+  background: var(--dn-btn-new-active-bg) !important;
+}
+
+/* Le + reste visible sur le jaune. */
+.app-body.app-body--theme-premium-noir-or
+  .btn-action--new .btn-action__icon {
+  background: rgb(17 17 17 / 0.12) !important;
+  color: #111111 !important;
+}

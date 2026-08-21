@@ -17,6 +17,10 @@ import { Type } from 'class-transformer';
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 export class SchoolThemeDto {
+  @IsOptional()
+  @IsEnum(['standard-doniso', 'premium-noir-or'])
+  preset?: 'standard-doniso' | 'premium-noir-or';
+
   @IsOptional() @Matches(HEX_COLOR_RE) primary?: string;
   @IsOptional() @Matches(HEX_COLOR_RE) primaryDark?: string;
   @IsOptional() @Matches(HEX_COLOR_RE) primaryLight?: string;

@@ -1,0 +1,103 @@
+/*
+ * DONISÔ — COULEURS SÉMANTIQUES ACCESSIBLES
+ * ==========================================
+ *
+ * Le branding d'une école ne doit jamais rendre un message illisible.
+ * Le jaune/or reste un ACCENT visuel, pas une couleur de texte sur fond clair.
+ */
+
+:root {
+  /* Avertissement */
+  --dn-warning-bg: #fff7d6;
+  --dn-warning-text: #5c4200;
+  --dn-warning-border: #d6a900;
+
+  /* Succès */
+  --dn-success-bg: #ecfdf3;
+  --dn-success-text: #065f46;
+  --dn-success-border: #34a66f;
+
+  /* Erreur / danger */
+  --dn-danger-bg: #fef2f2;
+  --dn-danger-text: #8f151c;
+  --dn-danger-border: #e36a70;
+
+  /* Information */
+  --dn-info-bg: #eff6ff;
+  --dn-info-text: #174a8b;
+  --dn-info-border: #77a9e8;
+}
+
+/*
+ * Premium Noir & Or
+ * Le jaune #ffd600 est conservé comme signature visuelle,
+ * mais le texte passe en brun-noir pour rester parfaitement lisible.
+ */
+.app-body.app-body--theme-premium-noir-or,
+.app-body.app-body--ladoniso-school {
+  --dn-warning-bg: #fff2a8;
+  --dn-warning-text: #3a2b00;
+  --dn-warning-border: #c99f00;
+
+  --dn-success-bg: #e7f8ef;
+  --dn-success-text: #075a32;
+  --dn-success-border: #00a651;
+
+  --dn-danger-bg: #fff0f1;
+  --dn-danger-text: #8d0710;
+  --dn-danger-border: #e30613;
+
+  --dn-info-bg: #eef5ff;
+  --dn-info-text: #123f75;
+  --dn-info-border: #5b8fc9;
+}
+
+/* Avertissements — autorité globale */
+.app-body :is(
+  .alert--warning,
+  .alert-warning,
+  .warning,
+  .warning-banner,
+  .sections-sans-classe
+) {
+  background: var(--dn-warning-bg) !important;
+  color: var(--dn-warning-text) !important;
+  border-color: var(--dn-warning-border) !important;
+}
+
+/* Le contenu interne ne doit pas reprendre une couleur jaune héritée. */
+.app-body :is(
+  .alert--warning,
+  .alert-warning,
+  .warning,
+  .warning-banner,
+  .sections-sans-classe
+) :is(span, p, strong, small) {
+  color: inherit !important;
+}
+
+/* Succès */
+.app-body :is(.alert--success, .alert-success, .success-banner) {
+  background: var(--dn-success-bg) !important;
+  color: var(--dn-success-text) !important;
+  border-color: var(--dn-success-border) !important;
+}
+
+/* Erreurs / danger */
+.app-body :is(.alert--error, .alert-error, .alert--danger, .danger-banner) {
+  background: var(--dn-danger-bg) !important;
+  color: var(--dn-danger-text) !important;
+  border-color: var(--dn-danger-border) !important;
+}
+
+/* Information */
+.app-body :is(.alert--info, .alert-info, .info-banner) {
+  background: var(--dn-info-bg) !important;
+  color: var(--dn-info-text) !important;
+  border-color: var(--dn-info-border) !important;
+}
+
+/*
+ * L'action placée dans une alerte reste gérée par button-theme.scss.
+ * On ne recolore donc jamais les boutons ou liens-boutons ici.
+ */
