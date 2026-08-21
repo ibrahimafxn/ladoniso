@@ -287,8 +287,10 @@ export class PwaBrandingService {
   }
 
   private themeColorFor(branding?: SchoolLoginBranding | null): string {
+    const configured = branding?.theme?.navBackground ?? branding?.theme?.primary;
+    if (configured) return configured;
     if (this.isLadonisoSchool(branding)) return '#111111';
-    if (this.isJinSchool(branding)) return '#1eaaf1';
+    if (this.isJinSchool(branding)) return '#0b3f74';
     if (this.isHillsViewSchool(branding)) return '#1f3a75';
     return '#0f766e';
   }

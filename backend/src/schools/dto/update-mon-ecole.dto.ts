@@ -8,9 +8,37 @@ import {
   Length,
   Max,
   MaxLength,
+  Matches,
   Min,
+  ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+export class SchoolThemeDto {
+  @IsOptional() @Matches(HEX_COLOR_RE) primary?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) primaryDark?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) primaryLight?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) secondary?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) accent?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) accentDark?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) accentLight?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) background?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) surface?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) surfaceAlt?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) text?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) textMuted?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) border?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) navBackground?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) navBackgroundStrong?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) navText?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) navActiveText?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) success?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) warning?: string;
+  @IsOptional() @Matches(HEX_COLOR_RE) danger?: string;
+}
+
 import type {
   RegimeEtablissement,
   TypeEtablissement,
@@ -183,4 +211,9 @@ export class UpdateMonEcoleDto {
   @IsString()
   @MaxLength(500)
   loginMarketingMinioPath?: string;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SchoolThemeDto)
+  theme?: SchoolThemeDto | null;
 }

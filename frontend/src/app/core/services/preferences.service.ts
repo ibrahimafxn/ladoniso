@@ -1,4 +1,5 @@
-import { computed, effect, Injectable, signal } from '@angular/core';
+import { computed, effect, inject, Injectable, signal } from '@angular/core';
+import { PwaBrandingService } from './pwa-branding.service';
 
 export type ThemePreference = 'system' | 'light' | 'dark' | 'contrast';
 export type EffectiveTheme = 'light' | 'dark' | 'contrast';
@@ -26,7 +27,8 @@ export interface UiPreferences {
   bulletinDecision: boolean;
 }
 
-const STORAGE_KEY = 'doniso.uiPreferences';
+const LEGACY_STORAGE_KEY = 'doniso.uiPreferences';
+const STORAGE_PREFIX = 'doniso.uiPreferences';
 const DEFAULT_LIGHT_THEME_COLOR = '#0f5f46';
 const DARK_THEME_COLOR = '#07110f';
 const CONTRAST_THEME_COLOR = '#000000';
@@ -42,10 +44,12 @@ const DEFAULT_PREFERENCES: UiPreferences = {
 
 @Injectable({ providedIn: 'root' })
 export class PreferencesService {
+  private readonly pwaBranding = inject(PwaBrandingService);
   private readonly prefersDark = signal(this.readSystemDarkMode());
+  private activeStorageKey = this.storageKeyFor(this.currentTenantId());
 
   readonly panelOpen = signal(false);
-  readonly preferences = signal<UiPreferences>(this.loadPreferences());
+  readonly preferences = signal<UiPreferences>(this.loadPreferences(this.activeStorageKey));
   readonly effectiveTheme = computed<EffectiveTheme>(() => {
     const theme = this.preferences().theme;
 
@@ -58,8 +62,17 @@ export class PreferencesService {
     this.watchSystemTheme();
 
     effect(() => {
+      const tenantId = this.pwaBranding.activeManifestSchoolId() ?? this.pwaBranding.preferredSchoolId();
+      const nextKey = this.storageKeyFor(tenantId);
+      if (nextKey !== this.activeStorageKey) {
+        this.activeStorageKey = nextKey;
+        this.preferences.set(this.loadPreferences(nextKey));
+      }
+    });
+
+    effect(() => {
       this.applyToDocument(this.preferences(), this.effectiveTheme());
-      this.savePreferences(this.preferences());
+      this.savePreferences(this.preferences(), this.activeStorageKey);
     });
   }
 
@@ -88,8 +101,8 @@ export class PreferencesService {
     this.preferences.set({ ...DEFAULT_PREFERENCES });
   }
 
-  private loadPreferences(): UiPreferences {
-    const stored = this.readStorage(STORAGE_KEY);
+  private loadPreferences(storageKey: string): UiPreferences {
+    const stored = this.readStorage(storageKey) ?? this.readStorage(LEGACY_STORAGE_KEY);
     const legacyDarkMode = this.readStorage('darkMode') === '1';
 
     if (!stored) {
@@ -139,9 +152,9 @@ export class PreferencesService {
     return allowed.includes(value as T) ? (value as T) : fallback;
   }
 
-  private savePreferences(preferences: UiPreferences): void {
+  private savePreferences(preferences: UiPreferences, storageKey: string): void {
     try {
-      globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(preferences));
+      globalThis.localStorage?.setItem(storageKey, JSON.stringify(preferences));
       globalThis.localStorage?.setItem('darkMode', this.effectiveTheme() === 'dark' ? '1' : '0');
     } catch {
       // Préférences non critiques : l'app reste utilisable si le stockage est indisponible.
@@ -190,6 +203,15 @@ export class PreferencesService {
       document.head.appendChild(meta);
     }
     return meta;
+  }
+
+  private currentTenantId(): string | null {
+    return this.pwaBranding.activeManifestSchoolId() ?? this.pwaBranding.preferredSchoolId();
+  }
+
+  private storageKeyFor(tenantId?: string | null): string {
+    const normalized = tenantId?.trim();
+    return `${STORAGE_PREFIX}.${normalized || 'global'}`;
   }
 
   private readStorage(key: string): string | null {

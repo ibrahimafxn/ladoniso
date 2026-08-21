@@ -5,6 +5,7 @@
 
 /* ---------- Primitives natives iOS (parents pages) ---------- */
 @use './native.scss' as *;
+@use './platform-normalization.scss' as *;
 
 /* ---------- Google Fonts ---------- */
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
@@ -87,7 +88,10 @@
   --radius-lg: 20px;
   --shadow: 0 14px 35px rgba(16, 57, 28, 0.08);
   --shadow-md: 0 10px 24px rgba(16, 57, 28, 0.1);
-  --font: 'Poppins', system-ui, -apple-system, sans-serif;
+  --font: 'Poppins', Arial, sans-serif;
+  --font-family-base: var(--font);
+  --ui-tap-target: 44px;
+  --ui-control-radius: var(--radius);
   --mobile-bottom-nav-height: 5.25rem;
   --breakpoint-mobile: 768px;
   --breakpoint-desktop: 1024px;
@@ -267,7 +271,7 @@ html[data-palette='aurore'] {
 
   --radius: 16px;
   --radius-lg: 22px;
-  --font: -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --font: 'Poppins', Arial, sans-serif;
 
   /* Tokens réellement consommés par les composants (cartes, menus,
      dropdowns, panneau de préférences...) — à ne pas confondre avec
