@@ -21,15 +21,35 @@ describe('mfaGuard', () => {
   });
 
   it('laisse passer une session MFA vérifiée', () => {
-    authService.currentUser.mockReturnValue({ roles: ['SUPER_ADMIN'], mfaVerified: true });
+    authService.currentUser.mockReturnValue({
+      roles: ['SUPER_ADMIN'],
+      mfaRequired: true,
+      mfaVerified: true,
+    });
     const result = TestBed.runInInjectionContext(() =>
       mfaGuard({} as never, makeState('/supervision')),
     );
     expect(result).toBe(true);
   });
 
-  it('redirige vers /securite/mfa si la MFA n’est pas vérifiée', () => {
-    authService.currentUser.mockReturnValue({ roles: ['SUPER_ADMIN'], mfaVerified: false });
+  it('laisse passer une session où la MFA n’est pas requise', () => {
+    authService.currentUser.mockReturnValue({
+      roles: ['SUPER_ADMIN'],
+      mfaRequired: false,
+      mfaVerified: false,
+    });
+    const result = TestBed.runInInjectionContext(() =>
+      mfaGuard({} as never, makeState('/supervision')),
+    );
+    expect(result).toBe(true);
+  });
+
+  it('redirige vers /securite/mfa si la MFA requise n’est pas vérifiée', () => {
+    authService.currentUser.mockReturnValue({
+      roles: ['SUPER_ADMIN'],
+      mfaRequired: true,
+      mfaVerified: false,
+    });
     const result = TestBed.runInInjectionContext(() =>
       mfaGuard({} as never, makeState('/supervision')),
     );

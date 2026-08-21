@@ -106,6 +106,7 @@
           <button
             class="tab-btn"
             [class.active]="filterRole() === opt.value"
+            [attr.aria-pressed]="filterRole() === opt.value"
             (click)="onRoleFilter(opt.value)"
           >
             {{ opt.label }}

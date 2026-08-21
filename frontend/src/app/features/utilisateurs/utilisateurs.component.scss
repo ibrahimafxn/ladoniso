@@ -1,5 +1,6 @@
 :host {
   --border: var(--color-border);
+  --brand: var(--color-primary);
   --danger: var(--color-danger);
   --radius: 14px;
   --muted: var(--color-text-light);
@@ -177,17 +178,36 @@
   padding: 0.35rem 0.9rem;
   border: 1.5px solid var(--border);
   border-radius: 999px;
-  background: #fff;
-  color: var(--muted);
+  background: var(--color-surface);
+  color: var(--color-text);
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.12s;
+  box-shadow: none;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.12s ease;
+
+  &:hover:not(.active) {
+    background: var(--color-surface-alt);
+    border-color: var(--color-primary-light);
+    color: var(--color-charcoal);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-ring, var(--color-primary));
+    outline-offset: 2px;
+  }
 
   &.active {
-    background: var(--brand);
-    border-color: var(--brand);
-    color: #fff;
+    background: linear-gradient(135deg, var(--color-primary), var(--color-accent));
+    border-color: transparent;
+    color: var(--color-on-primary, #fff);
+    box-shadow: 0 8px 18px rgba(22, 96, 63, 0.16);
+    transform: translateY(-1px);
   }
 }
 

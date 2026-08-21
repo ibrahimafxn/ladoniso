@@ -13,7 +13,7 @@ import {
   EtatLocal,
   NiveauUrgenceInfrastructure,
 } from '../../core/services/facilities-api.service';
-import { SectionsApiService, Section } from '../../core/services/sections-api.service';
+import { SectionsApiService } from '../../core/services/sections-api.service';
 import { smartFilter } from '../../shared/utils/smart-filter';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';

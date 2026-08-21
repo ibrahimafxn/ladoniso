@@ -71,6 +71,7 @@
             <div class="sante-chips">
               <button
                 class="sante-chip"
+                data-button-action-ignore
                 [class.is-with]="filterAllergies() === 'with'"
                 [class.is-without]="filterAllergies() === 'without'"
                 (click)="filterAllergies.set(cycleTristate(filterAllergies()))"
@@ -82,6 +83,7 @@
               </button>
               <button
                 class="sante-chip"
+                data-button-action-ignore
                 [class.is-with]="filterPathologies() === 'with'"
                 [class.is-without]="filterPathologies() === 'without'"
                 (click)="filterPathologies.set(cycleTristate(filterPathologies()))"
@@ -97,6 +99,7 @@
               </button>
               <button
                 class="sante-chip"
+                data-button-action-ignore
                 [class.is-with]="filterTraitements() === 'with'"
                 [class.is-without]="filterTraitements() === 'without'"
                 (click)="filterTraitements.set(cycleTristate(filterTraitements()))"
@@ -112,6 +115,7 @@
               </button>
               <button
                 class="sante-chip"
+                data-button-action-ignore
                 [class.is-with]="filterMedecin() === 'with'"
                 [class.is-without]="filterMedecin() === 'without'"
                 (click)="filterMedecin.set(cycleTristate(filterMedecin()))"
@@ -150,6 +154,7 @@
               <div class="sante-sort">
                 <button
                   class="sante-sort-btn"
+                  data-button-action-ignore
                   [class.is-active]="sortField() === 'nom'"
                   (click)="toggleSort('nom')"
                 >
@@ -158,6 +163,7 @@
                 </button>
                 <button
                   class="sante-sort-btn"
+                  data-button-action-ignore
                   [class.is-active]="sortField() === 'section'"
                   (click)="toggleSort('section')"
                 >
@@ -166,6 +172,7 @@
                 </button>
                 <button
                   class="sante-sort-btn"
+                  data-button-action-ignore
                   [class.is-active]="sortField() === 'risques'"
                   (click)="toggleSort('risques')"
                 >
@@ -201,7 +208,11 @@
         } @else {
           <div class="np-list">
             @for (row of filtered(); track row.eleve._id) {
-              <button class="np-row sante-row" (click)="openFiche(row.eleve._id)">
+              <button
+                class="np-row sante-row"
+                dnActionButton="open"
+                (click)="openFiche(row.eleve._id)"
+              >
                 <span
                   class="sante-avatar"
                   [class.sante-avatar--fille]="row.eleve.genre === 'Fille'"
@@ -257,7 +268,7 @@
   @if (view() === 'fiche') {
     <header class="np-appbar">
       <div class="np-appbar__row">
-        <button type="button" class="np-appbar__back" (click)="backToList()">
+        <button type="button" class="np-appbar__back" dnActionButton="back" (click)="backToList()">
           {{ ts.t('sante.liste') }}
         </button>
         <h1 class="np-appbar__title">{{ ts.t('sante.dossierSante') }}</h1>

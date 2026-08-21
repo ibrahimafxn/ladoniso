@@ -1,9 +1,11 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectConnection, InjectModel } from '@nestjs/mongoose';
 import { ConfigService } from '@nestjs/config';
@@ -29,6 +31,12 @@ import {
 import { PaiementMobileSettingsService } from './paiement-mobile-settings.service';
 import { InitierPaiementMobileDto } from './dto/initier-paiement-mobile.dto';
 import { calculerTotalCinetPay, CinetpayFeeBreakdown } from './cinetpay-fees';
+import { NotificationsService } from '../notifications/notifications.service';
+import {
+  PrioriteNotification,
+  TypeNotification,
+} from '../notifications/notification.schema';
+import { SmsService } from '../sms/sms.service';
 
 @Injectable()
 export class PaiementsMobileService {
@@ -48,6 +56,8 @@ export class PaiementsMobileService {
     private readonly settings: PaiementMobileSettingsService,
     private readonly config: ConfigService,
     @InjectConnection() private readonly connection: Connection,
+    @Optional() private readonly notifications?: NotificationsService,
+    @Optional() private readonly sms?: SmsService,
   ) {}
 
   /**
@@ -203,7 +213,13 @@ export class PaiementsMobileService {
         for (const f of fraisList) {
           const verrouille = await this.fraisModel
             .findOneAndUpdate(
-              { _id: f._id, verrouPaiementId: null },
+              {
+                _id: f._id,
+                ecoleId: ecoleObjectId,
+                eleveId: eleveObjectId,
+                statut: { $in: ['IMPAYE', 'PARTIEL'] },
+                verrouPaiementId: null,
+              },
               { $set: { verrouPaiementId: cpTxId } },
               { session: lockSession },
             )
@@ -856,14 +872,21 @@ export class PaiementsMobileService {
     tx: PaiementCinetpayDocument,
   ): Promise<void> {
     const session = await this.connection.startSession();
+    let paiementsConfirmes: PaiementDocument[] = [];
     try {
       await session.withTransaction(async () => {
+        const paiementsDansTransaction: PaiementDocument[] = [];
         let premierPaiementId: Types.ObjectId | null = null;
         let restantTransaction = tx.montant;
 
         for (const fraisId of tx.fraisIds) {
           const frais = await this.fraisModel
-            .findById(fraisId)
+            .findOne({
+              _id: fraisId,
+              ecoleId: tx.ecoleId,
+              eleveId: tx.eleveId,
+              verrouPaiementId: tx._id,
+            })
             .session(session);
           if (!frais) continue;
           const restant = frais.montantDu - frais.montantPaye;
@@ -880,7 +903,13 @@ export class PaiementsMobileService {
                 : 'IMPAYE';
           const updated = await this.fraisModel
             .findOneAndUpdate(
-              { _id: frais._id, montantPaye: frais.montantPaye },
+              {
+                _id: frais._id,
+                ecoleId: tx.ecoleId,
+                eleveId: tx.eleveId,
+                verrouPaiementId: tx._id,
+                montantPaye: frais.montantPaye,
+              },
               { $set: { montantPaye: nouveauPaye, statut } },
               { session },
             )
@@ -901,6 +930,12 @@ export class PaiementsMobileService {
                 montant: aPayer,
                 modePaiement: 'MOBILE_MONEY',
                 reference: this.buildReferencePaiementMobile(tx),
+                foyerId: frais.foyerId ?? null,
+                engagementId: frais.engagementId ?? null,
+                canal: 'PORTAIL_PARENT',
+                provider: tx.provider ?? 'cinetpay',
+                providerTransactionId: tx.transactionId,
+                statut: 'CONFIRME',
                 saisiPar: tx.parentId.toString(),
                 numeroRecu: numero,
               },
@@ -908,8 +943,15 @@ export class PaiementsMobileService {
             { session },
           );
           if (!premierPaiementId) premierPaiementId = paiement._id;
+          paiementsDansTransaction.push(paiement);
 
           restantTransaction -= aPayer;
+        }
+
+        if (!premierPaiementId || restantTransaction > 0) {
+          throw new ConflictException(
+            `Transaction ${tx.transactionId}: montant confirmé impossible à allouer entièrement`,
+          );
         }
 
         // Relâche le verrou pour TOUS les frais visés, y compris ceux
@@ -922,10 +964,167 @@ export class PaiementsMobileService {
         tx.paidAt = new Date();
         tx.paiementId = premierPaiementId;
         await tx.save({ session });
+        paiementsConfirmes = paiementsDansTransaction;
       });
     } finally {
       await session.endSession();
     }
+
+    if (paiementsConfirmes.length && (this.notifications || this.sms)) {
+      await this.notifierPaiementMobileConfirme(tx, paiementsConfirmes).catch(
+        (error: unknown) => {
+          const message = error instanceof Error ? error.message : String(error);
+          this.logger.warn(
+            `Paiement mobile ${tx.transactionId} confirmé mais notification parent échouée: ${message}`,
+          );
+        },
+      );
+    }
+  }
+
+  private async notifierPaiementMobileConfirme(
+    tx: PaiementCinetpayDocument,
+    paiements: PaiementDocument[],
+  ): Promise<void> {
+    const [eleve, fraisReferences] = await Promise.all([
+      this.eleveModel
+        .findOne({ _id: tx.eleveId, ecoleId: tx.ecoleId })
+        .select('prenom nom parentIds')
+        .lean()
+        .exec(),
+      tx.fraisIds.length
+        ? this.fraisModel
+            .find({
+              _id: { $in: tx.fraisIds },
+              ecoleId: tx.ecoleId,
+              eleveId: tx.eleveId,
+            })
+            .select('engagementId anneeScol')
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+    ]);
+
+    const parentIds = new Set<string>([tx.parentId.toString()]);
+    for (const parentId of eleve?.parentIds ?? []) {
+      parentIds.add(parentId.toString());
+    }
+    if (!parentIds.size) return;
+
+    const eleveNom = eleve ? `${eleve.prenom} ${eleve.nom}` : 'votre enfant';
+    const montant = paiements.reduce(
+      (sum, paiement) => sum + paiement.montant,
+      0,
+    );
+    const resteDu = await this.calculerResteApresPaiementMobile(
+      tx,
+      this.determinerPorteePaiementMobile(fraisReferences),
+    );
+    const premierRecu = paiements[0].numeroRecu;
+    const corps =
+      `Paiement en ligne reçu pour ${eleveNom}: ${montant.toLocaleString('fr-FR')} FCFA. ` +
+      `Reçu ${premierRecu}. Reste à payer: ${resteDu.toLocaleString('fr-FR')} FCFA.`;
+
+    await Promise.all(
+      [...parentIds].map(async (destinataireId) => {
+        await this.notifications
+          ?.create({
+            ecoleId: tx.ecoleId.toString(),
+            destinataireId,
+            type: TypeNotification.PAIEMENT_CONFIRME,
+            priorite: PrioriteNotification.NORMALE,
+            titre: 'Paiement confirmé',
+            corps,
+            ressourceId: paiements[0]._id.toString(),
+            dedupeKey: `paiement-mobile:${tx.transactionId}:${destinataireId}`,
+          })
+          .catch((error: unknown) => {
+            const message =
+              error instanceof Error ? error.message : String(error);
+            this.logger.warn(
+              `Notification paiement mobile ${tx.transactionId} non créée pour ${destinataireId}: ${message}`,
+            );
+          });
+
+        await this.sms
+          ?.triggerPaiementConfirme(
+            tx.ecoleId.toString(),
+            destinataireId,
+            eleveNom,
+            montant,
+            premierRecu,
+            resteDu,
+          )
+          .catch((error: unknown) => {
+            const message =
+              error instanceof Error ? error.message : String(error);
+            this.logger.warn(
+              `SMS paiement mobile ${tx.transactionId} non mis en file pour ${destinataireId}: ${message}`,
+            );
+          });
+      }),
+    );
+  }
+
+  private async calculerResteApresPaiementMobile(
+    tx: PaiementCinetpayDocument,
+    portee: { engagementId?: Types.ObjectId; anneeScol?: string },
+  ): Promise<number> {
+    const match: Record<string, unknown> = {
+      ecoleId: tx.ecoleId,
+      eleveId: tx.eleveId,
+      statut: { $in: ['IMPAYE', 'PARTIEL'] },
+    };
+    if (portee.engagementId) {
+      match.engagementId = portee.engagementId;
+    } else if (portee.anneeScol) {
+      match.anneeScol = portee.anneeScol;
+    }
+
+    const rows = await this.fraisModel.aggregate<{ reste: number }>([
+      { $match: match },
+      {
+        $group: {
+          _id: null,
+          reste: { $sum: { $subtract: ['$montantDu', '$montantPaye'] } },
+        },
+      },
+    ]);
+    return Math.max(0, rows[0]?.reste ?? 0);
+  }
+
+  private determinerPorteePaiementMobile(
+    fraisReferences: Pick<FraisDocument, 'engagementId' | 'anneeScol'>[],
+  ): { engagementId?: Types.ObjectId; anneeScol?: string } {
+    if (!fraisReferences.length) return {};
+
+    const engagementIds = new Set(
+      fraisReferences
+        .map((frais) => frais.engagementId?.toString())
+        .filter((id): id is string => !!id),
+    );
+    if (
+      engagementIds.size === 1 &&
+      fraisReferences.every((frais) => !!frais.engagementId)
+    ) {
+      return {
+        engagementId: new Types.ObjectId([...engagementIds][0]),
+      };
+    }
+
+    const annees = new Set(
+      fraisReferences
+        .map((frais) => frais.anneeScol)
+        .filter((annee): annee is string => !!annee),
+    );
+    if (
+      annees.size === 1 &&
+      fraisReferences.every((frais) => !!frais.anneeScol)
+    ) {
+      return { anneeScol: [...annees][0] };
+    }
+
+    return {};
   }
 
   private buildReferencePaiementMobile(tx: PaiementCinetpayDocument): string {

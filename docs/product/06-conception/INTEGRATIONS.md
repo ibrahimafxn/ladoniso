@@ -417,9 +417,9 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-08-18._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-08-20._
 
-**Synthèse** : 108 endpoints répartis sur 24 controllers.
+**Synthèse** : 112 endpoints répartis sur 25 controllers.
 
 ### AdminController
 
@@ -604,6 +604,15 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | Méthode | Chemin | Handler | Roles | Summary |
 |--------|--------|---------|-------|---------|
 | `GET` | `/api/v1/policies/required/me` | `requiredForMe` | — | — |
+
+### PortailFamilleController
+
+| Méthode | Chemin | Handler | Roles | Summary |
+|--------|--------|---------|-------|---------|
+| `GET` | `/api/v1/portail-famille/dossiers` | `mesDossiers` | — | — |
+| `GET` | `/api/v1/portail-famille/dossiers/:id` | `detail` | — | — |
+| `PATCH` | `/api/v1/portail-famille/dossiers/:id` | `majDossier` | — | — |
+| `GET` | `/api/v1/portail-famille/dossiers/:id/completude` | `completude` | — | — |
 
 ### PushController
 

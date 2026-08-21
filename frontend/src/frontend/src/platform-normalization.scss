@@ -1,0 +1,157 @@
+/*
+ * DONISO — Cross-platform rendering contract
+ *
+ * The design system owns visual appearance. iOS/Android/Chrome/Firefox may
+ * differ for safe areas and native status bars, never for colors, typography,
+ * radii or control dimensions.
+ */
+
+:root {
+  --platform-tap-target: 44px;
+  --platform-control-radius: var(--radius, 14px);
+  --platform-control-bg: var(--color-surface, #fff);
+  --platform-control-text: var(--color-text, #1d2a20);
+  --platform-control-border: var(--color-border, #d7c8b2);
+  --platform-placeholder: var(--color-text-light, #5d6a5f);
+  --platform-focus: var(--focus-ring, rgba(22, 96, 63, 0.2));
+  --platform-select-chevron: currentColor;
+  --platform-font: 'Poppins', Arial, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-synthesis: none;
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font, var(--platform-font));
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+}
+
+button,
+input,
+select,
+textarea {
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+button,
+input:not([type='checkbox']):not([type='radio']):not([type='range']),
+select,
+textarea {
+  border-radius: var(--platform-control-radius);
+}
+
+button,
+input[type='button'],
+input[type='submit'],
+input[type='reset'] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: var(--platform-tap-target);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+input:not([type='checkbox']):not([type='radio']):not([type='range']),
+textarea,
+select {
+  background-color: var(--platform-control-bg);
+  color: var(--platform-control-text);
+  border-color: var(--platform-control-border);
+  -webkit-tap-highlight-color: transparent;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--platform-placeholder);
+  opacity: 1;
+}
+
+/* Neutralise les décorations propriétaires qui changent la largeur utile. */
+input[type='search'] {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+input[type='search']::-webkit-search-decoration,
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-results-button,
+input[type='search']::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+}
+
+/* Un select dessiné par le DS au lieu d'une flèche différente par OS. */
+select:not([multiple]) {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--platform-select-chevron) 50%),
+    linear-gradient(135deg, var(--platform-select-chevron) 50%, transparent 50%);
+  background-position:
+    calc(100% - 1rem) 50%,
+    calc(100% - 0.72rem) 50%;
+  background-size: 0.3rem 0.3rem, 0.3rem 0.3rem;
+  background-repeat: no-repeat;
+}
+
+select::-ms-expand {
+  display: none;
+}
+
+/* Même focus clavier sur WebKit/Blink/Gecko. */
+:where(button, input, select, textarea, a):focus-visible {
+  outline: 3px solid var(--platform-focus);
+  outline-offset: 2px;
+}
+
+/* Évite le flash bleu Android et le gris Safari sur les composants DS. */
+:where(button, a, [role='button']) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Les médias ne doivent jamais introduire un débordement propre au moteur. */
+img,
+svg,
+video,
+canvas {
+  height: auto;
+}
+
+/* Scrollbar : même encombrement fonctionnel, sans imposer une fausse UI
+   lorsque la plateforme utilise une scrollbar overlay. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-text-light) 38%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-text-light) 38%, transparent);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@supports (padding: max(0px)) {
+  .safe-area-inline {
+    padding-left: max(var(--page-gutter, 1rem), env(safe-area-inset-left));
+    padding-right: max(var(--page-gutter, 1rem), env(safe-area-inset-right));
+  }
+}

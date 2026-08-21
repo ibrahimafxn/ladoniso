@@ -17,6 +17,7 @@ import { Section, SectionSchema } from '../sections/section.schema';
 import { School, SchoolSchema } from '../schools/school.schema';
 import { Counter, CounterSchema } from '../frais/counter.schema';
 import { Frais, FraisSchema } from '../frais/frais.schema';
+import { FraisModule } from '../frais/frais.module';
 import { Reinscription, ReinscriptionSchema } from './reinscription.schema';
 import {
   DossierScolarite,
@@ -65,6 +66,9 @@ import { NotificationsModule } from '../notifications/notifications.module';
     // Le score de complétude se rafraîchit dès qu'une inscription ou une
     // pièce validée déplace le contenu du dossier.
     CompletudeModule,
+    // Génère les engagements financiers et échéanciers depuis la grille
+    // tarifaire publiée, avec repli sur l'ancien frais d'inscription simple.
+    FraisModule,
     MongooseModule.forFeature([
       { name: Eleve.name, schema: EleveSchema },
       // Destinataires de la notification de dépôt : directeur et admins.

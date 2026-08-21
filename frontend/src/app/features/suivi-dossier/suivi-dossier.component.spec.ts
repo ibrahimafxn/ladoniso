@@ -287,18 +287,13 @@ describe('SuiviDossierComponent', () => {
       numeroDossier: 'INS-2026-00042',
       dateNaissance: '2023-04-12',
     };
-    activatedRoute.snapshot.queryParamMap.get = ((cle: string) =>
-      parLUrl[cle] ?? null) as never;
+    activatedRoute.snapshot.queryParamMap.get = ((cle: string) => parLUrl[cle] ?? null) as never;
 
     try {
       const { comp } = creer();
 
       expect(comp.numeroDossier()).toBe('INS-2026-00042');
-      expect(api.suivi).toHaveBeenCalledWith(
-        'ladoniso',
-        'INS-2026-00042',
-        '2023-04-12',
-      );
+      expect(api.suivi).toHaveBeenCalledWith('ladoniso', 'INS-2026-00042', '2023-04-12');
     } finally {
       activatedRoute.snapshot.queryParamMap.get = (() => null) as never;
     }

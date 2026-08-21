@@ -87,6 +87,7 @@
           >
             <button
               role="tab"
+              data-button-action-ignore
               [attr.aria-selected]="vue() === 'ecoles'"
               [class.active]="vue() === 'ecoles'"
               (click)="changerVue('ecoles')"
@@ -95,6 +96,7 @@
             </button>
             <button
               role="tab"
+              data-button-action-ignore
               [attr.aria-selected]="vue() === 'regions'"
               [class.active]="vue() === 'regions'"
               (click)="changerVue('regions')"
@@ -133,27 +135,38 @@
             [attr.aria-label]="ts.t('carteScolaire.indicateurTerritorial')"
           >
             <button
+              data-button-action-ignore
               [class.active]="indicateur() === 'effectifs'"
               (click)="indicateur.set('effectifs')"
             >
               {{ ts.t('carteScolaire.effectifs') }}
             </button>
             <button
+              data-button-action-ignore
               [class.active]="indicateur() === 'performance'"
               (click)="indicateur.set('performance')"
             >
               {{ ts.t('carteScolaire.performance') }}
             </button>
-            <button [class.active]="indicateur() === 'ratio'" (click)="indicateur.set('ratio')">
+            <button
+              data-button-action-ignore
+              [class.active]="indicateur() === 'ratio'"
+              (click)="indicateur.set('ratio')"
+            >
               {{ ts.t('carteScolaire.ratioElevesMaitre') }}
             </button>
             <button
+              data-button-action-ignore
               [class.active]="indicateur() === 'recouvrement'"
               (click)="indicateur.set('recouvrement')"
             >
               {{ ts.t('carteScolaire.recouvrement') }}
             </button>
-            <button [class.active]="indicateur() === 'alertes'" (click)="indicateur.set('alertes')">
+            <button
+              data-button-action-ignore
+              [class.active]="indicateur() === 'alertes'"
+              (click)="indicateur.set('alertes')"
+            >
               {{ ts.t('carteScolaire.alertes') }}
             </button>
           </nav>
@@ -931,7 +944,7 @@
             @if (vue() === 'regions') {
               @for (region of regionsExplorer(); track region.region) {
                 <li [class.active]="selection()?.region === region.region">
-                  <button (click)="selectionner(region)">
+                  <button dnActionButton="open" (click)="selectionner(region)">
                     <span class="list-dot list-dot--region"></span>
                     <span class="list-copy">
                       <strong>{{ region.region }}</strong>
@@ -957,7 +970,7 @@
             } @else {
               @for (ecole of ecolesExplorer(); track ecole.ecoleId) {
                 <li [class.active]="selectionEcole()?.ecoleId === ecole.ecoleId">
-                  <button (click)="selectionnerEcole(ecole)">
+                  <button dnActionButton="open" (click)="selectionnerEcole(ecole)">
                     <span class="list-dot" [ngClass]="localisationClass(ecole)"></span>
                     <span class="list-copy">
                       <strong>{{ ecole.nom }}</strong>

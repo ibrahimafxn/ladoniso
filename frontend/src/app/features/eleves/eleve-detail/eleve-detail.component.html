@@ -348,6 +348,16 @@
         </button>
       }
       @if (!auth.hasRole('PARENT')) {
+        @if (dossierEleve(); as dossierLie) {
+          <a
+            class="ed-btn ed-btn--secondary"
+            dnActionButton="open"
+            [routerLink]="['/inscriptions', dossierLie.id]"
+            [attr.aria-label]="'Ouvrir le dossier ' + dossierLie.numeroDossier"
+          >
+            📁 Dossier
+          </a>
+        }
         <button
           class="ed-btn ed-btn--danger"
           dnActionButton="delete"

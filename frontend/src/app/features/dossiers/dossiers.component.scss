@@ -5,6 +5,127 @@
  * couleurs littérales : l'écran suit ainsi les thèmes d'établissement, le
  * mode sombre et le mode contraste sans retouche.
  */
+:host {
+  --dos-surface: var(--color-surface, #ffffff);
+  --dos-surface-muted: var(--color-surface-alt, #f8fafc);
+  --dos-surface-hover: color-mix(
+    in srgb,
+    var(--color-surface-alt, #f8fafc) 78%,
+    var(--color-primary-light, #e8f1eb)
+  );
+  --dos-table-head-bg: color-mix(in srgb, var(--dos-surface-muted) 94%, var(--color-primary));
+  --dos-table-stripe-bg: color-mix(in srgb, var(--dos-surface-muted) 92%, var(--dos-surface));
+  --dos-border: var(--color-border, #d7c8b2);
+  --dos-muted: var(--color-text-light, #5d6a5f);
+  --dos-brand: var(--color-primary, #16603f);
+  --dos-on-brand: #ffffff;
+  --dos-focus-ring: color-mix(in srgb, var(--dos-brand) 28%, transparent);
+  --dos-open-bg: color-mix(in srgb, #38bdf8 10%, var(--dos-surface));
+  --dos-open-text: #135c96;
+  --dos-open-border: color-mix(in srgb, var(--dos-open-text) 24%, var(--dos-border));
+  --dos-success-bg: color-mix(in srgb, var(--color-success, #1f8b5f) 14%, var(--dos-surface));
+  --dos-danger-bg: color-mix(in srgb, var(--color-danger, #d1302f) 12%, var(--dos-surface));
+  --dos-danger-border: color-mix(in srgb, var(--color-danger, #d1302f) 26%, var(--dos-border));
+  --dos-whatsapp-bg: color-mix(in srgb, #22c55e 10%, var(--dos-surface));
+  --dos-whatsapp-text: #166534;
+  --dos-whatsapp-title: #14532d;
+  --dos-whatsapp-border: color-mix(in srgb, #22c55e 34%, var(--dos-border));
+  --dos-whatsapp-action: #15803d;
+  --dos-whatsapp-action-hover: #166534;
+  --dos-whatsapp-on-action: #ffffff;
+  --dos-whatsapp-ring: rgba(34, 197, 94, 0.15);
+
+  --surface: var(--dos-surface);
+  --surface-muted: var(--dos-surface-muted);
+  --surface-hover: var(--dos-surface-hover);
+  --border: var(--dos-border);
+  --muted: var(--dos-muted);
+  --brand: var(--dos-brand);
+  --on-brand: var(--dos-on-brand);
+  --focus-ring: var(--dos-focus-ring);
+  --success: var(--color-success);
+  --danger: var(--color-danger);
+  --action-open-bg: var(--dos-open-bg);
+  --action-open-text: var(--dos-open-text);
+  --action-load-bg: color-mix(in srgb, #3b82f6 12%, var(--dos-surface));
+  --action-load-text: #1d4ed8;
+  --action-cancel-text: var(--color-danger-dark, #b3261e);
+  --action-reject-bg: var(--dos-danger-bg);
+  --action-reject-text: var(--action-cancel-text);
+  --color-danger-subtle: var(--dos-danger-bg);
+  --color-danger-border: var(--dos-danger-border);
+
+  color: var(--color-text);
+}
+
+:host-context(html.dark),
+:host-context(html[data-theme='dark']) {
+  --dos-surface: var(--color-surface, #101c18);
+  --dos-surface-muted: color-mix(
+    in srgb,
+    var(--color-surface-alt, #16241f) 88%,
+    var(--color-bg, #07110f)
+  );
+  --dos-surface-hover: color-mix(
+    in srgb,
+    var(--color-surface-alt, #16241f) 76%,
+    var(--color-primary, #3ddc97)
+  );
+  --dos-table-head-bg: color-mix(
+    in srgb,
+    var(--color-surface, #101c18) 78%,
+    var(--color-primary, #3ddc97)
+  );
+  --dos-table-stripe-bg: color-mix(
+    in srgb,
+    var(--color-surface-alt, #16241f) 82%,
+    var(--color-bg, #07110f)
+  );
+  --dos-border: var(--color-border, #28463a);
+  --dos-muted: var(--color-text-light, #a7b8b1);
+  --dos-open-bg: rgba(56, 189, 248, 0.14);
+  --dos-open-text: #bae6fd;
+  --dos-open-border: rgba(125, 211, 252, 0.28);
+  --dos-focus-ring: color-mix(in srgb, var(--color-primary, #3ddc97) 34%, transparent);
+  --dos-danger-bg: rgba(127, 29, 29, 0.34);
+  --dos-danger-border: rgba(248, 113, 113, 0.34);
+  --dos-success-bg: rgba(22, 101, 52, 0.28);
+  --dos-whatsapp-bg: rgba(22, 101, 52, 0.2);
+  --dos-whatsapp-text: #bbf7d0;
+  --dos-whatsapp-title: #dcfce7;
+  --dos-whatsapp-border: rgba(134, 239, 172, 0.28);
+  --dos-whatsapp-action: #16a34a;
+  --dos-whatsapp-action-hover: #22c55e;
+  --dos-whatsapp-ring: rgba(74, 222, 128, 0.2);
+
+  --action-load-text: #bfdbfe;
+  --action-cancel-text: #fecaca;
+}
+
+:host-context(html[data-theme='contrast']) {
+  --dos-surface: #111111;
+  --dos-surface-muted: #000000;
+  --dos-surface-hover: #222222;
+  --dos-table-head-bg: #000000;
+  --dos-table-stripe-bg: #111111;
+  --dos-border: #ffffff;
+  --dos-muted: #f5f5f5;
+  --dos-brand: #ffd23f;
+  --dos-on-brand: #000000;
+  --dos-open-bg: #000000;
+  --dos-open-text: #ffffff;
+  --dos-open-border: #ffffff;
+  --dos-focus-ring: #ffffff;
+  --dos-whatsapp-bg: #000000;
+  --dos-whatsapp-text: #ffffff;
+  --dos-whatsapp-title: #ffffff;
+  --dos-whatsapp-border: #ffffff;
+  --dos-whatsapp-action: #ffffff;
+  --dos-whatsapp-action-hover: #ffd23f;
+  --dos-whatsapp-on-action: #000000;
+  --dos-whatsapp-ring: #ffffff;
+}
+
 .dos-page {
   max-width: var(--page-max-width-narrow, 1100px);
   margin: 0 auto;
@@ -114,7 +235,6 @@
     padding: 0 0.35rem;
   }
 }
-
 
 .dos-label {
   display: flex;
@@ -248,7 +368,6 @@
   }
 }
 
-
 /* ── Tableaux ─────────────────────────────────────────────────────── */
 
 /* Le tableau défile dans son propre conteneur : la page ne part jamais
@@ -257,12 +376,16 @@
   overflow-x: auto;
   border: 1px solid var(--border, var(--color-border));
   border-radius: var(--radius, 14px);
+  background: var(--dos-surface);
+  scrollbar-color: color-mix(in srgb, var(--dos-muted) 48%, transparent) transparent;
 }
 
 .dos-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.875rem;
+  background: var(--dos-surface);
+  color: var(--color-text);
 
   caption {
     caption-side: top;
@@ -278,6 +401,7 @@
     text-align: left;
     border-bottom: 1px solid var(--border, var(--color-border));
     vertical-align: middle;
+    background: var(--dos-surface);
   }
 
   thead th {
@@ -285,7 +409,7 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--muted, var(--color-text-light));
-    background: var(--surface-muted, #f8fafc);
+    background: var(--dos-table-head-bg);
     white-space: nowrap;
     padding-top: 0.45rem;
     padding-bottom: 0.45rem;
@@ -297,20 +421,30 @@
 
   /* Ligne zébrée légère pour aider le balayage visuel */
   tbody tr:nth-child(even) td {
-    background: var(--surface-muted, #f8fafc);
+    background: var(--dos-table-stripe-bg);
   }
 
   tbody tr:hover td {
-    background: var(--surface-hover, #f1f5f9);
+    background: var(--dos-surface-hover);
   }
 }
 
 .dos-cell-actions {
-  display: flex;
-  gap: 0.3rem;
-  flex-wrap: wrap;
-}
+  width: 1%;
+  min-width: 6.5rem;
+  text-align: right;
+  white-space: nowrap;
+  vertical-align: middle;
 
+  .dos-btn--ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.5rem;
+    border-color: var(--dos-open-border);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dos-open-border) 60%, transparent);
+  }
+}
 
 .dos-mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -755,7 +889,7 @@
   border: 1px solid var(--border, var(--color-border));
   border-top: 3px solid var(--border, var(--color-border));
   border-radius: var(--radius, 14px);
-  background: var(--surface-muted, #f8fafc);
+  background: var(--dos-surface-muted);
   min-height: 8rem;
 
   &[data-ton='attente'] {
@@ -810,7 +944,7 @@
 }
 
 .dos-carte {
-  background: var(--surface, #fff);
+  background: var(--dos-surface);
   border: 1px solid var(--border, var(--color-border));
   border-radius: var(--radius, 14px);
   box-shadow: var(--shadow, none);
@@ -1007,17 +1141,17 @@
   font-family: monospace;
   font-size: 0.85rem;
   padding: 0.6rem 0.8rem;
-  border: 1px solid var(--border, #d1d5db);
+  border: 1px solid var(--dos-border);
   border-radius: var(--radius-sm, 8px);
-  background: var(--color-surface-subtle, #f9fafb);
-  color: var(--color-text, #111827);
+  background: var(--dos-surface-muted);
+  color: var(--color-text);
   min-width: 0;
 }
 
 /* ── Carte Groupe WhatsApp ── */
 .dos-whatsapp-card {
-  background: #f0fdf4;
-  border: 1.5px solid #86efac;
+  background: var(--dos-whatsapp-bg);
+  border: 1.5px solid var(--dos-whatsapp-border);
   border-radius: 12px;
   padding: 1rem 1.15rem;
   display: flex;
@@ -1034,13 +1168,13 @@
     margin: 0;
     font-size: 1.05rem;
     font-weight: 700;
-    color: #14532d;
+    color: var(--dos-whatsapp-title);
   }
 
   p {
     margin: 0;
     font-size: 0.84rem;
-    color: #166534;
+    color: var(--dos-whatsapp-text);
     line-height: 1.35;
   }
 }
@@ -1049,8 +1183,8 @@
   width: fit-content;
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
-  background: #22c55e;
-  color: #ffffff;
+  background: var(--dos-whatsapp-action);
+  color: var(--dos-whatsapp-on-action);
   font-size: 0.72rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -1080,24 +1214,24 @@
   background: none;
   border: none;
   padding: 0;
-  color: #15803d;
+  color: var(--dos-whatsapp-text);
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
 
   &:hover {
-    color: #166534;
+    color: var(--dos-whatsapp-title);
   }
 }
 
 .dos-whatsapp-textarea {
   width: 100%;
   padding: 0.55rem 0.75rem;
-  border: 1px solid #86efac;
+  border: 1px solid var(--dos-whatsapp-border);
   border-radius: 8px;
-  background: #ffffff;
-  color: #1e293b;
+  background: var(--dos-surface);
+  color: var(--color-text);
   font-family: inherit;
   font-size: 0.85rem;
   line-height: 1.4;
@@ -1106,8 +1240,8 @@
 
   &:focus {
     outline: none;
-    border-color: #22c55e;
-    box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.15);
+    border-color: var(--dos-whatsapp-action);
+    box-shadow: 0 0 0 3px var(--dos-whatsapp-ring);
   }
 }
 
@@ -1122,10 +1256,10 @@
   font-size: 1.1rem;
   font-weight: 800;
   letter-spacing: 0.05em;
-  background: #ffffff;
-  color: #15803d;
+  background: var(--dos-surface);
+  color: var(--dos-whatsapp-text);
   padding: 0.35rem 0.75rem;
-  border: 1.5px dashed #22c55e;
+  border: 1.5px dashed var(--dos-whatsapp-border);
   border-radius: 8px;
 }
 
@@ -1138,13 +1272,13 @@
 }
 
 .dos-btn--whatsapp {
-  background: #15803d;
-  color: #ffffff;
+  background: var(--dos-whatsapp-action);
+  color: var(--dos-whatsapp-on-action);
   font-weight: 600;
   border: none;
 
   &:hover {
-    background: #166534;
+    background: var(--dos-whatsapp-action-hover);
   }
 }
 
@@ -1156,8 +1290,12 @@
 
 /* ── Bannière Haute WhatsApp ── */
 .dos-whatsapp-top-banner {
-  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
-  border: 1.5px solid #86efac;
+  background: linear-gradient(
+    135deg,
+    var(--dos-whatsapp-bg) 0%,
+    color-mix(in srgb, var(--dos-whatsapp-bg) 72%, var(--dos-surface)) 100%
+  );
+  border: 1.5px solid var(--dos-whatsapp-border);
   border-radius: 16px;
   padding: 1.15rem 1.35rem;
   display: flex;
@@ -1194,20 +1332,20 @@
     margin: 0;
     font-size: 1.05rem;
     font-weight: 700;
-    color: #14532d;
+    color: var(--dos-whatsapp-title);
   }
 
   p {
     margin: 0;
     font-size: 0.85rem;
-    color: #166534;
+    color: var(--dos-whatsapp-text);
     line-height: 1.35;
   }
 }
 
 .dos-btn--whatsapp-banner {
-  background: #15803d;
-  color: #ffffff;
+  background: var(--dos-whatsapp-action);
+  color: var(--dos-whatsapp-on-action);
   font-weight: 700;
   font-size: 0.88rem;
   padding: 0.65rem 1.15rem;
@@ -1216,11 +1354,13 @@
   cursor: pointer;
   white-space: nowrap;
   box-shadow: 0 4px 6px -1px rgba(21, 128, 61, 0.25);
-  transition: transform 0.15s ease, background 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
   flex-shrink: 0;
 
   &:hover {
-    background: #166534;
+    background: var(--dos-whatsapp-action-hover);
     transform: translateY(-1px);
   }
 }

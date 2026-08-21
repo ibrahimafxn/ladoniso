@@ -12,6 +12,7 @@ export class SmsSettings {
   @Prop({ default: true }) absenceEnabled: boolean;
   @Prop({ default: true }) messageEnabled: boolean;
   @Prop({ default: true }) bulletinEnabled: boolean;
+  @Prop({ default: true }) paiementConfirmeEnabled: boolean;
   @Prop({ default: true }) paiementRetardEnabled: boolean;
   @Prop({ default: true }) compteCreéEnabled: boolean;
   @Prop({ default: false }) agendaJ1Enabled: boolean;

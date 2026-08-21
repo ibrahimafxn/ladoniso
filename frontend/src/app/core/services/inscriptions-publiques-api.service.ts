@@ -124,6 +124,11 @@ export interface CreateInscriptionPayload {
    * ou injoignable, et la déclaration est consignée dans le dossier.
    */
   pereNonRenseigne?: boolean;
+  /**
+   * Même règle d'évitement côté UX lorsque le père connecté dépose son propre
+   * bloc et que le bloc mère est vide.
+   */
+  mereNonRenseignee?: boolean;
   /** Au moins une personne joignable si les parents ne le sont pas. */
   contactsUrgence: InscriptionContactUrgence[];
   creche?: {

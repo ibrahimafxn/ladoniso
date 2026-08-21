@@ -3,6 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types, isValidObjectId } from 'mongoose';
 import { Section, SectionDocument } from './section.schema';
 import { Role } from '../common/enums/roles.enum';
+import { ecoleObjectId } from '../common/tenant-scope';
 
 /**
  * Centralise le cloisonnement par section des rôles ENSEIGNANT / ATSEM.
@@ -36,9 +37,10 @@ export class SectionAccessService {
     if (!this.isTeacher(roles)) return null;
     if (!isValidObjectId(userId) || !isValidObjectId(ecoleId)) return [];
 
+    const schoolId = ecoleObjectId(ecoleId);
     const sections = await this.sectionModel
       .find({
-        ecoleId: new Types.ObjectId(ecoleId),
+        ecoleId: schoolId,
         enseignantId: new Types.ObjectId(userId),
       })
       .select('_id')
@@ -114,10 +116,11 @@ export class SectionAccessService {
       );
     }
 
+    const schoolId = ecoleObjectId(ecoleId);
     const section = await this.sectionModel
       .findOne({
         _id: new Types.ObjectId(sectionId),
-        ecoleId: new Types.ObjectId(ecoleId),
+        ecoleId: schoolId,
       })
       .select('_id')
       .lean()

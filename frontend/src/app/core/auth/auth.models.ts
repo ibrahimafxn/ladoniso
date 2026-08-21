@@ -34,6 +34,8 @@ export interface User {
   nom: string | null;
   roles: Role[];
   mfaVerified: boolean;
+  /** MFA requise pour cette session JWT, selon le régime calculé par le backend. */
+  mfaRequired?: boolean;
   /** SEC-08 : un rôle sensible n'a pas encore configuré sa MFA. */
   mfaSetupRequired?: boolean;
   /** Mot de passe imposé (création, import, réinitialisation admin) — changement obligatoire avant tout usage du compte. */

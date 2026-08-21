@@ -24,6 +24,11 @@ function makeSocket() {
   return { socket, handlers };
 }
 
+async function flushDynamicImports(): Promise<void> {
+  await Promise.resolve();
+  await Promise.resolve();
+}
+
 describe('NotificationsRealtimeService', () => {
   let tokenStorage: { getAccessToken: jest.Mock };
   const ioMock = io as unknown as jest.Mock;
@@ -56,12 +61,13 @@ describe('NotificationsRealtimeService', () => {
     expect(ioMock).not.toHaveBeenCalled();
   });
 
-  it('se connecte au namespace notifications avec le token courant', () => {
+  it('se connecte au namespace notifications avec le token courant', async () => {
     const { socket } = makeSocket();
     ioMock.mockReturnValue(socket);
     const service = createService();
 
     service.connect();
+    await flushDynamicImports();
 
     expect(ioMock).toHaveBeenCalledWith(
       `${environment.apiUrl.replace('/api/v1', '')}/notifications`,
@@ -75,7 +81,7 @@ describe('NotificationsRealtimeService', () => {
     expect(socket.on).toHaveBeenCalledWith('settings_updated', expect.any(Function));
   });
 
-  it('publie les notifications et préférences reçues par WebSocket', () => {
+  it('publie les notifications et préférences reçues par WebSocket', async () => {
     const { socket, handlers } = makeSocket();
     ioMock.mockReturnValue(socket);
     const service = createService();
@@ -102,6 +108,7 @@ describe('NotificationsRealtimeService', () => {
     service.notification$.subscribe((item) => notifications.push(item));
     service.settingsUpdated$.subscribe((item) => settingsUpdates.push(item));
     service.connect();
+    await flushDynamicImports();
     handlers.get('notification')?.(notification);
     handlers.get('settings_updated')?.(settings);
 
@@ -109,12 +116,13 @@ describe('NotificationsRealtimeService', () => {
     expect(settingsUpdates).toEqual([settings]);
   });
 
-  it('déconnecte la socket active', () => {
+  it('déconnecte la socket active', async () => {
     const { socket } = makeSocket();
     ioMock.mockReturnValue(socket);
     const service = createService();
 
     service.connect();
+    await flushDynamicImports();
     expect(service.connected).toBe(true);
 
     service.disconnect();

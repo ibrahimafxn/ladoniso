@@ -1,5 +1,35 @@
 :host {
   display: block;
+  --accordion-surface: var(--color-surface, #fff);
+  --accordion-surface-muted: var(--color-surface-alt, #f8fafc);
+  --accordion-border: var(--color-border, #e2e8f0);
+  --accordion-text: var(--color-text, #0f172a);
+  --accordion-muted: var(--color-text-light, #64748b);
+  --accordion-shadow: var(--shadow, 0 10px 24px rgba(15, 23, 42, 0.07));
+  --accordion-info-bg: color-mix(in srgb, #0ea5e9 14%, var(--accordion-surface));
+  --accordion-info-text: #0369a1;
+  --accordion-warning-bg: color-mix(in srgb, #f59e0b 18%, var(--accordion-surface));
+  --accordion-warning-text: #a16207;
+  --accordion-danger-bg: color-mix(
+    in srgb,
+    var(--color-danger, #dc2626) 14%,
+    var(--accordion-surface)
+  );
+  --accordion-danger-text: var(--color-danger-dark, #b91c1c);
+  --accordion-success-bg: color-mix(
+    in srgb,
+    var(--color-success, #16a34a) 14%,
+    var(--accordion-surface)
+  );
+  --accordion-success-text: var(--color-success, #15803d);
+}
+
+:host-context(html[data-theme='dark']) {
+  --accordion-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+  --accordion-info-text: #bae6fd;
+  --accordion-warning-text: #fde68a;
+  --accordion-danger-text: #fecaca;
+  --accordion-success-text: #bbf7d0;
 }
 
 .section-accordion {
@@ -16,7 +46,7 @@
 }
 
 .toolbar-label {
-  color: #475569;
+  color: var(--accordion-muted);
   font-size: 0.78rem;
   font-weight: 900;
   letter-spacing: 0.05em;
@@ -31,18 +61,18 @@
 .toolbar-btn {
   min-height: 36px;
   padding: 0.45rem 0.7rem;
-  border: 1px solid #dbe3ef;
+  border: 1px solid var(--accordion-border);
   border-radius: 999px;
-  background: #fff;
-  color: #334155;
+  background: var(--accordion-surface);
+  color: var(--accordion-text);
   font-size: 0.78rem;
   font-weight: 800;
   cursor: pointer;
 }
 
 .toolbar-btn:hover {
-  border-color: #0d9488;
-  color: #0d9488;
+  border-color: var(--color-primary, #0d9488);
+  color: var(--color-primary, #0d9488);
 }
 
 .accordion-list {
@@ -52,10 +82,10 @@
 
 .accordion-card {
   overflow: hidden;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--accordion-border);
   border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
+  background: var(--accordion-surface);
+  box-shadow: var(--accordion-shadow);
 }
 
 .accordion-header {
@@ -67,7 +97,11 @@
   align-items: center;
   padding: 0.8rem 0.9rem;
   border: 0;
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+  background: linear-gradient(
+    135deg,
+    var(--accordion-surface) 0%,
+    var(--accordion-surface-muted) 100%
+  );
   color: inherit;
   text-align: left;
   cursor: pointer;
@@ -79,8 +113,8 @@
   display: inline-grid;
   place-items: center;
   border-radius: 999px;
-  background: #eef2ff;
-  color: #4f46e5;
+  background: color-mix(in srgb, var(--color-primary, #4f46e5) 14%, var(--accordion-surface));
+  color: var(--color-primary, #4f46e5);
   font-size: 1.35rem;
   font-weight: 900;
   line-height: 1;
@@ -118,7 +152,7 @@
 
 .section-title {
   overflow: hidden;
-  color: #0f172a;
+  color: var(--accordion-text);
   font-size: 0.95rem;
   font-weight: 950;
   text-overflow: ellipsis;
@@ -126,7 +160,7 @@
 }
 
 .section-subtitle {
-  color: #64748b;
+  color: var(--accordion-muted);
   font-size: 0.76rem;
   font-weight: 700;
 }
@@ -142,36 +176,36 @@
 .metric-badge {
   padding: 0.28rem 0.55rem;
   border-radius: 999px;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--accordion-surface-muted);
+  color: var(--accordion-muted);
   font-size: 0.72rem;
   font-weight: 850;
 }
 
 .tone-info {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: var(--accordion-info-bg);
+  color: var(--accordion-info-text);
 }
 
 .tone-warning {
-  background: #fef3c7;
-  color: #a16207;
+  background: var(--accordion-warning-bg);
+  color: var(--accordion-warning-text);
 }
 
 .tone-danger {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--accordion-danger-bg);
+  color: var(--accordion-danger-text);
 }
 
 .tone-success {
-  background: #dcfce7;
-  color: #15803d;
+  background: var(--accordion-success-bg);
+  color: var(--accordion-success-text);
 }
 
 .accordion-panel {
   padding: 0.9rem;
-  border-top: 1px solid #edf2f7;
-  background: #fbfdff;
+  border-top: 1px solid var(--accordion-border);
+  background: var(--accordion-surface-muted);
 }
 
 @media (min-width: 720px) {

@@ -28,6 +28,7 @@ date: 2026-05-27
 | [ADR-013](ADR-013-calendrier-scolaire-conges.md) | Calendrier scolaire (congés/vacances) — collection dédiée projetée vers l'agenda | 2026-07-26 | ✅ Accepted |
 | [ADR-018](ADR-018-dossier-scolarite.md) | Dossier de scolarité — acte administratif séparé des fiches vivantes, chiffrement au champ, échéancier stocké | 2026-08-15 | ✅ Accepted |
 | [ADR-019](ADR-019-acces-famille-suivi-dossier.md) | Accès de la famille au suivi — pas de compte au dépôt, compte à l'admission | 2026-08-17 | ✅ Accepted |
+| [ADR-020](ADR-020-cross-platform-tenant-theme.md) | Rendu cross-platform et thème cloisonné par tenant | 2026-08-21 | ✅ Accepted |
 
 ## ADRs futurs (à instruire au fil)
 

@@ -13,6 +13,30 @@ export type TypeEtablissement =
   | 'lycee' // Secondaire 2nd cycle — 2nde→Tle (général/technique/professionnel)
   | 'mixte'; // établissement couvrant plusieurs cycles (très fréquent en CI)
 export type StatutEcole = 'trial' | 'active' | 'suspended';
+
+
+export interface SchoolThemeConfig {
+  primary?: string;
+  primaryDark?: string;
+  primaryLight?: string;
+  secondary?: string;
+  accent?: string;
+  accentDark?: string;
+  accentLight?: string;
+  background?: string;
+  surface?: string;
+  surfaceAlt?: string;
+  text?: string;
+  textMuted?: string;
+  border?: string;
+  navBackground?: string;
+  navBackgroundStrong?: string;
+  navText?: string;
+  navActiveText?: string;
+  success?: string;
+  warning?: string;
+  danger?: string;
+}
 export type StatutGeolocalisation =
   | 'non_renseignee'
   | 'a_verifier'
@@ -219,6 +243,25 @@ export class School {
 
   @Prop({ type: String, default: null })
   loginMarketingMinioPath: string | null;
+
+  /**
+   * Identité visuelle strictement rattachée au tenant. Le frontend l'applique
+   * uniquement sur le conteneur `.app-body[data-tenant-id]` : aucune variable
+   * de marque n'est écrite globalement sur `html`/`:root`.
+   */
+  @Prop({
+    type: {
+      primary: String, primaryDark: String, primaryLight: String,
+      secondary: String, accent: String, accentDark: String, accentLight: String,
+      background: String, surface: String, surfaceAlt: String,
+      text: String, textMuted: String, border: String,
+      navBackground: String, navBackgroundStrong: String,
+      navText: String, navActiveText: String,
+      success: String, warning: String, danger: String,
+    },
+    default: null,
+  })
+  theme: SchoolThemeConfig | null;
 
   @Prop({ type: String, default: null, index: true })
   anneeScolaireActive: string | null;

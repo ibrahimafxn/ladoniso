@@ -36,7 +36,7 @@
 
       <!-- Onglets -->
       <div class="ann-tabs">
-        <button class="ann-tab ann-tab--active">
+        <button class="ann-tab ann-tab--active" data-button-action-ignore>
           <svg
             width="20"
             height="20"
@@ -52,7 +52,7 @@
           </svg>
           {{ ts.t('annuaire.ongletUtilisateurs') }}
         </button>
-        <button class="ann-tab" disabled>
+        <button class="ann-tab" data-button-action-ignore disabled>
           <svg
             width="20"
             height="20"
@@ -66,7 +66,7 @@
           </svg>
           {{ ts.t('annuaire.ongletGroupes') }}
         </button>
-        <button class="ann-tab" disabled>
+        <button class="ann-tab" data-button-action-ignore disabled>
           <svg
             width="20"
             height="20"
@@ -93,7 +93,7 @@
           [ngModel]="search()"
           (ngModelChange)="search.set($event)"
         />
-        <button class="ann-search-btn">
+        <button class="ann-search-btn" data-button-action-ignore>
           <svg
             width="16"
             height="16"
@@ -137,7 +137,7 @@
 
       <!-- Bouton reset -->
       @if (hasActiveFilter()) {
-        <button class="ann-reset-btn" (click)="resetFilters()">
+        <button class="ann-reset-btn" data-button-action-ignore (click)="resetFilters()">
           {{ ts.t('annuaire.reinitialiserFiltres') }}
         </button>
       }
@@ -199,6 +199,7 @@
                   <button
                     class="ann-photo-upload-btn"
                     type="button"
+                    dnActionButton="import"
                     [disabled]="uploadingId() === card.id"
                     (click)="triggerPhotoUpload(card, $event)"
                     [title]="ts.t('annuaire.changerPhoto')"

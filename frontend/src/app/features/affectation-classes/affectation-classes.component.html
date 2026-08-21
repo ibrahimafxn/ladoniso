@@ -7,22 +7,22 @@
   @if (chargement()) {
     <p class="af-etat">Chargement…</p>
   } @else if (lignes().length === 0) {
-    <p class="af-etat">
-      Tous les élèves actifs sont rattachés à une classe.
-    </p>
+    <p class="af-etat">Tous les élèves actifs sont rattachés à une classe.</p>
   } @else {
     <p class="af-intro">
-      {{ lignes().length }} élève{{ lignes().length > 1 ? 's' : '' }} actif{{ lignes().length > 1 ? 's' : '' }}
-      n’{{ lignes().length > 1 ? 'ont' : 'a' }} aucune classe pour {{ anneeScol() }}.
-      La classe proposée découle de la date de naissance : vérifiez-la, un
-      redoublement ou une avance ne se devine pas.
+      {{ lignes().length }} élève{{ lignes().length > 1 ? 's' : '' }} actif{{
+        lignes().length > 1 ? 's' : ''
+      }}
+      n’{{ lignes().length > 1 ? 'ont' : 'a' }} aucune classe pour {{ anneeScol() }}. La classe
+      proposée découle de la date de naissance : vérifiez-la, un redoublement ou une avance ne se
+      devine pas.
     </p>
 
     @if (sansProposition().length) {
       <p class="af-alerte">
         {{ sansProposition().length }} élève{{ sansProposition().length > 1 ? 's' : '' }}
-        sans proposition — date de naissance absente ou hors des cohortes de l’école.
-        Choisissez leur classe à la main, ou laissez-les de côté.
+        sans proposition — date de naissance absente ou hors des cohortes de l’école. Choisissez
+        leur classe à la main, ou laissez-les de côté.
       </p>
     }
 
@@ -76,7 +76,9 @@
         <h2>Non affectés</h2>
         <ul>
           @for (r of refuses(); track r.eleve) {
-            <li><strong>{{ r.eleve }}</strong> — {{ r.motif }}</li>
+            <li>
+              <strong>{{ r.eleve }}</strong> — {{ r.motif }}
+            </li>
           }
         </ul>
       </div>
@@ -89,9 +91,7 @@
         [disabled]="enregistrement() || aAffecter().length === 0"
         (click)="enregistrer()"
       >
-        {{ enregistrement()
-          ? 'Enregistrement…'
-          : 'Affecter ' + aAffecter().length + ' élève(s)' }}
+        {{ enregistrement() ? 'Enregistrement…' : 'Affecter ' + aAffecter().length + ' élève(s)' }}
       </button>
     </div>
   }

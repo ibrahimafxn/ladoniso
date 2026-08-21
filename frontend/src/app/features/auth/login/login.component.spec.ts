@@ -316,6 +316,7 @@ describe('LoginComponent', () => {
     authService.login.mockReturnValue(of({}));
     authService.currentUser.mockReturnValue({
       roles: ['DIRECTEUR'],
+      mfaRequired: true,
       mfaVerified: false,
       mfaSetupRequired: false,
     });
@@ -364,6 +365,7 @@ describe('LoginComponent', () => {
     authService.currentUser.mockReturnValue({
       roles: ['ENSEIGNANT'],
       mustChangePassword: true,
+      mfaRequired: true,
       mfaVerified: false,
       mfaSetupRequired: true,
     });
@@ -589,7 +591,9 @@ describe('LoginComponent', () => {
 
     it('extrait le token et navigue vers /invitation/:slug avec queryParams', () => {
       const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
-      activatedRoute.snapshot.paramMap.get.mockImplementation((k: string) => (k === 'slug' ? 'ladoniso' : null));
+      activatedRoute.snapshot.paramMap.get.mockImplementation((k: string) =>
+        k === 'slug' ? 'ladoniso' : null,
+      );
 
       const fixture = TestBed.createComponent(LoginComponent);
       const comp = fixture.componentInstance;
@@ -606,7 +610,9 @@ describe('LoginComponent', () => {
 
     it('configure returnUrl vers l’inscription lors de la connexion avec compte existant', () => {
       const navigateSpy = jest.spyOn(router, 'navigate').mockResolvedValue(true);
-      activatedRoute.snapshot.paramMap.get.mockImplementation((k: string) => (k === 'slug' ? 'ladoniso' : null));
+      activatedRoute.snapshot.paramMap.get.mockImplementation((k: string) =>
+        k === 'slug' ? 'ladoniso' : null,
+      );
 
       const fixture = TestBed.createComponent(LoginComponent);
       const comp = fixture.componentInstance;

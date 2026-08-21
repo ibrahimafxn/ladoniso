@@ -15,6 +15,7 @@ import { UpdateSectionDto } from './dto/update-section.dto';
 import { SectionAccessService } from './section-access.service';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
+import { ecoleObjectId } from '../common/tenant-scope';
 
 interface RequestUser {
   userId: string;
@@ -41,10 +42,11 @@ export class SectionsService {
     anneeScol?: string,
     scope?: SectionListScope,
   ) {
+    const schoolId = ecoleObjectId(ecoleId);
     const activeYear =
       anneeScol ?? (await this.resolveActiveSchoolYear(ecoleId));
     const filter: Record<string, unknown> = {
-      ecoleId: new Types.ObjectId(ecoleId),
+      ecoleId: schoolId,
       anneeScol: anneeScol ?? activeYear,
     };
 
@@ -57,7 +59,7 @@ export class SectionsService {
       if (!Types.ObjectId.isValid(parentId)) return [];
       const enfants = await this.eleveModel
         .find({
-          ecoleId: new Types.ObjectId(ecoleId),
+          ecoleId: schoolId,
           parentIds: new Types.ObjectId(parentId),
           actif: true,
           sectionId: { $exists: true, $ne: null },
@@ -118,9 +120,10 @@ export class SectionsService {
     if (dto.enseignantId) {
       await this.assertAssignableTeacher(ecoleId, dto.enseignantId);
     }
+    const schoolId = ecoleObjectId(ecoleId);
     const exists = await this.sectionModel
       .findOne({
-        ecoleId: new Types.ObjectId(ecoleId),
+        ecoleId: schoolId,
         nom: dto.nom,
         anneeScol: dto.anneeScol,
       })
@@ -132,7 +135,7 @@ export class SectionsService {
       );
 
     return this.sectionModel.create({
-      ecoleId: new Types.ObjectId(ecoleId),
+      ecoleId: schoolId,
       nom: dto.nom,
       niveau: dto.niveau,
       serie: dto.serie ?? null,
@@ -177,7 +180,7 @@ export class SectionsService {
     enseignantsNonRepris: string[];
   }> {
     const vers = await this.resolveActiveSchoolYear(ecoleId);
-    const ecoleObjectId = new Types.ObjectId(ecoleId);
+    const schoolId = ecoleObjectId(ecoleId);
 
     const depuis =
       depuisAnnee ?? (await this.derniereAnneeAvecClasses(ecoleId, vers));
@@ -193,7 +196,7 @@ export class SectionsService {
     }
 
     const modeles = await this.sectionModel
-      .find({ ecoleId: ecoleObjectId, anneeScol: depuis })
+      .find({ ecoleId: schoolId, anneeScol: depuis })
       .sort({ niveau: 1, nom: 1 })
       .lean()
       .exec();
@@ -204,7 +207,7 @@ export class SectionsService {
     const existantes = new Set(
       (
         await this.sectionModel
-          .find({ ecoleId: ecoleObjectId, anneeScol: vers })
+          .find({ ecoleId: schoolId, anneeScol: vers })
           .select('nom')
           .lean()
           .exec()
@@ -244,7 +247,7 @@ export class SectionsService {
       }
 
       await this.sectionModel.create({
-        ecoleId: ecoleObjectId,
+        ecoleId: schoolId,
         nom: modele.nom,
         niveau: modele.niveau,
         serie: modele.serie ?? null,
@@ -285,14 +288,17 @@ export class SectionsService {
     affectes: number;
     refuses: Array<{ eleveId: string; motif: string }>;
   }> {
-    const ecoleObjectId = new Types.ObjectId(ecoleId);
+    const schoolId = ecoleObjectId(ecoleId);
     const anneeActive = await this.resolveActiveSchoolYear(ecoleId);
 
     const sectionIds = [...new Set(affectations.map((a) => a.sectionId))];
+    const sectionObjectIds = sectionIds
+      .filter((id) => Types.ObjectId.isValid(id))
+      .map((id) => new Types.ObjectId(id));
     const sections = await this.sectionModel
       .find({
-        _id: { $in: sectionIds.map((id) => new Types.ObjectId(id)) },
-        ecoleId: ecoleObjectId,
+        _id: { $in: sectionObjectIds },
+        ecoleId: schoolId,
       })
       .select('_id nom capacite anneeScol active')
       .lean()
@@ -300,16 +306,26 @@ export class SectionsService {
     const parSection = new Map(sections.map((s) => [s._id.toString(), s]));
 
     // Effectif déjà en place, par classe : le point de départ du contrôle.
-    const effectifs = new Map<string, number>();
-    for (const id of sectionIds) {
-      effectifs.set(
-        id,
-        await this.eleveModel.countDocuments({
-          ecoleId: ecoleObjectId,
-          sectionId: new Types.ObjectId(id),
-          actif: true,
-        }),
-      );
+    const effectifs = new Map<string, number>(
+      sectionIds.map((id) => [id, 0]),
+    );
+    const effectifRows =
+      sectionObjectIds.length > 0
+        ? await this.eleveModel
+            .aggregate<{ _id: Types.ObjectId; count: number }>([
+              {
+                $match: {
+                  ecoleId: schoolId,
+                  sectionId: { $in: sectionObjectIds },
+                  actif: true,
+                },
+              },
+              { $group: { _id: '$sectionId', count: { $sum: 1 } } },
+            ])
+            .exec()
+        : [];
+    for (const row of effectifRows) {
+      effectifs.set(row._id.toString(), row.count);
     }
 
     const refuses: Array<{ eleveId: string; motif: string }> = [];
@@ -342,9 +358,17 @@ export class SectionsService {
         continue;
       }
 
+      if (!Types.ObjectId.isValid(eleveId)) {
+        refuses.push({
+          eleveId,
+          motif: 'Élève invalide.',
+        });
+        continue;
+      }
+
       const maj = await this.eleveModel
         .updateOne(
-          { _id: new Types.ObjectId(eleveId), ecoleId: ecoleObjectId },
+          { _id: new Types.ObjectId(eleveId), ecoleId: schoolId },
           { $set: { sectionId: new Types.ObjectId(sectionId), actif: true } },
         )
         .exec();
@@ -374,7 +398,7 @@ export class SectionsService {
   async elevesSansClasse(ecoleId: string) {
     return this.eleveModel
       .find({
-        ecoleId: new Types.ObjectId(ecoleId),
+        ecoleId: ecoleObjectId(ecoleId),
         actif: true,
         $or: [{ sectionId: null }, { sectionId: { $exists: false } }],
       })
@@ -395,7 +419,7 @@ export class SectionsService {
     exclue: string,
   ): Promise<string | null> {
     const annees = await this.sectionModel
-      .distinct('anneeScol', { ecoleId: new Types.ObjectId(ecoleId) })
+      .distinct('anneeScol', { ecoleId: ecoleObjectId(ecoleId) })
       .exec();
     const candidates = annees.filter((a) => a && a !== exclue).sort();
     return candidates.length ? candidates[candidates.length - 1] : null;
@@ -441,7 +465,7 @@ export class SectionsService {
       ? await this.sectionModel
           .findOneAndDelete({
             _id: new Types.ObjectId(id),
-            ecoleId: new Types.ObjectId(ecoleId),
+            ecoleId: ecoleObjectId(ecoleId),
           })
           .lean()
           .exec()
@@ -451,7 +475,7 @@ export class SectionsService {
     const eleveFilter: Record<string, unknown> = {
       sectionId: new Types.ObjectId(id),
     };
-    if (ecoleId) eleveFilter.ecoleId = new Types.ObjectId(ecoleId);
+    if (ecoleId) eleveFilter.ecoleId = ecoleObjectId(ecoleId);
     await this.eleveModel.updateMany(eleveFilter, {
       $unset: { sectionId: '' },
     });

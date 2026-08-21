@@ -10,6 +10,9 @@ import { ActionButtonDirective } from './action-button.directive';
     <button dnActionButton="delete">Action technique</button>
     <button dnActionButton>Export CSV</button>
     <button dnActionButton>Ajouter une matière</button>
+    <button dnActionButton>Refuser</button>
+    <button dnActionButton>Retour</button>
+    <button dnActionButton>Envoyer les identifiants</button>
   `,
 })
 class HostComponent {}
@@ -46,5 +49,8 @@ describe('ActionButtonDirective', () => {
     expect(buttons[2]).toHaveClass('btn-action--export');
     expect(buttons[2].getAttribute('data-button-action')).toBe('export');
     expect(buttons[3]).toHaveClass('btn-action--new');
+    expect(buttons[4]).toHaveClass('btn-action--reject');
+    expect(buttons[5]).toHaveClass('btn-action--back');
+    expect(buttons[6]).toHaveClass('btn-action--send');
   });
 });

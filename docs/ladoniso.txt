@@ -1,0 +1,10 @@
+================================================== CLOUDFLARE============================================
+=													=
+=	Account ID:   6f127fcf31e4df90533163629f07cec9							=
+=	S3 API:  https://6f127fcf31e4df90533163629f07cec9.r2.cloudflarestorage.com/ent-photos		=
+=	Access Key ID:  d72f1b583f85238fd3f0a383066894d1						=
+=	Secret Access Key:  46a98b085771603057a35caf5fa976ea3bacb5ec36196d0342b43908be08e897		=
+=	Token value:  cfat_xIrCDXgxbHpGMV5H6IiMFmei7Li4auPTfvD5uQye79f7759e				=
+=	https://6f127fcf31e4df90533163629f07cec9.r2.cloudflarestorage.com				=
+=													=
+=========================================================================================================

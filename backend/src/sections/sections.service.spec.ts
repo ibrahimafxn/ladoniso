@@ -68,6 +68,9 @@ function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue([]),
     }),
+    aggregate: jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue([]),
+    }),
     updateMany: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
     ...overrides,
   };
@@ -678,7 +681,11 @@ describe('SectionsService', () => {
 
     function eleves(compteInitial = 0, matched = 1) {
       return makeEleveModel({
-        countDocuments: jest.fn().mockResolvedValue(compteInitial),
+        aggregate: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(
+            compteInitial > 0 ? [{ _id: CLASSE, count: compteInitial }] : [],
+          ),
+        }),
         updateOne: jest.fn().mockReturnValue({
           exec: jest.fn().mockResolvedValue({ matchedCount: matched }),
         }),
@@ -735,7 +742,9 @@ describe('SectionsService', () => {
 
     it('un refus n’annule pas les affectations valides de la même liste', async () => {
       const eleveModel = makeEleveModel({
-        countDocuments: jest.fn().mockResolvedValue(0),
+        aggregate: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue([]),
+        }),
         updateOne: jest
           .fn()
           .mockReturnValueOnce({

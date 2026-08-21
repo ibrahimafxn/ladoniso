@@ -23,6 +23,7 @@ import {
 import { School, SchoolDocument } from '../schools/school.schema';
 import { CryptoService } from '../crypto/crypto.service';
 import { CalendrierScolaireService } from '../calendrier-scolaire/calendrier-scolaire.service';
+import { ecoleObjectId } from '../common/tenant-scope';
 
 /** Anomalie de rattachement détectée entre élèves actifs et sections. */
 export interface EleveOrphelin {
@@ -37,6 +38,46 @@ export interface IntegriteEffectifs {
   sommeElevesParSection: number;
   elevesSansClasse: number;
   elevesOrphelins: EleveOrphelin[];
+}
+
+type FermetureScolaire = Awaited<
+  ReturnType<CalendrierScolaireService['getFermetureDuJour']>
+>;
+
+interface PresenceCount {
+  _id: StatutPresence;
+  count: number;
+}
+
+interface PresenceDayCount {
+  _id: { date: string; statut: StatutPresence };
+  count: number;
+}
+
+interface CountById {
+  _id: Types.ObjectId;
+  count: number;
+}
+
+interface SectionDashboardRow {
+  _id: Types.ObjectId;
+  nom: string;
+  niveau: string;
+  capacite: number;
+}
+
+interface EleveIntegrityRow {
+  _id: Types.ObjectId;
+  prenom: string;
+  nom: string;
+  sectionId?: Types.ObjectId | null;
+}
+
+interface PointageJourRow {
+  _id: null;
+  nbPointes: number;
+  nbPresents: number;
+  nbPartis: number;
 }
 
 @Injectable()
@@ -75,19 +116,32 @@ export class DashboardService {
     ecoleId: Types.ObjectId,
     anneeScol: string,
   ): Promise<Types.ObjectId[]> {
-    const sections = await this.sectionModel
-      .find({ ecoleId, anneeScol, active: true })
-      .select('_id')
-      .lean()
-      .exec();
+    const sections = await this.sectionsActivesDeLAnnee(ecoleId, anneeScol);
     return sections.map((s) => s._id);
   }
 
+  private async sectionsActivesDeLAnnee(
+    ecoleId: Types.ObjectId,
+    anneeScol: string,
+  ): Promise<SectionDashboardRow[]> {
+    return this.sectionModel
+      .find({ ecoleId, anneeScol, active: true })
+      .select('_id nom niveau capacite')
+      .lean()
+      .exec();
+  }
+
   /** Compteurs généraux de l'école, sur l'année scolaire active */
-  async getCompteurs(ecoleId: string, userId: string, anneeScol?: string) {
-    const id = new Types.ObjectId(ecoleId);
+  async getCompteurs(
+    ecoleId: string,
+    userId: string,
+    anneeScol?: string,
+    sectionIdsCourants?: Types.ObjectId[],
+  ) {
+    const id = ecoleObjectId(ecoleId);
     const annee = await this.resolveActiveSchoolYear(ecoleId, anneeScol);
-    const sectionIds = await this.sectionIdsDeLAnnee(id, annee);
+    const sectionIds =
+      sectionIdsCourants ?? (await this.sectionIdsDeLAnnee(id, annee));
     const [elevesActifs, messagesNonLus] = await Promise.all([
       this.eleveModel
         .countDocuments({
@@ -113,34 +167,26 @@ export class DashboardService {
 
   /** Taux de présence pour une date donnée */
   async getPresencesJour(ecoleId: string, date: string) {
-    const id = new Types.ObjectId(ecoleId);
+    const id = ecoleObjectId(ecoleId);
     // Requête par PLAGE [jour, lendemain[ plutôt qu'égalité exacte de Date :
     // un enregistrement avec composante horaire (≠ minuit UTC) était sinon
     // silencieusement manqué, faussant le taux de présence du jour.
     const jour = new Date(date);
     const lendemain = new Date(jour.getTime() + 24 * 60 * 60 * 1000);
 
-    const presences = await this.presenceModel
-      .find({
-        ecoleId: id,
-        date: { $gte: jour, $lt: lendemain },
-      })
-      .lean()
+    const rows = await this.presenceModel
+      .aggregate<PresenceCount>([
+        {
+          $match: {
+            ecoleId: id,
+            date: { $gte: jour, $lt: lendemain },
+          },
+        },
+        { $group: { _id: '$statut', count: { $sum: 1 } } },
+      ])
       .exec();
 
-    const total = presences.length;
-    const present = presences.filter(
-      (p) => p.statut === StatutPresence.PRESENT,
-    ).length;
-    const justifie = presences.filter(
-      (p) => p.statut === StatutPresence.JUSTIFIE,
-    ).length;
-    const absent = presences.filter(
-      (p) => p.statut === StatutPresence.ABSENT,
-    ).length;
-    const cantine = presences.filter(
-      (p) => p.statut === StatutPresence.CANTINE,
-    ).length;
+    const counts = this.presenceCounts(rows);
 
     // Un jour de congé/vacances (calendrier scolaire saisi par la direction)
     // a un total à 0 sans que ce soit un signal de tendance à la baisse :
@@ -152,6 +198,29 @@ export class DashboardService {
     const fermeture = this.calendrierScolaire
       ? await this.calendrierScolaire.getFermetureDuJour(ecoleId, jour)
       : null;
+
+    return this.formatPresenceStats(date, counts, fermeture);
+  }
+
+  private presenceCounts(
+    rows: PresenceCount[],
+  ): Partial<Record<StatutPresence, number>> {
+    return rows.reduce<Partial<Record<StatutPresence, number>>>((acc, row) => {
+      acc[row._id] = row.count;
+      return acc;
+    }, {});
+  }
+
+  private formatPresenceStats(
+    date: string,
+    counts: Partial<Record<StatutPresence, number>>,
+    fermeture: FermetureScolaire | null,
+  ) {
+    const present = counts[StatutPresence.PRESENT] ?? 0;
+    const absent = counts[StatutPresence.ABSENT] ?? 0;
+    const justifie = counts[StatutPresence.JUSTIFIE] ?? 0;
+    const cantine = counts[StatutPresence.CANTINE] ?? 0;
+    const total = present + absent + justifie + cantine;
 
     return {
       date,
@@ -169,15 +238,66 @@ export class DashboardService {
 
   /** Présences sur les 7 derniers jours */
   async getPresences7Jours(ecoleId: string) {
-    const days = [];
+    const dates: string[] = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const dateStr = d.toISOString().slice(0, 10);
-      const p = await this.getPresencesJour(ecoleId, dateStr);
-      days.push(p);
+      dates.push(d.toISOString().slice(0, 10));
     }
-    return days;
+
+    const id = ecoleObjectId(ecoleId);
+    const debut = new Date(dates[0]);
+    const fin = new Date(
+      new Date(dates[dates.length - 1]).getTime() + 24 * 60 * 60 * 1000,
+    );
+
+    const rows = await this.presenceModel
+      .aggregate<PresenceDayCount>([
+        {
+          $match: {
+            ecoleId: id,
+            date: { $gte: debut, $lt: fin },
+          },
+        },
+        {
+          $group: {
+            _id: {
+              date: {
+                $dateToString: { format: '%Y-%m-%d', date: '$date' },
+              },
+              statut: '$statut',
+            },
+            count: { $sum: 1 },
+          },
+        },
+      ])
+      .exec();
+
+    const countsByDate = new Map<
+      string,
+      Partial<Record<StatutPresence, number>>
+    >();
+    for (const row of rows) {
+      const counts = countsByDate.get(row._id.date) ?? {};
+      counts[row._id.statut] = row.count;
+      countsByDate.set(row._id.date, counts);
+    }
+
+    const fermetures = await Promise.all(
+      dates.map((date) =>
+        this.calendrierScolaire
+          ? this.calendrierScolaire.getFermetureDuJour(ecoleId, new Date(date))
+          : Promise.resolve(null),
+      ),
+    );
+
+    return dates.map((date, index) =>
+      this.formatPresenceStats(
+        date,
+        countsByDate.get(date) ?? {},
+        fermetures[index],
+      ),
+    );
   }
 
   /**
@@ -193,7 +313,7 @@ export class DashboardService {
     ecoleId: string,
     fallback: string,
   ): Promise<string> {
-    const id = new Types.ObjectId(ecoleId);
+    const id = ecoleObjectId(ecoleId);
     const latest = await this.acquisModel
       .findOne({ ecoleId: id })
       .sort({ periode: -1 })
@@ -227,26 +347,25 @@ export class DashboardService {
 
   /** Synthèse des acquis par niveau pour une école et une période */
   async getSyntheseAcquis(ecoleId: string, periode: string) {
-    const id = new Types.ObjectId(ecoleId);
+    const id = ecoleObjectId(ecoleId);
 
-    const acquis = await this.acquisModel
-      .find({
-        ecoleId: id,
-        periode,
-      })
-      .lean()
+    const rows = await this.acquisModel
+      .aggregate<{ _id: NiveauMaitrise; count: number }>([
+        { $match: { ecoleId: id, periode } },
+        { $group: { _id: '$niveau', count: { $sum: 1 } } },
+      ])
       .exec();
 
-    const total = acquis.length;
     const parNiveau: Record<string, number> = {
       [NiveauMaitrise.NON_EVALUE]: 0,
       [NiveauMaitrise.EN_COURS]: 0,
       [NiveauMaitrise.ACQUIS]: 0,
     };
-    for (const a of acquis) {
-      parNiveau[a.niveau] = (parNiveau[a.niveau] ?? 0) + 1;
+    for (const row of rows) {
+      parNiveau[row._id] = row.count;
     }
 
+    const total = rows.reduce((sum, row) => sum + row.count, 0);
     const acquis_total = parNiveau[NiveauMaitrise.ACQUIS] ?? 0;
 
     return {
@@ -258,29 +377,45 @@ export class DashboardService {
   }
 
   /** Élèves par section active */
-  async getElevesParSection(ecoleId: string, anneeScol: string) {
-    const id = new Types.ObjectId(ecoleId);
-    const sections = await this.sectionModel
-      .find({ ecoleId: id, anneeScol, active: true })
-      .lean()
-      .exec();
-    return Promise.all(
-      sections.map(async (s) => {
-        const nbEleves = await this.eleveModel
-          .countDocuments({ ecoleId: id, sectionId: s._id, actif: true })
-          .exec();
-        return {
-          sectionId: s._id.toString(),
-          nom: s.nom,
-          niveau: s.niveau,
-          capacite: s.capacite,
-          nbEleves,
-          // Garde contre capacité nulle/absente (sinon NaN/Infinity).
-          tauxRemplissage:
-            s.capacite > 0 ? Math.round((nbEleves / s.capacite) * 100) : 0,
-        };
-      }),
-    );
+  async getElevesParSection(
+    ecoleId: string,
+    anneeScol: string,
+    sectionsCourantes?: SectionDashboardRow[],
+  ) {
+    const id = ecoleObjectId(ecoleId);
+    const sections =
+      sectionsCourantes ?? (await this.sectionsActivesDeLAnnee(id, anneeScol));
+    const sectionIds = sections.map((section) => section._id);
+    const rows =
+      sectionIds.length > 0
+        ? await this.eleveModel
+            .aggregate<CountById>([
+              {
+                $match: {
+                  ecoleId: id,
+                  sectionId: { $in: sectionIds },
+                  actif: true,
+                },
+              },
+              { $group: { _id: '$sectionId', count: { $sum: 1 } } },
+            ])
+            .exec()
+        : [];
+    const counts = new Map(rows.map((row) => [row._id.toString(), row.count]));
+
+    return sections.map((s) => {
+      const nbEleves = counts.get(s._id.toString()) ?? 0;
+      return {
+        sectionId: s._id.toString(),
+        nom: s.nom,
+        niveau: s.niveau,
+        capacite: s.capacite,
+        nbEleves,
+        // Garde contre capacité nulle/absente (sinon NaN/Infinity).
+        tauxRemplissage:
+          s.capacite > 0 ? Math.round((nbEleves / s.capacite) * 100) : 0,
+      };
+    });
   }
 
   /**
@@ -301,50 +436,60 @@ export class DashboardService {
   async verifyEffectifsIntegrity(
     ecoleId: string,
     anneeScol: string,
+    sectionIdsCourants?: Types.ObjectId[],
   ): Promise<IntegriteEffectifs> {
-    const id = new Types.ObjectId(ecoleId);
+    const id = ecoleObjectId(ecoleId);
+    const sectionIds =
+      sectionIdsCourants ?? (await this.sectionIdsDeLAnnee(id, anneeScol));
+    const sectionIdOrphelinQuery: Record<string, unknown> = {
+      $exists: true,
+      $ne: null,
+    };
+    if (sectionIds.length > 0) {
+      sectionIdOrphelinQuery.$nin = sectionIds;
+    }
 
-    const [eleves, sectionsValides] = await Promise.all([
+    const [
+      elevesActifs,
+      sommeElevesParSection,
+      elevesSansClasse,
+      elevesOrphelinsRows,
+    ] = await Promise.all([
+      this.eleveModel.countDocuments({ ecoleId: id, actif: true }).exec(),
       this.eleveModel
-        .find({ ecoleId: id, actif: true })
-        .select('prenom nom sectionId')
-        .lean()
+        .countDocuments({
+          ecoleId: id,
+          actif: true,
+          sectionId: { $in: sectionIds },
+        })
         .exec(),
-      this.sectionModel
-        .find({ ecoleId: id, anneeScol, active: true })
-        .select('_id')
-        .lean()
+      this.eleveModel
+        .countDocuments({
+          ecoleId: id,
+          actif: true,
+          $or: [{ sectionId: { $exists: false } }, { sectionId: null }],
+        })
+        .exec(),
+      this.eleveModel
+        .find({
+          ecoleId: id,
+          actif: true,
+          sectionId: sectionIdOrphelinQuery,
+        })
+        .select('prenom nom sectionId')
+        .lean<EleveIntegrityRow[]>()
         .exec(),
     ]);
 
-    const sectionIdsValides = new Set(
-      sectionsValides.map((s) => s._id.toString()),
-    );
-
-    let sommeElevesParSection = 0;
-    let elevesSansClasse = 0;
-    const elevesOrphelins: EleveOrphelin[] = [];
-
-    for (const e of eleves) {
-      if (!e.sectionId) {
-        elevesSansClasse++;
-        continue;
-      }
-      const sectionId = e.sectionId.toString();
-      if (sectionIdsValides.has(sectionId)) {
-        sommeElevesParSection++;
-      } else {
-        elevesOrphelins.push({
-          eleveId: e._id.toString(),
-          nom: `${e.prenom} ${e.nom}`,
-          sectionId,
-        });
-      }
-    }
+    const elevesOrphelins = elevesOrphelinsRows.map((e) => ({
+      eleveId: e._id.toString(),
+      nom: `${e.prenom} ${e.nom}`,
+      sectionId: e.sectionId?.toString() ?? '',
+    }));
 
     return {
-      fiable: elevesOrphelins.length === 0,
-      elevesActifs: eleves.length,
+      fiable: elevesOrphelinsRows.length === 0,
+      elevesActifs,
       sommeElevesParSection,
       elevesSansClasse,
       elevesOrphelins,
@@ -354,16 +499,42 @@ export class DashboardService {
   /** Statistiques pointage du jour */
   async getPointageJour(ecoleId: string) {
     const today = new Date().toISOString().slice(0, 10);
-    const id = new Types.ObjectId(ecoleId);
-    const pointages = await this.pointageModel
-      .find({ ecoleId: id, date: today })
-      .lean()
+    const id = ecoleObjectId(ecoleId);
+    const [stats] = await this.pointageModel
+      .aggregate<PointageJourRow>([
+        { $match: { ecoleId: id, date: today } },
+        {
+          $group: {
+            _id: null,
+            nbPointes: { $sum: 1 },
+            nbPresents: {
+              $sum: {
+                $cond: [
+                  {
+                    $and: [
+                      { $ne: ['$heureArrivee', null] },
+                      { $eq: ['$heureDepart', null] },
+                    ],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
+            nbPartis: {
+              $sum: {
+                $cond: [{ $ne: ['$heureDepart', null] }, 1, 0],
+              },
+            },
+          },
+        },
+      ])
       .exec();
+
     return {
-      nbPointes: pointages.length,
-      nbPresents: pointages.filter((p) => p.heureArrivee && !p.heureDepart)
-        .length,
-      nbPartis: pointages.filter((p) => !!p.heureDepart).length,
+      nbPointes: stats?.nbPointes ?? 0,
+      nbPresents: stats?.nbPresents ?? 0,
+      nbPartis: stats?.nbPartis ?? 0,
     };
   }
 
@@ -375,10 +546,15 @@ export class DashboardService {
    * dénombrait les promotions passées : une alerte permanente, que rien ne
    * pouvait faire redescendre, et que la direction apprend donc à ignorer.
    */
-  async getAlertesSecurite(ecoleId: string, anneeScol?: string) {
-    const id = new Types.ObjectId(ecoleId);
+  async getAlertesSecurite(
+    ecoleId: string,
+    anneeScol?: string,
+    sectionIdsCourants?: Types.ObjectId[],
+  ) {
+    const id = ecoleObjectId(ecoleId);
     const annee = await this.resolveActiveSchoolYear(ecoleId, anneeScol);
-    const sectionIds = await this.sectionIdsDeLAnnee(id, annee);
+    const sectionIds =
+      sectionIdsCourants ?? (await this.sectionIdsDeLAnnee(id, annee));
     const [elevesAvecSante, sansSortieAutorisee] = await Promise.all([
       this.eleveModel
         .find({
@@ -427,7 +603,7 @@ export class DashboardService {
     userId: string,
   ) {
     const today = new Date().toISOString().slice(0, 10);
-    const id = new Types.ObjectId(ecoleId);
+    const id = ecoleObjectId(ecoleId);
     const anneeScolaire = await this.resolveActiveSchoolYear(ecoleId, periode);
     // `periode` reçu ici est l'année scolaire (ex. "2025-2026", pour
     // `getElevesParSection`) — pas le format semestre de `Acquis.periode`.
@@ -439,7 +615,8 @@ export class DashboardService {
     // `getCompteurs` et `getAlertesSecurite` le refont chez eux : ils sont
     // aussi appelés seuls, et l'année leur est passée pour éviter au moins
     // la relecture de la configuration de l'école.
-    const sectionIdsAnnee = await this.sectionIdsDeLAnnee(id, anneeScolaire);
+    const sectionsAnnee = await this.sectionsActivesDeLAnnee(id, anneeScolaire);
+    const sectionIdsAnnee = sectionsAnnee.map((section) => section._id);
     const [
       compteurs,
       presencesAujourdhui,
@@ -455,11 +632,11 @@ export class DashboardService {
       reinscriptionsEnAttente,
       integriteEffectifs,
     ] = await Promise.all([
-      this.getCompteurs(ecoleId, userId, anneeScolaire),
+      this.getCompteurs(ecoleId, userId, anneeScolaire, sectionIdsAnnee),
       this.getPresencesJour(ecoleId, today),
       this.getSyntheseAcquis(ecoleId, acquisPeriode),
       this.getPresences7Jours(ecoleId),
-      this.getElevesParSection(ecoleId, anneeScolaire),
+      this.getElevesParSection(ecoleId, anneeScolaire, sectionsAnnee),
       this.eleveModel.countDocuments({ ecoleId: id, actif: false }).exec(),
       this.evenementModel
         .find({ ecoleId: id, dateDebut: { $gte: new Date() } })
@@ -484,7 +661,7 @@ export class DashboardService {
         .lean()
         .exec(),
       this.getPointageJour(ecoleId),
-      this.getAlertesSecurite(ecoleId, anneeScolaire),
+      this.getAlertesSecurite(ecoleId, anneeScolaire, sectionIdsAnnee),
       // Élèves actifs non affectés à une classe — typiquement juste après
       // une clôture d'année, en attente de validation de réinscription.
       this.eleveModel
@@ -509,7 +686,7 @@ export class DashboardService {
           statut: { $in: ['SOUMIS', 'EN_INSTRUCTION', 'PIECES_MANQUANTES'] },
         })
         .exec(),
-      this.verifyEffectifsIntegrity(ecoleId, anneeScolaire),
+      this.verifyEffectifsIntegrity(ecoleId, anneeScolaire, sectionIdsAnnee),
     ]);
 
     return {

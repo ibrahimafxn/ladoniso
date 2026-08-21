@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
@@ -23,6 +24,14 @@ import {
 import { School, SchoolDocument } from '../schools/school.schema';
 import { Counter, CounterDocument } from '../frais/counter.schema';
 import { Frais, FraisDocument } from '../frais/frais.schema';
+import { FraisService } from '../frais/frais.service';
+import {
+  FormuleTarifaire,
+  MoyenPaiementFinancier,
+  NiveauLadoniso,
+  NIVEAUX_LADONISO,
+  PlanPaiement,
+} from '../frais/tarification.types';
 import { CryptoService } from '../crypto/crypto.service';
 import {
   CampagneInscription,
@@ -140,6 +149,7 @@ export class DossiersService {
     private notificationsFamille: NotificationsFamilleService,
     private completude: CompletudeService,
     private upload: UploadService,
+    @Optional() private fraisService?: FraisService,
   ) {}
 
   // ── Dépôt public ─────────────────────────────────────────────────────
@@ -255,6 +265,18 @@ export class DossiersService {
                   par: 'portail-public',
                   motif:
                     'La famille a déclaré le père non connu ou non joignable',
+                  le: new Date(),
+                },
+              ]
+            : []),
+          ...(dto.mereNonRenseignee === true
+            ? [
+                {
+                  de: 'BROUILLON' as StatutDossier,
+                  vers: 'BROUILLON' as StatutDossier,
+                  par: 'portail-public',
+                  motif:
+                    'La famille a déclaré la mère non connue ou non joignable',
                   le: new Date(),
                 },
               ]
@@ -385,6 +407,258 @@ export class DossiersService {
         `Frais d'inscription non ouverts pour l'élève ${eleveId.toString()}: ${message}`,
       );
     }
+  }
+
+  private async genererEngagementFinancierSiPossible(
+    dossier: {
+      _id: Types.ObjectId;
+      ecoleId: Types.ObjectId;
+      anneeScol: string;
+      typeDemande: TypeDemande;
+      categorie: CategorieScolarite;
+      formuleHoraire: string;
+      financier?: {
+        modePaiement?: 'mensuel' | 'trimestriel' | 'annuel' | null;
+        engagementAccepte?: boolean | null;
+        premierVersement?: {
+          montant?: number;
+          moyen?: 'especes' | 'mobile_money' | 'virement' | 'cheque';
+          reference?: string | null;
+        } | null;
+      } | null;
+    },
+    eleveId: Types.ObjectId,
+    acteur: string,
+    niveauRetenu: string,
+  ): Promise<boolean> {
+    if (!this.fraisService) return false;
+    if (dossier.financier?.engagementAccepte !== true) return false;
+
+    try {
+      const planPaiement = this.planPaiementDepuisDossier(
+        dossier.financier?.modePaiement,
+      );
+      const niveauCode = this.niveauTarifaire(niveauRetenu);
+      const categorie = this.categorieTarifaireDepuisNiveau(niveauCode);
+      const formule = this.formuleTarifaireDepuisDossier(
+        categorie,
+        dossier.formuleHoraire,
+      );
+      if (!planPaiement || !formule) return false;
+
+      const engagement = await this.fraisService.genererEngagementFinancier(
+        dossier.ecoleId.toString(),
+        acteur,
+        {
+          eleveId: eleveId.toString(),
+          anneeScol: dossier.anneeScol,
+          typeDemande: dossier.typeDemande,
+          niveauCode,
+          formule,
+          planPaiement,
+          dossierId: dossier._id.toString(),
+          moyenPaiementPrefere: this.moyenPaiementDepuisVersement(
+            dossier.financier?.premierVersement?.moyen,
+          ),
+        },
+      );
+
+      await this.appliquerPremierVersementSurEngagement(
+        dossier,
+        engagement as {
+          eleveId?: Types.ObjectId | string | null;
+          echeancier?: Array<{
+            code?: string;
+            fraisId?: Types.ObjectId | string | null;
+            montantNet?: number | null;
+          }>;
+        } | null,
+        acteur,
+      );
+
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Dossier ${dossier._id.toString()} : engagement financier non généré, repli frais d'inscription — ${message}`,
+      );
+      return false;
+    }
+  }
+
+  private async appliquerPremierVersementSurEngagement(
+    dossier: {
+      _id: Types.ObjectId;
+      ecoleId: Types.ObjectId;
+      financier?: {
+        premierVersement?: {
+          montant?: number;
+          moyen?: 'especes' | 'mobile_money' | 'virement' | 'cheque';
+          reference?: string | null;
+        } | null;
+      } | null;
+    },
+    engagement: {
+      eleveId?: Types.ObjectId | string | null;
+      echeancier?: Array<{
+        code?: string;
+        fraisId?: Types.ObjectId | string | null;
+        montantNet?: number | null;
+      }>;
+    } | null,
+    acteur: string,
+  ): Promise<void> {
+    const versement = dossier.financier?.premierVersement;
+    if (!versement?.montant || versement.montant <= 0) return;
+
+    const lignes = (engagement?.echeancier ?? []).filter(
+      (ligne) => !!ligne.fraisId && (ligne.montantNet ?? 0) > 0,
+    );
+    const eleveId = engagement?.eleveId?.toString();
+    if (!lignes.length || !eleveId) return;
+
+    const ecoleId = dossier.ecoleId.toString();
+    const reference = this.referencePremierVersement(
+      dossier._id,
+      versement.reference,
+    );
+
+    try {
+      const paiementsParFrais = await Promise.all(
+        lignes.map(async (ligne) => ({
+          fraisId: ligne.fraisId!.toString(),
+          paiements:
+            (await this.fraisService?.listPaiementsFrais(
+              ecoleId,
+              ligne.fraisId!.toString(),
+            )) ?? [],
+        })),
+      );
+      const dejaApplique = paiementsParFrais.reduce(
+        (sum, row) =>
+          sum +
+          row.paiements
+            .filter(
+              (paiement) =>
+                paiement.reference === reference &&
+                (!paiement.statut || paiement.statut === 'CONFIRME'),
+            )
+            .reduce((s, paiement) => s + paiement.montant, 0),
+        0,
+      );
+      let restantVersement = Math.max(0, versement.montant - dejaApplique);
+      if (restantVersement <= 0) return;
+
+      const fraisCourants = await this.fraisService?.listFraisEleve(
+        ecoleId,
+        eleveId,
+      );
+      const resteParFrais = new Map(
+        (fraisCourants ?? []).map((frais) => [
+          frais._id.toString(),
+          Math.max(0, frais.montantDu - frais.montantPaye),
+        ]),
+      );
+
+      for (const ligne of lignes) {
+        const fraisId = ligne.fraisId!.toString();
+        const restantFrais =
+          resteParFrais.get(fraisId) ?? Math.max(0, ligne.montantNet ?? 0);
+        const montant = Math.min(restantVersement, restantFrais);
+        if (montant <= 0) continue;
+
+        await this.fraisService?.enregistrerPaiement(ecoleId, acteur, {
+          fraisId,
+          montant,
+          modePaiement:
+            this.moyenPaiementDepuisVersement(versement.moyen) ?? 'ESPECES',
+          reference,
+        });
+        restantVersement -= montant;
+        if (restantVersement <= 0) break;
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Premier versement non appliqué sur l'engagement du dossier ${dossier._id.toString()}: ${message}`,
+      );
+    }
+  }
+
+  private referencePremierVersement(
+    dossierId: Types.ObjectId,
+    reference: string | null | undefined,
+  ): string {
+    const suffixe = reference?.trim();
+    return suffixe
+      ? `PV-DOSSIER-${dossierId.toString()} / ${suffixe}`
+      : `PV-DOSSIER-${dossierId.toString()}`;
+  }
+
+  private planPaiementDepuisDossier(
+    modePaiement: 'mensuel' | 'trimestriel' | 'annuel' | null | undefined,
+  ): PlanPaiement | null {
+    const map: Record<string, PlanPaiement> = {
+      mensuel: 'MENSUEL',
+      trimestriel: 'TRIMESTRIEL',
+      annuel: 'ANNUEL',
+    };
+    return modePaiement ? (map[modePaiement] ?? null) : null;
+  }
+
+  private moyenPaiementDepuisVersement(
+    moyen:
+      | 'especes'
+      | 'mobile_money'
+      | 'virement'
+      | 'cheque'
+      | null
+      | undefined,
+  ): MoyenPaiementFinancier | undefined {
+    const map: Record<string, MoyenPaiementFinancier> = {
+      especes: 'ESPECES',
+      mobile_money: 'MOBILE_MONEY',
+      virement: 'VIREMENT',
+      cheque: 'CHEQUE',
+    };
+    return moyen ? map[moyen] : undefined;
+  }
+
+  private niveauTarifaire(niveau: string): NiveauLadoniso {
+    if ((NIVEAUX_LADONISO as readonly string[]).includes(niveau)) {
+      return niveau as NiveauLadoniso;
+    }
+    throw new BadRequestException(`Niveau non tarifable : ${niveau}`);
+  }
+
+  private categorieTarifaireDepuisNiveau(
+    niveau: NiveauLadoniso,
+  ): CategorieScolarite {
+    if (['NIDO', 'NIDO_PLUS', 'TPS'].includes(niveau)) return 'CRECHE';
+    if (['PS', 'MS', 'GS'].includes(niveau)) return 'MATERNELLE';
+    return 'ELEMENTAIRE';
+  }
+
+  private formuleTarifaireDepuisDossier(
+    categorie: CategorieScolarite,
+    formuleHoraire: string,
+  ): FormuleTarifaire | null {
+    if (categorie === 'CRECHE') {
+      if (formuleHoraire === 'journee_complete_sans_cantine_bebe') {
+        return 'BEBE_MOINS_12_MOIS_SANS_CANTINE';
+      }
+      if (formuleHoraire === 'journee_complete_cantine') {
+        return 'BEBE_12_MOIS_PLUS_AVEC_CANTINE';
+      }
+      return null;
+    }
+    if (formuleHoraire === 'demi_journee_sans_cantine') {
+      return 'DEMI_JOURNEE_SANS_CANTINE';
+    }
+    if (formuleHoraire === 'journee_complete_cantine') {
+      return 'JOURNEE_COMPLETE_CANTINE';
+    }
+    return null;
   }
 
   /** Ajoute un compte aux suiveurs d'un dossier, si un compte est connu. */
@@ -1805,6 +2079,7 @@ export class DossiersService {
     const financier = {
       modePaiement: dto.modePaiement ?? null,
       engagementAccepte: reponse(dto.engagementAccepte),
+      premierVersement: dossier.financier?.premierVersement ?? null,
     };
 
     const valider = dto.valide === true;
@@ -2084,8 +2359,17 @@ export class DossiersService {
     }
 
     // Le versement encaissé pendant l'instruction rejoint la comptabilité de
-    // l'école : sans cela, elle repartait de zéro à l'inscription.
-    await this.ouvrirFraisInscription(brut, eleveId);
+    // l'école. Si une grille publiée existe, on génère l'engagement complet ;
+    // sinon on conserve le repli historique sur la ligne d'inscription simple.
+    const engagementGenere = await this.genererEngagementFinancierSiPossible(
+      brut,
+      eleveId,
+      acteur,
+      niveauRetenu,
+    );
+    if (!engagementGenere) {
+      await this.ouvrirFraisInscription(brut, eleveId);
+    }
 
     // Les consentements sont instanciés maintenant, et pas au dépôt : ils
     // sont indexés par élève, or un dossier de première inscription n'a pas
@@ -2312,7 +2596,7 @@ export class DossiersService {
    * nom sans numéro ne permet de joindre personne.
    */
   /**
-   * Les DEUX parents sont exigés, sauf absence déclarée du père.
+   * Les DEUX parents sont exigés, sauf absence déclarée d'un parent.
    *
    * La règle n'existait que dans le formulaire : un appel direct à l'API
    * déposait un dossier sans aucun parent, et l'école héritait d'un enfant
@@ -2329,9 +2613,10 @@ export class DossiersService {
       telephone?: string;
     }) => !!p?.prenom?.trim() && !!p?.nom?.trim() && !!p?.telephone?.trim();
 
-    if (!complet(dto.parents?.mere)) {
+    if (!complet(dto.parents?.mere) && dto.mereNonRenseignee !== true) {
       throw new BadRequestException(
-        'Renseignez le prénom, le nom et le téléphone de la mère.',
+        'Renseignez le prénom, le nom et le téléphone de la mère, ou indiquez ' +
+          'qu’elle n’est pas connue ou pas joignable.',
       );
     }
     if (!complet(dto.parents?.pere) && dto.pereNonRenseigne !== true) {

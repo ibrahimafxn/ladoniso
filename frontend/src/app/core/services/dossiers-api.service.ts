@@ -327,11 +327,7 @@ export interface Completude {
 }
 
 /** Moyens d'encaissement du premier versement des frais d'inscription. */
-export type MoyenVersement =
-  | 'especes'
-  | 'mobile_money'
-  | 'virement'
-  | 'cheque';
+export type MoyenVersement = 'especes' | 'mobile_money' | 'virement' | 'cheque';
 
 export interface PremierVersement {
   montant: number;
@@ -567,9 +563,7 @@ export class DossiersApiService {
   }
 
   detailFamille(id: string) {
-    return this.http.get<DossierFamille>(
-      `${this.portail}/dossiers/${encodeURIComponent(id)}`,
-    );
+    return this.http.get<DossierFamille>(`${this.portail}/dossiers/${encodeURIComponent(id)}`);
   }
 
   /** Le MÊME score que celui de la direction — c'est tout l'intérêt. */

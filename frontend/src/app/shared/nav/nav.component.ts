@@ -121,6 +121,24 @@ export class NavComponent implements OnInit, OnDestroy {
 
   openPreferences(): void {
     this.preferences.openPanel();
+    this.closeNav();
+  }
+
+  isDarkModeActive(): boolean {
+    return this.preferences.effectiveTheme() === 'dark';
+  }
+
+  themeToggleLabel(): string {
+    return this.isDarkModeActive() ? this.ts.t('nav.modeClair') : this.ts.t('nav.modeSombre');
+  }
+
+  themeToggleIcon(): string {
+    return this.isDarkModeActive() ? '☀️' : '🌙';
+  }
+
+  toggleDarkMode(): void {
+    this.preferences.toggleTheme();
+    this.closeNav();
   }
 
   // Horloge

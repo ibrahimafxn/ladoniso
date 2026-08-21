@@ -6,8 +6,8 @@ statut: En cours
 owner: Ibrahima (PO)
 date_creation: 2026-06-07
 date_cible: 2026-09-30
-stories_count: 8
-points_total: 76
+stories_count: 9
+points_total: 81
 ---
 
 # 🎨 [EPIC-UX] Design System & Ergonomie unifiée
@@ -68,6 +68,7 @@ points_total: 76
 | [US-UX-06](../user-stories/US-UX-06-decoupage-itcss.md) | Découpage ITCSS de `styles.scss` | 🟠 Moyenne | 13 | À démarrer |
 | [US-UX-07](../user-stories/US-UX-07-gouvernance-garde-fous.md) | Gouvernance & garde-fous | 🔴 Haute | 8 | À démarrer |
 | [US-UX-08](../user-stories/US-UX-08-migration-styles-inline.md) | Migration des composants à styles inline | 🟠 Moyenne | 13 | À démarrer |
+| [US-UX-09](../user-stories/US-UX-09-audit-boutons-actions.md) | Audit automatisé des boutons d'action | 🔴 Haute | 5 | En cours |
 
 ### Détail des critères d'acceptation (Gherkin)
 
@@ -111,6 +112,14 @@ Quand un développeur écrit une couleur hex en dur dans un composant
 Alors stylelint échoue en CI
 Et une page de référence (galerie des primitives + tokens) documente l'usage
 Et le contraste des composants est vérifié AA automatiquement.
+```
+
+**US-UX-09 — Audit boutons**
+```gherkin
+Étant donné les familles historiques de boutons dispersées dans les templates Angular
+Quand l'audit boutons est lancé
+Alors un rapport recense les contrôles par intention métier
+Et les boutons non classés deviennent une liste de migration priorisée.
 ```
 
 ## Dépendances

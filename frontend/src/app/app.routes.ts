@@ -9,6 +9,7 @@ import { redirectIfAuthenticatedGuard } from './core/guards/redirect-if-authenti
 import { schoolPortalGuard } from './core/guards/school-portal.guard';
 import { policiesGuard } from './core/guards/policies.guard';
 import { passwordChangeGuard } from './core/guards/password-change.guard';
+import { mfaGuard } from './core/guards/mfa.guard';
 import { INSTITUTION_ROLES } from './core/services/user-journey.service';
 
 export const routes: Routes = [
@@ -77,9 +78,7 @@ export const routes: Routes = [
   {
     path: 'invitation/:schoolSlug',
     loadComponent: () =>
-      import('./features/auth/invitation/invitation.component').then(
-        (m) => m.InvitationComponent,
-      ),
+      import('./features/auth/invitation/invitation.component').then((m) => m.InvitationComponent),
   },
   {
     path: 'paiements/retour',
@@ -119,14 +118,14 @@ export const routes: Routes = [
   },
   {
     path: 'registre-ia',
-    canActivate: [authGuard, rolesGuard, passwordChangeGuard, policiesGuard],
+    canActivate: [authGuard, rolesGuard, passwordChangeGuard, policiesGuard, mfaGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN', 'SUPERVISEUR_MENA'] },
     loadComponent: () =>
       import('./features/registre-ia/registre-ia.component').then((m) => m.RegistreIaComponent),
   },
   {
     path: 'residence-donnees',
-    canActivate: [authGuard, rolesGuard, passwordChangeGuard, policiesGuard],
+    canActivate: [authGuard, rolesGuard, passwordChangeGuard, policiesGuard, mfaGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN', 'DISI', 'SUPERVISEUR_MENA'] },
     loadComponent: () =>
       import('./features/data-residency/data-residency.component').then(
@@ -135,14 +134,14 @@ export const routes: Routes = [
   },
   {
     path: 'utilisateurs',
-    canActivate: [authGuard, rolesGuard, passwordChangeGuard, policiesGuard],
+    canActivate: [authGuard, rolesGuard, passwordChangeGuard, policiesGuard, mfaGuard],
     data: { roles: ['DIRECTEUR', 'ADMIN', 'SUPER_ADMIN'] },
     loadComponent: () =>
       import('./features/utilisateurs/utilisateurs.component').then((m) => m.UtilisateursComponent),
   },
   {
     path: '',
-    canActivate: [authGuard, rolesGuard],
+    canActivate: [authGuard, rolesGuard, mfaGuard],
     data: { roles: ['SUPER_ADMIN'] },
     loadComponent: () =>
       import('./features/supervision/supervision-layout.component').then(
@@ -200,7 +199,7 @@ export const routes: Routes = [
   },
   {
     path: 'ministere',
-    canActivate: [authGuard, rolesGuard],
+    canActivate: [authGuard, rolesGuard, mfaGuard],
     data: { roles: INSTITUTION_ROLES },
     children: [
       {
@@ -364,18 +363,14 @@ export const routes: Routes = [
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
-          import('./features/mon-dossier/mon-dossier.component').then(
-            (m) => m.MonDossierComponent,
-          ),
+          import('./features/mon-dossier/mon-dossier.component').then((m) => m.MonDossierComponent),
       },
       {
         path: 'mon-dossier/:id',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
-          import('./features/mon-dossier/mon-dossier.component').then(
-            (m) => m.MonDossierComponent,
-          ),
+          import('./features/mon-dossier/mon-dossier.component').then((m) => m.MonDossierComponent),
       },
       {
         path: 'parent/dashboard',

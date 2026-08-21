@@ -8,6 +8,7 @@ export type SmsTrigger =
   | 'ABSENCE'
   | 'MESSAGE'
   | 'BULLETIN'
+  | 'PAIEMENT_CONFIRME'
   | 'PAIEMENT_RETARD'
   | 'COMPTE_CREE'
   | 'AGENDA_J1';
@@ -35,6 +36,7 @@ export class SmsLog {
       'ABSENCE',
       'MESSAGE',
       'BULLETIN',
+      'PAIEMENT_CONFIRME',
       'PAIEMENT_RETARD',
       'COMPTE_CREE',
       'AGENDA_J1',

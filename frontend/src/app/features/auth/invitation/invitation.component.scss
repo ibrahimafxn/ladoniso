@@ -5,7 +5,8 @@
   justify-content: center;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
   padding: 20px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 .invitation-card {
@@ -137,6 +138,60 @@
       }
     }
 
+    .password-field {
+      position: relative;
+
+      .form-control {
+        padding-right: 54px;
+      }
+    }
+
+    .password-toggle {
+      position: absolute;
+      top: 50%;
+      right: 7px;
+      width: 40px;
+      height: 40px;
+      transform: translateY(-50%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #bba987;
+      border-radius: 8px;
+      background: #fff4dc;
+      color: #071711;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(19, 44, 34, 0.16);
+      transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease,
+        box-shadow 0.15s ease;
+
+      &:hover {
+        background: #ffe7ad;
+        border-color: #8e7138;
+        color: #071711;
+        box-shadow: 0 3px 9px rgba(19, 44, 34, 0.2);
+      }
+
+      &:focus-visible {
+        outline: 2px solid #667eea;
+        outline-offset: 2px;
+      }
+
+      svg {
+        width: 22px;
+        height: 22px;
+      }
+
+      path,
+      circle {
+        stroke: currentColor;
+        stroke-width: 2.45;
+      }
+    }
+
     .hint {
       display: block;
       font-size: 12px;
@@ -187,6 +242,14 @@
     display: block;
     color: #d32f2f;
     font-size: 12px;
+    margin-top: 6px;
+  }
+
+  .success-message {
+    display: block;
+    color: #0f7b45;
+    font-size: 12px;
+    font-weight: 600;
     margin-top: 6px;
   }
 }

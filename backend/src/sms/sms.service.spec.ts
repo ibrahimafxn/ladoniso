@@ -7,8 +7,14 @@ const DEST_ID = new Types.ObjectId().toHexString();
 
 /** Config minimale : aucune credential AT → atSms reste null (pas de require réel). */
 function makeConfig(values: Record<string, string> = {}): ConfigService {
+  const defaults: Record<string, string> = {
+    SMS_ENABLED: 'true',
+    REDIS_ENABLED: 'true',
+  };
   return {
-    get: jest.fn((key: string, def?: string) => values[key] ?? def),
+    get: jest.fn(
+      (key: string, def?: string) => values[key] ?? defaults[key] ?? def,
+    ),
   } as unknown as ConfigService;
 }
 
@@ -74,6 +80,34 @@ function build(deps: Deps = {}) {
 
 describe('SmsService', () => {
   // ── Déclencheurs (enqueueIfEnabled) ───────────────────────────────────────
+  it("n'enfile pas si SMS_ENABLED est absent", async () => {
+    const config = {
+      get: jest.fn((_key: string, def?: string) => def),
+    } as unknown as ConfigService;
+    const { service, queue } = build({ config });
+
+    const sent = await service.triggerAbsence(
+      ECOLE_ID,
+      DEST_ID,
+      'Awa',
+      'Koné',
+      '2026-01-10',
+    );
+
+    expect(sent).toBe(false);
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
+  it("n'enfile pas si Redis n'est pas activé", async () => {
+    const config = makeConfig({ SMS_ENABLED: 'true', REDIS_ENABLED: 'false' });
+    const { service, queue } = build({ config });
+
+    const sent = await service.triggerMessage(ECOLE_ID, DEST_ID, 'Mme Traoré');
+
+    expect(sent).toBe(false);
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+
   it('triggerAbsence enfile un job quand le destinataire est joignable', async () => {
     const { service, queue } = build();
     await service.triggerAbsence(

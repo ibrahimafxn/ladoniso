@@ -11,7 +11,35 @@
   --el-slate-600: color-mix(in srgb, var(--color-text) 72%, var(--color-text-light));
   --el-slate-900: var(--color-text);
   --el-radius: 12px;
-  --el-shadow: 0 1px 4px rgba(15, 23, 42, 0.06), 0 4px 16px rgba(15, 23, 42, 0.08);
+  --el-shadow: var(--shadow, 0 1px 4px rgba(15, 23, 42, 0.06));
+  --el-surface: var(--color-surface);
+  --el-surface-muted: var(--color-surface-alt);
+  --el-danger-bg: color-mix(in srgb, var(--color-danger) 14%, var(--color-surface));
+  --el-danger-text: var(--color-danger-dark);
+  --el-card-top-boy: linear-gradient(
+    135deg,
+    color-mix(in srgb, #60a5fa 18%, var(--color-surface)) 0%,
+    color-mix(in srgb, #818cf8 14%, var(--color-surface)) 100%
+  );
+  --el-card-top-girl: linear-gradient(
+    135deg,
+    color-mix(in srgb, #ec4899 14%, var(--color-surface)) 0%,
+    color-mix(in srgb, #818cf8 14%, var(--color-surface)) 100%
+  );
+  --el-avatar-boy: linear-gradient(135deg, #60a5fa, #818cf8);
+  --el-avatar-girl: linear-gradient(135deg, #f9a8d4, #c084fc);
+}
+
+:host-context(html[data-theme='dark']) {
+  --el-indigo: #a5b4fc;
+  --el-pink: #f9a8d4;
+  --el-shadow: 0 14px 34px rgba(0, 0, 0, 0.32);
+  --el-danger-bg: rgba(127, 29, 29, 0.34);
+  --el-danger-text: #fecaca;
+  --el-card-top-boy: linear-gradient(135deg, #102945 0%, #231f55 100%);
+  --el-card-top-girl: linear-gradient(135deg, #3b1230 0%, #241d4f 100%);
+  --el-avatar-boy: linear-gradient(135deg, #2563eb, #6366f1);
+  --el-avatar-girl: linear-gradient(135deg, #db2777, #9333ea);
 }
 
 .eleves-list {
@@ -44,8 +72,8 @@
 }
 
 .error-message {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--el-danger-bg);
+  color: var(--el-danger-text);
   padding: 0.65rem 1rem;
   border-radius: 8px;
   font-size: 0.85rem;
@@ -56,7 +84,7 @@
   button {
     background: none;
     border: none;
-    color: #991b1b;
+    color: var(--el-danger-text);
     cursor: pointer;
     font-weight: 700;
     text-decoration: underline;
@@ -66,7 +94,8 @@
 // ── Formulaire ───────────────────────────────────────────────────────────────
 
 .form-card {
-  background: #fff;
+  background: var(--el-surface);
+  border: 1px solid var(--el-slate-200);
   border-radius: var(--el-radius);
   box-shadow: var(--el-shadow);
   padding: 1.25rem 1.5rem;
@@ -96,6 +125,7 @@
     border-radius: 8px;
     font-size: 0.85rem;
     background: var(--el-slate-50);
+    color: var(--el-slate-900);
     &:focus {
       outline: none;
       border-color: var(--el-teal);
@@ -136,7 +166,7 @@
 }
 
 .filter-panel {
-  background: #fff;
+  background: var(--el-surface);
   border: 1px solid var(--el-slate-200);
   border-radius: var(--el-radius);
   padding: 1rem;
@@ -180,7 +210,7 @@
     border: 1.5px solid var(--el-slate-200);
     border-radius: 999px;
     font-size: 0.85rem;
-    background: #fff;
+    background: var(--el-surface);
     color: var(--el-slate-900);
     transition: border-color 0.12s;
     &:focus {
@@ -271,7 +301,8 @@
     align-items: center;
     text-decoration: none;
     color: inherit;
-    background: #fff;
+    background: var(--el-surface);
+    border: 1px solid var(--el-slate-200);
     border-radius: var(--el-radius);
     box-shadow: var(--el-shadow);
     overflow: hidden;
@@ -280,7 +311,7 @@
       box-shadow 0.15s;
     &:hover {
       transform: translateY(-3px);
-      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.1);
+      box-shadow: 0 16px 34px color-mix(in srgb, var(--color-shadow-strong) 76%, transparent);
     }
   }
 }
@@ -288,7 +319,7 @@
 .ec-top {
   position: relative;
   width: 100%;
-  background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 100%);
+  background: var(--el-card-top-boy);
   padding: 1.1rem 0 0.75rem;
   display: flex;
   align-items: center;
@@ -296,7 +327,7 @@
 }
 
 .eleve-fille .ec-top {
-  background: linear-gradient(135deg, #fce7f3 0%, #ede9fe 100%);
+  background: var(--el-card-top-girl);
 }
 
 .ec-photo {
@@ -306,21 +337,21 @@
   object-fit: cover;
   border: 3px solid rgba(255, 255, 255, 0.8);
   display: block;
-  background: #fff;
+  background: var(--el-surface);
 }
 
 .ec-avatar {
   width: 60px;
   height: 60px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #60a5fa, #818cf8);
+  background: var(--el-avatar-boy);
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
 }
 .eleve-fille .ec-avatar {
-  background: linear-gradient(135deg, #f9a8d4, #c084fc);
+  background: var(--el-avatar-girl);
 }
 
 .ec-silhouette {
@@ -357,7 +388,8 @@
   top: 4px;
   right: 8px;
   font-size: 0.85rem;
-  background: #fff;
+  background: var(--el-surface);
+  color: var(--el-slate-900);
   border-radius: 50%;
   width: 22px;
   height: 22px;
@@ -402,7 +434,7 @@
   cursor: pointer;
   transition: background 0.15s;
   &:hover:not(:disabled) {
-    background: #0b7a71;
+    background: var(--color-primary-dark);
   }
   &:disabled {
     opacity: 0.5;
@@ -413,7 +445,7 @@
 .btn-secondary {
   padding: 0.55rem 1.1rem;
   background: var(--el-slate-50);
-  color: #475569;
+  color: var(--el-slate-600);
   border: 1.5px solid var(--el-slate-200);
   border-radius: 8px;
   font-size: 0.88rem;

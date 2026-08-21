@@ -4,6 +4,15 @@ import { Frais, FraisSchema } from './frais.schema';
 import { Paiement, PaiementSchema } from './paiement.schema';
 import { Counter, CounterSchema } from './counter.schema';
 import {
+  GrilleTarifaire,
+  GrilleTarifaireSchema,
+} from './grille-tarifaire.schema';
+import { Foyer, FoyerSchema } from './foyer.schema';
+import {
+  EngagementFinancier,
+  EngagementFinancierSchema,
+} from './engagement-financier.schema';
+import {
   FraisIntegriteCache,
   FraisIntegriteCacheSchema,
 } from './frais-integrite-cache.schema';
@@ -14,6 +23,7 @@ import { FraisService } from './frais.service';
 import { FraisController } from './frais.controller';
 import { RappelsService } from './rappels.service';
 import { SmsModule } from '../sms/sms.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -21,12 +31,16 @@ import { SmsModule } from '../sms/sms.module';
       { name: Frais.name, schema: FraisSchema },
       { name: Paiement.name, schema: PaiementSchema },
       { name: Counter.name, schema: CounterSchema },
+      { name: GrilleTarifaire.name, schema: GrilleTarifaireSchema },
+      { name: Foyer.name, schema: FoyerSchema },
+      { name: EngagementFinancier.name, schema: EngagementFinancierSchema },
       { name: FraisIntegriteCache.name, schema: FraisIntegriteCacheSchema },
       { name: Eleve.name, schema: EleveSchema },
       { name: School.name, schema: SchoolSchema },
       { name: Section.name, schema: SectionSchema },
     ]),
     SmsModule,
+    NotificationsModule,
   ],
   providers: [FraisService, RappelsService],
   controllers: [FraisController],

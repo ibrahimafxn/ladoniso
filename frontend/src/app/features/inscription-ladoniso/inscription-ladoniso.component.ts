@@ -136,14 +136,16 @@ export class InscriptionLadonisoComponent {
     // 2. Enfant (35 pts)
     if (hasText(f.enfant.prenom)) points += 7;
     if (hasText(f.enfant.nom)) points += 7;
-    if (hasText(f.enfant.dateNaissance) && estDateNaissanceValide(f.enfant.dateNaissance)) points += 7;
+    if (hasText(f.enfant.dateNaissance) && estDateNaissanceValide(f.enfant.dateNaissance))
+      points += 7;
     if (hasText(f.enfant.villeNaissance)) points += 5;
     if (hasText(f.enfant.paysNaissance)) points += 5;
     if (hasText(f.enfant.nationalite)) points += 4;
 
     // 3. Parents (25 pts)
     if (hasText(f.parents.mere.prenom) && hasText(f.parents.mere.nom)) points += 12;
-    if (hasText(f.parents.mere.telephone) && estTelephoneValide(f.parents.mere.telephone!)) points += 13;
+    if (hasText(f.parents.mere.telephone) && estTelephoneValide(f.parents.mere.telephone!))
+      points += 13;
 
     // 4. Contacts d'urgence (15 pts)
     const urgenceValide = f.contactsUrgence.some(
@@ -168,16 +170,27 @@ export class InscriptionLadonisoComponent {
     if (!hasText(f.niveauDemande)) targetId = 'champ-niveauDemande';
     else if (!hasText(f.enfant.prenom)) targetId = 'champ-enfantPrenom';
     else if (!hasText(f.enfant.nom)) targetId = 'champ-enfantNom';
-    else if (!hasText(f.enfant.dateNaissance) || !estDateNaissanceValide(f.enfant.dateNaissance)) targetId = 'champ-dateNaissance';
+    else if (!hasText(f.enfant.dateNaissance) || !estDateNaissanceValide(f.enfant.dateNaissance))
+      targetId = 'champ-dateNaissance';
     else if (!hasText(f.enfant.villeNaissance)) targetId = 'champ-villeNaissance';
     else if (!hasText(f.enfant.paysNaissance)) targetId = 'champ-paysNaissance';
     else if (!hasText(f.enfant.nationalite)) targetId = 'champ-nationalite';
-    else if (!hasText(f.parents.mere.prenom)) targetId = 'champ-merePrenom';
-    else if (!hasText(f.parents.mere.nom)) targetId = 'champ-mereNom';
-    else if (!hasText(f.parents.mere.telephone) || !estTelephoneValide(f.parents.mere.telephone!)) targetId = 'champ-mereTelephone';
-    else if (!f.contactsUrgence.some((c) => hasText(c.nomComplet) && hasText(c.telephone))) {
-      targetId = 'champ-urgenceNom-0';
-    }
+    else if (!this.peutIgnorerPere(f) && !hasText(f.parents.pere.prenom))
+      targetId = 'champ-perePrenom';
+    else if (!this.peutIgnorerPere(f) && !hasText(f.parents.pere.nom)) targetId = 'champ-pereNom';
+    else if (
+      !this.peutIgnorerPere(f) &&
+      (!hasText(f.parents.pere.telephone) || !estTelephoneValide(f.parents.pere.telephone!))
+    )
+      targetId = 'champ-pereTelephone';
+    else if (!this.peutIgnorerMere(f) && !hasText(f.parents.mere.prenom))
+      targetId = 'champ-merePrenom';
+    else if (!this.peutIgnorerMere(f) && !hasText(f.parents.mere.nom)) targetId = 'champ-mereNom';
+    else if (
+      !this.peutIgnorerMere(f) &&
+      (!hasText(f.parents.mere.telephone) || !estTelephoneValide(f.parents.mere.telephone!))
+    )
+      targetId = 'champ-mereTelephone';
 
     if (targetId) {
       const el = document.getElementById(targetId);
@@ -289,27 +302,12 @@ export class InscriptionLadonisoComponent {
     return !!u && (!!u.prenom || !!u.nom || !!u.email);
   });
 
-  /**
-   * Déclare le père non connu ou non joignable.
-   *
-   * Vide le bloc au passage : garder une saisie partielle contredirait la
-   * déclaration, et ferait naître un responsable sans identité au dossier.
-   */
-  declarerPereAbsent(absent: boolean): void {
-    this.form.update((current) => ({
-      ...current,
-      pereNonRenseigne: absent,
-      parents: absent
-        ? {
-            ...current.parents,
-            pere: { prenom: '', nom: '', telephone: '', email: '' },
-          }
-        : current.parents,
-    }));
-    if (absent && this.qualiteDeclarant() === 'pere') {
-      this.qualiteDeclarant.set(null);
-    }
-  }
+  readonly afficherBlocPere = computed(
+    () => this.qualiteDeclarant() === 'autre' || !this.peutIgnorerPere(this.form()),
+  );
+  readonly afficherBlocMere = computed(
+    () => this.qualiteDeclarant() === 'autre' || !this.peutIgnorerMere(this.form()),
+  );
 
   choisirQualite(qualite: 'pere' | 'mere' | 'autre'): void {
     this.qualiteDeclarant.set(qualite);
@@ -328,23 +326,58 @@ export class InscriptionLadonisoComponent {
         pere: { ...current.parents.pere },
         mere: { ...current.parents.mere },
       };
-
-      /*
-       * On ne remplit que les champs VIDES, et on ne vide que ce que le
-       * préremplissage avait lui-même posé : un parent qui se trompe de
-       * bouton, puis se corrige, ne doit pas perdre ce qu'il a tapé.
-       */
-      for (const bloc of ['pere', 'mere'] as const) {
-        for (const champ of ['prenom', 'nom', 'telephone', 'email'] as const) {
+      const champsParent = ['prenom', 'nom', 'telephone', 'email'] as const;
+      const contientSaisieManuelle = (bloc: 'pere' | 'mere') =>
+        champsParent.some((champ) => {
           const chemin = `parents.${bloc}.${champ}`;
-          if (bloc === qualite) {
-            if (!parents[bloc][champ] && valeurs[champ]) {
-              parents[bloc][champ] = valeurs[champ];
-              this.champsPreremplis.add(chemin);
-            }
-          } else if (this.champsPreremplis.has(chemin)) {
+          return !!parents[bloc][champ]?.trim() && !this.champsPreremplis.has(chemin);
+        });
+      const cibleContientSaisieManuelle =
+        (qualite === 'pere' || qualite === 'mere') && contientSaisieManuelle(qualite);
+      const autreContientSaisieManuelle =
+        qualite === 'pere'
+          ? contientSaisieManuelle('mere')
+          : qualite === 'mere'
+            ? contientSaisieManuelle('pere')
+            : contientSaisieManuelle('pere') || contientSaisieManuelle('mere');
+      const rendreBlocManuel = (bloc: 'pere' | 'mere') => {
+        for (const champ of champsParent) {
+          this.champsPreremplis.delete(`parents.${bloc}.${champ}`);
+        }
+      };
+      const effacerBlocPreRempli = (bloc: 'pere' | 'mere') => {
+        for (const champ of champsParent) {
+          const chemin = `parents.${bloc}.${champ}`;
+          if (this.champsPreremplis.has(chemin)) {
             parents[bloc][champ] = '';
             this.champsPreremplis.delete(chemin);
+          }
+        }
+      };
+
+      /*
+       * Tant qu'aucun parent n'a été saisi à la main, le bouton Père/Mère sert
+       * à corriger la qualité du titulaire du compte. Dès qu'un parent existe,
+       * le clic sert surtout à naviguer dans le formulaire : on ne déplace plus
+       * les coordonnées d'un parent vers l'autre.
+       */
+      for (const bloc of ['pere', 'mere'] as const) {
+        if (contientSaisieManuelle(bloc)) {
+          rendreBlocManuel(bloc);
+        } else if (bloc !== qualite) {
+          effacerBlocPreRempli(bloc);
+        }
+      }
+
+      if (
+        (qualite === 'pere' || qualite === 'mere') &&
+        (cibleContientSaisieManuelle || !autreContientSaisieManuelle)
+      ) {
+        for (const champ of champsParent) {
+          const chemin = `parents.${qualite}.${champ}`;
+          if (!parents[qualite][champ] && valeurs[champ]) {
+            parents[qualite][champ] = valeurs[champ];
+            this.champsPreremplis.add(chemin);
           }
         }
       }
@@ -397,8 +430,11 @@ export class InscriptionLadonisoComponent {
       this.scrollVersPremierChampManquant();
       return;
     }
+    const formulaire = this.form();
     const payload: FormModel = {
-      ...this.form(),
+      ...formulaire,
+      pereNonRenseigne: this.peutIgnorerPere(formulaire) ? true : formulaire.pereNonRenseigne,
+      mereNonRenseignee: this.peutIgnorerMere(formulaire) ? true : formulaire.mereNonRenseignee,
       // La clé accompagne chaque tentative : c'est elle, et non le nombre
       // de clics, qui détermine le nombre de dossiers créés.
       idempotencyKey: this.idempotencyKey,
@@ -411,9 +447,7 @@ export class InscriptionLadonisoComponent {
      * saisir un numéro qu'il n'a pas encore reçu. Le formulaire reste ouvert
      * aux familles sans compte — c'est le cas majoritaire en campagne.
      */
-    const connecteCommeParent = (
-      this.auth.currentUser()?.roles ?? []
-    ).includes('PARENT');
+    const connecteCommeParent = (this.auth.currentUser()?.roles ?? []).includes('PARENT');
     const envoi = connecteCommeParent
       ? this.api.submitConnecte(this.slug, payload)
       : this.api.submit(this.slug, payload);
@@ -505,9 +539,8 @@ export class InscriptionLadonisoComponent {
         mere: { prenom: '', nom: '', telephone: '', email: '' },
       },
       pereNonRenseigne: false,
-      // Une seule ligne, désormais OBLIGATOIRE : l'école pouvait jusqu'ici
-      // recevoir un dossier sans aucun contact de secours. La famille en
-      // ajoute autant qu'elle veut.
+      // Une seule ligne par défaut, désormais facultative.
+      // La famille en ajoute autant qu'elle veut.
       contactsUrgence: [{ nomComplet: '', lien: '', telephone: '' }],
     };
   }
@@ -532,35 +565,25 @@ export class InscriptionLadonisoComponent {
     if (!hasText(payload.enfant.villeNaissance)) missing.push('ville de naissance');
     if (!hasText(payload.enfant.paysNaissance)) missing.push('pays de naissance');
     if (!hasText(payload.enfant.nationalite)) missing.push('nationalité');
-    // Prénom ET nom : un « Mariam » seul ne suffit pas à identifier une
-    // responsable légale au dossier, et c'est cette identité qui sert à
-    // ouvrir son accès famille à l'inscription.
-    if (!hasText(payload.parents.mere.prenom) || !hasText(payload.parents.mere.nom)) {
-      missing.push('nom et prénom de la mère');
-    }
-    if (!hasText(payload.parents.mere.telephone)) missing.push('téléphone de la mère');
-
     /*
-     * Le père est exigé au même titre que la mère depuis le 19/08/2026 : trop
-     * de dossiers arrivaient avec un seul parent joignable, faute d'avoir posé
-     * la question. L'échappatoire est explicite — « père non connu ou non
-     * joignable » — parce qu'une exigence sans issue aurait fermé la porte aux
-     * familles concernées au lieu de les faire répondre.
+     * Le père est exigé au même titre que la mère : trop de dossiers
+     * arrivaient avec un seul parent joignable, faute d'avoir posé la question.
+     * Côté écran, le choix Père/Mère limite la saisie au déclarant quand
+     * l'autre bloc est vide ; un tuteur continue de renseigner les deux.
      */
     const pere = payload.parents.pere;
-    if (!payload.pereNonRenseigne) {
+    if (!this.peutIgnorerPere(payload)) {
       if (!hasText(pere.prenom) || !hasText(pere.nom)) {
         missing.push('nom et prénom du père');
       }
       if (!hasText(pere.telephone)) missing.push('téléphone du père');
     }
-
-    // Un nom sans numéro ne permet de joindre personne : les deux comptent.
-    const joignable = payload.contactsUrgence.some(
-      (c) => hasText(c.nomComplet) && hasText(c.telephone),
-    );
-    if (!joignable) {
-      missing.push('une personne à contacter en cas d’urgence (nom et téléphone)');
+    const mere = payload.parents.mere;
+    if (!this.peutIgnorerMere(payload)) {
+      if (!hasText(mere.prenom) || !hasText(mere.nom)) {
+        missing.push('nom et prénom de la mère');
+      }
+      if (!hasText(mere.telephone)) missing.push('téléphone de la mère');
     }
 
     // ── Contrôles de fond ──────────────────────────────────────────────
@@ -595,6 +618,24 @@ export class InscriptionLadonisoComponent {
     });
 
     return missing;
+  }
+
+  private peutIgnorerPere(payload: FormModel): boolean {
+    return (
+      this.qualiteDeclarant() === 'mere' && !this.responsableContientDonnees(payload.parents.pere)
+    );
+  }
+
+  private peutIgnorerMere(payload: FormModel): boolean {
+    return (
+      this.qualiteDeclarant() === 'pere' && !this.responsableContientDonnees(payload.parents.mere)
+    );
+  }
+
+  private responsableContientDonnees(parent?: Partial<FormModel['parents']['pere']>): boolean {
+    return [parent?.prenom, parent?.nom, parent?.telephone, parent?.email].some(
+      (value) => typeof value === 'string' && value.trim().length > 0,
+    );
   }
 
   private cloneForm<T>(value: T): T {

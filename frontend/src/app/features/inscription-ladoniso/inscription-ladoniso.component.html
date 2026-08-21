@@ -1,9 +1,13 @@
 <main class="re-page">
   <section class="re-hero">
     @if (auth.isAuthenticated()) {
-      <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']" class="dn-retour">← Retour à l'espace parent</a>
+      <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']" class="dn-retour"
+        >← Retour à l'espace parent</a
+      >
     } @else {
-      <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }" class="re-back">Retour au portail</a>
+      <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }" class="re-back"
+        >Retour au portail</a
+      >
     }
     <span>{{ anneeScol() ? 'Année scolaire ' + anneeScol() : 'Année scolaire —' }}</span>
     <h1>Inscription en ligne</h1>
@@ -55,9 +59,13 @@
         }
       }
       @if (auth.isAuthenticated()) {
-        <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']">Revenir à l'espace parent</a>
+        <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']"
+          >Revenir à l'espace parent</a
+        >
       } @else {
-        <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }">Revenir au portail école</a>
+        <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }"
+          >Revenir au portail école</a
+        >
       }
     </section>
   } @else {
@@ -84,8 +92,14 @@
         </div>
         @if (!formValide() && champsObligatoiresManquants().length > 0) {
           <div class="re-jauge-aide">
-            <span>Reste à compléter : <strong>{{ champsObligatoiresManquants()[0] }}</strong></span>
-            <button type="button" class="re-jauge-btn-scroll" (click)="scrollVersPremierChampManquant()">
+            <span
+              >Reste à compléter : <strong>{{ champsObligatoiresManquants()[0] }}</strong></span
+            >
+            <button
+              type="button"
+              class="re-jauge-btn-scroll"
+              (click)="scrollVersPremierChampManquant()"
+            >
               Compléter ce champ ↓
             </button>
           </div>
@@ -281,35 +295,57 @@
             <div class="re-qualite-choix">
               <button
                 type="button"
-                class="re-qualite-btn"
+                class="re-qualite-btn re-qualite-btn--pere"
                 [class.re-qualite-btn--actif]="qualiteDeclarant() === 'pere'"
                 [attr.aria-pressed]="qualiteDeclarant() === 'pere'"
                 (click)="choisirQualite('pere')"
               >
-                Père
+                <span class="re-qualite-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M12 11.2a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+                    <path d="M4.8 21a7.2 7.2 0 0 1 14.4 0" />
+                    <path d="m10.5 14.4 1.5 2.1 1.5-2.1" />
+                    <path d="m11.1 16.5-.6 4.1h3l-.6-4.1" />
+                  </svg>
+                </span>
+                <span>Père</span>
               </button>
               <button
                 type="button"
-                class="re-qualite-btn"
+                class="re-qualite-btn re-qualite-btn--mere"
                 [class.re-qualite-btn--actif]="qualiteDeclarant() === 'mere'"
                 [attr.aria-pressed]="qualiteDeclarant() === 'mere'"
                 (click)="choisirQualite('mere')"
               >
-                Mère
+                <span class="re-qualite-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
+                    <path d="M4.8 21a7.2 7.2 0 0 1 14.4 0" />
+                    <path d="M8.5 5.1c1.1-2 5.9-2 7 0" />
+                    <path d="M9.2 16.2 12 19l2.8-2.8" />
+                  </svg>
+                </span>
+                <span>Mère</span>
               </button>
               <button
                 type="button"
-                class="re-qualite-btn"
+                class="re-qualite-btn re-qualite-btn--autre"
                 [class.re-qualite-btn--actif]="qualiteDeclarant() === 'autre'"
                 [attr.aria-pressed]="qualiteDeclarant() === 'autre'"
                 (click)="choisirQualite('autre')"
               >
-                Tuteur ou autre proche
+                <span class="re-qualite-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M12 3.5 19 7v5.2c0 4.4-3 7.2-7 8.3-4-1.1-7-3.9-7-8.3V7l7-3.5Z" />
+                    <path d="M8.8 12.2 11 14.4l4.3-4.5" />
+                  </svg>
+                </span>
+                <span>Tuteur ou autre proche</span>
               </button>
             </div>
             @if (qualiteDeclarant() === 'autre') {
               <small class="re-help">
-                Renseignez les parents de l’enfant ci-dessous. Ajoutez-vous en contact
+                Renseignez le père et la mère de l’enfant ci-dessous. Ajoutez-vous en contact
                 d’urgence pour que l’école puisse vous joindre.
               </small>
             } @else if (qualiteDeclarant()) {
@@ -320,126 +356,147 @@
           </fieldset>
         }
 
-        <!--
-          Les deux parents sont exigés. L'échappatoire est explicite : une
-          exigence sans issue aurait fermé la porte aux familles dont le père
-          est inconnu, décédé ou injoignable, au lieu de les faire répondre.
-        -->
-        <label class="re-case">
-          <input
-            type="checkbox"
-            [ngModel]="form().pereNonRenseigne"
-            (ngModelChange)="declarerPereAbsent($event)"
-            name="pereNonRenseigne"
-          />
-          <span>Le père n’est pas connu ou n’est pas joignable</span>
-        </label>
-
-        @if (!form().pereNonRenseigne) {
-        <div class="re-grid">
-          <label>
-            Père - Prénom
-            <input
-              [ngModel]="form().parents.pere.prenom"
-              (ngModelChange)="update('parents.pere.prenom', $event)"
-              id="champ-perePrenom"
-              name="perePrenom"
-              [attr.maxlength]="longueurs.prenom"
-              required
-            />
-          </label>
-          <label>
-            Père - Nom
-            <input
-              [ngModel]="form().parents.pere.nom"
-              (ngModelChange)="update('parents.pere.nom', $event)"
-              id="champ-pereNom"
-              name="pereNom"
-              [attr.maxlength]="longueurs.nom"
-              required
-            />
-          </label>
-        </div>
-        <div class="re-grid">
-          <label>
-            Père - Téléphone
-            <input
-              type="tel"
-              [ngModel]="form().parents.pere.telephone"
-              (ngModelChange)="update('parents.pere.telephone', $event)"
-              id="champ-pereTelephone"
-              name="pereTelephone"
-              [attr.maxlength]="longueurs.telephone"
-              required
-            />
-          </label>
-          <label>
-            Père - Courriel
-            <input
-              type="email"
-              [ngModel]="form().parents.pere.email"
-              (ngModelChange)="update('parents.pere.email', $event)"
-              name="pereEmail"
-              [attr.maxlength]="longueurs.email"
-            />
-          </label>
-        </div>
+        @if (afficherBlocPere()) {
+          <div class="re-grid">
+            <label>
+              Père - Prénom
+              <input
+                [ngModel]="form().parents.pere.prenom"
+                (ngModelChange)="update('parents.pere.prenom', $event)"
+                id="champ-perePrenom"
+                name="perePrenom"
+                [attr.maxlength]="longueurs.prenom"
+                required
+              />
+            </label>
+            <label>
+              Père - Nom
+              <input
+                [ngModel]="form().parents.pere.nom"
+                (ngModelChange)="update('parents.pere.nom', $event)"
+                id="champ-pereNom"
+                name="pereNom"
+                [attr.maxlength]="longueurs.nom"
+                required
+              />
+            </label>
+          </div>
+          <div class="re-grid">
+            <label>
+              <span class="re-field-title">
+                <span class="re-field-icon re-field-icon--phone" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path
+                      d="M7.2 4.5 9 8.7l-1.6 1.2a10.8 10.8 0 0 0 6.7 6.7L15.3 15l4.2 1.8v3a1.7 1.7 0 0 1-1.9 1.7A16.9 16.9 0 0 1 2.5 6.4a1.7 1.7 0 0 1 1.7-1.9h3Z"
+                    />
+                  </svg>
+                </span>
+                <span>Père - Téléphone</span>
+              </span>
+              <input
+                type="tel"
+                [ngModel]="form().parents.pere.telephone"
+                (ngModelChange)="update('parents.pere.telephone', $event)"
+                id="champ-pereTelephone"
+                name="pereTelephone"
+                [attr.maxlength]="longueurs.telephone"
+                required
+              />
+            </label>
+            <label>
+              <span class="re-field-title">
+                <span class="re-field-icon re-field-icon--mail" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M4.5 6.5h15v11h-15z" />
+                    <path d="m5 7 7 6 7-6" />
+                  </svg>
+                </span>
+                <span>Père - Courriel</span>
+              </span>
+              <input
+                type="email"
+                [ngModel]="form().parents.pere.email"
+                (ngModelChange)="update('parents.pere.email', $event)"
+                name="pereEmail"
+                [attr.maxlength]="longueurs.email"
+              />
+            </label>
+          </div>
         }
-        <div class="re-grid">
-          <label>
-            Mère - Prénom
-            <input
-              id="champ-merePrenom"
-              [ngModel]="form().parents.mere.prenom"
-              (ngModelChange)="update('parents.mere.prenom', $event)"
-              name="merePrenom"
-              [attr.maxlength]="longueurs.prenom"
-              required
-            />
-          </label>
-          <label>
-            Mère - Nom
-            <input
-              id="champ-mereNom"
-              [ngModel]="form().parents.mere.nom"
-              (ngModelChange)="update('parents.mere.nom', $event)"
-              name="mereNom"
-              [attr.maxlength]="longueurs.nom"
-              required
-            />
-          </label>
-        </div>
-        <div class="re-grid">
-          <label>
-            Mère - Téléphone
-            <input
-              id="champ-mereTelephone"
-              type="tel"
-              [ngModel]="form().parents.mere.telephone"
-              (ngModelChange)="update('parents.mere.telephone', $event)"
-              name="mereTelephone"
-              [attr.maxlength]="longueurs.telephone"
-              required
-            />
-          </label>
-          <label>
-            Mère - Courriel
-            <input
-              type="email"
-              [ngModel]="form().parents.mere.email"
-              (ngModelChange)="update('parents.mere.email', $event)"
-              name="mereEmail"
-              [attr.maxlength]="longueurs.email"
-            />
-          </label>
-        </div>
+        @if (afficherBlocMere()) {
+          <div class="re-grid">
+            <label>
+              Mère - Prénom
+              <input
+                id="champ-merePrenom"
+                [ngModel]="form().parents.mere.prenom"
+                (ngModelChange)="update('parents.mere.prenom', $event)"
+                name="merePrenom"
+                [attr.maxlength]="longueurs.prenom"
+                required
+              />
+            </label>
+            <label>
+              Mère - Nom
+              <input
+                id="champ-mereNom"
+                [ngModel]="form().parents.mere.nom"
+                (ngModelChange)="update('parents.mere.nom', $event)"
+                name="mereNom"
+                [attr.maxlength]="longueurs.nom"
+                required
+              />
+            </label>
+          </div>
+          <div class="re-grid">
+            <label>
+              <span class="re-field-title">
+                <span class="re-field-icon re-field-icon--phone" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path
+                      d="M7.2 4.5 9 8.7l-1.6 1.2a10.8 10.8 0 0 0 6.7 6.7L15.3 15l4.2 1.8v3a1.7 1.7 0 0 1-1.9 1.7A16.9 16.9 0 0 1 2.5 6.4a1.7 1.7 0 0 1 1.7-1.9h3Z"
+                    />
+                  </svg>
+                </span>
+                <span>Mère - Téléphone</span>
+              </span>
+              <input
+                id="champ-mereTelephone"
+                type="tel"
+                [ngModel]="form().parents.mere.telephone"
+                (ngModelChange)="update('parents.mere.telephone', $event)"
+                name="mereTelephone"
+                [attr.maxlength]="longueurs.telephone"
+                required
+              />
+            </label>
+            <label>
+              <span class="re-field-title">
+                <span class="re-field-icon re-field-icon--mail" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M4.5 6.5h15v11h-15z" />
+                    <path d="m5 7 7 6 7-6" />
+                  </svg>
+                </span>
+                <span>Mère - Courriel</span>
+              </span>
+              <input
+                type="email"
+                [ngModel]="form().parents.mere.email"
+                (ngModelChange)="update('parents.mere.email', $event)"
+                name="mereEmail"
+                [attr.maxlength]="longueurs.email"
+              />
+            </label>
+          </div>
+        }
       </section>
 
       <section class="re-card">
-        <h2>4. Personnes autorisées au retrait de l’enfant</h2>
+        <h2>4. Personnes autorisées au retrait de l’enfant <span class="re-facultatif">facultatif</span></h2>
         <small class="re-help">
           Qui, en dehors des parents, peut venir chercher l’enfant — et que l’école appellera si
-          vous n’êtes pas joignable. Au moins une personne, avec son nom et son téléphone.
+          vous n’êtes pas joignable.
         </small>
         @for (contact of form().contactsUrgence; track $index) {
           <div class="re-grid re-grid--three">
@@ -464,7 +521,16 @@
               />
             </label>
             <label>
-              Téléphone
+              <span class="re-field-title">
+                <span class="re-field-icon re-field-icon--phone" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path
+                      d="M7.2 4.5 9 8.7l-1.6 1.2a10.8 10.8 0 0 0 6.7 6.7L15.3 15l4.2 1.8v3a1.7 1.7 0 0 1-1.9 1.7A16.9 16.9 0 0 1 2.5 6.4a1.7 1.7 0 0 1 1.7-1.9h3Z"
+                    />
+                  </svg>
+                </span>
+                <span>Téléphone</span>
+              </span>
               <input
                 [id]="'champ-urgenceTel-' + $index"
                 type="tel"
@@ -491,7 +557,9 @@
            conditionnent pas l'inscription. -->
       @if (isPetiteEnfance()) {
         <section class="re-card">
-          <h2>5. Habitudes de vie & petite enfance <span class="re-facultatif">facultatif</span></h2>
+          <h2>
+            5. Habitudes de vie & petite enfance <span class="re-facultatif">facultatif</span>
+          </h2>
           <p class="re-help">
             Alimentation et soins de votre enfant. Vous pouvez laisser ces champs vides et en parler
             à l’équipe à la rentrée.
@@ -567,7 +635,7 @@
         <div class="re-floating-info">
           <span class="re-floating-percent">{{ scoreCompletude() }}%</span>
           <span class="re-floating-status">
-            {{ formValide() ? 'Dossier complet' : (champsObligatoiresManquants()[0] || 'Incomplet') }}
+            {{ formValide() ? 'Dossier complet' : champsObligatoiresManquants()[0] || 'Incomplet' }}
           </span>
         </div>
         <button

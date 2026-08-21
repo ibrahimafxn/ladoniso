@@ -11,6 +11,7 @@ import {
 } from '../../core/services/ews-api.service';
 import { currentSchoolYear } from '../../shared/utils/school-year';
 import { TranslationService } from '../../core/services/translation.service';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /**
  * Système d'alerte précoce du décrochage (EWS — US-IA-11).
@@ -23,7 +24,7 @@ import { TranslationService } from '../../core/services/translation.service';
 @Component({
   selector: 'app-ews',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ActionButtonDirective],
   templateUrl: './ews.component.html',
   styleUrls: ['./ews.component.scss'],
 })

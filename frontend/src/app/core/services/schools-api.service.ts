@@ -21,6 +21,30 @@ export type StatutGeolocalisation = 'non_renseignee' | 'a_verifier' | 'a_valider
 export type ZoneImplantation = 'urbaine' | 'periurbaine' | 'rurale';
 export type RegimeEtablissement = 'externat' | 'demi_pension' | 'internat' | 'mixte';
 
+
+export interface SchoolThemeConfig {
+  primary?: string;
+  primaryDark?: string;
+  primaryLight?: string;
+  secondary?: string;
+  accent?: string;
+  accentDark?: string;
+  accentLight?: string;
+  background?: string;
+  surface?: string;
+  surfaceAlt?: string;
+  text?: string;
+  textMuted?: string;
+  border?: string;
+  navBackground?: string;
+  navBackgroundStrong?: string;
+  navText?: string;
+  navActiveText?: string;
+  success?: string;
+  warning?: string;
+  danger?: string;
+}
+
 export interface SchoolProfile {
   _id: string;
   nom: string;
@@ -58,6 +82,7 @@ export interface SchoolProfile {
   loginMarketingMinioPath?: string | null;
   logoUrl?: string | null;
   loginMarketingUrl?: string | null;
+  theme?: SchoolThemeConfig | null;
   adminCompteActif?: boolean;
   anneeScolaireActive?: string | null;
   anneesScolaires?: AnneeScolaireConfig[];
@@ -95,6 +120,7 @@ export interface SchoolLoginBranding {
   typeEtablissement: TypeEtablissement;
   logoUrl: string | null;
   loginMarketingUrl: string | null;
+  theme?: SchoolThemeConfig | null;
 }
 
 export interface SchoolLoginDirectoryItem {
@@ -135,6 +161,7 @@ export interface UpdateMonEcoleDto {
   directeurEmail?: string;
   logoMinioPath?: string;
   loginMarketingMinioPath?: string;
+  theme?: SchoolThemeConfig | null;
 }
 
 export interface SchoolProfileLeger {
@@ -152,6 +179,7 @@ export interface SchoolProfileLeger {
   regionDrena: string | null;
   numeroAgrement: string | null;
   directeurNom: string | null;
+  theme?: SchoolThemeConfig | null;
 }
 
 @Injectable({ providedIn: 'root' })

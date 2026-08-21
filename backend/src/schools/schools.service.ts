@@ -253,7 +253,7 @@ export class SchoolsService {
     const school = await this.schoolModel
       .findById(ecoleId)
       .select(
-        'nom ville pays telephone adresse quartier commune logoMinioPath anneeScolaireActive anneesScolaires regionDrena numeroAgrement directeurNom',
+        'nom ville pays telephone adresse quartier commune logoMinioPath theme anneeScolaireActive anneesScolaires regionDrena numeroAgrement directeurNom',
       )
       .lean()
       .exec();
@@ -274,6 +274,7 @@ export class SchoolsService {
       regionDrena: enriched.regionDrena ?? null,
       numeroAgrement: enriched.numeroAgrement ?? null,
       directeurNom: enriched.directeurNom ?? null,
+      theme: enriched.theme ?? null,
     };
   }
 
@@ -396,6 +397,7 @@ export class SchoolsService {
       typeEtablissement: enriched.typeEtablissement,
       logoUrl: enriched.logoUrl ?? null,
       loginMarketingUrl: enriched.loginMarketingUrl ?? null,
+      theme: (school.theme as Record<string, string> | null) ?? null,
     };
   }
 
@@ -449,8 +451,11 @@ export class SchoolsService {
       start_url: startUrl,
       scope: `${appUrl}/`,
       display: 'standalone',
-      background_color: '#f8fafc',
-      theme_color: '#0f766e',
+      background_color: (school.theme as Record<string, string> | null)?.['background'] ?? '#f8fafc',
+      theme_color:
+        (school.theme as Record<string, string> | null)?.['navBackground'] ??
+        (school.theme as Record<string, string> | null)?.['primary'] ??
+        '#0f766e',
       lang: 'fr',
       dir: 'ltr',
       categories: ['education'],

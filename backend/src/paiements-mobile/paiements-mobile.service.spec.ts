@@ -52,17 +52,29 @@ function makeCpModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 }
 
 function makeFraisModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
-  return {
-    find: jest.fn().mockReturnValue({ lean: () => ({ exec: () => [] }) }),
+  const model = {
+    find: jest.fn().mockReturnValue({
+      select: jest.fn().mockReturnThis(),
+      lean: jest.fn().mockReturnThis(),
+      exec: jest.fn().mockResolvedValue([]),
+    }),
     findById: jest
       .fn()
       .mockReturnValue({ session: jest.fn().mockResolvedValue(null) }),
+    findOne: jest.fn(),
     findOneAndUpdate: jest.fn().mockReturnValue({
       exec: jest.fn().mockResolvedValue({ _id: new Types.ObjectId() }),
     }),
     updateMany: jest.fn().mockResolvedValue({ modifiedCount: 0 }),
+    aggregate: jest.fn().mockResolvedValue([]),
     ...overrides,
   };
+  if (!overrides.findOne) {
+    model.findOne = jest.fn((query: { _id?: Types.ObjectId }) =>
+      model.findById(query?._id),
+    );
+  }
+  return model;
 }
 
 function makePaiementModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
@@ -190,6 +202,14 @@ function makeConfig(configOverrides: Record<string, string> = {}) {
   };
 }
 
+function makeNotifications() {
+  return { create: jest.fn().mockResolvedValue({}) };
+}
+
+function makeSms() {
+  return { triggerPaiementConfirme: jest.fn().mockResolvedValue(true) };
+}
+
 function makeService(
   deps: {
     cp?: ReturnType<typeof makeCpModel>;
@@ -204,6 +224,8 @@ function makeService(
     settings?: ReturnType<typeof makeSettings>;
     session?: ReturnType<typeof makeSession>;
     configOverrides?: Record<string, string>;
+    notifications?: ReturnType<typeof makeNotifications>;
+    sms?: ReturnType<typeof makeSms>;
   } = {},
 ) {
   const session = deps.session ?? makeSession();
@@ -220,6 +242,8 @@ function makeService(
     (deps.settings ?? makeSettings()) as never,
     makeConfig(deps.configOverrides) as never,
     makeConnection(session) as never,
+    deps.notifications as never,
+    deps.sms as never,
   );
 }
 
@@ -391,7 +415,13 @@ describe('PaiementsMobileService', () => {
       });
 
       expect(findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: fraisId, verrouPaiementId: null },
+        {
+          _id: fraisId,
+          ecoleId: expect.any(Types.ObjectId),
+          eleveId: expect.any(Types.ObjectId),
+          statut: { $in: ['IMPAYE', 'PARTIEL'] },
+          verrouPaiementId: null,
+        },
         { $set: { verrouPaiementId: expect.any(Types.ObjectId) } },
         expect.objectContaining({ session: expect.anything() }),
       );
@@ -891,6 +921,7 @@ describe('PaiementsMobileService', () => {
     it('applique les paiements aux frais si CinetPay confirme ACCEPTED', async () => {
       const fraisId = new Types.ObjectId();
       const tx: Record<string, unknown> = {
+        _id: new Types.ObjectId(),
         transactionId: 'TX1',
         statut: 'pending',
         ecoleId: new Types.ObjectId(),
@@ -932,7 +963,13 @@ describe('PaiementsMobileService', () => {
         expect.objectContaining({ session: expect.anything() }),
       );
       expect(fraisModel.findOneAndUpdate).toHaveBeenCalledWith(
-        { _id: fraisId, montantPaye: 1000 },
+        {
+          _id: fraisId,
+          ecoleId: tx.ecoleId,
+          eleveId: tx.eleveId,
+          verrouPaiementId: tx._id,
+          montantPaye: 1000,
+        },
         expect.objectContaining({
           $set: expect.objectContaining({
             montantPaye: 4000,
@@ -940,6 +977,278 @@ describe('PaiementsMobileService', () => {
           }),
         }),
         expect.objectContaining({ session: expect.anything() }),
+      );
+    });
+
+    it('ne marque pas success si aucun frais verrouillé du tenant ne peut être crédité', async () => {
+      const fraisId = new Types.ObjectId();
+      const tx: Record<string, unknown> = {
+        _id: new Types.ObjectId(),
+        transactionId: 'TX-TENANT',
+        statut: 'pending',
+        ecoleId: new Types.ObjectId(),
+        eleveId: new Types.ObjectId(),
+        parentId: new Types.ObjectId(),
+        montant: 3000,
+        fraisIds: [fraisId],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      const fraisModel = makeFraisModel({
+        findOne: jest.fn().mockReturnValue({
+          session: jest.fn().mockResolvedValue(null),
+        }),
+      });
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => tx }),
+        }),
+        cinetpay: makeCinetpay({
+          verifierTransaction: jest.fn().mockResolvedValue({
+            status: 'ACCEPTED',
+            code: '00',
+            message: 'OK',
+            amount: 3000,
+            currency: 'XOF',
+          }),
+        }),
+        frais: fraisModel,
+      });
+
+      await expect(
+        service.handleNotify({ cpm_trans_id: 'TX-TENANT' }),
+      ).rejects.toThrow('montant confirmé impossible à allouer entièrement');
+      expect(fraisModel.findOne).toHaveBeenCalledWith({
+        _id: fraisId,
+        ecoleId: tx.ecoleId,
+        eleveId: tx.eleveId,
+        verrouPaiementId: tx._id,
+      });
+      expect(fraisModel.findOneAndUpdate).not.toHaveBeenCalled();
+      expect(tx.statut).toBe('pending');
+      expect(tx.save).not.toHaveBeenCalled();
+    });
+
+    it('notifie le parent après confirmation d’un paiement mobile', async () => {
+      const fraisId = new Types.ObjectId();
+      const paiementId = new Types.ObjectId();
+      const autreParentId = new Types.ObjectId();
+      const tx: Record<string, unknown> = {
+        transactionId: 'TX-NOTIF',
+        provider: 'cinetpay',
+        statut: 'pending',
+        ecoleId: new Types.ObjectId(),
+        eleveId: new Types.ObjectId(),
+        parentId: new Types.ObjectId(PARENT_ID),
+        montant: 3000,
+        fraisIds: [fraisId],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      const fraisModel = makeFraisModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            {
+              engagementId: null,
+              anneeScol: '2026-2027',
+            },
+          ]),
+        }),
+        findById: jest.fn().mockReturnValue({
+          session: jest.fn().mockResolvedValue({
+            _id: fraisId,
+            montantDu: 5000,
+            montantPaye: 1000,
+            engagementId: new Types.ObjectId(),
+            foyerId: new Types.ObjectId(),
+          }),
+        }),
+        aggregate: jest.fn().mockResolvedValue([{ reste: 2000 }]),
+      });
+      const paiementModel = makePaiementModel({
+        create: jest.fn().mockResolvedValue([
+          {
+            _id: paiementId,
+            montant: 3000,
+            numeroRecu: 'REC-2026-00001',
+          },
+        ]),
+      });
+      const eleveModel = makeEleveModel({
+        findOne: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            prenom: 'Awa',
+            nom: 'Kone',
+            parentIds: [new Types.ObjectId(PARENT_ID), autreParentId],
+          }),
+        }),
+      });
+      const notifications = makeNotifications();
+      const sms = makeSms();
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => tx }),
+        }),
+        cinetpay: makeCinetpay({
+          verifierTransaction: jest.fn().mockResolvedValue({
+            status: 'ACCEPTED',
+            code: '00',
+            message: 'OK',
+            amount: 3000,
+            currency: 'XOF',
+          }),
+        }),
+        frais: fraisModel,
+        paiement: paiementModel,
+        eleve: eleveModel,
+        notifications,
+        sms,
+      });
+
+      await service.handleNotify({ cpm_trans_id: 'TX-NOTIF' });
+
+      expect(notifications.create).toHaveBeenCalledTimes(2);
+      expect(notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          destinataireId: PARENT_ID,
+          type: 'PAIEMENT_CONFIRME',
+          titre: 'Paiement confirmé',
+          ressourceId: paiementId.toString(),
+          dedupeKey: `paiement-mobile:TX-NOTIF:${PARENT_ID}`,
+        }),
+      );
+      expect(sms.triggerPaiementConfirme).toHaveBeenCalledWith(
+        tx.ecoleId!.toString(),
+        PARENT_ID,
+        'Awa Kone',
+        3000,
+        'REC-2026-00001',
+        2000,
+      );
+      expect(fraisModel.aggregate).toHaveBeenCalledWith([
+        {
+          $match: {
+            ecoleId: tx.ecoleId,
+            eleveId: tx.eleveId,
+            statut: { $in: ['IMPAYE', 'PARTIEL'] },
+            anneeScol: '2026-2027',
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            reste: { $sum: { $subtract: ['$montantDu', '$montantPaye'] } },
+          },
+        },
+      ]);
+    });
+
+    it('notifie seulement les paiements de la tentative MongoDB finalement retenue', async () => {
+      const fraisId = new Types.ObjectId();
+      const tx: Record<string, unknown> = {
+        transactionId: 'TX-RETRY',
+        provider: 'cinetpay',
+        statut: 'pending',
+        ecoleId: new Types.ObjectId(),
+        eleveId: new Types.ObjectId(),
+        parentId: new Types.ObjectId(PARENT_ID),
+        montant: 3000,
+        fraisIds: [fraisId],
+        save: jest.fn().mockResolvedValue(undefined),
+      };
+      const session = {
+        withTransaction: jest.fn(async (fn: () => Promise<unknown>) => {
+          await fn();
+          await fn();
+        }),
+        endSession: jest.fn().mockResolvedValue(undefined),
+      };
+      const fraisModel = makeFraisModel({
+        find: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue([
+            {
+              engagementId: null,
+              anneeScol: '2026-2027',
+            },
+          ]),
+        }),
+        findById: jest.fn().mockReturnValue({
+          session: jest.fn().mockResolvedValue({
+            _id: fraisId,
+            montantDu: 5000,
+            montantPaye: 1000,
+          }),
+        }),
+        aggregate: jest.fn().mockResolvedValue([{ reste: 2000 }]),
+      });
+      const paiementModel = makePaiementModel({
+        create: jest
+          .fn()
+          .mockResolvedValueOnce([
+            {
+              _id: new Types.ObjectId(),
+              montant: 3000,
+              numeroRecu: 'REC-2026-00001',
+            },
+          ])
+          .mockResolvedValueOnce([
+            {
+              _id: new Types.ObjectId(),
+              montant: 3000,
+              numeroRecu: 'REC-2026-00002',
+            },
+          ]),
+      });
+      const eleveModel = makeEleveModel({
+        findOne: jest.fn().mockReturnValue({
+          select: jest.fn().mockReturnThis(),
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue({
+            prenom: 'Awa',
+            nom: 'Kone',
+            parentIds: [new Types.ObjectId(PARENT_ID)],
+          }),
+        }),
+      });
+      const notifications = makeNotifications();
+      const service = makeService({
+        cp: makeCpModel({
+          findOne: jest.fn().mockReturnValue({ exec: () => tx }),
+        }),
+        cinetpay: makeCinetpay({
+          verifierTransaction: jest.fn().mockResolvedValue({
+            status: 'ACCEPTED',
+            code: '00',
+            message: 'OK',
+            amount: 3000,
+            currency: 'XOF',
+          }),
+        }),
+        frais: fraisModel,
+        paiement: paiementModel,
+        eleve: eleveModel,
+        notifications,
+        session,
+      });
+
+      await service.handleNotify({ cpm_trans_id: 'TX-RETRY' });
+
+      expect(paiementModel.create).toHaveBeenCalledTimes(2);
+      expect(notifications.create).toHaveBeenCalledTimes(1);
+      expect(notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          corps: expect.stringContaining('3\u202f000 FCFA'),
+          dedupeKey: `paiement-mobile:TX-RETRY:${PARENT_ID}`,
+        }),
+      );
+      expect(notifications.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          corps: expect.not.stringContaining('6\u202f000 FCFA'),
+        }),
       );
     });
 
@@ -1245,6 +1554,10 @@ describe('PaiementsMobileService', () => {
             montant: 3000,
             modePaiement: 'MOBILE_MONEY',
             reference: 'PayDunya DON-1 / token pd-token',
+            canal: 'PORTAIL_PARENT',
+            provider: 'paydunya',
+            providerTransactionId: 'DON-1',
+            statut: 'CONFIRME',
           }),
         ],
         expect.objectContaining({ session: expect.anything() }),

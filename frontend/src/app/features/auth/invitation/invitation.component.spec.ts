@@ -90,8 +90,7 @@ describe('InvitationComponent', () => {
     const comp = fixture.componentInstance;
     expect(comp.emailImposeParEcole()).toBe(false);
 
-    const champ: HTMLInputElement =
-      fixture.nativeElement.querySelector('#email');
+    const champ: HTMLInputElement = fixture.nativeElement.querySelector('#email');
     expect(champ.readOnly).toBe(false);
   });
 
@@ -110,9 +109,48 @@ describe('InvitationComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.componentInstance.emailImposeParEcole()).toBe(true);
-    const champ: HTMLInputElement =
-      fixture.nativeElement.querySelector('#email');
+    const champ: HTMLInputElement = fixture.nativeElement.querySelector('#email');
     expect(champ.readOnly).toBe(true);
+  });
+
+  it('affiche les mots de passe à la demande et confirme quand ils correspondent', () => {
+    mockInvitationsApi.validateToken.mockReturnValue(
+      of({
+        email: 'parent@example.com',
+        schoolId: 'ecole-1',
+        schoolSlug: 'ecole-a',
+        schoolName: 'École A',
+        message: 'Invitation valide',
+      }),
+    );
+
+    const fixture = TestBed.createComponent(InvitationComponent);
+    fixture.detectChanges();
+
+    const comp = fixture.componentInstance;
+    comp.form.patchValue({
+      password: 'Password1!',
+      confirmPassword: 'Password1!',
+    });
+    fixture.detectChanges();
+
+    const passwordInput: HTMLInputElement = fixture.nativeElement.querySelector('#password');
+    const confirmInput: HTMLInputElement = fixture.nativeElement.querySelector('#confirmPassword');
+    const toggles: NodeListOf<HTMLButtonElement> =
+      fixture.nativeElement.querySelectorAll('.password-toggle');
+
+    expect(passwordInput.type).toBe('password');
+    expect(confirmInput.type).toBe('password');
+    expect(fixture.nativeElement.textContent).toContain(
+      'Les mots de passe sont corrects et correspondent.',
+    );
+
+    toggles[0].click();
+    toggles[1].click();
+    fixture.detectChanges();
+
+    expect(passwordInput.type).toBe('text');
+    expect(confirmInput.type).toBe('text');
   });
 
   it('redirige vers login en cas de token invalide', () => {

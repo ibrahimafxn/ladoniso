@@ -113,7 +113,7 @@ const CYCLE_LABELS: Record<string, string> = {
   standalone: true,
   imports: [CommonModule, ActionButtonDirective, AppendToBodyDirective],
   templateUrl: './galerie.component.html',
-  styleUrls: ['./galerie.component.scss'],
+  styleUrls: ['./galerie.component.scss', './galerie.views.scss'],
 })
 export class GalerieComponent implements OnInit, OnDestroy {
   private galerieApi = inject(GalerieApiService);
@@ -125,6 +125,15 @@ export class GalerieComponent implements OnInit, OnDestroy {
   private notifApi = inject(NotificationsApiService);
   private location = inject(Location);
   private route = inject(ActivatedRoute);
+
+  constructor() {
+    // La photo affichée en plein écran sort immédiatement du décompte
+    // "nouveautés", sans attendre la prochaine visite.
+    effect(() => {
+      const photo = this.lightboxPhoto();
+      if (photo) this.markPhotoAsViewed(photo);
+    });
+  }
 
   goBack(): void {
     this.location.back();
@@ -262,14 +271,6 @@ export class GalerieComponent implements OnInit, OnDestroy {
     const idx = this.lightboxIndex();
     if (idx < 0) return null;
     return this.lightboxContext()[idx] ?? null;
-  });
-
-  // La photo affichée en plein écran (ouverture, précédent, suivant) sort
-  // immédiatement du décompte "nouveautés" — pas besoin d'attendre la
-  // prochaine visite pour que le badge se mette à jour.
-  private readonly markLightboxPhotoViewed = effect(() => {
-    const photo = this.lightboxPhoto();
-    if (photo) this.markPhotoAsViewed(photo);
   });
 
   // Polaroid : angle rotatoire déterministe par photo (évite le recalcul)

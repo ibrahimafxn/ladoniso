@@ -13,6 +13,7 @@ import {
   NotificationRulesService,
 } from '../notifications/notification-rules.service';
 import { SectionAccessService } from '../sections/section-access.service';
+import { ecoleObjectId } from '../common/tenant-scope';
 
 function nowHHMM(): string {
   const d = new Date();
@@ -44,8 +45,9 @@ export class PointageService {
       return [];
     }
 
+    const schoolId = ecoleObjectId(ecoleId);
     const filter: Record<string, unknown> = {
-      ecoleId: new Types.ObjectId(ecoleId),
+      ecoleId: schoolId,
       actif: true,
     };
     if (sectionId) {
@@ -62,8 +64,11 @@ export class PointageService {
       .lean()
       .exec();
 
+    if (eleves.length === 0) return [];
+
+    const eleveIds = eleves.map((eleve) => eleve._id);
     const pointages = await this.pointageModel
-      .find({ ecoleId: new Types.ObjectId(ecoleId), date })
+      .find({ ecoleId: schoolId, date, eleveId: { $in: eleveIds } })
       .lean()
       .exec();
 
@@ -86,10 +91,12 @@ export class PointageService {
     date: string,
     user: { userId: string; roles: string[] },
   ) {
+    const schoolId = ecoleObjectId(ecoleId);
+    const studentId = new Types.ObjectId(eleveId);
     const eleve = await this.eleveModel
       .findOne({
-        _id: new Types.ObjectId(eleveId),
-        ecoleId: new Types.ObjectId(ecoleId),
+        _id: studentId,
+        ecoleId: schoolId,
         actif: true,
       })
       .lean()
@@ -100,8 +107,8 @@ export class PointageService {
     const pointage = await this.pointageModel
       .findOneAndUpdate(
         {
-          ecoleId: new Types.ObjectId(ecoleId),
-          eleveId: new Types.ObjectId(eleveId),
+          ecoleId: schoolId,
+          eleveId: studentId,
           date,
         },
         {
@@ -132,10 +139,12 @@ export class PointageService {
     date: string,
     user: { userId: string; roles: string[] },
   ) {
+    const schoolId = ecoleObjectId(ecoleId);
+    const studentId = new Types.ObjectId(eleveId);
     const eleve = await this.eleveModel
       .findOne({
-        _id: new Types.ObjectId(eleveId),
-        ecoleId: new Types.ObjectId(ecoleId),
+        _id: studentId,
+        ecoleId: schoolId,
         actif: true,
       })
       .lean()
@@ -146,8 +155,8 @@ export class PointageService {
     const pointage = await this.pointageModel
       .findOneAndUpdate(
         {
-          ecoleId: new Types.ObjectId(ecoleId),
-          eleveId: new Types.ObjectId(eleveId),
+          ecoleId: schoolId,
+          eleveId: studentId,
           date,
         },
         {
@@ -178,8 +187,9 @@ export class PointageService {
     dateFin: string,
     sectionIds?: string[] | null,
   ) {
+    const schoolId = ecoleObjectId(ecoleId);
     const filter: Record<string, unknown> = {
-      ecoleId: new Types.ObjectId(ecoleId),
+      ecoleId: schoolId,
       date: { $gte: dateDebut, $lte: dateFin },
     };
     // sectionIds === null/undefined → aucune restriction (staff non-enseignant)
@@ -197,9 +207,14 @@ export class PointageService {
       .lean()
       .exec();
 
+    if (pointages.length === 0) return [];
+
     const eleveIdSet = [...new Set(pointages.map((p) => p.eleveId.toString()))];
     const eleves = await this.eleveModel
-      .find({ _id: { $in: eleveIdSet.map((id) => new Types.ObjectId(id)) } })
+      .find({
+        _id: { $in: eleveIdSet.map((id) => new Types.ObjectId(id)) },
+        ecoleId: schoolId,
+      })
       .select('prenom nom genre')
       .lean()
       .exec();
@@ -214,9 +229,10 @@ export class PointageService {
   }
 
   async resetPointage(ecoleId: string, eleveId: string, date: string) {
+    const schoolId = ecoleObjectId(ecoleId);
     await this.pointageModel
       .deleteOne({
-        ecoleId: new Types.ObjectId(ecoleId),
+        ecoleId: schoolId,
         eleveId: new Types.ObjectId(eleveId),
         date,
       })

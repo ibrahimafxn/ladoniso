@@ -12,6 +12,7 @@ import {
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { libelleStatut, tonStatut } from '../../core/model/dossier-statuts';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /** Circonférence de l'anneau (r = 54) — identique à l'écran de la direction. */
 const CIRCONFERENCE = 2 * Math.PI * 54;
@@ -30,7 +31,7 @@ const CIRCONFERENCE = 2 * Math.PI * 54;
 @Component({
   selector: 'app-mon-dossier',
   standalone: true,
-  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe],
+  imports: [FormsModule, RouterLink, DatePipe, DecimalPipe, ActionButtonDirective],
   templateUrl: './mon-dossier.component.html',
   styleUrls: ['./mon-dossier.component.scss'],
 })
@@ -151,9 +152,7 @@ export class MonDossierComponent {
     const numero = this.numeroSaisi().trim();
     const naissance = this.naissanceSaisie().trim();
     if (!numero || !naissance) {
-      this.toast.error(
-        'Indiquez le numéro du dossier et la date de naissance de votre enfant.',
-      );
+      this.toast.error('Indiquez le numéro du dossier et la date de naissance de votre enfant.');
       return;
     }
 
@@ -165,9 +164,7 @@ export class MonDossierComponent {
         this.naissanceSaisie.set('');
         this.toast.success('Dossier rattaché à votre compte.');
         this.mesDossiers.update((liste) =>
-          liste.some((x) => x.id === d.id)
-            ? liste
-            : [...liste, resumerPour(d)],
+          liste.some((x) => x.id === d.id) ? liste : [...liste, resumerPour(d)],
         );
         this.ouvrir(d.id);
       },
@@ -250,9 +247,7 @@ export class MonDossierComponent {
         ? {
             ...b,
             // Seules les lignes jamais enregistrées s'enlèvent.
-            responsables: b.responsables.filter(
-              (r, i) => i !== index || !r.nouveau,
-            ),
+            responsables: b.responsables.filter((r, i) => i !== index || !r.nouveau),
           }
         : b,
     );
@@ -260,16 +255,11 @@ export class MonDossierComponent {
 
   ajouterContact(liste: 'contactsUrgence' | 'personnesAutorisees'): void {
     this.brouillon.update((b) =>
-      b
-        ? { ...b, [liste]: [...b[liste], { nomComplet: '', lien: '', telephone: '' }] }
-        : b,
+      b ? { ...b, [liste]: [...b[liste], { nomComplet: '', lien: '', telephone: '' }] } : b,
     );
   }
 
-  retirerContact(
-    liste: 'contactsUrgence' | 'personnesAutorisees',
-    index: number,
-  ): void {
+  retirerContact(liste: 'contactsUrgence' | 'personnesAutorisees', index: number): void {
     this.brouillon.update((b) =>
       b ? { ...b, [liste]: b[liste].filter((_, i) => i !== index) } : b,
     );
@@ -323,18 +313,14 @@ export class MonDossierComponent {
         },
         error: (e: { error?: { message?: string } }) => {
           this.enregistrement.set(false);
-          this.toast.error(
-            messageErreurApi(e, 'Vos corrections n’ont pas pu être enregistrées.'),
-          );
+          this.toast.error(messageErreurApi(e, 'Vos corrections n’ont pas pu être enregistrées.'));
         },
       });
   }
 
   // ── Lecture de l'état ──────────────────────────────────────────────
 
-  readonly arc = computed(
-    () => ((this.completude()?.score ?? 0) / 100) * CIRCONFERENCE,
-  );
+  readonly arc = computed(() => ((this.completude()?.score ?? 0) / 100) * CIRCONFERENCE);
 
   /** Rouge réservé à ce qui bloque : un dossier jeune n'est pas alarmant. */
   readonly ton = computed(() => {
@@ -355,14 +341,10 @@ export class MonDossierComponent {
   });
 
   /** Le versement attendu, mis en avant : c'est le geste le plus utile. */
-  readonly versementAttendu = computed(
-    () => !this.dossier()?.financier.premierVersement,
-  );
+  readonly versementAttendu = computed(() => !this.dossier()?.financier.premierVersement);
 
   readonly piecesAFournir = computed(() =>
-    (this.dossier()?.pieces ?? []).filter(
-      (p) => p.statut !== 'VALIDEE' && p.statut !== 'REPORTEE',
-    ),
+    (this.dossier()?.pieces ?? []).filter((p) => p.statut !== 'VALIDEE' && p.statut !== 'REPORTEE'),
   );
 
   allerAuxPieces(): void {
@@ -433,7 +415,10 @@ export class MonDossierComponent {
       error: (e: { error?: { message?: string } }) => {
         this.uploadEnCours.set(false);
         this.uploadErreur.set(
-          messageErreurApi(e, 'Le fichier n’a pas pu être envoyé. Vérifiez sa taille (max 10 Mo) et réessayez.'),
+          messageErreurApi(
+            e,
+            'Le fichier n’a pas pu être envoyé. Vérifiez sa taille (max 10 Mo) et réessayez.',
+          ),
         );
         input.value = '';
       },

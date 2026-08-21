@@ -5,7 +5,6 @@ import { finalize, Subscription } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
 import {
-  MessageRecipient,
   MessagesApiService,
   Message,
 } from '../../core/services/messages-api.service';

@@ -4,6 +4,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { needsMfaChallenge } from '../../../core/auth/mfa-policy';
 
 @Component({
   selector: 'app-super-admin-login',
@@ -37,7 +38,7 @@ export class SuperAdminLoginComponent {
           this.auth.logout();
           return;
         }
-        const needsMfa = user.mfaSetupRequired === true || user.mfaVerified === false;
+        const needsMfa = needsMfaChallenge(user);
         if (user.mustChangePassword === true) {
           const next = needsMfa
             ? `/securite/mfa?returnUrl=${encodeURIComponent('/supervision')}`

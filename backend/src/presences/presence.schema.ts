@@ -47,5 +47,6 @@ export const PresenceSchema = SchemaFactory.createForClass(Presence);
 
 PresenceSchema.index({ ecoleId: 1, eleveId: 1, date: -1 });
 PresenceSchema.index({ ecoleId: 1, date: 1 });
+PresenceSchema.index({ ecoleId: 1, date: 1, statut: 1 });
 // Unicité : un seul statut par élève par date ET par session
 PresenceSchema.index({ eleveId: 1, date: 1, session: 1 }, { unique: true });

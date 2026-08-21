@@ -53,7 +53,11 @@ describe('SuperAdminLoginComponent', () => {
 
   it('redirige un SUPER_ADMIN non vérifié MFA vers /securite/mfa', () => {
     auth.login.mockReturnValue(of({}));
-    auth.currentUser.mockReturnValue({ roles: ['SUPER_ADMIN'], mfaVerified: false });
+    auth.currentUser.mockReturnValue({
+      roles: ['SUPER_ADMIN'],
+      mfaRequired: true,
+      mfaVerified: false,
+    });
     const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(SuperAdminLoginComponent);
     const component = fixture.componentInstance;
@@ -94,6 +98,7 @@ describe('SuperAdminLoginComponent', () => {
     auth.currentUser.mockReturnValue({
       roles: ['SUPER_ADMIN'],
       mustChangePassword: true,
+      mfaRequired: true,
       mfaVerified: false,
     });
     const navigate = jest.spyOn(router, 'navigate').mockResolvedValue(true);

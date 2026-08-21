@@ -245,6 +245,7 @@
       <button
         type="button"
         class="tab-btn"
+        data-button-action-ignore
         [class.active]="activeTab() === 'planning'"
         (click)="activeTab.set('planning')"
       >
@@ -253,6 +254,7 @@
       <button
         type="button"
         class="tab-btn"
+        data-button-action-ignore
         [class.active]="activeTab() === 'activites'"
         (click)="activeTab.set('activites')"
       >
@@ -282,6 +284,7 @@
                 <button
                   type="button"
                   class="planning-chip"
+                  dnActionButton="open"
                   [style.--chip-color]="activiteColor(item.activite)"
                   [attr.aria-label]="
                     item.activite.nom +
@@ -369,6 +372,7 @@
                 <button
                   type="button"
                   class="danger"
+                  dnActionButton="delete"
                   [disabled]="!!archivingId()"
                   (click)="archive(activite); $event.stopPropagation()"
                 >
@@ -422,6 +426,7 @@
               <button
                 type="button"
                 class="btn-primary"
+                dnActionButton="validate"
                 [disabled]="!canInscrire()"
                 (click)="inscrire()"
               >
@@ -448,6 +453,7 @@
                     <button
                       type="button"
                       class="danger"
+                      dnActionButton="delete"
                       [disabled]="!!removingInscriptionId()"
                       (click)="retirer(inscription)"
                     >

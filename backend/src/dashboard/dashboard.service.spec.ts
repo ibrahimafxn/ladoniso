@@ -27,6 +27,23 @@ const chainedFindOne = (doc: unknown = null) =>
     exec: jest.fn().mockResolvedValue(doc),
   });
 
+const aggregateExec = (docs: unknown[] = []) =>
+  jest.fn().mockReturnValue({
+    exec: jest.fn().mockResolvedValue(docs),
+  });
+
+function countByField<T extends Record<string, unknown>>(
+  docs: T[],
+  field: keyof T,
+) {
+  const counts = new Map<unknown, number>();
+  for (const doc of docs) {
+    const key = doc[field];
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts.entries()].map(([key, count]) => ({ _id: key, count }));
+}
+
 function makeCrypto(): CryptoService {
   const cfg = {
     getOrThrow: jest.fn().mockReturnValue(VALID_KEY),
@@ -45,12 +62,22 @@ function makeEleveModel(count = 5, healthDocs: unknown[] = []) {
   return {
     countDocuments,
     find: chainedFind(healthDocs),
+    aggregate: aggregateExec([]),
   };
 }
 
 function makePresenceModel(docs: unknown[] = []) {
+  const aggregate = jest.fn().mockImplementation((pipeline: unknown[]) => {
+    const wantsDateGroups = JSON.stringify(pipeline).includes('$dateToString');
+    const rows = wantsDateGroups
+      ? []
+      : countByField(docs as Array<Record<string, unknown>>, 'statut');
+    return { exec: jest.fn().mockResolvedValue(rows) };
+  });
+
   return {
     find: chainedFind(docs),
+    aggregate,
     countDocuments: jest
       .fn()
       .mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
@@ -61,6 +88,9 @@ function makeAcquisModel(docs: unknown[] = [], latestPeriode: unknown = null) {
   return {
     find: chainedFind(docs),
     findOne: chainedFindOne(latestPeriode),
+    aggregate: aggregateExec(
+      countByField(docs as Array<Record<string, unknown>>, 'niveau'),
+    ),
   };
 }
 
@@ -90,9 +120,28 @@ function makeEvenementModel() {
   };
 }
 
-function makePointageModel() {
+function makePointageModel(docs: unknown[] = []) {
+  const stats =
+    docs.length > 0
+      ? [
+          {
+            _id: null,
+            nbPointes: docs.length,
+            nbPresents: docs.filter(
+              (doc) =>
+                (doc as { heureArrivee?: string | null }).heureArrivee &&
+                !(doc as { heureDepart?: string | null }).heureDepart,
+            ).length,
+            nbPartis: docs.filter(
+              (doc) => !!(doc as { heureDepart?: string | null }).heureDepart,
+            ).length,
+          },
+        ]
+      : [];
+
   return {
     find: chainedFind([]),
+    aggregate: aggregateExec(stats),
     countDocuments: jest
       .fn()
       .mockReturnValue({ exec: jest.fn().mockResolvedValue(0) }),
@@ -115,6 +164,7 @@ function makeService(
     acquisLatestPeriode?: unknown;
     messagesNonLus?: number;
     elevesSante?: unknown[];
+    pointages?: unknown[];
     reinscriptionsEnAttente?: number;
   } = {},
 ) {
@@ -131,7 +181,7 @@ function makeService(
     makeMessageModel(overrides.messagesNonLus ?? 0) as never,
     makeSectionModel() as never,
     makeEvenementModel() as never,
-    makePointageModel() as never,
+    makePointageModel(overrides.pointages ?? []) as never,
     makeReinscriptionModel(overrides.reinscriptionsEnAttente ?? 0) as never,
     makeCrypto(),
   );
@@ -467,9 +517,14 @@ describe('DashboardService', () => {
           sectionId: undefined,
         },
       ];
+      const elevesOrphelins = [eleves[1]];
       const eleveModel = {
-        find: chainedFind(eleves),
-        countDocuments: jest.fn(),
+        find: chainedFind(elevesOrphelins),
+        countDocuments: jest.fn().mockImplementation((query) => {
+          const count =
+            query?.sectionId?.$in !== undefined ? 1 : query?.$or ? 1 : 3;
+          return { exec: jest.fn().mockResolvedValue(count) };
+        }),
       };
       const sectionModel = { find: chainedFind([{ _id: sectionIdValide }]) };
 
@@ -509,8 +564,12 @@ describe('DashboardService', () => {
         },
       ];
       const eleveModel = {
-        find: chainedFind(eleves),
-        countDocuments: jest.fn(),
+        find: chainedFind([]),
+        countDocuments: jest.fn().mockImplementation((query) => {
+          const count =
+            query?.sectionId?.$in !== undefined ? 1 : query?.$or ? 0 : 1;
+          return { exec: jest.fn().mockResolvedValue(count) };
+        }),
       };
       const sectionModel = { find: chainedFind([{ _id: sectionIdValide }]) };
 
@@ -533,6 +592,26 @@ describe('DashboardService', () => {
 
       expect(result.fiable).toBe(true);
       expect(result.elevesOrphelins).toEqual([]);
+    });
+  });
+
+  describe('getPointageJour', () => {
+    it('agrège les pointages du jour sans charger tous les documents', async () => {
+      const service = makeService({
+        pointages: [
+          { heureArrivee: '08:01', heureDepart: null },
+          { heureArrivee: '08:04', heureDepart: '12:05' },
+          { heureArrivee: '08:11', heureDepart: null },
+        ],
+      });
+
+      await expect(
+        service.getPointageJour(ECOLE_ID.toHexString()),
+      ).resolves.toEqual({
+        nbPointes: 3,
+        nbPresents: 2,
+        nbPartis: 1,
+      });
     });
   });
 

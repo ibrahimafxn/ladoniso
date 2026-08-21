@@ -15,13 +15,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
   Campagne,
-  CompteParent,
-  EntretienPayload,
   DossierDetail,
   DossierSummary,
   DossiersApiService,
   LigneRelance,
-  Piece,
   PiecesDossier,
   StatutDossier,
   TypeDemande,
@@ -40,6 +37,7 @@ import {
   tonStatut,
   transitionsPossibles,
 } from '../../core/model/dossier-statuts';
+import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /**
  * Décisions qu'un glisser-déposer ne déclenche pas tout seul : il ouvre le
@@ -53,68 +51,6 @@ import {
  *    dossier que plus aucune transition ne rouvrira.
  */
 const DECISIONS_MOTIVEES: StatutDossier[] = ['REFUSE', 'PIECES_MANQUANTES', 'ANNULE'];
-
-/**
- * Traductions des codes stockés au dossier.
- *
- * La direction instruit sur ce qu'elle lit : « journee_complete_sans_cantine_bebe »
- * n'est pas une information, c'est un identifiant. Tout ce qui s'affiche dans
- * le panneau passe par ces tables.
- */
-const LIBELLES_FORMULE: Record<string, string> = {
-  journee_complete_cantine: 'Journée complète avec cantine',
-  demi_journee_sans_cantine: 'Demi-journée sans cantine',
-  journee_complete_sans_cantine_bebe: 'Journée complète sans cantine (bébé)',
-};
-
-const LIBELLES_PAIEMENT: Record<string, string> = {
-  mensuel: 'Mensuel (avant le 05)',
-  trimestriel: 'Trimestriel',
-  annuel: 'Annuel',
-};
-
-const LIBELLES_COUCHES: Record<string, string> = {
-  journee: 'Journée',
-  sieste: 'Uniquement à la sieste',
-  non: 'Non',
-};
-
-const LIBELLES_TOILETTES: Record<string, string> = {
-  seul: 'Seul',
-  accompagne: 'Besoin d’être accompagné',
-  sollicite: 'Besoin d’être sollicité',
-};
-
-/**
- * Consentements, dans l'ordre du formulaire rempli par la famille. Ils sont
- * TOUS affichés, y compris ceux refusés : un refus est une décision opposable,
- * pas une absence de réponse.
- */
-const CONSENTEMENTS: Array<{ cle: string; libelle: string }> = [
-  { cle: 'vaccinationsAJour', libelle: 'Vaccinations obligatoires à jour' },
-  { cle: 'autorisationDoliprane', libelle: 'Soins d’urgence / Doliprane' },
-  { cle: 'initiationIslamique', libelle: 'Initiation islamique' },
-  { cle: 'activitesSorties', libelle: 'Activités et sorties' },
-  { cle: 'droitImage', libelle: 'Droit à l’image' },
-  {
-    cle: 'retraitParPersonnesAutorisees',
-    libelle: 'Retrait par les personnes autorisées',
-  },
-  { cle: 'reglementInterieurAccepte', libelle: 'Règlement intérieur accepté' },
-];
-
-/** Habitudes de crèche, dans l'ordre du formulaire. */
-const CHAMPS_CRECHE: Array<{
-  cle: string;
-  libelle: string;
-  table?: Record<string, string>;
-}> = [
-  { cle: 'nombreBiberons', libelle: 'Nombre de biberons' },
-  { cle: 'quantiteEauMl', libelle: 'Quantité d’eau / température' },
-  { cle: 'regimesParticuliers', libelle: 'Régimes particuliers' },
-  { cle: 'couches', libelle: 'Couches', table: LIBELLES_COUCHES },
-  { cle: 'toilettes', libelle: 'Toilettes', table: LIBELLES_TOILETTES },
-];
 
 /** Classes proposées à l'affectation, dans l'ordre de la scolarité. */
 const NIVEAUX: Array<{ code: string; libelle: string }> = [
@@ -134,7 +70,7 @@ const NIVEAUX: Array<{ code: string; libelle: string }> = [
 @Component({
   selector: 'app-dossiers',
   standalone: true,
-  imports: [CommonModule, FormsModule, DragDropModule],
+  imports: [CommonModule, FormsModule, DragDropModule, ActionButtonDirective],
   templateUrl: './dossiers.component.html',
   styleUrl: './dossiers.component.scss',
   /*

@@ -44,6 +44,8 @@ export class InvitationComponent implements OnInit {
   readonly loading = signal(false);
   readonly tokenValid = signal(false);
   readonly invitationDetails = signal<ValidateInvitationResponse | null>(null);
+  readonly showPassword = signal(false);
+  readonly showConfirmPassword = signal(false);
 
   /**
    * L'adresse n'est verrouillée que lorsque l'école l'a elle-même désignée,
@@ -77,9 +79,13 @@ export class InvitationComponent implements OnInit {
 
     if (!password || !confirmPassword) return null;
 
-    return password.value === confirmPassword.value
-      ? null
-      : { passwordMismatch: true };
+    return password.value === confirmPassword.value ? null : { passwordMismatch: true };
+  }
+
+  motsDePasseValides(): boolean {
+    const password = this.form.get('password')?.value ?? '';
+    const confirmPassword = this.form.get('confirmPassword')?.value ?? '';
+    return password.length >= 8 && confirmPassword.length >= 8 && password === confirmPassword;
   }
 
   ngOnInit(): void {
@@ -143,9 +149,7 @@ export class InvitationComponent implements OnInit {
             expires_in: expires_in ?? 0,
           });
         }
-        this.toast.success(
-          'Compte créé avec succès ! Redirection vers l’inscription…',
-        );
+        this.toast.success('Compte créé avec succès ! Redirection vers l’inscription…');
         const targetSlug = response?.schoolSlug || this.schoolSlug;
         setTimeout(() => {
           /*
@@ -162,8 +166,7 @@ export class InvitationComponent implements OnInit {
       },
       error: (error: { error?: { message?: string } }) => {
         this.toast.error(
-          error?.error?.message ??
-            'Une erreur est survenue lors de la création de votre compte',
+          error?.error?.message ?? 'Une erreur est survenue lors de la création de votre compte',
         );
         this.loading.set(false);
       },

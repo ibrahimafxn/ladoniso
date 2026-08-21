@@ -28,7 +28,7 @@
           placeholder="2025-2026"
         />
       </label>
-      <button (click)="charger()" [disabled]="loading()">
+      <button dnActionButton="load" (click)="charger()" [disabled]="loading()">
         {{ loading() ? 'Calcul…' : '↻ Recalculer' }}
       </button>
     </div>
@@ -61,24 +61,44 @@
     <section class="filtres">
       <div class="seg">
         <span class="seg-lbl">{{ ts.t('ews.risque') }}</span>
-        <button [class.on]="filtreRisque() === 'tous'" (click)="filtreRisque.set('tous')">
+        <button
+          data-button-action-ignore
+          [class.on]="filtreRisque() === 'tous'"
+          (click)="filtreRisque.set('tous')"
+        >
           {{ ts.t('frais.filtreTous') }}
         </button>
-        <button [class.on]="filtreRisque() === 'eleve'" (click)="filtreRisque.set('eleve')">
+        <button
+          data-button-action-ignore
+          [class.on]="filtreRisque() === 'eleve'"
+          (click)="filtreRisque.set('eleve')"
+        >
           {{ ts.t('ews.eleve') }}
         </button>
-        <button [class.on]="filtreRisque() === 'surveille'" (click)="filtreRisque.set('surveille')">
+        <button
+          data-button-action-ignore
+          [class.on]="filtreRisque() === 'surveille'"
+          (click)="filtreRisque.set('surveille')"
+        >
           {{ ts.t('ews.risques.surveille') }}
         </button>
       </div>
       @if (cyclesDisponibles().length > 1) {
         <div class="seg">
           <span class="seg-lbl">{{ ts.t('ews.cycle') }}</span>
-          <button [class.on]="filtreCycle() === 'tous'" (click)="filtreCycle.set('tous')">
+          <button
+            data-button-action-ignore
+            [class.on]="filtreCycle() === 'tous'"
+            (click)="filtreCycle.set('tous')"
+          >
             {{ ts.t('frais.filtreTous') }}
           </button>
           @for (c of cyclesDisponibles(); track c) {
-            <button [class.on]="filtreCycle() === c" (click)="filtreCycle.set(c)">
+            <button
+              data-button-action-ignore
+              [class.on]="filtreCycle() === c"
+              (click)="filtreCycle.set(c)"
+            >
               {{ cycleNom(c) }}
             </button>
           }
@@ -86,6 +106,7 @@
       }
       <button
         class="dob"
+        dnActionButton="export"
         (click)="exporterDobConnect()"
         [disabled]="exporting()"
         [title]="ts.t('ews.dobTitle')"

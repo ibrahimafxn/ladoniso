@@ -447,5 +447,7 @@ export const EleveSchema = SchemaFactory.createForClass(Eleve);
 EleveSchema.index({ ecoleId: 1, actif: 1 });
 EleveSchema.index({ actif: 1, ecoleId: 1 });
 EleveSchema.index({ ecoleId: 1, sectionId: 1 });
+EleveSchema.index({ ecoleId: 1, actif: 1, sectionId: 1 });
+EleveSchema.index({ ecoleId: 1, actif: 1, createdAt: -1 });
 // Vue école « quels dossiers ne sont pas tenus » : tri et seuils sur le score.
 EleveSchema.index({ ecoleId: 1, 'completude.score': 1 });

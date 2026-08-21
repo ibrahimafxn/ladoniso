@@ -1,10 +1,10 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { Capacitor } from '@capacitor/core';
 import { appConfig } from './app/app.config';
 import { App } from './app/app';
+import { isNativePlatform } from './app/shared/utils/capacitor-platform';
 
 async function resetNativeWebCache(): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return;
+  if (!isNativePlatform()) return;
 
   try {
     if ('serviceWorker' in navigator) {

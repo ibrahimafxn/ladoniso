@@ -16,6 +16,8 @@ import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { User, UserSchema } from '../auth/user.schema';
 import { AuthModule } from '../auth/auth.module';
 import { CryptoModule } from '../crypto/crypto.module';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { SmsModule } from '../sms/sms.module';
 import { CinetpayService } from './cinetpay.service';
 import { PaystackService } from './paystack.service';
 import { PaydunyaService } from './paydunya.service';
@@ -28,6 +30,8 @@ import { PaiementsMobileController } from './paiements-mobile.controller';
     ConfigModule,
     AuthModule,
     CryptoModule,
+    NotificationsModule,
+    SmsModule,
     MongooseModule.forFeature([
       { name: PaiementCinetpay.name, schema: PaiementCinetpaySchema },
       {

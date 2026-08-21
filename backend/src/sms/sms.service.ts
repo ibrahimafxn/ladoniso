@@ -24,6 +24,7 @@ export class SmsService {
 
   private readonly atSms: any = null;
   private readonly smsEnabled: boolean;
+  private readonly queueEnabled: boolean;
 
   constructor(
     private config: ConfigService,
@@ -35,11 +36,15 @@ export class SmsService {
   ) {
     const apiKey = this.config.get<string>('AT_API_KEY')?.trim();
     const username = this.config.get<string>('AT_USERNAME')?.trim();
-    this.smsEnabled =
-      this.config.get<string>('SMS_ENABLED', 'true') !== 'false';
+    this.smsEnabled = this.configFlag('SMS_ENABLED');
+    this.queueEnabled = this.smsEnabled && this.configFlag('REDIS_ENABLED');
 
     if (!this.smsEnabled) {
       this.logger.warn('SMS désactivé par configuration (SMS_ENABLED=false)');
+    } else if (!this.queueEnabled) {
+      this.logger.warn(
+        'SMS activé mais Redis désactivé (REDIS_ENABLED=true absent) — aucune mise en file SMS.',
+      );
     } else if (apiKey && username) {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const AfricasTalking = require('africastalking');
@@ -87,6 +92,18 @@ export class SmsService {
     return this.enqueueIfEnabled(ecoleId, parentId, 'PAIEMENT_RETARD', msg);
   }
 
+  async triggerPaiementConfirme(
+    ecoleId: string,
+    parentId: string,
+    eleveNom: string,
+    montant: number,
+    numeroRecu: string,
+    resteDu: number,
+  ): Promise<boolean> {
+    const msg = `Doniso: Paiement reçu pour ${eleveNom}: ${montant.toLocaleString('fr-FR')} FCFA. Reçu ${numeroRecu}. Reste dû: ${resteDu.toLocaleString('fr-FR')} FCFA.`;
+    return this.enqueueIfEnabled(ecoleId, parentId, 'PAIEMENT_CONFIRME', msg);
+  }
+
   async triggerBulletin(
     ecoleId: string,
     parentId: string,
@@ -103,6 +120,7 @@ export class SmsService {
     email: string,
     motDePasse: string,
   ) {
+    if (!this.queueEnabled) return;
     const settings = await this.getSettings(ecoleId);
     if (!settings?.compteCreéEnabled) return;
     const user = await this.userModel
@@ -224,11 +242,14 @@ export class SmsService {
     trigger: SmsTrigger,
     message: string,
   ): Promise<boolean> {
+    if (!this.queueEnabled) return false;
+
     const settings = await this.getSettings(ecoleId);
     const flagMap: Record<SmsTrigger, keyof SmsSettings> = {
       ABSENCE: 'absenceEnabled',
       MESSAGE: 'messageEnabled',
       BULLETIN: 'bulletinEnabled',
+      PAIEMENT_CONFIRME: 'paiementConfirmeEnabled',
       PAIEMENT_RETARD: 'paiementRetardEnabled',
       COMPTE_CREE: 'compteCreéEnabled',
       AGENDA_J1: 'agendaJ1Enabled',
@@ -255,6 +276,10 @@ export class SmsService {
       backoff: { type: 'exponential', delay: 60_000 },
       removeOnComplete: true,
     });
+  }
+
+  private configFlag(name: string): boolean {
+    return this.config.get<string>(name)?.trim().toLowerCase() === 'true';
   }
 
   private normalizePhone(phone: string): string {

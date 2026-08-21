@@ -7,6 +7,7 @@
         <button
           type="button"
           class="np-appbar__action np-appbar__action--bold"
+          [dnActionButton]="showForm() ? 'cancel' : 'new'"
           (click)="showForm.set(!showForm())"
         >
           {{ showForm() ? '✕' : '+' }}
@@ -46,10 +47,15 @@
   <section class="np-section">
     <div class="gal-segwrap">
       <div class="np-segmented gal-view-seg">
-        <button [class.is-active]="viewMode() === 'grille'" (click)="viewMode.set('grille')">
+        <button
+          data-button-action-ignore
+          [class.is-active]="viewMode() === 'grille'"
+          (click)="viewMode.set('grille')"
+        >
           ⊞ Grille
         </button>
         <button
+          data-button-action-ignore
           [class.is-active]="viewMode() === 'blog'"
           (click)="viewMode.set('blog'); closeAlbum()"
         >
@@ -57,6 +63,7 @@
         </button>
         @if (isParent()) {
           <button
+            data-button-action-ignore
             [class.is-active]="viewMode() === 'polaroid'"
             (click)="viewMode.set('polaroid'); closeAlbum()"
           >
@@ -64,6 +71,7 @@
           </button>
         }
         <button
+          data-button-action-ignore
           [class.is-active]="viewMode() === 'saisons'"
           (click)="viewMode.set('saisons'); closeAlbum()"
         >
@@ -135,6 +143,7 @@
               <img [src]="item.preview" [alt]="item.file.name" class="upload-preview-thumb" />
               <button
                 class="upload-remove-btn"
+                dnActionButton="delete"
                 (click)="removeFile(i)"
                 [title]="ts.t('galerie.retirer')"
               >
@@ -211,11 +220,21 @@
         </select>
       }
       <div class="filter-tabs">
-        <button class="tab-btn" [class.active]="filterAlbum() === ''" (click)="filterAlbum.set('')">
+        <button
+          class="tab-btn"
+          data-button-action-ignore
+          [class.active]="filterAlbum() === ''"
+          (click)="filterAlbum.set('')"
+        >
           {{ ts.t('galerie.tousAlbums') }}
         </button>
         @for (a of albums(); track a) {
-          <button class="tab-btn" [class.active]="filterAlbum() === a" (click)="filterAlbum.set(a)">
+          <button
+            class="tab-btn"
+            data-button-action-ignore
+            [class.active]="filterAlbum() === a"
+            (click)="filterAlbum.set(a)"
+          >
             {{ a }}
           </button>
         }
@@ -288,6 +307,7 @@
               }
               <button
                 class="gal-download-btn"
+                dnActionButton="export"
                 (click)="$event.stopPropagation(); downloadPhoto(p)"
                 title="Télécharger"
                 [attr.aria-label]="ts.t('galerie.telechargerPhoto')"
@@ -297,6 +317,7 @@
               @if (isEditor()) {
                 <button
                   class="galerie-delete-btn"
+                  dnActionButton="delete"
                   (click)="$event.stopPropagation(); deletePhoto(p)"
                   title="Supprimer"
                 >
@@ -451,6 +472,7 @@
                   <span class="blog-album-count">{{ a.count }} {{ ts.t('galerie.photos') }}</span>
                   <button
                     class="blog-album-rewind-btn"
+                    data-button-action-ignore
                     (click)="$event.stopPropagation(); openAlbumRewind(a.album)"
                     title="Animer cet album"
                   >
@@ -458,6 +480,7 @@
                   </button>
                   <button
                     class="blog-album-rewind-btn"
+                    dnActionButton="export"
                     (click)="$event.stopPropagation(); downloadAlbum(a.album)"
                     [disabled]="downloadingAlbum() === a.album"
                     title="Télécharger l'album"
@@ -467,6 +490,7 @@
                   @if (canDeleteAlbum()) {
                     <button
                       class="blog-album-delete-btn"
+                      dnActionButton="delete"
                       (click)="$event.stopPropagation(); deleteAlbum(a.album)"
                       [disabled]="deletingAlbum() === a.album"
                       title="Supprimer l'album"
@@ -555,6 +579,7 @@
               @if (isEditor()) {
                 <button
                   class="galerie-delete-btn slideshow-delete"
+                  dnActionButton="delete"
                   (click)="$event.stopPropagation(); deletePhoto(p)"
                   title="Supprimer"
                 >
@@ -568,6 +593,7 @@
           @if (albumDetailPhotos().length > 1) {
             <button
               class="slideshow-btn slideshow-prev"
+              data-button-action-ignore
               (click)="prevSlide()"
               [attr.aria-label]="ts.t('galerie.photoPrecedente')"
             >
@@ -575,6 +601,7 @@
             </button>
             <button
               class="slideshow-btn slideshow-next"
+              data-button-action-ignore
               (click)="nextSlide()"
               [attr.aria-label]="ts.t('galerie.photoSuivante')"
             >
@@ -586,6 +613,7 @@
               @for (p of albumDetailPhotos(); track p._id; let i = $index) {
                 <button
                   class="slideshow-dot"
+                  data-button-action-ignore
                   [class.active]="i === slideshowIndex()"
                   (click)="goToSlide(i)"
                 ></button>
@@ -606,6 +634,7 @@
               @if (isEditor()) {
                 <button
                   class="galerie-delete-btn"
+                  dnActionButton="delete"
                   (click)="$event.stopPropagation(); deletePhoto(p)"
                   title="Supprimer"
                 >
@@ -798,6 +827,7 @@
               @if (isEditor()) {
                 <button
                   class="galerie-delete-btn"
+                  dnActionButton="delete"
                   (click)="$event.stopPropagation(); deletePhoto(p)"
                   title="Supprimer"
                 >
@@ -823,6 +853,7 @@
     <div class="partage-modal" (click)="$event.stopPropagation()">
       <button
         class="partage-close"
+        dnActionButton="cancel"
         (click)="closePartageModal()"
         [attr.aria-label]="ts.t('common.close')"
       >
@@ -838,7 +869,7 @@
       </p>
       <div class="partage-link-box">
         <input class="partage-link-input" [value]="partageLink()" readonly />
-        <button class="partage-copy-btn" (click)="copyPartageLink()">
+        <button class="partage-copy-btn" dnActionButton="export" (click)="copyPartageLink()">
           {{ partagecopied() ? ts.t('galerie.copie') : ts.t('galerie.copier') }}
         </button>
       </div>
@@ -904,6 +935,7 @@
     <div class="rewind-controls">
       <button
         class="rewind-ctrl"
+        data-button-action-ignore
         (click)="rewindPrev()"
         [disabled]="rewindIndex() === 0"
         [attr.aria-label]="ts.t('galerie.photoPrecedente')"
@@ -912,6 +944,7 @@
       </button>
       <button
         class="rewind-ctrl rewind-ctrl--play"
+        data-button-action-ignore
         (click)="rewindPlaying() ? stopRewind() : startRewind()"
         [attr.aria-label]="
           rewindPlaying() ? ts.t('galerie.pauseRewind') : ts.t('galerie.lireRewind')
@@ -921,6 +954,7 @@
       </button>
       <button
         class="rewind-ctrl"
+        data-button-action-ignore
         (click)="rewindNext()"
         [disabled]="rewindIndex() === rewindPhotos().length - 1"
         [attr.aria-label]="ts.t('galerie.photoSuivante')"
@@ -930,7 +964,12 @@
     </div>
 
     <!-- Fermer -->
-    <button class="rewind-close" (click)="closeRewind()" [attr.aria-label]="ts.t('common.close')">
+    <button
+      class="rewind-close"
+      dnActionButton="cancel"
+      (click)="closeRewind()"
+      [attr.aria-label]="ts.t('common.close')"
+    >
       ×
     </button>
 
@@ -947,6 +986,7 @@
     @if (lightboxContext().length > 1) {
       <button
         class="lightbox-nav lightbox-prev"
+        data-button-action-ignore
         (click)="$event.stopPropagation(); prevPhoto()"
         [attr.aria-label]="ts.t('galerie.photoPrecedente')"
       >
@@ -956,6 +996,7 @@
     <div class="lightbox-content" (click)="$event.stopPropagation()">
       <button
         class="lightbox-close"
+        dnActionButton="cancel"
         (click)="closeLightbox()"
         [attr.aria-label]="ts.t('common.close')"
       >
@@ -1003,6 +1044,7 @@
         }
         <button
           class="gal-download-btn gal-download-btn--inline"
+          dnActionButton="export"
           (click)="$event.stopPropagation(); downloadPhoto(lightboxPhoto()!)"
           title="Télécharger"
           [attr.aria-label]="ts.t('galerie.telechargerPhoto')"
@@ -1014,6 +1056,7 @@
     @if (lightboxContext().length > 1) {
       <button
         class="lightbox-nav lightbox-next"
+        data-button-action-ignore
         (click)="$event.stopPropagation(); nextPhoto()"
         [attr.aria-label]="ts.t('galerie.photoSuivante')"
       >

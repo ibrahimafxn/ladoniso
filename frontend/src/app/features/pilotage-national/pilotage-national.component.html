@@ -112,6 +112,7 @@
     @for (sec of sections; track sec) {
       <button
         type="button"
+        data-button-action-ignore
         [class.is-active]="activeSection() === sec"
         (click)="scrollToSection(sec)"
       >
@@ -122,10 +123,20 @@
 
   <nav class="bilan-toolbar no-print" [attr.aria-label]="ts.t('pilotageNational.bilanSectoriel')">
     <div class="bilan-switch">
-      <button type="button" [class.is-active]="vue() === 'dashboard'" (click)="ouvrirDashboard()">
+      <button
+        type="button"
+        data-button-action-ignore
+        [class.is-active]="vue() === 'dashboard'"
+        (click)="ouvrirDashboard()"
+      >
         🛰️ {{ ts.t('pilotageNational.tableauDeBord') }}
       </button>
-      <button type="button" [class.is-active]="vue() === 'bilan'" (click)="ouvrirBilan()">
+      <button
+        type="button"
+        data-button-action-ignore
+        [class.is-active]="vue() === 'bilan'"
+        (click)="ouvrirBilan()"
+      >
         📄 {{ ts.t('pilotageNational.bilanSectoriel2') }}
       </button>
     </div>
@@ -569,6 +580,7 @@
               <button
                 type="button"
                 class="region-card"
+                dnActionButton="open"
                 [class.is-selected]="regionFilter() === r.region"
                 (click)="explorerRegion(r.region)"
               >
@@ -862,6 +874,7 @@
                   <button
                     type="button"
                     class="bar-row bar-row--clickable"
+                    dnActionButton="open"
                     [class.is-selected]="regionFilter() === r.region"
                     (click)="explorerRegion(r.region)"
                   >
@@ -1214,6 +1227,7 @@
   <button
     type="button"
     class="back-to-top"
+    data-button-action-ignore
     (click)="scrollToSection('situation')"
     [attr.aria-label]="ts.t('pilotageNational.hautDePage')"
   >

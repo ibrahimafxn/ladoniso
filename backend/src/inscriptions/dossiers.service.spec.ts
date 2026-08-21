@@ -150,6 +150,16 @@ function makeFraisModel() {
   };
 }
 
+function makeFraisService(overrides: Record<string, unknown> = {}) {
+  return {
+    genererEngagementFinancier: jest.fn(),
+    listPaiementsFrais: jest.fn().mockResolvedValue([]),
+    listFraisEleve: jest.fn().mockResolvedValue([]),
+    enregistrerPaiement: jest.fn().mockResolvedValue({}),
+    ...overrides,
+  };
+}
+
 /** Stockage objet : seul le dépôt de justificatif s'en sert. */
 function makeUpload() {
   return {
@@ -256,6 +266,7 @@ function makeService(o: Record<string, unknown> = {}) {
     (o.notificationsFamille ?? makeNotificationsFamille()) as never,
     (o.completude ?? makeCompletude()) as never,
     (o.upload ?? makeUpload()) as never,
+    o.fraisService as never,
   );
 }
 
@@ -787,6 +798,89 @@ describe('DossiersService — inscription effective', () => {
     expect(eleveModel.create).not.toHaveBeenCalled();
     expect(eleveModel.findByIdAndUpdate).toHaveBeenCalled();
     expect(res.eleveId).toBe(ELEVE_ID.toString());
+  });
+
+  it('impute le premier versement sur plusieurs échéances générées', async () => {
+    const droitsFraisId = new Types.ObjectId();
+    const juinFraisId = new Types.ObjectId();
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(
+        leanExecOf({
+          ...dossierAccepte,
+          typeDemande: 'INSCRIPTION',
+          financier: {
+            modePaiement: 'mensuel',
+            engagementAccepte: true,
+            premierVersement: {
+              montant: 150_000,
+              moyen: 'especes',
+              reference: 'RECU-15',
+            },
+          },
+        }),
+      ),
+    });
+    const fraisService = makeFraisService({
+      genererEngagementFinancier: jest.fn().mockResolvedValue({
+        eleveId: ELEVE_ID,
+        echeancier: [
+          {
+            code: 'DROITS_ENTREE',
+            fraisId: droitsFraisId,
+            montantNet: 120_000,
+          },
+          { code: 'MOIS_JUIN', fraisId: juinFraisId, montantNet: 76_000 },
+        ],
+      }),
+      listPaiementsFrais: jest.fn().mockResolvedValue([
+        {
+          reference: `PV-DOSSIER-${DOSSIER_ID.toString()} / RECU-15`,
+          montant: 150_000,
+          statut: 'ANNULE',
+        },
+      ]),
+      listFraisEleve: jest.fn().mockResolvedValue([
+        { _id: droitsFraisId, montantDu: 120_000, montantPaye: 0 },
+        { _id: juinFraisId, montantDu: 76_000, montantPaye: 0 },
+      ]),
+    });
+    const service = makeService({ dossierModel, fraisService });
+
+    await service.inscrireDepuisDossier(
+      ECOLE_ID.toHexString(),
+      DOSSIER_ID.toHexString(),
+      'directrice@ladoniso.ml',
+    );
+
+    expect(fraisService.genererEngagementFinancier).toHaveBeenCalledWith(
+      ECOLE_ID.toString(),
+      'directrice@ladoniso.ml',
+      expect.objectContaining({
+        planPaiement: 'MENSUEL',
+        niveauCode: 'PS',
+        formule: 'DEMI_JOURNEE_SANS_CANTINE',
+      }),
+    );
+    expect(fraisService.enregistrerPaiement).toHaveBeenNthCalledWith(
+      1,
+      ECOLE_ID.toString(),
+      'directrice@ladoniso.ml',
+      expect.objectContaining({
+        fraisId: droitsFraisId.toString(),
+        montant: 120_000,
+        reference: `PV-DOSSIER-${DOSSIER_ID.toString()} / RECU-15`,
+      }),
+    );
+    expect(fraisService.enregistrerPaiement).toHaveBeenNthCalledWith(
+      2,
+      ECOLE_ID.toString(),
+      'directrice@ladoniso.ml',
+      expect.objectContaining({
+        fraisId: juinFraisId.toString(),
+        montant: 30_000,
+        reference: `PV-DOSSIER-${DOSSIER_ID.toString()} / RECU-15`,
+      }),
+    );
   });
 });
 

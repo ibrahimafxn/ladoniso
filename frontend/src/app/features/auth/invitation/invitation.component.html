@@ -54,7 +54,9 @@
                 formControlName="firstName"
                 class="form-control"
                 placeholder="Votre prénom"
-                [class.is-invalid]="form.get('firstName')?.invalid && form.get('firstName')?.touched"
+                [class.is-invalid]="
+                  form.get('firstName')?.invalid && form.get('firstName')?.touched
+                "
               />
               @if (form.get('firstName')?.invalid && form.get('firstName')?.touched) {
                 <div class="error-message">Le prénom est requis</div>
@@ -79,15 +81,54 @@
 
           <div class="form-group">
             <label for="password">Mot de passe</label>
-            <input
-              id="password"
-              type="password"
-              formControlName="password"
-              class="form-control"
-              placeholder="Minimum 8 caractères"
-              [class.is-invalid]="form.get('password')?.invalid && form.get('password')?.touched"
-            />
-            <small class="hint">Minimum 8 caractères, avec majuscules et caractères spéciaux recommandés</small>
+            <div class="password-field">
+              <input
+                id="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                class="form-control"
+                autocomplete="new-password"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                placeholder="Minimum 8 caractères"
+                [class.is-invalid]="form.get('password')?.invalid && form.get('password')?.touched"
+              />
+              <button
+                type="button"
+                class="password-toggle"
+                (click)="showPassword.set(!showPassword())"
+                [attr.aria-label]="
+                  showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+                "
+              >
+                @if (showPassword()) {
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M17.9 17.9A9.9 9.9 0 0 1 12 20C5 20 1 12 1 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.5 9.5 0 0 1 12 4c7 0 11 8 11 8a18.9 18.9 0 0 1-2.2 3.2M1 1l22 22"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" />
+                  </svg>
+                }
+              </button>
+            </div>
+            <small class="hint"
+              >Minimum 8 caractères, avec majuscules et caractères spéciaux recommandés</small
+            >
             @if (form.get('password')?.invalid && form.get('password')?.touched) {
               <div class="error-message">
                 @if (form.get('password')?.errors?.['required']) {
@@ -102,19 +143,61 @@
 
           <div class="form-group">
             <label for="confirmPassword">Confirmez le mot de passe</label>
-            <input
-              id="confirmPassword"
-              type="password"
-              formControlName="confirmPassword"
-              class="form-control"
-              placeholder="Confirmez votre mot de passe"
-              [class.is-invalid]="
-                (form.get('confirmPassword')?.invalid || form.errors?.['passwordMismatch']) &&
-                form.get('confirmPassword')?.touched
-              "
-            />
+            <div class="password-field">
+              <input
+                id="confirmPassword"
+                [type]="showConfirmPassword() ? 'text' : 'password'"
+                formControlName="confirmPassword"
+                class="form-control"
+                autocomplete="new-password"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                placeholder="Confirmez votre mot de passe"
+                [class.is-invalid]="
+                  (form.get('confirmPassword')?.invalid || form.errors?.['passwordMismatch']) &&
+                  form.get('confirmPassword')?.touched
+                "
+              />
+              <button
+                type="button"
+                class="password-toggle"
+                (click)="showConfirmPassword.set(!showConfirmPassword())"
+                [attr.aria-label]="
+                  showConfirmPassword()
+                    ? 'Masquer la confirmation du mot de passe'
+                    : 'Afficher la confirmation du mot de passe'
+                "
+              >
+                @if (showConfirmPassword()) {
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M17.9 17.9A9.9 9.9 0 0 1 12 20C5 20 1 12 1 12a18.6 18.6 0 0 1 5.1-5.9M9.9 4.2A9.5 9.5 0 0 1 12 4c7 0 11 8 11 8a18.9 18.9 0 0 1-2.2 3.2M1 1l22 22"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                } @else {
+                  <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path
+                      d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                    <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" />
+                  </svg>
+                }
+              </button>
+            </div>
             @if (form.errors?.['passwordMismatch'] && form.get('confirmPassword')?.touched) {
               <div class="error-message">Les mots de passe ne correspondent pas</div>
+            }
+            @if (motsDePasseValides()) {
+              <div class="success-message">Les mots de passe sont corrects et correspondent.</div>
             }
           </div>
 
@@ -124,7 +207,9 @@
               type="checkbox"
               formControlName="acceptTerms"
               class="form-checkbox"
-              [class.is-invalid]="form.get('acceptTerms')?.invalid && form.get('acceptTerms')?.touched"
+              [class.is-invalid]="
+                form.get('acceptTerms')?.invalid && form.get('acceptTerms')?.touched
+              "
             />
             <label for="acceptTerms">
               J'accepte les conditions d'utilisation et la politique de confidentialité
@@ -148,7 +233,9 @@
         </form>
 
         <div class="login-link">
-          <p>Vous avez déjà un compte? <a [routerLink]="['/login', schoolSlug]">Connectez-vous</a></p>
+          <p>
+            Vous avez déjà un compte? <a [routerLink]="['/login', schoolSlug]">Connectez-vous</a>
+          </p>
         </div>
       </div>
     }

@@ -17,6 +17,8 @@ export class PwaBrandingService {
   private readonly jinLoginVisual = 'assets/images/jin-a-school-login.jpg';
   private readonly hillsLogo = 'assets/images/hills-view-logo.svg';
   private readonly hillsLoginVisual = 'assets/images/hills-view-login.svg';
+  private readonly darkThemeColor = '#07110f';
+  private readonly contrastThemeColor = '#000000';
 
   /** Branding actif, partagé par le shell, la navigation et les dashboards. */
   readonly currentBranding = signal<SchoolLoginBranding | null>(null);
@@ -63,7 +65,7 @@ export class PwaBrandingService {
 
     const appTitle = branding?.nom || 'Doniso';
     this.setMeta('apple-mobile-web-app-title', this.shortTitle(appTitle));
-    this.setMeta('theme-color', this.themeColorFor(branding));
+    this.setThemeColor(this.themeColorFor(branding));
     this.document.title = `${appTitle} - Doniso`;
   }
 
@@ -219,7 +221,7 @@ export class PwaBrandingService {
     this.removeLink('manifest');
     this.setLink('apple-touch-icon', this.defaultIcon);
     this.setMeta('apple-mobile-web-app-title', 'Doniso');
-    this.setMeta('theme-color', '#0f5f46');
+    this.setThemeColor('#0f5f46');
   }
 
   isSchoolManifestActive(schoolId?: string | null): boolean {
@@ -247,13 +249,31 @@ export class PwaBrandingService {
   }
 
   private setMeta(name: string, content: string): void {
+    const meta = this.ensureMeta(name);
+    meta.content = content;
+  }
+
+  private setThemeColor(lightColor: string): void {
+    const meta = this.ensureMeta('theme-color');
+    meta.dataset['lightColor'] = lightColor;
+    meta.content = this.effectiveThemeColor(lightColor);
+  }
+
+  private ensureMeta(name: string): HTMLMetaElement {
     let meta = this.document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`);
     if (!meta) {
       meta = this.document.createElement('meta');
       meta.name = name;
       this.document.head.appendChild(meta);
     }
-    meta.content = content;
+    return meta;
+  }
+
+  private effectiveThemeColor(lightColor: string): string {
+    const theme = this.document.documentElement.dataset['theme'];
+    if (theme === 'contrast') return this.contrastThemeColor;
+    if (theme === 'dark') return this.darkThemeColor;
+    return lightColor;
   }
 
   private shortTitle(value: string): string {
@@ -267,8 +287,10 @@ export class PwaBrandingService {
   }
 
   private themeColorFor(branding?: SchoolLoginBranding | null): string {
+    const configured = branding?.theme?.navBackground ?? branding?.theme?.primary;
+    if (configured) return configured;
     if (this.isLadonisoSchool(branding)) return '#111111';
-    if (this.isJinSchool(branding)) return '#1eaaf1';
+    if (this.isJinSchool(branding)) return '#0b3f74';
     if (this.isHillsViewSchool(branding)) return '#1f3a75';
     return '#0f766e';
   }

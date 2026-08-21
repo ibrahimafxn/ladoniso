@@ -3,7 +3,7 @@ import { CommonModule, Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
-import { smartFilter, paginate } from '../../shared/utils/smart-filter';
+import { smartFilter } from '../../shared/utils/smart-filter';
 import {
   AgendaApiService,
   Evenement,

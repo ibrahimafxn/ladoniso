@@ -66,9 +66,7 @@ describe('AffectationClassesComponent', () => {
   it('propose la classe correspondant à l’âge de l’enfant', () => {
     // Né en 2023 → Petite Section à la rentrée 2026 (2026 − 3).
     api.elevesSansClasse.mockReturnValue(
-      of([
-        { _id: 'e1', prenom: 'Awa', nom: 'Coulibaly', dateNaissance: '2023-04-12' },
-      ]),
+      of([{ _id: 'e1', prenom: 'Awa', nom: 'Coulibaly', dateNaissance: '2023-04-12' }]),
     );
 
     const fixture = creer();
@@ -110,9 +108,7 @@ describe('AffectationClassesComponent', () => {
   it('remplace la proposition par le choix de la direction', () => {
     // Un redoublement ou une avance ne se devine pas.
     api.elevesSansClasse.mockReturnValue(
-      of([
-        { _id: 'e1', prenom: 'Awa', nom: 'Coulibaly', dateNaissance: '2023-04-12' },
-      ]),
+      of([{ _id: 'e1', prenom: 'Awa', nom: 'Coulibaly', dateNaissance: '2023-04-12' }]),
     );
 
     const fixture = creer();

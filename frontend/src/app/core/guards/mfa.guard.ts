@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, RouterStateSnapshot } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { needsMfaChallenge } from '../auth/mfa-policy';
 
 /**
  * Exige une session MFA validée pour les surfaces sensibles (console
@@ -12,7 +13,8 @@ export const mfaGuard: CanActivateFn = (_route, state: RouterStateSnapshot) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  if (auth.currentUser()?.mfaVerified) {
+  const user = auth.currentUser();
+  if (user && !needsMfaChallenge(user)) {
     return true;
   }
 
