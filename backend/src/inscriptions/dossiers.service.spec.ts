@@ -156,6 +156,8 @@ function makeFraisService(overrides: Record<string, unknown> = {}) {
     listPaiementsFrais: jest.fn().mockResolvedValue([]),
     listFraisEleve: jest.fn().mockResolvedValue([]),
     enregistrerPaiement: jest.fn().mockResolvedValue({}),
+    getDroitEntreeAttendu: jest.fn().mockResolvedValue({ montant: 100_000, libelle: 'Frais de première inscription' }),
+    imputerPremierVersementEngagement: jest.fn().mockResolvedValue({ impute: 0, creditDisponible: 0 }),
     ...overrides,
   };
 }
@@ -266,7 +268,7 @@ function makeService(o: Record<string, unknown> = {}) {
     (o.notificationsFamille ?? makeNotificationsFamille()) as never,
     (o.completude ?? makeCompletude()) as never,
     (o.upload ?? makeUpload()) as never,
-    o.fraisService as never,
+    (o.fraisService ?? makeFraisService()) as never,
   );
 }
 

@@ -24,6 +24,8 @@ import { FraisController } from './frais.controller';
 import { RappelsService } from './rappels.service';
 import { SmsModule } from '../sms/sms.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { DossierScolarite, DossierScolariteSchema } from '../inscriptions/dossier-scolarite.schema';
+import { PlanPaiementLifecycleService } from './plan-paiement-lifecycle.service';
 
 @Module({
   imports: [
@@ -38,12 +40,13 @@ import { NotificationsModule } from '../notifications/notifications.module';
       { name: Eleve.name, schema: EleveSchema },
       { name: School.name, schema: SchoolSchema },
       { name: Section.name, schema: SectionSchema },
+      { name: DossierScolarite.name, schema: DossierScolariteSchema },
     ]),
     SmsModule,
     NotificationsModule,
   ],
-  providers: [FraisService, RappelsService],
+  providers: [FraisService, RappelsService, PlanPaiementLifecycleService],
   controllers: [FraisController],
-  exports: [FraisService, RappelsService],
+  exports: [FraisService, RappelsService, PlanPaiementLifecycleService],
 })
 export class FraisModule {}

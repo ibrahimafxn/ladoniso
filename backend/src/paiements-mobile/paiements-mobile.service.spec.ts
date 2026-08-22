@@ -202,6 +202,10 @@ function makeConfig(configOverrides: Record<string, string> = {}) {
   };
 }
 
+function makeLifecycle() {
+  return { verifierAvantPaiement: jest.fn().mockResolvedValue(undefined) };
+}
+
 function makeNotifications() {
   return { create: jest.fn().mockResolvedValue({}) };
 }
@@ -222,6 +226,7 @@ function makeService(
     paystack?: ReturnType<typeof makePaystack>;
     paydunya?: ReturnType<typeof makePaydunya>;
     settings?: ReturnType<typeof makeSettings>;
+    lifecycle?: ReturnType<typeof makeLifecycle>;
     session?: ReturnType<typeof makeSession>;
     configOverrides?: Record<string, string>;
     notifications?: ReturnType<typeof makeNotifications>;
@@ -240,6 +245,7 @@ function makeService(
     (deps.paystack ?? makePaystack()) as never,
     (deps.paydunya ?? makePaydunya()) as never,
     (deps.settings ?? makeSettings()) as never,
+    (deps.lifecycle ?? makeLifecycle()) as never,
     makeConfig(deps.configOverrides) as never,
     makeConnection(session) as never,
     deps.notifications as never,

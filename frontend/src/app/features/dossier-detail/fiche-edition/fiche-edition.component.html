@@ -129,7 +129,7 @@
                 (ngModelChange)="formuleHoraire.set($event)"
                 name="feFormule"
               >
-                @for (formule of formules; track formule.code) {
+                @for (formule of formulesPourNiveau(); track formule.code) {
                   <option [value]="formule.code">{{ formule.libelle }}</option>
                 }
               </select>

@@ -37,6 +37,7 @@ import {
   TypeNotification,
 } from '../notifications/notification.schema';
 import { SmsService } from '../sms/sms.service';
+import { PlanPaiementLifecycleService } from '../frais/plan-paiement-lifecycle.service';
 
 @Injectable()
 export class PaiementsMobileService {
@@ -54,6 +55,7 @@ export class PaiementsMobileService {
     private readonly paystack: PaystackService,
     private readonly paydunya: PaydunyaService,
     private readonly settings: PaiementMobileSettingsService,
+    private readonly planPaiementLifecycle: PlanPaiementLifecycleService,
     private readonly config: ConfigService,
     @InjectConnection() private readonly connection: Connection,
     @Optional() private readonly notifications?: NotificationsService,
@@ -78,6 +80,8 @@ export class PaiementsMobileService {
     const fraisObjectIds = dto.fraisIds.map((id) =>
       this.toObjectId(id, 'Frais invalide.'),
     );
+
+    await this.planPaiementLifecycle.verifierAvantPaiement(ecoleId, dto.fraisIds);
 
     const credentials = await this.settings.getCredentialsForEcole(ecoleId);
     if (!credentials) {

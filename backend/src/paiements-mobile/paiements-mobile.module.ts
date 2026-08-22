@@ -18,6 +18,7 @@ import { AuthModule } from '../auth/auth.module';
 import { CryptoModule } from '../crypto/crypto.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { SmsModule } from '../sms/sms.module';
+import { FraisModule } from '../frais/frais.module';
 import { CinetpayService } from './cinetpay.service';
 import { PaystackService } from './paystack.service';
 import { PaydunyaService } from './paydunya.service';
@@ -32,6 +33,7 @@ import { PaiementsMobileController } from './paiements-mobile.controller';
     CryptoModule,
     NotificationsModule,
     SmsModule,
+    FraisModule,
     MongooseModule.forFeature([
       { name: PaiementCinetpay.name, schema: PaiementCinetpaySchema },
       {

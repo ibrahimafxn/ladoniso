@@ -18,6 +18,7 @@ import { FraisIntegriteCache } from './frais-integrite-cache.schema';
 import { Eleve } from '../eleves/eleve.schema';
 import { School } from '../schools/school.schema';
 import { Section } from '../sections/section.schema';
+import { PlanPaiementLifecycleService } from './plan-paiement-lifecycle.service';
 
 const ECOLE_ID = new Types.ObjectId().toHexString();
 const ELEVE_ID = new Types.ObjectId().toHexString();
@@ -152,6 +153,10 @@ describe('FraisService', () => {
         { provide: getModelToken(School.name), useValue: schoolModel },
         { provide: getModelToken(Section.name), useValue: sectionModel },
         { provide: getConnectionToken(), useValue: connection },
+        {
+          provide: PlanPaiementLifecycleService,
+          useValue: { verifierAvantPaiement: jest.fn().mockResolvedValue(undefined) },
+        },
       ],
     }).compile();
 
