@@ -828,6 +828,7 @@ describe('DossiersService — inscription effective', () => {
   });
 
   it('impute le premier versement sur plusieurs échéances générées', async () => {
+    const engagementId = new Types.ObjectId();
     const droitsFraisId = new Types.ObjectId();
     const juinFraisId = new Types.ObjectId();
     const dossierModel = makeDossierModel({
@@ -849,6 +850,7 @@ describe('DossiersService — inscription effective', () => {
     });
     const fraisService = makeFraisService({
       genererEngagementFinancier: jest.fn().mockResolvedValue({
+        _id: engagementId,
         eleveId: ELEVE_ID,
         echeancier: [
           {
@@ -888,26 +890,23 @@ describe('DossiersService — inscription effective', () => {
         formule: 'DEMI_JOURNEE_SANS_CANTINE',
       }),
     );
-    expect(fraisService.enregistrerPaiement).toHaveBeenNthCalledWith(
-      1,
+    expect(
+      fraisService.imputerPremierVersementEngagement,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      fraisService.imputerPremierVersementEngagement,
+    ).toHaveBeenCalledWith(
       ECOLE_ID.toString(),
       'directrice@ladoniso.ml',
-      expect.objectContaining({
-        fraisId: droitsFraisId.toString(),
-        montant: 120_000,
-        reference: `PV-DOSSIER-${DOSSIER_ID.toString()} / RECU-15`,
-      }),
+      engagementId.toString(),
+      150_000,
+      'ESPECES',
+      `PV-DOSSIER-${DOSSIER_ID.toString()} / RECU-15`,
     );
-    expect(fraisService.enregistrerPaiement).toHaveBeenNthCalledWith(
-      2,
-      ECOLE_ID.toString(),
-      'directrice@ladoniso.ml',
-      expect.objectContaining({
-        fraisId: juinFraisId.toString(),
-        montant: 30_000,
-        reference: `PV-DOSSIER-${DOSSIER_ID.toString()} / RECU-15`,
-      }),
-    );
+
+    // DossiersService ne doit plus découper lui-même le versement :
+    // l'atomicité appartient désormais à FraisService.
+    expect(fraisService.enregistrerPaiement).not.toHaveBeenCalled();
   });
 });
 

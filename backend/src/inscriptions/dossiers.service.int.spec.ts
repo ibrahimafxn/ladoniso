@@ -103,6 +103,94 @@ describe('DossiersService — intégration MongoDB', () => {
   const notificationRules = { dispatch: jest.fn(async () => undefined) };
 
   /**
+   * Frontière financière de cette suite.
+   *
+   * Cette suite teste DossiersService avec une vraie base Mongo, mais pas les
+   * internals de FraisService. Le double reproduit les effets observables :
+   * affichage du barème campagne avant inscription, préflight financier,
+   * création d'une vraie ligne Frais et imputation du premier versement.
+   */
+  let tarifFinancierActif: number | null = null;
+  const engagementVersFrais = new Map<string, Types.ObjectId>();
+
+  const fraisService = {
+    getDroitEntreeAttendu: jest.fn(async () =>
+      tarifFinancierActif == null
+        ? null
+        : {
+            montant: tarifFinancierActif,
+            libelle: "Droits d'entrée — test d'intégration",
+          },
+    ),
+    genererEngagementFinancier: jest.fn(
+      async (
+        ecoleId: string,
+        _acteur: string,
+        dto: {
+          eleveId: string;
+          anneeScol: string;
+          typeDemande: 'INSCRIPTION' | 'REINSCRIPTION';
+        },
+      ) => {
+        const montant = tarifFinancierActif ?? 120_000;
+        const engagementId = new Types.ObjectId();
+        const frais = await fraisModel.create({
+          ecoleId: new Types.ObjectId(ecoleId),
+          eleveId: new Types.ObjectId(dto.eleveId),
+          libelle: "Droits d'entrée",
+          type: 'INSCRIPTION',
+          montantDu: montant,
+          montantPaye: 0,
+          statut: 'IMPAYE',
+          anneeScol: dto.anneeScol,
+          dateEcheance: null,
+          engagementId,
+          echeanceCode: 'DROITS_ENTREE',
+          planPaiement: 'MENSUEL',
+          source: 'ENGAGEMENT_FINANCIER',
+        });
+        engagementVersFrais.set(engagementId.toString(), frais._id);
+        return {
+          _id: engagementId,
+          eleveId: new Types.ObjectId(dto.eleveId),
+          echeancier: [
+            {
+              code: 'DROITS_ENTREE',
+              fraisId: frais._id,
+              montantNet: montant,
+            },
+          ],
+        };
+      },
+    ),
+    imputerPremierVersementEngagement: jest.fn(
+      async (
+        _ecoleId: string,
+        _acteur: string,
+        engagementId: string,
+        montantVerse: number,
+      ) => {
+        const fraisId = engagementVersFrais.get(engagementId);
+        if (!fraisId) return { impute: 0, creditDisponible: montantVerse };
+        const frais = await fraisModel.findById(fraisId);
+        if (!frais) return { impute: 0, creditDisponible: montantVerse };
+
+        const reste = Math.max(0, frais.montantDu - frais.montantPaye);
+        const impute = Math.min(reste, montantVerse);
+        frais.montantPaye += impute;
+        frais.statut =
+          frais.montantPaye >= frais.montantDu ? 'SOLDE' : 'PARTIEL';
+        await frais.save();
+
+        return {
+          impute,
+          creditDisponible: Math.max(0, montantVerse - impute),
+        };
+      },
+    ),
+  };
+
+  /**
    * Rend un dossier complet, comme le ferait la direction en validant chaque
    * pièce. Raccourci assumé : ces tests portent sur l'inscription, pas sur le
    * parcours documentaire — qui a ses propres tests, plus haut.
@@ -116,6 +204,25 @@ describe('DossiersService — intégration MongoDB', () => {
     dossierId: string,
     overrides: Record<string, unknown> = {},
   ) {
+    const dossier = await dossierModel.findById(dossierId).lean();
+    const campagne = dossier
+      ? await campagneModel
+          .findOne({
+            ecoleId: dossier.ecoleId,
+            anneeScol: dossier.anneeScol,
+          })
+          .lean()
+      : null;
+    const montantCampagne =
+      dossier && campagne?.fraisInscription
+        ? campagne.fraisInscription[dossier.typeDemande]
+        : null;
+
+    tarifFinancierActif =
+      typeof montantCampagne === 'number' && montantCampagne > 0
+        ? montantCampagne
+        : 120_000;
+
     await service.enregistrerEntretien(
       ECOLE_A.toString(),
       dossierId,
@@ -273,6 +380,7 @@ describe('DossiersService — intégration MongoDB', () => {
       mail as never,
       crypto,
       new NotificationRulesService(notificationsCreees as never),
+      stockage as never,
     );
 
     pieces = new PiecesService(
@@ -316,6 +424,8 @@ describe('DossiersService — intégration MongoDB', () => {
         pieceModel,
         dossierModel,
       )),
+      stockage as never,
+      fraisService as never,
     );
   });
 
@@ -338,6 +448,8 @@ describe('DossiersService — intégration MongoDB', () => {
       mongoose.connection.collection('counters').deleteMany({}),
     ]);
     stockage.objets.clear();
+    tarifFinancierActif = null;
+    engagementVersFrais.clear();
     jest.clearAllMocks();
 
     await schoolModel.create([
@@ -691,6 +803,9 @@ describe('DossiersService — intégration MongoDB', () => {
       'ladoniso',
       dossierPS({
         niveauDemande: 'TPS',
+        // Formule valide en TPS puis en NIDO+ : le test porte sur le
+        // changement de niveau, pas sur le rejet d'une formule crèche.
+        formuleHoraire: 'journee_complete_cantine',
         enfant: {
           prenom: 'Fanta',
           nom: 'Diarra',
@@ -2856,6 +2971,7 @@ describe('DossiersService — intégration MongoDB', () => {
     it('projette les habitudes de crèche sur la fiche élève', async () => {
       const res = await inscrire('NIDO', 'NIDO A', {
         niveauDemande: 'NIDO',
+        formuleHoraire: 'journee_complete_cantine',
         enfant: {
           prenom: 'Fatoumata',
           nom: 'Diarra',
