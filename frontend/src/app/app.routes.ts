@@ -321,6 +321,15 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'utilisateurs',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, mfaGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/utilisateurs/utilisateurs.component').then(
+            (m) => m.UtilisateursComponent,
+          ),
+      },
+      {
         path: 'inscriptions',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['DIRECTEUR', 'ADMIN'] },

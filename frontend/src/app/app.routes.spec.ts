@@ -231,6 +231,21 @@ describe('app routes access rules', () => {
 
   // ── Module de redirection multi-tenant ────────────────────────────────────
 
+
+  it('expose Enseignants & parents dans l’espace canonique de l’école', () => {
+    const schoolRoot = routes.find((route) => route.path === ':schoolSlug/logiciel');
+    const utilisateurs = schoolRoot?.children?.find(
+      (route) => route.path === 'utilisateurs',
+    );
+
+    expect(utilisateurs).toBeDefined();
+    expect(utilisateurs?.canActivate).toEqual(
+      expect.arrayContaining([authGuard, schoolOnlyGuard, rolesGuard]),
+    );
+    expect(utilisateurs?.data?.['roles']).toEqual(['DIRECTEUR', 'ADMIN']);
+    expect(utilisateurs?.loadComponent).toBeDefined();
+  });
+
   it('protège le préfixe /:schoolSlug/logiciel par authGuard + schoolContextGuard', () => {
     const schoolRoot = routes.find((route) => route.path === ':schoolSlug/logiciel');
     expect(schoolRoot).toBeDefined();
