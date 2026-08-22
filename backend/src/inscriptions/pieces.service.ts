@@ -1,8 +1,10 @@
 import {
   BadRequestException,
   Injectable,
+  InternalServerErrorException,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   Optional,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -152,6 +154,132 @@ export class PiecesService {
    *
    * Idempotent : rejouable sans effet de bord.
    */
+
+  /**
+   * Supprime définitivement le référentiel documentaire d'un dossier.
+   *
+   * Les objets MinIO ne sont effacés que s'ils ne sont référencés par AUCUNE
+   * autre pièce : une pièce reportée d'une année précédente réutilise le même
+   * chemin objet et ne doit donc jamais casser l'archive d'origine.
+   */
+  /**
+   * Supprime définitivement les pièces d'un dossier.
+   *
+   * Ordre volontaire :
+   *  1. calculer les fichiers réellement exclusifs au dossier ;
+   *  2. vérifier le droit MinIO DeleteObject ;
+   *  3. effacer les objets exclusifs ;
+   *  4. seulement ensuite effacer les documents MongoDB des pièces.
+   *
+   * Une pièce reportée peut partager le même `minioPath` avec une autre année :
+   * ce fichier partagé est conservé.
+   */
+  async supprimerPourDossier(
+    ecoleId: Types.ObjectId,
+    dossierId: Types.ObjectId,
+  ): Promise<{ pieces: number; fichiers: number; fichiersPartages: number }> {
+    const pieces = await this.pieceModel
+      .find({ ecoleId, dossierId })
+      .select('_id fichiers.minioPath')
+      .lean()
+      .exec();
+
+    const chemins = Array.from(
+      new Set(
+        pieces.flatMap((piece) =>
+          (piece.fichiers ?? [])
+            .map((fichier) => fichier.minioPath)
+            .filter((chemin): chemin is string => Boolean(chemin)),
+        ),
+      ),
+    );
+
+    const exclusifs: string[] = [];
+    let fichiersPartages = 0;
+
+    for (const chemin of chemins) {
+      const reutilise = await this.pieceModel.exists({
+        dossierId: { $ne: dossierId },
+        'fichiers.minioPath': chemin,
+      });
+
+      if (reutilise) {
+        fichiersPartages += 1;
+      } else {
+        exclusifs.push(chemin);
+      }
+    }
+
+    // Le problème "S3Error: Unauthorized" est détecté AVANT la première
+    // suppression réelle. Aucun fichier du dossier n'est alors touché.
+    if (exclusifs.length > 0) {
+      try {
+        await this.upload.verifierDroitSuppression();
+      } catch (erreur) {
+        const code =
+          erreur && typeof erreur === 'object' && 'code' in erreur
+            ? String((erreur as { code?: unknown }).code ?? '')
+            : '';
+
+        this.logger.error(
+          `MinIO refuse DeleteObject pour le dossier ${dossierId.toString()} (${code || 'erreur inconnue'})`,
+        );
+
+        throw new ServiceUnavailableException({
+          code: 'STORAGE_DELETE_UNAUTHORIZED',
+          message:
+            'MinIO refuse la suppression des documents. Le dossier n’a pas été supprimé. Vérifiez la permission s3:DeleteObject du compte de stockage.',
+        });
+      }
+    }
+
+    let fichiersSupprimes = 0;
+
+    for (const chemin of exclusifs) {
+      try {
+        await this.upload.deletePhoto(chemin);
+        fichiersSupprimes += 1;
+      } catch (erreur) {
+        const code =
+          erreur && typeof erreur === 'object' && 'code' in erreur
+            ? String((erreur as { code?: unknown }).code ?? '')
+            : '';
+        const statusCode =
+          erreur && typeof erreur === 'object' && 'statusCode' in erreur
+            ? Number((erreur as { statusCode?: unknown }).statusCode)
+            : 0;
+
+        // Un objet déjà absent est déjà "supprimé" du point de vue métier.
+        if (code === 'NoSuchKey' || code === 'NotFound' || statusCode === 404) {
+          this.logger.warn(
+            `Objet MinIO déjà absent : ${chemin} (dossier ${dossierId.toString()})`,
+          );
+          continue;
+        }
+
+        this.logger.error(
+          `Suppression MinIO interrompue pour ${chemin} (dossier ${dossierId.toString()}, code=${code || 'inconnu'})`,
+        );
+
+        throw new ServiceUnavailableException({
+          code: 'STORAGE_DELETE_FAILED',
+          message:
+            'Un document du dossier n’a pas pu être supprimé du stockage. Le dossier est conservé pour éviter une suppression incomplète.',
+        });
+      }
+    }
+
+    const resultat = await this.pieceModel
+      .deleteMany({ ecoleId, dossierId })
+      .exec();
+
+    return {
+      pieces: resultat.deletedCount ?? 0,
+      fichiers: fichiersSupprimes,
+      fichiersPartages,
+    };
+  }
+
   async rattacherAEleve(
     dossierId: Types.ObjectId,
     eleveId: Types.ObjectId,

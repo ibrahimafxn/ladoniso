@@ -42,9 +42,9 @@
     <section class="np-section">
       <div class="np-section__header">{{ ts.t('changementMotDePasse.motDePasseActuel') }}</div>
       <div class="np-list">
-        <div class="np-row pwd-row">
+        <div class="np-row pwd-row dn-password-control">
           <input
-            [type]="showPasswords() ? 'text' : 'password'"
+            [type]="showCurrentPassword() ? 'text' : 'password'"
             class="pwd-input"
             [ngModel]="currentPassword()"
             (ngModelChange)="currentPassword.set($event)"
@@ -53,6 +53,14 @@
             [placeholder]="ts.t('changementMotDePasse.motDePasseActuelPlaceholder')"
             [disabled]="loading()"
           />
+          <button
+            type="button"
+            class="dn-password-eye"
+            data-button-action-ignore
+            (click)="showCurrentPassword.set(!showCurrentPassword())"
+            [attr.aria-pressed]="showCurrentPassword()"
+            [attr.aria-label]="showCurrentPassword() ? 'Masquer le mot de passe actuel' : 'Afficher le mot de passe actuel'"
+          ></button>
         </div>
       </div>
     </section>
@@ -60,9 +68,9 @@
     <section class="np-section">
       <div class="np-section__header">{{ ts.t('changementMotDePasse.nouveauMotDePasse') }}</div>
       <div class="np-list">
-        <div class="np-row pwd-row">
+        <div class="np-row pwd-row dn-password-control">
           <input
-            [type]="showPasswords() ? 'text' : 'password'"
+            [type]="showNewPassword() ? 'text' : 'password'"
             class="pwd-input"
             [ngModel]="newPassword()"
             (ngModelChange)="newPassword.set($event)"
@@ -71,10 +79,18 @@
             [placeholder]="ts.t('changementMotDePasse.nouveauMotDePassePlaceholder')"
             [disabled]="loading()"
           />
+          <button
+            type="button"
+            class="dn-password-eye"
+            data-button-action-ignore
+            (click)="showNewPassword.set(!showNewPassword())"
+            [attr.aria-pressed]="showNewPassword()"
+            [attr.aria-label]="showNewPassword() ? 'Masquer le nouveau mot de passe' : 'Afficher le nouveau mot de passe'"
+          ></button>
         </div>
-        <div class="np-row pwd-row">
+        <div class="np-row pwd-row dn-password-control">
           <input
-            [type]="showPasswords() ? 'text' : 'password'"
+            [type]="showConfirmPassword() ? 'text' : 'password'"
             class="pwd-input"
             [ngModel]="confirmPassword()"
             (ngModelChange)="confirmPassword.set($event)"
@@ -83,6 +99,14 @@
             [placeholder]="ts.t('changementMotDePasse.confirmerPlaceholder')"
             [disabled]="loading()"
           />
+          <button
+            type="button"
+            class="dn-password-eye"
+            data-button-action-ignore
+            (click)="showConfirmPassword.set(!showConfirmPassword())"
+            [attr.aria-pressed]="showConfirmPassword()"
+            [attr.aria-label]="showConfirmPassword() ? 'Masquer la confirmation du mot de passe' : 'Afficher la confirmation du mot de passe'"
+          ></button>
         </div>
       </div>
       <div class="np-section__footer">
@@ -98,20 +122,7 @@
       </div>
     </section>
 
-    <section class="np-section">
-      <div class="np-body">
-        <label class="pwd-toggle">
-          <input
-            type="checkbox"
-            [checked]="showPasswords()"
-            (change)="showPasswords.set(!showPasswords())"
-          />
-          <span>{{ ts.t('changementMotDePasse.afficher') }}</span>
-        </label>
-      </div>
-    </section>
-
-    <section class="np-section">
+<section class="np-section">
       <div class="np-body">
         <button
           class="np-btn np-btn--success"

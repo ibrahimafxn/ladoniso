@@ -57,7 +57,7 @@
 
       <label>
         <span>Mot de passe</span>
-        <div class="sa-password">
+        <div class="sa-password dn-password-control">
           <input
             [type]="showPassword() ? 'text' : 'password'"
             name="password"
@@ -72,7 +72,10 @@
           />
           <button
             type="button"
+            class="dn-password-eye"
+            data-button-action-ignore
             (click)="showPassword.set(!showPassword())"
+            [attr.aria-pressed]="showPassword()"
             [attr.aria-label]="
               showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
             "

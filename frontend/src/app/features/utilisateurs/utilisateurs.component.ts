@@ -40,6 +40,7 @@ export class UtilisateursComponent implements OnInit {
   error = signal<string | null>(null);
   success = signal<string | null>(null);
   showForm = signal(false);
+  showFormPassword = signal(false);
   saving = signal(false);
 
   // Filtre par rôle + recherche
@@ -80,10 +81,12 @@ export class UtilisateursComponent implements OnInit {
   // Réinitialisation mot de passe
   resetPasswordId = signal<string | null>(null);
   newPassword = signal('');
+  showResetPassword = signal(false);
 
   openResetPassword(u: UtilisateurStaff): void {
     this.resetPasswordId.set(u._id);
     this.newPassword.set('');
+    this.showResetPassword.set(false);
     this.editingId.set(null);
     this.error.set(null);
   }
@@ -91,6 +94,7 @@ export class UtilisateursComponent implements OnInit {
   cancelResetPassword(): void {
     this.resetPasswordId.set(null);
     this.newPassword.set('');
+    this.showResetPassword.set(false);
   }
 
   async saveResetPassword(): Promise<void> {
@@ -304,6 +308,7 @@ export class UtilisateursComponent implements OnInit {
     this.formNom.set('');
     this.formEmail.set('');
     this.formPassword.set('');
+    this.showFormPassword.set(false);
     this.formRole.set('ENSEIGNANT');
   }
 }

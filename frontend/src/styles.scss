@@ -14579,3 +14579,129 @@ html[data-theme='dark'] .bottom-nav {
 }
 
 /* DONISO_FORCE_SEMANTIC_CONTRAST_END */
+
+/* DONISO_PASSWORD_VISIBILITY_EYE */
+/*
+ * Contrôle unique de visibilité des mots de passe.
+ * aria-pressed=false : champ masqué -> œil ouvert = action AFFICHER.
+ * aria-pressed=true  : champ visible -> œil barré = action MASQUER.
+ */
+.dn-password-control {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.dn-password-control > input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 3.25rem !important;
+}
+
+button.dn-password-eye {
+  position: absolute !important;
+  z-index: 3;
+  top: 50% !important;
+  right: 0.4rem !important;
+  transform: translateY(-50%) !important;
+  width: 2.5rem !important;
+  min-width: 2.5rem !important;
+  height: 2.5rem !important;
+  min-height: 2.5rem !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border: 1px solid color-mix(in srgb, var(--color-border, #cbd5e1) 85%, transparent) !important;
+  border-radius: 0.65rem !important;
+  background: var(--color-surface, #ffffff) !important;
+  color: var(--color-text, #1f2937) !important;
+  box-shadow: 0 2px 7px rgb(15 23 42 / 0.08) !important;
+  cursor: pointer !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.dn-password-eye:hover:not(:disabled) {
+  background: var(--color-surface-alt, #f8fafc) !important;
+  border-color: var(--color-primary, #16603f) !important;
+}
+
+button.dn-password-eye:focus-visible {
+  outline: 3px solid var(--focus-ring, rgb(37 99 235 / 0.25)) !important;
+  outline-offset: 2px !important;
+}
+
+button.dn-password-eye::before {
+  content: '';
+  display: block;
+  width: 1.35rem;
+  height: 1.35rem;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='12' r='3' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='12' cy='12' r='3' fill='none' stroke='black' stroke-width='1.8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+button.dn-password-eye[aria-pressed='true']::before {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 3l18 18M10.6 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3 4.1M6.2 6.2C3.6 8.1 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9A3 3 0 0 0 14.1 14.1' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 3l18 18M10.6 5.2A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3 4.1M6.2 6.2C3.6 8.1 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.5 4.5-1.2M9.9 9.9A3 3 0 0 0 14.1 14.1' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+button.dn-password-eye > * {
+  display: none !important;
+}
+
+/* DONISO_PUBLIC_INVITATION_LIGHT_SHELL */
+/*
+ * Les pages d'invitation sont publiques et volontairement claires.
+ * Elles ne doivent jamais hériter du thème sombre enregistré dans le profil
+ * du navigateur avant même que le parent ne soit connecté.
+ */
+html:has(app-invitation),
+body:has(app-invitation) {
+  color-scheme: light !important;
+  background: #fffaf0 !important;
+}
+
+body:has(app-invitation) app-root,
+body:has(app-invitation) .app-body,
+body:has(app-invitation) main,
+body:has(app-invitation) .app-content,
+body:has(app-invitation) .app-route-frame {
+  --color-bg: #fffaf0 !important;
+  --color-surface: #ffffff !important;
+  --color-surface-alt: #fff7dc !important;
+  --color-text: #171717 !important;
+  --color-text-light: #645f56 !important;
+  --color-border: #eadfbe !important;
+
+  color-scheme: light !important;
+  background-color: #fffaf0 !important;
+  color: #171717 !important;
+}
+
+body:has(app-invitation) .app-body {
+  background: #fffaf0 !important;
+}
+
+/* Le footer est hors du composant invitation : il doit lui aussi quitter
+   le thème noir du shell Ladonisô. */
+body:has(app-invitation) .app-footer {
+  background: #fffaf0 !important;
+  color: #4f5f56 !important;
+  border-top-color: #eadfbe !important;
+  color-scheme: light !important;
+}
+
+body:has(app-invitation) .app-footer :is(
+  .footer-logo,
+  .footer-meta,
+  .footer-credit,
+  .footer-version,
+  .footer-sep
+) {
+  color: inherit !important;
+}

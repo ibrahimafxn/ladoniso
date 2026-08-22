@@ -78,125 +78,157 @@
     </button>
   </section>
 
+
   <!-- ── Campagne ───────────────────────────────────────────────────── -->
-  <section class="dos-card">
-    <h2>Campagne d'inscription</h2>
-
-    <!-- L'état RÉEL du portail, tel qu'une famille le voit. Sans lui, la
-         direction ne pouvait pas savoir que rien n'était encore ouvert. -->
-    @if (campagnesChargees()) {
-      <p class="dos-portail" [attr.data-ouvert]="portailOuvert() ? 'oui' : 'non'">
-        @if (portailOuvert()) {
-          Portail ouvert : les familles peuvent déposer un dossier pour
-          {{ anneeCampagne() }}.
-        } @else if (!campagne()) {
-          Aucune campagne n'existe pour {{ anneeCampagne() }} — le portail public refuse tout dépôt.
-          Ouvrez-la ci-dessous pour que les familles puissent s'inscrire.
-        } @else {
-          Portail fermé pour {{ anneeCampagne() }}. Les familles voient « les inscriptions ne sont
-          pas ouvertes ».
-        }
-      </p>
-    }
-
-    <label class="dos-label">
-      Année de la campagne
-      <select
-        [ngModel]="anneeCampagne()"
-        (ngModelChange)="changerAnneeCampagne($event)"
-        name="anneeCampagne"
-      >
-        @for (annee of anneesCampagne(); track annee) {
-          <option [value]="annee">{{ annee }}</option>
-        }
-      </select>
-      <small class="dos-help">
-        Une campagne prépare la rentrée à venir. L'année en cours est {{ anneeScol() || '—' }}.
-      </small>
-    </label>
-
-    <label class="dos-check">
-      <input
-        type="checkbox"
-        [ngModel]="campagneOuverte()"
-        (ngModelChange)="campagneOuverte.set($event)"
-        name="campagneOuverte"
-      />
-      Inscriptions ouvertes pour {{ anneeCampagne() || '—' }}
-    </label>
-
-    <fieldset class="dos-fieldset">
-      <legend>Types de demande acceptés</legend>
-      <label class="dos-check">
-        <input
-          type="checkbox"
-          [checked]="typeOuvert('REINSCRIPTION')"
-          (change)="basculerType('REINSCRIPTION')"
-          name="typeReinscription"
-        />
-        Réinscription
-      </label>
-      <label class="dos-check">
-        <input
-          type="checkbox"
-          [checked]="typeOuvert('INSCRIPTION')"
-          (change)="basculerType('INSCRIPTION')"
-          name="typeInscription"
-        />
-        Première inscription
-      </label>
-    </fieldset>
-
-    <fieldset class="dos-fieldset">
-      <legend>Frais d’inscription (FCFA)</legend>
-      <p class="dos-help">
-        Annoncés aux familles avant la saisie du dossier, et repris dans les relances. Laissés
-        vides, aucun montant n’est affiché — la famille est invitée à se rapprocher de la direction.
-      </p>
-      <div class="dos-frais">
-        <label>
-          Première inscription
-          <input
-            type="number"
-            min="0"
-            inputmode="numeric"
-            [ngModel]="fraisInscription()"
-            (ngModelChange)="fraisInscription.set($event)"
-            name="fraisInscription"
-          />
-        </label>
-        <label>
-          Réinscription
-          <input
-            type="number"
-            min="0"
-            inputmode="numeric"
-            [ngModel]="fraisReinscription()"
-            (ngModelChange)="fraisReinscription.set($event)"
-            name="fraisReinscription"
-          />
-        </label>
+  <section class="dos-card dos-campagne-card">
+    <div class="dos-campagne-tete">
+      <div class="dos-campagne-titre">
+        <h2>Campagne d'inscription</h2>
+        <p class="dos-help">
+          @if (campagneActive(); as active) {
+            {{ active.anneeScol }} · ouverte · {{ libellesTypesOuverts() }}
+          } @else {
+            Configuration des périodes d'inscription et de réinscription.
+          }
+        </p>
       </div>
-    </fieldset>
 
-    <div class="dos-campagne-actions">
-      <button type="button" class="dos-btn" dnActionButton="save" (click)="enregistrerCampagne()">
-        Enregistrer la campagne
-      </button>
-      <!--
-        Le cron passe le lundi ; ce bouton sert à la direction qui veut agir
-        tout de suite, et à rejouer une passe qu'un incident aurait manquée.
-      -->
       <button
         type="button"
-        class="dos-btn dos-btn--fantome"
-        dnActionButton="send"
-        [disabled]="relanceEnCours()"
-        (click)="relancerPaiements()"
+        class="dos-btn dos-campagne-toggle"
+        dnActionButton="open"
+        [attr.aria-expanded]="configurationCampagneVisible()"
+        aria-controls="configuration-campagne"
+        (click)="configurationCampagneVisible.update((visible) => !visible)"
       >
-        {{ relanceEnCours() ? 'Envoi…' : 'Relancer les frais impayés' }}
+        <span aria-hidden="true">{{ configurationCampagneVisible() ? '▲' : '⚙️' }}</span>
+        {{
+          configurationCampagneVisible()
+            ? 'Masquer la configuration'
+            : 'Afficher la configuration'
+        }}
       </button>
     </div>
+
+    @if (configurationCampagneVisible()) {
+      <div id="configuration-campagne" class="dos-campagne-contenu">
+        @if (campagnesChargees()) {
+          <p class="dos-portail" [attr.data-ouvert]="portailOuvert() ? 'oui' : 'non'">
+            @if (portailOuvert()) {
+              Portail ouvert : les familles peuvent déposer un dossier pour
+              {{ anneeCampagne() }}.
+            } @else if (!campagne()) {
+              Aucune campagne n'existe pour {{ anneeCampagne() }} — le portail public refuse tout dépôt.
+              Ouvrez-la ci-dessous pour que les familles puissent s'inscrire.
+            } @else {
+              Portail fermé pour {{ anneeCampagne() }}. Les familles voient « les inscriptions ne sont
+              pas ouvertes ».
+            }
+          </p>
+        }
+
+        <label class="dos-label">
+          Année de la campagne
+          <select
+            [ngModel]="anneeCampagne()"
+            (ngModelChange)="changerAnneeCampagne($event)"
+            name="anneeCampagne"
+          >
+            @for (annee of anneesCampagne(); track annee) {
+              <option [value]="annee">{{ annee }}</option>
+            }
+          </select>
+          <small class="dos-help">
+            Une campagne prépare la rentrée à venir. L'année en cours est {{ anneeScol() || '—' }}.
+          </small>
+        </label>
+
+        <label class="dos-check">
+          <input
+            type="checkbox"
+            [ngModel]="campagneOuverte()"
+            (ngModelChange)="campagneOuverte.set($event)"
+            name="campagneOuverte"
+          />
+          Inscriptions ouvertes pour {{ anneeCampagne() || '—' }}
+        </label>
+
+        <fieldset class="dos-fieldset">
+          <legend>Types de demande acceptés</legend>
+          <label class="dos-check">
+            <input
+              type="checkbox"
+              [checked]="typeOuvert('REINSCRIPTION')"
+              (change)="basculerType('REINSCRIPTION')"
+              name="typeReinscription"
+            />
+            Réinscription
+          </label>
+          <label class="dos-check">
+            <input
+              type="checkbox"
+              [checked]="typeOuvert('INSCRIPTION')"
+              (change)="basculerType('INSCRIPTION')"
+              name="typeInscription"
+            />
+            Première inscription
+          </label>
+        </fieldset>
+
+        <fieldset class="dos-fieldset">
+          <legend>Frais d’inscription (FCFA)</legend>
+          <p class="dos-help">
+            Annoncés aux familles avant la saisie du dossier, et repris dans les relances. Laissés
+            vides, aucun montant n’est affiché — la famille est invitée à se rapprocher de la direction.
+          </p>
+          <div class="dos-frais">
+            <label>
+              Première inscription
+              <input
+                type="number"
+                min="0"
+                inputmode="numeric"
+                [ngModel]="fraisInscription()"
+                (ngModelChange)="fraisInscription.set($event)"
+                name="fraisInscription"
+              />
+            </label>
+            <label>
+              Réinscription
+              <input
+                type="number"
+                min="0"
+                inputmode="numeric"
+                [ngModel]="fraisReinscription()"
+                (ngModelChange)="fraisReinscription.set($event)"
+                name="fraisReinscription"
+              />
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="dos-campagne-actions">
+          <button
+            type="button"
+            class="dos-btn"
+            dnActionButton="save"
+            (click)="enregistrerCampagne()"
+          >
+            Enregistrer la campagne
+          </button>
+
+          <button
+            type="button"
+            class="dos-btn dos-btn--fantome"
+            dnActionButton="send"
+            [disabled]="relanceEnCours()"
+            (click)="relancerPaiements()"
+          >
+            {{ relanceEnCours() ? 'Envoi…' : 'Relancer les frais impayés' }}
+          </button>
+        </div>
+      </div>
+    }
   </section>
 
   <!-- ── Dossiers reçus ─────────────────────────────────────────────── -->
@@ -344,22 +376,24 @@
           <tbody>
             @for (dossier of dossiersAffiches(); track dossier._id) {
               <tr>
-                <td class="dos-mono">{{ dossier.numeroDossier }}</td>
-                <td>
+                <td class="dos-mono" data-label="Dossier">{{ dossier.numeroDossier }}</td>
+                <td data-label="Enfant">
                   {{ nomEnfant(dossier.enfant) }}
                   <span class="dos-meta"> né(e) le {{ dossier.enfant.dateNaissance }} </span>
                 </td>
-                <td>
+                <td data-label="Demande">
                   {{ dossier.typeDemande === 'INSCRIPTION' ? '1re inscription' : 'Réinscription' }}
                 </td>
-                <td>{{ dossier.niveauDemande }}</td>
-                <td>
+                <td data-label="Classe">{{ dossier.niveauDemande }}</td>
+                <td data-label="État">
                   <span class="dos-badge" [attr.data-ton]="tonStatut(dossier.statut)">
                     {{ libelleStatut(dossier.statut) }}
                   </span>
                 </td>
-                <td>{{ dossier.createdAt | date: 'dd/MM/yyyy' }}</td>
-                <td class="dos-cell-actions">
+                <td data-label="Reçu le">{{ dossier.createdAt | date: 'dd/MM/yyyy' }}</td>
+                <td class="dos-cell-actions" data-label="Actions">
+
+                  <div class="dos-row-actions">
                   <button
                     type="button"
                     class="dos-btn dos-btn--ghost dos-btn--sm"
@@ -368,6 +402,26 @@
                   >
                     Instruire
                   </button>
+                  @if (peutSupprimerDossier(dossier)) {
+                    <button
+                      type="button"
+                      class="dos-btn dos-btn--sm dos-btn--delete"
+                      dnActionButton="delete"
+                      [disabled]="suppressionEnCours().has(dossier._id)"
+                      [attr.aria-label]="'Supprimer définitivement le dossier ' + dossier.numeroDossier"
+                      (click)="supprimerDossier(dossier)"
+                    >
+                      {{
+                        suppressionEnCours().has(dossier._id)
+                          ? 'Suppression…'
+                          : 'Supprimer'
+                      }}
+                    </button>
+                  }
+                
+
+                  </div>
+
                 </td>
               </tr>
             }

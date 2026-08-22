@@ -94,6 +94,7 @@ export class DossiersComponent {
   readonly statuts = STATUTS;
 
   readonly chargement = signal(false);
+  readonly suppressionEnCours = signal<Set<string>>(new Set());
   readonly dossiers = signal<DossierSummary[]>([]);
   readonly compteurs = signal<Partial<Record<StatutDossier, number>>>({});
   readonly filtreStatut = signal<StatutDossier | ''>('');
@@ -118,6 +119,9 @@ export class DossiersComponent {
   readonly campagnes = signal<Campagne[]>([]);
   readonly campagnesChargees = signal(false);
   readonly campagneOuverte = signal(false);
+
+  /** Affiche le formulaire avancé de configuration de la campagne. */
+  readonly configurationCampagneVisible = signal(false);
   readonly campagneTypes = signal<TypeDemande[]>(['INSCRIPTION', 'REINSCRIPTION']);
 
   /**
@@ -452,6 +456,77 @@ export class DossiersComponent {
       },
       error: (e: { error?: { message?: string } }) => {
         this.toast.error(messageErreurApi(e, 'Cette décision n’a pas pu être enregistrée.'));
+      },
+    });
+  }
+
+
+  /**
+   * L'interface n'offre la suppression qu'avant validation.
+   * Le serveur vérifie en plus qu'aucun paiement n'est attaché au dossier.
+   */
+  peutSupprimerDossier(dossier: DossierSummary): boolean {
+    return (
+      !dossier.eleveId &&
+      dossier.statut !== 'ACCEPTE_SOUS_RESERVE_PAIEMENT' &&
+      dossier.statut !== 'INSCRIT'
+    );
+  }
+
+  async supprimerDossier(dossier: DossierSummary): Promise<void> {
+    if (!this.peutSupprimerDossier(dossier)) {
+      this.toast.info('Ce dossier est déjà validé et ne peut plus être supprimé.');
+      return;
+    }
+
+    const nom = this.nomEnfant(dossier.enfant);
+    const confirme = await this.confirmSvc.confirm({
+      title: 'Supprimer définitivement ce dossier ?',
+      message:
+        `Le dossier ${dossier.numeroDossier} de ${nom} sera supprimé de façon irréversible.`,
+      details: [
+        'Le dossier disparaîtra de la liste des inscriptions.',
+        'Les pièces justificatives propres à ce dossier seront supprimées.',
+        'Les fichiers MinIO non réutilisés ailleurs seront effacés.',
+        'Cette action ne peut pas être annulée.',
+      ],
+      confirmLabel: 'Supprimer définitivement',
+      cancelLabel: 'Conserver le dossier',
+      type: 'danger',
+    });
+
+    if (!confirme) return;
+
+    this.suppressionEnCours.update((actuels) => {
+      const suivants = new Set(actuels);
+      suivants.add(dossier._id);
+      return suivants;
+    });
+
+    this.api.supprimer(dossier._id).subscribe({
+      next: (resultat) => {
+        this.suppressionEnCours.update((actuels) => {
+          const suivants = new Set(actuels);
+          suivants.delete(dossier._id);
+          return suivants;
+        });
+        this.toast.success(
+          `${resultat.numeroDossier} a été supprimé définitivement.`,
+        );
+        this.charger();
+      },
+      error: (erreur) => {
+        this.suppressionEnCours.update((actuels) => {
+          const suivants = new Set(actuels);
+          suivants.delete(dossier._id);
+          return suivants;
+        });
+        this.toast.error(
+          messageErreurApi(
+            erreur,
+            'Impossible de supprimer définitivement ce dossier.',
+          ),
+        );
       },
     });
   }

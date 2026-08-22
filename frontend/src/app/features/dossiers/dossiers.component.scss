@@ -1455,3 +1455,312 @@
 .dos-campagne-etat[data-ton='fermee'] {
   color: var(--action-cancel-text, #b3261e);
 }
+
+/* DONISO_COLLAPSIBLE_CAMPAIGN_CONFIG */
+.dos-campagne-card {
+  gap: 0;
+}
+
+.dos-campagne-tete {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.9rem;
+}
+
+.dos-campagne-titre {
+  min-width: 0;
+}
+
+.dos-campagne-titre h2 {
+  margin: 0;
+}
+
+.dos-campagne-titre .dos-help {
+  margin: 0.3rem 0 0;
+}
+
+.dos-campagne-toggle {
+  align-self: stretch;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.dos-campagne-contenu {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border, var(--color-border));
+}
+
+@media (min-width: 700px) {
+  .dos-campagne-tete {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .dos-campagne-toggle {
+    align-self: auto;
+    flex: 0 0 auto;
+  }
+}
+
+/* DONISO_PERMANENT_DOSSIER_DELETE */
+.dos-cell-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.dos-btn--delete {
+  min-width: 0;
+}
+
+@media (max-width: 699px) {
+  .dos-cell-actions {
+    justify-content: flex-start;
+  }
+}
+
+/* DONISO_RESPONSIVE_DOSSIER_ROWS_START */
+
+/*
+ * Actions intégrées à la ligne :
+ * - même fond que toutes les autres cellules ;
+ * - aucune "zone blanche" indépendante ;
+ * - boutons compacts, jamais étirés pour remplir la cellule.
+ */
+.dos-table {
+  min-width: 54rem;
+}
+
+.dos-table tbody tr {
+  height: auto;
+}
+
+.dos-table th,
+.dos-table td {
+  padding-block: 0.42rem;
+}
+
+/* Force explicitement le même zébrage sur la cellule Actions. */
+.dos-table tbody tr:nth-child(odd) > .dos-cell-actions {
+  background: var(--dos-surface) !important;
+}
+
+.dos-table tbody tr:nth-child(even) > .dos-cell-actions {
+  background: var(--dos-table-stripe-bg) !important;
+}
+
+.dos-table tbody tr:hover > .dos-cell-actions {
+  background: var(--dos-surface-hover) !important;
+}
+
+.dos-cell-actions {
+  width: 10.7rem;
+  min-width: 10.7rem;
+  max-width: 10.7rem;
+  padding: 0.32rem 0.45rem !important;
+  vertical-align: middle;
+  text-align: right;
+  white-space: nowrap;
+  border-left: 0 !important;
+  box-shadow: none !important;
+}
+
+.dos-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.32rem;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.dos-row-actions .dos-btn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 4.65rem;
+  min-height: 2.15rem;
+  padding: 0.34rem 0.48rem !important;
+  margin: 0 !important;
+  border-radius: 10px;
+  font-size: 0.76rem;
+  line-height: 1;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Un bouton seul reste compact au lieu d'occuper toute la cellule. */
+.dos-row-actions .dos-btn:only-child {
+  min-width: 5rem;
+}
+
+/* L'ancien style local donnait une hauteur plus forte à Instruire. */
+.dos-cell-actions .dos-btn--ghost {
+  min-height: 2.15rem !important;
+}
+
+/* Tablettes / petites fenêtres : encore plus compact sans empiler. */
+@media (max-width: 900px) {
+  .dos-table {
+    min-width: 50rem;
+  }
+
+  .dos-cell-actions {
+    width: 9.9rem;
+    min-width: 9.9rem;
+    max-width: 9.9rem;
+    padding-inline: 0.35rem !important;
+  }
+
+  .dos-row-actions {
+    gap: 0.25rem;
+  }
+
+  .dos-row-actions .dos-btn {
+    min-width: 4.35rem;
+    padding-inline: 0.38rem !important;
+    font-size: 0.72rem;
+  }
+}
+
+/*
+ * Mobile : la ligne devient une fiche compacte, mais les actions restent
+ * DANS la fiche. Aucune bordure, aucun fond et aucune section séparée.
+ */
+@media (max-width: 680px) {
+  .dos-scroll {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .dos-table {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    background: transparent;
+  }
+
+  .dos-table thead {
+    display: none;
+  }
+
+  .dos-table tbody {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .dos-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 0.62rem 0.7rem;
+    border: 1px solid var(--border, var(--color-border));
+    border-radius: 12px;
+    background: var(--dos-surface);
+    box-shadow: 0 4px 14px rgb(15 23 42 / 0.05);
+  }
+
+  .dos-table tbody tr:nth-child(even) {
+    background: var(--dos-table-stripe-bg);
+  }
+
+  .dos-table tbody tr:hover {
+    background: var(--dos-surface-hover);
+  }
+
+  .dos-table tbody tr > td,
+  .dos-table tbody tr:nth-child(odd) > td,
+  .dos-table tbody tr:nth-child(even) > td,
+  .dos-table tbody tr:hover > td {
+    background: transparent !important;
+  }
+
+  .dos-table tbody td {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.4rem;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    padding: 0.22rem 0 !important;
+    border: 0 !important;
+    text-align: left;
+    white-space: normal;
+    box-shadow: none !important;
+  }
+
+  .dos-table tbody td::before {
+    content: attr(data-label);
+    color: var(--muted, var(--color-text-light));
+    font-size: 0.64rem;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .dos-cell-actions {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    margin: 0.3rem 0 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+
+  .dos-cell-actions::before {
+    display: none;
+  }
+
+  .dos-row-actions {
+    width: auto;
+    margin-left: auto;
+    gap: 0.35rem;
+  }
+
+  .dos-row-actions .dos-btn {
+    min-width: 4.6rem;
+    min-height: 2.3rem;
+    padding: 0.42rem 0.5rem !important;
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 370px) {
+  .dos-table tbody tr {
+    padding-inline: 0.55rem;
+  }
+
+  .dos-table tbody td {
+    grid-template-columns: 4.9rem minmax(0, 1fr);
+  }
+
+  .dos-row-actions .dos-btn {
+    min-width: 4.25rem;
+    padding-inline: 0.35rem !important;
+    font-size: 0.72rem;
+  }
+}
+
+/* DONISO_RESPONSIVE_DOSSIER_ROWS_END */

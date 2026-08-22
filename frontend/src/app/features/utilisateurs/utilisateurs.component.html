@@ -80,12 +80,23 @@
         <div class="form-row">
           <div class="form-group">
             <label>{{ ts.t('utilisateurs.motDePasseProvisoire') }}</label>
-            <input
-              type="password"
-              [value]="formPassword()"
-              (input)="formPassword.set($any($event.target).value)"
-              [placeholder]="ts.t('utilisateurs.minCaracteres')"
-            />
+            <div class="dn-password-control">
+              <input
+                [type]="showFormPassword() ? 'text' : 'password'"
+                [value]="formPassword()"
+                (input)="formPassword.set($any($event.target).value)"
+                [placeholder]="ts.t('utilisateurs.minCaracteres')"
+                autocomplete="new-password"
+              />
+              <button
+                type="button"
+                class="dn-password-eye"
+                data-button-action-ignore
+                (click)="showFormPassword.set(!showFormPassword())"
+                [attr.aria-pressed]="showFormPassword()"
+                [attr.aria-label]="showFormPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              ></button>
+            </div>
           </div>
         </div>
         <button
@@ -243,12 +254,23 @@
             }
             @if (resetPasswordId() === u._id) {
               <div class="reset-password-form">
-                <input
-                  type="password"
-                  [value]="newPassword()"
-                  (input)="newPassword.set($any($event.target).value)"
-                  [placeholder]="ts.t('utilisateurs.mdpActuel')"
-                />
+                <div class="dn-password-control">
+                  <input
+                    [type]="showResetPassword() ? 'text' : 'password'"
+                    [value]="newPassword()"
+                    (input)="newPassword.set($any($event.target).value)"
+                    [placeholder]="ts.t('utilisateurs.mdpActuel')"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    class="dn-password-eye"
+                    data-button-action-ignore
+                    (click)="showResetPassword.set(!showResetPassword())"
+                    [attr.aria-pressed]="showResetPassword()"
+                    [attr.aria-label]="showResetPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+                  ></button>
+                </div>
                 <div class="form-actions" style="margin-top: 0.5rem">
                   <button
                     class="btn-primary btn-sm"

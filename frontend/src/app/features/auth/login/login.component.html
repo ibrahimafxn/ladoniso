@@ -23,6 +23,42 @@
           <span>{{ displaySubtext() }}</span>
         </div>
 
+        <!-- DONISO_FAMILY_INSCRIPTION_PRIORITY -->
+        @if (showLadonisoInscription()) {
+          <!--
+            Parcours famille Ladonisô :
+            l'action principale est l'inscription. La connexion reste juste
+            après pour les parents qui ont déjà un compte.
+          -->
+          <section
+            class="ladoniso-inscription ladoniso-inscription--priority"
+            aria-labelledby="ladoniso-inscription-title"
+          >
+            <div class="ladoniso-inscription__topline">
+              <span class="ladoniso-inscription__badge">Rentrée 2026-2027</span>
+              <span class="ladoniso-inscription__meta">Crèche · Maternelle · Élémentaire</span>
+            </div>
+
+            <div class="ladoniso-inscription__content">
+              <p class="ladoniso-inscription__eyebrow">Nouvelle inscription</p>
+              <h2 id="ladoniso-inscription-title">Inscrire mon enfant</h2>
+              <p>
+                Déposez un seul dossier en ligne, de la crèche au CM2.
+                Vous pourrez ensuite suivre son avancement avec l'école.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              class="ladoniso-inscription-btn"
+              dnActionButton="new"
+              (click)="ouvrirModalInvitation()"
+            >
+              Commencer l'inscription 2026-2027
+            </button>
+          </section>
+        }
+
         @if (showFamilyInstallPanel()) {
           <section class="parent-install" aria-labelledby="parent-install-title">
             <div class="parent-install__head">
@@ -90,6 +126,13 @@
           </section>
         }
 
+        @if (showLadonisoInscription()) {
+          <div class="school-login-existing-account" role="separator" aria-label="Connexion parent">
+            <span>Déjà un compte parent ?</span>
+            <p>Connectez-vous pour accéder à votre espace famille.</p>
+          </div>
+        }
+
         <div class="school-login-form-head">
           <h2>{{ formTitle() }}</h2>
           <p>{{ formNote() }}</p>
@@ -118,7 +161,7 @@
 
           <label class="auth-field" for="password">
             <span>{{ ts.t('login.motDePasse') }}</span>
-            <div class="auth-password">
+            <div class="auth-password dn-password-control">
               <input
                 id="password"
                 [type]="showPassword() ? 'text' : 'password'"
@@ -134,11 +177,12 @@
               />
               <button
                 type="button"
-                class="auth-password-toggle"
+                class="auth-password-toggle dn-password-eye" data-button-action-ignore
                 (click)="showPassword.set(!showPassword())"
                 [attr.aria-label]="
                   showPassword() ? ts.t('login.hidePassword') : ts.t('login.showPassword')
                 "
+              [attr.aria-pressed]="showPassword()"
               >
                 @if (showPassword()) {
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -170,26 +214,6 @@
             {{ loading() ? ts.t('login.connexionEnCours') : ts.t('login.seConnecter') }}
           </button>
         </form>
-
-        @if (showLadonisoInscription()) {
-          <!-- Un seul dossier, tous niveaux : le parcours n'est plus un
-               préalable, le niveau se choisit dans le formulaire. -->
-          <section class="ladoniso-inscription" aria-label="Inscriptions 2026-2027">
-            <span>Rentrée 2026-2027</span>
-            <h2>Inscription en ligne</h2>
-            <p>Un seul dossier, de la crèche au CM2.</p>
-            <div>
-              <button
-                type="button"
-                class="ladoniso-inscription-btn"
-                dnActionButton="new"
-                (click)="ouvrirModalInvitation()"
-              >
-                Inscription 2026-2027
-              </button>
-            </div>
-          </section>
-        }
 
         <footer class="school-login-footer">
           <span>{{ ts.t('login.footerAccess') }}</span>
@@ -333,7 +357,7 @@
 
           <label class="auth-field" for="password">
             <span>{{ ts.t('login.motDePasse') }}</span>
-            <div class="auth-password">
+            <div class="auth-password dn-password-control">
               <input
                 id="password"
                 [type]="showPassword() ? 'text' : 'password'"
@@ -349,11 +373,12 @@
               />
               <button
                 type="button"
-                class="auth-password-toggle"
+                class="auth-password-toggle dn-password-eye" data-button-action-ignore
                 (click)="showPassword.set(!showPassword())"
                 [attr.aria-label]="
                   showPassword() ? ts.t('login.hidePassword') : ts.t('login.showPassword')
                 "
+              [attr.aria-pressed]="showPassword()"
               >
                 @if (showPassword()) {
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

@@ -167,8 +167,22 @@ select,
 textarea {
   font: inherit;
   letter-spacing: inherit;
+}
+
+/* Les contrôles textuels sont dessinés par DONISÔ. Les checkbox/radio
+   gardent leur rendu natif accessible sur Firefox/WebKit/Blink. */
+button,
+input:not([type='checkbox']):not([type='radio']):not([type='range']),
+select,
+textarea {
   -webkit-appearance: none;
   appearance: none;
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  -webkit-appearance: auto;
+  appearance: auto;
 }
 
 input,

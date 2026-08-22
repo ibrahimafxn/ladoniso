@@ -44,18 +44,28 @@
       <h1>{{ ts.t('supervisionLayout.consolePlateforme') }}</h1>
       <p class="console-lock__hint">{{ ts.t('supervisionLayout.accesProtege') }}</p>
 
-      <input
-        type="password"
-        class="console-lock__input"
-        name="consolePassword"
-        [(ngModel)]="password"
-        [placeholder]="ts.t('login.motDePasse')"
-        autocomplete="off"
-        autofocus
-        [disabled]="checking()"
-        [class.is-error]="error()"
-        (input)="error.set(false)"
-      />
+      <div class="dn-password-control">
+        <input
+          [type]="showPassword() ? 'text' : 'password'"
+          class="console-lock__input"
+          name="consolePassword"
+          [(ngModel)]="password"
+          [placeholder]="ts.t('login.motDePasse')"
+          autocomplete="off"
+          autofocus
+          [disabled]="checking()"
+          [class.is-error]="error()"
+          (input)="error.set(false)"
+        />
+        <button
+          type="button"
+          class="dn-password-eye"
+          data-button-action-ignore
+          (click)="showPassword.set(!showPassword())"
+          [attr.aria-pressed]="showPassword()"
+          [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+        ></button>
+      </div>
 
       @if (error()) {
         <p class="console-lock__error">{{ ts.t('supervisionLayout.motDePasseIncorrect') }}</p>

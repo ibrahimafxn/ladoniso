@@ -6,6 +6,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import * as Minio from 'minio';
 import type { Readable } from 'stream';
+import { randomUUID } from 'node:crypto';
 
 @Injectable()
 export class UploadService implements OnModuleInit {
@@ -100,6 +101,19 @@ export class UploadService implements OnModuleInit {
       objectPath,
       expirySeconds,
     );
+  }
+
+  /**
+   * Vérifie le droit S3/MinIO `DeleteObject` AVANT de toucher aux documents
+   * réels d'un dossier.
+   *
+   * Supprimer une clé inexistante est sans effet mais exige le même droit IAM
+   * qu'une vraie suppression. Si la policy MinIO est incomplète, l'opération
+   * échoue ici et le dossier reste intégralement intact.
+   */
+  async verifierDroitSuppression(): Promise<void> {
+    const probePath = `_system/delete-probe/${randomUUID()}`;
+    await this.client.removeObject(this.bucket, probePath);
   }
 
   async deletePhoto(objectPath: string): Promise<void> {

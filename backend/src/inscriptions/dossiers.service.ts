@@ -1758,6 +1758,118 @@ export class DossiersService {
    *    vérité, et l'écran y renvoie. Deux copies modifiables du même enfant
    *    divergent toujours, et on ne sait plus laquelle fait foi.
    */
+
+  /**
+   * Suppression physique d'un dossier non validé.
+   *
+   * Interdite dès qu'un élève est créé/rattaché, qu'une admission est
+   * prononcée ou qu'une trace de paiement existe.
+   */
+  /**
+   * Suppression définitive d'un dossier NON VALIDÉ.
+   *
+   * Refusée dès qu'une admission a été prononcée, qu'un élève est rattaché
+   * ou qu'une trace de paiement existe. Le cloisonnement `ecoleId` est
+   * réappliqué ici même si le contrôleur est déjà protégé par TenantGuard.
+   */
+  async supprimerDefinitivement(
+    ecoleIdStr: string,
+    id: string,
+    acteur: string,
+  ) {
+    if (!Types.ObjectId.isValid(ecoleIdStr) || !Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('Dossier introuvable');
+    }
+
+    const ecoleId = new Types.ObjectId(ecoleIdStr);
+    const dossierId = new Types.ObjectId(id);
+
+    const dossier = await this.dossierModel
+      .findOne({ _id: dossierId, ecoleId })
+      .select(
+        'numeroDossier statut eleveId financier.premierVersement justificatifsVersement',
+      )
+      .lean()
+      .exec();
+
+    if (!dossier) {
+      throw new NotFoundException('Dossier introuvable');
+    }
+
+    if (
+      dossier.eleveId ||
+      dossier.statut === 'ACCEPTE_SOUS_RESERVE_PAIEMENT' ||
+      dossier.statut === 'INSCRIT'
+    ) {
+      throw new ConflictException(
+        'Ce dossier est déjà validé ou rattaché à un élève. Il doit être conservé dans l’historique scolaire.',
+      );
+    }
+
+    if (
+      dossier.financier?.premierVersement ||
+      (dossier.justificatifsVersement?.length ?? 0) > 0
+    ) {
+      throw new ConflictException(
+        'Ce dossier contient une trace de paiement et ne peut pas être supprimé définitivement.',
+      );
+    }
+
+    // Le service des pièces fait d'abord le préflight MinIO. En cas de
+    // permission DeleteObject manquante, l'exception remonte et RIEN n'est
+    // supprimé dans MongoDB.
+    const nettoyage = await this.pieces.supprimerPourDossier(
+      ecoleId,
+      dossierId,
+    );
+
+    // Recontrôle atomique au moment de l'effacement : si une admission ou un
+    // versement est apparu entre-temps, on refuse de supprimer le dossier.
+    const resultat = await this.dossierModel
+      .deleteOne({
+        _id: dossierId,
+        ecoleId,
+        eleveId: null,
+        statut: { $nin: ['ACCEPTE_SOUS_RESERVE_PAIEMENT', 'INSCRIT'] },
+        $and: [
+          {
+            $or: [
+              { 'financier.premierVersement': { $exists: false } },
+              { 'financier.premierVersement': null },
+            ],
+          },
+          {
+            $or: [
+              { justificatifsVersement: { $exists: false } },
+              { justificatifsVersement: { $size: 0 } },
+            ],
+          },
+        ],
+      })
+      .exec();
+
+    if ((resultat.deletedCount ?? 0) !== 1) {
+      throw new ConflictException(
+        'Le dossier a changé pendant la suppression. Rechargez la liste avant de réessayer.',
+      );
+    }
+
+    this.logger.warn(
+      `Dossier ${dossier.numeroDossier} supprimé définitivement par ${acteur} ` +
+        `(${nettoyage.pieces} pièce(s), ${nettoyage.fichiers} fichier(s) supprimé(s), ` +
+        `${nettoyage.fichiersPartages} fichier(s) partagé(s) conservé(s))`,
+    );
+
+    return {
+      message: 'Dossier supprimé définitivement.',
+      id,
+      numeroDossier: dossier.numeroDossier,
+      piecesSupprimees: nettoyage.pieces,
+      fichiersSupprimes: nettoyage.fichiers,
+      fichiersPartagesConserves: nettoyage.fichiersPartages,
+    };
+  }
+
   async mettreAJourFiche(
     ecoleIdStr: string,
     id: string,

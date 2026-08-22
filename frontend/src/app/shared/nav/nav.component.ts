@@ -259,6 +259,27 @@ export class NavComponent implements OnInit, OnDestroy {
   /** Surcharges manuelles d'ouverture par id de groupe (clic utilisateur). */
   private openOverrides = signal<Record<string, boolean>>({});
 
+  /**
+   * Résout les routes du menu dans l'espace canonique de l'école.
+   */
+  navRoute(link: JourneyNavLink): string {
+    const route = link.route;
+    if (!route.startsWith('/')) return route;
+    if (this.isTutelle() || this.isSuperAdmin()) return route;
+
+    const slug =
+      this.user?.ecoleSlug?.trim() ||
+      this.schoolBranding()?.slug?.trim() ||
+      '';
+
+    if (!slug) return route;
+
+    const prefix = `/${slug}/logiciel`;
+    if (route === prefix || route.startsWith(`${prefix}/`)) return route;
+
+    return `${prefix}${route}`;
+  }
+
   /** Libellé final d'un lien (i18n ou littéral). */
   linkLabel(link: JourneyNavLink): string {
     return link.labelKey ? this.ts.t(link.labelKey) : (link.label ?? '');
@@ -280,7 +301,10 @@ export class NavComponent implements OnInit, OnDestroy {
   /** Vrai si la page courante appartient au groupe. */
   isGroupActive(group: JourneyNavGroup): boolean {
     const url = this.currentUrl();
-    return group.links.some((l) => url === l.route || url.startsWith(l.route + '/'));
+    return group.links.some((link) => {
+      const route = this.navRoute(link);
+      return url === route || url.startsWith(route + '/');
+    });
   }
 
   /** Un groupe est ouvert s'il a été déplié, ou (par défaut) s'il est actif. */

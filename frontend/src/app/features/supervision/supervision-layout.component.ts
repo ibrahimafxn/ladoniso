@@ -40,6 +40,7 @@ export class SupervisionLayoutComponent {
   readonly unlocked = signal(readUnlocked());
   readonly error = signal(false);
   readonly checking = signal(false);
+  readonly showPassword = signal(false);
   password = '';
 
   submit(): void {

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -102,6 +103,22 @@ export class DossiersController {
   @Roles(Role.ADMIN, Role.DIRECTEUR)
   detail(@CurrentEcole() ecoleId: string, @Param('id') id: string) {
     return this.dossiers.detail(ecoleId, id);
+  }
+
+
+  /**
+   * DELETE /:id — suppression définitive d'un dossier non validé.
+   */
+  @Delete(':id')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  @HttpCode(HttpStatus.OK)
+  supprimerDefinitivement(
+    @CurrentEcole() ecoleId: string,
+    @Param('id') id: string,
+    @Request() req: AuthRequest,
+  ) {
+    const acteur = req.user.email ?? req.user.userId;
+    return this.dossiers.supprimerDefinitivement(ecoleId, id, acteur);
   }
 
   /**

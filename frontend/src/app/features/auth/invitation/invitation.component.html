@@ -1,8 +1,34 @@
-<div class="invitation-container">
+<div
+  class="invitation-container"
+  [class.invitation-container--ladoniso]="isLadonisoInvitation()"
+  [style.--invitation-school-logo]="invitationLogoBackground()"
+>
   <div class="invitation-card">
+    <div class="invitation-school-brand">
+      @if (invitationLogoUrl(); as logoUrl) {
+        <div class="invitation-school-brand__logo">
+          <img [src]="logoUrl" [alt]="'Logo ' + invitationSchoolName()" />
+        </div>
+      }
+      <div class="invitation-school-brand__text">
+        <span>Espace famille</span>
+        <strong>{{ invitationSchoolName() }}</strong>
+        @if (invitationSchoolCity()) {
+          <small>{{ invitationSchoolCity() }}</small>
+        }
+      </div>
+    </div>
     <div class="invitation-header">
-      <h1>Bienvenue!</h1>
-      <p class="subtitle">Créez votre compte pour accéder à l'espace parent</p>
+      @if (isLadonisoInvitation()) {
+        <span class="invitation-header__kicker">Portail parents Ladonisô</span>
+        <h1>Bienvenue dans votre espace famille</h1>
+        <p class="subtitle">
+          Créez votre compte sécurisé pour suivre l'inscription et la scolarité de votre enfant.
+        </p>
+      } @else {
+        <h1>Bienvenue !</h1>
+        <p class="subtitle">Créez votre compte pour accéder à l'espace parent</p>
+      }
     </div>
 
     @if (loading()) {
@@ -81,7 +107,7 @@
 
           <div class="form-group">
             <label for="password">Mot de passe</label>
-            <div class="password-field">
+            <div class="password-field dn-password-control">
               <input
                 id="password"
                 [type]="showPassword() ? 'text' : 'password'"
@@ -96,8 +122,9 @@
               />
               <button
                 type="button"
-                class="password-toggle"
+                class="password-toggle dn-password-eye" data-button-action-ignore
                 (click)="showPassword.set(!showPassword())"
+                [attr.aria-pressed]="showPassword()"
                 [attr.aria-label]="
                   showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
                 "
@@ -143,7 +170,7 @@
 
           <div class="form-group">
             <label for="confirmPassword">Confirmez le mot de passe</label>
-            <div class="password-field">
+            <div class="password-field dn-password-control">
               <input
                 id="confirmPassword"
                 [type]="showConfirmPassword() ? 'text' : 'password'"
@@ -161,8 +188,9 @@
               />
               <button
                 type="button"
-                class="password-toggle"
+                class="password-toggle dn-password-eye" data-button-action-ignore
                 (click)="showConfirmPassword.set(!showConfirmPassword())"
+                [attr.aria-pressed]="showConfirmPassword()"
                 [attr.aria-label]="
                   showConfirmPassword()
                     ? 'Masquer la confirmation du mot de passe'

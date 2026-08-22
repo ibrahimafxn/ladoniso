@@ -15,6 +15,8 @@ import {
   ValidateInvitationResponse,
 } from '../../../core/services/invitations-api.service';
 import { AuthService } from '../../../core/auth/auth.service';
+import { SchoolLoginBranding, SchoolsApiService } from '../../../core/services/schools-api.service';
+import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
 
 @Component({
   selector: 'app-invitation',
@@ -29,6 +31,8 @@ export class InvitationComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly invitationsApi = inject(InvitationsApiService);
   private readonly auth = inject(AuthService);
+  private readonly schoolsApi = inject(SchoolsApiService);
+  private readonly pwaBranding = inject(PwaBrandingService);
   private readonly toast = inject(ToastService);
 
   form: FormGroup;
@@ -46,6 +50,55 @@ export class InvitationComponent implements OnInit {
   readonly invitationDetails = signal<ValidateInvitationResponse | null>(null);
   readonly showPassword = signal(false);
   readonly showConfirmPassword = signal(false);
+  readonly schoolBranding = signal<SchoolLoginBranding | null>(null);
+
+  readonly invitationSchoolName = computed(
+    () => this.schoolBranding()?.nom || this.invitationDetails()?.schoolName || 'Votre école',
+  );
+
+  readonly invitationSchoolCity = computed(
+    () => this.schoolBranding()?.ville?.trim() || '',
+  );
+
+  readonly isLadonisoInvitation = computed(() => {
+    const identity = [
+      this.schoolBranding()?.slug,
+      this.schoolBranding()?.nom,
+      this.invitationDetails()?.schoolSlug,
+      this.invitationDetails()?.schoolName,
+      this.schoolSlug,
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    return /ladoni\s*-?\s*s[oô]/i.test(identity) || /ladoniso/i.test(identity);
+  });
+
+  readonly invitationLogoUrl = computed(() => {
+    const branding = this.schoolBranding();
+    if (branding) return this.pwaBranding.logoUrlFor(branding);
+
+    const details = this.invitationDetails();
+    const slug = details?.schoolSlug || this.schoolSlug || '';
+    const nom = details?.schoolName || slug || 'École';
+
+    return this.pwaBranding.logoUrlFor({
+      _id: details?.schoolId || '',
+      slug,
+      nom,
+      ville: '',
+      typeEtablissement: 'mixte',
+      logoUrl: null,
+      loginMarketingUrl: null,
+    });
+  });
+
+  readonly invitationLogoBackground = computed(() => {
+    const url = this.invitationLogoUrl();
+    if (!url) return 'none';
+    return `url("${url.replace(/["\\]/g, '\\$&')}")`;
+  });
+
 
   /**
    * L'adresse n'est verrouillée que lorsque l'école l'a elle-même désignée,
@@ -103,12 +156,29 @@ export class InvitationComponent implements OnInit {
     this.validateToken();
   }
 
+  private chargerBrandingEcole(response: ValidateInvitationResponse): void {
+    const slug = response.schoolSlug || this.schoolSlug;
+    if (!slug) return;
+
+    this.schoolsApi.getPublicLoginBrandingBySlug(slug).subscribe({
+      next: (branding) => {
+        if (!branding) return;
+        this.schoolBranding.set(branding);
+        this.pwaBranding.applySchoolBranding(branding._id, branding);
+      },
+      error: () => {
+        // Le slug suffit au fallback local Ladonisô.
+      },
+    });
+  }
+
   validateToken(): void {
     this.loading.set(true);
     this.invitationsApi.validateToken(this.token!, this.schoolSlug!).subscribe({
       next: (response: ValidateInvitationResponse) => {
         this.tokenValid.set(true);
         this.invitationDetails.set(response);
+        this.chargerBrandingEcole(response);
         this.form.patchValue({
           email: response.email || '',
           firstName: response.firstName || '',

@@ -38,7 +38,9 @@ export class ChangementMotDePasseComponent {
   readonly currentPassword = signal('');
   readonly newPassword = signal('');
   readonly confirmPassword = signal('');
-  readonly showPasswords = signal(false);
+  readonly showCurrentPassword = signal(false);
+  readonly showNewPassword = signal(false);
+  readonly showConfirmPassword = signal(false);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly done = signal(false);

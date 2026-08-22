@@ -91,7 +91,7 @@
               </button>
             } @else {
               <a
-                [routerLink]="link.route"
+                [routerLink]="navRoute(link)"
                 [queryParams]="link.queryParams || null"
                 routerLinkActive="active"
                 (click)="closeNav()"
@@ -149,7 +149,7 @@
                   </button>
                 } @else {
                   <a
-                    [routerLink]="link.route"
+                    [routerLink]="navRoute(link)"
                     [queryParams]="link.queryParams || null"
                     routerLinkActive="active"
                     (click)="closeNav()"

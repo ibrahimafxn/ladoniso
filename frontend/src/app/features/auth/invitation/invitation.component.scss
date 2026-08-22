@@ -1,4 +1,6 @@
 .invitation-container {
+  /* DONISO_INVITATION_LIGHT_FORM_PARITY */
+  color-scheme: light;
   min-height: 100vh;
   display: flex;
   align-items: center;
@@ -108,12 +110,22 @@
 
     .form-control {
       width: 100%;
+      box-sizing: border-box;
       padding: 12px 14px;
       border: 1px solid #ddd;
       border-radius: 6px;
+      background-color: #ffffff;
+      color: #2f3b35;
+      caret-color: #2f3b35;
       font-size: 14px;
-      transition: all 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
       font-family: inherit;
+      color-scheme: light;
+
+      &::placeholder {
+        color: #66756d;
+        opacity: 1;
+      }
 
       &:focus {
         outline: none;
@@ -254,6 +266,26 @@
   }
 }
 
+
+/* DONISO_INVITATION_AUTOFILL_PARITY */
+.invitation-form input.form-control:-webkit-autofill,
+.invitation-form input.form-control:-webkit-autofill:hover,
+.invitation-form input.form-control:-webkit-autofill:focus {
+  -webkit-text-fill-color: #2f3b35;
+  caret-color: #2f3b35;
+  box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
+.invitation-form input.form-control:-moz-autofill,
+.invitation-form input.form-control:autofill {
+  background-color: #ffffff;
+  color: #2f3b35;
+  caret-color: #2f3b35;
+  box-shadow: 0 0 0 1000px #ffffff inset;
+}
+
 .btn {
   padding: 12px 24px;
   border: none;
@@ -345,5 +377,318 @@
 
   .invitation-form .form-group {
     margin-bottom: 18px;
+  }
+}
+
+/* DONISO_INVITATION_CHECKBOX_PARITY */
+:host {
+  display: block;
+  min-height: 100%;
+  color-scheme: light;
+}
+
+.invitation-container,
+.invitation-card,
+.invitation-form {
+  color-scheme: light;
+}
+
+/*
+ * Checkbox dessinée par DONISÔ : même rendu Firefox / Chrome / Safari.
+ * On n'utilise pas le carré natif, car celui-ci suit le color-scheme OS.
+ */
+.invitation-form .form-group.checkbox .form-checkbox {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  box-sizing: border-box;
+  flex: 0 0 18px;
+  width: 18px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  margin: 2px 0 0 !important;
+  padding: 0 !important;
+  border: 1.5px solid #8d9691 !important;
+  border-radius: 3px !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  color-scheme: light !important;
+  cursor: pointer;
+}
+
+.invitation-form .form-group.checkbox .form-checkbox:hover {
+  border-color: #4a987c !important;
+}
+
+.invitation-form .form-group.checkbox .form-checkbox:focus-visible {
+  outline: 3px solid rgb(74 152 124 / 0.22) !important;
+  outline-offset: 2px !important;
+}
+
+.invitation-form .form-group.checkbox .form-checkbox:checked {
+  border-color: #4a987c !important;
+  background-color: #4a987c !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.2 6.4 11.2 12.8 4.8' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-size: 14px 14px !important;
+}
+
+.invitation-form .form-group.checkbox .form-checkbox.is-invalid {
+  border-color: #d32f2f !important;
+}
+
+/* DONISO_LADONISO_INVITATION_BRANDING */
+.invitation-school-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.35rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #eee;
+}
+
+.invitation-school-brand__logo {
+  flex: 0 0 auto;
+  width: 66px;
+  height: 66px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  box-shadow: 0 8px 20px rgb(15 23 42 / 0.08);
+}
+
+.invitation-school-brand__logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.invitation-school-brand__text {
+  min-width: 0;
+  display: grid;
+  gap: 0.12rem;
+}
+
+.invitation-school-brand__text span {
+  color: #64748b;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.invitation-school-brand__text strong {
+  color: #17211c;
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+
+.invitation-school-brand__text small {
+  color: #64748b;
+  font-size: 0.78rem;
+}
+
+.invitation-header__kicker {
+  display: inline-block;
+  margin-bottom: 0.45rem;
+  color: #9f1019;
+  font-size: 0.7rem;
+  font-weight: 950;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.invitation-container--ladoniso {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color-scheme: light;
+  background:
+    radial-gradient(circle at 14% 18%, rgb(255 214 0 / 0.22), transparent 26rem),
+    radial-gradient(circle at 90% 14%, rgb(227 6 19 / 0.22), transparent 24rem),
+    radial-gradient(circle at 78% 88%, rgb(0 166 81 / 0.12), transparent 24rem),
+    linear-gradient(135deg, #050505 0%, #171717 46%, #74060d 76%, #b49100 100%);
+}
+
+.invitation-container--ladoniso::before {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  right: -5vw;
+  bottom: -7vh;
+  width: min(62vw, 720px);
+  aspect-ratio: 1;
+  background-image: var(--invitation-school-logo);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  opacity: 0.1;
+  filter: saturate(0.9) contrast(1.08);
+  pointer-events: none;
+}
+
+.invitation-container--ladoniso::after {
+  content: '';
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 0.06) 1px, transparent 1px),
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 34px 34px;
+  opacity: 0.14;
+  pointer-events: none;
+}
+
+.invitation-container--ladoniso .invitation-card {
+  position: relative;
+  max-width: 560px;
+  padding: clamp(1.35rem, 4vw, 2.4rem);
+  background: rgb(255 253 246 / 0.97);
+  border: 1px solid #eadfbe;
+  border-top: 5px solid #ffd600;
+  border-radius: 20px;
+  box-shadow:
+    0 28px 75px rgb(0 0 0 / 0.34),
+    0 0 0 1px rgb(255 214 0 / 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.invitation-container--ladoniso .invitation-school-brand {
+  border-bottom-color: #eadfbe;
+}
+
+.invitation-container--ladoniso .invitation-school-brand__logo {
+  width: 74px;
+  height: 74px;
+  border-color: #d8c36a;
+  box-shadow:
+    0 10px 24px rgb(20 20 20 / 0.12),
+    0 0 0 4px rgb(255 214 0 / 0.12);
+}
+
+.invitation-container--ladoniso .invitation-school-brand__text span {
+  color: #9f1019;
+}
+
+.invitation-container--ladoniso .invitation-school-brand__text strong,
+.invitation-container--ladoniso .invitation-header h1,
+.invitation-container--ladoniso .invitation-form label {
+  color: #171717;
+}
+
+.invitation-container--ladoniso .invitation-school-brand__text small,
+.invitation-container--ladoniso .invitation-header .subtitle {
+  color: #645f56;
+}
+
+.invitation-container--ladoniso .invitation-form .form-control {
+  box-sizing: border-box;
+  background: #fff;
+  color: #171717;
+  border-color: #d9ceb0;
+  color-scheme: light;
+}
+
+.invitation-container--ladoniso .invitation-form .form-control::placeholder {
+  color: #777062;
+  opacity: 1;
+}
+
+.invitation-container--ladoniso .invitation-form .form-control:focus {
+  border-color: #d0ad00;
+  box-shadow: 0 0 0 3px rgb(255 214 0 / 0.2);
+}
+
+.invitation-container--ladoniso .invitation-form .hint {
+  color: #81796a;
+}
+
+.invitation-container--ladoniso .password-toggle,
+.invitation-container--ladoniso .dn-password-eye {
+  background: #fff7cf !important;
+  color: #141414 !important;
+  border-color: #d8bd29 !important;
+}
+
+.invitation-container--ladoniso .form-checkbox {
+  accent-color: #00a651;
+}
+
+.invitation-container--ladoniso .btn.btn-primary {
+  min-height: 48px;
+  border: 1px solid #050505;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #141414 0%, #050505 100%);
+  color: #ffd600;
+  box-shadow: 0 12px 28px rgb(20 20 20 / 0.2);
+}
+
+.invitation-container--ladoniso .btn.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #242424 0%, #0b0b0b 100%);
+  box-shadow: 0 15px 34px rgb(20 20 20 / 0.28);
+}
+
+.invitation-container--ladoniso .success-message {
+  color: #007a3b;
+}
+
+.invitation-container--ladoniso .login-link {
+  border-top-color: #eadfbe;
+}
+
+.invitation-container--ladoniso .login-link p {
+  color: #645f56;
+}
+
+.invitation-container--ladoniso .login-link a {
+  color: #b5000a;
+}
+
+.invitation-container--ladoniso .login-link a:hover {
+  color: #e30613;
+}
+
+.invitation-container--ladoniso .spinner {
+  border-color: #eee4bf;
+  border-top-color: #ffd600;
+}
+
+@media (max-width: 560px) {
+  .invitation-container--ladoniso {
+    align-items: flex-start;
+    padding:
+      max(0.8rem, env(safe-area-inset-top))
+      0.75rem
+      max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .invitation-container--ladoniso::before {
+    right: -34vw;
+    bottom: -3vh;
+    width: 115vw;
+    opacity: 0.075;
+  }
+
+  .invitation-container--ladoniso .invitation-card {
+    margin-top: 0.25rem;
+    border-radius: 16px;
+  }
+
+  .invitation-school-brand__logo,
+  .invitation-container--ladoniso .invitation-school-brand__logo {
+    width: 58px;
+    height: 58px;
+    border-radius: 13px;
+  }
+
+  .invitation-school-brand__text strong {
+    font-size: 0.95rem;
   }
 }
