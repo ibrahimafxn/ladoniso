@@ -299,6 +299,33 @@ describe('MonDossierComponent', () => {
     });
   });
 
+
+  it('cache le bouton de dépôt pendant la vérification et conserve l’état visible', () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+    api.detailFamille.mockReturnValue(
+      of({
+        ...detail,
+        pieces: [
+          {
+            ...detail.pieces[0],
+            statut: 'DEPOSEE',
+            deposes: 1,
+          },
+        ],
+      }),
+    );
+
+    const fixture = creer();
+
+    expect(fixture.componentInstance.piecesAEnvoyer()).toHaveLength(0);
+    expect(fixture.nativeElement.textContent).toContain(
+      'Reçue, en cours de vérification',
+    );
+    expect(fixture.nativeElement.textContent).not.toContain(
+      'Déposer mes documents',
+    );
+  });
+
   it('n’interroge plus le score une fois l’enfant inscrit', () => {
     // Le score bascule alors sur la fiche élève, qui porte des appréciations
     // internes : le serveur le refuse, et l'écran n'a plus à le demander.

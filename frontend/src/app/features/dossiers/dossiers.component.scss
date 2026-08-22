@@ -1508,25 +1508,6 @@
   }
 }
 
-/* DONISO_PERMANENT_DOSSIER_DELETE */
-.dos-cell-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.dos-btn--delete {
-  min-width: 0;
-}
-
-@media (max-width: 699px) {
-  .dos-cell-actions {
-    justify-content: flex-start;
-  }
-}
-
 /* DONISO_RESPONSIVE_DOSSIER_ROWS_START */
 
 /*
@@ -1764,3 +1745,104 @@
 }
 
 /* DONISO_RESPONSIVE_DOSSIER_ROWS_END */
+
+/* DONISO_FINAL_CENTERED_DOSSIER_ACTIONS_START */
+
+.dos-table .dos-cell-actions {
+  display: table-cell !important;
+  width: 10.5rem;
+  min-width: 10.5rem;
+  max-width: 10.5rem;
+  padding: 0.35rem 0.45rem !important;
+  vertical-align: middle !important;
+  text-align: center !important;
+  white-space: nowrap;
+}
+
+.dos-table .dos-cell-actions .dos-row-actions {
+  display: flex;
+  width: 100%;
+  min-height: 2.4rem;
+  margin: 0;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  flex-wrap: nowrap;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.dos-table .dos-cell-actions .dos-row-actions .dos-btn {
+  flex: 0 0 4.7rem !important;
+  width: 4.7rem !important;
+  min-width: 4.7rem !important;
+  max-width: 4.7rem !important;
+  height: 2.25rem !important;
+  min-height: 2.25rem !important;
+  max-height: 2.25rem !important;
+  margin: 0 !important;
+  padding: 0.3rem 0.35rem !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 9px;
+  font-size: 0.74rem !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  box-sizing: border-box;
+}
+
+.dos-table .dos-cell-actions .dos-row-actions .dos-btn:only-child {
+  margin-inline: auto !important;
+}
+
+.dos-table tbody tr:nth-child(odd) > .dos-cell-actions {
+  background: var(--dos-surface) !important;
+}
+
+.dos-table tbody tr:nth-child(even) > .dos-cell-actions {
+  background: var(--dos-table-stripe-bg) !important;
+}
+
+.dos-table tbody tr:hover > .dos-cell-actions {
+  background: var(--dos-surface-hover) !important;
+}
+
+@media (max-width: 680px) {
+  .dos-table .dos-cell-actions {
+    display: flex !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    align-items: center !important;
+    justify-content: center !important;
+    margin-top: 0.35rem !important;
+    padding: 0.45rem 0 0 !important;
+    border-top: 1px solid var(--border, var(--color-border)) !important;
+    background: transparent !important;
+  }
+
+  .dos-table .dos-cell-actions::before {
+    display: none;
+  }
+
+  .dos-table .dos-cell-actions .dos-row-actions {
+    width: 100%;
+    min-height: 2.5rem;
+    justify-content: center;
+  }
+
+  .dos-table .dos-cell-actions .dos-row-actions .dos-btn {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: 8rem !important;
+    height: 2.4rem !important;
+    min-height: 2.4rem !important;
+    max-height: 2.4rem !important;
+  }
+}
+
+/* DONISO_FINAL_CENTERED_DOSSIER_ACTIONS_END */

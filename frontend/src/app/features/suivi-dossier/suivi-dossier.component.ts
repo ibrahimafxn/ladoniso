@@ -119,8 +119,19 @@ export class SuiviDossierComponent {
   readonly pieces = computed<PieceSuivi[]>(() => this.resultat()?.pieces ?? []);
 
   readonly aDesPiecesAFournir = computed(() =>
-    this.pieces().some((p) => p.statut === 'ATTENDUE' || p.statut === 'DEPOSEE'),
+    this.pieces().some((p) => this.peutDeposerPiece(p)),
   );
+
+  /**
+   * Le parent a la main uniquement sur une pièce ATTENDUE.
+   *
+   * Après dépôt complet elle passe à DEPOSEE : l'école doit alors valider ou
+   * refuser. Un refus remet la pièce à ATTENDUE avec `motifRefus`, et le
+   * bouton de redépôt réapparaît automatiquement.
+   */
+  peutDeposerPiece(piece: PieceSuivi): boolean {
+    return piece.statut === 'ATTENDUE';
+  }
 
   /** Identifiant de la pièce en cours d'envoi, pour ne bloquer que celle-là. */
   readonly envoiEnCours = signal<string | null>(null);
@@ -128,6 +139,9 @@ export class SuiviDossierComponent {
   readonly erreurPiece = signal<string | null>(null);
 
   etatPiece(piece: PieceSuivi): { texte: string; ton: string } {
+    if (piece.statut === 'ATTENDUE' && piece.motifRefus) {
+      return { texte: 'À redéposer', ton: 'action' };
+    }
     return ETATS_PIECE[piece.statut] ?? { texte: piece.statut, ton: 'attente' };
   }
 
@@ -143,6 +157,14 @@ export class SuiviDossierComponent {
     const fichier = champ.files?.[0];
     champ.value = '';
     if (!fichier) return;
+
+    if (!this.peutDeposerPiece(piece)) {
+      this.messagePiece.set(null);
+      this.erreurPiece.set(
+        'Cette pièce a déjà été reçue. Attendez la réponse de la direction avant de la renvoyer.',
+      );
+      return;
+    }
 
     this.envoiEnCours.set(piece.id);
     this.messagePiece.set(null);

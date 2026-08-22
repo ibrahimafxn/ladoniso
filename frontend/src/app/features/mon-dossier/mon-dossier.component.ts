@@ -343,8 +343,16 @@ export class MonDossierComponent {
   /** Le versement attendu, mis en avant : c'est le geste le plus utile. */
   readonly versementAttendu = computed(() => !this.dossier()?.financier.premierVersement);
 
+  /** Pièces non terminées : affichées pour informer la famille. */
   readonly piecesAFournir = computed(() =>
-    (this.dossier()?.pieces ?? []).filter((p) => p.statut !== 'VALIDEE' && p.statut !== 'REPORTEE'),
+    (this.dossier()?.pieces ?? []).filter(
+      (p) => p.statut !== 'VALIDEE' && p.statut !== 'REPORTEE',
+    ),
+  );
+
+  /** Seules les pièces ATTENDUES sont réellement actionnables par le parent. */
+  readonly piecesAEnvoyer = computed(() =>
+    (this.dossier()?.pieces ?? []).filter((p) => p.statut === 'ATTENDUE'),
   );
 
   allerAuxPieces(): void {

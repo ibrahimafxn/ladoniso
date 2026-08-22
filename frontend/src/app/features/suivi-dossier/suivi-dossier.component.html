@@ -90,9 +90,17 @@
                 <p class="sui-piece-refus"><strong>À refaire :</strong> {{ piece.motifRefus }}</p>
               }
 
-              @if (piece.statut !== 'VALIDEE' && piece.statut !== 'REPORTEE') {
+              @if (peutDeposerPiece(piece)) {
                 <label class="sui-piece-envoi">
-                  <span>{{ envoiEnCours() === piece.id ? 'Envoi…' : 'Envoyer un document' }}</span>
+                  <span>
+                    {{
+                      envoiEnCours() === piece.id
+                        ? 'Envoi…'
+                        : piece.motifRefus
+                          ? 'Renvoyer le document corrigé'
+                          : 'Envoyer un document'
+                    }}
+                  </span>
                   <input
                     type="file"
                     accept="image/*,application/pdf"
@@ -100,6 +108,11 @@
                     (change)="deposer(piece, $event)"
                   />
                 </label>
+              } @else if (piece.statut === 'DEPOSEE') {
+                <p class="sui-piece-verrou" role="status">
+                  Document reçu. L’envoi est verrouillé pendant la vérification.
+                  Il sera rouvert uniquement si la direction refuse cette pièce.
+                </p>
               }
             </li>
           }

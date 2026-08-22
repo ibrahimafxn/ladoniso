@@ -224,6 +224,44 @@ describe('SuiviDossierComponent', () => {
     expect(champ.value).toBe('');
   });
 
+
+  it('n’affiche plus le dépôt quand la pièce est déjà reçue et le rouvre après un refus', () => {
+    api.suivi.mockReturnValue(
+      of({
+        numeroDossier: 'INS-2026-00001',
+        statut: 'EN_INSTRUCTION',
+        motifDecision: null,
+        pieces: [
+          {
+            ...PIECES[0],
+            statut: 'DEPOSEE',
+            motifRefus: null,
+            deposes: 1,
+          },
+        ],
+      }),
+    );
+    const { fixture, comp } = creer();
+    comp.numeroDossier.set('INS-2026-00001');
+    comp.dateNaissance.set('2023-04-12');
+    comp.chercher();
+    fixture.detectChanges();
+
+    expect(comp.peutDeposerPiece(comp.pieces()[0])).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain(
+      'L’envoi est verrouillé pendant la vérification',
+    );
+    expect(fixture.nativeElement.querySelector('.sui-piece-envoi')).toBeNull();
+
+    const refusee = {
+      ...comp.pieces()[0],
+      statut: 'ATTENDUE' as const,
+      motifRefus: 'Photo illisible',
+    };
+    expect(comp.peutDeposerPiece(refusee)).toBe(true);
+    expect(comp.etatPiece(refusee).texte).toBe('À redéposer');
+  });
+
   it('n’envoie rien quand aucun fichier n’a été choisi', () => {
     const { comp } = avecPieces();
     const champ = { files: [], value: '' } as unknown as HTMLInputElement;

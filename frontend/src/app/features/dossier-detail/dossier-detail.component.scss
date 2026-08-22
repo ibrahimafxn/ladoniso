@@ -1161,3 +1161,25 @@
   font-weight: 650;
   color: var(--ton-bloc);
 }
+
+/* DONISO_DOSSIER_ACTION_TEXT_CONTRAST */
+/*
+ * `dnActionButton="open"` applique la couleur sémantique du design system
+ * au bouton entier. Le sous-texte ne doit donc pas conserver `--muted`
+ * (gris sur bleu), mais hériter du texte contrasté du bouton.
+ */
+.dd-action-txt--lien .dd-action-nom,
+.dd-action-txt--lien .dd-action-quoi {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor;
+}
+
+.dd-action-txt--lien .dd-action-quoi {
+  opacity: 0.9;
+  font-weight: 520;
+}
+
+.dd-action-txt--lien:hover .dd-action-quoi,
+.dd-action-txt--lien:focus-visible .dd-action-quoi {
+  opacity: 1;
+}

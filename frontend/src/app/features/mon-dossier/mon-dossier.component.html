@@ -202,7 +202,13 @@
             <li>
               <span class="md-piece-nom">{{ p.libelle }}</span>
               <span class="md-piece-etat" [attr.data-statut]="p.statut">
-                {{ p.statut === 'REFUSEE' ? 'À redéposer' : 'Attendue' }}
+                {{
+                  p.statut === 'DEPOSEE'
+                    ? 'Reçue, en cours de vérification'
+                    : p.motifRefus
+                      ? 'À redéposer'
+                      : 'Attendue'
+                }}
               </span>
               @if (p.motifRefus) {
                 <span class="md-help">{{ p.motifRefus }}</span>
@@ -210,9 +216,16 @@
             </li>
           }
         </ul>
-        <button type="button" class="md-btn" dnActionButton="import" (click)="allerAuxPieces()">
-          Déposer mes documents
-        </button>
+        @if (piecesAEnvoyer().length) {
+          <button type="button" class="md-btn" dnActionButton="import" (click)="allerAuxPieces()">
+            Déposer mes documents
+          </button>
+        } @else {
+          <p class="md-help">
+            Les documents transmis sont en cours de vérification par l’école.
+            Un nouveau dépôt sera proposé uniquement si une pièce est refusée.
+          </p>
+        }
       } @else {
         <p>Toutes les pièces demandées ont été reçues.</p>
       }

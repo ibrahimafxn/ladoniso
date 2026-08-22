@@ -8,7 +8,7 @@ statut: Fait (canal e-mail ; SMS à brancher)
 sprint: —
 persona: PERSONA-03
 created: 2026-08-17
-updated: 2026-08-17
+updated: 2026-08-22
 ---
 
 # [US-INS-16] Information de la famille à chaque étape
@@ -129,3 +129,13 @@ And l'envoi au second parent n'est pas interrompu par l'échec du premier
 ## 📌 Notes
 
 Le test de la notification interne utilise le **vrai** `NotificationRulesService`. C'est délibéré : un double complaisant a laissé passer une règle qui ne ciblait personne, tracée en succès. Seul le service réel sait qu'un type d'événement ne vise pas forcément l'audience qu'on lui passe.
+
+## Extension 2026-08-22
+
+La demande métier évolue : la famille doit désormais être informée de
+**chaque changement d'état**, y compris `EN_INSTRUCTION`, `LISTE_ATTENTE`,
+`ANNULE` et `INSCRIT`. Les rappels d'échéance et la perte du tarif
+préférentiel sont spécifiés dans **US-INS-22**.
+
+US-INS-22 remplace donc la règle historique qui maintenait
+`EN_INSTRUCTION` silencieux.

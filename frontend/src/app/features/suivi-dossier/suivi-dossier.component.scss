@@ -282,3 +282,15 @@
     outline-offset: 2px;
   }
 }
+
+/* DONISO_PARENT_PIECE_UPLOAD_LOCK */
+.sui-piece-verrou {
+  margin: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border, var(--color-border));
+  border-radius: 10px;
+  background: var(--surface-muted, var(--color-surface-alt, #f8fafc));
+  color: var(--color-text, inherit);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
