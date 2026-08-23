@@ -56,3 +56,18 @@ paiement changent.
 - [ ] test d'intégration MongoDB du recalcul complet
 - [ ] recette SMTP réelle
 - [ ] recette sandbox du prestataire de paiement
+
+
+## Implémentation V2 financière
+
+- La journée du 5 reste entièrement valide (`Africa/Abidjan`).
+- À partir du 6, guichet et Mobile Money revalident le plan avant toute écriture.
+- La bascule automatique ne travaille que sur `anneeScolaireActive`.
+- `TRIMESTRIEL` / `ANNUEL` → `MENSUEL` avec la même grille versionnée et la même formule.
+- Les reçus historiques restent attachés aux anciens frais, clôturés au montant encaissé.
+- Les paiements déjà reçus deviennent un crédit de reprise explicite ; un excédent reste dans `creditDisponible`.
+- Une transaction Mobile Money en cours bloque la bascule et tout nouveau paiement.
+- Une formule non tarifée est refusée avant création/réservation de l'élève.
+- Un incident financier post-admission pose `synchronisationFinanciereRequise` au lieu de fabriquer un faux échéancier simplifié.
+
+Les mails J-7/J-3/J0 et l'outbox SMTP durable restent à valider séparément : ils ne sont pas déclarés terminés par cette V2.

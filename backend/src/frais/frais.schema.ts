@@ -90,6 +90,17 @@ export class Frais {
   @Prop({ type: String, enum: PLANS_PAIEMENT, default: null })
   planPaiement: PlanPaiement | null;
 
+  /** Crédit d'un ancien plan appliqué à ce frais, sans faux Paiement. */
+  @Prop({ default: 0, min: 0 })
+  creditReprise: number;
+
+  /** Ancienne ligne neutralisée lors d'un changement de plan. */
+  @Prop({ type: Date, default: null })
+  cloturePlanLe: Date | null;
+
+  @Prop({ type: String, default: null })
+  cloturePlanMotif: string | null;
+
   @Prop({ type: [RemiseFrais], default: [] })
   remisesAppliquees: RemiseFrais[];
 

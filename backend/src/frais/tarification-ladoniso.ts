@@ -261,6 +261,20 @@ export function calculerEcheancierLadoniso(
   };
 }
 
+export function calculerDroitEntreeLadoniso(
+  grille: GrilleTarifaireLike,
+  params: { typeDemande: TypeDemandeFinancier; niveauCode: string },
+): { categorie: CategorieTarifaire; montant: number; libelle: string } {
+  const categorie = categorieDepuisNiveau(params.niveauCode);
+  const droit = trouverDroitEntree(
+    grille,
+    categorie,
+    normaliserNiveauDroit(params.niveauCode),
+    params.typeDemande,
+  );
+  return { categorie, montant: droit.montant, libelle: droit.libelle };
+}
+
 export function categorieDepuisNiveau(niveau: string): CategorieTarifaire {
   if (['NIDO', 'NIDO_PLUS', 'TPS'].includes(niveau)) return 'CRECHE';
   if (['PS', 'MS', 'GS'].includes(niveau)) return 'MATERNELLE';
@@ -337,33 +351,44 @@ function echeancesTrimestrielles(
   calendrier: 'SEPTEMBRE_JUIN' | 'OCTOBRE_JUIN',
   montants: { trimestres: [number, number, number] },
 ) {
+  // SEPTEMBRE_JUIN : 05/09, 05/12, 05/03
+  // OCTOBRE_JUIN   : 05/10, 05/01, 05/04
   const debut = calendrier === 'SEPTEMBRE_JUIN' ? 9 : 10;
-  return [
-    {
-      code: 'T1',
-      libelle: 'Trimestre 1',
-      montant: montants.trimestres[0],
-      dateLimite: dateIso(start, 9, 5),
-      periodeDebut: dateIso(start, debut, 1),
-      periodeFin: dateIso(start, 11, 30),
-    },
-    {
-      code: 'T2',
-      libelle: 'Trimestre 2',
-      montant: montants.trimestres[1],
-      dateLimite: dateIso(start, 12, 5),
-      periodeDebut: dateIso(start, 12, 1),
-      periodeFin: dateIso(start + 1, 2, 28),
-    },
-    {
-      code: 'T3',
-      libelle: 'Trimestre 3',
-      montant: montants.trimestres[2],
-      dateLimite: dateIso(start + 1, 3, 5),
-      periodeDebut: dateIso(start + 1, 3, 1),
-      periodeFin: dateIso(start + 1, 6, 30),
-    },
+  const echeances = [
+    ajouterMois(start, debut, 0),
+    ajouterMois(start, debut, 3),
+    ajouterMois(start, debut, 6),
   ];
+  const fins = [
+    ajouterMois(start, debut, 2),
+    ajouterMois(start, debut, 5),
+    { annee: start + 1, mois: 6 },
+  ];
+
+  return echeances.map((echeance, index) => ({
+    code: `T${index + 1}`,
+    libelle: `Trimestre ${index + 1}`,
+    montant: montants.trimestres[index],
+    dateLimite: dateIso(echeance.annee, echeance.mois, 5),
+    periodeDebut: dateIso(echeance.annee, echeance.mois, 1),
+    periodeFin: dateIso(
+      fins[index].annee,
+      fins[index].mois,
+      dernierJour(fins[index].annee, fins[index].mois),
+    ),
+  }));
+}
+
+function ajouterMois(
+  annee: number,
+  mois: number,
+  decalage: number,
+): { annee: number; mois: number } {
+  const zeroBased = mois - 1 + decalage;
+  return {
+    annee: annee + Math.floor(zeroBased / 12),
+    mois: (zeroBased % 12) + 1,
+  };
 }
 
 function trouverDroitEntree(

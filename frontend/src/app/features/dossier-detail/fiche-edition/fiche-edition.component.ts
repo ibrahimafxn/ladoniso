@@ -448,6 +448,15 @@ export class FicheEditionComponent {
     setTimeout(() => cible.classList.remove('fe-vise'), DUREE_HALO_MS);
   }
 
+  formulesPourNiveau(): Array<{ code: string; libelle: string }> {
+    const creche = ['NIDO', 'NIDO_PLUS', 'TPS'].includes(this.niveauDemande());
+    return FORMULES.filter((formule) =>
+      creche
+        ? formule.code !== 'demi_journee_sans_cantine'
+        : formule.code !== 'journee_complete_sans_cantine_bebe',
+    );
+  }
+
   basculer(): void {
     const ouvrir = !this.ouvert();
     // À l'ouverture, on relit la fiche : elle a pu bouger depuis le dernier

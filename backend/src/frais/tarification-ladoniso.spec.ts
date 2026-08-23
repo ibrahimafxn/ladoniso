@@ -103,6 +103,32 @@ describe('tarification Ladoniso MAJ juin 2026', () => {
     ).toEqual(dateInscription);
   });
 
+  it('aligne les échéances trimestrielles sur le calendrier de la formule', () => {
+    const creche = calculerEcheancierLadoniso(grille, {
+      anneeScol: '2026-2027',
+      typeDemande: 'INSCRIPTION',
+      niveauCode: 'NIDO',
+      formule: 'BEBE_MOINS_12_MOIS_SANS_CANTINE',
+      planPaiement: 'TRIMESTRIEL',
+      dateInscription,
+    });
+    const maternelle = calculerEcheancierLadoniso(grille, {
+      anneeScol: '2026-2027',
+      typeDemande: 'INSCRIPTION',
+      niveauCode: 'PS',
+      formule: 'DEMI_JOURNEE_SANS_CANTINE',
+      planPaiement: 'TRIMESTRIEL',
+      dateInscription,
+    });
+
+    expect(
+      creche.lignes.filter((l) => l.code.startsWith('T')).map((l) => l.dateEcheance?.toISOString().slice(0, 10)),
+    ).toEqual(['2026-09-05', '2026-12-05', '2027-03-05']);
+    expect(
+      maternelle.lignes.filter((l) => l.code.startsWith('T')).map((l) => l.dateEcheance?.toISOString().slice(0, 10)),
+    ).toEqual(['2026-10-05', '2027-01-05', '2027-04-05']);
+  });
+
   it('applique la remise fratrie par échéance de scolarité, jamais sur les droits d’entrée', () => {
     const echeancier = calculerEcheancierLadoniso(grille, {
       anneeScol: '2026-2027',

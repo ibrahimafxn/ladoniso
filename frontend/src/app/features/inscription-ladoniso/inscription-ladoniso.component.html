@@ -158,7 +158,9 @@
             name="formuleHoraire"
           >
             <option value="journee_complete_cantine">Journée complète avec cantine</option>
-            <option value="demi_journee_sans_cantine">Demi-journée sans cantine</option>
+            @if (!isCreche()) {
+              <option value="demi_journee_sans_cantine">Demi-journée sans cantine</option>
+            }
             @if (isCreche()) {
               <option value="journee_complete_sans_cantine_bebe">
                 Journée complète sans cantine bébé

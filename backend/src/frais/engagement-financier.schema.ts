@@ -69,6 +69,16 @@ export class LigneEcheancierEngagement {
 
   @Prop({ type: Types.ObjectId, default: null })
   fraisId: Types.ObjectId | null;
+
+  /** Crédit issu d'un ancien plan et imputé sur cette ligne sans créer
+   * un faux paiement. Le paiement original conserve son reçu sur l'ancien
+   * frais ; ce champ évite de le compter deux fois dans le nouveau plan. */
+  @Prop({ default: 0, min: 0 })
+  creditReprise: number;
+
+  /** Montant effectivement exigible après crédit de reprise. */
+  @Prop({ type: Number, default: null, min: 0 })
+  montantAPayer: number | null;
 }
 
 @Schema({ _id: false })
@@ -81,6 +91,45 @@ export class SignatureEngagement {
 
   @Prop({ type: Date, default: Date.now })
   signeLe: Date;
+}
+
+@Schema({ _id: false })
+export class HistoriquePlanEngagement {
+  @Prop({ type: String, required: true, enum: PLANS_PAIEMENT })
+  ancienPlan: PlanPaiement;
+
+  @Prop({ type: String, required: true, enum: PLANS_PAIEMENT })
+  nouveauPlan: PlanPaiement;
+
+  @Prop({ required: true })
+  motif: string;
+
+  @Prop({ type: String, default: null })
+  echeanceDeclencheuse: string | null;
+
+  @Prop({ type: Date, default: null })
+  dateEcheanceDeclencheuse: Date | null;
+
+  @Prop({ default: 0, min: 0 })
+  creditRepris: number;
+
+  @Prop({ default: 0, min: 0 })
+  creditRestant: number;
+
+  @Prop({ default: 0, min: 0 })
+  totalNetAvant: number;
+
+  @Prop({ default: 0, min: 0 })
+  totalNetApres: number;
+
+  @Prop({ type: [LigneEcheancierEngagement], default: [] })
+  echeancierAvant: LigneEcheancierEngagement[];
+
+  @Prop({ type: Date, default: Date.now })
+  le: Date;
+
+  @Prop({ default: 'SYSTEME' })
+  par: string;
 }
 
 @Schema({ timestamps: true, collection: 'engagements_financiers' })
@@ -120,6 +169,32 @@ export class EngagementFinancier {
 
   @Prop({ type: String, required: true, enum: PLANS_PAIEMENT })
   planPaiement: PlanPaiement;
+
+  /** Plan signé à l'origine : ne change jamais, même après une bascule. */
+  @Prop({ type: String, enum: PLANS_PAIEMENT, default: null })
+  planPaiementInitial: PlanPaiement | null;
+
+  /** Somme encaissée mais pas encore imputée à une ligne de frais. */
+  @Prop({ default: 0, min: 0 })
+  creditDisponible: number;
+
+  /** Référence du versement à l'origine du crédit disponible. */
+  @Prop({ type: String, default: null })
+  creditReference: string | null;
+
+  /** Cumul des crédits déjà repris lors d'un changement de plan. */
+  @Prop({ default: 0, min: 0 })
+  totalCreditsRepris: number;
+
+  /** Empêche de ré-imputer un premier versement après consommation du crédit. */
+  @Prop({ type: String, default: null })
+  premierVersementReference: string | null;
+
+  @Prop({ default: 0, min: 0 })
+  premierVersementReprisMontant: number;
+
+  @Prop({ type: [HistoriquePlanEngagement], default: [] })
+  historiquePlans: HistoriquePlanEngagement[];
 
   @Prop({
     type: String,

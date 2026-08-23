@@ -308,6 +308,10 @@ export class DossierFinancier {
    */
   @Prop({ type: PremierVersement, default: null })
   premierVersement: PremierVersement | null;
+
+  /** Incident post-admission: ne jamais fabriquer un faux échéancier simplifié. */
+  @Prop({ default: false })
+  synchronisationFinanciereRequise: boolean;
 }
 
 /**

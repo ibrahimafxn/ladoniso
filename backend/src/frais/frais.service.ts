@@ -34,9 +34,12 @@ import { CreerGrilleLadonisoDto } from './dto/creer-grille-ladoniso.dto';
 import { CreateFoyerDto } from './dto/create-foyer.dto';
 import { GenererEngagementFinancierDto } from './dto/generer-engagement-financier.dto';
 import {
+  calculerDroitEntreeLadoniso,
   calculerEcheancierLadoniso,
   construireGrilleLadonisoMajJuin2026,
 } from './tarification-ladoniso';
+import type { MoyenPaiementFinancier } from './tarification.types';
+import { PlanPaiementLifecycleService } from './plan-paiement-lifecycle.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import {
   PrioriteNotification,
@@ -95,6 +98,7 @@ export class FraisService {
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
     @InjectModel(Section.name) private sectionModel: Model<SectionDocument>,
     @InjectConnection() private connection: Connection,
+    private readonly planPaiementLifecycle: PlanPaiementLifecycleService,
     @Optional() private notifications?: NotificationsService,
     @Optional() private sms?: SmsService,
   ) {}
@@ -204,6 +208,25 @@ export class FraisService {
       );
     }
     return grille;
+  }
+
+
+  async getDroitEntreeAttendu(
+    ecoleId: string,
+    anneeScol: string,
+    niveauCode: string,
+    typeDemande: 'INSCRIPTION' | 'REINSCRIPTION',
+  ): Promise<{ montant: number; libelle: string } | null> {
+    const grille = await this.grilleModel.findOne({
+      ecoleId: new Types.ObjectId(ecoleId), anneeScol, statut: 'PUBLIEE',
+    }).lean().exec();
+    if (!grille) return null;
+    try {
+      const droit = calculerDroitEntreeLadoniso(grille, { niveauCode, typeDemande });
+      return { montant: droit.montant, libelle: droit.libelle };
+    } catch (error) {
+      throw new BadRequestException(error instanceof Error ? error.message : String(error));
+    }
   }
 
   async creerFoyer(ecoleId: string, acteur: string, dto: CreateFoyerDto) {
@@ -385,12 +408,21 @@ export class FraisService {
               categorie: calcule.categorie,
               formule: dto.formule,
               planPaiement: dto.planPaiement,
+              planPaiementInitial: dto.planPaiement,
+              creditDisponible: 0,
+              creditReference: null,
+              totalCreditsRepris: 0,
+              premierVersementReference: null,
+              premierVersementReprisMontant: 0,
+              historiquePlans: [],
               moyenPaiementPrefere: dto.moyenPaiementPrefere ?? null,
               payeurPrincipalId,
               echeancier: calcule.lignes.map((ligne) => ({
                 ...ligne,
                 genererFrais: true,
                 fraisId: null,
+                creditReprise: 0,
+                montantAPayer: ligne.montantNet,
               })),
               totalBrut: calcule.totalBrut,
               totalRemises: calcule.totalRemises,
@@ -424,6 +456,7 @@ export class FraisService {
             grilleTarifaireId: grille._id,
             echeanceCode: ligne.code,
             planPaiement: dto.planPaiement,
+            creditReprise: 0,
             remisesAppliquees: ligne.remises,
             source: 'ENGAGEMENT_FINANCIER',
             periodeDebut: ligne.periodeDebut,
@@ -447,6 +480,8 @@ export class FraisService {
                   ...ligne,
                   genererFrais: true,
                   fraisId: fraisParCode.get(ligne.code) ?? null,
+                  creditReprise: 0,
+                  montantAPayer: ligne.montantNet,
                 })),
               },
             },
@@ -463,6 +498,91 @@ export class FraisService {
       await session.endSession();
     }
   }
+
+  async imputerPremierVersementEngagement(
+    ecoleId: string,
+    acteur: string,
+    engagementId: string,
+    montantVerse: number,
+    modePaiement: MoyenPaiementFinancier,
+    reference: string,
+  ): Promise<{ impute: number; creditDisponible: number }> {
+    if (montantVerse <= 0) return { impute: 0, creditDisponible: 0 };
+    const ecoleObjectId = new Types.ObjectId(ecoleId);
+    const session = await this.connection.startSession();
+    let retour = { impute: 0, creditDisponible: 0 };
+    try {
+      await session.withTransaction(async () => {
+        const engagement = await this.engagementModel.findOne({
+          _id: new Types.ObjectId(engagementId), ecoleId: ecoleObjectId, statut: 'GENERE',
+        }).session(session).exec();
+        if (!engagement) throw new NotFoundException('Engagement financier introuvable');
+        const frais = await this.fraisModel.find({ ecoleId: ecoleObjectId, engagementId: engagement._id }).session(session).exec();
+        const parId = new Map(frais.map((f) => [f._id.toString(), f]));
+        const existants = await this.paiementModel.find({
+          ecoleId: ecoleObjectId, engagementId: engagement._id, reference,
+          $or: [{ statut: 'CONFIRME' }, { statut: { $exists: false } }],
+        }).session(session).lean().exec();
+        const dejaPaye = existants.reduce((sum, p) => sum + p.montant, 0);
+        const dejaCredit = engagement.creditReference === reference ? Math.max(0, engagement.creditDisponible ?? 0) : 0;
+        const dejaHistorise = engagement.premierVersementReference === reference
+          ? Math.max(0, engagement.premierVersementReprisMontant ?? 0)
+          : 0;
+        const dejaRepresente = Math.max(dejaHistorise, dejaPaye + dejaCredit);
+        let restant = Math.max(0, montantVerse - dejaRepresente);
+        let nouveauImpute = 0;
+
+        for (const ligne of engagement.echeancier) {
+          if (restant <= 0) break;
+          if (!ligne.fraisId) continue;
+          const f = parId.get(ligne.fraisId.toString());
+          if (!f) continue;
+          const resteFrais = Math.max(0, f.montantDu - f.montantPaye);
+          const montant = Math.min(restant, resteFrais);
+          if (montant <= 0) continue;
+          f.montantPaye += montant;
+          f.statut = f.montantPaye >= f.montantDu ? 'SOLDE' : 'PARTIEL';
+          await f.save({ session });
+          const numeroRecu = await this.generateNumeroRecu(ecoleId, session);
+          await this.paiementModel.create([{
+            ecoleId: ecoleObjectId, fraisId: f._id, eleveId: engagement.eleveId,
+            montant, modePaiement, reference, foyerId: engagement.foyerId ?? null,
+            engagementId: engagement._id, canal: 'GUICHET', statut: 'CONFIRME',
+            saisiPar: acteur, numeroRecu,
+          }], { session });
+          restant -= montant;
+          nouveauImpute += montant;
+        }
+
+        if (restant > 0) {
+          if (engagement.creditReference && engagement.creditReference !== reference && (engagement.creditDisponible ?? 0) > 0) {
+            throw new ConflictException('Un crédit financier d’une autre origine est déjà présent sur cet engagement.');
+          }
+          engagement.creditReference = reference;
+          engagement.creditDisponible = Math.max(0, engagement.creditDisponible ?? 0) + restant;
+        }
+
+        // Marque durablement la totalité du versement comme représentée.
+        // Même si `creditDisponible` est consommé plus tard par une bascule,
+        // un rejeu de cette méthode ne recréera jamais le même argent.
+        engagement.premierVersementReference = reference;
+        engagement.premierVersementReprisMontant = Math.max(
+          engagement.premierVersementReprisMontant ?? 0,
+          montantVerse,
+        );
+        await engagement.save({ session });
+
+        retour = {
+          impute: dejaPaye + nouveauImpute,
+          creditDisponible: engagement.creditDisponible ?? 0,
+        };
+      });
+      return retour;
+    } finally {
+      await session.endSession();
+    }
+  }
+
 
   // ── Frais ──────────────────────────────────────────────────────────────
 
@@ -692,6 +812,8 @@ export class FraisService {
     dto: CreatePaiementDto,
   ) {
     if (dto.montant <= 0) throw new BadRequestException('Montant invalide');
+
+    await this.planPaiementLifecycle.verifierAvantPaiement(ecoleId, [dto.fraisId]);
 
     const session = await this.connection.startSession();
     try {
