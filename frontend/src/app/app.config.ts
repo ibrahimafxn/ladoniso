@@ -1,5 +1,7 @@
 import {
   ApplicationConfig,
+  inject,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   LOCALE_ID,
   isDevMode,
@@ -14,6 +16,7 @@ import { jwtInterceptor } from './core/interceptors/jwt.interceptor';
 import { loadingInterceptor } from './core/interceptors/loading.interceptor';
 import { offlineInterceptor } from './core/interceptors/offline.interceptor';
 import { isNativePlatform } from './shared/utils/capacitor-platform';
+import { AppUpdateService } from './core/services/app-update.service';
 
 registerLocaleData(localeFr);
 
@@ -25,7 +28,8 @@ export const appConfig: ApplicationConfig = {
     { provide: LOCALE_ID, useValue: 'fr' },
     provideServiceWorker('doniso-sw.js', {
       enabled: !isDevMode() && !isNativePlatform(),
-      registrationStrategy: 'registerWhenStable:30000',
+      registrationStrategy: 'registerImmediately',
     }),
+    provideAppInitializer(() => inject(AppUpdateService).init()),
   ],
 };
