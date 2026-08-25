@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import { SKIP_GLOBAL_LOADING } from '../interceptors/loading.interceptor';
 
 /**
  * Tous les niveaux servis par l'école. Il n'y a plus de « parcours » : une
@@ -177,6 +178,7 @@ export class InscriptionsPubliquesApiService {
   suivi(slug: string, numeroDossier: string, dateNaissance: string) {
     return this.http.get<SuiviDossierReponse>(`${this.base}/${encodeURIComponent(slug)}/suivi`, {
       params: { numeroDossier, dateNaissance },
+      context: new HttpContext().set(SKIP_GLOBAL_LOADING, true),
     });
   }
 
@@ -202,6 +204,7 @@ export class InscriptionsPubliquesApiService {
     return this.http.post<{ message: string; piece: { statut: string } }>(
       `${this.base}/${encodeURIComponent(slug)}/pieces/${encodeURIComponent(pieceId)}`,
       corps,
+      { context: new HttpContext().set(SKIP_GLOBAL_LOADING, true) },
     );
   }
 }

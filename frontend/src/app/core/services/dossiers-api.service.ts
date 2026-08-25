@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
+import { SKIP_GLOBAL_LOADING } from '../interceptors/loading.interceptor';
 
 export type TypeDemande = 'INSCRIPTION' | 'REINSCRIPTION';
 export type CategorieScolarite = 'CRECHE' | 'MATERNELLE' | 'ELEMENTAIRE';
@@ -432,7 +433,6 @@ export class DossiersApiService {
     return this.http.patch<DossierDetail>(`${this.base}/${encodeURIComponent(id)}/fiche`, patch);
   }
 
-
   supprimer(id: string) {
     return this.http.delete<{
       message: string;
@@ -513,6 +513,7 @@ export class DossiersApiService {
   completudeDossier(dossierId: string) {
     return this.http.get<Completude>(
       `${environment.apiUrl}/completude/dossier/${encodeURIComponent(dossierId)}`,
+      { context: new HttpContext().set(SKIP_GLOBAL_LOADING, true) },
     );
   }
 
@@ -663,6 +664,7 @@ export class DossiersApiService {
   pieces(dossierId: string) {
     return this.http.get<PiecesDossier>(
       `${this.pieceBase}/dossier/${encodeURIComponent(dossierId)}`,
+      { context: new HttpContext().set(SKIP_GLOBAL_LOADING, true) },
     );
   }
 

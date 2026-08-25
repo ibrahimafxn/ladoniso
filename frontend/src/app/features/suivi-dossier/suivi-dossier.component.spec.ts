@@ -187,7 +187,9 @@ describe('SuiviDossierComponent', () => {
   it('traduit l’état des pièces en langage famille', () => {
     const { comp } = avecPieces();
 
-    expect(comp.etatPiece(comp.pieces()[0]).texte).toBe('À fournir');
+    // La première pièce est ATTENDUE avec un motif de refus : ce n'est plus
+    // un premier dépôt mais un redépôt demandé à la famille.
+    expect(comp.etatPiece(comp.pieces()[0]).texte).toBe('À redéposer');
     expect(comp.etatPiece(comp.pieces()[1]).texte).toBe('Validée');
     expect(comp.aDesPiecesAFournir()).toBe(true);
   });
@@ -223,7 +225,6 @@ describe('SuiviDossierComponent', () => {
     // déclencherait aucun événement et l'écran paraîtrait cassé.
     expect(champ.value).toBe('');
   });
-
 
   it('n’affiche plus le dépôt quand la pièce est déjà reçue et le rouvre après un refus', () => {
     api.suivi.mockReturnValue(

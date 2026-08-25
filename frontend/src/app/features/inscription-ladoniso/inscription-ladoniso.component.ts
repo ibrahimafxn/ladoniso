@@ -127,6 +127,10 @@ export class InscriptionLadonisoComponent {
   /** Jauge de complétude progressive en % (0 à 100%). */
   readonly scoreCompletude = computed<number>(() => {
     const f = this.form();
+
+    // Une jauge ne doit jamais contredire la vraie règle de validation.
+    if (this.isValid(f)) return 100;
+
     const hasText = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
     let points = 0;
 
@@ -158,7 +162,7 @@ export class InscriptionLadonisoComponent {
       points += 10;
     }
 
-    return Math.min(100, points);
+    return Math.min(99, points);
   });
 
   /** Défilement doux et ciblé vers le premier champ requis manquant (mobile-first). */
@@ -402,26 +406,68 @@ export class InscriptionLadonisoComponent {
   }
 
   /**
-   * Pièce d'identité de l'enfant, jointe au formulaire.
+   * Extrait d'acte de naissance de l'enfant, joint au formulaire.
    *
    * Le dépôt d'une pièce exige le numéro de dossier et la date de naissance —
    * autrement dit un dossier qui existe déjà. Le fichier est donc gardé en
    * mémoire et envoyé JUSTE APRÈS la création, de façon invisible pour la
    * famille : pour elle, il fait partie du formulaire.
    */
+  private static readonly TAILLE_MAX_PIECE = 8 * 1024 * 1024;
+  private static readonly TYPES_PIECE_AUTORISES = new Set([
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/heic',
+    'image/heif',
+    'application/pdf',
+  ]);
+
   private pieceIdentite: File | null = null;
   readonly pieceIdentiteNom = signal<string | null>(null);
   readonly pieceIdentiteEnvoyee = signal<boolean | null>(null);
+  readonly pieceIdentiteErreur = signal<string | null>(null);
 
   choisirPieceIdentite(evenement: Event): void {
     const champ = evenement.target as HTMLInputElement;
-    this.pieceIdentite = champ.files?.[0] ?? null;
-    this.pieceIdentiteNom.set(this.pieceIdentite?.name ?? null);
+    const fichier = champ.files?.[0] ?? null;
+
+    this.pieceIdentiteErreur.set(null);
+    this.pieceIdentiteEnvoyee.set(null);
+
+    if (!fichier) {
+      this.pieceIdentite = null;
+      this.pieceIdentiteNom.set(null);
+      return;
+    }
+
+    if (!InscriptionLadonisoComponent.TYPES_PIECE_AUTORISES.has(fichier.type)) {
+      this.pieceIdentite = null;
+      this.pieceIdentiteNom.set(null);
+      this.pieceIdentiteErreur.set(
+        'Format non accepté. Utilisez JPEG, PNG, WebP, HEIC/HEIF ou PDF.',
+      );
+      champ.value = '';
+      return;
+    }
+
+    if (fichier.size > InscriptionLadonisoComponent.TAILLE_MAX_PIECE) {
+      this.pieceIdentite = null;
+      this.pieceIdentiteNom.set(null);
+      this.pieceIdentiteErreur.set('Le fichier dépasse la taille maximale de 8 Mo.');
+      champ.value = '';
+      return;
+    }
+
+    this.pieceIdentite = fichier;
+    this.pieceIdentiteNom.set(fichier.name);
   }
 
   retirerPieceIdentite(): void {
     this.pieceIdentite = null;
     this.pieceIdentiteNom.set(null);
+    this.pieceIdentiteEnvoyee.set(null);
+    this.pieceIdentiteErreur.set(null);
   }
 
   submit(): void {

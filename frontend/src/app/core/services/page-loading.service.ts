@@ -11,7 +11,6 @@ export class PageLoadingService {
   private readonly completedRequests = signal(0);
   private readonly progressValue = signal(0);
   private readonly visibleValue = signal(false);
-  private intervalId: ReturnType<typeof setInterval> | null = null;
   private hideTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private showTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private cycleStartedAt = 0;
@@ -19,13 +18,9 @@ export class PageLoadingService {
   readonly visible = this.visibleValue.asReadonly();
   readonly progress = computed(() => Math.round(this.progressValue()));
   readonly activeCount = this.activeRequests.asReadonly();
-  readonly message = computed(() => {
-    const progress = this.progress();
-    if (progress >= 100) return 'Affichage de la page';
-    if (progress >= 76) return 'Finalisation';
-    if (progress >= 42) return 'Chargement des données';
-    return 'Préparation';
-  });
+  readonly message = computed(() =>
+    this.activeRequests() > 1 ? 'Chargement des données' : 'Chargement en cours',
+  );
 
   /**
    * Ouvre un jalon de chargement et rend de quoi le refermer.
@@ -72,7 +67,6 @@ export class PageLoadingService {
   private startCycle(): void {
     this.clearHideTimeout();
     this.clearShowTimeout();
-    this.clearInterval();
     this.cycleStartedAt = Date.now();
     this.totalRequests.set(0);
     this.completedRequests.set(0);
@@ -82,14 +76,6 @@ export class PageLoadingService {
       this.visibleValue.set(true);
       this.showTimeoutId = null;
     }, SHOW_DELAY_MS);
-
-    this.intervalId = setInterval(() => {
-      if (this.activeRequests() === 0) return;
-      this.progressValue.update((progress) => {
-        const next = progress + Math.max(1, (88 - progress) * 0.08);
-        return Math.min(88, next);
-      });
-    }, 180);
   }
 
   private syncProgressWithRequests(): void {
@@ -101,7 +87,6 @@ export class PageLoadingService {
   }
 
   private completeCycle(): void {
-    this.clearInterval();
     this.clearShowTimeout();
     this.progressValue.set(100);
 
@@ -121,12 +106,6 @@ export class PageLoadingService {
       this.completedRequests.set(0);
       this.hideTimeoutId = null;
     }, delay);
-  }
-
-  private clearInterval(): void {
-    if (!this.intervalId) return;
-    clearInterval(this.intervalId);
-    this.intervalId = null;
   }
 
   private clearHideTimeout(): void {
