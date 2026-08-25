@@ -1741,6 +1741,90 @@ describe('DossiersService — intégration MongoDB', () => {
     });
   });
 
+
+  describe('fratrie au dépôt', () => {
+    it('crée deux dossiers autonomes reliés par un groupe serveur commun', async () => {
+      const userId = new Types.ObjectId().toString();
+
+      const reponse = await service.deposerFratrie(
+        'ladoniso',
+        {
+          idempotencyKey: 'lot-fratrie-integration-0001',
+          dossiers: [
+            dossierPS({
+              idempotencyKey: 'enfant-fratrie-integration-0001',
+              enfant: {
+                prenom: 'Awa',
+                nom: 'Coulibaly',
+                dateNaissance: '2023-04-12',
+                genre: 'Fille',
+                villeNaissance: 'Bamako',
+                paysNaissance: 'Mali',
+                nationalite: 'Malienne',
+              },
+            }),
+            dossierPS({
+              idempotencyKey: 'enfant-fratrie-integration-0002',
+              enfant: {
+                prenom: 'Moussa',
+                nom: 'Coulibaly',
+                dateNaissance: '2023-09-20',
+                genre: 'Garçon',
+                villeNaissance: 'Bamako',
+                paysNaissance: 'Mali',
+                nationalite: 'Malienne',
+              },
+            }),
+          ],
+        } as never,
+        { userId, ecoleId: ECOLE_A.toString() },
+      );
+
+      expect(reponse.dossiers).toHaveLength(2);
+      expect(reponse.dossiers[0].numeroDossier).not.toBe(
+        reponse.dossiers[1].numeroDossier,
+      );
+      expect(reponse.groupeFratrieId).toMatch(/^FRT-[a-f0-9]{24}$/);
+
+      const ids = reponse.dossiers.map(
+        (dossier) => new Types.ObjectId(dossier.id),
+      );
+      const stockes = await dossierModel
+        .find({ _id: { $in: ids } })
+        .select('groupeFratrieId comptesFamille numeroDossier')
+        .lean();
+
+      expect(stockes).toHaveLength(2);
+      expect(
+        new Set(stockes.map((dossier) => dossier.groupeFratrieId)),
+      ).toEqual(new Set([reponse.groupeFratrieId]));
+      expect(
+        stockes.every((dossier) =>
+          dossier.comptesFamille.some((id) => id.toString() === userId),
+        ),
+      ).toBe(true);
+    });
+
+    it('rejette deux enfants portant la même clé d’idempotence', async () => {
+      await expect(
+        service.deposerFratrie(
+          'ladoniso',
+          {
+            idempotencyKey: 'lot-fratrie-integration-0002',
+            dossiers: [
+              dossierPS({ idempotencyKey: 'meme-cle-enfant-fratrie' }),
+              dossierPS({ idempotencyKey: 'meme-cle-enfant-fratrie' }),
+            ],
+          } as never,
+          {
+            userId: new Types.ObjectId().toString(),
+            ecoleId: ECOLE_A.toString(),
+          },
+        ),
+      ).rejects.toThrow("clé d'idempotence distincte");
+    });
+  });
+
   // ── Information de la famille ──────────────────────────────────────────
 
   /**

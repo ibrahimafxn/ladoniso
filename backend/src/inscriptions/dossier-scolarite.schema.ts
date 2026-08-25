@@ -365,9 +365,12 @@ export class DossierTransition {
 /** Moments du dossier dont la famille est informée. */
 export type MomentNotificationFamille =
   | 'RECU'
+  | 'EN_INSTRUCTION'
   | 'PIECES_MANQUANTES'
   | 'ACCEPTE'
+  | 'LISTE_ATTENTE'
   | 'REFUSE'
+  | 'ANNULE'
   | 'RELANCE_PAIEMENT'
   | 'INSCRIT';
 
@@ -429,6 +432,13 @@ export class DossierScolarite {
    */
   @Prop({ type: [Types.ObjectId], default: [], index: true })
   comptesFamille: Types.ObjectId[];
+
+  /**
+   * Identifiant technique commun aux dossiers déposés ensemble par un même
+   * compte parent. Aucun nom de frère/sœur supplémentaire n'est collecté.
+   */
+  @Prop({ type: String, default: null, index: true })
+  groupeFratrieId: string | null;
 
   /** Référence communiquée à la famille : INS-2026-00042 ou REI-2026-00042. */
   @Prop({ required: true })
@@ -581,6 +591,13 @@ DossierScolariteSchema.index({
   statut: 1,
   createdAt: -1,
 });
+
+DossierScolariteSchema.index(
+  { ecoleId: 1, groupeFratrieId: 1 },
+  {
+    partialFilterExpression: { groupeFratrieId: { $type: 'string' } },
+  },
+);
 
 // Unicité PAR ÉCOLE, jamais globale : le compteur qui génère le numéro est
 // scopé par `ecoleId`, donc deux écoles émettent chacune leur INS-2026-00001.

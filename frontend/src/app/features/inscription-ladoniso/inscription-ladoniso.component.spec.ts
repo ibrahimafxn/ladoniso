@@ -44,6 +44,29 @@ describe('InscriptionLadonisoComponent', () => {
         message: 'Votre dossier a bien été reçu.',
       }),
     ),
+    submitFratrieConnecte: jest.fn().mockReturnValue(
+      of({
+        groupeFratrieId: 'FRT-test',
+        dossiers: [
+          {
+            id: '1',
+            numeroDossier: 'INS-2026-00001',
+            anneeScol: '2026-2027',
+            typeDemande: 'INSCRIPTION',
+            statut: 'SOUMIS',
+            message: 'Reçu',
+          },
+          {
+            id: '2',
+            numeroDossier: 'INS-2026-00002',
+            anneeScol: '2026-2027',
+            typeDemande: 'INSCRIPTION',
+            statut: 'SOUMIS',
+            message: 'Reçu',
+          },
+        ],
+      }),
+    ),
     suivi: jest.fn(),
     deposerPiece: jest.fn(),
   };
@@ -94,6 +117,94 @@ describe('InscriptionLadonisoComponent', () => {
         { provide: AuthService, useValue: mockAuthService },
       ],
     }).compileComponents();
+  });
+
+  // ── Fratrie / inscription familiale ─────────────────────────────────
+
+  it('ajoute un second enfant sans ressaisir les parents', () => {
+    mockAuthService.currentUser.mockReturnValue({
+      userId: 'parent-1',
+      roles: ['PARENT'],
+      prenom: 'Ibrahim',
+      nom: 'Coulibaly',
+      email: 'parent@example.ml',
+    });
+    mockAuthService.isAuthenticated.mockReturnValue(true);
+
+    const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+    const comp = fixture.componentInstance;
+
+    remplirDossierComplet(comp, 'PS', '2023-04-12');
+    comp.ajouterEnfant();
+
+    expect(comp.nombreEnfants()).toBe(2);
+    expect(comp.enfantActifIndex()).toBe(1);
+    expect(comp.form().enfant.prenom).toBe('');
+    expect(comp.form().niveauDemande).toBe('');
+    expect(comp.form().parents.mere.prenom).toBe('Mariam');
+    expect(comp.form().parents.pere.prenom).toBe('Adama');
+
+    comp.update('enfant.prenom', 'Moussa');
+    comp.selectionnerEnfant(0);
+    expect(comp.form().enfant.prenom).toBe('Awa');
+
+    comp.selectionnerEnfant(1);
+    expect(comp.form().enfant.prenom).toBe('Moussa');
+  });
+
+  it('dépose une fratrie en une requête avec un dossier distinct par enfant', () => {
+    mockAuthService.currentUser.mockReturnValue({
+      userId: 'parent-1',
+      roles: ['PARENT'],
+      prenom: 'Ibrahim',
+      nom: 'Coulibaly',
+      email: 'parent@example.ml',
+    });
+    mockAuthService.isAuthenticated.mockReturnValue(true);
+
+    const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+    const comp = fixture.componentInstance;
+
+    remplirDossierComplet(comp, 'PS', '2023-04-12');
+    comp.ajouterEnfant();
+
+    comp.update('niveauDemande', 'CE1');
+    comp.update('enfant.prenom', 'Moussa');
+    comp.update('enfant.nom', 'Coulibaly');
+    comp.update('enfant.dateNaissance', '2019-03-18');
+    comp.update('enfant.villeNaissance', 'Bamako');
+
+    comp.submit();
+
+    expect(api.submitFratrieConnecte).toHaveBeenCalledTimes(1);
+    const payload = api.submitFratrieConnecte.mock.calls[0][1] as {
+      idempotencyKey: string;
+      dossiers: Array<{
+        idempotencyKey?: string;
+        enfant: { prenom: string };
+      }>;
+    };
+
+    expect(payload.idempotencyKey).toBeTruthy();
+    expect(payload.dossiers).toHaveLength(2);
+    expect(payload.dossiers.map((d) => d.enfant.prenom)).toEqual(['Awa', 'Moussa']);
+    expect(payload.dossiers[0].idempotencyKey).toBeTruthy();
+    expect(payload.dossiers[1].idempotencyKey).toBeTruthy();
+    expect(payload.dossiers[0].idempotencyKey).not.toBe(payload.dossiers[1].idempotencyKey);
+    expect(comp.inscriptionsConfirmees().map((d) => d.numeroDossier)).toEqual([
+      'INS-2026-00001',
+      'INS-2026-00002',
+    ]);
+  });
+
+  it('refuse un second enfant hors espace parent connecté', () => {
+    const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
+    const comp = fixture.componentInstance;
+
+    comp.ajouterEnfant();
+
+    expect(comp.nombreEnfants()).toBe(1);
+    expect(comp.error()).toContain('connectez-vous');
   });
 
   // ── Fiche unique, niveau choisi en premier ───────────────────────────
