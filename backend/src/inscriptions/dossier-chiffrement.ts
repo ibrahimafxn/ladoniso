@@ -145,6 +145,7 @@ export const CHAMPS_RESUME_DOSSIER = [
   '_id',
   'ecoleId',
   'anneeScol',
+  'groupeFratrieId',
   'numeroDossier',
   'typeDemande',
   'categorie',

@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
@@ -63,6 +63,7 @@ import { CompletudeService } from '../completude/completude.service';
 import { RegistreConsentementsService } from '../consentements/registre-consentements.service';
 import { UploadService } from '../upload/upload.service';
 import { DeposerDossierDto } from './dto/deposer-dossier.dto';
+import { DeposerFratrieDto } from './dto/deposer-fratrie.dto';
 import { EnregistrerEntretienDto } from './dto/enregistrer-entretien.dto';
 import { EnregistrerVersementDto } from './dto/enregistrer-versement.dto';
 import {
@@ -89,6 +90,11 @@ const SEUIL_TEMPERATURE_DOLIPRANE = 38.5;
 interface CompteDeposant {
   userId: string;
   ecoleId?: string;
+}
+
+interface ContexteDepotInterne {
+  /** Jamais lu depuis un body HTTP. */
+  groupeFratrieId?: string | null;
 }
 
 interface ResponsableStocke {
@@ -166,7 +172,97 @@ export class DossiersService {
    * client — il serait sinon possible de forger un dossier de réinscription
    * en appelant la route publique directement.
    */
-  async deposer(slug: string, dto: DeposerDossierDto, compte?: CompteDeposant) {
+  /**
+   * Dépose 2 à 6 enfants comme une fratrie depuis le compte parent.
+   *
+   * Chaque enfant reste un dossier autonome. Le groupe est opaque, calculé
+   * côté serveur et déterministe pour qu'une reprise réseau ne scinde pas la
+   * fratrie en deux.
+   */
+  async deposerFratrie(
+    slug: string,
+    dto: DeposerFratrieDto,
+    compte: CompteDeposant,
+  ) {
+    if (dto.dossiers.length < 2 || dto.dossiers.length > 6) {
+      throw new BadRequestException(
+        'Une inscription familiale doit contenir entre 2 et 6 enfants.',
+      );
+    }
+
+    const cles = dto.dossiers.map(
+      (dossier) => dossier.idempotencyKey?.trim() ?? '',
+    );
+    if (cles.some((cle) => !cle)) {
+      throw new BadRequestException(
+        "Chaque enfant doit posséder une clé d'idempotence.",
+      );
+    }
+    if (new Set(cles).size !== cles.length) {
+      throw new BadRequestException(
+        "Chaque enfant doit posséder une clé d'idempotence distincte.",
+      );
+    }
+
+    const school = await this.findSchoolBySlug(slug);
+    const ecoleId = new Types.ObjectId(school._id.toString());
+    if (compte.ecoleId && compte.ecoleId !== ecoleId.toString()) {
+      throw new BadRequestException(
+        'Votre compte est rattaché à un autre établissement.',
+      );
+    }
+
+    const groupeFratrieId = `FRT-${createHash('sha256')
+      .update(
+        `${ecoleId.toString()}:${compte.userId}:${dto.idempotencyKey.trim()}`,
+      )
+      .digest('hex')
+      .slice(0, 24)}`;
+
+    /*
+     * Une clé enfant déjà liée à un autre lot signifie un replay incohérent.
+     * On vérifie avant toute création pour éviter un lot partiellement déplacé.
+     */
+    const existants = await this.dossierModel
+      .find({ ecoleId, idempotencyKey: { $in: cles } })
+      .select('groupeFratrieId')
+      .lean()
+      .exec();
+    const groupesExistants = new Set(
+      existants
+        .map((dossier) => dossier.groupeFratrieId)
+        .filter(
+          (groupe): groupe is string =>
+            typeof groupe === 'string' && groupe.length > 0,
+        ),
+    );
+
+    if (
+      groupesExistants.size > 1 ||
+      (groupesExistants.size === 1 &&
+        !groupesExistants.has(groupeFratrieId))
+    ) {
+      throw new ConflictException(
+        'Un des enfants appartient déjà à une autre inscription familiale.',
+      );
+    }
+
+    const dossiers = [];
+    for (const enfant of dto.dossiers) {
+      dossiers.push(
+        await this.deposer(slug, enfant, compte, { groupeFratrieId }),
+      );
+    }
+
+    return { groupeFratrieId, dossiers };
+  }
+
+  async deposer(
+    slug: string,
+    dto: DeposerDossierDto,
+    compte?: CompteDeposant,
+    contexte: ContexteDepotInterne = {},
+  ) {
     const school = await this.findSchoolBySlug(slug);
     const ecoleId = new Types.ObjectId(school._id.toString());
 
@@ -199,6 +295,7 @@ export class DossiersService {
       // Un dépôt rejoué depuis une session connectée doit tout de même
       // rattacher le compte : c'est le cas du parent qui recharge la page.
       await this.rattacherCompteAuDossier(existant._id, userIdStr);
+      await this.assurerGroupeFratrie(existant, contexte.groupeFratrieId);
       return this.reponseDepot(existant, true);
     }
 
@@ -215,6 +312,7 @@ export class DossiersService {
         ecoleId,
         anneeScol: campagne.anneeScol,
         campagneId: campagne._id,
+        groupeFratrieId: contexte.groupeFratrieId ?? null,
         numeroDossier,
         typeDemande,
         categorie,
@@ -303,7 +401,11 @@ export class DossiersService {
       // Course entre deux soumissions concurrentes portant la même clé :
       // l'index unique tranche, on renvoie le dossier gagnant.
       const rejoue = await this.retrouverParIdempotence(ecoleId, dto);
-      if (rejoue) return this.reponseDepot(rejoue, true);
+      if (rejoue) {
+        await this.rattacherCompteAuDossier(rejoue._id, userIdStr);
+        await this.assurerGroupeFratrie(rejoue, contexte.groupeFratrieId);
+        return this.reponseDepot(rejoue, true);
+      }
       throw erreur;
     }
 
@@ -354,6 +456,59 @@ export class DossiersService {
         }`,
       );
     });
+  }
+
+  /**
+   * Associe un dossier rejoué au groupe attendu, sans jamais déplacer un
+   * dossier déjà membre d'une autre fratrie.
+   */
+  private async assurerGroupeFratrie(
+    dossier: DossierScolariteDocument,
+    groupeFratrieId?: string | null,
+  ): Promise<void> {
+    if (!groupeFratrieId) return;
+
+    if (dossier.groupeFratrieId) {
+      if (dossier.groupeFratrieId !== groupeFratrieId) {
+        throw new ConflictException(
+          'Ce dossier appartient déjà à une autre inscription familiale.',
+        );
+      }
+      return;
+    }
+
+    const rattache = await this.dossierModel
+      .findOneAndUpdate(
+        {
+          _id: dossier._id,
+          $or: [
+            { groupeFratrieId: null },
+            { groupeFratrieId: { $exists: false } },
+          ],
+        },
+        { $set: { groupeFratrieId } },
+        { new: true },
+      )
+      .select('groupeFratrieId')
+      .lean()
+      .exec();
+
+    if (rattache?.groupeFratrieId === groupeFratrieId) {
+      dossier.groupeFratrieId = groupeFratrieId;
+      return;
+    }
+
+    const courant = await this.dossierModel
+      .findById(dossier._id)
+      .select('groupeFratrieId')
+      .lean()
+      .exec();
+
+    if (courant?.groupeFratrieId !== groupeFratrieId) {
+      throw new ConflictException(
+        'Ce dossier appartient déjà à une autre inscription familiale.',
+      );
+    }
   }
 
   /**

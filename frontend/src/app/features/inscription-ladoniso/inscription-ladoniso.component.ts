@@ -25,6 +25,24 @@ import { AuthService } from '../../core/auth/auth.service';
 
 type FormModel = CreateInscriptionPayload;
 
+interface BrouillonFratrie {
+  localId: string;
+  idempotencyKey: string;
+  form: FormModel;
+  piece: File | null;
+  pieceNom: string | null;
+  pieceEnvoyee: boolean | null;
+}
+
+interface InscriptionConfirmee {
+  prenom: string;
+  nom: string;
+  niveau: string;
+  numeroDossier: string;
+  pieceNom: string | null;
+  pieceEnvoyee: boolean | null;
+}
+
 @Component({
   selector: 'app-inscription-ladoniso',
   standalone: true,
@@ -67,13 +85,25 @@ export class InscriptionLadonisoComponent {
   /** Numéro de dossier rendu par le serveur, à conserver par la famille. */
   readonly numeroDossier = signal<string | null>(null);
 
-  /**
-   * Stable pour toute la durée de vie du formulaire : c'est ce qui rend un
-   * double clic ou une reprise de connexion inoffensifs.
-   */
-  private readonly idempotencyKey = this.genererCleIdempotence();
-
   readonly form = signal<FormModel>(this.emptyForm());
+
+  private readonly idempotencyFratrieKey = this.genererCleIdempotence();
+
+  readonly limiteEnfantsFratrie = 6;
+  readonly enfantActifIndex = signal(0);
+  readonly brouillonsFratrie = signal<BrouillonFratrie[]>([]);
+  readonly inscriptionsConfirmees = signal<InscriptionConfirmee[]>([]);
+
+  readonly estParentConnecte = computed(() =>
+    (this.auth.currentUser()?.roles ?? []).includes('PARENT'),
+  );
+  readonly nombreEnfants = computed(() => this.brouillonsFratrie().length);
+  readonly peutAjouterEnfant = computed(
+    () =>
+      this.estParentConnecte() &&
+      this.nombreEnfants() < this.limiteEnfantsFratrie &&
+      !this.submitted(),
+  );
 
   /**
    * Niveaux proposés à la famille : tous ceux de l'école, moins ceux que la
@@ -208,6 +238,7 @@ export class InscriptionLadonisoComponent {
   }
 
   constructor() {
+    this.brouillonsFratrie.set([this.creerBrouillon(this.form())]);
     this.chargerCampagne();
   }
 
@@ -238,6 +269,135 @@ export class InscriptionLadonisoComponent {
     return typeof c?.randomUUID === 'function'
       ? c.randomUUID()
       : `dossier-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  libelleBrouillon(brouillon: BrouillonFratrie, index: number): string {
+    const form = index === this.enfantActifIndex() ? this.form() : brouillon.form;
+    const nom = `${form.enfant.prenom ?? ''} ${form.enfant.nom ?? ''}`.trim();
+    return nom || `Enfant ${index + 1}`;
+  }
+
+  classeBrouillon(brouillon: BrouillonFratrie, index: number): string {
+    const form = index === this.enfantActifIndex() ? this.form() : brouillon.form;
+    return form.niveauDemande
+      ? libelleNiveau(form.niveauDemande, this.anneeScol() ?? '')
+      : 'Classe à choisir';
+  }
+
+  brouillonValide(brouillon: BrouillonFratrie, index: number): boolean {
+    const form = index === this.enfantActifIndex() ? this.form() : brouillon.form;
+    return this.isValid(form);
+  }
+
+  ajouterEnfant(): void {
+    if (!this.estParentConnecte()) {
+      this.error.set(
+        'Pour inscrire plusieurs enfants ensemble, connectez-vous à votre espace parent.',
+      );
+      return;
+    }
+    if (!this.peutAjouterEnfant()) return;
+
+    this.sauvegarderEnfantActif();
+    const nouveauForm = this.appliquerInfosFamille(this.emptyForm(), this.form());
+    const nouveau = this.creerBrouillon(nouveauForm);
+
+    this.brouillonsFratrie.update((liste) => [...liste, nouveau]);
+    this.enfantActifIndex.set(this.brouillonsFratrie().length - 1);
+    this.chargerBrouillon(nouveau);
+    this.error.set(null);
+  }
+
+  selectionnerEnfant(index: number): void {
+    const liste = this.brouillonsFratrie();
+    if (index < 0 || index >= liste.length || index === this.enfantActifIndex()) {
+      return;
+    }
+
+    this.sauvegarderEnfantActif();
+    this.enfantActifIndex.set(index);
+    this.chargerBrouillon(this.brouillonsFratrie()[index]);
+    this.error.set(null);
+  }
+
+  retirerEnfant(index: number): void {
+    if (this.brouillonsFratrie().length <= 1) return;
+    if (index < 0 || index >= this.brouillonsFratrie().length) return;
+
+    this.sauvegarderEnfantActif();
+    const actif = this.enfantActifIndex();
+    const restant = this.brouillonsFratrie().filter((_, i) => i !== index);
+
+    let prochain = actif;
+    if (index < actif) prochain = actif - 1;
+    else if (index === actif) prochain = Math.min(actif, restant.length - 1);
+
+    this.brouillonsFratrie.set(restant);
+    this.enfantActifIndex.set(prochain);
+    this.chargerBrouillon(restant[prochain]);
+    this.error.set(null);
+  }
+
+  private creerBrouillon(form: FormModel): BrouillonFratrie {
+    return {
+      localId: this.genererCleIdempotence(),
+      idempotencyKey: this.genererCleIdempotence(),
+      form: this.cloneForm(form),
+      piece: null,
+      pieceNom: null,
+      pieceEnvoyee: null,
+    };
+  }
+
+  private appliquerInfosFamille(cible: FormModel, source: FormModel): FormModel {
+    return {
+      ...cible,
+      parents: this.cloneForm(source.parents),
+      pereNonRenseigne: source.pereNonRenseigne,
+      mereNonRenseignee: source.mereNonRenseignee,
+      contactsUrgence: this.cloneForm(source.contactsUrgence),
+    };
+  }
+
+  private sauvegarderEnfantActif(): void {
+    const index = this.enfantActifIndex();
+    const courant = this.cloneForm(this.form());
+
+    this.brouillonsFratrie.update((liste) =>
+      liste.map((brouillon, i) => {
+        if (i === index) {
+          return {
+            ...brouillon,
+            form: courant,
+            piece: this.pieceIdentite,
+            pieceNom: this.pieceIdentiteNom(),
+            pieceEnvoyee: this.pieceIdentiteEnvoyee(),
+          };
+        }
+
+        return {
+          ...brouillon,
+          form: this.appliquerInfosFamille(brouillon.form, courant),
+        };
+      }),
+    );
+  }
+
+  private chargerBrouillon(brouillon: BrouillonFratrie): void {
+    this.form.set(this.cloneForm(brouillon.form));
+    this.pieceIdentite = brouillon.piece;
+    this.pieceIdentiteNom.set(brouillon.pieceNom);
+    this.pieceIdentiteEnvoyee.set(brouillon.pieceEnvoyee);
+    this.pieceIdentiteErreur.set(null);
+  }
+
+  private normaliserPayload(formulaire: FormModel, idempotencyKey: string): FormModel {
+    return {
+      ...this.cloneForm(formulaire),
+      pereNonRenseigne: this.peutIgnorerPere(formulaire) ? true : formulaire.pereNonRenseigne,
+      mereNonRenseignee: this.peutIgnorerMere(formulaire) ? true : formulaire.mereNonRenseignee,
+      idempotencyKey,
+    };
   }
 
   update(path: string, value: unknown): void {
@@ -471,30 +631,94 @@ export class InscriptionLadonisoComponent {
   }
 
   submit(): void {
-    if (!this.formValide()) {
-      this.error.set('Merci de remplir tous les champs obligatoires.');
+    this.sauvegarderEnfantActif();
+    const brouillons = this.brouillonsFratrie();
+
+    const premierInvalide = brouillons.findIndex((brouillon) => !this.isValid(brouillon.form));
+    if (premierInvalide >= 0) {
+      if (premierInvalide !== this.enfantActifIndex()) {
+        this.enfantActifIndex.set(premierInvalide);
+        this.chargerBrouillon(brouillons[premierInvalide]);
+      }
+      this.error.set(
+        `Le dossier de ${this.libelleBrouillon(
+          brouillons[premierInvalide],
+          premierInvalide,
+        )} n'est pas encore complet.`,
+      );
       this.scrollVersPremierChampManquant();
       return;
     }
-    const formulaire = this.form();
-    const payload: FormModel = {
-      ...formulaire,
-      pereNonRenseigne: this.peutIgnorerPere(formulaire) ? true : formulaire.pereNonRenseigne,
-      mereNonRenseignee: this.peutIgnorerMere(formulaire) ? true : formulaire.mereNonRenseignee,
-      // La clé accompagne chaque tentative : c'est elle, et non le nombre
-      // de clics, qui détermine le nombre de dossiers créés.
-      idempotencyKey: this.idempotencyKey,
-    };
+
+    const payloads = brouillons.map((brouillon) =>
+      this.normaliserPayload(brouillon.form, brouillon.idempotencyKey),
+    );
+
     this.loading.set(true);
     this.error.set(null);
-    /*
-     * Un parent connecté dépose par la route authentifiée : le dossier lui est
-     * rattaché d'emblée, et il le retrouve dans « Mon dossier » sans avoir à
-     * saisir un numéro qu'il n'a pas encore reçu. Le formulaire reste ouvert
-     * aux familles sans compte — c'est le cas majoritaire en campagne.
-     */
-    const connecteCommeParent = (this.auth.currentUser()?.roles ?? []).includes('PARENT');
-    const envoi = connecteCommeParent
+
+    if (payloads.length > 1) {
+      if (!this.estParentConnecte()) {
+        this.loading.set(false);
+        this.error.set('L’inscription groupée est réservée à l’espace parent connecté.');
+        return;
+      }
+
+      this.api
+        .submitFratrieConnecte(this.slug, {
+          idempotencyKey: this.idempotencyFratrieKey,
+          dossiers: payloads,
+        })
+        .subscribe({
+          next: (reponse) => {
+            this.inscriptionsConfirmees.set(
+              reponse.dossiers.map((dossier, index) => ({
+                prenom: brouillons[index].form.enfant.prenom,
+                nom: brouillons[index].form.enfant.nom,
+                niveau: brouillons[index].form.niveauDemande,
+                numeroDossier: dossier.numeroDossier,
+                pieceNom: brouillons[index].pieceNom,
+                pieceEnvoyee: null,
+              })),
+            );
+            this.numeroDossier.set(reponse.dossiers[0]?.numeroDossier ?? null);
+            this.confirmation.set(
+              `${reponse.dossiers.length} dossiers ont bien été transmis à l’école.`,
+            );
+            this.submitted.set(true);
+            this.loading.set(false);
+
+            reponse.dossiers.forEach((dossier, index) => {
+              const brouillon = brouillons[index];
+              if (!brouillon.piece) return;
+
+              this.envoyerPieceIdentite(dossier.numeroDossier, {
+                fichier: brouillon.piece,
+                dateNaissance: brouillon.form.enfant.dateNaissance,
+                onEtat: (pieceEnvoyee) => {
+                  this.inscriptionsConfirmees.update((liste) =>
+                    liste.map((confirmation, i) =>
+                      i === index ? { ...confirmation, pieceEnvoyee } : confirmation,
+                    ),
+                  );
+                },
+              });
+            });
+          },
+          error: (reponse: { error?: { message?: string } }) => {
+            this.error.set(
+              reponse?.error?.message ??
+                "Les dossiers n'ont pas pu être envoyés. Vérifiez les champs puis réessayez.",
+            );
+            this.loading.set(false);
+          },
+        });
+
+      return;
+    }
+
+    const payload = payloads[0];
+    const envoi = this.estParentConnecte()
       ? this.api.submitConnecte(this.slug, payload)
       : this.api.submit(this.slug, payload);
 
@@ -502,14 +726,21 @@ export class InscriptionLadonisoComponent {
       next: (res) => {
         this.numeroDossier.set(res.numeroDossier);
         this.confirmation.set(res.message);
+        this.inscriptionsConfirmees.set([
+          {
+            prenom: brouillons[0].form.enfant.prenom,
+            nom: brouillons[0].form.enfant.nom,
+            niveau: brouillons[0].form.niveauDemande,
+            numeroDossier: res.numeroDossier,
+            pieceNom: brouillons[0].pieceNom,
+            pieceEnvoyee: null,
+          },
+        ]);
         this.submitted.set(true);
         this.loading.set(false);
         this.envoyerPieceIdentite(res.numeroDossier);
       },
       error: (reponse: { error?: { message?: string } }) => {
-        // Le serveur explique précisément pourquoi il refuse (campagne close,
-        // niveau non ouvert). Masquer ce motif derrière un message générique
-        // rendrait le refus inexploitable.
         this.error.set(
           reponse?.error?.message ??
             "Le dossier n'a pas pu être envoyé. Vérifiez les champs puis réessayez.",
@@ -527,28 +758,37 @@ export class InscriptionLadonisoComponent {
    * remettre en cause — le document reste déposable depuis l'écran de suivi,
    * et c'est ce que dit le message.
    */
-  private envoyerPieceIdentite(numeroDossier: string): void {
-    const fichier = this.pieceIdentite;
+  private envoyerPieceIdentite(
+    numeroDossier: string,
+    options: {
+      fichier?: File | null;
+      dateNaissance?: string;
+      onEtat?: (envoyee: boolean) => void;
+    } = {},
+  ): void {
+    const fichier = options.fichier ?? this.pieceIdentite;
     if (!fichier) return;
-    const dateNaissance = this.form().enfant.dateNaissance;
+
+    const dateNaissance = options.dateNaissance ?? this.form().enfant.dateNaissance;
+    const notifier =
+      options.onEtat ?? ((envoyee: boolean) => this.pieceIdentiteEnvoyee.set(envoyee));
 
     this.api.suivi(this.slug, numeroDossier, dateNaissance).subscribe({
       next: (suivi) => {
-        // Le code du référentiel, et non le libellé : celui-ci peut être
-        // reformulé sans préavis.
-        const acte = (suivi.pieces ?? []).find((p) => p.code === 'EXTRAIT_NAISSANCE');
+        const acte = (suivi.pieces ?? []).find((piece) => piece.code === 'EXTRAIT_NAISSANCE');
         if (!acte) {
-          this.pieceIdentiteEnvoyee.set(false);
+          notifier(false);
           return;
         }
+
         this.api
           .deposerPiece(this.slug, acte.id, { numeroDossier, dateNaissance }, fichier)
           .subscribe({
-            next: () => this.pieceIdentiteEnvoyee.set(true),
-            error: () => this.pieceIdentiteEnvoyee.set(false),
+            next: () => notifier(true),
+            error: () => notifier(false),
           });
       },
-      error: () => this.pieceIdentiteEnvoyee.set(false),
+      error: () => notifier(false),
     });
   }
 

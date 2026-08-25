@@ -684,3 +684,223 @@
   background: rgba(255, 255, 255, 0.18);
   color: #fff;
 }
+
+/* ── Inscription familiale / fratrie ─────────────────────────────────── */
+.re-fratrie {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid rgba(212, 20, 63, 0.16);
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 210, 31, 0.2), transparent 12rem),
+    rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1rem 2.4rem rgba(38, 49, 42, 0.07);
+}
+
+.re-fratrie-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+
+  h2 {
+    margin: 0.15rem 0 0.25rem;
+    color: #26312a;
+    font-size: 1.1rem;
+  }
+
+  p {
+    max-width: 38rem;
+    margin: 0;
+    color: #637068;
+    font-size: 0.78rem;
+    font-weight: 750;
+    line-height: 1.45;
+  }
+}
+
+.re-fratrie-kicker {
+  color: #d4143f;
+  font-size: 0.66rem;
+  font-weight: 950;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.re-fratrie-count {
+  flex: 0 0 auto;
+  padding: 0.38rem 0.62rem;
+  border-radius: 999px;
+  background: #fff6d6;
+  color: #775e00;
+  font-size: 0.72rem;
+  font-weight: 950;
+}
+
+.re-fratrie-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.re-enfant-tab-wrap {
+  position: relative;
+  min-width: min(100%, 13rem);
+}
+
+.re-enfant-tab {
+  width: 100%;
+  min-height: 3.7rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.55rem;
+  border: 1px solid #dce7df;
+  border-radius: 16px;
+  background: #fff;
+  color: #26312a;
+  padding: 0.55rem 2rem 0.55rem 0.65rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.re-enfant-tab--active {
+  border-color: #168451;
+  box-shadow: 0 0 0 3px rgba(22, 132, 81, 0.1);
+  background: #f4fcf7;
+}
+
+.re-enfant-tab--complete {
+  border-color: rgba(22, 132, 81, 0.38);
+}
+
+.re-enfant-tab-index {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  background: #eef4f0;
+  color: #168451;
+  font-size: 0.74rem;
+  font-weight: 950;
+}
+
+.re-enfant-tab-text {
+  min-width: 0;
+  display: grid;
+  gap: 0.12rem;
+
+  strong,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-size: 0.78rem;
+  }
+
+  small {
+    color: #748078;
+    font-size: 0.66rem;
+    font-weight: 750;
+  }
+}
+
+.re-enfant-tab-ok {
+  color: #168451;
+  font-weight: 950;
+}
+
+.re-enfant-remove {
+  position: absolute;
+  top: 0.28rem;
+  right: 0.3rem;
+  z-index: 1;
+  width: 1.55rem;
+  height: 1.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #8d4557;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.re-ajouter-enfant {
+  min-height: 3.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px dashed rgba(212, 20, 63, 0.45);
+  border-radius: 16px;
+  background: rgba(255, 247, 249, 0.78);
+  color: #b71036;
+  padding: 0.65rem 0.9rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 950;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+}
+
+.re-fratrie-note {
+  margin: 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 14px;
+  background: #f2fbf6;
+  color: #37604a;
+  font-size: 0.75rem;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.re-confirmations-fratrie {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.re-confirmation-enfant {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.8rem;
+  border: 1px solid #dbe9df;
+  border-radius: 16px;
+  background: #fff;
+
+  > div {
+    display: grid;
+    gap: 0.12rem;
+  }
+
+  span {
+    color: #68746c;
+    font-size: 0.76rem;
+    font-weight: 750;
+  }
+
+  p,
+  small {
+    margin: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .re-fratrie-tabs {
+    display: grid;
+  }
+
+  .re-enfant-tab-wrap,
+  .re-ajouter-enfant {
+    width: 100%;
+  }
+}

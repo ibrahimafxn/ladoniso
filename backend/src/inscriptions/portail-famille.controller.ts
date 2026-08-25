@@ -18,6 +18,7 @@ import { DossiersService } from './dossiers.service';
 import { OPTIONS_UPLOAD_PIECE } from './pieces.controller';
 import { RattacherDossierDto } from './dto/rattacher-dossier.dto';
 import { DeposerDossierDto } from './dto/deposer-dossier.dto';
+import { DeposerFratrieDto } from './dto/deposer-fratrie.dto';
 import { MettreAJourDossierDto } from './dto/mettre-a-jour-dossier.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -57,6 +58,24 @@ export class PortailFamilleController {
    * dossier anonyme qu'il devait ensuite rattacher à la main, avec un numéro
    * qu'il n'avait pas encore reçu.
    */
+  /**
+   * Dépôt familial : le body contient les enfants, jamais l'identifiant de
+   * fratrie. Celui-ci est construit par DossiersService.
+   */
+  @Post('dossiers/:slug/fratrie')
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @HttpCode(HttpStatus.CREATED)
+  deposerFratrie(
+    @Request() req: AuthRequest,
+    @Param('slug') slug: string,
+    @Body() dto: DeposerFratrieDto,
+  ) {
+    return this.dossiers.deposerFratrie(slug, dto, {
+      userId: req.user.userId,
+      ecoleId: req.user.ecoleId,
+    });
+  }
+
   @Post('dossiers/:slug')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.CREATED)

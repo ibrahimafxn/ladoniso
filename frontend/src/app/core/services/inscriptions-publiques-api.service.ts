@@ -60,6 +60,16 @@ export interface DepotDossierReponse {
   message: string;
 }
 
+export interface DepotFratrieReponse {
+  groupeFratrieId: string;
+  dossiers: DepotDossierReponse[];
+}
+
+export interface DepotFratriePayload {
+  idempotencyKey: string;
+  dossiers: CreateInscriptionPayload[];
+}
+
 /** Une pièce telle que la famille la voit : libellés et avancement, rien d'autre. */
 export interface PieceSuivi {
   id: string;
@@ -170,6 +180,13 @@ export class InscriptionsPubliquesApiService {
   submitConnecte(slug: string, payload: CreateInscriptionPayload) {
     return this.http.post<DepotDossierReponse>(
       `${environment.apiUrl}/portail-famille/dossiers/${encodeURIComponent(slug)}`,
+      payload,
+    );
+  }
+
+  submitFratrieConnecte(slug: string, payload: DepotFratriePayload) {
+    return this.http.post<DepotFratrieReponse>(
+      `${environment.apiUrl}/portail-famille/dossiers/${encodeURIComponent(slug)}/fratrie`,
       payload,
     );
   }
