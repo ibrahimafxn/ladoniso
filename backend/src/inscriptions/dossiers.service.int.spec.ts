@@ -257,9 +257,13 @@ describe('DossiersService — intégration MongoDB', () => {
    */
   const mail = {
     sendDossierRecu: jest.fn(async () => undefined),
+    sendDossierEnInstruction: jest.fn(async () => undefined),
     sendDossierPiecesManquantes: jest.fn(async () => undefined),
     sendDossierAccepte: jest.fn(async () => undefined),
+    sendDossierListeAttente: jest.fn(async () => undefined),
     sendDossierRefuse: jest.fn(async () => undefined),
+    sendDossierAnnule: jest.fn(async () => undefined),
+    sendDossierInscrit: jest.fn(async () => undefined),
     sendDossierRelancePaiement: jest.fn(async () => undefined),
     sendIdentifiantsParent: jest.fn(async () => undefined),
   };
@@ -1763,9 +1767,13 @@ describe('DossiersService — intégration MongoDB', () => {
 
     beforeEach(() => {
       mail.sendDossierRecu.mockClear();
+      mail.sendDossierEnInstruction.mockClear();
       mail.sendDossierPiecesManquantes.mockClear();
       mail.sendDossierAccepte.mockClear();
+      mail.sendDossierListeAttente.mockClear();
       mail.sendDossierRefuse.mockClear();
+      mail.sendDossierAnnule.mockClear();
+      mail.sendDossierInscrit.mockClear();
       notificationRules.dispatch.mockClear();
       notificationsCreees.create.mockClear();
     });
@@ -1780,11 +1788,52 @@ describe('DossiersService — intégration MongoDB', () => {
       );
     }
 
+    /**
+     * L'accusé de réception est volontairement hors du chemin critique du
+     * dépôt. Les tests attendent donc son résultat EVENTUEL au lieu d'imposer
+     * que le SMTP ait fini avant que `deposer()` rende le numéro de dossier.
+     */
+    async function attendreTraces(
+      dossierId: string,
+      moment: string,
+      attendues: number,
+      timeoutMs = 5_000,
+    ) {
+      const limite = Date.now() + timeoutMs;
+      let relu = await dossierModel.findById(dossierId).lean();
+
+      while (Date.now() < limite) {
+        if (tracesDe(relu, moment).length >= attendues) return relu;
+        await new Promise<void>((resolve) => setTimeout(resolve, 10));
+        relu = await dossierModel.findById(dossierId).lean();
+      }
+
+      throw new Error(
+        `Timeout: ${attendues} trace(s) ${moment} attendue(s) pour le dossier ${dossierId}, ` +
+          `${tracesDe(relu, moment).length} reçue(s).`,
+      );
+    }
+
     async function deposerEtInstruire(overrides: Record<string, unknown> = {}) {
+      const parents = (overrides.parents ?? parentsAvecEmail) as Record<
+        string,
+        { email?: string | null } | undefined
+      >;
+      const adresses = new Set(
+        Object.values(parents)
+          .map((parent) => parent?.email?.trim().toLowerCase())
+          .filter((email): email is string => !!email),
+      );
+
+      // Une trace par adresse unique. Sans aucune adresse, le service écrit
+      // quand même une trace d'échec globale (destinataire=null).
+      const tracesRecuAttendues = Math.max(1, adresses.size);
+
       const depot = await service.deposer(
         'ladoniso',
         dossierPS({ parents: parentsAvecEmail, ...overrides }),
       );
+      await attendreTraces(depot.id, 'RECU', tracesRecuAttendues);
       await service.changerStatut(
         ECOLE_A.toString(),
         depot.id,
@@ -1805,6 +1854,7 @@ describe('DossiersService — intégration MongoDB', () => {
         'ladoniso',
         dossierPS({ parents: parentsAvecEmail }),
       );
+      const relu = await attendreTraces(depot.id, 'RECU', 2);
 
       expect(mail.sendDossierRecu).toHaveBeenCalledTimes(2);
       const envoi = mail.sendDossierRecu.mock.calls[0][0] as never as {
@@ -1823,7 +1873,6 @@ describe('DossiersService — intégration MongoDB', () => {
       // qu'on attend d'elle, au lieu de l'apprendre par une relance.
       expect(envoi.aFournir).toContain("Extrait d'acte de naissance");
 
-      const relu = await dossierModel.findById(depot.id).lean();
       const traces = tracesDe(relu, 'RECU');
       expect(traces).toHaveLength(2);
       expect(traces.every((t) => t.succes && t.canal === 'email')).toBe(true);
@@ -1834,12 +1883,53 @@ describe('DossiersService — intégration MongoDB', () => {
      * l'index d'idempotence rend le même dossier. Il ne doit pas produire un
      * second accusé.
      */
+    it('ne bloque pas le dépôt sur un SMTP encore en cours', async () => {
+      let libererSmtp!: () => void;
+      let signalerDebut!: () => void;
+
+      const smtpDebute = new Promise<void>((resolve) => {
+        signalerDebut = resolve;
+      });
+      const smtpBloque = new Promise<void>((resolve) => {
+        libererSmtp = resolve;
+      });
+
+      mail.sendDossierRecu.mockImplementation(async () => {
+        signalerDebut();
+        await smtpBloque;
+      });
+
+      let depotTermine = false;
+      const depotPromise = service
+        .deposer('ladoniso', dossierPS({ parents: parentsAvecEmail }))
+        .then((depot) => {
+          depotTermine = true;
+          return depot;
+        });
+
+      // Dès que l'envoi SMTP a réellement commencé, deposer() doit déjà avoir
+      // rendu la main : le courriel n'est plus sur le chemin critique HTTP.
+      await smtpDebute;
+      await Promise.resolve();
+
+      try {
+        expect(depotTermine).toBe(true);
+      } finally {
+        libererSmtp();
+      }
+
+      const depot = await depotPromise;
+      await attendreTraces(depot.id, 'RECU', 2);
+      mail.sendDossierRecu.mockResolvedValue(undefined);
+    });
+
     it('n’accuse pas réception deux fois d’une soumission rejouée', async () => {
       const dto = dossierPS({
         parents: parentsAvecEmail,
         idempotencyKey: 'double-clic',
       });
       const premier = await service.deposer('ladoniso', dto);
+      await attendreTraces(premier.id, 'RECU', 2);
       mail.sendDossierRecu.mockClear();
 
       const second = await service.deposer('ladoniso', dto);
@@ -1863,7 +1953,7 @@ describe('DossiersService — intégration MongoDB', () => {
       );
 
       expect(depot.numeroDossier).toMatch(/^INS-/);
-      const relu = await dossierModel.findById(depot.id).lean();
+      const relu = await attendreTraces(depot.id, 'RECU', 2);
       expect(relu!.statut).toBe('SOUMIS');
       const traces = tracesDe(relu, 'RECU');
       expect(traces).toHaveLength(2);
@@ -1961,14 +2051,16 @@ describe('DossiersService — intégration MongoDB', () => {
     });
 
     /**
-     * Le passage en instruction est un mouvement de bureau. L'annoncer
-     * apprendrait à la famille à ne plus lire les messages de l'école.
+     * Le passage en instruction est un mouvement léger qui notifie la
+     * famille, sans déclencher les emails de décision (acceptation, refus,
+     * pièces manquantes).
      */
-    it('reste muet sur les mouvements internes', async () => {
+    it('notifie la mise en instruction sans email de décision', async () => {
       const depot = await service.deposer(
         'ladoniso',
         dossierPS({ parents: parentsAvecEmail }),
       );
+      await attendreTraces(depot.id, 'RECU', 2);
 
       await service.changerStatut(
         ECOLE_A.toString(),
@@ -1981,13 +2073,15 @@ describe('DossiersService — intégration MongoDB', () => {
       expect(mail.sendDossierRefuse).not.toHaveBeenCalled();
       expect(mail.sendDossierPiecesManquantes).not.toHaveBeenCalled();
 
-      // Seul l'accusé de réception a été envoyé, au dépôt : la mise en
-      // instruction n'ajoute rien.
+      // L'accusé de réception a été envoyé au dépôt, et la mise en
+      // instruction notifie la famille que le dossier est pris en charge.
       const relu = await dossierModel.findById(depot.id).lean();
       const moments = new Set(
         (relu!.notificationsFamille ?? []).map((t) => t.moment),
       );
-      expect([...moments]).toEqual(['RECU']);
+      expect([...moments]).toEqual(
+        expect.arrayContaining(['RECU', 'EN_INSTRUCTION']),
+      );
     });
 
     /**
@@ -2157,11 +2251,15 @@ describe('DossiersService — intégration MongoDB', () => {
       expect(vises).toEqual(attendus);
 
       const relu = await dossierModel.findById(depot.id).lean();
-      const trace = (relu!.notificationsFamille ?? []).find(
+      const traces = (relu!.notificationsFamille ?? []).filter(
         (t) => t.moment === 'INSCRIT',
       );
-      expect(trace!.canal).toBe('interne');
-      expect(trace!.succes).toBe(true);
+      // L'inscription produit deux canaux : un email aux responsables et
+      // une notification interne aux comptes parents.
+      const canaux = new Set(traces.map((t) => t.canal));
+      expect(canaux).toContain('interne');
+      expect(canaux).toContain('email');
+      expect(traces.every((t) => t.succes)).toBe(true);
     });
   });
 

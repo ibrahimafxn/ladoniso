@@ -43,6 +43,9 @@ describe('MailService', () => {
       port: 587,
       secure: false,
       auth: { user: 'user', pass: 'pass' },
+      connectionTimeout: 5_000,
+      greetingTimeout: 5_000,
+      socketTimeout: 10_000,
     });
   });
 
@@ -147,7 +150,102 @@ describe('MailService', () => {
     );
   });
 
-  describe('lien envoyé aux familles', () => {
+  // ── Emails de changement d'état du dossier ─────────────────────────
+
+  it('envoie un email de dossier en instruction', async () => {
+    await service.sendDossierEnInstruction({
+      to: 'parent@example.ci',
+      enfant: 'Awa Diallo',
+      numeroDossier: 'INS-2026-00042',
+      nomEcole: 'LadoniS\u00f4',
+      slug: 'ladoniso',
+      logoUrl: null,
+    });
+
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
+    expect(mail.subject).toContain('INS-2026-00042');
+    expect(mail.html as string).toContain('Awa Diallo');
+    expect(mail.html as string).toContain('en cours');
+    expect(mail.html as string).toContain('suivi-dossier/ladoniso');
+  });
+
+  it('envoie un email de liste d\u2019attente avec motif', async () => {
+    await service.sendDossierListeAttente({
+      to: 'parent@example.ci',
+      enfant: 'Moussa Kon\u00e9',
+      numeroDossier: 'INS-2026-00043',
+      nomEcole: 'LadoniS\u00f4',
+      slug: 'ladoniso',
+      motif: 'Section compl\u00e8te, d\u00e9sistement possible.',
+      logoUrl: null,
+    });
+
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
+    expect(mail.subject).toContain('INS-2026-00043');
+    expect(mail.html as string).toContain('liste');
+    expect(mail.html as string).toContain('Section compl');
+    expect(mail.html as string).toContain('suivi-dossier/ladoniso');
+  });
+
+  it('envoie un email d\u2019annulation avec motif', async () => {
+    await service.sendDossierAnnule({
+      to: 'parent@example.ci',
+      enfant: 'Awa Diallo',
+      numeroDossier: 'INS-2026-00042',
+      nomEcole: 'LadoniS\u00f4',
+      motif: 'Famille a d\u00e9m\u00e9nag\u00e9.',
+      logoUrl: null,
+    });
+
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
+    expect(mail.subject).toContain('INS-2026-00042');
+    expect(mail.html as string).toContain('annul');
+    expect(mail.html as string).toContain('Famille a d');
+    // Pas de bouton de suivi : l'annulation est terminale.
+    expect(mail.html as string).not.toContain('suivi-dossier');
+  });
+
+  it('envoie un email d\u2019annulation sans motif', async () => {
+    await service.sendDossierAnnule({
+      to: 'parent@example.ci',
+      enfant: 'Awa Diallo',
+      numeroDossier: 'INS-2026-00042',
+      nomEcole: 'LadoniS\u00f4',
+      motif: null,
+      logoUrl: null,
+    });
+
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const html = (mockSendMail.mock.calls[0][0] as Record<string, unknown>)
+      .html as string;
+    expect(html).not.toContain('Motif');
+  });
+
+  it('envoie un email d\u2019inscription confirm\u00e9e avec section', async () => {
+    await service.sendDossierInscrit({
+      to: 'parent@example.ci',
+      enfant: 'Awa Diallo',
+      numeroDossier: 'INS-2026-00042',
+      nomEcole: 'LadoniS\u00f4',
+      slug: 'ladoniso',
+      sectionNom: 'Moyenne Section A',
+      logoUrl: null,
+    });
+
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
+    expect(mail.subject as string).toContain('Awa Diallo');
+    expect(mail.subject as string).toContain('LadoniS');
+    expect(mail.html as string).toContain('Moyenne Section A');
+    expect(mail.html as string).toContain('confirm');
+    // Bouton espace parent, pas suivi de dossier.
+    expect(mail.html as string).toContain('audience=family');
+  });
+
+  describe('lien envoy\u00e9 aux familles', () => {
     function serviceAvecAppUrl(appUrl: unknown): MailService {
       const config = {
         get: jest.fn((key: string, defaultValue: unknown) => {

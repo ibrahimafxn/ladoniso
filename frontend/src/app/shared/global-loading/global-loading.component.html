@@ -8,18 +8,10 @@
 
       <div class="global-loading__content">
         <p class="global-loading__label">{{ loading.message() }}</p>
-        <strong class="global-loading__percent">{{ loading.progress() }}%</strong>
       </div>
 
-      <div
-        class="global-loading__track"
-        aria-label="Progression du chargement"
-        [attr.aria-valuenow]="loading.progress()"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        role="progressbar"
-      >
-        <span class="global-loading__bar" [style.width.%]="loading.progress()"></span>
+      <div class="global-loading__track" aria-label="Chargement en cours" role="progressbar">
+        <span class="global-loading__bar"></span>
       </div>
     </div>
   </div>

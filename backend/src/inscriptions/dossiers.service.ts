@@ -330,10 +330,30 @@ export class DossiersService {
     // sans passer par le rattachement manuel.
     await this.rattacherCompteAuDossier(created._id, userIdStr);
 
-    await this.notifierDepotALaDirection(created);
-    await this.accuserReceptionALaFamille(created);
+    // Les notifications sont importantes, mais elles ne doivent jamais
+    // prolonger la réponse HTTP après la persistance du dossier et des pièces.
+    // Chaque promesse absorbe/log son propre échec pour éviter tout rejet non géré.
+    this.lancerNotificationsDepot(created);
 
     return this.reponseDepot(created, false);
+  }
+
+  private lancerNotificationsDepot(dossier: DossierScolariteDocument): void {
+    void this.notifierDepotALaDirection(dossier).catch((erreur: unknown) => {
+      this.logger.warn(
+        `Notification direction après dépôt ${dossier.numeroDossier} non transmise: ${
+          erreur instanceof Error ? erreur.message : String(erreur)
+        }`,
+      );
+    });
+
+    void this.accuserReceptionALaFamille(dossier).catch((erreur: unknown) => {
+      this.logger.warn(
+        `Accusé famille après dépôt ${dossier.numeroDossier} non transmis: ${
+          erreur instanceof Error ? erreur.message : String(erreur)
+        }`,
+      );
+    });
   }
 
   /**
@@ -413,23 +433,40 @@ export class DossiersService {
       anneeScol: string;
       typeDemande: TypeDemande;
       formuleHoraire: string;
-      financier?: { modePaiement?: 'mensuel' | 'trimestriel' | 'annuel' | null; engagementAccepte?: boolean | null } | null;
+      financier?: {
+        modePaiement?: 'mensuel' | 'trimestriel' | 'annuel' | null;
+        engagementAccepte?: boolean | null;
+      } | null;
     },
     niveauRetenu: string,
   ): Promise<void> {
     if (dossier.financier?.engagementAccepte !== true) return;
     const plan = this.planPaiementDepuisDossier(dossier.financier.modePaiement);
-    if (!plan) throw new BadRequestException('Le mode de paiement de l’engagement financier est invalide.');
+    if (!plan)
+      throw new BadRequestException(
+        'Le mode de paiement de l’engagement financier est invalide.',
+      );
     const niveau = this.niveauTarifaire(niveauRetenu);
     const categorie = this.categorieTarifaireDepuisNiveau(niveau);
-    const formule = this.formuleTarifaireDepuisDossier(categorie, dossier.formuleHoraire);
+    const formule = this.formuleTarifaireDepuisDossier(
+      categorie,
+      dossier.formuleHoraire,
+    );
     if (!formule) {
-      throw new BadRequestException(`La formule "${dossier.formuleHoraire}" n'est pas tarifée pour ${categorie}. Corrigez la formule avant l'inscription.`);
+      throw new BadRequestException(
+        `La formule "${dossier.formuleHoraire}" n'est pas tarifée pour ${categorie}. Corrigez la formule avant l'inscription.`,
+      );
     }
     const droit = await this.fraisService.getDroitEntreeAttendu(
-      dossier.ecoleId.toString(), dossier.anneeScol, niveau, dossier.typeDemande,
+      dossier.ecoleId.toString(),
+      dossier.anneeScol,
+      niveau,
+      dossier.typeDemande,
     );
-    if (!droit) throw new BadRequestException(`Aucune grille tarifaire publiée pour ${dossier.anneeScol}. Publiez la grille avant d'inscrire.`);
+    if (!droit)
+      throw new BadRequestException(
+        `Aucune grille tarifaire publiée pour ${dossier.anneeScol}. Publiez la grille avant d'inscrire.`,
+      );
   }
 
   private async genererEngagementFinancierSiPossible(
@@ -493,10 +530,12 @@ export class DossiersService {
         acteur,
       );
 
-      await this.dossierModel.updateOne(
-        { _id: dossier._id },
-        { $set: { 'financier.synchronisationFinanciereRequise': false } },
-      ).exec();
+      await this.dossierModel
+        .updateOne(
+          { _id: dossier._id },
+          { $set: { 'financier.synchronisationFinanciereRequise': false } },
+        )
+        .exec();
 
       return true;
     } catch (error) {
@@ -512,7 +551,13 @@ export class DossiersService {
     dossier: {
       _id: Types.ObjectId;
       ecoleId: Types.ObjectId;
-      financier?: { premierVersement?: { montant?: number; moyen?: 'especes' | 'mobile_money' | 'virement' | 'cheque'; reference?: string | null } | null } | null;
+      financier?: {
+        premierVersement?: {
+          montant?: number;
+          moyen?: 'especes' | 'mobile_money' | 'virement' | 'cheque';
+          reference?: string | null;
+        } | null;
+      } | null;
     },
     engagement: { _id?: Types.ObjectId | string | null } | null,
     acteur: string,
@@ -520,10 +565,19 @@ export class DossiersService {
     const versement = dossier.financier?.premierVersement;
     const engagementId = engagement?._id?.toString();
     if (!versement?.montant || versement.montant <= 0 || !engagementId) return;
-    const reference = this.referencePremierVersement(dossier._id, versement.reference);
-    const mode = this.moyenPaiementDepuisVersement(versement.moyen) ?? 'ESPECES';
+    const reference = this.referencePremierVersement(
+      dossier._id,
+      versement.reference,
+    );
+    const mode =
+      this.moyenPaiementDepuisVersement(versement.moyen) ?? 'ESPECES';
     await this.fraisService.imputerPremierVersementEngagement(
-      dossier.ecoleId.toString(), acteur, engagementId, versement.montant, mode, reference,
+      dossier.ecoleId.toString(),
+      acteur,
+      engagementId,
+      versement.montant,
+      mode,
+      reference,
     );
   }
 
@@ -862,13 +916,22 @@ export class DossiersService {
   }): Promise<number | null> {
     if (dossier.niveauDemande) {
       const grille = await this.fraisService.getDroitEntreeAttendu(
-        dossier.ecoleId.toString(), dossier.anneeScol, dossier.niveauDemande, dossier.typeDemande,
+        dossier.ecoleId.toString(),
+        dossier.anneeScol,
+        dossier.niveauDemande,
+        dossier.typeDemande,
       );
       if (grille) return grille.montant;
     }
-    const campagne = await this.campagneModel.findOne(
-      dossier.campagneId ? { _id: dossier.campagneId } : { ecoleId: dossier.ecoleId, anneeScol: dossier.anneeScol },
-    ).select('fraisInscription').lean().exec();
+    const campagne = await this.campagneModel
+      .findOne(
+        dossier.campagneId
+          ? { _id: dossier.campagneId }
+          : { ecoleId: dossier.ecoleId, anneeScol: dossier.anneeScol },
+      )
+      .select('fraisInscription')
+      .lean()
+      .exec();
     const montant = campagne?.fraisInscription?.[dossier.typeDemande];
     return typeof montant === 'number' && montant > 0 ? montant : null;
   }
@@ -1740,12 +1803,13 @@ export class DossiersService {
     }
 
     if (
-      dossier.eleveId ||
-      dossier.statut === 'ACCEPTE_SOUS_RESERVE_PAIEMENT' ||
-      dossier.statut === 'INSCRIT'
+      dossier.statut !== 'ANNULE' &&
+      (dossier.eleveId ||
+        dossier.statut === 'ACCEPTE_SOUS_RESERVE_PAIEMENT' ||
+        dossier.statut === 'INSCRIT')
     ) {
       throw new ConflictException(
-        'Ce dossier est déjà validé ou rattaché à un élève. Il doit être conservé dans l’historique scolaire.',
+        "Ce dossier est déjà validé ou rattaché à un élève. Il doit être conservé dans l'historique scolaire.",
       );
     }
 
@@ -1772,9 +1836,11 @@ export class DossiersService {
       .deleteOne({
         _id: dossierId,
         ecoleId,
-        eleveId: null,
         statut: { $nin: ['ACCEPTE_SOUS_RESERVE_PAIEMENT', 'INSCRIT'] },
         $and: [
+          {
+            $or: [{ eleveId: null }, { statut: 'ANNULE' }],
+          },
           {
             $or: [
               { 'financier.premierVersement': { $exists: false } },
@@ -2042,10 +2108,10 @@ export class DossiersService {
   /**
    * Prévient la famille des trois décisions qui la concernent directement.
    *
-   * Les autres transitions restent internes : passer un dossier en
-   * instruction est un mouvement de bureau, pas une nouvelle pour la famille,
-   * et l'inonder de messages sans objet est le meilleur moyen qu'elle cesse
-   * de les lire.
+   * Chaque transition significative déclenche un email aux responsables
+   * du dossier. Seuls les mouvements purement internes (`BROUILLON`,
+   * `SOUMIS`) restent silencieux : le dépôt déclenche son propre email
+   * (`RECU`) et le brouillon n'existe que côté direction.
    */
   private async informerFamille(
     dossierId: Types.ObjectId,
@@ -2057,6 +2123,13 @@ export class DossiersService {
     // erreur sur une transition pourtant appliquée, et la direction la
     // rejouerait pour rien.
     try {
+      if (vers === 'EN_INSTRUCTION') {
+        await this.notificationsFamille.surTransition(
+          dossierId,
+          'EN_INSTRUCTION',
+        );
+        return;
+      }
       if (vers === 'PIECES_MANQUANTES') {
         const { manquantes } = await this.pieces.completude(dossierId);
         await this.notificationsFamille.surTransition(
@@ -2070,13 +2143,25 @@ export class DossiersService {
         await this.notificationsFamille.surTransition(dossierId, 'ACCEPTE');
         return;
       }
+      if (vers === 'LISTE_ATTENTE') {
+        await this.notificationsFamille.surTransition(
+          dossierId,
+          'LISTE_ATTENTE',
+        );
+        return;
+      }
       if (vers === 'REFUSE') {
         await this.notificationsFamille.surTransition(dossierId, 'REFUSE');
+        return;
+      }
+      if (vers === 'ANNULE') {
+        await this.notificationsFamille.surTransition(dossierId, 'ANNULE');
+        return;
       }
     } catch (erreur) {
       const message = erreur instanceof Error ? erreur.message : String(erreur);
       this.logger.warn(
-        `Dossier ${dossierId.toString()} : famille non informée du passage à ${vers} — ${message}`,
+        `Dossier ${dossierId.toString()} : famille non inform\u00e9e du passage \u00e0 ${vers} \u2014 ${message}`,
       );
     }
   }
@@ -2436,10 +2521,12 @@ export class DossiersService {
     );
     if (!engagementGenere) {
       if (brut.financier?.engagementAccepte === true) {
-        await this.dossierModel.updateOne(
-          { _id: brut._id },
-          { $set: { 'financier.synchronisationFinanciereRequise': true } },
-        ).exec();
+        await this.dossierModel
+          .updateOne(
+            { _id: brut._id },
+            { $set: { 'financier.synchronisationFinanciereRequise': true } },
+          )
+          .exec();
         this.logger.error(
           `Dossier ${brut.numeroDossier}: inscription conservée mais synchronisation financière requise.`,
         );

@@ -43,6 +43,12 @@ export class MailService {
       port: config.get<number>('SMTP_PORT', 587),
       secure: config.get<number>('SMTP_PORT', 587) === 465,
       auth: { user, pass },
+      connectionTimeout: config.get<number>(
+        'SMTP_CONNECTION_TIMEOUT_MS',
+        5_000,
+      ),
+      greetingTimeout: config.get<number>('SMTP_GREETING_TIMEOUT_MS', 5_000),
+      socketTimeout: config.get<number>('SMTP_SOCKET_TIMEOUT_MS', 10_000),
     });
   }
 
@@ -483,6 +489,142 @@ export class MailService {
       from: this.from,
       to: opts.to,
       subject: `Réponse à votre demande — dossier ${opts.numeroDossier}`,
+      html,
+    });
+  }
+
+  /**
+   * Le dossier est pris en charge : la famille sait que sa demande n'est pas
+   * restée lettre morte, sans s'attendre pour autant à une réponse immédiate.
+   */
+  async sendDossierEnInstruction(opts: {
+    to: string;
+    enfant: string;
+    numeroDossier: string;
+    nomEcole: string;
+    slug: string;
+    logoUrl: string | null;
+  }): Promise<void> {
+    const html = this.gabaritDossier(
+      'Votre dossier est en cours d\u2019examen',
+      `<p>Le dossier d\u2019inscription de <strong>${this.echapper(opts.enfant)}</strong>
+        (n\u00b0\u00a0${this.echapper(opts.numeroDossier)}) est d\u00e9sormais en cours
+        d\u2019examen par ${this.echapper(opts.nomEcole)}.</p>
+       <p>Aucune action de votre part n\u2019est n\u00e9cessaire pour le moment.
+        Vous serez inform\u00e9(e) d\u00e8s qu\u2019une d\u00e9cision sera prise.</p>
+       ${this.boutonSuivi(opts.slug)}`,
+      opts.logoUrl,
+    );
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: opts.to,
+      subject: `Dossier en cours d\u2019examen \u2014 ${opts.numeroDossier}`,
+      html,
+    });
+  }
+
+  /**
+   * L'enfant est en liste d'attente : la famille sait que la porte n'est pas
+   * fermée et qu'elle sera prévenue si une place se libère.
+   */
+  async sendDossierListeAttente(opts: {
+    to: string;
+    enfant: string;
+    numeroDossier: string;
+    nomEcole: string;
+    slug: string;
+    motif: string | null;
+    logoUrl: string | null;
+  }): Promise<void> {
+    const motif = opts.motif?.trim()
+      ? `<p><strong>Pr\u00e9cision de la direction\u00a0:</strong> ${this.echapper(opts.motif.trim())}</p>`
+      : '';
+    const html = this.gabaritDossier(
+      'Votre enfant est plac\u00e9(e) en liste d\u2019attente',
+      `<p>Apr\u00e8s examen du dossier de <strong>${this.echapper(opts.enfant)}</strong>
+        (n\u00b0\u00a0${this.echapper(opts.numeroDossier)}), ${this.echapper(opts.nomEcole)} a
+        plac\u00e9 votre enfant en liste d\u2019attente.</p>
+       ${motif}
+       <p>Si une place se lib\u00e8re, vous serez imm\u00e9diatement pr\u00e9venu(e).
+        Aucune d\u00e9marche suppl\u00e9mentaire n\u2019est n\u00e9cessaire de votre part.</p>
+       ${this.boutonSuivi(opts.slug)}`,
+      opts.logoUrl,
+    );
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: opts.to,
+      subject: `Liste d\u2019attente \u2014 dossier ${opts.numeroDossier}`,
+      html,
+    });
+  }
+
+  /**
+   * Le dossier est annulé. Le ton reste factuel, le motif est montré quand la
+   * direction en a donné un, et aucun bouton d'action n'est pertinent.
+   */
+  async sendDossierAnnule(opts: {
+    to: string;
+    enfant: string;
+    numeroDossier: string;
+    nomEcole: string;
+    motif: string | null;
+    logoUrl: string | null;
+  }): Promise<void> {
+    const motif = opts.motif?.trim()
+      ? `<p><strong>Motif\u00a0:</strong> ${this.echapper(opts.motif.trim())}</p>`
+      : '';
+    const html = this.gabaritDossier(
+      'Dossier d\u2019inscription annul\u00e9',
+      `<p>Le dossier d\u2019inscription de <strong>${this.echapper(opts.enfant)}</strong>
+        (n\u00b0\u00a0${this.echapper(opts.numeroDossier)}) aupr\u00e8s de
+        ${this.echapper(opts.nomEcole)} a \u00e9t\u00e9 annul\u00e9.</p>
+       ${motif}
+       <p>Si vous pensez qu\u2019il s\u2019agit d\u2019une erreur, veuillez contacter
+        directement la direction de l\u2019\u00e9tablissement.</p>`,
+      opts.logoUrl,
+    );
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: opts.to,
+      subject: `Dossier annul\u00e9 \u2014 ${opts.numeroDossier}`,
+      html,
+    });
+  }
+
+  /**
+   * L'inscription est effective : c'est le premier message que la famille reçoit
+   * avec le nom de la classe, et le dernier de la chaîne d'inscription.
+   */
+  async sendDossierInscrit(opts: {
+    to: string;
+    enfant: string;
+    numeroDossier: string;
+    nomEcole: string;
+    slug: string;
+    sectionNom: string;
+    logoUrl: string | null;
+  }): Promise<void> {
+    const html = this.gabaritDossier(
+      'Inscription confirm\u00e9e\u00a0!',
+      `<p>F\u00e9licitations\u00a0! L\u2019inscription de
+        <strong>${this.echapper(opts.enfant)}</strong>
+        (n\u00b0\u00a0${this.echapper(opts.numeroDossier)}) \u00e0
+        ${this.echapper(opts.nomEcole)} est confirm\u00e9e.</p>
+       <p>Classe affect\u00e9e\u00a0: <strong>${this.echapper(opts.sectionNom)}</strong></p>
+       <p>Un acc\u00e8s \u00e0 votre espace parent vous sera transmis s\u00e9par\u00e9ment.
+        Vous y retrouverez le suivi scolaire, les \u00e9changes avec l\u2019\u00e9quipe
+        p\u00e9dagogique et les informations pratiques de l\u2019\u00e9cole.</p>
+       ${this.boutonEspaceParent(opts.slug)}`,
+      opts.logoUrl,
+    );
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: opts.to,
+      subject: `Inscription confirm\u00e9e \u2014 ${this.echapper(opts.enfant)} \u2014 ${opts.nomEcole}`,
       html,
     });
   }

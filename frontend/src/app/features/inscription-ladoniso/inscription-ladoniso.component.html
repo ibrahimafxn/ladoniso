@@ -261,17 +261,20 @@
         </label>
 
         <label class="re-fichier">
-          Pièce d’identité de l’enfant <span class="re-facultatif">facultatif</span>
+          Extrait d’acte de naissance de l’enfant <span class="re-facultatif">facultatif</span>
           <input
             type="file"
-            accept="image/*,application/pdf"
+            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"
             (change)="choisirPieceIdentite($event)"
             name="pieceIdentite"
           />
           <small class="re-help">
-            Acte de naissance ou passeport. Vous pouvez l’ajouter maintenant pour gagner du temps,
-            ou plus tard depuis le suivi de votre dossier.
+            JPEG, PNG, WebP, HEIC/HEIF ou PDF, 8 Mo maximum. Vous pouvez l’ajouter maintenant, ou
+            plus tard depuis le suivi de votre dossier.
           </small>
+          @if (pieceIdentiteErreur()) {
+            <small class="re-help" role="alert">{{ pieceIdentiteErreur() }}</small>
+          }
           @if (pieceIdentiteNom()) {
             <small class="re-fichier-choisi">
               {{ pieceIdentiteNom() }}
@@ -495,7 +498,10 @@
       </section>
 
       <section class="re-card">
-        <h2>4. Personnes autorisées au retrait de l’enfant <span class="re-facultatif">facultatif</span></h2>
+        <h2>
+          4. Personnes autorisées au retrait de l’enfant
+          <span class="re-facultatif">facultatif</span>
+        </h2>
         <small class="re-help">
           Qui, en dehors des parents, peut venir chercher l’enfant — et que l’école appellera si
           vous n’êtes pas joignable.
