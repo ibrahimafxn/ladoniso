@@ -299,7 +299,6 @@ describe('MonDossierComponent', () => {
     });
   });
 
-
   it('cache le bouton de dépôt pendant la vérification et conserve l’état visible', () => {
     api.mesDossiersFamille.mockReturnValue(of([resume]));
     api.detailFamille.mockReturnValue(
@@ -318,12 +317,8 @@ describe('MonDossierComponent', () => {
     const fixture = creer();
 
     expect(fixture.componentInstance.piecesAEnvoyer()).toHaveLength(0);
-    expect(fixture.nativeElement.textContent).toContain(
-      'Reçue, en cours de vérification',
-    );
-    expect(fixture.nativeElement.textContent).not.toContain(
-      'Déposer mes documents',
-    );
+    expect(fixture.nativeElement.textContent).toContain('Reçue, en cours de vérification');
+    expect(fixture.nativeElement.textContent).not.toContain('Déposer mes documents');
   });
 
   it('n’interroge plus le score une fois l’enfant inscrit', () => {

@@ -69,10 +69,14 @@ export class NotificationsService {
   ) {}
 
   async create(dto: CreateNotifDto) {
+    // Les préférences ne contrôlent que les canaux push (FCM, Web Push).
+    // La notification in-app (base + WebSocket) est toujours persistée pour
+    // que le badge et la liste restent fiables même si le push est coupé.
     const settingKey = this.settingKeyForType(dto.type);
+    let pushEnabled = true;
     if (settingKey) {
       const settings = await this.getSettings(dto.ecoleId, dto.destinataireId);
-      if (!settings[settingKey]) return null;
+      if (!settings[settingKey]) pushEnabled = false;
     }
 
     if (dto.dedupeKey) {
@@ -87,61 +91,86 @@ export class NotificationsService {
       if (existing) return existing;
     }
 
-    const notif = await this.notifModel.create({
-      ecoleId: new Types.ObjectId(dto.ecoleId),
-      destinataireId: new Types.ObjectId(dto.destinataireId),
-      type: dto.type,
-      priorite: dto.priorite ?? PrioriteNotification.NORMALE,
-      titre: dto.titre,
-      corps: dto.corps,
-      ressourceId: dto.ressourceId ? new Types.ObjectId(dto.ressourceId) : null,
-      dedupeKey: dto.dedupeKey ?? null,
-      lue: false,
-      expireAt: new Date(Date.now() + TTL_90J),
-    });
-    const unreadCount = await this.notifModel
-      .countDocuments({
+    let notif: NotificationDocument;
+    try {
+      notif = await this.notifModel.create({
         ecoleId: new Types.ObjectId(dto.ecoleId),
         destinataireId: new Types.ObjectId(dto.destinataireId),
+        type: dto.type,
+        priorite: dto.priorite ?? PrioriteNotification.NORMALE,
+        titre: dto.titre,
+        corps: dto.corps,
+        ressourceId: dto.ressourceId
+          ? new Types.ObjectId(dto.ressourceId)
+          : null,
+        dedupeKey: dto.dedupeKey ?? null,
         lue: false,
-      })
-      .exec();
-    // Envoi fire-and-forget : un incident sur le canal push (Mongo, réseau,
-    // provider) ne doit jamais faire échouer la création de la notification,
-    // ni — sans .catch() — remonter en rejection non gérée et tuer le process
-    // Node entier (donc toutes les écoles) au moindre hoquet transitoire.
-    this.fcm
-      .send({
-        destinataireId: dto.destinataireId,
-        type: dto.type,
-        priorite: dto.priorite ?? PrioriteNotification.NORMALE,
-        titre: dto.titre,
-        corps: dto.corps,
-        ressourceId: dto.ressourceId ?? null,
-        badgeCount: unreadCount,
-      })
-      .catch((err: unknown) => {
-        this.logger.warn(`Échec envoi FCM: ${this.describeError(err)}`);
+        expireAt: new Date(Date.now() + TTL_90J),
       });
-    this.webPush
-      ?.send({
-        ecoleId: dto.ecoleId,
-        destinataireId: dto.destinataireId,
-        type: dto.type,
-        priorite: dto.priorite ?? PrioriteNotification.NORMALE,
-        titre: dto.titre,
-        corps: dto.corps,
-        ressourceId: dto.ressourceId ?? null,
-        eventId: dto.dedupeKey ?? null,
-        badgeCount: unreadCount,
-      })
-      .catch((err: unknown) => {
-        this.logger.warn(`Échec envoi Web Push: ${this.describeError(err)}`);
-      });
+    } catch (err: unknown) {
+      // Race condition : deux requêtes concurrentes passent le findOne,
+      // la seconde échoue sur l'index unique. On retourne le document
+      // déjà créé par la première au lieu de remonter une 500.
+      if (this.isDuplicateKeyError(err) && dto.dedupeKey) {
+        const existing = await this.notifModel
+          .findOne({
+            ecoleId: new Types.ObjectId(dto.ecoleId),
+            destinataireId: new Types.ObjectId(dto.destinataireId),
+            dedupeKey: dto.dedupeKey,
+          })
+          .lean()
+          .exec();
+        return existing;
+      }
+      throw err;
+    }
+
+    // In-app : WebSocket temps réel (badge + liste).
     this.gateway.notifyNewNotification(
       dto.destinataireId,
       this.serializeNotification(notif),
     );
+
+    // Push externe : uniquement si les préférences de l'utilisateur le
+    // permettent. Fire-and-forget : un incident push ne doit jamais
+    // bloquer la création, ni — sans .catch() — tuer le process Node.
+    if (pushEnabled) {
+      const unreadCount = await this.notifModel
+        .countDocuments({
+          ecoleId: new Types.ObjectId(dto.ecoleId),
+          destinataireId: new Types.ObjectId(dto.destinataireId),
+          lue: false,
+        })
+        .exec();
+      this.fcm
+        .send({
+          destinataireId: dto.destinataireId,
+          type: dto.type,
+          priorite: dto.priorite ?? PrioriteNotification.NORMALE,
+          titre: dto.titre,
+          corps: dto.corps,
+          ressourceId: dto.ressourceId ?? null,
+          badgeCount: unreadCount,
+        })
+        .catch((err: unknown) => {
+          this.logger.warn(`Échec envoi FCM: ${this.describeError(err)}`);
+        });
+      this.webPush
+        ?.send({
+          ecoleId: dto.ecoleId,
+          destinataireId: dto.destinataireId,
+          type: dto.type,
+          priorite: dto.priorite ?? PrioriteNotification.NORMALE,
+          titre: dto.titre,
+          corps: dto.corps,
+          ressourceId: dto.ressourceId ?? null,
+          eventId: dto.dedupeKey ?? null,
+          badgeCount: unreadCount,
+        })
+        .catch((err: unknown) => {
+          this.logger.warn(`Échec envoi Web Push: ${this.describeError(err)}`);
+        });
+    }
     return notif;
   }
 
@@ -209,11 +238,12 @@ export class NotificationsService {
     return { nonLues: count };
   }
 
-  async markAsRead(id: string, userId: string) {
+  async markAsRead(id: string, ecoleId: string, userId: string) {
     const notif = await this.notifModel
       .findOneAndUpdate(
         {
           _id: new Types.ObjectId(id),
+          ecoleId: new Types.ObjectId(ecoleId),
           destinataireId: new Types.ObjectId(userId),
         },
         { lue: true },
@@ -391,6 +421,15 @@ export class NotificationsService {
         ? this.toStringIfPossible(raw['ressourceId'])
         : null,
     };
+  }
+
+  private isDuplicateKeyError(err: unknown): boolean {
+    return (
+      typeof err === 'object' &&
+      err !== null &&
+      'code' in err &&
+      (err as { code: unknown }).code === 11000
+    );
   }
 
   private describeError(err: unknown): string {

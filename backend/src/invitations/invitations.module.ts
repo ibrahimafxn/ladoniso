@@ -13,6 +13,7 @@ import {
   CampagneInscriptionSchema,
 } from '../inscriptions/campagne-inscription.schema';
 import { AuthModule } from '../auth/auth.module';
+import { MailModule } from '../mail/mail.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { AuthModule } from '../auth/auth.module';
       { name: CampagneInscription.name, schema: CampagneInscriptionSchema },
     ]),
     forwardRef(() => AuthModule),
+    MailModule,
   ],
   providers: [InvitationsService],
   controllers: [InvitationsController],

@@ -2,10 +2,7 @@ import { Injectable, inject, OnDestroy } from '@angular/core';
 import { Subject } from 'rxjs';
 import { TokenStorageService } from '../auth/token-storage.service';
 import { environment } from '../../../environments/environment';
-import {
-  LazySocketConnection,
-  websocketBaseUrl,
-} from '../../shared/utils/lazy-socket';
+import { LazySocketConnection, websocketBaseUrl } from '../../shared/utils/lazy-socket';
 
 export interface SocketNewMessage {
   _id: string;
@@ -38,18 +35,27 @@ export class ChatSocketService implements OnDestroy {
 
   connect(): void {
     this.socketConnection.connect((socket) => {
-      socket.on('new_message', (msg: SocketNewMessage) => {
-        this.newMessage$.next(msg);
-      });
+      this.registerHandlers(socket);
+    });
+  }
 
-      socket.on('message_read', (data: { messageId: string }) => {
-        this.messageRead$.next(data);
-      });
+  reconnect(): void {
+    this.socketConnection.reconnect((socket) => {
+      this.registerHandlers(socket);
     });
   }
 
   disconnect(): void {
     this.socketConnection.disconnect();
+  }
+
+  private registerHandlers(socket: import('socket.io-client').Socket): void {
+    socket.on('new_message', (msg: SocketNewMessage) => {
+      this.newMessage$.next(msg);
+    });
+    socket.on('message_read', (data: { messageId: string }) => {
+      this.messageRead$.next(data);
+    });
   }
 
   get connected(): boolean {

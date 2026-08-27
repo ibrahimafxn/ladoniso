@@ -126,17 +126,10 @@ export class AppUpdateService {
     const now = Date.now();
 
     try {
-      const lastReload = Number(
-        sessionStorage.getItem(UNRECOVERABLE_RELOAD_KEY) ?? '0',
-      );
+      const lastReload = Number(sessionStorage.getItem(UNRECOVERABLE_RELOAD_KEY) ?? '0');
 
-      if (
-        Number.isFinite(lastReload) &&
-        now - lastReload < UNRECOVERABLE_RELOAD_GUARD_MS
-      ) {
-        console.error(
-          '[DONISO:PWA] Nouveau reload irrécupérable bloqué pour éviter une boucle.',
-        );
+      if (Number.isFinite(lastReload) && now - lastReload < UNRECOVERABLE_RELOAD_GUARD_MS) {
+        console.error('[DONISO:PWA] Nouveau reload irrécupérable bloqué pour éviter une boucle.');
         return;
       }
 

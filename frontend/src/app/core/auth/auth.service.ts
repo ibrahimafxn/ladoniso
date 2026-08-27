@@ -185,8 +185,10 @@ export class AuthService {
     this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
     this._currentUser.set(this.decodeUser(tokens.access_token));
     this._impersonationContext.set(context);
-    this.connectChatSocketSafely();
-    this.connectNotificationsSocketSafely();
+    // L'identité change : on force la reconnexion pour que le serveur
+    // ré-authentifie et place le client dans la room du nouvel utilisateur.
+    this.reconnectChatSocketSafely();
+    this.reconnectNotificationsSocketSafely();
     void this.router.navigate(['/dashboard'], { replaceUrl: true });
   }
 
@@ -200,7 +202,10 @@ export class AuthService {
     }
     this.tokenStorage.setTokens(origin.access, origin.refresh);
     this._currentUser.set(this.decodeUser(origin.access));
-    this.connectNotificationsSocketSafely();
+    // L'identité revient au super-admin : on force la reconnexion des
+    // deux sockets (notifications ET chat) avec le nouveau jeton.
+    this.reconnectChatSocketSafely();
+    this.reconnectNotificationsSocketSafely();
     void this.router.navigate(['/supervision'], { replaceUrl: true });
   }
 
@@ -320,6 +325,22 @@ export class AuthService {
       this.injector.get(NotificationsRealtimeService).disconnect();
     } catch {
       // Ignore logout cleanup failures.
+    }
+  }
+
+  private reconnectChatSocketSafely(): void {
+    try {
+      this.injector.get(ChatSocketService).reconnect();
+    } catch (error) {
+      console.warn('[AuthService] Chat socket reconnection failed', error);
+    }
+  }
+
+  private reconnectNotificationsSocketSafely(): void {
+    try {
+      this.injector.get(NotificationsRealtimeService).reconnect();
+    } catch (error) {
+      console.warn('[AuthService] Notifications socket reconnection failed', error);
     }
   }
 }

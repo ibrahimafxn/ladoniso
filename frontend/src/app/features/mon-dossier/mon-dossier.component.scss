@@ -466,6 +466,27 @@
   text-decoration: none;
 }
 
+@media (max-width: 380px) {
+  .md-page {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+
+  .md-card {
+    padding: 0.8rem;
+  }
+
+  .md-bloc {
+    padding: 0.55rem 0.6rem 0.7rem;
+  }
+
+  /* Les boutons d'action prennent toute la largeur. */
+  .md-btn {
+    width: 100%;
+    text-align: center;
+  }
+}
+
 @media (min-width: 640px) {
   .md-hero-corps {
     flex-direction: row;

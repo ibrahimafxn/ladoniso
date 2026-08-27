@@ -8,6 +8,10 @@ import {
   TypeNotification,
 } from '../notifications/notification.schema';
 import {
+  neutralPushTitle,
+  neutralPushBody,
+} from '../notifications/push-content.util';
+import {
   RegisterWebPushSubscriptionDto,
   UnregisterWebPushSubscriptionDto,
 } from './dto/web-push-subscription.dto';
@@ -188,8 +192,8 @@ export class PushService implements OnModuleInit {
       `${payload.type}:${payload.destinataireId}:${payload.ressourceId ?? Date.now()}`;
     const body = JSON.stringify({
       notification: {
-        title: this.neutralTitle(payload),
-        body: this.neutralBody(payload),
+        title: neutralPushTitle(payload.titre, payload.priorite),
+        body: neutralPushBody(payload.corps, payload.type),
         icon: '/assets/icons/doniso-symbol.svg',
         badge: '/assets/icons/doniso-symbol.svg',
         tag: eventId,
@@ -270,29 +274,6 @@ export class PushService implements OnModuleInit {
     });
   }
 
-  private neutralTitle(payload: WebPushNotificationPayload): string {
-    if (payload.priorite === PrioriteNotification.URGENTE) {
-      return 'Alerte Doniso';
-    }
-    return payload.titre.slice(0, 80);
-  }
-
-  private neutralBody(payload: WebPushNotificationPayload): string {
-    if (payload.type === TypeNotification.ABSENCE_ENREGISTREE) {
-      return 'Une information de présence est disponible dans Doniso.';
-    }
-    if (payload.type === TypeNotification.INCIDENT_SECURITE) {
-      return 'Une information urgente est disponible dans Doniso.';
-    }
-    if (payload.type === TypeNotification.NOUVEAU_MESSAGE) {
-      return 'Vous avez reçu un nouveau message école.';
-    }
-    if (payload.type === TypeNotification.PHOTO_GALERIE_AJOUTEE) {
-      return 'De nouvelles photos sont disponibles dans la galerie.';
-    }
-    return payload.corps.slice(0, 120);
-  }
-
   private deepLinkFor(payload: WebPushNotificationPayload): string {
     switch (payload.type) {
       case TypeNotification.NOUVEAU_MESSAGE:
@@ -329,15 +310,26 @@ export class PushService implements OnModuleInit {
           ? `/sante?eleve=${payload.ressourceId}`
           : '/sante';
       case TypeNotification.DOSSIER_DEPOSE:
+      case TypeNotification.DOSSIER_MODIFIE_FAMILLE:
         return '/inscriptions';
       case TypeNotification.DOSSIER_INSCRIT:
         return '/parent/dashboard';
+      case TypeNotification.CONSENTEMENT_EXPIRE:
+        return '/consentements';
+      case TypeNotification.EXPORT_DISPONIBLE:
+        return '/profil';
       case TypeNotification.ALERTE_DECROCHAGE:
         return '/alerte-decrochage';
       case TypeNotification.SIGE_SYNC_ECHEC:
         return '/connecteur-sige';
       case TypeNotification.RAPPORT_DISPONIBLE:
         return '/pilotage-national';
+      case TypeNotification.INCIDENT_SECURITE:
+      case TypeNotification.INCIDENT_TECHNIQUE:
+      case TypeNotification.ECOLE_SILENCIEUSE:
+      case TypeNotification.ACCES_SENSIBLE:
+      case TypeNotification.ALERTE_ACCES:
+        return '/notifications';
       default:
         return '/notifications';
     }

@@ -51,29 +51,54 @@ const DEFAULT_TYPE_ETABLISSEMENT: TypeEtablissement = 'prescolaire';
 const DEFAULT_TYPE_GESTION = 'prive_laic';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-
 type SchoolThemePresetChoice = 'auto' | 'standard-doniso' | 'premium-noir-or';
 
 const STANDARD_DONISO_THEME: SchoolThemeConfig = {
   preset: 'standard-doniso',
-  primary: '#16603f', primaryDark: '#0f4b33', primaryLight: '#e8f1eb',
-  secondary: '#3b7b2c', accent: '#f68f22', accentDark: '#c16010', accentLight: '#fff2e2',
-  background: '#f7f1e7', surface: '#ffffff', surfaceAlt: '#fbf5ec',
-  text: '#1d2a20', textMuted: '#5d6a5f', border: '#d7c8b2',
-  navBackground: '#173b2e', navBackgroundStrong: '#0f2b22',
-  navText: '#f7f1e8', navActiveText: '#fff7ed',
-  success: '#1f8b5f', warning: '#f2b93c', danger: '#d1302f',
+  primary: '#16603f',
+  primaryDark: '#0f4b33',
+  primaryLight: '#e8f1eb',
+  secondary: '#3b7b2c',
+  accent: '#f68f22',
+  accentDark: '#c16010',
+  accentLight: '#fff2e2',
+  background: '#f7f1e7',
+  surface: '#ffffff',
+  surfaceAlt: '#fbf5ec',
+  text: '#1d2a20',
+  textMuted: '#5d6a5f',
+  border: '#d7c8b2',
+  navBackground: '#173b2e',
+  navBackgroundStrong: '#0f2b22',
+  navText: '#f7f1e8',
+  navActiveText: '#fff7ed',
+  success: '#1f8b5f',
+  warning: '#f2b93c',
+  danger: '#d1302f',
 };
 
 const PREMIUM_NOIR_OR_THEME: SchoolThemeConfig = {
   preset: 'premium-noir-or',
-  primary: '#141414', primaryDark: '#050505', primaryLight: '#fff7cf',
-  secondary: '#e30613', accent: '#ffd600', accentDark: '#f0ad00', accentLight: '#fff7cc',
-  background: '#fffaf0', surface: '#ffffff', surfaceAlt: '#fff7dc',
-  text: '#171717', textMuted: '#645f56', border: '#eadfbe',
-  navBackground: '#111111', navBackgroundStrong: '#050505',
-  navText: '#fffdf4', navActiveText: '#ffd600',
-  success: '#00a651', warning: '#ffd600', danger: '#e30613',
+  primary: '#141414',
+  primaryDark: '#050505',
+  primaryLight: '#fff7cf',
+  secondary: '#e30613',
+  accent: '#ffd600',
+  accentDark: '#f0ad00',
+  accentLight: '#fff7cc',
+  background: '#fffaf0',
+  surface: '#ffffff',
+  surfaceAlt: '#fff7dc',
+  text: '#171717',
+  textMuted: '#645f56',
+  border: '#eadfbe',
+  navBackground: '#111111',
+  navBackgroundStrong: '#050505',
+  navText: '#fffdf4',
+  navActiveText: '#ffd600',
+  success: '#00a651',
+  warning: '#ffd600',
+  danger: '#e30613',
 };
 
 type MenaRequirement =

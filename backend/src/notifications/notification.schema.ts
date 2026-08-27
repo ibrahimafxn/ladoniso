@@ -80,6 +80,7 @@ export class Notification {
 
 export const NotificationSchema = SchemaFactory.createForClass(Notification);
 NotificationSchema.index({ ecoleId: 1, destinataireId: 1, createdAt: -1 });
+NotificationSchema.index({ ecoleId: 1, destinataireId: 1, lue: 1 });
 NotificationSchema.index(
   { ecoleId: 1, destinataireId: 1, dedupeKey: 1 },
   { unique: true, partialFilterExpression: { dedupeKey: { $type: 'string' } } },

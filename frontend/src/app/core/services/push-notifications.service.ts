@@ -12,16 +12,40 @@ import {
 } from '@capacitor/push-notifications';
 import { environment } from '../../../environments/environment';
 
+/**
+ * Routes de destination au tap d'une notification push (native ou web).
+ * Aligné sur `deepLinkFor()` côté backend (push.service.ts) pour que
+ * le tap et le clic dans la liste in-app mènent au même écran.
+ */
 const NOTIFICATION_ROUTES: Record<string, string> = {
   NOUVEAU_MESSAGE: '/messages',
-  PRESENCE_ENREGISTREE: '/presences',
-  ABSENCE_ENREGISTREE: '/presences',
+  PRESENCE_ENREGISTREE: '/parent/dashboard',
+  ABSENCE_ENREGISTREE: '/parent/dashboard',
+  RETARD_ENREGISTRE: '/parent/dashboard',
+  SORTIE_ENREGISTREE: '/parent/dashboard',
+  JUSTIFICATION_DEMANDEE: '/parent/dashboard',
   PHOTO_AJOUTEE: '/journal-de-vie',
+  PHOTO_GALERIE_AJOUTEE: '/galerie',
   EVENEMENT_AJOUTE: '/agenda',
-  DEVOIR_AJOUTE: '/parent/dashboard',
-  NOUVEAU_ACQUIS: '/acquis',
+  DEVOIR_AJOUTE: '/parent/aide-maison',
+  NOUVEAU_ACQUIS: '/parent/aide-maison',
+  BULLETIN_PUBLIE: '/bulletins',
+  PAIEMENT_ECHEANCE: '/mes-paiements',
+  PAIEMENT_CONFIRME: '/mes-paiements',
+  APPEL_NON_FAIT: '/presences',
+  VALIDATION_REQUISE: '/sante',
+  DOSSIER_DEPOSE: '/inscriptions',
+  DOSSIER_MODIFIE_FAMILLE: '/inscriptions',
+  DOSSIER_INSCRIT: '/parent/dashboard',
   CONSENTEMENT_EXPIRE: '/consentements',
   EXPORT_DISPONIBLE: '/profil',
+  ALERTE_DECROCHAGE: '/alerte-decrochage',
+  SIGE_SYNC_ECHEC: '/connecteur-sige',
+  RAPPORT_DISPONIBLE: '/pilotage-national',
+  INCIDENT_SECURITE: '/notifications',
+  INCIDENT_TECHNIQUE: '/notifications',
+  ECOLE_SILENCIEUSE: '/notifications',
+  ACCES_SENSIBLE: '/notifications',
   ALERTE_ACCES: '/notifications',
 };
 

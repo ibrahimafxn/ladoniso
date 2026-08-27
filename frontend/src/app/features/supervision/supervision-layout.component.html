@@ -63,7 +63,9 @@
           data-button-action-ignore
           (click)="showPassword.set(!showPassword())"
           [attr.aria-pressed]="showPassword()"
-          [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+          [attr.aria-label]="
+            showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+          "
         ></button>
       </div>
 

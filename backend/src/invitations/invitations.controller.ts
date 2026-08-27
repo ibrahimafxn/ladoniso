@@ -3,6 +3,7 @@ import {
   Post,
   Get,
   Body,
+  ForbiddenException,
   Query,
   Param,
   Req,
@@ -39,11 +40,9 @@ export class InvitationsController {
     @Req() req: AuthRequest,
   ) {
     const user = req.user;
-    const ecoleId = user?.roles?.includes(Role.SUPER_ADMIN)
-      ? body.schoolId
-      : user?.ecoleId || body.schoolId;
+    const ecoleId = this.resolveTargetSchoolId(body.schoolId, user);
 
-    const { invitation, token, invitationUrl } =
+    const { invitation, token, invitationUrl, emailSent } =
       await this.invitationsService.createInvitation(
         ecoleId,
         body.email,
@@ -54,9 +53,12 @@ export class InvitationsController {
 
     return {
       success: true,
-      message: 'Invitation envoyée avec succès',
+      message: emailSent
+        ? 'Invitation envoyée avec succès'
+        : "Invitation créée, mais l'e-mail n'a pas pu être envoyé",
       token,
       invitationUrl,
+      emailSent,
       invitation: {
         id: invitation._id,
         email: invitation.email,
@@ -102,7 +104,7 @@ export class InvitationsController {
   ) {
     const tokenOrCode = body.token || body.code || '';
     const { invitation, schoolSlug, schoolName, isGroupCode } =
-      await this.invitationsService.validateToken(tokenOrCode);
+      await this.invitationsService.validateToken(tokenOrCode, body.schoolSlug);
 
     return {
       email: invitation.email,
@@ -137,6 +139,7 @@ export class InvitationsController {
     const tokenOrCode = body.token || body.code || '';
     return this.invitationsService.acceptInvitation(
       tokenOrCode,
+      body.schoolSlug,
       body.firstName,
       body.lastName,
       body.email,
@@ -199,5 +202,19 @@ export class InvitationsController {
         createdBy: inv.createdBy,
       })),
     };
+  }
+
+  private resolveTargetSchoolId(
+    requestedSchoolId: string,
+    user: AuthRequest['user'],
+  ): string {
+    if (user?.roles?.includes(Role.SUPER_ADMIN)) return requestedSchoolId;
+    if (!user?.ecoleId) {
+      throw new ForbiddenException('Aucune école associée à ce compte');
+    }
+    if (requestedSchoolId && requestedSchoolId !== user.ecoleId) {
+      throw new ForbiddenException('Accès refusé : école non autorisée');
+    }
+    return user.ecoleId;
   }
 }

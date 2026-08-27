@@ -26,10 +26,11 @@ export class SmsController {
     @Request() req: Express.Request & { user: { ecoleId: string } },
     @Query('limit') limit?: string,
   ) {
-    return this.smsService.getLogs(
-      req.user.ecoleId,
-      limit ? parseInt(limit) : 100,
-    );
+    const parsedLimit = Number.parseInt(limit ?? '', 10);
+    const safeLimit = Number.isFinite(parsedLimit)
+      ? Math.min(100, Math.max(1, parsedLimit))
+      : 100;
+    return this.smsService.getLogs(req.user.ecoleId, safeLimit);
   }
 
   @Get('settings')

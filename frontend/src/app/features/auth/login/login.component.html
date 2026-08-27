@@ -43,8 +43,8 @@
               <p class="ladoniso-inscription__eyebrow">Nouvelle inscription</p>
               <h2 id="ladoniso-inscription-title">Inscrire mon enfant</h2>
               <p>
-                Déposez un seul dossier en ligne, de la crèche au CM2.
-                Vous pourrez ensuite suivre son avancement avec l'école.
+                Déposez un seul dossier en ligne, de la crèche au CM2. Vous pourrez ensuite suivre
+                son avancement avec l'école.
               </p>
             </div>
 
@@ -177,12 +177,13 @@
               />
               <button
                 type="button"
-                class="auth-password-toggle dn-password-eye" data-button-action-ignore
+                class="auth-password-toggle dn-password-eye"
+                data-button-action-ignore
                 (click)="showPassword.set(!showPassword())"
                 [attr.aria-label]="
                   showPassword() ? ts.t('login.hidePassword') : ts.t('login.showPassword')
                 "
-              [attr.aria-pressed]="showPassword()"
+                [attr.aria-pressed]="showPassword()"
               >
                 @if (showPassword()) {
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -373,12 +374,13 @@
               />
               <button
                 type="button"
-                class="auth-password-toggle dn-password-eye" data-button-action-ignore
+                class="auth-password-toggle dn-password-eye"
+                data-button-action-ignore
                 (click)="showPassword.set(!showPassword())"
                 [attr.aria-label]="
                   showPassword() ? ts.t('login.hidePassword') : ts.t('login.showPassword')
                 "
-              [attr.aria-pressed]="showPassword()"
+                [attr.aria-pressed]="showPassword()"
               >
                 @if (showPassword()) {
                   <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">

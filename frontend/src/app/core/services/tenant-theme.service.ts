@@ -232,10 +232,7 @@ export class TenantThemeService {
     };
   }
 
-  private resolveForMode(
-    theme: ResolvedTenantTheme,
-    mode: TenantColorMode,
-  ): ResolvedTenantTheme {
+  private resolveForMode(theme: ResolvedTenantTheme, mode: TenantColorMode): ResolvedTenantTheme {
     if (mode === 'light') return theme;
 
     if (mode === 'contrast') {

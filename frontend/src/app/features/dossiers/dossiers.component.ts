@@ -460,7 +460,6 @@ export class DossiersComponent {
     });
   }
 
-
   /**
    * L'interface n'offre la suppression qu'avant validation.
    * Le serveur vérifie en plus qu'aucun paiement n'est attaché au dossier.
@@ -482,8 +481,7 @@ export class DossiersComponent {
     const nom = this.nomEnfant(dossier.enfant);
     const confirme = await this.confirmSvc.confirm({
       title: 'Supprimer définitivement ce dossier ?',
-      message:
-        `Le dossier ${dossier.numeroDossier} de ${nom} sera supprimé de façon irréversible.`,
+      message: `Le dossier ${dossier.numeroDossier} de ${nom} sera supprimé de façon irréversible.`,
       details: [
         'Le dossier disparaîtra de la liste des inscriptions.',
         'Les pièces justificatives propres à ce dossier seront supprimées.',
@@ -510,9 +508,7 @@ export class DossiersComponent {
           suivants.delete(dossier._id);
           return suivants;
         });
-        this.toast.success(
-          `${resultat.numeroDossier} a été supprimé définitivement.`,
-        );
+        this.toast.success(`${resultat.numeroDossier} a été supprimé définitivement.`);
         this.charger();
       },
       error: (erreur) => {
@@ -522,10 +518,7 @@ export class DossiersComponent {
           return suivants;
         });
         this.toast.error(
-          messageErreurApi(
-            erreur,
-            'Impossible de supprimer définitivement ce dossier.',
-          ),
+          messageErreurApi(erreur, 'Impossible de supprimer définitivement ce dossier.'),
         );
       },
     });

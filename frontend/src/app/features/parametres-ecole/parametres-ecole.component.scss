@@ -555,36 +555,148 @@
   }
 }
 
-
 /* ── Identité visuelle tenant ─────────────────────────────────────────── */
-.theme-card { overflow: hidden; }
-.theme-card__heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
-.theme-card__eyebrow { display: block; margin-bottom: .3rem; color: var(--color-text-light); font-size: .75rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.theme-preset-grid { display: grid; grid-template-columns: 1fr; gap: .75rem; margin-top: 1rem; }
-.theme-preset { position: relative; display: grid; grid-template-columns: 5.5rem 1fr; grid-template-rows: auto auto; gap: .25rem .9rem; min-height: 6.25rem; width: 100%; padding: .85rem; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); color: var(--color-text); text-align: left; cursor: pointer; transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease; }
-.theme-preset:hover { transform: translateY(-1px); }
-.theme-preset.is-selected { border-color: var(--color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 14%, transparent); }
-.theme-preset__preview { grid-row: 1 / span 2; display: flex; align-items: flex-end; gap: .35rem; min-height: 4.4rem; padding: .6rem; border-radius: .8rem; overflow: hidden; }
-.theme-preset__preview i { display: block; width: 1rem; border-radius: 999px; }
-.theme-preset__preview i:nth-child(1) { height: 70%; }
-.theme-preset__preview i:nth-child(2) { height: 100%; }
-.theme-preset__preview i:nth-child(3) { height: 48%; }
-.theme-preset__preview--auto { background: linear-gradient(135deg, var(--color-surface-alt), var(--color-primary-light)); }
-.theme-preset__preview--auto i { background: var(--color-primary); }
-.theme-preset__preview--standard { background: linear-gradient(135deg, #f7f1e7, #fff2e2); }
-.theme-preset__preview--standard i:nth-child(1) { background: #16603f; }
-.theme-preset__preview--standard i:nth-child(2) { background: #f68f22; }
-.theme-preset__preview--standard i:nth-child(3) { background: #3b7b2c; }
-.theme-preset__preview--premium { background: radial-gradient(circle at 20% 15%, rgb(255 214 0 / .35), transparent 45%), #111111; }
-.theme-preset__preview--premium i:nth-child(1) { background: #ffd600; }
-.theme-preset__preview--premium i:nth-child(2) { background: #e30613; }
-.theme-preset__preview--premium i:nth-child(3) { background: #fffaf0; }
-.theme-preset strong { align-self: end; font-size: .95rem; }
-.theme-preset small { color: var(--color-text-light); line-height: 1.45; }
-.theme-preset__badge { position: absolute; top: .65rem; right: .65rem; padding: .22rem .48rem; border-radius: 999px; background: #ffd600; color: #111111; font-size: .68rem; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; }
-.theme-card__note { margin: .85rem 0 0; color: var(--color-text-light); font-size: .82rem; }
+.theme-card {
+  overflow: hidden;
+}
+.theme-card__heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.theme-card__eyebrow {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--color-text-light);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.theme-preset-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.theme-preset {
+  position: relative;
+  display: grid;
+  grid-template-columns: 5.5rem 1fr;
+  grid-template-rows: auto auto;
+  gap: 0.25rem 0.9rem;
+  min-height: 6.25rem;
+  width: 100%;
+  padding: 0.85rem;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-surface);
+  color: var(--color-text);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.theme-preset:hover {
+  transform: translateY(-1px);
+}
+.theme-preset.is-selected {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+.theme-preset__preview {
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+  min-height: 4.4rem;
+  padding: 0.6rem;
+  border-radius: 0.8rem;
+  overflow: hidden;
+}
+.theme-preset__preview i {
+  display: block;
+  width: 1rem;
+  border-radius: 999px;
+}
+.theme-preset__preview i:nth-child(1) {
+  height: 70%;
+}
+.theme-preset__preview i:nth-child(2) {
+  height: 100%;
+}
+.theme-preset__preview i:nth-child(3) {
+  height: 48%;
+}
+.theme-preset__preview--auto {
+  background: linear-gradient(135deg, var(--color-surface-alt), var(--color-primary-light));
+}
+.theme-preset__preview--auto i {
+  background: var(--color-primary);
+}
+.theme-preset__preview--standard {
+  background: linear-gradient(135deg, #f7f1e7, #fff2e2);
+}
+.theme-preset__preview--standard i:nth-child(1) {
+  background: #16603f;
+}
+.theme-preset__preview--standard i:nth-child(2) {
+  background: #f68f22;
+}
+.theme-preset__preview--standard i:nth-child(3) {
+  background: #3b7b2c;
+}
+.theme-preset__preview--premium {
+  background: radial-gradient(circle at 20% 15%, rgb(255 214 0 / 0.35), transparent 45%), #111111;
+}
+.theme-preset__preview--premium i:nth-child(1) {
+  background: #ffd600;
+}
+.theme-preset__preview--premium i:nth-child(2) {
+  background: #e30613;
+}
+.theme-preset__preview--premium i:nth-child(3) {
+  background: #fffaf0;
+}
+.theme-preset strong {
+  align-self: end;
+  font-size: 0.95rem;
+}
+.theme-preset small {
+  color: var(--color-text-light);
+  line-height: 1.45;
+}
+.theme-preset__badge {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  padding: 0.22rem 0.48rem;
+  border-radius: 999px;
+  background: #ffd600;
+  color: #111111;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.theme-card__note {
+  margin: 0.85rem 0 0;
+  color: var(--color-text-light);
+  font-size: 0.82rem;
+}
 @media (min-width: 760px) {
-  .theme-preset-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .theme-preset { grid-template-columns: 1fr; grid-template-rows: auto auto auto; }
-  .theme-preset__preview { grid-row: auto; min-height: 5.2rem; }
+  .theme-preset-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .theme-preset {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+  }
+  .theme-preset__preview {
+    grid-row: auto;
+    min-height: 5.2rem;
+  }
 }

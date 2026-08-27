@@ -20,12 +20,8 @@ async function flushDynamicImports(): Promise<void> {
 
 describe('websocketBaseUrl', () => {
   it("retire uniquement le suffixe d'API versionnée", () => {
-    expect(websocketBaseUrl('https://api.ladoniso.ci/api/v1')).toBe(
-      'https://api.ladoniso.ci',
-    );
-    expect(websocketBaseUrl('https://api.ladoniso.ci/api/v2/')).toBe(
-      'https://api.ladoniso.ci',
-    );
+    expect(websocketBaseUrl('https://api.ladoniso.ci/api/v1')).toBe('https://api.ladoniso.ci');
+    expect(websocketBaseUrl('https://api.ladoniso.ci/api/v2/')).toBe('https://api.ladoniso.ci');
   });
 });
 
@@ -90,5 +86,36 @@ describe('LazySocketConnection', () => {
 
     expect(socket.disconnect).toHaveBeenCalled();
     expect(connection.connected).toBe(false);
+  });
+
+  it("force une nouvelle connexion lors d'un changement d'identité", async () => {
+    const firstSocket = makeSocket();
+    const secondSocket = makeSocket();
+    const registerHandlers = jest.fn();
+    let token = 'jwt-user-1';
+    ioMock.mockReturnValueOnce(firstSocket).mockReturnValueOnce(secondSocket);
+    const connection = new LazySocketConnection({
+      namespaceUrl: 'https://api.ladoniso.ci/notifications',
+      tokenProvider: () => token,
+      logTag: 'TestSocket',
+    });
+
+    connection.connect(registerHandlers);
+    await flushDynamicImports();
+
+    token = 'jwt-user-2';
+    connection.reconnect(registerHandlers);
+    await flushDynamicImports();
+
+    expect(firstSocket.disconnect).toHaveBeenCalled();
+    expect(ioMock).toHaveBeenNthCalledWith(
+      2,
+      'https://api.ladoniso.ci/notifications',
+      expect.objectContaining({
+        auth: { token: 'jwt-user-2' },
+      }),
+    );
+    expect(registerHandlers).toHaveBeenCalledWith(secondSocket);
+    expect(connection.connected).toBe(true);
   });
 });

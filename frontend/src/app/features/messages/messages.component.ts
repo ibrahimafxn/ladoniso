@@ -4,10 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { finalize, Subscription } from 'rxjs';
 import { PaginationComponent } from '../../shared/pagination/pagination.component';
 import { smartFilter, paginate } from '../../shared/utils/smart-filter';
-import {
-  MessagesApiService,
-  Message,
-} from '../../core/services/messages-api.service';
+import { MessagesApiService, Message } from '../../core/services/messages-api.service';
 import { FamilleApiService } from '../../core/services/famille-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
