@@ -3,10 +3,7 @@ import { Subject } from 'rxjs';
 import { TokenStorageService } from '../auth/token-storage.service';
 import { environment } from '../../../environments/environment';
 import type { AppNotification, NotificationSettings } from './notifications-api.service';
-import {
-  LazySocketConnection,
-  websocketBaseUrl,
-} from '../../shared/utils/lazy-socket';
+import { LazySocketConnection, websocketBaseUrl } from '../../shared/utils/lazy-socket';
 
 @Injectable({ providedIn: 'root' })
 export class NotificationsRealtimeService implements OnDestroy {
@@ -22,18 +19,27 @@ export class NotificationsRealtimeService implements OnDestroy {
 
   connect(): void {
     this.socketConnection.connect((socket) => {
-      socket.on('notification', (notification: AppNotification) => {
-        this.notification$.next(notification);
-      });
+      this.registerHandlers(socket);
+    });
+  }
 
-      socket.on('settings_updated', (settings: NotificationSettings) => {
-        this.settingsUpdated$.next(settings);
-      });
+  reconnect(): void {
+    this.socketConnection.reconnect((socket) => {
+      this.registerHandlers(socket);
     });
   }
 
   disconnect(): void {
     this.socketConnection.disconnect();
+  }
+
+  private registerHandlers(socket: import('socket.io-client').Socket): void {
+    socket.on('notification', (notification: AppNotification) => {
+      this.notification$.next(notification);
+    });
+    socket.on('settings_updated', (settings: NotificationSettings) => {
+      this.settingsUpdated$.next(settings);
+    });
   }
 
   get connected(): boolean {

@@ -133,6 +133,44 @@ export class MailService {
     }
   }
 
+  async sendParentInvitation(opts: {
+    to: string;
+    nomEcole: string;
+    invitationUrl: string;
+    firstName?: string;
+    lastName?: string;
+  }): Promise<void> {
+    const nomParent = [opts.firstName, opts.lastName]
+      .map((part) => part?.trim())
+      .filter(Boolean)
+      .join(' ');
+    const salutation = nomParent
+      ? `Bonjour ${this.echapper(nomParent)},`
+      : 'Bonjour,';
+    const html = this.gabaritDossier(
+      'Invitation à rejoindre Donisô',
+      `<p>${this.echapper(salutation)}</p>
+       <p>${this.echapper(opts.nomEcole)} vous invite à créer votre espace parent Donisô.</p>
+       <p>Depuis cet espace, vous pourrez suivre le dossier de votre enfant et recevoir les informations de l'école.</p>
+       <div style="text-align:center;margin:32px 0">
+         <a href="${this.echapper(opts.invitationUrl)}" style="background:#1565c0;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-weight:600">
+           Créer mon espace parent
+         </a>
+       </div>
+       <p style="color:#666;font-size:13px">Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br>
+        <a href="${this.echapper(opts.invitationUrl)}" style="color:#1565c0;word-break:break-all">${this.echapper(opts.invitationUrl)}</a>
+       </p>`,
+      null,
+    );
+
+    await this.transporter.sendMail({
+      from: this.from,
+      to: opts.to,
+      subject: `Invitation Donisô — ${opts.nomEcole}`,
+      html,
+    });
+  }
+
   // ── Dossiers d'inscription ─────────────────────────────────────────
   //
   // Ces trois messages, contrairement au reste du fichier, PROPAGENT l'échec

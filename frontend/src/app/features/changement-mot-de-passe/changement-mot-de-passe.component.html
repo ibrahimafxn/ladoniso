@@ -59,7 +59,11 @@
             data-button-action-ignore
             (click)="showCurrentPassword.set(!showCurrentPassword())"
             [attr.aria-pressed]="showCurrentPassword()"
-            [attr.aria-label]="showCurrentPassword() ? 'Masquer le mot de passe actuel' : 'Afficher le mot de passe actuel'"
+            [attr.aria-label]="
+              showCurrentPassword()
+                ? 'Masquer le mot de passe actuel'
+                : 'Afficher le mot de passe actuel'
+            "
           ></button>
         </div>
       </div>
@@ -85,7 +89,11 @@
             data-button-action-ignore
             (click)="showNewPassword.set(!showNewPassword())"
             [attr.aria-pressed]="showNewPassword()"
-            [attr.aria-label]="showNewPassword() ? 'Masquer le nouveau mot de passe' : 'Afficher le nouveau mot de passe'"
+            [attr.aria-label]="
+              showNewPassword()
+                ? 'Masquer le nouveau mot de passe'
+                : 'Afficher le nouveau mot de passe'
+            "
           ></button>
         </div>
         <div class="np-row pwd-row dn-password-control">
@@ -105,7 +113,11 @@
             data-button-action-ignore
             (click)="showConfirmPassword.set(!showConfirmPassword())"
             [attr.aria-pressed]="showConfirmPassword()"
-            [attr.aria-label]="showConfirmPassword() ? 'Masquer la confirmation du mot de passe' : 'Afficher la confirmation du mot de passe'"
+            [attr.aria-label]="
+              showConfirmPassword()
+                ? 'Masquer la confirmation du mot de passe'
+                : 'Afficher la confirmation du mot de passe'
+            "
           ></button>
         </div>
       </div>
@@ -122,7 +134,7 @@
       </div>
     </section>
 
-<section class="np-section">
+    <section class="np-section">
       <div class="np-body">
         <button
           class="np-btn np-btn--success"

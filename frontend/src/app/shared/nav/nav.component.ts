@@ -267,10 +267,7 @@ export class NavComponent implements OnInit, OnDestroy {
     if (!route.startsWith('/')) return route;
     if (this.isTutelle() || this.isSuperAdmin()) return route;
 
-    const slug =
-      this.user?.ecoleSlug?.trim() ||
-      this.schoolBranding()?.slug?.trim() ||
-      '';
+    const slug = this.user?.ecoleSlug?.trim() || this.schoolBranding()?.slug?.trim() || '';
 
     if (!slug) return route;
 

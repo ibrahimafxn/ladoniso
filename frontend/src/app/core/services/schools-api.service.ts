@@ -21,7 +21,6 @@ export type StatutGeolocalisation = 'non_renseignee' | 'a_verifier' | 'a_valider
 export type ZoneImplantation = 'urbaine' | 'periurbaine' | 'rurale';
 export type RegimeEtablissement = 'externat' | 'demi_pension' | 'internat' | 'mixte';
 
-
 export type SchoolThemePreset = 'standard-doniso' | 'premium-noir-or';
 
 export interface SchoolThemeConfig {

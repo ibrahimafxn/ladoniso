@@ -19,6 +19,7 @@ export interface CreateInvitationResponse {
   message: string;
   token: string;
   invitationUrl: string;
+  emailSent: boolean;
   invitation: {
     id: string;
     email: string;

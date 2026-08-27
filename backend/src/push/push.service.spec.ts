@@ -473,10 +473,18 @@ describe('PushService', () => {
       // ils renvoyaient la direction vers l'écran santé, avec un id qui
       // n'était pas celui d'un élève.
       [TypeNotification.DOSSIER_DEPOSE, '/inscriptions'],
+      [TypeNotification.DOSSIER_MODIFIE_FAMILLE, '/inscriptions'],
       [TypeNotification.DOSSIER_INSCRIT, '/parent/dashboard'],
+      [TypeNotification.CONSENTEMENT_EXPIRE, '/consentements'],
+      [TypeNotification.EXPORT_DISPONIBLE, '/profil'],
       [TypeNotification.ALERTE_DECROCHAGE, '/alerte-decrochage'],
       [TypeNotification.SIGE_SYNC_ECHEC, '/connecteur-sige'],
       [TypeNotification.RAPPORT_DISPONIBLE, '/pilotage-national'],
+      [TypeNotification.INCIDENT_SECURITE, '/notifications'],
+      [TypeNotification.INCIDENT_TECHNIQUE, '/notifications'],
+      [TypeNotification.ECOLE_SILENCIEUSE, '/notifications'],
+      [TypeNotification.ACCES_SENSIBLE, '/notifications'],
+      [TypeNotification.ALERTE_ACCES, '/notifications'],
     ])('deepLink %s → %s', async (type, deepLink) => {
       const payload = await sendAndCapture({ type });
       expect(payload.notification.data.deepLink).toBe(deepLink);

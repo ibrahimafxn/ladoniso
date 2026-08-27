@@ -70,15 +70,26 @@ function routeFor(
         ? { path: '/sante', queryParams: { eleve: n.ressourceId } }
         : { path: '/sante' };
     case 'DOSSIER_DEPOSE':
+    case 'DOSSIER_MODIFIE_FAMILLE':
       return { path: '/inscriptions' };
     case 'DOSSIER_INSCRIT':
       return { path: '/parent/dashboard' };
+    case 'CONSENTEMENT_EXPIRE':
+      return { path: '/consentements' };
+    case 'EXPORT_DISPONIBLE':
+      return { path: '/profil' };
     case 'ALERTE_DECROCHAGE':
       return { path: '/alerte-decrochage' };
     case 'SIGE_SYNC_ECHEC':
       return { path: '/connecteur-sige' };
     case 'RAPPORT_DISPONIBLE':
       return { path: '/pilotage-national' };
+    case 'INCIDENT_SECURITE':
+    case 'INCIDENT_TECHNIQUE':
+    case 'ECOLE_SILENCIEUSE':
+    case 'ACCES_SENSIBLE':
+    case 'ALERTE_ACCES':
+      return { path: '/notifications' };
     default:
       return null;
   }

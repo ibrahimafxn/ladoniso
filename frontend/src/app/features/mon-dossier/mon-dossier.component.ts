@@ -345,9 +345,7 @@ export class MonDossierComponent {
 
   /** Pièces non terminées : affichées pour informer la famille. */
   readonly piecesAFournir = computed(() =>
-    (this.dossier()?.pieces ?? []).filter(
-      (p) => p.statut !== 'VALIDEE' && p.statut !== 'REPORTEE',
-    ),
+    (this.dossier()?.pieces ?? []).filter((p) => p.statut !== 'VALIDEE' && p.statut !== 'REPORTEE'),
   );
 
   /** Seules les pièces ATTENDUES sont réellement actionnables par le parent. */

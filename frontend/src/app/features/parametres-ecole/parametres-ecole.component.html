@@ -190,32 +190,65 @@
             <div>
               <span class="theme-card__eyebrow">Identité visuelle</span>
               <h2>Thème de l’établissement</h2>
-              <p class="hint">Ce choix ne s’applique qu’à cette école. Les autres établissements DONISÔ conservent leur identité.</p>
+              <p class="hint">
+                Ce choix ne s’applique qu’à cette école. Les autres établissements DONISÔ conservent
+                leur identité.
+              </p>
             </div>
           </div>
 
           <div class="theme-preset-grid" role="radiogroup" aria-label="Thème de l’établissement">
-            <button type="button" class="theme-preset" [class.is-selected]="themePreset() === 'auto'" [attr.aria-checked]="themePreset() === 'auto'" role="radio" (click)="choisirThemePreset('auto')">
-              <span class="theme-preset__preview theme-preset__preview--auto"><i></i><i></i><i></i></span>
+            <button
+              type="button"
+              class="theme-preset"
+              [class.is-selected]="themePreset() === 'auto'"
+              [attr.aria-checked]="themePreset() === 'auto'"
+              role="radio"
+              (click)="choisirThemePreset('auto')"
+            >
+              <span class="theme-preset__preview theme-preset__preview--auto"
+                ><i></i><i></i><i></i
+              ></span>
               <strong>Identité automatique</strong>
               <small>Conserve le thème historique ou le thème DONISÔ par défaut.</small>
             </button>
 
-            <button type="button" class="theme-preset" [class.is-selected]="themePreset() === 'standard-doniso'" [attr.aria-checked]="themePreset() === 'standard-doniso'" role="radio" (click)="choisirThemePreset('standard-doniso')">
-              <span class="theme-preset__preview theme-preset__preview--standard"><i></i><i></i><i></i></span>
+            <button
+              type="button"
+              class="theme-preset"
+              [class.is-selected]="themePreset() === 'standard-doniso'"
+              [attr.aria-checked]="themePreset() === 'standard-doniso'"
+              role="radio"
+              (click)="choisirThemePreset('standard-doniso')"
+            >
+              <span class="theme-preset__preview theme-preset__preview--standard"
+                ><i></i><i></i><i></i
+              ></span>
               <strong>DONISÔ Standard</strong>
               <small>Vert institutionnel, ivoire et orange.</small>
             </button>
 
-            <button type="button" class="theme-preset theme-preset--premium" [class.is-selected]="themePreset() === 'premium-noir-or'" [attr.aria-checked]="themePreset() === 'premium-noir-or'" role="radio" (click)="choisirThemePreset('premium-noir-or')">
-              <span class="theme-preset__preview theme-preset__preview--premium"><i></i><i></i><i></i></span>
+            <button
+              type="button"
+              class="theme-preset theme-preset--premium"
+              [class.is-selected]="themePreset() === 'premium-noir-or'"
+              [attr.aria-checked]="themePreset() === 'premium-noir-or'"
+              role="radio"
+              (click)="choisirThemePreset('premium-noir-or')"
+            >
+              <span class="theme-preset__preview theme-preset__preview--premium"
+                ><i></i><i></i><i></i
+              ></span>
               <strong>Premium Noir &amp; Or</strong>
               <small>Noir profond, jaune or, rouge d’accent et surfaces ivoire.</small>
               <span class="theme-preset__badge">Premium</span>
             </button>
           </div>
 
-          <p class="theme-card__note">Le thème est enregistré avec l’établissement et reste identique sur iOS, Android, Chrome et Firefox.</p>
+          <p class="theme-card__note">
+            Le thème est enregistré avec l’établissement et reste identique sur iOS, Android, Chrome
+            et Firefox.
+          </p>
         </section>
 
         <!-- Formulaire édition -->

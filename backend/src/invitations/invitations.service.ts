@@ -23,6 +23,7 @@ import {
 import { genererSlugUniqueUtil } from '../schools/slug.util';
 import { AuthService } from '../auth/auth.service';
 import { Role } from '../common/enums/roles.enum';
+import { MailService } from '../mail/mail.service';
 
 const SALT_ROUNDS = 10;
 
@@ -39,6 +40,7 @@ export class InvitationsService {
     private readonly campagneModel: Model<CampagneInscriptionDocument>,
     private readonly authService: AuthService,
     private readonly config: ConfigService,
+    private readonly mail: MailService,
   ) {}
 
   /**
@@ -130,6 +132,7 @@ export class InvitationsService {
     invitation: ParentInvitationDocument;
     token: string;
     invitationUrl: string;
+    emailSent: boolean;
   }> {
     // Résolu avant toute écriture : en production sans APP_URL, mieux vaut
     // refuser d'emblée que laisser une invitation orpheline en base.
@@ -145,9 +148,22 @@ export class InvitationsService {
 
     if (existing) {
       if (existing.expiresAt > new Date()) {
-        const schoolSlug = await this.getSchoolSlug(schoolId);
+        const school = await this.getSchool(schoolId);
+        const schoolSlug = await this.assurerSlug(school);
         const invitationUrl = `${baseUrl}/invitation/${schoolSlug}?token=${existing.token}`;
-        return { invitation: existing, token: existing.token, invitationUrl };
+        const emailSent = await this.sendInvitationEmail(
+          school,
+          normalizedEmail,
+          invitationUrl,
+          existing.firstName,
+          existing.lastName,
+        );
+        return {
+          invitation: existing,
+          token: existing.token,
+          invitationUrl,
+          emailSent,
+        };
       }
       existing.status = 'EXPIRED';
       await existing.save();
@@ -167,10 +183,18 @@ export class InvitationsService {
       createdBy,
     });
 
-    const schoolSlug = await this.getSchoolSlug(schoolId);
+    const school = await this.getSchool(schoolId);
+    const schoolSlug = await this.assurerSlug(school);
     const invitationUrl = `${baseUrl}/invitation/${schoolSlug}?token=${token}`;
+    const emailSent = await this.sendInvitationEmail(
+      school,
+      normalizedEmail,
+      invitationUrl,
+      firstName,
+      lastName,
+    );
 
-    return { invitation, token, invitationUrl };
+    return { invitation, token, invitationUrl, emailSent };
   }
 
   /**
@@ -242,7 +266,10 @@ export class InvitationsService {
   /**
    * Valide un token ou un code d'invitation (individuel ou groupe WhatsApp)
    */
-  async validateToken(tokenOrCode: string): Promise<{
+  async validateToken(
+    tokenOrCode: string,
+    schoolSlug?: string,
+  ): Promise<{
     invitation: ParentInvitationDocument;
     schoolSlug: string;
     schoolName: string;
@@ -253,9 +280,20 @@ export class InvitationsService {
     }
 
     const cleanInput = tokenOrCode.trim();
-    const invitation = await this.invitationModel.findOne({
+    const requestedSlug = schoolSlug?.trim().toLowerCase();
+    const school = requestedSlug
+      ? await this.schoolModel.findOne({ slug: requestedSlug }).exec()
+      : null;
+    if (requestedSlug && !school) {
+      throw new NotFoundException('Établissement introuvable');
+    }
+
+    const query: Record<string, unknown> = {
       $or: [{ token: cleanInput }, { code: cleanInput.toUpperCase() }],
-    });
+    };
+    if (school) query.schoolId = school._id;
+
+    const invitation = await this.invitationModel.findOne(query);
 
     if (!invitation) {
       throw new NotFoundException('Code ou lien d’invitation introuvable');
@@ -273,14 +311,17 @@ export class InvitationsService {
       throw new BadRequestException('Cette invitation a expiré');
     }
 
-    const school = await this.schoolModel.findById(invitation.schoolId).exec();
-    if (!school) throw new NotFoundException('Établissement introuvable');
-    const schoolSlug = await this.assurerSlug(school);
-    const schoolName = school.nom || 'Établissement';
+    const invitationSchool =
+      school ?? (await this.schoolModel.findById(invitation.schoolId).exec());
+    if (!invitationSchool) {
+      throw new NotFoundException('Établissement introuvable');
+    }
+    const resolvedSchoolSlug = await this.assurerSlug(invitationSchool);
+    const schoolName = invitationSchool.nom || 'Établissement';
 
     return {
       invitation,
-      schoolSlug,
+      schoolSlug: resolvedSchoolSlug,
       schoolName,
       isGroupCode: !!invitation.isGroupCode,
     };
@@ -291,13 +332,14 @@ export class InvitationsService {
    */
   async acceptInvitation(
     tokenOrCode: string,
+    requestedSchoolSlug: string | undefined,
     firstName: string,
     lastName: string,
     email: string,
     password: string,
   ) {
     const { invitation, schoolSlug, schoolName, isGroupCode } =
-      await this.validateToken(tokenOrCode);
+      await this.validateToken(tokenOrCode, requestedSchoolSlug);
 
     if (!password || password.length < 8) {
       throw new BadRequestException(
@@ -396,12 +438,30 @@ export class InvitationsService {
     return this.invitationModel.find(query).sort({ createdAt: -1 });
   }
 
-  /**
-   * Récupère le slug de l'école
-   */
-  private async getSchoolSlug(schoolId: string): Promise<string> {
+  private async getSchool(schoolId: string): Promise<SchoolDocument> {
     const school = await this.schoolModel.findById(schoolId).exec();
     if (!school) throw new NotFoundException('Établissement introuvable');
-    return this.assurerSlug(school);
+    return school;
+  }
+
+  private async sendInvitationEmail(
+    school: SchoolDocument,
+    to: string,
+    invitationUrl: string,
+    firstName?: string,
+    lastName?: string,
+  ): Promise<boolean> {
+    try {
+      await this.mail.sendParentInvitation({
+        to,
+        nomEcole: school.nom || 'Établissement',
+        invitationUrl,
+        firstName,
+        lastName,
+      });
+      return true;
+    } catch {
+      return false;
+    }
   }
 }

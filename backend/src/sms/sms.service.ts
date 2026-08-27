@@ -209,10 +209,11 @@ export class SmsService {
   }
 
   async getLogs(ecoleId: string, limit = 100) {
+    const safeLimit = Math.min(100, Math.max(1, Math.floor(limit) || 100));
     return this.logModel
       .find({ ecoleId: new Types.ObjectId(ecoleId) })
       .sort({ sentAt: -1 })
-      .limit(limit)
+      .limit(safeLimit)
       .lean();
   }
 
@@ -223,9 +224,26 @@ export class SmsService {
   }
 
   async upsertSettings(ecoleId: string, patch: Partial<SmsSettings>) {
+    const allowed: Partial<SmsSettings> = {};
+    for (const key of [
+      'absenceEnabled',
+      'messageEnabled',
+      'bulletinEnabled',
+      'paiementConfirmeEnabled',
+      'paiementRetardEnabled',
+      'compteCreéEnabled',
+      'agendaJ1Enabled',
+    ] as const) {
+      if (typeof patch[key] === 'boolean') allowed[key] = patch[key];
+    }
+    if (typeof patch.senderId === 'string') {
+      const senderId = patch.senderId.trim().slice(0, 11);
+      if (senderId) allowed.senderId = senderId;
+    }
+
     return this.settingsModel.findOneAndUpdate(
       { ecoleId: new Types.ObjectId(ecoleId) },
-      { $set: patch },
+      { $set: allowed },
       { upsert: true, returnDocument: 'after' },
     );
   }

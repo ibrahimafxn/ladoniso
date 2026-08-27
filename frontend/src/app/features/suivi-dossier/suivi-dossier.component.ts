@@ -118,9 +118,7 @@ export class SuiviDossierComponent {
   /** Pièces encore à fournir : c'est la seule chose sur laquelle la famille peut agir. */
   readonly pieces = computed<PieceSuivi[]>(() => this.resultat()?.pieces ?? []);
 
-  readonly aDesPiecesAFournir = computed(() =>
-    this.pieces().some((p) => this.peutDeposerPiece(p)),
-  );
+  readonly aDesPiecesAFournir = computed(() => this.pieces().some((p) => this.peutDeposerPiece(p)));
 
   /**
    * Le parent a la main uniquement sur une pièce ATTENDUE.

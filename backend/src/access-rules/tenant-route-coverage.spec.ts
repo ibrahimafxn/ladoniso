@@ -136,6 +136,7 @@ const SERVICE_SCOPED = new Set<string>([
   'GET portail-famille/dossiers/:id/completude',
   'PATCH portail-famille/dossiers/:id',
   'POST portail-famille/dossiers/:slug',
+  'POST portail-famille/dossiers/:slug/fratrie',
   'POST portail-famille/dossiers/:id/justificatif-versement',
 ]);
 

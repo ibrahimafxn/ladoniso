@@ -105,7 +105,7 @@
       }
     </section>
   } @else {
-    <form class="re-form" (ngSubmit)="submit()">
+    <form class="re-form" [attr.data-enfant-couleur]="enfantActifIndex() % 6" (ngSubmit)="submit()">
       @if (error()) {
         <div class="re-error" role="alert">{{ error() }}</div>
       }
@@ -132,11 +132,12 @@
                 <button
                   type="button"
                   class="re-enfant-tab"
+                  [attr.data-enfant-couleur]="i % 6"
                   [class.re-enfant-tab--active]="enfantActifIndex() === i"
                   [class.re-enfant-tab--complete]="brouillonValide(brouillon, i)"
                   (click)="selectionnerEnfant(i)"
                 >
-                  <span class="re-enfant-tab-index">{{ i + 1 }}</span>
+                  <span class="re-enfant-tab-index" aria-hidden="true"> E{{ i + 1 }} </span>
                   <span class="re-enfant-tab-text">
                     <strong>{{ libelleBrouillon(brouillon, i) }}</strong>
                     <small>{{ classeBrouillon(brouillon, i) }}</small>
@@ -177,6 +178,30 @@
             </p>
           }
         </section>
+      }
+
+      @if (nombreEnfants() > 1) {
+        @if (brouillonsFratrie()[enfantActifIndex()]; as enfantActif) {
+          <aside
+            class="re-enfant-actif"
+            [attr.data-enfant-couleur]="enfantActifIndex() % 6"
+            role="status"
+            aria-live="polite"
+          >
+            <div class="re-enfant-actif-badge" aria-hidden="true">
+              E{{ enfantActifIndex() + 1 }}
+            </div>
+            <div class="re-enfant-actif-contenu">
+              <span class="re-enfant-actif-label">Vous remplissez actuellement le dossier de</span>
+              <strong>{{ libelleBrouillon(enfantActif, enfantActifIndex()) }}</strong>
+              <small>{{ classeBrouillon(enfantActif, enfantActifIndex()) }}</small>
+            </div>
+            <div class="re-enfant-actif-etat">
+              <span class="re-enfant-actif-point" aria-hidden="true"></span>
+              Enfant sélectionné
+            </div>
+          </aside>
+        }
       }
 
       <!-- Jauge de complétude progressive en temps réel -->

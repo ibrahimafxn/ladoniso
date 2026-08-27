@@ -78,7 +78,6 @@
     </button>
   </section>
 
-
   <!-- ── Campagne ───────────────────────────────────────────────────── -->
   <section class="dos-card dos-campagne-card">
     <div class="dos-campagne-tete">
@@ -103,9 +102,7 @@
       >
         <span aria-hidden="true">{{ configurationCampagneVisible() ? '▲' : '⚙️' }}</span>
         {{
-          configurationCampagneVisible()
-            ? 'Masquer la configuration'
-            : 'Afficher la configuration'
+          configurationCampagneVisible() ? 'Masquer la configuration' : 'Afficher la configuration'
         }}
       </button>
     </div>
@@ -118,11 +115,11 @@
               Portail ouvert : les familles peuvent déposer un dossier pour
               {{ anneeCampagne() }}.
             } @else if (!campagne()) {
-              Aucune campagne n'existe pour {{ anneeCampagne() }} — le portail public refuse tout dépôt.
-              Ouvrez-la ci-dessous pour que les familles puissent s'inscrire.
+              Aucune campagne n'existe pour {{ anneeCampagne() }} — le portail public refuse tout
+              dépôt. Ouvrez-la ci-dessous pour que les familles puissent s'inscrire.
             } @else {
-              Portail fermé pour {{ anneeCampagne() }}. Les familles voient « les inscriptions ne sont
-              pas ouvertes ».
+              Portail fermé pour {{ anneeCampagne() }}. Les familles voient « les inscriptions ne
+              sont pas ouvertes ».
             }
           </p>
         }
@@ -179,7 +176,8 @@
           <legend>Frais d’inscription (FCFA)</legend>
           <p class="dos-help">
             Annoncés aux familles avant la saisie du dossier, et repris dans les relances. Laissés
-            vides, aucun montant n’est affiché — la famille est invitée à se rapprocher de la direction.
+            vides, aucun montant n’est affiché — la famille est invitée à se rapprocher de la
+            direction.
           </p>
           <div class="dos-frais">
             <label>
@@ -392,36 +390,30 @@
                 </td>
                 <td data-label="Reçu le">{{ dossier.createdAt | date: 'dd/MM/yyyy' }}</td>
                 <td class="dos-cell-actions" data-label="Actions">
-
                   <div class="dos-row-actions">
-                  <button
-                    type="button"
-                    class="dos-btn dos-btn--ghost dos-btn--sm"
-                    dnActionButton="open"
-                    (click)="ouvrirDossier(dossier)"
-                  >
-                    Instruire
-                  </button>
-                  @if (peutSupprimerDossier(dossier)) {
                     <button
                       type="button"
-                      class="dos-btn dos-btn--sm dos-btn--delete"
-                      dnActionButton="delete"
-                      [disabled]="suppressionEnCours().has(dossier._id)"
-                      [attr.aria-label]="'Supprimer définitivement le dossier ' + dossier.numeroDossier"
-                      (click)="supprimerDossier(dossier)"
+                      class="dos-btn dos-btn--ghost dos-btn--sm"
+                      dnActionButton="open"
+                      (click)="ouvrirDossier(dossier)"
                     >
-                      {{
-                        suppressionEnCours().has(dossier._id)
-                          ? 'Suppression…'
-                          : 'Supprimer'
-                      }}
+                      Instruire
                     </button>
-                  }
-                
-
+                    @if (peutSupprimerDossier(dossier)) {
+                      <button
+                        type="button"
+                        class="dos-btn dos-btn--sm dos-btn--delete"
+                        dnActionButton="delete"
+                        [disabled]="suppressionEnCours().has(dossier._id)"
+                        [attr.aria-label]="
+                          'Supprimer définitivement le dossier ' + dossier.numeroDossier
+                        "
+                        (click)="supprimerDossier(dossier)"
+                      >
+                        {{ suppressionEnCours().has(dossier._id) ? 'Suppression…' : 'Supprimer' }}
+                      </button>
+                    }
                   </div>
-
                 </td>
               </tr>
             }

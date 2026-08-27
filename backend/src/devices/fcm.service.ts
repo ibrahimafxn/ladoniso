@@ -6,6 +6,10 @@ import {
   PrioriteNotification,
   TypeNotification,
 } from '../notifications/notification.schema';
+import {
+  neutralPushTitle,
+  neutralPushBody,
+} from '../notifications/push-content.util';
 
 export interface PushPayload {
   destinataireId: string;
@@ -77,7 +81,13 @@ export class FcmService implements OnModuleInit {
 
     const message: admin.messaging.MulticastMessage = {
       tokens,
-      notification: { title: payload.titre, body: payload.corps },
+      notification: {
+        title: neutralPushTitle(
+          payload.titre,
+          payload.priorite ?? PrioriteNotification.NORMALE,
+        ),
+        body: neutralPushBody(payload.corps, payload.type),
+      },
       data,
       android: {
         priority: 'high',

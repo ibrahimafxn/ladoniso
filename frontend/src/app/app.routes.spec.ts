@@ -231,12 +231,9 @@ describe('app routes access rules', () => {
 
   // ── Module de redirection multi-tenant ────────────────────────────────────
 
-
   it('expose Enseignants & parents dans l’espace canonique de l’école', () => {
     const schoolRoot = routes.find((route) => route.path === ':schoolSlug/logiciel');
-    const utilisateurs = schoolRoot?.children?.find(
-      (route) => route.path === 'utilisateurs',
-    );
+    const utilisateurs = schoolRoot?.children?.find((route) => route.path === 'utilisateurs');
 
     expect(utilisateurs).toBeDefined();
     expect(utilisateurs?.canActivate).toEqual(

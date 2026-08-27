@@ -122,7 +122,7 @@ describe('FcmService', () => {
       service.onModuleInit();
       await service.send({
         ...basePayload,
-        priorite: PrioriteNotification.HAUTE,
+        priorite: PrioriteNotification.IMPORTANTE,
         ressourceId: 'res-1',
         badgeCount: 3,
       });
@@ -132,7 +132,7 @@ describe('FcmService', () => {
           notification: { title: 'Titre', body: 'Corps' },
           data: {
             type: TypeNotification.NOUVEAU_ACQUIS,
-            priorite: PrioriteNotification.HAUTE,
+            priorite: PrioriteNotification.IMPORTANTE,
             ressourceId: 'res-1',
             badgeCount: '3',
           },
@@ -170,6 +170,37 @@ describe('FcmService', () => {
       );
       service.onModuleInit();
       await expect(service.send(basePayload)).resolves.toBeUndefined();
+    });
+
+    it('neutralise les informations sensibles affichées par la notification système', async () => {
+      const sendEachForMulticast = jest
+        .fn()
+        .mockResolvedValue({ responses: [{ success: true }] });
+      (admin.messaging as unknown as jest.Mock).mockReturnValue({
+        sendEachForMulticast,
+      });
+      const service = new FcmService(
+        makeConfig({ FIREBASE_SERVICE_ACCOUNT: '{"project_id":"x"}' }) as never,
+        makeDevices(['tok1']) as never,
+      );
+      service.onModuleInit();
+
+      await service.send({
+        ...basePayload,
+        type: TypeNotification.ABSENCE_ENREGISTREE,
+        priorite: PrioriteNotification.URGENTE,
+        titre: 'Absence de Fatou Kouadio',
+        corps: 'Fatou Kouadio est absente depuis 8h.',
+      });
+
+      expect(sendEachForMulticast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          notification: {
+            title: 'Alerte Doniso',
+            body: 'Une information de présence est disponible dans Doniso.',
+          },
+        }),
+      );
     });
   });
 });

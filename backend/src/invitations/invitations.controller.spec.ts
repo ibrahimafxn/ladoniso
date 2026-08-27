@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { InvitationsController } from './invitations.controller';
 import { InvitationsService } from './invitations.service';
 import { Role } from '../common/enums/roles.enum';
@@ -39,6 +40,7 @@ describe('InvitationsController', () => {
       },
       token: 'tok-abc',
       invitationUrl: 'http://localhost:4200/invitation/ecole-a?token=tok-abc',
+      emailSent: true,
     });
 
     const req: any = {
@@ -62,6 +64,7 @@ describe('InvitationsController', () => {
     expect(res.invitationUrl).toBe(
       'http://localhost:4200/invitation/ecole-a?token=tok-abc',
     );
+    expect(res.emailSent).toBe(true);
     expect(mockInvitationsService.createInvitation).toHaveBeenCalledWith(
       'ecole-1',
       'parent@example.com',
@@ -69,6 +72,27 @@ describe('InvitationsController', () => {
       'Diallo',
       'dir@ecole.ci',
     );
+  });
+
+  it("POST /create refuse un directeur qui cible l'école d'un autre tenant", async () => {
+    const req: any = {
+      user: {
+        ecoleId: 'ecole-1',
+        roles: [Role.DIRECTEUR],
+        email: 'dir@ecole.ci',
+      },
+    };
+
+    await expect(
+      controller.createInvitation(
+        {
+          schoolId: 'ecole-2',
+          email: 'parent@example.com',
+        },
+        req,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(mockInvitationsService.createInvitation).not.toHaveBeenCalled();
   });
 
   it('POST /validate valide le token et renvoie les métadonnées', async () => {
@@ -99,6 +123,7 @@ describe('InvitationsController', () => {
 
     const res = await controller.acceptInvitation({
       token: 'tok-abc',
+      schoolSlug: 'ecole-a',
       firstName: 'Awa',
       lastName: 'Diallo',
       email: 'parent@example.com',
@@ -106,6 +131,14 @@ describe('InvitationsController', () => {
     });
 
     expect(res.success).toBe(true);
+    expect(mockInvitationsService.acceptInvitation).toHaveBeenCalledWith(
+      'tok-abc',
+      'ecole-a',
+      'Awa',
+      'Diallo',
+      'parent@example.com',
+      'password123',
+    );
   });
 
   it('GET /school/:ecoleId liste les invitations de l’école', async () => {

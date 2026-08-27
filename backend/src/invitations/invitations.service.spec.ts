@@ -14,6 +14,7 @@ import { School } from '../schools/school.schema';
 import { CampagneInscription } from '../inscriptions/campagne-inscription.schema';
 import { AuthService } from '../auth/auth.service';
 import { Role } from '../common/enums/roles.enum';
+import { MailService } from '../mail/mail.service';
 
 describe('InvitationsService', () => {
   let service: InvitationsService;
@@ -32,6 +33,7 @@ describe('InvitationsService', () => {
 
   const mockSchoolModel = {
     findById: jest.fn(),
+    findOne: jest.fn(),
     exists: jest.fn(),
   };
 
@@ -50,10 +52,15 @@ describe('InvitationsService', () => {
     login: jest.fn(),
   };
 
+  const mockMailService = {
+    sendParentInvitation: jest.fn(),
+  };
+
   beforeEach(async () => {
     jest.clearAllMocks();
     appUrl = 'https://app.doniso.ci';
     mockSchoolModel.exists.mockResolvedValue(null);
+    mockMailService.sendParentInvitation.mockResolvedValue(undefined);
     mockCampagneModel.findOne.mockReturnValue({
       sort: () => ({
         lean: () => ({ exec: async () => ({ anneeScol: '2026-2027' }) }),
@@ -87,6 +94,10 @@ describe('InvitationsService', () => {
           provide: ConfigService,
           useValue: mockConfig,
         },
+        {
+          provide: MailService,
+          useValue: mockMailService,
+        },
       ],
     }).compile();
 
@@ -109,6 +120,7 @@ describe('InvitationsService', () => {
       email: 'parent@example.com',
       status: 'PENDING',
     });
+    mockMailService.sendParentInvitation.mockResolvedValue(undefined);
 
     const res = await service.createInvitation(
       schoolId,
@@ -120,7 +132,41 @@ describe('InvitationsService', () => {
 
     expect(res.invitationUrl).toContain('/invitation/ecole-test?token=');
     expect(res.token).toBeDefined();
+    expect(res.emailSent).toBe(true);
     expect(mockInvitationModel.create).toHaveBeenCalled();
+    expect(mockMailService.sendParentInvitation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: 'parent@example.com',
+        nomEcole: 'École Test',
+        invitationUrl: res.invitationUrl,
+      }),
+    );
+  });
+
+  it("trace l'échec d'envoi e-mail sans perdre le lien d'invitation", async () => {
+    const schoolId = new Types.ObjectId().toString();
+    mockInvitationModel.findOne.mockResolvedValue(null);
+    mockSchoolModel.findById.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({
+        _id: schoolId,
+        slug: 'ecole-test',
+        nom: 'École Test',
+      }),
+    });
+    mockInvitationModel.create.mockResolvedValue({
+      _id: new Types.ObjectId(),
+      token: 'tok123',
+      email: 'parent@example.com',
+      status: 'PENDING',
+    });
+    mockMailService.sendParentInvitation.mockRejectedValue(
+      new Error('SMTP down'),
+    );
+
+    const res = await service.createInvitation(schoolId, 'parent@example.com');
+
+    expect(res.emailSent).toBe(false);
+    expect(res.invitationUrl).toContain('/invitation/ecole-test?token=');
   });
 
   it('valide un token actif et retourne l’école associée', async () => {
@@ -195,6 +241,7 @@ describe('InvitationsService', () => {
 
     const res = await service.acceptInvitation(
       'valid-tok',
+      undefined,
       'Awa',
       'Diallo',
       'parent@example.com',
@@ -274,6 +321,7 @@ describe('InvitationsService', () => {
 
     const res = await service.acceptInvitation(
       'LADONISO-2026',
+      undefined,
       'Moussa',
       'Koné',
       'parent1@test.com',
@@ -319,6 +367,7 @@ describe('InvitationsService', () => {
     await expect(
       service.acceptInvitation(
         'LADONISO-2026',
+        undefined,
         'Faux',
         'Parent',
         'directrice@ladoniso.ci',
@@ -330,6 +379,36 @@ describe('InvitationsService', () => {
     expect(compteDirection.save).not.toHaveBeenCalled();
     expect(mockUserModel.create).not.toHaveBeenCalled();
     expect(mockAuthService.login).not.toHaveBeenCalled();
+  });
+
+  it("valide un code WhatsApp seulement dans l'école portée par le slug", async () => {
+    const schoolId = new Types.ObjectId();
+    const invitation = {
+      _id: new Types.ObjectId(),
+      token: 'tok',
+      code: 'RENTREE-2026',
+      schoolId,
+      isGroupCode: true,
+      status: 'PENDING',
+      expiresAt: new Date(Date.now() + 60_000),
+      save: jest.fn(),
+    };
+    mockSchoolModel.findOne.mockReturnValue({
+      exec: jest.fn().mockResolvedValue({
+        _id: schoolId,
+        slug: 'ecole-a',
+        nom: 'École A',
+      }),
+    });
+    mockInvitationModel.findOne.mockResolvedValue(invitation);
+
+    const res = await service.validateToken('RENTREE-2026', 'ecole-a');
+
+    expect(mockInvitationModel.findOne).toHaveBeenCalledWith(
+      expect.objectContaining({ schoolId }),
+    );
+    expect(res.schoolSlug).toBe('ecole-a');
+    expect(res.isGroupCode).toBe(true);
   });
 
   it('révoque une invitation existante', async () => {

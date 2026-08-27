@@ -7,6 +7,8 @@
   max-width: 34rem;
   margin: 0 auto;
   padding: 1.5rem 1rem 4rem;
+  /* Safe-area pour les téléphones à encoche. */
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -293,4 +295,20 @@
   color: var(--color-text, inherit);
   font-size: 0.84rem;
   line-height: 1.45;
+}
+
+/* ── Très petits écrans ───────────────────────────────────────────────
+ * Placé en fin de fichier pour que les overrides l'emportent sur les
+ * définitions de base qui précèdent (même spécificité, cascade). */
+@media (max-width: 380px) {
+  .sui-page {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
+
+  .sui-form,
+  .sui-resultat,
+  .sui-pieces {
+    padding: 0.85rem;
+  }
 }

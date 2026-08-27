@@ -63,7 +63,8 @@ export class PreferencesService {
     this.watchSystemTheme();
 
     effect(() => {
-      const tenantId = this.pwaBranding.activeManifestSchoolId() ?? this.pwaBranding.preferredSchoolId();
+      const tenantId =
+        this.pwaBranding.activeManifestSchoolId() ?? this.pwaBranding.preferredSchoolId();
       const nextKey = this.storageKeyFor(tenantId);
       if (nextKey !== this.activeStorageKey) {
         this.activeStorageKey = nextKey;
@@ -161,10 +162,7 @@ export class PreferencesService {
    * Si l'utilisateur choisit ensuite explicitement `system`, le marqueur de
    * migration existe déjà et son choix sera conservé.
    */
-  private migrateOldSystemDefault(
-    preferences: UiPreferences,
-    storageKey: string,
-  ): UiPreferences {
+  private migrateOldSystemDefault(preferences: UiPreferences, storageKey: string): UiPreferences {
     if (preferences.theme !== 'system') return preferences;
 
     const migrationKey = `${storageKey}${SYSTEM_DEFAULT_MIGRATION_SUFFIX}`;

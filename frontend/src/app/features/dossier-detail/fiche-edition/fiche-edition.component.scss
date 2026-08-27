@@ -78,7 +78,7 @@
  */
 .fe-grille {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 0.75rem 1rem;
 }
 
@@ -108,6 +108,10 @@
   background: var(--surface, #fff);
   width: 100%;
   min-width: 0;
+  /* 16px minimum : en dessous, iOS zoome sur le champ à la mise au point. */
+  font-size: 16px;
+  /* Cible tactile confortable : la direction saisit aussi depuis un téléphone. */
+  min-height: 44px;
 }
 
 .fe-champ input:focus-visible,
@@ -213,7 +217,7 @@
 
 @media (max-width: 640px) {
   .fe-card {
-    padding: 1rem;
+    padding: 0.85rem;
   }
 
   .fe-tete {
@@ -221,8 +225,29 @@
     align-items: stretch;
   }
 
+  .fe-bloc {
+    padding: 0.75rem 0.8rem;
+  }
+
+  .fe-ligne {
+    padding: 0.7rem;
+  }
+
   .fe-pied .fe-btn {
     width: 100%;
+    min-height: 48px;
+  }
+
+  .fe-btn-secondaire,
+  .fe-btn-retrait {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .fe-ligne-actions {
+    flex-direction: column;
+    gap: 0.5rem;
   }
 }
 

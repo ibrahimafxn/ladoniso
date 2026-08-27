@@ -26,6 +26,7 @@ import { NiveauSection } from './../src/sections/section.schema';
 import { TypeEvenement } from './../src/agenda/evenement.schema';
 import { User } from './../src/auth/user.schema';
 import { School } from './../src/schools/school.schema';
+import { TOKEN_USE_ACCESS } from './../src/auth/strategies/jwt.strategy';
 
 // ── Variables d'environnement pour les tests ──────────────────────────────
 const JWT_SECRET = 'ci-test-secret-256-bits-minimum-length-here';
@@ -72,6 +73,7 @@ function makeToken(
     {
       sub: opts.userId ?? new Types.ObjectId().toHexString(),
       email: 'test@ent.ci',
+      token_use: TOKEN_USE_ACCESS,
       realm_access: { roles },
       mfa_verified: opts.mfaVerified ?? true,
       ecole_id: ecoleId,

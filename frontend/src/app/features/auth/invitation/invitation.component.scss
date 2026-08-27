@@ -118,7 +118,10 @@
       color: #2f3b35;
       caret-color: #2f3b35;
       font-size: 14px;
-      transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+      transition:
+        border-color 0.2s,
+        box-shadow 0.2s,
+        background-color 0.2s;
       font-family: inherit;
       color-scheme: light;
 
@@ -265,7 +268,6 @@
     margin-top: 6px;
   }
 }
-
 
 /* DONISO_INVITATION_AUTOFILL_PARITY */
 .invitation-form input.form-control:-webkit-autofill,
@@ -429,8 +431,7 @@
 .invitation-form .form-group.checkbox .form-checkbox:checked {
   border-color: #4a987c !important;
   background-color: #4a987c !important;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.2 6.4 11.2 12.8 4.8' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.2 6.4 11.2 12.8 4.8' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
   background-size: 14px 14px !important;
@@ -663,10 +664,7 @@
 @media (max-width: 560px) {
   .invitation-container--ladoniso {
     align-items: flex-start;
-    padding:
-      max(0.8rem, env(safe-area-inset-top))
-      0.75rem
-      max(1rem, env(safe-area-inset-bottom));
+    padding: max(0.8rem, env(safe-area-inset-top)) 0.75rem max(1rem, env(safe-area-inset-bottom));
   }
 
   .invitation-container--ladoniso::before {

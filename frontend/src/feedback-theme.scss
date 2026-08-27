@@ -53,26 +53,16 @@
 }
 
 /* Avertissements — autorité globale */
-.app-body :is(
-  .alert--warning,
-  .alert-warning,
-  .warning,
-  .warning-banner,
-  .sections-sans-classe
-) {
+.app-body :is(.alert--warning, .alert-warning, .warning, .warning-banner, .sections-sans-classe) {
   background: var(--dn-warning-bg) !important;
   color: var(--dn-warning-text) !important;
   border-color: var(--dn-warning-border) !important;
 }
 
 /* Le contenu interne ne doit pas reprendre une couleur jaune héritée. */
-.app-body :is(
-  .alert--warning,
-  .alert-warning,
-  .warning,
-  .warning-banner,
-  .sections-sans-classe
-) :is(span, p, strong, small) {
+.app-body
+  :is(.alert--warning, .alert-warning, .warning, .warning-banner, .sections-sans-classe)
+  :is(span, p, strong, small) {
   color: inherit !important;
 }
 

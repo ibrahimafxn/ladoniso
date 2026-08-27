@@ -80,6 +80,25 @@ describe('MailService', () => {
     expect(mail.html as string).toContain('https://doniso.test/connexion');
   });
 
+  it("envoie l'invitation parent avec le lien public de création de compte", async () => {
+    await service.sendParentInvitation({
+      to: 'parent@example.ci',
+      nomEcole: 'École Demo',
+      invitationUrl: 'https://app.doniso.ci/invitation/ecole-demo?token=tok',
+      firstName: 'Awa',
+      lastName: 'Diallo',
+    });
+
+    expect(mockSendMail).toHaveBeenCalledTimes(1);
+    const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
+    expect(mail.to).toBe('parent@example.ci');
+    expect(mail.subject as string).toContain('École Demo');
+    expect(mail.html as string).toContain('Créer mon espace parent');
+    expect(mail.html as string).toContain(
+      'https://app.doniso.ci/invitation/ecole-demo?token=tok',
+    );
+  });
+
   it('envoie une confirmation de paiement avec la date formattée FR-CI', async () => {
     const dateFin = new Date('2026-06-30T00:00:00Z');
     const dateFinStr = dateFin.toLocaleDateString('fr-CI');

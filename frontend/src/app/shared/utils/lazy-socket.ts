@@ -34,7 +34,28 @@ export class LazySocketConnection {
 
   connect(registerHandlers: (socket: Socket) => void): void {
     if (this.socket?.connected || this.connecting) return;
+    this.openNew(registerHandlers);
+  }
 
+  /**
+   * Force la déconnexion puis une nouvelle connexion, même si le
+   * socket est déjà connecté. Indispensable lors d'un changement
+   * d'identité (impersonation, login d'un autre utilisateur) pour
+   * que le serveur ré-authentifie et place le client dans la bonne room.
+   */
+  reconnect(registerHandlers: (socket: Socket) => void): void {
+    this.disconnect();
+    this.openNew(registerHandlers);
+  }
+
+  disconnect(): void {
+    this.connectionAttempt++;
+    this.connecting = false;
+    this.socket?.disconnect();
+    this.socket = null;
+  }
+
+  private openNew(registerHandlers: (socket: Socket) => void): void {
     const token = this.config.tokenProvider();
     if (!token) return;
 
@@ -45,21 +66,11 @@ export class LazySocketConnection {
     this.connecting = true;
     void this.open(token, attempt, registerHandlers)
       .catch((error) => {
-        console.warn(
-          `[${this.config.logTag}] WebSocket connection failed`,
-          error,
-        );
+        console.warn(`[${this.config.logTag}] WebSocket connection failed`, error);
       })
       .finally(() => {
         if (this.connectionAttempt === attempt) this.connecting = false;
       });
-  }
-
-  disconnect(): void {
-    this.connectionAttempt++;
-    this.connecting = false;
-    this.socket?.disconnect();
-    this.socket = null;
   }
 
   get connected(): boolean {

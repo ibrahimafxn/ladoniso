@@ -273,16 +273,31 @@ describe('SmsService', () => {
     const res = await service.getLogs(ECOLE_ID, 50);
     expect(logModel.find).toHaveBeenCalled();
     expect(logModel.find().sort).toHaveBeenCalledWith({ sentAt: -1 });
+    expect(logModel.find().limit).toHaveBeenCalledWith(50);
     expect(res).toEqual([{ _id: 'log-1' }]);
+  });
+
+  it('getLogs borne la limite pour éviter les requêtes lourdes', async () => {
+    const logModel = makeLogModel();
+    const { service } = build({ logModel });
+    await service.getLogs(ECOLE_ID, 50_000);
+    expect(logModel.find().limit).toHaveBeenCalledWith(100);
   });
 
   it('upsertSettings effectue un upsert sur les réglages école', async () => {
     const settingsModel = makeSettingsModel();
     const { service } = build({ settingsModel });
-    await service.upsertSettings(ECOLE_ID, { absenceEnabled: false });
+    await service.upsertSettings(ECOLE_ID, {
+      absenceEnabled: false,
+      senderId: 'DONISO-LONG-SENDER',
+      ecoleId: new Types.ObjectId() as never,
+      messageEnabled: 'non' as never,
+    });
     const [filter, update, opts] = settingsModel.findOneAndUpdate.mock.calls[0];
     expect(filter).toHaveProperty('ecoleId');
-    expect(update).toEqual({ $set: { absenceEnabled: false } });
+    expect(update).toEqual({
+      $set: { absenceEnabled: false, senderId: 'DONISO-LONG' },
+    });
     expect(opts).toMatchObject({ upsert: true, returnDocument: 'after' });
   });
 });

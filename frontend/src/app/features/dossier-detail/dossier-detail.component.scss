@@ -1104,6 +1104,8 @@
   font: inherit;
   /* 16px minimum : en dessous, iOS zoome sur le champ à la mise au point. */
   font-size: 16px;
+  /* Cible tactile confortable. */
+  min-height: 44px;
 }
 
 .dos-versement-champ--reference input {
@@ -1182,4 +1184,114 @@
 .dd-action-txt--lien:hover .dd-action-quoi,
 .dd-action-txt--lien:focus-visible .dd-action-quoi {
   opacity: 1;
+}
+
+/* ── Mobile : empiler héro, listes et formulaires ─────────────────────
+ * Placé en fin de fichier pour que les overrides à même spécificité
+ * l'emportent sur les définitions de base qui précèdent.
+ */
+@media (max-width: 640px) {
+  .dd-hero {
+    padding: 1rem 0.9rem 1.2rem;
+  }
+
+  .dd-hero-corps {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.9rem;
+  }
+
+  /* flex-basis 18rem était une largeur min en row ; en colonne c'est une
+     hauteur — on laisse le contenu dicter la taille. */
+  .dd-hero-txt {
+    flex-basis: auto;
+  }
+
+  .dd-anneau {
+    width: 108px;
+    height: 108px;
+  }
+
+  .dd-hero h1 {
+    font-size: 1.35rem;
+  }
+
+  /* Les definition lists passent en bloc empilé au lieu de 2 colonnes. */
+  .dd-dl,
+  .dos-dl {
+    grid-template-columns: 1fr;
+    gap: 0.15rem 0;
+  }
+
+  .dd-dl dt,
+  .dos-dl dt {
+    margin-top: 0.45rem;
+  }
+
+  .dd-dl dt:first-child,
+  .dos-dl dt:first-child {
+    margin-top: 0;
+  }
+
+  .dd-card {
+    padding: 1rem 0.9rem;
+  }
+
+  .dd-page {
+    padding: 0.75rem 0.65rem 3rem;
+  }
+
+  /* Les items d'action : le texte prend toute la largeur, le gain passe en dessous. */
+  .dd-action {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
+  /* En layout colonne, flex-basis contrôle la hauteur, pas la largeur :
+     15rem de haut serait aberrant. On laisse le contenu dicter la taille. */
+  .dd-action-txt {
+    flex-basis: auto;
+  }
+
+  .dd-gain {
+    text-align: right;
+  }
+
+  /* Formulaire de versement : une seule colonne. */
+  .dos-versement {
+    grid-template-columns: 1fr;
+  }
+
+  /* Actions des pièces : empilées verticalement. */
+  .dos-piece-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* flex-basis 12rem était une largeur min en row ; en colonne c'est une
+     hauteur — on laisse le contenu dicter la taille. */
+  .dos-piece-motif {
+    flex-basis: auto;
+  }
+
+  .dos-piece-envoi {
+    justify-content: center;
+  }
+
+  /* Panneau des dialogues : padding réduit. */
+  .dos-panneau {
+    padding: 1rem 0.85rem;
+  }
+
+  /* Boutons de décision : empilés sur mobile. */
+  .dos-actions {
+    flex-direction: column;
+  }
+
+  .dos-actions .dos-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }

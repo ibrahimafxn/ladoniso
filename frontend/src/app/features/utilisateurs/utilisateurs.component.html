@@ -94,7 +94,9 @@
                 data-button-action-ignore
                 (click)="showFormPassword.set(!showFormPassword())"
                 [attr.aria-pressed]="showFormPassword()"
-                [attr.aria-label]="showFormPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+                [attr.aria-label]="
+                  showFormPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+                "
               ></button>
             </div>
           </div>
@@ -268,7 +270,9 @@
                     data-button-action-ignore
                     (click)="showResetPassword.set(!showResetPassword())"
                     [attr.aria-pressed]="showResetPassword()"
-                    [attr.aria-label]="showResetPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+                    [attr.aria-label]="
+                      showResetPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+                    "
                   ></button>
                 </div>
                 <div class="form-actions" style="margin-top: 0.5rem">

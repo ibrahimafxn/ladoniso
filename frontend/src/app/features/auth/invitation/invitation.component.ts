@@ -56,9 +56,7 @@ export class InvitationComponent implements OnInit {
     () => this.schoolBranding()?.nom || this.invitationDetails()?.schoolName || 'Votre école',
   );
 
-  readonly invitationSchoolCity = computed(
-    () => this.schoolBranding()?.ville?.trim() || '',
-  );
+  readonly invitationSchoolCity = computed(() => this.schoolBranding()?.ville?.trim() || '');
 
   readonly isLadonisoInvitation = computed(() => {
     const identity = [
@@ -98,7 +96,6 @@ export class InvitationComponent implements OnInit {
     if (!url) return 'none';
     return `url("${url.replace(/["\\]/g, '\\$&')}")`;
   });
-
 
   /**
    * L'adresse n'est verrouillée que lorsque l'école l'a elle-même désignée,

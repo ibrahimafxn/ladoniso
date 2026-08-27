@@ -417,7 +417,7 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 ## Annexe — Endpoints REST exposés (généré)
 
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
-_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-08-20._
+_Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-08-26._
 
 **Synthèse** : 112 endpoints répartis sur 25 controllers.
 

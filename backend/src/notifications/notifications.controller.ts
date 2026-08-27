@@ -41,12 +41,9 @@ export class NotificationsController {
     @Query('limit') limit = '20',
     @Request() req: AuthRequest,
   ) {
-    return this.notificationsService.findByUser(
-      ecoleId,
-      req.user.userId,
-      +page,
-      +limit,
-    );
+    const p = Math.max(1, Math.floor(+page) || 1);
+    const l = Math.min(100, Math.max(1, Math.floor(+limit) || 20));
+    return this.notificationsService.findByUser(ecoleId, req.user.userId, p, l);
   }
 
   /** GET /non-lues — compteur */
@@ -157,8 +154,12 @@ export class NotificationsController {
     Role.ADMIN,
   )
   @HttpCode(HttpStatus.OK)
-  markAsRead(@Param('id') id: string, @Request() req: AuthRequest) {
-    return this.notificationsService.markAsRead(id, req.user.userId);
+  markAsRead(
+    @Param('id') id: string,
+    @CurrentEcole() ecoleId: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.notificationsService.markAsRead(id, ecoleId, req.user.userId);
   }
 
   /** PATCH /lue-tout — marquer toutes comme lues */
