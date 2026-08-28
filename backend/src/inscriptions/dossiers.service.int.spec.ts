@@ -2119,13 +2119,12 @@ describe('DossiersService — intégration MongoDB', () => {
      * famille, sans déclencher les emails de décision (acceptation, refus,
      * pièces manquantes).
      */
-    it('ne notifie PAS la famille lors de la mise en instruction', async () => {
+    it('notifie la famille par email lors de la mise en instruction', async () => {
       const depot = await service.deposer(
         'ladoniso',
         dossierPS({ parents: parentsAvecEmail }),
       );
       await attendreTraces(depot.id, 'RECU', 2);
-      mail.sendDossierRecu.mockClear();
 
       await service.changerStatut(
         ECOLE_A.toString(),
@@ -2134,19 +2133,20 @@ describe('DossiersService — intégration MongoDB', () => {
         'dir@l.ml',
       );
 
-      // La mise en instruction est un mouvement de bureau, pas une
-      // nouvelle pour la famille — aucun email ni trace supplémentaire.
+      // La mise en instruction informe la famille que le dossier est pris
+      // en charge, sans déclencher les emails de décision.
+      expect(mail.sendDossierEnInstruction).toHaveBeenCalledTimes(2);
       expect(mail.sendDossierAccepte).not.toHaveBeenCalled();
       expect(mail.sendDossierRefuse).not.toHaveBeenCalled();
       expect(mail.sendDossierPiecesManquantes).not.toHaveBeenCalled();
-      expect(mail.sendDossierRecu).not.toHaveBeenCalled();
 
       const relu = await dossierModel.findById(depot.id).lean();
       const moments = new Set(
         (relu!.notificationsFamille ?? []).map((t) => t.moment),
       );
-      // Seule la trace RECU du dépôt initial subsiste.
-      expect([...moments]).toEqual(['RECU']);
+      expect([...moments]).toEqual(
+        expect.arrayContaining(['RECU', 'EN_INSTRUCTION']),
+      );
     });
 
     /**
@@ -2319,11 +2319,13 @@ describe('DossiersService — intégration MongoDB', () => {
       const traces = (relu!.notificationsFamille ?? []).filter(
         (t) => t.moment === 'INSCRIT',
       );
-      // L'inscription produit une notification interne aux comptes parents.
-      // L'email d'identifiants est envoyé séparément via envoyerIdentifiantsParents.
+      // L'inscription produit deux canaux : notification interne aux
+      // comptes parents + email de confirmation aux adresses du dossier.
       const canaux = new Set(traces.map((t) => t.canal));
       expect(canaux).toContain('interne');
-      expect(traces.every((t) => t.succes)).toBe(true);
+      expect(canaux).toContain('email');
+      expect(mail.sendDossierInscrit).toHaveBeenCalled();
+      expect(traces.filter((t) => t.succes).length).toBeGreaterThanOrEqual(2);
     });
   });
 

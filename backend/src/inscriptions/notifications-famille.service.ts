@@ -90,6 +90,15 @@ export class NotificationsFamilleService {
               aFournir: manquantes,
               logoUrl,
             });
+          } else if (moment === 'EN_INSTRUCTION') {
+            await this.mail.sendDossierEnInstruction({
+              to,
+              enfant,
+              numeroDossier: dossier.numeroDossier,
+              nomEcole: ecoleNom,
+              slug,
+              logoUrl,
+            });
           } else if (moment === 'PIECES_MANQUANTES') {
             await this.mail.sendDossierPiecesManquantes({
               to,
@@ -108,6 +117,25 @@ export class NotificationsFamilleService {
               numeroDossier: dossier.numeroDossier,
               nomEcole: ecoleNom,
               slug,
+              logoUrl,
+            });
+          } else if (moment === 'LISTE_ATTENTE') {
+            await this.mail.sendDossierListeAttente({
+              to,
+              enfant,
+              numeroDossier: dossier.numeroDossier,
+              nomEcole: ecoleNom,
+              slug,
+              motif,
+              logoUrl,
+            });
+          } else if (moment === 'ANNULE') {
+            await this.mail.sendDossierAnnule({
+              to,
+              enfant,
+              numeroDossier: dossier.numeroDossier,
+              nomEcole: ecoleNom,
+              motif,
               logoUrl,
             });
           } else {
@@ -168,56 +196,98 @@ export class NotificationsFamilleService {
     sectionNom: string;
     eleveId: string;
   }): Promise<void> {
+    // ── 1. Notification interne (in-app) ──────────────────────────────
     if (params.parentIds.length === 0) {
       await this.tracer(params.dossierId, {
         moment: 'INSCRIT',
         canal: 'interne',
         destinataire: null,
         succes: false,
-        erreur: 'Aucun compte parent rattaché à l’élève.',
+        erreur: "Aucun compte parent rattach\u00e9 \u00e0 l'\u00e9l\u00e8ve.",
       });
-      return;
-    }
-    try {
-      const { requested } = await this.notificationRules.dispatch({
-        ecoleId: params.ecoleId.toString(),
-        // Stable : rejouer l'inscription ne produit pas un second message.
-        eventId: `dossier-inscrit:${params.numeroDossier}`,
-        type: NotificationBusinessEventType.DOSSIER_INSCRIT,
-        recipients: { parents: params.parentIds },
-        ressourceId: params.eleveId,
-        message: `${params.enfant} est inscrit(e) en ${params.sectionNom}. Bienvenue !`,
-      });
+    } else {
+      try {
+        const { requested } = await this.notificationRules.dispatch({
+          ecoleId: params.ecoleId.toString(),
+          eventId: `dossier-inscrit:${params.numeroDossier}`,
+          type: NotificationBusinessEventType.DOSSIER_INSCRIT,
+          recipients: { parents: params.parentIds },
+          ressourceId: params.eleveId,
+          message: `${params.enfant} est inscrit(e) en ${params.sectionNom}. Bienvenue !`,
+        });
 
-      // `dispatch` ne lève pas quand le type d'événement ne vise pas
-      // l'audience fournie : il ne cible simplement personne. Sans ce
-      // contrôle, une règle mal appariée serait tracée comme un envoi réussi
-      // — c'est exactement l'erreur qui a été commise ici une première fois.
-      if (requested === 0) {
-        throw new Error(
-          'Aucun destinataire retenu : la règle de diffusion ne vise pas les parents.',
+        if (requested === 0) {
+          throw new Error(
+            'Aucun destinataire retenu : la r\u00e8gle de diffusion ne vise pas les parents.',
+          );
+        }
+
+        await this.tracer(params.dossierId, {
+          moment: 'INSCRIT',
+          canal: 'interne',
+          destinataire: params.parentIds.join(', '),
+          succes: true,
+          erreur: null,
+        });
+      } catch (erreur) {
+        const message =
+          erreur instanceof Error ? erreur.message : String(erreur);
+        this.logger.warn(
+          `Dossier ${params.numeroDossier} : inscription non notifi\u00e9e (interne) — ${message}`,
         );
+        await this.tracer(params.dossierId, {
+          moment: 'INSCRIT',
+          canal: 'interne',
+          destinataire: params.parentIds.join(', '),
+          succes: false,
+          erreur: message,
+        });
       }
+    }
 
-      await this.tracer(params.dossierId, {
-        moment: 'INSCRIT',
-        canal: 'interne',
-        destinataire: params.parentIds.join(', '),
-        succes: true,
-        erreur: null,
-      });
+    // ── 2. Email de confirmation d'inscription ────────────────────────
+    try {
+      const contexte = await this.contexte(params.dossierId);
+      if (!contexte || contexte.adresses.length === 0) return;
+
+      for (const to of contexte.adresses) {
+        try {
+          await this.mail.sendDossierInscrit({
+            to,
+            enfant: params.enfant,
+            numeroDossier: params.numeroDossier,
+            nomEcole: contexte.ecoleNom,
+            slug: contexte.slug,
+            sectionNom: params.sectionNom,
+            logoUrl: contexte.logoUrl,
+          });
+          await this.tracer(params.dossierId, {
+            moment: 'INSCRIT',
+            canal: 'email',
+            destinataire: to,
+            succes: true,
+            erreur: null,
+          });
+        } catch (erreur) {
+          const message =
+            erreur instanceof Error ? erreur.message : String(erreur);
+          this.logger.warn(
+            `Dossier ${params.numeroDossier} : inscription non transmise \u00e0 ${to} — ${message}`,
+          );
+          await this.tracer(params.dossierId, {
+            moment: 'INSCRIT',
+            canal: 'email',
+            destinataire: to,
+            succes: false,
+            erreur: message,
+          });
+        }
+      }
     } catch (erreur) {
       const message = erreur instanceof Error ? erreur.message : String(erreur);
       this.logger.warn(
-        `Dossier ${params.numeroDossier} : inscription non notifiée — ${message}`,
+        `Dossier ${params.numeroDossier} : email d'inscription non envoy\u00e9 — ${message}`,
       );
-      await this.tracer(params.dossierId, {
-        moment: 'INSCRIT',
-        canal: 'interne',
-        destinataire: params.parentIds.join(', '),
-        succes: false,
-        erreur: message,
-      });
     }
   }
 
