@@ -369,27 +369,32 @@
           </label>
           <label>
             Pays de naissance
-            <input
+            <select
               id="champ-paysNaissance"
               [ngModel]="form().enfant.paysNaissance"
               (ngModelChange)="update('enfant.paysNaissance', $event)"
               name="paysNaissance"
-              [attr.maxlength]="longueurs.pays"
-              autocomplete="country-name"
               required
-            />
+            >
+              @for (pays of listePays; track pays) {
+                <option [value]="pays">{{ pays }}</option>
+              }
+            </select>
           </label>
         </div>
         <label>
           Nationalité
-          <input
+          <select
             id="champ-nationalite"
             [ngModel]="form().enfant.nationalite"
             (ngModelChange)="update('enfant.nationalite', $event)"
             name="nationalite"
-            [attr.maxlength]="longueurs.nationalite"
             required
-          />
+          >
+            @for (nat of listeNationalites; track nat) {
+              <option [value]="nat">{{ nat }}</option>
+            }
+          </select>
         </label>
 
         <label class="re-fichier">
