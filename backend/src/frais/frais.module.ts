@@ -24,7 +24,10 @@ import { FraisController } from './frais.controller';
 import { RappelsService } from './rappels.service';
 import { SmsModule } from '../sms/sms.module';
 import { NotificationsModule } from '../notifications/notifications.module';
-import { DossierScolarite, DossierScolariteSchema } from '../inscriptions/dossier-scolarite.schema';
+import {
+  DossierScolarite,
+  DossierScolariteSchema,
+} from '../inscriptions/dossier-scolarite.schema';
 import { PlanPaiementLifecycleService } from './plan-paiement-lifecycle.service';
 
 @Module({

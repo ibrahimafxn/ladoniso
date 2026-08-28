@@ -19,44 +19,8 @@
 
   @if (submitted()) {
     <section class="re-success">
-      <h2>
-        {{ inscriptionsConfirmees().length > 1 ? 'Inscriptions transmises' : 'Dossier transmis' }}
-      </h2>
-      @if (inscriptionsConfirmees().length > 1) {
-        <div class="re-confirmations-fratrie">
-          @for (dossier of inscriptionsConfirmees(); track dossier.numeroDossier) {
-            <article class="re-confirmation-enfant">
-              <div>
-                <strong>{{ dossier.prenom }} {{ dossier.nom }}</strong>
-                <span>{{ dossier.niveau }}</span>
-              </div>
-              <p>
-                N° <strong>{{ dossier.numeroDossier }}</strong>
-              </p>
-
-              @if (dossier.pieceNom) {
-                @if (dossier.pieceEnvoyee === true) {
-                  <small class="re-piece-ok">
-                    Acte de naissance reçu : {{ dossier.pieceNom }}
-                  </small>
-                } @else if (dossier.pieceEnvoyee === false) {
-                  <small class="re-piece-ko">
-                    Dossier créé, mais l’acte n’a pas pu être envoyé. Il reste déposable depuis le
-                    suivi.
-                  </small>
-                } @else {
-                  <small class="re-help">Envoi de l’acte de naissance…</small>
-                }
-              }
-            </article>
-          }
-
-          <p class="re-help">
-            Chaque enfant possède son propre numéro. DONISÔ conserve ces dossiers reliés comme
-            fratrie.
-          </p>
-        </div>
-      } @else if (numeroDossier()) {
+      <h2>Dossier transmis</h2>
+      @if (numeroDossier()) {
         <p class="re-numero">
           Votre numéro de dossier : <strong>{{ numeroDossier() }}</strong>
         </p>
@@ -68,7 +32,7 @@
 
       <!-- La pièce part après la création du dossier : son sort se dit ici,
            sinon la famille ignore si son document est bien arrivé. -->
-      @if (inscriptionsConfirmees().length <= 1 && pieceIdentiteNom()) {
+      @if (pieceIdentiteNom()) {
         @if (pieceIdentiteEnvoyee() === true) {
           <p class="re-piece-ok">Pièce d’identité bien reçue : {{ pieceIdentiteNom() }}</p>
         } @else if (pieceIdentiteEnvoyee() === false) {
@@ -105,112 +69,16 @@
       }
     </section>
   } @else {
-    <form class="re-form" [attr.data-enfant-couleur]="enfantActifIndex() % 6" (ngSubmit)="submit()">
+    <form class="re-form" (ngSubmit)="submit()">
       @if (error()) {
         <div class="re-error" role="alert">{{ error() }}</div>
-      }
-
-      @if (estParentConnecte()) {
-        <section class="re-fratrie" aria-label="Enfants à inscrire">
-          <div class="re-fratrie-header">
-            <div>
-              <span class="re-fratrie-kicker">Inscription familiale</span>
-              <h2>Enfants à inscrire</h2>
-              <p>
-                Les coordonnées des parents sont partagées. Chaque enfant garde sa classe, son
-                identité, ses habitudes et son document.
-              </p>
-            </div>
-            <span class="re-fratrie-count">
-              {{ nombreEnfants() }} / {{ limiteEnfantsFratrie }}
-            </span>
-          </div>
-
-          <div class="re-fratrie-tabs" role="tablist">
-            @for (brouillon of brouillonsFratrie(); track brouillon.localId; let i = $index) {
-              <div class="re-enfant-tab-wrap">
-                <button
-                  type="button"
-                  class="re-enfant-tab"
-                  [attr.data-enfant-couleur]="i % 6"
-                  [class.re-enfant-tab--active]="enfantActifIndex() === i"
-                  [class.re-enfant-tab--complete]="brouillonValide(brouillon, i)"
-                  (click)="selectionnerEnfant(i)"
-                >
-                  <span class="re-enfant-tab-index" aria-hidden="true"> E{{ i + 1 }} </span>
-                  <span class="re-enfant-tab-text">
-                    <strong>{{ libelleBrouillon(brouillon, i) }}</strong>
-                    <small>{{ classeBrouillon(brouillon, i) }}</small>
-                  </span>
-                  @if (brouillonValide(brouillon, i)) {
-                    <span class="re-enfant-tab-ok">✓</span>
-                  }
-                </button>
-
-                @if (nombreEnfants() > 1) {
-                  <button
-                    type="button"
-                    class="re-enfant-remove"
-                    [attr.aria-label]="'Retirer ' + libelleBrouillon(brouillon, i)"
-                    (click)="retirerEnfant(i)"
-                  >
-                    ×
-                  </button>
-                }
-              </div>
-            }
-
-            <button
-              type="button"
-              class="re-ajouter-enfant"
-              [disabled]="!peutAjouterEnfant()"
-              (click)="ajouterEnfant()"
-            >
-              <span>＋</span>
-              Ajouter un enfant
-            </button>
-          </div>
-
-          @if (nombreEnfants() > 1) {
-            <p class="re-fratrie-note">
-              <strong>Fratrie :</strong> {{ nombreEnfants() }} enfants seront transmis ensemble avec
-              un numéro de dossier différent pour chacun.
-            </p>
-          }
-        </section>
-      }
-
-      @if (nombreEnfants() > 1) {
-        @if (brouillonsFratrie()[enfantActifIndex()]; as enfantActif) {
-          <aside
-            class="re-enfant-actif"
-            [attr.data-enfant-couleur]="enfantActifIndex() % 6"
-            role="status"
-            aria-live="polite"
-          >
-            <div class="re-enfant-actif-badge" aria-hidden="true">
-              E{{ enfantActifIndex() + 1 }}
-            </div>
-            <div class="re-enfant-actif-contenu">
-              <span class="re-enfant-actif-label">Vous remplissez actuellement le dossier de</span>
-              <strong>{{ libelleBrouillon(enfantActif, enfantActifIndex()) }}</strong>
-              <small>{{ classeBrouillon(enfantActif, enfantActifIndex()) }}</small>
-            </div>
-            <div class="re-enfant-actif-etat">
-              <span class="re-enfant-actif-point" aria-hidden="true"></span>
-              Enfant sélectionné
-            </div>
-          </aside>
-        }
       }
 
       <!-- Jauge de complétude progressive en temps réel -->
       <aside class="re-jauge" aria-label="Progression du dossier">
         <div class="re-jauge-header">
           <div class="re-jauge-info">
-            <span class="re-jauge-title">
-              Complétude {{ nombreEnfants() > 1 ? 'de l’enfant sélectionné' : 'de votre dossier' }}
-            </span>
+            <span class="re-jauge-title">Complétude de votre dossier</span>
             <span class="re-jauge-badge" [class.re-jauge-badge--full]="formValide()">
               {{ formValide() ? '✓ Prêt à l’envoi' : 'En cours de saisie' }}
             </span>
@@ -393,20 +261,17 @@
         </label>
 
         <label class="re-fichier">
-          Extrait d’acte de naissance de l’enfant <span class="re-facultatif">facultatif</span>
+          Pièce d’identité de l’enfant <span class="re-facultatif">facultatif</span>
           <input
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf"
+            accept="image/*,application/pdf"
             (change)="choisirPieceIdentite($event)"
             name="pieceIdentite"
           />
           <small class="re-help">
-            JPEG, PNG, WebP, HEIC/HEIF ou PDF, 8 Mo maximum. Vous pouvez l’ajouter maintenant, ou
-            plus tard depuis le suivi de votre dossier.
+            Acte de naissance ou passeport. Vous pouvez l’ajouter maintenant pour gagner du temps,
+            ou plus tard depuis le suivi de votre dossier.
           </small>
-          @if (pieceIdentiteErreur()) {
-            <small class="re-help" role="alert">{{ pieceIdentiteErreur() }}</small>
-          }
           @if (pieceIdentiteNom()) {
             <small class="re-fichier-choisi">
               {{ pieceIdentiteNom() }}
@@ -630,10 +495,7 @@
       </section>
 
       <section class="re-card">
-        <h2>
-          4. Personnes autorisées au retrait de l’enfant
-          <span class="re-facultatif">facultatif</span>
-        </h2>
+        <h2>4. Personnes autorisées au retrait de l’enfant <span class="re-facultatif">facultatif</span></h2>
         <small class="re-help">
           Qui, en dehors des parents, peut venir chercher l’enfant — et que l’école appellera si
           vous n’êtes pas joignable.

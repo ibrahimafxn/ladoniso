@@ -350,7 +350,10 @@ export class DashboardService {
     const id = ecoleObjectId(ecoleId);
 
     const rows = await this.acquisModel
-      .aggregate<{ _id: NiveauMaitrise; count: number }>([
+      .aggregate<{
+        _id: NiveauMaitrise;
+        count: number;
+      }>([
         { $match: { ecoleId: id, periode } },
         { $group: { _id: '$niveau', count: { $sum: 1 } } },
       ])

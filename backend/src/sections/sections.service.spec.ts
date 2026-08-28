@@ -682,9 +682,11 @@ describe('SectionsService', () => {
     function eleves(compteInitial = 0, matched = 1) {
       return makeEleveModel({
         aggregate: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue(
-            compteInitial > 0 ? [{ _id: CLASSE, count: compteInitial }] : [],
-          ),
+          exec: jest
+            .fn()
+            .mockResolvedValue(
+              compteInitial > 0 ? [{ _id: CLASSE, count: compteInitial }] : [],
+            ),
         }),
         updateOne: jest.fn().mockReturnValue({
           exec: jest.fn().mockResolvedValue({ matchedCount: matched }),

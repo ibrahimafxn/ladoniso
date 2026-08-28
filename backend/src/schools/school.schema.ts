@@ -14,7 +14,6 @@ export type TypeEtablissement =
   | 'mixte'; // établissement couvrant plusieurs cycles (très fréquent en CI)
 export type StatutEcole = 'trial' | 'active' | 'suspended';
 
-
 export interface SchoolThemeConfig {
   preset?: 'standard-doniso' | 'premium-noir-or';
   primary?: string;
@@ -257,13 +256,26 @@ export class School {
         enum: ['standard-doniso', 'premium-noir-or'],
         required: false,
       },
-      primary: String, primaryDark: String, primaryLight: String,
-      secondary: String, accent: String, accentDark: String, accentLight: String,
-      background: String, surface: String, surfaceAlt: String,
-      text: String, textMuted: String, border: String,
-      navBackground: String, navBackgroundStrong: String,
-      navText: String, navActiveText: String,
-      success: String, warning: String, danger: String,
+      primary: String,
+      primaryDark: String,
+      primaryLight: String,
+      secondary: String,
+      accent: String,
+      accentDark: String,
+      accentLight: String,
+      background: String,
+      surface: String,
+      surfaceAlt: String,
+      text: String,
+      textMuted: String,
+      border: String,
+      navBackground: String,
+      navBackgroundStrong: String,
+      navText: String,
+      navActiveText: String,
+      success: String,
+      warning: String,
+      danger: String,
     },
     default: null,
   })

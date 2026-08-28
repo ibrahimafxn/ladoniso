@@ -122,10 +122,14 @@ describe('tarification Ladoniso MAJ juin 2026', () => {
     });
 
     expect(
-      creche.lignes.filter((l) => l.code.startsWith('T')).map((l) => l.dateEcheance?.toISOString().slice(0, 10)),
+      creche.lignes
+        .filter((l) => l.code.startsWith('T'))
+        .map((l) => l.dateEcheance?.toISOString().slice(0, 10)),
     ).toEqual(['2026-09-05', '2026-12-05', '2027-03-05']);
     expect(
-      maternelle.lignes.filter((l) => l.code.startsWith('T')).map((l) => l.dateEcheance?.toISOString().slice(0, 10)),
+      maternelle.lignes
+        .filter((l) => l.code.startsWith('T'))
+        .map((l) => l.dateEcheance?.toISOString().slice(0, 10)),
     ).toEqual(['2026-10-05', '2027-01-05', '2027-04-05']);
   });
 

@@ -156,8 +156,13 @@ function makeFraisService(overrides: Record<string, unknown> = {}) {
     listPaiementsFrais: jest.fn().mockResolvedValue([]),
     listFraisEleve: jest.fn().mockResolvedValue([]),
     enregistrerPaiement: jest.fn().mockResolvedValue({}),
-    getDroitEntreeAttendu: jest.fn().mockResolvedValue({ montant: 100_000, libelle: 'Frais de première inscription' }),
-    imputerPremierVersementEngagement: jest.fn().mockResolvedValue({ impute: 0, creditDisponible: 0 }),
+    getDroitEntreeAttendu: jest.fn().mockResolvedValue({
+      montant: 100_000,
+      libelle: 'Frais de première inscription',
+    }),
+    imputerPremierVersementEngagement: jest
+      .fn()
+      .mockResolvedValue({ impute: 0, creditDisponible: 0 }),
     ...overrides,
   };
 }
@@ -893,9 +898,7 @@ describe('DossiersService — inscription effective', () => {
     expect(
       fraisService.imputerPremierVersementEngagement,
     ).toHaveBeenCalledTimes(1);
-    expect(
-      fraisService.imputerPremierVersementEngagement,
-    ).toHaveBeenCalledWith(
+    expect(fraisService.imputerPremierVersementEngagement).toHaveBeenCalledWith(
       ECOLE_ID.toString(),
       'directrice@ladoniso.ml',
       engagementId.toString(),
