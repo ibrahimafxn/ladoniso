@@ -138,4 +138,68 @@
   .w-full {
     width: 100%;
   }
+
+  // ── Mobile-first ────────────────────────────────────────────────────
+  @media (max-width: 640px) {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+
+    .pay-chip {
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      padding: 10px 18px;
+      font-size: 15px;
+    }
+
+    .pay-row {
+      .pay-check {
+        width: 22px;
+        height: 22px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 11px;
+        box-sizing: content-box;
+      }
+    }
+
+    .pay-summary {
+      padding: 14px 12px;
+
+      .pay-summary-row {
+        font-size: 15px;
+
+        &.total {
+          font-size: 19px;
+        }
+      }
+    }
+
+    .pay-methods-icons {
+      gap: 8px;
+      padding: 14px 12px;
+
+      .pay-method-tag {
+        font-size: 11px;
+        padding: 5px 10px;
+        min-height: 32px;
+        display: inline-flex;
+        align-items: center;
+      }
+    }
+
+    // Inputs at 16px prevent iOS auto-zoom
+    input,
+    select {
+      font-size: 16px;
+      min-height: 44px;
+    }
+
+    // CTA buttons full-width + touch target
+    button,
+    .btn-primary,
+    [type='submit'] {
+      min-height: 48px;
+      font-size: 16px;
+    }
+  }
 }

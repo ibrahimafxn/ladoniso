@@ -81,3 +81,26 @@
   border-color: var(--border, #cbd5e1);
   color: inherit;
 }
+
+// ── Mobile-first ──────────────────────────────────────────────────────
+@media (max-width: 640px) {
+  .cs-actions {
+    flex-direction: column;
+  }
+
+  .cs-btn {
+    min-height: 44px;
+    width: 100%;
+    justify-content: center;
+    font-size: 0.9rem;
+    padding: 0.55rem 1rem;
+  }
+
+  .cs-consent {
+    padding: 0.75rem 0.65rem;
+  }
+
+  .cs-histo {
+    font-size: 0.8rem;
+  }
+}
