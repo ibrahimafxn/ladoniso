@@ -64,7 +64,7 @@ export class InscriptionLadonisoComponent {
   /** Pays pré-remplis : Afrique de l'Ouest en priorité, puis courants. */
   readonly listePays: string[] = [
     'Mali',
-    'Côte d\'Ivoire',
+    "Côte d'Ivoire",
     'Sénégal',
     'Guinée',
     'Burkina Faso',

@@ -555,7 +555,7 @@ describe('DashboardService', () => {
 
     it('est fiable quand chaque élève est soit en section active, soit sans classe', async () => {
       const sectionIdValide = new Types.ObjectId();
-      const eleves = [
+      const _eleves = [
         {
           _id: new Types.ObjectId(),
           prenom: 'A',
