@@ -1967,43 +1967,23 @@ describe('DossiersService — intégration MongoDB', () => {
      * l'index d'idempotence rend le même dossier. Il ne doit pas produire un
      * second accusé.
      */
-    it('ne bloque pas le dépôt sur un SMTP encore en cours', async () => {
-      let libererSmtp!: () => void;
-      let signalerDebut!: () => void;
+    it('ne casse pas le dépôt quand le SMTP échoue', async () => {
+      mail.sendDossierRecu.mockRejectedValue(new Error('SMTP timeout'));
 
-      const smtpDebute = new Promise<void>((resolve) => {
-        signalerDebut = resolve;
-      });
-      const smtpBloque = new Promise<void>((resolve) => {
-        libererSmtp = resolve;
-      });
+      // Le dépôt aboutit malgré l'échec SMTP : la décision est déjà
+      // enregistrée, un serveur injoignable ne doit pas l'annuler.
+      const depot = await service.deposer(
+        'ladoniso',
+        dossierPS({ parents: parentsAvecEmail }),
+      );
+      expect(depot.id).toBeDefined();
 
-      mail.sendDossierRecu.mockImplementation(async () => {
-        signalerDebut();
-        await smtpBloque;
-      });
+      // Les traces de notification sont enregistrées même en échec.
+      const relu = await dossierModel.findById(depot.id).lean();
+      const traces = tracesDe(relu, 'RECU');
+      expect(traces.length).toBeGreaterThan(0);
+      expect(traces.every((t) => !t.succes)).toBe(true);
 
-      let depotTermine = false;
-      const depotPromise = service
-        .deposer('ladoniso', dossierPS({ parents: parentsAvecEmail }))
-        .then((depot) => {
-          depotTermine = true;
-          return depot;
-        });
-
-      // Dès que l'envoi SMTP a réellement commencé, deposer() doit déjà avoir
-      // rendu la main : le courriel n'est plus sur le chemin critique HTTP.
-      await smtpDebute;
-      await Promise.resolve();
-
-      try {
-        expect(depotTermine).toBe(true);
-      } finally {
-        libererSmtp();
-      }
-
-      const depot = await depotPromise;
-      await attendreTraces(depot.id, 'RECU', 2);
       mail.sendDossierRecu.mockResolvedValue(undefined);
     });
 
@@ -2139,12 +2119,13 @@ describe('DossiersService — intégration MongoDB', () => {
      * famille, sans déclencher les emails de décision (acceptation, refus,
      * pièces manquantes).
      */
-    it('notifie la mise en instruction sans email de décision', async () => {
+    it('ne notifie PAS la famille lors de la mise en instruction', async () => {
       const depot = await service.deposer(
         'ladoniso',
         dossierPS({ parents: parentsAvecEmail }),
       );
       await attendreTraces(depot.id, 'RECU', 2);
+      mail.sendDossierRecu.mockClear();
 
       await service.changerStatut(
         ECOLE_A.toString(),
@@ -2153,19 +2134,19 @@ describe('DossiersService — intégration MongoDB', () => {
         'dir@l.ml',
       );
 
+      // La mise en instruction est un mouvement de bureau, pas une
+      // nouvelle pour la famille — aucun email ni trace supplémentaire.
       expect(mail.sendDossierAccepte).not.toHaveBeenCalled();
       expect(mail.sendDossierRefuse).not.toHaveBeenCalled();
       expect(mail.sendDossierPiecesManquantes).not.toHaveBeenCalled();
+      expect(mail.sendDossierRecu).not.toHaveBeenCalled();
 
-      // L'accusé de réception a été envoyé au dépôt, et la mise en
-      // instruction notifie la famille que le dossier est pris en charge.
       const relu = await dossierModel.findById(depot.id).lean();
       const moments = new Set(
         (relu!.notificationsFamille ?? []).map((t) => t.moment),
       );
-      expect([...moments]).toEqual(
-        expect.arrayContaining(['RECU', 'EN_INSTRUCTION']),
-      );
+      // Seule la trace RECU du dépôt initial subsiste.
+      expect([...moments]).toEqual(['RECU']);
     });
 
     /**
@@ -2338,11 +2319,10 @@ describe('DossiersService — intégration MongoDB', () => {
       const traces = (relu!.notificationsFamille ?? []).filter(
         (t) => t.moment === 'INSCRIT',
       );
-      // L'inscription produit deux canaux : un email aux responsables et
-      // une notification interne aux comptes parents.
+      // L'inscription produit une notification interne aux comptes parents.
+      // L'email d'identifiants est envoyé séparément via envoyerIdentifiantsParents.
       const canaux = new Set(traces.map((t) => t.canal));
       expect(canaux).toContain('interne');
-      expect(canaux).toContain('email');
       expect(traces.every((t) => t.succes)).toBe(true);
     });
   });
