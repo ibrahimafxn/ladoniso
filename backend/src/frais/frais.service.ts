@@ -210,22 +210,31 @@ export class FraisService {
     return grille;
   }
 
-
   async getDroitEntreeAttendu(
     ecoleId: string,
     anneeScol: string,
     niveauCode: string,
     typeDemande: 'INSCRIPTION' | 'REINSCRIPTION',
   ): Promise<{ montant: number; libelle: string } | null> {
-    const grille = await this.grilleModel.findOne({
-      ecoleId: new Types.ObjectId(ecoleId), anneeScol, statut: 'PUBLIEE',
-    }).lean().exec();
+    const grille = await this.grilleModel
+      .findOne({
+        ecoleId: new Types.ObjectId(ecoleId),
+        anneeScol,
+        statut: 'PUBLIEE',
+      })
+      .lean()
+      .exec();
     if (!grille) return null;
     try {
-      const droit = calculerDroitEntreeLadoniso(grille, { niveauCode, typeDemande });
+      const droit = calculerDroitEntreeLadoniso(grille, {
+        niveauCode,
+        typeDemande,
+      });
       return { montant: droit.montant, libelle: droit.libelle };
     } catch (error) {
-      throw new BadRequestException(error instanceof Error ? error.message : String(error));
+      throw new BadRequestException(
+        error instanceof Error ? error.message : String(error),
+      );
     }
   }
 
@@ -513,21 +522,40 @@ export class FraisService {
     let retour = { impute: 0, creditDisponible: 0 };
     try {
       await session.withTransaction(async () => {
-        const engagement = await this.engagementModel.findOne({
-          _id: new Types.ObjectId(engagementId), ecoleId: ecoleObjectId, statut: 'GENERE',
-        }).session(session).exec();
-        if (!engagement) throw new NotFoundException('Engagement financier introuvable');
-        const frais = await this.fraisModel.find({ ecoleId: ecoleObjectId, engagementId: engagement._id }).session(session).exec();
+        const engagement = await this.engagementModel
+          .findOne({
+            _id: new Types.ObjectId(engagementId),
+            ecoleId: ecoleObjectId,
+            statut: 'GENERE',
+          })
+          .session(session)
+          .exec();
+        if (!engagement)
+          throw new NotFoundException('Engagement financier introuvable');
+        const frais = await this.fraisModel
+          .find({ ecoleId: ecoleObjectId, engagementId: engagement._id })
+          .session(session)
+          .exec();
         const parId = new Map(frais.map((f) => [f._id.toString(), f]));
-        const existants = await this.paiementModel.find({
-          ecoleId: ecoleObjectId, engagementId: engagement._id, reference,
-          $or: [{ statut: 'CONFIRME' }, { statut: { $exists: false } }],
-        }).session(session).lean().exec();
+        const existants = await this.paiementModel
+          .find({
+            ecoleId: ecoleObjectId,
+            engagementId: engagement._id,
+            reference,
+            $or: [{ statut: 'CONFIRME' }, { statut: { $exists: false } }],
+          })
+          .session(session)
+          .lean()
+          .exec();
         const dejaPaye = existants.reduce((sum, p) => sum + p.montant, 0);
-        const dejaCredit = engagement.creditReference === reference ? Math.max(0, engagement.creditDisponible ?? 0) : 0;
-        const dejaHistorise = engagement.premierVersementReference === reference
-          ? Math.max(0, engagement.premierVersementReprisMontant ?? 0)
-          : 0;
+        const dejaCredit =
+          engagement.creditReference === reference
+            ? Math.max(0, engagement.creditDisponible ?? 0)
+            : 0;
+        const dejaHistorise =
+          engagement.premierVersementReference === reference
+            ? Math.max(0, engagement.premierVersementReprisMontant ?? 0)
+            : 0;
         const dejaRepresente = Math.max(dejaHistorise, dejaPaye + dejaCredit);
         let restant = Math.max(0, montantVerse - dejaRepresente);
         let nouveauImpute = 0;
@@ -544,22 +572,42 @@ export class FraisService {
           f.statut = f.montantPaye >= f.montantDu ? 'SOLDE' : 'PARTIEL';
           await f.save({ session });
           const numeroRecu = await this.generateNumeroRecu(ecoleId, session);
-          await this.paiementModel.create([{
-            ecoleId: ecoleObjectId, fraisId: f._id, eleveId: engagement.eleveId,
-            montant, modePaiement, reference, foyerId: engagement.foyerId ?? null,
-            engagementId: engagement._id, canal: 'GUICHET', statut: 'CONFIRME',
-            saisiPar: acteur, numeroRecu,
-          }], { session });
+          await this.paiementModel.create(
+            [
+              {
+                ecoleId: ecoleObjectId,
+                fraisId: f._id,
+                eleveId: engagement.eleveId,
+                montant,
+                modePaiement,
+                reference,
+                foyerId: engagement.foyerId ?? null,
+                engagementId: engagement._id,
+                canal: 'GUICHET',
+                statut: 'CONFIRME',
+                saisiPar: acteur,
+                numeroRecu,
+              },
+            ],
+            { session },
+          );
           restant -= montant;
           nouveauImpute += montant;
         }
 
         if (restant > 0) {
-          if (engagement.creditReference && engagement.creditReference !== reference && (engagement.creditDisponible ?? 0) > 0) {
-            throw new ConflictException('Un crédit financier d’une autre origine est déjà présent sur cet engagement.');
+          if (
+            engagement.creditReference &&
+            engagement.creditReference !== reference &&
+            (engagement.creditDisponible ?? 0) > 0
+          ) {
+            throw new ConflictException(
+              'Un crédit financier d’une autre origine est déjà présent sur cet engagement.',
+            );
           }
           engagement.creditReference = reference;
-          engagement.creditDisponible = Math.max(0, engagement.creditDisponible ?? 0) + restant;
+          engagement.creditDisponible =
+            Math.max(0, engagement.creditDisponible ?? 0) + restant;
         }
 
         // Marque durablement la totalité du versement comme représentée.
@@ -582,7 +630,6 @@ export class FraisService {
       await session.endSession();
     }
   }
-
 
   // ── Frais ──────────────────────────────────────────────────────────────
 
@@ -813,7 +860,9 @@ export class FraisService {
   ) {
     if (dto.montant <= 0) throw new BadRequestException('Montant invalide');
 
-    await this.planPaiementLifecycle.verifierAvantPaiement(ecoleId, [dto.fraisId]);
+    await this.planPaiementLifecycle.verifierAvantPaiement(ecoleId, [
+      dto.fraisId,
+    ]);
 
     const session = await this.connection.startSession();
     try {

@@ -9,7 +9,7 @@ describe('tenant-scope', () => {
     expect(ecoleObjectId(id).toHexString()).toBe(id);
   });
 
-  it("refuse une école absente ou invalide", () => {
+  it('refuse une école absente ou invalide', () => {
     expect(() => ecoleObjectId(null)).toThrow(ForbiddenException);
     expect(() => ecoleObjectId('invalide')).toThrow(ForbiddenException);
   });

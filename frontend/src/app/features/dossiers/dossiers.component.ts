@@ -465,6 +465,7 @@ export class DossiersComponent {
    * Le serveur vérifie en plus qu'aucun paiement n'est attaché au dossier.
    */
   peutSupprimerDossier(dossier: DossierSummary): boolean {
+    if (dossier.statut === 'ANNULE') return true;
     return (
       !dossier.eleveId &&
       dossier.statut !== 'ACCEPTE_SOUS_RESERVE_PAIEMENT' &&

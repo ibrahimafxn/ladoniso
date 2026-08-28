@@ -81,7 +81,10 @@ export class PaiementsMobileService {
       this.toObjectId(id, 'Frais invalide.'),
     );
 
-    await this.planPaiementLifecycle.verifierAvantPaiement(ecoleId, dto.fraisIds);
+    await this.planPaiementLifecycle.verifierAvantPaiement(
+      ecoleId,
+      dto.fraisIds,
+    );
 
     const credentials = await this.settings.getCredentialsForEcole(ecoleId);
     if (!credentials) {
@@ -977,7 +980,8 @@ export class PaiementsMobileService {
     if (paiementsConfirmes.length && (this.notifications || this.sms)) {
       await this.notifierPaiementMobileConfirme(tx, paiementsConfirmes).catch(
         (error: unknown) => {
-          const message = error instanceof Error ? error.message : String(error);
+          const message =
+            error instanceof Error ? error.message : String(error);
           this.logger.warn(
             `Paiement mobile ${tx.transactionId} confirmé mais notification parent échouée: ${message}`,
           );

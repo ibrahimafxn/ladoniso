@@ -33,10 +33,7 @@ export function scopedByEcole<T extends Record<string, unknown>>(
   } as T & EcoleScope;
 }
 
-export function toObjectId(
-  id: string,
-  label = 'Ressource',
-): Types.ObjectId {
+export function toObjectId(id: string, label = 'Ressource'): Types.ObjectId {
   if (!Types.ObjectId.isValid(id)) {
     throw new NotFoundException(`${label} introuvable`);
   }

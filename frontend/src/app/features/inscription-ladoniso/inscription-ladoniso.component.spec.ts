@@ -551,7 +551,7 @@ describe('InscriptionLadonisoComponent', () => {
       fixture.nativeElement.querySelector(`input[name="${name}"]`);
 
     expect(champ('enfantPrenom').getAttribute('maxlength')).toBe('80');
-    expect(champ('paysNaissance').getAttribute('maxlength')).toBe('60');
+    // paysNaissance est désormais un <select>, plus de maxlength
     expect(champ('mereEmail').getAttribute('maxlength')).toBe('160');
     // Les contacts d'urgence lient `[name]` — Angular le consomme pour NgModel
     // et ne le pose pas dans le DOM : on cible la ligne, pas le nom.

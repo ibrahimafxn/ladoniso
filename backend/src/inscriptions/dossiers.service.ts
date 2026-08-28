@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
@@ -92,11 +92,6 @@ interface CompteDeposant {
   ecoleId?: string;
 }
 
-interface ContexteDepotInterne {
-  /** Jamais lu depuis un body HTTP. */
-  groupeFratrieId?: string | null;
-}
-
 interface ResponsableStocke {
   type: 'pere' | 'mere' | 'tuteur';
   prenom: string;
@@ -172,97 +167,7 @@ export class DossiersService {
    * client — il serait sinon possible de forger un dossier de réinscription
    * en appelant la route publique directement.
    */
-  /**
-   * Dépose 2 à 6 enfants comme une fratrie depuis le compte parent.
-   *
-   * Chaque enfant reste un dossier autonome. Le groupe est opaque, calculé
-   * côté serveur et déterministe pour qu'une reprise réseau ne scinde pas la
-   * fratrie en deux.
-   */
-  async deposerFratrie(
-    slug: string,
-    dto: DeposerFratrieDto,
-    compte: CompteDeposant,
-  ) {
-    if (dto.dossiers.length < 2 || dto.dossiers.length > 6) {
-      throw new BadRequestException(
-        'Une inscription familiale doit contenir entre 2 et 6 enfants.',
-      );
-    }
-
-    const cles = dto.dossiers.map(
-      (dossier) => dossier.idempotencyKey?.trim() ?? '',
-    );
-    if (cles.some((cle) => !cle)) {
-      throw new BadRequestException(
-        "Chaque enfant doit posséder une clé d'idempotence.",
-      );
-    }
-    if (new Set(cles).size !== cles.length) {
-      throw new BadRequestException(
-        "Chaque enfant doit posséder une clé d'idempotence distincte.",
-      );
-    }
-
-    const school = await this.findSchoolBySlug(slug);
-    const ecoleId = new Types.ObjectId(school._id.toString());
-    if (compte.ecoleId && compte.ecoleId !== ecoleId.toString()) {
-      throw new BadRequestException(
-        'Votre compte est rattaché à un autre établissement.',
-      );
-    }
-
-    const groupeFratrieId = `FRT-${createHash('sha256')
-      .update(
-        `${ecoleId.toString()}:${compte.userId}:${dto.idempotencyKey.trim()}`,
-      )
-      .digest('hex')
-      .slice(0, 24)}`;
-
-    /*
-     * Une clé enfant déjà liée à un autre lot signifie un replay incohérent.
-     * On vérifie avant toute création pour éviter un lot partiellement déplacé.
-     */
-    const existants = await this.dossierModel
-      .find({ ecoleId, idempotencyKey: { $in: cles } })
-      .select('groupeFratrieId')
-      .lean()
-      .exec();
-    const groupesExistants = new Set(
-      existants
-        .map((dossier) => dossier.groupeFratrieId)
-        .filter(
-          (groupe): groupe is string =>
-            typeof groupe === 'string' && groupe.length > 0,
-        ),
-    );
-
-    if (
-      groupesExistants.size > 1 ||
-      (groupesExistants.size === 1 &&
-        !groupesExistants.has(groupeFratrieId))
-    ) {
-      throw new ConflictException(
-        'Un des enfants appartient déjà à une autre inscription familiale.',
-      );
-    }
-
-    const dossiers = [];
-    for (const enfant of dto.dossiers) {
-      dossiers.push(
-        await this.deposer(slug, enfant, compte, { groupeFratrieId }),
-      );
-    }
-
-    return { groupeFratrieId, dossiers };
-  }
-
-  async deposer(
-    slug: string,
-    dto: DeposerDossierDto,
-    compte?: CompteDeposant,
-    contexte: ContexteDepotInterne = {},
-  ) {
+  async deposer(slug: string, dto: DeposerDossierDto, compte?: CompteDeposant) {
     const school = await this.findSchoolBySlug(slug);
     const ecoleId = new Types.ObjectId(school._id.toString());
 
@@ -295,7 +200,6 @@ export class DossiersService {
       // Un dépôt rejoué depuis une session connectée doit tout de même
       // rattacher le compte : c'est le cas du parent qui recharge la page.
       await this.rattacherCompteAuDossier(existant._id, userIdStr);
-      await this.assurerGroupeFratrie(existant, contexte.groupeFratrieId);
       return this.reponseDepot(existant, true);
     }
 
@@ -312,7 +216,6 @@ export class DossiersService {
         ecoleId,
         anneeScol: campagne.anneeScol,
         campagneId: campagne._id,
-        groupeFratrieId: contexte.groupeFratrieId ?? null,
         numeroDossier,
         typeDemande,
         categorie,
@@ -401,11 +304,7 @@ export class DossiersService {
       // Course entre deux soumissions concurrentes portant la même clé :
       // l'index unique tranche, on renvoie le dossier gagnant.
       const rejoue = await this.retrouverParIdempotence(ecoleId, dto);
-      if (rejoue) {
-        await this.rattacherCompteAuDossier(rejoue._id, userIdStr);
-        await this.assurerGroupeFratrie(rejoue, contexte.groupeFratrieId);
-        return this.reponseDepot(rejoue, true);
-      }
+      if (rejoue) return this.reponseDepot(rejoue, true);
       throw erreur;
     }
 
@@ -432,83 +331,52 @@ export class DossiersService {
     // sans passer par le rattachement manuel.
     await this.rattacherCompteAuDossier(created._id, userIdStr);
 
-    // Les notifications sont importantes, mais elles ne doivent jamais
-    // prolonger la réponse HTTP après la persistance du dossier et des pièces.
-    // Chaque promesse absorbe/log son propre échec pour éviter tout rejet non géré.
-    this.lancerNotificationsDepot(created);
+    await this.notifierDepotALaDirection(created);
+    await this.accuserReceptionALaFamille(created);
 
     return this.reponseDepot(created, false);
   }
 
-  private lancerNotificationsDepot(dossier: DossierScolariteDocument): void {
-    void this.notifierDepotALaDirection(dossier).catch((erreur: unknown) => {
-      this.logger.warn(
-        `Notification direction après dépôt ${dossier.numeroDossier} non transmise: ${
-          erreur instanceof Error ? erreur.message : String(erreur)
-        }`,
-      );
-    });
-
-    void this.accuserReceptionALaFamille(dossier).catch((erreur: unknown) => {
-      this.logger.warn(
-        `Accusé famille après dépôt ${dossier.numeroDossier} non transmis: ${
-          erreur instanceof Error ? erreur.message : String(erreur)
-        }`,
-      );
-    });
-  }
+  // ── Dépôt fratrie ────────────────────────────────────────────────────
 
   /**
-   * Associe un dossier rejoué au groupe attendu, sans jamais déplacer un
-   * dossier déjà membre d'une autre fratrie.
+   * Dépôt groupé de dossiers pour plusieurs enfants d'une même famille.
+   *
+   * Chaque enfant est déposé individuellement via `deposer()`. Le lot est
+   * relié par un `groupeFratrieId` commun construit côté serveur — le
+   * client ne le fournit jamais.
    */
-  private async assurerGroupeFratrie(
-    dossier: DossierScolariteDocument,
-    groupeFratrieId?: string | null,
-  ): Promise<void> {
-    if (!groupeFratrieId) return;
-
-    if (dossier.groupeFratrieId) {
-      if (dossier.groupeFratrieId !== groupeFratrieId) {
-        throw new ConflictException(
-          'Ce dossier appartient déjà à une autre inscription familiale.',
-        );
-      }
-      return;
-    }
-
-    const rattache = await this.dossierModel
-      .findOneAndUpdate(
-        {
-          _id: dossier._id,
-          $or: [
-            { groupeFratrieId: null },
-            { groupeFratrieId: { $exists: false } },
-          ],
-        },
-        { $set: { groupeFratrieId } },
-        { new: true },
-      )
-      .select('groupeFratrieId')
-      .lean()
-      .exec();
-
-    if (rattache?.groupeFratrieId === groupeFratrieId) {
-      dossier.groupeFratrieId = groupeFratrieId;
-      return;
-    }
-
-    const courant = await this.dossierModel
-      .findById(dossier._id)
-      .select('groupeFratrieId')
-      .lean()
-      .exec();
-
-    if (courant?.groupeFratrieId !== groupeFratrieId) {
-      throw new ConflictException(
-        'Ce dossier appartient déjà à une autre inscription familiale.',
+  async deposerFratrie(
+    slug: string,
+    dto: DeposerFratrieDto,
+    compte: CompteDeposant,
+  ) {
+    const cles = dto.dossiers.map((d) => d.idempotencyKey?.trim());
+    if (new Set(cles).size !== cles.length) {
+      throw new BadRequestException(
+        "Chaque enfant du lot doit porter une clé d'idempotence distincte.",
       );
     }
+
+    const groupeFratrieId = `FRT-${new Types.ObjectId().toHexString()}`;
+
+    const resultats = [];
+    for (const enfantDto of dto.dossiers) {
+      const reponse = await this.deposer(slug, enfantDto, compte);
+      resultats.push(reponse);
+    }
+
+    // Rattacher le groupe fratrie sur tous les dossiers créés.
+    const ids = resultats.map((r) => new Types.ObjectId(r.id));
+    await this.dossierModel.updateMany(
+      { _id: { $in: ids } },
+      { $set: { groupeFratrieId } },
+    );
+
+    return {
+      groupeFratrieId,
+      dossiers: resultats,
+    };
   }
 
   /**
@@ -588,40 +456,23 @@ export class DossiersService {
       anneeScol: string;
       typeDemande: TypeDemande;
       formuleHoraire: string;
-      financier?: {
-        modePaiement?: 'mensuel' | 'trimestriel' | 'annuel' | null;
-        engagementAccepte?: boolean | null;
-      } | null;
+      financier?: { modePaiement?: 'mensuel' | 'trimestriel' | 'annuel' | null; engagementAccepte?: boolean | null } | null;
     },
     niveauRetenu: string,
   ): Promise<void> {
     if (dossier.financier?.engagementAccepte !== true) return;
     const plan = this.planPaiementDepuisDossier(dossier.financier.modePaiement);
-    if (!plan)
-      throw new BadRequestException(
-        'Le mode de paiement de l’engagement financier est invalide.',
-      );
+    if (!plan) throw new BadRequestException('Le mode de paiement de l’engagement financier est invalide.');
     const niveau = this.niveauTarifaire(niveauRetenu);
     const categorie = this.categorieTarifaireDepuisNiveau(niveau);
-    const formule = this.formuleTarifaireDepuisDossier(
-      categorie,
-      dossier.formuleHoraire,
-    );
+    const formule = this.formuleTarifaireDepuisDossier(categorie, dossier.formuleHoraire);
     if (!formule) {
-      throw new BadRequestException(
-        `La formule "${dossier.formuleHoraire}" n'est pas tarifée pour ${categorie}. Corrigez la formule avant l'inscription.`,
-      );
+      throw new BadRequestException(`La formule "${dossier.formuleHoraire}" n'est pas tarifée pour ${categorie}. Corrigez la formule avant l'inscription.`);
     }
     const droit = await this.fraisService.getDroitEntreeAttendu(
-      dossier.ecoleId.toString(),
-      dossier.anneeScol,
-      niveau,
-      dossier.typeDemande,
+      dossier.ecoleId.toString(), dossier.anneeScol, niveau, dossier.typeDemande,
     );
-    if (!droit)
-      throw new BadRequestException(
-        `Aucune grille tarifaire publiée pour ${dossier.anneeScol}. Publiez la grille avant d'inscrire.`,
-      );
+    if (!droit) throw new BadRequestException(`Aucune grille tarifaire publiée pour ${dossier.anneeScol}. Publiez la grille avant d'inscrire.`);
   }
 
   private async genererEngagementFinancierSiPossible(
@@ -685,12 +536,10 @@ export class DossiersService {
         acteur,
       );
 
-      await this.dossierModel
-        .updateOne(
-          { _id: dossier._id },
-          { $set: { 'financier.synchronisationFinanciereRequise': false } },
-        )
-        .exec();
+      await this.dossierModel.updateOne(
+        { _id: dossier._id },
+        { $set: { 'financier.synchronisationFinanciereRequise': false } },
+      ).exec();
 
       return true;
     } catch (error) {
@@ -706,13 +555,7 @@ export class DossiersService {
     dossier: {
       _id: Types.ObjectId;
       ecoleId: Types.ObjectId;
-      financier?: {
-        premierVersement?: {
-          montant?: number;
-          moyen?: 'especes' | 'mobile_money' | 'virement' | 'cheque';
-          reference?: string | null;
-        } | null;
-      } | null;
+      financier?: { premierVersement?: { montant?: number; moyen?: 'especes' | 'mobile_money' | 'virement' | 'cheque'; reference?: string | null } | null } | null;
     },
     engagement: { _id?: Types.ObjectId | string | null } | null,
     acteur: string,
@@ -720,19 +563,10 @@ export class DossiersService {
     const versement = dossier.financier?.premierVersement;
     const engagementId = engagement?._id?.toString();
     if (!versement?.montant || versement.montant <= 0 || !engagementId) return;
-    const reference = this.referencePremierVersement(
-      dossier._id,
-      versement.reference,
-    );
-    const mode =
-      this.moyenPaiementDepuisVersement(versement.moyen) ?? 'ESPECES';
+    const reference = this.referencePremierVersement(dossier._id, versement.reference);
+    const mode = this.moyenPaiementDepuisVersement(versement.moyen) ?? 'ESPECES';
     await this.fraisService.imputerPremierVersementEngagement(
-      dossier.ecoleId.toString(),
-      acteur,
-      engagementId,
-      versement.montant,
-      mode,
-      reference,
+      dossier.ecoleId.toString(), acteur, engagementId, versement.montant, mode, reference,
     );
   }
 
@@ -1071,22 +905,13 @@ export class DossiersService {
   }): Promise<number | null> {
     if (dossier.niveauDemande) {
       const grille = await this.fraisService.getDroitEntreeAttendu(
-        dossier.ecoleId.toString(),
-        dossier.anneeScol,
-        dossier.niveauDemande,
-        dossier.typeDemande,
+        dossier.ecoleId.toString(), dossier.anneeScol, dossier.niveauDemande, dossier.typeDemande,
       );
       if (grille) return grille.montant;
     }
-    const campagne = await this.campagneModel
-      .findOne(
-        dossier.campagneId
-          ? { _id: dossier.campagneId }
-          : { ecoleId: dossier.ecoleId, anneeScol: dossier.anneeScol },
-      )
-      .select('fraisInscription')
-      .lean()
-      .exec();
+    const campagne = await this.campagneModel.findOne(
+      dossier.campagneId ? { _id: dossier.campagneId } : { ecoleId: dossier.ecoleId, anneeScol: dossier.anneeScol },
+    ).select('fraisInscription').lean().exec();
     const montant = campagne?.fraisInscription?.[dossier.typeDemande];
     return typeof montant === 'number' && montant > 0 ? montant : null;
   }
@@ -1958,13 +1783,12 @@ export class DossiersService {
     }
 
     if (
-      dossier.statut !== 'ANNULE' &&
-      (dossier.eleveId ||
-        dossier.statut === 'ACCEPTE_SOUS_RESERVE_PAIEMENT' ||
-        dossier.statut === 'INSCRIT')
+      dossier.eleveId ||
+      dossier.statut === 'ACCEPTE_SOUS_RESERVE_PAIEMENT' ||
+      dossier.statut === 'INSCRIT'
     ) {
       throw new ConflictException(
-        "Ce dossier est déjà validé ou rattaché à un élève. Il doit être conservé dans l'historique scolaire.",
+        'Ce dossier est déjà validé ou rattaché à un élève. Il doit être conservé dans l’historique scolaire.',
       );
     }
 
@@ -1991,11 +1815,9 @@ export class DossiersService {
       .deleteOne({
         _id: dossierId,
         ecoleId,
+        eleveId: null,
         statut: { $nin: ['ACCEPTE_SOUS_RESERVE_PAIEMENT', 'INSCRIT'] },
         $and: [
-          {
-            $or: [{ eleveId: null }, { statut: 'ANNULE' }],
-          },
           {
             $or: [
               { 'financier.premierVersement': { $exists: false } },
@@ -2263,10 +2085,10 @@ export class DossiersService {
   /**
    * Prévient la famille des trois décisions qui la concernent directement.
    *
-   * Chaque transition significative déclenche un email aux responsables
-   * du dossier. Seuls les mouvements purement internes (`BROUILLON`,
-   * `SOUMIS`) restent silencieux : le dépôt déclenche son propre email
-   * (`RECU`) et le brouillon n'existe que côté direction.
+   * Les autres transitions restent internes : passer un dossier en
+   * instruction est un mouvement de bureau, pas une nouvelle pour la famille,
+   * et l'inonder de messages sans objet est le meilleur moyen qu'elle cesse
+   * de les lire.
    */
   private async informerFamille(
     dossierId: Types.ObjectId,
@@ -2278,13 +2100,6 @@ export class DossiersService {
     // erreur sur une transition pourtant appliquée, et la direction la
     // rejouerait pour rien.
     try {
-      if (vers === 'EN_INSTRUCTION') {
-        await this.notificationsFamille.surTransition(
-          dossierId,
-          'EN_INSTRUCTION',
-        );
-        return;
-      }
       if (vers === 'PIECES_MANQUANTES') {
         const { manquantes } = await this.pieces.completude(dossierId);
         await this.notificationsFamille.surTransition(
@@ -2298,25 +2113,13 @@ export class DossiersService {
         await this.notificationsFamille.surTransition(dossierId, 'ACCEPTE');
         return;
       }
-      if (vers === 'LISTE_ATTENTE') {
-        await this.notificationsFamille.surTransition(
-          dossierId,
-          'LISTE_ATTENTE',
-        );
-        return;
-      }
       if (vers === 'REFUSE') {
         await this.notificationsFamille.surTransition(dossierId, 'REFUSE');
-        return;
-      }
-      if (vers === 'ANNULE') {
-        await this.notificationsFamille.surTransition(dossierId, 'ANNULE');
-        return;
       }
     } catch (erreur) {
       const message = erreur instanceof Error ? erreur.message : String(erreur);
       this.logger.warn(
-        `Dossier ${dossierId.toString()} : famille non inform\u00e9e du passage \u00e0 ${vers} \u2014 ${message}`,
+        `Dossier ${dossierId.toString()} : famille non informée du passage à ${vers} — ${message}`,
       );
     }
   }
@@ -2676,12 +2479,10 @@ export class DossiersService {
     );
     if (!engagementGenere) {
       if (brut.financier?.engagementAccepte === true) {
-        await this.dossierModel
-          .updateOne(
-            { _id: brut._id },
-            { $set: { 'financier.synchronisationFinanciereRequise': true } },
-          )
-          .exec();
+        await this.dossierModel.updateOne(
+          { _id: brut._id },
+          { $set: { 'financier.synchronisationFinanciereRequise': true } },
+        ).exec();
         this.logger.error(
           `Dossier ${brut.numeroDossier}: inscription conservée mais synchronisation financière requise.`,
         );

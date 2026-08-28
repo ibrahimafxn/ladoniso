@@ -61,6 +61,76 @@ export class InscriptionLadonisoComponent {
    */
   readonly longueurs = LONGUEURS_MAX;
 
+  /** Pays pré-remplis : Afrique de l'Ouest en priorité, puis courants. */
+  readonly listePays: string[] = [
+    'Mali',
+    "Côte d'Ivoire",
+    'Sénégal',
+    'Guinée',
+    'Burkina Faso',
+    'Niger',
+    'Togo',
+    'Bénin',
+    'Ghana',
+    'Mauritanie',
+    'Gambie',
+    'Sierra Leone',
+    'Liberia',
+    'Cap-Vert',
+    'Guinée-Bissau',
+    'Nigeria',
+    'Cameroun',
+    'Gabon',
+    'Congo',
+    'RD Congo',
+    'Tchad',
+    'Centrafrique',
+    'Maroc',
+    'Algérie',
+    'Tunisie',
+    'France',
+    'Belgique',
+    'Canada',
+    'Suisse',
+    'États-Unis',
+    'Autre',
+  ];
+
+  /** Nationalités alignées sur la liste des pays. */
+  readonly listeNationalites: string[] = [
+    'Malienne',
+    'Ivoirienne',
+    'Sénégalaise',
+    'Guinéenne',
+    'Burkinabè',
+    'Nigérienne',
+    'Togolaise',
+    'Béninoise',
+    'Ghanéenne',
+    'Mauritanienne',
+    'Gambienne',
+    'Sierra-Léonaise',
+    'Libérienne',
+    'Cap-Verdienne',
+    'Bissau-Guinéenne',
+    'Nigériane',
+    'Camerounaise',
+    'Gabonaise',
+    'Congolaise',
+    'Congolaise (RDC)',
+    'Tchadienne',
+    'Centrafricaine',
+    'Marocaine',
+    'Algérienne',
+    'Tunisienne',
+    'Française',
+    'Belge',
+    'Canadienne',
+    'Suisse',
+    'Américaine',
+    'Autre',
+  ];
+
   readonly slug =
     this.route.snapshot.paramMap.get('schoolSlug') ??
     this.route.snapshot.paramMap.get('slug') ??

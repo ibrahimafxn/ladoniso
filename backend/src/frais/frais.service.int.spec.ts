@@ -106,7 +106,9 @@ describe('FraisService — paiements transactionnels (intégration)', () => {
       schoolModel,
       sectionModel,
       mongoose.connection,
-      { verifierAvantPaiement: jest.fn().mockResolvedValue(undefined) } as never,
+      {
+        verifierAvantPaiement: jest.fn().mockResolvedValue(undefined),
+      } as never,
     );
   });
 

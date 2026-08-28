@@ -159,7 +159,8 @@
     padding: 0.5rem 0.8rem;
     border: 1.5px solid var(--mg-slate-200);
     border-radius: 8px;
-    font-size: 0.85rem;
+    // 16px prevents iOS auto-zoom on focus
+    font-size: 1rem;
     background: var(--mg-slate-50);
     color: var(--mg-slate-900);
     font-family: inherit;
@@ -784,6 +785,19 @@
 
   .compose-form {
     padding: 1rem 0.9rem;
+  }
+
+  .form-group {
+    input,
+    select,
+    textarea {
+      min-height: 44px;
+    }
+  }
+
+  .btn-primary {
+    min-height: 48px;
+    font-size: 1rem;
   }
 
   .parent-compose-rules {

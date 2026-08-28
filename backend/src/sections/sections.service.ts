@@ -306,9 +306,7 @@ export class SectionsService {
     const parSection = new Map(sections.map((s) => [s._id.toString(), s]));
 
     // Effectif déjà en place, par classe : le point de départ du contrôle.
-    const effectifs = new Map<string, number>(
-      sectionIds.map((id) => [id, 0]),
-    );
+    const effectifs = new Map<string, number>(sectionIds.map((id) => [id, 0]));
     const effectifRows =
       sectionObjectIds.length > 0
         ? await this.eleveModel

@@ -451,7 +451,9 @@ export class SchoolsService {
       start_url: startUrl,
       scope: `${appUrl}/`,
       display: 'standalone',
-      background_color: (school.theme as Record<string, string> | null)?.['background'] ?? '#f8fafc',
+      background_color:
+        (school.theme as Record<string, string> | null)?.['background'] ??
+        '#f8fafc',
       theme_color:
         (school.theme as Record<string, string> | null)?.['navBackground'] ??
         (school.theme as Record<string, string> | null)?.['primary'] ??

@@ -79,95 +79,47 @@ export class NotificationsFamilleService {
 
       for (const to of adresses) {
         try {
-          switch (moment) {
-            case 'RECU':
-              await this.mail.sendDossierRecu({
-                to,
-                enfant,
-                numeroDossier: dossier.numeroDossier,
-                nomEcole: ecoleNom,
-                slug,
-                anneeScol: dossier.anneeScol,
-                aFournir: manquantes,
-                logoUrl,
-              });
-              break;
-
-            case 'EN_INSTRUCTION':
-              await this.mail.sendDossierEnInstruction({
-                to,
-                enfant,
-                numeroDossier: dossier.numeroDossier,
-                nomEcole: ecoleNom,
-                slug,
-                logoUrl,
-              });
-              break;
-
-            case 'PIECES_MANQUANTES':
-              await this.mail.sendDossierPiecesManquantes({
-                to,
-                enfant,
-                numeroDossier: dossier.numeroDossier,
-                nomEcole: ecoleNom,
-                slug,
-                manquantes,
-                motif,
-                logoUrl,
-              });
-              break;
-
-            case 'ACCEPTE':
-              await this.mail.sendDossierAccepte({
-                to,
-                enfant,
-                numeroDossier: dossier.numeroDossier,
-                nomEcole: ecoleNom,
-                slug,
-                logoUrl,
-              });
-              break;
-
-            case 'LISTE_ATTENTE':
-              await this.mail.sendDossierListeAttente({
-                to,
-                enfant,
-                numeroDossier: dossier.numeroDossier,
-                nomEcole: ecoleNom,
-                slug,
-                motif,
-                logoUrl,
-              });
-              break;
-
-            case 'REFUSE':
-              await this.mail.sendDossierRefuse({
-                to,
-                enfant,
-                numeroDossier: dossier.numeroDossier,
-                nomEcole: ecoleNom,
-                motif,
-                logoUrl,
-              });
-              break;
-
-            case 'ANNULE':
-              await this.mail.sendDossierAnnule({
-                to,
-                enfant,
-                numeroDossier: dossier.numeroDossier,
-                nomEcole: ecoleNom,
-                motif,
-                logoUrl,
-              });
-              break;
-
-            default:
-              throw new Error(
-                `Moment de notification non pris en charge par surTransition: ${String(moment)}`,
-              );
+          if (moment === 'RECU') {
+            await this.mail.sendDossierRecu({
+              to,
+              enfant,
+              numeroDossier: dossier.numeroDossier,
+              nomEcole: ecoleNom,
+              slug,
+              anneeScol: dossier.anneeScol,
+              aFournir: manquantes,
+              logoUrl,
+            });
+          } else if (moment === 'PIECES_MANQUANTES') {
+            await this.mail.sendDossierPiecesManquantes({
+              to,
+              enfant,
+              numeroDossier: dossier.numeroDossier,
+              nomEcole: ecoleNom,
+              slug,
+              manquantes,
+              motif,
+              logoUrl,
+            });
+          } else if (moment === 'ACCEPTE') {
+            await this.mail.sendDossierAccepte({
+              to,
+              enfant,
+              numeroDossier: dossier.numeroDossier,
+              nomEcole: ecoleNom,
+              slug,
+              logoUrl,
+            });
+          } else {
+            await this.mail.sendDossierRefuse({
+              to,
+              enfant,
+              numeroDossier: dossier.numeroDossier,
+              nomEcole: ecoleNom,
+              motif,
+              logoUrl,
+            });
           }
-
           await this.tracer(dossierId, {
             moment,
             canal: 'email',
@@ -191,6 +143,8 @@ export class NotificationsFamilleService {
         }
       }
     } catch (erreur) {
+      // Dernier filet : la décision est déjà enregistrée, elle ne peut pas
+      // être défaite par un incident de notification.
       const message = erreur instanceof Error ? erreur.message : String(erreur);
       this.logger.warn(
         `Notification famille impossible pour le dossier ${dossierId.toString()} : ${message}`,
@@ -214,71 +168,6 @@ export class NotificationsFamilleService {
     sectionNom: string;
     eleveId: string;
   }): Promise<void> {
-    /*
-     * À l'inscription, les deux canaux ont une utilité différente :
-     * - l'email confirme immédiatement la classe aux responsables du dossier ;
-     * - la notification interne apparaît dans l'espace des comptes parents.
-     *
-     * Aucun des deux canaux ne doit empêcher l'inscription si l'autre échoue.
-     */
-    try {
-      const contexte = await this.contexte(params.dossierId);
-
-      if (contexte) {
-        const { ecoleNom, slug, adresses, logoUrl } = contexte;
-
-        if (adresses.length === 0) {
-          await this.tracer(params.dossierId, {
-            moment: 'INSCRIT',
-            canal: 'email',
-            destinataire: null,
-            succes: false,
-            erreur: 'Aucune adresse e-mail au dossier.',
-          });
-        } else {
-          for (const to of adresses) {
-            try {
-              await this.mail.sendDossierInscrit({
-                to,
-                enfant: params.enfant,
-                numeroDossier: params.numeroDossier,
-                nomEcole: ecoleNom,
-                slug,
-                sectionNom: params.sectionNom,
-                logoUrl,
-              });
-
-              await this.tracer(params.dossierId, {
-                moment: 'INSCRIT',
-                canal: 'email',
-                destinataire: to,
-                succes: true,
-                erreur: null,
-              });
-            } catch (erreur) {
-              const message =
-                erreur instanceof Error ? erreur.message : String(erreur);
-              this.logger.warn(
-                `Dossier ${params.numeroDossier} : inscription non transmise par email à ${to} — ${message}`,
-              );
-              await this.tracer(params.dossierId, {
-                moment: 'INSCRIT',
-                canal: 'email',
-                destinataire: to,
-                succes: false,
-                erreur: message,
-              });
-            }
-          }
-        }
-      }
-    } catch (erreur) {
-      const message = erreur instanceof Error ? erreur.message : String(erreur);
-      this.logger.warn(
-        `Dossier ${params.numeroDossier} : email d'inscription impossible — ${message}`,
-      );
-    }
-
     if (params.parentIds.length === 0) {
       await this.tracer(params.dossierId, {
         moment: 'INSCRIT',
@@ -289,10 +178,10 @@ export class NotificationsFamilleService {
       });
       return;
     }
-
     try {
       const { requested } = await this.notificationRules.dispatch({
         ecoleId: params.ecoleId.toString(),
+        // Stable : rejouer l'inscription ne produit pas un second message.
         eventId: `dossier-inscrit:${params.numeroDossier}`,
         type: NotificationBusinessEventType.DOSSIER_INSCRIT,
         recipients: { parents: params.parentIds },
@@ -300,6 +189,10 @@ export class NotificationsFamilleService {
         message: `${params.enfant} est inscrit(e) en ${params.sectionNom}. Bienvenue !`,
       });
 
+      // `dispatch` ne lève pas quand le type d'événement ne vise pas
+      // l'audience fournie : il ne cible simplement personne. Sans ce
+      // contrôle, une règle mal appariée serait tracée comme un envoi réussi
+      // — c'est exactement l'erreur qui a été commise ici une première fois.
       if (requested === 0) {
         throw new Error(
           'Aucun destinataire retenu : la règle de diffusion ne vise pas les parents.',

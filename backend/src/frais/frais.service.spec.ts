@@ -155,7 +155,9 @@ describe('FraisService', () => {
         { provide: getConnectionToken(), useValue: connection },
         {
           provide: PlanPaiementLifecycleService,
-          useValue: { verifierAvantPaiement: jest.fn().mockResolvedValue(undefined) },
+          useValue: {
+            verifierAvantPaiement: jest.fn().mockResolvedValue(undefined),
+          },
         },
       ],
     }).compile();

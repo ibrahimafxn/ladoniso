@@ -105,7 +105,6 @@ export class DossiersController {
     return this.dossiers.detail(ecoleId, id);
   }
 
-
   /**
    * DELETE /:id — suppression définitive d'un dossier non validé.
    */
