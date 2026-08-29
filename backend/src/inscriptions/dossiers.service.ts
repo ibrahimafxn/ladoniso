@@ -2083,12 +2083,10 @@ export class DossiersService {
   }
 
   /**
-   * Prévient la famille des trois décisions qui la concernent directement.
+   * Prévient la famille de chaque décision qui la concerne.
    *
-   * Les autres transitions restent internes : passer un dossier en
-   * instruction est un mouvement de bureau, pas une nouvelle pour la famille,
-   * et l'inonder de messages sans objet est le meilleur moyen qu'elle cesse
-   * de les lire.
+   * Chaque transition produit un courriel : la famille ne doit jamais
+   * rester sans nouvelle de son dossier.
    */
   private async informerFamille(
     dossierId: Types.ObjectId,
@@ -2100,6 +2098,13 @@ export class DossiersService {
     // erreur sur une transition pourtant appliquée, et la direction la
     // rejouerait pour rien.
     try {
+      if (vers === 'EN_INSTRUCTION') {
+        await this.notificationsFamille.surTransition(
+          dossierId,
+          'EN_INSTRUCTION',
+        );
+        return;
+      }
       if (vers === 'PIECES_MANQUANTES') {
         const { manquantes } = await this.pieces.completude(dossierId);
         await this.notificationsFamille.surTransition(
@@ -2113,8 +2118,19 @@ export class DossiersService {
         await this.notificationsFamille.surTransition(dossierId, 'ACCEPTE');
         return;
       }
+      if (vers === 'LISTE_ATTENTE') {
+        await this.notificationsFamille.surTransition(
+          dossierId,
+          'LISTE_ATTENTE',
+        );
+        return;
+      }
       if (vers === 'REFUSE') {
         await this.notificationsFamille.surTransition(dossierId, 'REFUSE');
+        return;
+      }
+      if (vers === 'ANNULE') {
+        await this.notificationsFamille.surTransition(dossierId, 'ANNULE');
       }
     } catch (erreur) {
       const message = erreur instanceof Error ? erreur.message : String(erreur);

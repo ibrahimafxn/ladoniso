@@ -34,7 +34,9 @@ describe('PilotageNationalService — robustesse barème (intégration)', () => 
   const ecoleId = new Types.ObjectId();
 
   beforeAll(async () => {
-    mongo = await MongoMemoryServer.create();
+    mongo = await MongoMemoryServer.create({
+      instance: { launchTimeout: 30_000 },
+    });
     await mongoose.connect(mongo.getUri());
 
     const m = (

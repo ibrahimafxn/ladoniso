@@ -20,7 +20,9 @@ describe('LogsModule — amorçage (intégration)', () => {
   let moduleRef: TestingModule;
 
   beforeAll(async () => {
-    mongo = await MongoMemoryServer.create();
+    mongo = await MongoMemoryServer.create({
+      instance: { launchTimeout: 30_000 },
+    });
     moduleRef = await Test.createTestingModule({
       imports: [
         // `AppModule` déclare ConfigModule en global ; AdminModule (importé par

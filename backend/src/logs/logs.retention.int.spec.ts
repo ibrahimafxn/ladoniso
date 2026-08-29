@@ -31,7 +31,9 @@ describe('Journal d’audit — rétention (intégration)', () => {
   const ecoleId = new Types.ObjectId();
 
   beforeAll(async () => {
-    mongo = await MongoMemoryServer.create();
+    mongo = await MongoMemoryServer.create({
+      instance: { launchTimeout: 30_000 },
+    });
     await mongoose.connect(mongo.getUri());
     journalModel = mongoose.model(
       'JournalAcces',
@@ -48,7 +50,7 @@ describe('Journal d’audit — rétention (intégration)', () => {
 
   afterAll(async () => {
     await mongoose.disconnect();
-    await mongo.stop();
+    if (mongo) await mongo.stop();
   });
 
   it('construit les deux index d’expiration côté MongoDB', async () => {
