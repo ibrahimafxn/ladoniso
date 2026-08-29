@@ -456,23 +456,40 @@ export class DossiersService {
       anneeScol: string;
       typeDemande: TypeDemande;
       formuleHoraire: string;
-      financier?: { modePaiement?: 'mensuel' | 'trimestriel' | 'annuel' | null; engagementAccepte?: boolean | null } | null;
+      financier?: {
+        modePaiement?: 'mensuel' | 'trimestriel' | 'annuel' | null;
+        engagementAccepte?: boolean | null;
+      } | null;
     },
     niveauRetenu: string,
   ): Promise<void> {
     if (dossier.financier?.engagementAccepte !== true) return;
     const plan = this.planPaiementDepuisDossier(dossier.financier.modePaiement);
-    if (!plan) throw new BadRequestException('Le mode de paiement de l’engagement financier est invalide.');
+    if (!plan)
+      throw new BadRequestException(
+        'Le mode de paiement de l’engagement financier est invalide.',
+      );
     const niveau = this.niveauTarifaire(niveauRetenu);
     const categorie = this.categorieTarifaireDepuisNiveau(niveau);
-    const formule = this.formuleTarifaireDepuisDossier(categorie, dossier.formuleHoraire);
+    const formule = this.formuleTarifaireDepuisDossier(
+      categorie,
+      dossier.formuleHoraire,
+    );
     if (!formule) {
-      throw new BadRequestException(`La formule "${dossier.formuleHoraire}" n'est pas tarifée pour ${categorie}. Corrigez la formule avant l'inscription.`);
+      throw new BadRequestException(
+        `La formule "${dossier.formuleHoraire}" n'est pas tarifée pour ${categorie}. Corrigez la formule avant l'inscription.`,
+      );
     }
     const droit = await this.fraisService.getDroitEntreeAttendu(
-      dossier.ecoleId.toString(), dossier.anneeScol, niveau, dossier.typeDemande,
+      dossier.ecoleId.toString(),
+      dossier.anneeScol,
+      niveau,
+      dossier.typeDemande,
     );
-    if (!droit) throw new BadRequestException(`Aucune grille tarifaire publiée pour ${dossier.anneeScol}. Publiez la grille avant d'inscrire.`);
+    if (!droit)
+      throw new BadRequestException(
+        `Aucune grille tarifaire publiée pour ${dossier.anneeScol}. Publiez la grille avant d'inscrire.`,
+      );
   }
 
   private async genererEngagementFinancierSiPossible(
@@ -536,10 +553,12 @@ export class DossiersService {
         acteur,
       );
 
-      await this.dossierModel.updateOne(
-        { _id: dossier._id },
-        { $set: { 'financier.synchronisationFinanciereRequise': false } },
-      ).exec();
+      await this.dossierModel
+        .updateOne(
+          { _id: dossier._id },
+          { $set: { 'financier.synchronisationFinanciereRequise': false } },
+        )
+        .exec();
 
       return true;
     } catch (error) {
@@ -555,7 +574,13 @@ export class DossiersService {
     dossier: {
       _id: Types.ObjectId;
       ecoleId: Types.ObjectId;
-      financier?: { premierVersement?: { montant?: number; moyen?: 'especes' | 'mobile_money' | 'virement' | 'cheque'; reference?: string | null } | null } | null;
+      financier?: {
+        premierVersement?: {
+          montant?: number;
+          moyen?: 'especes' | 'mobile_money' | 'virement' | 'cheque';
+          reference?: string | null;
+        } | null;
+      } | null;
     },
     engagement: { _id?: Types.ObjectId | string | null } | null,
     acteur: string,
@@ -563,10 +588,19 @@ export class DossiersService {
     const versement = dossier.financier?.premierVersement;
     const engagementId = engagement?._id?.toString();
     if (!versement?.montant || versement.montant <= 0 || !engagementId) return;
-    const reference = this.referencePremierVersement(dossier._id, versement.reference);
-    const mode = this.moyenPaiementDepuisVersement(versement.moyen) ?? 'ESPECES';
+    const reference = this.referencePremierVersement(
+      dossier._id,
+      versement.reference,
+    );
+    const mode =
+      this.moyenPaiementDepuisVersement(versement.moyen) ?? 'ESPECES';
     await this.fraisService.imputerPremierVersementEngagement(
-      dossier.ecoleId.toString(), acteur, engagementId, versement.montant, mode, reference,
+      dossier.ecoleId.toString(),
+      acteur,
+      engagementId,
+      versement.montant,
+      mode,
+      reference,
     );
   }
 
@@ -905,13 +939,22 @@ export class DossiersService {
   }): Promise<number | null> {
     if (dossier.niveauDemande) {
       const grille = await this.fraisService.getDroitEntreeAttendu(
-        dossier.ecoleId.toString(), dossier.anneeScol, dossier.niveauDemande, dossier.typeDemande,
+        dossier.ecoleId.toString(),
+        dossier.anneeScol,
+        dossier.niveauDemande,
+        dossier.typeDemande,
       );
       if (grille) return grille.montant;
     }
-    const campagne = await this.campagneModel.findOne(
-      dossier.campagneId ? { _id: dossier.campagneId } : { ecoleId: dossier.ecoleId, anneeScol: dossier.anneeScol },
-    ).select('fraisInscription').lean().exec();
+    const campagne = await this.campagneModel
+      .findOne(
+        dossier.campagneId
+          ? { _id: dossier.campagneId }
+          : { ecoleId: dossier.ecoleId, anneeScol: dossier.anneeScol },
+      )
+      .select('fraisInscription')
+      .lean()
+      .exec();
     const montant = campagne?.fraisInscription?.[dossier.typeDemande];
     return typeof montant === 'number' && montant > 0 ? montant : null;
   }
@@ -2495,10 +2538,12 @@ export class DossiersService {
     );
     if (!engagementGenere) {
       if (brut.financier?.engagementAccepte === true) {
-        await this.dossierModel.updateOne(
-          { _id: brut._id },
-          { $set: { 'financier.synchronisationFinanciereRequise': true } },
-        ).exec();
+        await this.dossierModel
+          .updateOne(
+            { _id: brut._id },
+            { $set: { 'financier.synchronisationFinanciereRequise': true } },
+          )
+          .exec();
         this.logger.error(
           `Dossier ${brut.numeroDossier}: inscription conservée mais synchronisation financière requise.`,
         );

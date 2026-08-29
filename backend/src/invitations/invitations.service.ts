@@ -3,6 +3,7 @@ import {
   BadRequestException,
   NotFoundException,
   ConflictException,
+  ForbiddenException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -411,7 +412,10 @@ export class InvitationsService {
     isSuperAdmin = false,
   ): Promise<void> {
     const query: any = { _id: new Types.ObjectId(invitationId) };
-    if (!isSuperAdmin && callerEcoleId) {
+    if (!isSuperAdmin) {
+      if (!callerEcoleId) {
+        throw new ForbiddenException('Aucune école associée à ce compte');
+      }
       query.schoolId = new Types.ObjectId(callerEcoleId);
     }
     const result = await this.invitationModel.updateOne(query, {

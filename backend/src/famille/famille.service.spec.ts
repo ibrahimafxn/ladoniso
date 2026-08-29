@@ -374,6 +374,66 @@ describe('FamilleService', () => {
     });
   });
 
+  describe('parentsParSection', () => {
+    it('refuse une liste WhatsApp sans école valide', async () => {
+      const eleveModel = { aggregate: jest.fn() };
+      const service = new FamilleService(
+        eleveModel as never,
+        {} as never,
+        crypto,
+        {} as never,
+        mockEleveAccess as never,
+      );
+
+      await expect(service.parentsParSection('')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(eleveModel.aggregate).not.toHaveBeenCalled();
+    });
+
+    it("filtre les contacts WhatsApp aux comptes parents de l'école", async () => {
+      const ecoleId = new Types.ObjectId().toString();
+      const eleveModel = {
+        aggregate: jest.fn().mockResolvedValue([]),
+      };
+      const service = new FamilleService(
+        eleveModel as never,
+        {} as never,
+        crypto,
+        {} as never,
+        mockEleveAccess as never,
+      );
+
+      await service.parentsParSection(ecoleId);
+
+      const pipeline = eleveModel.aggregate.mock.calls[0][0] as Array<any>;
+      expect(pipeline[0].$match).toEqual(
+        expect.objectContaining({
+          ecoleId: new Types.ObjectId(ecoleId),
+          actif: true,
+        }),
+      );
+      const sectionsLookup = pipeline.find(
+        (stage) => stage.$lookup?.from === 'sections',
+      ).$lookup;
+      expect(sectionsLookup.pipeline[0].$match.$expr.$and).toEqual(
+        expect.arrayContaining([
+          { $eq: ['$_id', '$$sectionId'] },
+          { $eq: ['$ecoleId', new Types.ObjectId(ecoleId)] },
+        ]),
+      );
+      const usersLookup = pipeline.find(
+        (stage) => stage.$lookup?.from === 'users',
+      ).$lookup;
+      expect(usersLookup.pipeline[0].$match.$expr.$and).toEqual(
+        expect.arrayContaining([
+          { $eq: ['$ecoleId', ecoleId] },
+          { $in: [Role.PARENT, '$roles'] },
+        ]),
+      );
+    });
+  });
+
   describe('listUsersByRole — statut MFA', () => {
     function makeUserModelWith(users: Record<string, unknown>[]) {
       return {

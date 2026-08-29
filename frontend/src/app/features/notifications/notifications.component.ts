@@ -91,7 +91,7 @@ function routeFor(
     case 'ALERTE_ACCES':
       return { path: '/notifications' };
     default:
-      return null;
+      return { path: '/notifications' };
   }
 }
 

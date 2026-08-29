@@ -12,6 +12,9 @@
       <a class="dn-retour" routerLink="/inscriptions">← Dossiers</a>
 
       <div class="dd-hero-corps">
+        <div class="dd-hero-icon" aria-hidden="true">
+          {{ d.typeDemande === 'INSCRIPTION' ? 'IN' : 'RE' }}
+        </div>
         @if (completude(); as c) {
           <div class="dd-anneau">
             <svg
@@ -65,7 +68,10 @@
     @if (completude(); as c) {
       @if (c.manquants.length) {
         <section class="dd-card dd-actions-card">
-          <h2>À faire ensuite</h2>
+          <h2 class="dd-section-title">
+            <span class="dd-title-icon" aria-hidden="true">→</span>
+            À faire ensuite
+          </h2>
           <p class="dd-help">
             Classé du plus lourd au plus léger. Le gain annoncé est celui que vous verrez sur
             l’anneau.
@@ -74,6 +80,7 @@
           <ul class="dd-actions">
             @for (point of prioritaires(); track point.code) {
               <li class="dd-action" [attr.data-bloquant]="point.bloquant ? 'oui' : 'non'">
+                <span class="dd-action-icon" aria-hidden="true">{{ iconePoint(point) }}</span>
                 @if (estAtteignable(point)) {
                   <button
                     type="button"
@@ -135,10 +142,14 @@
 
       <!-- ── Domaines ─────────────────────────────────────────────── -->
       <section class="dd-card">
-        <h2>Où en est le dossier</h2>
+        <h2 class="dd-section-title">
+          <span class="dd-title-icon" aria-hidden="true">%</span>
+          Où en est le dossier
+        </h2>
         <div class="dd-domaines">
           @for (dom of domaines(); track dom.domaine) {
             <div class="dd-domaine" [attr.data-ton]="tonDomaine(dom.score)">
+              <span class="dd-domaine-icon" aria-hidden="true">{{ iconeDomaine(dom) }}</span>
               <div class="dd-domaine-tete">
                 <span>{{ dom.libelle }}</span>
                 <span class="dd-mono">{{ dom.score }} %</span>
@@ -167,6 +178,10 @@
 
     <!-- ── Instruction (repris de l'ancienne modale) ──────────────── -->
     <section class="dd-card dd-instruction">
+      <h2 class="dd-section-title">
+        <span class="dd-title-icon" aria-hidden="true">✓</span>
+        Instruction
+      </h2>
       <dl class="dos-dl">
         <dt>Demande</dt>
         <dd>
@@ -233,7 +248,7 @@
 
       <!-- ── Consentements ────────────────────────────────────── -->
       <section class="dos-lecture">
-        <h3>Consentements</h3>
+        <h3><span class="dos-heading-icon" aria-hidden="true">RG</span>Consentements</h3>
         <dl class="dos-dl">
           @for (
             consentement of consentements(dossier()!.autorisations);
@@ -251,7 +266,7 @@
 
       <!-- ── Paiement ─────────────────────────────────────────── -->
       <section class="dos-lecture" data-ancre="FINANCES_PREMIER_VERSEMENT">
-        <h3>Paiement</h3>
+        <h3><span class="dos-heading-icon" aria-hidden="true">FC</span>Paiement</h3>
         <dl class="dos-dl">
           <dt>Mode de paiement</dt>
           <dd>{{ libellePaiement(dossier()!.financier?.['modePaiement']) }}</dd>
@@ -361,7 +376,10 @@
       <!-- ── Habitudes de crèche / petite enfance ───────────── -->
       @if (estDossierCreche(dossier()!)) {
         <section class="dos-lecture">
-          <h3>Habitudes de vie & petite enfance</h3>
+          <h3>
+            <span class="dos-heading-icon" aria-hidden="true">PE</span>
+            Habitudes de vie & petite enfance
+          </h3>
           <dl class="dos-dl">
             @for (habitude of habitudesCreche(dossier()!.creche); track habitude.libelle) {
               <dt>{{ habitude.libelle }}</dt>
@@ -373,7 +391,9 @@
 
       <!-- ── Entretien de présentation ────────────────────────── -->
       <section class="dos-lecture dos-entretien">
-        <h3>Entretien de présentation</h3>
+        <h3>
+          <span class="dos-heading-icon" aria-hidden="true">EN</span>Entretien de présentation
+        </h3>
 
         @if (dossier()!.entretien; as fait) {
           <p class="dos-help">
@@ -398,6 +418,9 @@
         <div class="dos-questions">
           @for (item of questionsEntretien; track item.cle) {
             <label class="dos-question" [attr.data-ancre]="item.code">
+              <span class="dos-question-icon" aria-hidden="true">
+                {{ iconeQuestionEntretien(item.cle) }}
+              </span>
               <span class="dos-question-txt">{{ item.libelle }}</span>
               <select
                 [value]="reponseEntretien(item.cle)"
@@ -413,6 +436,7 @@
           }
 
           <label class="dos-question">
+            <span class="dos-question-icon" aria-hidden="true">FC</span>
             <span class="dos-question-txt">Mode de paiement</span>
             <select
               [value]="entretien().modePaiement ?? ''"
@@ -429,6 +453,7 @@
           </label>
 
           <label class="dos-question">
+            <span class="dos-question-icon" aria-hidden="true">OK</span>
             <span class="dos-question-txt">Engagement de paiement accepté</span>
             <select
               [value]="reponseEntretien('engagementAccepte')"
@@ -490,7 +515,7 @@
       </section>
 
       <section class="dos-decision" data-ancre="DECISION">
-        <h3>Décision</h3>
+        <h3><span class="dos-heading-icon" aria-hidden="true">GO</span>Décision</h3>
 
         <!-- Le geste fait au tableau est rappelé ici : la direction sait
                  quel bouton elle visait, et pourquoi on l'a interrompue. -->
@@ -569,6 +594,7 @@
       @if (pieces(); as volet) {
         <section class="dos-pieces" data-ancre="PIECES">
           <h3>
+            <span class="dos-heading-icon" aria-hidden="true">PJ</span>
             Pièces justificatives
             <span class="dos-pieces-verdict" [attr.data-complet]="volet.complet ? 'oui' : 'non'">
               {{ volet.validees }} / {{ volet.totalPieces }}
@@ -594,6 +620,7 @@
             @for (piece of volet.pieces; track piece.id) {
               <li class="dos-piece" [attr.data-statut]="piece.statut">
                 <div class="dos-piece-tete">
+                  <span class="dos-piece-icon" aria-hidden="true">{{ iconePiece(piece) }}</span>
                   <span class="dos-piece-nom">
                     {{ piece.libelle }}
                     @if (!piece.obligatoire) {
@@ -605,7 +632,10 @@
                       </em>
                     }
                   </span>
-                  <span class="dos-piece-statut">{{ piece.statut }}</span>
+                  <span class="dos-piece-statut">
+                    <span aria-hidden="true">{{ iconeStatutPiece(piece) }}</span>
+                    {{ piece.statut }}
+                  </span>
                 </div>
 
                 @if (piece.motifRefus) {
@@ -677,7 +707,7 @@
 
       <!-- ── Ce que la famille a reçu ─────────────────────────── -->
       <section class="dos-historique">
-        <h3>Information de la famille</h3>
+        <h3><span class="dos-heading-icon" aria-hidden="true">✉</span>Information de la famille</h3>
         @if (notifications().length) {
           <ul class="dos-notifs">
             @for (notif of notifications(); track notif.moment + notif.le) {
@@ -704,7 +734,7 @@
       </section>
 
       <section class="dos-historique">
-        <h3>Historique</h3>
+        <h3><span class="dos-heading-icon" aria-hidden="true">HT</span>Historique</h3>
         <ol>
           @for (etape of dossier()!.historique; track etape.le) {
             <li>
@@ -722,7 +752,10 @@
 
     <!-- ── Ce que la famille a rempli ─────────────────────────────── -->
     <section class="dd-card">
-      <h2>Ce que la famille a rempli</h2>
+      <h2 class="dd-section-title">
+        <span class="dd-title-icon" aria-hidden="true">FM</span>
+        Ce que la famille a rempli
+      </h2>
       <dl class="dd-dl">
         <dt>Classe demandée</dt>
         <dd>{{ d.niveauDemande }}</dd>

@@ -264,7 +264,10 @@
 
         <div class="login-link">
           <p>
-            Vous avez déjà un compte? <a [routerLink]="['/login', schoolSlug]">Connectez-vous</a>
+            Vous avez déjà un compte?
+            <a [routerLink]="['/login', schoolSlug]" [queryParams]="{ audience: 'family' }"
+              >Connectez-vous</a
+            >
           </p>
         </div>
       </div>

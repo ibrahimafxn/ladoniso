@@ -24,6 +24,7 @@ import {
   PiecesDossier,
   PointCompletude,
   PremierVersement,
+  ScoreDomaine,
   StatutDossier,
 } from '../../core/services/dossiers-api.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -126,6 +127,48 @@ const NIVEAUX: Array<{ code: string; libelle: string }> = [
 
 /** Circonférence de l'anneau : r = 54 → 2πr. */
 const CIRCONFERENCE = 2 * Math.PI * 54;
+
+const ICONES_DOMAINE: Record<string, string> = {
+  IDENTITE: 'ID',
+  SCOLARITE: 'CL',
+  SANTE: 'RX',
+  FAMILLE: 'FM',
+  ARTCI: 'RG',
+  FINANCES: 'FC',
+  PIECES: 'PJ',
+  ENTRETIEN: 'EN',
+};
+
+const ICONES_POINT: Array<[RegExp, string]> = [
+  [/SANTE|VACCIN|DOLIPRANE|ALLERG|MEDECIN|PATHO/i, 'RX'],
+  [/PIECE|DOCUMENT|IDENTITE|ACTE|PHOTO|CARNET|CERTIFICAT/i, 'PJ'],
+  [/FINANCE|VERSEMENT|PAIEMENT|FRAIS/i, 'FC'],
+  [/ARTCI|IMAGE|SORTIES|RETRAIT|REGLEMENT|INITIATION/i, 'RG'],
+  [/CONTACT|PARENT|FAMILLE|RESPONSABLE/i, 'FM'],
+  [/CLASSE|SCOLARITE|IDENTITE/i, 'ID'],
+];
+
+const ICONES_PIECE: Array<[RegExp, string]> = [
+  [/PHOTO/i, 'PH'],
+  [/VACCIN|CARNET/i, 'RX'],
+  [/NAISSANCE|ACTE/i, 'NA'],
+  [/IDENTIT/i, 'ID'],
+  [/SCOLARIT|DOSSIER/i, 'DS'],
+  [/VERSEMENT|PAIEMENT|RECU|FRAIS/i, 'FC'],
+];
+
+const ICONES_ENTRETIEN: Partial<Record<keyof EntretienPayload, string>> & { default: string } = {
+  vaccinationsAJour: 'RX',
+  autorisationDoliprane: 'SO',
+  initiationIslamique: 'IN',
+  activitesSorties: 'AS',
+  droitImage: 'IM',
+  retraitParPersonnesAutorisees: 'RT',
+  reglementInterieurAccepte: 'RI',
+  modePaiement: 'FC',
+  engagementAccepte: 'OK',
+  default: 'EN',
+};
 
 /**
  * Page d'instruction d'un dossier.
@@ -335,6 +378,32 @@ export class DossierDetailComponent {
     if (score === null) return 'warn';
     if (score >= 100) return 'ok';
     return score < 50 ? 'bloc' : 'warn';
+  }
+
+  iconeDomaine(domaine: ScoreDomaine): string {
+    const cle = domaine.domaine.toUpperCase();
+    return ICONES_DOMAINE[cle] ?? domaine.libelle.slice(0, 2).toUpperCase();
+  }
+
+  iconePoint(point: PointCompletude): string {
+    const source = `${point.code} ${point.domaine} ${point.libelle} ${point.action}`;
+    return ICONES_POINT.find(([pattern]) => pattern.test(source))?.[1] ?? 'OK';
+  }
+
+  iconePiece(piece: Piece): string {
+    const source = `${piece.code} ${piece.libelle}`;
+    return ICONES_PIECE.find(([pattern]) => pattern.test(source))?.[1] ?? 'PJ';
+  }
+
+  iconeStatutPiece(piece: Piece): string {
+    if (piece.statut === 'VALIDEE') return '✓';
+    if (piece.statut === 'DEPOSEE') return '!';
+    if (piece.statut === 'REPORTEE') return '↷';
+    return '…';
+  }
+
+  iconeQuestionEntretien(cle: keyof EntretienPayload): string {
+    return ICONES_ENTRETIEN[cle] ?? ICONES_ENTRETIEN.default;
   }
 
   // ── Actions ──────────────────────────────────────────────────────────

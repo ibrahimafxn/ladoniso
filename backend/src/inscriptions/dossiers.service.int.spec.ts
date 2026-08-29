@@ -1741,7 +1741,6 @@ describe('DossiersService — intégration MongoDB', () => {
     });
   });
 
-
   describe('fratrie au dépôt', () => {
     it('crée deux dossiers autonomes reliés par un groupe serveur commun', async () => {
       const userId = new Types.ObjectId().toString();

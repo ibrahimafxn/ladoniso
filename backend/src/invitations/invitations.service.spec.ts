@@ -4,6 +4,7 @@ import { Types } from 'mongoose';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -417,8 +418,41 @@ describe('InvitationsService', () => {
       modifiedCount: 1,
     });
 
-    await service.revokeInvitation(new Types.ObjectId().toString());
-    expect(mockInvitationModel.updateOne).toHaveBeenCalled();
+    await service.revokeInvitation(
+      new Types.ObjectId().toString(),
+      undefined,
+      true,
+    );
+    expect(mockInvitationModel.updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: expect.any(Types.ObjectId) }),
+      { status: 'REVOKED' },
+    );
+  });
+
+  it('refuse de révoquer sans école pour un appelant non super-admin', async () => {
+    await expect(
+      service.revokeInvitation(new Types.ObjectId().toString()),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(mockInvitationModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("scope la révocation non super-admin à l'école de l'appelant", async () => {
+    const invitationId = new Types.ObjectId().toString();
+    const schoolId = new Types.ObjectId().toString();
+    mockInvitationModel.updateOne.mockResolvedValue({
+      matchedCount: 1,
+      modifiedCount: 1,
+    });
+
+    await service.revokeInvitation(invitationId, schoolId);
+
+    expect(mockInvitationModel.updateOne).toHaveBeenCalledWith(
+      {
+        _id: new Types.ObjectId(invitationId),
+        schoolId: new Types.ObjectId(schoolId),
+      },
+      { status: 'REVOKED' },
+    );
   });
   // ── Lien public transmis aux familles ────────────────────────────────
   // Le message part sur un groupe WhatsApp de parents : une fois envoyé, un

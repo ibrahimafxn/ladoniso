@@ -5,6 +5,17 @@ export type ViewportMode = 'mobile' | 'tablet' | 'desktop';
 const MOBILE_MAX = 768;
 const TABLET_MAX = 1023;
 
+type ViewportWindow = Pick<Window, 'innerWidth' | 'visualViewport' | 'screen'>;
+
+export function readViewportWidth(win: ViewportWindow | undefined): number {
+  if (!win) return MOBILE_MAX;
+  return Math.min(
+    win.innerWidth,
+    win.visualViewport?.width ?? win.innerWidth,
+    win.screen?.width ?? win.innerWidth,
+  );
+}
+
 @Injectable({ providedIn: 'root' })
 export class ViewportService {
   private readonly width = signal(this.readWidth());
@@ -30,7 +41,6 @@ export class ViewportService {
   }
 
   private readWidth(): number {
-    if (typeof window === 'undefined') return 1280;
-    return window.innerWidth;
+    return readViewportWidth(typeof window === 'undefined' ? undefined : window);
   }
 }

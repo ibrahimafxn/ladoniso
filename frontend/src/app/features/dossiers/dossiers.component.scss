@@ -458,6 +458,11 @@
   color: var(--muted, var(--color-text-light));
 }
 
+td .dos-meta,
+.dos-carte-ouvrir .dos-meta {
+  white-space: nowrap;
+}
+
 .dos-sr {
   position: absolute;
   width: 1px;
@@ -880,7 +885,7 @@
 }
 
 .dos-colonne {
-  flex: 0 0 15rem;
+  flex: 0 0 min(18rem, calc(100vw - 3.25rem));
   scroll-snap-align: start;
   display: flex;
   flex-direction: column;
