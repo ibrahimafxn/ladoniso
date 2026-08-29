@@ -691,6 +691,7 @@ export class ParametresEcoleComponent implements OnInit {
       directeurNom: data.directeurNom ?? '',
       directeurTelephone: data.directeurTelephone ?? '',
       directeurEmail: data.directeurEmail ?? '',
+      whatsappNumero: data.whatsappNumero ?? '',
       theme: data.theme ?? null,
     });
   }

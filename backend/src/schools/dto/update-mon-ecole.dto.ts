@@ -13,6 +13,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+import { EstTelephoneAfriqueOuest } from '../../common/validators/telephone-afrique-ouest.validator';
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
@@ -205,6 +206,12 @@ export class UpdateMonEcoleDto {
   @IsEmail()
   @MaxLength(120)
   directeurEmail?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  @EstTelephoneAfriqueOuest()
+  whatsappNumero?: string;
 
   @IsOptional()
   @IsString()

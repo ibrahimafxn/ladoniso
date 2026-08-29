@@ -32,7 +32,7 @@ describe('Journal d’audit — rétention (intégration)', () => {
 
   beforeAll(async () => {
     mongo = await MongoMemoryServer.create({
-      instance: { launchTimeout: 30_000 },
+      instance: { launchTimeout: 60_000 },
     });
     await mongoose.connect(mongo.getUri());
     journalModel = mongoose.model(

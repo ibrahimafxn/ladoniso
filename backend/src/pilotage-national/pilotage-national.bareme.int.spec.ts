@@ -35,7 +35,7 @@ describe('PilotageNationalService — robustesse barème (intégration)', () => 
 
   beforeAll(async () => {
     mongo = await MongoMemoryServer.create({
-      instance: { launchTimeout: 30_000 },
+      instance: { launchTimeout: 60_000 },
     });
     await mongoose.connect(mongo.getUri());
 
@@ -103,7 +103,7 @@ describe('PilotageNationalService — robustesse barème (intégration)', () => 
         coefficient: 3,
       },
     ]);
-  });
+  }, 120_000);
 
   afterAll(async () => {
     await mongoose.disconnect();

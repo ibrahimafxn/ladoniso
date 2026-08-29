@@ -416,6 +416,7 @@ export class UserJourneyService {
           { route: '/annuaire', icon: '📒', labelKey: 'nav.annuaire' },
           { route: '/galerie', icon: '🖼️', labelKey: 'nav.galerie' },
           { route: '/sms-settings', icon: '💬', labelKey: 'menu.notificationsSms' },
+          { route: '/whatsapp', icon: '📱', labelKey: 'menu.whatsapp' },
         ],
       },
       {

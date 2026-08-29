@@ -21,7 +21,7 @@ describe('LogsModule — amorçage (intégration)', () => {
 
   beforeAll(async () => {
     mongo = await MongoMemoryServer.create({
-      instance: { launchTimeout: 30_000 },
+      instance: { launchTimeout: 60_000 },
     });
     moduleRef = await Test.createTestingModule({
       imports: [

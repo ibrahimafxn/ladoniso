@@ -80,6 +80,7 @@ export interface SchoolProfile {
   directeurNom?: string | null;
   directeurTelephone?: string | null;
   directeurEmail?: string | null;
+  whatsappNumero?: string | null;
   logoMinioPath?: string | null;
   loginMarketingMinioPath?: string | null;
   logoUrl?: string | null;
@@ -161,6 +162,7 @@ export interface UpdateMonEcoleDto {
   directeurNom?: string;
   directeurTelephone?: string;
   directeurEmail?: string;
+  whatsappNumero?: string;
   logoMinioPath?: string;
   loginMarketingMinioPath?: string;
   theme?: SchoolThemeConfig | null;

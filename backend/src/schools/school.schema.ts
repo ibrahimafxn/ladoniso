@@ -229,6 +229,9 @@ export class School {
   @Prop({ type: String, default: null })
   directeurEmail: string | null;
 
+  @Prop({ type: String, default: null })
+  whatsappNumero: string | null;
+
   @Prop({ type: String, default: null, index: true })
   setupToken: string | null;
 
