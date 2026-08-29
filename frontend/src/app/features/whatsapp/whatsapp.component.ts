@@ -1,0 +1,174 @@
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { CommonModule, Location } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { TranslationService } from '../../core/services/translation.service';
+import { ToastService } from '../../core/services/toast.service';
+import { SchoolsApiService } from '../../core/services/schools-api.service';
+import { environment } from '../../../environments/environment';
+import { estTelephoneValide, normaliserTelephone } from '../../core/model/saisie-famille';
+
+interface ParentContact {
+  _id: string;
+  nom: string | null;
+  prenom: string | null;
+  email: string | null;
+  telephone: string | null;
+}
+
+interface SectionGroup {
+  sectionId: string;
+  sectionNom: string;
+  sectionNiveau: string;
+  eleveCount: number;
+  parents: ParentContact[];
+}
+
+@Component({
+  selector: 'app-whatsapp',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './whatsapp.component.html',
+  styleUrl: './whatsapp.component.scss',
+})
+export class WhatsappComponent implements OnInit {
+  private http = inject(HttpClient);
+  private location = inject(Location);
+  private toast = inject(ToastService);
+  private schoolsApi = inject(SchoolsApiService);
+  readonly ts = inject(TranslationService);
+
+  sections = signal<SectionGroup[]>([]);
+  loading = signal(true);
+  whatsappEcole = signal<string | null>(null);
+  selectedSection = signal<string | null>(null);
+  searchQuery = signal('');
+  messageTemplate = signal('Bonjour, ici la direction de l’école.');
+
+  filteredSections = computed(() => {
+    const sel = this.selectedSection();
+    const q = this.searchQuery().toLowerCase().trim();
+    let result = this.sections();
+    if (sel) result = result.filter((s) => s.sectionId === sel);
+    if (q) {
+      result = result
+        .map((s) => ({
+          ...s,
+          parents: s.parents.filter(
+            (p) =>
+              (p.nom ?? '').toLowerCase().includes(q) ||
+              (p.prenom ?? '').toLowerCase().includes(q) ||
+              (p.telephone ?? '').includes(q),
+          ),
+        }))
+        .filter((s) => s.parents.length > 0);
+    }
+    return result;
+  });
+
+  totalParentsAvecTel = computed(() => {
+    const seen = new Set<string>();
+    for (const s of this.filteredSections()) {
+      for (const p of s.parents) {
+        if (this.numeroWhatsApp(p.telephone)) seen.add(p._id);
+      }
+    }
+    return seen.size;
+  });
+
+  goBack(): void {
+    this.location.back();
+  }
+
+  ngOnInit(): void {
+    this.schoolsApi.getMonEcole().subscribe({
+      next: (school) => this.whatsappEcole.set(school.whatsappNumero ?? null),
+    });
+    this.http.get<SectionGroup[]>(`${environment.apiUrl}/api/v1/parents/par-section`).subscribe({
+      next: (data) => {
+        this.sections.set(data);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.loading.set(false);
+      },
+    });
+  }
+
+  onMessageTemplate(event: Event): void {
+    this.messageTemplate.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  numeroWhatsApp(tel: string | null | undefined): string | null {
+    if (!tel || !estTelephoneValide(tel)) return null;
+    const net = normaliserTelephone(tel);
+    if (net.startsWith('+')) return net.slice(1);
+    if (net.length === 10) return `225${net}`;
+    if (net.length === 8) return `223${net}`;
+    return net;
+  }
+
+  waLink(tel: string, message = this.messageTemplate()): string {
+    const clean = this.numeroWhatsApp(tel);
+    if (!clean) return '#';
+    const trimmedMessage = message.trim();
+    if (trimmedMessage) {
+      return `https://wa.me/${clean}?text=${encodeURIComponent(trimmedMessage)}`;
+    }
+    return `https://wa.me/${clean}`;
+  }
+
+  ouvrirConversation(parent: ParentContact): void {
+    if (!this.numeroWhatsApp(parent.telephone)) {
+      this.toast.error('Numero WhatsApp invalide');
+      return;
+    }
+    window.open(this.waLink(parent.telephone!), '_blank', 'noopener');
+  }
+
+  copierNumero(tel: string): void {
+    const clean = this.numeroWhatsApp(tel);
+    if (!clean) {
+      this.toast.error('Numero WhatsApp invalide');
+      return;
+    }
+    navigator.clipboard
+      .writeText(`+${clean}`)
+      .then(() => {
+        this.toast.success('Numero copie');
+      })
+      .catch(() => {
+        this.toast.error('Copie impossible');
+      });
+  }
+
+  copierTousLesNumeros(): void {
+    const nums = new Set<string>();
+    for (const s of this.filteredSections()) {
+      for (const p of s.parents) {
+        const clean = this.numeroWhatsApp(p.telephone);
+        if (clean) nums.add(`+${clean}`);
+      }
+    }
+    if (nums.size === 0) return;
+    navigator.clipboard
+      .writeText([...nums].join('\n'))
+      .then(() => {
+        this.toast.success(`${nums.size} numeros copies`);
+      })
+      .catch(() => {
+        this.toast.error('Copie impossible');
+      });
+  }
+
+  nomComplet(p: ParentContact): string {
+    return [p.prenom, p.nom].filter(Boolean).join(' ') || p.email || '—';
+  }
+
+  selectSection(id: string | null): void {
+    this.selectedSection.set(id);
+  }
+
+  onSearch(event: Event): void {
+    this.searchQuery.set((event.target as HTMLInputElement).value);
+  }
+}

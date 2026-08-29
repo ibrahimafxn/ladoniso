@@ -273,9 +273,113 @@ export class FamilleService {
   async listAllParents(ecoleId: string) {
     return this.userModel
       .find({ ecoleId, roles: Role.PARENT })
-      .select('_id email nom prenom roles createdAt')
+      .select('_id email nom prenom telephone roles createdAt')
       .lean()
       .exec();
+  }
+
+  /**
+   * Parents groupés par section, avec téléphone — pour l'onglet WhatsApp.
+   *
+   * L'agrégation part des élèves actifs, remonte vers les comptes parents
+   * via `parentIds`, et enrichit avec le nom de la section. Les parents
+   * sans téléphone sont inclus (le frontend affiche « aucun numéro »).
+   */
+  async parentsParSection(ecoleId: string) {
+    if (!Types.ObjectId.isValid(ecoleId)) {
+      throw new ForbiddenException('Aucune école associée à ce compte');
+    }
+
+    return this.eleveModel.aggregate([
+      {
+        $match: {
+          ecoleId: new Types.ObjectId(ecoleId),
+          actif: true,
+          sectionId: { $ne: null },
+        },
+      },
+      { $unwind: '$parentIds' },
+      {
+        $group: {
+          _id: '$sectionId',
+          parentIds: { $addToSet: '$parentIds' },
+          eleveCount: { $addToSet: '$_id' },
+        },
+      },
+      {
+        $lookup: {
+          from: 'sections',
+          let: { sectionId: '$_id' },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ['$_id', '$$sectionId'] },
+                    { $eq: ['$ecoleId', new Types.ObjectId(ecoleId)] },
+                  ],
+                },
+              },
+            },
+            { $project: { nom: 1, niveau: 1 } },
+          ],
+          as: 'section',
+        },
+      },
+      { $unwind: '$section' },
+      {
+        $lookup: {
+          from: 'users',
+          let: { parentIds: '$parentIds' },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $in: ['$_id', '$$parentIds'] },
+                    { $eq: ['$ecoleId', ecoleId] },
+                    { $in: [Role.PARENT, '$roles'] },
+                  ],
+                },
+              },
+            },
+            {
+              $project: {
+                _id: 1,
+                nom: 1,
+                prenom: 1,
+                email: 1,
+                telephone: 1,
+              },
+            },
+          ],
+          as: 'parents',
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          sectionId: '$_id',
+          sectionNom: '$section.nom',
+          sectionNiveau: '$section.niveau',
+          eleveCount: { $size: '$eleveCount' },
+          parents: {
+            $map: {
+              input: '$parents',
+              as: 'p',
+              in: {
+                _id: '$$p._id',
+                nom: '$$p.nom',
+                prenom: '$$p.prenom',
+                email: '$$p.email',
+                telephone: '$$p.telephone',
+              },
+            },
+          },
+        },
+      },
+      { $sort: { sectionNom: 1 } },
+    ]);
   }
 
   /**

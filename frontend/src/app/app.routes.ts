@@ -703,6 +703,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'whatsapp',
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        data: { roles: ['DIRECTEUR', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/whatsapp/whatsapp.component').then((m) => m.WhatsappComponent),
+      },
+      {
         path: 'paiement-mobile-settings',
         canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
         data: { roles: ['DIRECTEUR', 'ADMIN'] },

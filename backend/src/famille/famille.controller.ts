@@ -45,6 +45,12 @@ export class AllParentsController {
   listAllParents(@Request() req: AuthRequest) {
     return this.familleService.listAllParents(req.user.ecoleId ?? '');
   }
+
+  @Get('par-section')
+  @Roles(Role.DIRECTEUR, Role.ADMIN)
+  parentsParSection(@Request() req: AuthRequest) {
+    return this.familleService.parentsParSection(req.user.ecoleId ?? '');
+  }
 }
 
 @Controller('api/v1/users')
