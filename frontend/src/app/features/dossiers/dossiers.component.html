@@ -263,6 +263,7 @@
           type="button"
           class="dos-chip"
           data-button-action-ignore
+          data-statut="TOUS"
           [class.dos-chip--actif]="filtreStatut() === ''"
           (click)="filtreStatut.set('')"
         >
@@ -274,6 +275,7 @@
               type="button"
               class="dos-chip"
               data-button-action-ignore
+              [attr.data-statut]="statut.code"
               [class.dos-chip--actif]="filtreStatut() === statut.code"
               (click)="filtreStatut.set(statut.code)"
             >

@@ -507,7 +507,7 @@ export class DossiersService {
       eleveId?: Types.ObjectId | null;
     },
     acteur: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     try {
       let eleveId = dossier.eleveId;
 
@@ -526,7 +526,10 @@ export class DossiersService {
         // Poser l'eleveId sur le dossier pour que inscrireDepuisDossier
         // le retrouve et le mette à jour au lieu d'en créer un nouveau.
         await this.dossierModel
-          .updateOne({ _id: dossier._id }, { $set: { eleveId } })
+          .updateOne(
+            { _id: dossier._id, ecoleId: dossier.ecoleId },
+            { $set: { eleveId } },
+          )
           .exec();
       }
 
@@ -539,11 +542,11 @@ export class DossiersService {
           anneeScol: dossier.anneeScol,
         })
         .exec();
-      if (dejaOuverte) return;
+      if (dejaOuverte) return true;
 
       const attendu = await this.montantAttendu(dossier);
       const montantDu = attendu ?? 0;
-      if (montantDu <= 0) return;
+      if (montantDu <= 0) return false;
 
       await this.fraisModel.create({
         ecoleId: dossier.ecoleId,
@@ -561,11 +564,13 @@ export class DossiersService {
         dossierId: dossier._id,
         source: 'DOSSIER_ACCEPTATION',
       });
+      return true;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.warn(
         `Dossier ${dossier._id.toString()} : frais d'inscription non ouverts à l'acceptation — ${message}`,
       );
+      return false;
     }
   }
 
@@ -600,6 +605,33 @@ export class DossiersService {
         `Dossier ${dossier._id.toString()} : nettoyage frais provisoire échoué — ${message}`,
       );
     }
+  }
+
+  private async dossierAPaiementInscription(dossier: {
+    _id: Types.ObjectId;
+    ecoleId: Types.ObjectId;
+    financier?: {
+      premierVersement?: {
+        montant?: number | null;
+      } | null;
+    } | null;
+    justificatifsVersement?: unknown[] | null;
+  }): Promise<boolean> {
+    const versement = dossier.financier?.premierVersement;
+    if (typeof versement?.montant === 'number' && versement.montant > 0) {
+      return true;
+    }
+    if ((dossier.justificatifsVersement?.length ?? 0) > 0) return true;
+
+    const fraisPaye = await this.fraisModel
+      .exists({
+        ecoleId: dossier.ecoleId,
+        dossierId: dossier._id,
+        type: 'INSCRIPTION',
+        montantPaye: { $gt: 0 },
+      })
+      .exec();
+    return !!fraisPaye;
   }
 
   private async assertConfigurationFinanciere(
@@ -2013,10 +2045,7 @@ export class DossiersService {
       );
     }
 
-    if (
-      dossier.financier?.premierVersement ||
-      (dossier.justificatifsVersement?.length ?? 0) > 0
-    ) {
+    if (await this.dossierAPaiementInscription(dossier)) {
       throw new ConflictException(
         'Ce dossier contient une trace de paiement et ne peut pas être supprimé définitivement.',
       );
@@ -2316,10 +2345,15 @@ export class DossiersService {
         "Le passage à INSCRIT s'effectue via l'inscription effective du dossier.",
       );
     }
+    if (vers === 'ANNULE' && (await this.dossierAPaiementInscription(dossier))) {
+      throw new ConflictException(
+        "Ce dossier contient un paiement de frais d'inscription. Il ne peut pas être annulé.",
+      );
+    }
 
     await this.dossierModel
       .updateOne(
-        { _id: dossier._id },
+        { _id: dossier._id, ecoleId: dossier.ecoleId },
         {
           statut: vers,
           motifDecision: motif?.trim() || null,
@@ -2343,7 +2377,17 @@ export class DossiersService {
     // dû apparaisse dans /frais (impayés). Un élève provisoire est créé
     // si aucune fiche n'existe encore (première inscription).
     if (vers === 'ACCEPTE_SOUS_RESERVE_PAIEMENT') {
-      await this.ouvrirFraisAAcceptation(dossier, acteur);
+      const fraisOuvert = await this.ouvrirFraisAAcceptation(dossier, acteur);
+      await this.dossierModel
+        .updateOne(
+          { _id: dossier._id, ecoleId: dossier.ecoleId },
+          {
+            $set: {
+              'financier.synchronisationFinanciereRequise': !fraisOuvert,
+            },
+          },
+        )
+        .exec();
     }
 
     // Nettoyage : si un dossier quitte ACCEPTE_SOUS_RESERVE_PAIEMENT sans

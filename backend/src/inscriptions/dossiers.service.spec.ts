@@ -661,6 +661,88 @@ describe('DossiersService — machine à états', () => {
     );
   });
 
+  it('ouvre un impayé d’inscription quand le dossier passe en attente de paiement', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(
+        leanExecOf({
+          _id: DOSSIER_ID,
+          ecoleId: ECOLE_ID,
+          statut: 'EN_INSTRUCTION',
+          numeroDossier: 'INS-2026-00001',
+          anneeScol: '2026-2027',
+          typeDemande: 'INSCRIPTION',
+          niveauDemande: 'PS',
+          enfant: {
+            prenom: 'Awa',
+            nom: 'Coulibaly',
+            dateNaissance: '2023-04-12',
+            genre: 'Fille',
+          },
+          eleveId: null,
+          financier: { premierVersement: null },
+          justificatifsVersement: [],
+        }),
+      ),
+    });
+    const fraisModel = makeFraisModel();
+    const service = makeService({ dossierModel, fraisModel });
+
+    await service.changerStatut(
+      ECOLE_ID.toHexString(),
+      DOSSIER_ID.toHexString(),
+      'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+      'directrice@ladoniso.ml',
+    );
+
+    expect(fraisModel.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ecoleId: ECOLE_ID,
+        type: 'INSCRIPTION',
+        montantDu: 100_000,
+        montantPaye: 0,
+        statut: 'IMPAYE',
+        anneeScol: '2026-2027',
+        dossierId: DOSSIER_ID,
+        source: 'DOSSIER_ACCEPTATION',
+      }),
+    );
+    expect(dossierModel.updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: DOSSIER_ID, ecoleId: ECOLE_ID }),
+      expect.objectContaining({
+        $set: { 'financier.synchronisationFinanciereRequise': false },
+      }),
+    );
+  });
+
+  it("interdit d’annuler un dossier dont les frais d’inscription sont payés", async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(
+        leanExecOf({
+          _id: DOSSIER_ID,
+          ecoleId: ECOLE_ID,
+          statut: 'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+          numeroDossier: 'INS-2026-00001',
+          financier: { premierVersement: null },
+          justificatifsVersement: [],
+        }),
+      ),
+    });
+    const fraisModel = makeFraisModel();
+    fraisModel.exists.mockReturnValue(execOf({ _id: new Types.ObjectId() }));
+    const service = makeService({ dossierModel, fraisModel });
+
+    await expect(
+      service.changerStatut(
+        ECOLE_ID.toHexString(),
+        DOSSIER_ID.toHexString(),
+        'ANNULE',
+        'directrice@ladoniso.ml',
+      ),
+    ).rejects.toThrow(/paiement de frais d'inscription/);
+
+    expect(dossierModel.updateOne).not.toHaveBeenCalled();
+  });
+
   it('interdit de passer à INSCRIT par la route de statut', async () => {
     const dossierModel = makeDossierModel({
       findOne: jest.fn().mockReturnValue(
@@ -1030,6 +1112,38 @@ describe('DossiersService — cloisonnement et suivi parent', () => {
         $push: expect.objectContaining({ historique: expect.objectContaining({ vers: 'ANNULE' }) }),
       }),
     );
+    expect(dossierModel.deleteOne).not.toHaveBeenCalled();
+    expect(piecesService.supprimerPourDossier).not.toHaveBeenCalled();
+  });
+
+  it("refuse de supprimer un dossier dont un frais d’inscription est déjà payé", async () => {
+    const dossier = {
+      _id: DOSSIER_ID,
+      ecoleId: ECOLE_ID,
+      numeroDossier: 'INS-2026-00015',
+      statut: 'REFUSE',
+      eleveId: null,
+      comptesFamille: [],
+      financier: { premierVersement: null },
+      justificatifsVersement: [],
+    };
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(selectLeanExecOf(dossier)),
+      deleteOne: jest.fn().mockReturnValue(execOf({ deletedCount: 1 })),
+    });
+    const fraisModel = makeFraisModel();
+    fraisModel.exists.mockReturnValue(execOf({ _id: new Types.ObjectId() }));
+    const piecesService = makePiecesService();
+    const service = makeService({ dossierModel, fraisModel, piecesService });
+
+    await expect(
+      service.supprimerDefinitivement(
+        ECOLE_ID.toHexString(),
+        DOSSIER_ID.toHexString(),
+        'directrice@ladoniso.test',
+      ),
+    ).rejects.toThrow(/trace de paiement/);
+
     expect(dossierModel.deleteOne).not.toHaveBeenCalled();
     expect(piecesService.supprimerPourDossier).not.toHaveBeenCalled();
   });

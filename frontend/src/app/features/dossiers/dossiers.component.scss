@@ -385,6 +385,19 @@
     box-shadow: 0 10px 20px rgb(15 23 42 / 0.08);
   }
 
+  &[data-statut='LISTE_ATTENTE'] {
+    border-color: color-mix(in srgb, #f59e0b 38%, var(--border, var(--color-border)));
+    background: linear-gradient(180deg, #fff7ed, #fffbeb);
+    color: #92400e;
+  }
+
+  &[data-statut='LISTE_ATTENTE'].dos-chip--actif {
+    border-color: #b45309;
+    background: linear-gradient(135deg, #f59e0b, #b45309);
+    color: #ffffff;
+    box-shadow: 0 10px 22px rgb(180 83 9 / 0.22);
+  }
+
   &:focus-visible {
     outline: 2px solid var(--focus-ring, currentColor);
     outline-offset: 2px;
