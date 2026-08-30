@@ -90,9 +90,6 @@ export class MonDossierComponent {
   readonly completude = signal<Completude | null>(null);
   readonly anneeInscription = signal(this.anneeScolaireActive.fallback());
 
-  /** Rattachement manuel replié par défaut : le parcours normal part du formulaire d'inscription. */
-  readonly rattachementOuvert = signal(false);
-
   /**
    * Lien vers le formulaire de dépôt.
    *
@@ -105,15 +102,16 @@ export class MonDossierComponent {
     const slug = this.auth.currentUser()?.ecoleSlug;
     return slug ? `/${slug}/logiciel/inscription` : '../inscription';
   });
+  readonly lienMesDossiers = computed(() => {
+    const slug = this.auth.currentUser()?.ecoleSlug;
+    return slug ? `/${slug}/logiciel/mon-dossier` : '../mon-dossier';
+  });
   readonly libelleDossierInscription = computed(
     () => `Dossier d’inscription ${this.anneeInscription()}`,
   );
   readonly placeholderTelephone = computed(() =>
     placeholderTelephonePourSlugOuPays(this.auth.currentUser()?.ecoleSlug),
   );
-  readonly numeroSaisi = signal('');
-  readonly naissanceSaisie = signal('');
-  readonly rattachementEnCours = signal(false);
 
   readonly edition = signal(false);
   readonly enregistrement = signal(false);
@@ -136,7 +134,8 @@ export class MonDossierComponent {
         this.mesDossiers.set(liste);
         this.dossierAccess.updateFromDossiers(liste);
         const demande = this.route.snapshot.paramMap.get('id');
-        const cible = demande ?? (liste.length === 1 ? liste[0].id : null);
+        const listeDemandee = this.route.snapshot.queryParamMap?.get?.('liste') === '1';
+        const cible = demande ?? (!listeDemandee && liste.length === 1 ? liste[0].id : null);
         if (cible) {
           this.ouvrir(cible);
         } else {
@@ -210,38 +209,6 @@ export class MonDossierComponent {
     this.completude.set(null);
     this.autorisations.set(null);
     this.brouillonAutorisations.set(null);
-  }
-
-  // ── Rattachement ───────────────────────────────────────────────────
-
-  rattacher(): void {
-    const numero = this.numeroSaisi().trim();
-    const naissance = this.naissanceSaisie().trim();
-    if (!numero || !naissance) {
-      this.toast.error('Indiquez le numéro du dossier et la date de naissance de votre enfant.');
-      return;
-    }
-
-    this.rattachementEnCours.set(true);
-    this.api.rattacherDossier(numero, naissance).subscribe({
-      next: (d) => {
-        this.rattachementEnCours.set(false);
-        this.numeroSaisi.set('');
-        this.naissanceSaisie.set('');
-        this.toast.success('Dossier rattaché à votre compte.');
-        this.mesDossiers.update((liste) =>
-          liste.some((x) => x.id === d.id) ? liste : [...liste, resumerPour(d)],
-        );
-        this.dossierAccess.updateFromDossiers(this.mesDossiers());
-        this.ouvrir(d.id);
-      },
-      error: (e: { error?: { message?: string } }) => {
-        this.rattachementEnCours.set(false);
-        this.toast.error(
-          messageErreurApi(e, 'Aucun dossier ne correspond à ce numéro et à cette date.'),
-        );
-      },
-    });
   }
 
   // ── Correction par la famille ──────────────────────────────────────

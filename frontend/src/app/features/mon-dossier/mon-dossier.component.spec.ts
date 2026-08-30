@@ -108,7 +108,6 @@ describe('MonDossierComponent', () => {
     mesDossiersFamille: jest.fn(),
     detailFamille: jest.fn(),
     completudeFamille: jest.fn(),
-    rattacherDossier: jest.fn(),
     majDossierFamille: jest.fn(),
   };
 
@@ -123,7 +122,7 @@ describe('MonDossierComponent', () => {
     resolve: jest.fn(() => of('2026-2027')),
   };
 
-  function creer(idRoute: string | null = null) {
+  function creer(idRoute: string | null = null, queryParams: Record<string, string> = {}) {
     TestBed.configureTestingModule({
       imports: [MonDossierComponent],
       providers: [
@@ -138,7 +137,12 @@ describe('MonDossierComponent', () => {
         { provide: AnneeScolaireActiveService, useValue: anneeScolaireActive },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: { get: () => idRoute } } },
+          useValue: {
+            snapshot: {
+              paramMap: { get: () => idRoute },
+              queryParamMap: { get: (cle: string) => queryParams[cle] ?? null },
+            },
+          },
         },
       ],
     });
@@ -186,29 +190,27 @@ describe('MonDossierComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('J’ai déjà déposé un dossier');
   });
 
-  it('garde le rattachement accessible pour qui a déposé sans compte', () => {
+  it('remplace le rattachement manuel par un accès direct aux dossiers du parent', () => {
     api.mesDossiersFamille.mockReturnValue(of([]));
 
     const fixture = creer();
-    fixture.componentInstance.rattachementOuvert.set(true);
-    fixture.detectChanges();
+    const lien: HTMLAnchorElement = fixture.nativeElement.querySelector('a.md-btn--fantome');
 
-    expect(fixture.nativeElement.querySelector('#num')).not.toBeNull();
+    expect(lien.textContent).toContain('Mes dossiers d’inscription');
+    expect(lien.getAttribute('href')).toContain('/ladoniso/logiciel/mon-dossier');
+    expect(lien.getAttribute('href')).toContain('liste=1');
+    expect(fixture.nativeElement.querySelector('#num')).toBeNull();
+    expect(fixture.nativeElement.querySelector('#ddn')).toBeNull();
   });
 
-  it('rattache un dossier sur numéro + date de naissance puis l’ouvre', () => {
-    api.mesDossiersFamille.mockReturnValue(of([]));
-    api.rattacherDossier.mockReturnValue(of(detail));
+  it("affiche la liste des dossiers quand l'accès direct demande la liste", () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
 
-    const fixture = creer();
-    const comp = fixture.componentInstance;
-    comp.rattachementOuvert.set(true);
-    comp.numeroSaisi.set('INS-2026-00042');
-    comp.naissanceSaisie.set('2023-04-12');
-    comp.rattacher();
+    const fixture = creer(null, { liste: '1' });
 
-    expect(api.rattacherDossier).toHaveBeenCalledWith('INS-2026-00042', '2023-04-12');
-    expect(comp.dossier()?.id).toBe('d1');
+    expect(api.detailFamille).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Mes dossiers d’inscription');
+    expect(fixture.nativeElement.textContent).toContain('INS-2026-00042');
   });
 
   it('signale le versement attendu tant que rien n’est encaissé', () => {

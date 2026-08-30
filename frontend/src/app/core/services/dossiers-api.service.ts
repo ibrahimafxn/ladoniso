@@ -595,17 +595,6 @@ export class DossiersApiService {
     );
   }
 
-  /**
-   * « J'ai déjà déposé un dossier » : numéro + date de naissance, le couple
-   * de l'accusé de réception.
-   */
-  rattacherDossier(numeroDossier: string, dateNaissance: string) {
-    return this.http.post<DossierFamille>(`${this.portail}/dossiers/rattacher`, {
-      numeroDossier,
-      dateNaissance,
-    });
-  }
-
   /** Corrections de la famille — le serveur filtre par liste blanche. */
   majDossierFamille(id: string, patch: Record<string, unknown>) {
     return this.http.patch<DossierDetail>(

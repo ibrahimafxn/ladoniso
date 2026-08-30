@@ -697,7 +697,7 @@
         </div>
       }
     </section>
-  } @else if (mesDossiers().length > 1) {
+  } @else if (mesDossiers().length > 0) {
     <!-- ── Plusieurs enfants ───────────────────────────────────────── -->
     <div class="md-liste-head">
       <h1 class="md-titre">Mes dossiers d’inscription</h1>
@@ -740,8 +740,8 @@
       Aucun dossier : le geste attendu est de REMPLIR le formulaire, pas de
       rattacher. Un parent qui vient de créer son compte par code WhatsApp n'a
       aucun numéro de dossier — le lui réclamer d'entrée le laissait sans issue.
-      Le rattachement reste offert, mais en second, pour la famille qui a déjà
-      déposé avant d'avoir un compte.
+      L'accès aux dossiers rattachés reste disponible sans redemander le
+      couple numéro + date de naissance.
     -->
     <section class="md-card md-vide">
       <h1>Inscrivez votre enfant</h1>
@@ -758,51 +758,14 @@
         {{ libelleDossierInscription() }}
       </a>
 
-      <div class="md-secondaire">
-        @if (!rattachementOuvert()) {
-          <button
-            type="button"
-            class="md-btn md-btn--fantome"
-            dnActionButton="open"
-            (click)="rattachementOuvert.set(true)"
-          >
-            Rattacher un dossier existant
-          </button>
-        } @else {
-          <h2>Rattacher un dossier déjà déposé</h2>
-          <p class="md-help">Le numéro figure sur l’accusé de réception envoyé par l’école.</p>
-
-          <div class="md-champ">
-            <label for="num">Numéro de dossier</label>
-            <input
-              id="num"
-              type="text"
-              placeholder="INS-2026-00042"
-              [ngModel]="numeroSaisi()"
-              (ngModelChange)="numeroSaisi.set($event)"
-            />
-          </div>
-          <div class="md-champ">
-            <label for="ddn">Date de naissance de l’enfant</label>
-            <input
-              id="ddn"
-              type="date"
-              [ngModel]="naissanceSaisie()"
-              (ngModelChange)="naissanceSaisie.set($event)"
-            />
-          </div>
-
-          <button
-            type="button"
-            class="md-btn"
-            dnActionButton="validate"
-            [disabled]="rattachementEnCours()"
-            (click)="rattacher()"
-          >
-            {{ rattachementEnCours() ? 'Recherche…' : 'Rattacher mon dossier' }}
-          </button>
-        }
-      </div>
+      <a
+        class="md-btn md-btn--fantome md-btn--lien"
+        dnActionButton="open"
+        [routerLink]="lienMesDossiers()"
+        [queryParams]="{ liste: '1' }"
+      >
+        Mes dossiers d’inscription
+      </a>
     </section>
   }
 </div>
