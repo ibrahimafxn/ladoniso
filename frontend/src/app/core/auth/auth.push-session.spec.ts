@@ -1,3 +1,4 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -9,6 +10,9 @@ import { NotificationsRealtimeService } from '../services/notifications-realtime
 import { PushNotificationsService } from '../services/push-notifications.service';
 import { PwaBrandingService } from '../services/pwa-branding.service';
 import { AppBadgeService } from '../services/app-badge.service';
+
+@Component({ template: '', standalone: true })
+class StubComponent {}
 
 const MOCK_JWT =
   'eyJhbGciOiJIUzI1NiJ9.' +
@@ -42,7 +46,7 @@ describe('AuthService — cycle push de session', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([]),
+        provideRouter([{ path: 'login/:slug', component: StubComponent }]),
         AuthService,
         TokenStorageService,
         {
