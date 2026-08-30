@@ -57,4 +57,42 @@ describe('authGuard', () => {
       }),
     );
   });
+
+  it("conserve l'audience famille pour un retour hors session vers le dossier parent", () => {
+    authService.isAuthenticated.mockReturnValue(false);
+    const route = {
+      paramMap: convertToParamMap({ schoolSlug: 'ladoniso' }),
+    } as unknown as ActivatedRouteSnapshot;
+    const state = { url: '/ladoniso/logiciel/mon-dossier' } as never;
+
+    const result = TestBed.runInInjectionContext(() => authGuard(route, state));
+
+    expect(result).toEqual(
+      router.createUrlTree(['/login', 'ladoniso'], {
+        queryParams: {
+          returnUrl: '/ladoniso/logiciel/mon-dossier',
+          audience: 'family',
+        },
+      }),
+    );
+  });
+
+  it("conserve l'audience famille pour un retour hors session vers l'inscription", () => {
+    authService.isAuthenticated.mockReturnValue(false);
+    const route = {
+      paramMap: convertToParamMap({ schoolSlug: 'ladoniso' }),
+    } as unknown as ActivatedRouteSnapshot;
+    const state = { url: '/ladoniso/logiciel/inscription' } as never;
+
+    const result = TestBed.runInInjectionContext(() => authGuard(route, state));
+
+    expect(result).toEqual(
+      router.createUrlTree(['/login', 'ladoniso'], {
+        queryParams: {
+          returnUrl: '/ladoniso/logiciel/inscription',
+          audience: 'family',
+        },
+      }),
+    );
+  });
 });

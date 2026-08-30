@@ -23,5 +23,19 @@ export const authGuard: CanActivateFn = (route, state: RouterStateSnapshot) => {
   const cible = state?.url;
   if (!cible) return router.createUrlTree(commands);
 
-  return router.createUrlTree(commands, { queryParams: { returnUrl: cible } });
+  const queryParams: Record<string, string> = { returnUrl: cible };
+  if (isFamilyRoute(cible)) {
+    queryParams['audience'] = 'family';
+  }
+
+  return router.createUrlTree(commands, { queryParams });
 };
+
+function isFamilyRoute(url: string): boolean {
+  const path = url.split('?')[0] ?? url;
+  return (
+    /\/logiciel\/(?:inscription|mon-dossier)(?:\/|$)/.test(path) ||
+    /\/logiciel\/parent(?:\/|$)/.test(path) ||
+    /\/logiciel\/mes-(?:dossiers|paiements)(?:\/|$)/.test(path)
+  );
+}
