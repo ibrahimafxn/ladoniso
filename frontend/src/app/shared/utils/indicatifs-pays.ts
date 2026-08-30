@@ -34,7 +34,7 @@ const TELEPHONE_PAR_PAYS: Record<string, ConfigurationTelephonePays> = {
 
 const PAYS_PAR_SLUG_CONNU: Record<string, string> = {
   ladoniso: 'Mali',
-  'ladonisô': 'Mali',
+  ladonisô: 'Mali',
 };
 
 function clePays(pays?: string | null): string | null {
@@ -46,9 +46,7 @@ function clePays(pays?: string | null): string | null {
   return cle || null;
 }
 
-function configurationPourPays(
-  pays?: string | null,
-): ConfigurationTelephonePays | null {
+function configurationPourPays(pays?: string | null): ConfigurationTelephonePays | null {
   const cle = clePays(pays);
   return cle ? (TELEPHONE_PAR_PAYS[cle] ?? null) : null;
 }
@@ -72,9 +70,7 @@ export function placeholderTelephonePourSlugOuPays(
   slug?: string | null,
   pays?: string | null,
 ): string {
-  return placeholderTelephonePourPays(
-    pays ?? paysConnuPourSlug(slug) ?? "Côte d'Ivoire",
-  );
+  return placeholderTelephonePourPays(pays ?? paysConnuPourSlug(slug) ?? "Côte d'Ivoire");
 }
 
 /**
