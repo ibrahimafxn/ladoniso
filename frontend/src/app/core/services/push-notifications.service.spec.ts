@@ -55,8 +55,12 @@ describe('PushNotificationsService — cycle device natif', () => {
 
     capacitor.isNativePlatform.mockReset().mockReturnValue(true);
     capacitor.getPlatform.mockReset().mockReturnValue('android');
-    nativePush.checkPermissions.mockReset().mockResolvedValue({ receive: 'granted' });
-    nativePush.requestPermissions.mockReset().mockResolvedValue({ receive: 'granted' });
+    nativePush.checkPermissions
+      .mockReset()
+      .mockResolvedValue({ receive: 'granted' });
+    nativePush.requestPermissions
+      .mockReset()
+      .mockResolvedValue({ receive: 'granted' });
     nativePush.register.mockReset().mockResolvedValue(undefined);
     nativePush.removeAllListeners.mockReset().mockResolvedValue(undefined);
     nativePush.unregister.mockReset().mockResolvedValue(undefined);
@@ -118,7 +122,9 @@ describe('PushNotificationsService — cycle device natif', () => {
     });
     registerRequest.flush({ ok: true });
 
-    expect(localStorage.getItem('doniso-native-fcm-token')).toBe('fcm-device-1');
+    expect(localStorage.getItem('doniso-native-fcm-token')).toBe(
+      'fcm-device-1',
+    );
 
     await service.syncForUser('user-a');
     expect(nativePush.register).toHaveBeenCalledTimes(1);
@@ -133,8 +139,10 @@ describe('PushNotificationsService — cycle device natif', () => {
     registerRequest.flush({ ok: true });
 
     const release = service.releaseCurrentDevice();
-    const deleteRequest = httpMock.expectOne((request) =>
-      request.url.endsWith('/devices/push-token') && request.method === 'DELETE',
+    const deleteRequest = httpMock.expectOne(
+      (request) =>
+        request.url.endsWith('/devices/push-token') &&
+        request.method === 'DELETE',
     );
     expect(deleteRequest.request.body).toEqual({ fcmToken: 'fcm-device-1' });
     deleteRequest.flush({ ok: true });
