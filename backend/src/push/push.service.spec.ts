@@ -272,7 +272,6 @@ describe('PushService', () => {
 
   it("send ne fait rien si le service n'est pas configuré", async () => {
     const { service, subscriptionModel } = makeService();
-    // onModuleInit() jamais appelé → configured=false
     await service.send({
       ecoleId: ECOLE_ID.toHexString(),
       destinataireId: USER_ID.toHexString(),
@@ -419,22 +418,24 @@ describe('PushService', () => {
       expect(payload.notification.title).toBe('Alerte Doniso');
     });
 
-    it('conserve le titre fourni pour une priorité normale', async () => {
+    it('utilise un titre de catégorie neutre pour une priorité normale', async () => {
       const payload = await sendAndCapture({});
-      expect(payload.notification.title).toBe('Titre normal');
+      expect(payload.notification.title).toBe('Nouveau message');
     });
 
     it('corps neutre pour INCIDENT_SECURITE', async () => {
       const payload = await sendAndCapture({
         type: TypeNotification.INCIDENT_SECURITE,
       });
-      expect(payload.notification.body).toContain('urgente');
+      expect(payload.notification.body).toBe(
+        'Une information de sécurité est disponible dans Doniso.',
+      );
     });
 
     it('corps neutre pour NOUVEAU_MESSAGE', async () => {
       const payload = await sendAndCapture({});
       expect(payload.notification.body).toBe(
-        'Vous avez reçu un nouveau message école.',
+        'Vous avez reçu un nouveau message dans Doniso.',
       );
     });
 
@@ -469,9 +470,6 @@ describe('PushService', () => {
       [TypeNotification.PAIEMENT_CONFIRME, '/mes-paiements'],
       [TypeNotification.APPEL_NON_FAIT, '/presences'],
       [TypeNotification.VALIDATION_REQUISE, '/sante'],
-      // Les dossiers d'inscription ne passent plus par VALIDATION_REQUISE :
-      // ils renvoyaient la direction vers l'écran santé, avec un id qui
-      // n'était pas celui d'un élève.
       [TypeNotification.DOSSIER_DEPOSE, '/inscriptions'],
       [TypeNotification.DOSSIER_MODIFIE_FAMILLE, '/inscriptions'],
       [TypeNotification.DOSSIER_INSCRIT, '/parent/dashboard'],
