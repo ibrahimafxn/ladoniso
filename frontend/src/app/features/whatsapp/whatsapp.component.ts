@@ -5,7 +5,7 @@ import { TranslationService } from '../../core/services/translation.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { environment } from '../../../environments/environment';
-import { estTelephoneValide, normaliserTelephone } from '../../core/model/saisie-famille';
+import { numeroWhatsAppPourPays } from '../../shared/utils/indicatifs-pays';
 
 interface ParentContact {
   _id: string;
@@ -40,6 +40,7 @@ export class WhatsappComponent implements OnInit {
   sections = signal<SectionGroup[]>([]);
   loading = signal(true);
   whatsappEcole = signal<string | null>(null);
+  paysEcole = signal<string | null>(null);
   selectedSection = signal<string | null>(null);
   searchQuery = signal('');
   messageTemplate = signal('Bonjour, ici la direction de l’école.');
@@ -81,7 +82,10 @@ export class WhatsappComponent implements OnInit {
 
   ngOnInit(): void {
     this.schoolsApi.getMonEcole().subscribe({
-      next: (school) => this.whatsappEcole.set(school.whatsappNumero ?? null),
+      next: (school) => {
+        this.whatsappEcole.set(school.whatsappNumero ?? null);
+        this.paysEcole.set(school.pays ?? null);
+      },
     });
     this.http.get<SectionGroup[]>(`${environment.apiUrl}/api/v1/parents/par-section`).subscribe({
       next: (data) => {
@@ -99,12 +103,7 @@ export class WhatsappComponent implements OnInit {
   }
 
   numeroWhatsApp(tel: string | null | undefined): string | null {
-    if (!tel || !estTelephoneValide(tel)) return null;
-    const net = normaliserTelephone(tel);
-    if (net.startsWith('+')) return net.slice(1);
-    if (net.length === 10) return `225${net}`;
-    if (net.length === 8) return `223${net}`;
-    return net;
+    return numeroWhatsAppPourPays(tel, this.paysEcole());
   }
 
   waLink(tel: string, message = this.messageTemplate()): string {
