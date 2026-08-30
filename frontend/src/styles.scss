@@ -15382,3 +15382,38 @@ html[data-theme='contrast'] .nav-hamburger {
     transition: none !important;
   }
 }
+
+/* Force finale : le bouton de sortie doit rester rouge dans tous les thèmes
+   et dans le menu mobile, même si des styles de bouton globaux passent après. */
+body .main-nav .nav-foot button.nav-logout,
+body .main-nav .nav-foot button.nav-logout[data-button-action-ignore] {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 0.65rem !important;
+  width: calc(100% - 1.3rem) !important;
+  min-height: 48px !important;
+  margin-inline: 0.65rem !important;
+  padding: 0.62rem 0.78rem !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  border-radius: 14px !important;
+  background: linear-gradient(135deg, #dc2626, #991b1b) !important;
+  color: #ffffff !important;
+  box-shadow: 0 12px 24px rgba(153, 27, 27, 0.32) !important;
+  opacity: 1 !important;
+}
+
+body .main-nav .nav-foot button.nav-logout:hover,
+body .main-nav .nav-foot button.nav-logout:focus-visible {
+  background: linear-gradient(135deg, #ef4444, #b91c1c) !important;
+  color: #ffffff !important;
+}
+
+body .main-nav .nav-foot button.nav-logout .nav-label,
+body .main-nav .nav-foot button.nav-logout .nav-icon,
+body .main-nav .nav-foot button.nav-logout svg {
+  display: inline-flex !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}

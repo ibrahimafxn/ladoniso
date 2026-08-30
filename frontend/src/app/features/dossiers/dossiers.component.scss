@@ -1560,7 +1560,7 @@ td .dos-meta,
  * - boutons compacts, jamais étirés pour remplir la cellule.
  */
 .dos-table {
-  min-width: 48rem;
+  min-width: 42rem;
 }
 
 .dos-table tbody tr {
@@ -1586,9 +1586,9 @@ td .dos-meta,
 }
 
 .dos-cell-actions {
-  width: 10.7rem;
-  min-width: 10.7rem;
-  max-width: 10.7rem;
+  width: 9.2rem;
+  min-width: 9.2rem;
+  max-width: 9.2rem;
   padding: 0.32rem 0.45rem !important;
   vertical-align: middle;
   text-align: right;
@@ -1614,7 +1614,7 @@ td .dos-meta,
 .dos-row-actions .dos-btn {
   flex: 0 0 auto !important;
   width: auto !important;
-  min-width: 4.65rem;
+  min-width: 4.05rem;
   min-height: 2.15rem;
   padding: 0.34rem 0.48rem !important;
   margin: 0 !important;
@@ -1640,13 +1640,13 @@ td .dos-meta,
 /* Tablettes / petites fenêtres : encore plus compact sans empiler. */
 @media (max-width: 900px) {
   .dos-table {
-    min-width: 46rem;
+    min-width: 41rem;
   }
 
   .dos-cell-actions {
-    width: 9.9rem;
-    min-width: 9.9rem;
-    max-width: 9.9rem;
+    width: 8.7rem;
+    min-width: 8.7rem;
+    max-width: 8.7rem;
     padding-inline: 0.35rem !important;
   }
 
@@ -1655,7 +1655,7 @@ td .dos-meta,
   }
 
   .dos-row-actions .dos-btn {
-    min-width: 4.35rem;
+    min-width: 3.95rem;
     padding-inline: 0.38rem !important;
     font-size: 0.72rem;
   }
@@ -1665,7 +1665,7 @@ td .dos-meta,
  * Mobile : la ligne devient une fiche compacte, mais les actions restent
  * DANS la fiche. Aucune bordure, aucun fond et aucune section séparée.
  */
-@media (max-width: 760px) {
+@media (max-width: 560px) {
   .dos-page {
     padding-inline: 0.75rem;
   }
@@ -1904,7 +1904,7 @@ td .dos-meta,
   background: var(--dos-surface-hover) !important;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 560px) {
   .dos-table .dos-cell-actions {
     display: flex !important;
     width: auto !important;
