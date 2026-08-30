@@ -16,11 +16,13 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { DossiersService } from './dossiers.service';
 import { DossierFamillePrefillService } from './dossier-famille-prefill.service';
+import { DossierAutorisationsFamilleService } from './dossier-autorisations-famille.service';
 import { OPTIONS_UPLOAD_PIECE } from './pieces.controller';
 import { RattacherDossierDto } from './dto/rattacher-dossier.dto';
 import { DeposerDossierDto } from './dto/deposer-dossier.dto';
 import { DeposerFratrieDto } from './dto/deposer-fratrie.dto';
 import { MettreAJourDossierDto } from './dto/mettre-a-jour-dossier.dto';
+import { MajAutorisationsFamilleDto } from './dto/maj-autorisations-famille.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -42,6 +44,7 @@ export class PortailFamilleController {
   constructor(
     private readonly dossiers: DossiersService,
     private readonly depotFamille: DossierFamillePrefillService,
+    private readonly autorisationsFamille: DossierAutorisationsFamilleService,
   ) {}
 
   /** GET /dossiers — les dossiers rattachés à ce compte. */
@@ -98,6 +101,36 @@ export class PortailFamilleController {
   @Get('dossiers/:id/completude')
   completude(@Request() req: AuthRequest, @Param('id') id: string) {
     return this.dossiers.completudeFamille(req.user.userId, id);
+  }
+
+  /**
+   * GET /dossiers/:id/autorisations — uniquement les réponses de la famille.
+   *
+   * Cette projection séparée évite d'élargir le détail du dossier avec les
+   * traces d'entretien réservées à la direction.
+   */
+  @Get('dossiers/:id/autorisations')
+  autorisations(@Request() req: AuthRequest, @Param('id') id: string) {
+    return this.autorisationsFamille.lire(req.user.userId, id);
+  }
+
+  /**
+   * PATCH /dossiers/:id/autorisations — réponse explicite oui/non depuis le
+   * compte parent. Le service garde l'auteur dans l'historique du dossier.
+   */
+  @Patch('dossiers/:id/autorisations')
+  majAutorisations(
+    @Request() req: AuthRequest,
+    @Param('id') id: string,
+    @Body() dto: MajAutorisationsFamilleDto,
+  ) {
+    const acteur = `Famille — ${req.user.email ?? req.user.userId}`;
+    return this.autorisationsFamille.mettreAJour(
+      req.user.userId,
+      id,
+      acteur,
+      dto,
+    );
   }
 
   /**
