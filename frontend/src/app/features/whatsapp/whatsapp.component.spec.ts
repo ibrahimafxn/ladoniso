@@ -50,7 +50,7 @@ describe('WhatsappComponent', () => {
     expect(component.waLink('76 12 34 56', '')).toBe('https://wa.me/22376123456');
   });
 
-  it("utilise +225 pour un numéro local dans une école ivoirienne", () => {
+  it('utilise +225 pour un numéro local dans une école ivoirienne', () => {
     const component = creer("Côte d'Ivoire");
 
     expect(component.paysEcole()).toBe("Côte d'Ivoire");
