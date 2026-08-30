@@ -307,6 +307,35 @@
   color: var(--muted);
 }
 
+.md-a-faire-intro {
+  margin: -0.15rem 0 0.75rem;
+}
+
+.md-action-contenu {
+  min-width: 0;
+  display: grid;
+  gap: 0.18rem;
+}
+
+.md-action-btn {
+  margin-top: 0.45rem;
+  min-height: 40px;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 50%, var(--border));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-primary) 9%, var(--surface, #fff));
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.md-action-btn:focus-visible,
+.md-oui-non button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-primary) 35%, transparent);
+  outline-offset: 2px;
+}
+
 .md-complet h2,
 .md-inscrit h2 {
   color: var(--ton-ok);
@@ -348,6 +377,125 @@
 }
 .md-piece-etat[data-statut='REFUSEE'] {
   color: var(--ton-bloc);
+}
+
+/* ── Autorisations famille ─────────────────────────────────────────── */
+
+#md-paiement,
+#md-pieces,
+#md-autorisations,
+#md-informations {
+  scroll-margin-top: 1rem;
+}
+
+.md-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.md-section-head h2 {
+  margin-bottom: 0.2rem;
+}
+
+.md-autorisations-liste {
+  margin: 0.9rem 0 0;
+  display: grid;
+  gap: 0;
+}
+
+.md-autorisations-liste > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.md-autorisations-liste > div:last-child {
+  border-bottom: 0;
+}
+
+.md-autorisations-liste dt {
+  font-size: 0.9rem;
+}
+
+.md-autorisations-liste dd {
+  margin: 0;
+  flex: none;
+  padding: 0.22rem 0.55rem;
+  border-radius: 999px;
+  background: var(--surface-muted, #eef2f1);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.md-autorisations-liste dd[data-reponse='true'] {
+  color: var(--ton-ok);
+  background: color-mix(in srgb, var(--ton-ok) 10%, var(--surface, #fff));
+}
+
+.md-autorisations-liste dd[data-reponse='false'] {
+  color: var(--color-text, inherit);
+  background: color-mix(in srgb, var(--color-text, #111827) 7%, var(--surface, #fff));
+}
+
+.md-declaration-info {
+  margin: 0.8rem 0 0;
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ton-warn) 8%, var(--surface, #fff));
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.md-question {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.9rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.md-question > div:first-child {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.md-question strong {
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.md-question span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.md-oui-non {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.md-oui-non button {
+  min-height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.md-oui-non button[aria-pressed='true'] {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary, #fff);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-primary) 15%, transparent);
 }
 
 /* ── Informations ──────────────────────────────────────────────────── */
@@ -586,6 +734,30 @@
     align-items: center;
     gap: 1.4rem;
   }
+
+  .md-action {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+  }
+
+  .md-action-btn {
+    flex: none;
+    margin-top: 0;
+  }
+
+  .md-section-head {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .md-question {
+    grid-template-columns: minmax(0, 1fr) 190px;
+    align-items: center;
+  }
+
   .md-actions-form {
     flex-direction: row;
   }
