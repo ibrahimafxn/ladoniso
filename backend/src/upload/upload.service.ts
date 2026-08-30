@@ -1,7 +1,8 @@
 import {
   Injectable,
   OnModuleInit,
-  InternalServerErrorException,
+  Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as Minio from 'minio';
@@ -10,14 +11,16 @@ import { randomUUID } from 'node:crypto';
 
 @Injectable()
 export class UploadService implements OnModuleInit {
+  private readonly logger = new Logger(UploadService.name);
   private client: Minio.Client;
   private bucket: string;
 
   constructor(private config: ConfigService) {
+    const endpoint = this.resolveEndpointConfig();
     this.client = new Minio.Client({
-      endPoint: this.config.getOrThrow<string>('MINIO_ENDPOINT'),
-      port: parseInt(this.config.getOrThrow<string>('MINIO_PORT'), 10),
-      useSSL: this.config.get<string>('MINIO_USE_SSL') === 'true',
+      endPoint: endpoint.endPoint,
+      ...(endpoint.port ? { port: endpoint.port } : {}),
+      useSSL: endpoint.useSSL,
       accessKey: this.config.getOrThrow<string>('MINIO_ACCESS_KEY'),
       secretKey: this.config.getOrThrow<string>('MINIO_SECRET_KEY'),
       region: this.config.get<string>('MINIO_REGION') ?? 'auto',
@@ -29,11 +32,14 @@ export class UploadService implements OnModuleInit {
     try {
       const exists = await this.client.bucketExists(this.bucket);
       if (!exists) {
-        await this.client.makeBucket(this.bucket, 'eu-west-1');
+        await this.client.makeBucket(
+          this.bucket,
+          this.config.get<string>('MINIO_REGION')?.trim() || 'eu-west-1',
+        );
       }
-    } catch {
-      console.warn(
-        '[UploadService] MinIO non disponible — les uploads seront inactifs',
+    } catch (error) {
+      this.logger.warn(
+        `Stockage fichiers indisponible au démarrage bucket=${this.bucket} cause=${this.errorSummary(error)}`,
       );
     }
   }
@@ -58,10 +64,11 @@ export class UploadService implements OnModuleInit {
         },
       );
       return objectPath;
-    } catch {
-      throw new InternalServerErrorException(
-        "Erreur lors de l'upload de la photo",
+    } catch (error) {
+      this.logger.error(
+        `Upload photo échoué bucket=${this.bucket} object=${objectPath} mime=${mimeType} size=${buffer.length} cause=${this.errorSummary(error)}`,
       );
+      throw this.stockageIndisponible();
     }
   }
 
@@ -81,10 +88,11 @@ export class UploadService implements OnModuleInit {
         },
       );
       return objectPath;
-    } catch {
-      throw new InternalServerErrorException(
-        "Erreur lors de l'upload du fichier",
+    } catch (error) {
+      this.logger.error(
+        `Upload fichier échoué bucket=${this.bucket} object=${objectPath} mime=${mimeType} size=${buffer.length} cause=${this.errorSummary(error)}`,
       );
+      throw this.stockageIndisponible();
     }
   }
 
@@ -122,5 +130,49 @@ export class UploadService implements OnModuleInit {
 
   async getObjectStream(objectPath: string): Promise<Readable> {
     return this.client.getObject(this.bucket, objectPath);
+  }
+
+  private resolveEndpointConfig(): {
+    endPoint: string;
+    port?: number;
+    useSSL: boolean;
+  } {
+    const rawEndpoint = this.config.getOrThrow<string>('MINIO_ENDPOINT').trim();
+    const configuredSsl = this.config.get<string>('MINIO_USE_SSL') === 'true';
+    const configuredPort = this.parsePort(this.config.get<string>('MINIO_PORT'));
+
+    if (/^https?:\/\//i.test(rawEndpoint)) {
+      const url = new URL(rawEndpoint);
+      return {
+        endPoint: url.hostname,
+        port: this.parsePort(url.port) ?? configuredPort,
+        useSSL: url.protocol === 'https:',
+      };
+    }
+
+    const parsed = new URL(`${configuredSsl ? 'https' : 'http'}://${rawEndpoint}`);
+    return {
+      endPoint: parsed.hostname,
+      port: this.parsePort(parsed.port) ?? configuredPort,
+      useSSL: configuredSsl,
+    };
+  }
+
+  private parsePort(value?: string | null): number | undefined {
+    const trimmed = value?.trim();
+    if (!trimmed) return undefined;
+    const port = Number.parseInt(trimmed, 10);
+    return Number.isInteger(port) && port > 0 ? port : undefined;
+  }
+
+  private stockageIndisponible(): ServiceUnavailableException {
+    return new ServiceUnavailableException(
+      "Le stockage des fichiers est temporairement indisponible. Réessayez dans quelques minutes ou contactez l'école.",
+    );
+  }
+
+  private errorSummary(error: unknown): string {
+    if (error instanceof Error) return `${error.name}: ${error.message}`;
+    return String(error);
   }
 }

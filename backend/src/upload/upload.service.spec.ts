@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { UploadService } from './upload.service';
 import { ConfigService } from '@nestjs/config';
-import { InternalServerErrorException } from '@nestjs/common';
+import { ServiceUnavailableException } from '@nestjs/common';
 
 // Mock du client MinIO
 const mockMinioClient = {
@@ -71,6 +71,32 @@ describe('UploadService', () => {
     );
   });
 
+  it('accepte un endpoint S3/R2 complet avec protocole et sans port séparé', () => {
+    const Minio = require('minio');
+    new UploadService({
+      getOrThrow: (key: string) => {
+        const map: Record<string, string> = {
+          MINIO_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+          MINIO_ACCESS_KEY: 'key',
+          MINIO_SECRET_KEY: 'secret',
+          MINIO_BUCKET_PHOTOS: 'bucket',
+        };
+        return map[key] ?? '';
+      },
+      get: () => '',
+    } as unknown as ConfigService);
+
+    expect(Minio.Client).toHaveBeenCalledWith(
+      expect.objectContaining({
+        endPoint: 'account.r2.cloudflarestorage.com',
+        useSSL: true,
+      }),
+    );
+    expect(Minio.Client).toHaveBeenCalledWith(
+      expect.not.objectContaining({ port: expect.anything() }),
+    );
+  });
+
   describe('onModuleInit', () => {
     it("crée le bucket s'il n'existe pas", async () => {
       mockMinioClient.bucketExists.mockResolvedValueOnce(false);
@@ -114,11 +140,11 @@ describe('UploadService', () => {
       expect(path).toBe('ec1/e1/photo.jpg');
     });
 
-    it("lève InternalServerErrorException si l'upload échoue", async () => {
+    it("lève ServiceUnavailableException si l'upload échoue", async () => {
       mockMinioClient.putObject.mockRejectedValueOnce(new Error('S3 error'));
       await expect(
         service.uploadPhoto('e1', 'ecole1', Buffer.from('data'), 'image/jpeg'),
-      ).rejects.toThrow(InternalServerErrorException);
+      ).rejects.toThrow(ServiceUnavailableException);
     });
   });
 
