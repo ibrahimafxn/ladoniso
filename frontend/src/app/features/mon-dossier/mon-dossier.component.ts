@@ -236,7 +236,10 @@ export class MonDossierComponent {
 
   // ── Correction par la famille ──────────────────────────────────────
 
-  readonly modifiable = computed(() => this.dossier()?.modifiable ?? false);
+  readonly modifiable = computed(() => {
+    const dossier = this.dossier();
+    return !!dossier && !dossier.inscrit && dossier.modifiable;
+  });
   readonly dossierTerminal = computed(() => {
     const statut = this.dossier()?.statut;
     return statut === 'REFUSE' || statut === 'ANNULE';

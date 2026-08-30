@@ -97,11 +97,11 @@ describe('rolesGuard', () => {
     expect(result).toEqual(router.createUrlTree(['/supervision']));
   });
 
-  it('redirige PARENT vers son suivi de dossier si la route est interdite', () => {
+  it("redirige PARENT vers son accueil normal si la route est interdite", () => {
     mockRoles(authService, ['PARENT']);
     const result = TestBed.runInInjectionContext(() =>
       rolesGuard(makeRoute(['DIRECTEUR']), {} as never),
     );
-    expect(result).toEqual(router.createUrlTree(['/mon-dossier']));
+    expect(result).toEqual(router.createUrlTree(['/parent/dashboard']));
   });
 });

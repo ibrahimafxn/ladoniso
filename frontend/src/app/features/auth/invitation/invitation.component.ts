@@ -238,7 +238,7 @@ export class InvitationComponent implements OnInit {
         this.toast.success('Compte créé avec succès ! Vos informations seront reprises à l’inscription.');
         const targetSlug = response?.schoolSlug || this.schoolSlug;
         setTimeout(() => {
-          void this.router.navigate([`/${targetSlug}/logiciel/mon-dossier`]);
+          void this.router.navigate([`/${targetSlug}/logiciel/parent/dashboard`]);
         }, 1200);
       },
       error: (error: { error?: { message?: string } }) => {

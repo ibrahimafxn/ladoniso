@@ -3,16 +3,17 @@ import { UserJourneyService } from './user-journey.service';
 describe('UserJourneyService', () => {
   const service = new UserJourneyService();
 
-  it('oriente le parent vers un menu simple centré sur le suivi enfant', () => {
-    expect(service.homeRouteFor(['PARENT'])).toBe('/mon-dossier');
+  it("oriente le parent vers l'accueil normal et garde le dossier accessible", () => {
+    expect(service.homeRouteFor(['PARENT'])).toBe('/parent/dashboard');
 
     const solo = service.soloLinksFor(['PARENT']);
     const groups = service.menuGroupsFor(['PARENT']);
     const routes = groups.flatMap((group) => group.links.map((link) => link.route));
 
-    expect(solo).toEqual([{ route: '/mon-dossier', icon: '📄', labelKey: 'menu.accueil' }]);
+    expect(solo).toEqual([{ route: '/parent/dashboard', icon: '🏠', labelKey: 'menu.accueil' }]);
     expect(routes).toEqual(
       expect.arrayContaining([
+        '/mon-dossier',
         '/journal-de-vie',
         '/messages',
         '/mes-paiements',
@@ -161,7 +162,7 @@ describe('UserJourneyService — canonicalHomeRouteFor', () => {
 
   it('préfixe aussi le parent', () => {
     expect(service.canonicalHomeRouteFor({ roles: ['PARENT'], ecoleSlug: 'ecole-a' })).toBe(
-      '/ecole-a/logiciel/mon-dossier',
+      '/ecole-a/logiciel/parent/dashboard',
     );
   });
 

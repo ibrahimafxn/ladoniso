@@ -455,13 +455,15 @@ describe('MonDossierComponent', () => {
 
   it('n’interroge plus le score ni les autorisations une fois l’enfant inscrit', () => {
     api.mesDossiersFamille.mockReturnValue(of([{ ...resume, inscrit: true }]));
-    api.detailFamille.mockReturnValue(of({ ...detail, inscrit: true }));
+    api.detailFamille.mockReturnValue(of({ ...detail, inscrit: true, modifiable: true }));
 
     const fixture = creer();
 
     expect(api.completudeFamille).not.toHaveBeenCalled();
     expect(autorisationsApi.lire).not.toHaveBeenCalled();
+    expect(fixture.componentInstance.modifiable()).toBe(false);
     expect(fixture.nativeElement.textContent).toContain('Votre enfant est inscrit');
+    expect(fixture.nativeElement.textContent).not.toContain('Corriger ces informations');
   });
 
   it('propose de réessayer plutôt que de rattacher un dossier déjà lié', () => {

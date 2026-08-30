@@ -210,10 +210,7 @@ describe('InvitationComponent', () => {
     expect(mockAuthService.setSession).toHaveBeenCalled();
 
     setTimeout(() => {
-      // Vers « Mon dossier », pas vers le formulaire : la plupart des parents
-      // qui créent leur compte ont déjà déposé, et repartaient sinon sur un
-      // second dossier.
-      expect(router.navigate).toHaveBeenCalledWith(['/ecole-a/logiciel/mon-dossier']);
+      expect(router.navigate).toHaveBeenCalledWith(['/ecole-a/logiciel/parent/dashboard']);
       done();
     }, 1300);
   });
