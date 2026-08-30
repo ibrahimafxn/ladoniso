@@ -765,6 +765,48 @@ describe('DossiersService — machine à états', () => {
       ),
     ).rejects.toThrow(/inscription effective/);
   });
+
+  it('initialise le bloc financier nullable avant d’enregistrer un premier versement', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(
+        leanExecOf({
+          _id: DOSSIER_ID,
+          ecoleId: ECOLE_ID,
+          statut: 'EN_INSTRUCTION',
+          numeroDossier: 'INS-2026-00001',
+          financier: null,
+        }),
+      ),
+    });
+    const service = makeService({ dossierModel });
+    jest.spyOn(service, 'detail').mockResolvedValue({ ok: true } as never);
+
+    await service.enregistrerVersement(
+      ECOLE_ID.toHexString(),
+      DOSSIER_ID.toHexString(),
+      { montant: 25_000, moyen: 'especes', reference: 'RECU-25' },
+      'directrice@ladoniso.ml',
+    );
+
+    expect(dossierModel.updateOne).toHaveBeenNthCalledWith(
+      1,
+      { _id: DOSSIER_ID, ecoleId: ECOLE_ID, financier: null },
+      { $set: { financier: {} } },
+    );
+    expect(dossierModel.updateOne).toHaveBeenNthCalledWith(
+      2,
+      { _id: DOSSIER_ID, ecoleId: ECOLE_ID },
+      expect.objectContaining({
+        $set: {
+          'financier.premierVersement': expect.objectContaining({
+            montant: 25_000,
+            moyen: 'especes',
+            reference: 'RECU-25',
+          }),
+        },
+      }),
+    );
+  });
 });
 
 describe('DossiersService — justificatifs de versement', () => {

@@ -1086,7 +1086,14 @@ export class DossiersService {
 
     await this.dossierModel
       .updateOne(
-        { _id: brut._id },
+        { _id: brut._id, ecoleId: brut.ecoleId, financier: null },
+        { $set: { financier: {} } },
+      )
+      .exec();
+
+    await this.dossierModel
+      .updateOne(
+        { _id: brut._id, ecoleId: brut.ecoleId },
         {
           $set: { 'financier.premierVersement': versement },
           $push: {
