@@ -8,13 +8,17 @@ import {
   InscriptionsPubliquesApiService,
 } from '../../core/services/inscriptions-publiques-api.service';
 import {
+  FamilleApiService,
+  ParentProfile,
+  TypeResponsable,
+} from '../../core/services/famille-api.service';
+import {
   NIVEAUX_ORDONNES,
   estNiveauCreche,
   estNiveauPetiteEnfance,
   libelleNiveau,
   niveauDepuisDateNaissance,
 } from './inscription-ladoniso.rules';
-
 import {
   LONGUEURS_MAX,
   estDateNaissanceValide,
@@ -24,11 +28,13 @@ import {
 import { AuthService } from '../../core/auth/auth.service';
 
 type FormModel = CreateInscriptionPayload;
+type ParentForm = FormModel['parents']['pere'];
 
 interface BrouillonFratrie {
   localId: string;
   idempotencyKey: string;
   form: FormModel;
+  qualiteDeclarant: TypeResponsable | null;
   piece: File | null;
   pieceNom: string | null;
   pieceEnvoyee: boolean | null;
@@ -53,15 +59,11 @@ interface InscriptionConfirmee {
 export class InscriptionLadonisoComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(InscriptionsPubliquesApiService);
+  private readonly familleApi = inject(FamilleApiService);
   readonly auth = inject(AuthService);
 
-  /**
-   * Bornes de saisie, exposées au gabarit : le navigateur empêche le dépassement
-   * au lieu de le laisser partir et revenir en 400.
-   */
   readonly longueurs = LONGUEURS_MAX;
 
-  /** Pays pré-remplis : Afrique de l'Ouest en priorité, puis courants. */
   readonly listePays: string[] = [
     'Mali',
     "Côte d'Ivoire",
@@ -96,7 +98,6 @@ export class InscriptionLadonisoComponent {
     'Autre',
   ];
 
-  /** Nationalités alignées sur la liste des pays. */
   readonly listeNationalites: string[] = [
     'Malienne',
     'Ivoirienne',
@@ -142,23 +143,19 @@ export class InscriptionLadonisoComponent {
   readonly error = signal<string | null>(null);
   readonly confirmation = signal<string | null>(null);
 
-  /**
-   * Campagne servie par l'école. Elle donne l'année — dont dépend l'âge
-   * attendu à chaque niveau — et la liste des niveaux réellement ouverts.
-   */
   readonly anneeScol = signal<string | null>(null);
   readonly niveauxOuverts = signal<string[]>([]);
   readonly inscriptionOuverte = signal(true);
   readonly campagneIndisponible = signal(false);
   readonly campagneChargee = computed(() => this.anneeScol() !== null);
-
-  /** Numéro de dossier rendu par le serveur, à conserver par la famille. */
   readonly numeroDossier = signal<string | null>(null);
-
   readonly form = signal<FormModel>(this.emptyForm());
 
-  private readonly idempotencyFratrieKey = this.genererCleIdempotence();
+  /** Profil courant : source de valeur par défaut, jamais historique du dossier. */
+  readonly profilParent = signal<ParentProfile | null>(null);
+  readonly profilParentCharge = signal(false);
 
+  private readonly idempotencyFratrieKey = this.genererCleIdempotence();
   readonly limiteEnfantsFratrie = 6;
   readonly enfantActifIndex = signal(0);
   readonly brouillonsFratrie = signal<BrouillonFratrie[]>([]);
@@ -175,10 +172,6 @@ export class InscriptionLadonisoComponent {
       !this.submitted(),
   );
 
-  /**
-   * Niveaux proposés à la famille : tous ceux de l'école, moins ceux que la
-   * campagne ferme. Une liste vide côté campagne signifie « tous ouverts ».
-   */
   readonly niveaux = computed<Array<{ value: InscriptionNiveau; label: string }>>(() => {
     const annee = this.anneeScol();
     if (!annee) return [];
@@ -188,23 +181,10 @@ export class InscriptionLadonisoComponent {
     ).map((value) => ({ value, label: libelleNiveau(value, annee) }));
   });
 
-  /**
-   * Le niveau choisi commande le reste du formulaire : c'est lui, et non un
-   * parcours choisi en amont, qui décide si les habitudes de crèche sont
-   * demandées ou si la demi-journée sans cantine bébé est proposée.
-   */
   readonly niveauChoisi = computed(() => this.form().niveauDemande);
   readonly isCreche = computed(() => estNiveauCreche(this.niveauChoisi()));
   readonly isPetiteEnfance = computed(() => estNiveauPetiteEnfance(this.niveauChoisi()));
 
-  /**
-   * Niveau que suggère la date de naissance.
-   *
-   * Ce n'est qu'un INDICE : un redoublement ou une dérogation le contredisent
-   * légitimement, et le dépôt n'est jamais bloqué pour cette raison. La
-   * famille est simplement prévenue avant d'envoyer, et la direction tranche
-   * à l'instruction.
-   */
   readonly niveauSuggere = computed<InscriptionNiveau | null>(() => {
     const annee = this.anneeScol();
     const naissance = this.form().enfant.dateNaissance;
@@ -224,20 +204,13 @@ export class InscriptionLadonisoComponent {
   );
   readonly formValide = computed(() => this.isValid(this.form()));
 
-  /** Jauge de complétude progressive en % (0 à 100%). */
   readonly scoreCompletude = computed<number>(() => {
     const f = this.form();
-
-    // Une jauge ne doit jamais contredire la vraie règle de validation.
     if (this.isValid(f)) return 100;
 
     const hasText = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
     let points = 0;
-
-    // 1. Classe demandée (15 pts)
     if (hasText(f.niveauDemande)) points += 15;
-
-    // 2. Enfant (35 pts)
     if (hasText(f.enfant.prenom)) points += 7;
     if (hasText(f.enfant.nom)) points += 7;
     if (hasText(f.enfant.dateNaissance) && estDateNaissanceValide(f.enfant.dateNaissance))
@@ -245,27 +218,48 @@ export class InscriptionLadonisoComponent {
     if (hasText(f.enfant.villeNaissance)) points += 5;
     if (hasText(f.enfant.paysNaissance)) points += 5;
     if (hasText(f.enfant.nationalite)) points += 4;
-
-    // 3. Parents (25 pts)
     if (hasText(f.parents.mere.prenom) && hasText(f.parents.mere.nom)) points += 12;
     if (hasText(f.parents.mere.telephone) && estTelephoneValide(f.parents.mere.telephone!))
       points += 13;
 
-    // 4. Contacts d'urgence (15 pts)
     const urgenceValide = f.contactsUrgence.some(
       (c) => hasText(c.nomComplet) && hasText(c.telephone) && estTelephoneValide(c.telephone!),
     );
     if (urgenceValide) points += 15;
-
-    // 5. Pièce jointe ou Habitudes (10 pts)
     if (this.pieceIdentiteNom() || (f.creche && Object.values(f.creche).some((v) => hasText(v)))) {
       points += 10;
     }
-
     return Math.min(99, points);
   });
 
-  /** Défilement doux et ciblé vers le premier champ requis manquant (mobile-first). */
+  /**
+   * Relation du compte pour L'ENFANT ACTIF. Elle est stockée dans chaque
+   * brouillon : modifier « Père » en « Tuteur » pour un enfant ne change pas
+   * les autres dossiers de la fratrie ni le profil permanent.
+   */
+  readonly qualiteDeclarant = signal<TypeResponsable | null>(null);
+  private champsPreremplis = new Set<string>();
+
+  readonly peutPreremplir = computed(() => {
+    const profil = this.profilParent();
+    if (profil) return !!(profil.prenom || profil.nom || profil.email || profil.telephone);
+    const u = this.auth.currentUser();
+    return !!u && (!!u.prenom || !!u.nom || !!u.email);
+  });
+
+  readonly afficherBlocPere = computed(
+    () => this.qualiteDeclarant() === 'tuteur' || !this.peutIgnorerPere(this.form()),
+  );
+  readonly afficherBlocMere = computed(
+    () => this.qualiteDeclarant() === 'tuteur' || !this.peutIgnorerMere(this.form()),
+  );
+
+  constructor() {
+    this.brouillonsFratrie.set([this.creerBrouillon(this.form(), null)]);
+    this.chargerCampagne();
+    this.chargerProfilParent();
+  }
+
   scrollVersPremierChampManquant(): void {
     const f = this.form();
     const hasText = (v: unknown) => typeof v === 'string' && v.trim().length > 0;
@@ -307,20 +301,11 @@ export class InscriptionLadonisoComponent {
     }
   }
 
-  constructor() {
-    this.brouillonsFratrie.set([this.creerBrouillon(this.form())]);
-    this.chargerCampagne();
-  }
-
-  /** La campagne conditionne les niveaux proposés : elle vient avant tout. */
   private chargerCampagne(): void {
     this.api.campagne(this.slug).subscribe({
       next: (campagne) => {
         this.anneeScol.set(campagne.anneeScol);
         this.niveauxOuverts.set(campagne.niveauxOuverts ?? []);
-        // Une école peut n'ouvrir que les réinscriptions. Le portail ne dépose
-        // que des premières inscriptions : autant le dire tout de suite plutôt
-        // que de laisser remplir un dossier qui sera refusé.
         const types = campagne.typesDemandeOuverts ?? [];
         this.inscriptionOuverte.set(types.length === 0 || types.includes('INSCRIPTION'));
         this.campagneIndisponible.set(false);
@@ -332,6 +317,48 @@ export class InscriptionLadonisoComponent {
         );
       },
     });
+  }
+
+  /**
+   * Charge le profil une fois. Une erreur (notamment ancien compte sans profil)
+   * ne bloque jamais l'inscription : le formulaire manuel reste le repli.
+   */
+  private chargerProfilParent(): void {
+    if (!this.estParentConnecte()) {
+      this.profilParentCharge.set(true);
+      return;
+    }
+
+    this.familleApi.getMyParentProfile().subscribe({
+      next: (profil) => {
+        this.profilParent.set(profil);
+        this.profilParentCharge.set(true);
+        if (profil.qualite && this.qualiteDeclarant() === null) {
+          this.choisirQualite(profil.qualite);
+          // Le premier brouillon est déjà créé dans le constructeur : on y
+          // mémorise immédiatement la relation préremplie.
+          this.brouillonsFratrie.update((liste) =>
+            liste.map((brouillon, index) =>
+              index === this.enfantActifIndex()
+                ? {
+                    ...brouillon,
+                    form: this.cloneForm(this.form()),
+                    qualiteDeclarant: profil.qualite,
+                  }
+                : brouillon,
+            ),
+          );
+        }
+      },
+      error: () => this.profilParentCharge.set(true),
+    });
+  }
+
+  libelleQualite(qualite: TypeResponsable | null | undefined): string {
+    if (qualite === 'pere') return 'Père';
+    if (qualite === 'mere') return 'Mère';
+    if (qualite === 'tuteur') return 'Tuteur(trice)';
+    return 'Responsable';
   }
 
   private genererCleIdempotence(): string {
@@ -370,19 +397,21 @@ export class InscriptionLadonisoComponent {
 
     this.sauvegarderEnfantActif();
     const nouveauForm = this.appliquerInfosFamille(this.emptyForm(), this.form());
-    const nouveau = this.creerBrouillon(nouveauForm);
+    // Chaque nouvel enfant repart de la relation HABITUELLE du profil. Une
+    // correction faite uniquement pour l'enfant précédent ne se propage pas.
+    const relationParDefaut = this.profilParent()?.qualite ?? this.qualiteDeclarant();
+    const nouveau = this.creerBrouillon(nouveauForm, relationParDefaut);
 
     this.brouillonsFratrie.update((liste) => [...liste, nouveau]);
     this.enfantActifIndex.set(this.brouillonsFratrie().length - 1);
     this.chargerBrouillon(nouveau);
+    if (relationParDefaut) this.choisirQualite(relationParDefaut);
     this.error.set(null);
   }
 
   selectionnerEnfant(index: number): void {
     const liste = this.brouillonsFratrie();
-    if (index < 0 || index >= liste.length || index === this.enfantActifIndex()) {
-      return;
-    }
+    if (index < 0 || index >= liste.length || index === this.enfantActifIndex()) return;
 
     this.sauvegarderEnfantActif();
     this.enfantActifIndex.set(index);
@@ -408,11 +437,15 @@ export class InscriptionLadonisoComponent {
     this.error.set(null);
   }
 
-  private creerBrouillon(form: FormModel): BrouillonFratrie {
+  private creerBrouillon(
+    form: FormModel,
+    qualiteDeclarant: TypeResponsable | null,
+  ): BrouillonFratrie {
     return {
       localId: this.genererCleIdempotence(),
       idempotencyKey: this.genererCleIdempotence(),
       form: this.cloneForm(form),
+      qualiteDeclarant,
       piece: null,
       pieceNom: null,
       pieceEnvoyee: null,
@@ -432,6 +465,7 @@ export class InscriptionLadonisoComponent {
   private sauvegarderEnfantActif(): void {
     const index = this.enfantActifIndex();
     const courant = this.cloneForm(this.form());
+    const qualite = this.qualiteDeclarant();
 
     this.brouillonsFratrie.update((liste) =>
       liste.map((brouillon, i) => {
@@ -439,12 +473,12 @@ export class InscriptionLadonisoComponent {
           return {
             ...brouillon,
             form: courant,
+            qualiteDeclarant: qualite,
             piece: this.pieceIdentite,
             pieceNom: this.pieceIdentiteNom(),
             pieceEnvoyee: this.pieceIdentiteEnvoyee(),
           };
         }
-
         return {
           ...brouillon,
           form: this.appliquerInfosFamille(brouillon.form, courant),
@@ -455,15 +489,21 @@ export class InscriptionLadonisoComponent {
 
   private chargerBrouillon(brouillon: BrouillonFratrie): void {
     this.form.set(this.cloneForm(brouillon.form));
+    this.qualiteDeclarant.set(brouillon.qualiteDeclarant);
     this.pieceIdentite = brouillon.piece;
     this.pieceIdentiteNom.set(brouillon.pieceNom);
     this.pieceIdentiteEnvoyee.set(brouillon.pieceEnvoyee);
     this.pieceIdentiteErreur.set(null);
   }
 
-  private normaliserPayload(formulaire: FormModel, idempotencyKey: string): FormModel {
+  private normaliserPayload(
+    formulaire: FormModel,
+    idempotencyKey: string,
+    qualiteDeclarant: TypeResponsable | null,
+  ): FormModel {
     return {
       ...this.cloneForm(formulaire),
+      qualiteDeclarant: qualiteDeclarant ?? undefined,
       pereNonRenseigne: this.peutIgnorerPere(formulaire) ? true : formulaire.pereNonRenseigne,
       mereNonRenseignee: this.peutIgnorerMere(formulaire) ? true : formulaire.mereNonRenseignee,
       idempotencyKey,
@@ -479,22 +519,10 @@ export class InscriptionLadonisoComponent {
     }
     cursor[keys[keys.length - 1]] = value;
     this.form.set(next as unknown as FormModel);
-
-    // Un champ corrigé à la main n'appartient plus au préremplissage : il ne
-    // doit pas être effacé si la famille change ensuite de qualité.
     this.champsPreremplis.delete(path);
-
-    // Changer de niveau fait apparaître ou disparaître le bloc crèche, et
-    // peut invalider la formule horaire réservée aux bébés.
     if (path === 'niveauDemande') this.adapterAuNiveau();
   }
 
-  /**
-   * Aligne les champs propres au niveau après un changement.
-   *
-   * Sans cela, un parent qui corrige « NIDO » en « CP » enverrait encore des
-   * habitudes de biberon et une formule « journée sans cantine bébé ».
-   */
   private adapterAuNiveau(): void {
     const petiteEnfance = this.isPetiteEnfance();
     const creche = this.isCreche();
@@ -508,119 +536,111 @@ export class InscriptionLadonisoComponent {
     }));
   }
 
-  // ── Préremplissage depuis le compte connecté ───────────────────────
-
   /**
-   * Qualité déclarée par la personne qui remplit le dossier.
-   *
-   * Le compte ne dit pas QUI il est : un jeton parent porte un prénom, un nom
-   * et une adresse, jamais un lien de parenté. Préremplir le bloc « père »
-   * sans demander inscrirait une mère comme père dans le registre de l'école,
-   * silencieusement — et ce registre sert ensuite à autoriser les retraits.
+   * Applique le profil à la relation choisie sans écraser une valeur saisie à
+   * la main. Père, mère et tuteur suivent exactement le même contrat.
    */
-  readonly qualiteDeclarant = signal<'pere' | 'mere' | 'autre' | null>(null);
-
-  /**
-   * Chemins effectivement posés par le préremplissage.
-   *
-   * Le nettoyage ne peut PAS se faire par comparaison de valeurs : dans une
-   * famille, la mère porte très souvent le même nom que le titulaire du
-   * compte. Un parent qui avait tapé « Coulibaly » à la main pour la mère, puis
-   * cliquait « Père », voyait ce nom effacé parce qu'il ressemblait au sien.
-   */
-  private champsPreremplis = new Set<string>();
-
-  /** Le préremplissage n'a de sens que si un compte porte les valeurs. */
-  readonly peutPreremplir = computed(() => {
-    const u = this.auth.currentUser();
-    return !!u && (!!u.prenom || !!u.nom || !!u.email);
-  });
-
-  readonly afficherBlocPere = computed(
-    () => this.qualiteDeclarant() === 'autre' || !this.peutIgnorerPere(this.form()),
-  );
-  readonly afficherBlocMere = computed(
-    () => this.qualiteDeclarant() === 'autre' || !this.peutIgnorerMere(this.form()),
-  );
-
-  choisirQualite(qualite: 'pere' | 'mere' | 'autre'): void {
+  choisirQualite(qualite: TypeResponsable): void {
     this.qualiteDeclarant.set(qualite);
     const compte = this.auth.currentUser();
-    if (!compte) return;
+    const profil = this.profilParent();
+    if (!compte && !profil) return;
 
-    const valeurs = {
-      prenom: compte.prenom ?? '',
-      nom: compte.nom ?? '',
-      telephone: compte.telephone ?? '',
-      email: compte.email ?? '',
+    const valeurs: ParentForm = {
+      prenom: profil?.prenom ?? compte?.prenom ?? '',
+      nom: profil?.nom ?? compte?.nom ?? '',
+      telephone: profil?.telephone ?? compte?.telephone ?? '',
+      email: profil?.email ?? compte?.email ?? '',
+      adresse: profil?.adresse ?? '',
+      situationFamiliale: profil?.situationFamiliale ?? '',
+      autoriteParentale: profil?.autoriteParentale ?? undefined,
     };
 
     this.form.update((current) => {
-      const parents = {
+      const parents: FormModel['parents'] = {
         pere: { ...current.parents.pere },
         mere: { ...current.parents.mere },
+        tuteur: { ...(current.parents.tuteur ?? this.parentVide()) },
       };
-      const champsParent = ['prenom', 'nom', 'telephone', 'email'] as const;
-      const contientSaisieManuelle = (bloc: 'pere' | 'mere') =>
-        champsParent.some((champ) => {
-          const chemin = `parents.${bloc}.${champ}`;
-          return !!parents[bloc][champ]?.trim() && !this.champsPreremplis.has(chemin);
-        });
-      const cibleContientSaisieManuelle =
-        (qualite === 'pere' || qualite === 'mere') && contientSaisieManuelle(qualite);
-      const autreContientSaisieManuelle =
-        qualite === 'pere'
-          ? contientSaisieManuelle('mere')
-          : qualite === 'mere'
-            ? contientSaisieManuelle('pere')
-            : contientSaisieManuelle('pere') || contientSaisieManuelle('mere');
-      const rendreBlocManuel = (bloc: 'pere' | 'mere') => {
-        for (const champ of champsParent) {
-          this.champsPreremplis.delete(`parents.${bloc}.${champ}`);
-        }
-      };
-      const effacerBlocPreRempli = (bloc: 'pere' | 'mere') => {
-        for (const champ of champsParent) {
-          const chemin = `parents.${bloc}.${champ}`;
-          if (this.champsPreremplis.has(chemin)) {
-            parents[bloc][champ] = '';
-            this.champsPreremplis.delete(chemin);
-          }
-        }
-      };
+      const blocs: TypeResponsable[] = ['pere', 'mere', 'tuteur'];
+      const champsParent: Array<keyof ParentForm> = [
+        'prenom',
+        'nom',
+        'telephone',
+        'email',
+        'adresse',
+        'situationFamiliale',
+        'autoriteParentale',
+      ];
 
-      /*
-       * Tant qu'aucun parent n'a été saisi à la main, le bouton Père/Mère sert
-       * à corriger la qualité du titulaire du compte. Dès qu'un parent existe,
-       * le clic sert surtout à naviguer dans le formulaire : on ne déplace plus
-       * les coordonnées d'un parent vers l'autre.
-       */
-      for (const bloc of ['pere', 'mere'] as const) {
-        if (contientSaisieManuelle(bloc)) {
-          rendreBlocManuel(bloc);
-        } else if (bloc !== qualite) {
-          effacerBlocPreRempli(bloc);
+      const bloc = (type: TypeResponsable): ParentForm =>
+        (parents[type] ?? this.parentVide()) as ParentForm;
+      const contientSaisieManuelle = (type: TypeResponsable) =>
+        champsParent.some((champ) => {
+          const chemin = `parents.${type}.${String(champ)}`;
+          const valeur = bloc(type)[champ];
+          const renseigne =
+            typeof valeur === 'boolean'
+              ? true
+              : typeof valeur === 'string'
+                ? valeur.trim().length > 0
+                : valeur !== undefined && valeur !== null;
+          return renseigne && !this.champsPreremplis.has(chemin);
+        });
+
+      const cibleContientSaisieManuelle = contientSaisieManuelle(qualite);
+      const autreContientSaisieManuelle = blocs
+        .filter((type) => type !== qualite)
+        .some((type) => contientSaisieManuelle(type));
+
+      for (const type of blocs) {
+        if (contientSaisieManuelle(type)) {
+          for (const champ of champsParent) {
+            this.champsPreremplis.delete(`parents.${type}.${String(champ)}`);
+          }
+          continue;
         }
+        if (type === qualite) continue;
+
+        const cible = bloc(type);
+        for (const champ of champsParent) {
+          const chemin = `parents.${type}.${String(champ)}`;
+          if (!this.champsPreremplis.has(chemin)) continue;
+          if (champ === 'autoriteParentale') cible.autoriteParentale = undefined;
+          else cible[champ] = '' as never;
+          this.champsPreremplis.delete(chemin);
+        }
+        parents[type] = cible;
       }
 
-      if (
-        (qualite === 'pere' || qualite === 'mere') &&
-        (cibleContientSaisieManuelle || !autreContientSaisieManuelle)
-      ) {
+      if (cibleContientSaisieManuelle || !autreContientSaisieManuelle) {
+        const cible = bloc(qualite);
         for (const champ of champsParent) {
-          const chemin = `parents.${qualite}.${champ}`;
-          if (!parents[qualite][champ] && valeurs[champ]) {
-            parents[qualite][champ] = valeurs[champ];
+          const chemin = `parents.${qualite}.${String(champ)}`;
+          const actuel = cible[champ];
+          const source = valeurs[champ];
+          const vide =
+            actuel === undefined ||
+            actuel === null ||
+            (typeof actuel === 'string' && actuel.trim() === '');
+          const sourcePresente =
+            typeof source === 'boolean'
+              ? true
+              : typeof source === 'string'
+                ? source.trim().length > 0
+                : source !== undefined && source !== null;
+          if (vide && sourcePresente) {
+            (cible as Record<string, unknown>)[champ] = source;
             this.champsPreremplis.add(chemin);
           }
         }
+        parents[qualite] = cible;
       }
 
-      return { ...current, parents };
+      return { ...current, parents, qualiteDeclarant: qualite };
     });
   }
 
-  /** Ajoute une ligne de contact d'urgence, à la demande de la famille. */
   ajouterContactUrgence(): void {
     this.form.update((current) => ({
       ...current,
@@ -635,14 +655,6 @@ export class InscriptionLadonisoComponent {
     }));
   }
 
-  /**
-   * Extrait d'acte de naissance de l'enfant, joint au formulaire.
-   *
-   * Le dépôt d'une pièce exige le numéro de dossier et la date de naissance —
-   * autrement dit un dossier qui existe déjà. Le fichier est donc gardé en
-   * mémoire et envoyé JUSTE APRÈS la création, de façon invisible pour la
-   * famille : pour elle, il fait partie du formulaire.
-   */
   private static readonly TAILLE_MAX_PIECE = 8 * 1024 * 1024;
   private static readonly TYPES_PIECE_AUTORISES = new Set([
     'image/jpeg',
@@ -721,7 +733,11 @@ export class InscriptionLadonisoComponent {
     }
 
     const payloads = brouillons.map((brouillon) =>
-      this.normaliserPayload(brouillon.form, brouillon.idempotencyKey),
+      this.normaliserPayload(
+        brouillon.form,
+        brouillon.idempotencyKey,
+        brouillon.qualiteDeclarant,
+      ),
     );
 
     this.loading.set(true);
@@ -761,7 +777,6 @@ export class InscriptionLadonisoComponent {
             reponse.dossiers.forEach((dossier, index) => {
               const brouillon = brouillons[index];
               if (!brouillon.piece) return;
-
               this.envoyerPieceIdentite(dossier.numeroDossier, {
                 fichier: brouillon.piece,
                 dateNaissance: brouillon.form.enfant.dateNaissance,
@@ -783,7 +798,6 @@ export class InscriptionLadonisoComponent {
             this.loading.set(false);
           },
         });
-
       return;
     }
 
@@ -820,14 +834,6 @@ export class InscriptionLadonisoComponent {
     });
   }
 
-  /**
-   * Envoie la pièce jointe au formulaire, une fois le dossier créé.
-   *
-   * Volontairement APRÈS la confirmation et sans bloquer : le dossier est
-   * enregistré, la famille tient son numéro. Un échec ici ne doit rien
-   * remettre en cause — le document reste déposable depuis l'écran de suivi,
-   * et c'est ce que dit le message.
-   */
   private envoyerPieceIdentite(
     numeroDossier: string,
     options: {
@@ -872,10 +878,20 @@ export class InscriptionLadonisoComponent {
     };
   }
 
+  private parentVide(): ParentForm {
+    return {
+      prenom: '',
+      nom: '',
+      telephone: '',
+      email: '',
+      adresse: '',
+      situationFamiliale: '',
+      autoriteParentale: undefined,
+    };
+  }
+
   private emptyForm(): FormModel {
     return {
-      // Aucun niveau présélectionné : c'est le premier choix de la famille,
-      // et un défaut arbitraire serait envoyé tel quel par distraction.
       niveauDemande: '' as InscriptionNiveau,
       formuleHoraire: 'journee_complete_cantine',
       enfant: {
@@ -884,26 +900,21 @@ export class InscriptionLadonisoComponent {
         dateNaissance: '',
         genre: 'Fille',
         villeNaissance: '',
-        // Défauts de l'écrasante majorité des dossiers de l'école, tous deux
-        // restant modifiables : ce n'est pas une déclaration à la place de la
-        // famille, seulement une frappe en moins.
         paysNaissance: 'Mali',
         nationalite: 'Malienne',
       },
       parents: {
-        pere: { prenom: '', nom: '', telephone: '', email: '' },
-        mere: { prenom: '', nom: '', telephone: '', email: '' },
+        pere: this.parentVide(),
+        mere: this.parentVide(),
+        tuteur: this.parentVide(),
       },
       pereNonRenseigne: false,
-      // Une seule ligne par défaut, désormais facultative.
-      // La famille en ajoute autant qu'elle veut.
+      mereNonRenseignee: false,
       contactsUrgence: [{ nomComplet: '', lien: '', telephone: '' }],
     };
   }
 
   private isValid(payload: FormModel): boolean {
-    // Sans l'année de la campagne, aucun niveau n'est proposable : envoyer le
-    // dossier ne ferait que provoquer un refus serveur.
     if (!this.campagneChargee() || !this.inscriptionOuverte()) return false;
     return this.getChampsObligatoiresManquants(payload).length === 0;
   }
@@ -912,8 +923,6 @@ export class InscriptionLadonisoComponent {
     const missing: string[] = [];
     const hasText = (value: unknown) => typeof value === 'string' && value.trim().length > 0;
 
-    // La classe est le premier champ du formulaire : sans elle, rien d'autre
-    // n'a de sens — ni les pièces attendues, ni le tarif, ni l'affectation.
     if (!hasText(payload.niveauDemande)) missing.push('classe demandée');
     if (!hasText(payload.enfant.prenom)) missing.push("prénom de l'enfant");
     if (!hasText(payload.enfant.nom)) missing.push("nom de l'enfant");
@@ -921,32 +930,17 @@ export class InscriptionLadonisoComponent {
     if (!hasText(payload.enfant.villeNaissance)) missing.push('ville de naissance');
     if (!hasText(payload.enfant.paysNaissance)) missing.push('pays de naissance');
     if (!hasText(payload.enfant.nationalite)) missing.push('nationalité');
-    /*
-     * Le père est exigé au même titre que la mère : trop de dossiers
-     * arrivaient avec un seul parent joignable, faute d'avoir posé la question.
-     * Côté écran, le choix Père/Mère limite la saisie au déclarant quand
-     * l'autre bloc est vide ; un tuteur continue de renseigner les deux.
-     */
+
     const pere = payload.parents.pere;
     if (!this.peutIgnorerPere(payload)) {
-      if (!hasText(pere.prenom) || !hasText(pere.nom)) {
-        missing.push('nom et prénom du père');
-      }
+      if (!hasText(pere.prenom) || !hasText(pere.nom)) missing.push('nom et prénom du père');
       if (!hasText(pere.telephone)) missing.push('téléphone du père');
     }
     const mere = payload.parents.mere;
     if (!this.peutIgnorerMere(payload)) {
-      if (!hasText(mere.prenom) || !hasText(mere.nom)) {
-        missing.push('nom et prénom de la mère');
-      }
+      if (!hasText(mere.prenom) || !hasText(mere.nom)) missing.push('nom et prénom de la mère');
       if (!hasText(mere.telephone)) missing.push('téléphone de la mère');
     }
-
-    // ── Contrôles de fond ──────────────────────────────────────────────
-    //
-    // Le serveur les refait — la route est publique — mais laisser une
-    // famille remplir toute la fiche pour se voir renvoyer un 400 sur un
-    // numéro mal saisi est la meilleure façon de la faire abandonner.
 
     if (
       hasText(payload.enfant.dateNaissance) &&
@@ -955,10 +949,13 @@ export class InscriptionLadonisoComponent {
       missing.push('une date de naissance réelle et passée');
     }
 
-    for (const [role, parent] of [
+    const responsablesAValider: Array<[string, ParentForm | undefined]> = [
       ['de la mère', payload.parents.mere],
       ['du père', payload.parents.pere],
-    ] as const) {
+      ['du tuteur', payload.parents.tuteur],
+    ];
+    for (const [role, parent] of responsablesAValider) {
+      if (!parent) continue;
       if (hasText(parent.telephone) && !estTelephoneValide(parent.telephone!)) {
         missing.push(`un téléphone joignable ${role}`);
       }
@@ -988,16 +985,19 @@ export class InscriptionLadonisoComponent {
     );
   }
 
-  private responsableContientDonnees(parent?: Partial<FormModel['parents']['pere']>): boolean {
-    return [parent?.prenom, parent?.nom, parent?.telephone, parent?.email].some(
-      (value) => typeof value === 'string' && value.trim().length > 0,
-    );
+  private responsableContientDonnees(parent?: Partial<ParentForm>): boolean {
+    return [
+      parent?.prenom,
+      parent?.nom,
+      parent?.telephone,
+      parent?.email,
+      parent?.adresse,
+      parent?.situationFamiliale,
+    ].some((value) => typeof value === 'string' && value.trim().length > 0);
   }
 
   private cloneForm<T>(value: T): T {
-    if (typeof structuredClone === 'function') {
-      return structuredClone(value);
-    }
+    if (typeof structuredClone === 'function') return structuredClone(value);
     return JSON.parse(JSON.stringify(value)) as T;
   }
 }
