@@ -2660,14 +2660,25 @@ export class DossiersService {
       if (!existe) {
         throw new NotFoundException('Élève introuvable dans cet établissement');
       }
+      const santePatch = construireSantePatch(autorisations);
+      if (santePatch) {
+        await this.eleveModel
+          .updateOne({ _id: eleveId, ecoleId, sante: null }, { $set: { sante: {} } })
+          .exec();
+      }
       // Les champs de santé sont écrits un par un : remplacer le
       // sous-document effacerait allergies, pathologies et traitements
-      // saisis par l'équipe depuis la dernière inscription.
+      // saisis par l'équipe depuis la dernière inscription. Si un ancien
+      // document porte `sante: null`, l'initialisation ci-dessus rend les
+      // chemins pointés viables sans toucher aux fiches déjà renseignées.
       await this.eleveModel
-        .findByIdAndUpdate(eleveId, {
-          ...patch,
-          ...(construireSantePatch(autorisations) ?? {}),
-        })
+        .findOneAndUpdate(
+          { _id: eleveId, ecoleId },
+          {
+            ...patch,
+            ...(santePatch ?? {}),
+          },
+        )
         .exec();
     } else {
       /*

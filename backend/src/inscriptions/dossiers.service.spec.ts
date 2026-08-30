@@ -110,7 +110,9 @@ function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
     create: jest.fn().mockResolvedValue({ _id: ELEVE_ID }),
     find: jest.fn().mockReturnValue(selectLeanExecOf([])),
     findOne: jest.fn().mockReturnValue(selectLeanExecOf({ _id: ELEVE_ID })),
+    updateOne: jest.fn().mockReturnValue(execOf({ modifiedCount: 1 })),
     findByIdAndUpdate: jest.fn().mockReturnValue(execOf(null)),
+    findOneAndUpdate: jest.fn().mockReturnValue(execOf(null)),
     countDocuments: jest.fn().mockReturnValue(execOf(0)),
     // Relu après l'inscription pour connaître les parents à notifier.
     findById: jest.fn().mockReturnValue(selectLeanExecOf({ parentIds: [] })),
@@ -899,7 +901,17 @@ describe('DossiersService — inscription effective', () => {
     );
 
     expect(eleveModel.create).not.toHaveBeenCalled();
-    expect(eleveModel.findByIdAndUpdate).toHaveBeenCalled();
+    expect(eleveModel.updateOne).toHaveBeenCalledWith(
+      { _id: ELEVE_ID, ecoleId: ECOLE_ID, sante: null },
+      { $set: { sante: {} } },
+    );
+    expect(eleveModel.findOneAndUpdate).toHaveBeenCalledWith(
+      { _id: ELEVE_ID, ecoleId: ECOLE_ID },
+      expect.objectContaining({
+        'sante.autorisationDoliprane': true,
+        'sante.vaccinationsAJour': true,
+      }),
+    );
     expect(res.eleveId).toBe(ELEVE_ID.toString());
   });
 
