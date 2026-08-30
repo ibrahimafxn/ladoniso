@@ -107,14 +107,24 @@ export class DossierAutorisationsFamilleService {
       throw new BadRequestException('Aucune déclaration à enregistrer.');
     }
 
+    const filtreModifiable = {
+      _id: dossier._id,
+      comptesFamille: new Types.ObjectId(userId),
+      eleveId: null,
+      statut: { $in: STATUTS_MODIFIABLES_FAMILLE },
+    };
+
+    if (dossier.autorisations == null) {
+      await this.dossierModel
+        .updateOne(filtreModifiable, {
+          $set: { autorisations: {} },
+        })
+        .exec();
+    }
+
     const resultat = await this.dossierModel
       .updateOne(
-        {
-          _id: dossier._id,
-          comptesFamille: new Types.ObjectId(userId),
-          eleveId: null,
-          statut: { $in: STATUTS_MODIFIABLES_FAMILLE },
-        },
+        filtreModifiable,
         {
           $set: set,
           $push: {

@@ -88,6 +88,22 @@ describe('DossierAutorisationsFamilleService', () => {
     expect(update.$set['autorisations.seuilTemperatureDoliprane']).toBe(38.5);
   });
 
+  it('initialise les anciennes autorisations null avant de poser une réponse', async () => {
+    mockFind({ ...dossier(), autorisations: null });
+
+    await service.mettreAJour(userId, dossierId, 'Famille', {
+      droitImage: true,
+    });
+
+    expect(dossierModel.updateOne).toHaveBeenCalledTimes(2);
+    const [, initialisation] = dossierModel.updateOne.mock.calls[0];
+    const [, miseAJour] = dossierModel.updateOne.mock.calls[1];
+    expect(initialisation.$set).toEqual({ autorisations: {} });
+    expect(miseAJour.$set).toMatchObject({
+      'autorisations.droitImage': true,
+    });
+  });
+
   it('refuse toute modification après la décision de l’école', async () => {
     mockFind({ ...dossier(), statut: 'ACCEPTE_SOUS_RESERVE_PAIEMENT' as const });
 
