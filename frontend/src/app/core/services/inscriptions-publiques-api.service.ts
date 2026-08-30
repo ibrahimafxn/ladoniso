@@ -2,12 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpContext } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { SKIP_GLOBAL_LOADING } from '../interceptors/loading.interceptor';
+import { TypeResponsable } from './famille-api.service';
 
-/**
- * Tous les niveaux servis par l'école. Il n'y a plus de « parcours » : une
- * seule fiche couvre de la crèche au CM2, et c'est le niveau choisi qui la
- * fait varier.
- */
 export type InscriptionNiveau =
   | 'NIDO'
   | 'NIDO_PLUS'
@@ -21,19 +17,17 @@ export type InscriptionNiveau =
   | 'CM1'
   | 'CM2';
 
-/** Identité saisie en deux champs — plus de « Prénom Nom » à redécouper. */
+/** Snapshot d'un responsable dans le dossier d'un enfant. */
 export interface InscriptionIdentite {
   prenom: string;
   nom: string;
   telephone?: string;
   email?: string;
+  adresse?: string;
+  situationFamiliale?: string;
+  autoriteParentale?: boolean;
 }
 
-/**
- * Contact joignable en plus des parents. Remplace l'ancien couple
- * « urgences » / « personnes autorisées », qui faisait remplir deux listes
- * pour les mêmes personnes.
- */
 export interface InscriptionContactUrgence {
   nomComplet: string;
   lien?: string;
@@ -70,10 +64,8 @@ export interface DepotFratriePayload {
   dossiers: CreateInscriptionPayload[];
 }
 
-/** Une pièce telle que la famille la voit : libellés et avancement, rien d'autre. */
 export interface PieceSuivi {
   id: string;
-  /** Code du référentiel — permet de viser une pièce sans lire son libellé. */
   code: string;
   libelle: string;
   obligatoire: boolean;
@@ -91,25 +83,12 @@ export interface SuiviDossierReponse {
 }
 
 /**
- * Ce que la famille envoie réellement.
- *
- * Une seule fiche couvre tous les niveaux : `niveauDemande` est le premier
- * choix du parent, et c'est lui qui commande le reste — bloc crèche, formules
- * horaires, pièces attendues, tarif. Il n'y a donc plus de `parcours`, ni de
- * `typeDemande` : le portail ne dépose que des premières inscriptions.
- *
- * Pas de fiche médicale non plus — la santé se constate sur pièce et se tient
- * à jour sur la fiche élève.
- *
- * Depuis le 2026-08-18, la fiche ne collecte plus NI consentements NI
- * engagement financier (décision direction) : ils sont recueillis hors ligne,
- * au guichet. Le formulaire se termine par les personnes autorisées au
- * retrait : ce bloc est facultatif et n'empêche jamais le dépôt du dossier.
+ * Une seule fiche couvre tous les niveaux. Le compte famille peut fournir la
+ * valeur par défaut du responsable ; le serveur complète encore les champs
+ * absents afin que le comportement ne dépende pas de la version du frontend.
  */
 export interface CreateInscriptionPayload {
-  /** Premier champ du formulaire — rien d'autre n'a de sens sans lui. */
   niveauDemande: InscriptionNiveau;
-  /** Anti-double-soumission : stable pour un même remplissage du formulaire. */
   idempotencyKey?: string;
   formuleHoraire:
     | 'journee_complete_cantine'
@@ -127,19 +106,12 @@ export interface CreateInscriptionPayload {
   parents: {
     pere: InscriptionIdentite;
     mere: InscriptionIdentite;
+    tuteur?: InscriptionIdentite;
   };
-  /**
-   * Absence du père déclarée, et non subie. Les deux parents sont exigés ;
-   * cette case ouvre la porte aux familles dont le père est inconnu, décédé
-   * ou injoignable, et la déclaration est consignée dans le dossier.
-   */
+  /** Relation du compte pour cet enfant ; modifiable sans changer le profil. */
+  qualiteDeclarant?: TypeResponsable;
   pereNonRenseigne?: boolean;
-  /**
-   * Même règle d'évitement côté UX lorsque le père connecté dépose son propre
-   * bloc et que le bloc mère est vide.
-   */
   mereNonRenseignee?: boolean;
-  /** Personnes autorisées au retrait, facultatives. */
   contactsUrgence: InscriptionContactUrgence[];
   creche?: {
     nombreBiberons?: string;
@@ -155,12 +127,6 @@ export class InscriptionsPubliquesApiService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/dossiers-public`;
 
-  /**
-   * Campagne en cours : année scolaire et périmètre d'ouverture.
-   *
-   * Elle vient avant toute saisie : c'est elle qui dit quels niveaux sont
-   * ouverts, et l'année dont dépend l'âge attendu à chacun d'eux.
-   */
   campagne(slug: string) {
     return this.http.get<CampagnePublique>(`${this.base}/${encodeURIComponent(slug)}/campagne`);
   }
@@ -169,14 +135,6 @@ export class InscriptionsPubliquesApiService {
     return this.http.post<DepotDossierReponse>(`${this.base}/${encodeURIComponent(slug)}`, payload);
   }
 
-  /**
-   * Dépôt depuis une session parent.
-   *
-   * Même corps que la route publique, à une différence près : le dossier est
-   * rattaché au compte d'emblée. Sans cela, un parent connecté déposait un
-   * dossier anonyme qu'il devait ensuite rattacher à la main — avec un numéro
-   * qu'il n'avait pas encore reçu.
-   */
   submitConnecte(slug: string, payload: CreateInscriptionPayload) {
     return this.http.post<DepotDossierReponse>(
       `${environment.apiUrl}/portail-famille/dossiers/${encodeURIComponent(slug)}`,
@@ -191,7 +149,6 @@ export class InscriptionsPubliquesApiService {
     );
   }
 
-  /** Suivi d'un dossier par la famille : numéro + date de naissance. */
   suivi(slug: string, numeroDossier: string, dateNaissance: string) {
     return this.http.get<SuiviDossierReponse>(`${this.base}/${encodeURIComponent(slug)}/suivi`, {
       params: { numeroDossier, dateNaissance },
@@ -199,13 +156,6 @@ export class InscriptionsPubliquesApiService {
     });
   }
 
-  /**
-   * Dépôt d'une pièce par la famille, sans compte.
-   *
-   * Le couple numéro + date de naissance accompagne le fichier : c'est la
-   * seule autorisation, et le serveur revérifie que la pièce appartient bien
-   * à ce dossier.
-   */
   deposerPiece(
     slug: string,
     pieceId: string,
@@ -216,8 +166,6 @@ export class InscriptionsPubliquesApiService {
     corps.append('fichier', fichier);
     corps.append('numeroDossier', identifiants.numeroDossier);
     corps.append('dateNaissance', identifiants.dateNaissance);
-    // Aucun Content-Type explicite : le navigateur doit poser lui-même la
-    // frontière multipart, la forcer casserait l'envoi.
     return this.http.post<{ message: string; piece: { statut: string } }>(
       `${this.base}/${encodeURIComponent(slug)}/pieces/${encodeURIComponent(pieceId)}`,
       corps,
