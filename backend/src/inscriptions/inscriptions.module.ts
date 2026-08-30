@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { InscriptionsService } from './inscriptions.service';
 import { DossiersService } from './dossiers.service';
+import { DossierFamillePrefillService } from './dossier-famille-prefill.service';
 import {
   InscriptionsController,
   ReinscriptionsPublicController,
@@ -47,36 +48,18 @@ import { NotificationsModule } from '../notifications/notifications.module';
 @Module({
   imports: [
     CryptoModule,
-    // Un dossier déposé sur le portail public n'atteignait la direction que
-    // si quelqu'un pensait à ouvrir l'écran « Dossiers » : le dépôt notifie
-    // désormais directeur et admins.
     NotificationsModule,
-    // Stockage objet des pièces justificatives : seul le chemin est
-    // persisté, les URL signées sont régénérées à chaque consultation.
     UploadModule,
-    // Les sept consentements du dossier sont instanciés à l'inscription
-    // effective, quand l'élève existe enfin.
     ConsentsModule,
-    // SchoolsService orchestre la bascule de configuration des années
-    // scolaires lors de la clôture (statuts, année active suivante).
     SchoolsModule,
-    // Avant l'inscription, la famille n'a pas de compte : le courriel du
-    // dossier est le seul canal pour lui transmettre une décision.
     MailModule,
-    // Le score de complétude se rafraîchit dès qu'une inscription ou une
-    // pièce validée déplace le contenu du dossier.
     CompletudeModule,
-    // Génère les engagements financiers et échéanciers depuis la grille
-    // tarifaire publiée, avec repli sur l'ancien frais d'inscription simple.
     FraisModule,
     MongooseModule.forFeature([
       { name: Eleve.name, schema: EleveSchema },
-      // Destinataires de la notification de dépôt : directeur et admins.
       { name: User.name, schema: UserSchema },
       { name: Section.name, schema: SectionSchema },
       { name: School.name, schema: SchoolSchema },
-      // Compteur atomique partagé avec le module frais : la numérotation
-      // des dossiers suit le même pattern que celle des reçus.
       { name: Counter.name, schema: CounterSchema },
       { name: Frais.name, schema: FraisSchema },
       { name: Reinscription.name, schema: ReinscriptionSchema },
@@ -96,12 +79,9 @@ import { NotificationsModule } from '../notifications/notifications.module';
   providers: [
     InscriptionsService,
     DossiersService,
+    DossierFamillePrefillService,
     PiecesService,
-    // Ouvre l'accès famille à l'inscription : sans lui, `eleve.parentIds`
-    // restait vide et aucun parent ne voyait son enfant.
     ComptesParentsService,
-    // Informe la famille des décisions qui la visent, et en garde la trace
-    // sur le dossier.
     NotificationsFamilleService,
     RelancesInscriptionService,
   ],
