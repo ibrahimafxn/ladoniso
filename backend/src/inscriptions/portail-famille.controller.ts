@@ -15,6 +15,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { DossiersService } from './dossiers.service';
+import { DossierFamillePrefillService } from './dossier-famille-prefill.service';
 import { OPTIONS_UPLOAD_PIECE } from './pieces.controller';
 import { RattacherDossierDto } from './dto/rattacher-dossier.dto';
 import { DeposerDossierDto } from './dto/deposer-dossier.dto';
@@ -33,16 +34,15 @@ import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
  * indexées par identifiant de dossier, que le guard ne sait pas rattacher à
  * une école. C'est le lien explicite `dossier.comptesFamille` qui autorise,
  * et le service le revérifie à chaque chargement.
- *
- * Aucune de ces routes ne touche à l'élève : tant que la direction n'a pas
- * inscrit l'enfant, il n'y a pas d'élève et le compte n'est rattaché à
- * personne.
  */
 @Controller('api/v1/portail-famille')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles(Role.PARENT)
 export class PortailFamilleController {
-  constructor(private readonly dossiers: DossiersService) {}
+  constructor(
+    private readonly dossiers: DossiersService,
+    private readonly depotFamille: DossierFamillePrefillService,
+  ) {}
 
   /** GET /dossiers — les dossiers rattachés à ce compte. */
   @Get('dossiers')
@@ -51,16 +51,10 @@ export class PortailFamilleController {
   }
 
   /**
-   * POST /dossiers/:slug — dépôt depuis une session parent.
+   * Dépôt fratrie depuis une session parent.
    *
-   * Double de la route publique, à une différence près : le dossier créé est
-   * rattaché au compte d'emblée. Sans elle, un parent connecté déposait un
-   * dossier anonyme qu'il devait ensuite rattacher à la main, avec un numéro
-   * qu'il n'avait pas encore reçu.
-   */
-  /**
-   * Dépôt familial : le body contient les enfants, jamais l'identifiant de
-   * fratrie. Celui-ci est construit par DossiersService.
+   * Le profil parent est lu une seule fois et sert de valeur par défaut aux
+   * dossiers du lot ; chaque enfant garde toutefois ses corrections propres.
    */
   @Post('dossiers/:slug/fratrie')
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
@@ -70,12 +64,16 @@ export class PortailFamilleController {
     @Param('slug') slug: string,
     @Body() dto: DeposerFratrieDto,
   ) {
-    return this.dossiers.deposerFratrie(slug, dto, {
+    return this.depotFamille.deposerFratrie(slug, dto, {
       userId: req.user.userId,
       ecoleId: req.user.ecoleId,
     });
   }
 
+  /**
+   * Dépôt depuis une session parent : le profil du compte complète les champs
+   * absents, puis le dossier en garde un snapshot administratif chiffré.
+   */
   @Post('dossiers/:slug')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.CREATED)
@@ -84,7 +82,7 @@ export class PortailFamilleController {
     @Param('slug') slug: string,
     @Body() dto: DeposerDossierDto,
   ) {
-    return this.dossiers.deposer(slug, dto, {
+    return this.depotFamille.deposer(slug, dto, {
       userId: req.user.userId,
       ecoleId: req.user.ecoleId,
     });
@@ -96,12 +94,7 @@ export class PortailFamilleController {
     return this.dossiers.detailFamille(req.user.userId, id);
   }
 
-  /**
-   * GET /dossiers/:id/completude — le MÊME score que voit la direction.
-   *
-   * C'est ce partage qui rend le dossier lisible par la famille : elle voit
-   * ce qui manque, dans le même ordre, et ce qui bloque.
-   */
+  /** GET /dossiers/:id/completude — le même score que voit la direction. */
   @Get('dossiers/:id/completude')
   completude(@Request() req: AuthRequest, @Param('id') id: string) {
     return this.dossiers.completudeFamille(req.user.userId, id);
@@ -111,16 +104,9 @@ export class PortailFamilleController {
    * POST /dossiers/rattacher — « j'ai déjà déposé un dossier ».
    *
    * Preuve exigée : numéro de dossier + date de naissance de l'enfant, le
-   * même couple que le suivi public. La limite basse rend le balayage de
-   * numéros impraticable — c'est elle qui protège les dossiers d'autrui.
+   * même couple que le suivi public.
    */
   @Post('dossiers/rattacher')
-  /*
-   * Limite basse et volontairement plus stricte que le suivi public : ce
-   * geste ne se contente pas de lire un avancement, il ouvre durablement le
-   * dossier — coordonnées comprises — au compte qui le réussit. Les échecs
-   * sont journalisés par l'intercepteur d'audit, un balayage se voit donc.
-   */
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   rattacher(@Request() req: AuthRequest, @Body() dto: RattacherDossierDto) {
@@ -133,13 +119,7 @@ export class PortailFamilleController {
     );
   }
 
-  /**
-   * PATCH /dossiers/:id — corrections de la famille.
-   *
-   * Le service filtre par liste blanche : niveau demandé, formule horaire,
-   * décision, entretien et versement ne sont pas amendables ici, quoi que le
-   * client envoie.
-   */
+  /** PATCH /dossiers/:id — corrections de la famille. */
   @Patch('dossiers/:id')
   majDossier(
     @Request() req: AuthRequest,
@@ -150,13 +130,7 @@ export class PortailFamilleController {
     return this.dossiers.majParFamille(req.user.userId, id, dto, acteur);
   }
 
-  /**
-   * POST /dossiers/:id/justificatif-versement — dépôt d'une preuve de paiement.
-   *
-   * Reçoit le fichier en multipart/form-data (champ `fichier`).
-   * Limité à 5 tentatives par minute pour décourager le bourrage de boîtes
-   * MinIO. Le service fait la vérification d'accès et le plafond de 5 fichiers.
-   */
+  /** POST /dossiers/:id/justificatif-versement — preuve de paiement famille. */
   @Post('dossiers/:id/justificatif-versement')
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @UseInterceptors(FileInterceptor('fichier', OPTIONS_UPLOAD_PIECE))

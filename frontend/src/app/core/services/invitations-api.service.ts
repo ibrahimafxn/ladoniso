@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { TypeResponsable } from './famille-api.service';
 
 export interface ParentInvitationItem {
   id: string;
@@ -57,6 +58,13 @@ export interface AcceptInvitationPayload {
   lastName: string;
   email: string;
   password: string;
+  parentProfile: {
+    qualite: TypeResponsable;
+    telephone: string;
+    adresse?: string;
+    situationFamiliale?: string;
+    autoriteParentale: boolean;
+  };
 }
 
 export interface AcceptInvitationResponse {

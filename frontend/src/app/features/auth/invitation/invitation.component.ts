@@ -39,12 +39,6 @@ export class InvitationComponent implements OnInit {
   token: string | null = null;
   schoolSlug: string | null = null;
 
-  /**
-   * État en signaux, et non en champs simples : l'application tourne sans
-   * zone.js. Une affectation ordinaire faite depuis une réponse HTTP ne
-   * marque aucune vue à rafraîchir — l'écran restait figé sur son spinner et
-   * la passe de vérification du mode développement signalait un NG0100.
-   */
   readonly loading = signal(false);
   readonly tokenValid = signal(false);
   readonly invitationDetails = signal<ValidateInvitationResponse | null>(null);
@@ -55,7 +49,6 @@ export class InvitationComponent implements OnInit {
   readonly invitationSchoolName = computed(
     () => this.schoolBranding()?.nom || this.invitationDetails()?.schoolName || 'Votre école',
   );
-
   readonly invitationSchoolCity = computed(() => this.schoolBranding()?.ville?.trim() || '');
 
   readonly isLadonisoInvitation = computed(() => {
@@ -68,18 +61,15 @@ export class InvitationComponent implements OnInit {
     ]
       .filter(Boolean)
       .join(' ');
-
     return /ladoni\s*-?\s*s[oô]/i.test(identity) || /ladoniso/i.test(identity);
   });
 
   readonly invitationLogoUrl = computed(() => {
     const branding = this.schoolBranding();
     if (branding) return this.pwaBranding.logoUrlFor(branding);
-
     const details = this.invitationDetails();
     const slug = details?.schoolSlug || this.schoolSlug || '';
     const nom = details?.schoolName || slug || 'École';
-
     return this.pwaBranding.logoUrlFor({
       _id: details?.schoolId || '',
       slug,
@@ -97,13 +87,6 @@ export class InvitationComponent implements OnInit {
     return `url("${url.replace(/["\\]/g, '\\$&')}")`;
   });
 
-  /**
-   * L'adresse n'est verrouillée que lorsque l'école l'a elle-même désignée,
-   * c'est-à-dire sur une invitation individuelle. Le code de groupe circule
-   * sur WhatsApp sans adresse attachée : chaque parent doit y saisir la
-   * sienne, faute de quoi le champ reste vide, `Validators.required` échoue
-   * et le formulaire ne peut jamais être soumis.
-   */
   readonly emailImposeParEcole = computed(() => {
     const details = this.invitationDetails();
     return !!details?.email && !details.isGroupCode;
@@ -113,8 +96,13 @@ export class InvitationComponent implements OnInit {
     this.form = this.fb.group(
       {
         email: ['', [Validators.required, Validators.email]],
-        firstName: ['', [Validators.required]],
-        lastName: ['', [Validators.required]],
+        firstName: ['', [Validators.required, Validators.maxLength(80)]],
+        lastName: ['', [Validators.required, Validators.maxLength(80)]],
+        qualite: [null, [Validators.required]],
+        telephone: ['', [Validators.required, Validators.maxLength(30)]],
+        adresse: ['', [Validators.maxLength(250)]],
+        situationFamiliale: ['', [Validators.maxLength(80)]],
+        autoriteParentale: [null, [Validators.required]],
         password: ['', [Validators.required, Validators.minLength(8)]],
         confirmPassword: ['', [Validators.required]],
         acceptTerms: [false, [Validators.requiredTrue]],
@@ -126,9 +114,7 @@ export class InvitationComponent implements OnInit {
   passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
     const password = control.get('password');
     const confirmPassword = control.get('confirmPassword');
-
     if (!password || !confirmPassword) return null;
-
     return password.value === confirmPassword.value ? null : { passwordMismatch: true };
   }
 
@@ -149,14 +135,12 @@ export class InvitationComponent implements OnInit {
       void this.router.navigate(['/login', this.schoolSlug || '']);
       return;
     }
-
     this.validateToken();
   }
 
   private chargerBrandingEcole(response: ValidateInvitationResponse): void {
     const slug = response.schoolSlug || this.schoolSlug;
     if (!slug) return;
-
     this.schoolsApi.getPublicLoginBrandingBySlug(slug).subscribe({
       next: (branding) => {
         if (!branding) return;
@@ -193,6 +177,7 @@ export class InvitationComponent implements OnInit {
 
   onSubmit(): void {
     if (this.form.invalid || !this.token || !this.schoolSlug) {
+      this.form.markAllAsTouched();
       return;
     }
 
@@ -204,6 +189,13 @@ export class InvitationComponent implements OnInit {
       lastName: this.form.value.lastName,
       email: this.form.value.email,
       password: this.form.value.password,
+      parentProfile: {
+        qualite: this.form.value.qualite,
+        telephone: this.form.value.telephone,
+        adresse: this.form.value.adresse || undefined,
+        situationFamiliale: this.form.value.situationFamiliale || undefined,
+        autoriteParentale: this.form.value.autoriteParentale,
+      },
     };
 
     this.invitationsApi.acceptInvitation(payload).subscribe({
@@ -216,18 +208,9 @@ export class InvitationComponent implements OnInit {
             expires_in: expires_in ?? 0,
           });
         }
-        this.toast.success('Compte créé avec succès ! Redirection vers l’inscription…');
+        this.toast.success('Compte créé avec succès ! Vos informations seront reprises à l’inscription.');
         const targetSlug = response?.schoolSlug || this.schoolSlug;
         setTimeout(() => {
-          /*
-           * Vers le SUIVI du dossier, pas vers le formulaire de dépôt.
-           *
-           * Le code d'invitation circule pendant la campagne, alors que les
-           * dossiers arrivent au fil de l'eau : la plupart des parents qui
-           * créent leur compte ont déjà déposé. Les renvoyer au formulaire
-           * leur faisait déposer un doublon. L'écran de suivi propose le
-           * rattachement quand aucun dossier n'est encore lié.
-           */
           void this.router.navigate([`/${targetSlug}/logiciel/mon-dossier`]);
         }, 1200);
       },

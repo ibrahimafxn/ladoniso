@@ -17,6 +17,7 @@ import { TenantGuard } from '../auth/guards/tenant.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import type { AuthRequest } from '../auth/interfaces/auth-request.interface';
 import { Role } from '../common/enums/roles.enum';
+import { AcceptParentInvitationDto } from './dto/accept-parent-invitation.dto';
 
 @Controller('api/v1/invitations')
 export class InvitationsController {
@@ -120,22 +121,14 @@ export class InvitationsController {
   }
 
   /**
-   * Accepter une invitation et créer un compte (endpoint public)
+   * Accepter une invitation et créer un compte parent + son profil famille.
+   *
+   * Un DTO dédié garantit que le contrat reste versionnable et que téléphone,
+   * qualité et autorité parentale ne puissent pas être omis par un client.
    */
   @Post('accept')
   @HttpCode(200)
-  async acceptInvitation(
-    @Body()
-    body: {
-      token?: string;
-      code?: string;
-      schoolSlug?: string;
-      firstName: string;
-      lastName: string;
-      email: string;
-      password: string;
-    },
-  ) {
+  async acceptInvitation(@Body() body: AcceptParentInvitationDto) {
     const tokenOrCode = body.token || body.code || '';
     return this.invitationsService.acceptInvitation(
       tokenOrCode,
@@ -144,6 +137,7 @@ export class InvitationsController {
       body.lastName,
       body.email,
       body.password,
+      body.parentProfile,
     );
   }
 
