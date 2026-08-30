@@ -337,4 +337,22 @@ describe('SuiviDossierComponent', () => {
       activatedRoute.snapshot.queryParamMap.get = (() => null) as never;
     }
   });
+
+  it('préremplit le numéro sans chercher quand la date de naissance reste à saisir', () => {
+    const parLUrl: Record<string, string> = {
+      numeroDossier: 'INS-2026-00042',
+    };
+    activatedRoute.snapshot.queryParamMap.get = ((cle: string) => parLUrl[cle] ?? null) as never;
+
+    try {
+      const { comp } = creer();
+
+      expect(comp.numeroDossier()).toBe('INS-2026-00042');
+      expect(comp.dateNaissance()).toBe('');
+      expect(comp.peutChercher()).toBe(false);
+      expect(api.suivi).not.toHaveBeenCalled();
+    } finally {
+      activatedRoute.snapshot.queryParamMap.get = (() => null) as never;
+    }
+  });
 });

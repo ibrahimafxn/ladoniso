@@ -12,7 +12,8 @@ import {
 import { Transform, Type } from 'class-transformer';
 import { EstTelephoneAfriqueOuest } from '../../common/validators/telephone-afrique-ouest.validator';
 import { EstDateNaissancePlausible } from '../../common/validators/date-naissance.validator';
-import { QUALITES_RESPONSABLE, QualiteResponsable } from '../../auth/user.schema';
+import { QUALITES_RESPONSABLE } from '../../auth/user.schema';
+import type { QualiteResponsable } from '../../auth/user.schema';
 
 export const NIVEAUX_INSCRIPTION = [
   'NIDO',

@@ -1,7 +1,7 @@
 <main class="re-page">
   <section class="re-hero">
     @if (auth.isAuthenticated()) {
-      <a [routerLink]="['/', slug, 'logiciel', 'parent', 'dashboard']" class="dn-retour"
+      <a [routerLink]="['/', slug, 'logiciel', 'mon-dossier']" class="dn-retour"
         >← Retour à l'espace parent</a
       >
     } @else {
@@ -166,8 +166,15 @@
               [disabled]="!peutAjouterEnfant()"
               (click)="ajouterEnfant()"
             >
-              <span>＋</span>
-              Ajouter un enfant
+              <span class="re-ajouter-enfant-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 5v14M5 12h14"></path>
+                </svg>
+              </span>
+              <span class="re-ajouter-enfant-text">
+                <strong>Ajouter un enfant</strong>
+                <small>Nouveau dossier fratrie</small>
+              </span>
             </button>
           </div>
 
@@ -472,9 +479,9 @@
               <button
                 type="button"
                 class="re-qualite-btn re-qualite-btn--autre"
-                [class.re-qualite-btn--actif]="qualiteDeclarant() === 'autre'"
-                [attr.aria-pressed]="qualiteDeclarant() === 'autre'"
-                (click)="choisirQualite('autre')"
+                [class.re-qualite-btn--actif]="qualiteDeclarant() === 'tuteur'"
+                [attr.aria-pressed]="qualiteDeclarant() === 'tuteur'"
+                (click)="choisirQualite('tuteur')"
               >
                 <span class="re-qualite-icon" aria-hidden="true">
                   <svg viewBox="0 0 24 24" focusable="false">
@@ -485,7 +492,7 @@
                 <span>Tuteur ou autre proche</span>
               </button>
             </div>
-            @if (qualiteDeclarant() === 'autre') {
+            @if (qualiteDeclarant() === 'tuteur') {
               <small class="re-help">
                 Renseignez le père et la mère de l’enfant ci-dessous. Ajoutez-vous en contact
                 d’urgence pour que l’école puisse vous joindre.
@@ -772,7 +779,19 @@
       }
 
       <button class="re-submit" type="submit" [disabled]="loading() || !formValide()">
-        {{ loading() ? 'Envoi en cours...' : 'Valider et transmettre le dossier' }}
+        <span class="re-submit-icon" aria-hidden="true">
+          @if (loading()) {
+            <span class="re-submit-spinner"></span>
+          } @else {
+            <svg viewBox="0 0 24 24">
+              <path d="M20 6 9 17l-5-5"></path>
+            </svg>
+          }
+        </span>
+        <span class="re-submit-text">
+          <strong>{{ loading() ? 'Transmission...' : 'Valider et transmettre' }}</strong>
+          <small>{{ formValide() ? 'Le dossier part à la direction' : 'Complétez les champs requis' }}</small>
+        </span>
       </button>
 
       <!-- Barre mobile flottante action au pouce -->

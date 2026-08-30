@@ -11,10 +11,13 @@ import {
   Post,
   Query,
   Request,
+  Res,
+  StreamableFile,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { Types } from 'mongoose';
@@ -213,6 +216,32 @@ export class DossiersController {
     @Param('index', ParseIntPipe) index: number,
   ) {
     return this.dossiers.urlJustificatif(ecoleId, id, index);
+  }
+
+  /**
+   * GET /:id/justificatifs/:index — proxy : stream le fichier à travers
+   * l'API pour éviter les problèmes d'URL signée / bucket public.
+   */
+  @Get(':id/justificatifs/:index')
+  @Roles(Role.ADMIN, Role.DIRECTEUR)
+  async streamJustificatif(
+    @CurrentEcole() ecoleId: string,
+    @Param('id') id: string,
+    @Param('index', ParseIntPipe) index: number,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    const { stream, mimeType, nom } = await this.dossiers.streamJustificatif(
+      ecoleId,
+      id,
+      index,
+    );
+    const nomEncode = encodeURIComponent(nom);
+    res.set({
+      'Content-Type': mimeType,
+      'Content-Disposition': `inline; filename="${nomEncode}"; filename*=UTF-8''${nomEncode}`,
+      'Cache-Control': 'private, max-age=300',
+    });
+    return new StreamableFile(stream);
   }
 
   /**

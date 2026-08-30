@@ -152,7 +152,7 @@
               <tbody>
                 @for (r of histoRecords(); track r._id) {
                   <tr>
-                    <td>{{ r.date | date: 'dd/MM/yyyy' }}</td>
+                    <td>{{ r.date | date: 'dd-MM-yyyy' }}</td>
                     <td>
                       {{
                         r.session === 'matin'
@@ -182,7 +182,7 @@
             @for (r of histoRecords(); track r._id) {
               <article class="pr-history-card">
                 <div class="pr-history-card__top">
-                  <span class="pr-history-card__date">{{ r.date | date: 'dd/MM/yyyy' }}</span>
+                  <span class="pr-history-card__date">{{ r.date | date: 'dd-MM-yyyy' }}</span>
                   <span class="pr-history-card__session">
                     {{
                       r.session === 'matin'

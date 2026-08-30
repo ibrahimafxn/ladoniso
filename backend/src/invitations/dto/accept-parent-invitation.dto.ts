@@ -9,6 +9,7 @@ import {
 } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { ParentProfileDto } from '../../famille/dto/parent-profile.dto';
+import { EstTelephoneAfriqueOuest } from '../../common/validators/telephone-afrique-ouest.validator';
 
 const Rogner = () =>
   Transform(({ value }: { value: unknown }) =>
@@ -47,6 +48,12 @@ export class AcceptParentInvitationDto {
   @IsEmail({}, { message: 'L’adresse e-mail saisie n’est pas valide' })
   @MaxLength(160)
   email: string;
+
+  @Rogner()
+  @IsString()
+  @IsNotEmpty()
+  @EstTelephoneAfriqueOuest()
+  telephone: string;
 
   @IsString()
   @MinLength(8)

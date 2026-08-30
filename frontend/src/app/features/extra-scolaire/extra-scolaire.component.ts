@@ -20,6 +20,7 @@ import {
 } from '../../core/services/extra-scolaire-api.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { formatDateNumerique } from '../../shared/utils/date-format';
 
 const CATEGORIES: Array<{ value: CategorieActiviteExtraScolaire; label: string }> = [
   { value: 'sport', label: 'Sport' },
@@ -568,12 +569,10 @@ export class ExtraScolaireComponent implements OnInit {
     return this.eleveLabel(inscription.eleveId);
   }
 
-  /** "JJ/MM/AAAA - Prénom Nom · Classe (Niveau)" — classe omise si l'élève n'en a pas. */
+  /** "JJ-MM-AAAA - Prénom Nom · Classe (Niveau)" — classe omise si l'élève n'en a pas. */
   eleveLabel(eleve: Pick<Eleve, 'prenom' | 'nom' | 'sectionId' | 'dateNaissance'>): string {
     const classe = this.sectionLabel(eleve.sectionId);
-    const naissance = eleve.dateNaissance
-      ? new Date(eleve.dateNaissance).toLocaleDateString('fr-FR')
-      : '';
+    const naissance = formatDateNumerique(eleve.dateNaissance, '');
     const nom = naissance
       ? `${naissance} - ${eleve.prenom} ${eleve.nom}`
       : `${eleve.prenom} ${eleve.nom}`;

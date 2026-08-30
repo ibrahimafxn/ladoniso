@@ -92,23 +92,6 @@
   gap: 1.4rem;
 }
 
-.dd-hero-icon {
-  flex: none;
-  width: 4.25rem;
-  height: 4.25rem;
-  display: grid;
-  place-items: center;
-  border-radius: 1.2rem;
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--brand) 92%, #fff), var(--brand)), var(--brand);
-  color: var(--on-brand, #fff);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  box-shadow: 0 18px 34px color-mix(in srgb, var(--brand) 22%, transparent);
-}
-
 .dd-hero-txt {
   flex: 1 1 18rem;
   min-width: 0;
@@ -240,10 +223,17 @@
   flex: none;
   display: inline-grid;
   place-items: center;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-weight: 800;
-  letter-spacing: 0;
   user-select: none;
+}
+
+.dd-svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  width: 56%;
+  height: 56%;
 }
 
 .dd-title-icon,
@@ -255,6 +245,117 @@
   background: color-mix(in srgb, var(--brand) 11%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--brand) 18%, var(--border));
   font-size: 0.72rem;
+}
+
+.dos-heading-icon {
+  margin-right: 0.2rem;
+}
+
+[data-categorie] {
+  --cat: var(--brand);
+  --cat-bg: color-mix(in srgb, var(--cat) 7%, var(--surface, #fff));
+  --cat-bg-strong: color-mix(in srgb, var(--cat) 13%, var(--surface, #fff));
+  --cat-border: color-mix(in srgb, var(--cat) 30%, var(--border));
+}
+
+[data-categorie='action'] {
+  --cat: #d97706;
+}
+
+[data-categorie='progression'] {
+  --cat: #2563eb;
+}
+
+[data-categorie='instruction'] {
+  --cat: #475569;
+}
+
+[data-categorie='consentement'] {
+  --cat: #7c3aed;
+}
+
+[data-categorie='finance'] {
+  --cat: #0f766e;
+}
+
+[data-categorie='petite-enfance'] {
+  --cat: #c2410c;
+}
+
+[data-categorie='entretien'] {
+  --cat: #0891b2;
+}
+
+[data-categorie='decision'] {
+  --cat: #16a34a;
+}
+
+[data-categorie='pieces'] {
+  --cat: #9333ea;
+}
+
+[data-categorie='communication'] {
+  --cat: #be185d;
+}
+
+[data-categorie='historique'] {
+  --cat: #64748b;
+}
+
+[data-categorie='famille'] {
+  --cat: #db2777;
+}
+
+.dd-card[data-categorie],
+.dos-lecture[data-categorie],
+.dos-decision[data-categorie],
+.dos-pieces[data-categorie],
+.dos-historique[data-categorie] {
+  border-color: var(--cat-border);
+  background:
+    linear-gradient(135deg, var(--cat-bg-strong) 0%, var(--cat-bg) 42%, var(--surface, #fff) 100%),
+    var(--surface, #fff);
+}
+
+.dd-card[data-categorie] {
+  border-left: 4px solid var(--cat);
+}
+
+.dos-lecture[data-categorie],
+.dos-decision[data-categorie],
+.dos-pieces[data-categorie],
+.dos-historique[data-categorie] {
+  border-top: 0;
+  border-left: 4px solid var(--cat);
+  border-radius: 14px;
+  margin-top: 0.85rem;
+  padding: 0.85rem 0.9rem;
+}
+
+[data-categorie] .dos-dl dt {
+  color: color-mix(in srgb, var(--cat) 62%, var(--muted));
+}
+
+[data-categorie] .dd-title-icon,
+[data-categorie] .dos-heading-icon {
+  color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 12%, var(--surface, #fff));
+  border-color: color-mix(in srgb, var(--cat) 28%, var(--border));
+}
+
+[data-categorie] .dos-question,
+[data-categorie] .dos-piece,
+[data-categorie] .dos-versement,
+[data-categorie] .dos-justificatifs li,
+[data-categorie] .dos-compte {
+  border-color: color-mix(in srgb, var(--cat) 18%, var(--border));
+  background: color-mix(in srgb, var(--cat) 4%, var(--surface, #fff));
+}
+
+[data-categorie] .dos-justificatifs li {
+  padding: 0.45rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--cat) 18%, var(--border));
+  border-radius: 10px;
 }
 
 .dd-help {
@@ -279,6 +380,7 @@
 }
 
 .dd-action {
+  --point: var(--brand);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -287,7 +389,7 @@
   gap: 0.75rem;
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--border);
-  border-left: 3px solid var(--ton-warn);
+  border-left: 3px solid var(--point);
   border-radius: 12px;
   background: var(--surface, #fff);
   transition:
@@ -296,17 +398,17 @@
 }
 
 .dd-action:focus-within {
-  border-color: color-mix(in srgb, var(--brand) 38%, var(--border));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 10%, transparent);
+  border-color: color-mix(in srgb, var(--point) 38%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--point) 10%, transparent);
 }
 
 .dd-action-icon {
   width: 2.35rem;
   height: 2.35rem;
   border-radius: 0.85rem;
-  background: color-mix(in srgb, var(--ton-warn) 12%, var(--surface));
-  color: var(--ton-warn);
-  border: 1px solid color-mix(in srgb, var(--ton-warn) 22%, var(--border));
+  background: color-mix(in srgb, var(--point) 14%, var(--surface));
+  color: var(--point);
+  border: 1px solid color-mix(in srgb, var(--point) 30%, var(--border));
   font-size: 0.76rem;
 }
 
@@ -315,9 +417,7 @@
 }
 
 .dd-action[data-bloquant='oui'] .dd-action-icon {
-  color: var(--ton-bloc);
-  background: color-mix(in srgb, var(--ton-bloc) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--ton-bloc) 24%, var(--border));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ton-bloc) 16%, transparent);
 }
 
 .dd-action:hover {
@@ -386,7 +486,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--brand);
+  color: var(--point, var(--brand));
   white-space: nowrap;
 }
 
@@ -399,15 +499,53 @@
 }
 
 .dd-domaine {
+  --dom: var(--brand);
+  --dom-bg: color-mix(in srgb, var(--dom) 10%, var(--surface, #fff));
+  --dom-bg-soft: color-mix(in srgb, var(--dom) 5%, var(--surface, #fff));
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 0.45rem;
   min-width: 0;
   padding: 0.7rem;
-  border: 1px solid var(--border);
+  border: 1px solid color-mix(in srgb, var(--dom) 24%, var(--border));
   border-radius: 12px;
-  background: color-mix(in srgb, var(--surface-muted, #eef2f1) 56%, var(--surface));
+  background:
+    linear-gradient(135deg, var(--dom-bg) 0%, var(--dom-bg-soft) 58%, var(--surface, #fff) 100%),
+    var(--surface, #fff);
+}
+
+.dd-domaine[data-domaine='IDENTITE'] {
+  --dom: #2563eb;
+}
+
+.dd-domaine[data-domaine='ENTOURAGE'],
+.dd-domaine[data-domaine='FAMILLE'] {
+  --dom: #db2777;
+}
+
+.dd-domaine[data-domaine='PIECES'] {
+  --dom: #7c3aed;
+}
+
+.dd-domaine[data-domaine='SANTE'] {
+  --dom: #e11d48;
+}
+
+.dd-domaine[data-domaine='ARTCI'] {
+  --dom: #4f46e5;
+}
+
+.dd-domaine[data-domaine='CRECHE'] {
+  --dom: #ea580c;
+}
+
+.dd-domaine[data-domaine='FINANCES'] {
+  --dom: #0f766e;
+}
+
+.dd-domaine[data-domaine='VULNERABILITE'] {
+  --dom: #dc2626;
 }
 
 .dd-domaine-icon {
@@ -415,10 +553,11 @@
   width: 2.45rem;
   height: 2.45rem;
   border-radius: 0.85rem;
-  background: color-mix(in srgb, var(--ton-warn) 13%, var(--surface));
-  color: var(--ton-warn);
-  border: 1px solid color-mix(in srgb, var(--ton-warn) 22%, var(--border));
+  background: color-mix(in srgb, var(--dom) 13%, var(--surface));
+  color: var(--dom);
+  border: 1px solid color-mix(in srgb, var(--dom) 28%, var(--border));
   font-size: 0.78rem;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--surface, #fff) 62%, transparent);
 }
 
 .dd-domaine-tete {
@@ -439,7 +578,7 @@
 .dd-jauge {
   height: 7px;
   border-radius: 999px;
-  background: var(--surface-muted, #eef2f1);
+  background: color-mix(in srgb, var(--dom) 9%, var(--surface-muted, #eef2f1));
   overflow: hidden;
 }
 
@@ -447,27 +586,20 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--ton-warn);
+  background: var(--dom);
   transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.dd-domaine[data-ton='ok'] .dd-jauge > span {
-  background: var(--ton-ok);
-}
-.dd-domaine[data-ton='bloc'] .dd-jauge > span {
-  background: var(--ton-bloc);
-}
-
 .dd-domaine[data-ton='ok'] .dd-domaine-icon {
-  color: var(--ton-ok);
-  background: color-mix(in srgb, var(--ton-ok) 13%, var(--surface));
-  border-color: color-mix(in srgb, var(--ton-ok) 24%, var(--border));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--surface, #fff) 62%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--ton-ok) 18%, transparent);
 }
 
 .dd-domaine[data-ton='bloc'] .dd-domaine-icon {
-  color: var(--ton-bloc);
-  background: color-mix(in srgb, var(--ton-bloc) 10%, var(--surface));
-  border-color: color-mix(in srgb, var(--ton-bloc) 24%, var(--border));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--surface, #fff) 62%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--ton-bloc) 14%, transparent);
 }
 
 .dd-sansobjet {
@@ -957,9 +1089,9 @@
   width: 2.2rem;
   height: 2.2rem;
   border-radius: 0.75rem;
-  color: var(--muted);
-  background: var(--surface-muted, #f8fafc);
-  border: 1px solid var(--border);
+  color: var(--cat, var(--muted));
+  background: color-mix(in srgb, var(--cat, var(--muted)) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--cat, var(--muted)) 22%, var(--border));
   font-size: 0.72rem;
 }
 
@@ -1238,9 +1370,10 @@
   width: 2rem;
   height: 2rem;
   border-radius: 0.65rem;
-  color: var(--action-load-text, #1d4ed8);
-  background: color-mix(in srgb, var(--action-load-text, #1d4ed8) 10%, var(--surface));
-  border: 1px solid color-mix(in srgb, var(--action-load-text, #1d4ed8) 20%, var(--border));
+  color: var(--cat, var(--action-load-text, #1d4ed8));
+  background: color-mix(in srgb, var(--cat, var(--action-load-text, #1d4ed8)) 10%, var(--surface));
+  border: 1px solid
+    color-mix(in srgb, var(--cat, var(--action-load-text, #1d4ed8)) 20%, var(--border));
   font-size: 0.7rem;
 }
 
@@ -1259,6 +1392,18 @@
   background: var(--color-surface);
   color: var(--color-text);
   border: 1.5px solid var(--color-border);
+}
+
+.dos-btn--brouillon {
+  --dn-btn-save-bg: #334155;
+  --dn-btn-save-text: #ffffff;
+  --dn-btn-save-border: #334155;
+}
+
+.dos-btn--pieces-manquantes {
+  --dn-btn-validate-bg: #d97706;
+  --dn-btn-validate-text: #ffffff;
+  --dn-btn-validate-border: #b45309;
 }
 
 @media (max-width: 520px) {
@@ -1431,13 +1576,6 @@
      hauteur — on laisse le contenu dicter la taille. */
   .dd-hero-txt {
     flex-basis: auto;
-  }
-
-  .dd-hero-icon {
-    width: 3.45rem;
-    height: 3.45rem;
-    border-radius: 1rem;
-    font-size: 0.92rem;
   }
 
   .dd-anneau {

@@ -1039,7 +1039,7 @@ describe('InscriptionLadonisoComponent', () => {
       const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
       const comp = fixture.componentInstance;
 
-      comp.choisirQualite('autre');
+      comp.choisirQualite('tuteur');
 
       expect(comp.form().parents.pere.prenom).toBe('');
       expect(comp.form().parents.mere.prenom).toBe('');
@@ -1050,7 +1050,7 @@ describe('InscriptionLadonisoComponent', () => {
       const fixture = TestBed.createComponent(InscriptionLadonisoComponent);
       const comp = fixture.componentInstance;
 
-      comp.choisirQualite('autre');
+      comp.choisirQualite('tuteur');
       fixture.detectChanges();
 
       expect(comp.afficherBlocPere()).toBe(true);

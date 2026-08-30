@@ -44,6 +44,7 @@ statut: EN COURS — récépissé ARTCI cible 2026-10-31
 | **T-006** | Statistiques nationales SIGE | Mission service public | Données agrégées + identifiants élèves | Élèves | Conservation DPS | MENET-FP / DPS |
 | **T-007** | Notifications push & SMS | Consentement (opt-in) | Token FCM, n° mobile | Parents | Durée scolarité, suppr. à opt-out | Donisô + opérateurs SMS |
 | **T-008** | Health PAI (santé, allergies) | Consentement explicite (art. 9.2.a) — donnée sensible | Données santé | Élèves PAI | Durée scolarité | Médecin scolaire, direction, ATSEM |
+| **T-009** | Compte parent de suivi d'inscription | Mesures précontractuelles / intérêt légitime école | Identité parent, email, téléphone WhatsApp, dossier rattaché | Parents candidats | Durée d'instruction ; suppression automatique sous 30 jours si dossier refusé/annulé sans enfant inscrit | École |
 
 ## 4. Principes RGPD appliqués
 
@@ -67,6 +68,7 @@ statut: EN COURS — récépissé ARTCI cible 2026-10-31
 ### 4.5 Conservation limitée (art. 5.1.e)
 - Politique de purge automatique selon durées T-001 à T-008.
 - Archivage intermédiaire (5 ans) puis suppression / anonymisation.
+- Un compte parent uniquement lié à un dossier d'inscription refusé ou annulé est limité à la consultation de cette décision, puis supprimé sous 30 jours sauf obligation légale, litige ou demande contraire documentée.
 
 ### 4.6 Intégrité & confidentialité (art. 5.1.f)
 - Chiffrement AES-256-GCM au repos pour PII et données sensibles.

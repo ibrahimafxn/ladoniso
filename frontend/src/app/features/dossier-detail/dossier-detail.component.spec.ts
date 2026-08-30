@@ -213,6 +213,20 @@ describe('DossierDetailComponent', () => {
     expect(comp.prioritaires()).toHaveLength(4);
   });
 
+  it('colore les icônes des actions selon le domaine métier du point', () => {
+    const { comp } = creer();
+
+    expect(comp.couleurPoint(completude.manquants[0])).toBe('#7c3aed');
+    expect(comp.couleurPoint(completude.manquants[1])).toBe('#e11d48');
+    expect(
+      comp.couleurPoint({
+        ...completude.manquants[0],
+        code: 'PIECE_CARNET_VACCINATION',
+        libelle: 'Carnet de vaccination',
+      }),
+    ).toBe('#e11d48');
+  });
+
   describe('rien à signaler', () => {
     /**
      * La déclaration est datée et signée sur la FICHE de l'élève : tant qu'il
@@ -287,6 +301,35 @@ describe('DossierDetailComponent', () => {
 
       expect(comp.reponsesManquantes()).toEqual([]);
       expect(comp.entretienValidable()).toBe(true);
+    });
+
+    it('active le bouton de validation quand toutes les réponses sont saisies à l’écran', async () => {
+      const { fixture } = creer();
+      fixture.detectChanges();
+
+      const selects = Array.from(
+        fixture.nativeElement.querySelectorAll<HTMLSelectElement>('.dos-entretien select'),
+      );
+      expect(selects).toHaveLength(9);
+
+      const boutonValider = fixture.nativeElement.querySelector<HTMLButtonElement>(
+        '.dos-entretien .dos-actions button:last-child',
+      );
+      expect(boutonValider?.disabled).toBe(true);
+
+      for (const select of selects.slice(0, 7)) {
+        select.value = 'oui';
+        select.dispatchEvent(new Event('change'));
+      }
+      selects[7].value = 'annuel';
+      selects[7].dispatchEvent(new Event('change'));
+      selects[8].value = 'oui';
+      selects[8].dispatchEvent(new Event('change'));
+
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      expect(boutonValider?.disabled).toBe(false);
     });
 
     it('refuse de valider un entretien incomplet, même si on le demande', async () => {

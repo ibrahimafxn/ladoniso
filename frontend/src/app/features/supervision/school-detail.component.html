@@ -485,7 +485,7 @@
             <tbody>
               @for (log of logRows(); track log._id) {
                 <tr>
-                  <td>{{ log.timestamp | date: 'short' }}</td>
+                  <td>{{ log.timestamp | date: 'dd-MM-yyyy HH:mm' }}</td>
                   <td>
                     <span class="action-chip">{{ actionLabel(log.action) }}</span>
                   </td>

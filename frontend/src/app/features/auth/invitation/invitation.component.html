@@ -23,8 +23,7 @@
         <span class="invitation-header__kicker">Portail parents Ladonisô</span>
         <h1>Bienvenue dans votre espace famille</h1>
         <p class="subtitle">
-          Créez votre compte sécurisé. Vos coordonnées seront ensuite reprises automatiquement dans
-          les dossiers d'inscription de vos enfants.
+          Créez votre compte sécurisé pour suivre l'inscription et la scolarité de votre enfant.
         </p>
       } @else {
         <h1>Bienvenue !</h1>
@@ -81,7 +80,6 @@
                 formControlName="firstName"
                 class="form-control"
                 placeholder="Votre prénom"
-                autocomplete="given-name"
                 [class.is-invalid]="
                   form.get('firstName')?.invalid && form.get('firstName')?.touched
                 "
@@ -99,7 +97,6 @@
                 formControlName="lastName"
                 class="form-control"
                 placeholder="Votre nom"
-                autocomplete="family-name"
                 [class.is-invalid]="form.get('lastName')?.invalid && form.get('lastName')?.touched"
               />
               @if (form.get('lastName')?.invalid && form.get('lastName')?.touched) {
@@ -109,91 +106,90 @@
           </div>
 
           <div class="form-group">
-            <label for="qualite">Vous remplissez en tant que</label>
+            <label for="qualite">Votre lien avec l’enfant</label>
             <select
               id="qualite"
               formControlName="qualite"
               class="form-control"
               [class.is-invalid]="form.get('qualite')?.invalid && form.get('qualite')?.touched"
             >
-              <option [ngValue]="null" disabled>— Choisissez —</option>
+              <option [ngValue]="null">Sélectionnez votre rôle</option>
               <option value="pere">Père</option>
               <option value="mere">Mère</option>
-              <option value="tuteur">Tuteur(trice)</option>
+              <option value="tuteur">Tuteur légal</option>
             </select>
-            <small class="hint">
-              Cette qualité sera proposée par défaut pour chaque enfant et restera modifiable dans
-              son dossier.
-            </small>
             @if (form.get('qualite')?.invalid && form.get('qualite')?.touched) {
-              <div class="error-message">Indiquez votre lien avec l'enfant</div>
+              <div class="error-message">Votre lien avec l’enfant est requis</div>
             }
           </div>
 
           <div class="form-group">
-            <label for="telephone">Téléphone</label>
+            <label for="telephone">Téléphone WhatsApp</label>
             <input
               id="telephone"
               type="tel"
               formControlName="telephone"
               class="form-control"
+              inputmode="tel"
               autocomplete="tel"
-              placeholder="Ex. +223 76 00 00 00"
-              [class.is-invalid]="
-                form.get('telephone')?.invalid && form.get('telephone')?.touched
-              "
+              [placeholder]="indicatifTelephone() + ' 76 00 00 00'"
+              [class.is-invalid]="form.get('telephone')?.invalid && form.get('telephone')?.touched"
             />
+            <small class="hint">
+              Obligatoire pour recevoir les informations importantes de l’école par WhatsApp.
+            </small>
             @if (form.get('telephone')?.invalid && form.get('telephone')?.touched) {
-              <div class="error-message">Un numéro de téléphone est requis</div>
+              <div class="error-message">
+                @if (form.get('telephone')?.errors?.['required']) {
+                  <span>Le numéro WhatsApp est requis</span>
+                }
+                @if (form.get('telephone')?.errors?.['pattern']) {
+                  <span>Ajoutez l’indicatif du pays de l’école, par exemple {{ indicatifTelephone() }}</span>
+                }
+              </div>
             }
           </div>
 
           <div class="form-group">
-            <label for="adresse">Adresse <span class="hint">(facultatif)</span></label>
+            <label for="adresse">Adresse du parent</label>
             <input
               id="adresse"
               type="text"
               formControlName="adresse"
               class="form-control"
               autocomplete="street-address"
-              placeholder="Quartier, rue, ville"
+              placeholder="Quartier, rue ou repère"
             />
           </div>
 
-          <div class="form-row">
-            <div class="form-group">
-              <label for="situationFamiliale">Situation familiale <span class="hint">(facultatif)</span></label>
-              <select id="situationFamiliale" formControlName="situationFamiliale" class="form-control">
-                <option value="">— Non renseignée —</option>
-                <option value="Marié(e)">Marié(e)</option>
-                <option value="Célibataire">Célibataire</option>
-                <option value="Divorcé(e)">Divorcé(e)</option>
-                <option value="Veuf / Veuve">Veuf / Veuve</option>
-                <option value="Séparé(e)">Séparé(e)</option>
-                <option value="Autre">Autre</option>
-              </select>
-            </div>
+          <div class="form-group">
+            <label for="situationFamiliale">Situation familiale</label>
+            <input
+              id="situationFamiliale"
+              type="text"
+              formControlName="situationFamiliale"
+              class="form-control"
+              placeholder="Marié(e), célibataire, séparé(e)…"
+            />
+          </div>
 
-            <div class="form-group">
-              <label for="autoriteParentale">Exercez-vous l'autorité parentale ?</label>
-              <select
-                id="autoriteParentale"
-                formControlName="autoriteParentale"
-                class="form-control"
-                [class.is-invalid]="
-                  form.get('autoriteParentale')?.invalid && form.get('autoriteParentale')?.touched
-                "
-              >
-                <option [ngValue]="null" disabled>— Choisissez —</option>
-                <option [ngValue]="true">Oui</option>
-                <option [ngValue]="false">Non</option>
-              </select>
-              @if (
+          <div class="form-group">
+            <label for="autoriteParentale">Autorité parentale</label>
+            <select
+              id="autoriteParentale"
+              formControlName="autoriteParentale"
+              class="form-control"
+              [class.is-invalid]="
                 form.get('autoriteParentale')?.invalid && form.get('autoriteParentale')?.touched
-              ) {
-                <div class="error-message">Une réponse est requise</div>
-              }
-            </div>
+              "
+            >
+              <option [ngValue]="null">Sélectionnez une réponse</option>
+              <option [ngValue]="true">Oui, j’ai l’autorité parentale</option>
+              <option [ngValue]="false">Non</option>
+            </select>
+            @if (form.get('autoriteParentale')?.invalid && form.get('autoriteParentale')?.touched) {
+              <div class="error-message">Cette information est requise</div>
+            }
           </div>
 
           <div class="form-group">

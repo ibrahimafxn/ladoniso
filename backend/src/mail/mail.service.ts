@@ -274,9 +274,21 @@ export class MailService {
        </div>`;
   }
 
-  private boutonSuivi(slug: string, libelle = 'Suivre mon dossier'): string {
+  private urlSuivi(slug: string, numeroDossier?: string): string {
+    const numero = numeroDossier?.trim();
+    const query = numero
+      ? `?numeroDossier=${encodeURIComponent(numero)}`
+      : '';
+    return `${this.baseApp()}/suivi-dossier/${encodeURIComponent(slug)}${query}`;
+  }
+
+  private boutonSuivi(
+    slug: string,
+    numeroDossier?: string,
+    libelle = 'Suivre mon dossier',
+  ): string {
     if (!slug) return '';
-    const url = `${this.baseApp()}/suivi-dossier/${encodeURIComponent(slug)}`;
+    const url = this.urlSuivi(slug, numeroDossier);
     return `<div style="text-align:center;margin:32px 0">
          <a href="${url}" style="background:#1565c0;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-weight:600">
            ${libelle}
@@ -323,7 +335,7 @@ export class MailService {
        <p>Conservez ce message : ce numéro, avec la date de naissance de l'enfant,
         vous permet de suivre l'avancement de la demande à tout moment.</p>
        ${pieces}
-       ${this.boutonSuivi(opts.slug)}`,
+       ${this.boutonSuivi(opts.slug, opts.numeroDossier)}`,
       opts.logoUrl,
     );
 
@@ -365,7 +377,7 @@ export class MailService {
        <p>Vous pouvez déposer vos documents en ligne, sans créer de compte, depuis le
         suivi de votre dossier. Munissez-vous de votre numéro de dossier et de la
         date de naissance de l'enfant.</p>
-       ${this.boutonSuivi(opts.slug)}`,
+       ${this.boutonSuivi(opts.slug, opts.numeroDossier)}`,
       opts.logoUrl,
     );
 
@@ -393,7 +405,7 @@ export class MailService {
        <p>La place est retenue sous réserve du règlement des frais de scolarité.
         Rapprochez-vous de la direction pour finaliser l'inscription et connaître
         la classe de votre enfant.</p>
-       ${this.boutonSuivi(opts.slug)}`,
+       ${this.boutonSuivi(opts.slug, opts.numeroDossier)}`,
       opts.logoUrl,
     );
 
@@ -484,7 +496,7 @@ export class MailService {
        <p>Vous pouvez régler auprès de la direction. Si le paiement a déjà été
         effectué, déposez la preuve depuis votre espace : l'école la vérifiera
         et enregistrera le versement.</p>
-       ${this.boutonSuivi(opts.slug)}`,
+       ${this.boutonSuivi(opts.slug, opts.numeroDossier)}`,
       opts.logoUrl,
     );
 
@@ -550,7 +562,7 @@ export class MailService {
         d\u2019examen par ${this.echapper(opts.nomEcole)}.</p>
        <p>Aucune action de votre part n\u2019est n\u00e9cessaire pour le moment.
         Vous serez inform\u00e9(e) d\u00e8s qu\u2019une d\u00e9cision sera prise.</p>
-       ${this.boutonSuivi(opts.slug)}`,
+       ${this.boutonSuivi(opts.slug, opts.numeroDossier)}`,
       opts.logoUrl,
     );
 
@@ -586,7 +598,7 @@ export class MailService {
        ${motif}
        <p>Si une place se lib\u00e8re, vous serez imm\u00e9diatement pr\u00e9venu(e).
         Aucune d\u00e9marche suppl\u00e9mentaire n\u2019est n\u00e9cessaire de votre part.</p>
-       ${this.boutonSuivi(opts.slug)}`,
+       ${this.boutonSuivi(opts.slug, opts.numeroDossier)}`,
       opts.logoUrl,
     );
 

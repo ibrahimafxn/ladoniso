@@ -132,11 +132,28 @@ const ICONES_DOMAINE: Record<string, string> = {
   IDENTITE: 'ID',
   SCOLARITE: 'CL',
   SANTE: 'RX',
+  ENTOURAGE: 'FM',
   FAMILLE: 'FM',
   ARTCI: 'RG',
+  CRECHE: 'PE',
   FINANCES: 'FC',
   PIECES: 'PJ',
   ENTRETIEN: 'EN',
+  VULNERABILITE: 'AL',
+};
+
+const COULEURS_DOMAINE: Record<string, string> = {
+  IDENTITE: '#2563eb',
+  SCOLARITE: '#0891b2',
+  SANTE: '#e11d48',
+  ENTOURAGE: '#db2777',
+  FAMILLE: '#db2777',
+  ARTCI: '#4f46e5',
+  CRECHE: '#ea580c',
+  FINANCES: '#0f766e',
+  PIECES: '#7c3aed',
+  ENTRETIEN: '#0891b2',
+  VULNERABILITE: '#dc2626',
 };
 
 const ICONES_POINT: Array<[RegExp, string]> = [
@@ -168,6 +185,56 @@ const ICONES_ENTRETIEN: Partial<Record<keyof EntretienPayload, string>> & { defa
   modePaiement: 'FC',
   engagementAccepte: 'OK',
   default: 'EN',
+};
+
+/** SVG path data (stroke-based, viewBox 0 0 24 24) pour chaque code d'icône. */
+const ICON_SVG: Record<string, string> = {
+  // Identité — silhouette
+  ID: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  // Scolarité — livre ouvert
+  CL: 'M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 1-4 4v14a3 3 0 0 1 3-3h7z',
+  // Santé — cœur
+  RX: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.3l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z',
+  // Alerte / vulnérabilité
+  AL: 'M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h16.4a2 2 0 0 0 1.7-3l-8.5-15a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01',
+  // Famille — groupe de personnes
+  FM: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+  // Consentements / ARTCI — bouclier
+  RG: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+  // Finances — carte bancaire
+  FC: 'M21 4H3a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM1 10h22',
+  // Pièces — dossier
+  PJ: 'M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z',
+  // Entretien — bulle de dialogue
+  EN: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+  // Décision — cercle coché
+  GO: 'M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3',
+  // Historique — horloge
+  HT: 'M12 22a10 10 0 1 1 0-20 10 10 0 0 1 0 20zM12 6v6l4 2',
+  // Petite enfance — étoile
+  PE: 'M12 2l3.1 6.3 7 1-5.1 4.9 1.2 7L12 17.8l-6.2 3.3 1.2-6.9-5.1-4.9 7-1z',
+  // Soins d'urgence — thermomètre
+  SO: 'M14 14.8V3a2 2 0 0 0-4 0v11.8a4 4 0 1 0 4 0z',
+  // Initiation islamique — livre
+  IN: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20',
+  // Activités et sorties — soleil
+  AS: 'M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+  // Droit à l'image — appareil photo
+  IM: 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  // Retrait par tiers — personne +
+  RT: 'M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM20 8v6M23 11h-6',
+  // Règlement intérieur — document coché
+  RI: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4',
+  // Engagement — cercle coché
+  OK: 'M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3',
+  // Photo d'identité
+  PH: 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  // Acte de naissance
+  NA: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M16 13H8M16 17H8M10 9H8',
+  // Dossier scolaire
+  DS: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20',
+  // Notifications — cloche
+  NOTIF: 'M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',
 };
 
 /**
@@ -382,7 +449,25 @@ export class DossierDetailComponent {
 
   iconeDomaine(domaine: ScoreDomaine): string {
     const cle = domaine.domaine.toUpperCase();
-    return ICONES_DOMAINE[cle] ?? domaine.libelle.slice(0, 2).toUpperCase();
+    return ICONES_DOMAINE[cle] ?? 'DS';
+  }
+
+  couleurDomaine(domaine: ScoreDomaine): string {
+    const cle = domaine.domaine.toUpperCase();
+    return COULEURS_DOMAINE[cle] ?? '#2563eb';
+  }
+
+  couleurPoint(point: PointCompletude): string {
+    const source = `${point.code} ${point.libelle} ${point.action}`;
+    if (/SANTE|VACCIN|DOLIPRANE|ALLERG|MEDECIN|PATHO/i.test(source)) return '#e11d48';
+    if (/PIECE|DOCUMENT|IDENTITE|ACTE|PHOTO|CARNET|CERTIFICAT/i.test(source)) return '#7c3aed';
+    if (/FINANCE|VERSEMENT|PAIEMENT|FRAIS/i.test(source)) return '#0f766e';
+    if (/ARTCI|IMAGE|SORTIES|RETRAIT|REGLEMENT|INITIATION/i.test(source)) return '#4f46e5';
+    if (/CONTACT|PARENT|FAMILLE|RESPONSABLE/i.test(source)) return '#db2777';
+
+    const cle = point.domaine.toUpperCase();
+    if (COULEURS_DOMAINE[cle]) return COULEURS_DOMAINE[cle];
+    return '#2563eb';
   }
 
   iconePoint(point: PointCompletude): string {
@@ -404,6 +489,10 @@ export class DossierDetailComponent {
 
   iconeQuestionEntretien(cle: keyof EntretienPayload): string {
     return ICONES_ENTRETIEN[cle] ?? ICONES_ENTRETIEN.default;
+  }
+
+  svgPath(code: string): string {
+    return ICON_SVG[code] ?? '';
   }
 
   // ── Actions ──────────────────────────────────────────────────────────
@@ -886,9 +975,14 @@ export class DossierDetailComponent {
    * la session qui l'a obtenue.
    */
   ouvrirJustificatif(index: number): void {
-    this.api.urlJustificatif(this.dossierId, index).subscribe({
-      next: ({ url }) => window.open(url, '_blank', 'noopener,noreferrer'),
-      error: () => this.toast.error('Ce justificatif n’a pas pu être ouvert.'),
+    this.api.blobJustificatif(this.dossierId, index).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank', 'noopener,noreferrer');
+        // Libérer l’objet URL après un délai suffisant pour l’ouverture.
+        setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      },
+      error: () => this.toast.error('Impossible d’ouvrir ce justificatif.'),
     });
   }
 

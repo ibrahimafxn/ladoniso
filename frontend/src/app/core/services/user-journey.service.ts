@@ -104,7 +104,7 @@ export class UserJourneyService {
     if (this.has(roles, 'GESTIONNAIRE_CANTINE')) return '/cantine-repas';
     if (this.has(roles, 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE')) return '/mon-activite';
     if (this.hasAny(roles, ['ENSEIGNANT', 'ATSEM'])) return '/tableau-de-bord-enseignant';
-    if (this.has(roles, 'PARENT')) return '/parent/dashboard';
+    if (this.has(roles, 'PARENT')) return '/mon-dossier';
     return '/login';
   }
 
@@ -147,7 +147,7 @@ export class UserJourneyService {
     }
 
     if (this.has(roles, 'PARENT')) {
-      return [{ route: '/parent/dashboard', icon: '🏡', labelKey: 'menu.accueil' }];
+      return [{ route: '/mon-dossier', icon: '📄', labelKey: 'menu.accueil' }];
     }
 
     if (this.hasAny(roles, ['DIRECTEUR', 'ADMIN'])) {

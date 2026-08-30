@@ -25,7 +25,7 @@ export const redirectIfAuthenticatedGuard: CanActivateFn = () => {
 
   const user = auth.currentUser();
   const target = journey.homeRouteFor(user?.roles ?? []);
-  const schoolLandingRoutes = ['/dashboard', '/tableau-de-bord-enseignant', '/parent/dashboard'];
+  const schoolLandingRoutes = ['/dashboard', '/tableau-de-bord-enseignant', '/mon-dossier'];
 
   // Compte école sans slug résolu : aucun espace canonique où l'envoyer.
   if (user?.ecoleId && !user.ecoleSlug && schoolLandingRoutes.includes(target)) {

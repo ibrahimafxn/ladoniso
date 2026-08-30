@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { registerLocaleData } from '@angular/common';
+import { DATE_PIPE_DEFAULT_OPTIONS, registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { provideServiceWorker } from '@angular/service-worker';
 import { routes } from './app.routes';
@@ -26,6 +26,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([loadingInterceptor, offlineInterceptor, jwtInterceptor])),
     { provide: LOCALE_ID, useValue: 'fr' },
+    { provide: DATE_PIPE_DEFAULT_OPTIONS, useValue: { dateFormat: 'dd-MM-yyyy' } },
     provideServiceWorker('doniso-sw.js', {
       enabled: !isDevMode() && !isNativePlatform(),
       registrationStrategy: 'registerImmediately',

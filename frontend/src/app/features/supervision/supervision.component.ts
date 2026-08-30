@@ -19,6 +19,7 @@ import {
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { formatDateNumerique } from '../../shared/utils/date-format';
 
 type SupervisionTab =
   | 'multi-ecoles'
@@ -319,7 +320,7 @@ export class SupervisionComponent implements OnInit {
   }
 
   operationDate(operation: SnpeOperationStatus): string {
-    return operation.date ? new Date(operation.date).toLocaleDateString('fr-FR') : '—';
+    return formatDateNumerique(operation.date);
   }
 
   applicationHealthTone(statut: 'ok' | 'stale' | 'missing'): string {

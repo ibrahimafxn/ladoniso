@@ -630,7 +630,7 @@ export class InscriptionLadonisoComponent {
                 ? source.trim().length > 0
                 : source !== undefined && source !== null;
           if (vide && sourcePresente) {
-            (cible as Record<string, unknown>)[champ] = source;
+            (cible as unknown as Record<string, unknown>)[champ] = source;
             this.champsPreremplis.add(chemin);
           }
         }

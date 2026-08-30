@@ -996,6 +996,53 @@ export class FraisService {
   }
 
   /**
+   * Crée un document `Paiement` sans modifier `Frais.montantPaye` — à
+   * utiliser uniquement quand la ligne de frais a DÉJÀ été créée avec le
+   * montant pré-imputé (cf. `ouvrirFraisInscription`).
+   *
+   * Contrairement à `enregistrerPaiement` (qui est transactionnelle et
+   * atomique), cette méthode est un simple enregistrement de traçabilité :
+   * le `Frais` reflète déjà la bonne somme ; il manque juste le `Paiement`
+   * pour que l'historique de l'écran `/frais` et le reçu PDF soient
+   * disponibles.
+   */
+  async enregistrerPaiementInterne(
+    ecoleId: string,
+    fraisId: string,
+    eleveId: string,
+    montant: number,
+    modePaiement: MoyenPaiementFinancier,
+    reference: string,
+    saisiPar: string,
+  ): Promise<void> {
+    const session = await this.connection.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const numeroRecu = await this.generateNumeroRecu(ecoleId, session);
+        await this.paiementModel.create(
+          [
+            {
+              ecoleId: new Types.ObjectId(ecoleId),
+              fraisId: new Types.ObjectId(fraisId),
+              eleveId: new Types.ObjectId(eleveId),
+              montant,
+              modePaiement,
+              reference,
+              canal: 'GUICHET',
+              statut: 'CONFIRME',
+              saisiPar,
+              numeroRecu,
+            },
+          ],
+          { session },
+        );
+      });
+    } finally {
+      await session.endSession();
+    }
+  }
+
+  /**
    * Réconcilie l'agrégat en cache (`Frais.montantPaye`/`statut`) avec la
    * somme réelle des `Paiement` en base. Le cache est maintenu atomiquement
    * à l'écriture (voir `enregistrerPaiement`), mais toute intervention hors

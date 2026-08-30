@@ -162,7 +162,9 @@
               <span class="np-row__title"
                 >{{ h.totalParent || h.montant | number: '1.0-0' }} FCFA</span
               >
-              <span class="np-row__subtitle">{{ h.createdAt | date: 'short' }} · {{ h.mode }}</span>
+              <span class="np-row__subtitle"
+                >{{ h.createdAt | date: 'dd-MM-yyyy HH:mm' }} · {{ h.mode }}</span
+              >
               @if (h.fraisPaiement > 0) {
                 <span class="np-row__subtitle">
                   {{ ts.t('mesPaiements.fraisScolarite') }} {{ h.montant | number: '1.0-0' }} FCFA ·

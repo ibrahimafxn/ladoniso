@@ -66,6 +66,15 @@
   }
 }
 
+.aurore-topbar__icon {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+
 .aurore-topbar__dot {
   position: absolute;
   top: 5px;

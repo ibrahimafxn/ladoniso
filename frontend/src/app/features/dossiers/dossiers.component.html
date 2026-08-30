@@ -341,7 +341,7 @@
                       }}
                     </span>
                     <span class="dos-meta"
-                      >Reçu le {{ dossier.createdAt | date: 'dd/MM/yyyy' }}</span
+                      >Reçu le {{ dossier.createdAt | date: 'dd-MM-yyyy' }}</span
                     >
                   </button>
                 </article>
@@ -377,7 +377,12 @@
                 <td class="dos-mono" data-label="Dossier">{{ dossier.numeroDossier }}</td>
                 <td data-label="Enfant">
                   {{ nomEnfant(dossier.enfant) }}
-                  <span class="dos-meta"> né(e) le {{ dossier.enfant.dateNaissance }} </span>
+                  <span class="dos-meta dos-naissance-inline">
+                    né(e) le {{ dossier.enfant.dateNaissance | date: 'dd-MM-yyyy' }}
+                  </span>
+                </td>
+                <td class="dos-naissance-mobile" data-label="Naissance">
+                  {{ dossier.enfant.dateNaissance | date: 'dd-MM-yyyy' }}
                 </td>
                 <td data-label="Demande">
                   {{ dossier.typeDemande === 'INSCRIPTION' ? '1re inscription' : 'Réinscription' }}
@@ -388,7 +393,7 @@
                     {{ libelleStatut(dossier.statut) }}
                   </span>
                 </td>
-                <td data-label="Reçu le">{{ dossier.createdAt | date: 'dd/MM/yyyy' }}</td>
+                <td data-label="Reçu le">{{ dossier.createdAt | date: 'dd-MM-yyyy' }}</td>
                 <td class="dos-cell-actions" data-label="Actions">
                   <div class="dos-row-actions">
                     <button

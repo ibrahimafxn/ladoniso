@@ -362,7 +362,7 @@
                   }
                 }
               </span>
-              <span class="message-date">{{ msg.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+              <span class="message-date">{{ msg.createdAt | date: 'dd-MM-yyyy HH:mm' }}</span>
             </div>
             <div class="message-subject">{{ msg.sujet }}</div>
             @if (isVoiceMessage(msg)) {
@@ -452,7 +452,7 @@
                   <span class="role-badge">{{ msg.destinataireRole }}</span>
                 }
               </span>
-              <span class="message-date">{{ msg.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+              <span class="message-date">{{ msg.createdAt | date: 'dd-MM-yyyy HH:mm' }}</span>
             </div>
             <div class="message-subject">{{ msg.sujet }}</div>
             @if (isVoiceMessage(msg)) {

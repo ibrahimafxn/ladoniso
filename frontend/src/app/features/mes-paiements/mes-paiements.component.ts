@@ -14,6 +14,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { formatDateNumerique } from '../../shared/utils/date-format';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -220,12 +221,12 @@ export class MesPaiementsComponent implements OnInit {
         : 'np-badge--red';
   }
 
-  /** "JJ/MM/AAAA - Prénom Nom · Classe (Niveau)" — classe omise si l'élève n'en a pas. */
+  /** "JJ-MM-AAAA - Prénom Nom · Classe (Niveau)" — classe omise si l'élève n'en a pas. */
   eleveLabel(eleveId: string): string {
     const e = this.eleves().find((x) => x._id === eleveId);
     if (!e) return '—';
     const section = e.sectionId ? this.sections().find((s) => s._id === e.sectionId) : undefined;
-    const naissance = new Date(e.dateNaissance).toLocaleDateString(this.locale());
+    const naissance = formatDateNumerique(e.dateNaissance);
     const nom = `${naissance} - ${e.prenom} ${e.nom}`;
     return section ? `${nom} · ${section.nom} (${section.niveau})` : nom;
   }

@@ -13,6 +13,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { libelleStatut, tonStatut } from '../../core/model/dossier-statuts';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { ParentDossierAccessService } from '../../core/services/parent-dossier-access.service';
 
 /** Circonférence de l'anneau (r = 54) — identique à l'écran de la direction. */
 const CIRCONFERENCE = 2 * Math.PI * 54;
@@ -41,6 +42,7 @@ export class MonDossierComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
+  private readonly dossierAccess = inject(ParentDossierAccessService);
 
   readonly circonference = CIRCONFERENCE;
   readonly libelleStatut = libelleStatut;
@@ -88,6 +90,7 @@ export class MonDossierComponent {
     this.api.mesDossiersFamille().subscribe({
       next: (liste) => {
         this.mesDossiers.set(liste);
+        this.dossierAccess.updateFromDossiers(liste);
         const demande = this.route.snapshot.paramMap.get('id');
         const cible = demande ?? (liste.length === 1 ? liste[0].id : null);
         if (cible) {
@@ -166,6 +169,7 @@ export class MonDossierComponent {
         this.mesDossiers.update((liste) =>
           liste.some((x) => x.id === d.id) ? liste : [...liste, resumerPour(d)],
         );
+        this.dossierAccess.updateFromDossiers(this.mesDossiers());
         this.ouvrir(d.id);
       },
       error: (e: { error?: { message?: string } }) => {
@@ -180,6 +184,10 @@ export class MonDossierComponent {
   // ── Correction par la famille ──────────────────────────────────────
 
   readonly modifiable = computed(() => this.dossier()?.modifiable ?? false);
+  readonly dossierTerminal = computed(() => {
+    const statut = this.dossier()?.statut;
+    return statut === 'REFUSE' || statut === 'ANNULE';
+  });
 
   commencerEdition(): void {
     const d = this.dossier();
@@ -306,11 +314,12 @@ export class MonDossierComponent {
           })),
       })
       .subscribe({
-        next: () => {
-          this.enregistrement.set(false);
-          this.toast.success('Vos corrections ont été transmises à l’école.');
-          this.ouvrir(d.id);
-        },
+      next: () => {
+        this.enregistrement.set(false);
+        this.toast.success('Vos corrections ont été transmises à l’école.');
+        this.dossierAccess.invalidate();
+        this.ouvrir(d.id);
+      },
         error: (e: { error?: { message?: string } }) => {
           this.enregistrement.set(false);
           this.toast.error(messageErreurApi(e, 'Vos corrections n’ont pas pu être enregistrées.'));

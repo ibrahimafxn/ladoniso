@@ -463,6 +463,10 @@ td .dos-meta,
   white-space: nowrap;
 }
 
+.dos-naissance-mobile {
+  display: none;
+}
+
 .dos-sr {
   position: absolute;
   width: 1px;
@@ -1690,6 +1694,14 @@ td .dos-meta,
     text-align: left;
     white-space: normal;
     box-shadow: none !important;
+  }
+
+  .dos-naissance-inline {
+    display: none;
+  }
+
+  .dos-naissance-mobile {
+    display: grid;
   }
 
   .dos-table tbody td::before {

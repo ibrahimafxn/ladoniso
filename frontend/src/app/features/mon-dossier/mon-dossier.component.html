@@ -94,6 +94,21 @@
       </section>
     }
 
+    @if (dossierTerminal()) {
+      <section class="md-card md-compte-terminal">
+        <h2>Accès limité au dossier</h2>
+        <p>
+          La demande est terminée. Votre espace parent reste limité à la consultation de ce dossier
+          et de la décision transmise par l’école.
+        </p>
+        <p>
+          Conformément à notre politique de conservation, le compte parent lié uniquement à ce
+          dossier sera supprimé automatiquement dans un délai de 30 jours, sauf obligation légale ou
+          demande contraire adressée à l’école.
+        </p>
+      </section>
+    }
+
     <!-- ── Frais d'inscription ─────────────────────────────────────── -->
     <section class="md-card md-paiement" [attr.data-du]="versementAttendu() ? 'oui' : 'non'">
       <h2>Frais d’inscription</h2>
@@ -106,7 +121,7 @@
       @if (d.financier.premierVersement; as v) {
         <p class="md-paiement-ok">
           Premier versement reçu : <strong>{{ v.montant | number: '1.0-0' }} FCFA</strong> le
-          {{ v.recuLe | date: 'dd/MM/yyyy' }}.
+          {{ v.recuLe | date: 'dd-MM-yyyy' }}.
         </p>
         @if (v.reference) {
           <p class="md-help">Référence : {{ v.reference }}</p>
@@ -239,7 +254,7 @@
         <dl class="md-infos">
           <div>
             <dt>Né(e) le</dt>
-            <dd>{{ d.enfant.dateNaissance }}</dd>
+            <dd>{{ d.enfant.dateNaissance | date: 'dd-MM-yyyy' }}</dd>
           </div>
           <div>
             <dt>Lieu de naissance</dt>
@@ -473,7 +488,24 @@
     </section>
   } @else if (mesDossiers().length > 1) {
     <!-- ── Plusieurs enfants ───────────────────────────────────────── -->
-    <h1 class="md-titre">Mes dossiers d’inscription</h1>
+    <div class="md-liste-head">
+      <h1 class="md-titre">Mes dossiers d’inscription</h1>
+      <a
+        class="md-btn md-btn--primaire md-btn--lien md-btn--compact md-btn--ajout-enfant"
+        dnActionButton="new"
+        [routerLink]="lienInscription()"
+      >
+        <span class="md-btn-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+        </span>
+        <span>
+          <strong>Ajouter un enfant</strong>
+          <small>Nouveau dossier</small>
+        </span>
+      </a>
+    </div>
     <ul class="md-choix">
       @for (r of mesDossiers(); track r.id) {
         <li>

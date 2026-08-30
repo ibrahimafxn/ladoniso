@@ -1,40 +1,51 @@
-<nav class="aurore-nav">
-  <a
-    routerLink="/parent/dashboard"
-    routerLinkActive="aurore-nav__item--active"
-    class="aurore-nav__item"
-  >
-    <span class="aurore-nav__icon">🏠</span>
-    <span class="aurore-nav__label">{{ ts.t('aurore.navAccueil') }}</span>
-  </a>
-  <a
-    routerLink="/messages"
-    routerLinkActive="aurore-nav__item--active"
-    class="aurore-nav__item aurore-nav__item--badge"
-  >
-    <span class="aurore-nav__icon">📔</span>
-    @if (unreadMessages() > 0) {
-      <span class="aurore-nav__badge">{{ unreadMessages() > 9 ? '9+' : unreadMessages() }}</span>
-    }
-    <span class="aurore-nav__label">{{ ts.t('aurore.navCarnet') }}</span>
-  </a>
-  <a routerLink="/galerie" routerLinkActive="aurore-nav__item--active" class="aurore-nav__item">
-    <span class="aurore-nav__icon">🖼️</span>
-    <span class="aurore-nav__label">{{ ts.t('aurore.navCahier') }}</span>
-  </a>
-  <a routerLink="/agenda" routerLinkActive="aurore-nav__item--active" class="aurore-nav__item">
-    <span class="aurore-nav__icon">🗓️</span>
-    <span class="aurore-nav__label">{{ ts.t('aurore.navAgenda') }}</span>
-  </a>
-  <a
-    routerLink="/notifications"
-    routerLinkActive="aurore-nav__item--active"
-    class="aurore-nav__item aurore-nav__item--badge"
-  >
-    <span class="aurore-nav__icon">🔔</span>
-    @if (unreadNotifs() > 0) {
-      <span class="aurore-nav__badge">{{ unreadNotifs() > 9 ? '9+' : unreadNotifs() }}</span>
-    }
-    <span class="aurore-nav__label">{{ ts.t('aurore.navAlertes') }}</span>
-  </a>
+<nav class="aurore-nav" [class.aurore-nav--single]="dossierAccess.navigationBloquee()">
+  @if (dossierAccess.navigationBloquee()) {
+    <a
+      [routerLink]="dossierAccess.urlMonDossier()"
+      routerLinkActive="aurore-nav__item--active"
+      class="aurore-nav__item aurore-nav__item--single"
+    >
+      <span class="aurore-nav__icon">📄</span>
+      <span class="aurore-nav__label">Mon dossier</span>
+    </a>
+  } @else {
+    <a
+      routerLink="/parent/dashboard"
+      routerLinkActive="aurore-nav__item--active"
+      class="aurore-nav__item"
+    >
+      <span class="aurore-nav__icon">🏠</span>
+      <span class="aurore-nav__label">{{ ts.t('aurore.navAccueil') }}</span>
+    </a>
+    <a
+      routerLink="/messages"
+      routerLinkActive="aurore-nav__item--active"
+      class="aurore-nav__item aurore-nav__item--badge"
+    >
+      <span class="aurore-nav__icon">📔</span>
+      @if (unreadMessages() > 0) {
+        <span class="aurore-nav__badge">{{ unreadMessages() > 9 ? '9+' : unreadMessages() }}</span>
+      }
+      <span class="aurore-nav__label">{{ ts.t('aurore.navCarnet') }}</span>
+    </a>
+    <a routerLink="/galerie" routerLinkActive="aurore-nav__item--active" class="aurore-nav__item">
+      <span class="aurore-nav__icon">🖼️</span>
+      <span class="aurore-nav__label">{{ ts.t('aurore.navCahier') }}</span>
+    </a>
+    <a routerLink="/agenda" routerLinkActive="aurore-nav__item--active" class="aurore-nav__item">
+      <span class="aurore-nav__icon">🗓️</span>
+      <span class="aurore-nav__label">{{ ts.t('aurore.navAgenda') }}</span>
+    </a>
+    <a
+      routerLink="/notifications"
+      routerLinkActive="aurore-nav__item--active"
+      class="aurore-nav__item aurore-nav__item--badge"
+    >
+      <span class="aurore-nav__icon aurore-nav__icon--notification">🔔</span>
+      @if (unreadNotifs() > 0) {
+        <span class="aurore-nav__badge">{{ unreadNotifs() > 9 ? '9+' : unreadNotifs() }}</span>
+      }
+      <span class="aurore-nav__label">{{ ts.t('aurore.navAlertes') }}</span>
+    </a>
+  }
 </nav>

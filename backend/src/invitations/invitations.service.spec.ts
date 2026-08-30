@@ -16,6 +16,7 @@ import { CampagneInscription } from '../inscriptions/campagne-inscription.schema
 import { AuthService } from '../auth/auth.service';
 import { Role } from '../common/enums/roles.enum';
 import { MailService } from '../mail/mail.service';
+import { CryptoService } from '../crypto/crypto.service';
 
 describe('InvitationsService', () => {
   let service: InvitationsService;
@@ -55,6 +56,12 @@ describe('InvitationsService', () => {
 
   const mockMailService = {
     sendParentInvitation: jest.fn(),
+  };
+
+  const mockCryptoService = {
+    encryptIfPresent: jest.fn((value?: string | null) =>
+      value ? `encrypted:${value}` : null,
+    ),
   };
 
   beforeEach(async () => {
@@ -98,6 +105,10 @@ describe('InvitationsService', () => {
         {
           provide: MailService,
           useValue: mockMailService,
+        },
+        {
+          provide: CryptoService,
+          useValue: mockCryptoService,
         },
       ],
     }).compile();
@@ -185,7 +196,7 @@ describe('InvitationsService', () => {
     mockSchoolModel.findById.mockReturnValue({
       exec: jest
         .fn()
-        .mockResolvedValue({ _id: schoolId, slug: 'ecole-a', nom: 'École A' }),
+        .mockResolvedValue({ _id: schoolId, slug: 'ecole-a', nom: 'École A', pays: 'ML' }),
     });
 
     const res = await service.validateToken('valid-tok');
@@ -246,7 +257,13 @@ describe('InvitationsService', () => {
       'Awa',
       'Diallo',
       'parent@example.com',
+      '+223 76 00 00 00',
       'SuperSecretPass123',
+      {
+        qualite: 'mere',
+        telephone: '+223 76 00 00 00',
+        autoriteParentale: true,
+      },
     );
 
     expect(res.success).toBe(true);
@@ -256,10 +273,85 @@ describe('InvitationsService', () => {
     expect(mockUserModel.create).toHaveBeenCalledWith(
       expect.objectContaining({
         email: 'parent@example.com',
+        telephone: '+22376000000',
         roles: [Role.PARENT],
         ecoleId: schoolId.toString(),
       }),
     );
+  });
+
+  it("refuse un indicatif incohérent avec le pays de l'école", async () => {
+    const schoolId = new Types.ObjectId();
+    mockInvitationModel.findOne.mockResolvedValue({
+      _id: new Types.ObjectId(),
+      token: 'valid-tok',
+      schoolId,
+      email: 'parent@example.com',
+      status: 'PENDING',
+      expiresAt: new Date(Date.now() + 100000),
+      save: jest.fn(),
+    });
+    mockSchoolModel.findById.mockReturnValue({
+      exec: jest
+        .fn()
+        .mockResolvedValue({ _id: schoolId, slug: 'ladoniso', nom: 'Ladoniso', pays: 'ML' }),
+    });
+
+    await expect(
+      service.acceptInvitation(
+        'valid-tok',
+        undefined,
+        'Awa',
+        'Diallo',
+        'parent@example.com',
+        '+225 07 00 00 00 00',
+        'SuperSecretPass123',
+        {
+          qualite: 'mere',
+          telephone: '+225 07 00 00 00 00',
+          autoriteParentale: true,
+        },
+      ),
+    ).rejects.toThrow('indicatif +223');
+
+    expect(mockUserModel.create).not.toHaveBeenCalled();
+  });
+
+  it('refuse la création du compte parent sans indicatif téléphonique', async () => {
+    const schoolId = new Types.ObjectId();
+    mockInvitationModel.findOne.mockResolvedValue({
+      _id: new Types.ObjectId(),
+      token: 'valid-tok',
+      schoolId,
+      email: 'parent@example.com',
+      status: 'PENDING',
+      expiresAt: new Date(Date.now() + 100000),
+      save: jest.fn(),
+    });
+    mockSchoolModel.findById.mockReturnValue({
+      exec: jest
+        .fn()
+        .mockResolvedValue({ _id: schoolId, slug: 'ecole-a', nom: 'École A' }),
+    });
+
+    await expect(
+      service.acceptInvitation(
+        'valid-tok',
+        undefined,
+        'Awa',
+        'Diallo',
+        'parent@example.com',
+        '0700000000',
+        'SuperSecretPass123',
+        {
+          qualite: 'mere',
+          telephone: '0700000000',
+          autoriteParentale: true,
+        },
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(mockUserModel.create).not.toHaveBeenCalled();
   });
 
   it('crée ou retourne un code groupe WhatsApp pour l’école', async () => {
@@ -326,7 +418,13 @@ describe('InvitationsService', () => {
       'Moussa',
       'Koné',
       'parent1@test.com',
+      '+223 76 00 00 00',
       'Pass123456',
+      {
+        qualite: 'pere',
+        telephone: '+223 76 00 00 00',
+        autoriteParentale: true,
+      },
     );
 
     expect(res.success).toBe(true);
@@ -372,7 +470,13 @@ describe('InvitationsService', () => {
         'Faux',
         'Parent',
         'directrice@ladoniso.ci',
+        '+225 07 00 00 00 00',
         'MotDePasse123',
+        {
+          qualite: 'pere',
+          telephone: '+225 07 00 00 00 00',
+          autoriteParentale: true,
+        },
       ),
     ).rejects.toBeInstanceOf(ConflictException);
 

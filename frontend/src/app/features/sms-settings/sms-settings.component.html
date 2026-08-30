@@ -116,7 +116,7 @@
               <tbody>
                 @for (log of logs(); track log._id) {
                   <tr>
-                    <td>{{ log.sentAt | date: 'dd/MM/yy HH:mm' }}</td>
+                    <td>{{ log.sentAt | date: 'dd-MM-yy HH:mm' }}</td>
                     <td>{{ log.telephone }}</td>
                     <td>
                       <span class="trigger-chip">{{ triggerLabel(log.trigger) }}</span>

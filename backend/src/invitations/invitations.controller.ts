@@ -136,6 +136,7 @@ export class InvitationsController {
       body.firstName,
       body.lastName,
       body.email,
+      body.telephone,
       body.password,
       body.parentProfile,
     );

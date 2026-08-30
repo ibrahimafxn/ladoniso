@@ -33,6 +33,7 @@ export interface ValidateInvitationResponse {
   schoolId: string;
   schoolSlug: string;
   schoolName: string;
+  schoolCountry?: string | null;
   isGroupCode?: boolean;
   code?: string;
   firstName?: string;
@@ -57,6 +58,7 @@ export interface AcceptInvitationPayload {
   firstName: string;
   lastName: string;
   email: string;
+  telephone: string;
   password: string;
   parentProfile: {
     qualite: TypeResponsable;

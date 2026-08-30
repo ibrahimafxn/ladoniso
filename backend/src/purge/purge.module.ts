@@ -12,6 +12,11 @@ import { Acquis, AcquisSchema } from '../acquis/acquis.schema';
 import { JournalAcces, JournalAccesSchema } from '../logs/journal-acces.schema';
 import { UploadModule } from '../upload/upload.module';
 import { AnimationsModule } from '../animations/animations.module';
+import {
+  DossierScolarite,
+  DossierScolariteSchema,
+} from '../inscriptions/dossier-scolarite.schema';
+import { User, UserSchema } from '../auth/user.schema';
 
 @Module({
   imports: [
@@ -22,6 +27,8 @@ import { AnimationsModule } from '../animations/animations.module';
       { name: PortfolioItem.name, schema: PortfolioItemSchema },
       { name: Acquis.name, schema: AcquisSchema },
       { name: JournalAcces.name, schema: JournalAccesSchema },
+      { name: DossierScolarite.name, schema: DossierScolariteSchema },
+      { name: User.name, schema: UserSchema },
     ]),
     UploadModule,
     AnimationsModule,

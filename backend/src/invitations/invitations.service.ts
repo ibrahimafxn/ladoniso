@@ -27,6 +27,11 @@ import { Role } from '../common/enums/roles.enum';
 import { MailService } from '../mail/mail.service';
 import { CryptoService } from '../crypto/crypto.service';
 import { ParentProfileDto } from '../famille/dto/parent-profile.dto';
+import {
+  estTelephoneAfriqueOuest,
+  normaliserTelephone,
+} from '../common/validators/telephone-afrique-ouest.validator';
+import { indicatifPourPays } from '../common/utils/indicatifs-pays';
 
 const SALT_ROUNDS = 10;
 
@@ -261,6 +266,7 @@ export class InvitationsService {
     invitation: ParentInvitationDocument;
     schoolSlug: string;
     schoolName: string;
+    schoolCountry: string | null;
     isGroupCode: boolean;
   }> {
     if (!tokenOrCode) {
@@ -300,10 +306,14 @@ export class InvitationsService {
       throw new NotFoundException('Établissement introuvable');
     }
     const resolvedSchoolSlug = await this.assurerSlug(invitationSchool);
+    const schoolName = invitationSchool.nom || 'Établissement';
+    const schoolCountry = invitationSchool.pays ?? null;
+
     return {
       invitation,
       schoolSlug: resolvedSchoolSlug,
-      schoolName: invitationSchool.nom || 'Établissement',
+      schoolName,
+      schoolCountry,
       isGroupCode: !!invitation.isGroupCode,
     };
   }
@@ -315,10 +325,11 @@ export class InvitationsService {
     firstName: string,
     lastName: string,
     email: string,
+    telephone: string,
     password: string,
     parentProfile: ParentProfileDto,
   ) {
-    const { invitation, schoolSlug, schoolName, isGroupCode } =
+    const { invitation, schoolSlug, schoolName, schoolCountry, isGroupCode } =
       await this.validateToken(tokenOrCode, requestedSchoolSlug);
 
     if (!password || password.length < 8) {
@@ -328,6 +339,10 @@ export class InvitationsService {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    const telephoneNormalise = this.normaliserTelephoneAvecIndicatif(
+      telephone,
+      schoolCountry,
+    );
     const passwordHash = await hash(password, SALT_ROUNDS);
     const existant = await this.userModel.findOne({ email: normalizedEmail });
     if (existant) {
@@ -345,7 +360,7 @@ export class InvitationsService {
       ecoleId: invitation.schoolId.toString(),
       nom: lastName?.trim() || null,
       prenom: firstName?.trim() || null,
-      telephone: parentProfile.telephone.trim(),
+      telephone: telephoneNormalise,
       profilParent: {
         schemaVersion: 1,
         qualite: parentProfile.qualite,
@@ -381,6 +396,26 @@ export class InvitationsService {
       schoolName,
       ...tokens,
     };
+  }
+
+  private normaliserTelephoneAvecIndicatif(
+    telephone: string,
+    paysEcole?: string | null,
+  ): string {
+    const brut = telephone?.trim();
+    if (!brut || !brut.startsWith('+') || !estTelephoneAfriqueOuest(brut)) {
+      throw new BadRequestException(
+        'Le numéro WhatsApp est obligatoire et doit contenir un indicatif, par exemple +223 76 00 00 00.',
+      );
+    }
+    const normalise = `+${normaliserTelephone(brut).replace(/^\+/, '')}`;
+    const indicatifAttendu = indicatifPourPays(paysEcole);
+    if (indicatifAttendu && !normalise.startsWith(indicatifAttendu)) {
+      throw new BadRequestException(
+        `Le numéro WhatsApp doit utiliser l'indicatif ${indicatifAttendu} du pays de l'école.`,
+      );
+    }
+    return normalise;
   }
 
   /** Révoque une invitation. */

@@ -35,6 +35,11 @@
   font-size: 1.3rem;
 }
 
+.md-liste-head {
+  display: grid;
+  gap: 0.75rem;
+}
+
 /* ── En-tête ───────────────────────────────────────────────────────── */
 
 .md-hero {
@@ -170,6 +175,15 @@
   margin: 0.5rem 0 0;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.md-compte-terminal {
+  border-color: color-mix(in srgb, var(--ton-bloc) 42%, var(--border));
+  background: color-mix(in srgb, var(--ton-bloc) 6%, var(--surface, #fff));
+}
+
+.md-compte-terminal h2 {
+  color: var(--ton-bloc);
 }
 
 /* Le versement dû est le geste le plus utile de la page : il se voit. */
@@ -461,9 +475,74 @@
 }
 
 .md-btn--lien {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
   text-align: center;
   text-decoration: none;
+}
+
+.md-btn--compact {
+  margin-top: 0;
+}
+
+.md-btn--ajout-enfant {
+  min-height: 3.4rem;
+  border: 0;
+  border-radius: 16px;
+  padding: 0.58rem 0.78rem;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 50%),
+    linear-gradient(135deg, #0f8b65, #166d4d);
+  color: #fff;
+  box-shadow: 0 0.9rem 1.7rem rgba(15, 139, 101, 0.2);
+
+  span:not(.md-btn-icon) {
+    min-width: 0;
+    display: grid;
+    gap: 0.05rem;
+    text-align: left;
+  }
+
+  strong,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-size: 0.9rem;
+    line-height: 1.1;
+  }
+
+  small {
+    font-size: 0.68rem;
+    font-weight: 750;
+    opacity: 0.88;
+    line-height: 1.1;
+  }
+}
+
+.md-btn-icon {
+  width: 2.1rem;
+  height: 2.1rem;
+  flex: 0 0 2.1rem;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.18);
+
+  svg {
+    width: 1.08rem;
+    height: 1.08rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
 }
 
 @media (max-width: 380px) {
@@ -485,9 +564,22 @@
     width: 100%;
     text-align: center;
   }
+
+  .md-btn--ajout-enfant {
+    justify-content: flex-start;
+  }
 }
 
 @media (min-width: 640px) {
+  .md-liste-head {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .md-btn--ajout-enfant {
+    min-width: 13rem;
+  }
+
   .md-hero-corps {
     flex-direction: row;
     text-align: left;

@@ -22,7 +22,7 @@
     class="aurore-topbar__icon-btn"
     [attr.aria-label]="ts.t('nav.notifications')"
   >
-    🔔
+    <span class="aurore-topbar__icon">🔔</span>
     @if (notifApi.unreadCount() > 0) {
       <span class="aurore-topbar__dot"></span>
     }

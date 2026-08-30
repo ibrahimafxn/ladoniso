@@ -295,18 +295,100 @@
 }
 
 .re-submit {
-  min-height: 3.35rem;
+  width: 100%;
+  min-height: 4rem;
   border: 0;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #2fb36f, #168451);
+  border-radius: 18px;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.18), transparent 42%),
+    linear-gradient(135deg, #118553, #0b6b43);
   color: #fff;
-  font-size: 1rem;
-  font-weight: 950;
-  box-shadow: 0 1rem 2rem rgba(22, 132, 81, 0.22);
+  padding: 0.72rem 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  text-align: left;
+  box-shadow:
+    0 1rem 2rem rgba(17, 133, 83, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    filter 0.16s ease;
 
   &:disabled {
-    opacity: 0.65;
+    background: #e8eee9;
+    color: #718178;
+    box-shadow: none;
     cursor: not-allowed;
+  }
+
+  &:not(:disabled):active {
+    transform: translateY(1px) scale(0.99);
+    box-shadow: 0 0.55rem 1.2rem rgba(17, 133, 83, 0.2);
+  }
+}
+
+.re-submit-icon {
+  width: 2.35rem;
+  height: 2.35rem;
+  flex: 0 0 2.35rem;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+
+  svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.re-submit:disabled .re-submit-icon {
+  background: #fff;
+  color: #718178;
+}
+
+.re-submit-spinner {
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.42);
+  border-top-color: #fff;
+  animation: re-spin 0.8s linear infinite;
+}
+
+.re-submit-text {
+  min-width: 0;
+  display: grid;
+  gap: 0.08rem;
+
+  strong {
+    display: block;
+    font-size: 0.98rem;
+    font-weight: 950;
+    line-height: 1.1;
+  }
+
+  small {
+    display: block;
+    opacity: 0.9;
+    font-size: 0.74rem;
+    font-weight: 850;
+    line-height: 1.15;
+  }
+}
+
+@keyframes re-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -844,22 +926,91 @@
   min-height: 3.7rem;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  border: 1px dashed rgba(212, 20, 63, 0.45);
+  justify-content: flex-start;
+  gap: 0.68rem;
+  border: 1px solid rgba(212, 20, 63, 0.24);
   border-radius: 16px;
-  background: rgba(255, 247, 249, 0.78);
-  color: #b71036;
-  padding: 0.65rem 0.9rem;
+  background:
+    linear-gradient(135deg, rgba(255, 210, 31, 0.34), transparent 52%),
+    #fff6f8;
+  color: #9f1239;
+  padding: 0.62rem 0.78rem;
   font: inherit;
-  font-size: 0.78rem;
-  font-weight: 950;
   cursor: pointer;
+  box-shadow: 0 0.75rem 1.45rem rgba(159, 18, 57, 0.1);
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+
+  &:not(:disabled):active {
+    transform: translateY(1px) scale(0.99);
+  }
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.45;
+    background: #f3f6f4;
+    color: #87958d;
+    box-shadow: none;
+    opacity: 1;
   }
+}
+
+.re-ajouter-enfant-icon {
+  width: 2.15rem;
+  height: 2.15rem;
+  flex: 0 0 2.15rem;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: #d4143f;
+  color: #fff;
+  box-shadow: 0 0.55rem 1rem rgba(212, 20, 63, 0.22);
+
+  svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.re-ajouter-enfant:disabled .re-ajouter-enfant-icon {
+  background: #d7ded9;
+  box-shadow: none;
+}
+
+.re-ajouter-enfant-text {
+  min-width: 0;
+  display: grid;
+  gap: 0.08rem;
+
+  strong,
+  small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    font-size: 0.82rem;
+    font-weight: 950;
+    line-height: 1.12;
+  }
+
+  small {
+    color: #7f3b4c;
+    font-size: 0.68rem;
+    font-weight: 850;
+    line-height: 1.1;
+  }
+}
+
+.re-ajouter-enfant:disabled .re-ajouter-enfant-text small {
+  color: #87958d;
 }
 
 .re-fratrie-note {

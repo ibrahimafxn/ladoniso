@@ -89,9 +89,8 @@ export class SuiviDossierComponent {
   readonly slug = this.route.snapshot.paramMap.get('slug') ?? 'ladoniso';
 
   /*
-   * Préremplis quand on arrive depuis « Mon dossier » : le parent connecté a
-   * déjà ces deux valeurs sous les yeux, les lui faire retaper pour déposer
-   * une pièce serait une brimade — et sur un téléphone, un abandon.
+   * Préremplis depuis un lien email ou « Mon dossier ». Les emails ne portent
+   * que le numéro : la date de naissance reste le secret de confirmation.
    */
   readonly numeroDossier = signal(this.route.snapshot.queryParamMap.get('numeroDossier') ?? '');
   readonly dateNaissance = signal(this.route.snapshot.queryParamMap.get('dateNaissance') ?? '');

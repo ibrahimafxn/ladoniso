@@ -75,6 +75,7 @@ Chaque donnée a une **finalité précise et limitée** :
 | Photos | Documenter la vie de classe | Durée scolarité, archivage 5 ans, puis suppression sauf opposition ou retrait du consentement |
 | Santé (PAI) | Sécurité et bien-être enfant | Durée scolarité, archivage 5 ans, puis suppression ou anonymisation |
 | Connexion (logs) | Sécurité du service | 1 an |
+| Compte parent de suivi d'inscription | Suivre une demande avant admission | Durée d'instruction ; si le dossier est refusé ou annulé et qu'aucun enfant n'est inscrit, le compte est limité au dossier puis supprimé sous 30 jours |
 
 ## 4. Qui voit quoi ?
 
@@ -108,6 +109,8 @@ Vous pouvez demander la suppression de vos données :
 - **DPO** (`ibrahima.fxn@gmail.com`) : pour suppression totale (délai max 1 mois)
 
 ⚠️ Exception : les données nécessaires à une obligation légale ou à la défense des droits peuvent être archivées pendant 5 ans avant suppression ou anonymisation.
+
+Lorsqu'un compte parent ne sert qu'à suivre un dossier d'inscription refusé ou annulé, l'accès aux autres pages est fermé. Le parent peut encore consulter la décision et le motif transmis par l'école ; le compte est ensuite supprimé automatiquement sous 30 jours, sauf obligation légale ou demande contraire documentée.
 
 ### 📦 Droit à la portabilité
 Vous pouvez télécharger toutes vos données en format JSON / CSV via l'espace **"Mes données"**.

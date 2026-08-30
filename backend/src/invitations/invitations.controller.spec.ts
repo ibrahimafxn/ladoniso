@@ -127,7 +127,13 @@ describe('InvitationsController', () => {
       firstName: 'Awa',
       lastName: 'Diallo',
       email: 'parent@example.com',
+      telephone: '+225 07 00 00 00 00',
       password: 'password123',
+      parentProfile: {
+        qualite: 'mere',
+        telephone: '+225 07 00 00 00 00',
+        autoriteParentale: true,
+      },
     });
 
     expect(res.success).toBe(true);
@@ -137,7 +143,13 @@ describe('InvitationsController', () => {
       'Awa',
       'Diallo',
       'parent@example.com',
+      '+225 07 00 00 00 00',
       'password123',
+      {
+        qualite: 'mere',
+        telephone: '+225 07 00 00 00 00',
+        autoriteParentale: true,
+      },
     );
   });
 

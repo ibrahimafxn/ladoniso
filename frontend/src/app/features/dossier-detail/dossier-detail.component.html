@@ -12,9 +12,6 @@
       <a class="dn-retour" routerLink="/inscriptions">← Dossiers</a>
 
       <div class="dd-hero-corps">
-        <div class="dd-hero-icon" aria-hidden="true">
-          {{ d.typeDemande === 'INSCRIPTION' ? 'IN' : 'RE' }}
-        </div>
         @if (completude(); as c) {
           <div class="dd-anneau">
             <svg
@@ -55,7 +52,7 @@
           <h1>{{ d.enfant.prenom }} {{ d.enfant.nom }}</h1>
           <p class="dd-sous">
             <span class="dd-mono">{{ d.numeroDossier }}</span>
-            · {{ d.niveauDemande }} · né(e) le {{ d.enfant.dateNaissance }}
+            · {{ d.niveauDemande }} · né(e) le {{ d.enfant.dateNaissance | date: 'dd-MM-yyyy' }}
           </p>
           @if (completude()) {
             <p class="dd-verdict">{{ verdict() }}</p>
@@ -67,9 +64,14 @@
     <!-- ── Ce qu'il reste à faire ─────────────────────────────────── -->
     @if (completude(); as c) {
       @if (c.manquants.length) {
-        <section class="dd-card dd-actions-card">
+        <section class="dd-card dd-actions-card" data-categorie="action">
           <h2 class="dd-section-title">
-            <span class="dd-title-icon" aria-hidden="true">→</span>
+            <span class="dd-title-icon" aria-hidden="true"
+              ><svg class="dd-svg" viewBox="0 0 24 24">
+                <path
+                  d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"
+                /></svg
+            ></span>
             À faire ensuite
           </h2>
           <p class="dd-help">
@@ -79,8 +81,15 @@
 
           <ul class="dd-actions">
             @for (point of prioritaires(); track point.code) {
-              <li class="dd-action" [attr.data-bloquant]="point.bloquant ? 'oui' : 'non'">
-                <span class="dd-action-icon" aria-hidden="true">{{ iconePoint(point) }}</span>
+              <li
+                class="dd-action"
+                [attr.data-bloquant]="point.bloquant ? 'oui' : 'non'"
+                [style.--point]="couleurPoint(point)"
+              >
+                <span class="dd-action-icon" aria-hidden="true"
+                  ><svg class="dd-svg" viewBox="0 0 24 24">
+                    <path [attr.d]="svgPath(iconePoint(point))" /></svg
+                ></span>
                 @if (estAtteignable(point)) {
                   <button
                     type="button"
@@ -141,15 +150,25 @@
       }
 
       <!-- ── Domaines ─────────────────────────────────────────────── -->
-      <section class="dd-card">
+      <section class="dd-card" data-categorie="progression">
         <h2 class="dd-section-title">
-          <span class="dd-title-icon" aria-hidden="true">%</span>
+          <span class="dd-title-icon" aria-hidden="true"
+            ><svg class="dd-svg" viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6" /></svg
+          ></span>
           Où en est le dossier
         </h2>
         <div class="dd-domaines">
           @for (dom of domaines(); track dom.domaine) {
-            <div class="dd-domaine" [attr.data-ton]="tonDomaine(dom.score)">
-              <span class="dd-domaine-icon" aria-hidden="true">{{ iconeDomaine(dom) }}</span>
+            <div
+              class="dd-domaine"
+              [attr.data-ton]="tonDomaine(dom.score)"
+              [attr.data-domaine]="dom.domaine"
+              [style.--dom]="couleurDomaine(dom)"
+            >
+              <span class="dd-domaine-icon" aria-hidden="true"
+                ><svg class="dd-svg" viewBox="0 0 24 24">
+                  <path [attr.d]="svgPath(iconeDomaine(dom))" /></svg
+              ></span>
               <div class="dd-domaine-tete">
                 <span>{{ dom.libelle }}</span>
                 <span class="dd-mono">{{ dom.score }} %</span>
@@ -177,9 +196,14 @@
     <app-fiche-edition [dossier]="d" (enregistre)="apresEnregistrementFiche()" />
 
     <!-- ── Instruction (repris de l'ancienne modale) ──────────────── -->
-    <section class="dd-card dd-instruction">
+    <section class="dd-card dd-instruction" data-categorie="instruction">
       <h2 class="dd-section-title">
-        <span class="dd-title-icon" aria-hidden="true">✓</span>
+        <span class="dd-title-icon" aria-hidden="true"
+          ><svg class="dd-svg" viewBox="0 0 24 24">
+            <path
+              d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M8 2h8v3a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1z"
+            /></svg
+        ></span>
         Instruction
       </h2>
       <dl class="dos-dl">
@@ -196,7 +220,7 @@
         <dd>{{ libelleFormule(dossier()!.formuleHoraire) }}</dd>
         <dt>Naissance</dt>
         <dd>
-          {{ dossier()!.enfant.dateNaissance }}
+          {{ dossier()!.enfant.dateNaissance | date: 'dd-MM-yyyy' }}
           @if (dossier()!.enfant.villeNaissance) {
             à {{ dossier()!.enfant.villeNaissance }}
           }
@@ -247,8 +271,12 @@
       </dl>
 
       <!-- ── Consentements ────────────────────────────────────── -->
-      <section class="dos-lecture">
-        <h3><span class="dos-heading-icon" aria-hidden="true">RG</span>Consentements</h3>
+      <section class="dos-lecture" data-categorie="consentement">
+        <h3>
+          <span class="dos-heading-icon" aria-hidden="true"
+            ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('RG')" /></svg></span
+          >Consentements
+        </h3>
         <dl class="dos-dl">
           @for (
             consentement of consentements(dossier()!.autorisations);
@@ -265,8 +293,12 @@
       </section>
 
       <!-- ── Paiement ─────────────────────────────────────────── -->
-      <section class="dos-lecture" data-ancre="FINANCES_PREMIER_VERSEMENT">
-        <h3><span class="dos-heading-icon" aria-hidden="true">FC</span>Paiement</h3>
+      <section class="dos-lecture" data-categorie="finance" data-ancre="FINANCES_PREMIER_VERSEMENT">
+        <h3>
+          <span class="dos-heading-icon" aria-hidden="true"
+            ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('FC')" /></svg></span
+          >Paiement
+        </h3>
         <dl class="dos-dl">
           <dt>Mode de paiement</dt>
           <dd>{{ libellePaiement(dossier()!.financier?.['modePaiement']) }}</dd>
@@ -317,7 +349,7 @@
                   >
                     {{ j.nomOriginal || 'Justificatif' }}
                   </button>
-                  <span class="dos-muet">{{ j.deposeLe | date: 'dd/MM/yyyy' }}</span>
+                  <span class="dos-muet">{{ j.deposeLe | date: 'dd-MM-yyyy' }}</span>
                 </li>
               }
             </ul>
@@ -375,9 +407,11 @@
 
       <!-- ── Habitudes de crèche / petite enfance ───────────── -->
       @if (estDossierCreche(dossier()!)) {
-        <section class="dos-lecture">
+        <section class="dos-lecture" data-categorie="petite-enfance">
           <h3>
-            <span class="dos-heading-icon" aria-hidden="true">PE</span>
+            <span class="dos-heading-icon" aria-hidden="true"
+              ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('PE')" /></svg
+            ></span>
             Habitudes de vie & petite enfance
           </h3>
           <dl class="dos-dl">
@@ -390,14 +424,16 @@
       }
 
       <!-- ── Entretien de présentation ────────────────────────── -->
-      <section class="dos-lecture dos-entretien">
+      <section class="dos-lecture dos-entretien" data-categorie="entretien">
         <h3>
-          <span class="dos-heading-icon" aria-hidden="true">EN</span>Entretien de présentation
+          <span class="dos-heading-icon" aria-hidden="true"
+            ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('EN')" /></svg></span
+          >Entretien de présentation
         </h3>
 
         @if (dossier()!.entretien; as fait) {
           <p class="dos-help">
-            Mené le {{ fait.faitLe | date: 'dd/MM/yyyy à HH:mm' }} par {{ fait.faitPar }}
+            Mené le {{ fait.faitLe | date: 'dd-MM-yyyy à HH:mm' }} par {{ fait.faitPar }}
             @if (fait.signataireNom) {
               , devant {{ fait.signataireNom }}
             }
@@ -418,15 +454,17 @@
         <div class="dos-questions">
           @for (item of questionsEntretien; track item.cle) {
             <label class="dos-question" [attr.data-ancre]="item.code">
-              <span class="dos-question-icon" aria-hidden="true">
-                {{ iconeQuestionEntretien(item.cle) }}
-              </span>
+              <span class="dos-question-icon" aria-hidden="true"
+                ><svg class="dd-svg" viewBox="0 0 24 24">
+                  <path [attr.d]="svgPath(iconeQuestionEntretien(item.cle))" /></svg
+              ></span>
               <span class="dos-question-txt">{{ item.libelle }}</span>
               <select
-                [value]="reponseEntretien(item.cle)"
-                (change)="changerReponseEntretien(item.cle, $any($event.target).value)"
+                [ngModel]="reponseEntretien(item.cle)"
+                (ngModelChange)="changerReponseEntretien(item.cle, $event)"
                 [attr.data-repondu]="reponseEntretien(item.cle) ? 'oui' : 'non'"
                 [attr.aria-label]="item.libelle"
+                [name]="'entretien-' + item.cle"
               >
                 <option value="">Sans réponse</option>
                 <option value="oui">Oui</option>
@@ -436,11 +474,13 @@
           }
 
           <label class="dos-question">
-            <span class="dos-question-icon" aria-hidden="true">FC</span>
+            <span class="dos-question-icon" aria-hidden="true"
+              ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('FC')" /></svg
+            ></span>
             <span class="dos-question-txt">Mode de paiement</span>
             <select
-              [value]="entretien().modePaiement ?? ''"
-              (change)="changerModePaiement($any($event.target).value)"
+              [ngModel]="entretien().modePaiement ?? ''"
+              (ngModelChange)="changerModePaiement($event)"
               [attr.data-repondu]="entretien().modePaiement ? 'oui' : 'non'"
               name="modePaiementEntretien"
               aria-label="Mode de paiement"
@@ -453,12 +493,15 @@
           </label>
 
           <label class="dos-question">
-            <span class="dos-question-icon" aria-hidden="true">OK</span>
+            <span class="dos-question-icon" aria-hidden="true"
+              ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('OK')" /></svg
+            ></span>
             <span class="dos-question-txt">Engagement de paiement accepté</span>
             <select
-              [value]="reponseEntretien('engagementAccepte')"
-              (change)="changerReponseEntretien('engagementAccepte', $any($event.target).value)"
+              [ngModel]="reponseEntretien('engagementAccepte')"
+              (ngModelChange)="changerReponseEntretien('engagementAccepte', $event)"
               [attr.data-repondu]="reponseEntretien('engagementAccepte') ? 'oui' : 'non'"
+              name="engagementAccepteEntretien"
               aria-label="Engagement de paiement accepté"
             >
               <option value="">Sans réponse</option>
@@ -492,7 +535,7 @@
         <div class="dos-actions">
           <button
             type="button"
-            class="dos-btn dos-btn--secondaire"
+            class="dos-btn dos-btn--secondaire dos-btn--brouillon"
             dnActionButton="save"
             [disabled]="entretienEnCours()"
             (click)="enregistrerEntretien(false)"
@@ -514,8 +557,12 @@
         </div>
       </section>
 
-      <section class="dos-decision" data-ancre="DECISION">
-        <h3><span class="dos-heading-icon" aria-hidden="true">GO</span>Décision</h3>
+      <section class="dos-decision" data-categorie="decision" data-ancre="DECISION">
+        <h3>
+          <span class="dos-heading-icon" aria-hidden="true"
+            ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('GO')" /></svg></span
+          >Décision
+        </h3>
 
         <!-- Le geste fait au tableau est rappelé ici : la direction sait
                  quel bouton elle visait, et pourquoi on l'a interrompue. -->
@@ -542,6 +589,7 @@
               type="button"
               class="dos-btn dos-btn--sm"
               [dnActionButton]="cible === 'REFUSE' || cible === 'ANNULE' ? 'reject' : 'validate'"
+              [class.dos-btn--pieces-manquantes]="cible === 'PIECES_MANQUANTES'"
               [class.dos-btn--vise]="cibleProposee() === cible"
               (click)="changerStatut(dossier()!, cible)"
             >
@@ -592,9 +640,11 @@
 
       <!-- ── Pièces justificatives ────────────────────────────── -->
       @if (pieces(); as volet) {
-        <section class="dos-pieces" data-ancre="PIECES">
+        <section class="dos-pieces" data-categorie="pieces" data-ancre="PIECES">
           <h3>
-            <span class="dos-heading-icon" aria-hidden="true">PJ</span>
+            <span class="dos-heading-icon" aria-hidden="true"
+              ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('PJ')" /></svg
+            ></span>
             Pièces justificatives
             <span class="dos-pieces-verdict" [attr.data-complet]="volet.complet ? 'oui' : 'non'">
               {{ volet.validees }} / {{ volet.totalPieces }}
@@ -620,7 +670,10 @@
             @for (piece of volet.pieces; track piece.id) {
               <li class="dos-piece" [attr.data-statut]="piece.statut">
                 <div class="dos-piece-tete">
-                  <span class="dos-piece-icon" aria-hidden="true">{{ iconePiece(piece) }}</span>
+                  <span class="dos-piece-icon" aria-hidden="true"
+                    ><svg class="dd-svg" viewBox="0 0 24 24">
+                      <path [attr.d]="svgPath(iconePiece(piece))" /></svg
+                  ></span>
                   <span class="dos-piece-nom">
                     {{ piece.libelle }}
                     @if (!piece.obligatoire) {
@@ -706,13 +759,18 @@
       }
 
       <!-- ── Ce que la famille a reçu ─────────────────────────── -->
-      <section class="dos-historique">
-        <h3><span class="dos-heading-icon" aria-hidden="true">✉</span>Information de la famille</h3>
+      <section class="dos-historique" data-categorie="communication">
+        <h3>
+          <span class="dos-heading-icon" aria-hidden="true"
+            ><svg class="dd-svg" viewBox="0 0 24 24">
+              <path [attr.d]="svgPath('NOTIF')" /></svg></span
+          >Information de la famille
+        </h3>
         @if (notifications().length) {
           <ul class="dos-notifs">
             @for (notif of notifications(); track notif.moment + notif.le) {
               <li class="dos-notif" [attr.data-succes]="notif.succes ? 'oui' : 'non'">
-                <span class="dos-mono">{{ notif.le | date: 'dd/MM/yyyy HH:mm' }}</span>
+                <span class="dos-mono">{{ notif.le | date: 'dd-MM-yyyy HH:mm' }}</span>
                 — {{ libelleMomentNotifie(notif.moment) }}
                 @if (notif.succes) {
                   <span class="dos-meta">
@@ -733,12 +791,16 @@
         }
       </section>
 
-      <section class="dos-historique">
-        <h3><span class="dos-heading-icon" aria-hidden="true">HT</span>Historique</h3>
+      <section class="dos-historique" data-categorie="historique">
+        <h3>
+          <span class="dos-heading-icon" aria-hidden="true"
+            ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('HT')" /></svg></span
+          >Historique
+        </h3>
         <ol>
           @for (etape of dossier()!.historique; track etape.le) {
             <li>
-              <span class="dos-mono">{{ etape.le | date: 'dd/MM/yyyy HH:mm' }}</span>
+              <span class="dos-mono">{{ etape.le | date: 'dd-MM-yyyy HH:mm' }}</span>
               — {{ libelleStatut($any(etape.vers)) }}
               <span class="dos-meta">par {{ etape.par }}</span>
               @if (etape.motif) {
@@ -751,9 +813,11 @@
     </section>
 
     <!-- ── Ce que la famille a rempli ─────────────────────────────── -->
-    <section class="dd-card">
+    <section class="dd-card" data-categorie="famille">
       <h2 class="dd-section-title">
-        <span class="dd-title-icon" aria-hidden="true">FM</span>
+        <span class="dd-title-icon" aria-hidden="true"
+          ><svg class="dd-svg" viewBox="0 0 24 24"><path [attr.d]="svgPath('FM')" /></svg
+        ></span>
         Ce que la famille a rempli
       </h2>
       <dl class="dd-dl">
@@ -761,7 +825,7 @@
         <dd>{{ d.niveauDemande }}</dd>
         <dt>Naissance</dt>
         <dd>
-          {{ d.enfant.dateNaissance }}
+          {{ d.enfant.dateNaissance | date: 'dd-MM-yyyy' }}
           @if (d.enfant.villeNaissance) {
             à {{ d.enfant.villeNaissance }}
           }

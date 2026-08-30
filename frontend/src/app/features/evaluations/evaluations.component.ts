@@ -22,6 +22,7 @@ import {
   ReferentielCiApiService,
 } from '../../core/services/referentiel-ci-api.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { formatDateNumerique } from '../../shared/utils/date-format';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { currentSchoolYearForContext } from '../../shared/utils/school-year';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
@@ -58,7 +59,6 @@ export class EvaluationsComponent implements OnInit {
     sensitivity: 'base',
     ignorePunctuation: true,
   });
-  private readonly dateFormatter = new Intl.DateTimeFormat('fr-FR');
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly currentUserId = this.auth.currentUser()?.userId ?? '';
@@ -477,9 +477,7 @@ export class EvaluationsComponent implements OnInit {
   }
 
   private formatDateNaissance(date: string): string {
-    const d = new Date(date);
-    if (Number.isNaN(d.getTime())) return 'date inconnue';
-    return this.dateFormatter.format(d);
+    return formatDateNumerique(date, 'date inconnue');
   }
 
   private eleveCodeCourt(e: Eleve): string {

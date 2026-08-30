@@ -17,6 +17,7 @@ import {
 import { AuthService } from '../../../core/auth/auth.service';
 import { SchoolLoginBranding, SchoolsApiService } from '../../../core/services/schools-api.service';
 import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
+import { indicatifPourPays } from '../../../shared/utils/indicatifs-pays';
 
 @Component({
   selector: 'app-invitation',
@@ -51,6 +52,13 @@ export class InvitationComponent implements OnInit {
   );
   readonly invitationSchoolCity = computed(() => this.schoolBranding()?.ville?.trim() || '');
 
+  readonly indicatifTelephone = computed(
+    () =>
+      indicatifPourPays(this.schoolBranding()?.pays) ??
+      indicatifPourPays(this.invitationDetails()?.schoolCountry) ??
+      '+223',
+  );
+
   readonly isLadonisoInvitation = computed(() => {
     const identity = [
       this.schoolBranding()?.slug,
@@ -78,6 +86,7 @@ export class InvitationComponent implements OnInit {
       typeEtablissement: 'mixte',
       logoUrl: null,
       loginMarketingUrl: null,
+      pays: details?.schoolCountry ?? null,
     });
   });
 
@@ -99,7 +108,7 @@ export class InvitationComponent implements OnInit {
         firstName: ['', [Validators.required, Validators.maxLength(80)]],
         lastName: ['', [Validators.required, Validators.maxLength(80)]],
         qualite: [null, [Validators.required]],
-        telephone: ['', [Validators.required, Validators.maxLength(30)]],
+        telephone: ['', [Validators.required, Validators.pattern(/^\+\d[\d\s().-]{7,18}$/)]],
         adresse: ['', [Validators.maxLength(250)]],
         situationFamiliale: ['', [Validators.maxLength(80)]],
         autoriteParentale: [null, [Validators.required]],
@@ -146,6 +155,7 @@ export class InvitationComponent implements OnInit {
         if (!branding) return;
         this.schoolBranding.set(branding);
         this.pwaBranding.applySchoolBranding(branding._id, branding);
+        this.preparerIndicatifTelephone();
       },
       error: () => {
         // Le slug suffit au fallback local Ladonisô.
@@ -165,6 +175,7 @@ export class InvitationComponent implements OnInit {
           firstName: response.firstName || '',
           lastName: response.lastName || '',
         });
+        this.preparerIndicatifTelephone();
         this.loading.set(false);
       },
       error: () => {
@@ -173,6 +184,13 @@ export class InvitationComponent implements OnInit {
         this.loading.set(false);
       },
     });
+  }
+
+  private preparerIndicatifTelephone(): void {
+    const control = this.form.get('telephone');
+    const actuel = String(control?.value ?? '').trim();
+    if (!control || actuel) return;
+    control.setValue(`${this.indicatifTelephone()} `);
   }
 
   onSubmit(): void {
@@ -188,6 +206,7 @@ export class InvitationComponent implements OnInit {
       firstName: this.form.value.firstName,
       lastName: this.form.value.lastName,
       email: this.form.value.email,
+      telephone: this.form.value.telephone,
       password: this.form.value.password,
       parentProfile: {
         qualite: this.form.value.qualite,

@@ -41,6 +41,7 @@ export const SOURCES_FRAIS = [
   'ENGAGEMENT_FINANCIER',
   'PENALITE_POINTAGE',
   'IMPORT',
+  'DOSSIER_ACCEPTATION',
 ] as const;
 export type SourceFrais = (typeof SOURCES_FRAIS)[number];
 

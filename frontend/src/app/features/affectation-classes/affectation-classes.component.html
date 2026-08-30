@@ -37,7 +37,7 @@
         <div class="af-ligne" role="row" [attr.data-propose]="l.propose ? 'oui' : 'non'">
           <span class="af-nom" role="cell">{{ l.eleve.prenom }} {{ l.eleve.nom }}</span>
           <span class="af-date" role="cell">
-            {{ (l.eleve.dateNaissance | date: 'dd/MM/yyyy') || '—' }}
+            {{ (l.eleve.dateNaissance | date: 'dd-MM-yyyy') || '—' }}
           </span>
           <span role="cell">
             <select

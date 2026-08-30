@@ -147,6 +147,7 @@ function makeFraisModel() {
   return {
     exists: jest.fn().mockReturnValue(execOf(null)),
     create: jest.fn().mockResolvedValue({}),
+    deleteMany: jest.fn().mockReturnValue(execOf({ deletedCount: 0 })),
   };
 }
 
@@ -172,6 +173,7 @@ function makeUpload() {
   return {
     uploadFile: jest.fn().mockResolvedValue('chemin/objet'),
     getSignedUrl: jest.fn().mockResolvedValue('https://exemple/objet'),
+    getObjectStream: jest.fn().mockResolvedValue({}),
   };
 }
 
@@ -191,6 +193,9 @@ function makePiecesService(o: Record<string, unknown> = {}) {
     synchroniserPieces:
       o.synchroniserPieces ??
       jest.fn().mockResolvedValue({ ajoutees: 0, retirees: 0 }),
+    supprimerPourDossier:
+      o.supprimerPourDossier ??
+      jest.fn().mockResolvedValue({ pieces: 0, fichiers: 0, fichiersPartages: 0 }),
     // Complet par défaut : la garde de complétude a ses propres tests, et
     // ceux de ce fichier portent sur l'affectation et la décision.
     completude:
@@ -678,6 +683,72 @@ describe('DossiersService — machine à états', () => {
   });
 });
 
+describe('DossiersService — justificatifs de versement', () => {
+  it('stream le justificatif demandé après relecture cloisonnée par école', async () => {
+    const stream = { pipe: jest.fn() };
+    const upload = makeUpload();
+    upload.getObjectStream.mockResolvedValue(stream);
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(
+        leanExecOf({
+          _id: DOSSIER_ID,
+          ecoleId: ECOLE_ID,
+          justificatifsVersement: [
+            {
+              cheminObjet: 'ecoles/ladoniso/recu.pdf',
+              mimeType: 'application/pdf',
+              nomOriginal: 'recu-inscription.pdf',
+            },
+          ],
+        }),
+      ),
+    });
+    const service = makeService({ dossierModel, upload });
+
+    const res = await service.streamJustificatif(
+      ECOLE_ID.toHexString(),
+      DOSSIER_ID.toHexString(),
+      0,
+    );
+
+    expect(dossierModel.findOne).toHaveBeenCalledWith({
+      _id: expect.any(Types.ObjectId),
+      ecoleId: expect.any(Types.ObjectId),
+    });
+    expect(upload.getObjectStream).toHaveBeenCalledWith(
+      'ecoles/ladoniso/recu.pdf',
+    );
+    expect(res).toEqual({
+      stream,
+      mimeType: 'application/pdf',
+      nom: 'recu-inscription.pdf',
+    });
+  });
+
+  it('refuse un index de justificatif absent sans lire le stockage objet', async () => {
+    const upload = makeUpload();
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(
+        leanExecOf({
+          _id: DOSSIER_ID,
+          ecoleId: ECOLE_ID,
+          justificatifsVersement: [],
+        }),
+      ),
+    });
+    const service = makeService({ dossierModel, upload });
+
+    await expect(
+      service.streamJustificatif(
+        ECOLE_ID.toHexString(),
+        DOSSIER_ID.toHexString(),
+        0,
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(upload.getObjectStream).not.toHaveBeenCalled();
+  });
+});
+
 describe('DossiersService — inscription effective', () => {
   const dossierAccepte = {
     _id: DOSSIER_ID,
@@ -914,6 +985,42 @@ describe('DossiersService — inscription effective', () => {
 });
 
 describe('DossiersService — cloisonnement et suivi parent', () => {
+  it('annule au lieu de supprimer définitivement un dossier visible par un compte famille', async () => {
+    const dossier = {
+      _id: DOSSIER_ID,
+      ecoleId: ECOLE_ID,
+      numeroDossier: 'INS-2026-00014',
+      statut: 'SOUMIS',
+      eleveId: null,
+      comptesFamille: [DIRECTRICE_ID],
+      financier: { premierVersement: null },
+      justificatifsVersement: [],
+    };
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(selectLeanExecOf(dossier)),
+      deleteOne: jest.fn().mockReturnValue(execOf({ deletedCount: 1 })),
+    });
+    const piecesService = makePiecesService();
+    const service = makeService({ dossierModel, piecesService });
+
+    const result = await service.supprimerDefinitivement(
+      ECOLE_ID.toHexString(),
+      DOSSIER_ID.toHexString(),
+      'directrice@ladoniso.test',
+    );
+
+    expect(result.message).toContain('Dossier annulé');
+    expect(dossierModel.updateOne).toHaveBeenCalledWith(
+      expect.objectContaining({ _id: DOSSIER_ID, ecoleId: ECOLE_ID }),
+      expect.objectContaining({
+        $set: { statut: 'ANNULE' },
+        $push: expect.objectContaining({ historique: expect.objectContaining({ vers: 'ANNULE' }) }),
+      }),
+    );
+    expect(dossierModel.deleteOne).not.toHaveBeenCalled();
+    expect(piecesService.supprimerPourDossier).not.toHaveBeenCalled();
+  });
+
   it('ne charge aucun dossier d’une autre école', async () => {
     const dossierModel = makeDossierModel({
       findOne: jest.fn().mockReturnValue(leanExecOf(null)),

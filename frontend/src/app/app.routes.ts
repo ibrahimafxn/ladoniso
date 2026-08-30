@@ -10,6 +10,7 @@ import { schoolPortalGuard } from './core/guards/school-portal.guard';
 import { policiesGuard } from './core/guards/policies.guard';
 import { passwordChangeGuard } from './core/guards/password-change.guard';
 import { mfaGuard } from './core/guards/mfa.guard';
+import { parentDossierAccessGuard } from './core/guards/parent-dossier-access.guard';
 import { INSTITUTION_ROLES } from './core/services/user-journey.service';
 
 export const routes: Routes = [
@@ -313,7 +314,7 @@ export const routes: Routes = [
     children: [
       {
         path: 'inscription',
-        canActivate: [rolesGuard],
+        canActivate: [rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/inscription-ladoniso/inscription-ladoniso.component').then(
@@ -383,7 +384,7 @@ export const routes: Routes = [
       },
       {
         path: 'parent/dashboard',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
           import('./features/parent-dashboard/parent-dashboard.component').then(
@@ -399,7 +400,7 @@ export const routes: Routes = [
       },
       {
         path: 'parent-dashboard',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
           import('./features/parent-dashboard/parent-dashboard.component').then(
@@ -408,7 +409,7 @@ export const routes: Routes = [
       },
       {
         path: 'parent/cantine',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
           import('./features/parent-cantine-history/parent-cantine-history.component').then(
@@ -417,7 +418,7 @@ export const routes: Routes = [
       },
       {
         path: 'parent/aide-maison',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
           import('./features/parent-aide-maison/parent-aide-maison.component').then(
@@ -426,7 +427,7 @@ export const routes: Routes = [
       },
       {
         path: 'parent/extra-scolaire',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
           import('./features/parent-extra-scolaire/parent-extra-scolaire.component').then(
@@ -435,14 +436,14 @@ export const routes: Routes = [
       },
       {
         path: 'parent/sante',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
           import('./features/sante/sante.component').then((m) => m.SanteComponent),
       },
       {
         path: 'parent/carnet',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
           import('./features/carnet-numerique/carnet-numerique.component').then(
@@ -505,7 +506,7 @@ export const routes: Routes = [
       },
       {
         path: 'notifications/preferences',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/notification-settings/notification-settings.component').then(
@@ -514,7 +515,7 @@ export const routes: Routes = [
       },
       {
         path: 'notifications',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/notifications/notifications.component').then(
@@ -523,7 +524,7 @@ export const routes: Routes = [
       },
       {
         path: 'messages',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/messages/messages.component').then((m) => m.MessagesComponent),
@@ -587,7 +588,7 @@ export const routes: Routes = [
       },
       {
         path: 'agenda',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/agenda/agenda.component').then((m) => m.AgendaComponent),
@@ -677,7 +678,7 @@ export const routes: Routes = [
       },
       {
         path: 'mes-paiements',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
           import('./features/mes-paiements/mes-paiements.component').then(
@@ -686,7 +687,7 @@ export const routes: Routes = [
       },
       {
         path: 'paiements/retour',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
           import('./features/paiement-retour/paiement-retour.component').then(
@@ -761,7 +762,7 @@ export const routes: Routes = [
       },
       {
         path: 'emploi-du-temps',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/emploi-du-temps/emploi-du-temps.component').then(
@@ -770,14 +771,14 @@ export const routes: Routes = [
       },
       {
         path: 'galerie',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/galerie/galerie.component').then((m) => m.GalerieComponent),
       },
       {
         path: 'bulletins',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
           import('./features/bulletins-parent/bulletins-parent.component').then(
@@ -786,7 +787,7 @@ export const routes: Routes = [
       },
       {
         path: 'bulletin/:eleveId',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT', 'DIRECTEUR', 'ADMIN', 'ENSEIGNANT'] },
         loadComponent: () =>
           import('./features/bulletin/bulletin.component').then((m) => m.BulletinComponent),
@@ -814,7 +815,7 @@ export const routes: Routes = [
       },
       {
         path: 'journal-de-vie',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
           import('./features/parent-timeline/parent-timeline.component').then(
@@ -823,7 +824,7 @@ export const routes: Routes = [
       },
       {
         path: 'consentements',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'SURVEILLANT', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/consentements/consentements.component').then(
@@ -832,7 +833,7 @@ export const routes: Routes = [
       },
       {
         path: 'vie-quotidienne',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/vie-quotidienne/vie-quotidienne-page.component').then(
@@ -893,7 +894,7 @@ export const routes: Routes = [
       },
       {
         path: 'annee-en-chiffres',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT'] },
         loadComponent: () =>
           import('./features/annee-en-chiffres/annee-en-chiffres.component').then(
@@ -902,7 +903,7 @@ export const routes: Routes = [
       },
       {
         path: 'animations',
-        canActivate: [authGuard, schoolOnlyGuard, rolesGuard],
+        canActivate: [authGuard, schoolOnlyGuard, rolesGuard, parentDossierAccessGuard],
         data: { roles: ['PARENT', 'ENSEIGNANT', 'ATSEM', 'DIRECTEUR', 'ADMIN'] },
         loadComponent: () =>
           import('./features/animations/animations.component').then((m) => m.AnimationsComponent),

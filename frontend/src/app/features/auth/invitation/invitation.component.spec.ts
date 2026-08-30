@@ -78,6 +78,7 @@ describe('InvitationComponent', () => {
         schoolId: 'ecole-1',
         schoolSlug: 'ladoniso',
         schoolName: 'LadoniSô',
+        schoolCountry: 'ML',
         isGroupCode: true,
         code: 'LADONISO-2026',
         message: 'Invitation valide',
@@ -89,6 +90,8 @@ describe('InvitationComponent', () => {
 
     const comp = fixture.componentInstance;
     expect(comp.emailImposeParEcole()).toBe(false);
+    expect(comp.indicatifTelephone()).toBe('+223');
+    expect(comp.form.value.telephone).toBe('+223 ');
 
     const champ: HTMLInputElement = fixture.nativeElement.querySelector('#email');
     expect(champ.readOnly).toBe(false);
@@ -189,6 +192,11 @@ describe('InvitationComponent', () => {
       email: 'parent@example.com',
       firstName: 'Awa',
       lastName: 'Diallo',
+      qualite: 'mere',
+      telephone: '+223 76 00 00 00',
+      adresse: 'Bamako',
+      situationFamiliale: '',
+      autoriteParentale: true,
       password: 'password123',
       confirmPassword: 'password123',
       acceptTerms: true,
@@ -196,7 +204,9 @@ describe('InvitationComponent', () => {
 
     comp.onSubmit();
 
-    expect(mockInvitationsApi.acceptInvitation).toHaveBeenCalled();
+    expect(mockInvitationsApi.acceptInvitation).toHaveBeenCalledWith(
+      expect.objectContaining({ telephone: '+223 76 00 00 00' }),
+    );
     expect(mockAuthService.setSession).toHaveBeenCalled();
 
     setTimeout(() => {

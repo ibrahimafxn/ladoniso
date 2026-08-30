@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 
 const ECOLE_ID = new Types.ObjectId();
 const ELEVE_ID = new Types.ObjectId();
+const PARENT_ID = new Types.ObjectId();
 
 function makeDeleteMany(count = 0) {
   return jest.fn().mockResolvedValue({ deletedCount: count });
@@ -14,6 +15,7 @@ function makePresenceModel(count = 0) {
 
 function makeEleveModel(eleves: unknown[] = []) {
   return {
+    exists: jest.fn().mockResolvedValue(null),
     find: jest.fn().mockReturnValue({
       lean: jest.fn().mockReturnThis(),
       exec: jest.fn().mockResolvedValue(eleves),
@@ -50,6 +52,30 @@ function makeAnimations() {
   return {};
 }
 
+function chainResolve<T>(value: T) {
+  return {
+    select: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockReturnThis(),
+    exec: jest.fn().mockResolvedValue(value),
+  };
+}
+
+function makeDossierModel(dossiers: unknown[] = []) {
+  return {
+    find: jest.fn().mockReturnValue(chainResolve(dossiers)),
+    exists: jest.fn().mockResolvedValue(null),
+  };
+}
+
+function makeUserModel(user: unknown = null) {
+  return {
+    findOne: jest.fn().mockReturnValue(chainResolve(user)),
+    deleteOne: jest.fn().mockReturnValue({
+      exec: jest.fn().mockResolvedValue({ deletedCount: user ? 1 : 0 }),
+    }),
+  };
+}
+
 function makeService(
   overrides: { presenceCount?: number; eleves?: unknown[] } = {},
 ) {
@@ -61,6 +87,8 @@ function makeService(
     makeJournal() as never,
     makeUpload() as never,
     makeAnimations() as never,
+    makeDossierModel() as never,
+    makeUserModel() as never,
   );
 }
 
@@ -90,6 +118,8 @@ describe('PurgeService', () => {
         makeJournal() as never,
         makeUpload() as never,
         makeAnimations() as never,
+        makeDossierModel() as never,
+        makeUserModel() as never,
       );
       await service.purgeOldPresences();
       const arg = presenceModel.deleteMany.mock.calls[0][0] as {
@@ -117,6 +147,8 @@ describe('PurgeService', () => {
         journal as never,
         makeUpload() as never,
         makeAnimations() as never,
+        makeDossierModel() as never,
+        makeUserModel() as never,
       );
       await service.purgeArchivedEleves();
       expect(journal.create).not.toHaveBeenCalled();
@@ -145,6 +177,8 @@ describe('PurgeService', () => {
         journalModel as never,
         makeUpload() as never,
         makeAnimations() as never,
+        makeDossierModel() as never,
+        makeUserModel() as never,
       );
 
       await service.purgeArchivedEleves();
@@ -172,6 +206,8 @@ describe('PurgeService', () => {
         makeJournal() as never,
         makeUpload() as never,
         makeAnimations() as never,
+        makeDossierModel() as never,
+        makeUserModel() as never,
       );
       await service.purgeOldAcquis();
       expect(acquisModel.deleteMany).toHaveBeenCalled();
@@ -179,6 +215,83 @@ describe('PurgeService', () => {
         periode: { $regex: RegExp };
       };
       expect(arg.periode.$regex).toBeInstanceOf(RegExp);
+    });
+  });
+
+  describe('runPurgeComptesParentsDossiersTermines', () => {
+    it('supprime seulement un compte parent sans enfant ni autre dossier actif', async () => {
+      const dossierModel = makeDossierModel([
+        {
+          _id: new Types.ObjectId(),
+          ecoleId: ECOLE_ID,
+          comptesFamille: [PARENT_ID],
+        },
+      ]);
+      const userModel = makeUserModel({
+        _id: PARENT_ID,
+        ecoleId: ECOLE_ID.toHexString(),
+        email: 'parent@example.test',
+      });
+      const journal = makeJournal();
+      const service = new PurgeService(
+        makeEleveModel() as never,
+        makePresenceModel() as never,
+        makePortfolioModel() as never,
+        makeSimple() as never,
+        journal as never,
+        makeUpload() as never,
+        makeAnimations() as never,
+        dossierModel as never,
+        userModel as never,
+      );
+
+      const result = await service.runPurgeComptesParentsDossiersTermines(
+        new Date('2026-07-01T00:00:00.000Z'),
+      );
+
+      expect(result.deleted).toBe(1);
+      expect(userModel.deleteOne).toHaveBeenCalledWith({
+        _id: PARENT_ID,
+        ecoleId: ECOLE_ID.toHexString(),
+        roles: 'PARENT',
+      });
+      expect(journal.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ecoleId: ECOLE_ID.toHexString(),
+          userId: PARENT_ID.toHexString(),
+          ressource: `purge-compte-parent-inscription:${PARENT_ID.toHexString()}`,
+        }),
+      );
+    });
+
+    it("conserve le parent s'il a encore un enfant rattaché", async () => {
+      const eleveModel = makeEleveModel();
+      eleveModel.exists.mockResolvedValue({ _id: ELEVE_ID });
+      const dossierModel = makeDossierModel([
+        { ecoleId: ECOLE_ID, comptesFamille: [PARENT_ID] },
+      ]);
+      const userModel = makeUserModel({
+        _id: PARENT_ID,
+        ecoleId: ECOLE_ID.toHexString(),
+      });
+      const service = new PurgeService(
+        eleveModel as never,
+        makePresenceModel() as never,
+        makePortfolioModel() as never,
+        makeSimple() as never,
+        makeJournal() as never,
+        makeUpload() as never,
+        makeAnimations() as never,
+        dossierModel as never,
+        userModel as never,
+      );
+
+      const result = await service.runPurgeComptesParentsDossiersTermines(
+        new Date('2026-07-01T00:00:00.000Z'),
+      );
+
+      expect(result.deleted).toBe(0);
+      expect(userModel.deleteOne).not.toHaveBeenCalled();
     });
   });
 });

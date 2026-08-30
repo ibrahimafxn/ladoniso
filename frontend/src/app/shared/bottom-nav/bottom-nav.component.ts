@@ -14,7 +14,7 @@ import { RoleUiService } from '../../core/services/role-ui.service';
   template: `
     <nav class="bottom-nav" [attr.data-role-ui]="roleUi.audience()">
       @if (isParent()) {
-        <a routerLink="/parent/dashboard" routerLinkActive="bn-active" class="bn-item">
+        <a routerLink="/mon-dossier" routerLinkActive="bn-active" class="bn-item">
           <span class="bn-icon">🏡</span
           ><span class="bn-label">{{ ts.t('bottomNav.accueil') }}</span>
         </a>

@@ -6,10 +6,8 @@ import {
   MaxLength,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
-import {
-  QUALITES_RESPONSABLE,
-  QualiteResponsable,
-} from '../../auth/user.schema';
+import { QUALITES_RESPONSABLE } from '../../auth/user.schema';
+import type { QualiteResponsable } from '../../auth/user.schema';
 import { EstTelephoneAfriqueOuest } from '../../common/validators/telephone-afrique-ouest.validator';
 
 const Rogner = () =>

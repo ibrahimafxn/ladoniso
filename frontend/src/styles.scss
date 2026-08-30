@@ -15238,19 +15238,19 @@ html[data-theme='contrast'] .nav-hamburger {
   .nav-logout {
     min-height: 48px !important;
     padding: 0.58rem 0.72rem !important;
-    border: 1px solid rgba(255, 255, 255, 0.72) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
     border-radius: 14px !important;
-    background: rgba(255, 255, 255, 0.96) !important;
-    color: var(--color-danger-dark) !important;
+    background: linear-gradient(135deg, #dc2626, #991b1b) !important;
+    color: #ffffff !important;
     font-size: 0.74rem;
     font-weight: 800;
-    box-shadow: 0 7px 18px rgba(15, 23, 42, 0.09);
+    box-shadow: 0 10px 22px rgba(153, 27, 27, 0.28);
   }
 
   .nav-logout:hover {
-    background: color-mix(in srgb, var(--color-danger) 8%, #fff) !important;
-    border-color: color-mix(in srgb, var(--color-danger) 22%, #fff) !important;
-    color: var(--color-danger-dark) !important;
+    background: linear-gradient(135deg, #ef4444, #b91c1c) !important;
+    border-color: rgba(255, 255, 255, 0.34) !important;
+    color: #ffffff !important;
   }
 
   .main-nav :where(a, button, input):focus-visible {

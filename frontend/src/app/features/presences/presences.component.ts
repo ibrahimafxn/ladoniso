@@ -24,6 +24,7 @@ import {
   SectionAccordionGroup,
 } from '../../shared/section-accordion/section-accordion.component';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { formatDateNumerique } from '../../shared/utils/date-format';
 import { toQrDataUrl } from '../../shared/utils/qrcode';
 
 interface PresenceSectionGroup {
@@ -851,7 +852,7 @@ export class PresencesComponent implements OnInit {
   exportHistorique(): void {
     const c = this.csvHeaders();
     const rows = this.histoRecords().map((r) => ({
-      [c.date]: new Date(r.date).toLocaleDateString(this.locale()),
+      [c.date]: formatDateNumerique(r.date),
       [c.session]:
         r.session === 'matin' ? this.ts.t('presences.matin') : this.ts.t('presences.apresMidi'),
       [c.prenom]: r.prenom,

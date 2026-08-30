@@ -567,6 +567,16 @@ export class DossiersApiService {
     );
   }
 
+  /**
+   * Télécharge un justificatif en blob via le proxy backend.
+   * Plus fiable que l'URL signée qui dépend de la config storage.
+   */
+  blobJustificatif(dossierId: string, index: number) {
+    return this.http.get(`${this.base}/${encodeURIComponent(dossierId)}/justificatifs/${index}`, {
+      responseType: 'blob',
+    });
+  }
+
   // ── Portail famille ────────────────────────────────────────────────
 
   /** Les dossiers rattachés au compte connecté. */

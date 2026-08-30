@@ -213,6 +213,17 @@ describe('DossiersComponent', () => {
     expect(comp.dossiersAffiches()).toHaveLength(2);
   });
 
+  it('affiche la naissance sur sa propre ligne de carte mobile', () => {
+    const { fixture } = creer();
+    fixture.detectChanges();
+
+    const naissance = fixture.nativeElement.querySelector<HTMLTableCellElement>(
+      'td[data-label="Naissance"]',
+    );
+
+    expect(naissance?.textContent).toContain('12-04-2023');
+  });
+
   it('n’offre l’inscription qu’aux dossiers acceptés', () => {
     const { comp } = creer();
 

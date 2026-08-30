@@ -17,6 +17,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { exportCsv } from '../../shared/utils/export-csv';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { formatDateNumerique } from '../../shared/utils/date-format';
 
 interface RowState {
   repas: Repas | null;
@@ -233,7 +234,7 @@ export class SuiviJournalierComponent implements OnInit {
     const t = (k: string) => this.ts.t(k);
     const seeRepas = this.canSeeRepas();
     const rows = entries.map((entry) => ({
-      [t('presences.colDate')]: new Date(entry.date).toLocaleDateString(this.locale()),
+      [t('presences.colDate')]: formatDateNumerique(entry.date),
       [t('presences.csvPrenom')]: entry.elevePrenom,
       [t('presences.csvNom')]: entry.eleveNom,
       [t('evaluations.section')]: this.sectionName(entry.sectionId),

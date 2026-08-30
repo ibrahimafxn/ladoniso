@@ -509,7 +509,7 @@
               <div class="history-info">
                 <span class="history-montant">{{ formatFCFA(p.montant) }}</span>
                 <span class="history-mode">{{ modeLabel(p.modePaiement) }}</span>
-                <span class="history-date">{{ p.date | date: 'dd/MM/yy' }}</span>
+                <span class="history-date">{{ p.date | date: 'dd-MM-yy' }}</span>
                 <span class="history-recu">{{ ts.t('frais.recuCourt') }} {{ p.numeroRecu }}</span>
                 @if (p.reference) {
                   <span class="history-reference" [title]="p.reference">

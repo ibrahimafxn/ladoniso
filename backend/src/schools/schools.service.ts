@@ -394,6 +394,7 @@ export class SchoolsService {
       slug: (school.slug as string) ?? null,
       nom: enriched.nom,
       ville: enriched.ville,
+      pays: enriched.pays,
       typeEtablissement: enriched.typeEtablissement,
       logoUrl: enriched.logoUrl ?? null,
       loginMarketingUrl: enriched.loginMarketingUrl ?? null,

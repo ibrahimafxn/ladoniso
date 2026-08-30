@@ -297,8 +297,24 @@ describe('MailService', () => {
       );
 
       const html = mockSendMail.mock.calls[0][0].html as string;
-      expect(html).toContain('https://doniso.test/suivi-dossier/ladoniso');
+      expect(html).toContain(
+        'https://doniso.test/suivi-dossier/ladoniso?numeroDossier=INS-2026-00042',
+      );
       expect(html).not.toContain('localhost');
+    });
+
+    it('préremplit seulement le numéro de dossier dans le lien de suivi', async () => {
+      await serviceAvecAppUrl('https://doniso.test').sendDossierPiecesManquantes(
+        {
+          ...dossier,
+          manquantes: ['Carnet de vaccination'],
+          motif: null,
+        },
+      );
+
+      const html = mockSendMail.mock.calls[0][0].html as string;
+      expect(html).toContain('numeroDossier=INS-2026-00042');
+      expect(html).not.toContain('dateNaissance=');
     });
 
     it('refuse l’envoi en production plutôt qu’un lien localhost', async () => {

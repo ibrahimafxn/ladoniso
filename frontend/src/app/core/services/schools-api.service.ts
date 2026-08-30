@@ -120,6 +120,7 @@ export interface SchoolLoginBranding {
   slug?: string | null;
   nom: string;
   ville: string;
+  pays?: string | null;
   typeEtablissement: TypeEtablissement;
   logoUrl: string | null;
   loginMarketingUrl: string | null;

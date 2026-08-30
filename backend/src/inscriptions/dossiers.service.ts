@@ -388,6 +388,11 @@ export class DossiersService {
    * de zéro, et une famille ayant déjà versé 20 000 F apparaissait comme
    * n'ayant rien payé.
    *
+   * Désormais, quand un versement existe sur le dossier, un document
+   * `Paiement` est créé en miroir pour que le paiement apparaisse dans
+   * l'historique de l'écran `/frais` et que le contrôle d'intégrité reste
+   * cohérent.
+   *
    * Ne lève jamais : une inscription qui a créé l'élève et consommé une place
    * en classe ne doit pas échouer sur une écriture comptable. Idempotent —
    * réinscrire deux fois ne crée pas deux lignes.
@@ -399,13 +404,22 @@ export class DossiersService {
       anneeScol: string;
       typeDemande: TypeDemande;
       campagneId?: Types.ObjectId | null;
-      financier?: { premierVersement?: { montant?: number } | null } | null;
+      financier?: {
+        premierVersement?: {
+          montant?: number;
+          moyen?: 'especes' | 'mobile_money' | 'virement' | 'cheque';
+          reference?: string | null;
+          encaissePar?: string;
+        } | null;
+      } | null;
     },
     eleveId: Types.ObjectId,
+    acteur: string,
   ): Promise<void> {
     try {
       const attendu = await this.montantAttendu(dossier);
-      const verse = dossier.financier?.premierVersement?.montant ?? 0;
+      const versement = dossier.financier?.premierVersement;
+      const verse = versement?.montant ?? 0;
 
       // Ni barème ni versement : il n'y a rien à écrire, et une ligne à zéro
       // polluerait les impayés de l'école.
@@ -423,7 +437,7 @@ export class DossiersService {
 
       const montantDu = attendu ?? verse;
       const montantPaye = Math.min(verse, montantDu);
-      await this.fraisModel.create({
+      const fraisCree = await this.fraisModel.create({
         ecoleId: dossier.ecoleId,
         eleveId,
         libelle:
@@ -441,11 +455,149 @@ export class DossiersService {
               : 'IMPAYE',
         anneeScol: dossier.anneeScol,
         dateEcheance: null,
+        dossierId: dossier._id,
       });
+
+      // Créer le document Paiement correspondant pour que le versement
+      // apparaisse dans l'historique /frais et dans les reçus PDF.
+      if (montantPaye > 0) {
+        const modePaiement =
+          this.moyenPaiementDepuisVersement(versement?.moyen) ?? 'ESPECES';
+        await this.fraisService.enregistrerPaiementInterne(
+          dossier.ecoleId.toString(),
+          fraisCree._id.toString(),
+          eleveId.toString(),
+          montantPaye,
+          modePaiement,
+          this.referencePremierVersement(dossier._id, versement?.reference ?? null),
+          versement?.encaissePar ?? acteur,
+        );
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       this.logger.warn(
         `Frais d'inscription non ouverts pour l'élève ${eleveId.toString()}: ${message}`,
+      );
+    }
+  }
+
+  /**
+   * Crée un élève provisoire + une ligne de frais IMPAYE dès l'acceptation
+   * sous réserve de paiement, pour que le montant dû apparaisse dans /frais
+   * sans attendre l'inscription définitive.
+   *
+   * L'élève provisoire est `actif: false` et sans classe : il ne sera
+   * comptabilisé dans aucun effectif. `inscrireDepuisDossier` le mettra
+   * à jour normalement (branche `if (eleveId)` existante).
+   *
+   * La ligne de frais porte `source: 'DOSSIER_ACCEPTATION'` pour pouvoir
+   * être identifiée et nettoyée (annulation, remplacement par l'engagement).
+   *
+   * Ne lève jamais : la décision de statut est déjà enregistrée.
+   */
+  private async ouvrirFraisAAcceptation(
+    dossier: {
+      _id: Types.ObjectId;
+      ecoleId: Types.ObjectId;
+      anneeScol: string;
+      typeDemande: TypeDemande;
+      campagneId?: Types.ObjectId | null;
+      niveauDemande?: string;
+      enfant: { prenom: string; nom: string; dateNaissance: string; genre: string };
+      eleveId?: Types.ObjectId | null;
+    },
+    acteur: string,
+  ): Promise<void> {
+    try {
+      let eleveId = dossier.eleveId;
+
+      // Créer un élève provisoire si aucun n'existe encore.
+      if (!eleveId) {
+        const provisoire = (await this.eleveModel.create({
+          ecoleId: dossier.ecoleId,
+          prenom: dossier.enfant.prenom,
+          nom: dossier.enfant.nom,
+          dateNaissance: new Date(`${dossier.enfant.dateNaissance}T00:00:00.000Z`),
+          genre: dossier.enfant.genre as 'Fille' | 'Garçon',
+          actif: false,
+        })) as EleveDocument;
+        eleveId = provisoire._id;
+
+        // Poser l'eleveId sur le dossier pour que inscrireDepuisDossier
+        // le retrouve et le mette à jour au lieu d'en créer un nouveau.
+        await this.dossierModel
+          .updateOne({ _id: dossier._id }, { $set: { eleveId } })
+          .exec();
+      }
+
+      // Ne pas créer de doublon si la ligne existe déjà.
+      const dejaOuverte = await this.fraisModel
+        .exists({
+          ecoleId: dossier.ecoleId,
+          eleveId,
+          type: 'INSCRIPTION',
+          anneeScol: dossier.anneeScol,
+        })
+        .exec();
+      if (dejaOuverte) return;
+
+      const attendu = await this.montantAttendu(dossier);
+      const montantDu = attendu ?? 0;
+      if (montantDu <= 0) return;
+
+      await this.fraisModel.create({
+        ecoleId: dossier.ecoleId,
+        eleveId,
+        libelle:
+          dossier.typeDemande === 'INSCRIPTION'
+            ? 'Frais de première inscription'
+            : 'Frais de réinscription',
+        type: 'INSCRIPTION',
+        montantDu,
+        montantPaye: 0,
+        statut: 'IMPAYE',
+        anneeScol: dossier.anneeScol,
+        dateEcheance: null,
+        dossierId: dossier._id,
+        source: 'DOSSIER_ACCEPTATION',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Dossier ${dossier._id.toString()} : frais d'inscription non ouverts à l'acceptation — ${message}`,
+      );
+    }
+  }
+
+  /**
+   * Retire la ligne de frais provisoire créée à l'acceptation quand le
+   * dossier est annulé ou remis en liste d'attente — un frais sans
+   * inscription serait un faux impayé.
+   *
+   * Seules les lignes `DOSSIER_ACCEPTATION` SANS paiement sont retirées.
+   * Si un paiement a déjà été enregistré dessus (via le guichet ou Mobile
+   * Money), la ligne reste : elle sera rapprochée manuellement.
+   */
+  private async retirerFraisProvisoire(dossier: {
+    _id: Types.ObjectId;
+    ecoleId: Types.ObjectId;
+    anneeScol: string;
+  }): Promise<void> {
+    try {
+      await this.fraisModel
+        .deleteMany({
+          ecoleId: dossier.ecoleId,
+          dossierId: dossier._id,
+          anneeScol: dossier.anneeScol,
+          type: 'INSCRIPTION',
+          source: 'DOSSIER_ACCEPTATION',
+          montantPaye: 0,
+        })
+        .exec();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Dossier ${dossier._id.toString()} : nettoyage frais provisoire échoué — ${message}`,
       );
     }
   }
@@ -1704,6 +1856,32 @@ export class DossiersService {
     return { url };
   }
 
+  /**
+   * Stream un justificatif en proxy : le navigateur ne quitte jamais le
+   * domaine de l'API. Évite les problèmes de presigned URL / bucket public.
+   */
+  async streamJustificatif(
+    ecoleIdStr: string,
+    id: string,
+    index: number,
+  ): Promise<{
+    stream: import('stream').Readable;
+    mimeType: string;
+    nom: string;
+  }> {
+    const dossier = await this.chargerPourEcole(ecoleIdStr, id);
+    const justificatif = (dossier.justificatifsVersement ?? [])[index];
+    if (!justificatif) {
+      throw new NotFoundException('Justificatif introuvable.');
+    }
+    const stream = await this.upload.getObjectStream(justificatif.cheminObjet);
+    return {
+      stream,
+      mimeType: justificatif.mimeType ?? 'application/octet-stream',
+      nom: justificatif.nomOriginal ?? `justificatif-${index}`,
+    };
+  }
+
   // ── Instruction (direction) ──────────────────────────────────────────
 
   /** Liste des dossiers de l'école — aucun déchiffrement, par construction. */
@@ -1816,7 +1994,7 @@ export class DossiersService {
     const dossier = await this.dossierModel
       .findOne({ _id: dossierId, ecoleId })
       .select(
-        'numeroDossier statut eleveId financier.premierVersement justificatifsVersement',
+        'numeroDossier statut eleveId financier.premierVersement justificatifsVersement comptesFamille',
       )
       .lean()
       .exec();
@@ -1842,6 +2020,48 @@ export class DossiersService {
       throw new ConflictException(
         'Ce dossier contient une trace de paiement et ne peut pas être supprimé définitivement.',
       );
+    }
+
+    if ((dossier.comptesFamille?.length ?? 0) > 0) {
+      if (!['REFUSE', 'ANNULE'].includes(dossier.statut)) {
+        await this.dossierModel
+          .updateOne(
+            {
+              _id: dossierId,
+              ecoleId,
+              eleveId: null,
+              statut: { $nin: ['ACCEPTE_SOUS_RESERVE_PAIEMENT', 'INSCRIT'] },
+            },
+            {
+              $set: { statut: 'ANNULE' satisfies StatutDossier },
+              $push: {
+                historique: {
+                  de: dossier.statut,
+                  vers: 'ANNULE',
+                  par: acteur,
+                  motif:
+                    'Dossier annulé par la direction. Le compte parent sera supprimé automatiquement sous 30 jours si aucun enfant inscrit n’y est rattaché.',
+                  le: new Date(),
+                },
+              },
+            },
+          )
+          .exec();
+      }
+
+      this.logger.warn(
+        `Dossier ${dossier.numeroDossier} basculé en état terminal par ${acteur} pour préserver le suivi famille.`,
+      );
+
+      return {
+        message:
+          'Dossier annulé. La famille conserve uniquement l’accès au suivi de décision pendant 30 jours.',
+        id,
+        numeroDossier: dossier.numeroDossier,
+        piecesSupprimees: 0,
+        fichiersSupprimes: 0,
+        fichiersPartagesConserves: 0,
+      };
     }
 
     // Le service des pièces fait d'abord le préflight MinIO. En cas de
@@ -2085,12 +2305,13 @@ export class DossiersService {
   ) {
     const dossier = await this.chargerPourEcole(ecoleIdStr, id);
     const de = dossier.statut;
+    const passageInscriptionEffective = vers === 'INSCRIT';
     if (!transitionAutorisee(de, vers)) {
       throw new BadRequestException(
         `Transition interdite : un dossier ${de} ne peut pas passer à ${vers}.`,
       );
     }
-    if (vers === 'INSCRIT') {
+    if (passageInscriptionEffective) {
       throw new BadRequestException(
         "Le passage à INSCRIT s'effectue via l'inscription effective du dossier.",
       );
@@ -2116,6 +2337,24 @@ export class DossiersService {
         },
       )
       .exec();
+
+    // Quand le dossier est accepté sous réserve de paiement, ouvrir
+    // immédiatement la ligne de frais d'inscription pour que le montant
+    // dû apparaisse dans /frais (impayés). Un élève provisoire est créé
+    // si aucune fiche n'existe encore (première inscription).
+    if (vers === 'ACCEPTE_SOUS_RESERVE_PAIEMENT') {
+      await this.ouvrirFraisAAcceptation(dossier, acteur);
+    }
+
+    // Nettoyage : si un dossier quitte ACCEPTE_SOUS_RESERVE_PAIEMENT sans
+    // passer par INSCRIT (annulé, remis en liste d'attente), supprimer
+    // la ligne provisoire pour ne pas polluer les impayés.
+    if (
+      de === 'ACCEPTE_SOUS_RESERVE_PAIEMENT' &&
+      !passageInscriptionEffective
+    ) {
+      await this.retirerFraisProvisoire(dossier);
+    }
 
     await this.informerFamille(dossier._id, vers);
 
@@ -2527,6 +2766,13 @@ export class DossiersService {
         .exec();
     }
 
+    // Nettoyer la ligne de frais provisoire créée à l'acceptation (source
+    // DOSSIER_ACCEPTATION) : elle va être remplacée par l'engagement complet
+    // ou par `ouvrirFraisInscription` avec le versement. Ne supprimer que
+    // les lignes sans paiement pour ne pas perdre un encaissement fait entre
+    // l'acceptation et l'inscription.
+    await this.retirerFraisProvisoire(brut);
+
     // Le versement encaissé pendant l'instruction rejoint la comptabilité de
     // l'école. Si une grille publiée existe, on génère l'engagement complet ;
     // sinon on conserve le repli historique sur la ligne d'inscription simple.
@@ -2547,9 +2793,13 @@ export class DossiersService {
         this.logger.error(
           `Dossier ${brut.numeroDossier}: inscription conservée mais synchronisation financière requise.`,
         );
-      } else {
-        await this.ouvrirFraisInscription(brut, eleveId);
       }
+      // Dans TOUS les cas (engagement accepté ou non), ouvrir au minimum la
+      // ligne de frais d'inscription avec le versement du dossier. Le flag
+      // `synchronisationFinanciereRequise` déclenchera ultérieurement la
+      // reprise de l'engagement complet, mais le versement du parent ne doit
+      // jamais disparaître de la comptabilité entre-temps.
+      await this.ouvrirFraisInscription(brut, eleveId, acteur);
     }
 
     // Les consentements sont instanciés maintenant, et pas au dépôt : ils

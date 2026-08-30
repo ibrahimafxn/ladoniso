@@ -188,7 +188,7 @@
                     <tbody>
                       @for (ev of group.evals; track ev._id) {
                         <tr>
-                          <td class="date-cell">{{ ev.dateEval | date: 'shortDate' }}</td>
+                          <td class="date-cell">{{ ev.dateEval | date: 'dd-MM-yyyy' }}</td>
                           <td>
                             <span class="type-badge">{{ typeLabel(ev.type) }}</span>
                           </td>
