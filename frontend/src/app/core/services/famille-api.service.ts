@@ -17,6 +17,20 @@ export interface ResponsableLegal {
   userId?: string | null;
 }
 
+/** Profil courant réutilisable d'un compte famille. */
+export interface ParentProfile {
+  schemaVersion: 1;
+  userId: string;
+  prenom: string | null;
+  nom: string | null;
+  email: string;
+  telephone: string | null;
+  qualite: TypeResponsable | null;
+  adresse: string | null;
+  situationFamiliale: string | null;
+  autoriteParentale: boolean | null;
+}
+
 export interface ParentCompte {
   _id: string;
   email: string;
@@ -70,5 +84,21 @@ export class FamilleApiService {
   listUsers(role?: string) {
     const url = `${environment.apiUrl}/users${role ? '?role=' + role : ''}`;
     return this.http.get<ParentCompte[]>(url);
+  }
+
+  /** Source de préremplissage des nouvelles inscriptions. */
+  getMyParentProfile() {
+    return this.http.get<ParentProfile>(`${environment.apiUrl}/parent-profile/me`);
+  }
+
+  updateMyParentProfile(
+    patch: Partial<
+      Pick<
+        ParentProfile,
+        'telephone' | 'qualite' | 'adresse' | 'situationFamiliale' | 'autoriteParentale'
+      >
+    >,
+  ) {
+    return this.http.patch<ParentProfile>(`${environment.apiUrl}/parent-profile/me`, patch);
   }
 }
