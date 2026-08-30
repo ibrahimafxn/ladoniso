@@ -157,12 +157,13 @@
 .dos-card {
   background: var(--surface, #fff);
   border: 1px solid var(--border, var(--color-border));
-  border-radius: var(--radius, 14px);
-  box-shadow: var(--shadow-md, none);
-  padding: 1.1rem 1.2rem;
+  border-radius: 16px;
+  box-shadow: 0 14px 32px rgb(15 23 42 / 0.06);
+  padding: 1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 1rem;
+  overflow: hidden;
 
   h2 {
     margin: 0;
@@ -342,24 +343,46 @@
 .dos-filtres {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: 0.55rem;
+  padding: 0.1rem 0 0.15rem;
 }
 
 .dos-chip {
   font: inherit;
   font-size: 0.82rem;
-  padding: 0.25rem 0.65rem;
+  padding: 0.48rem 0.78rem;
   border-radius: 999px;
-  border: 1px solid var(--border, var(--color-border));
-  background: var(--surface-muted, #f8fafc);
-  color: inherit;
+  border: 1px solid color-mix(in srgb, var(--dos-brand) 18%, var(--border, var(--color-border)));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--dos-surface) 94%, white),
+    color-mix(in srgb, var(--dos-surface-muted) 92%, var(--dos-surface))
+  );
+  color: color-mix(in srgb, var(--color-text) 86%, var(--dos-brand));
   cursor: pointer;
-  line-height: 1.4;
+  line-height: 1.15;
+  min-height: 2.45rem;
+  box-shadow: 0 6px 16px rgb(15 23 42 / 0.04);
+  transition:
+    transform 0.14s ease,
+    box-shadow 0.14s ease,
+    border-color 0.14s ease,
+    background 0.14s ease;
 
   &--actif {
-    background: var(--brand, var(--color-primary));
-    border-color: var(--brand, var(--color-primary));
+    background: linear-gradient(
+      135deg,
+      var(--brand, var(--color-primary)),
+      color-mix(in srgb, var(--brand, var(--color-primary)) 76%, #0f766e)
+    );
+    border-color: color-mix(in srgb, var(--brand, var(--color-primary)) 76%, black);
     color: var(--on-brand, #fff);
+    box-shadow: 0 10px 22px color-mix(in srgb, var(--brand, var(--color-primary)) 22%, transparent);
+  }
+
+  &:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 10px 20px rgb(15 23 42 / 0.08);
   }
 
   &:focus-visible {
@@ -375,8 +398,9 @@
 .dos-scroll {
   overflow-x: auto;
   border: 1px solid var(--border, var(--color-border));
-  border-radius: var(--radius, 14px);
+  border-radius: 14px;
   background: var(--dos-surface);
+  max-width: 100%;
   scrollbar-color: color-mix(in srgb, var(--dos-muted) 48%, transparent) transparent;
 }
 
@@ -397,7 +421,7 @@
 
   th,
   td {
-    padding: 0.4rem 0.7rem;
+    padding: 0.5rem 0.7rem;
     text-align: left;
     border-bottom: 1px solid var(--border, var(--color-border));
     vertical-align: middle;
@@ -407,12 +431,12 @@
   thead th {
     font-size: 0.72rem;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.02em;
     color: var(--muted, var(--color-text-light));
     background: var(--dos-table-head-bg);
     white-space: nowrap;
-    padding-top: 0.45rem;
-    padding-bottom: 0.45rem;
+    padding-top: 0.62rem;
+    padding-bottom: 0.62rem;
   }
 
   tbody tr:last-child td {
@@ -844,32 +868,42 @@ td .dos-meta,
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  padding-bottom: 0.1rem;
 
   h2 {
     margin: 0;
+    font-size: 1.05rem;
+    letter-spacing: 0;
   }
 }
 
 .dos-vues {
   display: inline-flex;
-  border: 1px solid var(--border, var(--color-border));
-  border-radius: var(--radius, 14px);
+  gap: 0.15rem;
+  padding: 0.22rem;
+  border: 1px solid color-mix(in srgb, var(--dos-brand) 18%, var(--border, var(--color-border)));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--dos-surface-muted) 72%, var(--dos-surface));
   overflow: hidden;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5);
 }
 
 .dos-vue {
+  min-height: 2.2rem;
   border: 0;
+  border-radius: 10px;
   background: transparent;
   color: var(--muted, var(--color-text-light));
   font: inherit;
   font-size: 0.85rem;
+  font-weight: 700;
   padding: 0.4rem 0.9rem;
   cursor: pointer;
 
   &--actif {
-    background: var(--surface-muted, #f8fafc);
-    color: var(--color-text, inherit);
-    font-weight: 600;
+    background: var(--dos-surface);
+    color: color-mix(in srgb, var(--color-text) 86%, var(--dos-brand));
+    box-shadow: 0 4px 12px rgb(15 23 42 / 0.08);
   }
 
   &:focus-visible {
@@ -1526,7 +1560,7 @@ td .dos-meta,
  * - boutons compacts, jamais étirés pour remplir la cellule.
  */
 .dos-table {
-  min-width: 54rem;
+  min-width: 48rem;
 }
 
 .dos-table tbody tr {
@@ -1606,7 +1640,7 @@ td .dos-meta,
 /* Tablettes / petites fenêtres : encore plus compact sans empiler. */
 @media (max-width: 900px) {
   .dos-table {
-    min-width: 50rem;
+    min-width: 46rem;
   }
 
   .dos-cell-actions {
@@ -1631,7 +1665,50 @@ td .dos-meta,
  * Mobile : la ligne devient une fiche compacte, mais les actions restent
  * DANS la fiche. Aucune bordure, aucun fond et aucune section séparée.
  */
-@media (max-width: 680px) {
+@media (max-width: 760px) {
+  .dos-page {
+    padding-inline: 0.75rem;
+  }
+
+  .dos-card {
+    padding: 0.75rem;
+    border-radius: 16px;
+  }
+
+  .dos-card-tete {
+    align-items: stretch;
+  }
+
+  .dos-card-tete h2 {
+    padding-inline: 0.1rem;
+  }
+
+  .dos-vues {
+    width: 100%;
+  }
+
+  .dos-vue {
+    flex: 1 1 0;
+  }
+
+  .dos-filtres {
+    flex-wrap: nowrap;
+    margin-inline: -0.15rem;
+    padding: 0.05rem 0.15rem 0.4rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .dos-filtres::-webkit-scrollbar {
+    display: none;
+  }
+
+  .dos-chip {
+    flex: 0 0 auto;
+    min-height: 2.35rem;
+    padding-inline: 0.72rem;
+  }
+
   .dos-scroll {
     overflow: visible;
     border: 0;
@@ -1652,18 +1729,18 @@ td .dos-meta,
 
   .dos-table tbody {
     display: grid;
-    gap: 0.6rem;
+    gap: 0.72rem;
   }
 
   .dos-table tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
-    padding: 0.62rem 0.7rem;
+    padding: 0.72rem 0.82rem;
     border: 1px solid var(--border, var(--color-border));
-    border-radius: 12px;
+    border-radius: 14px;
     background: var(--dos-surface);
-    box-shadow: 0 4px 14px rgb(15 23 42 / 0.05);
+    box-shadow: 0 10px 24px rgb(15 23 42 / 0.07);
   }
 
   .dos-table tbody tr:nth-child(even) {
@@ -1683,13 +1760,13 @@ td .dos-meta,
 
   .dos-table tbody td {
     display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr);
+    grid-template-columns: 5.7rem minmax(0, 1fr);
     align-items: baseline;
     gap: 0.4rem;
     width: auto;
     min-width: 0;
     max-width: none;
-    padding: 0.22rem 0 !important;
+    padding: 0.24rem 0 !important;
     border: 0 !important;
     text-align: left;
     white-space: normal;
@@ -1721,7 +1798,7 @@ td .dos-meta,
     width: auto !important;
     min-width: 0 !important;
     max-width: none !important;
-    margin: 0.3rem 0 0 !important;
+    margin: 0.38rem 0 0 !important;
     padding: 0 !important;
     border: 0 !important;
     background: transparent !important;
@@ -1827,7 +1904,7 @@ td .dos-meta,
   background: var(--dos-surface-hover) !important;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 760px) {
   .dos-table .dos-cell-actions {
     display: flex !important;
     width: auto !important;

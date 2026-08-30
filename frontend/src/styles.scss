@@ -1465,25 +1465,53 @@ main.app-main--login {
 .nav-logout {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.65rem;
   width: 100%;
-  padding: 0.6rem 0.7rem;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.22);
-  border-radius: 11px;
-  color: #fca5a5;
+  min-height: 48px;
+  padding: 0.68rem 0.8rem;
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  color: #ffffff;
   font-size: 0.84rem;
-  font-weight: 600;
+  font-weight: 800;
   cursor: pointer;
+  box-shadow: 0 12px 24px rgba(153, 27, 27, 0.28);
   transition:
-    background 0.15s,
-    color 0.15s,
-    border-color 0.15s;
+    transform 0.15s ease,
+    background 0.15s ease,
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
 
   &:hover {
-    background: rgba(239, 68, 68, 0.2);
-    border-color: rgba(239, 68, 68, 0.4);
-    color: #fecaca;
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    border-color: rgba(255, 255, 255, 0.34);
+    color: #fff;
+    transform: translateY(-1px);
+    box-shadow: 0 16px 28px rgba(153, 27, 27, 0.34);
+  }
+}
+
+.nav-logout__icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+
+  svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 }
 
@@ -15236,6 +15264,7 @@ html[data-theme='contrast'] .nav-hamburger {
   }
 
   .nav-logout {
+    justify-content: center;
     min-height: 48px !important;
     padding: 0.58rem 0.72rem !important;
     border: 1px solid rgba(255, 255, 255, 0.2) !important;
@@ -15245,6 +15274,15 @@ html[data-theme='contrast'] .nav-hamburger {
     font-size: 0.74rem;
     font-weight: 800;
     box-shadow: 0 10px 22px rgba(153, 27, 27, 0.28);
+  }
+
+  .nav-logout .nav-label {
+    color: #ffffff !important;
+    line-height: 1.1;
+  }
+
+  .nav-logout__icon {
+    background: rgba(255, 255, 255, 0.18);
   }
 
   .nav-logout:hover {

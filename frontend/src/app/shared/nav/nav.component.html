@@ -221,7 +221,13 @@
     </a>
 
     <button type="button" class="nav-logout" data-button-action-ignore (click)="logout()">
-      <span class="nav-icon">🚪</span>
+      <span class="nav-icon nav-logout__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" focusable="false">
+          <path d="M10 4H6.8A1.8 1.8 0 0 0 5 5.8v12.4A1.8 1.8 0 0 0 6.8 20H10" />
+          <path d="M14 8l4 4-4 4" />
+          <path d="M18 12H9" />
+        </svg>
+      </span>
       <span class="nav-label">{{ ts.t('nav.deconnexion') }}</span>
     </button>
   </div>
