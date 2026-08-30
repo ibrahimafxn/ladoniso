@@ -1,9 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from './auth.service';
 import { TokenStorageService } from './token-storage.service';
@@ -93,9 +90,7 @@ describe('AuthService — cycle push de session', () => {
   it('synchronise le push après authentification', () => {
     service.login('parent@test.com', 'secret').subscribe();
 
-    const req = httpMock.expectOne((request) =>
-      request.url.includes('/auth/login'),
-    );
+    const req = httpMock.expectOne((request) => request.url.includes('/auth/login'));
     req.flush({
       access_token: MOCK_JWT,
       refresh_token: 'refresh-1',
@@ -120,9 +115,7 @@ describe('AuthService — cycle push de session', () => {
     expect(push.releaseCurrentDevice).toHaveBeenCalledTimes(1);
     expect(tokenStorage.getAccessToken()).toBeNull();
 
-    const req = httpMock.expectOne((request) =>
-      request.url.includes('/auth/logout'),
-    );
+    const req = httpMock.expectOne((request) => request.url.includes('/auth/logout'));
     req.flush({});
   });
 });
