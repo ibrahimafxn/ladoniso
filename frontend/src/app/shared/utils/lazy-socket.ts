@@ -41,7 +41,10 @@ export class LazySocketConnection {
     // socket ouverte avec l'ancien jeton la laisserait vivre au-delà de sa
     // session d'authentification. Même `connect()` devient donc sensible au
     // changement de token et force une ré-authentification serveur.
-    if ((this.socket?.connected || this.connecting) && this.activeToken === token) {
+    if (
+      (this.socket?.connected || this.connecting) &&
+      this.activeToken === token
+    ) {
       return;
     }
 
@@ -82,7 +85,10 @@ export class LazySocketConnection {
     this.activeToken = token;
     void this.open(token, attempt, registerHandlers)
       .catch((error) => {
-        console.warn(`[${this.config.logTag}] WebSocket connection failed`, error);
+        console.warn(
+          `[${this.config.logTag}] WebSocket connection failed`,
+          error,
+        );
       })
       .finally(() => {
         if (this.connectionAttempt === attempt) this.connecting = false;
