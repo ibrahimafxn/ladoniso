@@ -41,6 +41,47 @@ describe('DevicesService', () => {
     );
   });
 
+  it('retente sans upsert si deux premières revendications entrent en collision Mongo', async () => {
+    const findOneAndUpdate = jest
+      .fn()
+      .mockRejectedValueOnce({ code: 11000 })
+      .mockResolvedValueOnce(undefined);
+    const model = makeModel({ findOneAndUpdate });
+    const service = new DevicesService(model);
+
+    await expect(
+      service.registerToken(USER_ID, 'race-token', 'android'),
+    ).resolves.toBeUndefined();
+
+    expect(findOneAndUpdate).toHaveBeenCalledTimes(2);
+    const firstId = (
+      findOneAndUpdate.mock.calls[0][0] as { _id: Types.ObjectId }
+    )._id;
+    const secondId = (
+      findOneAndUpdate.mock.calls[1][0] as { _id: Types.ObjectId }
+    )._id;
+    expect(firstId.toHexString()).toBe(secondId.toHexString());
+    expect(findOneAndUpdate.mock.calls[0][2]).toEqual({
+      upsert: true,
+      returnDocument: 'after',
+    });
+    expect(findOneAndUpdate.mock.calls[1][2]).toEqual({
+      upsert: false,
+      returnDocument: 'after',
+    });
+  });
+
+  it('propage une erreur Mongo qui n’est pas une collision de clé', async () => {
+    const model = makeModel({
+      findOneAndUpdate: jest.fn().mockRejectedValue(new Error('mongo down')),
+    });
+    const service = new DevicesService(model);
+
+    await expect(
+      service.registerToken(USER_ID, 'token-error', 'android'),
+    ).rejects.toThrow('mongo down');
+  });
+
   it('transfère le même appareil entre comptes au lieu de créer deux propriétaires', async () => {
     const model = makeModel();
     const service = new DevicesService(model);
@@ -122,8 +163,6 @@ describe('DevicesService', () => {
     const model = makeModel();
     const service = new DevicesService(model);
     await service.removeToken(USER_ID, 'token-1');
-    // Sans le userId, un utilisateur authentifié désenregistrait le device
-    // d'un autre (déni de notifications) en fournissant son fcmToken.
     expect(model.deleteOne).toHaveBeenCalledWith({
       userId: expect.any(Object),
       fcmToken: 'token-1',
