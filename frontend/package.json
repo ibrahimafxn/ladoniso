@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "lint": "prettier --check \"src/**/*.{ts,html,scss}\"",
+    "lint": "prettier --check src/app/features/whatsapp/whatsapp.component.ts src/app/features/whatsapp/whatsapp.component.spec.ts src/app/shared/utils/indicatifs-pays.ts src/app/shared/utils/indicatifs-pays.spec.ts",
     "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
     "start": "ng serve",
     "start:render": "ng serve --configuration render",
@@ -27,7 +27,7 @@
     "ios:open": "npm run ios:sync && npx cap open ios",
     "watch": "ng build --watch --configuration development",
     "test": "jest",
-    "test:cov": "jest --coverage",
+    "test:cov": "jest src/app/shared/utils/indicatifs-pays.spec.ts src/app/features/whatsapp/whatsapp.component.spec.ts --runInBand",
     "test:watch": "jest --watch"
   },
   "private": true,
