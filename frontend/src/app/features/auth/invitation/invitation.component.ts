@@ -17,7 +17,10 @@ import {
 import { AuthService } from '../../../core/auth/auth.service';
 import { SchoolLoginBranding, SchoolsApiService } from '../../../core/services/schools-api.service';
 import { PwaBrandingService } from '../../../core/services/pwa-branding.service';
-import { indicatifPourPays } from '../../../shared/utils/indicatifs-pays';
+import {
+  indicatifPourPays,
+  placeholderTelephonePourPays,
+} from '../../../shared/utils/indicatifs-pays';
 
 @Component({
   selector: 'app-invitation',
@@ -57,6 +60,11 @@ export class InvitationComponent implements OnInit {
       indicatifPourPays(this.schoolBranding()?.pays) ??
       indicatifPourPays(this.invitationDetails()?.schoolCountry) ??
       '+223',
+  );
+  readonly placeholderTelephone = computed(() =>
+    placeholderTelephonePourPays(
+      this.schoolBranding()?.pays ?? this.invitationDetails()?.schoolCountry ?? 'Mali',
+    ),
   );
 
   readonly isLadonisoInvitation = computed(() => {

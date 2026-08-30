@@ -103,7 +103,7 @@
             <input
               type="tel"
               inputmode="tel"
-              placeholder="ex: 07 07 07 07 07"
+              [placeholder]="placeholderTelephone()"
               [value]="telephone()"
               (input)="telephone.set($any($event.target).value)"
             />

@@ -14,6 +14,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { libelleStatut, tonStatut } from '../../core/model/dossier-statuts';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 import { ParentDossierAccessService } from '../../core/services/parent-dossier-access.service';
+import { placeholderTelephonePourSlugOuPays } from '../../shared/utils/indicatifs-pays';
 
 /** Circonférence de l'anneau (r = 54) — identique à l'écran de la direction. */
 const CIRCONFERENCE = 2 * Math.PI * 54;
@@ -73,6 +74,9 @@ export class MonDossierComponent {
     const slug = this.auth.currentUser()?.ecoleSlug;
     return slug ? `/${slug}/logiciel/inscription` : '../inscription';
   });
+  readonly placeholderTelephone = computed(() =>
+    placeholderTelephonePourSlugOuPays(this.auth.currentUser()?.ecoleSlug),
+  );
   readonly numeroSaisi = signal('');
   readonly naissanceSaisie = signal('');
   readonly rattachementEnCours = signal(false);

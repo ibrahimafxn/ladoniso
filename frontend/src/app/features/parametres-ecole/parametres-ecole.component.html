@@ -631,7 +631,7 @@
                 type="tel"
                 [value]="form().whatsappNumero ?? ''"
                 (input)="setField('whatsappNumero', $any($event.target).value)"
-                placeholder="+225 07 00 00 00 00"
+                [placeholder]="officialPhonePlaceholder()"
               />
             </label>
           </div>

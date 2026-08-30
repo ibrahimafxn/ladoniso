@@ -972,6 +972,7 @@ export class DossiersService {
     );
     return {
       slug,
+      pays: school.pays ?? null,
       anneeScol: campagne.anneeScol,
       typesDemandeOuverts: campagne.typesDemandeOuverts?.length
         ? campagne.typesDemandeOuverts

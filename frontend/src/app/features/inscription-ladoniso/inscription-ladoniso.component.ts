@@ -26,6 +26,7 @@ import {
   estTelephoneValide,
 } from '../../core/model/saisie-famille';
 import { AuthService } from '../../core/auth/auth.service';
+import { placeholderTelephonePourSlugOuPays } from '../../shared/utils/indicatifs-pays';
 
 type FormModel = CreateInscriptionPayload;
 type ParentForm = FormModel['parents']['pere'];
@@ -144,6 +145,7 @@ export class InscriptionLadonisoComponent {
   readonly confirmation = signal<string | null>(null);
 
   readonly anneeScol = signal<string | null>(null);
+  readonly paysEcole = signal<string | null>(null);
   readonly niveauxOuverts = signal<string[]>([]);
   readonly inscriptionOuverte = signal(true);
   readonly campagneIndisponible = signal(false);
@@ -203,6 +205,9 @@ export class InscriptionLadonisoComponent {
     this.getChampsObligatoiresManquants(this.form()),
   );
   readonly formValide = computed(() => this.isValid(this.form()));
+  readonly placeholderTelephone = computed(() =>
+    placeholderTelephonePourSlugOuPays(this.slug, this.paysEcole()),
+  );
 
   readonly scoreCompletude = computed<number>(() => {
     const f = this.form();
@@ -305,6 +310,7 @@ export class InscriptionLadonisoComponent {
     this.api.campagne(this.slug).subscribe({
       next: (campagne) => {
         this.anneeScol.set(campagne.anneeScol);
+        this.paysEcole.set(campagne.pays ?? null);
         this.niveauxOuverts.set(campagne.niveauxOuverts ?? []);
         const types = campagne.typesDemandeOuverts ?? [];
         this.inscriptionOuverte.set(types.length === 0 || types.includes('INSCRIPTION'));

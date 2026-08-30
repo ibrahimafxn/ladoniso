@@ -39,6 +39,7 @@ export type TypeDemande = 'INSCRIPTION' | 'REINSCRIPTION';
 
 export interface CampagnePublique {
   slug: string;
+  pays?: string | null;
   anneeScol: string;
   typesDemandeOuverts: TypeDemande[];
   niveauxOuverts: string[];

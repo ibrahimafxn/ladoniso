@@ -11,6 +11,7 @@ import { ProfilePhotoService } from '../../core/services/profile-photo.service';
 import { MfaApiService, MfaStatus } from '../../core/services/mfa-api.service';
 import { environment } from '../../../environments/environment';
 import { TranslationService } from '../../core/services/translation.service';
+import { placeholderTelephonePourSlugOuPays } from '../../shared/utils/indicatifs-pays';
 
 @Component({
   selector: 'app-profil',
@@ -40,6 +41,8 @@ export class ProfilComponent implements OnInit {
   telephone = signal('');
   smsOptIn = signal(true);
   saving = signal(false);
+  readonly placeholderTelephone = () =>
+    placeholderTelephonePourSlugOuPays(this.user()?.ecoleSlug);
 
   uploadingPhoto = signal(false);
 

@@ -548,6 +548,7 @@
                 (ngModelChange)="update('parents.pere.telephone', $event)"
                 id="champ-pereTelephone"
                 name="pereTelephone"
+                [placeholder]="placeholderTelephone()"
                 [attr.maxlength]="longueurs.telephone"
                 required
               />
@@ -615,6 +616,7 @@
                 [ngModel]="form().parents.mere.telephone"
                 (ngModelChange)="update('parents.mere.telephone', $event)"
                 name="mereTelephone"
+                [placeholder]="placeholderTelephone()"
                 [attr.maxlength]="longueurs.telephone"
                 required
               />
@@ -689,6 +691,7 @@
                 [ngModel]="contact.telephone"
                 (ngModelChange)="update('contactsUrgence.' + $index + '.telephone', $event)"
                 [name]="'urgenceTel' + $index"
+                [placeholder]="placeholderTelephone()"
                 [attr.maxlength]="longueurs.telephone"
               />
             </label>

@@ -366,7 +366,12 @@
             }
             <div class="md-champ">
               <label [attr.for]="'tel-' + $index">Téléphone</label>
-              <input [id]="'tel-' + $index" type="tel" [(ngModel)]="r.telephone" />
+              <input
+                [id]="'tel-' + $index"
+                type="tel"
+                [(ngModel)]="r.telephone"
+                [placeholder]="placeholderTelephone()"
+              />
             </div>
             <div class="md-champ">
               <label [attr.for]="'mail-' + $index">Adresse e-mail</label>
@@ -410,7 +415,12 @@
             </div>
             <div class="md-champ">
               <label [attr.for]="'cu-tel-' + $index">Téléphone</label>
-              <input [id]="'cu-tel-' + $index" type="tel" [(ngModel)]="c.telephone" />
+              <input
+                [id]="'cu-tel-' + $index"
+                type="tel"
+                [(ngModel)]="c.telephone"
+                [placeholder]="placeholderTelephone()"
+              />
             </div>
             <button
               type="button"
@@ -444,7 +454,12 @@
             </div>
             <div class="md-champ">
               <label [attr.for]="'pa-tel-' + $index">Téléphone</label>
-              <input [id]="'pa-tel-' + $index" type="tel" [(ngModel)]="p.telephone" />
+              <input
+                [id]="'pa-tel-' + $index"
+                type="tel"
+                [(ngModel)]="p.telephone"
+                [placeholder]="placeholderTelephone()"
+              />
             </div>
             <button
               type="button"

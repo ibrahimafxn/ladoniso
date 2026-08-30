@@ -132,7 +132,7 @@
               class="form-control"
               inputmode="tel"
               autocomplete="tel"
-              [placeholder]="indicatifTelephone() + ' 76 00 00 00'"
+              [placeholder]="placeholderTelephone()"
               [class.is-invalid]="form.get('telephone')?.invalid && form.get('telephone')?.touched"
             />
             <small class="hint">

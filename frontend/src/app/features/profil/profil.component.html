@@ -76,7 +76,7 @@
             class="profil-inline-input"
             [ngModel]="telephone()"
             (ngModelChange)="telephone.set($event)"
-            placeholder="+225 07 00 00 00 00"
+            [placeholder]="placeholderTelephone()"
             autocomplete="tel"
           />
         </div>

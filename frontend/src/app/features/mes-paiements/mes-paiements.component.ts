@@ -15,6 +15,7 @@ import { ConfirmService } from '../../core/services/confirm.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 import { formatDateNumerique } from '../../shared/utils/date-format';
+import { placeholderTelephonePourSlugOuPays } from '../../shared/utils/indicatifs-pays';
 import { environment } from '../../../environments/environment';
 
 @Component({
@@ -68,6 +69,9 @@ export class MesPaiementsComponent implements OnInit {
   fraisList = signal<Frais[]>([]);
   selectedFraisIds = signal<Set<string>>(new Set());
   telephone = signal('');
+  readonly placeholderTelephone = computed(() =>
+    placeholderTelephonePourSlugOuPays(this.auth.currentUser()?.ecoleSlug),
+  );
 
   historique = signal<PaiementMobileHistorique[]>([]);
   tarification = signal<PaiementMobileTarification>({

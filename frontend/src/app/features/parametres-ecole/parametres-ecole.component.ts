@@ -23,6 +23,7 @@ import { currentSchoolYear, isLadonisoContext } from '../../shared/utils/school-
 import { PwaBrandingService } from '../../core/services/pwa-branding.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { placeholderTelephonePourPays } from '../../shared/utils/indicatifs-pays';
 
 const TYPES: TypeEtablissement[] = [
   'prescolaire',
@@ -228,13 +229,13 @@ export class ParametresEcoleComponent implements OnInit {
     return (school?.pays ?? 'CI').toUpperCase() === 'CI';
   });
   readonly officialPhonePlaceholder = computed(() =>
-    this.isLadonisoSchoolContext() ? '+223 20 00 00 00' : '+225 27 20 00 00 00',
+    placeholderTelephonePourPays(this.ecole()?.pays ?? (this.isLadonisoSchoolContext() ? 'Mali' : 'CI')),
   );
   readonly officialEmailPlaceholder = computed(() =>
     this.isLadonisoSchoolContext() ? 'contact@ecole.ml' : 'contact@ecole.ci',
   );
   readonly directionPhonePlaceholder = computed(() =>
-    this.isLadonisoSchoolContext() ? '+223 ...' : '+225 ...',
+    placeholderTelephonePourPays(this.ecole()?.pays ?? (this.isLadonisoSchoolContext() ? 'Mali' : 'CI')),
   );
 
   readonly activeSchoolYearConfig = computed(
