@@ -11,6 +11,10 @@ import {
   PushNotificationSchema,
 } from '@capacitor/push-notifications';
 import { environment } from '../../../environments/environment';
+import { TokenStorageService } from '../auth/token-storage.service';
+
+const NATIVE_FCM_TOKEN_KEY = 'doniso-native-fcm-token';
+const WEB_PUSH_ENDPOINT_KEY = 'doniso-web-push-endpoint';
 
 /**
  * Routes de destination au tap d'une notification push (native ou web).
@@ -54,25 +58,47 @@ export class PushNotificationsService {
   private http = inject(HttpClient);
   private router = inject(Router);
   private swPush = inject(SwPush);
+  private tokenStorage = inject(TokenStorageService);
   private webPushBase = `${environment.apiUrl}/push`;
   private webListenersReady = false;
+  private nativeListenersReady = false;
+  private syncedUserId: string | null = null;
 
   async init(): Promise<void> {
     if (!environment.pushNotificationsEnabled) return;
+
+    // L'App root existe aussi sur les écrans de connexion. On prépare les
+    // listeners Web mais on ne rattache jamais un appareil sans session JWT.
+    if (!Capacitor.isNativePlatform()) this.initWebPushListeners();
+    if (!this.tokenStorage.getAccessToken()) return;
+
     if (Capacitor.isNativePlatform()) {
       await this.initNativePush();
       return;
     }
 
-    this.initWebPushListeners();
     if (this.canUseWebPush() && Notification.permission === 'granted') {
       await this.registerWebPush();
     }
   }
 
+  /**
+   * Synchronise le device une seule fois par identité authentifiée. Un simple
+   * refresh JWT du même utilisateur ne réenregistre donc pas inutilement le
+   * push, alors qu'un nouveau compte sur le même appareil le revendique.
+   */
+  async syncForUser(userId: string): Promise<void> {
+    if (!userId || this.syncedUserId === userId) return;
+    await this.init();
+    this.syncedUserId = userId;
+  }
+
   async activateWebPush(): Promise<{ ok: boolean; message: string }> {
     if (!environment.pushNotificationsEnabled) {
       return { ok: false, message: 'Les notifications push ne sont pas activées.' };
+    }
+    if (!this.tokenStorage.getAccessToken()) {
+      return { ok: false, message: 'Connectez-vous pour activer les notifications.' };
     }
     if (Capacitor.isNativePlatform()) {
       await this.initNativePush();
@@ -97,19 +123,22 @@ export class PushNotificationsService {
   }
 
   async deactivateWebPush(): Promise<void> {
+    await this.releaseCurrentDevice();
+  }
+
+  /**
+   * Détache l'appareil du compte courant avant que le JWT soit effacé.
+   * Le nettoyage serveur est lancé immédiatement ; l'unsubscribe local reste
+   * exécuté même si le réseau est indisponible, de sorte qu'un utilisateur
+   * déconnecté ne continue pas à voir les pushes de l'ancien compte.
+   */
+  async releaseCurrentDevice(): Promise<void> {
+    this.syncedUserId = null;
     if (Capacitor.isNativePlatform()) {
-      await this.removeToken();
+      await this.releaseNativePush();
       return;
     }
-    if (!this.swPush.isEnabled) return;
-    const subscription = await firstValueFrom(this.swPush.subscription);
-    const endpoint = subscription?.endpoint;
-    if (endpoint) {
-      await firstValueFrom(
-        this.http.delete(`${this.webPushBase}/subscriptions`, { body: { endpoint } }),
-      ).catch(() => null);
-    }
-    await subscription?.unsubscribe();
+    await this.releaseWebPush();
   }
 
   webPushPermission(): NotificationPermission | 'unsupported' {
@@ -124,38 +153,43 @@ export class PushNotificationsService {
     try {
       const { receive } = await PushNotifications.checkPermissions();
 
-      if (receive === 'prompt') {
-        const { receive: granted } = await PushNotifications.requestPermissions();
-        if (granted !== 'granted') return;
+      let permission = receive;
+      if (permission === 'prompt') {
+        const requested = await PushNotifications.requestPermissions();
+        permission = requested.receive;
+      }
+      if (permission !== 'granted') return;
+
+      // Les listeners doivent exister AVANT register(), sinon un plugin natif
+      // très rapide peut émettre `registration` avant que le callback soit posé.
+      if (!this.nativeListenersReady) {
+        await PushNotifications.addListener('registration', (token: Token) => {
+          this.registerToken(token.value);
+        });
+
+        await PushNotifications.addListener('registrationError', (err) => {
+          console.error('[Push] Registration error:', err);
+        });
+
+        await PushNotifications.addListener(
+          'pushNotificationReceived',
+          (notification: PushNotificationSchema) => {
+            console.log('[Push] Received in foreground:', notification);
+          },
+        );
+
+        await PushNotifications.addListener(
+          'pushNotificationActionPerformed',
+          (action: ActionPerformed) => {
+            const type = action.notification.data?.['type'] as string | undefined;
+            const route = type ? (NOTIFICATION_ROUTES[type] ?? '/notifications') : '/notifications';
+            void this.router.navigateByUrl(route);
+          },
+        );
+        this.nativeListenersReady = true;
       }
 
-      if (receive !== 'granted') return;
-
       await PushNotifications.register();
-
-      PushNotifications.addListener('registration', (token: Token) => {
-        this.registerToken(token.value);
-      });
-
-      PushNotifications.addListener('registrationError', (err) => {
-        console.error('[Push] Registration error:', err);
-      });
-
-      PushNotifications.addListener(
-        'pushNotificationReceived',
-        (notification: PushNotificationSchema) => {
-          console.log('[Push] Received in foreground:', notification);
-        },
-      );
-
-      PushNotifications.addListener(
-        'pushNotificationActionPerformed',
-        (action: ActionPerformed) => {
-          const type = action.notification.data?.['type'] as string | undefined;
-          const route = type ? (NOTIFICATION_ROUTES[type] ?? '/notifications') : '/notifications';
-          this.router.navigateByUrl(route);
-        },
-      );
     } catch (error) {
       console.warn('[Push] Disabled or unavailable:', error);
     }
@@ -210,6 +244,7 @@ export class PushNotificationsService {
         userAgent: navigator.userAgent.slice(0, 160),
       }),
     );
+    this.writeStorage(WEB_PUSH_ENDPOINT_KEY, serialized.endpoint);
   }
 
   private webPlatform(): string {
@@ -222,14 +257,65 @@ export class PushNotificationsService {
 
   private registerToken(fcmToken: string): void {
     const platform = Capacitor.getPlatform();
+    this.writeStorage(NATIVE_FCM_TOKEN_KEY, fcmToken);
     this.http
       .post(`${environment.apiUrl}/devices/push-token`, { fcmToken, platform })
       .subscribe({ error: (e) => console.error('[Push] Token registration failed:', e) });
   }
 
+  private async releaseNativePush(): Promise<void> {
+    const fcmToken = this.readStorage(NATIVE_FCM_TOKEN_KEY);
+    const serverCleanup = fcmToken
+      ? firstValueFrom(
+          this.http.delete(`${environment.apiUrl}/devices/push-token`, {
+            body: { fcmToken },
+          }),
+        ).catch(() => null)
+      : Promise.resolve(null);
+
+    // Le DELETE HttpClient est souscrit ci-dessus pendant que le JWT est encore
+    // présent dans l'interceptor. Le nettoyage natif peut ensuite se poursuivre.
+    await Promise.allSettled([
+      serverCleanup,
+      PushNotifications.removeAllListeners(),
+      PushNotifications.unregister(),
+    ]);
+    this.nativeListenersReady = false;
+    this.removeStorage(NATIVE_FCM_TOKEN_KEY);
+  }
+
+  private async releaseWebPush(): Promise<void> {
+    const endpoint = this.readStorage(WEB_PUSH_ENDPOINT_KEY);
+    const serverCleanup = endpoint
+      ? firstValueFrom(
+          this.http.delete(`${this.webPushBase}/subscriptions`, {
+            body: { endpoint },
+          }),
+        ).catch(() => null)
+      : Promise.resolve(null);
+
+    let subscription: PushSubscription | null = null;
+    if (this.swPush.isEnabled) {
+      subscription = await firstValueFrom(this.swPush.subscription).catch(() => null);
+    }
+    await Promise.allSettled([serverCleanup, subscription?.unsubscribe() ?? Promise.resolve(true)]);
+    this.removeStorage(WEB_PUSH_ENDPOINT_KEY);
+  }
+
+  // Compatibilité avec les appels historiques du module paramètres.
   async removeToken(): Promise<void> {
-    if (!Capacitor.isNativePlatform()) return;
-    await PushNotifications.removeAllListeners();
-    await PushNotifications.unregister();
+    await this.releaseCurrentDevice();
+  }
+
+  private readStorage(key: string): string | null {
+    return typeof localStorage === 'undefined' ? null : localStorage.getItem(key);
+  }
+
+  private writeStorage(key: string, value: string): void {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, value);
+  }
+
+  private removeStorage(key: string): void {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(key);
   }
 }
