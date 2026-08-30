@@ -4,6 +4,44 @@ import { Role } from '../common/enums/roles.enum';
 
 export type UserDocument = HydratedDocument<User>;
 
+/**
+ * Qualité habituelle du titulaire du compte dans un dossier d'inscription.
+ *
+ * Elle sert de VALEUR PAR DÉFAUT : un même adulte peut être père d'un enfant
+ * et tuteur d'un autre. Le dossier conserve donc sa propre valeur au dépôt.
+ */
+export const QUALITES_RESPONSABLE = ['pere', 'mere', 'tuteur'] as const;
+export type QualiteResponsable = (typeof QUALITES_RESPONSABLE)[number];
+
+/**
+ * Données propres au rôle de parent, séparées du socle d'authentification.
+ *
+ * `schemaVersion` permet de faire évoluer ce sous-document sans transformer
+ * `User` en catalogue de champs propres à chaque métier. Les valeurs les plus
+ * sensibles sont stockées chiffrées et ne sont déchiffrées que par les
+ * services qui en ont besoin.
+ */
+@Schema({ _id: false })
+export class ProfilParent {
+  @Prop({ type: Number, default: 1 })
+  schemaVersion: number;
+
+  @Prop({ type: String, enum: QUALITES_RESPONSABLE, default: null })
+  qualite: QualiteResponsable | null;
+
+  @Prop({ type: String, default: null })
+  adresseChiffree: string | null;
+
+  @Prop({ type: String, default: null })
+  situationFamilialeChiffree: string | null;
+
+  /** `null` distingue un ancien compte jamais renseigné d'un refus explicite. */
+  @Prop({ type: Boolean, default: null })
+  autoriteParentale: boolean | null;
+}
+
+export const ProfilParentSchema = SchemaFactory.createForClass(ProfilParent);
+
 @Schema({ timestamps: true })
 export class User {
   @Prop({ required: true, unique: true, lowercase: true, trim: true })
@@ -53,6 +91,10 @@ export class User {
 
   @Prop({ type: String, default: null })
   telephone: string | null;
+
+  /** Profil métier optionnel : présent uniquement pour un compte famille. */
+  @Prop({ type: ProfilParentSchema, default: null })
+  profilParent: ProfilParent | null;
 
   /** Chemin MinIO de la photo de profil (ex. `users/<ecoleId>/<userId>/photo.jpg`). */
   @Prop({ type: String, default: null })
