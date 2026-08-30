@@ -16,32 +16,47 @@ export class DevicesService {
     platform: string,
   ): Promise<void> {
     const tokenId = this.tokenDocumentId(fcmToken);
+    const update = {
+      $set: {
+        userId: new Types.ObjectId(userId),
+        fcmToken,
+        platform,
+        lastSeenAt: new Date(),
+      },
+    };
 
     /*
      * Un token FCM représente une installation physique, pas un compte.
      * Il ne doit donc jamais rester rattaché à deux utilisateurs (ex. parent A
      * se déconnecte puis parent B utilise le même téléphone). La clé Mongo
-     * déterministe rend la revendication atomique même si deux sessions tentent
-     * d'enregistrer le même token en parallèle. Le deleteMany nettoie les
-     * anciens documents créés avant ce durcissement avec un _id aléatoire.
+     * déterministe donne à l'appareil un seul _id. Le deleteMany nettoie les
+     * documents historiques créés avant ce durcissement avec un _id aléatoire.
      */
     await this.tokenModel.deleteMany({
       fcmToken,
       _id: { $ne: tokenId },
     });
 
-    await this.tokenModel.findOneAndUpdate(
-      { _id: tokenId },
-      {
-        $set: {
-          userId: new Types.ObjectId(userId),
-          fcmToken,
-          platform,
-          lastSeenAt: new Date(),
-        },
-      },
-      { upsert: true, returnDocument: 'after' },
-    );
+    try {
+      await this.tokenModel.findOneAndUpdate(
+        { _id: tokenId },
+        update,
+        { upsert: true, returnDocument: 'after' },
+      );
+    } catch (error) {
+      /*
+       * Deux premières revendications réellement simultanées peuvent toutes
+       * deux tenter l'upsert du même _id. Mongo protège l'unicité et l'une peut
+       * recevoir E11000 ; on refait alors une mise à jour sans upsert. Le
+       * dernier enregistrement gagne, sans créer de doublon ni retourner 500.
+       */
+      if (!this.isDuplicateKeyError(error)) throw error;
+      await this.tokenModel.findOneAndUpdate(
+        { _id: tokenId },
+        update,
+        { upsert: false, returnDocument: 'after' },
+      );
+    }
   }
 
   async getTokensForUser(userId: string): Promise<string[]> {
@@ -78,5 +93,14 @@ export class DevicesService {
   private tokenDocumentId(fcmToken: string): Types.ObjectId {
     const hex = createHash('sha256').update(fcmToken).digest('hex').slice(0, 24);
     return new Types.ObjectId(hex);
+  }
+
+  private isDuplicateKeyError(error: unknown): boolean {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code: unknown }).code === 11000
+    );
   }
 }
