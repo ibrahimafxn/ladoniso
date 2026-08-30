@@ -2,6 +2,8 @@ import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { FamilleService } from './famille.service';
 import { EnseignantsImportService } from './enseignants-import.service';
+import { ParentProfileService } from './parent-profile.service';
+import { ParentProfileController } from './parent-profile.controller';
 import {
   FamilleController,
   AllParentsController,
@@ -27,8 +29,13 @@ import { AuthModule } from '../auth/auth.module';
     ElevesModule,
     forwardRef(() => AuthModule),
   ],
-  providers: [FamilleService, EnseignantsImportService],
-  exports: [FamilleService],
-  controllers: [FamilleController, AllParentsController, UsersListController],
+  providers: [FamilleService, EnseignantsImportService, ParentProfileService],
+  exports: [FamilleService, ParentProfileService],
+  controllers: [
+    FamilleController,
+    AllParentsController,
+    UsersListController,
+    ParentProfileController,
+  ],
 })
 export class FamilleModule {}
