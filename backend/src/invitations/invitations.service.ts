@@ -25,6 +25,8 @@ import { genererSlugUniqueUtil } from '../schools/slug.util';
 import { AuthService } from '../auth/auth.service';
 import { Role } from '../common/enums/roles.enum';
 import { MailService } from '../mail/mail.service';
+import { CryptoService } from '../crypto/crypto.service';
+import { ParentProfileDto } from '../famille/dto/parent-profile.dto';
 
 const SALT_ROUNDS = 10;
 
@@ -42,6 +44,7 @@ export class InvitationsService {
     private readonly authService: AuthService,
     private readonly config: ConfigService,
     private readonly mail: MailService,
+    private readonly crypto: CryptoService,
   ) {}
 
   /**
@@ -120,9 +123,7 @@ export class InvitationsService {
     return slug;
   }
 
-  /**
-   * Crée une invitation pour un parent
-   */
+  /** Crée une invitation pour un parent. */
   async createInvitation(
     schoolId: string,
     email: string,
@@ -135,12 +136,8 @@ export class InvitationsService {
     invitationUrl: string;
     emailSent: boolean;
   }> {
-    // Résolu avant toute écriture : en production sans APP_URL, mieux vaut
-    // refuser d'emblée que laisser une invitation orpheline en base.
     const baseUrl = this.urlPublique();
     const normalizedEmail = email.trim().toLowerCase();
-
-    // Vérifie si une invitation active existe déjà
     const existing = await this.invitationModel.findOne({
       schoolId: new Types.ObjectId(schoolId),
       email: normalizedEmail,
@@ -171,8 +168,7 @@ export class InvitationsService {
     }
 
     const token = randomBytes(32).toString('hex');
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 jours
-
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     const invitation = await this.invitationModel.create({
       token,
       schoolId: new Types.ObjectId(schoolId),
@@ -198,9 +194,7 @@ export class InvitationsService {
     return { invitation, token, invitationUrl, emailSent };
   }
 
-  /**
-   * Récupère ou crée le code d'invitation partagé (groupe WhatsApp) de l'école
-   */
+  /** Récupère ou crée le code d'invitation partagé (groupe WhatsApp) de l'école. */
   async getOrCreateGroupCode(
     schoolId: string,
     customCode?: string,
@@ -217,8 +211,6 @@ export class InvitationsService {
     if (!school) throw new NotFoundException('Établissement introuvable');
     const schoolSlug = await this.assurerSlug(school);
     const schoolName = school.nom || 'Établissement';
-
-    // Recherche d'un code de groupe actif existant
     let groupInv = await this.invitationModel.findOne({
       schoolId: new Types.ObjectId(schoolId),
       isGroupCode: true,
@@ -232,13 +224,11 @@ export class InvitationsService {
       customCode?.trim().toUpperCase() ||
       groupInv?.code ||
       `${schoolSlug.replace(/[^a-zA-Z0-9]/g, '').toUpperCase()}-${premiereAnnee}`;
-
     const frontendUrl = this.urlPublique();
 
     if (!groupInv) {
       const token = randomBytes(24).toString('hex');
-      const expiresAt = new Date(Date.now() + 180 * 24 * 60 * 60 * 1000); // 6 mois (campagne complète)
-
+      const expiresAt = new Date(Date.now() + 180 * 24 * 60 * 60 * 1000);
       groupInv = await this.invitationModel.create({
         token,
         schoolId: new Types.ObjectId(schoolId),
@@ -251,7 +241,6 @@ export class InvitationsService {
     }
 
     const invitationUrl = `${frontendUrl}/invitation/${schoolSlug}?code=${groupInv.code || code}`;
-
     const whatsappMessage = `📢 *Inscriptions ${anneeScol} — ${schoolName}*\n\nChers parents,\nLes inscriptions et réinscriptions sont ouvertes !\n\nPour inscrire votre enfant en ligne :\n1️⃣ Cliquez sur le lien : ${invitationUrl}\n2️⃣ Créez votre mot de passe parent\n3️⃣ Remplissez le formulaire d'inscription\n\n🔑 *Code d'accès école* : ${groupInv.code || code}`;
 
     return {
@@ -264,9 +253,7 @@ export class InvitationsService {
     };
   }
 
-  /**
-   * Valide un token ou un code d'invitation (individuel ou groupe WhatsApp)
-   */
+  /** Valide un token ou un code d'invitation (individuel ou groupe WhatsApp). */
   async validateToken(
     tokenOrCode: string,
     schoolSlug?: string,
@@ -279,7 +266,6 @@ export class InvitationsService {
     if (!tokenOrCode) {
       throw new BadRequestException('Code ou token d’invitation manquant');
     }
-
     const cleanInput = tokenOrCode.trim();
     const requestedSlug = schoolSlug?.trim().toLowerCase();
     const school = requestedSlug
@@ -293,19 +279,15 @@ export class InvitationsService {
       $or: [{ token: cleanInput }, { code: cleanInput.toUpperCase() }],
     };
     if (school) query.schoolId = school._id;
-
     const invitation = await this.invitationModel.findOne(query);
-
     if (!invitation) {
       throw new NotFoundException('Code ou lien d’invitation introuvable');
     }
-
     if (invitation.status !== 'PENDING') {
       throw new BadRequestException(
         `Cette invitation a déjà été ${invitation.status === 'ACCEPTED' ? 'utilisée' : 'révoquée'}`,
       );
     }
-
     if (invitation.expiresAt < new Date()) {
       invitation.status = 'EXPIRED';
       await invitation.save();
@@ -318,19 +300,15 @@ export class InvitationsService {
       throw new NotFoundException('Établissement introuvable');
     }
     const resolvedSchoolSlug = await this.assurerSlug(invitationSchool);
-    const schoolName = invitationSchool.nom || 'Établissement';
-
     return {
       invitation,
       schoolSlug: resolvedSchoolSlug,
-      schoolName,
+      schoolName: invitationSchool.nom || 'Établissement',
       isGroupCode: !!invitation.isGroupCode,
     };
   }
 
-  /**
-   * Accepte une invitation et crée le compte parent + génère la session
-   */
+  /** Accepte une invitation, crée le compte et son profil famille, puis ouvre la session. */
   async acceptInvitation(
     tokenOrCode: string,
     requestedSchoolSlug: string | undefined,
@@ -338,6 +316,7 @@ export class InvitationsService {
     lastName: string,
     email: string,
     password: string,
+    parentProfile: ParentProfileDto,
   ) {
     const { invitation, schoolSlug, schoolName, isGroupCode } =
       await this.validateToken(tokenOrCode, requestedSchoolSlug);
@@ -350,12 +329,6 @@ export class InvitationsService {
 
     const normalizedEmail = email.trim().toLowerCase();
     const passwordHash = await hash(password, SALT_ROUNDS);
-
-    // Un compte existant n'est JAMAIS réécrit ici. Le code de groupe circule
-    // sur WhatsApp : quiconque le détient pourrait sinon saisir l'adresse d'un
-    // compte connu (direction, enseignant) et en réécrire le mot de passe et
-    // l'établissement de rattachement — prise de contrôle pure et simple.
-    // Accepter une invitation ne prouve pas la possession de la boîte mail.
     const existant = await this.userModel.findOne({ email: normalizedEmail });
     if (existant) {
       throw new ConflictException(
@@ -372,12 +345,20 @@ export class InvitationsService {
       ecoleId: invitation.schoolId.toString(),
       nom: lastName?.trim() || null,
       prenom: firstName?.trim() || null,
+      telephone: parentProfile.telephone.trim(),
+      profilParent: {
+        schemaVersion: 1,
+        qualite: parentProfile.qualite,
+        adresseChiffree: this.crypto.encryptIfPresent(parentProfile.adresse?.trim()),
+        situationFamilialeChiffree: this.crypto.encryptIfPresent(
+          parentProfile.situationFamiliale?.trim(),
+        ),
+        autoriteParentale: parentProfile.autoriteParentale,
+      },
       mfaSecret: null,
       mustChangePassword: false,
     });
 
-    // Si invitation individuelle, on la marque comme ACCEPTED.
-    // Si c'est un code de groupe WhatsApp, il reste PENDING pour que les autres parents puissent l'utiliser.
     if (!isGroupCode) {
       invitation.status = 'ACCEPTED';
       invitation.acceptedAt = new Date();
@@ -387,7 +368,6 @@ export class InvitationsService {
       await invitation.save();
     }
 
-    // Authentifie immédiatement le nouvel utilisateur
     const tokens = await this.authService.login({
       email: normalizedEmail,
       password,
@@ -403,15 +383,15 @@ export class InvitationsService {
     };
   }
 
-  /**
-   * Révoque une invitation
-   */
+  /** Révoque une invitation. */
   async revokeInvitation(
     invitationId: string,
     callerEcoleId?: string,
     isSuperAdmin = false,
   ): Promise<void> {
-    const query: any = { _id: new Types.ObjectId(invitationId) };
+    const query: Record<string, unknown> = {
+      _id: new Types.ObjectId(invitationId),
+    };
     if (!isSuperAdmin) {
       if (!callerEcoleId) {
         throw new ForbiddenException('Aucune école associée à ce compte');
@@ -421,24 +401,20 @@ export class InvitationsService {
     const result = await this.invitationModel.updateOne(query, {
       status: 'REVOKED',
     });
-
     if (result.matchedCount === 0) {
       throw new NotFoundException('Invitation non trouvée');
     }
   }
 
-  /**
-   * Liste les invitations d'une école
-   */
+  /** Liste les invitations d'une école. */
   async listInvitations(
     schoolId: string,
     status?: string,
   ): Promise<ParentInvitationDocument[]> {
-    const query: any = { schoolId: new Types.ObjectId(schoolId) };
-    if (status) {
-      query.status = status;
-    }
-
+    const query: Record<string, unknown> = {
+      schoolId: new Types.ObjectId(schoolId),
+    };
+    if (status) query.status = status;
     return this.invitationModel.find(query).sort({ createdAt: -1 });
   }
 
