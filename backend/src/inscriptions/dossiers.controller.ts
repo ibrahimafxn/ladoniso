@@ -276,7 +276,7 @@ export class DossiersController {
     @Body() dto: InscrireDossierDto,
     @Request() req: AuthRequest,
   ) {
-    const acteur = req.user.email ?? req.user.userId;
+    const acteur = req.user.userId;
     return this.dossiers.inscrireDepuisDossier(
       ecoleId,
       id,

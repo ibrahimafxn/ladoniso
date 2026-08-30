@@ -962,16 +962,17 @@ describe('DossiersService — inscription effective', () => {
       ]),
     });
     const service = makeService({ dossierModel, fraisService });
+    const acteurId = DIRECTRICE_ID.toString();
 
     await service.inscrireDepuisDossier(
       ECOLE_ID.toHexString(),
       DOSSIER_ID.toHexString(),
-      'directrice@ladoniso.ml',
+      acteurId,
     );
 
     expect(fraisService.genererEngagementFinancier).toHaveBeenCalledWith(
       ECOLE_ID.toString(),
-      'directrice@ladoniso.ml',
+      acteurId,
       expect.objectContaining({
         planPaiement: 'MENSUEL',
         niveauCode: 'PS',
@@ -983,7 +984,7 @@ describe('DossiersService — inscription effective', () => {
     ).toHaveBeenCalledTimes(1);
     expect(fraisService.imputerPremierVersementEngagement).toHaveBeenCalledWith(
       ECOLE_ID.toString(),
-      'directrice@ladoniso.ml',
+      acteurId,
       engagementId.toString(),
       150_000,
       'ESPECES',
