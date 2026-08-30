@@ -6,6 +6,7 @@ import {
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import {
+  DossierAutorisations,
   DossierScolarite,
   DossierScolariteDocument,
   StatutDossier,
@@ -43,6 +44,13 @@ export interface AutorisationsFamilleVue {
     reglementInterieurAccepte: boolean | null;
   };
 }
+
+type DossierAutorisationsFamilleProjection = {
+  _id: Types.ObjectId;
+  statut: StatutDossier;
+  eleveId?: Types.ObjectId | null;
+  autorisations?: DossierAutorisations | null;
+};
 
 /**
  * Porte d'entrée dédiée aux déclarations de la famille.
@@ -131,7 +139,10 @@ export class DossierAutorisationsFamilleService {
     return this.lire(userId, dossierId);
   }
 
-  private async charger(userId: string, dossierId: string) {
+  private async charger(
+    userId: string,
+    dossierId: string,
+  ): Promise<DossierAutorisationsFamilleProjection> {
     if (!Types.ObjectId.isValid(userId) || !Types.ObjectId.isValid(dossierId)) {
       throw new NotFoundException('Dossier introuvable.');
     }
@@ -142,7 +153,7 @@ export class DossierAutorisationsFamilleService {
         comptesFamille: new Types.ObjectId(userId),
       })
       .select('autorisations statut eleveId')
-      .lean()
+      .lean<DossierAutorisationsFamilleProjection>()
       .exec();
 
     if (!dossier) {
@@ -162,22 +173,22 @@ export class DossierAutorisationsFamilleService {
   private projeter(dossier: {
     statut: StatutDossier;
     eleveId?: Types.ObjectId | null;
-    autorisations?: Record<string, unknown> | null;
+    autorisations?: DossierAutorisations | null;
   }): AutorisationsFamilleVue {
-    const a = dossier.autorisations ?? {};
+    const a = dossier.autorisations;
     const reponse = (valeur: unknown): boolean | null =>
       typeof valeur === 'boolean' ? valeur : null;
 
     return {
       modifiable: this.estModifiable(dossier),
       autorisations: {
-        vaccinationsAJour: reponse(a.vaccinationsAJour),
-        autorisationDoliprane: reponse(a.autorisationDoliprane),
-        droitImage: reponse(a.droitImage),
-        activitesSorties: reponse(a.activitesSorties),
-        retraitParPersonnesAutorisees: reponse(a.retraitParPersonnesAutorisees),
-        initiationIslamique: reponse(a.initiationIslamique),
-        reglementInterieurAccepte: reponse(a.reglementInterieurAccepte),
+        vaccinationsAJour: reponse(a?.vaccinationsAJour),
+        autorisationDoliprane: reponse(a?.autorisationDoliprane),
+        droitImage: reponse(a?.droitImage),
+        activitesSorties: reponse(a?.activitesSorties),
+        retraitParPersonnesAutorisees: reponse(a?.retraitParPersonnesAutorisees),
+        initiationIslamique: reponse(a?.initiationIslamique),
+        reglementInterieurAccepte: reponse(a?.reglementInterieurAccepte),
       },
     };
   }

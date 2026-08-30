@@ -91,7 +91,11 @@
         @if (auth.isAuthenticated()) {
           <a [routerLink]="['/', slug, 'logiciel', 'mon-dossier']">Suivre mon dossier</a>
         } @else {
-          <a [routerLink]="['/suivi-dossier', slug]">Suivre mon dossier</a>
+          <a
+            [routerLink]="['/suivi-dossier', slug]"
+            [queryParams]="{ audience: 'family', numeroDossier: numeroDossier() }"
+            >Suivre mon dossier</a
+          >
         }
       }
       @if (auth.isAuthenticated()) {
