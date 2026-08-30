@@ -16,15 +16,75 @@ function makeModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
 }
 
 describe('DevicesService', () => {
-  it('enregistre ou met à jour un token FCM', async () => {
+  it('revendique un token FCM par une clé appareil déterministe', async () => {
     const model = makeModel();
     const service = new DevicesService(model);
     await service.registerToken(USER_ID, 'token-1', 'android');
+
+    const tokenId = model.findOneAndUpdate.mock.calls[0][0]._id as Types.ObjectId;
+    expect(tokenId).toBeInstanceOf(Types.ObjectId);
+    expect(model.deleteMany).toHaveBeenCalledWith({
+      fcmToken: 'token-1',
+      _id: { $ne: tokenId },
+    });
     expect(model.findOneAndUpdate).toHaveBeenCalledWith(
-      { userId: expect.any(Object), fcmToken: 'token-1' },
-      { platform: 'android', lastSeenAt: expect.any(Date) },
+      { _id: tokenId },
+      {
+        $set: {
+          userId: expect.any(Types.ObjectId),
+          fcmToken: 'token-1',
+          platform: 'android',
+          lastSeenAt: expect.any(Date),
+        },
+      },
       { upsert: true, returnDocument: 'after' },
     );
+  });
+
+  it('transfère le même appareil entre comptes au lieu de créer deux propriétaires', async () => {
+    const model = makeModel();
+    const service = new DevicesService(model);
+    const otherUserId = new Types.ObjectId().toHexString();
+
+    await service.registerToken(USER_ID, 'shared-device-token', 'android');
+    await service.registerToken(otherUserId, 'shared-device-token', 'android');
+
+    const firstId = (
+      model.findOneAndUpdate.mock.calls[0][0] as { _id: Types.ObjectId }
+    )._id;
+    const secondId = (
+      model.findOneAndUpdate.mock.calls[1][0] as { _id: Types.ObjectId }
+    )._id;
+    expect(firstId.toHexString()).toBe(secondId.toHexString());
+
+    const firstOwner = (
+      model.findOneAndUpdate.mock.calls[0][1] as {
+        $set: { userId: Types.ObjectId };
+      }
+    ).$set.userId;
+    const secondOwner = (
+      model.findOneAndUpdate.mock.calls[1][1] as {
+        $set: { userId: Types.ObjectId };
+      }
+    ).$set.userId;
+    expect(firstOwner.toHexString()).toBe(USER_ID);
+    expect(secondOwner.toHexString()).toBe(otherUserId);
+  });
+
+  it('produit des clés appareil différentes pour deux tokens FCM différents', async () => {
+    const model = makeModel();
+    const service = new DevicesService(model);
+
+    await service.registerToken(USER_ID, 'token-a', 'android');
+    await service.registerToken(USER_ID, 'token-b', 'android');
+
+    const firstId = (
+      model.findOneAndUpdate.mock.calls[0][0] as { _id: Types.ObjectId }
+    )._id;
+    const secondId = (
+      model.findOneAndUpdate.mock.calls[1][0] as { _id: Types.ObjectId }
+    )._id;
+    expect(firstId.toHexString()).not.toBe(secondId.toHexString());
   });
 
   it('retourne les tokens d’un utilisateur', async () => {
