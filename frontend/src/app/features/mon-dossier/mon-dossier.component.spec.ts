@@ -7,6 +7,7 @@ import { DossierAutorisationsFamilleApiService } from '../../core/services/dossi
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { Router } from '@angular/router';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 
 describe('MonDossierComponent', () => {
   const resume = {
@@ -117,6 +118,10 @@ describe('MonDossierComponent', () => {
   };
 
   const toast = { success: jest.fn(), error: jest.fn() };
+  const anneeScolaireActive = {
+    fallback: jest.fn(() => '2026-2027'),
+    resolve: jest.fn(() => of('2026-2027')),
+  };
 
   function creer(idRoute: string | null = null) {
     TestBed.configureTestingModule({
@@ -130,6 +135,7 @@ describe('MonDossierComponent', () => {
           provide: AuthService,
           useValue: { currentUser: () => ({ ecoleSlug: 'ladoniso' }) },
         },
+        { provide: AnneeScolaireActiveService, useValue: anneeScolaireActive },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: { get: () => idRoute } } },
@@ -148,6 +154,8 @@ describe('MonDossierComponent', () => {
     api.completudeFamille.mockReturnValue(of(completude));
     autorisationsApi.lire.mockReturnValue(of(autorisationsVue));
     autorisationsApi.mettreAJour.mockReturnValue(of(autorisationsVue));
+    anneeScolaireActive.fallback.mockReturnValue('2026-2027');
+    anneeScolaireActive.resolve.mockReturnValue(of('2026-2027'));
   });
 
   it('ouvre directement le dossier quand il n’y en a qu’un', () => {
@@ -172,9 +180,10 @@ describe('MonDossierComponent', () => {
 
     expect(api.detailFamille).not.toHaveBeenCalled();
     const lien: HTMLAnchorElement = fixture.nativeElement.querySelector('a.md-btn--primaire');
-    expect(lien.textContent).toContain('Remplir le dossier d’inscription');
+    expect(lien.textContent).toContain('Dossier d’inscription 2026-2027');
     expect(lien.getAttribute('href')).toContain('inscription');
     expect(fixture.nativeElement.querySelector('#num')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('J’ai déjà déposé un dossier');
   });
 
   it('garde le rattachement accessible pour qui a déposé sans compte', () => {

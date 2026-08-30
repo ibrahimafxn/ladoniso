@@ -23,6 +23,7 @@ import { libelleStatut, tonStatut } from '../../core/model/dossier-statuts';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 import { ParentDossierAccessService } from '../../core/services/parent-dossier-access.service';
 import { placeholderTelephonePourSlugOuPays } from '../../shared/utils/indicatifs-pays';
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 
 /** Circonférence de l'anneau (r = 54) — identique à l'écran de la direction. */
 const CIRCONFERENCE = 2 * Math.PI * 54;
@@ -75,6 +76,7 @@ export class MonDossierComponent {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly dossierAccess = inject(ParentDossierAccessService);
+  private readonly anneeScolaireActive = inject(AnneeScolaireActiveService);
 
   readonly circonference = CIRCONFERENCE;
   readonly libelleStatut = libelleStatut;
@@ -86,11 +88,9 @@ export class MonDossierComponent {
   readonly mesDossiers = signal<DossierFamilleResume[]>([]);
   readonly dossier = signal<DossierFamille | null>(null);
   readonly completude = signal<Completude | null>(null);
+  readonly anneeInscription = signal(this.anneeScolaireActive.fallback());
 
-  /**
-   * Formulaire « j'ai déjà déposé un dossier », replié par défaut : c'est le
-   * cas minoritaire. Le parcours normal part du formulaire d'inscription.
-   */
+  /** Rattachement manuel replié par défaut : le parcours normal part du formulaire d'inscription. */
   readonly rattachementOuvert = signal(false);
 
   /**
@@ -105,6 +105,9 @@ export class MonDossierComponent {
     const slug = this.auth.currentUser()?.ecoleSlug;
     return slug ? `/${slug}/logiciel/inscription` : '../inscription';
   });
+  readonly libelleDossierInscription = computed(
+    () => `Dossier d’inscription ${this.anneeInscription()}`,
+  );
   readonly placeholderTelephone = computed(() =>
     placeholderTelephonePourSlugOuPays(this.auth.currentUser()?.ecoleSlug),
   );
@@ -122,6 +125,7 @@ export class MonDossierComponent {
   readonly brouillonAutorisations = signal<AutorisationsFamille | null>(null);
 
   constructor() {
+    this.anneeScolaireActive.resolve().subscribe((annee) => this.anneeInscription.set(annee));
     this.charger();
   }
 

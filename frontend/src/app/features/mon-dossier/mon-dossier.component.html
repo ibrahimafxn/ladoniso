@@ -713,7 +713,7 @@
         </span>
         <span>
           <strong>Ajouter un enfant</strong>
-          <small>Nouveau dossier</small>
+          <small>{{ libelleDossierInscription() }}</small>
         </span>
       </a>
     </div>
@@ -755,7 +755,7 @@
         dnActionButton="new"
         [routerLink]="lienInscription()"
       >
-        Remplir le dossier d’inscription
+        {{ libelleDossierInscription() }}
       </a>
 
       <div class="md-secondaire">
@@ -766,7 +766,7 @@
             dnActionButton="open"
             (click)="rattachementOuvert.set(true)"
           >
-            J’ai déjà déposé un dossier
+            Rattacher un dossier existant
           </button>
         } @else {
           <h2>Rattacher un dossier déjà déposé</h2>
