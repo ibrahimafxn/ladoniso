@@ -697,7 +697,7 @@
         </div>
       }
     </section>
-  } @else if (mesDossiers().length > 0) {
+  } @else if (mesDossiers().length > 0 || listeDemandee()) {
     <!-- ── Plusieurs enfants ───────────────────────────────────────── -->
     <div class="md-liste-head">
       <h1 class="md-titre">Mes dossiers d’inscription</h1>
@@ -717,24 +717,33 @@
         </span>
       </a>
     </div>
-    <ul class="md-choix">
-      @for (r of mesDossiers(); track r.id) {
-        <li>
-          <button
-            type="button"
-            class="md-card md-choix-btn"
-            dnActionButton="open"
-            (click)="ouvrir(r.id)"
-          >
-            <strong>{{ r.enfantNomComplet }}</strong>
-            <span class="md-mono">{{ r.numeroDossier }}</span>
-            <span class="md-statut" [attr.data-ton]="tonStatut(r.statut)">
-              {{ libelleStatut(r.statut) }}
-            </span>
-          </button>
-        </li>
-      }
-    </ul>
+    @if (mesDossiers().length) {
+      <ul class="md-choix">
+        @for (r of mesDossiers(); track r.id) {
+          <li>
+            <button
+              type="button"
+              class="md-card md-choix-btn"
+              dnActionButton="open"
+              (click)="ouvrir(r.id)"
+            >
+              <strong>{{ r.enfantNomComplet }}</strong>
+              <span class="md-mono">{{ r.numeroDossier }}</span>
+              <span class="md-statut" [attr.data-ton]="tonStatut(r.statut)">
+                {{ libelleStatut(r.statut) }}
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <section class="md-card md-vide">
+        <h2>Aucun dossier rattaché</h2>
+        <p>
+          Dès qu’un dossier sera créé avec ce compte parent, il apparaîtra automatiquement ici.
+        </p>
+      </section>
+    }
   } @else {
     <!--
       Aucun dossier : le geste attendu est de REMPLIR le formulaire, pas de
@@ -750,22 +759,24 @@
         ensuite suivre son avancement ici, déposer vos documents et corriger vos informations.
       </p>
 
-      <a
-        class="md-btn md-btn--primaire md-btn--lien"
-        dnActionButton="new"
-        [routerLink]="lienInscription()"
-      >
-        {{ libelleDossierInscription() }}
-      </a>
+      <div class="md-vide-actions">
+        <a
+          class="md-btn md-btn--primaire md-btn--lien"
+          dnActionButton="new"
+          [routerLink]="lienInscription()"
+        >
+          {{ libelleDossierInscription() }}
+        </a>
 
-      <a
-        class="md-btn md-btn--fantome md-btn--lien"
-        dnActionButton="open"
-        [routerLink]="lienMesDossiers()"
-        [queryParams]="{ liste: '1' }"
-      >
-        Mes dossiers d’inscription
-      </a>
+        <button
+          type="button"
+          class="md-btn md-btn--fantome"
+          dnActionButton="open"
+          (click)="afficherMesDossiers()"
+        >
+          Mes dossiers d’inscription
+        </button>
+      </div>
     </section>
   }
 </div>

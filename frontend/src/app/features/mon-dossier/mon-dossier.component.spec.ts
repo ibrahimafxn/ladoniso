@@ -194,13 +194,24 @@ describe('MonDossierComponent', () => {
     api.mesDossiersFamille.mockReturnValue(of([]));
 
     const fixture = creer();
-    const lien: HTMLAnchorElement = fixture.nativeElement.querySelector('a.md-btn--fantome');
+    const router = TestBed.inject(Router);
+    const navigate = jest.spyOn(router, 'navigate').mockImplementation(() => Promise.resolve(true));
+    const bouton: HTMLButtonElement = fixture.nativeElement.querySelector('button.md-btn--fantome');
 
-    expect(lien.textContent).toContain('Mes dossiers d’inscription');
-    expect(lien.getAttribute('href')).toContain('/ladoniso/logiciel/mon-dossier');
-    expect(lien.getAttribute('href')).toContain('liste=1');
+    expect(bouton.textContent).toContain('Mes dossiers d’inscription');
     expect(fixture.nativeElement.querySelector('#num')).toBeNull();
     expect(fixture.nativeElement.querySelector('#ddn')).toBeNull();
+
+    bouton.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.listeDemandee()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Aucun dossier rattaché');
+    expect(navigate).toHaveBeenCalledWith([], {
+      relativeTo: expect.anything(),
+      queryParams: { liste: '1' },
+      queryParamsHandling: 'merge',
+    });
   });
 
   it("affiche la liste des dossiers quand l'accès direct demande la liste", () => {

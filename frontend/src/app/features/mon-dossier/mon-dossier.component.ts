@@ -89,6 +89,7 @@ export class MonDossierComponent {
   readonly dossier = signal<DossierFamille | null>(null);
   readonly completude = signal<Completude | null>(null);
   readonly anneeInscription = signal(this.anneeScolaireActive.fallback());
+  readonly listeDemandee = signal(this.route.snapshot.queryParamMap?.get?.('liste') === '1');
 
   /**
    * Lien vers le formulaire de dépôt.
@@ -101,10 +102,6 @@ export class MonDossierComponent {
   readonly lienInscription = computed(() => {
     const slug = this.auth.currentUser()?.ecoleSlug;
     return slug ? `/${slug}/logiciel/inscription` : '../inscription';
-  });
-  readonly lienMesDossiers = computed(() => {
-    const slug = this.auth.currentUser()?.ecoleSlug;
-    return slug ? `/${slug}/logiciel/mon-dossier` : '../mon-dossier';
   });
   readonly libelleDossierInscription = computed(
     () => `Dossier d’inscription ${this.anneeInscription()}`,
@@ -134,8 +131,7 @@ export class MonDossierComponent {
         this.mesDossiers.set(liste);
         this.dossierAccess.updateFromDossiers(liste);
         const demande = this.route.snapshot.paramMap.get('id');
-        const listeDemandee = this.route.snapshot.queryParamMap?.get?.('liste') === '1';
-        const cible = demande ?? (!listeDemandee && liste.length === 1 ? liste[0].id : null);
+        const cible = demande ?? (!this.listeDemandee() && liste.length === 1 ? liste[0].id : null);
         if (cible) {
           this.ouvrir(cible);
         } else {
@@ -209,6 +205,16 @@ export class MonDossierComponent {
     this.completude.set(null);
     this.autorisations.set(null);
     this.brouillonAutorisations.set(null);
+  }
+
+  afficherMesDossiers(): void {
+    this.listeDemandee.set(true);
+    this.revenirALaListe();
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { liste: '1' },
+      queryParamsHandling: 'merge',
+    });
   }
 
   // ── Correction par la famille ──────────────────────────────────────
