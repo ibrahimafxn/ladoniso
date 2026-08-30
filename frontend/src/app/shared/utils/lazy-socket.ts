@@ -29,12 +29,24 @@ export class LazySocketConnection {
   private socket: Socket | null = null;
   private connecting = false;
   private connectionAttempt = 0;
+  private activeToken: string | null = null;
 
   constructor(private readonly config: LazySocketConnectionConfig) {}
 
   connect(registerHandlers: (socket: Socket) => void): void {
-    if (this.socket?.connected || this.connecting) return;
-    this.openNew(registerHandlers);
+    const token = this.config.tokenProvider();
+    if (!token) return;
+
+    // Un refresh JWT change le jeton sans changer l'identité. Garder la
+    // socket ouverte avec l'ancien jeton la laisserait vivre au-delà de sa
+    // session d'authentification. Même `connect()` devient donc sensible au
+    // changement de token et force une ré-authentification serveur.
+    if ((this.socket?.connected || this.connecting) && this.activeToken === token) {
+      return;
+    }
+
+    if (this.socket || this.connecting) this.disconnect();
+    this.openNew(token, registerHandlers);
   }
 
   /**
@@ -44,26 +56,27 @@ export class LazySocketConnection {
    * que le serveur ré-authentifie et place le client dans la bonne room.
    */
   reconnect(registerHandlers: (socket: Socket) => void): void {
+    const token = this.config.tokenProvider();
     this.disconnect();
-    this.openNew(registerHandlers);
+    if (!token) return;
+    this.openNew(token, registerHandlers);
   }
 
   disconnect(): void {
     this.connectionAttempt++;
     this.connecting = false;
+    this.activeToken = null;
     this.socket?.disconnect();
     this.socket = null;
   }
 
-  private openNew(registerHandlers: (socket: Socket) => void): void {
-    const token = this.config.tokenProvider();
-    if (!token) return;
-
+  private openNew(token: string, registerHandlers: (socket: Socket) => void): void {
     this.socket?.disconnect();
     this.socket = null;
 
     const attempt = ++this.connectionAttempt;
     this.connecting = true;
+    this.activeToken = token;
     void this.open(token, attempt, registerHandlers)
       .catch((error) => {
         console.warn(`[${this.config.logTag}] WebSocket connection failed`, error);

@@ -16,6 +16,7 @@ import { LoginContext, User, TokenResponse } from './auth.models';
 import { jwtDecode } from 'jwt-decode';
 import { ChatSocketService } from '../services/chat-socket.service';
 import { NotificationsRealtimeService } from '../services/notifications-realtime.service';
+import { PushNotificationsService } from '../services/push-notifications.service';
 import { PwaBrandingService } from '../services/pwa-branding.service';
 import { AppBadgeService } from '../services/app-badge.service';
 import { INSTITUTION_ROLES } from '../services/user-journey.service';
@@ -157,6 +158,11 @@ export class AuthService {
   logout(): void {
     const refreshToken = this.tokenStorage.getRefreshToken();
     const logoutTarget = this.logoutTargetFor(this._currentUser());
+
+    // À lancer avant clearTokens() : le service push souscrit immédiatement
+    // ses DELETE authentifiés, puis retire localement la souscription/device.
+    this.releasePushDeviceSafely();
+
     if (refreshToken) {
       this.http
         .post(`${environment.apiUrl}/auth/logout`, { refresh_token: refreshToken })
@@ -222,6 +228,7 @@ export class AuthService {
     this._currentUser.set(this.decodeUser(tokens.access_token));
     this.connectChatSocketSafely();
     this.connectNotificationsSocketSafely();
+    this.syncPushDeviceSafely(this._currentUser()?.userId ?? null);
   }
 
   private decodeUser(token: string): User | null {
@@ -341,6 +348,33 @@ export class AuthService {
       this.injector.get(NotificationsRealtimeService).reconnect();
     } catch (error) {
       console.warn('[AuthService] Notifications socket reconnection failed', error);
+    }
+  }
+
+  private syncPushDeviceSafely(userId: string | null): void {
+    if (!userId) return;
+    try {
+      void this.injector
+        .get(PushNotificationsService)
+        .syncForUser(userId)
+        .catch((error: unknown) => {
+          console.warn('[AuthService] Push device sync failed', error);
+        });
+    } catch (error) {
+      console.warn('[AuthService] Push device sync unavailable', error);
+    }
+  }
+
+  private releasePushDeviceSafely(): void {
+    try {
+      void this.injector
+        .get(PushNotificationsService)
+        .releaseCurrentDevice()
+        .catch((error: unknown) => {
+          console.warn('[AuthService] Push device release failed', error);
+        });
+    } catch (error) {
+      console.warn('[AuthService] Push device release unavailable', error);
     }
   }
 }

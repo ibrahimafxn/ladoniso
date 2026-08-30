@@ -71,6 +71,53 @@ describe('LazySocketConnection', () => {
     expect(connection.connected).toBe(true);
   });
 
+  it('ne rouvre pas une socket déjà authentifiée avec le même jeton', async () => {
+    const socket = makeSocket();
+    ioMock.mockReturnValue(socket);
+    const connection = new LazySocketConnection({
+      namespaceUrl: 'https://api.ladoniso.ci/notifications',
+      tokenProvider: () => 'jwt-token',
+      logTag: 'TestSocket',
+    });
+
+    connection.connect(jest.fn());
+    await flushDynamicImports();
+    connection.connect(jest.fn());
+    await flushDynamicImports();
+
+    expect(ioMock).toHaveBeenCalledTimes(1);
+    expect(socket.disconnect).not.toHaveBeenCalled();
+  });
+
+  it('reconnecte automatiquement quand connect() reçoit un JWT renouvelé', async () => {
+    const firstSocket = makeSocket();
+    const secondSocket = makeSocket();
+    const registerHandlers = jest.fn();
+    let token = 'jwt-version-1';
+    ioMock.mockReturnValueOnce(firstSocket).mockReturnValueOnce(secondSocket);
+    const connection = new LazySocketConnection({
+      namespaceUrl: 'https://api.ladoniso.ci/notifications',
+      tokenProvider: () => token,
+      logTag: 'TestSocket',
+    });
+
+    connection.connect(registerHandlers);
+    await flushDynamicImports();
+
+    token = 'jwt-version-2';
+    connection.connect(registerHandlers);
+    await flushDynamicImports();
+
+    expect(firstSocket.disconnect).toHaveBeenCalledTimes(1);
+    expect(ioMock).toHaveBeenNthCalledWith(
+      2,
+      'https://api.ladoniso.ci/notifications',
+      expect.objectContaining({ auth: { token: 'jwt-version-2' } }),
+    );
+    expect(registerHandlers).toHaveBeenCalledWith(secondSocket);
+    expect(connection.connected).toBe(true);
+  });
+
   it('déconnecte une socket ouverte après annulation', async () => {
     const socket = makeSocket();
     ioMock.mockReturnValue(socket);

@@ -79,14 +79,12 @@ export class FcmService implements OnModuleInit {
       data['badgeCount'] = String(payload.badgeCount);
     }
 
+    const priorite = payload.priorite ?? PrioriteNotification.NORMALE;
     const message: admin.messaging.MulticastMessage = {
       tokens,
       notification: {
-        title: neutralPushTitle(
-          payload.titre,
-          payload.priorite ?? PrioriteNotification.NORMALE,
-        ),
-        body: neutralPushBody(payload.corps, payload.type),
+        title: neutralPushTitle(priorite, payload.type),
+        body: neutralPushBody(payload.type),
       },
       data,
       android: {
@@ -108,13 +106,43 @@ export class FcmService implements OnModuleInit {
 
     try {
       const result = await admin.messaging().sendEachForMulticast(message);
-      result.responses.forEach((res, i) => {
-        if (!res.success) {
-          this.logger.warn(`Token[${i}] échec: ${res.error?.message}`);
-        }
-      });
+      await Promise.all(
+        result.responses.map(async (res, i) => {
+          if (res.success) return;
+
+          const token = tokens[i];
+          const code = res.error?.code;
+          this.logger.warn(
+            `Token[${i}] échec${code ? ` (${code})` : ''}: ${res.error?.message}`,
+          );
+
+          if (!token || !this.isPermanentTokenError(code)) return;
+
+          try {
+            // Borné au propriétaire : si le token a été transféré à un autre
+            // compte entre la lecture et la réponse Firebase, on ne le supprime
+            // pas du nouveau propriétaire.
+            await this.devices.removeToken(payload.destinataireId, token);
+          } catch (cleanupError) {
+            this.logger.warn(
+              `Nettoyage token FCM impossible: ${this.describeError(cleanupError)}`,
+            );
+          }
+        }),
+      );
     } catch (err) {
       this.logger.error('Erreur envoi FCM', err);
     }
+  }
+
+  private isPermanentTokenError(code: string | undefined): boolean {
+    return (
+      code === 'messaging/registration-token-not-registered' ||
+      code === 'messaging/invalid-registration-token'
+    );
+  }
+
+  private describeError(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
   }
 }

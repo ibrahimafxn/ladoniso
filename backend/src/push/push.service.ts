@@ -192,8 +192,8 @@ export class PushService implements OnModuleInit {
       `${payload.type}:${payload.destinataireId}:${payload.ressourceId ?? Date.now()}`;
     const body = JSON.stringify({
       notification: {
-        title: neutralPushTitle(payload.titre, payload.priorite),
-        body: neutralPushBody(payload.corps, payload.type),
+        title: neutralPushTitle(payload.priorite, payload.type),
+        body: neutralPushBody(payload.type),
         icon: '/assets/icons/doniso-symbol.svg',
         badge: '/assets/icons/doniso-symbol.svg',
         tag: eventId,

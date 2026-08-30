@@ -17,14 +17,17 @@ function makeConfig(values: Record<string, string | undefined>) {
 }
 
 function makeDevices(tokens: string[] = []) {
-  return { getTokensForUser: jest.fn().mockResolvedValue(tokens) };
+  return {
+    getTokensForUser: jest.fn().mockResolvedValue(tokens),
+    removeToken: jest.fn().mockResolvedValue(undefined),
+  };
 }
 
 const basePayload = {
   destinataireId: 'user-1',
   type: TypeNotification.NOUVEAU_ACQUIS,
-  titre: 'Titre',
-  corps: 'Corps',
+  titre: 'Nouvel acquis — Awa Coulibaly',
+  corps: 'Awa Coulibaly a validé un nouvel acquis.',
 };
 
 describe('FcmService', () => {
@@ -89,7 +92,6 @@ describe('FcmService', () => {
         makeConfig({}) as never,
         makeDevices(['tok1']) as never,
       );
-      // onModuleInit non appelé → initialized reste false
       await service.send(basePayload);
       expect(admin.messaging).not.toHaveBeenCalled();
     });
@@ -108,10 +110,10 @@ describe('FcmService', () => {
       expect(sendEachForMulticast).not.toHaveBeenCalled();
     });
 
-    it('envoie un message multicast avec les tokens du destinataire', async () => {
+    it('envoie un message multicast neutralisé avec les tokens du destinataire', async () => {
       const sendEachForMulticast = jest
         .fn()
-        .mockResolvedValue({ responses: [{ success: true }] });
+        .mockResolvedValue({ responses: [{ success: true }, { success: true }] });
       (admin.messaging as unknown as jest.Mock).mockReturnValue({
         sendEachForMulticast,
       });
@@ -129,7 +131,10 @@ describe('FcmService', () => {
       expect(sendEachForMulticast).toHaveBeenCalledWith(
         expect.objectContaining({
           tokens: ['tok1', 'tok2'],
-          notification: { title: 'Titre', body: 'Corps' },
+          notification: {
+            title: 'Suivi scolaire',
+            body: 'Une information de suivi scolaire est disponible dans Doniso.',
+          },
           data: {
             type: TypeNotification.NOUVEAU_ACQUIS,
             priorite: PrioriteNotification.IMPORTANTE,
@@ -140,10 +145,14 @@ describe('FcmService', () => {
       );
     });
 
-    it('journalise les échecs par token sans lever', async () => {
+    it('journalise un échec transitoire sans supprimer le token', async () => {
+      const devices = makeDevices(['tok1', 'tok2']);
       const sendEachForMulticast = jest.fn().mockResolvedValue({
         responses: [
-          { success: false, error: { message: 'invalid token' } },
+          {
+            success: false,
+            error: { code: 'messaging/internal-error', message: 'temporary' },
+          },
           { success: true },
         ],
       });
@@ -152,9 +161,65 @@ describe('FcmService', () => {
       });
       const service = new FcmService(
         makeConfig({ FIREBASE_SERVICE_ACCOUNT: '{"project_id":"x"}' }) as never,
-        makeDevices(['tok1', 'tok2']) as never,
+        devices as never,
       );
       service.onModuleInit();
+      await expect(service.send(basePayload)).resolves.toBeUndefined();
+      expect(devices.removeToken).not.toHaveBeenCalled();
+    });
+
+    it('supprime un token définitivement invalide en le bornant au propriétaire', async () => {
+      const devices = makeDevices(['dead-token', 'good-token']);
+      const sendEachForMulticast = jest.fn().mockResolvedValue({
+        responses: [
+          {
+            success: false,
+            error: {
+              code: 'messaging/registration-token-not-registered',
+              message: 'token not registered',
+            },
+          },
+          { success: true },
+        ],
+      });
+      (admin.messaging as unknown as jest.Mock).mockReturnValue({
+        sendEachForMulticast,
+      });
+      const service = new FcmService(
+        makeConfig({ FIREBASE_SERVICE_ACCOUNT: '{"project_id":"x"}' }) as never,
+        devices as never,
+      );
+      service.onModuleInit();
+
+      await service.send(basePayload);
+
+      expect(devices.removeToken).toHaveBeenCalledTimes(1);
+      expect(devices.removeToken).toHaveBeenCalledWith('user-1', 'dead-token');
+    });
+
+    it("n'échoue pas si le nettoyage d'un token invalide échoue", async () => {
+      const devices = makeDevices(['dead-token']);
+      devices.removeToken.mockRejectedValueOnce(new Error('mongo down'));
+      const sendEachForMulticast = jest.fn().mockResolvedValue({
+        responses: [
+          {
+            success: false,
+            error: {
+              code: 'messaging/invalid-registration-token',
+              message: 'bad token',
+            },
+          },
+        ],
+      });
+      (admin.messaging as unknown as jest.Mock).mockReturnValue({
+        sendEachForMulticast,
+      });
+      const service = new FcmService(
+        makeConfig({ FIREBASE_SERVICE_ACCOUNT: '{"project_id":"x"}' }) as never,
+        devices as never,
+      );
+      service.onModuleInit();
+
       await expect(service.send(basePayload)).resolves.toBeUndefined();
     });
 
@@ -197,7 +262,7 @@ describe('FcmService', () => {
         expect.objectContaining({
           notification: {
             title: 'Alerte Doniso',
-            body: 'Une information de présence est disponible dans Doniso.',
+            body: 'Une information de vie scolaire est disponible dans Doniso.',
           },
         }),
       );
