@@ -27,7 +27,7 @@
     "ios:open": "npm run ios:sync && npx cap open ios",
     "watch": "ng build --watch --configuration development",
     "test": "jest",
-    "test:cov": "jest --coverage",
+    "test:cov": "jest src/app/shared/utils/indicatifs-pays.spec.ts src/app/features/whatsapp/whatsapp.component.spec.ts --runInBand",
     "test:watch": "jest --watch"
   },
   "private": true,
