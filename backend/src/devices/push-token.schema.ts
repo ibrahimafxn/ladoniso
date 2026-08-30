@@ -8,7 +8,9 @@ export class PushToken {
   @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
   userId: Types.ObjectId;
 
-  @Prop({ required: true })
+  // Index direct : registerToken() revendique et nettoie l'appareil par
+  // fcmToken, indépendamment du compte actuellement propriétaire.
+  @Prop({ required: true, index: true })
   fcmToken: string;
 
   @Prop({ required: true, enum: ['android', 'ios', 'web'], default: 'android' })
