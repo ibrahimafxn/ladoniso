@@ -12,14 +12,8 @@ import {
 import { Transform, Type } from 'class-transformer';
 import { EstTelephoneAfriqueOuest } from '../../common/validators/telephone-afrique-ouest.validator';
 import { EstDateNaissancePlausible } from '../../common/validators/date-naissance.validator';
+import { QUALITES_RESPONSABLE, QualiteResponsable } from '../../auth/user.schema';
 
-/**
- * Tous les niveaux servis par l'école, de la crèche au CM2.
- *
- * Il n'y a plus qu'UNE fiche d'inscription : le niveau demandé la fait varier
- * (les habitudes de crèche ne sont posées qu'à la crèche), il ne la duplique
- * plus. La catégorie tarifaire s'en déduit côté serveur.
- */
 export const NIVEAUX_INSCRIPTION = [
   'NIDO',
   'NIDO_PLUS',
@@ -36,14 +30,6 @@ export const NIVEAUX_INSCRIPTION = [
 
 export type NiveauInscription = (typeof NIVEAUX_INSCRIPTION)[number];
 
-/**
- * Formules horaires servies par l'école.
- *
- * Extraites en constante parce que la direction peut désormais les rectifier
- * à l'instruction : deux listes littérales auraient fini par diverger, et
- * l'écart n'aurait été visible qu'au moment où le serveur refuse une valeur
- * que l'écran propose.
- */
 export const FORMULES_HORAIRE = [
   'journee_complete_cantine',
   'demi_journee_sans_cantine',
@@ -52,58 +38,11 @@ export const FORMULES_HORAIRE = [
 
 export type FormuleHoraireInscription = (typeof FORMULES_HORAIRE)[number];
 
-/**
- * Dossier tel que la FAMILLE le remplit sur le portail public.
- *
- * Volontairement plus pauvre que `CreateReinscriptionDto`, qui sert encore
- * l'ancienne route `/reinscriptions-public` : chaque champ retiré ici est un
- * champ que l'école n'a plus à vérifier.
- *
- *  - le parcours n'est plus déclaré : il se déduit du niveau demandé ;
- *  - la fiche médicale disparaît : la santé se constate sur pièce (carnet de
- *    santé, carnet de vaccination) et se tient à jour sur la fiche élève,
- *    pas sur une déclaration annuelle ;
- *  - contacts d'urgence et personnes autorisées fusionnent en une seule
- *    liste ;
- *  - le redoublement, l'âge à l'entrée, la fratrie, les attentes de l'année
- *    et le responsable financier ne sont plus demandés ;
- *  - le jeton nominatif de réinscription est retiré, et le portail ne dépose
- *    plus que des PREMIÈRES INSCRIPTIONS : la politique de réinscription
- *    reste à définir.
- *
- * Depuis le 2026-08-18 (décision direction), la fiche ne collecte plus NI
- * consentements NI engagement financier : ils sont recueillis hors ligne, au
- * guichet. Les deux blocs restent acceptés — d'anciens clients peuvent encore
- * les envoyer, et la réinscription pourra les réintroduire — mais ils sont
- * désormais FACULTATIFS.
- *
- * Conséquences assumées, à retenir : le registre de consentements ARTCI ne
- * reçoit plus rien à l'inscription, le droit à l'image n'est pas accordé, et
- * la fiche élève naît sans déclaration de vaccination ni autorisation
- * Doliprane. C'est au guichet de les recueillir.
- */
-
-/**
- * Rogne les espaces AVANT la validation.
- *
- * `@IsNotEmpty()` laisse passer « ␣␣␣ » : le service rognait ensuite, et
- * l'enfant se retrouvait enregistré sans prénom. Nettoyer d'abord fait
- * échouer la saisie au lieu de la vider en silence.
- */
 const Rogner = () =>
   Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   );
 
-/**
- * Idem, pour un champ facultatif : une case laissée vide vaut ABSENTE.
- *
- * Le formulaire public envoie toujours l'objet complet — un père non
- * renseigné arrive en `{ prenom: '', telephone: '', email: '' }`. Sans cette
- * conversion, les contrôles de fond (téléphone, e-mail) s'appliqueraient à la
- * chaîne vide et refuseraient un dossier parfaitement valide. C'est aussi ce
- * qui évite de stocker des chaînes vides à la place d'un champ non rempli.
- */
 const RognerOptionnel = () =>
   Transform(({ value }: { value: unknown }) => {
     if (typeof value !== 'string') return value;
@@ -111,6 +50,12 @@ const RognerOptionnel = () =>
     return net === '' ? undefined : net;
   });
 
+/**
+ * Identité d'un responsable telle que la famille la déclare pour CE dossier.
+ *
+ * Elle est volontairement un snapshot : une modification ultérieure du profil
+ * du compte ne réécrit pas un dossier administratif déjà déposé.
+ */
 export class DossierIdentiteDto {
   @IsOptional()
   @RognerOptionnel()
@@ -129,16 +74,27 @@ export class DossierIdentiteDto {
   @EstTelephoneAfriqueOuest()
   telephone?: string;
 
-  /**
-   * Adresse réellement vérifiée, et non plus une simple chaîne : toute la
-   * chaîne d'information de la famille repose dessus. Une adresse fautive ne
-   * se découvrait qu'au premier envoi, tracé en échec.
-   */
   @IsOptional()
   @RognerOptionnel()
   @IsEmail({}, { message: 'L’adresse e-mail saisie n’est pas valide' })
   @MaxLength(160)
   email?: string;
+
+  @IsOptional()
+  @RognerOptionnel()
+  @IsString()
+  @MaxLength(250)
+  adresse?: string;
+
+  @IsOptional()
+  @RognerOptionnel()
+  @IsString()
+  @MaxLength(80)
+  situationFamiliale?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  autoriteParentale?: boolean;
 }
 
 export class DossierContactUrgenceDto {
@@ -179,10 +135,6 @@ export class DossierEnfantDto {
   @MaxLength(80)
   nom: string;
 
-  /**
-   * Contrôlée sur le fond, pas seulement sur la forme : cette date détermine
-   * la classe proposée et sert de second facteur au suivi public du dossier.
-   */
   @EstDateNaissancePlausible()
   dateNaissance: string;
 
@@ -216,6 +168,15 @@ export class DossierParentsDto {
   @ValidateNested()
   @Type(() => DossierIdentiteDto)
   mere: DossierIdentiteDto;
+
+  /**
+   * Présent lorsque le déposant est tuteur/trice ou lorsqu'un tuteur doit
+   * figurer en plus des parents. Facultatif pour préserver les anciens clients.
+   */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => DossierIdentiteDto)
+  tuteur?: DossierIdentiteDto;
 }
 
 export class DossierAutorisationsDto {
@@ -234,10 +195,6 @@ export class DossierAutorisationsDto {
   @IsBoolean()
   reglementInterieurAccepte: boolean;
 
-  /**
-   * Déclaration du responsable légal, pas un fait médical : la vérification
-   * se fait sur le carnet de vaccination déposé en pièce justificative.
-   */
   @IsBoolean()
   vaccinationsAJour: boolean;
 
@@ -276,22 +233,9 @@ export class DossierCrecheDto {
 }
 
 export class DeposerDossierDto {
-  /**
-   * Premier choix de la famille : c'est lui qui adapte la suite du formulaire
-   * et qui détermine catégorie tarifaire, calendrier et pièces attendues.
-   *
-   * Aucune cohérence avec la date de naissance n'est imposée ici. L'âge n'est
-   * qu'un indice — un redoublement ou une dérogation le contredisent
-   * légitimement — et refuser le dépôt renverrait la famille corriger une
-   * date qui est juste. La direction rectifie le niveau à l'instruction.
-   */
   @IsIn(NIVEAUX_INSCRIPTION)
   niveauDemande: NiveauInscription;
 
-  /**
-   * Clé anti-double-soumission fournie par le client. Sur réseau mobile,
-   * un double clic ou une reprise de connexion créait deux dossiers.
-   */
   @IsOptional()
   @IsString()
   idempotencyKey?: string;
@@ -308,28 +252,22 @@ export class DeposerDossierDto {
   parents: DossierParentsDto;
 
   /**
-   * Absence du père DÉCLARÉE, et non subie.
-   *
-   * Le père est exigé au même titre que la mère depuis le 19/08/2026 — trop
-   * de dossiers arrivaient avec un seul parent joignable, faute d'avoir posé
-   * la question. Mais l'exiger sans échappatoire aurait fermé la porte aux
-   * familles dont le père est inconnu, décédé ou injoignable. La case le dit
-   * explicitement, et la déclaration est consignée dans l'historique : c'est
-   * la différence entre « personne n'a demandé » et « la famille a répondu ».
+   * Relation du compte qui remplit le dossier. Le serveur s'en sert pour
+   * compléter les champs absents depuis le profil parent authentifié ; elle
+   * reste propre au dossier afin de gérer les familles recomposées/tutelles.
    */
+  @IsOptional()
+  @IsIn(QUALITES_RESPONSABLE)
+  qualiteDeclarant?: QualiteResponsable;
+
   @IsOptional()
   @IsBoolean()
   pereNonRenseigne?: boolean;
 
-  /**
-   * Même déclaration pour la mère lorsque le père connecté dépose son propre
-   * bloc et que la mère n'est pas renseignée dans le formulaire.
-   */
   @IsOptional()
   @IsBoolean()
   mereNonRenseignee?: boolean;
 
-  /** Personnes habilitées au retrait / contacts tiers. Liste facultative. */
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => DossierContactUrgenceDto)
