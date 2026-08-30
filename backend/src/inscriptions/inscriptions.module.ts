@@ -3,6 +3,7 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { InscriptionsService } from './inscriptions.service';
 import { DossiersService } from './dossiers.service';
 import { DossierFamillePrefillService } from './dossier-famille-prefill.service';
+import { DossierAutorisationsFamilleService } from './dossier-autorisations-famille.service';
 import {
   InscriptionsController,
   ReinscriptionsPublicController,
@@ -80,6 +81,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
     InscriptionsService,
     DossiersService,
     DossierFamillePrefillService,
+    DossierAutorisationsFamilleService,
     PiecesService,
     ComptesParentsService,
     NotificationsFamilleService,

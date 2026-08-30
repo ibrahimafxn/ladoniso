@@ -3,6 +3,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { MonDossierComponent } from './mon-dossier.component';
 import { DossiersApiService } from '../../core/services/dossiers-api.service';
+import { DossierAutorisationsFamilleApiService } from '../../core/services/dossier-autorisations-famille-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { Router } from '@angular/router';
@@ -89,12 +90,30 @@ describe('MonDossierComponent', () => {
     ],
   };
 
+  const autorisationsVue = {
+    modifiable: true,
+    autorisations: {
+      vaccinationsAJour: null,
+      autorisationDoliprane: null,
+      droitImage: null,
+      activitesSorties: null,
+      retraitParPersonnesAutorisees: null,
+      initiationIslamique: null,
+      reglementInterieurAccepte: null,
+    },
+  };
+
   const api = {
     mesDossiersFamille: jest.fn(),
     detailFamille: jest.fn(),
     completudeFamille: jest.fn(),
     rattacherDossier: jest.fn(),
     majDossierFamille: jest.fn(),
+  };
+
+  const autorisationsApi = {
+    lire: jest.fn(),
+    mettreAJour: jest.fn(),
   };
 
   const toast = { success: jest.fn(), error: jest.fn() };
@@ -105,6 +124,7 @@ describe('MonDossierComponent', () => {
       providers: [
         provideRouter([]),
         { provide: DossiersApiService, useValue: api },
+        { provide: DossierAutorisationsFamilleApiService, useValue: autorisationsApi },
         { provide: ToastService, useValue: toast },
         {
           provide: AuthService,
@@ -126,6 +146,8 @@ describe('MonDossierComponent', () => {
     TestBed.resetTestingModule();
     api.detailFamille.mockReturnValue(of(detail));
     api.completudeFamille.mockReturnValue(of(completude));
+    autorisationsApi.lire.mockReturnValue(of(autorisationsVue));
+    autorisationsApi.mettreAJour.mockReturnValue(of(autorisationsVue));
   });
 
   it('ouvre directement le dossier quand il n’y en a qu’un', () => {
@@ -134,6 +156,7 @@ describe('MonDossierComponent', () => {
     const fixture = creer();
 
     expect(api.detailFamille).toHaveBeenCalledWith('d1');
+    expect(autorisationsApi.lire).toHaveBeenCalledWith('d1');
     expect(fixture.componentInstance.dossier()?.numeroDossier).toBe('INS-2026-00042');
   });
 
@@ -151,7 +174,6 @@ describe('MonDossierComponent', () => {
     const lien: HTMLAnchorElement = fixture.nativeElement.querySelector('a.md-btn--primaire');
     expect(lien.textContent).toContain('Remplir le dossier d’inscription');
     expect(lien.getAttribute('href')).toContain('inscription');
-    // Le numéro n'est pas réclamé tant que la famille ne l'a pas demandé.
     expect(fixture.nativeElement.querySelector('#num')).toBeNull();
   });
 
@@ -202,6 +224,79 @@ describe('MonDossierComponent', () => {
     expect(fixture.componentInstance.ton()).toBe('bloc');
   });
 
+  it('remplace les consignes internes par une action claire pour le parent', () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+    api.completudeFamille.mockReturnValue(
+      of({
+        ...completude,
+        manquants: [
+          {
+            code: 'SANTE_DOLIPRANE',
+            domaine: 'SANTE',
+            libelle: 'Autorisation de soins d’urgence',
+            action: 'Recueillir l’autorisation Doliprane à l’entretien',
+            gain: 5,
+            bloquant: true,
+            rasPossible: false,
+          },
+        ],
+      }),
+    );
+
+    const fixture = creer();
+    const texte: string = fixture.nativeElement.textContent;
+
+    expect(texte).toContain('Donner ou refuser l’autorisation de soins d’urgence');
+    expect(texte).toContain('Répondre');
+    expect(texte).not.toContain('Recueillir l’autorisation Doliprane à l’entretien');
+  });
+
+  it('enregistre un refus explicite sans le transformer en valeur manquante', () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+    const apres = {
+      ...autorisationsVue,
+      autorisations: {
+        ...autorisationsVue.autorisations,
+        autorisationDoliprane: false,
+        droitImage: true,
+      },
+    };
+    autorisationsApi.mettreAJour.mockReturnValue(of(apres));
+
+    const fixture = creer();
+    const comp = fixture.componentInstance;
+    comp.commencerEditionAutorisations();
+    comp.choisirAutorisation('autorisationDoliprane', false);
+    comp.choisirAutorisation('droitImage', true);
+    comp.enregistrerAutorisations();
+
+    expect(autorisationsApi.mettreAJour).toHaveBeenCalledWith('d1', {
+      autorisationDoliprane: false,
+      droitImage: true,
+    });
+    expect(comp.autorisations()?.autorisations.autorisationDoliprane).toBe(false);
+    expect(api.completudeFamille).toHaveBeenCalledTimes(2);
+  });
+
+  it('ouvre le formulaire existant depuis le point personne autorisée au retrait', () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+
+    const fixture = creer();
+    const comp = fixture.componentInstance;
+    comp.traiterPoint({
+      code: 'ENTOURAGE_RETRAIT',
+      domaine: 'ENTOURAGE',
+      libelle: 'Personne autorisée au retrait',
+      action: 'Indiquer qui peut venir chercher l’enfant',
+      gain: 5,
+      bloquant: true,
+      rasPossible: false,
+    });
+
+    expect(comp.edition()).toBe(true);
+    expect(comp.brouillon()).not.toBeNull();
+  });
+
   /*
    * La liste blanche vit côté serveur — mais l'écran ne doit même pas
    * proposer d'envoyer ce qui sera écarté : un champ qui semble modifiable
@@ -223,7 +318,6 @@ describe('MonDossierComponent', () => {
   });
 
   it('n’envoie pas une ligne de responsable ouverte puis abandonnée', () => {
-    // Un champ ouvert par mégarde n'est pas une déclaration.
     api.mesDossiersFamille.mockReturnValue(of([resume]));
     api.majDossierFamille.mockReturnValue(of(detail));
 
@@ -240,8 +334,6 @@ describe('MonDossierComponent', () => {
   });
 
   it('transmet le responsable manquant que la famille déclare', () => {
-    // Le père est facultatif au dépôt : sans cet ajout, il ne pouvait plus
-    // jamais être déclaré et le dossier restait incomplet.
     api.mesDossiersFamille.mockReturnValue(of([resume]));
     api.majDossierFamille.mockReturnValue(of(detail));
 
@@ -270,6 +362,7 @@ describe('MonDossierComponent', () => {
   it('ferme la correction quand l’école a décidé', () => {
     api.mesDossiersFamille.mockReturnValue(of([resume]));
     api.detailFamille.mockReturnValue(of({ ...detail, modifiable: false }));
+    autorisationsApi.lire.mockReturnValue(of({ ...autorisationsVue, modifiable: false }));
 
     const fixture = creer();
 
@@ -277,11 +370,6 @@ describe('MonDossierComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('ne sont plus modifiables en ligne');
   });
 
-  /*
-   * Le bouton visait `/suivi-dossier` sans slug — une route qui n'existe pas :
-   * il menait droit sur la page « introuvable ». La route est montée sous
-   * `suivi-dossier/:slug`.
-   */
   it('renvoie au dépôt de pièces avec le slug et le couple prérempli', () => {
     api.mesDossiersFamille.mockReturnValue(of([resume]));
 
@@ -321,21 +409,18 @@ describe('MonDossierComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Déposer mes documents');
   });
 
-  it('n’interroge plus le score une fois l’enfant inscrit', () => {
-    // Le score bascule alors sur la fiche élève, qui porte des appréciations
-    // internes : le serveur le refuse, et l'écran n'a plus à le demander.
+  it('n’interroge plus le score ni les autorisations une fois l’enfant inscrit', () => {
     api.mesDossiersFamille.mockReturnValue(of([{ ...resume, inscrit: true }]));
     api.detailFamille.mockReturnValue(of({ ...detail, inscrit: true }));
 
     const fixture = creer();
 
     expect(api.completudeFamille).not.toHaveBeenCalled();
+    expect(autorisationsApi.lire).not.toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Votre enfant est inscrit');
   });
 
   it('propose de réessayer plutôt que de rattacher un dossier déjà lié', () => {
-    // L'écran retombait sur « aucun dossier rattaché » : il invitait à
-    // rattacher un dossier que le compte possède déjà.
     api.mesDossiersFamille.mockReturnValue(of([resume]));
     api.detailFamille.mockReturnValue(throwError(() => new Error('réseau')));
 

@@ -110,7 +110,11 @@
     }
 
     <!-- ── Frais d'inscription ─────────────────────────────────────── -->
-    <section class="md-card md-paiement" [attr.data-du]="versementAttendu() ? 'oui' : 'non'">
+    <section
+      id="md-paiement"
+      class="md-card md-paiement"
+      [attr.data-du]="versementAttendu() ? 'oui' : 'non'"
+    >
       <h2>Frais d’inscription</h2>
       @if (d.financier.montantAttendu; as attendu) {
         <p class="md-montant">
@@ -141,14 +145,11 @@
           été reçu. L’école enregistrera le versement elle-même, et il apparaîtra ici.
         </p>
 
-        <!-- Bouton d'envoi de justificatif -->
         <div class="md-justificatif">
           <p class="md-justificatif-hint">
             Vous avez déjà effectué un virement ou un paiement mobile ? Envoyez une preuve (photo du
             reçu, capture d'écran, PDF) — la direction vérifiera et confirmera le versement.
           </p>
-
-          <!-- Input file caché, déclenché par le bouton ci-dessous -->
           <input
             #inputJustificatif
             type="file"
@@ -156,7 +157,6 @@
             class="md-justificatif-input"
             (change)="soumettreJustificatif($event)"
           />
-
           <button
             type="button"
             class="md-btn md-btn--alerte"
@@ -170,7 +170,6 @@
               📎 Envoyer une preuve de paiement
             }
           </button>
-
           @if (uploadSucces()) {
             <p class="md-justificatif-succes">
               ✓ Justificatif transmis. La direction va vérifier et enregistrer le versement.
@@ -183,21 +182,37 @@
       }
     </section>
 
-    <!-- ── Ce qu'il reste à faire : la MÊME liste que la direction ─── -->
+    <!-- ── Ce qu'il reste à faire : même score, actions adaptées au parent ── -->
     @if (!d.inscrit && completude(); as c) {
       @if (c.manquants.length) {
-        <section class="md-card">
+        <section class="md-card md-a-faire">
           <h2>Ce qu’il reste à faire</h2>
+          <p class="md-help md-a-faire-intro">
+            Vous pouvez compléter directement ici les informations qui dépendent de vous.
+          </p>
           <ul class="md-actions">
             @for (point of c.manquants; track point.code) {
               <li class="md-action" [attr.data-bloquant]="point.bloquant ? 'oui' : 'non'">
-                <span class="md-action-nom">{{ point.libelle }}</span>
-                <span class="md-action-quoi">{{ point.action }}</span>
+                <div class="md-action-contenu">
+                  <span class="md-action-nom">{{ point.libelle }}</span>
+                  <span class="md-action-quoi">{{ actionPourFamille(point) }}</span>
+                </div>
+                @if (libelleBoutonPoint(point); as libelleBouton) {
+                  <button
+                    type="button"
+                    class="md-action-btn"
+                    [attr.aria-label]="libelleBouton + ' — ' + point.libelle"
+                    (click)="traiterPoint(point)"
+                  >
+                    {{ libelleBouton }}
+                  </button>
+                }
               </li>
             }
           </ul>
           <p class="md-help">
-            Les points en rouge doivent être réglés avant l’inscription définitive.
+            Les autres points nécessitent une validation de l’école et restent visibles pour vous
+            permettre de suivre l’avancement réel du dossier.
           </p>
         </section>
       } @else {
@@ -209,7 +224,7 @@
     }
 
     <!-- ── Pièces ──────────────────────────────────────────────────── -->
-    <section class="md-card">
+    <section id="md-pieces" class="md-card">
       <h2>Pièces justificatives</h2>
       @if (piecesAFournir().length) {
         <ul class="md-pieces">
@@ -246,8 +261,189 @@
       }
     </section>
 
+    <!-- ── Autorisations et déclarations du parent ─────────────────── -->
+    @if (autorisations(); as vue) {
+      <section id="md-autorisations" class="md-card md-autorisations">
+        <div class="md-section-head">
+          <div>
+            <h2>Mes autorisations et déclarations</h2>
+            <p class="md-help">
+              Vos réponses sont enregistrées avec votre compte parent. Vous pouvez les corriger tant
+              que l’école n’a pas rendu sa décision.
+            </p>
+          </div>
+          @if (!editionAutorisations() && vue.modifiable) {
+            <button
+              type="button"
+              class="md-btn md-btn--compact"
+              dnActionButton="edit"
+              (click)="commencerEditionAutorisations()"
+            >
+              Modifier mes réponses
+            </button>
+          }
+        </div>
+
+        @if (!editionAutorisations()) {
+          <dl class="md-autorisations-liste">
+            <div>
+              <dt>Vaccinations à jour</dt>
+              <dd [attr.data-reponse]="vue.autorisations.vaccinationsAJour">
+                {{ libelleReponse(vue.autorisations.vaccinationsAJour) }}
+              </dd>
+            </div>
+            <div>
+              <dt>Soins d’urgence / Doliprane</dt>
+              <dd [attr.data-reponse]="vue.autorisations.autorisationDoliprane">
+                {{ libelleReponse(vue.autorisations.autorisationDoliprane) }}
+              </dd>
+            </div>
+            <div>
+              <dt>Droit à l’image</dt>
+              <dd [attr.data-reponse]="vue.autorisations.droitImage">
+                {{ libelleReponse(vue.autorisations.droitImage) }}
+              </dd>
+            </div>
+            <div>
+              <dt>Activités et sorties</dt>
+              <dd [attr.data-reponse]="vue.autorisations.activitesSorties">
+                {{ libelleReponse(vue.autorisations.activitesSorties) }}
+              </dd>
+            </div>
+            <div>
+              <dt>Retrait par une personne habilitée</dt>
+              <dd [attr.data-reponse]="vue.autorisations.retraitParPersonnesAutorisees">
+                {{ libelleReponse(vue.autorisations.retraitParPersonnesAutorisees) }}
+              </dd>
+            </div>
+            <div>
+              <dt>Initiation islamique</dt>
+              <dd [attr.data-reponse]="vue.autorisations.initiationIslamique">
+                {{ libelleReponse(vue.autorisations.initiationIslamique) }}
+              </dd>
+            </div>
+            <div>
+              <dt>Règlement intérieur</dt>
+              <dd [attr.data-reponse]="vue.autorisations.reglementInterieurAccepte">
+                {{ libelleReponse(vue.autorisations.reglementInterieurAccepte) }}
+              </dd>
+            </div>
+          </dl>
+          @if (!vue.modifiable) {
+            <p class="md-help">
+              Ces réponses sont désormais en lecture seule. Contactez la direction pour toute
+              rectification après décision.
+            </p>
+          }
+        } @else if (brouillonAutorisations(); as b) {
+          <p class="md-declaration-info">
+            Une réponse « Non » est une réponse complète : elle enregistre votre refus, elle ne sera
+            pas considérée comme une information manquante.
+          </p>
+
+          <div class="md-question">
+            <div>
+              <strong>Les vaccinations de mon enfant sont à jour</strong>
+              <span>Déclaration du responsable légal</span>
+            </div>
+            <div class="md-oui-non" role="group" aria-label="Vaccinations à jour">
+              <button type="button" [attr.aria-pressed]="b.vaccinationsAJour === true" (click)="choisirAutorisation('vaccinationsAJour', true)">Oui</button>
+              <button type="button" [attr.aria-pressed]="b.vaccinationsAJour === false" (click)="choisirAutorisation('vaccinationsAJour', false)">Non</button>
+            </div>
+          </div>
+
+          <div class="md-question">
+            <div>
+              <strong>J’autorise les soins d’urgence / Doliprane</strong>
+              <span>Autorisation appliquée selon le protocole de l’établissement</span>
+            </div>
+            <div class="md-oui-non" role="group" aria-label="Autorisation de soins d’urgence">
+              <button type="button" [attr.aria-pressed]="b.autorisationDoliprane === true" (click)="choisirAutorisation('autorisationDoliprane', true)">Oui</button>
+              <button type="button" [attr.aria-pressed]="b.autorisationDoliprane === false" (click)="choisirAutorisation('autorisationDoliprane', false)">Non</button>
+            </div>
+          </div>
+
+          <div class="md-question">
+            <div>
+              <strong>J’autorise l’utilisation de l’image de mon enfant</strong>
+              <span>Photos et supports pédagogiques selon les règles de l’école</span>
+            </div>
+            <div class="md-oui-non" role="group" aria-label="Droit à l’image">
+              <button type="button" [attr.aria-pressed]="b.droitImage === true" (click)="choisirAutorisation('droitImage', true)">Oui</button>
+              <button type="button" [attr.aria-pressed]="b.droitImage === false" (click)="choisirAutorisation('droitImage', false)">Non</button>
+            </div>
+          </div>
+
+          <div class="md-question">
+            <div>
+              <strong>J’autorise les activités et sorties scolaires</strong>
+              <span>Votre réponse pourra être confirmée pour les sorties qui l’exigent</span>
+            </div>
+            <div class="md-oui-non" role="group" aria-label="Activités et sorties">
+              <button type="button" [attr.aria-pressed]="b.activitesSorties === true" (click)="choisirAutorisation('activitesSorties', true)">Oui</button>
+              <button type="button" [attr.aria-pressed]="b.activitesSorties === false" (click)="choisirAutorisation('activitesSorties', false)">Non</button>
+            </div>
+          </div>
+
+          <div class="md-question">
+            <div>
+              <strong>J’autorise le retrait par les personnes que j’ai habilitées</strong>
+              <span>Les personnes concernées doivent être renseignées dans le dossier</span>
+            </div>
+            <div class="md-oui-non" role="group" aria-label="Retrait par une personne habilitée">
+              <button type="button" [attr.aria-pressed]="b.retraitParPersonnesAutorisees === true" (click)="choisirAutorisation('retraitParPersonnesAutorisees', true)">Oui</button>
+              <button type="button" [attr.aria-pressed]="b.retraitParPersonnesAutorisees === false" (click)="choisirAutorisation('retraitParPersonnesAutorisees', false)">Non</button>
+            </div>
+          </div>
+
+          <div class="md-question">
+            <div>
+              <strong>J’autorise l’initiation islamique</strong>
+              <span>Accord ou refus explicite du responsable légal</span>
+            </div>
+            <div class="md-oui-non" role="group" aria-label="Initiation islamique">
+              <button type="button" [attr.aria-pressed]="b.initiationIslamique === true" (click)="choisirAutorisation('initiationIslamique', true)">Oui</button>
+              <button type="button" [attr.aria-pressed]="b.initiationIslamique === false" (click)="choisirAutorisation('initiationIslamique', false)">Non</button>
+            </div>
+          </div>
+
+          <div class="md-question">
+            <div>
+              <strong>J’accepte le règlement intérieur</strong>
+              <span>Votre réponse est conservée dans le dossier d’inscription</span>
+            </div>
+            <div class="md-oui-non" role="group" aria-label="Règlement intérieur">
+              <button type="button" [attr.aria-pressed]="b.reglementInterieurAccepte === true" (click)="choisirAutorisation('reglementInterieurAccepte', true)">Oui</button>
+              <button type="button" [attr.aria-pressed]="b.reglementInterieurAccepte === false" (click)="choisirAutorisation('reglementInterieurAccepte', false)">Non</button>
+            </div>
+          </div>
+
+          <div class="md-actions-form">
+            <button
+              type="button"
+              class="md-btn md-btn--primaire"
+              dnActionButton="save"
+              [disabled]="enregistrementAutorisations()"
+              (click)="enregistrerAutorisations()"
+            >
+              {{ enregistrementAutorisations() ? 'Enregistrement…' : 'Enregistrer mes réponses' }}
+            </button>
+            <button
+              type="button"
+              class="md-btn md-btn--fantome"
+              dnActionButton="cancel"
+              [disabled]="enregistrementAutorisations()"
+              (click)="annulerEditionAutorisations()"
+            >
+              Annuler
+            </button>
+          </div>
+        }
+      </section>
+    }
+
     <!-- ── Informations modifiables ────────────────────────────────── -->
-    <section class="md-card">
+    <section id="md-informations" class="md-card">
       <h2>Informations de mon enfant</h2>
 
       @if (!edition()) {

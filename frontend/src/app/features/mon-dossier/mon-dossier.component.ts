@@ -8,7 +8,15 @@ import {
   DossierFamille,
   DossierFamilleResume,
   DossiersApiService,
+  PointCompletude,
 } from '../../core/services/dossiers-api.service';
+import {
+  AutorisationFamilleCle,
+  AutorisationsFamille,
+  AutorisationsFamilleVue,
+  DossierAutorisationsFamilleApiService,
+  MajAutorisationsFamille,
+} from '../../core/services/dossier-autorisations-famille-api.service';
 import { ToastService } from '../../core/services/toast.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { libelleStatut, tonStatut } from '../../core/model/dossier-statuts';
@@ -18,6 +26,28 @@ import { placeholderTelephonePourSlugOuPays } from '../../shared/utils/indicatif
 
 /** Circonférence de l'anneau (r = 54) — identique à l'écran de la direction. */
 const CIRCONFERENCE = 2 * Math.PI * 54;
+
+const CODES_AUTORISATIONS: Partial<Record<string, AutorisationFamilleCle>> = {
+  SANTE_VACCINATIONS: 'vaccinationsAJour',
+  SANTE_DOLIPRANE: 'autorisationDoliprane',
+  ARTCI_DROIT_IMAGE: 'droitImage',
+  ARTCI_REGLEMENT: 'reglementInterieurAccepte',
+  ARTCI_RETRAIT_TIERS: 'retraitParPersonnesAutorisees',
+  ARTCI_SORTIES: 'activitesSorties',
+  ARTCI_INITIATION: 'initiationIslamique',
+};
+
+const CODES_INFOS_FAMILLE = new Set([
+  'IDENTITE_LIEU_NAISSANCE',
+  'IDENTITE_PAYS_NAISSANCE',
+  'ENTOURAGE_RESPONSABLE',
+  'ENTOURAGE_RETRAIT',
+  'CRECHE_BIBERONS',
+  'CRECHE_EAU',
+  'CRECHE_REGIMES',
+  'CRECHE_COUCHES',
+  'CRECHE_TOILETTES',
+]);
 
 /**
  * Le dossier d'inscription, vu par la famille.
@@ -39,6 +69,7 @@ const CIRCONFERENCE = 2 * Math.PI * 54;
 })
 export class MonDossierComponent {
   private readonly api = inject(DossiersApiService);
+  private readonly autorisationsApi = inject(DossierAutorisationsFamilleApiService);
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -85,6 +116,11 @@ export class MonDossierComponent {
   readonly enregistrement = signal(false);
   readonly brouillon = signal<BrouillonFamille | null>(null);
 
+  readonly autorisations = signal<AutorisationsFamilleVue | null>(null);
+  readonly editionAutorisations = signal(false);
+  readonly enregistrementAutorisations = signal(false);
+  readonly brouillonAutorisations = signal<AutorisationsFamille | null>(null);
+
   constructor() {
     this.charger();
   }
@@ -118,6 +154,8 @@ export class MonDossierComponent {
         this.dossier.set(d);
         this.brouillon.set(null);
         this.edition.set(false);
+        this.brouillonAutorisations.set(null);
+        this.editionAutorisations.set(false);
         this.chargement.set(false);
 
         // Une fois l'enfant inscrit, le score bascule sur la fiche élève, qui
@@ -125,13 +163,12 @@ export class MonDossierComponent {
         // et le demander n'aurait de toute façon plus d'objet ici.
         if (d.inscrit) {
           this.completude.set(null);
+          this.autorisations.set(null);
           return;
         }
-        this.api.completudeFamille(id).subscribe({
-          next: (c) => this.completude.set(c),
-          // Non bloquant : le dossier reste lisible sans son score.
-          error: () => this.completude.set(null),
-        });
+
+        this.chargerAutorisations(id);
+        this.rafraichirCompletude(id);
       },
       error: () => {
         this.chargement.set(false);
@@ -143,6 +180,22 @@ export class MonDossierComponent {
     });
   }
 
+  private chargerAutorisations(id: string): void {
+    this.autorisationsApi.lire(id).subscribe({
+      next: (vue) => this.autorisations.set(vue),
+      // Les informations générales restent accessibles si ce sous-bloc échoue.
+      error: () => this.autorisations.set(null),
+    });
+  }
+
+  private rafraichirCompletude(id: string): void {
+    this.api.completudeFamille(id).subscribe({
+      next: (c) => this.completude.set(c),
+      // Non bloquant : le dossier reste lisible sans son score.
+      error: () => this.completude.set(null),
+    });
+  }
+
   reessayer(): void {
     this.erreurChargement.set(false);
     this.charger();
@@ -151,6 +204,8 @@ export class MonDossierComponent {
   revenirALaListe(): void {
     this.dossier.set(null);
     this.completude.set(null);
+    this.autorisations.set(null);
+    this.brouillonAutorisations.set(null);
   }
 
   // ── Rattachement ───────────────────────────────────────────────────
@@ -318,17 +373,133 @@ export class MonDossierComponent {
           })),
       })
       .subscribe({
-      next: () => {
-        this.enregistrement.set(false);
-        this.toast.success('Vos corrections ont été transmises à l’école.');
-        this.dossierAccess.invalidate();
-        this.ouvrir(d.id);
-      },
+        next: () => {
+          this.enregistrement.set(false);
+          this.toast.success('Vos corrections ont été transmises à l’école.');
+          this.dossierAccess.invalidate();
+          this.ouvrir(d.id);
+        },
         error: (e: { error?: { message?: string } }) => {
           this.enregistrement.set(false);
           this.toast.error(messageErreurApi(e, 'Vos corrections n’ont pas pu être enregistrées.'));
         },
       });
+  }
+
+  // ── Autorisations et déclarations famille ──────────────────────────
+
+  commencerEditionAutorisations(): void {
+    const vue = this.autorisations();
+    if (!vue?.modifiable) return;
+    this.brouillonAutorisations.set({ ...vue.autorisations });
+    this.editionAutorisations.set(true);
+  }
+
+  annulerEditionAutorisations(): void {
+    this.editionAutorisations.set(false);
+    this.brouillonAutorisations.set(null);
+  }
+
+  choisirAutorisation(cle: AutorisationFamilleCle, valeur: boolean): void {
+    this.brouillonAutorisations.update((b) => (b ? { ...b, [cle]: valeur } : b));
+  }
+
+  enregistrerAutorisations(): void {
+    const d = this.dossier();
+    const b = this.brouillonAutorisations();
+    const actuel = this.autorisations();
+    if (!d || !b || !actuel?.modifiable) return;
+
+    const patch: MajAutorisationsFamille = {};
+    for (const cle of Object.keys(b) as AutorisationFamilleCle[]) {
+      const valeur = b[cle];
+      if (typeof valeur === 'boolean' && valeur !== actuel.autorisations[cle]) {
+        patch[cle] = valeur;
+      }
+    }
+
+    if (Object.keys(patch).length === 0) {
+      this.annulerEditionAutorisations();
+      return;
+    }
+
+    this.enregistrementAutorisations.set(true);
+    this.autorisationsApi.mettreAJour(d.id, patch).subscribe({
+      next: (vue) => {
+        this.enregistrementAutorisations.set(false);
+        this.autorisations.set(vue);
+        this.brouillonAutorisations.set(null);
+        this.editionAutorisations.set(false);
+        this.toast.success('Vos autorisations ont été enregistrées.');
+        this.rafraichirCompletude(d.id);
+      },
+      error: (e: { error?: { message?: string } }) => {
+        this.enregistrementAutorisations.set(false);
+        this.toast.error(
+          messageErreurApi(e, 'Vos autorisations n’ont pas pu être enregistrées.'),
+        );
+      },
+    });
+  }
+
+  libelleReponse(valeur: boolean | null): string {
+    return valeur === true ? 'Oui' : valeur === false ? 'Non' : 'Non renseigné';
+  }
+
+  /** Texte orienté famille : l'impératif interne « à l'entretien » n'est pas un CTA. */
+  actionPourFamille(point: PointCompletude): string {
+    const libelles: Partial<Record<string, string>> = {
+      SANTE_VACCINATIONS: 'Indiquer si les vaccinations sont à jour',
+      SANTE_DOLIPRANE: 'Donner ou refuser l’autorisation de soins d’urgence',
+      ARTCI_DROIT_IMAGE: 'Donner ou refuser le droit à l’image',
+      ARTCI_REGLEMENT: 'Répondre concernant le règlement intérieur',
+      ARTCI_RETRAIT_TIERS: 'Autoriser ou refuser le retrait par un tiers',
+      ARTCI_SORTIES: 'Autoriser ou refuser les activités et sorties',
+      ARTCI_INITIATION: 'Donner ou refuser cette autorisation',
+      ENTOURAGE_RETRAIT: 'Indiquer qui peut venir chercher l’enfant',
+      ENTOURAGE_RESPONSABLE: 'Compléter les coordonnées d’un responsable',
+      IDENTITE_LIEU_NAISSANCE: 'Renseigner le lieu de naissance',
+      IDENTITE_PAYS_NAISSANCE: 'Renseigner le pays de naissance',
+      FINANCES_PREMIER_VERSEMENT: 'Consulter le paiement ou envoyer un justificatif',
+    };
+    if (libelles[point.code]) return libelles[point.code]!;
+    if (point.domaine === 'PIECES') return 'Déposer ce document depuis votre téléphone';
+    return point.action;
+  }
+
+  libelleBoutonPoint(point: PointCompletude): string | null {
+    if (!this.modifiable() && point.code !== 'FINANCES_PREMIER_VERSEMENT') return null;
+    if (CODES_AUTORISATIONS[point.code]) return 'Répondre';
+    if (CODES_INFOS_FAMILLE.has(point.code)) return 'Modifier';
+    if (point.domaine === 'PIECES' && this.piecesAEnvoyer().length) return 'Déposer';
+    if (point.code === 'FINANCES_PREMIER_VERSEMENT') return 'Voir le paiement';
+    return null;
+  }
+
+  traiterPoint(point: PointCompletude): void {
+    if (CODES_AUTORISATIONS[point.code]) {
+      this.commencerEditionAutorisations();
+      this.scrollVers('md-autorisations');
+      return;
+    }
+    if (CODES_INFOS_FAMILLE.has(point.code)) {
+      this.commencerEdition();
+      this.scrollVers('md-informations');
+      return;
+    }
+    if (point.domaine === 'PIECES') {
+      this.allerAuxPieces();
+      return;
+    }
+    if (point.code === 'FINANCES_PREMIER_VERSEMENT') {
+      this.scrollVers('md-paiement');
+    }
+  }
+
+  private scrollVers(id: string): void {
+    setTimeout(() => {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
 
   // ── Lecture de l'état ──────────────────────────────────────────────
