@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "lint": "prettier --write src/app/core/auth/auth.push-session.spec.ts src/app/core/services/push-notifications.service.spec.ts src/app/shared/utils/lazy-socket.ts && git diff -- src/app/core/auth/auth.push-session.spec.ts src/app/core/services/push-notifications.service.spec.ts src/app/shared/utils/lazy-socket.ts && exit 1",
+    "lint": "prettier --check \"src/**/*.{ts,html,scss}\"",
     "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
     "start": "ng serve",
     "start:render": "ng serve --configuration render",
