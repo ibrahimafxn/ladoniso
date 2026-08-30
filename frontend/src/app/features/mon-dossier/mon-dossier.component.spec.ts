@@ -172,6 +172,28 @@ describe('MonDossierComponent', () => {
     expect(fixture.componentInstance.dossier()?.numeroDossier).toBe('INS-2026-00042');
   });
 
+  it("revient de la fiche ouverte vers l'accueil dossiers avec les deux actions", () => {
+    api.mesDossiersFamille.mockReturnValue(of([resume]));
+    const fixture = creer();
+    const router = TestBed.inject(Router);
+    const navigate = jest.spyOn(router, 'navigate').mockImplementation(() => Promise.resolve(true));
+
+    const retour: HTMLButtonElement = fixture.nativeElement.querySelector('.dn-retour');
+    retour.click();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.dossier()).toBeNull();
+    expect(fixture.componentInstance.accueilDossiers()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Vos dossiers d’inscription');
+    expect(fixture.nativeElement.textContent).toContain('Dossier d’inscription 2026-2027');
+    expect(fixture.nativeElement.textContent).toContain('Mes dossiers d’inscription');
+    expect(navigate).toHaveBeenCalledWith([], {
+      relativeTo: expect.anything(),
+      queryParams: { accueil: '1', liste: null },
+      queryParamsHandling: 'merge',
+    });
+  });
+
   /*
    * Le compte fraîchement créé par code WhatsApp n'a AUCUN numéro de dossier :
    * le parcours normal est de remplir le formulaire. Réclamer un numéro

@@ -19,11 +19,14 @@
   } @else if (dossier(); as d) {
     <!-- ── En-tête : même anneau, même verdict que la direction ────── -->
     <header class="md-hero" [attr.data-ton]="ton()">
-      @if (mesDossiers().length > 1) {
-        <button type="button" class="dn-retour" dnActionButton="back" (click)="revenirALaListe()">
-          ← Mes dossiers
-        </button>
-      }
+      <button
+        type="button"
+        class="dn-retour"
+        dnActionButton="back"
+        (click)="afficherAccueilDossiers()"
+      >
+        ← Dossiers d’inscription
+      </button>
 
       <div class="md-hero-corps">
         @if (completude(); as c) {
@@ -697,7 +700,7 @@
         </div>
       }
     </section>
-  } @else if (mesDossiers().length > 0 || listeDemandee()) {
+  } @else if ((mesDossiers().length > 0 || listeDemandee()) && !accueilDossiers()) {
     <!-- ── Plusieurs enfants ───────────────────────────────────────── -->
     <div class="md-liste-head">
       <h1 class="md-titre">Mes dossiers d’inscription</h1>
@@ -753,11 +756,19 @@
       couple numéro + date de naissance.
     -->
     <section class="md-card md-vide">
-      <h1>Inscrivez votre enfant</h1>
-      <p>
-        Vous n’avez pas encore de dossier d’inscription. Remplissez le formulaire : vous pourrez
-        ensuite suivre son avancement ici, déposer vos documents et corriger vos informations.
-      </p>
+      @if (mesDossiers().length) {
+        <h1>Vos dossiers d’inscription</h1>
+        <p>
+          Retrouvez les dossiers déjà rattachés à votre compte ou ouvrez un nouveau dossier pour un
+          autre enfant.
+        </p>
+      } @else {
+        <h1>Inscrivez votre enfant</h1>
+        <p>
+          Vous n’avez pas encore de dossier d’inscription. Remplissez le formulaire : vous pourrez
+          ensuite suivre son avancement ici, déposer vos documents et corriger vos informations.
+        </p>
+      }
 
       <div class="md-vide-actions">
         <a
