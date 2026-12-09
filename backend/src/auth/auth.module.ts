@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { SupervisionAccountService } from './supervision-account.service';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
@@ -35,6 +36,7 @@ import { School, SchoolSchema } from '../schools/school.schema';
   ],
   controllers: [AuthController],
   providers: [
+    SupervisionAccountService,
     AuthService,
     JwtStrategy,
     RolesGuard,

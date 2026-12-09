@@ -927,6 +927,9 @@ export class AuthService {
        * qu'on le fige.
        */
       auth_time: options.authTime ?? Math.floor(Date.now() / 1000),
+      supervision_console_password_required:
+        this.config.get<string>('SUPERVISION_CONSOLE_PASSWORD_REQUIRED') !==
+        'false',
       mfa_required: requiresMfa,
       mfa_verified: mfaVerified,
       mfa_setup_required: mfaSetupRequired, // flag pour le frontend
@@ -953,6 +956,9 @@ export class AuthService {
       // compte non sensible promu ensuite vers un rôle sensible pourrait
       // hériter d'un ancien verified purement UX.
       auth_time: options.authTime ?? Math.floor(Date.now() / 1000),
+      supervision_console_password_required:
+        this.config.get<string>('SUPERVISION_CONSOLE_PASSWORD_REQUIRED') !==
+        'false',
       mfa_required: requiresMfa,
       mfa_verified: mfaVerified,
       jti: randomUUID(),

@@ -113,6 +113,7 @@ describe('AuthService', () => {
         {
           provide: ConfigService,
           useValue: {
+            get: jest.fn(),
             getOrThrow: (k: string) =>
               k === 'JWT_SECRET' ? 'test-secret' : '',
           },
@@ -357,6 +358,39 @@ describe('AuthService', () => {
      * comptes et s'active depuis le profil : aucun rôle n'impose plus
      * l'enrôlement, et un compte sans second facteur entre normalement.
      */
+    it('émet une session superadmin complète selon les indicateurs environnement', async () => {
+      const previous = process.env.SUPERVISION_MFA_REQUIRED;
+      process.env.SUPERVISION_MFA_REQUIRED = 'false';
+      jest.spyOn(service['config'], 'get').mockReturnValue('false');
+      userModel.findOne.mockResolvedValue({
+        ...mockUser,
+        roles: [Role.SUPER_ADMIN],
+        ecoleId: null,
+        mfaSecret: null,
+      });
+      (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
+      try {
+        await service.login({
+          email: 'test@test.com',
+          password: 'pass',
+          portal: 'ministere',
+        });
+        expect(jwtService.sign).toHaveBeenNthCalledWith(
+          1,
+          expect.objectContaining({
+            mfa_required: false,
+            mfa_verified: true,
+            mfa_setup_required: false,
+            supervision_console_password_required: false,
+          }),
+          expect.anything(),
+        );
+      } finally {
+        if (previous === undefined) delete process.env.SUPERVISION_MFA_REQUIRED;
+        else process.env.SUPERVISION_MFA_REQUIRED = previous;
+      }
+    });
+
     it('n’impose plus d’enrôlement à un enseignant sans secret', async () => {
       userModel.findOne.mockResolvedValue({
         ...mockUser,

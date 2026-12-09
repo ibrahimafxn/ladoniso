@@ -49,3 +49,4 @@ date: 2026-05-27
 - Une ADR n'est jamais supprimée, seulement **superseded**.
 
 - [ADR-025 — Supervision SaaS](ADR-025-supervision-saas.md) — Accepted
+- [ADR-026 — Connexion supervision configurable](ADR-026-connexion-supervision-configurable.md) — Accepted

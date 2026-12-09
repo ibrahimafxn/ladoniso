@@ -52,7 +52,23 @@ export function productionConfigErrors(
     errors.push(
       'ENCRYPTION_KEY: clé hexadécimale aléatoire de 256 bits requise',
     );
-  required('SUPERVISION_CONSOLE_PASSWORD', 16);
+  for (const flag of [
+    'SUPERVISION_MFA_REQUIRED',
+    'SUPERVISION_CONSOLE_PASSWORD_REQUIRED',
+    'SUPERVISION_ENV_ACCOUNT_ENABLED',
+  ]) {
+    if (env[flag] !== undefined && !['true', 'false'].includes(env[flag]!))
+      errors.push(`${flag}: true ou false requis`);
+  }
+  if (env.SUPERVISION_CONSOLE_PASSWORD_REQUIRED !== 'false')
+    required('SUPERVISION_CONSOLE_PASSWORD', 16);
+  if (env.SUPERVISION_ENV_ACCOUNT_ENABLED === 'true') {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(required('SUPERVISION_EMAIL')))
+      errors.push('SUPERVISION_EMAIL: email invalide');
+    const password = required('SUPERVISION_PASSWORD', 16);
+    if (Buffer.byteLength(password) > 72)
+      errors.push('SUPERVISION_PASSWORD: maximum 72 octets');
+  }
   const backupKey = required('BACKUP_ENCRYPTION_KEY', 64);
   if (
     !/^[a-f0-9]{64}$/i.test(backupKey) ||

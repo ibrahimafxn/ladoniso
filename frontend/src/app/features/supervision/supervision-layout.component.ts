@@ -40,7 +40,10 @@ export class SupervisionLayoutComponent {
 
   private auth = inject(AuthService);
   private unlockKey = `${UNLOCK_KEY}:${this.auth.currentUser()?.email ?? ''}`;
-  readonly unlocked = signal(readUnlocked(this.unlockKey));
+  readonly unlocked = signal(
+    this.auth.currentUser()?.supervisionConsolePasswordRequired === false ||
+      readUnlocked(this.unlockKey),
+  );
   readonly error = signal(false);
   readonly checking = signal(false);
   readonly showPassword = signal(false);

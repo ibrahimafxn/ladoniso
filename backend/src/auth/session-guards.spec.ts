@@ -1,3 +1,5 @@
+import { assertSessionComplete } from './session-policy';
+import { MfaGuard, isMfaMandatory, isMfaOptional } from './guards/mfa.guard';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RECENT_AUTH } from './session-policy';
 import { Role } from '../common/enums/roles.enum';
@@ -70,5 +72,49 @@ describe('Sessions supervision — protections serveur', () => {
       impersonationReadOnly: true,
     };
     expect(guard.handleRequest(null, user, null, context('GET'))).toBe(user);
+  });
+});
+
+describe('Supervision — MFA configurable par opérateur', () => {
+  const previous = process.env.SUPERVISION_MFA_REQUIRED;
+  afterEach(() => {
+    if (previous === undefined) delete process.env.SUPERVISION_MFA_REQUIRED;
+    else process.env.SUPERVISION_MFA_REQUIRED = previous;
+  });
+  it('accepte une session email/mot de passe quand la MFA imposée est désactivée', () => {
+    process.env.SUPERVISION_MFA_REQUIRED = 'false';
+    expect(() =>
+      assertSessionComplete({ roles: [Role.SUPER_ADMIN], mfaRequired: false }),
+    ).not.toThrow();
+    expect(isMfaMandatory([Role.SUPER_ADMIN])).toBe(false);
+    expect(isMfaOptional([Role.SUPER_ADMIN])).toBe(true);
+  });
+  it('préserve une MFA volontaire déjà activée', () => {
+    process.env.SUPERVISION_MFA_REQUIRED = 'false';
+    expect(() =>
+      assertSessionComplete({ roles: [Role.SUPER_ADMIN], mfaRequired: true }),
+    ).toThrow();
+  });
+  it('bloque immédiatement les sessions sans MFA après réactivation', () => {
+    process.env.SUPERVISION_MFA_REQUIRED = 'true';
+    expect(() =>
+      assertSessionComplete({
+        roles: [Role.SUPER_ADMIN],
+        mfaRequired: false,
+        mfaVerified: true,
+      }),
+    ).toThrow();
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => ({
+          user: {
+            roles: [Role.SUPER_ADMIN],
+            mfaRequired: false,
+            mfaVerified: true,
+          },
+        }),
+      }),
+    };
+    expect(() => new MfaGuard().canActivate(context as never)).toThrow();
   });
 });

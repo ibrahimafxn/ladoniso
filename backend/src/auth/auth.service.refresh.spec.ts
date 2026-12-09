@@ -68,7 +68,7 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
         { provide: JwtService, useValue: jwtService },
         {
           provide: ConfigService,
-          useValue: { getOrThrow: () => 'jwt-secret' },
+          useValue: { get: jest.fn(), getOrThrow: () => 'jwt-secret' },
         },
         { provide: TokenBlocklistService, useValue: blocklist },
         {

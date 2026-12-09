@@ -30,7 +30,12 @@ export function assertSessionComplete(
     isMfaMandatory(user.roles) ||
     (user.mfaRequired ??
       user.roles?.some((role) => MFA_REQUIRED_ROLES.includes(role)));
-  if (!needsMfa || user.mfaVerified) return;
+  // Une session sans MFA marque aussi mfaVerified=true pour son parcours.
+  // Elle ne prouve pas un second facteur après réactivation de l’obligation.
+  const verified =
+    user.mfaVerified &&
+    !(isMfaMandatory(user.roles) && user.mfaRequired === false);
+  if (!needsMfa || verified) return;
   if (step === 'mfa' || (step === 'mfa-setup' && user.mfaSetupRequired)) return;
   throw new ForbiddenException(
     'Validez la double authentification avant de continuer.',

@@ -11,7 +11,8 @@ import { Role } from '../../common/enums/roles.enum';
  *
  * Y figurer ne signifie pas « MFA imposée » : c'est `MFA_OPTIONAL_ROLES` qui
  * décide si elle est un choix ou une obligation, et depuis le 19/08/2026 elle
- * est facultative pour les comptes métier, obligatoire pour SUPER_ADMIN. Cette liste sert au
+ * est facultative pour les comptes métier. SUPER_ADMIN reste obligatoire par défaut,
+ * sauf SUPERVISION_MFA_REQUIRED=false. Cette liste sert au
  * `MfaGuard` : un rôle absent d'ici ne serait jamais challengé, y compris pour
  * un titulaire ayant délibérément activé sa double authentification.
  *
@@ -47,7 +48,8 @@ export const MFA_REQUIRED_ROLES: string[] = [
 ];
 
 /** MFA facultative pour les comptes métier. Depuis le 9/12/2026, SUPER_ADMIN
- * doit être enrôlé et vérifié avant toute opération de supervision (ADR-025).
+ * doit être enrôlé et vérifié avant toute opération de supervision par défaut.
+ * L’opérateur peut rendre cet enrôlement facultatif (ADR-026).
  * Le choix des autres rôles est conservé.
  */
 export const MFA_OPTIONAL_ROLES: string[] = Object.values(Role).filter(
@@ -61,14 +63,26 @@ export const MFA_OPTIONAL_ROLES: string[] = Object.values(Role).filter(
  */
 export function isMfaMandatory(roles: readonly string[] = []): boolean {
   return roles.some(
-    (r) => MFA_REQUIRED_ROLES.includes(r) && !MFA_OPTIONAL_ROLES.includes(r),
+    (r) =>
+      MFA_REQUIRED_ROLES.includes(r) &&
+      !MFA_OPTIONAL_ROLES.includes(r) &&
+      !(
+        r === Role.SUPER_ADMIN &&
+        process.env.SUPERVISION_MFA_REQUIRED === 'false'
+      ),
   );
 }
 
 /** Vrai si la MFA est laissée au choix du titulaire, et jamais imposée. */
 export function isMfaOptional(roles: readonly string[] = []): boolean {
   return (
-    !isMfaMandatory(roles) && roles.some((r) => MFA_OPTIONAL_ROLES.includes(r))
+    !isMfaMandatory(roles) &&
+    roles.some(
+      (r) =>
+        MFA_OPTIONAL_ROLES.includes(r) ||
+        (r === Role.SUPER_ADMIN &&
+          process.env.SUPERVISION_MFA_REQUIRED === 'false'),
+    )
   );
 }
 
@@ -109,7 +123,10 @@ export class MfaGuard implements CanActivate {
     // Enrôlée (mfaSecret configuré) mais pas encore vérifiée sur CETTE
     // session : l'activation ne marque pas le jeton courant comme vérifié,
     // il faut se reconnecter et saisir un code TOTP (POST /auth/mfa/verify).
-    if (!user?.mfaVerified) {
+    if (
+      !user?.mfaVerified ||
+      (isMfaMandatory(user?.roles) && user?.mfaRequired === false)
+    ) {
       throw new ForbiddenException(
         'Reconnectez-vous et saisissez votre code de double authentification pour continuer.',
       );

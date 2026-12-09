@@ -75,6 +75,25 @@ describe('AuthService', () => {
     tokenStorage.clearTokens();
   });
 
+  it.each([
+    [
+      { mfa_required: false, mfa_verified: true, supervision_console_password_required: false },
+      false,
+      false,
+    ],
+    [{ mfa_required: true, mfa_verified: false }, true, true],
+    [{ mfa_verified: false }, true, true],
+  ])(
+    'respecte la politique supervision signée et le repli des anciens jetons (%j)',
+    (claims, mfa, consolePassword) => {
+      const token = `header.${btoa(JSON.stringify({ sub: 'owner', realm_access: { roles: ['SUPER_ADMIN'] }, ...claims }))}.sig`;
+      service.setSession({ access_token: token, refresh_token: 'r', expires_in: 900 });
+      expect(service.currentUser()?.mfaRequired).toBe(mfa);
+      expect(service.currentUser()?.supervisionConsolePasswordRequired).toBe(consolePassword);
+      expect(service.isSessionComplete()).toBe(!mfa);
+    },
+  );
+
   it('isAuthenticated est false au démarrage sans token', () => {
     expect(service.isAuthenticated()).toBe(false);
   });

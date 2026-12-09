@@ -54,6 +54,34 @@ describe('Configuration production', () => {
       true,
     );
   });
+  it('permet le mode email/mot de passe explicite sans secret console', () => {
+    expect(
+      productionConfigErrors({
+        ...valid,
+        SUPERVISION_CONSOLE_PASSWORD: undefined,
+        SUPERVISION_CONSOLE_PASSWORD_REQUIRED: 'false',
+        SUPERVISION_MFA_REQUIRED: 'false',
+        SUPERVISION_ENV_ACCOUNT_ENABLED: 'true',
+        SUPERVISION_EMAIL: 'owner@example.com',
+        SUPERVISION_PASSWORD: secret,
+      }),
+    ).toEqual([]);
+  });
+  it('refuse une activation ambiguë ou des identifiants absents', () => {
+    expect(
+      productionConfigErrors({
+        ...valid,
+        SUPERVISION_MFA_REQUIRED: 'no',
+        SUPERVISION_ENV_ACCOUNT_ENABLED: 'true',
+      }).join(),
+    ).toContain('SUPERVISION_EMAIL');
+    expect(
+      productionConfigErrors({
+        ...valid,
+        SUPERVISION_MFA_REQUIRED: 'no',
+      }).join(),
+    ).toContain('SUPERVISION_MFA_REQUIRED');
+  });
   it('ne bloque pas les environnements de test', () =>
     expect(productionConfigErrors({ NODE_ENV: 'test' })).toEqual([]));
 });
