@@ -1,8 +1,12 @@
+import {
+  ReferentielTerritorialApiService,
+  DrenaAvecIepps,
+} from '../../core/services/referentiel-territorial-api.service';
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { finalize, forkJoin } from 'rxjs';
+import { catchError, of, finalize, forkJoin } from 'rxjs';
 import { AdminApiService, SchoolKpis } from '../../core/services/admin-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -47,6 +51,13 @@ interface SchoolDraft extends UpdateMonEcoleDto {
 })
 export class SchoolDetailComponent implements OnInit {
   readonly ts = inject(TranslationService);
+  private territoriesApi = inject(ReferentielTerritorialApiService);
+  readonly territories = signal<DrenaAvecIepps[]>([]);
+  readonly selectedDrena = signal('');
+  readonly selectedIepp = signal('');
+  readonly iepps = computed(
+    () => this.territories().find((t) => t._id === this.selectedDrena())?.iepps ?? [],
+  );
   private route = inject(ActivatedRoute);
   private adminApi = inject(AdminApiService);
   private schoolsApi = inject(SchoolsApiService);
@@ -63,6 +74,7 @@ export class SchoolDetailComponent implements OnInit {
   readonly saving = signal(false);
   readonly actionLoading = signal(false);
   readonly impersonating = signal(false);
+  readonly supportReadOnly = signal(true);
   readonly logLoading = signal(false);
   readonly geoLocating = signal(false);
   readonly geoMessage = signal<string | null>(null);
@@ -89,6 +101,12 @@ export class SchoolDetailComponent implements OnInit {
   readonly logPages = computed(() => this.logs()?.pages ?? 0);
 
   ngOnInit(): void {
+    this.territoriesApi
+      .getArborescence()
+      .subscribe({
+        next: (data) => this.territories.set(data),
+        error: () => this.toast.error('Référentiel territorial indisponible.'),
+      });
     this.loadAll();
   }
 
@@ -105,13 +123,20 @@ export class SchoolDetailComponent implements OnInit {
 
     forkJoin({
       school: this.schoolsApi.getSchool(id),
-      kpis: this.adminApi.getSchoolKpis(id, this.anneeScol()),
-      logs: this.logsApi.getSchoolLogs(id, { page: this.logPage(), limit: 25 }),
+      kpis: this.adminApi.getSchoolKpis(id).pipe(catchError(() => of(null))),
+      logs: this.logsApi
+        .getSchoolLogs(id, { page: this.logPage(), limit: 25 })
+        .pipe(catchError(() => of(null))),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ({ school, kpis, logs }) => {
           this.school.set(school);
+          this.anneeScol.set(kpis?.anneeScol ?? school.anneeScolaireActive ?? currentSchoolYear());
+          if (!kpis || !logs)
+            this.error.set(
+              'Certains KPI ou journaux sont indisponibles. La fiche école reste accessible.',
+            );
           this.kpis.set(kpis);
           this.logs.set(logs);
           this.syncDraft(school);
@@ -145,8 +170,11 @@ export class SchoolDetailComponent implements OnInit {
   private loadKpis(): void {
     const id = this.schoolId();
     if (!id) return;
-    this.adminApi.getSchoolKpis(id, this.anneeScol()).subscribe({
-      next: (kpis) => this.kpis.set(kpis),
+    const year = this.anneeScol();
+    this.adminApi.getSchoolKpis(id, year).subscribe({
+      next: (kpis) => {
+        if (this.anneeScol() === year) this.kpis.set(kpis);
+      },
       error: () => this.toast.error('Impossible de charger les KPI.'),
     });
   }
@@ -165,6 +193,8 @@ export class SchoolDetailComponent implements OnInit {
   }
 
   private syncDraft(school: SchoolProfile): void {
+    this.selectedDrena.set(school.drenaId ?? '');
+    this.selectedIepp.set(school.ieppId ?? '');
     this.draft.set({
       nom: school.nom ?? '',
       ville: school.ville ?? '',
@@ -236,6 +266,8 @@ export class SchoolDetailComponent implements OnInit {
     this.error.set(null);
 
     const dto: UpdateMonEcoleDto = {
+      drenaId: this.selectedDrena() || undefined,
+      ieppId: this.selectedIepp() || undefined,
       nom: this.draft().nom.trim(),
       ville: this.draft().ville.trim(),
       telephone: this.draft().telephone.trim(),
@@ -293,7 +325,7 @@ export class SchoolDetailComponent implements OnInit {
     this.error.set(null);
 
     this.adminApi
-      .impersonateSchool(school._id, motif)
+      .impersonateSchool(school._id, motif, this.supportReadOnly())
       .pipe(finalize(() => this.impersonating.set(false)))
       .subscribe({
         next: (res) => {
@@ -311,6 +343,64 @@ export class SchoolDetailComponent implements OnInit {
             "Impossible d'accéder à cet établissement — aucun compte administrateur actif ?",
           );
         },
+      });
+  }
+
+  async archiveSchool(): Promise<void> {
+    const school = this.school();
+    if (!school || this.actionLoading()) return;
+    if (
+      !(await this.confirm.confirm({
+        title: school.archivedAt ? 'Restaurer l’école' : 'Archiver l’école',
+        message: school.archivedAt
+          ? 'Restaurer la fiche ? L’accès restera suspendu jusqu’à une réactivation explicite.'
+          : `Archiver ${school.nom} ? Les accès seront coupés et les données conservées.`,
+        confirmLabel: school.archivedAt ? 'Restaurer' : 'Archiver',
+      }))
+    )
+      return;
+    this.actionLoading.set(true);
+    this.adminApi
+      .archiveSchool(school._id, !!school.archivedAt)
+      .pipe(finalize(() => this.actionLoading.set(false)))
+      .subscribe({
+        next: () => this.loadAll(),
+        error: () =>
+          this.toast.error('Opération refusée : vérifiez votre authentification récente.'),
+      });
+  }
+
+  async resumePreparation(): Promise<void> {
+    const id = this.schoolId();
+    if (this.actionLoading()) return;
+    this.actionLoading.set(true);
+    this.adminApi
+      .resumeProvisioning(id)
+      .pipe(finalize(() => this.actionLoading.set(false)))
+      .subscribe({
+        next: () => this.loadAll(),
+        error: () =>
+          this.toast.error('Préparation indisponible : réessayez dans quelques instants.'),
+      });
+  }
+  async sendInvitation(): Promise<void> {
+    const school = this.school();
+    if (!school || school.adminCompteActif || this.actionLoading()) return;
+    if (
+      !(await this.confirm.confirm({
+        title: 'Inviter la direction',
+        message: `Envoyer un nouveau lien d’activation à ${school.adminEmail} ?`,
+        confirmLabel: 'Envoyer',
+      }))
+    )
+      return;
+    this.actionLoading.set(true);
+    this.adminApi
+      .inviteSchool(school._id)
+      .pipe(finalize(() => this.actionLoading.set(false)))
+      .subscribe({
+        next: () => this.loadAll(),
+        error: () => this.toast.error('Invitation non envoyée. Vérifiez le suivi sur cette fiche.'),
       });
   }
 

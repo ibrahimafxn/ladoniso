@@ -413,3 +413,36 @@
     flex-direction: column;
   }
 }
+
+.preparation-panel {
+  margin-bottom: 1rem;
+}
+.preparation-panel dl {
+  display: grid;
+  gap: 0.75rem;
+}
+.preparation-panel dl div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preparation-panel dt {
+  font-weight: 600;
+}
+.preparation-panel dd {
+  margin: 0.25rem 0 0;
+}
+.preparation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.support-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+@media (min-width: 768px) {
+  .preparation-panel dl {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

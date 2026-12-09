@@ -1,3 +1,5 @@
+import { Section, SectionSchema } from '../sections/section.schema';
+import { ReferentielCiModule } from '../referentiel-ci/referentiel-ci.module';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { SchoolsService } from './schools.service';
@@ -17,7 +19,9 @@ import { UploadModule } from '../upload/upload.module';
     MongooseModule.forFeature([
       { name: School.name, schema: SchoolSchema },
       { name: User.name, schema: UserSchema },
+      { name: Section.name, schema: SectionSchema },
     ]),
+    ReferentielCiModule,
     MailModule,
     AdminModule,
     ReferentielTerritorialModule,

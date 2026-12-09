@@ -116,3 +116,5 @@ Voir le détail dans **[FICHIERS_MANQUANTS.md](FICHIERS_MANQUANTS.md)** (punch-l
 | Comment accompagner ? | [PLAN_FORMATION](12-conduite-changement/PLAN_FORMATION.md), [PLAN_DEPLOIEMENT_PILOTE](12-conduite-changement/PLAN_DEPLOIEMENT_PILOTE.md) |
 | Comment piloter ? | [DASHBOARD_PILOTAGE](09-kpi-pilotage/DASHBOARD_PILOTAGE.md), [KPI_PROJET](09-kpi-pilotage/KPI_PROJET.md) |
 | Cérémonies Scrum ? | [13-ceremonies-scrum/INDEX](13-ceremonies-scrum/INDEX.md) |
+
+- [Roadmap supervision SaaS](05-roadmap/ROADMAP_SUPERVISION_SAAS.md) — provisionnement ivoirien, intégrité des KPI et automatisations.

@@ -1,4 +1,9 @@
 import {
+  IsUUID,
+  IsBoolean,
+  IsInt,
+  IsMongoId,
+  ArrayMaxSize,
   ArrayNotEmpty,
   ArrayUnique,
   Allow,
@@ -19,7 +24,19 @@ import {
 import { Type } from 'class-transformer';
 import { SCHOOL_THEME_PRESETS } from '../school.schema';
 import type { SchoolThemePreset, TypeEtablissement } from '../school.schema';
+import {
+  CycleScolaire,
+  NiveauSection,
+  SerieLycee,
+} from '../../sections/section.schema';
 import { SchoolThemeDto } from './update-mon-ecole.dto';
+
+export class InitialClassDto {
+  @IsString() @IsNotEmpty() @MaxLength(80) nom: string;
+  @IsEnum(NiveauSection) niveau: NiveauSection;
+  @IsOptional() @IsEnum(SerieLycee) serie?: SerieLycee;
+  @IsInt() @Min(1) @Max(80) capacite: number;
+}
 
 /**
  * Fiche signalétique d'un établissement conforme au format STATMEN / MENA-CI.
@@ -130,9 +147,27 @@ export class CreateSchoolDto {
    * garantit la cohérence hiérarchique IEPP ⊂ DRENA. Prioritaire sur
    * les champs codeIepp/regionDrena saisis librement.
    */
-  @IsString()
+  @IsMongoId()
   @IsOptional()
   ieppId?: string;
+
+  @IsOptional() @IsMongoId() drenaId?: string;
+  @IsOptional() @IsUUID() creationKey?: string;
+  @IsOptional() @IsBoolean() isDemo?: boolean;
+  @IsOptional() @Matches(/^\d{4}-\d{4}$/) anneeScolaire?: string;
+  @IsOptional()
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique()
+  @IsEnum(CycleScolaire, { each: true })
+  cycles?: CycleScolaire[];
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => InitialClassDto)
+  initialClasses?: InitialClassDto[];
+  @IsOptional() @IsInt() @Min(1) @Max(90) trialDays?: number;
 
   // ── Compte de connexion ADMIN (facultatif) ────────────────────────────────
   /**
@@ -142,8 +177,9 @@ export class CreateSchoolDto {
    */
   @IsString()
   @IsOptional()
-  @MinLength(8, {
-    message: 'Le mot de passe administrateur doit faire au moins 8 caractères.',
+  @MinLength(12, {
+    message:
+      'Le mot de passe administrateur doit faire au moins 12 caractères.',
   })
   @MaxLength(72)
   adminPassword?: string;

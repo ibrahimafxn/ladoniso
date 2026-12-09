@@ -113,7 +113,7 @@ describe('ReferentielTerritorialService', () => {
 
     it('échoue si la DRENA est introuvable', async () => {
       ieppModel.countDocuments.mockResolvedValue(0);
-      drenaModel.findByIdAndDelete.mockResolvedValue(null);
+      drenaModel.findByIdAndUpdate.mockResolvedValue(null);
       await expect(service.deleteDrena(oid())).rejects.toThrow(
         NotFoundException,
       );
@@ -121,7 +121,7 @@ describe('ReferentielTerritorialService', () => {
 
     it('supprime une DRENA sans IEPP rattaché', async () => {
       ieppModel.countDocuments.mockResolvedValue(0);
-      drenaModel.findByIdAndDelete.mockResolvedValue({ _id: 'd1' });
+      drenaModel.findByIdAndUpdate.mockResolvedValue({ _id: 'd1' });
       await expect(service.deleteDrena(oid())).resolves.toEqual({
         message: 'DRENA supprimée.',
       });
@@ -177,14 +177,14 @@ describe('ReferentielTerritorialService', () => {
 
   describe('deleteIepp', () => {
     it('échoue si l’IEPP est introuvable', async () => {
-      ieppModel.findByIdAndDelete.mockResolvedValue(null);
+      ieppModel.findByIdAndUpdate.mockResolvedValue(null);
       await expect(service.deleteIepp(oid())).rejects.toThrow(
         NotFoundException,
       );
     });
 
     it('supprime un IEPP existant', async () => {
-      ieppModel.findByIdAndDelete.mockResolvedValue({ _id: 'i1' });
+      ieppModel.findByIdAndUpdate.mockResolvedValue({ _id: 'i1' });
       await expect(service.deleteIepp(oid())).resolves.toEqual({
         message: 'IEPP supprimé.',
       });
@@ -200,9 +200,11 @@ describe('ReferentielTerritorialService', () => {
         lean: () => Promise.resolve({ code: 'I7', drenaId }),
       });
       drenaModel.findById.mockReturnValue({
-        lean: () => Promise.resolve({ nom: 'San-Pédro' }),
+        lean: () =>
+          Promise.resolve({ _id: 'd1', nom: 'San-Pédro', actif: true }),
       });
       await expect(service.resoudreRattachement(oid())).resolves.toEqual({
+        drenaId: 'd1',
         codeIepp: 'I7',
         regionDrena: 'San-Pédro',
       });

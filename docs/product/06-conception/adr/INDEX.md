@@ -47,3 +47,5 @@ date: 2026-05-27
 - Numérotation incrémentale.
 - Template : [_TEMPLATE.md](_TEMPLATE.md).
 - Une ADR n'est jamais supprimée, seulement **superseded**.
+
+- [ADR-025 — Supervision SaaS](ADR-025-supervision-saas.md) — Accepted

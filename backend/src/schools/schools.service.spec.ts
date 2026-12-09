@@ -1,3 +1,5 @@
+import { ReferentielCiService } from '../referentiel-ci/referentiel-ci.service';
+import { Section } from '../sections/section.schema';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import {
@@ -88,6 +90,14 @@ describe('SchoolsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SchoolsService,
+        {
+          provide: ReferentielCiService,
+          useValue: { bootstrap: jest.fn().mockResolvedValue({}) },
+        },
+        {
+          provide: getModelToken(Section.name),
+          useValue: { updateOne: jest.fn().mockResolvedValue({}) },
+        },
         { provide: getModelToken(School.name), useValue: schoolModel },
         { provide: getModelToken(User.name), useValue: userModel },
         { provide: MailService, useValue: mailService },
@@ -449,6 +459,9 @@ describe('SchoolsService', () => {
     });
 
     it('accepte tous les champs autorisés du DTO', async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: () => ({ exec: async () => mockSchoolDoc() }),
+      });
       schoolModel.findByIdAndUpdate.mockReturnValue({
         lean: jest.fn().mockReturnValue({
           exec: jest.fn().mockResolvedValue(mockSchoolDoc()),
@@ -710,6 +723,12 @@ describe('SchoolsService', () => {
 
   // ── create() ─────────────────────────────────────────────────────────────
   describe('create()', () => {
+    beforeEach(() => {
+      schoolModel.updateOne = jest.fn().mockResolvedValue({ modifiedCount: 1 });
+      jest
+        .spyOn(service, 'resumeProvisioning')
+        .mockResolvedValue(mockSchoolDoc() as never);
+    });
     it('persiste explicitement typeEtablissement et typeGestion', async () => {
       schoolModel.findOne.mockResolvedValue(null);
       userModel.findOne.mockResolvedValue(null);
@@ -839,19 +858,15 @@ describe('SchoolsService', () => {
 
     it('le logo de l’école reste prioritaire dans le manifeste installé', async () => {
       schoolModel.findById.mockReturnValue({
-        lean: jest
-          .fn()
-          .mockReturnValue({
-            exec: jest
-              .fn()
-              .mockResolvedValue(
-                mockSchoolDoc({
-                  _id: '6a484582e1b2c3d4e5f60718',
-                  logoMinioPath:
-                    'schools/6a484582e1b2c3d4e5f60718/branding/logo.webp',
-                }),
-              ),
-          }),
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(
+            mockSchoolDoc({
+              _id: '6a484582e1b2c3d4e5f60718',
+              logoMinioPath:
+                'schools/6a484582e1b2c3d4e5f60718/branding/logo.webp',
+            }),
+          ),
+        }),
       });
       uploadService.getSignedUrl.mockResolvedValue(
         'https://cdn.test/logo-ecole.webp',

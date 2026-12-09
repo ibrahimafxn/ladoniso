@@ -46,6 +46,14 @@
         </div>
       }
       <div class="hero-actions">
+        <label class="support-option"
+          ><input
+            type="checkbox"
+            [checked]="supportReadOnly()"
+            (change)="supportReadOnly.set($any($event.target).checked)"
+          />
+          Assistance en lecture seule</label
+        >
         <button
           type="button"
           class="btn-primary btn-impersonate"
@@ -53,7 +61,7 @@
           (click)="impersonateAsAdmin()"
           [disabled]="impersonating() || !school()"
         >
-          {{ impersonating() ? 'Connexion…' : '🔑 Se connecter en tant qu’admin' }}
+          {{ impersonating() ? 'Connexion…' : 'Ouvrir une session d’assistance' }}
         </button>
         <button
           type="button"
@@ -91,6 +99,97 @@
   }
 
   @if (!loading() && school(); as school) {
+    <section class="panel preparation-panel">
+      <h2>Préparation et accès</h2>
+      <dl>
+        <div>
+          <dt>Configuration</dt>
+          <dd>
+            {{
+              school.provisioningStatus === 'ready'
+                ? 'Prête'
+                : school.provisioningStatus === 'failed'
+                  ? 'À reprendre'
+                  : school.provisioningStatus === 'pending'
+                    ? 'En cours'
+                    : 'Configuration historique'
+            }}
+          </dd>
+        </div>
+        <div>
+          <dt>Profil</dt>
+          <dd>
+            {{ school.countryProfileVersion || 'Historique' }} · {{ school.cycles?.join(', ') }}
+          </dd>
+        </div>
+        <div>
+          <dt>Direction</dt>
+          <dd>{{ school.adminCompteActif ? 'Compte activé' : 'Activation attendue' }}</dd>
+        </div>
+        <div>
+          <dt>Invitation</dt>
+          <dd>
+            {{
+              school.invitationStatus === 'sent'
+                ? 'Envoyée'
+                : school.invitationStatus === 'failed'
+                  ? 'Échec — nouvelle tentative automatique'
+                  : 'En attente'
+            }}
+          </dd>
+        </div>
+        <div>
+          <dt>Accès</dt>
+          <dd>
+            {{ statusLabel(school.statut)
+            }}{{
+              school.statut === 'suspended'
+                ? ' · ' + (school.suspensionReason || 'manuelle/historique')
+                : ''
+            }}
+          </dd>
+        </div>
+      </dl>
+      @if (school.provisioningError) {
+        <p role="alert">{{ school.provisioningError }}</p>
+      }
+      @if (school.calendarNeedsValidation) {
+        <p>Le calendrier proposé doit être validé dans les paramètres de l’école.</p>
+      }
+      <div class="preparation-actions">
+        <button
+          type="button"
+          class="btn-soft"
+          (click)="archiveSchool()"
+          [disabled]="actionLoading()"
+        >
+          {{ school.archivedAt ? 'Restaurer l’école' : 'Archiver l’école' }}
+        </button>
+        @if (school.provisioningStatus !== 'ready') {
+          <button
+            type="button"
+            class="btn-primary"
+            (click)="resumePreparation()"
+            [disabled]="actionLoading()"
+          >
+            Reprendre la préparation
+          </button>
+        }
+        @if (!school.adminCompteActif) {
+          <button
+            type="button"
+            class="btn-soft"
+            (click)="sendInvitation()"
+            [disabled]="actionLoading() || school.provisioningStatus === 'failed'"
+          >
+            Envoyer l’invitation
+          </button>
+        }
+        <a class="btn-soft" routerLink="/supervision" [queryParams]="{ tab: 'abonnements' }"
+          >Gérer l’abonnement</a
+        >
+      </div>
+    </section>
     <section class="summary-grid">
       <article class="panel">
         <div class="panel-header">
@@ -160,6 +259,17 @@
         </div>
 
         @if (kpis(); as kpis) {
+          <p>
+            Calculé le {{ kpis.generatedAt | date: 'dd/MM/yyyy HH:mm' }} pour {{ kpis.anneeScol }}.
+          </p>
+          @if (kpis.definitions) {
+            <details>
+              <summary>Sources et méthodes de calcul</summary>
+              @for (definition of kpis.definitions | keyvalue; track definition.key) {
+                <p>{{ definition.value }}</p>
+              }
+            </details>
+          }
           <div class="kpi-grid">
             <div class="kpi-box">
               <span class="kpi-value">{{
@@ -171,7 +281,7 @@
             </div>
             <div class="kpi-box">
               <span class="kpi-value">{{ formatPercentage(kpis.performance.tauxReussite) }}</span>
-              <span class="kpi-label">{{ ts.t('schoolDetail.tauxReussite') }}</span>
+              <span class="kpi-label">Élèves évalués avec moyenne ≥ 10/20</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-value">{{
@@ -191,7 +301,7 @@
               <strong>{{ formatFcfa(kpis.solvabilite.totalDu) }}</strong>
             </div>
             <div>
-              <span>{{ ts.t('schoolDetail.totalEncaisse') }}</span>
+              <span>Montants imputés aux créances</span>
               <strong>{{ formatFcfa(kpis.solvabilite.totalEncaisse) }}</strong>
             </div>
             <div>
@@ -314,23 +424,31 @@
               (ngModelChange)="updateDraft('numeroAgrement', $event)"
             />
           </label>
-          <label>
-            <span>{{ ts.t('parametresEcole.codeIepp') }}</span>
-            <input
-              type="text"
-              name="codeIepp"
-              [ngModel]="draft().codeIepp"
-              (ngModelChange)="updateDraft('codeIepp', $event)"
-            />
+          <label
+            >DRENA du référentiel
+            <select
+              name="drenaId"
+              [ngModel]="selectedDrena()"
+              (ngModelChange)="selectedDrena.set($event); selectedIepp.set('')"
+            >
+              <option value="">Rattachement historique / à compléter</option>
+              @for (territory of territories(); track territory._id) {
+                <option [value]="territory._id">{{ territory.nom }}</option>
+              }
+            </select>
           </label>
-          <label>
-            <span>{{ ts.t('parametresEcole.drena') }}</span>
-            <input
-              type="text"
-              name="regionDrena"
-              [ngModel]="draft().regionDrena"
-              (ngModelChange)="updateDraft('regionDrena', $event)"
-            />
+          <label
+            >IEPP du référentiel
+            <select
+              name="ieppId"
+              [ngModel]="selectedIepp()"
+              (ngModelChange)="selectedIepp.set($event)"
+            >
+              <option value="">Sans IEPP sélectionné</option>
+              @for (iepp of iepps(); track iepp._id) {
+                <option [value]="iepp._id">{{ iepp.nom }}</option>
+              }
+            </select>
           </label>
           <label>
             <span>{{ ts.t('nouvelleEcole.latitude') }}</span>
@@ -405,7 +523,7 @@
         <div class="panel-header">
           <div>
             <p class="panel-label">{{ ts.t('schoolDetail.exploitation') }}</p>
-            <h2>{{ ts.t('schoolDetail.effectifsUtilisateurs') }}</h2>
+            <h2>Inscriptions de l’année et comptes actuels</h2>
           </div>
         </div>
 
@@ -413,7 +531,7 @@
           <div class="kpi-grid kpi-grid--three">
             <div class="kpi-box">
               <span class="kpi-value">{{ kpis.effectifs.elevesActifs }}</span>
-              <span class="kpi-label">{{ ts.t('schoolDetail.elevesActifs') }}</span>
+              <span class="kpi-label">Inscriptions vérifiées de l’année</span>
             </div>
             <div class="kpi-box">
               <span class="kpi-value">{{ kpis.effectifs.enseignants }}</span>

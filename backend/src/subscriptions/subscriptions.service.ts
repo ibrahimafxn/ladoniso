@@ -40,6 +40,10 @@ export interface AdminSubscriptionsOverview {
     sansAbonnement: number;
     expirentSousSeptJours: number;
     mrrEstime: number;
+    revenuNormalise30Jours: number;
+    encaissementsConfirmes: number;
+    generatedAt: string;
+    definition: string;
     parPlan: { standard: number; premium: number };
   };
   ecoles: AdminSubscriptionRow[];
@@ -107,6 +111,19 @@ export class SubscriptionsService {
     transactionId: string,
     payload: Record<string, unknown>,
   ): Promise<void> {
+    const found = await this.paymentModel.findOne({
+      cinetpayTransId: transactionId,
+    });
+    if (!found) return;
+    return this.schools.withCommercialLock(found.ecoleId, () =>
+      this.confirmPaymentLocked(transactionId, payload),
+    );
+  }
+
+  private async confirmPaymentLocked(
+    transactionId: string,
+    payload: Record<string, unknown>,
+  ): Promise<void> {
     const payment = await this.paymentModel.findOne({
       cinetpayTransId: transactionId,
     });
@@ -158,17 +175,22 @@ export class SubscriptionsService {
 
     // Paiement confirmé — activer l'abonnement
     const now = new Date();
-    const dateFin = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      now.getDate(),
-    );
+    const dernier = await this.subscriptionModel
+      .findOne({
+        ecoleId: payment.ecoleId,
+        statut: 'active',
+        dateFin: { $gt: now },
+      })
+      .sort({ dateFin: -1 })
+      .exec();
+    const debut = dernier?.dateFin ?? now;
+    const dateFin = new Date(debut.getTime() + 30 * 86_400_000);
     const numeroFacture = `FAC-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}-${transactionId.slice(0, 8).toUpperCase()}`;
 
     const subscription = await this.subscriptionModel
       .findByIdAndUpdate(
         payment.subscriptionId,
-        { statut: 'active', dateDebut: now, dateFin, warningsSent: [] },
+        { statut: 'active', dateDebut: debut, dateFin, warningsSent: [] },
         { returnDocument: 'after' },
       )
       .lean()
@@ -210,15 +232,18 @@ export class SubscriptionsService {
     });
 
     // Activer l'école si elle était suspendue
-    if (school.statut === 'suspended') {
-      await this.schools.activate(school._id.toString());
-    }
+    await this.schools.activateAfterPayment(school._id.toString());
   }
 
   // ── Statut abonnement courant ──────────────────────────────────────────
   async getStatut(ecoleId: string): Promise<SubscriptionDocument | null> {
     return this.subscriptionModel
-      .findOne({ ecoleId, statut: 'active' })
+      .findOne({
+        ecoleId,
+        statut: 'active',
+        dateDebut: { $lte: new Date() },
+        dateFin: { $gt: new Date() },
+      })
       .sort({ createdAt: -1 })
       .lean()
       .exec();
@@ -253,9 +278,10 @@ export class SubscriptionsService {
   }
 
   async expirer(subscriptionId: string): Promise<void> {
-    await this.subscriptionModel.findByIdAndUpdate(subscriptionId, {
-      statut: 'expired',
-    });
+    await this.subscriptionModel.updateOne(
+      { _id: subscriptionId, statut: 'active' },
+      { $set: { statut: 'expired' } },
+    );
   }
 
   // ── Pilotage super-admin ─────────────────────────────────────────────────
@@ -272,34 +298,52 @@ export class SubscriptionsService {
     ]);
 
     const latestByEcole = new Map<string, SubscriptionDocument>();
-    for (const sub of allSubs) {
+    const now = new Date();
+    const effective = allSubs.filter(
+      (s) =>
+        s.statut === 'active' &&
+        s.dateDebut &&
+        s.dateDebut <= now &&
+        s.dateFin &&
+        s.dateFin > now,
+    );
+    const ordered = [...effective, ...allSubs];
+    for (const sub of ordered) {
       const key = sub.ecoleId.toString();
       if (!latestByEcole.has(key)) latestByEcole.set(key, sub);
     }
 
-    const ecoles: AdminSubscriptionRow[] = schools.map((school) => {
-      const ecoleId = school._id.toString();
-      const sub = latestByEcole.get(ecoleId) ?? null;
-      return {
-        ecoleId,
-        nom: school.nom,
-        ville: school.ville,
-        statutEcole: school.statut,
-        abonnement: sub
-          ? {
-              plan: sub.plan,
-              statut: sub.statut,
-              montant: sub.montant,
-              dateDebut: sub.dateDebut,
-              dateFin: sub.dateFin,
-            }
-          : null,
-      };
-    });
+    const ecoles: AdminSubscriptionRow[] = schools
+      .filter((s) => !s.isDemo)
+      .map((school) => {
+        const ecoleId = school._id.toString();
+        const sub = latestByEcole.get(ecoleId) ?? null;
+        return {
+          ecoleId,
+          nom: school.nom,
+          ville: school.ville,
+          statutEcole: school.statut,
+          abonnement: sub
+            ? {
+                plan: sub.plan,
+                statut: sub.statut,
+                montant: sub.montant,
+                dateDebut: sub.dateDebut,
+                dateFin: sub.dateFin,
+              }
+            : null,
+        };
+      });
 
-    const now = new Date();
     const dansSeptJours = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-    const actifs = ecoles.filter((e) => e.abonnement?.statut === 'active');
+    const actifs = ecoles.filter(
+      (e) =>
+        e.abonnement?.statut === 'active' &&
+        e.abonnement.dateDebut &&
+        e.abonnement.dateDebut <= now &&
+        e.abonnement.dateFin &&
+        e.abonnement.dateFin > now,
+    );
     const expirentSousSeptJours = actifs.filter(
       (e) =>
         e.abonnement?.dateFin &&
@@ -307,16 +351,32 @@ export class SubscriptionsService {
         new Date(e.abonnement.dateFin) <= dansSeptJours,
     ).length;
 
+    const validSchoolIds = ecoles.map((e) => e.ecoleId);
+    const payments = await this.paymentModel
+      .find({ statut: 'success', ecoleId: { $in: validSchoolIds } })
+      .lean()
+      .exec();
+    const revenuNormalise30Jours = Math.round(
+      actifs.reduce((sum, e) => {
+        const a = e.abonnement!;
+        const days =
+          (new Date(a.dateFin!).getTime() - new Date(a.dateDebut!).getTime()) /
+          86_400_000;
+        return sum + (days > 0 ? (a.montant * 30) / days : 0);
+      }, 0),
+    );
     return {
       stats: {
+        generatedAt: now.toISOString(),
+        definition:
+          'Couverture effective à la date de calcul ; démonstrations exclues. Revenu normalisé sur 30 jours, sans engagement de récurrence. Encaissements confirmés cumulés.',
+        revenuNormalise30Jours,
+        encaissementsConfirmes: payments.reduce((sum, p) => sum + p.montant, 0),
         totalEcoles: ecoles.length,
         abonnementsActifs: actifs.length,
         sansAbonnement: ecoles.filter((e) => !e.abonnement).length,
         expirentSousSeptJours,
-        mrrEstime: actifs.reduce(
-          (sum, e) => sum + (e.abonnement?.montant ?? 0),
-          0,
-        ),
+        mrrEstime: revenuNormalise30Jours,
         parPlan: {
           standard: actifs.filter((e) => e.abonnement?.plan === 'standard')
             .length,
@@ -342,41 +402,103 @@ export class SubscriptionsService {
     const planConfig = PLANS[plan];
     if (!planConfig) throw new BadRequestException('Plan invalide');
 
-    const school = await this.schools.findById(ecoleId); // 404 si absent
-
-    const now = new Date();
-    const dateFin = new Date(now.getTime() + dureeJours * 24 * 60 * 60 * 1000);
-
-    const subscription = await this.subscriptionModel.create({
-      ecoleId,
-      plan,
-      statut: 'active',
-      montant: montant ?? planConfig.montant,
-      dateDebut: now,
-      dateFin,
-      warningsSent: [],
+    if (
+      !Number.isInteger(dureeJours) ||
+      dureeJours < 1 ||
+      dureeJours > 3650 ||
+      (montant !== undefined && (!Number.isFinite(montant) || montant < 0))
+    )
+      throw new BadRequestException('Durée ou montant invalide');
+    return this.schools.withCommercialLock(ecoleId, async () => {
+      await this.schools.findById(ecoleId);
+      const now = new Date();
+      const dernier = await this.subscriptionModel
+        .findOne({ ecoleId, statut: 'active', dateFin: { $gt: now } })
+        .sort({ dateFin: -1 })
+        .exec();
+      const debut = dernier?.dateFin ?? now;
+      const subscription = await this.subscriptionModel.create({
+        ecoleId,
+        plan,
+        statut: 'active',
+        montant: montant ?? planConfig.montant,
+        dateDebut: debut,
+        dateFin: new Date(debut.getTime() + dureeJours * 86_400_000),
+        warningsSent: [],
+      });
+      await this.schools.activateAfterPayment(ecoleId);
+      return subscription;
     });
+  }
 
-    if (school.statut === 'suspended') {
-      await this.schools.activate(ecoleId);
-    }
+  /** Expiration sous le même verrou que les renouvellements. */
+  async expireCoverage(subscription: SubscriptionDocument): Promise<boolean> {
+    return this.schools.withCommercialLock(subscription.ecoleId, async () => {
+      await this.expirer(subscription._id.toString());
+      if (await this.getStatut(subscription.ecoleId)) return false;
+      const school = await this.schools.findById(subscription.ecoleId);
+      if (school.statut === 'trial' && school.trialEndsAt > new Date())
+        return false;
+      return this.schools.suspendForBilling(subscription.ecoleId);
+    });
+  }
 
-    return subscription;
+  async expireTrialCoverage(ecoleId: string): Promise<void> {
+    await this.schools.withCommercialLock(ecoleId, async () => {
+      const school = await this.schools.findById(ecoleId);
+      if (school.statut !== 'trial' || school.trialEndsAt > new Date()) return;
+      if (await this.getStatut(ecoleId))
+        await this.schools.activateAfterPayment(ecoleId);
+      else await this.schools.suspendForBilling(ecoleId);
+    });
+  }
+
+  async getLatestCoverageEnd(ecoleId: string): Promise<Date | null> {
+    const sub = await this.subscriptionModel
+      .findOne({ ecoleId, statut: 'active', dateFin: { $gt: new Date() } })
+      .sort({ dateFin: -1 })
+      .exec();
+    return sub?.dateFin ?? null;
+  }
+
+  async claimWarning(subscriptionId: string, jours: number): Promise<boolean> {
+    const key = `warningLeases.${jours}`;
+    const result = await this.subscriptionModel.updateOne(
+      {
+        _id: subscriptionId,
+        statut: 'active',
+        warningsSent: { $ne: jours },
+        $or: [{ [key]: null }, { [key]: { $lte: new Date() } }],
+      },
+      { $set: { [key]: new Date(Date.now() + 120_000) } },
+    );
+    return result.modifiedCount === 1;
+  }
+
+  async releaseWarning(subscriptionId: string, jours: number): Promise<void> {
+    await this.subscriptionModel.updateOne(
+      { _id: subscriptionId },
+      { $unset: { [`warningLeases.${jours}`]: '' } },
+    );
   }
 
   /** Annulation manuelle de l'abonnement actif d'un établissement. */
   async annulerManuel(
     ecoleId: string,
   ): Promise<{ ecoleId: string; statut: 'cancelled' }> {
-    const active = await this.getStatut(ecoleId);
-    if (!active) {
-      throw new NotFoundException(
-        'Aucun abonnement actif pour cet établissement.',
+    return this.schools.withCommercialLock(ecoleId, async () => {
+      const result = await this.subscriptionModel.updateMany(
+        { ecoleId, statut: 'active' },
+        { $set: { statut: 'cancelled' } },
       );
-    }
-    await this.subscriptionModel.findByIdAndUpdate(active._id, {
-      statut: 'cancelled',
+      if (!result.modifiedCount)
+        throw new NotFoundException(
+          'Aucun abonnement actif pour cet établissement.',
+        );
+      const school = await this.schools.findById(ecoleId);
+      if (!(school.statut === 'trial' && school.trialEndsAt > new Date()))
+        await this.schools.suspendForBilling(ecoleId);
+      return { ecoleId, statut: 'cancelled' as const };
     });
-    return { ecoleId, statut: 'cancelled' };
   }
 }

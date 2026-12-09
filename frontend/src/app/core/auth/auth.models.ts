@@ -49,6 +49,7 @@ export interface User {
   scopeRegion?: string | null;
   institutionalProfileCode?: string | null;
   isDemo?: boolean;
+  impersonationReadOnly?: boolean;
 }
 
 export interface TokenResponse {

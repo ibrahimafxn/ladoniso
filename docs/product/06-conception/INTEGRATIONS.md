@@ -419,7 +419,7 @@ Voir [ADR-004](adr/ADR-004-stockage-minio-r2.md) et [ARCHITECTURE §8.2](ARCHITE
 <!-- BEGIN: AUTO-GENERATED-ENDPOINTS -->
 _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-12-09._
 
-**Synthèse** : 116 endpoints répartis sur 26 controllers.
+**Synthèse** : 117 endpoints répartis sur 26 controllers.
 
 ### AdminController
 
@@ -428,6 +428,7 @@ _Section générée automatiquement par `scripts/docs/openapi-to-md.ts` le 2026-
 | `GET` | `/api/v1/admin/audit` | `getAudit` | — | — |
 | `GET` | `/api/v1/admin/dashboard` | `getDashboard` | — | — |
 | `GET` | `/api/v1/admin/ecoles` | `getEcoles` | — | — |
+| `GET` | `/api/v1/admin/ecoles-page` | `directory` | — | — |
 | `GET` | `/api/v1/admin/ecoles/:id/kpis` | `getSchoolKpis` | — | — |
 | `GET` | `/api/v1/admin/snpe-readiness` | `getSnpeReadiness` | — | — |
 

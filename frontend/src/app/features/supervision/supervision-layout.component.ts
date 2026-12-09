@@ -1,3 +1,4 @@
+import { AuthService } from '../../core/auth/auth.service';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -7,9 +8,9 @@ import { TranslationService } from '../../core/services/translation.service';
 
 const UNLOCK_KEY = 'doniso-console-unlocked';
 
-function readUnlocked(): boolean {
+function readUnlocked(key: string): boolean {
   try {
-    return sessionStorage.getItem(UNLOCK_KEY) === '1';
+    return sessionStorage.getItem(key) === '1';
   } catch {
     return false;
   }
@@ -37,7 +38,9 @@ export class SupervisionLayoutComponent {
   readonly ts = inject(TranslationService);
   private adminApi = inject(AdminApiService);
 
-  readonly unlocked = signal(readUnlocked());
+  private auth = inject(AuthService);
+  private unlockKey = `${UNLOCK_KEY}:${this.auth.currentUser()?.email ?? ''}`;
+  readonly unlocked = signal(readUnlocked(this.unlockKey));
   readonly error = signal(false);
   readonly checking = signal(false);
   readonly showPassword = signal(false);
@@ -54,7 +57,7 @@ export class SupervisionLayoutComponent {
       .subscribe({
         next: () => {
           try {
-            sessionStorage.setItem(UNLOCK_KEY, '1');
+            sessionStorage.setItem(this.unlockKey, '1');
           } catch {
             /* sessionStorage indisponible : on déverrouille quand même la session courante. */
           }

@@ -4,10 +4,8 @@
       <span class="eyebrow">{{ ts.t('nouvelleEcole.eyebrow') }}</span>
       <h1>{{ ts.t('nouvelleEcole.title') }}</h1>
       <p class="sous-titre">
-        {{ ts.t('nouvelleEcole.sousTitre1') }}
-        <strong>{{ ts.t('nouvelleEcole.prevalidationPilote') }}</strong>
-        {{ ts.t('nouvelleEcole.sousTitre2') }}
-        <span class="req-mark">*</span> {{ ts.t('nouvelleEcole.sousTitre3') }}
+        Créez une école et préparez son espace en cinq étapes. Les champs marqués * sont
+        obligatoires.
       </p>
     </div>
   </header>
@@ -19,9 +17,16 @@
     <div class="banner banner-success">{{ success() }}</div>
   }
 
+  <nav class="wizard-steps" aria-label="Étapes de création">
+    @for (label of steps; track label; let i = $index) {
+      <span [class.current]="step() === i" [attr.aria-current]="step() === i ? 'step' : null"
+        >{{ i + 1 }}. {{ label }}</span
+      >
+    }
+  </nav>
   <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
     <!-- Section 1 — Identité -->
-    <fieldset>
+    <fieldset [hidden]="step() !== 0">
       <legend>{{ ts.t('nouvelleEcole.section1') }}</legend>
       <div class="grid">
         <label class="field span-2">
@@ -55,7 +60,7 @@
 
         <label class="field">
           <span>{{ ts.t('nouvelleEcole.typeEtablissement') }} <span class="req-mark">*</span></span>
-          <select formControlName="typeEtablissement">
+          <select formControlName="typeEtablissement" (change)="onTypeChange()">
             @for (o of typeEtablissementOptions; track o) {
               <option [value]="o">{{ typeEtablissementLabel(o) }}</option>
             }
@@ -74,7 +79,7 @@
     </fieldset>
 
     <!-- Section 2 — Identité visuelle -->
-    <fieldset>
+    <fieldset [hidden]="step() !== 4">
       <legend>Identité visuelle</legend>
       <div class="grid">
         <label class="field span-2">
@@ -108,12 +113,12 @@
     </fieldset>
 
     <!-- Section 2 — Rattachement administratif -->
-    <fieldset>
+    <fieldset [hidden]="step() !== 1">
       <legend>{{ ts.t('nouvelleEcole.section2') }}</legend>
       @if (referentielVide()) {
         <p class="hint hint-warn">
           ⚠️ {{ ts.t('nouvelleEcole.referentielVide1') }}
-          <code>npm run seed:referentiel</code>
+          <a routerLink="/referentiel-territorial">Configurer le référentiel territorial</a>
           {{ ts.t('nouvelleEcole.referentielVide2') }}
         </p>
       }
@@ -164,7 +169,7 @@
     </fieldset>
 
     <!-- Section 3 — Coordonnées -->
-    <fieldset>
+    <fieldset [hidden]="step() !== 1">
       <legend>{{ ts.t('nouvelleEcole.section3') }}</legend>
       <div class="grid">
         <label class="field span-2">
@@ -239,7 +244,7 @@
     </fieldset>
 
     <!-- Section 4 — Administrateur -->
-    <fieldset>
+    <fieldset [hidden]="step() !== 3">
       <legend>{{ ts.t('nouvelleEcole.section4') }}</legend>
       <div class="grid">
         <label class="field span-2">
@@ -283,7 +288,7 @@
               >{{ ts.t('nouvelleEcole.motDePasseInitial') }} <span class="req-mark">*</span></span
             >
             <input
-              type="text"
+              type="password"
               formControlName="adminPassword"
               [placeholder]="ts.t('nouvelleEcole.motDePassePlaceholder')"
               autocomplete="new-password"
@@ -296,13 +301,121 @@
         </div>
       } @else {
         <p class="hint">
-          {{ ts.t('nouvelleEcole.compteNonCree1') }} <code>auth-tool</code
-          >{{ ts.t('nouvelleEcole.compteNonCree2') }}
+          Un lien sécurisé sera envoyé à la direction pour choisir son mot de passe. L’envoi et
+          l’activation seront suivis sur la fiche école.
         </p>
       }
     </fieldset>
 
+    <fieldset [hidden]="step() !== 2">
+      <legend>Configuration de l’école</legend>
+      <p>
+        Profil ivoirien : français, XOF, heure d’Abidjan, programmes des cycles choisis et logo
+        DONISO. Les dates initiales sont un modèle à valider dans les paramètres.
+      </p>
+      <div class="grid">
+        <label class="field"
+          >Année scolaire<input formControlName="anneeScolaire" placeholder="2026-2027"
+        /></label>
+        <label class="field"
+          >Essai en jours<input type="number" formControlName="trialDays" min="1" max="90"
+        /></label>
+      </div>
+      <div class="cycle-options">
+        @for (cycle of availableCycles(); track cycle) {
+          <label
+            ><input
+              type="checkbox"
+              [checked]="form.controls.cycles.value.includes(cycle)"
+              (change)="toggleCycle(cycle, $any($event.target).checked)"
+            />
+            {{ cycle }}</label
+          >
+        }
+      </div>
+      <label class="toggle-row"
+        ><input type="checkbox" formControlName="isDemo" /> École de démonstration (exclue des
+        indicateurs commerciaux)</label
+      >
+      <h3>Classes initiales (facultatif)</h3>
+      <p>
+        Vérifiez les noms, niveaux et capacités. Vous pourrez aussi créer vos classes après
+        l’activation.
+      </p>
+      @for (classe of classes(); track $index; let i = $index) {
+        <div class="class-row">
+          <label
+            >Nom<input
+              [value]="classe.nom"
+              (input)="updateClass(i, 'nom', $any($event.target).value)"
+          /></label>
+          <label
+            >Niveau<select
+              [value]="classe.niveau"
+              (change)="updateClass(i, 'niveau', $any($event.target).value)"
+            >
+              @for (niveau of levels(); track niveau) {
+                <option [value]="niveau">{{ niveau }}</option>
+              }
+            </select></label
+          >
+          <label
+            >Capacité<input
+              type="number"
+              min="1"
+              max="80"
+              [value]="classe.capacite"
+              (input)="updateClass(i, 'capacite', $any($event.target).value)"
+          /></label>
+          <button type="button" class="btn-ghost" (click)="removeClass(i)">Retirer</button>
+        </div>
+      }
+      <button type="button" class="btn-ghost" (click)="addClass()">Ajouter une classe</button>
+    </fieldset>
+    @if (step() === 4) {
+      <article class="creation-summary">
+        <h2>Vérifier et créer</h2>
+        <p>
+          <strong>{{ form.controls.nom.value }}</strong> · {{ form.controls.ville.value }} ·
+          {{ form.controls.pays.value }}
+        </p>
+        <p>
+          Année {{ form.controls.anneeScolaire.value }} ·
+          {{ form.controls.cycles.value.join(', ') }} · {{ classes().length }} classe(s)
+        </p>
+        <p>
+          Direction : {{ form.controls.adminEmail.value }} ·
+          {{
+            creerCompteAdmin()
+              ? 'Compte avec changement de mot de passe obligatoire'
+              : 'Invitation sécurisée'
+          }}
+        </p>
+        <p>
+          Essai : {{ form.controls.trialDays.value }} jours.
+          {{ form.controls.isDemo.value ? 'École de démonstration.' : 'École réelle.' }}
+        </p>
+        <p>
+          Les programmes et l’année seront préparés automatiquement. Les références administratives
+          et le calendrier restent à valider.
+        </p>
+      </article>
+    }
     <div class="actions">
+      @if (step() > 0) {
+        <button
+          type="button"
+          class="btn-ghost"
+          (click)="step.set(step() - 1)"
+          [disabled]="saving()"
+        >
+          Précédent
+        </button>
+      }
+      @if (step() < 4) {
+        <button type="button" class="btn-primary" (click)="nextStep()">Continuer</button>
+      }
+
       <button
         type="button"
         class="btn-ghost"
@@ -312,7 +425,13 @@
       >
         {{ ts.t('common.cancel') }}
       </button>
-      <button type="submit" class="btn-primary" dnActionButton="new" [disabled]="saving()">
+      <button
+        [hidden]="step() !== 4"
+        type="submit"
+        class="btn-primary"
+        dnActionButton="new"
+        [disabled]="saving()"
+      >
         {{
           saving()
             ? ts.t('nouvelleEcole.creationEnCours')

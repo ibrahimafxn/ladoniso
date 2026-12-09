@@ -240,6 +240,7 @@ describe('AuthController', () => {
         'ecole-123',
         {
           userId: 'super-1',
+          readOnly: true,
           email: 'super@doniso.ci',
           roles: ['SUPER_ADMIN'],
         },

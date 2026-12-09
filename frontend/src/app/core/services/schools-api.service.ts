@@ -52,6 +52,19 @@ export interface SchoolThemeConfig {
 }
 
 export interface SchoolProfile {
+  drenaId?: string | null;
+  ieppId?: string | null;
+  isDemo?: boolean;
+  archivedAt?: string | null;
+  provisioningStatus?: 'pending' | 'ready' | 'failed' | null;
+  provisioningError?: string | null;
+  countryProfileVersion?: string | null;
+  calendarNeedsValidation?: boolean;
+  invitationStatus?: 'pending' | 'sent' | 'failed' | null;
+  invitationLastAttempt?: string | null;
+  suspensionReason?: 'manual' | 'security' | 'billing' | null;
+  cycles?: string[];
+
   _id: string;
   nom: string;
   ville: string;
@@ -142,6 +155,8 @@ export interface SchoolLoginDirectoryItem {
 }
 
 export interface UpdateMonEcoleDto {
+  ieppId?: string;
+  drenaId?: string;
   nom?: string;
   ville?: string;
   telephone?: string;

@@ -72,6 +72,7 @@ export class MailService implements OnModuleInit {
     nomEcole: string;
     setupToken: string;
     typeEtablissement: string;
+    strict?: boolean;
   }): Promise<void> {
     const setupUrl = `${this.baseApp()}/setup-compte?token=${opts.setupToken}`;
     const typeLabel =
@@ -144,7 +145,8 @@ export class MailService implements OnModuleInit {
       this.logger.error(
         `Échec envoi email à ${opts.to}: ${(err as Error).message}`,
       );
-      // Ne pas bloquer l'inscription si l'email échoue — on log et on continue
+      if (opts.strict) throw err;
+      // Le parcours public historique reste tolérant.
     }
   }
 

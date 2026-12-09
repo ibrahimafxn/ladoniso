@@ -3,6 +3,7 @@ import {
   ArrayUnique,
   Allow,
   IsEnum,
+  IsMongoId,
   IsEmail,
   IsArray,
   IsISO8601,
@@ -168,6 +169,8 @@ export class UpdateMonEcoleDto {
   @IsString()
   @MaxLength(60)
   codeIepp?: string;
+  @IsOptional() @IsMongoId() ieppId?: string;
+  @IsOptional() @IsMongoId() drenaId?: string;
 
   @IsOptional()
   @IsString()

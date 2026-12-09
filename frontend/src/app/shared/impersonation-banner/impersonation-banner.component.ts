@@ -16,7 +16,10 @@ import { AuthService } from '../../core/auth/auth.service';
       <div class="impersonation-banner">
         <span class="impersonation-dot"></span>
         <span
-          >Vous pilotez <strong>{{ ctx.schoolName }}</strong> en tant qu'administrateur</span
+          >Vous pilotez <strong>{{ ctx.schoolName }}</strong> en tant qu'administrateur ·
+          {{
+            auth.currentUser()?.impersonationReadOnly ? 'lecture seule' : 'modifications autorisées'
+          }}</span
         >
         <button type="button" class="exit-btn" (click)="auth.exitImpersonation()">
           Revenir à la console super-admin

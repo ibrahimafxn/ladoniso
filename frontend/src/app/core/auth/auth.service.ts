@@ -29,6 +29,7 @@ interface JwtPayload {
   nom?: string | null;
   realm_access?: { roles: string[] };
   mfa_required?: boolean;
+  impersonation_read_only?: boolean;
   mfa_verified?: boolean;
   mfa_setup_required?: boolean;
   must_change_password?: boolean;
@@ -249,7 +250,10 @@ export class AuthService {
         prenom: payload.prenom ?? null,
         nom: payload.nom ?? null,
         roles: (payload.realm_access?.roles ?? []) as User['roles'],
-        mfaRequired: payload.mfa_required ?? false,
+        mfaRequired:
+          (payload.realm_access?.roles ?? []).includes('SUPER_ADMIN') ||
+          (payload.mfa_required ?? false),
+        impersonationReadOnly: payload.impersonation_read_only ?? false,
         mfaVerified: payload.mfa_verified ?? false,
         mfaSetupRequired: payload.mfa_setup_required ?? false,
         mustChangePassword: payload.must_change_password ?? false,

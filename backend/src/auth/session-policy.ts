@@ -1,7 +1,9 @@
 import { ForbiddenException, SetMetadata } from '@nestjs/common';
-import { MFA_REQUIRED_ROLES } from './guards/mfa.guard';
+import { isMfaMandatory, MFA_REQUIRED_ROLES } from './guards/mfa.guard';
 
 export type PendingAuthStep = 'logout' | 'password' | 'mfa' | 'mfa-setup';
+export const RECENT_AUTH = 'recent-auth';
+export const RequireRecentAuth = () => SetMetadata(RECENT_AUTH, true);
 export const PENDING_AUTH_STEP = 'pending-auth-step';
 export const AllowPendingAuth = (step: PendingAuthStep) =>
   SetMetadata(PENDING_AUTH_STEP, step);
@@ -25,8 +27,9 @@ export function assertSessionComplete(
     );
   }
   const needsMfa =
-    user.mfaRequired ??
-    user.roles?.some((role) => MFA_REQUIRED_ROLES.includes(role));
+    isMfaMandatory(user.roles) ||
+    (user.mfaRequired ??
+      user.roles?.some((role) => MFA_REQUIRED_ROLES.includes(role)));
   if (!needsMfa || user.mfaVerified) return;
   if (step === 'mfa' || (step === 'mfa-setup' && user.mfaSetupRequired)) return;
   throw new ForbiddenException(

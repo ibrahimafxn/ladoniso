@@ -16,9 +16,9 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | Indicateur | Valeur |
 |------------|--------|
 | Épics totaux | **20** |
-| User stories | **126** |
-| Points totaux | **950 pts** |
-| Points livrés | **118 pts** (12%) |
+| User stories | **127** |
+| Points totaux | **963 pts** |
+| Points livrés | **131 pts** (14%) |
 | Points faits partiels | **60 pts** |
 | Points en recette | **118 pts** |
 | Points en cours | **382 pts** |
@@ -28,7 +28,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 
 | ID | Titre | Priorité | Statut | Stories | Points |
 |----|-------|----------|--------|---------|--------|
-| [EPIC-ADM](epics/EPIC-ADM-console-administration-plateforme.md) | Console d'administration plateforme (super-admin) | 🟠 Haute | 🟡 En cours | 8 | 63 |
+| [EPIC-ADM](epics/EPIC-ADM-console-administration-plateforme.md) | Console d'administration plateforme (super-admin) | 🟠 Haute | 🟡 En cours | 9 | 76 |
 | [EPIC-CAL](epics/EPIC-CAL-calendrier-scolaire.md) | Calendrier scolaire (congés & vacances) | 🟡 Moyenne | 🟡 En cours | 1 | 8 |
 | [EPIC-CART](epics/EPIC-CART-cartographie-infrastructures.md) | Cartographie nationale & infrastructures | 🟠 Haute | ⚪ À démarrer | 3 | 29 |
 | [EPIC-CN](epics/EPIC-CN-carnet-numerique.md) | Carnet numérique de l'élève | 🟠 Haute | 🧪 En recette | 3 | 16 |
@@ -63,6 +63,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-ADM-06](user-stories/US-ADM-06-audit-support-impersonation.md) | Audit, support & impersonation encadrée | 🟠 Haute | 8 | ⚪ À démarrer | PERSONA-08 |
 | [US-ADM-07](user-stories/US-ADM-07-securite-garde-fous-super-admin.md) | Sécurité & garde-fous super-admin (MFA, portail) | 🔴 Critique | 5 | ⚪ À démarrer | PERSONA-08 |
 | [US-ADM-08](user-stories/US-ADM-08-design-premium-console-ui.md) | Design premium & console UI system | 🟠 Haute | 5 | ⚪ À démarrer | PERSONA-08 |
+| [US-ADM-09](user-stories/US-ADM-09-provisionnement-kpi-saas.md) | Provisionnement ivoirien et intégrité du pilotage SaaS | 🔴 Critique | 13 | ✅ Fait | PERSONA-08 |
 
 ### EPIC-CAL — Calendrier scolaire (congés & vacances)
 

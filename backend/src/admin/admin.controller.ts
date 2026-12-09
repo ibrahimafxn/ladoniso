@@ -1,3 +1,4 @@
+import { RecordOperationDto } from './dto-record-operation';
 import {
   Controller,
   Get,
@@ -44,6 +45,23 @@ export class AdminController {
    * GET /admin/dashboard — vue d'ensemble de la plateforme.
    * Nombre d'écoles par statut, trials expirant, élèves totaux, inscriptions récentes.
    */
+  @Get('ecoles-page')
+  directory(
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+    @Query('q') q?: string,
+    @Query('statut') statut?: string,
+    @Query('includeDemo') includeDemo?: string,
+  ) {
+    return this.adminService.getSchoolDirectory({
+      page: Number(page),
+      limit: Number(limit),
+      q,
+      statut,
+      includeDemo: includeDemo === 'true',
+    });
+  }
+
   @Get('dashboard')
   getDashboard() {
     return this.adminService.getDashboard();
@@ -68,12 +86,7 @@ export class AdminController {
   async recordSnpeOperation(
     @Req() req: Request,
     @Body()
-    body: {
-      operation?: SnpeOperationCode;
-      note?: string;
-      executedAt?: string;
-      count?: number;
-    },
+    body: RecordOperationDto,
   ) {
     const operation = body.operation;
     if (!operation || !(operation in SNPE_OPERATION_ACTIONS)) {
@@ -81,13 +94,16 @@ export class AdminController {
     }
 
     const executedAt = body.executedAt ? new Date(body.executedAt) : new Date();
-    if (Number.isNaN(executedAt.getTime())) {
+    if (
+      Number.isNaN(executedAt.getTime()) ||
+      executedAt.getTime() > Date.now()
+    ) {
       throw new BadRequestException("Date d'exécution invalide.");
     }
 
     await this.auditService.log({
       ...auditContext(req),
-      action: SNPE_OPERATION_ACTIONS[operation],
+      action: `OPERATIONS.DECLARED.${operation.toUpperCase()}`,
       targetLabel: SNPE_OPERATION_LABELS[operation],
       metadata: {
         source: 'supervision.sante_technique',

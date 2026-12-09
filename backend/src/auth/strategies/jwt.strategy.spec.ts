@@ -96,6 +96,8 @@ describe('JwtStrategy', () => {
       const result = await strategy.validate(payload);
       expect(result).toEqual({
         userId: 'user-id',
+        authTime: 0,
+        impersonationReadOnly: false,
         email: 'test@test.com',
         roles: ['DIRECTEUR'],
         mfaVerified: true,

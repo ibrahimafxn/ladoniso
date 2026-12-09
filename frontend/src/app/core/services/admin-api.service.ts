@@ -17,6 +17,8 @@ export interface AdminAlerte {
 }
 
 export interface AdminDashboard {
+  generatedAt?: string;
+  scope?: string;
   ecoles: {
     total: number;
     actives: number;
@@ -25,7 +27,7 @@ export interface AdminDashboard {
     trialsExpirantBientot: number;
     adminInactifs: number;
   };
-  utilisateurs: { total: number; ecoles: number; plateforme: number };
+  utilisateurs: { total: number; ecoles: number; plateforme: number; horsPerimetre?: number };
   eleves: { total: number };
   ecolesRecentes: Array<{
     _id: string;
@@ -67,6 +69,8 @@ export interface ImpersonationResponse {
 export interface SchoolKpis {
   ecoleId: string;
   anneeScol: string;
+  generatedAt?: string;
+  definitions?: Record<string, string>;
   structure: {
     nom: string;
     ville: string;
@@ -87,7 +91,7 @@ export interface SchoolKpis {
     totalDu: number;
     totalEncaisse: number;
     resteDu: number;
-    tauxRecouvrement: number;
+    tauxRecouvrement: number | null;
     impayes: number;
     partiels: number;
     soldes: number;
@@ -194,14 +198,21 @@ export class AdminApiService {
    * Incarne l'admin réel d'une école. Le motif est obligatoire côté serveur
    * et journalisé dans l'audit append-only.
    */
-  impersonateSchool(ecoleId: string, motif: string) {
+  impersonateSchool(ecoleId: string, motif: string, readOnly = true) {
     return this.http.post<ImpersonationResponse>(`${this.authBase}/impersonate/${ecoleId}`, {
       motif,
+      readOnly,
     });
   }
 
   getDashboard() {
     return this.http.get<AdminDashboard>(`${this.base}/dashboard`);
+  }
+
+  getInfrastructureHealth() {
+    return this.http.get<{ status: string }>(
+      `${environment.apiUrl.replace(/\/v1\/?$/, '')}/health/readiness`,
+    );
   }
 
   getSnpeReadiness() {
@@ -210,6 +221,30 @@ export class AdminApiService {
 
   recordSnpeOperation(payload: SnpeOperationProofPayload) {
     return this.http.post<SnpeReadiness>(`${this.base}/snpe-readiness/operations`, payload);
+  }
+
+  getDirectory(query: { page: number; q: string; statut: string; includeDemo: boolean }) {
+    return this.http.get<{
+      items: SupervisionSchool[];
+      total: number;
+      pages: number;
+      generatedAt: string;
+      scope: string;
+      zones: Array<{
+        zone: string;
+        ecoles: number;
+        actives: number;
+        trial: number;
+        suspendues: number;
+        eleves: number;
+        utilisateurs: number;
+        sansAgrement: number;
+        sansIepp: number;
+        adminInactif: number;
+        types: string[];
+        schools: SupervisionSchool[];
+      }>;
+    }>(`${this.base}/ecoles-page`, { params: { ...query, limit: 20 } });
   }
 
   getEcoles(statut?: StatutEcole) {
@@ -222,6 +257,20 @@ export class AdminApiService {
     let params = new HttpParams();
     if (anneeScol) params = params.set('anneeScol', anneeScol);
     return this.http.get<SchoolKpis>(`${this.base}/ecoles/${id}/kpis`, { params });
+  }
+
+  archiveSchool(id: string, restore = false) {
+    return this.http.post<SchoolProfile>(
+      `${this.schoolsBase}/${id}/${restore ? 'restaurer' : 'archiver'}`,
+      {},
+    );
+  }
+
+  resumeProvisioning(id: string) {
+    return this.http.post<SchoolProfile>(`${this.schoolsBase}/${id}/preparer`, {});
+  }
+  inviteSchool(id: string) {
+    return this.http.post<SchoolProfile>(`${this.schoolsBase}/${id}/invitation`, {});
   }
 
   activateSchool(id: string) {
@@ -241,6 +290,13 @@ export class AdminApiService {
 export interface CreateSchoolPayload {
   nom: string;
   ville: string;
+  creationKey?: string;
+  drenaId?: string;
+  isDemo?: boolean;
+  anneeScolaire?: string;
+  cycles?: string[];
+  initialClasses?: Array<{ nom: string; niveau: string; capacite: number }>;
+  trialDays?: number;
   pays?: string;
   typeEtablissement: TypeEtablissement;
   adminEmail: string;

@@ -1,3 +1,4 @@
+import { RequireRecentAuth } from './session-policy';
 import {
   Controller,
   Get,
@@ -162,6 +163,7 @@ export class AuthController {
    * passe. Token court (1h), journalisé (SCHOOL.IMPERSONATE).
    */
   @Post('impersonate/:ecoleId')
+  @RequireRecentAuth()
   @UseGuards(JwtAuthGuard, MfaGuard, RolesGuard)
   @Roles(Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.OK)
@@ -185,6 +187,7 @@ export class AuthController {
       userId: user?.sub ?? user?.userId ?? 'unknown',
       email: user?.email ?? 'anonyme@inconnu',
       roles: user?.realm_access?.roles ?? user?.roles ?? [],
+      readOnly: dto.readOnly ?? true,
     });
     await this.audit.log({
       ...auditContext(req),
@@ -196,6 +199,7 @@ export class AuthController {
         adminUserId: result.adminUser.id,
         impersonationSessionId: result.impersonationSessionId,
         motif: dto.motif,
+        readOnly: dto.readOnly ?? true,
       },
     });
     return result;

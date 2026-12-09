@@ -1,4 +1,10 @@
-import { IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsOptional,
+  IsBoolean,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 /**
  * Corps de POST /auth/impersonate/:ecoleId.
@@ -15,4 +21,6 @@ export class ImpersonateDto {
   })
   @MaxLength(500)
   motif: string;
+
+  @IsOptional() @IsBoolean() readOnly?: boolean;
 }

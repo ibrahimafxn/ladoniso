@@ -129,6 +129,81 @@ export class School {
   })
   statut: StatutEcole;
 
+  @Prop({
+    type: String,
+    enum: ['manual', 'security', 'billing'],
+    default: null,
+  })
+  suspensionReason: 'manual' | 'security' | 'billing' | null;
+
+  @Prop({ type: String, default: null })
+  suspensionNote: string | null;
+
+  @Prop({ type: Date, default: null })
+  archivedAt: Date | null;
+
+  @Prop({ default: false, index: true })
+  isDemo: boolean;
+
+  @Prop({ type: String, default: 'fr-CI' })
+  locale: string;
+
+  @Prop({ default: 'Africa/Abidjan' })
+  timeZone: string;
+
+  @Prop({ type: String, default: null })
+  countryProfileVersion: string | null;
+
+  @Prop({ type: Boolean, default: true })
+  calendarNeedsValidation: boolean;
+
+  @Prop({ type: [Object], default: [] })
+  initialClasses: Array<{
+    nom: string;
+    niveau: string;
+    serie?: string;
+    capacite: number;
+  }>;
+
+  @Prop({ type: Date, default: null })
+  provisioningLeaseUntil: Date | null;
+
+  @Prop({ type: Date, default: null })
+  invitationLeaseUntil: Date | null;
+
+  @Prop({ type: String, enum: ['pending', 'ready', 'failed'], default: null })
+  provisioningStatus: 'pending' | 'ready' | 'failed' | null;
+
+  @Prop({ type: String, default: null })
+  provisioningError: string | null;
+
+  @Prop({ type: [String], default: [] })
+  cycles: string[];
+
+  @Prop({ type: String })
+  creationKey?: string;
+
+  @Prop({ type: String, select: false })
+  creationFingerprint?: string;
+
+  @Prop({ type: String, select: false, default: null })
+  commercialLease: string | null;
+
+  @Prop({ type: Date, select: false, default: null })
+  commercialLeaseUntil: Date | null;
+
+  @Prop({ type: String, default: null })
+  drenaId: string | null;
+
+  @Prop({ type: String, default: null })
+  ieppId: string | null;
+
+  @Prop({ type: String, enum: ['pending', 'sent', 'failed'], default: null })
+  invitationStatus: 'pending' | 'sent' | 'failed' | null;
+
+  @Prop({ type: Date, default: null })
+  invitationLastAttempt: Date | null;
+
   @Prop({ default: () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) })
   trialEndsAt: Date;
 
@@ -338,3 +413,5 @@ export class School {
 
 export const SchoolSchema = SchemaFactory.createForClass(School);
 SchoolSchema.index({ ville: 1, statut: 1 });
+
+SchoolSchema.index({ creationKey: 1 }, { unique: true, sparse: true });

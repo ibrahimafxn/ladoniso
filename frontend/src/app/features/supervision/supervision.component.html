@@ -25,7 +25,9 @@
           <strong>{{ dash.utilisateurs.total }}</strong
           ><span>{{ ts.t('supervision.utilisateurs') }}</span>
           <small>
-            {{ dash.utilisateurs.ecoles }} écoles · {{ dash.utilisateurs.plateforme }} plateforme
+            {{ dash.utilisateurs.ecoles }} écoles · {{ dash.utilisateurs.plateforme }} plateforme ·
+            {{ dash.utilisateurs.horsPerimetre ?? 0 }} hors périmètre (démonstrations ou
+            rattachements à vérifier)
           </small>
         </div>
         <div>
@@ -36,6 +38,37 @@
     }
   </header>
 
+  <div class="directory-options">
+    <label
+      ><input
+        type="checkbox"
+        [checked]="includeDemo()"
+        (change)="toggleDemo($any($event.target).checked)"
+      />
+      Inclure les démonstrations dans la liste et les territoires</label
+    >
+    <span>{{ directoryTotal() }} école(s) · {{ directoryScope() }}</span>
+    <button type="button" class="btn-secondary" (click)="loadSupervision()" [disabled]="loading()">
+      Actualiser
+    </button>
+  </div>
+  @if (activeTab() === 'sante-technique') {
+    <article class="cockpit-card">
+      <h2>Disponibilité mesurée</h2>
+      <p>
+        {{
+          infrastructureHealth()?.status === 'ok'
+            ? 'API et dépendances critiques disponibles'
+            : 'Sonde indisponible ou dépendance en erreur'
+        }}
+        · {{ healthCheckedAt() | date: 'dd/MM/yyyy HH:mm' }}
+      </p>
+      <p>
+        Le score des journaux ci-dessous mesure leur couverture ; il ne certifie pas leur intégrité
+        cryptographique.
+      </p>
+    </article>
+  }
   @if (error()) {
     <div class="supervision-banner supervision-banner--error">{{ error() }}</div>
   }
@@ -104,6 +137,15 @@
     </section>
   }
 
+  <p class="data-scope">
+    Vue d’ensemble : écoles réelles, tous territoires.
+    {{ dashboard()?.generatedAt | date: 'dd/MM/yyyy HH:mm' }} — {{ dashboard()?.scope }}
+  </p>
+  <nav class="directory-pagination" aria-label="Pagination des écoles">
+    <button type="button" (click)="changePage(-1)" [disabled]="page() <= 1">Précédent</button>
+    <span>Page {{ pages() ? page() : 0 }} / {{ pages() }}</span>
+    <button type="button" (click)="changePage(1)" [disabled]="page() >= pages()">Suivant</button>
+  </nav>
   <section class="supervision-toolbar">
     <div class="supervision-tabs">
       <button
@@ -293,7 +335,9 @@
                                 type="checkbox"
                                 [checked]="isThemePresetAllowed(school, preset.id)"
                                 [disabled]="isThemeBusy(school._id)"
-                                (change)="toggleThemePreset(school, preset.id, $any($event.target).checked)"
+                                (change)="
+                                  toggleThemePreset(school, preset.id, $any($event.target).checked)
+                                "
                               />
                               <span class="theme-swatch" [class]="preset.swatchClass"></span>
                               <span>
@@ -404,7 +448,7 @@
                 <th>{{ ts.t('supervision.ecoles') }}</th>
                 <th>{{ ts.t('supervision.eleves') }}</th>
                 <th>{{ ts.t('supervision.actives') }}</th>
-                <th>{{ ts.t('supervision.prevalidation') }}</th>
+                <th>Complétude indicative des contrôles applicables</th>
                 <th>{{ ts.t('supervision.suspendues') }}</th>
                 <th>{{ ts.t('supervision.qualite') }}</th>
               </tr>
@@ -808,8 +852,10 @@
           ><span>{{ ts.t('supervision.expirent7j') }}</span>
         </div>
         <div class="mini-kpi">
-          <strong>{{ formatFcfa(overview.stats.mrrEstime) }}</strong
-          ><span>{{ ts.t('supervision.mrrEstime') }}</span>
+          <strong>{{
+            formatFcfa(overview.stats.revenuNormalise30Jours ?? overview.stats.mrrEstime)
+          }}</strong
+          ><span>Revenu normalisé sur 30 jours</span>
         </div>
       </article>
       <article class="cockpit-card">

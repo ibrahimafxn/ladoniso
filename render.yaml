@@ -2,7 +2,7 @@
 # vérifier le nom du service, le plan et les variables secrètes existantes.
 services:
   - type: web
-    name: ladoniso-1
+    name: doniso-api
     runtime: docker
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend

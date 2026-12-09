@@ -17,6 +17,15 @@
           class="console-tab"
           >{{ ts.t('nav.dashboard') }}</a
         >
+        <a routerLink="/supervision" [queryParams]="{ tab: 'multi-ecoles' }" class="console-tab"
+          >Écoles</a
+        >
+        <a routerLink="/supervision" [queryParams]="{ tab: 'abonnements' }" class="console-tab"
+          >Abonnements</a
+        >
+        <a routerLink="/supervision" [queryParams]="{ tab: 'sante-technique' }" class="console-tab"
+          >Exploitation</a
+        >
         <a routerLink="/referentiel-territorial" routerLinkActive="is-active" class="console-tab">{{
           ts.t('supervisionLayout.referentielTerritorial')
         }}</a>

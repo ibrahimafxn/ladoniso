@@ -1,3 +1,6 @@
+import { UploadModule } from '../upload/upload.module';
+import { Drena, DrenaSchema } from '../referentiel-territorial/drena.schema';
+import { Iepp, IeppSchema } from '../referentiel-territorial/iepp.schema';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AdminService } from './admin.service';
@@ -13,8 +16,11 @@ import { JournalAcces, JournalAccesSchema } from '../logs/journal-acces.schema';
 
 @Module({
   imports: [
+    UploadModule,
     MongooseModule.forFeature([
       { name: School.name, schema: SchoolSchema },
+      { name: Drena.name, schema: DrenaSchema },
+      { name: Iepp.name, schema: IeppSchema },
       { name: User.name, schema: UserSchema },
       { name: Eleve.name, schema: EleveSchema },
       { name: Evaluation.name, schema: EvaluationSchema },

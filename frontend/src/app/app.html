@@ -29,7 +29,7 @@
       [class.app-content--login]="isLoginRoute()"
       [class.app-content--authenticated]="showAuthenticatedChrome()"
     >
-      @if (showAuthenticatedChrome() && !showAuroreParentShell()) {
+      @if (showAuthenticatedChrome() && !showAuroreParentShell() && !roleUi.isPlatform()) {
         <app-parent-hero />
         <app-staff-hero />
       }
@@ -50,7 +50,7 @@
   @defer (on idle) {
     <app-preferences-panel />
   }
-} @else if (showAuthenticatedChrome()) {
+} @else if (showAuthenticatedChrome() && !roleUi.isPlatform()) {
   <app-bottom-nav />
   @defer (on idle) {
     <app-preferences-panel />

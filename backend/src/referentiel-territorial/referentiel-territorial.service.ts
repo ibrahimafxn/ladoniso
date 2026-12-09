@@ -68,13 +68,18 @@ export class ReferentielTerritorialService {
   async deleteDrena(id: string) {
     const nbIepp = await this.ieppModel.countDocuments({
       drenaId: new Types.ObjectId(id),
+      actif: true,
     });
     if (nbIepp > 0) {
       throw new BadRequestException(
-        `Cette DRENA compte ${nbIepp} IEPP rattaché(s) — supprimez-les d'abord.`,
+        `Cette DRENA compte ${nbIepp} IEPP rattaché(s) — désactivez-les d'abord.`,
       );
     }
-    const res = await this.drenaModel.findByIdAndDelete(id);
+    const res = await this.drenaModel.findByIdAndUpdate(
+      id,
+      { $set: { actif: false } },
+      { returnDocument: 'after' },
+    );
     if (!res) throw new NotFoundException('DRENA introuvable.');
     return { message: 'DRENA supprimée.' };
   }
@@ -88,8 +93,10 @@ export class ReferentielTerritorialService {
 
   async createIepp(dto: CreateIeppInput) {
     const drena = await this.drenaModel.findById(dto.drenaId);
-    if (!drena)
-      throw new BadRequestException('DRENA de rattachement introuvable.');
+    if (!drena || drena.actif === false)
+      throw new BadRequestException(
+        'DRENA de rattachement introuvable ou inactive.',
+      );
     const exists = await this.ieppModel.findOne({ code: dto.code });
     if (exists)
       throw new ConflictException('Un IEPP existe déjà avec ce code.');
@@ -123,7 +130,11 @@ export class ReferentielTerritorialService {
   }
 
   async deleteIepp(id: string) {
-    const res = await this.ieppModel.findByIdAndDelete(id);
+    const res = await this.ieppModel.findByIdAndUpdate(
+      id,
+      { $set: { actif: false } },
+      { returnDocument: 'after' },
+    );
     if (!res) throw new NotFoundException('IEPP introuvable.');
     return { message: 'IEPP supprimé.' };
   }
@@ -134,18 +145,31 @@ export class ReferentielTerritorialService {
    */
   async resoudreRattachement(
     ieppId: string,
-  ): Promise<{ codeIepp: string; regionDrena: string }> {
+  ): Promise<{ codeIepp: string; regionDrena: string; drenaId: string }> {
     const iepp = await this.ieppModel.findById(ieppId).lean();
-    if (!iepp) throw new BadRequestException('IEPP introuvable.');
+    if (!iepp || iepp.actif === false)
+      throw new BadRequestException('IEPP introuvable ou inactif.');
     const drena = await this.drenaModel
       .findById((iepp as { drenaId: Types.ObjectId }).drenaId)
       .lean();
-    if (!drena)
-      throw new BadRequestException('DRENA de rattachement introuvable.');
+    if (!drena || drena.actif === false)
+      throw new BadRequestException(
+        'DRENA de rattachement introuvable ou inactive.',
+      );
     return {
+      drenaId: drena._id.toString(),
       codeIepp: (iepp as { code: string }).code,
       regionDrena: (drena as { nom: string }).nom,
     };
+  }
+
+  async resoudreDrena(
+    id: string,
+  ): Promise<{ drenaId: string; regionDrena: string }> {
+    const drena = await this.drenaModel.findById(id).lean();
+    if (!drena || !drena.actif)
+      throw new BadRequestException('DRENA introuvable ou inactive');
+    return { drenaId: drena._id.toString(), regionDrena: drena.nom };
   }
 
   /** Arbre complet DRENA → IEPP, pour les dropdowns en cascade. */

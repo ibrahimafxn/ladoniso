@@ -1,3 +1,4 @@
+import { UploadService } from '../upload/upload.service';
 /**
  * Test d'intégration — amorçage du module de journalisation.
  *
@@ -32,7 +33,10 @@ describe('LogsModule — amorçage (intégration)', () => {
         MongooseModule.forRoot(mongo.getUri()),
         LogsModule,
       ],
-    }).compile();
+    })
+      .overrideProvider(UploadService)
+      .useValue({ getSignedUrl: async () => null })
+      .compile();
     await moduleRef.init();
   }, 120_000);
 

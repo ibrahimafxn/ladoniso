@@ -32,12 +32,14 @@ export interface JwtPayload {
   institutional_profile?: string | null;
   is_demo?: boolean;
   impersonated?: boolean;
+  impersonation_read_only?: boolean;
   impersonation_session_id?: string | null;
   impersonated_by_user_id?: string | null;
   impersonated_by_email?: string | null;
   impersonated_by_roles?: string[];
   jti?: string;
   iat?: number;
+  auth_time?: number;
   exp?: number;
 }
 
@@ -102,7 +104,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (payload.ecole_id) {
       const school = await this.schoolModel
         .findById(payload.ecole_id)
-        .select('statut')
+        .select('statut provisioningStatus archivedAt')
         .lean()
         .exec();
       assertSchoolNotSuspended(school);
@@ -125,12 +127,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       institutionalProfileCode: payload.institutional_profile ?? null,
       isDemo: payload.is_demo ?? false,
       impersonated: payload.impersonated ?? false,
+      impersonationReadOnly: payload.impersonated
+        ? payload.impersonation_read_only !== false
+        : false,
       impersonationSessionId: payload.impersonation_session_id ?? null,
       impersonatedByUserId: payload.impersonated_by_user_id ?? null,
       impersonatedByEmail: payload.impersonated_by_email ?? null,
       impersonatedByRoles: payload.impersonated_by_roles ?? [],
       // Conservés pour permettre au logout de révoquer précisément le token
       // d'accès présenté (et lui seul — les autres appareils restent connectés).
+      authTime: payload.auth_time ?? 0,
       tokenJti: payload.jti ?? null,
       tokenExp: payload.exp ?? null,
     };

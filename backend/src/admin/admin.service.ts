@@ -1,6 +1,10 @@
+import { isSchoolAssetPath } from '../upload/school-asset-path';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { Drena, DrenaDocument } from '../referentiel-territorial/drena.schema';
+import { Iepp, IeppDocument } from '../referentiel-territorial/iepp.schema';
+import { UploadService } from '../upload/upload.service';
 import { ConfigService } from '@nestjs/config';
 import { timingSafeEqual } from 'crypto';
 import { School, SchoolDocument } from '../schools/school.schema';
@@ -65,6 +69,9 @@ export class AdminService {
     @InjectModel(JournalAcces.name)
     private journalAccesModel: Model<JournalAccesDocument>,
     private readonly config: ConfigService,
+    @InjectModel(Drena.name) private readonly drenaModel: Model<DrenaDocument>,
+    @InjectModel(Iepp.name) private readonly ieppModel: Model<IeppDocument>,
+    private readonly uploadService: UploadService,
   ) {}
 
   /**
@@ -99,7 +106,11 @@ export class AdminService {
     const NB_SEMAINES = 8;
     const debutTendance = new Date(now);
     debutTendance.setDate(debutTendance.getDate() - NB_SEMAINES * 7);
-    const schoolIds = await this.schoolModel.find().select('_id').lean().exec();
+    const schoolIds = await this.schoolModel
+      .find({ isDemo: { $ne: true } })
+      .select('_id')
+      .lean()
+      .exec();
     // ecoleId est stocké tantôt en string, tantôt en ObjectId selon les seeds ;
     // on interroge les deux représentations (le schéma User le type en string).
     const schoolIdValues = schoolIds.flatMap((school) => [
@@ -121,20 +132,30 @@ export class AdminService {
       ecolesRecentes,
       ecolesPourTendance,
     ] = await Promise.all([
-      this.schoolModel.countDocuments().exec(),
-      this.schoolModel.countDocuments({ statut: 'active' }).exec(),
-      this.schoolModel.countDocuments({ statut: 'trial' }).exec(),
-      this.schoolModel.countDocuments({ statut: 'suspended' }).exec(),
+      this.schoolModel.countDocuments({ isDemo: { $ne: true } }).exec(),
+      this.schoolModel
+        .countDocuments({ isDemo: { $ne: true }, statut: 'active' })
+        .exec(),
+      this.schoolModel
+        .countDocuments({ isDemo: { $ne: true }, statut: 'trial' })
+        .exec(),
+      this.schoolModel
+        .countDocuments({ isDemo: { $ne: true }, statut: 'suspended' })
+        .exec(),
       // Trials qui expirent dans les 7 prochains jours
       this.schoolModel
         .countDocuments({
+          isDemo: { $ne: true },
           statut: 'trial',
           trialEndsAt: { $gte: now, $lte: dansSeptJours },
         })
         .exec(),
       // Écoles dont le compte direction n'est pas encore activé
       this.schoolModel
-        .countDocuments({ adminCompteActif: { $ne: true } })
+        .countDocuments({
+          isDemo: { $ne: true },
+          adminCompteActif: { $ne: true },
+        })
         .exec(),
       this.userModel.countDocuments().exec(),
       // Sépare les comptes métier rattachés aux écoles conservées des comptes
@@ -147,7 +168,12 @@ export class AdminService {
           $or: [{ ecoleId: null }, { ecoleId: { $exists: false } }],
         })
         .exec(),
-      this.eleveModel.countDocuments({ actif: true }).exec(),
+      this.eleveModel
+        .countDocuments({
+          actif: true,
+          ecoleId: { $in: schoolIds.map((s) => s._id) },
+        })
+        .exec(),
       this.schoolModel
         .find()
         .sort({ createdAt: -1 })
@@ -158,7 +184,7 @@ export class AdminService {
         .lean()
         .exec(),
       this.schoolModel
-        .find({ createdAt: { $gte: debutTendance } })
+        .find({ createdAt: { $gte: debutTendance }, isDemo: { $ne: true } })
         .select('createdAt')
         .lean()
         .exec(),
@@ -187,6 +213,9 @@ export class AdminService {
     ].filter((a) => a.count > 0);
 
     return {
+      generatedAt: now.toISOString(),
+      scope:
+        'Écoles réelles ; effectifs actifs à la date du calcul. Les utilisateurs incluent les démonstrations et anomalies identifiées séparément.',
       ecoles: {
         total: totalEcoles,
         actives: ecolesActives,
@@ -199,6 +228,10 @@ export class AdminService {
         total: totalUsers,
         ecoles: utilisateursEcoles,
         plateforme: utilisateursPlateforme,
+        horsPerimetre: Math.max(
+          0,
+          totalUsers - utilisateursEcoles - utilisateursPlateforme,
+        ),
       },
       eleves: { total: totalEleves },
       ecolesRecentes,
@@ -255,40 +288,281 @@ export class AdminService {
   }
 
   /** Liste des écoles avec leurs indicateurs */
-  async getEcoles(statut?: string) {
-    const filter = statut ? { statut: statut as any } : {};
-    const ecoles = await this.schoolModel
-      .find(filter as any)
+  async getSchoolDirectory(query: {
+    page?: number;
+    limit?: number;
+    q?: string;
+    statut?: string;
+    includeDemo?: boolean;
+  }) {
+    const page = Math.min(
+      1_000_000,
+      Math.max(1, Math.floor(Number(query.page)) || 1),
+    );
+    const limit = Math.min(
+      100,
+      Math.max(1, Math.floor(Number(query.limit)) || 20),
+    );
+    const filter: Record<string, unknown> = query.includeDemo
+      ? {}
+      : { isDemo: { $ne: true } };
+    if (['trial', 'active', 'suspended'].includes(query.statut ?? ''))
+      filter.statut = query.statut;
+    if (query.q?.trim()) {
+      const escaped = query.q
+        .trim()
+        .slice(0, 100)
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.$or = [
+        'nom',
+        'ville',
+        'adminEmail',
+        'regionDrena',
+        'codeIepp',
+      ].map((field) => ({ [field]: { $regex: escaped, $options: 'i' } }));
+    }
+    const [total, items, groups] = await Promise.all([
+      this.schoolModel.countDocuments(filter).exec(),
+      this.getEcoles(undefined, { filter, skip: (page - 1) * limit, limit }),
+      this.schoolModel.aggregate([
+        { $match: filter },
+        {
+          $lookup: {
+            from: 'eleves',
+            let: { id: '$_id' },
+            pipeline: [
+              { $match: { actif: true, $expr: { $eq: ['$ecoleId', '$$id'] } } },
+              { $count: 'count' },
+            ],
+            as: 'pupils',
+          },
+        },
+        {
+          $lookup: {
+            from: 'users',
+            let: { id: { $toString: '$_id' } },
+            pipeline: [
+              {
+                $match: { $expr: { $eq: [{ $toString: '$ecoleId' }, '$$id'] } },
+              },
+              { $count: 'count' },
+            ],
+            as: 'users',
+          },
+        },
+        {
+          $group: {
+            _id: {
+              $ifNull: [
+                '$drenaId',
+                {
+                  $concat: [
+                    'legacy:',
+                    { $ifNull: ['$regionDrena', 'Non renseignée'] },
+                  ],
+                },
+              ],
+            },
+            zone: { $first: { $ifNull: ['$regionDrena', 'Non renseignée'] } },
+            drenaId: { $first: '$drenaId' },
+            ecoles: { $sum: 1 },
+            actives: {
+              $sum: { $cond: [{ $eq: ['$statut', 'active'] }, 1, 0] },
+            },
+            trial: { $sum: { $cond: [{ $eq: ['$statut', 'trial'] }, 1, 0] } },
+            suspendues: {
+              $sum: { $cond: [{ $eq: ['$statut', 'suspended'] }, 1, 0] },
+            },
+            eleves: {
+              $sum: { $ifNull: [{ $arrayElemAt: ['$pupils.count', 0] }, 0] },
+            },
+            utilisateurs: {
+              $sum: { $ifNull: [{ $arrayElemAt: ['$users.count', 0] }, 0] },
+            },
+            sansAgrement: {
+              $sum: {
+                $cond: [
+                  {
+                    $and: [
+                      { $eq: ['$pays', 'CI'] },
+                      {
+                        $regexMatch: {
+                          input: { $ifNull: ['$typeGestion', ''] },
+                          regex: '^prive_',
+                        },
+                      },
+                      { $eq: [{ $ifNull: ['$numeroAgrement', ''] }, ''] },
+                    ],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
+            sansIepp: {
+              $sum: {
+                $cond: [
+                  {
+                    $and: [
+                      { $eq: ['$pays', 'CI'] },
+                      {
+                        $in: [
+                          '$typeEtablissement',
+                          [
+                            'prescolaire',
+                            'maternelle',
+                            'primaire',
+                            'maternelle_primaire',
+                          ],
+                        ],
+                      },
+                      { $eq: [{ $ifNull: ['$codeIepp', ''] }, ''] },
+                    ],
+                  },
+                  1,
+                  0,
+                ],
+              },
+            },
+            adminInactif: {
+              $sum: { $cond: [{ $eq: ['$adminCompteActif', true] }, 0, 1] },
+            },
+            controlesApplicables: {
+              $sum: {
+                $add: [
+                  1,
+                  {
+                    $cond: [
+                      {
+                        $and: [
+                          { $eq: ['$pays', 'CI'] },
+                          {
+                            $regexMatch: {
+                              input: { $ifNull: ['$typeGestion', ''] },
+                              regex: '^prive_',
+                            },
+                          },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                  {
+                    $cond: [
+                      {
+                        $and: [
+                          { $eq: ['$pays', 'CI'] },
+                          {
+                            $in: [
+                              '$typeEtablissement',
+                              [
+                                'prescolaire',
+                                'maternelle',
+                                'primaire',
+                                'maternelle_primaire',
+                              ],
+                            ],
+                          },
+                        ],
+                      },
+                      1,
+                      0,
+                    ],
+                  },
+                ],
+              },
+            },
+            types: { $addToSet: '$typeEtablissement' },
+          },
+        },
+        { $sort: { eleves: -1, zone: 1 } },
+      ]),
+    ]);
+    const territories = await this.drenaModel.find().lean().exec();
+    return {
+      items,
+      total,
+      page,
+      pages: Math.ceil(total / limit),
+      limit,
+      generatedAt: new Date().toISOString(),
+      scope: query.includeDemo
+        ? 'Écoles réelles et démonstrations, filtres appliqués'
+        : 'Écoles réelles, filtres appliqués',
+      zones: groups.map((group) => ({
+        ...group,
+        zone:
+          territories.find((d) => d._id.toString() === group.drenaId)?.nom ??
+          group.zone,
+        schools: [],
+      })),
+    };
+  }
+
+  async getEcoles(
+    statut?: string,
+    options?: { filter: Record<string, unknown>; skip: number; limit: number },
+  ) {
+    const filter = options?.filter ?? (statut ? { statut: statut as any } : {});
+    let request = this.schoolModel.find(filter as any);
+    if (options) request = request.skip(options.skip).limit(options.limit);
+    const ecoles = await request
       .sort({ createdAt: -1 })
       .select('-setupToken -setupTokenExpiresAt')
       .lean()
       .exec();
 
-    // Enrichir avec le compte d'élèves par école
+    const ids = ecoles.map((e) => e._id);
+    const [pupils, users, drenas, iepps] = await Promise.all([
+      this.eleveModel.aggregate<{ _id: unknown; count: number }>([
+        { $match: { ecoleId: { $in: ids }, actif: true } },
+        { $group: { _id: '$ecoleId', count: { $sum: 1 } } },
+      ]),
+      this.userModel.aggregate<{ _id: string; count: number }>([
+        {
+          $match: {
+            ecoleId: { $in: ids.flatMap((id) => [id, id.toString()]) },
+          },
+        },
+        { $group: { _id: { $toString: '$ecoleId' }, count: { $sum: 1 } } },
+      ]),
+      this.drenaModel.find().lean().exec(),
+      this.ieppModel.find().lean().exec(),
+    ]);
     return Promise.all(
-      ecoles.map(async (ecole) => {
-        const [nbEleves, nbUtilisateurs, logoUrl, loginMarketingUrl] =
-          await Promise.all([
-            this.eleveModel
-              .countDocuments({ ecoleId: ecole._id, actif: true })
-              .exec(),
-            this.userModel
-              .countDocuments({ ecoleId: ecole._id.toString() })
-              .exec(),
-            Promise.resolve(this.publicBrandingAssetUrl(ecole.logoMinioPath)),
-            Promise.resolve(
-              this.publicBrandingAssetUrl(ecole.loginMarketingMinioPath),
-            ),
-          ]);
-        return { ...ecole, logoUrl, loginMarketingUrl, nbEleves, nbUtilisateurs };
-      }),
+      ecoles.map(async (ecole) => ({
+        ...ecole,
+        regionDrena:
+          drenas.find((d) => d._id.toString() === ecole.drenaId)?.nom ??
+          ecole.regionDrena,
+        codeIepp:
+          iepps.find((i) => i._id.toString() === ecole.ieppId)?.code ??
+          ecole.codeIepp,
+        nbEleves:
+          pupils.find((p) => String(p._id) === String(ecole._id))?.count ?? 0,
+        nbUtilisateurs:
+          users.find((u) => u._id === String(ecole._id))?.count ?? 0,
+        logoUrl:
+          ecole.logoMinioPath &&
+          isSchoolAssetPath(ecole.logoMinioPath, String(ecole._id), 'logo')
+            ? await this.uploadService
+                .getSignedUrl(ecole.logoMinioPath)
+                .catch(() => null)
+            : null,
+        loginMarketingUrl:
+          ecole.loginMarketingMinioPath &&
+          isSchoolAssetPath(
+            ecole.loginMarketingMinioPath,
+            String(ecole._id),
+            'login-marketing',
+          )
+            ? await this.uploadService
+                .getSignedUrl(ecole.loginMarketingMinioPath)
+                .catch(() => null)
+            : null,
+      })),
     );
-  }
-
-  private publicBrandingAssetUrl(objectPath?: string | null): string | null {
-    if (!objectPath) return null;
-    const publicBase = this.config.get<string>('MINIO_PUBLIC_URL')?.trim();
-    return publicBase ? `${publicBase.replace(/\/$/, '')}/${objectPath}` : null;
   }
 
   /**
@@ -552,7 +826,7 @@ export class AdminService {
     const controls = [
       this.applicationControl(
         'ADMIN_AUDIT',
-        'Audit plateforme append-only',
+        'Présence des empreintes d’audit (intégrité non vérifiée ici)',
         adminAuditTotal30j > 0 && adminAuditChained30j === adminAuditTotal30j,
         adminAuditTotal30j > 0,
         `${adminAuditChained30j}/${adminAuditTotal30j} entrée(s) chaînée(s) sur 30 jours`,
@@ -571,13 +845,17 @@ export class AdminService {
         journalTotal30j > 0,
         `${journalDisi30j} entrée(s) DISI sur 30 jours`,
       ),
-      this.applicationControl(
-        'IMPERSONATION_AUDIT',
-        'Traçabilité des incarnations super-admin',
-        journalImpersonations30j > 0,
-        true,
-        `${journalImpersonations30j} action(s) incarnée(s) tracée(s) sur 30 jours`,
-      ),
+      ...(journalImpersonations30j > 0
+        ? [
+            this.applicationControl(
+              'IMPERSONATION_AUDIT',
+              'Traçabilité des incarnations super-admin',
+              journalImpersonations30j > 0,
+              journalImpersonations30j > 0,
+              `${journalImpersonations30j} action(s) incarnée(s) tracée(s) sur 30 jours`,
+            ),
+          ]
+        : []),
     ];
     const score = Math.round(
       (controls.reduce((sum, control) => sum + control.score, 0) /
@@ -589,6 +867,8 @@ export class AdminService {
       generatedAt: new Date().toISOString(),
       periodeJours: 30,
       score,
+      definition:
+        'Couverture des journaux, pas un score de disponibilité ni une certification d’intégrité cryptographique.',
       statut: score >= 85 ? 'ok' : score >= 65 ? 'stale' : 'missing',
       controles: controls,
       audit: {
@@ -671,7 +951,10 @@ export class AdminService {
 
   private async findLatestAudit(actions: string[]) {
     return this.adminAuditModel
-      .findOne({ action: { $in: actions } })
+      .findOne({
+        action: { $in: actions },
+        'metadata.source': { $ne: 'supervision.sante_technique' },
+      })
       .sort({ createdAt: -1 })
       .select('action createdAt metadata')
       .lean()
@@ -688,8 +971,11 @@ export class AdminService {
     missingLabel: string,
     maxAgeDays: number,
   ) {
-    const envDate = this.config.get<string>(envKey);
-    const auditDate = this.extractOperationDate(audit);
+    const envDate: string | undefined = undefined; // Une variable d'environnement ne constitue pas une preuve d'exécution.
+    const auditDate =
+      audit?.metadata?.source === 'supervision.sante_technique'
+        ? null
+        : this.extractOperationDate(audit);
     const parsedEnvDate = envDate ? new Date(envDate) : null;
     const isAuditValid =
       auditDate instanceof Date && !Number.isNaN(auditDate.getTime());
@@ -766,7 +1052,9 @@ export class AdminService {
   async getSchoolKpis(ecoleId: string, anneeScol?: string) {
     const school = await this.schoolModel
       .findById(ecoleId)
-      .select('nom ville statut adminCompteActif createdAt updatedAt')
+      .select(
+        'nom ville statut adminCompteActif anneeScolaireActive createdAt updatedAt',
+      )
       .lean()
       .exec();
 
@@ -774,14 +1062,60 @@ export class AdminService {
       throw new NotFoundException('Établissement introuvable');
     }
 
-    const periode = anneeScol?.trim() || currentSchoolYear();
+    const periode =
+      anneeScol?.trim() || school.anneeScolaireActive || currentSchoolYear();
     const schoolObjectId = school._id;
 
     const [nbEleves, nbUtilisateurs, nbEnseignants, perfAgg, financeAgg] =
       await Promise.all([
-        this.eleveModel
-          .countDocuments({ ecoleId: schoolObjectId, actif: true })
-          .exec(),
+        this.eleveModel.aggregate<{ count: number }>([
+          { $match: { ecoleId: schoolObjectId } },
+          {
+            $lookup: {
+              from: 'dossiers_scolarite',
+              let: { pupil: '$_id' },
+              pipeline: [
+                {
+                  $match: {
+                    ecoleId: schoolObjectId,
+                    anneeScol: periode,
+                    statut: 'INSCRIT',
+                    $expr: { $eq: ['$eleveId', '$$pupil'] },
+                  },
+                },
+                { $limit: 1 },
+              ],
+              as: 'admissions',
+            },
+          },
+          {
+            $lookup: {
+              from: 'reinscriptions',
+              let: { pupil: '$_id' },
+              pipeline: [
+                {
+                  $match: {
+                    ecoleId: schoolObjectId,
+                    anneeScol: periode,
+                    statut: 'validee',
+                    $expr: { $eq: ['$eleveId', '$$pupil'] },
+                  },
+                },
+                { $limit: 1 },
+              ],
+              as: 'reinscriptions',
+            },
+          },
+          {
+            $match: {
+              $or: [
+                { 'admissions.0': { $exists: true } },
+                { 'reinscriptions.0': { $exists: true } },
+              ],
+            },
+          },
+          { $count: 'count' },
+        ]),
         this.userModel.countDocuments({ ecoleId: ecoleId.toString() }).exec(),
         this.userModel
           .countDocuments({
@@ -794,23 +1128,52 @@ export class AdminService {
           moyenneAcademique: number;
           nbEvaluations: number;
           nbReussites: number;
+          nbElevesEvalues: number;
         }>([
-          { $match: { ecoleId: schoolObjectId, anneeScol: periode } },
+          {
+            $match: {
+              ecoleId: schoolObjectId,
+              anneeScol: periode,
+              bareme: { $gt: 0 },
+              note: { $gte: 0 },
+              $expr: {
+                $and: [
+                  { $lte: ['$note', '$bareme'] },
+                  { $gt: [{ $ifNull: ['$coefficient', 1] }, 0] },
+                ],
+              },
+            },
+          },
+          {
+            $group: {
+              _id: '$eleveId',
+              nbEvaluations: { $sum: 1 },
+              total: {
+                $sum: {
+                  $multiply: [
+                    { $divide: ['$note', '$bareme'] },
+                    20,
+                    { $ifNull: ['$coefficient', 1] },
+                  ],
+                },
+              },
+              poids: { $sum: { $ifNull: ['$coefficient', 1] } },
+            },
+          },
+          { $match: { poids: { $gt: 0 } } },
           {
             $group: {
               _id: null,
               moyenneAcademique: {
-                $avg: { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
+                $avg: { $divide: ['$total', '$poids'] },
               },
-              nbEvaluations: { $sum: 1 },
+              nbEvaluations: { $sum: '$nbEvaluations' },
+              nbElevesEvalues: { $sum: 1 },
               nbReussites: {
                 $sum: {
                   $cond: [
                     {
-                      $gte: [
-                        { $multiply: [{ $divide: ['$note', '$bareme'] }, 20] },
-                        10,
-                      ],
+                      $gte: [{ $divide: ['$total', '$poids'] }, 10],
                     },
                     1,
                     0,
@@ -864,15 +1227,25 @@ export class AdminService {
       0,
     );
     const tauxRecouvrement =
-      totalDu > 0 ? Math.round((totalEncaisse / totalDu) * 100) : 0;
+      totalDu > 0 ? Math.round((totalEncaisse / totalDu) * 100) : null;
     const resteDu = Math.max(0, totalDu - totalEncaisse);
     const tauxReussite =
-      perf && perf.nbEvaluations > 0
-        ? Math.round((perf.nbReussites / perf.nbEvaluations) * 100)
+      perf && perf.nbElevesEvalues > 0
+        ? Math.round((perf.nbReussites / perf.nbElevesEvalues) * 100)
         : null;
 
     return {
       ecoleId,
+      generatedAt: new Date().toISOString(),
+      definitions: {
+        effectifs:
+          'Élèves distincts avec dossier inscrit ou réinscription validée sur l’année. Les élèves historiques sans dossier ne sont pas inventés.',
+        utilisateurs: 'Comptes actuels, indépendamment de l’année choisie.',
+        performance:
+          'Moyenne des moyennes pondérées par élève ; réussite = élèves évalués ayant une moyenne ≥ 10/20.',
+        finance:
+          'État des créances et montants imputés sur l’année ; ne constitue pas un relevé des encaissements bancaires.',
+      },
       anneeScol: periode,
       structure: {
         nom: school.nom,
@@ -881,7 +1254,7 @@ export class AdminService {
         adminCompteActif: school.adminCompteActif,
       },
       effectifs: {
-        elevesActifs: nbEleves,
+        elevesActifs: nbEleves[0]?.count ?? 0,
         utilisateurs: nbUtilisateurs,
         enseignants: nbEnseignants,
       },
@@ -890,6 +1263,7 @@ export class AdminService {
           ? Math.round(perf.moyenneAcademique * 100) / 100
           : null,
         nbEvaluations: perf?.nbEvaluations ?? 0,
+        nbElevesEvalues: perf?.nbElevesEvalues ?? 0,
         tauxReussite,
       },
       solvabilite: {

@@ -1,7 +1,8 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   AdminApiService,
@@ -23,6 +24,7 @@ import {
 } from '../../core/services/schools-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
+import { ConfirmService } from '../../core/services/confirm.service';
 import { formatDateNumerique } from '../../shared/utils/date-format';
 
 type SupervisionTab =
@@ -48,6 +50,7 @@ interface ZoneAggregate {
   suspendues: number;
   eleves: number;
   utilisateurs: number;
+  controlesApplicables?: number;
   sansAgrement: number;
   sansIepp: number;
   adminInactif: number;
@@ -69,12 +72,25 @@ interface ThemePresetOption {
   templateUrl: './supervision.component.html',
   styleUrls: ['./supervision.component.scss'],
 })
-export class SupervisionComponent implements OnInit {
+export class SupervisionComponent implements OnInit, OnDestroy {
   readonly ts = inject(TranslationService);
+  private destroyRef = inject(DestroyRef);
+  private confirm = inject(ConfirmService);
+  private route = inject(ActivatedRoute);
+  private directoryTimer?: ReturnType<typeof setTimeout>;
+  private directoryRequest = 0;
+  readonly page = signal(1);
+  readonly pages = signal(0);
+  readonly directoryTotal = signal(0);
+  readonly includeDemo = signal(false);
+  readonly directoryScope = signal('');
+  readonly directoryZones = signal<ZoneAggregate[]>([]);
   private adminApi = inject(AdminApiService);
   private schoolsApi = inject(SchoolsApiService);
   private subscriptionsApi = inject(AdminSubscriptionsApiService);
 
+  readonly infrastructureHealth = signal<{ status: string } | null>(null);
+  readonly healthCheckedAt = signal<string | null>(null);
   readonly activeTab = signal<SupervisionTab>('multi-ecoles');
   readonly schoolFilter = signal<SchoolFilter>('all');
   readonly search = signal('');
@@ -108,67 +124,11 @@ export class SupervisionComponent implements OnInit {
     },
   ];
 
-  readonly filteredSchools = computed(() => {
-    const query = this.search().trim().toLowerCase();
-    const filter = this.schoolFilter();
-    return this.schools().filter((school) => {
-      const statusOk = filter === 'all' || school.statut === filter;
-      if (!statusOk) return false;
-      if (!query) return true;
-      return [
-        school.nom,
-        school.ville,
-        school.adminEmail,
-        school.typeEtablissement,
-        school.numeroAgrement ?? '',
-        school.codeIepp ?? '',
-      ].some((value) => value.toLowerCase().includes(query));
-    });
-  });
-
-  readonly zones = computed<ZoneAggregate[]>(() => {
-    const map = new Map<string, ZoneAggregate>();
-
-    for (const school of this.filteredSchools()) {
-      const key = school.ville?.trim() || this.ts.t('supervision.zoneNonRenseignee');
-      const current = map.get(key) ?? {
-        zone: key,
-        ecoles: 0,
-        actives: 0,
-        trial: 0,
-        suspendues: 0,
-        eleves: 0,
-        utilisateurs: 0,
-        sansAgrement: 0,
-        sansIepp: 0,
-        adminInactif: 0,
-        types: [],
-        schools: [],
-      };
-
-      current.ecoles += 1;
-      current.eleves += school.nbEleves;
-      current.utilisateurs += school.nbUtilisateurs;
-      current.schools.push(school);
-      if (!current.types.includes(school.typeEtablissement))
-        current.types.push(school.typeEtablissement);
-      if (!school.numeroAgrement) current.sansAgrement += 1;
-      if (!school.codeIepp) current.sansIepp += 1;
-      if (school.adminCompteActif === false) current.adminInactif += 1;
-      if (school.statut === 'active') current.actives += 1;
-      if (school.statut === 'trial') current.trial += 1;
-      if (school.statut === 'suspended') current.suspendues += 1;
-
-      map.set(key, current);
-    }
-
-    return Array.from(map.values()).sort(
-      (a, b) => b.eleves - a.eleves || a.zone.localeCompare(b.zone),
-    );
-  });
+  readonly filteredSchools = computed(() => this.schools());
+  readonly zones = computed(() => this.directoryZones());
 
   readonly totalZones = computed(() => this.zones().length);
-  readonly totalSchoolsFiltered = computed(() => this.filteredSchools().length);
+  readonly totalSchoolsFiltered = computed(() => this.directoryTotal());
 
   /** Alertes plateforme actionnables (calculées côté serveur). */
   readonly alertes = computed(() => this.dashboard()?.alertes ?? []);
@@ -205,15 +165,38 @@ export class SupervisionComponent implements OnInit {
         zone.ecoles === 0
           ? 0
           : Math.round(
-              ((zone.ecoles * 3 - zone.sansAgrement - zone.sansIepp - zone.adminInactif) /
-                (zone.ecoles * 3)) *
+              (((zone.controlesApplicables ?? zone.ecoles * 3) -
+                zone.sansAgrement -
+                zone.sansIepp -
+                zone.adminInactif) /
+                Math.max(1, zone.controlesApplicables ?? zone.ecoles * 3)) *
                 100,
             ),
     })),
   );
 
   ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const tab = params.get('tab');
+      if (
+        tab &&
+        [
+          'multi-ecoles',
+          'inspection',
+          'drena',
+          'abonnements',
+          'conformite',
+          'sante-technique',
+        ].includes(tab)
+      )
+        this.activeTab.set(tab as SupervisionTab);
+    });
     this.loadSupervision();
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.directoryTimer);
+    this.directoryRequest++;
   }
 
   loadSupervision(): void {
@@ -222,16 +205,32 @@ export class SupervisionComponent implements OnInit {
     this.success.set(null);
 
     forkJoin({
+      health: this.adminApi
+        .getInfrastructureHealth()
+        .pipe(catchError(() => of({ status: 'error' }))),
       dashboard: this.adminApi.getDashboard(),
-      schools: this.adminApi.getEcoles(),
+      schools: this.adminApi.getDirectory({
+        page: this.page(),
+        q: this.search(),
+        statut: this.schoolFilter(),
+        includeDemo: this.includeDemo(),
+      }),
       subscriptions: this.subscriptionsApi.getOverview().pipe(catchError(() => of(null))),
       snpe: this.adminApi.getSnpeReadiness().pipe(catchError(() => of(null))),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ dashboard, schools, subscriptions, snpe }) => {
+        next: ({ dashboard, schools, subscriptions, snpe, health }) => {
+          this.infrastructureHealth.set(health);
+          this.healthCheckedAt.set(new Date().toISOString());
           this.dashboard.set(dashboard);
-          this.schools.set(schools);
+          this.schools.set(schools.items);
+          this.directoryZones.set(schools.zones);
+          this.directoryTotal.set(schools.total);
+          this.pages.set(schools.pages);
+          this.directoryScope.set(schools.scope);
+          if (!subscriptions || !snpe)
+            this.error.set('Certaines données sont indisponibles. Réessayez le chargement.');
           this.subscriptionsOverview.set(subscriptions);
           this.snpeReadiness.set(snpe);
         },
@@ -265,7 +264,15 @@ export class SupervisionComponent implements OnInit {
     this.grantForm.update((form) => ({ ...form, [key]: value }));
   }
 
-  submitGrant(ecoleId: string, nom: string): void {
+  async submitGrant(ecoleId: string, nom: string): Promise<void> {
+    if (
+      !(await this.confirm.confirm({
+        title: 'Accorder un abonnement',
+        message: `Confirmer l’offre et la durée pour ${nom} ? La nouvelle période prolongera la couverture existante.`,
+        confirmLabel: 'Accorder',
+      }))
+    )
+      return;
     const form = this.grantForm();
     if (!form.dureeJours || form.dureeJours < 1) {
       this.error.set(this.ts.t('supervision.dureeInvalide'));
@@ -287,13 +294,21 @@ export class SupervisionComponent implements OnInit {
         next: () => {
           this.success.set(`Abonnement ${form.plan} accordé à ${nom}.`);
           this.grantFormOpenId.set(null);
-          this.reloadSubscriptions();
+          this.loadSupervision();
         },
         error: () => this.error.set(`Impossible d'accorder un abonnement à ${nom}.`),
       });
   }
 
-  cancelSubscription(ecoleId: string, nom: string): void {
+  async cancelSubscription(ecoleId: string, nom: string): Promise<void> {
+    if (
+      !(await this.confirm.confirm({
+        title: 'Annuler la couverture',
+        message: `Annuler les périodes actives et futures de ${nom} ? L’accès sera suspendu si aucun essai valide ne le couvre.`,
+        confirmLabel: 'Annuler l’abonnement',
+      }))
+    )
+      return;
     this.subscriptionActionId.set(ecoleId);
     this.error.set(null);
     this.success.set(null);
@@ -304,7 +319,7 @@ export class SupervisionComponent implements OnInit {
       .subscribe({
         next: () => {
           this.success.set(`Abonnement annulé pour ${nom}.`);
-          this.reloadSubscriptions();
+          this.loadSupervision();
         },
         error: () => this.error.set(`Impossible d'annuler l'abonnement de ${nom}.`),
       });
@@ -365,7 +380,7 @@ export class SupervisionComponent implements OnInit {
   }
 
   operationSourceLabel(operation: SnpeOperationStatus): string {
-    if (!operation.source) return 'Preuve absente';
+    if (!operation.source) return 'Preuve automatique absente';
     if (operation.source.startsWith('BACKUP')) return 'Journal de sauvegarde';
     if (operation.source.startsWith('RESTORE')) return 'Journal de restauration';
     if (operation.source.includes('TENANT')) return "Journal d'isolation";
@@ -382,7 +397,10 @@ export class SupervisionComponent implements OnInit {
 
   recordSnpeOperation(operation: SnpeOperationCode, label: string): void {
     if (this.snpeOperationLoading()) return;
-    const note = window.prompt(`Note de preuve pour ${label} :`, '');
+    const note = window.prompt(
+      `Déclaration manuelle pour ${label} (ne valide pas le contrôle automatique) :`,
+      '',
+    );
     if (note === null) return;
 
     this.snpeOperationLoading.set(operation);
@@ -398,7 +416,9 @@ export class SupervisionComponent implements OnInit {
       .subscribe({
         next: (snpe) => {
           this.snpeReadiness.set(snpe);
-          this.success.set(`Preuve SNPE enregistrée : ${label}.`);
+          this.success.set(
+            `Déclaration enregistrée : ${label}. Elle ne remplace pas une preuve automatique.`,
+          );
         },
         error: () => this.error.set(`Impossible d'enregistrer la preuve SNPE : ${label}.`),
       });
@@ -523,13 +543,66 @@ export class SupervisionComponent implements OnInit {
 
   setFilter(filter: SchoolFilter): void {
     this.schoolFilter.set(filter);
+    this.page.set(1);
+    this.scheduleDirectory();
   }
 
   setSearch(value: string): void {
     this.search.set(value);
+    this.page.set(1);
+    this.scheduleDirectory();
   }
 
-  activateSchool(school: SupervisionSchool): void {
+  changePage(delta: number): void {
+    this.page.update((p) => Math.max(1, Math.min(this.pages(), p + delta)));
+    this.scheduleDirectory();
+  }
+  toggleDemo(value: boolean): void {
+    this.includeDemo.set(value);
+    this.page.set(1);
+    this.scheduleDirectory();
+  }
+  private scheduleDirectory(): void {
+    clearTimeout(this.directoryTimer);
+    const version = ++this.directoryRequest;
+    this.directoryTimer = setTimeout(
+      () =>
+        this.adminApi
+          .getDirectory({
+            page: this.page(),
+            q: this.search(),
+            statut: this.schoolFilter(),
+            includeDemo: this.includeDemo(),
+          })
+          .subscribe({
+            next: (result) => {
+              if (version !== this.directoryRequest) return;
+              this.schools.set(result.items);
+              this.directoryZones.set(result.zones);
+              this.directoryTotal.set(result.total);
+              this.pages.set(result.pages);
+              this.directoryScope.set(result.scope);
+            },
+            error: () => {
+              if (version === this.directoryRequest)
+                this.error.set(
+                  'Liste indisponible : les données affichées peuvent être anciennes.',
+                );
+            },
+          }),
+      250,
+    );
+  }
+
+  async activateSchool(school: SupervisionSchool): Promise<void> {
+    if (
+      !(await this.confirm.confirm({
+        title: 'Réactiver l’accès',
+        message: `Réactiver ${school.nom}, y compris une éventuelle suspension manuelle ?`,
+        confirmLabel: 'Réactiver',
+      }))
+    )
+      return;
     this.actionLoadingId.set(school._id);
     this.success.set(null);
     this.error.set(null);
@@ -539,29 +612,22 @@ export class SupervisionComponent implements OnInit {
       .pipe(finalize(() => this.actionLoadingId.set(null)))
       .subscribe({
         next: () => {
-          this.schools.update((list) =>
-            list.map((item) => (item._id === school._id ? { ...item, statut: 'active' } : item)),
-          );
-          this.dashboard.update((dash) =>
-            dash
-              ? {
-                  ...dash,
-                  ecoles: {
-                    ...dash.ecoles,
-                    actives: dash.ecoles.actives + (school.statut === 'active' ? 0 : 1),
-                    trial: dash.ecoles.trial - (school.statut === 'trial' ? 1 : 0),
-                    suspendues: dash.ecoles.suspendues - (school.statut === 'suspended' ? 1 : 0),
-                  },
-                }
-              : dash,
-          );
+          this.loadSupervision();
           this.success.set(`École activée: ${school.nom}`);
         },
         error: () => this.error.set(`Impossible d'activer ${school.nom}.`),
       });
   }
 
-  suspendSchool(school: SupervisionSchool): void {
+  async suspendSchool(school: SupervisionSchool): Promise<void> {
+    if (
+      !(await this.confirm.confirm({
+        title: 'Suspendre l’accès',
+        message: `Suspendre ${school.nom} ? Cette suspension manuelle ne sera pas levée par un paiement.`,
+        confirmLabel: 'Suspendre',
+      }))
+    )
+      return;
     this.actionLoadingId.set(school._id);
     this.success.set(null);
     this.error.set(null);
@@ -571,22 +637,7 @@ export class SupervisionComponent implements OnInit {
       .pipe(finalize(() => this.actionLoadingId.set(null)))
       .subscribe({
         next: () => {
-          this.schools.update((list) =>
-            list.map((item) => (item._id === school._id ? { ...item, statut: 'suspended' } : item)),
-          );
-          this.dashboard.update((dash) =>
-            dash
-              ? {
-                  ...dash,
-                  ecoles: {
-                    ...dash.ecoles,
-                    suspendues: dash.ecoles.suspendues + (school.statut === 'suspended' ? 0 : 1),
-                    actives: dash.ecoles.actives - (school.statut === 'active' ? 1 : 0),
-                    trial: dash.ecoles.trial - (school.statut === 'trial' ? 1 : 0),
-                  },
-                }
-              : dash,
-          );
+          this.loadSupervision();
           this.success.set(`École suspendue: ${school.nom}`);
         },
         error: () => this.error.set(`Impossible de suspendre ${school.nom}.`),
@@ -632,11 +683,7 @@ export class SupervisionComponent implements OnInit {
     this.updateSchoolTheme(school, this.allowedThemePresets(school), preset);
   }
 
-  toggleThemePreset(
-    school: SupervisionSchool,
-    preset: SchoolThemePreset,
-    enabled: boolean,
-  ): void {
+  toggleThemePreset(school: SupervisionSchool, preset: SchoolThemePreset, enabled: boolean): void {
     if (this.isThemeBusy(school._id)) return;
     const currentAllowed = this.allowedThemePresets(school);
     const nextAllowed = enabled

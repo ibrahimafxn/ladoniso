@@ -1,3 +1,6 @@
+import { Drena } from '../referentiel-territorial/drena.schema';
+import { Iepp } from '../referentiel-territorial/iepp.schema';
+import { UploadService } from '../upload/upload.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { getModelToken } from '@nestjs/mongoose';
@@ -27,7 +30,7 @@ const makeModel = (overrides: Record<string, jest.Mock> = {}) => ({
   countDocuments: jest.fn(),
   find: jest.fn(),
   findById: jest.fn(),
-  aggregate: jest.fn(),
+  aggregate: jest.fn().mockResolvedValue([]),
   ...overrides,
 });
 
@@ -55,6 +58,24 @@ describe('AdminService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AdminService,
+        {
+          provide: getModelToken(Drena.name),
+          useValue: { find: jest.fn().mockReturnValue(makeExecQuery([])) },
+        },
+        {
+          provide: getModelToken(Iepp.name),
+          useValue: { find: jest.fn().mockReturnValue(makeExecQuery([])) },
+        },
+        {
+          provide: UploadService,
+          useValue: {
+            getSignedUrl: jest
+              .fn()
+              .mockImplementation(
+                async (path) => `https://signed.test/${path}`,
+              ),
+          },
+        },
         { provide: getModelToken(School.name), useValue: schoolModel },
         { provide: getModelToken(User.name), useValue: userModel },
         { provide: getModelToken(Eleve.name), useValue: eleveModel },
@@ -104,6 +125,7 @@ describe('AdminService', () => {
       expect(result.ecoles.trialsExpirantBientot).toBe(2);
       expect(result.ecoles.adminInactifs).toBe(3);
       expect(schoolModel.countDocuments).toHaveBeenNthCalledWith(5, {
+        isDemo: { $ne: true },
         statut: 'trial',
         trialEndsAt: {
           $gte: expect.any(Date),
@@ -132,15 +154,21 @@ describe('AdminService', () => {
       schoolModel.find.mockReturnValue(
         makeExecQuery([
           {
-            _id: 's1',
+            _id: 'aaaaaaaaaaaaaaaaaaaaaaaa',
             nom: 'École A',
-            logoMinioPath: 'schools/s1/branding/logo.webp',
-            loginMarketingMinioPath: 'schools/s1/branding/login-visual.webp',
+            logoMinioPath:
+              'schools/aaaaaaaaaaaaaaaaaaaaaaaa/branding/logo.webp',
+            loginMarketingMinioPath:
+              'schools/aaaaaaaaaaaaaaaaaaaaaaaa/branding/login-visual.webp',
           },
         ]),
       );
-      eleveModel.countDocuments.mockReturnValue(makeCountQuery(10));
-      userModel.countDocuments.mockReturnValue(makeCountQuery(5));
+      eleveModel.aggregate.mockResolvedValue([
+        { _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', count: 10 },
+      ]);
+      userModel.aggregate.mockResolvedValue([
+        { _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', count: 5 },
+      ]);
       config.get.mockImplementation((key: string) =>
         key === 'MINIO_PUBLIC_URL' ? 'https://cdn.test' : undefined,
       );
@@ -149,13 +177,15 @@ describe('AdminService', () => {
 
       expect(result).toEqual([
         {
-          _id: 's1',
+          _id: 'aaaaaaaaaaaaaaaaaaaaaaaa',
           nom: 'École A',
-          logoMinioPath: 'schools/s1/branding/logo.webp',
-          loginMarketingMinioPath: 'schools/s1/branding/login-visual.webp',
-          logoUrl: 'https://cdn.test/schools/s1/branding/logo.webp',
+          logoMinioPath: 'schools/aaaaaaaaaaaaaaaaaaaaaaaa/branding/logo.webp',
+          loginMarketingMinioPath:
+            'schools/aaaaaaaaaaaaaaaaaaaaaaaa/branding/login-visual.webp',
+          logoUrl:
+            'https://signed.test/schools/aaaaaaaaaaaaaaaaaaaaaaaa/branding/logo.webp',
           loginMarketingUrl:
-            'https://cdn.test/schools/s1/branding/login-visual.webp',
+            'https://signed.test/schools/aaaaaaaaaaaaaaaaaaaaaaaa/branding/login-visual.webp',
           nbEleves: 10,
           nbUtilisateurs: 5,
         },
@@ -182,12 +212,17 @@ describe('AdminService', () => {
           adminCompteActif: true,
         }),
       );
-      eleveModel.countDocuments.mockReturnValue(makeCountQuery(200));
+      eleveModel.aggregate.mockResolvedValue([{ count: 200 }]);
       userModel.countDocuments
         .mockReturnValueOnce(makeCountQuery(50))
         .mockReturnValueOnce(makeCountQuery(10));
       evaluationModel.aggregate.mockResolvedValue([
-        { moyenneAcademique: 12, nbEvaluations: 100, nbReussites: 60 },
+        {
+          moyenneAcademique: 12,
+          nbEvaluations: 100,
+          nbElevesEvalues: 100,
+          nbReussites: 60,
+        },
       ]);
       fraisModel.aggregate.mockResolvedValue([
         { _id: 'IMPAYE', count: 2, totalDu: 1000, totalPaye: 0 },
@@ -367,13 +402,12 @@ describe('AdminService', () => {
       const result = await service.getSnpeReadiness();
 
       expect(result.operations.purgePaiAnnuelle).toMatchObject({
-        statut: 'ok',
-        source: 'PAI_LAST_ANNUAL_PURGE_AT',
+        statut: 'stale',
+        source: 'PAI.PURGE_ANNUELLE',
       });
       expect(result.operations.sauvegardes).toMatchObject({
-        statut: 'invalid',
-        label: 'Date invalide',
-        source: 'BACKUP_LAST_SUCCESS_AT',
+        statut: 'missing',
+        source: null,
       });
     });
   });

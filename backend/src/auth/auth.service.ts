@@ -117,6 +117,7 @@ export interface AuthTokenResponse {
 }
 
 export interface ImpersonationCaller {
+  readOnly?: boolean;
   userId: string;
   email: string;
   roles: string[];
@@ -394,7 +395,9 @@ export class AuthService {
       impersonated_by_user_id: caller?.userId ?? null,
       impersonated_by_email: caller?.email ?? null,
       impersonated_by_roles: caller?.roles ?? [],
+      auth_time: startedAt,
       impersonation_started_at: startedAt,
+      impersonation_read_only: caller?.readOnly ?? true,
       jti: randomUUID(),
     };
 
@@ -406,7 +409,9 @@ export class AuthService {
       impersonation_session_id: impersonationSessionId,
       impersonated_by_user_id: caller?.userId ?? null,
       impersonated_by_email: caller?.email ?? null,
+      auth_time: startedAt,
       impersonation_started_at: startedAt,
+      impersonation_read_only: caller?.readOnly ?? true,
     };
 
     const access_token = this.jwtService.sign(accessPayload, {
@@ -439,7 +444,9 @@ export class AuthService {
       sub: string;
       type?: string;
       jti?: string;
+      auth_time?: number;
       impersonated?: boolean;
+      impersonation_read_only?: boolean;
       impersonation_session_id?: string | null;
       impersonated_by_user_id?: string | null;
       impersonated_by_email?: string | null;
@@ -508,6 +515,7 @@ export class AuthService {
       }
 
       return this.issueImpersonationTokens(user, {
+        readOnly: payload.impersonation_read_only ?? true,
         sessionId: payload.impersonation_session_id ?? randomUUID(),
         impersonatedByUserId: incarnantId,
         impersonatedByEmail: payload.impersonated_by_email ?? null,
@@ -530,10 +538,10 @@ export class AuthService {
       payload.mfa_required === true &&
       payload.mfa_verified === true;
 
-    return this.issueTokens(
-      user,
-      currentRequiresMfa ? { mfaVerified: preserveVerifiedMfa } : {},
-    );
+    return this.issueTokens(user, {
+      mfaVerified: currentRequiresMfa ? preserveVerifiedMfa : undefined,
+      authTime: payload.auth_time ?? 0,
+    });
   }
 
   /**
@@ -888,7 +896,7 @@ export class AuthService {
   // ── Méthode privée — émission des tokens ─────────────────────────────────
   private async issueTokens(
     user: UserDocument,
-    options: { mfaVerified?: boolean } = {},
+    options: { mfaVerified?: boolean; authTime?: number } = {},
   ): Promise<AuthTokenResponse> {
     const userId = user._id.toString();
 
@@ -918,6 +926,7 @@ export class AuthService {
        * dit plus si elle s'applique : seul le compte le sait, et c'est ici
        * qu'on le fige.
        */
+      auth_time: options.authTime ?? Math.floor(Date.now() / 1000),
       mfa_required: requiresMfa,
       mfa_verified: mfaVerified,
       mfa_setup_required: mfaSetupRequired, // flag pour le frontend
@@ -943,6 +952,7 @@ export class AuthService {
       // émis dans une session où le MFA était réellement requis. Sinon un
       // compte non sensible promu ensuite vers un rôle sensible pourrait
       // hériter d'un ancien verified purement UX.
+      auth_time: options.authTime ?? Math.floor(Date.now() / 1000),
       mfa_required: requiresMfa,
       mfa_verified: mfaVerified,
       jti: randomUUID(),
@@ -962,6 +972,7 @@ export class AuthService {
   private async issueImpersonationTokens(
     adminUser: UserDocument,
     ctx: {
+      readOnly?: boolean;
       sessionId: string;
       impersonatedByUserId: string | null;
       impersonatedByEmail: string | null;
@@ -993,7 +1004,9 @@ export class AuthService {
       impersonated_by_user_id: ctx.impersonatedByUserId,
       impersonated_by_email: ctx.impersonatedByEmail,
       impersonated_by_roles: ctx.impersonatedByRoles ?? [],
+      auth_time: ctx.startedAt,
       impersonation_started_at: ctx.startedAt,
+      impersonation_read_only: ctx.readOnly ?? true,
       jti: randomUUID(),
     };
     const refreshPayload = {
@@ -1006,7 +1019,9 @@ export class AuthService {
       impersonated_by_email: ctx.impersonatedByEmail,
       // Sans cette date dans le REFRESH token, la borne de session serait
       // repartie de zéro à chaque rotation.
+      auth_time: ctx.startedAt,
       impersonation_started_at: ctx.startedAt,
+      impersonation_read_only: ctx.readOnly ?? true,
     };
     return {
       access_token: this.jwtService.sign(accessPayload, {

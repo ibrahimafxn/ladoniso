@@ -3,10 +3,21 @@ import {
   NotFoundException,
   ConflictException,
   BadRequestException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { randomUUID } from 'crypto';
+import { randomUUID, createHash } from 'crypto';
+import { Cron } from '@nestjs/schedule';
+import { ReferentielCiService } from '../referentiel-ci/referentiel-ci.service';
+import {
+  Section,
+  SectionDocument,
+  CycleScolaire,
+  NIVEAU_TO_CYCLE,
+  NiveauSection,
+} from '../sections/section.schema';
+import { cyclesForSchool, CI_PROFILE_VERSION } from './country-profile';
 import { hash } from 'bcryptjs';
 import {
   DEFAULT_ALLOWED_THEME_PRESETS,
@@ -47,6 +58,9 @@ export class SchoolsService {
     private readonly mailService: MailService,
     private readonly referentiel: ReferentielTerritorialService,
     private readonly uploadService: UploadService,
+    private readonly programmes: ReferentielCiService,
+    @InjectModel(Section.name)
+    private readonly sectionModel: Model<SectionDocument>,
   ) {}
 
   // ── Admin : création directe ─────────────────────────────────────────────
@@ -58,80 +72,344 @@ export class SchoolsService {
    * laisser d'établissement orphelin.
    */
   async create(dto: CreateSchoolDto): Promise<SchoolDocument> {
-    const adminEmail = dto.adminEmail.toLowerCase();
-
-    const exists = await this.schoolModel.findOne({ adminEmail });
-    if (exists)
+    const adminEmail = dto.adminEmail.trim().toLowerCase();
+    const {
+      adminPassword,
+      adminNom,
+      adminPrenom,
+      creationKey,
+      anneeScolaire,
+      initialClasses = [],
+      trialDays = 30,
+      ...ecoleFields
+    } = dto;
+    const cycles = dto.cycles ?? cyclesForSchool(dto.typeEtablissement);
+    const year = anneeScolaire ?? this.currentSchoolYear();
+    const [start, end] = year.split('-').map(Number);
+    if (!ANNEE_SCOLAIRE_RE.test(year) || end !== start + 1)
+      throw new BadRequestException('Année scolaire invalide');
+    const allowed = cyclesForSchool(dto.typeEtablissement);
+    if (cycles.some((c) => !allowed.includes(c)))
+      throw new BadRequestException(
+        'Cycle incompatible avec le type d’établissement',
+      );
+    for (const classe of initialClasses) {
+      if (!cycles.includes(NIVEAU_TO_CYCLE[classe.niveau]))
+        throw new BadRequestException('Classe hors des cycles sélectionnés');
+      if (
+        classe.serie &&
+        ![NiveauSection.PREMIERE, NiveauSection.TERMINALE].includes(
+          classe.niveau,
+        )
+      )
+        throw new BadRequestException('Série réservée à la première/terminale');
+    }
+    if (
+      new Set(initialClasses.map((c) => c.nom.trim().toLowerCase())).size !==
+      initialClasses.length
+    )
+      throw new BadRequestException('Noms de classes dupliqués');
+    const fingerprint = createHash('sha256')
+      .update(
+        JSON.stringify({
+          ...ecoleFields,
+          adminEmail,
+          cycles,
+          year,
+          initialClasses,
+          trialDays,
+        }),
+      )
+      .digest('hex');
+    if (creationKey) {
+      const existing = await this.schoolModel
+        .findOne({ creationKey })
+        .select('+creationFingerprint');
+      if (existing) {
+        if (existing.creationFingerprint !== fingerprint)
+          throw new ConflictException(
+            'Clé de création utilisée pour une autre demande',
+          );
+        return this.resumeProvisioning(existing._id.toString());
+      }
+    }
+    if (await this.schoolModel.findOne({ adminEmail }))
       throw new ConflictException(
         'Un établissement existe déjà pour cet email admin',
       );
-
-    // Si on doit créer le compte, on refuse d'avancer si l'email est déjà pris.
-    if (dto.adminPassword) {
-      const userExists = await this.userModel.findOne({ email: adminEmail });
-      if (userExists) {
-        throw new ConflictException(
-          'Un compte utilisateur existe déjà pour cet email.',
-        );
-      }
+    if (await this.userModel.findOne({ email: adminEmail }))
+      throw new ConflictException(
+        'Un compte utilisateur existe déjà pour cet email.',
+      );
+    if (dto.ieppId) {
+      const territory = await this.referentiel.resoudreRattachement(dto.ieppId);
+      if (dto.drenaId && dto.drenaId !== territory.drenaId)
+        throw new BadRequestException('IEPP et DRENA incompatibles');
+      Object.assign(ecoleFields, territory, { ieppId: dto.ieppId });
+    } else if (dto.drenaId) {
+      Object.assign(
+        ecoleFields,
+        await this.referentiel.resoudreDrena(dto.drenaId),
+      );
     }
-
-    // Champs école uniquement — on retire les champs du compte admin
-    // et l'ieppId (qui sert seulement à dériver le rattachement).
-    const { adminPassword, adminNom, adminPrenom, ieppId, ...ecoleFields } =
-      dto;
-
-    // Si un IEPP du référentiel est fourni, il fait autorité : codeIepp et
-    // regionDrena en sont dérivés de façon cohérente (IEPP ⊂ DRENA).
-    if (ieppId) {
-      const rattachement = await this.referentiel.resoudreRattachement(ieppId);
-      ecoleFields.codeIepp = rattachement.codeIepp;
-      ecoleFields.regionDrena = rattachement.regionDrena;
-    }
+    const pays = (dto.pays ?? 'CI').trim().toUpperCase();
     const themeConfig = this.normalizeThemeConfiguration(
       ecoleFields.theme,
       ecoleFields.allowedThemePresets,
     );
-
-    const ecole = await this.schoolModel.create({
-      ...ecoleFields,
-      ...themeConfig,
-      ...this.geolocationFields(
-        dto.latitude,
-        dto.longitude,
-        'saisie_enrolement',
-      ),
-      typeEtablissement: ecoleFields.typeEtablissement ?? 'prescolaire',
-      typeGestion: ecoleFields.typeGestion ?? 'prive_laic',
-      slug: await this.genererSlugUnique(ecoleFields.nom),
-      adminEmail,
-      statut: 'trial',
-      adminCompteActif: !!adminPassword,
-    });
-
+    let ecole: SchoolDocument;
+    try {
+      ecole = await this.schoolModel.create({
+        ...ecoleFields,
+        ...themeConfig,
+        ...this.geolocationFields(
+          dto.latitude,
+          dto.longitude,
+          'saisie_enrolement',
+        ),
+        nom: dto.nom.trim(),
+        ville: dto.ville.trim(),
+        pays,
+        adminEmail,
+        slug: await this.genererSlugUnique(dto.nom),
+        statut: 'trial',
+        adminCompteActif: false,
+        creationKey,
+        creationFingerprint: fingerprint,
+        provisioningStatus: 'pending',
+        countryProfileVersion: pays === 'CI' ? CI_PROFILE_VERSION : null,
+        cycles,
+        initialClasses,
+        anneeScolaireActive: year,
+        anneesScolaires: [this.defaultAnneeScolaire(year, 'active')],
+        calendarNeedsValidation: true,
+        trialEndsAt: new Date(Date.now() + trialDays * 86_400_000),
+        invitationStatus: 'pending',
+      });
+    } catch (error) {
+      if (creationKey && (error as { code?: number }).code === 11000) {
+        const existing = await this.schoolModel
+          .findOne({ creationKey })
+          .select('+creationFingerprint');
+        if (existing?.creationFingerprint === fingerprint)
+          return this.resumeProvisioning(existing._id.toString());
+      }
+      throw error;
+    }
     if (adminPassword) {
       try {
-        const passwordHash = await hash(adminPassword, SALT_ROUNDS);
         await this.userModel.create({
           email: adminEmail,
-          passwordHash,
+          passwordHash: await hash(adminPassword, SALT_ROUNDS),
           roles: [Role.ADMIN],
           ecoleId: ecole._id.toString(),
           nom: adminNom ?? null,
           prenom: adminPrenom ?? null,
           mfaSecret: null,
-          // Mot de passe choisi par l'appelant (super-admin), pas par
-          // l'admin d'école lui-même : changement forcé à la 1ère connexion.
           mustChangePassword: true,
         });
-      } catch (err) {
-        // Rollback : pas d'école orpheline sans compte.
-        await this.schoolModel.deleteOne({ _id: ecole._id });
-        throw err;
+        await this.schoolModel.updateOne(
+          { _id: ecole._id },
+          { $set: { adminCompteActif: true, invitationStatus: null } },
+        );
+      } catch (error) {
+        // L'école reste reprenable via une invitation ; aucun secret temporaire n'est conservé.
+        await this.schoolModel.updateOne(
+          { _id: ecole._id },
+          {
+            $set: {
+              provisioningStatus: 'failed',
+              provisioningError:
+                'Création du compte direction interrompue ; reprendre la préparation.',
+            },
+          },
+        );
+        throw new ServiceUnavailableException(
+          'École enregistrée ; reprendre sa préparation depuis la supervision.',
+        );
       }
     }
+    return this.resumeProvisioning(ecole._id.toString());
+  }
 
-    return ecole;
+  async resumeProvisioning(id: string): Promise<SchoolDocument> {
+    const school = await this.schoolModel.findOneAndUpdate(
+      {
+        _id: id,
+        $or: [
+          { provisioningLeaseUntil: null },
+          { provisioningLeaseUntil: { $lte: new Date() } },
+        ],
+      },
+      { $set: { provisioningLeaseUntil: new Date(Date.now() + 120_000) } },
+    );
+    if (!school)
+      throw new ConflictException(
+        'Préparation déjà en cours ou école introuvable',
+      );
+    try {
+      if (school.provisioningStatus !== 'ready') {
+        if (!school.cycles?.length)
+          school.cycles = cyclesForSchool(school.typeEtablissement);
+        if (!school.anneeScolaireActive) {
+          school.anneeScolaireActive = this.currentSchoolYear();
+          school.anneesScolaires = [
+            this.defaultAnneeScolaire(school.anneeScolaireActive, 'active'),
+          ];
+        }
+        await this.schoolModel.updateOne(
+          { _id: id },
+          {
+            $set: {
+              cycles: school.cycles,
+              anneeScolaireActive: school.anneeScolaireActive,
+              anneesScolaires: school.anneesScolaires,
+              countryProfileVersion:
+                school.pays === 'CI' ? CI_PROFILE_VERSION : null,
+            },
+          },
+        );
+        const existingAdmin = await this.userModel.findOne({
+          email: school.adminEmail,
+          ecoleId: id,
+        });
+        if (existingAdmin)
+          await this.schoolModel.updateOne(
+            { _id: id },
+            { $set: { adminCompteActif: true, invitationStatus: null } },
+          );
+        if (school.pays === 'CI')
+          await this.programmes.bootstrap(id, {
+            cycles: school.cycles as CycleScolaire[],
+          });
+        for (const classe of school.initialClasses ?? []) {
+          await this.sectionModel.updateOne(
+            {
+              ecoleId: school._id,
+              nom: classe.nom.trim(),
+              anneeScol: school.anneeScolaireActive,
+            },
+            {
+              $setOnInsert: {
+                ecoleId: school._id,
+                nom: classe.nom.trim(),
+                anneeScol: school.anneeScolaireActive,
+                niveau: classe.niveau,
+                serie: classe.serie ?? null,
+                capacite: classe.capacite,
+                active: true,
+              },
+            },
+            { upsert: true },
+          );
+        }
+        await this.schoolModel.updateOne(
+          { _id: school._id },
+          { $set: { provisioningStatus: 'ready', provisioningError: null } },
+        );
+      }
+    } catch (error) {
+      await this.schoolModel.updateOne(
+        { _id: school._id },
+        {
+          $set: {
+            provisioningStatus: 'failed',
+            provisioningError:
+              'Initialisation interrompue ; réessayez la préparation.',
+          },
+        },
+      );
+    } finally {
+      await this.schoolModel.updateOne(
+        { _id: school._id },
+        { $set: { provisioningLeaseUntil: null } },
+      );
+    }
+    await this.deliverInvitation(id);
+    return this.findById(id);
+  }
+
+  async deliverInvitation(id: string): Promise<void> {
+    const school = await this.schoolModel.findOneAndUpdate(
+      {
+        _id: id,
+        provisioningStatus: 'ready',
+        adminCompteActif: false,
+        invitationStatus: { $in: ['pending', 'failed'] },
+        $or: [
+          { invitationLeaseUntil: null },
+          { invitationLeaseUntil: { $lte: new Date() } },
+        ],
+      },
+      {
+        $set: {
+          invitationLeaseUntil: new Date(Date.now() + 120_000),
+          invitationLastAttempt: new Date(),
+        },
+      },
+    );
+    if (!school) return;
+    try {
+      // Une reprise d'envoi réutilise le lien non expiré.
+      const token =
+        school.setupToken &&
+        school.setupTokenExpiresAt &&
+        school.setupTokenExpiresAt > new Date()
+          ? school.setupToken
+          : randomUUID();
+      await this.schoolModel.updateOne(
+        { _id: id },
+        {
+          $set: {
+            setupToken: token,
+            setupTokenExpiresAt: new Date(Date.now() + SETUP_TOKEN_TTL_MS),
+          },
+        },
+      );
+      await this.mailService.sendSetupInvitation({
+        to: school.adminEmail,
+        nomEcole: school.nom,
+        setupToken: token,
+        typeEtablissement: school.typeEtablissement,
+        strict: true,
+      });
+      await this.schoolModel.updateOne(
+        { _id: id },
+        { $set: { invitationStatus: 'sent' } },
+      );
+    } catch {
+      await this.schoolModel.updateOne(
+        { _id: id },
+        { $set: { invitationStatus: 'failed' } },
+      );
+    } finally {
+      await this.schoolModel.updateOne(
+        { _id: id },
+        { $set: { invitationLeaseUntil: null } },
+      );
+    }
+  }
+
+  @Cron('*/5 * * * *', { timeZone: 'Africa/Abidjan' })
+  async retryPendingInvitations(): Promise<void> {
+    const pending = await this.schoolModel
+      .find({
+        provisioningStatus: 'ready',
+        adminCompteActif: false,
+        invitationStatus: { $in: ['pending', 'failed'] },
+        $or: [
+          { invitationLastAttempt: null },
+          {
+            invitationLastAttempt: { $lte: new Date(Date.now() - 15 * 60_000) },
+          },
+        ],
+      })
+      .select('_id')
+      .limit(50)
+      .lean()
+      .exec();
+    for (const school of pending)
+      await this.deliverInvitation(school._id.toString());
   }
 
   // ── Inscription publique ─────────────────────────────────────────────────
@@ -634,6 +912,37 @@ export class SchoolsService {
       if (v !== undefined) $set[k] = v;
     }
 
+    if (
+      dto.ieppId ||
+      dto.drenaId ||
+      dto.codeIepp !== undefined ||
+      dto.regionDrena !== undefined
+    ) {
+      const current = await this.schoolModel.findById(ecoleId).lean().exec();
+      if (!current) throw new NotFoundException('Établissement introuvable');
+      if ((dto.ieppId || dto.drenaId) && !canValidateGeolocation)
+        throw new BadRequestException(
+          'Le rattachement au référentiel est géré depuis la supervision.',
+        );
+      const ieppId =
+        dto.ieppId ??
+        (dto.drenaId && dto.drenaId !== current.drenaId
+          ? null
+          : current.ieppId);
+      if (ieppId) {
+        const territory = await this.referentiel.resoudreRattachement(ieppId);
+        if (dto.drenaId && dto.drenaId !== territory.drenaId)
+          throw new BadRequestException('IEPP et DRENA incompatibles');
+        Object.assign($set, territory, { ieppId });
+      } else if (dto.drenaId || current.drenaId) {
+        Object.assign(
+          $set,
+          await this.referentiel.resoudreDrena(dto.drenaId ?? current.drenaId!),
+          { ieppId: null, codeIepp: null },
+        );
+      }
+    }
+
     if (dto.theme !== undefined || dto.allowedThemePresets !== undefined) {
       const current = await this.schoolModel.findById(ecoleId).lean().exec();
       if (!current) throw new NotFoundException('Établissement introuvable');
@@ -934,7 +1243,15 @@ export class SchoolsService {
   // ── Gestion du statut ────────────────────────────────────────────────────
   async updateStatut(id: string, statut: StatutEcole): Promise<SchoolDocument> {
     const school = await this.schoolModel
-      .findByIdAndUpdate(id, { statut }, { returnDocument: 'after' })
+      .findByIdAndUpdate(
+        id,
+        {
+          statut,
+          suspensionReason: statut === 'suspended' ? 'manual' : null,
+          suspensionNote: null,
+        },
+        { returnDocument: 'after' },
+      )
       .lean()
       .exec();
     if (!school) throw new NotFoundException('Établissement introuvable');
@@ -942,11 +1259,118 @@ export class SchoolsService {
   }
 
   async activate(id: string): Promise<SchoolDocument> {
+    const existing = await this.findById(id);
+    if (existing.archivedAt)
+      throw new BadRequestException('Restaurez d’abord cette école archivée.');
     return this.updateStatut(id, 'active');
   }
 
   async suspend(id: string): Promise<SchoolDocument> {
     return this.updateStatut(id, 'suspended');
+  }
+
+  /** Lease MongoDB inter-processus ; aucune opération commerciale concurrente par école. */
+  async archive(id: string, restore = false): Promise<SchoolDocument> {
+    const school = await this.schoolModel
+      .findByIdAndUpdate(
+        id,
+        {
+          $set: {
+            archivedAt: restore ? null : new Date(),
+            statut: 'suspended',
+            suspensionReason: 'manual',
+          },
+        },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+    if (!school) throw new NotFoundException('Établissement introuvable');
+    return school;
+  }
+
+  async withCommercialLock<T>(
+    id: string,
+    operation: () => Promise<T>,
+  ): Promise<T> {
+    const lease = randomUUID();
+    const now = new Date();
+    const school = await this.schoolModel.findOneAndUpdate(
+      {
+        _id: id,
+        $or: [
+          { commercialLeaseUntil: null },
+          { commercialLeaseUntil: { $lte: now } },
+        ],
+      },
+      {
+        $set: {
+          commercialLease: lease,
+          commercialLeaseUntil: new Date(now.getTime() + 120_000),
+        },
+      },
+    );
+    if (!school)
+      throw new ConflictException(
+        'Opération en cours pour cette école. Réessayez.',
+      );
+    try {
+      return await operation();
+    } finally {
+      await this.schoolModel.updateOne(
+        { _id: id, commercialLease: lease },
+        {
+          $set: { commercialLease: null, commercialLeaseUntil: null },
+        },
+      );
+    }
+  }
+
+  async findEndedTrials(): Promise<SchoolDocument[]> {
+    return this.schoolModel
+      .find({
+        statut: 'trial',
+        trialEndsAt: { $lte: new Date() },
+        adminCompteActif: true,
+      })
+      .select('_id')
+      .lean()
+      .exec();
+  }
+
+  async suspendForBilling(id: string): Promise<boolean> {
+    const result = await this.schoolModel.updateOne(
+      { _id: id, statut: { $ne: 'suspended' } },
+      {
+        $set: {
+          statut: 'suspended',
+          suspensionReason: 'billing',
+          suspensionNote: 'Couverture commerciale échue',
+        },
+      },
+    );
+    return result.modifiedCount === 1;
+  }
+
+  async activateAfterPayment(id: string): Promise<void> {
+    // Une suspension historique sans motif est considérée manuelle.
+    await this.schoolModel.updateOne(
+      {
+        _id: id,
+        archivedAt: null,
+        $or: [
+          { statut: 'trial' },
+          { statut: 'suspended', suspensionReason: 'billing' },
+        ],
+      },
+      {
+        $set: {
+          statut: 'active',
+          suspensionReason: null,
+          suspensionNote: null,
+        },
+      },
+    );
   }
 
   // ── Renvoi du lien d'activation ─────────────────────────────────────────
@@ -963,6 +1387,15 @@ export class SchoolsService {
       adminEmail: normalizedEmail,
     });
     if (!school || school.adminCompteActif) return response;
+
+    if (school.provisioningStatus) {
+      await this.schoolModel.updateOne(
+        { _id: school._id },
+        { $set: { invitationStatus: 'pending' } },
+      );
+      await this.deliverInvitation(school._id.toString());
+      return response;
+    }
 
     const setupToken = randomUUID();
     const setupTokenExpiresAt = new Date(Date.now() + SETUP_TOKEN_TTL_MS);

@@ -24,24 +24,38 @@ export class SubscriptionExpiryService {
     this.logger.log('Vérification expiration abonnements...');
 
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setUTCHours(0, 0, 0, 0);
 
     // Abonnements déjà expirés (dateFin < aujourd'hui)
     const expiresToday =
-      await this.subscriptionsService.getAbonnementsActifsExpirantAvant(today);
+      await this.subscriptionsService.getAbonnementsActifsExpirantAvant(
+        new Date(),
+      );
 
     for (const sub of expiresToday) {
       await this.handleSuspension(sub);
     }
 
+    for (const school of await this.schools.findEndedTrials()) {
+      try {
+        await this.subscriptionsService.expireTrialCoverage(
+          school._id.toString(),
+        );
+      } catch (error) {
+        this.logger.error(
+          `Expiration d’essai interrompue : ${school._id.toString()}`,
+        );
+      }
+    }
+
     // Avertissements J-7, J-3, J-1
     for (const jours of WARNING_DAYS) {
       const targetDate = new Date(today);
-      targetDate.setDate(today.getDate() + jours);
-      targetDate.setHours(23, 59, 59, 999);
+      targetDate.setUTCDate(today.getUTCDate() + jours);
+      targetDate.setUTCHours(23, 59, 59, 999);
 
       const startDate = new Date(targetDate);
-      startDate.setHours(0, 0, 0, 0);
+      startDate.setUTCHours(0, 0, 0, 0);
 
       const expirant =
         await this.subscriptionsService.getAbonnementsActifsExpirantAvant(
@@ -50,10 +64,25 @@ export class SubscriptionExpiryService {
 
       for (const sub of expirant) {
         // Éviter les abonnements déjà expirés (traités ci-dessus) et les doublons d'alerte
-        if (sub.dateFin && sub.dateFin < today) continue;
+        if (!sub.dateFin || sub.dateFin < startDate || sub.dateFin > targetDate)
+          continue;
         if (sub.warningsSent?.includes(jours)) continue;
 
+        let claimed = false;
         try {
+          const coverage = await this.subscriptionsService.getStatut(
+            sub.ecoleId,
+          );
+          // Un renouvellement prolonge la couverture : pas de relance de l'ancienne période.
+          const later = await this.subscriptionsService.getLatestCoverageEnd(
+            sub.ecoleId,
+          );
+          if (!coverage || (later && later > sub.dateFin)) continue;
+          claimed = await this.subscriptionsService.claimWarning(
+            sub._id.toString(),
+            jours,
+          );
+          if (!claimed) continue;
           const school = await this.schools.findById(sub.ecoleId);
           await this.mail.sendExpirationAbonnement({
             to: school.adminEmail,
@@ -62,16 +91,20 @@ export class SubscriptionExpiryService {
             plan: PLANS[sub.plan].label,
             dateFin: sub.dateFin!,
           });
+
           await this.subscriptionsService.marquerWarningEnvoye(
-            (
-              sub as SubscriptionDocument & { _id: { toString(): string } }
-            )._id.toString(),
+            sub._id.toString(),
             jours,
           );
           this.logger.log(
             `Avertissement J-${jours} envoyé à ${school.adminEmail}`,
           );
         } catch (err) {
+          if (claimed)
+            await this.subscriptionsService.releaseWarning(
+              sub._id.toString(),
+              jours,
+            );
           this.logger.error(
             `Erreur warning J-${jours} pour ecoleId ${sub.ecoleId}: ${(err as Error).message}`,
           );
@@ -87,8 +120,7 @@ export class SubscriptionExpiryService {
         sub as SubscriptionDocument & { _id: { toString(): string } }
       )._id.toString();
 
-      await this.subscriptionsService.expirer(subId);
-      await this.schools.suspend(sub.ecoleId);
+      if (!(await this.subscriptionsService.expireCoverage(sub))) return;
 
       await this.mail.sendAbonnementSuspendu({
         to: school.adminEmail,

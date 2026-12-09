@@ -1,3 +1,4 @@
+import { RequireRecentAuth } from '../auth/session-policy';
 import {
   Controller,
   Get,
@@ -119,6 +120,7 @@ export class SchoolsController {
    * POST / — création directe par le concepteur SaaS (SUPER_ADMIN).
    */
   @Post()
+  @RequireRecentAuth()
   @Roles(Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.CREATED)
   async create(@Body() dto: CreateSchoolDto, @Req() req: Request) {
@@ -328,8 +330,62 @@ export class SchoolsController {
     return ecole;
   }
 
+  @Post(':id/archiver')
+  @RequireRecentAuth()
+  @Roles(Role.SUPER_ADMIN)
+  async archive(@Param('id') id: string, @Req() req: Request) {
+    const school = await this.schoolsService.archive(id);
+    await this.audit.log({
+      ...auditContext(req),
+      action: 'SCHOOL.ARCHIVE',
+      targetId: id,
+    });
+    return school;
+  }
+  @Post(':id/restaurer')
+  @RequireRecentAuth()
+  @Roles(Role.SUPER_ADMIN)
+  async restore(@Param('id') id: string, @Req() req: Request) {
+    const school = await this.schoolsService.archive(id, true);
+    await this.audit.log({
+      ...auditContext(req),
+      action: 'SCHOOL.RESTORE',
+      targetId: id,
+    });
+    return school;
+  }
+
+  @Post(':id/preparer')
+  @RequireRecentAuth()
+  @Roles(Role.SUPER_ADMIN)
+  async resumeProvisioning(@Param('id') id: string, @Req() req: Request) {
+    const school = await this.schoolsService.resumeProvisioning(id);
+    await this.audit.log({
+      ...auditContext(req),
+      action: 'SCHOOL.PROVISION',
+      targetId: id,
+      metadata: { statut: school.provisioningStatus },
+    });
+    return school;
+  }
+
+  @Post(':id/invitation')
+  @RequireRecentAuth()
+  @Roles(Role.SUPER_ADMIN)
+  async invite(@Param('id') id: string, @Req() req: Request) {
+    const school = await this.schoolsService.findById(id);
+    await this.schoolsService.resendSetupEmail(school.adminEmail);
+    await this.audit.log({
+      ...auditContext(req),
+      action: 'SCHOOL.INVITE',
+      targetId: id,
+    });
+    return this.schoolsService.findById(id);
+  }
+
   /** PATCH /:id/activer — réactivation d'un établissement (SUPER_ADMIN). */
   @Patch(':id/activer')
+  @RequireRecentAuth()
   @Roles(Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.OK)
   async activate(@Param('id') id: string, @Req() req: Request) {
@@ -345,6 +401,7 @@ export class SchoolsController {
 
   /** PATCH /:id/suspendre — suspension d'un établissement (SUPER_ADMIN). */
   @Patch(':id/suspendre')
+  @RequireRecentAuth()
   @Roles(Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.OK)
   async suspend(@Param('id') id: string, @Req() req: Request) {

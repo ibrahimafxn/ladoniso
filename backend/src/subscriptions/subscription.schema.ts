@@ -45,6 +45,9 @@ export class Subscription {
   @Prop({ type: String, default: null })
   facturePath: string | null;
 
+  @Prop({ type: Object, default: {} })
+  warningLeases: Record<string, Date>;
+
   // Jours pour lesquels l'avertissement a été envoyé (ex: [7, 3, 1])
   @Prop({ type: [Number], default: [] })
   warningsSent: number[];

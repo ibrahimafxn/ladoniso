@@ -4,10 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AdminApiService, CreateSchoolPayload } from '../../core/services/admin-api.service';
-import {
-  SCHOOL_THEME_PRESETS,
-  SchoolThemePreset,
-} from '../../core/services/schools-api.service';
+import { SCHOOL_THEME_PRESETS, SchoolThemePreset } from '../../core/services/schools-api.service';
 import {
   DrenaAvecIepps,
   ReferentielTerritorialApiService,
@@ -42,7 +39,83 @@ export class NouvelleEcoleComponent implements OnInit {
   success = signal<string | null>(null);
 
   /** Pilote l'affichage et la validation des champs du compte ADMIN. */
-  creerCompteAdmin = signal(true);
+  creerCompteAdmin = signal(false);
+  readonly step = signal(0);
+  readonly steps = ['Identité', 'Localisation', 'Configuration', 'Direction', 'Validation'];
+  private creationKey = crypto.randomUUID();
+  readonly classes = signal<Array<{ nom: string; niveau: string; capacite: number }>>([]);
+  readonly allCycles = ['maternelle', 'primaire', 'college', 'lycee'];
+  readonly cycleLevels: Record<string, string[]> = {
+    maternelle: ['PS', 'MS', 'GS'],
+    primaire: ['CP1', 'CP2', 'CE1', 'CE2', 'CM1', 'CM2'],
+    college: ['6e', '5e', '4e', '3e'],
+    lycee: ['2nde', '1ere', 'Tle'],
+  };
+  availableCycles(): string[] {
+    const type = this.form.controls.typeEtablissement.value ?? 'prescolaire';
+    return type === 'mixte'
+      ? this.allCycles
+      : type === 'maternelle_primaire'
+        ? ['maternelle', 'primaire']
+        : ['prescolaire', 'maternelle'].includes(type)
+          ? ['maternelle']
+          : [type];
+  }
+  onTypeChange(): void {
+    this.form.controls.cycles.setValue(this.availableCycles());
+    this.classes.set([]);
+  }
+  toggleCycle(cycle: string, checked: boolean): void {
+    const current = this.form.controls.cycles.value;
+    this.form.controls.cycles.setValue(
+      checked ? [...current, cycle] : current.filter((c) => c !== cycle),
+    );
+    this.classes.update((list) =>
+      list.filter((c) =>
+        this.form.controls.cycles.value.some((cycle) => this.cycleLevels[cycle].includes(c.niveau)),
+      ),
+    );
+  }
+  levels(): string[] {
+    return this.form.controls.cycles.value.flatMap((c) => this.cycleLevels[c] ?? []);
+  }
+  addClass(): void {
+    const niveau = this.levels()[0];
+    if (niveau)
+      this.classes.update((list) => [
+        ...list,
+        { nom: `${niveau} ${String.fromCharCode(65 + list.length)}`, niveau, capacite: 25 },
+      ]);
+  }
+  updateClass(index: number, field: 'nom' | 'niveau' | 'capacite', value: string): void {
+    this.classes.update((list) =>
+      list.map((c, i) =>
+        i === index ? { ...c, [field]: field === 'capacite' ? Number(value) : value } : c,
+      ),
+    );
+  }
+  removeClass(index: number): void {
+    this.classes.update((list) => list.filter((_, i) => i !== index));
+  }
+  nextStep(): void {
+    const groups = [
+      ['nom', 'ville', 'pays', 'typeEtablissement'],
+      ['telephone', 'adresse', 'latitude', 'longitude'],
+      ['anneeScolaire', 'trialDays', 'cycles'],
+      ['adminEmail', ...(this.creerCompteAdmin() ? ['adminPassword'] : [])],
+    ];
+    const invalid = (groups[this.step()] ?? []).filter((key) => {
+      const c = this.form.get(key);
+      c?.markAsTouched();
+      return c?.invalid;
+    });
+    if (invalid.length) {
+      this.error.set('Complétez les champs signalés avant de continuer.');
+      return;
+    }
+    this.error.set(null);
+    this.step.update((value) => Math.min(4, value + 1));
+  }
 
   // ── Référentiel territorial (cascade DRENA → IEPP) ─────────────────────────
   arborescence = signal<DrenaAvecIepps[]>([]);
@@ -61,7 +134,14 @@ export class NouvelleEcoleComponent implements OnInit {
     // Identité
     nom: ['', [Validators.required, Validators.maxLength(160)]],
     ville: ['', [Validators.required, Validators.maxLength(80)]],
-    pays: ['CI'],
+    pays: ['CI', [Validators.required, Validators.pattern(/^[A-Z]{2}$/)]],
+    anneeScolaire: [this.defaultYear(), [Validators.required, Validators.pattern(/^\d{4}-\d{4}$/)]],
+    trialDays: [30, [Validators.required, Validators.min(1), Validators.max(90)]],
+    cycles: this.fb.control<string[]>(['maternelle'], {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    isDemo: [false],
     typeEtablissement: ['prescolaire', Validators.required],
     typeGestion: ['prive_laic'],
 
@@ -79,7 +159,7 @@ export class NouvelleEcoleComponent implements OnInit {
     numeroAgrement: ['', [Validators.maxLength(60)]],
 
     // Compte de connexion ADMIN (créé en même temps si activé)
-    adminPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
+    adminPassword: ['', [Validators.minLength(12), Validators.maxLength(72)]],
     adminNom: ['', [Validators.maxLength(80)]],
     adminPrenom: ['', [Validators.maxLength(80)]],
 
@@ -108,7 +188,7 @@ export class NouvelleEcoleComponent implements OnInit {
     this.creerCompteAdmin.set(next);
     const pwd = this.form.get('adminPassword');
     if (next) {
-      pwd?.addValidators([Validators.required, Validators.minLength(8)]);
+      pwd?.addValidators([Validators.required, Validators.minLength(12)]);
     } else {
       pwd?.clearValidators();
       pwd?.setValue('');
@@ -194,8 +274,14 @@ export class NouvelleEcoleComponent implements OnInit {
   }
 
   submit(): void {
+    if (this.step() < 4) {
+      this.nextStep();
+      return;
+    }
+    if (this.saving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.step.set(0);
       this.error.set(this.ts.t('nouvelleEcole.erreurChampsRouges'));
       return;
     }
@@ -220,7 +306,7 @@ export class NouvelleEcoleComponent implements OnInit {
     this.success.set(null);
 
     // On ne transmet pas les champs vides — le backend les laisse à null.
-    const raw = { ...this.form.value } as Record<string, string | number | null | undefined>;
+    const raw = { ...this.form.value } as Record<string, unknown>;
     delete raw['themePreset'];
     delete raw['allowStandardTheme'];
     delete raw['allowPremiumTheme'];
@@ -233,6 +319,9 @@ export class NouvelleEcoleComponent implements OnInit {
     const payload: CreateSchoolPayload = Object.fromEntries(
       Object.entries(raw).filter(([, v]) => v !== '' && v !== null && v !== undefined),
     ) as unknown as CreateSchoolPayload;
+    payload.creationKey = this.creationKey;
+    payload.drenaId = this.drenaSelectionnee() || undefined;
+    payload.initialClasses = this.classes();
     payload.theme = { preset: themePreset };
     payload.allowedThemePresets = allowedThemePresets;
 
@@ -248,7 +337,7 @@ export class NouvelleEcoleComponent implements OnInit {
                 ? ` ${this.ts.t('nouvelleEcole.succesCompte1')} "${payload.adminEmail}" ${this.ts.t('nouvelleEcole.succesCompte2')}`
                 : ` ${this.ts.t('nouvelleEcole.succesSansCompte')}`),
           );
-          setTimeout(() => void this.router.navigate(['/supervision']), 2200);
+          void this.router.navigate(['/supervision/ecoles', ecole._id]);
         },
         error: (err) => {
           const message = err?.error?.message;
@@ -263,6 +352,12 @@ export class NouvelleEcoleComponent implements OnInit {
 
   annuler(): void {
     void this.router.navigate(['/supervision']);
+  }
+
+  private defaultYear(): string {
+    const now = new Date();
+    const start = now.getUTCFullYear() - (now.getUTCMonth() < 8 ? 1 : 0);
+    return `${start}-${start + 1}`;
   }
 
   private selectedAllowedThemePresets(): SchoolThemePreset[] {

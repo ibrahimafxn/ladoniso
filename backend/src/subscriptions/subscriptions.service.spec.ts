@@ -57,9 +57,12 @@ describe('SubscriptionsService', () => {
       .mockReturnValue({ exec: jest.fn().mockResolvedValue([]) });
 
     subscriptionModel = {
+      updateMany: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
+      updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
       create: jest.fn(),
       findOne: jest.fn().mockReturnValue({
         sort: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(null),
           lean: jest.fn().mockReturnValue({ exec: jest.fn() }),
         }),
       }),
@@ -72,6 +75,9 @@ describe('SubscriptionsService', () => {
     paymentModel = {
       create: jest.fn(),
       find: jest.fn().mockReturnValue({
+        lean: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }),
         sort: jest.fn().mockReturnValue({
           lean: jest
             .fn()
@@ -101,6 +107,9 @@ describe('SubscriptionsService', () => {
     schools = {
       findById: jest.fn().mockResolvedValue(mockSchool()),
       findAll: jest.fn().mockResolvedValue([mockSchool()]),
+      withCommercialLock: jest.fn().mockImplementation((_id, fn) => fn()),
+      activateAfterPayment: jest.fn().mockResolvedValue({}),
+      suspendForBilling: jest.fn().mockResolvedValue(true),
       activate: jest.fn().mockResolvedValue({}),
       suspend: jest.fn().mockResolvedValue({}),
     };
@@ -322,7 +331,7 @@ describe('SubscriptionsService', () => {
           montant: 25_000,
         }),
       );
-      expect(schools.activate).toHaveBeenCalledWith(ECOLE_ID);
+      expect(schools.activateAfterPayment).toHaveBeenCalledWith(ECOLE_ID);
       expect(result.plan).toBe('premium');
     });
 
@@ -356,15 +365,14 @@ describe('SubscriptionsService', () => {
       const result = await service.annulerManuel(ECOLE_ID);
 
       expect(result).toEqual({ ecoleId: ECOLE_ID, statut: 'cancelled' });
-      expect(subscriptionModel.findByIdAndUpdate).toHaveBeenCalledWith(
-        sub._id,
-        {
-          statut: 'cancelled',
-        },
+      expect(subscriptionModel.updateMany).toHaveBeenCalledWith(
+        { ecoleId: ECOLE_ID, statut: 'active' },
+        { $set: { statut: 'cancelled' } },
       );
     });
 
     it('lève NotFoundException si aucun abonnement actif', async () => {
+      subscriptionModel.updateMany.mockResolvedValue({ modifiedCount: 0 });
       subscriptionModel.findOne.mockReturnValue({
         sort: jest.fn().mockReturnValue({
           lean: jest

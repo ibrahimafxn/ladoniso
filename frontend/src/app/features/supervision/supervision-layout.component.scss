@@ -180,3 +180,44 @@
     }
   }
 }
+
+@media (max-width: 767px) {
+  .console-bar {
+    padding: 0.65rem 0.8rem;
+    gap: 0.6rem;
+  }
+  .console-bar__tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    gap: 0.35rem;
+    padding-bottom: 0.2rem;
+  }
+  .console-tab {
+    flex: 0 0 auto;
+    min-height: 44px;
+    white-space: nowrap;
+    padding: 0.65rem 0.75rem;
+  }
+  .console-bar__cta {
+    min-height: 44px;
+  }
+}
+@media (max-width: 767px) {
+  .console-bar__tabs {
+    flex: 0 0 100%;
+    order: 3;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .console-bar__brand {
+    min-width: 0;
+  }
+  .console-bar__cta {
+    order: 2;
+  }
+  .console-bar__cta.is-active {
+    display: none;
+  }
+}

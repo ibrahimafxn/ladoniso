@@ -6,8 +6,8 @@ statut: En cours
 owner: Ibrahima (PO / Concepteur)
 date_creation: 2026-07-07
 date_cible: 2026-10-31
-stories_count: 8
-points_total: 63
+stories_count: 9
+points_total: 76
 ---
 
 # 🛰️ [EPIC-ADM] Console d'administration plateforme (super-admin)
@@ -53,6 +53,8 @@ Cet épic **industrialise et prolonge** l'existant (`/supervision`, module `Admi
 | US-ADM-06 | Audit, support & impersonation encadrée | Haute | 8 | À démarrer |
 | US-ADM-07 | Sécurité & garde-fous super-admin (MFA, portail) | Critique | 5 | À démarrer |
 | US-ADM-08 | Design premium & console UI system | Haute | 5 | À démarrer |
+
+| US-ADM-09 | Provisionnement ivoirien et intégrité du pilotage SaaS | Critique | 13 | Fait |
 
 ## Dépendances
 

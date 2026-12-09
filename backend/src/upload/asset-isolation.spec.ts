@@ -35,6 +35,8 @@ describe('Fichiers — isolation par école ET usage', () => {
         {} as never,
         {} as never,
         {} as never,
+        {} as never,
+        {} as never,
       );
       await expect(
         service.updateMonEcole(schoolId, { [field]: foreignPath }),
@@ -57,6 +59,8 @@ describe('Fichiers — isolation par école ET usage', () => {
       {} as never,
       {} as never,
       upload as never,
+      {} as never,
+      {} as never,
     );
     expect(
       (await service.getPublicLoginBrandingBySlug('ecole-a')).logoUrl,

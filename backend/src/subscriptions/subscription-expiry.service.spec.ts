@@ -1,157 +1,128 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { SubscriptionExpiryService } from './subscription-expiry.service';
-import { SubscriptionsService } from './subscriptions.service';
-import { SchoolsService } from '../schools/schools.service';
-import { MailService } from '../mail/mail.service';
 
-const jours = (n: number) => new Date(Date.now() + n * 86_400_000);
+const dateAt = (days: number) => {
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + days);
+  date.setUTCHours(12, 0, 0, 0);
+  return date;
+};
 
-const school = { adminEmail: 'admin@ecole.ci', nom: 'École Test' };
-
-describe('SubscriptionExpiryService', () => {
-  let service: SubscriptionExpiryService;
-  let subs: {
-    getAbonnementsActifsExpirantAvant: jest.Mock;
-    marquerWarningEnvoye: jest.Mock;
-    expirer: jest.Mock;
-  };
-  let schools: { findById: jest.Mock; suspend: jest.Mock };
-  let mail: {
-    sendExpirationAbonnement: jest.Mock;
-    sendAbonnementSuspendu: jest.Mock;
-  };
-
-  beforeEach(async () => {
-    subs = {
-      getAbonnementsActifsExpirantAvant: jest.fn().mockResolvedValue([]),
+describe('SubscriptionExpiryService — règles commerciales', () => {
+  function fixture() {
+    const records: any[] = [];
+    const subs = {
+      getAbonnementsActifsExpirantAvant: jest.fn(async (date) =>
+        records.filter((s) => s.dateFin <= date),
+      ),
+      getStatut: jest.fn(async () => records[0]),
+      getLatestCoverageEnd: jest.fn(async () => records[0]?.dateFin ?? null),
+      expireCoverage: jest.fn().mockResolvedValue(true),
+      claimWarning: jest.fn().mockResolvedValue(true),
+      releaseWarning: jest.fn().mockResolvedValue(undefined),
       marquerWarningEnvoye: jest.fn().mockResolvedValue(undefined),
-      expirer: jest.fn().mockResolvedValue(undefined),
     };
-    schools = {
-      findById: jest.fn().mockResolvedValue(school),
-      suspend: jest.fn().mockResolvedValue(undefined),
+    const schools = {
+      findEndedTrials: jest.fn().mockResolvedValue([]),
+      findById: jest
+        .fn()
+        .mockResolvedValue({ nom: 'Test', adminEmail: 'test@example.invalid' }),
     };
-    mail = {
+    const mail = {
       sendExpirationAbonnement: jest.fn().mockResolvedValue(undefined),
       sendAbonnementSuspendu: jest.fn().mockResolvedValue(undefined),
     };
-
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        SubscriptionExpiryService,
-        { provide: SubscriptionsService, useValue: subs },
-        { provide: SchoolsService, useValue: schools },
-        { provide: MailService, useValue: mail },
-      ],
-    }).compile();
-
-    service = module.get<SubscriptionExpiryService>(SubscriptionExpiryService);
-  });
-
-  it('suspend chaque abonnement échu : expire, suspend l’école, notifie', async () => {
-    subs.getAbonnementsActifsExpirantAvant.mockResolvedValueOnce([
-      {
-        _id: 's1',
-        ecoleId: 'ecole1',
-        plan: 'standard',
-        dateFin: jours(-1),
-        warningsSent: [],
-      },
-    ]);
-
-    await service.handleExpiration();
-
-    expect(subs.expirer).toHaveBeenCalledWith('s1');
-    expect(schools.suspend).toHaveBeenCalledWith('ecole1');
-    expect(mail.sendAbonnementSuspendu).toHaveBeenCalledWith(
-      expect.objectContaining({ to: school.adminEmail, plan: 'Standard' }),
-    );
-  });
-
-  it('envoie un avertissement à chaque palier J-7 / J-3 / J-1 et le marque', async () => {
-    const sub = {
-      _id: 's2',
-      ecoleId: 'ecole2',
-      plan: 'premium',
-      dateFin: jours(5),
-      warningsSent: [],
+    return {
+      records,
+      subs,
+      schools,
+      mail,
+      service: new SubscriptionExpiryService(
+        subs as never,
+        schools as never,
+        mail as never,
+      ),
     };
-    subs.getAbonnementsActifsExpirantAvant
-      .mockResolvedValueOnce([]) // échus du jour
-      .mockResolvedValueOnce([sub]) // J-7
-      .mockResolvedValueOnce([sub]) // J-3
-      .mockResolvedValueOnce([sub]); // J-1
-
-    await service.handleExpiration();
-
-    expect(mail.sendExpirationAbonnement).toHaveBeenCalledTimes(3);
-    expect(subs.marquerWarningEnvoye).toHaveBeenCalledWith('s2', 7);
-    expect(subs.marquerWarningEnvoye).toHaveBeenCalledWith('s2', 3);
-    expect(subs.marquerWarningEnvoye).toHaveBeenCalledWith('s2', 1);
-    expect(mail.sendExpirationAbonnement).toHaveBeenCalledWith(
-      expect.objectContaining({ plan: 'Premium', joursRestants: 7 }),
+  }
+  it('une échéance demain ne reçoit que J-1, jamais J-7 ni J-3', async () => {
+    const f = fixture();
+    f.records.push({
+      _id: 's1',
+      ecoleId: 'e1',
+      plan: 'standard',
+      dateFin: dateAt(1),
+      warningsSent: [],
+    });
+    await f.service.handleExpiration();
+    expect(f.mail.sendExpirationAbonnement).toHaveBeenCalledTimes(1);
+    expect(f.mail.sendExpirationAbonnement).toHaveBeenCalledWith(
+      expect.objectContaining({ joursRestants: 1 }),
+    );
+    expect(f.subs.marquerWarningEnvoye).toHaveBeenCalledWith('s1', 1);
+  });
+  it.each([3, 7])('ne relance qu’au palier exact J-%s', async (days) => {
+    const f = fixture();
+    f.records.push({
+      _id: 's1',
+      ecoleId: 'e1',
+      plan: 'standard',
+      dateFin: dateAt(days),
+      warningsSent: [],
+    });
+    await f.service.handleExpiration();
+    expect(f.mail.sendExpirationAbonnement).toHaveBeenCalledTimes(1);
+    expect(f.mail.sendExpirationAbonnement).toHaveBeenCalledWith(
+      expect.objectContaining({ joursRestants: days }),
     );
   });
-
-  it('n’envoie pas de doublon si le palier a déjà été averti', async () => {
-    subs.getAbonnementsActifsExpirantAvant
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([
-        {
-          _id: 's3',
-          ecoleId: 'ecole3',
-          plan: 'standard',
-          dateFin: jours(5),
-          warningsSent: [7],
-        },
-      ]);
-
-    await service.handleExpiration();
-
-    expect(mail.sendExpirationAbonnement).not.toHaveBeenCalled();
-    expect(subs.marquerWarningEnvoye).not.toHaveBeenCalled();
+  it('ne renvoie pas une relance déjà distribuée', async () => {
+    const f = fixture();
+    f.records.push({
+      _id: 's1',
+      ecoleId: 'e1',
+      dateFin: dateAt(1),
+      warningsSent: [1],
+    });
+    await f.service.handleExpiration();
+    expect(f.mail.sendExpirationAbonnement).not.toHaveBeenCalled();
   });
-
-  it('ignore dans les avertissements un abonnement déjà expiré', async () => {
-    subs.getAbonnementsActifsExpirantAvant
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([
-        {
-          _id: 's4',
-          ecoleId: 'ecole4',
-          plan: 'standard',
-          dateFin: jours(-2),
-          warningsSent: [],
-        },
-      ]);
-
-    await service.handleExpiration();
-
-    expect(mail.sendExpirationAbonnement).not.toHaveBeenCalled();
+  it('une autre instance possédant le bail interdit le double envoi', async () => {
+    const f = fixture();
+    f.records.push({
+      _id: 's1',
+      ecoleId: 'e1',
+      dateFin: dateAt(1),
+      warningsSent: [],
+    });
+    f.subs.claimWarning.mockResolvedValue(false);
+    await f.service.handleExpiration();
+    expect(f.mail.sendExpirationAbonnement).not.toHaveBeenCalled();
   });
-
-  it('n’interrompt pas le traitement si une suspension échoue', async () => {
-    subs.getAbonnementsActifsExpirantAvant.mockResolvedValueOnce([
-      {
-        _id: 'ko',
-        ecoleId: 'ecoleKo',
-        plan: 'standard',
-        dateFin: jours(-1),
-        warningsSent: [],
-      },
-      {
-        _id: 'ok',
-        ecoleId: 'ecoleOk',
-        plan: 'standard',
-        dateFin: jours(-1),
-        warningsSent: [],
-      },
-    ]);
-    schools.findById.mockRejectedValueOnce(new Error('école introuvable'));
-
-    await expect(service.handleExpiration()).resolves.toBeUndefined();
-    // Le second abonnement est tout de même traité.
-    expect(subs.expirer).toHaveBeenCalledWith('ok');
-    expect(subs.expirer).not.toHaveBeenCalledWith('ko');
+  it('ne signale pas une suspension si le renouvellement protège encore l’école', async () => {
+    const f = fixture();
+    f.records.push({
+      _id: 'old',
+      ecoleId: 'e1',
+      plan: 'standard',
+      dateFin: dateAt(-1),
+    });
+    f.subs.expireCoverage.mockResolvedValue(false);
+    await f.service.handleExpiration();
+    expect(f.mail.sendAbonnementSuspendu).not.toHaveBeenCalled();
+  });
+  it('un échec SMTP libère le bail et ne marque pas le courriel envoyé', async () => {
+    const f = fixture();
+    f.records.push({
+      _id: 's1',
+      ecoleId: 'e1',
+      plan: 'standard',
+      dateFin: dateAt(1),
+      warningsSent: [],
+    });
+    f.mail.sendExpirationAbonnement.mockRejectedValue(
+      new Error('SMTP indisponible'),
+    );
+    await f.service.handleExpiration();
+    expect(f.subs.releaseWarning).toHaveBeenCalledWith('s1', 1);
+    expect(f.subs.marquerWarningEnvoye).not.toHaveBeenCalled();
   });
 });

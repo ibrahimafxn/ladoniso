@@ -26,6 +26,10 @@ export interface AdminSubscriptionsOverview {
     sansAbonnement: number;
     expirentSousSeptJours: number;
     mrrEstime: number;
+    revenuNormalise30Jours?: number;
+    encaissementsConfirmes?: number;
+    generatedAt?: string;
+    definition?: string;
     parPlan: { standard: number; premium: number };
   };
   ecoles: AdminSubscriptionRow[];

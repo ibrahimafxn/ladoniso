@@ -11,7 +11,7 @@ import { Role } from '../../common/enums/roles.enum';
  *
  * Y figurer ne signifie pas « MFA imposée » : c'est `MFA_OPTIONAL_ROLES` qui
  * décide si elle est un choix ou une obligation, et depuis le 19/08/2026 elle
- * est un choix pour tout le monde (cf. ci-dessous). Cette liste-ci sert au
+ * est facultative pour les comptes métier, obligatoire pour SUPER_ADMIN. Cette liste sert au
  * `MfaGuard` : un rôle absent d'ici ne serait jamais challengé, y compris pour
  * un titulaire ayant délibérément activé sa double authentification.
  *
@@ -46,31 +46,13 @@ export const MFA_REQUIRED_ROLES: string[] = [
   Role.GESTIONNAIRE_CANTINE,
 ];
 
-/**
- * Rôles pour lesquels la MFA est PROPOSÉE et jamais imposée : le titulaire
- * l'active ou la désactive depuis son profil, et ce choix est conservé sur le
- * compte (`User.mfaEnabled`).
- *
- * Depuis le 19/08/2026, TOUS les rôles y figurent — arbitrage produit assumé.
- * La double authentification n'est plus une condition d'entrée : elle est
- * désactivée par défaut sur tous les comptes, et chacun peut l'activer depuis
- * « Sécurité › Double authentification ».
- *
- * Deux conséquences à connaître avant de revenir en arrière :
- *  - un compte DÉJÀ enrôlé garde sa protection. `resolveMfaRegime` exige
- *    `mfaEnabled !== false` : seule une désactivation explicite l'éteint, et
- *    elle réclame un code TOTP valide. Personne ne perd sa MFA du fait de ce
- *    changement ;
- *  - les rôles à portée nationale (ministère, DISI, supervision) et
- *    SUPER_ADMIN ne sont plus contraints. C'est un affaiblissement réel du
- *    dispositif décrit dans le dossier SEC-08 ; le rétablir se fait en
- *    retirant les rôles concernés de cette liste, sans autre modification.
- *
- * Dérivée de l'énumération des rôles plutôt que recopiée : une liste tenue à
- * la main aurait divergé au premier rôle ajouté, et ce rôle-là serait devenu
- * silencieusement obligatoire.
+/** MFA facultative pour les comptes métier. Depuis le 9/12/2026, SUPER_ADMIN
+ * doit être enrôlé et vérifié avant toute opération de supervision (ADR-025).
+ * Le choix des autres rôles est conservé.
  */
-export const MFA_OPTIONAL_ROLES: string[] = Object.values(Role);
+export const MFA_OPTIONAL_ROLES: string[] = Object.values(Role).filter(
+  (role) => role !== Role.SUPER_ADMIN,
+);
 
 /**
  * Vrai si au moins un rôle impose la MFA sans échappatoire. Le rôle le plus
@@ -110,8 +92,9 @@ export class MfaGuard implements CanActivate {
      * consulter ici, la règle sous laquelle ces jetons ont été émis.
      */
     const requiresMfa =
-      user?.mfaRequired ??
-      user?.roles?.some((r: string) => MFA_REQUIRED_ROLES.includes(r));
+      isMfaMandatory(user?.roles) ||
+      (user?.mfaRequired ??
+        user?.roles?.some((r: string) => MFA_REQUIRED_ROLES.includes(r)));
     if (!requiresMfa) return true;
 
     // Le message distingue les deux causes de blocage — sans ça, « MFA

@@ -1,3 +1,4 @@
+import { RequireRecentAuth } from '../auth/session-policy';
 import {
   Controller,
   Get,
@@ -55,6 +56,7 @@ export class AdminSubscriptionsController {
    * suspendue.
    */
   @Post('ecoles/:id/accorder')
+  @RequireRecentAuth()
   @HttpCode(HttpStatus.CREATED)
   async accorder(
     @Param('id') id: string,
@@ -82,6 +84,7 @@ export class AdminSubscriptionsController {
 
   /** POST /admin/subscriptions/ecoles/:id/annuler — annulation manuelle. */
   @Post('ecoles/:id/annuler')
+  @RequireRecentAuth()
   @HttpCode(HttpStatus.OK)
   async annuler(@Param('id') id: string, @Req() req: Request) {
     const result = await this.subscriptionsService.annulerManuel(id);
