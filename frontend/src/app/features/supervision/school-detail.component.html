@@ -101,6 +101,14 @@
   @if (!loading() && school(); as school) {
     <section class="panel preparation-panel">
       <h2>Préparation et accès</h2>
+      <p>
+        Identifiant du portail (slug) : <code>{{ school.slug || 'Accès par identifiant' }}</code>
+      </p>
+      <p>
+        Lien à partager :
+        <code>{{ school.slug ? '/login/' + school.slug : '/login/ecole/' + school._id }}</code>
+      </p>
+
       <dl>
         <div>
           <dt>Configuration</dt>

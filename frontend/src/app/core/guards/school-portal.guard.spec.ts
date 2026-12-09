@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router, convertToParamMap, provideRouter } from '@angular/router';
 import type { ActivatedRouteSnapshot } from '@angular/router';
@@ -67,11 +68,30 @@ describe('schoolPortalGuard', () => {
   });
 
   it('renvoie une 404 si le backend rejette le slug (404 HTTP)', (done) => {
-    schools.getPublicLoginBrandingBySlug.mockReturnValue(throwError(() => new Error('Not Found')));
+    schools.getPublicLoginBrandingBySlug.mockReturnValue(
+      throwError(() => new HttpErrorResponse({ status: 404 })),
+    );
 
     (run('ecole-fantome') as Observable<unknown>).subscribe((resultat) => {
       expect(resultat).toEqual(router.parseUrl('/introuvable'));
       done();
     });
   });
+  it.each([0, 429, 500, 503])(
+    'ne présente pas une erreur API %s comme une école inconnue',
+    (status, done) => {
+      schools.getPublicLoginBrandingBySlug.mockReturnValue(
+        throwError(() => new HttpErrorResponse({ status })),
+      );
+      (run('les-collinettes') as Observable<unknown>).subscribe((result) => {
+        expect(result).toEqual(
+          router.createUrlTree(['/service-indisponible'], {
+            queryParams: { ecole: 'les-collinettes' },
+          }),
+        );
+        expect(pwaBranding.cacheLoginBranding).not.toHaveBeenCalled();
+        done();
+      });
+    },
+  );
 });

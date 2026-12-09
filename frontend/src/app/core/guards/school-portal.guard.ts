@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
@@ -35,8 +36,13 @@ export const schoolPortalGuard: CanActivateFn = (route) => {
       }
       return true;
     }),
-    // Slug inconnu → le backend répond 404 : on ne révèle pas davantage, on
-    // renvoie la même page « introuvable » que pour n'importe quelle typo.
-    catchError(() => of(router.parseUrl('/introuvable'))),
+    // Une panne réseau ou serveur ne signifie pas que l'établissement n'existe pas.
+    catchError((error: unknown) =>
+      of(
+        error instanceof HttpErrorResponse && error.status === 404
+          ? router.parseUrl('/introuvable')
+          : router.createUrlTree(['/service-indisponible'], { queryParams: { ecole: slug } }),
+      ),
+    ),
   );
 };

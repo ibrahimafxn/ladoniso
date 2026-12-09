@@ -70,6 +70,7 @@ describe('app routes access rules', () => {
       // erronée saisie hors session — la protéger par authGuard renverrait vers
       // le portail de connexion, exactement ce qu'on veut éviter.
       'introuvable',
+      'service-indisponible', // Message public sans données d’établissement, accessible avant connexion.
       '**',
     ]);
 

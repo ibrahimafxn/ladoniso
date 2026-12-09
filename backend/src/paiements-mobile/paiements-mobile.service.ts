@@ -160,7 +160,7 @@ export class PaiementsMobileService {
     );
     const apiBase = this.config.get<string>(
       'APP_API_URL',
-      'https://doniso-api.onrender.com',
+      'https://ladoniso-zbjw.onrender.com',
     );
     const returnUrl = this.buildReturnUrl(base, transactionId, ecoleSlug);
     // Paystack n'utilise pas de notifyUrl séparée (son callback_url = returnUrl) ;

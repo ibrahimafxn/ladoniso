@@ -52,6 +52,7 @@ export interface SchoolThemeConfig {
 }
 
 export interface SchoolProfile {
+  slug?: string | null;
   drenaId?: string | null;
   ieppId?: string | null;
   isDemo?: boolean;

@@ -64,6 +64,7 @@ const PUBLIC_PATHS = new Set<string>([
   // de coordonnées. Route serveur limitée à 20 requêtes/min.
   'suivi-dossier/:slug',
   'introuvable',
+  'service-indisponible', // Message public sans données d’établissement, accessible avant connexion.
   '**', // filet legacy — géré par legacyRedirectGuard (redirige, ne rend rien de sensible)
 ]);
 

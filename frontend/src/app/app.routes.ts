@@ -51,6 +51,13 @@ export const routes: Routes = [
       import('./features/auth/login/login.component').then((m) => m.LoginComponent),
   },
   {
+    path: 'service-indisponible',
+    loadComponent: () =>
+      import('./features/service-indisponible/service-indisponible.component').then(
+        (m) => m.ServiceIndisponibleComponent,
+      ),
+  },
+  {
     path: 'introuvable',
     loadComponent: () =>
       import('./features/introuvable/introuvable.component').then((m) => m.IntrouvableComponent),
