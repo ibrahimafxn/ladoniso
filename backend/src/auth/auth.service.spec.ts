@@ -797,6 +797,14 @@ describe('AuthService', () => {
       mockedVerify.mockReturnValueOnce({ valid: true, delta: 0 });
       const result = service.verifyTotp({ totp_code: '123456' }, 'SECRET');
       expect(result.mfaVerified).toBe(true);
+      expect(mockedVerify).toHaveBeenCalledWith({
+        token: '123456',
+        secret: 'SECRET',
+        algorithm: 'sha1',
+        digits: 6,
+        period: 30,
+        epochTolerance: 30,
+      });
     });
 
     it('lève BadRequestException si code invalide', () => {

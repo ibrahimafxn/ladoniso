@@ -629,7 +629,15 @@ export class AuthService {
   verifyTotp(dto: MfaVerifyDto, secret: string): { mfaVerified: boolean } {
     if (/^\d{6}$/.test(dto.totp_code)) {
       try {
-        const result = totpVerify({ token: dto.totp_code, secret });
+        const result = totpVerify({
+          token: dto.totp_code,
+          secret,
+          algorithm: 'sha1',
+          digits: 6,
+          period: 30,
+          // Une tranche de part et d’autre pour la saisie et le décalage d’horloge.
+          epochTolerance: 30,
+        });
         if (result.valid === true) return { mfaVerified: true };
       } catch {
         // Secret ou jeton malformé : échec fermé, sans exposer de détail sensible.
@@ -718,7 +726,7 @@ export class AuthService {
 
   generateTotpSecret(): { secret: string; otpauthUrl: string } {
     const secret = generateSecret();
-    const otpauthUrl = `otpauth://totp/DONISO%20ENT:user?secret=${secret}&issuer=DONISO%20ENT`;
+    const otpauthUrl = `otpauth://totp/Doniso:user?secret=${secret}&issuer=Doniso`;
     return { secret, otpauthUrl };
   }
 
@@ -735,7 +743,7 @@ export class AuthService {
     if (!user) throw new UnauthorizedException('Utilisateur introuvable');
     const secret = generateSecret();
     const label = encodeURIComponent(user.email);
-    const otpauthUrl = `otpauth://totp/DONISO%20ENT:${label}?secret=${secret}&issuer=DONISO%20ENT&algorithm=SHA1&digits=6&period=30`;
+    const otpauthUrl = `otpauth://totp/Doniso:${label}?secret=${secret}&issuer=Doniso&algorithm=SHA1&digits=6&period=30`;
 
     // On stocke temporairement dans un champ libre — confirmé par activateMfa.
     await this.userModel.updateOne(
