@@ -627,9 +627,15 @@ export class AuthService {
 
   // ── Vérification TOTP ────────────────────────────────────────────────────
   verifyTotp(dto: MfaVerifyDto, secret: string): { mfaVerified: boolean } {
-    const result = totpVerify({ token: dto.totp_code, secret });
-    if (!result) throw new BadRequestException('Code TOTP invalide');
-    return { mfaVerified: true };
+    if (/^\d{6}$/.test(dto.totp_code)) {
+      try {
+        const result = totpVerify({ token: dto.totp_code, secret });
+        if (result.valid === true) return { mfaVerified: true };
+      } catch {
+        // Secret ou jeton malformé : échec fermé, sans exposer de détail sensible.
+      }
+    }
+    throw new BadRequestException('Code TOTP invalide');
   }
 
   async verifyMfaForUser(
@@ -753,8 +759,7 @@ export class AuthService {
     if (!pending)
       throw new BadRequestException('Aucun enrôlement MFA en cours');
 
-    const ok = totpVerify({ token: code, secret: pending });
-    if (!ok) throw new BadRequestException('Code TOTP invalide');
+    this.verifyTotp({ totp_code: code }, pending);
 
     await this.userModel.updateOne(
       { _id: userId },
@@ -794,8 +799,7 @@ export class AuthService {
       );
     }
 
-    const ok = totpVerify({ token: code, secret: user.mfaSecret });
-    if (!ok) throw new BadRequestException('Code TOTP invalide');
+    this.verifyTotp({ totp_code: code }, user.mfaSecret);
 
     await this.userModel.updateOne(
       { _id: userId },

@@ -48,6 +48,9 @@ jobs:
       - name: TypeScript check
         run: npx tsc --noEmit
 
+      - name: TOTP runtime contract (real library, no mocks)
+        run: npm run build && node scripts/check-totp-runtime.cjs
+
       - name: Unit Tests + Coverage
         run: npm run test:cov -- --runInBand
         env:

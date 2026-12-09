@@ -794,13 +794,13 @@ describe('AuthService', () => {
 
   describe('verifyTotp', () => {
     it('retourne mfaVerified true si code valide', () => {
-      mockedVerify.mockReturnValueOnce(true as ReturnType<typeof totpVerify>);
+      mockedVerify.mockReturnValueOnce({ valid: true, delta: 0 });
       const result = service.verifyTotp({ totp_code: '123456' }, 'SECRET');
       expect(result.mfaVerified).toBe(true);
     });
 
     it('lève BadRequestException si code invalide', () => {
-      mockedVerify.mockReturnValueOnce(false as ReturnType<typeof totpVerify>);
+      mockedVerify.mockReturnValueOnce({ valid: false });
       expect(() =>
         service.verifyTotp({ totp_code: '000000' }, 'SECRET'),
       ).toThrow(BadRequestException);
@@ -808,8 +808,20 @@ describe('AuthService', () => {
   });
 
   describe('verifyMfaForUser', () => {
+    it('ne délivre aucun jeton quand la bibliothèque retourne valid=false', async () => {
+      mockedVerify.mockReturnValueOnce({ valid: false });
+      userModel.findById.mockResolvedValueOnce({
+        ...mockUser,
+        mfaSecret: 'SECRET',
+      });
+      await expect(
+        service.verifyMfaForUser(USER_ID, { totp_code: '000000' }),
+      ).rejects.toThrow(BadRequestException);
+      expect(jwtService.sign).not.toHaveBeenCalled();
+    });
+
     it('réémet des tokens avec mfa_verified=true après code valide', async () => {
-      mockedVerify.mockReturnValueOnce(true as ReturnType<typeof totpVerify>);
+      mockedVerify.mockReturnValueOnce({ valid: true, delta: 0 });
       userModel.findById.mockResolvedValueOnce({
         ...mockUser,
         mfaSecret: 'SECRET',
@@ -843,8 +855,20 @@ describe('AuthService', () => {
   // ── activation / désactivation au choix (ADMIN, DIRECTEUR) ───────────────
 
   describe('activateMfa', () => {
+    it('refuse un résultat objet valid=false sans activer de secret', async () => {
+      mockedVerify.mockReturnValueOnce({ valid: false });
+      userModel.findById.mockResolvedValueOnce({
+        ...mockUser,
+        pendingMfaSecret: 'PENDING',
+      });
+      await expect(service.activateMfa(USER_ID, '000000')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(userModel.updateOne).not.toHaveBeenCalled();
+    });
+
     it('grave le choix en base en même temps que le secret', async () => {
-      mockedVerify.mockReturnValueOnce(true as ReturnType<typeof totpVerify>);
+      mockedVerify.mockReturnValueOnce({ valid: true, delta: 0 });
       userModel.findById.mockResolvedValueOnce({
         ...mockUser,
         pendingMfaSecret: 'PENDING',
@@ -870,7 +894,7 @@ describe('AuthService', () => {
     };
 
     it('efface la préférence ET le secret après un code valide', async () => {
-      mockedVerify.mockReturnValueOnce(true as ReturnType<typeof totpVerify>);
+      mockedVerify.mockReturnValueOnce({ valid: true, delta: 0 });
       userModel.findById.mockResolvedValueOnce(adminAvecMfa);
 
       const result = await service.disableMfa(USER_ID, '123456');
@@ -885,7 +909,7 @@ describe('AuthService', () => {
     });
 
     it('refuse un code TOTP invalide et ne touche pas au compte', async () => {
-      mockedVerify.mockReturnValueOnce(false as ReturnType<typeof totpVerify>);
+      mockedVerify.mockReturnValueOnce({ valid: false });
       userModel.findById.mockResolvedValueOnce(adminAvecMfa);
 
       await expect(service.disableMfa(USER_ID, '000000')).rejects.toThrow(
@@ -905,7 +929,7 @@ describe('AuthService', () => {
       });
       // Le code TOTP reste exigé : une session ouverte sur un poste non
       // verrouillé ne doit pas suffire à retirer la protection du compte.
-      mockedVerify.mockReturnValueOnce(true as ReturnType<typeof totpVerify>);
+      mockedVerify.mockReturnValueOnce({ valid: true, delta: 0 });
 
       await expect(service.disableMfa(USER_ID, '123456')).resolves.toEqual({
         disabled: true,

@@ -77,9 +77,11 @@ import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 import { resolve } from 'node:path';
 import { config as loadEnv } from 'dotenv';
+import { loadLocalSupervisionEnv } from './config/local-supervision-env';
 
 loadEnv({ path: resolve(process.cwd(), '.env') });
 loadEnv({ path: resolve(process.cwd(), 'backend', '.env') });
+loadLocalSupervisionEnv(resolve(__dirname, '../../.env.render'));
 
 function envFlag(name: string): boolean {
   return process.env[name]?.trim().toLowerCase() === 'true';

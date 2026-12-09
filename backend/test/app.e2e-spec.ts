@@ -30,7 +30,7 @@ import { School } from './../src/schools/school.schema';
 import { TOKEN_USE_ACCESS } from './../src/auth/strategies/jwt.strategy';
 
 jest.mock('otplib', () => ({
-  verifySync: jest.fn(() => true),
+  verifySync: jest.fn(() => ({ valid: true, delta: 0 })),
   generateSecret: jest.fn(() => 'mfa-secret-e2e'),
 }));
 
@@ -687,7 +687,7 @@ describe('AppController (e2e)', () => {
 
       const otplibMock = require('otplib');
 
-      otplibMock.verifySync.mockReturnValueOnce(true);
+      otplibMock.verifySync.mockReturnValueOnce({ valid: true, delta: 0 });
 
       return request(app.getHttpServer())
         .post('/api/v1/auth/mfa/verify')

@@ -116,7 +116,6 @@ export class SecuriteMfaComponent {
           // Forcer un re-login pour rafraîchir le payload JWT (mfa_setup_required → false).
           setTimeout(() => {
             this.auth.logout();
-            this.router.navigateByUrl('/login');
           }, 2500);
         },
         error: (err) =>
@@ -130,6 +129,9 @@ export class SecuriteMfaComponent {
   }
 
   private returnUrl(): string {
-    return sanitizeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')) ?? '/';
+    return (
+      sanitizeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')) ??
+      (this.auth.currentUser()?.roles.includes('SUPER_ADMIN') ? '/supervision' : '/')
+    );
   }
 }
