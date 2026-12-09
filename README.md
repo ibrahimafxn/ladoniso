@@ -1,4 +1,4 @@
-# Donisô — ENT pour les établissements scolaires de Côte d'Ivoire
+# DONISO — ENT pour les établissements scolaires de Côte d'Ivoire
 
 Plateforme numérique de gestion scolaire (ENT) pour les établissements préscolaires, primaires et secondaires de Côte d'Ivoire. Centralise le suivi des élèves, la communication école-famille et la gestion pédagogique dans un environnement sécurisé, multi-tenant et conforme RGPD / loi ivoirienne 2013-450 (ARTCI).
 
@@ -17,7 +17,7 @@ Documents prêts pour cadrer un échange avec le Ministère de l'Éducation Nati
 - [`ministere/deck-ministre-doniso.md`](ministere/deck-ministre-doniso.md) — support de présentation slide par slide
 - [`ministere/deck-ministre-doniso.pptx`](ministere/deck-ministre-doniso.pptx) — version PowerPoint du support
 
-Positionnement à tenir : Doniso ne remplace pas le SIGE. Doniso fiabilise la donnée produite dans les établissements pour mieux alimenter le pilotage local, territorial et national.
+Positionnement à tenir : DONISO ne remplace pas le SIGE. DONISO fiabilise la donnée produite dans les établissements pour mieux alimenter le pilotage local, territorial et national.
 
 ---
 

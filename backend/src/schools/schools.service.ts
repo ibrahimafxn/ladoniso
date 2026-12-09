@@ -8,7 +8,15 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { randomUUID } from 'crypto';
 import { hash } from 'bcryptjs';
-import { School, SchoolDocument, StatutEcole } from './school.schema';
+import {
+  DEFAULT_ALLOWED_THEME_PRESETS,
+  School,
+  SchoolDocument,
+  SchoolThemeConfig,
+  SchoolThemePreset,
+  SCHOOL_THEME_PRESETS,
+  StatutEcole,
+} from './school.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
 import { MailService } from '../mail/mail.service';
@@ -20,6 +28,11 @@ import { UpdateAnneesScolairesDto } from './dto/update-annees-scolaires.dto';
 import type { AnneeScolaireConfig } from './school.schema';
 import { ReferentielTerritorialService } from '../referentiel-territorial/referentiel-territorial.service';
 import { UploadService } from '../upload/upload.service';
+import {
+  assertSchoolAssetPath,
+  isSchoolAssetPath,
+  SchoolAssetKind,
+} from '../upload/school-asset-path';
 import { genererSlugUniqueUtil } from './slug.util';
 
 const SETUP_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
@@ -75,9 +88,14 @@ export class SchoolsService {
       ecoleFields.codeIepp = rattachement.codeIepp;
       ecoleFields.regionDrena = rattachement.regionDrena;
     }
+    const themeConfig = this.normalizeThemeConfiguration(
+      ecoleFields.theme,
+      ecoleFields.allowedThemePresets,
+    );
 
     const ecole = await this.schoolModel.create({
       ...ecoleFields,
+      ...themeConfig,
       ...this.geolocationFields(
         dto.latitude,
         dto.longitude,
@@ -253,7 +271,7 @@ export class SchoolsService {
     const school = await this.schoolModel
       .findById(ecoleId)
       .select(
-        'nom ville pays telephone adresse quartier commune logoMinioPath theme anneeScolaireActive anneesScolaires regionDrena numeroAgrement directeurNom',
+        'nom ville pays telephone adresse quartier commune logoMinioPath theme allowedThemePresets anneeScolaireActive anneesScolaires regionDrena numeroAgrement directeurNom',
       )
       .lean()
       .exec();
@@ -275,6 +293,9 @@ export class SchoolsService {
       numeroAgrement: enriched.numeroAgrement ?? null,
       directeurNom: enriched.directeurNom ?? null,
       theme: enriched.theme ?? null,
+      allowedThemePresets: this.normalizeAllowedThemePresets(
+        enriched.allowedThemePresets,
+      ),
     };
   }
 
@@ -399,6 +420,9 @@ export class SchoolsService {
       logoUrl: enriched.logoUrl ?? null,
       loginMarketingUrl: enriched.loginMarketingUrl ?? null,
       theme: (school.theme as Record<string, string> | null) ?? null,
+      allowedThemePresets: this.normalizeAllowedThemePresets(
+        school.allowedThemePresets,
+      ),
     };
   }
 
@@ -422,17 +446,22 @@ export class SchoolsService {
       '',
     );
     const iconUrl =
-      enriched.logoUrl ?? `${appUrl}/assets/icons/doniso-symbol.svg`;
-    const name = enriched.nom ?? 'Doniso';
+      enriched.logoUrl ?? `${appUrl}/assets/icons/doniso-icon-512.png`;
+    const smallIconUrl =
+      enriched.logoUrl ?? `${appUrl}/assets/icons/doniso-icon-192.png`;
+    const schoolName = enriched.nom?.trim();
+    const name = schoolName ? `DONISO — ${schoolName}` : 'DONISO';
 
     // URL de démarrage propre à l'établissement : c'est elle qui distingue les
-    // installations lorsqu'un parent a des enfants dans PLUSIEURS écoles Doniso.
+    // installations lorsqu'un parent a des enfants dans PLUSIEURS écoles DONISO.
     const startUrl = `${appUrl}/login/ecole/${id}?audience=family`;
 
     return {
       name,
       short_name: this.shortAppName(name),
-      description: `Espace famille et equipe de ${name}.`,
+      description: schoolName
+        ? `Espace famille et équipe de ${schoolName} sur DONISO.`
+        : 'DONISO — La maison du savoir.',
       /**
        * Identité STABLE de l'application installée.
        *
@@ -465,9 +494,9 @@ export class SchoolsService {
       orientation: 'portrait-primary',
       icons: [
         {
-          src: iconUrl,
+          src: smallIconUrl,
           sizes: '192x192',
-          type: this.iconMimeType(iconUrl),
+          type: this.iconMimeType(smallIconUrl),
           purpose: 'any',
         },
         {
@@ -484,7 +513,11 @@ export class SchoolsService {
           description: 'Voir le journal de vie',
           url: `${appUrl}/journal-de-vie`,
           icons: [
-            { src: iconUrl, sizes: '96x96', type: this.iconMimeType(iconUrl) },
+            {
+              src: smallIconUrl,
+              sizes: '192x192',
+              type: this.iconMimeType(smallIconUrl),
+            },
           ],
         },
         {
@@ -493,7 +526,11 @@ export class SchoolsService {
           description: 'Voir les photos de l ecole',
           url: `${appUrl}/galerie`,
           icons: [
-            { src: iconUrl, sizes: '96x96', type: this.iconMimeType(iconUrl) },
+            {
+              src: smallIconUrl,
+              sizes: '192x192',
+              type: this.iconMimeType(smallIconUrl),
+            },
           ],
         },
         {
@@ -502,7 +539,11 @@ export class SchoolsService {
           description: 'Ouvrir la messagerie',
           url: `${appUrl}/messages`,
           icons: [
-            { src: iconUrl, sizes: '96x96', type: this.iconMimeType(iconUrl) },
+            {
+              src: smallIconUrl,
+              sizes: '192x192',
+              type: this.iconMimeType(smallIconUrl),
+            },
           ],
         },
       ],
@@ -568,6 +609,12 @@ export class SchoolsService {
     dto: UpdateMonEcoleDto,
     canValidateGeolocation: boolean,
   ): Promise<SchoolDocument> {
+    assertSchoolAssetPath(dto.logoMinioPath, ecoleId, 'logo');
+    assertSchoolAssetPath(
+      dto.loginMarketingMinioPath,
+      ecoleId,
+      'login-marketing',
+    );
     // Ne pousser que les clés réellement fournies — évite d'écraser un champ
     // existant avec `undefined` quand le directeur n'a modifié qu'une partie
     // du formulaire.
@@ -579,10 +626,27 @@ export class SchoolsService {
           'longitude',
           'statutGeolocalisation',
           'sourceGeolocalisation',
+          'theme',
+          'allowedThemePresets',
         ].includes(k)
       )
         continue;
       if (v !== undefined) $set[k] = v;
+    }
+
+    if (dto.theme !== undefined || dto.allowedThemePresets !== undefined) {
+      const current = await this.schoolModel.findById(ecoleId).lean().exec();
+      if (!current) throw new NotFoundException('Établissement introuvable');
+      Object.assign(
+        $set,
+        this.normalizeThemeConfiguration(
+          dto.theme === undefined
+            ? (current.theme as SchoolThemeConfig | null | undefined)
+            : dto.theme,
+          dto.allowedThemePresets ??
+            (current.allowedThemePresets as SchoolThemePreset[] | undefined),
+        ),
+      );
     }
 
     const geolocation = this.geolocationFields(
@@ -628,6 +692,39 @@ export class SchoolsService {
       statutGeolocalisation: 'a_valider',
       sourceGeolocalisation: source,
     };
+  }
+
+  private normalizeThemeConfiguration(
+    theme: SchoolThemeConfig | null | undefined,
+    allowedThemePresets: SchoolThemePreset[] | undefined,
+  ): {
+    theme: SchoolThemeConfig;
+    allowedThemePresets: SchoolThemePreset[];
+  } {
+    const allowed = this.normalizeAllowedThemePresets(allowedThemePresets);
+    const requestedTheme = theme ?? { preset: 'standard-doniso' as const };
+    const preset = requestedTheme.preset ?? 'standard-doniso';
+    if (!allowed.includes(preset)) {
+      throw new BadRequestException(
+        'Le style par défaut doit faire partie des styles activés pour cette école.',
+      );
+    }
+    return {
+      theme: { ...requestedTheme, preset },
+      allowedThemePresets: allowed,
+    };
+  }
+
+  private normalizeAllowedThemePresets(value: unknown): SchoolThemePreset[] {
+    const input = Array.isArray(value) ? value : DEFAULT_ALLOWED_THEME_PRESETS;
+    const allowed = input.filter((preset): preset is SchoolThemePreset =>
+      SCHOOL_THEME_PRESETS.includes(preset as SchoolThemePreset),
+    );
+    const unique = [...new Set(allowed)];
+    if (unique.length === 0) {
+      throw new BadRequestException('Au moins un style doit rester activé.');
+    }
+    return unique;
   }
 
   private resolveAnneesScolaires<T extends Record<string, any>>(
@@ -890,22 +987,44 @@ export class SchoolsService {
   ): Promise<T & { logoUrl: string | null; loginMarketingUrl: string | null }> {
     const [logoUrl, loginMarketingUrl] = await Promise.all([
       school.logoMinioPath
-        ? this.uploadService
-            .getSignedUrl(school.logoMinioPath)
-            .catch(() => null)
+        ? this.brandingAssetUrl(
+            school.logoMinioPath,
+            String(school._id),
+            'logo',
+          )
         : Promise.resolve(null),
       school.loginMarketingMinioPath
-        ? this.uploadService
-            .getSignedUrl(school.loginMarketingMinioPath)
-            .catch(() => null)
+        ? this.brandingAssetUrl(
+            school.loginMarketingMinioPath,
+            String(school._id),
+            'login-marketing',
+          )
         : Promise.resolve(null),
     ]);
     return {
       ...school,
       ...this.resolveAnneesScolaires(school),
+      allowedThemePresets: this.normalizeAllowedThemePresets(
+        school.allowedThemePresets,
+      ),
       logoUrl,
       loginMarketingUrl,
     };
+  }
+
+  private async brandingAssetUrl(
+    objectPath: string,
+    schoolId: string,
+    kind: SchoolAssetKind,
+  ): Promise<string | null> {
+    // Protège aussi les documents historiques avant correction des associations.
+    if (!isSchoolAssetPath(objectPath, schoolId, kind)) return null;
+    try {
+      if (!(await this.uploadService.objectExists(objectPath))) return null;
+      return await this.uploadService.getSignedUrl(objectPath);
+    } catch {
+      return null;
+    }
   }
 
   private shortAppName(name: string): string {

@@ -28,7 +28,7 @@ const CONSOLIDATION_RICHE: ConsolidationTerritoriale = {
   ecoles: [
     {
       ecoleId: 'e1',
-      nom: 'EPP Doniso',
+      nom: 'EPP DONISO',
       ville: 'Bamako',
       codeIepp: 'IEPP-BAMAKO-1',
       regionDrena: 'DRENA-BAMAKO',
@@ -165,7 +165,7 @@ describe('RapportTerritorialXlsxFormatter', () => {
     const wb = await loadWorkbook(buffer);
     const ws = wb.getWorksheet('Établissements')!;
     const ligne1 = ws.getRow(2);
-    expect(ligne1.getCell(1).value).toBe('EPP Doniso');
+    expect(ligne1.getCell(1).value).toBe('EPP DONISO');
     expect(ligne1.getCell(7).value).toBe(8);
     expect(ligne1.getCell(8).value).toBe(10); // ratio 80/8
     expect(ligne1.getCell(9).value).toBe('Validée');

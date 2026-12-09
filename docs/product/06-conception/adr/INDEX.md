@@ -29,6 +29,10 @@ date: 2026-05-27
 | [ADR-018](ADR-018-dossier-scolarite.md) | Dossier de scolarité — acte administratif séparé des fiches vivantes, chiffrement au champ, échéancier stocké | 2026-08-15 | ✅ Accepted |
 | [ADR-019](ADR-019-acces-famille-suivi-dossier.md) | Accès de la famille au suivi — pas de compte au dépôt, compte à l'admission | 2026-08-17 | ✅ Accepted |
 | [ADR-020](ADR-020-cross-platform-tenant-theme.md) | Rendu cross-platform et thème cloisonné par tenant | 2026-08-21 | ✅ Accepted |
+| [ADR-021](ADR-021-periodes-acquis-et-file-hors-ligne.md) | Périodes des acquis sans collision et intégrité des saisies hors ligne | 2026-12-04 | ✅ Accepted |
+| [ADR-022](ADR-022-concurrence-et-rejeu-hors-ligne.md) | Concurrence des transferts et reçus de synchronisation | 2026-12-04 | ✅ Accepted |
+| [ADR-023](ADR-023-preparation-vercel-render.md) | Préparation Vercel/Render et dépendances critiques | 2026-12-04 | ✅ Accepted |
+| [ADR-024](ADR-024-frontieres-session-et-fichiers-tenant.md) | Frontières de session, fichiers et cache par établissement | 2026-12-09 | ✅ Accepted |
 
 ## ADRs futurs (à instruire au fil)
 

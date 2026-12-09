@@ -1,3 +1,4 @@
+import { acquisPeriodesAnnee } from '../../shared/utils/acquis-periode';
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -169,8 +170,7 @@ export class BulletinsParentComponent implements OnInit {
   }
 
   private acquisAnnee(all: Acquis[], annee: string): Acquis[] {
-    const [y0, y1] = annee.split('-');
-    const trimestres = [y0 + '-S1', y0 + '-S2', (y1 ?? String(+y0 + 1)) + '-S1'];
+    const trimestres = acquisPeriodesAnnee(annee);
     const rang = new Map<string, number>([
       [annee, 99],
       ...trimestres.map((p, i) => [p, i] as const),

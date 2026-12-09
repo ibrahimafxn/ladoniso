@@ -13,6 +13,10 @@ import { CreateEvenementDto } from './dto/create-evenement.dto';
 import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
 import { UploadService } from '../upload/upload.service';
+import {
+  assertSchoolAssetPath,
+  isSchoolAssetPath,
+} from '../upload/school-asset-path';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import {
   NotificationBusinessEventType,
@@ -127,6 +131,7 @@ export class AgendaService {
     dto: CreateEvenementDto & { ecoleId: string },
     user: RequestUser,
   ) {
+    assertSchoolAssetPath(dto.coverMinioPath, dto.ecoleId, 'agenda');
     this.assertPlageValide(dto.dateDebut, dto.dateFin);
 
     // ENSEIGNANT/ATSEM : ne peut créer un événement de section que pour ses sections.
@@ -188,6 +193,8 @@ export class AgendaService {
     // seul contrôle existant était « créateur OU directeur » — or un DIRECTEUR
     // passait `isDirecteur=true` pour l'agenda de N'IMPORTE QUEL établissement.
     await assertOwnedByEcole(this.evenementModel, id, ecoleId, 'Événement');
+
+    assertSchoolAssetPath(dto.coverMinioPath, ecoleId, 'agenda');
 
     const ev = await this.evenementModel.findById(id).lean().exec();
     if (!ev) throw new NotFoundException('Événement introuvable');
@@ -347,11 +354,13 @@ export class AgendaService {
     const ev = doc as Record<string, unknown> & {
       coverMinioPath?: string | null;
     };
-    const coverUrl = ev.coverMinioPath
-      ? await this.uploadService
-          .getSignedUrl(ev.coverMinioPath)
-          .catch(() => null)
-      : null;
+    const coverUrl =
+      ev.coverMinioPath &&
+      isSchoolAssetPath(ev.coverMinioPath, String(ev.ecoleId), 'agenda')
+        ? await this.uploadService
+            .getSignedUrl(ev.coverMinioPath)
+            .catch(() => null)
+        : null;
     return { ...ev, coverUrl };
   }
 }

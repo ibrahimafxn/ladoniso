@@ -21,6 +21,8 @@ describe('App', () => {
           useValue: {
             pendingCount: signal(0),
             isSyncing: signal(false),
+            syncError: signal(null),
+            failedRequest: signal(null),
             sync: jest.fn(),
           },
         },

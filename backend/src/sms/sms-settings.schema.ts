@@ -18,7 +18,7 @@ export class SmsSettings {
   @Prop({ default: false }) agendaJ1Enabled: boolean;
 
   /** Expéditeur affiché (11 car max pour Africa's Talking) */
-  @Prop({ default: 'Doniso' })
+  @Prop({ default: 'DONISO' })
   senderId: string;
 }
 

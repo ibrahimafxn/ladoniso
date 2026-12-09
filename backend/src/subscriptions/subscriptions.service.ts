@@ -94,7 +94,7 @@ export class SubscriptionsService {
       transactionId,
       montant: planConfig.montant,
       devise: 'XOF',
-      description: `Abonnement LadoniSô ${planConfig.label} — ${school.nom}`,
+      description: `Abonnement DONISO ${planConfig.label} — ${school.nom}`,
       nomClient: school.nom,
       emailClient: school.adminEmail,
     });

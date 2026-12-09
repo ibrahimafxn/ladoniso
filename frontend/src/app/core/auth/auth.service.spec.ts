@@ -8,6 +8,7 @@ import { TokenStorageService } from './token-storage.service';
 import { ChatSocketService } from '../services/chat-socket.service';
 import { NotificationsRealtimeService } from '../services/notifications-realtime.service';
 import { AppBadgeService } from '../services/app-badge.service';
+import { OfflineDbService } from '../services/offline-db.service';
 
 @Component({ template: '', standalone: true })
 class StubComponent {}
@@ -56,6 +57,10 @@ describe('AuthService', () => {
         { provide: ChatSocketService, useValue: chatSocket },
         { provide: NotificationsRealtimeService, useValue: notificationsSocket },
         { provide: AppBadgeService, useValue: { clear: jest.fn(), refresh: jest.fn() } },
+        {
+          provide: OfflineDbService,
+          useValue: { clearCachedResponses: jest.fn().mockResolvedValue(undefined) },
+        },
       ],
     });
 
@@ -75,6 +80,27 @@ describe('AuthService', () => {
   });
 
   describe('login', () => {
+    it('ferme l’ancienne connexion si la nouvelle session attend sa MFA', () => {
+      service.setSession({ access_token: MOCK_JWT, refresh_token: 'r', expires_in: 900 });
+      const pending = `header.${btoa(JSON.stringify({ sub: 'other-user', mfa_required: true, mfa_verified: false }))}.sig`;
+      service.setSession({ access_token: pending, refresh_token: 'r2', expires_in: 900 });
+      expect(chatSocket.disconnect).toHaveBeenCalled();
+      expect(notificationsSocket.disconnect).toHaveBeenCalled();
+      expect(chatSocket.connect).toHaveBeenCalledTimes(1);
+      expect(notificationsSocket.connect).toHaveBeenCalledTimes(1);
+    });
+    it.each([{ mfa_required: true, mfa_verified: false }, { must_change_password: true }])(
+      'n’ouvre pas le temps réel avant la fin de l’authentification (%j)',
+      (claims) => {
+        const token = `header.${btoa(JSON.stringify({ sub: 'u', realm_access: { roles: ['DIRECTEUR'] }, ...claims }))}.sig`;
+        service.login('test@test.com', 'pass').subscribe();
+        httpMock
+          .expectOne((r) => r.url.includes('/auth/login'))
+          .flush({ access_token: token, refresh_token: 'r' });
+        expect(chatSocket.connect).not.toHaveBeenCalled();
+        expect(notificationsSocket.connect).not.toHaveBeenCalled();
+      },
+    );
     it('stocke les tokens et met à jour currentUser', () => {
       service.login('test@test.com', 'pass').subscribe();
 
@@ -113,6 +139,11 @@ describe('AuthService', () => {
   });
 
   describe('logout', () => {
+    it('purge les lectures locales à la déconnexion', async () => {
+      service.logout();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(TestBed.inject(OfflineDbService).clearCachedResponses).toHaveBeenCalled();
+    });
     it('efface les tokens et currentUser', () => {
       tokenStorage.setTokens(MOCK_JWT, 'ref-token');
       service.logout();

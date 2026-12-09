@@ -33,7 +33,7 @@ export class SuperAdminLoginComponent {
       next: () => {
         const user = this.auth.currentUser();
         if (!user?.roles.includes('SUPER_ADMIN')) {
-          this.error.set('Ce portail est réservé au super-administrateur Doniso.');
+          this.error.set('Ce portail est réservé au super-administrateur DONISO.');
           this.loading.set(false);
           this.auth.logout();
           return;

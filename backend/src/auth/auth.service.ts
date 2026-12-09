@@ -16,6 +16,7 @@ import { verifySync as totpVerify, generateSecret } from 'otplib';
 import { User, UserDocument } from './user.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { genererSlugUniqueUtil } from '../schools/slug.util';
+import { assertSchoolNotSuspended } from '../schools/school-access';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { MfaVerifyDto } from './dto/mfa-verify.dto';
@@ -703,7 +704,7 @@ export class AuthService {
 
   generateTotpSecret(): { secret: string; otpauthUrl: string } {
     const secret = generateSecret();
-    const otpauthUrl = `otpauth://totp/Doniso%20ENT:user?secret=${secret}&issuer=Doniso%20ENT`;
+    const otpauthUrl = `otpauth://totp/DONISO%20ENT:user?secret=${secret}&issuer=DONISO%20ENT`;
     return { secret, otpauthUrl };
   }
 
@@ -720,7 +721,7 @@ export class AuthService {
     if (!user) throw new UnauthorizedException('Utilisateur introuvable');
     const secret = generateSecret();
     const label = encodeURIComponent(user.email);
-    const otpauthUrl = `otpauth://totp/Doniso%20ENT:${label}?secret=${secret}&issuer=Doniso%20ENT&algorithm=SHA1&digits=6&period=30`;
+    const otpauthUrl = `otpauth://totp/DONISO%20ENT:${label}?secret=${secret}&issuer=DONISO%20ENT&algorithm=SHA1&digits=6&period=30`;
 
     // On stocke temporairement dans un champ libre — confirmé par activateMfa.
     await this.userModel.updateOne(
@@ -833,6 +834,7 @@ export class AuthService {
   ): Promise<string | null> {
     if (!ecoleId) return null;
     const school = await this.schoolModel.findById(ecoleId).exec();
+    assertSchoolNotSuspended(school);
     if (!school) return null;
     if (school.slug) return school.slug;
 

@@ -1,3 +1,4 @@
+import { OfflineOperationsModule } from './offline-operations/offline-operations.module';
 import { Module } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
@@ -99,6 +100,7 @@ const redisQueuesEnabled = envFlag('REDIS_ENABLED') && envFlag('SMS_ENABLED');
       ],
     }),
     ScheduleModule.forRoot(),
+    OfflineOperationsModule,
     ...(redisQueuesEnabled
       ? [
           BullModule.forRootAsync({

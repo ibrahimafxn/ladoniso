@@ -62,7 +62,7 @@ export class SmsService {
     eleveNom: string,
     date: string,
   ): Promise<boolean> {
-    const msg = `Doniso: Absence enregistrée pour ${elevePrenom} ${eleveNom} le ${date}. Contactez l'école pour plus d'infos.`;
+    const msg = `DONISO: Absence enregistrée pour ${elevePrenom} ${eleveNom} le ${date}. Contactez l'école pour plus d'infos.`;
     return this.enqueueIfEnabled(ecoleId, parentId, 'ABSENCE', msg);
   }
 
@@ -71,7 +71,7 @@ export class SmsService {
     destinataireId: string,
     expediteurNom: string,
   ): Promise<boolean> {
-    const msg = `Doniso: Nouveau message de ${expediteurNom}. Connectez-vous pour le lire.`;
+    const msg = `DONISO: Nouveau message de ${expediteurNom}. Connectez-vous pour le lire.`;
     return this.enqueueIfEnabled(ecoleId, destinataireId, 'MESSAGE', msg);
   }
 
@@ -88,7 +88,7 @@ export class SmsService {
     eleveNom: string,
     montant: number,
   ): Promise<boolean> {
-    const msg = `Doniso: Rappel frais scolaires — ${eleveNom}. Solde restant : ${montant.toLocaleString('fr-FR')} FCFA. Merci de régulariser auprès de l'école.`;
+    const msg = `DONISO: Rappel frais scolaires — ${eleveNom}. Solde restant : ${montant.toLocaleString('fr-FR')} FCFA. Merci de régulariser auprès de l'école.`;
     return this.enqueueIfEnabled(ecoleId, parentId, 'PAIEMENT_RETARD', msg);
   }
 
@@ -100,7 +100,7 @@ export class SmsService {
     numeroRecu: string,
     resteDu: number,
   ): Promise<boolean> {
-    const msg = `Doniso: Paiement reçu pour ${eleveNom}: ${montant.toLocaleString('fr-FR')} FCFA. Reçu ${numeroRecu}. Reste dû: ${resteDu.toLocaleString('fr-FR')} FCFA.`;
+    const msg = `DONISO: Paiement reçu pour ${eleveNom}: ${montant.toLocaleString('fr-FR')} FCFA. Reçu ${numeroRecu}. Reste dû: ${resteDu.toLocaleString('fr-FR')} FCFA.`;
     return this.enqueueIfEnabled(ecoleId, parentId, 'PAIEMENT_CONFIRME', msg);
   }
 
@@ -110,7 +110,7 @@ export class SmsService {
     elevePrenom: string,
     periode: string,
   ): Promise<boolean> {
-    const msg = `Doniso: Le bulletin de ${elevePrenom} (${periode}) est disponible. Connectez-vous pour le consulter.`;
+    const msg = `DONISO: Le bulletin de ${elevePrenom} (${periode}) est disponible. Connectez-vous pour le consulter.`;
     return this.enqueueIfEnabled(ecoleId, parentId, 'BULLETIN', msg);
   }
 
@@ -128,7 +128,7 @@ export class SmsService {
       .select('telephone smsOptIn')
       .lean();
     if (!user?.telephone || user.smsOptIn === false) return;
-    const msg = `Doniso: Bienvenue ! Email: ${email} — Mot de passe temporaire: ${motDePasse}. Changez-le dès la première connexion.`;
+    const msg = `DONISO: Bienvenue ! Email: ${email} — Mot de passe temporaire: ${motDePasse}. Changez-le dès la première connexion.`;
     await this.enqueueJob({
       ecoleId,
       destinataireId: userId,
@@ -170,7 +170,7 @@ export class SmsService {
     }
 
     try {
-      const senderId = settings?.senderId ?? 'Doniso';
+      const senderId = settings?.senderId ?? 'DONISO';
       const telephone = this.normalizePhone(data.telephone);
       const res = await this.atSms.send({
         to: [telephone],

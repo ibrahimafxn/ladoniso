@@ -265,7 +265,7 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         auteurId: 'ens-A',
         auteurNom: 'Awa Koné',
         cycle: 'primaire',
-        periode: '2025-S1',
+        periode: '2025-2026-T1',
         texteChiffre: crypto.encrypt('Très impliquée en classe.'),
         visibleParent: true,
         valideePar: 'dir-A',
@@ -277,7 +277,7 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         auteurId: 'ens-A',
         auteurNom: 'Awa Koné',
         cycle: 'primaire',
-        periode: '2025-S1',
+        periode: '2025-2026-T1',
         texteChiffre: crypto.encrypt('Brouillon non validé — interne.'),
         visibleParent: false,
         valideePar: null,
@@ -398,6 +398,85 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
 
   afterAll(async () => {
     if (app) await app.close();
+  });
+
+  describe('Durcissement des frontières de session et de stockage', () => {
+    const pendingToken = (claims: Record<string, unknown> = {}) =>
+      jwt.sign(
+        {
+          sub: directeurA.toHexString(),
+          email: 'audit@doniso.test',
+          token_use: 'access',
+          realm_access: { roles: ['DIRECTEUR'] },
+          ecole_id: ecoleA.toHexString(),
+          mfa_required: true,
+          mfa_verified: false,
+          ...claims,
+        },
+        { secret: JWT_SECRET },
+      );
+
+    it.each([
+      '/api/v1/agenda',
+      '/api/v1/schools/mon-ecole',
+      `/api/v1/eleves/${eleveA}/sante`,
+    ])('refuse la session avant MFA sur %s', async (url) => {
+      await request(app.getHttpServer())
+        .get(url)
+        .set('Authorization', `Bearer ${pendingToken()}`)
+        .expect(403);
+    });
+    it('refuse aussi un mot de passe imposé sur une route sans garde dédié', async () => {
+      await request(app.getHttpServer())
+        .get('/api/v1/agenda')
+        .set(
+          'Authorization',
+          `Bearer ${pendingToken({ mfa_required: false, must_change_password: true })}`,
+        )
+        .expect(403);
+    });
+    it('ne permet pas de remplacer le second facteur avant de le valider', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/mfa/enroll')
+        .set('Authorization', `Bearer ${pendingToken()}`)
+        .expect(403);
+    });
+    it('préserve la déconnexion d’une session avant MFA', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/logout')
+        .set('Authorization', `Bearer ${pendingToken()}`)
+        .send({ refresh_token: 'invalid' })
+        .expect(204);
+    });
+    it.each(['logoMinioPath', 'loginMarketingMinioPath'])(
+      'refuse un chemin étranger dans %s',
+      async (field) => {
+        await request(app.getHttpServer())
+          .patch('/api/v1/schools/mon-ecole')
+          .set(
+            'Authorization',
+            `Bearer ${tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() })}`,
+          )
+          .send({ [field]: `schools/${ecoleB}/branding/logo.png` })
+          .expect(403);
+      },
+    );
+    it('refuse une couverture d’agenda vers un document privé d’une autre école', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/agenda')
+        .set(
+          'Authorization',
+          `Bearer ${tokenFor(['DIRECTEUR'], { ecoleId: ecoleA.toHexString() })}`,
+        )
+        .send({
+          titre: 'Test local',
+          dateDebut: '2026-12-10',
+          dateFin: '2026-12-11',
+          type: 'REUNION',
+          coverMinioPath: `portfolio/${ecoleB}/document-prive.pdf`,
+        })
+        .expect(403);
+    });
   });
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -738,7 +817,7 @@ describe('SEC-07 — Isolation cross-tenant (matrice E2E)', () => {
         .set('Authorization', `Bearer ${t}`)
         .send({
           eleveId: eleveB.toHexString(),
-          periode: '2025-S1',
+          periode: '2025-2026-T1',
           texte: 'tentative cross-tenant',
         })
         .expect((res) => {

@@ -12,6 +12,7 @@ import {
 } from '../notifications/push-content.util';
 
 export interface PushPayload {
+  ecoleId: string;
   destinataireId: string;
   type: TypeNotification;
   priorite?: PrioriteNotification;
@@ -69,7 +70,10 @@ export class FcmService implements OnModuleInit {
   async send(payload: PushPayload): Promise<void> {
     if (!this.initialized) return;
 
-    const tokens = await this.devices.getTokensForUser(payload.destinataireId);
+    const tokens = await this.devices.getTokensForUser(
+      payload.destinataireId,
+      payload.ecoleId,
+    );
     if (!tokens.length) return;
 
     const data: Record<string, string> = { type: payload.type };

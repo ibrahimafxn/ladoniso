@@ -288,3 +288,88 @@ describe('PointageService.resetPointage', () => {
     expect(pointageModel.deleteOne).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('PointageService — horodatage de la saisie hors ligne', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-12-04T15:30:00Z'));
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+  function setup() {
+    const model = {
+      findOneAndUpdate: jest
+        .fn()
+        .mockReturnValue({
+          exec: async () => ({ heureArrivee: '08:00', heureDepart: '12:00' }),
+        }),
+    };
+    const service = new PointageService(
+      model as never,
+      {
+        findOne: () =>
+          leanExec({
+            _id: ELEVE_OID,
+            sectionId: new Types.ObjectId(SECTION_ID),
+            parentIds: [],
+          }),
+      } as never,
+      makeNotificationRules() as never,
+      makeSectionAccess() as never,
+    );
+    return { model, service };
+  }
+  it('conserve 08:00 à l’arrivée même si la synchronisation a lieu à 15:30', async () => {
+    const { model, service } = setup();
+    await service.pointerArrivee(
+      ECOLE_ID,
+      ELEVE_ID,
+      '2026-12-04',
+      STAFF_USER,
+      '2026-12-04T08:00:00Z',
+    );
+    const update = model.findOneAndUpdate.mock.calls[0][1].$set;
+    expect(update.heureArrivee).toBe('08:00');
+    expect(update.arriveeSaisieLe.toISOString()).toBe(
+      '2026-12-04T08:00:00.000Z',
+    );
+    expect(update.arriveeRecueLe.toISOString()).toBe(
+      '2026-12-04T15:30:00.000Z',
+    );
+  });
+  it('conserve également l’heure réelle du départ', async () => {
+    const { model, service } = setup();
+    await service.pointerDepart(
+      ECOLE_ID,
+      ELEVE_ID,
+      '2026-12-04',
+      STAFF_USER,
+      '2026-12-04T12:00:00Z',
+    );
+    expect(model.findOneAndUpdate.mock.calls[0][1].$set.heureDepart).toBe(
+      '12:00',
+    );
+  });
+  it.each([
+    '2026-12-04T16:00:00Z',
+    '2026-09-01T08:00:00Z',
+    '2026-12-03T08:00:00Z',
+    'invalide',
+  ])(
+    'rejette un horodatage incohérent avant toute écriture : %s',
+    async (timestamp) => {
+      const { model, service } = setup();
+      await expect(
+        service.pointerArrivee(
+          ECOLE_ID,
+          ELEVE_ID,
+          '2026-12-04',
+          STAFF_USER,
+          timestamp,
+        ),
+      ).rejects.toThrow('Horodatage');
+      expect(model.findOneAndUpdate).not.toHaveBeenCalled();
+    },
+  );
+});

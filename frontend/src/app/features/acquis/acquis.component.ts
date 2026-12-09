@@ -1,3 +1,4 @@
+import { acquisPeriodesAnnee } from '../../shared/utils/acquis-periode';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -35,26 +36,17 @@ import { TranslationService } from '../../core/services/translation.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
-/**
- * Périodes « acquis » (format technique YYYY-S1/S2 de `Acquis.periode`)
- * dérivées de l'année scolaire COURANTE — plus de valeurs codées en dur
- * qui affichaient les trimestres de l'année précédente après la clôture.
- * Convention identique à bulletins-section : T1→{y0}-S1, T2→{y0}-S2,
- * T3→{y1}-S1.
- */
+/** Périodes propres à une année scolaire, sans collision avec la suivante. */
 function acquisPeriodesPourAnnee(annee: string): { value: string; label: string }[] {
-  const [y0, y1raw] = annee.split('-');
-  const y1 = y1raw ?? String(+y0 + 1);
-  return [
-    { value: `${y0}-S1`, label: `T1 ${annee} - septembre à novembre` },
-    { value: `${y0}-S2`, label: `T2 ${annee} - décembre à février` },
-    { value: `${y1}-S1`, label: `T3 ${annee} - mars à mai` },
-  ];
+  const ranges = ['septembre à novembre', 'décembre à février', 'mars à mai'];
+  return acquisPeriodesAnnee(annee).map((value, i) => ({
+    value,
+    label: `T${i + 1} ${annee} - ${ranges[i]}`,
+  }));
 }
 
-/** T1 de l'année donnée — période proposée par défaut. */
 function premierePeriodeAcquis(annee: string): string {
-  return `${annee.split('-')[0]}-S1`;
+  return acquisPeriodesAnnee(annee)[0];
 }
 
 export interface ChildCard {
@@ -639,10 +631,12 @@ export class AcquisComponent implements OnInit {
   }
 
   startEditNiveau(acquis: Acquis): void {
+    if (!/^\d{4}-\d{4}-T[123]$/.test(acquis.periode)) return;
     this.editingId.set(acquis._id);
   }
 
   async saveNiveau(acquis: Acquis, niveau: NiveauMaitrise): Promise<void> {
+    if (!/^\d{4}-\d{4}-T[123]$/.test(acquis.periode)) return;
     if (niveau === acquis.niveau) {
       this.editingId.set(null);
       return;
@@ -676,6 +670,7 @@ export class AcquisComponent implements OnInit {
   }
 
   async deleteAcquis(acquis: Acquis): Promise<void> {
+    if (this.acquisPeriode() === 'legacy') return;
     const eleve = this.eleves().find((e) => e._id === this.selectedEleveId());
     const ok = await this.confirmSvc.confirm({
       title: this.ts.t('acquis.supprimerTitre'),
@@ -699,6 +694,7 @@ export class AcquisComponent implements OnInit {
   }
 
   async applyReferentiel(): Promise<void> {
+    if (this.acquisPeriode() === 'legacy') return;
     const eleveId = this.selectedEleveId();
     if (!eleveId) return;
     const niveau = this.refNiveau();

@@ -1,5 +1,6 @@
 import {
   ForbiddenException,
+  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
@@ -90,7 +91,10 @@ export class PointageService {
     eleveId: string,
     date: string,
     user: { userId: string; roles: string[] },
+    occurredAt?: string,
   ) {
+    const receivedAt = new Date();
+    const eventAt = this.eventTime(occurredAt, receivedAt, date);
     const schoolId = ecoleObjectId(ecoleId);
     const studentId = new Types.ObjectId(eleveId);
     const eleve = await this.eleveModel
@@ -113,7 +117,9 @@ export class PointageService {
         },
         {
           $set: {
-            heureArrivee: nowHHMM(),
+            heureArrivee: eventAt.toISOString().slice(11, 16),
+            arriveeSaisieLe: eventAt,
+            arriveeRecueLe: receivedAt,
             sectionId: eleve.sectionId ?? null,
           },
         },
@@ -138,7 +144,10 @@ export class PointageService {
     eleveId: string,
     date: string,
     user: { userId: string; roles: string[] },
+    occurredAt?: string,
   ) {
+    const receivedAt = new Date();
+    const eventAt = this.eventTime(occurredAt, receivedAt, date);
     const schoolId = ecoleObjectId(ecoleId);
     const studentId = new Types.ObjectId(eleveId);
     const eleve = await this.eleveModel
@@ -161,7 +170,9 @@ export class PointageService {
         },
         {
           $set: {
-            heureDepart: nowHHMM(),
+            heureDepart: eventAt.toISOString().slice(11, 16),
+            departSaisieLe: eventAt,
+            departRecueLe: receivedAt,
             sectionId: eleve.sectionId ?? null,
           },
         },
@@ -238,6 +249,26 @@ export class PointageService {
       })
       .exec();
     return { reset: true };
+  }
+
+  private eventTime(
+    value: string | undefined,
+    received: Date,
+    date: string,
+  ): Date {
+    if (!value) return received; // compatibilité des anciens clients en ligne
+    const event = new Date(value);
+    if (
+      !Number.isFinite(event.getTime()) ||
+      event.getTime() > received.getTime() + 5 * 60_000 ||
+      received.getTime() - event.getTime() > 31 * 86400_000 ||
+      event.toISOString().slice(0, 10) !== date
+    ) {
+      throw new BadRequestException(
+        'Horodatage du pointage invalide, trop ancien, futur ou différent du jour sélectionné.',
+      );
+    }
+    return event;
   }
 
   private async assertElevePointageAllowed(

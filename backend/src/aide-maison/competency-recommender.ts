@@ -1,4 +1,5 @@
 import { NiveauMaitrise } from '../acquis/acquis.schema';
+import { compareAcquisPeriodes } from '../acquis/acquis-periode';
 
 /**
  * Moteur de recommandation « compétence-aware » d'Aide à la maison.
@@ -25,7 +26,7 @@ export interface AcquisLite {
   competence: string;
   domaine: string | null;
   niveau: NiveauMaitrise;
-  periode: string; // ex: '2025-S1'
+  periode: string; // ex: '2025-2026-T1' ; anciennes périodes lisibles
 }
 
 /** Cible pédagogique priorisée, issue du croisement notes + lacunes + signaux. */
@@ -85,13 +86,17 @@ function clamp(value: number, min: number, max: number): number {
 export function extraireLacunes(acquis: AcquisLite[]): AcquisLite[] {
   const parCompetence = new Map<string, AcquisLite>();
   for (const item of acquis) {
-    if (!NON_ACQUIS.has(item.niveau)) continue;
     const existing = parCompetence.get(item.competence);
-    if (!existing || item.periode > existing.periode) {
+    if (
+      !existing ||
+      compareAcquisPeriodes(item.periode, existing.periode) > 0
+    ) {
       parCompetence.set(item.competence, item);
     }
   }
-  return [...parCompetence.values()];
+  return [...parCompetence.values()].filter((item) =>
+    NON_ACQUIS.has(item.niveau),
+  );
 }
 
 /** Score d'urgence d'une lacune : en_cours (amorcé) > non_evalue. */
@@ -326,7 +331,7 @@ export function competencesPrioritaires(
         n === NiveauMaitrise.EN_COURS ? 0 : 1;
       if (rank(a.niveau) !== rank(b.niveau))
         return rank(a.niveau) - rank(b.niveau);
-      return b.periode.localeCompare(a.periode);
+      return compareAcquisPeriodes(b.periode, a.periode);
     })
     .slice(0, limite)
     .map((item) => ({

@@ -89,7 +89,7 @@ function styleTotal(row: ExcelJS.Row): void {
 export class RapportTerritorialXlsxFormatter {
   async format(consolidation: ConsolidationTerritoriale): Promise<Buffer> {
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'Doniso ENT — MENA-CI';
+    wb.creator = 'DONISO ENT — MENA-CI';
     wb.created = new Date();
 
     this.buildSynthese(wb, consolidation);

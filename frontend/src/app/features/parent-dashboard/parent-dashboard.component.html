@@ -128,7 +128,13 @@
 
     <div class="np-large-title premium-page-header" data-page-icon="🏠">
       @if (schoolLogoUrl(); as logoUrl) {
-        <img class="p-dashboard-watermark" [src]="logoUrl" alt="" aria-hidden="true" />
+        <img
+          class="p-dashboard-watermark"
+          [src]="logoUrl"
+          (error)="onSchoolLogoError($event)"
+          alt=""
+          aria-hidden="true"
+        />
       }
       <h1>{{ ts.t('parentDashboard.aujourdhui') }}</h1>
       <p>{{ dateLabel }}</p>

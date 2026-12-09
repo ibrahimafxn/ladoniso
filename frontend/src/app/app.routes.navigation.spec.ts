@@ -130,18 +130,27 @@ describe('Navigation — refus d’accès aux pages non autorisées (SEC)', () =
   });
 
   // ── Cloisonnement d'école au niveau URL ─────────────────────────────────
+  it('un accès direct avant MFA mène au challenge sans appeler les API métier', async () => {
+    setUser(makeUser({ roles: ['DIRECTEUR'], mfaRequired: true, mfaVerified: false }));
+    await router.navigateByUrl('/ecole-a/logiciel/dashboard');
+    expect(router.url).toContain('/securite/mfa?');
+    expect(TestBed.inject(PoliciesApiService).requiredForMe).not.toHaveBeenCalled();
+  });
+
   it('un DIRECTEUR de l’école A n’atteint pas l’espace de l’école B', async () => {
     setUser(makeUser({ roles: ['DIRECTEUR'] as User['roles'], ecoleSlug: 'ecole-a' }));
     await router.navigateByUrl('/ecole-b/logiciel/dashboard');
     // Renvoyé vers SON espace, jamais celui de l'école B.
     expect(router.url).not.toContain('/ecole-b/');
     expect(router.url).toContain('/ecole-a/');
+    expect(router.url).toBe('/ecole-a/logiciel/dashboard');
   });
 
   it('un PARENT de l’école A n’atteint pas l’espace de l’école B', async () => {
     setUser(makeUser({ roles: ['PARENT'] as User['roles'], ecoleSlug: 'ecole-a' }));
     await router.navigateByUrl('/ecole-b/logiciel/parent/dashboard');
     expect(router.url).not.toContain('/ecole-b/');
+    expect(router.url).toBe('/ecole-a/logiciel/parent/dashboard');
   });
 
   // ── URL erronée ─────────────────────────────────────────────────────────

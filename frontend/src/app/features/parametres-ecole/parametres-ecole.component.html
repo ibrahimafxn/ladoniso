@@ -191,7 +191,7 @@
               <span class="theme-card__eyebrow">Identité visuelle</span>
               <h2>Thème de l’établissement</h2>
               <p class="hint">
-                Ce choix ne s’applique qu’à cette école. Les autres établissements DONISÔ conservent
+                Ce choix ne s’applique qu’à cette école. Les autres établissements DONISO conservent
                 leur identité.
               </p>
             </div>
@@ -210,7 +210,7 @@
                 ><i></i><i></i><i></i
               ></span>
               <strong>Identité automatique</strong>
-              <small>Conserve le thème historique ou le thème DONISÔ par défaut.</small>
+              <small>Conserve le thème historique ou le thème DONISO par défaut.</small>
             </button>
 
             <button
@@ -219,12 +219,13 @@
               [class.is-selected]="themePreset() === 'standard-doniso'"
               [attr.aria-checked]="themePreset() === 'standard-doniso'"
               role="radio"
+              [disabled]="!allowedThemePresets().includes('standard-doniso')"
               (click)="choisirThemePreset('standard-doniso')"
             >
               <span class="theme-preset__preview theme-preset__preview--standard"
                 ><i></i><i></i><i></i
               ></span>
-              <strong>DONISÔ Standard</strong>
+              <strong>DONISO Standard</strong>
               <small>Vert institutionnel, ivoire et orange.</small>
             </button>
 
@@ -234,6 +235,7 @@
               [class.is-selected]="themePreset() === 'premium-noir-or'"
               [attr.aria-checked]="themePreset() === 'premium-noir-or'"
               role="radio"
+              [disabled]="!allowedThemePresets().includes('premium-noir-or')"
               (click)="choisirThemePreset('premium-noir-or')"
             >
               <span class="theme-preset__preview theme-preset__preview--premium"
@@ -735,8 +737,13 @@
         <div class="branding-grid">
           <div class="branding-card">
             <span class="branding-label">{{ ts.t('parametresEcole.logoEcole') }}</span>
-            @if (e.logoUrl) {
-              <img class="branding-logo-preview" [src]="e.logoUrl" [alt]="e.nom" />
+            @if (logoDisplayUrl(e); as logoUrl) {
+              <img
+                class="branding-logo-preview"
+                [src]="logoUrl"
+                (error)="onLogoPreviewError($event)"
+                [alt]="e.nom"
+              />
             } @else {
               <div class="branding-logo-placeholder">{{ ts.t('parametresEcole.aucunLogo') }}</div>
             }
@@ -756,10 +763,11 @@
 
           <div class="branding-card branding-card--visual">
             <span class="branding-label">{{ ts.t('parametresEcole.visuelMarketing') }}</span>
-            @if (e.loginMarketingUrl) {
+            @if (visualDisplayUrl(e); as visualUrl) {
               <img
                 class="branding-hero-preview"
-                [src]="e.loginMarketingUrl"
+                [src]="visualUrl"
+                (error)="onVisualPreviewError($event)"
                 [alt]="ts.t('parametresEcole.visuelAltPrefix') + ' ' + e.nom"
               />
             } @else {

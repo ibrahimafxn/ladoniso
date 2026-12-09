@@ -1855,6 +1855,50 @@ td .dos-meta,
 
 /* DONISO_FINAL_CENTERED_DOSSIER_ACTIONS_START */
 
+.dos-password-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: end center;
+  padding: 1rem;
+  background: rgb(15 23 42 / 54%);
+}
+
+.dos-password-dialog {
+  width: min(100%, 26rem);
+  padding: 1rem;
+  border: 1px solid var(--border, var(--color-border));
+  border-radius: 10px;
+  background: var(--dos-surface, #fff);
+  box-shadow: 0 20px 55px rgb(15 23 42 / 24%);
+}
+
+.dos-password-dialog h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.dos-password-dialog p {
+  margin: 0 0 0.9rem;
+  color: var(--text-muted, #64748b);
+  font-size: 0.9rem;
+}
+
+.dos-password-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  margin-top: 0.9rem;
+}
+
+@media (min-width: 640px) {
+  .dos-password-backdrop {
+    place-items: center;
+  }
+}
+
 .dos-table .dos-cell-actions {
   display: table-cell !important;
   width: 10.5rem;

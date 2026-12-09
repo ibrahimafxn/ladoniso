@@ -62,7 +62,7 @@ const ROLE_TUTELLE_LABELS: Record<string, string> = {
   DMOSS: 'DMOSS',
   DVS: 'DVS',
   DTSI: 'DTSI',
-  SUPER_ADMIN: 'Administration plateforme Doniso',
+  SUPER_ADMIN: 'Administration plateforme DONISO',
 };
 
 const DIRECTION_CENTRALE_ROLES = [
@@ -112,6 +112,12 @@ export class NavComponent implements OnInit, OnDestroy {
   }
   closeNav(): void {
     if (!this.isDesktopViewport()) this.navOpen.set(false);
+  }
+
+  onSchoolLogoError(event: Event): void {
+    this.pwaBranding.markLogoLoadFailed(
+      (event.target as HTMLImageElement | null)?.currentSrc || this.schoolLogoUrl(),
+    );
   }
 
   toggleLang(): void {
@@ -216,7 +222,7 @@ export class NavComponent implements OnInit, OnDestroy {
   isMena(): boolean {
     return this.roleUi.isMinistry();
   }
-  /** Administration plateforme Doniso — accès console multi-tenant. */
+  /** Administration plateforme DONISO — accès console multi-tenant. */
   isSuperAdmin(): boolean {
     return this.roleUi.isPlatform();
   }

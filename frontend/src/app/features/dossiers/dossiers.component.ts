@@ -99,6 +99,8 @@ export class DossiersComponent {
   readonly compteurs = signal<Partial<Record<StatutDossier, number>>>({});
   readonly filtreStatut = signal<StatutDossier | ''>('');
   readonly anneeScol = signal('');
+  readonly suppressionMotDePasseDossier = signal<DossierSummary | null>(null);
+  readonly suppressionMotDePasse = signal('');
 
   readonly detail = signal<DossierDetail | null>(null);
   readonly detailOuvert = signal(false);
@@ -212,6 +214,7 @@ export class DossiersComponent {
   readonly pieceEnCours = signal<string | null>(null);
   /** Motif de refus saisi, par pièce : deux refus simultanés ne se mélangent pas. */
   readonly motifsRefus = signal<Record<string, string>>({});
+  private resolutionMotDePasseSuppression: ((password: string | null) => void) | null = null;
 
   readonly relances = signal<LigneRelance[]>([]);
   readonly relancesOuvertes = signal(false);
@@ -461,24 +464,14 @@ export class DossiersComponent {
   }
 
   /**
-   * L'interface n'offre la suppression qu'avant validation.
-   * Le serveur vérifie en plus qu'aucun paiement n'est attaché au dossier.
+   * L'admin peut supprimer un dossier quel que soit son statut, mais le
+   * serveur exige la ressaisie du mot de passe et refuse les traces de paiement.
    */
   peutSupprimerDossier(dossier: DossierSummary): boolean {
-    if (dossier.statut === 'ANNULE') return true;
-    return (
-      !dossier.eleveId &&
-      dossier.statut !== 'ACCEPTE_SOUS_RESERVE_PAIEMENT' &&
-      dossier.statut !== 'INSCRIT'
-    );
+    return !!dossier._id;
   }
 
   async supprimerDossier(dossier: DossierSummary): Promise<void> {
-    if (!this.peutSupprimerDossier(dossier)) {
-      this.toast.info('Ce dossier est déjà validé et ne peut plus être supprimé.');
-      return;
-    }
-
     const nom = this.nomEnfant(dossier.enfant);
     const confirme = await this.confirmSvc.confirm({
       title: 'Supprimer définitivement ce dossier ?',
@@ -496,13 +489,16 @@ export class DossiersComponent {
 
     if (!confirme) return;
 
+    const password = await this.demanderMotDePasseSuppression(dossier);
+    if (!password) return;
+
     this.suppressionEnCours.update((actuels) => {
       const suivants = new Set(actuels);
       suivants.add(dossier._id);
       return suivants;
     });
 
-    this.api.supprimer(dossier._id).subscribe({
+    this.api.supprimer(dossier._id, password).subscribe({
       next: (resultat) => {
         this.suppressionEnCours.update((actuels) => {
           const suivants = new Set(actuels);
@@ -523,6 +519,33 @@ export class DossiersComponent {
         );
       },
     });
+  }
+
+  private demanderMotDePasseSuppression(dossier: DossierSummary): Promise<string | null> {
+    if (this.resolutionMotDePasseSuppression) {
+      this.resolutionMotDePasseSuppression(null);
+    }
+    this.suppressionMotDePasse.set('');
+    this.suppressionMotDePasseDossier.set(dossier);
+    return new Promise((resolve) => {
+      this.resolutionMotDePasseSuppression = resolve;
+    });
+  }
+
+  confirmerMotDePasseSuppression(): void {
+    const password = this.suppressionMotDePasse();
+    if (!password) return;
+    this.resolutionMotDePasseSuppression?.(password);
+    this.resolutionMotDePasseSuppression = null;
+    this.suppressionMotDePasse.set('');
+    this.suppressionMotDePasseDossier.set(null);
+  }
+
+  annulerMotDePasseSuppression(): void {
+    this.resolutionMotDePasseSuppression?.(null);
+    this.resolutionMotDePasseSuppression = null;
+    this.suppressionMotDePasse.set('');
+    this.suppressionMotDePasseDossier.set(null);
   }
 
   ouvrirDossier(dossier: DossierSummary): void {

@@ -286,7 +286,7 @@
 }
 
 .login-branding-cell {
-  min-width: 10.5rem;
+  min-width: 18rem;
   display: grid;
   grid-template-columns: 2.4rem 1fr 1fr;
   gap: 0.35rem;
@@ -311,6 +311,94 @@
     font-size: 0.66rem;
     font-weight: 800;
   }
+}
+
+.branding-style-panel {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.2rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid #e7edf5;
+}
+
+.style-default-select {
+  display: grid;
+  gap: 0.2rem;
+
+  > span {
+    color: var(--sv-slate);
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  select {
+    width: 100%;
+    min-height: 2rem;
+    border: 1px solid #dbe3ef;
+    border-radius: 8px;
+    padding: 0.3rem 0.45rem;
+    background: #fff;
+    color: var(--sv-ink);
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+}
+
+.style-toggle-list {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.style-toggle {
+  display: grid;
+  grid-template-columns: 1rem 1.35rem minmax(0, 1fr);
+  gap: 0.35rem;
+  align-items: center;
+  min-height: 2.4rem;
+  padding: 0.35rem;
+  border: 1px solid #e0e7f0;
+  border-radius: 8px;
+  background: #fbfdff;
+  cursor: pointer;
+
+  input {
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+  }
+
+  strong,
+  small {
+    display: block;
+    margin: 0;
+  }
+
+  strong {
+    color: var(--sv-ink);
+    font-size: 0.73rem;
+    line-height: 1.2;
+  }
+
+  small {
+    color: var(--sv-slate);
+    font-size: 0.67rem;
+    line-height: 1.2;
+  }
+}
+
+.theme-swatch {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  border: 1px solid #d8e0eb;
+  background: linear-gradient(135deg, #16603f 0 52%, #f68f22 52% 100%);
+}
+
+.theme-swatch--premium {
+  background: linear-gradient(135deg, #111111 0 52%, #ffd600 52% 100%);
 }
 
 .school-login-link,

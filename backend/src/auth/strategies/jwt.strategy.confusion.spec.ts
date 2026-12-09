@@ -31,6 +31,15 @@ describe('JwtStrategy — confusion de type de jeton (SEC)', () => {
   const strategy = new JwtStrategy(
     { getOrThrow: () => 'jwt-secret' } as unknown as ConfigService,
     blocklist as never,
+    {
+      findById: () => ({
+        select: () => ({
+          lean: () => ({
+            exec: async () => ({ statut: 'active' }),
+          }),
+        }),
+      }),
+    } as never,
   );
 
   beforeEach(() => jest.clearAllMocks());

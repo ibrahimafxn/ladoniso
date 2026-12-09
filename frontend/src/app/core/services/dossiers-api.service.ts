@@ -433,14 +433,14 @@ export class DossiersApiService {
     return this.http.patch<DossierDetail>(`${this.base}/${encodeURIComponent(id)}/fiche`, patch);
   }
 
-  supprimer(id: string) {
+  supprimer(id: string, password: string) {
     return this.http.delete<{
       message: string;
       id: string;
       numeroDossier: string;
       piecesSupprimees: number;
       fichiersSupprimes: number;
-    }>(`${this.base}/${encodeURIComponent(id)}`);
+    }>(`${this.base}/${encodeURIComponent(id)}`, { body: { password } });
   }
 
   changerStatut(id: string, statut: StatutDossier, motif?: string) {

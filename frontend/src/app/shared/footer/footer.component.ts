@@ -7,7 +7,7 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   template: `
     <footer class="app-footer">
-      <span class="footer-logo">LadoniSô ENT</span>
+      <span class="footer-logo">DONISO</span>
       <div class="footer-meta">
         <span class="footer-speed" [class.speed-good]="speedGood()" [class.speed-bad]="speedBad()">
           📶 {{ speed() }}

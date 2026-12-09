@@ -381,6 +381,19 @@ describe('DashboardService', () => {
   });
 
   describe('getVueEnsemble', () => {
+    it("limite la dernière période aux trimestres explicites de l'année demandée", async () => {
+      const service = makeService();
+      const periode = await service['resolveActiveAcquisPeriode'](
+        ECOLE_ID.toHexString(),
+        '2026-2027',
+      );
+      expect(periode).toBe('2026-2027-T1');
+      expect(service['acquisModel'].findOne).toHaveBeenCalledWith({
+        ecoleId: ECOLE_ID,
+        periode: { $in: ['2026-2027-T1', '2026-2027-T2', '2026-2027-T3'] },
+      });
+    });
+
     it('retourne les trois sections agrégées', async () => {
       const service = makeService();
       const result = await service.getVueEnsemble(
@@ -408,14 +421,14 @@ describe('DashboardService', () => {
       ];
       const service = makeService({
         acquis,
-        acquisLatestPeriode: { periode: '2025-S1' },
+        acquisLatestPeriode: { periode: '2025-2026-T3' },
       });
       const result = await service.getVueEnsemble(
         ECOLE_ID.toHexString(),
         '2025-2026',
         USER_ID.toHexString(),
       );
-      expect(result.acquis.periode).toBe('2025-S1');
+      expect(result.acquis.periode).toBe('2025-2026-T3');
       expect(result.acquis.total).toBe(2);
       expect(result.acquis.tauxAcquis).toBe(50);
     });

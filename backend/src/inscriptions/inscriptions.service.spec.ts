@@ -160,9 +160,37 @@ function makeService(
     schoolsService?: ReturnType<typeof makeSchoolsService>;
   } = {},
 ) {
+  const students = options.eleveModel ?? makeEleveModel();
+  const sections = options.sectionModel ?? makeSectionModel();
+  const session = {
+    withTransaction: async (run: () => Promise<unknown>) => run(),
+    endSession: async () => undefined,
+  };
+  (students as any).db = { startSession: async () => session };
+  if (!(students as any).findOne)
+    (students as any).findOne = jest.fn((query) =>
+      students.findById(query._id),
+    );
+  if (!(sections as any).findOneAndUpdate)
+    (sections as any).findOneAndUpdate = jest.fn((query) =>
+      (sections as any).findOne
+        ? (sections as any).findOne(query)
+        : sections.findById(query._id),
+    );
+  for (const model of [students, sections]) {
+    for (const name of ['findOne', 'countDocuments']) {
+      const original = (model as any)[name];
+      if (!original) continue;
+      (model as any)[name] = jest.fn((...args) => {
+        const query = original(...args);
+        query.session = () => query;
+        return query;
+      });
+    }
+  }
   return new InscriptionsService(
-    (options.eleveModel ?? makeEleveModel()) as never,
-    (options.sectionModel ?? makeSectionModel()) as never,
+    students as never,
+    sections as never,
     (options.schoolModel ?? makeSchoolModel()) as never,
     (options.reinscriptionModel ?? makeReinscriptionModel()) as never,
     cryptoService as never,
@@ -313,6 +341,55 @@ describe('InscriptionsService', () => {
       );
       expect(eleveModel.findByIdAndUpdate).toHaveBeenCalled();
       expect(result.message).toContain('PS A');
+    });
+  });
+
+  describe('capacité lors des transferts', () => {
+    function setup(effectif: number) {
+      const eleveModel = makeEleveModel({
+        findOne: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseEleve),
+        }),
+        countDocuments: jest
+          .fn()
+          .mockReturnValue({ exec: jest.fn().mockResolvedValue(effectif) }),
+      });
+      const sectionModel = makeSectionModel({
+        findOne: jest.fn().mockReturnValue({
+          lean: jest.fn().mockReturnThis(),
+          exec: jest.fn().mockResolvedValue(baseSection),
+        }),
+      });
+      return { service: makeService({ eleveModel, sectionModel }), eleveModel };
+    }
+
+    it('refuse un transfert dans une classe complète sans modifier l’élève', async () => {
+      const { service, eleveModel } = setup(25);
+      await expect(
+        service.changerSection(
+          String(ECOLE_ID),
+          String(ELEVE_ID),
+          String(SECTION_ID),
+        ),
+      ).rejects.toThrow('complète');
+      expect(eleveModel.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
+
+    it('autorise la dernière place et exclut l’élève lui-même du comptage', async () => {
+      const { service, eleveModel } = setup(24);
+      await service.changerSection(
+        String(ECOLE_ID),
+        String(ELEVE_ID),
+        String(SECTION_ID),
+      );
+      expect(eleveModel.countDocuments).toHaveBeenCalledWith({
+        ecoleId: ECOLE_ID,
+        sectionId: SECTION_ID,
+        actif: true,
+        _id: { $ne: ELEVE_ID },
+      });
+      expect(eleveModel.findByIdAndUpdate).toHaveBeenCalledTimes(1);
     });
   });
 

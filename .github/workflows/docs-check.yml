@@ -1,0 +1,17 @@
+name: Documentation coherence
+on:
+  pull_request:
+    branches: [main, dev]
+  push:
+    branches: [main, dev]
+jobs:
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --experimental-strip-types scripts/docs/check-docs-coherence.ts
+      - run: node --experimental-strip-types scripts/docs/sync-backlog.ts --check
+      - run: node --experimental-strip-types scripts/docs/openapi-to-md.ts --check

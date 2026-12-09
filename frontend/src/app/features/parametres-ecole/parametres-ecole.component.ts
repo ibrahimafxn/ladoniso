@@ -4,10 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { finalize, switchMap } from 'rxjs';
 import {
   AnneeScolaireConfig,
+  SCHOOL_THEME_PRESETS,
   SchoolsApiService,
   RegimeEtablissement,
   SchoolProfile,
   SchoolThemeConfig,
+  SchoolThemePreset,
   StatutAnneeScolaire,
   TypeEtablissement,
   UpdateMonEcoleDto,
@@ -21,6 +23,7 @@ import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 import { TranslationService } from '../../core/services/translation.service';
 import { currentSchoolYear, isLadonisoContext } from '../../shared/utils/school-year';
 import { PwaBrandingService } from '../../core/services/pwa-branding.service';
+import { DEFAULT_APP_LOGO } from '../../core/branding/app-brand';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 import { placeholderTelephonePourPays } from '../../shared/utils/indicatifs-pays';
@@ -179,11 +182,21 @@ export class ParametresEcoleComponent implements OnInit {
   form = signal<UpdateMonEcoleDto>({});
 
   readonly themePreset = signal<SchoolThemePresetChoice>('auto');
+  readonly allowedThemePresets = computed<SchoolThemePreset[]>(() => {
+    const allowed = this.ecole()?.allowedThemePresets?.filter((preset) =>
+      SCHOOL_THEME_PRESETS.includes(preset),
+    );
+    return allowed?.length ? allowed : [...SCHOOL_THEME_PRESETS];
+  });
 
   loading = signal(false);
   saving = signal(false);
   logoUploading = signal(false);
   visualUploading = signal(false);
+  logoPreviewUrl = signal<string | null>(null);
+  visualPreviewUrl = signal<string | null>(null);
+  failedLogoUrl = signal<string | null>(null);
+  failedVisualUrl = signal<string | null>(null);
   schoolYearsSaving = signal(false);
   closingSchoolYear = signal(false);
   geoLocating = signal(false);
@@ -229,13 +242,17 @@ export class ParametresEcoleComponent implements OnInit {
     return (school?.pays ?? 'CI').toUpperCase() === 'CI';
   });
   readonly officialPhonePlaceholder = computed(() =>
-    placeholderTelephonePourPays(this.ecole()?.pays ?? (this.isLadonisoSchoolContext() ? 'Mali' : 'CI')),
+    placeholderTelephonePourPays(
+      this.ecole()?.pays ?? (this.isLadonisoSchoolContext() ? 'Mali' : 'CI'),
+    ),
   );
   readonly officialEmailPlaceholder = computed(() =>
     this.isLadonisoSchoolContext() ? 'contact@ecole.ml' : 'contact@ecole.ci',
   );
   readonly directionPhonePlaceholder = computed(() =>
-    placeholderTelephonePourPays(this.ecole()?.pays ?? (this.isLadonisoSchoolContext() ? 'Mali' : 'CI')),
+    placeholderTelephonePourPays(
+      this.ecole()?.pays ?? (this.isLadonisoSchoolContext() ? 'Mali' : 'CI'),
+    ),
   );
 
   readonly activeSchoolYearConfig = computed(
@@ -269,6 +286,7 @@ export class ParametresEcoleComponent implements OnInit {
         next: (data) => {
           this.ecole.set(data);
           this.syncForm(data);
+          this.applyBrandingFromSchool(data);
           this.syncSchoolYears({
             anneeScolaireActive: data.anneeScolaireActive ?? currentSchoolYear(),
             anneesScolaires: data.anneesScolaires ?? [],
@@ -288,6 +306,10 @@ export class ParametresEcoleComponent implements OnInit {
   }
 
   choisirThemePreset(preset: SchoolThemePresetChoice): void {
+    if (preset !== 'auto' && !this.allowedThemePresets().includes(preset)) {
+      this.error.set('Ce style est désactivé par la supervision pour cette école.');
+      return;
+    }
     this.themePreset.set(preset);
     const theme =
       preset === 'premium-noir-or'
@@ -582,6 +604,7 @@ export class ParametresEcoleComponent implements OnInit {
             logoUrl: persisted.logoUrl ?? null,
             loginMarketingUrl: persisted.loginMarketingUrl ?? null,
             theme: persisted.theme ?? null,
+            allowedThemePresets: persisted.allowedThemePresets ?? [...SCHOOL_THEME_PRESETS],
           });
           this.success.set(this.ts.t('parametresEcole.succesEnregistre'));
           this.status.set(this.ts.t('parametresEcole.statusEnregistre'));
@@ -601,6 +624,13 @@ export class ParametresEcoleComponent implements OnInit {
     const input = event.target as HTMLInputElement | null;
     const file = input?.files?.[0];
     if (!file) return;
+    this.replacePreviewUrl(this.logoPreviewUrl, file);
+    this.failedLogoUrl.set(null);
+    const currentSchool = this.ecole();
+    const logoPreview = this.logoPreviewUrl();
+    if (currentSchool && logoPreview) {
+      this.applyBrandingFromSchool(currentSchool, { logoUrl: logoPreview }, false);
+    }
     this.logoUploading.set(true);
     this.error.set(null);
     this.api
@@ -612,11 +642,18 @@ export class ParametresEcoleComponent implements OnInit {
         }),
       )
       .subscribe({
-        next: ({ school }) => {
-          this.ecole.set(school);
+        next: ({ school, url }) => {
+          const updated = { ...school, logoUrl: school.logoUrl ?? url ?? null };
+          this.ecole.set(updated);
+          this.applyBrandingFromSchool(updated, {
+            logoUrl: updated.logoUrl ?? this.logoPreviewUrl(),
+          });
           this.success.set(this.ts.t('parametresEcole.succesLogo'));
         },
-        error: () => this.error.set(this.ts.t('parametresEcole.erreurLogo')),
+        error: () => {
+          this.clearPreviewUrl(this.logoPreviewUrl);
+          this.error.set(this.ts.t('parametresEcole.erreurLogo'));
+        },
       });
   }
 
@@ -624,6 +661,13 @@ export class ParametresEcoleComponent implements OnInit {
     const input = event.target as HTMLInputElement | null;
     const file = input?.files?.[0];
     if (!file) return;
+    this.replacePreviewUrl(this.visualPreviewUrl, file);
+    this.failedVisualUrl.set(null);
+    const currentSchool = this.ecole();
+    const visualPreview = this.visualPreviewUrl();
+    if (currentSchool && visualPreview) {
+      this.applyBrandingFromSchool(currentSchool, { loginMarketingUrl: visualPreview }, false);
+    }
     this.visualUploading.set(true);
     this.error.set(null);
     this.api
@@ -635,12 +679,52 @@ export class ParametresEcoleComponent implements OnInit {
         }),
       )
       .subscribe({
-        next: ({ school }) => {
-          this.ecole.set(school);
+        next: ({ school, url }) => {
+          const updated = {
+            ...school,
+            loginMarketingUrl: school.loginMarketingUrl ?? url ?? null,
+          };
+          this.ecole.set(updated);
+          this.applyBrandingFromSchool(updated, {
+            loginMarketingUrl: updated.loginMarketingUrl ?? this.visualPreviewUrl(),
+          });
           this.success.set(this.ts.t('parametresEcole.succesVisuel'));
         },
-        error: () => this.error.set(this.ts.t('parametresEcole.erreurVisuel')),
+        error: () => {
+          this.clearPreviewUrl(this.visualPreviewUrl);
+          this.error.set(this.ts.t('parametresEcole.erreurVisuel'));
+        },
       });
+  }
+
+  logoDisplayUrl(school: SchoolProfile): string | null {
+    const preview = this.logoPreviewUrl();
+    if (preview) return preview;
+    const logoUrl = school.logoUrl ?? null;
+    return logoUrl && logoUrl !== this.failedLogoUrl() ? logoUrl : DEFAULT_APP_LOGO;
+  }
+
+  visualDisplayUrl(school: SchoolProfile): string | null {
+    const preview = this.visualPreviewUrl();
+    if (preview) return preview;
+    const visualUrl = school.loginMarketingUrl ?? null;
+    return visualUrl && visualUrl !== this.failedVisualUrl() ? visualUrl : null;
+  }
+
+  onLogoPreviewError(event: Event): void {
+    const failed = (event.target as HTMLImageElement | null)?.currentSrc;
+    if (!failed?.startsWith('blob:')) {
+      this.failedLogoUrl.set(failed || this.ecole()?.logoUrl || null);
+    }
+    this.clearPreviewUrl(this.logoPreviewUrl);
+  }
+
+  onVisualPreviewError(event: Event): void {
+    const failed = (event.target as HTMLImageElement | null)?.currentSrc;
+    if (!failed?.startsWith('blob:')) {
+      this.failedVisualUrl.set(failed || this.ecole()?.loginMarketingUrl || null);
+    }
+    this.clearPreviewUrl(this.visualPreviewUrl);
   }
 
   /** Vide les chaînes vides → ne pas pousser pour ne pas écraser avec "". */
@@ -695,6 +779,49 @@ export class ParametresEcoleComponent implements OnInit {
       whatsappNumero: data.whatsappNumero ?? '',
       theme: data.theme ?? null,
     });
+  }
+
+  private applyBrandingFromSchool(
+    school: SchoolProfile,
+    overrides: Partial<Pick<SchoolProfile, 'logoUrl' | 'loginMarketingUrl'>> = {},
+    cache = true,
+  ): void {
+    const loginBranding = {
+      _id: school._id,
+      slug: this.auth.currentUser()?.ecoleSlug ?? null,
+      nom: school.nom,
+      ville: school.ville,
+      typeEtablissement: school.typeEtablissement,
+      logoUrl: overrides.logoUrl ?? school.logoUrl ?? null,
+      loginMarketingUrl: overrides.loginMarketingUrl ?? school.loginMarketingUrl ?? null,
+      theme: school.theme ?? null,
+      allowedThemePresets: school.allowedThemePresets ?? [...SCHOOL_THEME_PRESETS],
+    };
+    this.branding.applySchoolBranding(school._id, loginBranding);
+    if (cache) {
+      const cachedBranding = {
+        ...loginBranding,
+        logoUrl: school.logoUrl ?? null,
+        loginMarketingUrl: school.loginMarketingUrl ?? null,
+      };
+      this.branding.cacheLoginBranding(school._id, cachedBranding);
+      if (cachedBranding.slug) {
+        this.branding.cacheLoginBranding(cachedBranding.slug, cachedBranding);
+      }
+    }
+  }
+
+  private replacePreviewUrl(target: ReturnType<typeof signal<string | null>>, file: File): void {
+    this.clearPreviewUrl(target);
+    target.set(URL.createObjectURL(file));
+  }
+
+  private clearPreviewUrl(target: ReturnType<typeof signal<string | null>>): void {
+    const previous = target();
+    if (previous?.startsWith('blob:')) {
+      URL.revokeObjectURL(previous);
+    }
+    target.set(null);
   }
 
   private syncSchoolYears(config: {

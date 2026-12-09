@@ -1,4 +1,5 @@
 import { Injectable, Optional } from '@nestjs/common';
+import { acquisPeriodesAnnee } from '../acquis/acquis-periode';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
@@ -300,27 +301,25 @@ export class DashboardService {
     );
   }
 
-  /**
-   * Résout la période acquis (format semestre, ex. "2025-S1") réellement
-   * utilisée sur `Acquis.periode`. `getVueEnsemble` reçoit de l'appelant une
-   * année scolaire (ex. "2025-2026", pour `getElevesParSection`) — un format
-   * différent qui ne correspond jamais à `Acquis.periode` et faisait échouer
-   * silencieusement `getSyntheseAcquis` (0 résultat, widget toujours vide).
-   * On résout donc ici la période la plus récente réellement présente en
-   * base pour cette école, indépendamment du paramètre reçu.
-   */
+  /** Dernier trimestre de l'année demandée, sans mêler les anciennes clés ambiguës. */
   private async resolveActiveAcquisPeriode(
     ecoleId: string,
     fallback: string,
   ): Promise<string> {
     const id = ecoleObjectId(ecoleId);
+    const periodes = /^\d{4}-\d{4}$/.test(fallback)
+      ? acquisPeriodesAnnee(fallback)
+      : null;
     const latest = await this.acquisModel
-      .findOne({ ecoleId: id })
+      .findOne({
+        ecoleId: id,
+        periode: periodes ? { $in: periodes } : fallback,
+      })
       .sort({ periode: -1 })
       .select('periode')
       .lean()
       .exec();
-    return latest?.periode ?? fallback;
+    return latest?.periode ?? periodes?.[0] ?? fallback;
   }
 
   private async resolveActiveSchoolYear(
@@ -609,7 +608,7 @@ export class DashboardService {
     const id = ecoleObjectId(ecoleId);
     const anneeScolaire = await this.resolveActiveSchoolYear(ecoleId, periode);
     // `periode` reçu ici est l'année scolaire (ex. "2025-2026", pour
-    // `getElevesParSection`) — pas le format semestre de `Acquis.periode`.
+    // `getElevesParSection`) — pas une période trimestrielle d'acquis.
     const acquisPeriode = await this.resolveActiveAcquisPeriode(
       ecoleId,
       anneeScolaire,

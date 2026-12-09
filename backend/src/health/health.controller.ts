@@ -1,3 +1,4 @@
+import { ProductionRuntimeService } from '../config/production-runtime.service';
 import { Controller, Get } from '@nestjs/common';
 import {
   HealthCheck,
@@ -14,6 +15,7 @@ export class HealthController {
     private mongoose: MongooseHealthIndicator,
     private disk: DiskHealthIndicator,
     private memory: MemoryHealthIndicator,
+    private runtime: ProductionRuntimeService,
   ) {}
 
   @Get()
@@ -22,6 +24,7 @@ export class HealthController {
     return this.health.check([
       // MongoDB
       () => this.mongoose.pingCheck('mongodb', { timeout: 3000 }),
+      () => this.runtime.readiness(),
 
       // Espace disque — alerte si < 500 Mo disponibles
       () =>
@@ -48,6 +51,7 @@ export class HealthController {
   readiness() {
     return this.health.check([
       () => this.mongoose.pingCheck('mongodb', { timeout: 3000 }),
+      () => this.runtime.readiness(),
     ]);
   }
 }

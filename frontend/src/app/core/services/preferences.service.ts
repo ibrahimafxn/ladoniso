@@ -1,5 +1,6 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
 import { PwaBrandingService } from './pwa-branding.service';
+import { AuthService } from '../auth/auth.service';
 
 export type ThemePreference = 'system' | 'light' | 'dark' | 'contrast';
 export type EffectiveTheme = 'light' | 'dark' | 'contrast';
@@ -7,7 +8,7 @@ export type DensityPreference = 'comfortable' | 'standard' | 'compact';
 export type FontSizePreference = 'small' | 'normal' | 'large' | 'xlarge';
 /**
  * Palette de marque, indépendante du mode clair/sombre/contraste : « ivoire »
- * est l'identité Doniso d'origine (vert forêt / orange soleil), « aurore »
+ * est l'identité DONISO d'origine (vert forêt / orange soleil), « aurore »
  * une seconde identité bleu/violet/magenta proposée dans les préférences.
  * Chacune définit ses propres jeux de tokens clair ET sombre.
  */
@@ -46,8 +47,9 @@ const DEFAULT_PREFERENCES: UiPreferences = {
 @Injectable({ providedIn: 'root' })
 export class PreferencesService {
   private readonly pwaBranding = inject(PwaBrandingService);
+  private readonly auth = inject(AuthService);
   private readonly prefersDark = signal(this.readSystemDarkMode());
-  private activeStorageKey = this.storageKeyFor(this.currentTenantId());
+  private activeStorageKey = this.storageKeyFor(this.currentTenantId(), this.currentUserId());
 
   readonly panelOpen = signal(false);
   readonly preferences = signal<UiPreferences>(this.loadPreferences(this.activeStorageKey));
@@ -65,7 +67,8 @@ export class PreferencesService {
     effect(() => {
       const tenantId =
         this.pwaBranding.activeManifestSchoolId() ?? this.pwaBranding.preferredSchoolId();
-      const nextKey = this.storageKeyFor(tenantId);
+      const userId = this.currentUserId();
+      const nextKey = this.storageKeyFor(tenantId, userId);
       if (nextKey !== this.activeStorageKey) {
         this.activeStorageKey = nextKey;
         this.preferences.set(this.loadPreferences(nextKey));
@@ -110,7 +113,8 @@ export class PreferencesService {
     if (!stored) {
       return {
         ...DEFAULT_PREFERENCES,
-        theme: legacyDarkMode ? 'dark' : DEFAULT_PREFERENCES.theme,
+        theme:
+          storageKey.endsWith('.anonymous') && legacyDarkMode ? 'dark' : DEFAULT_PREFERENCES.theme,
       };
     }
 
@@ -229,9 +233,14 @@ export class PreferencesService {
     return this.pwaBranding.activeManifestSchoolId() ?? this.pwaBranding.preferredSchoolId();
   }
 
-  private storageKeyFor(tenantId?: string | null): string {
+  private currentUserId(): string | null {
+    return this.auth.currentUser()?.userId ?? null;
+  }
+
+  private storageKeyFor(tenantId?: string | null, userId?: string | null): string {
     const normalized = tenantId?.trim();
-    return `${STORAGE_PREFIX}.${normalized || 'global'}`;
+    const normalizedUser = userId?.trim();
+    return `${STORAGE_PREFIX}.${normalized || 'global'}.${normalizedUser || 'anonymous'}`;
   }
 
   private readStorage(key: string): string | null {

@@ -4,6 +4,7 @@ import type {
   SchoolThemeConfig,
   SchoolThemePreset,
 } from './schools-api.service';
+import { SCHOOL_THEME_PRESETS } from './schools-api.service';
 
 type TenantColorMode = 'light' | 'dark' | 'contrast';
 
@@ -161,26 +162,45 @@ const LEGACY_THEMES: Array<{ match: RegExp; theme: Partial<ResolvedTenantTheme> 
 @Injectable({ providedIn: 'root' })
 export class TenantThemeService {
   presetId(branding?: SchoolLoginBranding | null): SchoolThemePreset | null {
+    const allowed = this.allowedPresetSet(branding);
     const configured = branding?.theme?.preset;
-    if (configured === 'standard-doniso' || configured === 'premium-noir-or') {
+    if (this.isKnownPreset(configured) && allowed.has(configured)) {
       return configured;
     }
 
     // Compatibilité historique : Ladonisô garde le rendu premium tant que
     // l'établissement n'a pas fait un choix explicite.
     const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
-    return /ladoni\s*-?\s*s[oô]|ladoniso/i.test(identity) ? 'premium-noir-or' : null;
+    return /ladoni\s*-?\s*s[oô]|ladoniso/i.test(identity) && allowed.has('premium-noir-or')
+      ? 'premium-noir-or'
+      : null;
   }
 
   resolve(branding?: SchoolLoginBranding | null): ResolvedTenantTheme {
     const identity = [branding?.slug, branding?.nom].filter(Boolean).join(' ');
-    const legacy = LEGACY_THEMES.find((entry) => entry.match.test(identity))?.theme ?? {};
+    const legacyEntry = LEGACY_THEMES.find((entry) => entry.match.test(identity));
+    const legacyPremiumDisabled =
+      legacyEntry?.match.test('ladoniso') && !this.allowedPresetSet(branding).has('premium-noir-or');
+    const legacy = legacyPremiumDisabled ? {} : (legacyEntry?.theme ?? {});
     const presetId = this.presetId(branding);
     const preset = presetId ? THEME_PRESETS[presetId] : {};
+    const theme =
+      branding?.theme?.preset && presetId !== branding.theme.preset
+        ? {}
+        : (branding?.theme ?? {});
 
-    // Priorité : socle Donisô < compatibilité historique < preset partagé
+    // Priorité : socle DONISO < compatibilité historique < preset partagé
     // < éventuels overrides de couleurs du tenant.
-    return { ...DEFAULT_THEME, ...legacy, ...preset, ...(branding?.theme ?? {}) };
+    return { ...DEFAULT_THEME, ...legacy, ...preset, ...theme };
+  }
+
+  private allowedPresetSet(branding?: SchoolLoginBranding | null): Set<SchoolThemePreset> {
+    const values = branding?.allowedThemePresets?.filter(this.isKnownPreset) ?? SCHOOL_THEME_PRESETS;
+    return new Set(values.length > 0 ? values : SCHOOL_THEME_PRESETS);
+  }
+
+  private isKnownPreset(value: unknown): value is SchoolThemePreset {
+    return SCHOOL_THEME_PRESETS.includes(value as SchoolThemePreset);
   }
 
   cssVariables(

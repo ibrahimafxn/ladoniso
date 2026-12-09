@@ -48,7 +48,8 @@ export const TRANSITIONS: Partial<Record<StatutDossier, StatutDossier[]>> = {
   INSCRIT: ['ANNULE'],
 };
 
-export function libelleStatut(code: StatutDossier): string {
+export function libelleStatut(code: StatutDossier, paiementRecu?: boolean): string {
+  if (code === 'ACCEPTE_SOUS_RESERVE_PAIEMENT' && paiementRecu) return 'Accepté';
   return STATUTS.find((s) => s.code === code)?.libelle ?? code;
 }
 

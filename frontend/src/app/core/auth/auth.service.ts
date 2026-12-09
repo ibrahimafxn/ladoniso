@@ -20,6 +20,7 @@ import { PushNotificationsService } from '../services/push-notifications.service
 import { PwaBrandingService } from '../services/pwa-branding.service';
 import { AppBadgeService } from '../services/app-badge.service';
 import { INSTITUTION_ROLES } from '../services/user-journey.service';
+import { needsMfaChallenge } from './mfa-policy';
 
 interface JwtPayload {
   sub: string;
@@ -171,6 +172,7 @@ export class AuthService {
     this.disconnectChatSocketSafely();
     this.disconnectNotificationsSocketSafely();
     this.tokenStorage.clearTokens();
+    this.clearReadCacheSafely();
     this._currentUser.set(null);
     this._impersonationContext.set(null);
     this.pwaBranding.reset();
@@ -187,6 +189,7 @@ export class AuthService {
    * session super-admin d'origine pour un retour en un clic.
    */
   enterImpersonation(tokens: TokenResponse, context: ImpersonationContext): void {
+    this.clearReadCacheSafely();
     this.tokenStorage.beginImpersonation(context);
     this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
     this._currentUser.set(this.decodeUser(tokens.access_token));
@@ -200,6 +203,7 @@ export class AuthService {
 
   /** Quitte l'incarnation et restitue la session super-admin d'origine. */
   exitImpersonation(): void {
+    this.clearReadCacheSafely();
     const origin = this.tokenStorage.endImpersonation();
     this._impersonationContext.set(null);
     if (!origin) {
@@ -226,6 +230,11 @@ export class AuthService {
   private applyTokenResponse(tokens: TokenResponse): void {
     this.tokenStorage.setTokens(tokens.access_token, tokens.refresh_token);
     this._currentUser.set(this.decodeUser(tokens.access_token));
+    if (!this.isSessionComplete()) {
+      this.disconnectChatSocketSafely();
+      this.disconnectNotificationsSocketSafely();
+      return;
+    }
     this.connectChatSocketSafely();
     this.connectNotificationsSocketSafely();
     this.syncPushDeviceSafely(this._currentUser()?.userId ?? null);
@@ -304,6 +313,7 @@ export class AuthService {
   }
 
   private connectChatSocketSafely(): void {
+    if (!this.isSessionComplete()) return;
     try {
       this.injector.get(ChatSocketService).connect();
     } catch (error) {
@@ -312,6 +322,7 @@ export class AuthService {
   }
 
   private connectNotificationsSocketSafely(): void {
+    if (!this.isSessionComplete()) return;
     try {
       this.injector.get(NotificationsRealtimeService).connect();
     } catch (error) {
@@ -352,7 +363,7 @@ export class AuthService {
   }
 
   private syncPushDeviceSafely(userId: string | null): void {
-    if (!userId) return;
+    if (!userId || !this.isSessionComplete()) return;
     try {
       void this.injector
         .get(PushNotificationsService)
@@ -376,5 +387,16 @@ export class AuthService {
     } catch (error) {
       console.warn('[AuthService] Push device release unavailable', error);
     }
+  }
+
+  private isSessionComplete(): boolean {
+    const user = this._currentUser();
+    return !!user && !user.mustChangePassword && !needsMfaChallenge(user);
+  }
+
+  private clearReadCacheSafely(): void {
+    void import('../services/offline-db.service')
+      .then(({ OfflineDbService }) => this.injector.get(OfflineDbService).clearCachedResponses())
+      .catch(() => undefined);
   }
 }

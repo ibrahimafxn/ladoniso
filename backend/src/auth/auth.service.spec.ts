@@ -241,6 +241,27 @@ describe('AuthService', () => {
   // ── login ─────────────────────────────────────────────────────────────────
 
   describe('login', () => {
+    it.each([undefined, 'ecole'] as const)(
+      'refuse une école suspendue, même sans contexte portail (%s)',
+      async (portal) => {
+        userModel.findOne.mockResolvedValue(mockUser);
+        mockedCompare.mockResolvedValueOnce(true as never);
+        schoolModel.findById.mockReturnValue({
+          exec: jest
+            .fn()
+            .mockResolvedValue({ statut: 'suspended', slug: 'ecole-a' }),
+        });
+        await expect(
+          service.login({
+            email: mockUser.email,
+            password: 'pass',
+            ...(portal ? { portal, schoolId: mockUser.ecoleId } : {}),
+          }),
+        ).rejects.toThrow(ForbiddenException);
+        expect(jwtService.sign).not.toHaveBeenCalled();
+      },
+    );
+
     it('retourne access_token et refresh_token sur login réussi', async () => {
       userModel.findOne.mockResolvedValue(mockUser);
       (mockedCompare as unknown as jest.Mock).mockResolvedValueOnce(true);
@@ -1016,6 +1037,21 @@ describe('AuthService', () => {
   // ── impersonateEcoleAdmin ────────────────────────────────────────────────
 
   describe('impersonateEcoleAdmin', () => {
+    it('refuse aussi l’incarnation d’un établissement suspendu', async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnThis(),
+        exec: jest.fn().mockResolvedValue({
+          _id: { toString: () => 'ecole-123' },
+          statut: 'suspended',
+          slug: 'ecole-a',
+        }),
+      });
+      await expect(service.impersonateEcoleAdmin('ecole-123')).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(jwtService.sign).not.toHaveBeenCalled();
+    });
+
     const school = {
       _id: { toString: () => 'ecole-123' },
       nom: 'École A',

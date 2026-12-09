@@ -1,5 +1,6 @@
 import {
   Injectable,
+  OnModuleInit,
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -8,14 +9,16 @@ import * as nodemailer from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 
 @Injectable()
-export class MailService {
+export class MailService implements OnModuleInit {
   private readonly transporter: Transporter;
   private readonly from: string;
   private readonly appUrlBrute: string;
   private readonly logger = new Logger(MailService.name);
+  private readonly production: boolean;
 
   constructor(config: ConfigService) {
-    this.from = config.get<string>('SMTP_FROM', 'Donisô <noreply@doniso.ci>');
+    this.production = config.get('NODE_ENV') === 'production';
+    this.from = config.get<string>('SMTP_FROM', 'DONISO <noreply@doniso.ci>');
     this.appUrlBrute = config.get<string>('APP_URL', '');
 
     const user = config.get<string>('SMTP_USER', '');
@@ -30,7 +33,8 @@ export class MailService {
      * Pas d'exception : un serveur qui refuserait de démarrer pour cela
      * priverait l'école de TOUT le logiciel à cause du courriel.
      */
-    if (!user || !pass) {
+    const authRequired = config.get('SMTP_AUTH_REQUIRED') !== 'false';
+    if (authRequired && (!user || !pass)) {
       this.logger.warn(
         'SMTP_USER/SMTP_PASS absents : aucun courriel ne pourra être envoyé ' +
           '(accusés de réception, décisions, relances de paiement). ' +
@@ -41,8 +45,8 @@ export class MailService {
     this.transporter = nodemailer.createTransport({
       host: config.get<string>('SMTP_HOST', 'smtp.gmail.com'),
       port: config.get<number>('SMTP_PORT', 587),
-      secure: config.get<number>('SMTP_PORT', 587) === 465,
-      auth: { user, pass },
+      secure: Number(config.get('SMTP_PORT', 587)) === 465,
+      ...(authRequired ? { auth: { user, pass } } : {}),
       connectionTimeout: config.get<number>(
         'SMTP_CONNECTION_TIMEOUT_MS',
         5_000,
@@ -50,6 +54,17 @@ export class MailService {
       greetingTimeout: config.get<number>('SMTP_GREETING_TIMEOUT_MS', 5_000),
       socketTimeout: config.get<number>('SMTP_SOCKET_TIMEOUT_MS', 10_000),
     });
+  }
+
+  async onModuleInit(): Promise<void> {
+    if (!this.production) return;
+    try {
+      await this.transporter.verify();
+    } catch {
+      throw new Error(
+        'Production : serveur de courriel indisponible ou authentification refusée.',
+      );
+    }
   }
 
   async sendSetupInvitation(opts: {
@@ -82,14 +97,14 @@ export class MailService {
       <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.08)">
         <!-- En-tête -->
         <tr><td style="background:#1565c0;padding:32px 40px;text-align:center">
-          <h1 style="color:#ffffff;margin:0;font-size:28px;font-weight:700">Donisô</h1>
+          ${this.brandLogoHtml()}
           <p style="color:#90caf9;margin:8px 0 0;font-size:14px">Espace Numérique de Travail</p>
         </td></tr>
         <!-- Corps -->
         <tr><td style="padding:40px">
           <h2 style="color:#1565c0;margin:0 0 16px">Bienvenue, ${opts.nomEcole}&nbsp;!</h2>
           <p style="color:#333;line-height:1.6;margin:0 0 16px">
-            Votre inscription en tant qu'établissement <strong>${typeLabel}</strong> sur Donisô a bien été reçue.
+            Votre inscription en tant qu'établissement <strong>${typeLabel}</strong> sur DONISO a bien été reçue.
           </p>
           <p style="color:#333;line-height:1.6;margin:0 0 24px">
             Pour finaliser la création de votre compte directeur et activer votre espace, cliquez sur le bouton ci-dessous.
@@ -108,7 +123,7 @@ export class MailService {
         <!-- Pied -->
         <tr><td style="background:#f5f5f5;padding:24px 40px;text-align:center">
           <p style="color:#999;font-size:12px;margin:0">
-            Donisô — ENT maternelle &amp; primaire, Côte d'Ivoire<br>
+            DONISO — ENT maternelle &amp; primaire, Côte d'Ivoire<br>
             Vous recevez cet email car votre adresse a été utilisée pour une inscription.
           </p>
         </td></tr>
@@ -122,7 +137,7 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to: opts.to,
-        subject: `Activez votre compte Donisô — ${opts.nomEcole}`,
+        subject: `Activez votre compte DONISO — ${opts.nomEcole}`,
         html,
       });
     } catch (err) {
@@ -148,9 +163,9 @@ export class MailService {
       ? `Bonjour ${this.echapper(nomParent)},`
       : 'Bonjour,';
     const html = this.gabaritDossier(
-      'Invitation à rejoindre Donisô',
+      'Invitation à rejoindre DONISO',
       `<p>${this.echapper(salutation)}</p>
-       <p>${this.echapper(opts.nomEcole)} vous invite à créer votre espace parent Donisô.</p>
+       <p>${this.echapper(opts.nomEcole)} vous invite à créer votre espace parent DONISO.</p>
        <p>Depuis cet espace, vous pourrez suivre le dossier de votre enfant et recevoir les informations de l'école.</p>
        <div style="text-align:center;margin:32px 0">
          <a href="${this.echapper(opts.invitationUrl)}" style="background:#1565c0;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-weight:600">
@@ -166,7 +181,7 @@ export class MailService {
     await this.transporter.sendMail({
       from: this.from,
       to: opts.to,
-      subject: `Invitation Donisô — ${opts.nomEcole}`,
+      subject: `Invitation DONISO — ${opts.nomEcole}`,
       html,
     });
   }
@@ -193,15 +208,18 @@ export class MailService {
       .replace(/"/g, '&quot;');
   }
 
+  private brandLogoHtml(logoUrl?: string | null): string {
+    const src = logoUrl || `${this.baseApp()}/assets/icons/doniso-logo.jpg`;
+    return `<img src="${this.echapper(src)}" alt="${logoUrl ? "Logo de l'école" : 'DONISO'}" width="112" height="112" style="object-fit:contain;max-width:100%;border-radius:12px;">`;
+  }
+
   /** Gabarit commun : même en-tête, même pied, un seul corps à écrire. */
   private gabaritDossier(
     titre: string,
     corps: string,
     logoUrl: string | null,
   ): string {
-    const logoHtml = logoUrl
-      ? `<img src="${logoUrl}" alt="Logo de l'école" style="max-height:80px;margin-bottom:16px;">`
-      : `<h1 style="color:#fff;margin:0">Donisô</h1>`;
+    const logoHtml = this.brandLogoHtml(logoUrl);
 
     return `<!DOCTYPE html>
 <html lang="fr">
@@ -276,9 +294,7 @@ export class MailService {
 
   private urlSuivi(slug: string, numeroDossier?: string): string {
     const numero = numeroDossier?.trim();
-    const query = numero
-      ? `?numeroDossier=${encodeURIComponent(numero)}`
-      : '';
+    const query = numero ? `?numeroDossier=${encodeURIComponent(numero)}` : '';
     return `${this.baseApp()}/suivi-dossier/${encodeURIComponent(slug)}${query}`;
   }
 
@@ -690,7 +706,7 @@ export class MailService {
 <body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#1565c0;padding:32px;text-align:center">
-      <h1 style="color:#fff;margin:0">Donisô</h1>
+      ${this.brandLogoHtml()}
     </div>
     <div style="padding:40px">
       <h2 style="color:#1565c0">Bonjour ${opts.prenom}&nbsp;!</h2>
@@ -712,7 +728,7 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to: opts.to,
-        subject: `Votre espace Donisô est prêt — ${opts.nomEcole}`,
+        subject: `Votre espace DONISO est prêt — ${opts.nomEcole}`,
         html,
       });
     } catch (err) {
@@ -737,7 +753,7 @@ export class MailService {
 <body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#2e7d32;padding:32px;text-align:center">
-      <h1 style="color:#fff;margin:0">Donisô</h1>
+      ${this.brandLogoHtml()}
       <p style="color:#a5d6a7;margin:8px 0 0;font-size:14px">Paiement confirmé</p>
     </div>
     <div style="padding:40px">
@@ -748,7 +764,7 @@ export class MailService {
       <table style="width:100%;border-collapse:collapse;margin:24px 0">
         <tr style="background:#e8f5e9">
           <td style="padding:12px 16px;font-weight:bold;color:#2e7d32">Plan</td>
-          <td style="padding:12px 16px">Donisô ${opts.plan}</td>
+          <td style="padding:12px 16px">DONISO ${opts.plan}</td>
         </tr>
         <tr>
           <td style="padding:12px 16px;font-weight:bold;color:#2e7d32">Montant</td>
@@ -763,7 +779,7 @@ export class MailService {
           <td style="padding:12px 16px">${opts.numeroFacture}</td>
         </tr>
       </table>
-      <p style="color:#666;font-size:13px">Votre facture PDF est disponible dans votre espace Donisô.</p>
+      <p style="color:#666;font-size:13px">Votre facture PDF est disponible dans votre espace DONISO.</p>
     </div>
   </div>
 </body>
@@ -773,7 +789,7 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to: opts.to,
-        subject: `Paiement confirmé — Donisô ${opts.plan}`,
+        subject: `Paiement confirmé — DONISO ${opts.plan}`,
         html,
       });
     } catch (err) {
@@ -794,13 +810,13 @@ export class MailService {
 <body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#c62828;padding:32px;text-align:center">
-      <h1 style="color:#fff;margin:0">Donisô</h1>
+      ${this.brandLogoHtml()}
       <p style="color:#ef9a9a;margin:8px 0 0;font-size:14px">Abonnement suspendu</p>
     </div>
     <div style="padding:40px">
       <h2 style="color:#c62828">Accès suspendu</h2>
       <p style="color:#333;line-height:1.6">
-        L'abonnement <strong>Donisô ${opts.plan}</strong> de <strong>${opts.nomEcole}</strong> a expiré.
+        L'abonnement <strong>DONISO ${opts.plan}</strong> de <strong>${opts.nomEcole}</strong> a expiré.
         L'accès à la plateforme est temporairement suspendu.
       </p>
       <div style="text-align:center;margin:32px 0">
@@ -820,7 +836,7 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to: opts.to,
-        subject: `Accès Donisô suspendu — ${opts.nomEcole}`,
+        subject: `Accès DONISO suspendu — ${opts.nomEcole}`,
         html,
       });
     } catch (err) {
@@ -844,12 +860,12 @@ export class MailService {
 <body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#f57c00;padding:32px;text-align:center">
-      <h1 style="color:#fff;margin:0">Donisô</h1>
+      ${this.brandLogoHtml()}
     </div>
     <div style="padding:40px">
       <h2 style="color:#f57c00">Abonnement expirant dans ${opts.joursRestants}&nbsp;jour${opts.joursRestants > 1 ? 's' : ''}</h2>
       <p style="color:#333;line-height:1.6">
-        L'abonnement <strong>Donisô ${opts.plan}</strong> de <strong>${opts.nomEcole}</strong>
+        L'abonnement <strong>DONISO ${opts.plan}</strong> de <strong>${opts.nomEcole}</strong>
         expire le <strong>${dateFinStr}</strong>. Renouvelez avant cette date pour éviter toute interruption.
       </p>
       <div style="text-align:center;margin:32px 0">
@@ -866,7 +882,7 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to: opts.to,
-        subject: `Abonnement Donisô expire dans ${opts.joursRestants} jour${opts.joursRestants > 1 ? 's' : ''}`,
+        subject: `Abonnement DONISO expire dans ${opts.joursRestants} jour${opts.joursRestants > 1 ? 's' : ''}`,
         html,
       });
     } catch (err) {
@@ -887,13 +903,13 @@ export class MailService {
 <body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#f57c00;padding:32px;text-align:center">
-      <h1 style="color:#fff;margin:0">Donisô</h1>
+      ${this.brandLogoHtml()}
     </div>
     <div style="padding:40px">
       <h2 style="color:#f57c00">Votre période d'essai expire dans ${opts.joursRestants}&nbsp;jour${opts.joursRestants > 1 ? 's' : ''}</h2>
       <p style="color:#333;line-height:1.6">
         La période d'essai gratuite de <strong>${opts.nomEcole}</strong> se termine bientôt.
-        Pour continuer à utiliser Donisô sans interruption, souscrivez un abonnement.
+        Pour continuer à utiliser DONISO sans interruption, souscrivez un abonnement.
       </p>
       <div style="text-align:center;margin:32px 0">
         <a href="${this.baseApp()}/abonnement" style="background:#f57c00;color:#fff;padding:14px 32px;border-radius:6px;text-decoration:none;font-size:16px;font-weight:600">
@@ -909,7 +925,7 @@ export class MailService {
       await this.transporter.sendMail({
         from: this.from,
         to: opts.to,
-        subject: `⚠️ Votre essai Donisô expire dans ${opts.joursRestants} jour${opts.joursRestants > 1 ? 's' : ''}`,
+        subject: `⚠️ Votre essai DONISO expire dans ${opts.joursRestants} jour${opts.joursRestants > 1 ? 's' : ''}`,
         html,
       });
     } catch (err) {
@@ -944,7 +960,7 @@ export class MailService {
 <body style="font-family:Arial,sans-serif;background:#f5f5f5;padding:40px">
   <div style="max-width:600px;margin:0 auto;background:#fff;border-radius:8px;overflow:hidden">
     <div style="background:#c0392b;padding:32px;text-align:center">
-      <h1 style="color:#fff;margin:0">Donisô</h1>
+      ${this.brandLogoHtml()}
       <p style="color:#f5b7b1;margin:8px 0 0;font-size:14px">${isEscalade ? 'Échéance de notification dépassée' : 'Violation de données déclarée'}</p>
     </div>
     <div style="padding:40px">

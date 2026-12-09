@@ -30,7 +30,9 @@ describe('DevicesService — propriété FCM (intégration MongoDB)', () => {
     }).compile();
     await moduleRef.init();
     service = moduleRef.get(DevicesService);
-    model = moduleRef.get<Model<PushTokenDocument>>(getModelToken(PushToken.name));
+    model = moduleRef.get<Model<PushTokenDocument>>(
+      getModelToken(PushToken.name),
+    );
     await model.syncIndexes();
   }, 120_000);
 
@@ -46,9 +48,20 @@ describe('DevicesService — propriété FCM (intégration MongoDB)', () => {
   it('transfère un même appareil du compte A au compte B sans doublon', async () => {
     const userA = new Types.ObjectId();
     const userB = new Types.ObjectId();
+    const ecoleId = new Types.ObjectId().toHexString();
 
-    await service.registerToken(userA.toHexString(), 'device-shared', 'android');
-    await service.registerToken(userB.toHexString(), 'device-shared', 'android');
+    await service.registerToken(
+      userA.toHexString(),
+      ecoleId,
+      'device-shared',
+      'android',
+    );
+    await service.registerToken(
+      userB.toHexString(),
+      ecoleId,
+      'device-shared',
+      'android',
+    );
 
     const docs = await model.find({ fcmToken: 'device-shared' }).lean();
     expect(docs).toHaveLength(1);
@@ -59,6 +72,7 @@ describe('DevicesService — propriété FCM (intégration MongoDB)', () => {
     const oldA = new Types.ObjectId();
     const oldB = new Types.ObjectId();
     const current = new Types.ObjectId();
+    const ecoleId = new Types.ObjectId().toHexString();
 
     await model.create([
       { userId: oldA, fcmToken: 'legacy-shared', platform: 'android' },
@@ -66,7 +80,12 @@ describe('DevicesService — propriété FCM (intégration MongoDB)', () => {
     ]);
     expect(await model.countDocuments({ fcmToken: 'legacy-shared' })).toBe(2);
 
-    await service.registerToken(current.toHexString(), 'legacy-shared', 'android');
+    await service.registerToken(
+      current.toHexString(),
+      ecoleId,
+      'legacy-shared',
+      'android',
+    );
 
     const docs = await model.find({ fcmToken: 'legacy-shared' }).lean();
     expect(docs).toHaveLength(1);
@@ -76,11 +95,13 @@ describe('DevicesService — propriété FCM (intégration MongoDB)', () => {
   it('reste mono-propriétaire sous des revendications concurrentes', async () => {
     const userA = new Types.ObjectId().toHexString();
     const userB = new Types.ObjectId().toHexString();
+    const ecoleId = new Types.ObjectId().toHexString();
 
     await Promise.all(
       Array.from({ length: 20 }, (_, index) =>
         service.registerToken(
           index % 2 === 0 ? userA : userB,
+          ecoleId,
           'concurrent-device',
           'android',
         ),

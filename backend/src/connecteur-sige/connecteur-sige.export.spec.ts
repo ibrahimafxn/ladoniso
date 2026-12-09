@@ -59,7 +59,7 @@ function makeService(overrides: Parameters<typeof makeModels>[0]) {
 
 const ECOLE = {
   _id: { toString: () => 'ecole-1' },
-  nom: 'EPP Doniso',
+  nom: 'EPP DONISO',
   ville: 'Bamako',
   regionDrena: 'Bamako',
 };

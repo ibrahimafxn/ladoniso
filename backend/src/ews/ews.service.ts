@@ -49,7 +49,7 @@ export class EwsService {
   /**
    * Évalue le risque de décrochage de tous les élèves actifs d'un établissement.
    * Couvre tous les cycles (préscolaire → lycée), au-delà du périmètre DOB
-   * Connect (secondaire seul) — c'est l'apport différenciant de Doniso.
+   * Connect (secondaire seul) — c'est l'apport différenciant de DONISO.
    */
   async evaluerEcole(ecoleId: string, anneeScol: string) {
     const ecoleObjId = new Types.ObjectId(ecoleId);

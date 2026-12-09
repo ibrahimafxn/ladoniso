@@ -55,7 +55,7 @@ function makeService(
 function ecole(overrides: Partial<Record<string, unknown>> = {}) {
   return {
     _id: new Types.ObjectId(),
-    nom: 'EPP Doniso',
+    nom: 'EPP DONISO',
     statut: 'active',
     regionDrena: 'Bamako',
     ...overrides,
@@ -206,7 +206,7 @@ describe('AlertingService', () => {
         (a) => a.type === 'ABSENCES_ANORMALES',
       );
       expect(anomalie?.severite).toBe('critique'); // >= 8
-      expect(anomalie?.description).toContain('EPP Doniso');
+      expect(anomalie?.description).toContain('EPP DONISO');
       expect(anomalie?.description).toContain('même jour de semaine');
     });
 

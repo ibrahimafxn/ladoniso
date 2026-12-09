@@ -1,7 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-import { SchoolProfile, StatutEcole, TypeEtablissement } from './schools-api.service';
+import {
+  SchoolProfile,
+  SchoolThemeConfig,
+  SchoolThemePreset,
+  StatutEcole,
+  TypeEtablissement,
+} from './schools-api.service';
 
 export interface AdminAlerte {
   type: 'trial_expirant' | 'admin_inactif' | 'ecole_suspendue';
@@ -258,4 +264,6 @@ export interface CreateSchoolPayload {
   adminPassword?: string;
   adminNom?: string;
   adminPrenom?: string;
+  theme?: SchoolThemeConfig | null;
+  allowedThemePresets?: SchoolThemePreset[];
 }

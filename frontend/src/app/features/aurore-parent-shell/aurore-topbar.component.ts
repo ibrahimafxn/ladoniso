@@ -33,6 +33,12 @@ export class AuroreTopbarComponent implements OnInit {
   readonly selectedChildId = signal<string | null>(null);
   readonly profileOpen = signal(false);
 
+  onSchoolLogoError(event: Event): void {
+    this.pwaBranding.markLogoLoadFailed(
+      (event.target as HTMLImageElement | null)?.currentSrc || this.schoolLogoUrl(),
+    );
+  }
+
   ngOnInit(): void {
     if (!this.ecoleId) return;
     this.elevesApi.getEleves(this.ecoleId).subscribe({

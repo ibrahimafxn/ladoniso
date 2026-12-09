@@ -95,9 +95,9 @@ describe('AcquisService', () => {
         makeNotifService() as never,
         makeSectionAccess() as never,
       );
-      await service.findByEleve(ELEVE_ID, ECOLE_ID, USER, '2026-S1');
+      await service.findByEleve(ELEVE_ID, ECOLE_ID, USER, '2026-2027-T1');
       const filter = model.find.mock.calls[0][0] as Record<string, unknown>;
-      expect(filter.periode).toBe('2026-S1');
+      expect(filter.periode).toBe('2026-2027-T1');
       expect(filter.ecoleId?.toString()).toBe(ECOLE_ID);
     });
   });
@@ -126,7 +126,7 @@ describe('AcquisService', () => {
           eleveId: ELEVE_ID,
           competence: "Compter jusqu'à 10",
           niveau: NiveauMaitrise.EN_COURS,
-          periode: '2026-S1',
+          periode: '2026-2027-T1',
         },
         USER,
       );
@@ -147,7 +147,7 @@ describe('AcquisService', () => {
           eleveId: ELEVE_ID,
           competence: 'test',
           niveau: NiveauMaitrise.ACQUIS,
-          periode: '2026-S1',
+          periode: '2026-2027-T1',
         },
         { userId: 'user-xyz', roles: ['DIRECTEUR'] },
       );
@@ -168,7 +168,7 @@ describe('AcquisService', () => {
       );
       const result = await service.getSynthese(
         ELEVE_ID,
-        '2026-S1',
+        '2026-2027-T1',
         ECOLE_ID,
         USER,
       );
@@ -196,7 +196,7 @@ describe('AcquisService', () => {
       );
       const result = await service.getSynthese(
         ELEVE_ID,
-        '2026-S1',
+        '2026-2027-T1',
         ECOLE_ID,
         USER,
       );
@@ -222,7 +222,7 @@ describe('AcquisService', () => {
       );
       const result = await service.getSynthese(
         ELEVE_ID,
-        '2026-S1',
+        '2026-2027-T1',
         ECOLE_ID,
         USER,
       );
@@ -441,7 +441,7 @@ describe('AcquisService', () => {
           eleveId: ELEVE_ID,
           competence: 'Compter jusqu’à 10',
           niveau: NiveauMaitrise.ACQUIS,
-          periode: '2026-S1',
+          periode: '2026-2027-T1',
         },
         USER,
       );
@@ -467,7 +467,7 @@ describe('AcquisService', () => {
           eleveId: ELEVE_ID,
           competence: 'test',
           niveau: NiveauMaitrise.EN_COURS,
-          periode: '2026-S1',
+          periode: '2026-2027-T1',
         },
         USER,
       );
@@ -490,7 +490,7 @@ describe('AcquisService', () => {
         ECOLE_ID,
         ELEVE_ID,
         [{ libelle: 'Compter', domaine: 'Maths' }],
-        '2026-S1',
+        '2026-2027-T1',
         'user-1',
       );
       expect(model.bulkWrite).toHaveBeenCalledWith([
@@ -595,7 +595,7 @@ describe('AcquisService', () => {
       );
       const result = await service.getSyntheseSection(
         ECOLE_ID,
-        '2026-S1',
+        '2026-2027-T1',
         USER,
       );
       expect(result.eleves).toEqual([]);
@@ -612,10 +612,14 @@ describe('AcquisService', () => {
           getSectionIdsForUser: jest.fn().mockResolvedValue([]),
         } as never,
       );
-      const result = await service.getSyntheseSection(ECOLE_ID, '2026-S1', {
-        userId: 'ens-1',
-        roles: [Role.ENSEIGNANT],
-      });
+      const result = await service.getSyntheseSection(
+        ECOLE_ID,
+        '2026-2027-T1',
+        {
+          userId: 'ens-1',
+          roles: [Role.ENSEIGNANT],
+        },
+      );
       expect(result.eleves).toEqual([]);
     });
 
@@ -652,7 +656,7 @@ describe('AcquisService', () => {
       );
       const result = await service.getSyntheseSection(
         ECOLE_ID,
-        '2026-S1',
+        '2026-2027-T1',
         USER,
       );
       expect(result.eleves).toHaveLength(1);
@@ -679,7 +683,11 @@ describe('AcquisService', () => {
           resolveAllowedSections: jest.fn().mockResolvedValue(null),
         } as never,
       );
-      const result = await service.getRadarSection(ECOLE_ID, '2026-S1', USER);
+      const result = await service.getRadarSection(
+        ECOLE_ID,
+        '2026-2027-T1',
+        USER,
+      );
       expect(result.domaines).toEqual([]);
       expect(result.nbEleves).toBe(0);
     });
@@ -712,7 +720,11 @@ describe('AcquisService', () => {
           resolveAllowedSections: jest.fn().mockResolvedValue(null),
         } as never,
       );
-      const result = await service.getRadarSection(ECOLE_ID, '2026-S1', USER);
+      const result = await service.getRadarSection(
+        ECOLE_ID,
+        '2026-2027-T1',
+        USER,
+      );
       expect(result.nbEleves).toBe(1);
       const langage = result.domaines.find((d) => d.domaine === 'Langage')!;
       expect(langage.acquis).toBe(1);
@@ -769,7 +781,12 @@ describe('AcquisService', () => {
         makeSectionAccess() as never,
       );
       await expect(
-        service.getAssistantPedagogique(ELEVE_ID, '2026-S1', ECOLE_ID, USER),
+        service.getAssistantPedagogique(
+          ELEVE_ID,
+          '2026-2027-T1',
+          ECOLE_ID,
+          USER,
+        ),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -821,7 +838,7 @@ describe('AcquisService', () => {
       );
       const result = await service.getAssistantPedagogique(
         ELEVE_ID,
-        '2026-S1',
+        '2026-2027-T1',
         ECOLE_ID,
         USER,
       );
@@ -862,7 +879,7 @@ describe('AcquisService', () => {
       );
       const result = await service.getAssistantPedagogique(
         ELEVE_ID,
-        '2026-S1',
+        '2026-2027-T1',
         ECOLE_ID,
         USER,
       );

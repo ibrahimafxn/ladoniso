@@ -59,7 +59,8 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 export class ParentDashboardComponent implements OnInit {
   readonly auth = inject(AuthService);
   readonly ts = inject(TranslationService);
-  readonly schoolLogoUrl = inject(PwaBrandingService).schoolLogoUrl;
+  private readonly pwaBranding = inject(PwaBrandingService);
+  readonly schoolLogoUrl = this.pwaBranding.schoolLogoUrl;
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
@@ -78,6 +79,12 @@ export class ParentDashboardComponent implements OnInit {
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly periode = currentSchoolYear();
+
+  onSchoolLogoError(event: Event): void {
+    this.pwaBranding.markLogoLoadFailed(
+      (event.target as HTMLImageElement | null)?.currentSrc || this.schoolLogoUrl(),
+    );
+  }
 
   readonly RADAR_DOMAINS = [
     { key: 'Langage', short: 'Langage' },
@@ -249,7 +256,10 @@ export class ParentDashboardComponent implements OnInit {
     this.absenceError.set(null);
     this.absenceSuccess.set(null);
     this.presencesApi
-      .declarerAbsenceJustifiee(formData)
+      .declarerAbsenceJustifiee(
+        formData,
+        this.selectedChild ? `${this.selectedChild!.prenom} ${this.selectedChild!.nom}` : undefined,
+      )
       .pipe(finalize(() => this.absenceLoading.set(false)))
       .subscribe({
         next: () => {

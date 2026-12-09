@@ -1,6 +1,6 @@
 import { JwtStrategy } from './jwt.strategy';
 import { ConfigService } from '@nestjs/config';
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 
 const mockConfig = {
   getOrThrow: (key: string) => (key === 'JWT_SECRET' ? 'test-secret' : ''),
@@ -13,18 +13,77 @@ const mockBlocklist = {
 
 describe('JwtStrategy', () => {
   let strategy: JwtStrategy;
+  const schoolQuery = {
+    select: jest.fn().mockReturnThis(),
+    lean: jest.fn().mockReturnThis(),
+    exec: jest.fn(),
+  };
+  const schoolModel = { findById: jest.fn().mockReturnValue(schoolQuery) };
 
   beforeEach(() => {
     jest.clearAllMocks();
     mockBlocklist.isRevoked.mockResolvedValue(false);
     mockBlocklist.getUserRevocationCutoff.mockResolvedValue(0);
+    schoolQuery.exec.mockResolvedValue({ statut: 'active' });
     strategy = new JwtStrategy(
       mockConfig as ConfigService,
       mockBlocklist as never,
+      schoolModel as never,
     );
   });
 
   describe('validate', () => {
+    it('refuse un jeton encore valide quand son école vient d’être suspendue', async () => {
+      schoolQuery.exec.mockResolvedValue({ statut: 'suspended' });
+      await expect(
+        strategy.validate({
+          sub: 'user-id',
+          email: 'test@test.com',
+          token_use: 'access',
+          ecole_id: 'school-a',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(schoolModel.findById).toHaveBeenCalledWith('school-a');
+    });
+
+    it.each(['active', 'trial'])('autorise une école %s', async (statut) => {
+      schoolQuery.exec.mockResolvedValue({ statut });
+      const result = await strategy.validate({
+        sub: 'user-id',
+        email: 'test@test.com',
+        token_use: 'access',
+        ecole_id: 'school-a',
+      });
+      expect(result.ecoleId).toBe('school-a');
+    });
+
+    it('revalide le statut à chaque requête, puis autorise la réactivation', async () => {
+      const payload = {
+        sub: 'user-id',
+        email: 'test@test.com',
+        token_use: 'access',
+        ecole_id: 'school-a',
+      };
+      await expect(strategy.validate(payload)).resolves.toBeDefined();
+      schoolQuery.exec.mockResolvedValue({ statut: 'suspended' });
+      await expect(strategy.validate(payload)).rejects.toThrow(
+        ForbiddenException,
+      );
+      schoolQuery.exec.mockResolvedValue({ statut: 'active' });
+      await expect(strategy.validate(payload)).resolves.toBeDefined();
+    });
+
+    it('préserve la connexion plateforme pour gérer les écoles suspendues', async () => {
+      const result = await strategy.validate({
+        sub: 'super-admin',
+        email: 'admin@test.com',
+        token_use: 'access',
+        realm_access: { roles: ['SUPER_ADMIN'] },
+      });
+      expect(result.userId).toBe('super-admin');
+      expect(schoolModel.findById).not.toHaveBeenCalled();
+    });
+
     it("retourne l'objet user si payload valide", async () => {
       const payload = {
         sub: 'user-id',

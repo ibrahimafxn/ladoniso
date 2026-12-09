@@ -40,10 +40,17 @@ export class TableauDeBordEnseignantComponent implements OnInit {
   private referentielApi = inject(ReferentielApiService);
   private anneeActive = inject(AnneeScolaireActiveService);
   readonly ts = inject(TranslationService);
-  readonly schoolLogoUrl = inject(PwaBrandingService).schoolLogoUrl;
+  private readonly pwaBranding = inject(PwaBrandingService);
+  readonly schoolLogoUrl = this.pwaBranding.schoolLogoUrl;
 
   readonly ecoleId = this.auth.currentUser()?.ecoleId ?? '';
   readonly userId = this.auth.currentUser()?.userId ?? '';
+
+  onSchoolLogoError(event: Event): void {
+    this.pwaBranding.markLogoLoadFailed(
+      (event.target as HTMLImageElement | null)?.currentSrc || this.schoolLogoUrl(),
+    );
+  }
 
   mesSections = signal<Section[]>([]);
   mesEleves = signal<Eleve[]>([]);

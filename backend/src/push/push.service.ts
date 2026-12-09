@@ -171,6 +171,7 @@ export class PushService implements OnModuleInit {
     const subscriptions = await this.subscriptionModel
       .find({
         userId: new Types.ObjectId(payload.destinataireId),
+        ecoleId: this.asObjectIdOrNull(payload.ecoleId),
         active: true,
       })
       .exec();
@@ -194,8 +195,8 @@ export class PushService implements OnModuleInit {
       notification: {
         title: neutralPushTitle(payload.priorite, payload.type),
         body: neutralPushBody(payload.type),
-        icon: '/assets/icons/doniso-symbol.svg',
-        badge: '/assets/icons/doniso-symbol.svg',
+        icon: '/assets/icons/doniso-icon-512.png',
+        badge: '/assets/icons/doniso-icon-512.png',
         tag: eventId,
         renotify: payload.priorite === PrioriteNotification.URGENTE,
         requireInteraction: payload.priorite === PrioriteNotification.URGENTE,

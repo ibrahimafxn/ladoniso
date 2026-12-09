@@ -1,3 +1,4 @@
+import { assignStudentToSection } from './assign-student-to-section';
 import {
   Injectable,
   NotFoundException,
@@ -87,56 +88,13 @@ export class InscriptionsService {
     this.assertValidObjectId(dto.eleveId, 'Élève introuvable');
     this.assertValidObjectId(dto.sectionId, 'Section introuvable');
 
-    const ecoleId = ecoleIdStr ? new Types.ObjectId(ecoleIdStr) : null;
-    const eleveQuery = ecoleId
-      ? { _id: new Types.ObjectId(dto.eleveId), ecoleId }
-      : { _id: new Types.ObjectId(dto.eleveId) };
-    const sectionQuery = ecoleId
-      ? { _id: new Types.ObjectId(dto.sectionId), ecoleId }
-      : { _id: new Types.ObjectId(dto.sectionId) };
-    const [eleve, section] = await Promise.all([
-      this.findEleveLean(eleveQuery),
-      this.findSectionLean(sectionQuery),
-    ]);
-    if (!eleve) throw new NotFoundException('Élève introuvable');
-    if (!section) throw new NotFoundException('Section introuvable');
-    if (!section.active) {
-      throw new BadRequestException(
-        `La section "${section.nom}" est archivée ou inactive.`,
-      );
-    }
-    if (section.anneeScol !== dto.anneeScol) {
-      throw new BadRequestException(
-        `La section "${section.nom}" n'appartient pas à l'année ${dto.anneeScol}`,
-      );
-    }
-
-    // Vérifier la capacité
-    const capacityFilter: Record<string, unknown> = {
-      sectionId: new Types.ObjectId(dto.sectionId),
-      actif: true,
-    };
-    if (ecoleId) capacityFilter.ecoleId = ecoleId;
-    const enrolled = await this.eleveModel
-      .countDocuments(capacityFilter)
-      .exec();
-    if (enrolled >= section.capacite) {
-      throw new BadRequestException(
-        `La section "${section.nom}" est complète (${section.capacite} élèves max)`,
-      );
-    }
-
-    await this.eleveModel
-      .findByIdAndUpdate(dto.eleveId, {
-        sectionId: new Types.ObjectId(dto.sectionId),
-        actif: true,
-      })
-      .exec();
-
-    return {
-      message: `Élève inscrit en ${section.nom} (${dto.anneeScol})`,
+    return assignStudentToSection(this.eleveModel, this.sectionModel, {
+      studentId: dto.eleveId,
       sectionId: dto.sectionId,
-    };
+      schoolId: ecoleIdStr,
+      year: dto.anneeScol,
+      activate: true,
+    });
   }
 
   /** Changer un élève de section */
@@ -161,32 +119,11 @@ export class InscriptionsService {
     this.assertValidObjectId(eleveId, 'Élève introuvable');
     this.assertValidObjectId(sectionId, 'Section introuvable');
 
-    const ecoleId = ecoleIdStr ? new Types.ObjectId(ecoleIdStr) : null;
-    const eleveQuery = ecoleId
-      ? { _id: new Types.ObjectId(eleveId), ecoleId }
-      : { _id: new Types.ObjectId(eleveId) };
-    const sectionQuery = ecoleId
-      ? { _id: new Types.ObjectId(sectionId), ecoleId }
-      : { _id: new Types.ObjectId(sectionId) };
-    const [eleve, section] = await Promise.all([
-      this.findEleveLean(eleveQuery),
-      this.findSectionLean(sectionQuery),
-    ]);
-    if (!eleve) throw new NotFoundException('Élève introuvable');
-    if (!section) throw new NotFoundException('Section introuvable');
-    if (!section.active) {
-      throw new BadRequestException(
-        `La section "${section.nom}" est archivée ou inactive.`,
-      );
-    }
-
-    await this.eleveModel
-      .findByIdAndUpdate(eleveId, {
-        sectionId: new Types.ObjectId(sectionId),
-      })
-      .exec();
-
-    return { message: `Élève transféré en ${section.nom}`, sectionId };
+    return assignStudentToSection(this.eleveModel, this.sectionModel, {
+      studentId: eleveId,
+      sectionId,
+      schoolId: ecoleIdStr,
+    });
   }
 
   /**
@@ -521,20 +458,6 @@ export class InscriptionsService {
     if (!Types.ObjectId.isValid(value)) {
       throw new NotFoundException(message);
     }
-  }
-
-  private findEleveLean(query: Record<string, unknown>) {
-    if ('findOne' in this.eleveModel && this.eleveModel.findOne) {
-      return this.eleveModel.findOne(query).lean().exec();
-    }
-    return this.eleveModel.findById(query._id).lean().exec();
-  }
-
-  private findSectionLean(query: Record<string, unknown>) {
-    if ('findOne' in this.sectionModel && this.sectionModel.findOne) {
-      return this.sectionModel.findOne(query).lean().exec();
-    }
-    return this.sectionModel.findById(query._id).lean().exec();
   }
 
   /** Charge un dossier en vérifiant qu'il appartient bien à l'école du JWT. */

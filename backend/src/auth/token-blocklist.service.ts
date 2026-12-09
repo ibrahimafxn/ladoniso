@@ -60,12 +60,18 @@ export class TokenBlocklistService implements OnModuleInit, OnModuleDestroy {
     const redisEnabled =
       this.config.get<string>('REDIS_ENABLED')?.trim().toLowerCase() === 'true';
     const url = this.config.get<string>('REDIS_URL');
+    if (!redisEnabled && this.config.get('NODE_ENV') === 'production')
+      throw new Error(
+        'Production : Redis est obligatoire pour les révocations.',
+      );
     if (!redisEnabled) {
       this.logger.warn(
         'Redis désactivé par configuration (REDIS_ENABLED=true absent) — blocklist en fallback mémoire.',
       );
       return;
     }
+    if (!url && this.config.get('NODE_ENV') === 'production')
+      throw new Error('Production : REDIS_URL est obligatoire.');
     if (!url) {
       this.logger.warn(
         'REDIS_URL absent — blocklist en fallback mémoire (les révocations ne survivent pas au redémarrage).',
@@ -80,11 +86,22 @@ export class TokenBlocklistService implements OnModuleInit, OnModuleDestroy {
       this.ownsClient = true;
       await this.redis.connect();
     } catch (err) {
+      this.redis?.disconnect();
+      this.redis = null;
+      if (this.config.get('NODE_ENV') === 'production')
+        throw new Error(
+          'Production : connexion Redis indisponible ; démarrage refusé.',
+        );
       this.logger.warn(
         `Redis indisponible (${(err as Error).message}) — fallback mémoire activé.`,
       );
       this.redis = null;
     }
+  }
+
+  async assertPersistentStoreReady(): Promise<void> {
+    if (!this.redis || (await this.redis.ping()) !== 'PONG')
+      throw new Error('Révocations persistantes indisponibles');
   }
 
   async onModuleDestroy(): Promise<void> {

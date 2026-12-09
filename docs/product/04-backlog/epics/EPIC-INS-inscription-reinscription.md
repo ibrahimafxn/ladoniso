@@ -6,8 +6,8 @@ statut: En cours
 owner: PO Doniso
 date_creation: 2026-08-15
 date_cible: —
-stories_count: 21
-points_total: 171
+stories_count: 22
+points_total: 184
 ---
 
 # 📋 [EPIC-INS] Inscription & réinscription — dossier de scolarité complet

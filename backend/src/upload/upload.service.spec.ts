@@ -10,6 +10,7 @@ const mockMinioClient = {
   putObject: jest.fn(),
   presignedGetObject: jest.fn(),
   removeObject: jest.fn(),
+  statObject: jest.fn(),
 };
 
 jest.mock('minio', () => ({
@@ -156,6 +157,48 @@ describe('UploadService', () => {
       const url = await service.getSignedUrl('ecole1/eleve1/photo.jpeg');
       expect(url).toBe('https://minio/signed');
     });
+
+    it("retourne l'URL publique configurée", async () => {
+      const serviceWithPublicUrl = new UploadService({
+        getOrThrow: (key: string) => {
+          const map: Record<string, string> = {
+            MINIO_ENDPOINT: 'https://account.r2.cloudflarestorage.com',
+            MINIO_ACCESS_KEY: 'key',
+            MINIO_SECRET_KEY: 'secret',
+            MINIO_BUCKET_PHOTOS: 'bucket',
+          };
+          return map[key] ?? '';
+        },
+        get: (key: string) =>
+          key === 'MINIO_PUBLIC_URL' ? 'https://pub.example.test/' : '',
+      } as unknown as ConfigService);
+
+      const url = await serviceWithPublicUrl.getSignedUrl(
+        'schools/school-a/branding/logo.png',
+      );
+
+      expect(url).toBe(
+        'https://pub.example.test/schools/school-a/branding/logo.png',
+      );
+    });
+
+    it("indique qu'un objet existe", async () => {
+      mockMinioClient.statObject.mockResolvedValueOnce({});
+
+      await expect(service.objectExists('ecole1/logo.png')).resolves.toBe(true);
+      expect(mockMinioClient.statObject).toHaveBeenCalledWith(
+        'ent-photos',
+        'ecole1/logo.png',
+      );
+    });
+
+    it("retourne false si l'objet est absent", async () => {
+      mockMinioClient.statObject.mockRejectedValueOnce({ code: 'NotFound' });
+
+      await expect(service.objectExists('ecole1/logo.png')).resolves.toBe(
+        false,
+      );
+    });
   });
 
   describe('deletePhoto', () => {
@@ -167,5 +210,49 @@ describe('UploadService', () => {
         'ecole1/eleve1/photo.jpeg',
       );
     });
+  });
+});
+
+describe('UploadService — stockage privé production', () => {
+  function config(extra: Record<string, string> = {}) {
+    const values: Record<string, string> = {
+      NODE_ENV: 'production',
+      MINIO_ENDPOINT: 'private-storage.test',
+      MINIO_PORT: '443',
+      MINIO_USE_SSL: 'true',
+      MINIO_ACCESS_KEY: 'access-key',
+      MINIO_SECRET_KEY: 'storage-secret',
+      MINIO_BUCKET_PHOTOS: 'doniso-private',
+      ...extra,
+    };
+    return {
+      get: (name: string) => values[name],
+      getOrThrow: (name: string) => values[name],
+    };
+  }
+  it('ne transforme pas un accès signé en lien public non signé', async () => {
+    mockMinioClient.presignedGetObject.mockResolvedValue(
+      'https://files.test/signed?signature=valid',
+    );
+    const service = new UploadService(
+      config({ MINIO_PUBLIC_URL: 'https://public.test' }) as never,
+    );
+    expect(await service.getSignedUrl('school/child/photo.jpg')).toContain(
+      'signature=valid',
+    );
+    expect(mockMinioClient.presignedGetObject).toHaveBeenCalledWith(
+      'doniso-private',
+      'school/child/photo.jpg',
+      604800,
+    );
+  });
+  it('refuse le démarrage lorsque le bucket privé est inaccessible', async () => {
+    mockMinioClient.bucketExists.mockRejectedValue(
+      new Error('Stockage indisponible'),
+    );
+    const service = new UploadService(config() as never);
+    await expect(service.onModuleInit()).rejects.toThrow(
+      'Stockage privé indisponible',
+    );
   });
 });

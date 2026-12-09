@@ -47,7 +47,7 @@ describe('AiPromptService', () => {
       {
         objectif: ObjectifAssistantIa.PRIORITES_DIRECTION,
         question:
-          'Recommandations Doniso existantes: candidate: Lecture (80/100).',
+          'Recommandations DONISO existantes: candidate: Lecture (80/100).',
       },
     );
 

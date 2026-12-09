@@ -43,6 +43,7 @@ import { School, SchoolSchema } from '../schools/school.schema';
     TokenBlocklistService,
   ],
   exports: [
+    JwtStrategy,
     AuthService,
     JwtModule,
     RolesGuard,

@@ -31,7 +31,7 @@ import {
 } from './bilan-national-xlsx.formatter';
 
 /**
- * Service d'agrégation NATIONALE (toutes les écoles Doniso, sans filtre).
+ * Service d'agrégation NATIONALE (toutes les écoles DONISO, sans filtre).
  * Réservé aux SUPERVISEUR_MENA et ADMIN — lecture seule.
  *
  * Différent du PilotageTerritorialService (qui filtre par IEPP/DRENA) :

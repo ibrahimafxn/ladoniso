@@ -27,6 +27,7 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
     getUserRevocationCutoff: jest.Mock;
   };
   let userModel: { findById: jest.Mock };
+  let schoolModel: { findById: jest.Mock };
 
   beforeEach(async () => {
     jwtService = {
@@ -51,17 +52,18 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
       }),
     };
 
+    schoolModel = {
+      findById: jest
+        .fn()
+        .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
+    };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
         { provide: getModelToken(User.name), useValue: userModel },
         {
           provide: getModelToken(School.name),
-          useValue: {
-            findById: jest
-              .fn()
-              .mockReturnValue({ exec: jest.fn().mockResolvedValue(null) }),
-          },
+          useValue: schoolModel,
         },
         { provide: JwtService, useValue: jwtService },
         {
@@ -84,6 +86,19 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
     }).compile();
 
     svc = module.get(AuthService);
+  });
+
+  it('refresh : refuse de renouveler une session d’école suspendue', async () => {
+    jwtService.verify.mockReturnValue({ sub: 'user-1', type: 'refresh' });
+    schoolModel.findById.mockReturnValue({
+      exec: jest
+        .fn()
+        .mockResolvedValue({ statut: 'suspended', slug: 'ecole-a' }),
+    });
+    await expect(svc.refresh({ refresh_token: 'refresh' })).rejects.toThrow(
+      ForbiddenException,
+    );
+    expect(jwtService.sign).not.toHaveBeenCalled();
   });
 
   it('refresh : 401 si JTI blocklisté', async () => {

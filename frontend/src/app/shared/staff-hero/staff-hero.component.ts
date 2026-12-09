@@ -40,6 +40,7 @@ export class StaffHeroComponent {
   private readonly pwaBranding = inject(PwaBrandingService);
   readonly ts = inject(TranslationService);
   readonly schoolLogoUrl = this.pwaBranding.schoolLogoUrl;
+  readonly schoolLoginVisualUrl = this.pwaBranding.schoolLoginVisualUrl;
   readonly schoolName = signal<string>('');
   readonly directeurNom = signal<string>('');
   readonly photoUrl = this.profilePhoto.photoUrl;
@@ -51,7 +52,7 @@ export class StaffHeroComponent {
     const fromBranding = branding?.nom?.trim();
     if (fromBranding) return fromBranding;
 
-    return 'Ladonisô';
+    return 'DONISO';
   });
   readonly isCoccinelleSchool = computed(() => /coccinelle/i.test(this.displaySchoolName()));
 
@@ -99,14 +100,21 @@ export class StaffHeroComponent {
     return !this.isSchoolAdmin && !this.isMinistry;
   }
 
-  get prenom(): string {
-    // Le compte direction est salué avec le nom du directeur déclaré dans les
-    // paramètres de l'école (source de vérité), pas avec l'identité du JWT.
-    const nomDirecteur = this.directeurNom().trim();
-    if (this.isSchoolAdmin && nomDirecteur) return nomDirecteur;
+  onSchoolLogoError(event: Event): void {
+    this.pwaBranding.markLogoLoadFailed(
+      (event.target as HTMLImageElement | null)?.currentSrc || this.schoolLogoUrl(),
+    );
+  }
 
+  onSchoolLoginVisualError(event: Event): void {
+    this.pwaBranding.markLoginVisualLoadFailed(
+      (event.target as HTMLImageElement | null)?.currentSrc || this.schoolLoginVisualUrl(),
+    );
+  }
+
+  get nomAffiche(): string {
     const u = this.auth.currentUser();
-    return u?.prenom ?? u?.nom ?? (this.isMinistry ? 'cabinet' : u?.email?.split('@')[0]) ?? '';
+    return u?.prenom?.trim() || u?.nom?.trim() || (this.isMinistry ? 'cabinet' : u?.email?.split('@')[0]) || '';
   }
 
   get tag(): string {

@@ -81,7 +81,7 @@ export class CompletudeService {
     if (!dossier) throw new NotFoundException('Dossier introuvable');
 
     // Déjà inscrit : la fiche élève est devenue la source de vérité.
-    if (dossier.eleveId) {
+    if (dossier.statut === 'INSCRIT' && dossier.eleveId) {
       return this.pourEleve(ecoleIdStr, dossier.eleveId.toString());
     }
 

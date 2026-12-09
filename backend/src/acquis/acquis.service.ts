@@ -12,6 +12,7 @@ import { NotificationsService } from '../notifications/notifications.service';
 import { TypeNotification } from '../notifications/notification.schema';
 import { SectionAccessService } from '../sections/section-access.service';
 import { Role } from '../common/enums/roles.enum';
+import { assertAcquisPeriode } from './acquis-periode';
 
 interface RequestUser {
   userId: string;
@@ -95,7 +96,9 @@ export class AcquisService {
       ecoleId: new Types.ObjectId(ecoleId),
       eleveId: new Types.ObjectId(eleveId),
     };
-    if (periode) filter.periode = periode;
+    if (periode)
+      filter.periode =
+        periode === 'legacy' ? { $not: /^\d{4}-\d{4}-T[123]$/ } : periode;
     return this.acquisModel
       .find(filter)
       .sort({ domaine: 1, competence: 1 })
@@ -104,6 +107,7 @@ export class AcquisService {
   }
 
   async upsert(dto: UpsertAcquisDto, user: RequestUser) {
+    assertAcquisPeriode(dto.periode);
     // L'élève doit appartenir à l'école et au périmètre section de l'enseignant.
     await this.assertAccesEleve(dto.eleveId, dto.ecoleId, user);
 
@@ -167,6 +171,7 @@ export class AcquisService {
     periode: string,
     saisiPar: string,
   ) {
+    assertAcquisPeriode(periode);
     const ops = entries.map((e) => ({
       updateOne: {
         filter: {

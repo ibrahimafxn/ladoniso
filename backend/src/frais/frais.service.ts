@@ -1387,7 +1387,7 @@ export class FraisService {
       doc.on('error', reject);
 
       const BRAND = '#6c47ff';
-      const schoolNom = school?.nom ?? 'École Doniso';
+      const schoolNom = school?.nom ?? 'École DONISO';
       const schoolAddr = school?.adresse ?? '';
       const schoolTel = school?.telephone ?? '';
       const eleveNom = eleve ? `${eleve.prenom} ${eleve.nom}` : '—';
@@ -1532,7 +1532,7 @@ export class FraisService {
         .fontSize(7)
         .fillColor('#9ca3af')
         .text(
-          'Document généré par Doniso — ladoniso.vercel.app',
+          'Document généré par DONISO — La maison du savoir',
           40,
           doc.page.height - 30,
           { align: 'center', width: doc.page.width - 80 },

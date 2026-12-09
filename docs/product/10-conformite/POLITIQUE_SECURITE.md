@@ -1,8 +1,8 @@
 ---
 id: CONFORM-PSSI
 titre: Politique de Sécurité du Système d'Information Donisô
-version: 1.0
-date: 2026-05-28
+version: 1.1
+date: 2026-12-09
 référentiels: [ISO 27001, ANSSI Hygiène, OWASP Top 10]
 owner: RSSI
 statut: PROPOSED — validation COPIL prévue 2026-08
@@ -42,17 +42,25 @@ statut: PROPOSED — validation COPIL prévue 2026-08
 ## 4. Politique par domaine
 
 ### 4.1 Authentification & accès
-- MFA obligatoire : ADMIN, DIRECTEUR, MINISTRE, DREN, DGPE.
+- MFA proposée à tous les comptes ; lorsqu'elle est activée, sa validation
+  est exigée côté serveur avant toute route métier et connexion temps réel.
+- Un mot de passe imposé doit être changé avant l'accès aux données métier.
 - MDP : 12 caractères min, complexité (Bcrypt cost ≥ 12).
-- Rate-limit login : 5 essais / 15 min.
-- Session JWT : durée 1h, refresh 7j.
+- Rate-limit login : 5 essais / minute / IP.
+- Session JWT : durée 15 minutes, refresh 7 jours.
 - Pas de partage de comptes (audit logs détectent).
 - Désactivation immédiate sur départ d'un agent.
 
 ### 4.2 Autorisation
 - RBAC strict : 11 rôles documentés ([RACI](../00-pilotage-projet/RACI.md)).
 - Principe du moindre privilège.
-- TenantGuard sur 100% des routes school-scope.
+- École issue du jeton et contrôle d'appartenance de chaque ressource ;
+  `TenantGuard` seul ne prouve pas l'appartenance d'un identifiant de ressource.
+- Fichiers signés uniquement pour l'école et le répertoire autorisés.
+- Suspension et révocation contrôlées avant chaque émission temps réel.
+- Cache des lectures limité aux classes, purgé à la déconnexion ; les anciennes
+  lectures sensibles sont supprimées à la migration IndexedDB v5. Voir
+  [ADR-024](../06-conception/adr/ADR-024-frontieres-session-et-fichiers-tenant.md).
 - Cloisonnement fin par section/élève pour les rôles de terrain (ENSEIGNANT,
   ATSEM) : voir la matrice de permissions détaillée
   ([PERMISSIONS_ENSEIGNANT](../06-conception/PERMISSIONS_ENSEIGNANT.md)).
@@ -174,6 +182,7 @@ Voir [KPI_TECHNIQUE](../09-kpi-pilotage/KPI_TECHNIQUE.md) §4.
 | Date | Version | Modif | Auteur |
 |------|---------|-------|--------|
 | 2026-05-28 | 1.0 | Création | RSSI + PO |
+| 2026-12-09 | 1.1 | Contrôles de session, fichiers et cache par établissement | Codex |
 
 ## Liens
 

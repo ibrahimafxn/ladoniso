@@ -1,3 +1,4 @@
+import { acquisPeriodesAnnee } from '../../shared/utils/acquis-periode';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -115,7 +116,7 @@ export class BulletinComponent implements OnInit {
   );
 
   // ── Identité école / synthèse (en-tête officiel) ──
-  readonly logoFallback = 'assets/images/les-collinettes-logo.jpg';
+  readonly logoFallback = 'assets/icons/doniso-logo.jpg';
   logoUrl = computed(() => this.ecole()?.logoUrl || this.logoFallback);
 
   ecoleInitiales = computed(() => {
@@ -229,12 +230,11 @@ export class BulletinComponent implements OnInit {
 
   /**
    * Agrège les acquis d'une année scolaire (saisis par trimestre :
-   * 2025-S1/2025-S2/2026-S1 pour 2025-2026), en gardant pour chaque
+   * 2025-2026-T1/T2/T3 pour 2025-2026), en gardant pour chaque
    * compétence le niveau du trimestre le plus récent.
    */
   private acquisAnnee(all: Acquis[], annee: string): Acquis[] {
-    const [y0, y1] = annee.split('-');
-    const trimestres = [`${y0}-S1`, `${y0}-S2`, `${y1 ?? +y0 + 1}-S1`];
+    const trimestres = acquisPeriodesAnnee(annee);
     const rang = new Map(trimestres.map((p, i) => [p, i]));
     const parCompetence = new Map<string, Acquis>();
     for (const a of all) {

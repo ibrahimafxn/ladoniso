@@ -22,6 +22,11 @@ export class Pointage {
 
   @Prop({ type: String, default: null })
   heureDepart: string | null; // HH:MM
+
+  @Prop({ type: Date }) arriveeSaisieLe?: Date;
+  @Prop({ type: Date }) arriveeRecueLe?: Date;
+  @Prop({ type: Date }) departSaisieLe?: Date;
+  @Prop({ type: Date }) departRecueLe?: Date;
 }
 
 export const PointageSchema = SchemaFactory.createForClass(Pointage);

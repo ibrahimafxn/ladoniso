@@ -2,20 +2,17 @@ import { DOCUMENT } from '@angular/common';
 import { computed, Injectable, inject, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
 import { SchoolLoginBranding } from './schools-api.service';
+import { APP_NAME, DEFAULT_APP_LOGO, DEFAULT_APP_TOUCH_ICON } from '../branding/app-brand';
 
 @Injectable({ providedIn: 'root' })
 export class PwaBrandingService {
   private readonly document = inject(DOCUMENT);
-  private readonly defaultIcon = 'assets/icons/doniso-symbol.svg';
+  private readonly defaultIcon = DEFAULT_APP_LOGO;
   private readonly schoolStorageKey = 'doniso-pwa-school-id';
   private readonly loginBrandingStorageKey = 'doniso-login-branding';
   private readonly installedPwaStorageKey = 'doniso-pwa-installed-schools';
-  private readonly collinettesLogo = 'assets/images/les-collinettes-logo.jpg';
-  private readonly ladonisoLogo = 'assets/icons/ladoniso-logo.jpg';
   private readonly ladonisoLoginVisual = 'assets/images/ladoniso_rentree_wide.png';
-  private readonly jinLogo = 'assets/images/jin-a-school-logo.png';
   private readonly jinLoginVisual = 'assets/images/jin-a-school-login.jpg';
-  private readonly hillsLogo = 'assets/images/hills-view-logo.svg';
   private readonly hillsLoginVisual = 'assets/images/hills-view-login.svg';
   private readonly darkThemeColor = '#07110f';
   private readonly contrastThemeColor = '#000000';
@@ -23,11 +20,25 @@ export class PwaBrandingService {
   /** Branding actif, partagé par le shell, la navigation et les dashboards. */
   readonly currentBranding = signal<SchoolLoginBranding | null>(null);
   readonly activeManifestSchoolId = signal<string | null>(null);
-  readonly schoolLogoUrl = computed(() => this.logoUrlFor(this.currentBranding()));
+  private readonly failedLogoUrl = signal<string | null>(null);
+  private readonly failedLoginVisualUrl = signal<string | null>(null);
+  readonly schoolLogoUrl = computed(() => {
+    const logoUrl = this.logoUrlFor(this.currentBranding());
+    return logoUrl && logoUrl !== this.failedLogoUrl() ? logoUrl : this.defaultIcon;
+  });
+  readonly schoolLoginVisualUrl = computed(() => {
+    const visualUrl = this.loginVisualUrlFor(this.currentBranding());
+    return visualUrl && visualUrl !== this.failedLoginVisualUrl() ? visualUrl : null;
+  });
   readonly schoolLogoBackground = computed(() => {
     const logoUrl = this.schoolLogoUrl();
     if (!logoUrl) return 'none';
     return `url("${logoUrl.replace(/["\\]/g, '\\$&')}")`;
+  });
+  readonly schoolLoginVisualBackground = computed(() => {
+    const visualUrl = this.schoolLoginVisualUrl();
+    if (!visualUrl) return 'none';
+    return `url("${visualUrl.replace(/["\\]/g, '\\$&')}")`;
   });
 
   brandingFromSchoolContext(
@@ -45,6 +56,8 @@ export class PwaBrandingService {
       typeEtablissement: 'mixte',
       logoUrl: null,
       loginMarketingUrl: null,
+      allowedThemePresets: ['standard-doniso'],
+      theme: { preset: 'standard-doniso' },
     };
   }
 
@@ -55,18 +68,24 @@ export class PwaBrandingService {
     }
 
     this.currentBranding.set(branding ?? null);
+    this.failedLogoUrl.set(null);
+    this.failedLoginVisualUrl.set(null);
     this.rememberSchoolContext(schoolId);
     const manifestHref = `${environment.apiUrl}/schools/public/${encodeURIComponent(schoolId)}/manifest.webmanifest`;
     this.setLink('manifest', manifestHref);
     this.activeManifestSchoolId.set(schoolId);
 
-    const iconUrl = this.logoUrlFor(branding) || this.defaultIcon;
+    const iconUrl = branding?.logoUrl?.trim() || DEFAULT_APP_TOUCH_ICON;
     this.setLink('apple-touch-icon', iconUrl);
+    this.setLink('icon', branding?.logoUrl?.trim() || 'favicon.png');
 
-    const appTitle = branding?.nom || 'Doniso';
-    this.setMeta('apple-mobile-web-app-title', this.shortTitle(appTitle));
+    const appTitle = branding?.nom || APP_NAME;
+    this.setMeta(
+      'apple-mobile-web-app-title',
+      this.shortTitle(appTitle === APP_NAME ? APP_NAME : `${APP_NAME} — ${appTitle}`),
+    );
     this.setThemeColor(this.themeColorFor(branding));
-    this.document.title = `${appTitle} - Doniso`;
+    this.document.title = appTitle === APP_NAME ? APP_NAME : `${appTitle} - ${APP_NAME}`;
   }
 
   rememberSchoolContext(schoolId: string): void {
@@ -125,27 +144,16 @@ export class PwaBrandingService {
       // Storage can be unavailable in private browsing.
     }
     this.useDefaultBranding();
-    this.document.title = 'Doniso';
+    this.document.title = 'DONISO';
   }
 
   logoUrlFor(branding?: SchoolLoginBranding | null): string | null {
-    if (branding?.nom && /collinettes/i.test(branding.nom)) {
-      return this.collinettesLogo;
-    }
-    if (this.isLadonisoSchool(branding)) {
-      return this.ladonisoLogo;
-    }
-    if (this.isJinSchool(branding)) {
-      return this.jinLogo;
-    }
-    if (this.isHillsViewSchool(branding)) {
-      return this.hillsLogo;
-    }
-    return branding?.logoUrl ?? null;
+    return branding?.logoUrl?.trim() || this.defaultIcon;
   }
 
   loginVisualUrlFor(branding?: SchoolLoginBranding | null): string | null {
-    if (this.isLadonisoSchool(branding)) {
+    if (branding?.loginMarketingUrl) return branding.loginMarketingUrl;
+    if (this.isLadonisoSchool(branding) && this.isPremiumAllowed(branding)) {
       return this.ladonisoLoginVisual;
     }
     if (this.isJinSchool(branding)) {
@@ -154,7 +162,17 @@ export class PwaBrandingService {
     if (this.isHillsViewSchool(branding)) {
       return this.hillsLoginVisual;
     }
-    return branding?.loginMarketingUrl ?? null;
+    return null;
+  }
+
+  markLogoLoadFailed(url?: string | null): void {
+    if (!url || url.includes(this.defaultIcon)) return;
+    this.failedLogoUrl.set(url);
+  }
+
+  markLoginVisualLoadFailed(url?: string | null): void {
+    if (!url) return;
+    this.failedLoginVisualUrl.set(url);
   }
 
   isLadonisoSchool(branding?: SchoolLoginBranding | null): boolean {
@@ -218,9 +236,10 @@ export class PwaBrandingService {
   useDefaultBranding(): void {
     this.currentBranding.set(null);
     this.activeManifestSchoolId.set(null);
-    this.removeLink('manifest');
-    this.setLink('apple-touch-icon', this.defaultIcon);
-    this.setMeta('apple-mobile-web-app-title', 'Doniso');
+    this.setLink('manifest', 'manifest.webmanifest');
+    this.setLink('apple-touch-icon', DEFAULT_APP_TOUCH_ICON);
+    this.setLink('icon', 'favicon.png');
+    this.setMeta('apple-mobile-web-app-title', 'DONISO');
     this.setThemeColor('#0f5f46');
   }
 
@@ -242,10 +261,7 @@ export class PwaBrandingService {
       this.document.head.appendChild(link);
     }
     link.href = href;
-  }
-
-  private removeLink(rel: string): void {
-    this.document.querySelector<HTMLLinkElement>(`link[rel="${rel}"]`)?.remove();
+    if (rel === 'icon') link.removeAttribute('type');
   }
 
   private setMeta(name: string, content: string): void {
@@ -282,17 +298,27 @@ export class PwaBrandingService {
         .replace(/\b(abidjan|maternelle|primaire|college|lycee|ecole|école)\b/gi, '')
         .replace(/\s+/g, ' ')
         .trim()
-        .slice(0, 24) || 'Doniso'
+        .slice(0, 24) || 'DONISO'
     );
   }
 
   private themeColorFor(branding?: SchoolLoginBranding | null): string {
-    const configured = branding?.theme?.navBackground ?? branding?.theme?.primary;
+    const themeDisabled =
+      branding?.theme?.preset === 'premium-noir-or' && !this.isPremiumAllowed(branding);
+    const configured = themeDisabled
+      ? null
+      : (branding?.theme?.navBackground ?? branding?.theme?.primary);
     if (configured) return configured;
-    if (this.isLadonisoSchool(branding)) return '#111111';
+    if (this.isLadonisoSchool(branding) && this.isPremiumAllowed(branding)) return '#111111';
     if (this.isJinSchool(branding)) return '#0b3f74';
     if (this.isHillsViewSchool(branding)) return '#1f3a75';
     return '#0f766e';
+  }
+
+  private isPremiumAllowed(branding?: SchoolLoginBranding | null): boolean {
+    return (
+      !branding?.allowedThemePresets || branding.allowedThemePresets.includes('premium-noir-or')
+    );
   }
 
   private pwaInstallKeys(schoolId?: string | null, schoolSlug?: string | null): string[] {

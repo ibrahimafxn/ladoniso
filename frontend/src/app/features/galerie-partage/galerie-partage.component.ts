@@ -25,7 +25,7 @@ import { GalerieApiService, GaleriePhoto } from '../../core/services/galerie-api
         </div>
       } @else {
         <div class="gp-header">
-          <div class="gp-brand">🎒 LadoniSô</div>
+          <div class="gp-brand">DONISO</div>
           <h1 class="gp-album-title">📁 {{ albumName() }}</h1>
           <p class="gp-count">{{ photos().length }} photo{{ photos().length > 1 ? 's' : '' }}</p>
           <div class="gp-badge">🔗 Album partagé — consultation temporaire</div>

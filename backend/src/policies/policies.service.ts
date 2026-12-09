@@ -43,13 +43,13 @@ const DEFAULT_POLICIES: DefaultPolicy[] = [
   {
     type: PolicyType.PRIVACY,
     version: DEFAULT_VERSION,
-    title: 'Politique de confidentialité Doniso',
+    title: 'Politique de confidentialité DONISO',
     summary:
       'Explique quelles données sont collectées, pourquoi elles sont utilisées et comment elles sont protégées.',
     applicableRoles: [],
     required: true,
     contentMarkdown: [
-      'Doniso traite les données scolaires, familiales et administratives nécessaires au suivi éducatif.',
+      'DONISO traite les données scolaires, familiales et administratives nécessaires au suivi éducatif.',
       'Les données sont utilisées pour authentifier les utilisateurs, gérer la scolarité, communiquer avec les familles et produire les indicateurs autorisés.',
       'Les données sensibles, notamment santé/PAI, sont protégées par des contrôles d’accès et des mécanismes de chiffrement lorsque requis.',
       'Chaque utilisateur dispose de droits d’accès, de rectification, d’opposition et de demande d’effacement selon les obligations légales applicables.',
@@ -75,7 +75,7 @@ const DEFAULT_POLICIES: DefaultPolicy[] = [
     version: DEFAULT_VERSION,
     title: 'Droits des personnes et conformité ARTCI/RGPD',
     summary:
-      'Rappelle les droits des utilisateurs sur leurs données et les canaux de demande disponibles dans Doniso.',
+      'Rappelle les droits des utilisateurs sur leurs données et les canaux de demande disponibles dans DONISO.',
     applicableRoles: [],
     required: true,
     contentMarkdown: [

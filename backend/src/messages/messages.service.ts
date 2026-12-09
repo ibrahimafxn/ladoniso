@@ -231,7 +231,7 @@ export class MessagesService {
       expediteur.userId,
       file,
     );
-    const fallback = dto.corps?.trim() || 'Message vocal Doniso';
+    const fallback = dto.corps?.trim() || 'Message vocal DONISO';
     const corpsChiffre = this.crypto.encrypt(fallback);
     const duration =
       dto.audioDurationSeconds === undefined

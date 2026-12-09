@@ -30,7 +30,7 @@ export interface CompetencePrimaireCi {
 
 export interface SourceReferentielPrimaire {
   organisme: 'MENA-DPFC';
-  /** Version interne Doniso de la synthèse, pas un numéro de version ministériel. */
+  /** Version interne DONISO de la synthèse, pas un numéro de version ministériel. */
   version: 'DONISO-DPFC-PRIMAIRE-2026.1';
   niveau: NiveauPrimaire;
   url: string;

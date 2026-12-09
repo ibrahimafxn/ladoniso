@@ -33,6 +33,7 @@ import { EnregistrerVersementDto } from './dto/enregistrer-versement.dto';
 import { EnvoyerIdentifiantsDto } from './dto/envoyer-identifiants.dto';
 import { MettreAJourDossierDto } from './dto/mettre-a-jour-dossier.dto';
 import { DefinirCampagneDto } from './dto/definir-campagne.dto';
+import { ConfirmerSuppressionDossierDto } from './dto/confirmer-suppression-dossier.dto';
 import type { StatutDossier, TypeDemande } from './dossier-scolarite.schema';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -109,7 +110,7 @@ export class DossiersController {
   }
 
   /**
-   * DELETE /:id — suppression définitive d'un dossier non validé.
+   * DELETE /:id — suppression définitive après ressaisie du mot de passe.
    */
   @Delete(':id')
   @Roles(Role.ADMIN, Role.DIRECTEUR)
@@ -117,10 +118,17 @@ export class DossiersController {
   supprimerDefinitivement(
     @CurrentEcole() ecoleId: string,
     @Param('id') id: string,
+    @Body() dto: ConfirmerSuppressionDossierDto,
     @Request() req: AuthRequest,
   ) {
     const acteur = req.user.email ?? req.user.userId;
-    return this.dossiers.supprimerDefinitivement(ecoleId, id, acteur);
+    return this.dossiers.supprimerDefinitivement(
+      ecoleId,
+      id,
+      acteur,
+      req.user.userId,
+      dto.password,
+    );
   }
 
   /**

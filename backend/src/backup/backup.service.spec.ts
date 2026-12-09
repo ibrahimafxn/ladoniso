@@ -4,13 +4,37 @@ import { join } from 'node:path';
 import { BackupService } from './backup.service';
 
 function makeConnection(data: Record<string, unknown[]>) {
+  const restored = new Map<string, unknown[]>();
   return {
+    startSession: async () => ({ endSession: async () => undefined }),
+    useDb: () => ({
+      db: {
+        listCollections: () => ({ toArray: async () => [] }),
+        createCollection: async (name: string) => {
+          restored.set(name, []);
+        },
+        collection: (name: string) => ({
+          insertMany: async (rows: unknown[]) => {
+            restored.get(name)!.push(...rows);
+          },
+          createIndex: async () => 'index',
+          countDocuments: async () => restored.get(name)!.length,
+        }),
+      },
+      dropDatabase: async () => {
+        restored.clear();
+      },
+    }),
+    removeDb: async () => undefined,
     db: {
       listCollections: () => ({
         toArray: async () => Object.keys(data).map((name) => ({ name })),
       }),
       collection: (name: string) => ({
         find: () => data[name],
+        listIndexes: () => ({
+          toArray: async () => [{ key: { _id: 1 }, name: '_id_' }],
+        }),
       }),
     },
   };

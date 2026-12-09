@@ -108,6 +108,7 @@ describe('DossiersComponent', () => {
     relancerPaiements: jest.fn(),
     regenererPieces: jest.fn(),
     enregistrerEntretien: jest.fn(),
+    supprimer: jest.fn(),
   };
   const toast = { success: jest.fn(), error: jest.fn(), info: jest.fn() };
   const anneeActive = { resolve: jest.fn() };

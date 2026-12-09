@@ -18,7 +18,7 @@ createTransportMock.mockImplementation(mockCreateTransport);
 const configService: ConfigService = {
   get: jest.fn((key: string, defaultValue: unknown) => {
     const values: Record<string, unknown> = {
-      SMTP_FROM: 'Donisô <noreply@doniso.ci>',
+      SMTP_FROM: 'DONISO <noreply@doniso.ci>',
       APP_URL: 'https://doniso.test',
       SMTP_HOST: 'smtp.test.ci',
       SMTP_PORT: 587,
@@ -59,7 +59,7 @@ describe('MailService', () => {
 
     expect(mockSendMail).toHaveBeenCalledTimes(1);
     const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
-    expect(mail.from).toBe('Donisô <noreply@doniso.ci>');
+    expect(mail.from).toBe('DONISO <noreply@doniso.ci>');
     expect(mail.to).toBe('admin@example.ci');
     expect(mail.subject as string).toContain('École Demo');
     expect(mail.html as string).toContain('maternelle et primaire');
@@ -114,7 +114,7 @@ describe('MailService', () => {
 
     expect(mockSendMail).toHaveBeenCalledTimes(1);
     const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
-    expect(mail.subject).toContain('Donisô Pro');
+    expect(mail.subject).toContain('DONISO Pro');
     expect(mail.html as string).toContain('Lycée Demo');
     expect(mail.html as string).toContain(dateFinStr);
     expect(mail.html as string).toContain('FAC-2026-001');
@@ -129,9 +129,9 @@ describe('MailService', () => {
 
     expect(mockSendMail).toHaveBeenCalledTimes(1);
     const mail = mockSendMail.mock.calls[0][0] as Record<string, unknown>;
-    expect(mail.subject).toContain('Accès Donisô suspendu');
+    expect(mail.subject).toContain('Accès DONISO suspendu');
     expect(mail.html as string).toContain('École Suspendue');
-    expect(mail.html as string).toContain('Donisô Standard');
+    expect(mail.html as string).toContain('DONISO Standard');
   });
 
   it('envoie une alerte d’expiration d’abonnement avec pluriel correct', async () => {
@@ -187,6 +187,23 @@ describe('MailService', () => {
     expect(mail.html as string).toContain('Awa Diallo');
     expect(mail.html as string).toContain('en cours');
     expect(mail.html as string).toContain('suivi-dossier/ladoniso');
+    expect(mail.html as string).toContain(
+      'https://doniso.test/assets/icons/doniso-logo.jpg',
+    );
+  });
+
+  it('utilise le logo configuré de l’école dans ses courriels', async () => {
+    await service.sendDossierEnInstruction({
+      to: 'parent@example.ci',
+      enfant: 'Awa',
+      numeroDossier: 'INS-42',
+      nomEcole: 'École A',
+      slug: 'ecole-a',
+      logoUrl: 'https://cdn.test/ecole-a.webp',
+    });
+    const mail = mockSendMail.mock.calls[0][0];
+    expect(mail.html).toContain('https://cdn.test/ecole-a.webp');
+    expect(mail.html).not.toContain('assets/icons/doniso-logo.jpg');
   });
 
   it('envoie un email de liste d\u2019attente avec motif', async () => {
@@ -269,7 +286,7 @@ describe('MailService', () => {
       const config = {
         get: jest.fn((key: string, defaultValue: unknown) => {
           const values: Record<string, unknown> = {
-            SMTP_FROM: 'Donisô <noreply@doniso.ci>',
+            SMTP_FROM: 'DONISO <noreply@doniso.ci>',
             APP_URL: appUrl,
             SMTP_HOST: 'smtp.test.ci',
             SMTP_PORT: 587,
@@ -304,13 +321,13 @@ describe('MailService', () => {
     });
 
     it('préremplit seulement le numéro de dossier dans le lien de suivi', async () => {
-      await serviceAvecAppUrl('https://doniso.test').sendDossierPiecesManquantes(
-        {
-          ...dossier,
-          manquantes: ['Carnet de vaccination'],
-          motif: null,
-        },
-      );
+      await serviceAvecAppUrl(
+        'https://doniso.test',
+      ).sendDossierPiecesManquantes({
+        ...dossier,
+        manquantes: ['Carnet de vaccination'],
+        motif: null,
+      });
 
       const html = mockSendMail.mock.calls[0][0].html as string;
       expect(html).toContain('numeroDossier=INS-2026-00042');
@@ -352,5 +369,22 @@ describe('MailService', () => {
       ).resolves.toBeUndefined();
       expect(mockSendMail).toHaveBeenCalledTimes(1);
     });
+  });
+});
+
+describe('MailService — disponibilité production', () => {
+  it('refuse le démarrage si le SMTP ne répond pas, sans envoyer de message', async () => {
+    const verify = jest.fn().mockRejectedValue(new Error('SMTP indisponible'));
+    mockCreateTransport.mockReturnValueOnce({
+      sendMail: mockSendMail,
+      verify,
+    } as never);
+    const config = {
+      get: (name: string, fallback?: unknown) =>
+        name === 'NODE_ENV' ? 'production' : configService.get(name, fallback),
+    };
+    const mail = new MailService(config as never);
+    await expect(mail.onModuleInit()).rejects.toThrow('courriel indisponible');
+    expect(mockSendMail).not.toHaveBeenCalled();
   });
 });

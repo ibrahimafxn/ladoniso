@@ -291,7 +291,7 @@ export class NotificationRulesService {
             priorite: PrioriteNotification.URGENTE,
             titre: `Alerte école — ${child}`,
             corps:
-              message ?? 'Une information urgente est disponible dans Donisô.',
+              message ?? 'Une information urgente est disponible dans DONISO.',
           },
           {
             audience: 'surveillants',

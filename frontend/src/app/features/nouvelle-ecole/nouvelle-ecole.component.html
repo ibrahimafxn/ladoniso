@@ -73,6 +73,40 @@
       </div>
     </fieldset>
 
+    <!-- Section 2 — Identité visuelle -->
+    <fieldset>
+      <legend>Identité visuelle</legend>
+      <div class="grid">
+        <label class="field span-2">
+          <span>Style par défaut</span>
+          <select formControlName="themePreset">
+            @for (preset of themePresets; track preset.id) {
+              <option [value]="preset.id">{{ preset.label }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <div class="theme-toggle-grid" aria-label="Styles activables par supervision">
+        @for (preset of themePresets; track preset.id) {
+          <label class="theme-toggle-card">
+            <input type="checkbox" [formControlName]="preset.control" />
+            <span
+              class="theme-toggle-card__swatch"
+              [class.theme-toggle-card__swatch--premium]="preset.id === 'premium-noir-or'"
+            ></span>
+            <span>
+              <strong>{{ preset.label }}</strong>
+              <small>{{ preset.detail }}</small>
+            </span>
+          </label>
+        }
+      </div>
+      <p class="hint">
+        Le style par défaut doit rester dans la liste des styles activés pour cette école.
+      </p>
+    </fieldset>
+
     <!-- Section 2 — Rattachement administratif -->
     <fieldset>
       <legend>{{ ts.t('nouvelleEcole.section2') }}</legend>

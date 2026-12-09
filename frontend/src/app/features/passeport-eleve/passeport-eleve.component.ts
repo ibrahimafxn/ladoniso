@@ -1,3 +1,5 @@
+import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
+import { acquisPeriodesAnnee } from '../../shared/utils/acquis-periode';
 import {
   Component,
   Input,
@@ -17,12 +19,6 @@ import {
 } from '../../core/services/appreciations-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
-
-const PERIODS = [
-  { key: '2025-S1', i18n: 'T1', range: 'sep. – nov. 2025' },
-  { key: '2025-S2', i18n: 'T2', range: 'déc. 2025 – fév. 2026' },
-  { key: '2026-S1', i18n: 'T3', range: 'mars – mai 2026' },
-] as const;
 
 export interface PasseportPeriodStats {
   key: string;
@@ -66,7 +62,18 @@ export class PasseportEleveComponent implements OnInit {
   allAcquis = signal<Acquis[]>([]);
   appreciations = signal<Appreciation[]>([]);
 
-  readonly periods = PERIODS;
+  private anneeActive = inject(AnneeScolaireActiveService);
+  private anneeScol = signal(this.anneeActive.fallback());
+
+  get periods() {
+    const [debut, fin] = this.anneeScol().split('-');
+    const ranges = [`sep. – nov. ${debut}`, `déc. ${debut} – fév. ${fin}`, `mars – mai ${fin}`];
+    return acquisPeriodesAnnee(this.anneeScol()).map((key, index) => ({
+      key,
+      i18n: `T${index + 1}`,
+      range: ranges[index],
+    }));
+  }
 
   private locale(): string {
     return { fr: 'fr-FR', en: 'en-GB', ar: 'ar-MA' }[this.ts.lang()];
@@ -83,15 +90,17 @@ export class PasseportEleveComponent implements OnInit {
 
   /** Libellé de trimestre traduit (T1/T2/T3). */
   periodLabel(key: string): string {
-    const period = PERIODS.find((p) => p.key === key);
+    const period = this.periods.find((p) => p.key === key);
     return period ? this.ts.t(`trimestres.${period.i18n}`) : key;
   }
 
-  readonly anneeLabel = '2025 – 2026';
+  get anneeLabel(): string {
+    return this.anneeScol().replace('-', ' – ');
+  }
 
   periodStats = computed((): PasseportPeriodStats[] => {
     const all = this.allAcquis();
-    return PERIODS.map((p) => {
+    return this.periods.map((p) => {
       const list = all.filter((a) => a.periode === p.key);
       return {
         key: p.key,
@@ -148,10 +157,18 @@ export class PasseportEleveComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.anneeActive.resolve().subscribe((annee) => {
+      this.anneeScol.set(annee);
+      this.charger();
+    });
+  }
+
+  private charger(): void {
+    const periods = acquisPeriodesAnnee(this.anneeScol());
     forkJoin({
-      s1: this.acquisApi.getByEleve(this.eleveId, '2025-S1'),
-      s2: this.acquisApi.getByEleve(this.eleveId, '2025-S2'),
-      s3: this.acquisApi.getByEleve(this.eleveId, '2026-S1'),
+      s1: this.acquisApi.getByEleve(this.eleveId, periods[0]),
+      s2: this.acquisApi.getByEleve(this.eleveId, periods[1]),
+      s3: this.acquisApi.getByEleve(this.eleveId, periods[2]),
       appreciations: this.apprecApi.getByEleve(this.eleveId),
     }).subscribe({
       next: ({ s1, s2, s3, appreciations }) => {

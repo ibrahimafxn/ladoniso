@@ -55,7 +55,7 @@ export class ElevesImportService {
    */
   async genererTemplate(): Promise<Buffer> {
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'Doniso ENT';
+    wb.creator = 'DONISO ENT';
     const ws = wb.addWorksheet('Élèves');
 
     ws.columns = COLONNES.map((c) => ({ header: c, key: c, width: 22 }));
@@ -83,7 +83,7 @@ export class ElevesImportService {
       "5. Classe : nom EXACT d'une classe déjà créée (ex : « PS A »). Laissez vide si non affecté.",
       '6. Nationalité : code pays (CI par défaut).',
       "7. Ne modifiez pas la ligne d'en-tête.",
-      '8. Enregistrez puis téléversez ce fichier dans Doniso.',
+      '8. Enregistrez puis téléversez ce fichier dans DONISO.',
     ].forEach((line) => help.addRow([line]));
 
     const buf = await wb.xlsx.writeBuffer();

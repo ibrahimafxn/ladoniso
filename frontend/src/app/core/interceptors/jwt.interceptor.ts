@@ -10,6 +10,7 @@ import { Observable, catchError, filter, switchMap, take, throwError } from 'rxj
 import { TokenStorageService } from '../auth/token-storage.service';
 import { AuthService } from '../auth/auth.service';
 import { environment } from '../../../environments/environment';
+import { OFFLINE_REQUEST_SCOPE, offlineSessionScope } from '../services/offline-request-context';
 
 const AUTH_URLS = [`${environment.apiUrl}/auth/login`, `${environment.apiUrl}/auth/refresh`];
 
@@ -26,9 +27,22 @@ export const jwtInterceptor: HttpInterceptorFn = (
   }
 
   const token = tokenStorage.getAccessToken();
+  const replayScope = req.context.get(OFFLINE_REQUEST_SCOPE);
+  const sessionChanged = () =>
+    replayScope !== null && offlineSessionScope(tokenStorage.getAccessToken()) !== replayScope;
+  const changedSessionError = () =>
+    throwError(
+      () =>
+        new HttpErrorResponse({
+          status: 409,
+          statusText: 'La session de la saisie hors ligne a changé',
+        }),
+    );
+  if (sessionChanged()) return changedSessionError();
   const authReq = token ? req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }) : req;
 
   const retryWithFreshToken = (): Observable<HttpEvent<unknown>> => {
+    if (sessionChanged()) return changedSessionError();
     const fresh = tokenStorage.getAccessToken();
     const retryReq = fresh ? req.clone({ setHeaders: { Authorization: `Bearer ${fresh}` } }) : req;
     return next(retryReq);
@@ -36,6 +50,7 @@ export const jwtInterceptor: HttpInterceptorFn = (
 
   return next(authReq).pipe(
     catchError((error: HttpErrorResponse) => {
+      if (sessionChanged()) return changedSessionError();
       if (error.status !== 401) {
         return throwError(() => error);
       }

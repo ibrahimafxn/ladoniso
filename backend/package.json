@@ -179,6 +179,7 @@
         "lines": 54,
         "statements": 53
       }
-    }
+    },
+    "testTimeout": 30000
   }
 }

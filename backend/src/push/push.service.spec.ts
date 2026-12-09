@@ -176,7 +176,7 @@ describe('PushService', () => {
   });
 
   it('envoie une notification structurée et journalise la livraison', async () => {
-    const { service, deliveryLogModel } = makeService({
+    const { service, subscriptionModel, deliveryLogModel } = makeService({
       WEB_PUSH_VAPID_PUBLIC_KEY: 'public',
       WEB_PUSH_VAPID_PRIVATE_KEY: 'private',
     });
@@ -193,6 +193,11 @@ describe('PushService', () => {
       eventId: 'absence-1',
     });
 
+    expect(subscriptionModel.find).toHaveBeenCalledWith({
+      userId: expect.any(Types.ObjectId),
+      ecoleId: expect.any(Types.ObjectId),
+      active: true,
+    });
     expect(webpush.sendNotification).toHaveBeenCalledWith(
       expect.objectContaining({ endpoint: dto.endpoint }),
       expect.stringContaining('"deepLink":"/parent/dashboard"'),
@@ -411,11 +416,11 @@ describe('PushService', () => {
       };
     }
 
-    it('titre neutre "Alerte Doniso" pour une priorité URGENTE', async () => {
+    it('titre neutre "Alerte DONISO" pour une priorité URGENTE', async () => {
       const payload = await sendAndCapture({
         priorite: PrioriteNotification.URGENTE,
       });
-      expect(payload.notification.title).toBe('Alerte Doniso');
+      expect(payload.notification.title).toBe('Alerte DONISO');
     });
 
     it('utilise un titre de catégorie neutre pour une priorité normale', async () => {
@@ -428,14 +433,14 @@ describe('PushService', () => {
         type: TypeNotification.INCIDENT_SECURITE,
       });
       expect(payload.notification.body).toBe(
-        'Une information de sécurité est disponible dans Doniso.',
+        'Une information de sécurité est disponible dans DONISO.',
       );
     });
 
     it('corps neutre pour NOUVEAU_MESSAGE', async () => {
       const payload = await sendAndCapture({});
       expect(payload.notification.body).toBe(
-        'Vous avez reçu un nouveau message dans Doniso.',
+        'Vous avez reçu un nouveau message dans DONISO.',
       );
     });
 

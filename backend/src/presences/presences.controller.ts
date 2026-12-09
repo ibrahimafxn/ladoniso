@@ -1,3 +1,4 @@
+import { OfflineMultipartOperationsInterceptor } from '../offline-operations/offline-operations.interceptor';
 import {
   Controller,
   Get,
@@ -66,6 +67,7 @@ export class PresencesController {
       fileFilter: absenceJustificationFileFilter,
       limits: { fileSize: ABSENCE_JUSTIFICATION_MAX_SIZE, files: 1 },
     }),
+    OfflineMultipartOperationsInterceptor,
   )
   @HttpCode(HttpStatus.CREATED)
   declarerAbsenceJustifiee(

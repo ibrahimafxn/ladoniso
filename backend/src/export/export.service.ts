@@ -10,6 +10,7 @@ import {
   NiveauMaitrise,
 } from '../acquis/acquis.schema';
 import { CryptoService } from '../crypto/crypto.service';
+import { acquisPeriodesAnnee } from '../acquis/acquis-periode';
 import {
   EleveAccessService,
   ScopedCaller,
@@ -55,7 +56,7 @@ export class ExportService {
       doc
         .fontSize(20)
         .font('Helvetica-Bold')
-        .text('Dossier Scolaire — Donisô ENT', { align: 'center' });
+        .text('Dossier Scolaire — DONISO ENT', { align: 'center' });
       doc.moveDown();
       doc
         .fontSize(10)
@@ -157,10 +158,10 @@ export class ExportService {
     });
   }
 
-  /** ['2025-S1','2025-S2','2026-S1'] pour « 2025-2026 » ; null si autre format. */
+  /** Trimestres sans collision pour une année scolaire. */
   private trimestresAnnee(periode?: string): string[] | null {
     const m = periode ? /^(\d{4})-(\d{4})$/.exec(periode) : null;
-    return m ? [`${m[1]}-S1`, `${m[1]}-S2`, `${m[2]}-S1`] : null;
+    return m ? acquisPeriodesAnnee(periode!) : null;
   }
 
   /**
@@ -204,12 +205,14 @@ export class ExportService {
     const query: Record<string, unknown> = {
       eleveId: new Types.ObjectId(eleveId),
     };
-    // Les acquis sont stockés par trimestre (« 2025-S1 ») : une année
+    // Les acquis sont stockés par trimestre (« 2025-2026-T1 ») : une année
     // scolaire (« 2025-2026 ») est développée en ses trois trimestres, sans
     // quoi le filtre littéral ne matcherait rien et le PDF sortirait vide.
     const trimestres = this.trimestresAnnee(periode);
     if (trimestres) query.periode = { $in: trimestres };
-    else if (periode) query.periode = periode;
+    else if (periode)
+      query.periode =
+        periode === 'legacy' ? { $not: /^\d{4}-\d{4}-T[123]$/ } : periode;
     let acquisList = await this.acquisModel
       .find(query)
       .sort({ domaine: 1, competence: 1 })
@@ -250,7 +253,7 @@ export class ExportService {
       doc
         .fontSize(18)
         .font('Helvetica-Bold')
-        .text('Rapport de compétences — LadoniSô', { align: 'center' });
+        .text('Rapport de compétences — DONISO', { align: 'center' });
       doc.moveDown(0.3);
       doc
         .fontSize(10)
@@ -416,7 +419,7 @@ export class ExportService {
         .fontSize(8)
         .fillColor('gray')
         .text(
-          'Document généré par LadoniSô ENT. Usage pédagogique interne.',
+          'Document généré par DONISO ENT. Usage pédagogique interne.',
           startX,
           sigY + 68,
           { width: 495, align: 'center' },

@@ -5,11 +5,11 @@ import { authGuard } from './auth.guard';
 import { AuthService } from '../auth/auth.service';
 
 describe('authGuard', () => {
-  let authService: { isAuthenticated: jest.Mock };
+  let authService: { isAuthenticated: jest.Mock; currentUser: jest.Mock };
   let router: Router;
 
   beforeEach(() => {
-    authService = { isAuthenticated: jest.fn() };
+    authService = { isAuthenticated: jest.fn(), currentUser: jest.fn() };
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: AuthService, useValue: authService }],
     });
@@ -20,6 +20,28 @@ describe('authGuard', () => {
     authService.isAuthenticated.mockReturnValue(true);
     const result = TestBed.runInInjectionContext(() => authGuard({} as never, {} as never));
     expect(result).toBe(true);
+  });
+
+  it.each([
+    [{ mfaRequired: true, mfaVerified: false }, '/securite/mfa'],
+    [{ mfaRequired: true, mfaVerified: false, mustChangePassword: true }, '/securite/mot-de-passe'],
+  ])('termine l’authentification avant les gardes métier (%j)', (user, target) => {
+    authService.isAuthenticated.mockReturnValue(true);
+    authService.currentUser.mockReturnValue(user);
+    const url = '/ecole-a/logiciel/messages?onglet=recus';
+    const result = TestBed.runInInjectionContext(() => authGuard({} as never, { url } as never));
+    expect(result).toEqual(router.createUrlTree([target], { queryParams: { returnUrl: url } }));
+  });
+
+  it.each([
+    [{ mfaRequired: true, mfaVerified: false }, '/securite/mfa'],
+    [{ mustChangePassword: true }, '/securite/mot-de-passe'],
+  ])('permet l’étape d’authentification elle-même (%s)', (user, url) => {
+    authService.isAuthenticated.mockReturnValue(true);
+    authService.currentUser.mockReturnValue(user);
+    expect(TestBed.runInInjectionContext(() => authGuard({} as never, { url } as never))).toBe(
+      true,
+    );
   });
 
   it('redirige vers /login si non authentifié', () => {

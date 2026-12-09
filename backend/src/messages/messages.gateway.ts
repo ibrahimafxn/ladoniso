@@ -7,7 +7,8 @@ import {
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { TokenBlocklistService } from '../auth/token-blocklist.service';
+import { JwtStrategy } from '../auth/strategies/jwt.strategy';
+import { RealtimeSessions } from '../auth/realtime-sessions';
 import { verifyWsAccessToken } from '../auth/ws-token.util';
 
 const DEFAULT_ALLOWED_ORIGINS = 'http://localhost:4200';
@@ -41,40 +42,49 @@ export class MessagesGateway
 {
   @WebSocketServer() server!: Server;
 
+  private readonly sessions: RealtimeSessions;
+
   constructor(
     private jwtService: JwtService,
     private config: ConfigService,
-    private blocklist: TokenBlocklistService,
-  ) {}
+    private strategy: JwtStrategy,
+  ) {
+    this.sessions = new RealtimeSessions((token) =>
+      verifyWsAccessToken(
+        this.jwtService,
+        this.config.getOrThrow<string>('JWT_SECRET'),
+        this.strategy,
+        token,
+      ),
+    );
+  }
 
   async handleConnection(client: Socket): Promise<void> {
-    // Le temps réel n'a PAS de guard HTTP : on applique ici exactement les
-    // mêmes règles que JwtStrategy (jeton d'accès uniquement + blocklist),
-    // sans quoi un refresh token ou un jeton révoqué ouvrirait le flux.
-    const payload = await verifyWsAccessToken(
-      this.jwtService,
-      this.config.getOrThrow<string>('JWT_SECRET'),
-      this.blocklist,
+    await this.sessions.connect(
+      client,
       (client.handshake.auth as Record<string, string>)?.token,
     );
-
-    if (!payload) {
-      client.disconnect();
-      return;
-    }
-
-    await client.join(`user:${payload.sub}`);
   }
 
-  handleDisconnect(_client: Socket): void {
-    // socket.io nettoie les rooms automatiquement
+  handleDisconnect(client: Socket): void {
+    this.sessions.remove(client);
   }
 
-  notifyNewMessage(destinataireId: string, message: unknown): void {
-    this.server.to(`user:${destinataireId}`).emit('new_message', message);
+  onModuleDestroy(): void {
+    this.sessions.close();
   }
 
-  notifyMessageRead(expediteurId: string, messageId: string): void {
-    this.server.to(`user:${expediteurId}`).emit('message_read', { messageId });
+  async notifyNewMessage(
+    destinataireId: string,
+    message: unknown,
+  ): Promise<void> {
+    await this.sessions.emit(destinataireId, 'new_message', message);
+  }
+
+  async notifyMessageRead(
+    expediteurId: string,
+    messageId: string,
+  ): Promise<void> {
+    await this.sessions.emit(expediteurId, 'message_read', { messageId });
   }
 }

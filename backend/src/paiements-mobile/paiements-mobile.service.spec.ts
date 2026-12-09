@@ -112,7 +112,7 @@ function makeEleveModel(overrides: Partial<Record<string, jest.Mock>> = {}) {
         findById: jest.fn().mockReturnValue({
           select: jest.fn().mockReturnThis(),
           lean: jest.fn().mockReturnThis(),
-          exec: jest.fn().mockResolvedValue({ pays: 'CI', nom: 'Doniso' }),
+          exec: jest.fn().mockResolvedValue({ pays: 'CI', nom: 'DONISO' }),
         }),
       }),
     },

@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document, Types } from 'mongoose';
+import { Document, Schema as MongooseSchema, Types } from 'mongoose';
 
 export type AcquisDocument = Acquis & Document;
 
@@ -11,10 +11,10 @@ export enum NiveauMaitrise {
 
 @Schema({ timestamps: true, collection: 'acquis' })
 export class Acquis {
-  @Prop({ type: Types.ObjectId, required: true, index: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, required: true, index: true })
   ecoleId: Types.ObjectId;
 
-  @Prop({ type: Types.ObjectId, required: true, index: true })
+  @Prop({ type: MongooseSchema.Types.ObjectId, required: true, index: true })
   eleveId: Types.ObjectId;
 
   @Prop({ required: true })
@@ -33,7 +33,7 @@ export class Acquis {
   saisiPar: string; // userId
 
   @Prop({ required: true })
-  periode: string; // ex: "2025-S1", "2025-S2", "2026-S1"
+  periode: string; // ex: "2026-2027-T1" ; anciennes clés conservées en lecture
 }
 
 export const AcquisSchema = SchemaFactory.createForClass(Acquis);

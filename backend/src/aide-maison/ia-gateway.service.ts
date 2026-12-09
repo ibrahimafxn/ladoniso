@@ -172,7 +172,7 @@ export class IaGatewayService {
         ...fallback,
         limites: [
           ...this.extractStringArray(fallback.limites),
-          'La reponse IA externe etait invalide; Doniso a conserve le fallback structure.',
+          'La reponse IA externe etait invalide; DONISO a conserve le fallback structure.',
         ],
       };
     }

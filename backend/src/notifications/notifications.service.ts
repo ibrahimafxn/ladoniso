@@ -69,14 +69,10 @@ export class NotificationsService {
   ) {}
 
   async create(dto: CreateNotifDto) {
-    // Les préférences ne contrôlent que les canaux push (FCM, Web Push).
-    // La notification in-app (base + WebSocket) est toujours persistée pour
-    // que le badge et la liste restent fiables même si le push est coupé.
     const settingKey = this.settingKeyForType(dto.type);
-    let pushEnabled = true;
     if (settingKey) {
       const settings = await this.getSettings(dto.ecoleId, dto.destinataireId);
-      if (!settings[settingKey]) pushEnabled = false;
+      if (!settings[settingKey]) return null;
     }
 
     if (dto.dedupeKey) {
@@ -134,43 +130,42 @@ export class NotificationsService {
     // Push externe : uniquement si les préférences de l'utilisateur le
     // permettent. Fire-and-forget : un incident push ne doit jamais
     // bloquer la création, ni — sans .catch() — tuer le process Node.
-    if (pushEnabled) {
-      const unreadCount = await this.notifModel
-        .countDocuments({
-          ecoleId: new Types.ObjectId(dto.ecoleId),
-          destinataireId: new Types.ObjectId(dto.destinataireId),
-          lue: false,
-        })
-        .exec();
-      this.fcm
-        .send({
-          destinataireId: dto.destinataireId,
-          type: dto.type,
-          priorite: dto.priorite ?? PrioriteNotification.NORMALE,
-          titre: dto.titre,
-          corps: dto.corps,
-          ressourceId: dto.ressourceId ?? null,
-          badgeCount: unreadCount,
-        })
-        .catch((err: unknown) => {
-          this.logger.warn(`Échec envoi FCM: ${this.describeError(err)}`);
-        });
-      this.webPush
-        ?.send({
-          ecoleId: dto.ecoleId,
-          destinataireId: dto.destinataireId,
-          type: dto.type,
-          priorite: dto.priorite ?? PrioriteNotification.NORMALE,
-          titre: dto.titre,
-          corps: dto.corps,
-          ressourceId: dto.ressourceId ?? null,
-          eventId: dto.dedupeKey ?? null,
-          badgeCount: unreadCount,
-        })
-        .catch((err: unknown) => {
-          this.logger.warn(`Échec envoi Web Push: ${this.describeError(err)}`);
-        });
-    }
+    const unreadCount = await this.notifModel
+      .countDocuments({
+        ecoleId: new Types.ObjectId(dto.ecoleId),
+        destinataireId: new Types.ObjectId(dto.destinataireId),
+        lue: false,
+      })
+      .exec();
+    this.fcm
+      .send({
+        ecoleId: dto.ecoleId,
+        destinataireId: dto.destinataireId,
+        type: dto.type,
+        priorite: dto.priorite ?? PrioriteNotification.NORMALE,
+        titre: dto.titre,
+        corps: dto.corps,
+        ressourceId: dto.ressourceId ?? null,
+        badgeCount: unreadCount,
+      })
+      .catch((err: unknown) => {
+        this.logger.warn(`Échec envoi FCM: ${this.describeError(err)}`);
+      });
+    this.webPush
+      ?.send({
+        ecoleId: dto.ecoleId,
+        destinataireId: dto.destinataireId,
+        type: dto.type,
+        priorite: dto.priorite ?? PrioriteNotification.NORMALE,
+        titre: dto.titre,
+        corps: dto.corps,
+        ressourceId: dto.ressourceId ?? null,
+        eventId: dto.dedupeKey ?? null,
+        badgeCount: unreadCount,
+      })
+      .catch((err: unknown) => {
+        this.logger.warn(`Échec envoi Web Push: ${this.describeError(err)}`);
+      });
     return notif;
   }
 

@@ -23,7 +23,7 @@ describe('FicheSignaletiqueBuilder', () => {
   it('applique les valeurs par défaut pour les champs optionnels absents', async () => {
     const builder = new FicheSignaletiqueBuilder(
       makeModel({
-        nom: 'EPP Doniso',
+        nom: 'EPP DONISO',
         typeEtablissement: 'primaire',
         ville: 'Bamako',
         adresse: 'Rue 1',
@@ -32,7 +32,7 @@ describe('FicheSignaletiqueBuilder', () => {
     );
     const result = await builder.build(ECOLE_ID, '2025-2026');
     expect(result).toMatchObject({
-      nomEtablissement: 'EPP Doniso',
+      nomEtablissement: 'EPP DONISO',
       typeEtablissement: 'primaire',
       typeGestion: 'prive_laic',
       ville: 'Bamako',
@@ -64,7 +64,7 @@ describe('FicheSignaletiqueBuilder', () => {
   it('reprend les champs renseignés tels quels', async () => {
     const builder = new FicheSignaletiqueBuilder(
       makeModel({
-        nom: 'EPP Doniso',
+        nom: 'EPP DONISO',
         typeEtablissement: 'primaire',
         ville: 'Bamako',
         adresse: 'Rue 1',

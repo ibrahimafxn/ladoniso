@@ -3,9 +3,10 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { JwtService } from '@nestjs/jwt';
-import { getModelToken } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { ConfigService } from '@nestjs/config';
+import { getConnectionToken, getModelToken } from '@nestjs/mongoose';
+import { Connection, Model, Types } from 'mongoose';
+import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { AppModule } from './../src/app.module';
 import { AuthService } from './../src/auth/auth.service';
 import { UploadService } from './../src/upload/upload.service';
@@ -55,9 +56,12 @@ const TEST_ECOLE_ID = new Types.ObjectId();
 
 // Base strictement éphémère : cette suite exécute des deleteMany globaux.
 // Ne jamais réutiliser MONGO_URI du poste, qui peut viser Atlas.
-let mongoServer: MongoMemoryServer;
+let mongoServer: MongoMemoryReplSet;
 beforeAll(async () => {
-  mongoServer = await MongoMemoryServer.create();
+  mongoServer = await MongoMemoryReplSet.create({
+    replSet: { count: 1 },
+    instanceOpts: [{ ip: '127.0.0.1', launchTimeout: 60_000 }],
+  });
   process.env['MONGO_URI'] = mongoServer.getUri();
 });
 afterAll(async () => {
@@ -102,13 +106,24 @@ describe('AppController (e2e)', () => {
   let evenementModel: Model<InstanceType<typeof Evenement>>;
   let userModel: Model<InstanceType<typeof User>>;
   let schoolModel: Model<InstanceType<typeof School>>;
+  let localDatabaseVerified = false;
 
   const ecoleId = TEST_ECOLE_ID;
 
   beforeAll(async () => {
+    // Un échec du beforeAll parent ne doit JAMAIS laisser l'application
+    // retomber sur la base externe du .env, surtout avant les deleteMany.
+    if (mongoServer?.state !== 'running')
+      throw new Error('MongoDB temporaire non démarré');
+    const localUri = mongoServer.getUri();
+    const localUrl = new URL(localUri);
+    if (localUrl.hostname !== '127.0.0.1')
+      throw new Error('Base E2E non locale');
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
+      .overrideProvider(ConfigService)
+      .useValue(new ConfigService({ ...process.env, MONGO_URI: localUri }))
       .overrideProvider(UploadService)
       .useValue({
         onModuleInit: async () => {},
@@ -162,6 +177,17 @@ describe('AppController (e2e)', () => {
     schoolModel = moduleFixture.get<Model<InstanceType<typeof School>>>(
       getModelToken(School.name),
     );
+    const connection = moduleFixture.get<Connection>(getConnectionToken());
+    if (
+      connection.host !== '127.0.0.1' ||
+      connection.port !== Number(localUrl.port)
+    ) {
+      await app.close();
+      throw new Error(
+        'Nettoyage E2E interdit : connexion hors MongoDB temporaire',
+      );
+    }
+    localDatabaseVerified = true;
     await eleveModel.deleteMany({});
     await journalModel.deleteMany({});
     await presenceModel.deleteMany({});
@@ -175,6 +201,10 @@ describe('AppController (e2e)', () => {
   });
 
   afterAll(async () => {
+    if (!localDatabaseVerified) {
+      await app?.close();
+      return;
+    }
     await eleveModel.deleteMany({});
     await journalModel.deleteMany({});
     await presenceModel.deleteMany({});
@@ -1539,7 +1569,7 @@ describe('AppController (e2e)', () => {
           competence: 'Reconnaître les lettres',
           domaine: 'Langage',
           niveau: NiveauMaitrise.EN_COURS,
-          periode: '2026-S1',
+          periode: '2026-2027-T1',
         })
         .expect(200);
       expect(res.body).toHaveProperty('niveau', NiveauMaitrise.EN_COURS);
@@ -1555,7 +1585,7 @@ describe('AppController (e2e)', () => {
         eleveId: acqEleveId.toHexString(),
         competence: "Compter jusqu'à 10",
         niveau: NiveauMaitrise.NON_EVALUE,
-        periode: '2026-S1',
+        periode: '2026-2027-T1',
       };
       await request(app.getHttpServer())
         .post('/api/v1/acquis')
@@ -1570,13 +1600,54 @@ describe('AppController (e2e)', () => {
       expect(res2.body.niveau).toBe(NiveauMaitrise.ACQUIS);
     });
 
+    it('conserve séparément T3 et T1 à la rentrée, sans modifier la période historique', async () => {
+      const token = makeToken(jwtService, ['DIRECTEUR'], {
+        ecoleId: acqEcoleId.toHexString(),
+      });
+      const body = {
+        ecoleId: acqEcoleId.toHexString(),
+        eleveId: acqEleveId.toHexString(),
+        competence: 'Lecture sans collision',
+        niveau: NiveauMaitrise.EN_COURS,
+      };
+      await acquisModel.create({
+        ...body,
+        periode: '2026-S1',
+        saisiPar: 'historique',
+      });
+      for (const periode of ['2025-2026-T3', '2026-2027-T1']) {
+        await request(app.getHttpServer())
+          .post('/api/v1/acquis')
+          .set('Authorization', `Bearer ${token}`)
+          .send({ ...body, periode })
+          .expect(200);
+      }
+      const periodes = await acquisModel
+        .find({ eleveId: acqEleveId, competence: body.competence })
+        .distinct('periode');
+      expect(periodes.sort()).toEqual(
+        ['2025-2026-T3', '2026-2027-T1', '2026-S1'].sort(),
+      );
+      await request(app.getHttpServer())
+        .post('/api/v1/acquis')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...body, periode: '2026-S1' })
+        .expect(400);
+      const historique = await request(app.getHttpServer())
+        .get(`/api/v1/acquis/${acqEleveId}?periode=legacy`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+      expect(historique.body).toHaveLength(1);
+      expect(historique.body[0].saisiPar).toBe('historique');
+    });
+
     it('GET /api/v1/acquis/:eleveId/synthese retourne les totaux', async () => {
       const token = makeToken(jwtService, ['DIRECTEUR'], {
         mfaVerified: true,
         ecoleId: acqEcoleId.toHexString(),
       });
       const res = await request(app.getHttpServer())
-        .get(`/api/v1/acquis/${acqEleveId}/synthese?periode=2026-S1`)
+        .get(`/api/v1/acquis/${acqEleveId}/synthese?periode=2026-2027-T1`)
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
       expect(res.body).toHaveProperty('total');
@@ -2431,7 +2502,9 @@ describe('AppController (e2e)', () => {
         ecoleId: dashEcoleId.toHexString(),
       });
       const res = await request(app.getHttpServer())
-        .get(`/api/v1/dashboard/acquis?ecoleId=${dashEcoleId}&periode=2026-S1`)
+        .get(
+          `/api/v1/dashboard/acquis?ecoleId=${dashEcoleId}&periode=2026-2027-T1`,
+        )
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
       expect(res.body).toHaveProperty('tauxAcquis');
@@ -2445,7 +2518,7 @@ describe('AppController (e2e)', () => {
       });
       const res = await request(app.getHttpServer())
         .get(
-          `/api/v1/dashboard/vue-ensemble?ecoleId=${dashEcoleId}&periode=2026-S1`,
+          `/api/v1/dashboard/vue-ensemble?ecoleId=${dashEcoleId}&periode=2026-2027-T1`,
         )
         .set('Authorization', `Bearer ${token}`)
         .expect(200);
@@ -2504,6 +2577,51 @@ describe('AppController (e2e)', () => {
           anneeScol: '2025-2026',
         })
         .expect(404);
+    });
+
+    it('une seule inscription concurrente prend la dernière place', async () => {
+      const section = await sectionModel.create({
+        ecoleId: insEcoleId,
+        nom: 'PS concurrence',
+        niveau: NiveauSection.PS,
+        capacite: 1,
+        anneeScol: '2025-2026',
+        active: true,
+      });
+      const students = await eleveModel.create(
+        [0, 1].map(() => ({
+          ecoleId: insEcoleId,
+          prenom: 'Test',
+          nom: 'Concurrence',
+          dateNaissance: new Date('2020-01-01'),
+          genre: 'Fille',
+          actif: true,
+        })),
+      );
+      const token = makeToken(jwtService, ['DIRECTEUR'], {
+        ecoleId: insEcoleId.toHexString(),
+      });
+      const responses = await Promise.all(
+        students.map((student) =>
+          request(app.getHttpServer())
+            .post('/api/v1/inscriptions')
+            .set('Authorization', `Bearer ${token}`)
+            .send({
+              eleveId: String(student._id),
+              sectionId: String(section._id),
+              anneeScol: '2025-2026',
+            }),
+        ),
+      );
+      expect(responses.map((response) => response.status).sort()).toEqual([
+        200, 400,
+      ]);
+      expect(
+        await eleveModel.countDocuments({
+          sectionId: section._id,
+          actif: true,
+        }),
+      ).toBe(1);
     });
 
     it('POST /api/v1/inscriptions/cloture-annee retourne 404 si route absente', () => {

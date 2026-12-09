@@ -8,16 +8,31 @@
     [style.--school-logo-bg]="schoolLogoBackground()"
     [style.--school-login-visual-bg]="visualBackgroundStyle()"
   >
-    <img class="school-login-watermark" [src]="logoUrl()" alt="" aria-hidden="true" />
+    <img
+      class="school-login-watermark"
+      [src]="logoUrl()"
+      (error)="onLogoLoadError($event)"
+      alt=""
+      aria-hidden="true"
+    />
     <main class="school-login-shell" aria-labelledby="school-login-title">
       <section class="school-login-card">
         @if (!audienceIsFamily() && (isLadonisoSchool() || isJinSchool())) {
           <figure class="school-login-visual">
-            <img [src]="visualImageUrl()" [alt]="displayName()" />
+            <img
+              [src]="visualImageUrl()"
+              (error)="onVisualLoadError($event)"
+              [alt]="displayName()"
+            />
           </figure>
         }
         <div class="school-login-profile">
-          <img class="school-login-logo" [src]="logoUrl()" [alt]="displayName()" />
+          <img
+            class="school-login-logo"
+            [src]="logoUrl()"
+            (error)="onLogoLoadError($event)"
+            [alt]="displayName()"
+          />
           <p class="school-login-kicker">{{ ts.t('login.portailEcole') }}</p>
           <h1 id="school-login-title">{{ displayName() }}</h1>
           <span>{{ displaySubtext() }}</span>
@@ -26,7 +41,7 @@
         <!-- DONISO_FAMILY_INSCRIPTION_PRIORITY -->
         @if (showLadonisoInscription()) {
           <!--
-            Parcours famille Ladonisô :
+            Parcours famille {{ displayName() }} :
             l'action principale est l'inscription. La connexion reste juste
             après pour les parents qui ont déjà un compte.
           -->
@@ -320,7 +335,7 @@
     <main class="ministry-shell" aria-labelledby="ministry-title">
       <section class="ministry-identity">
         <div class="ministry-arms" aria-hidden="true">
-          <img src="assets/icons/doniso-symbol.svg" alt="" class="ministry-arms__img" />
+          <img src="assets/icons/doniso-logo.jpg" alt="" class="ministry-arms__img" />
         </div>
         <p class="ministry-kicker">{{ ts.t('login.ministry.kicker') }}</p>
         <h1 id="ministry-title">

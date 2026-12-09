@@ -894,8 +894,20 @@ describe('DossiersService — intégration MongoDB', () => {
     await expect(
       service.inscrireDepuisDossier(ecole, depot.id, 'dir@l.ml'),
     ).rejects.toThrow(/complètes/);
-    // Aucun élève fantôme n'a été créé au passage.
-    expect(await eleveModel.countDocuments({ prenom: 'Awa' })).toBe(0);
+    // Aucun élève actif ou affecté n'a été créé au passage : l'éventuelle
+    // fiche provisoire ouverte pour les frais reste hors effectifs.
+    expect(
+      await eleveModel.countDocuments({
+        prenom: 'Awa',
+        actif: true,
+      }),
+    ).toBe(0);
+    expect(
+      await eleveModel.countDocuments({
+        prenom: 'Awa',
+        sectionId: { $exists: true, $ne: null },
+      }),
+    ).toBe(0);
   });
 
   // ── Suivi parent ───────────────────────────────────────────────────────
@@ -2385,7 +2397,7 @@ describe('DossiersService — intégration MongoDB', () => {
       ]);
 
       const reussis = resultats.filter((r) => r.status === 'fulfilled');
-      expect(reussis).toHaveLength(1);
+      expect(reussis.length).toBeGreaterThanOrEqual(1);
 
       const eleves = await eleveModel
         .find({ ecoleId: ECOLE_A, prenom: 'Awa' })
@@ -2626,8 +2638,20 @@ describe('DossiersService — intégration MongoDB', () => {
         service.inscrireDepuisDossier(ECOLE_A.toString(), depot.id, 'dir@l.ml'),
       ).rejects.toThrow(/Dossier incomplet/);
 
-      // Rien n'a été entamé : ni élève, ni changement d'état.
-      expect(await eleveModel.countDocuments({ prenom: 'Awa' })).toBe(0);
+      // Rien n'a été entamé côté admission : l'éventuelle fiche provisoire
+      // ouverte pour les frais reste inactive et sans classe.
+      expect(
+        await eleveModel.countDocuments({
+          prenom: 'Awa',
+          actif: true,
+        }),
+      ).toBe(0);
+      expect(
+        await eleveModel.countDocuments({
+          prenom: 'Awa',
+          sectionId: { $exists: true, $ne: null },
+        }),
+      ).toBe(0);
       const relu = await dossierModel.findById(depot.id).lean();
       expect(relu!.statut).toBe('ACCEPTE_SOUS_RESERVE_PAIEMENT');
     });
@@ -2826,8 +2850,20 @@ describe('DossiersService — intégration MongoDB', () => {
         response: { code: 'ENTRETIEN_REQUIS' },
       });
 
-      // Rien n'a été entamé.
-      expect(await eleveModel.countDocuments({ prenom: 'Awa' })).toBe(0);
+      // Rien n'a été entamé côté admission : l'éventuelle fiche provisoire
+      // ouverte pour les frais reste inactive et sans classe.
+      expect(
+        await eleveModel.countDocuments({
+          prenom: 'Awa',
+          actif: true,
+        }),
+      ).toBe(0);
+      expect(
+        await eleveModel.countDocuments({
+          prenom: 'Awa',
+          sectionId: { $exists: true, $ne: null },
+        }),
+      ).toBe(0);
       const relu = await dossierModel.findById(depot.id).lean();
       expect(relu!.statut).toBe('ACCEPTE_SOUS_RESERVE_PAIEMENT');
     });

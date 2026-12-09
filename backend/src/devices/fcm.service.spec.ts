@@ -24,6 +24,7 @@ function makeDevices(tokens: string[] = []) {
 }
 
 const basePayload = {
+  ecoleId: 'ecole-1',
   destinataireId: 'user-1',
   type: TypeNotification.NOUVEAU_ACQUIS,
   titre: 'Nouvel acquis — Awa Coulibaly',
@@ -113,13 +114,16 @@ describe('FcmService', () => {
     it('envoie un message multicast neutralisé avec les tokens du destinataire', async () => {
       const sendEachForMulticast = jest
         .fn()
-        .mockResolvedValue({ responses: [{ success: true }, { success: true }] });
+        .mockResolvedValue({
+          responses: [{ success: true }, { success: true }],
+        });
       (admin.messaging as unknown as jest.Mock).mockReturnValue({
         sendEachForMulticast,
       });
+      const devices = makeDevices(['tok1', 'tok2']);
       const service = new FcmService(
         makeConfig({ FIREBASE_SERVICE_ACCOUNT: '{"project_id":"x"}' }) as never,
-        makeDevices(['tok1', 'tok2']) as never,
+        devices as never,
       );
       service.onModuleInit();
       await service.send({
@@ -128,12 +132,16 @@ describe('FcmService', () => {
         ressourceId: 'res-1',
         badgeCount: 3,
       });
+      expect(devices.getTokensForUser).toHaveBeenCalledWith(
+        'user-1',
+        'ecole-1',
+      );
       expect(sendEachForMulticast).toHaveBeenCalledWith(
         expect.objectContaining({
           tokens: ['tok1', 'tok2'],
           notification: {
             title: 'Suivi scolaire',
-            body: 'Une information de suivi scolaire est disponible dans Doniso.',
+            body: 'Une information de suivi scolaire est disponible dans DONISO.',
           },
           data: {
             type: TypeNotification.NOUVEAU_ACQUIS,
@@ -261,8 +269,8 @@ describe('FcmService', () => {
       expect(sendEachForMulticast).toHaveBeenCalledWith(
         expect.objectContaining({
           notification: {
-            title: 'Alerte Doniso',
-            body: 'Une information de vie scolaire est disponible dans Doniso.',
+            title: 'Alerte DONISO',
+            body: 'Une information de vie scolaire est disponible dans DONISO.',
           },
         }),
       );

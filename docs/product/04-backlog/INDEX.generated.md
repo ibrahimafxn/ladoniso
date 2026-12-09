@@ -1,7 +1,7 @@
 ---
 id: BACKLOG-INDEX-GENERATED
 titre: Index automatique du backlog Donisô
-date_génération: 2026-08-20
+date_génération: 2026-12-09
 généré_par: scripts/docs/sync-backlog.ts
 note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 ---
@@ -16,12 +16,12 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | Indicateur | Valeur |
 |------------|--------|
 | Épics totaux | **20** |
-| User stories | **125** |
-| Points totaux | **937 pts** |
-| Points livrés | **118 pts** (13%) |
+| User stories | **126** |
+| Points totaux | **950 pts** |
+| Points livrés | **118 pts** (12%) |
 | Points faits partiels | **60 pts** |
 | Points en recette | **118 pts** |
-| Points en cours | **369 pts** |
+| Points en cours | **382 pts** |
 | Issues détectées | 0 (0 erreurs / 0 warnings) |
 
 ## Épics
@@ -37,7 +37,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [EPIC-GAL](epics/EPIC-GAL-galerie-enrichie.md) | Galerie enrichie (médias, engagement parents) | 🟡 Moyenne | 🟡 En cours | 6 | 31 |
 | [EPIC-GOV](epics/EPIC-GOV-profils-institutionnels-menanet.md) | Profils institutionnels MENANET | 🟠 Haute | 🟡 En cours | 4 | 31 |
 | [EPIC-IA](epics/EPIC-IA-analyses-avancees.md) | IA & Analyses avancées | 🟠 Haute | 🟡 En cours | 11 | 88 |
-| [EPIC-INS](epics/EPIC-INS-inscription-reinscription.md) | Inscription & réinscription — dossier de scolarité complet | 🔴 Critique | 🟡 En cours | 21 | 171 |
+| [EPIC-INS](epics/EPIC-INS-inscription-reinscription.md) | Inscription & réinscription — dossier de scolarité complet | 🔴 Critique | 🟡 En cours | 22 | 184 |
 | [EPIC-JV](epics/EPIC-JV-journal-vie.md) | Journal de vie pédagogique | 🟡 Moyenne | 🟡 En cours | 3 | 11 |
 | [EPIC-MOB](epics/EPIC-MOB-mobile.md) | Mobile | 🟠 Haute | 🟡 En cours | 3 | 34 |
 | [EPIC-MVOC](epics/EPIC-MVOC-messagerie-vocale-inclusive.md) | Messagerie vocale inclusive parents | 🟠 Haute | 🟡 En cours | 6 | 34 |
@@ -167,6 +167,7 @@ note: NE PAS ÉDITER À LA MAIN — régénéré à chaque CI
 | [US-INS-19](user-stories/US-INS-19-fiche-allegee-entretien.md) | Fiche allégée et entretien de présentation — consentements recueillis en présence | 🔴 Critique | 8 | ✅ Fait | PERSONA-03 |
 | [US-INS-20](user-stories/US-INS-20-completude-dossier-page-instruction.md) | Complétude du dossier — page d'instruction et progression chiffrée | 🟠 Haute | 13 | ✅ Fait | PERSONA-03 |
 | [US-INS-21](user-stories/US-INS-21-typage-saisies-inscription.md) | Typage des saisies d'inscription — contrôles de fond côté famille et direction | 🟠 Haute | 5 | ✅ Fait | PERSONA-03 |
+| [US-INS-22](user-stories/US-INS-22-notifications-echeances-bascule-mensuelle.md) | Notifications d'étapes, rappels d'échéance et bascule automatique au mensuel | 🔴 Critique | 13 | 🟡 En cours | PERSONA-03 |
 
 ### EPIC-JV — Journal de vie pédagogique
 

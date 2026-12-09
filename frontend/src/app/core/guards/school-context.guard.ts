@@ -26,7 +26,7 @@ export const schoolContextGuard: CanActivateFn = (route) => {
     return router.createUrlTree([journey.homeRouteFor(user?.roles ?? [])]);
   }
   if (user.ecoleSlug !== slug) {
-    return router.createUrlTree([`/${user.ecoleSlug}/logiciel`]);
+    return router.parseUrl(journey.canonicalHomeRouteFor(user));
   }
 
   return true;

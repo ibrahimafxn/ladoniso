@@ -61,10 +61,10 @@
         </div>
       } @else if (isSchoolAdmin) {
         <div class="sh-admin-brand">
-          @if (photoUrl(); as photo) {
-            <img [src]="photo" [alt]="prenom" />
-          } @else if (schoolLogoUrl(); as logoUrl) {
-            <img [src]="logoUrl" [alt]="displaySchoolName()" />
+          @if (schoolLogoUrl(); as logoUrl) {
+            <img [src]="logoUrl" (error)="onSchoolLogoError($event)" [alt]="displaySchoolName()" />
+          } @else if (photoUrl(); as photo) {
+            <img [src]="photo" [alt]="nomAffiche" />
           }
           <span>{{ ts.t('staffHero.direction') }}</span>
         </div>
@@ -77,21 +77,24 @@
         <div class="sh-badge">{{ tag }}</div>
 
         @if (isCoccinelleSchool() && !isSchoolAdmin) {
-          <img
-            class="sh-school-icon"
-            src="assets/images/login-school-marketing.jpg"
-            alt=""
-            aria-hidden="true"
-          />
+          @if (schoolLoginVisualUrl(); as visualUrl) {
+            <img
+              class="sh-school-icon"
+              [src]="visualUrl"
+              (error)="onSchoolLoginVisualError($event)"
+              alt=""
+              aria-hidden="true"
+            />
+          }
         }
 
         <h2 class="sh-title">
           @if (!isSchoolAdmin && photoUrl(); as photo) {
-            <img class="sh-user-avatar" [src]="photo" [alt]="prenom" />
+            <img class="sh-user-avatar" [src]="photo" [alt]="nomAffiche" />
           }
-          @if (prenom) {
+          @if (nomAffiche) {
             <span class="sh-hello">{{ ts.t('hero.bonjour') }},&nbsp;</span
-            ><span class="sh-name">{{ prenom }}&nbsp;!</span>
+            ><span class="sh-name">{{ nomAffiche }}&nbsp;!</span>
           } @else {
             <span class="sh-name">{{ ts.t('hero.bienvenueStaff') }}</span>
           }

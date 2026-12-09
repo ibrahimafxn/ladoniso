@@ -35,7 +35,7 @@ LABEL org.opencontainers.image.source="https://github.com/ibrahimafxn/ladoniso"
 RUN addgroup -S ent && adduser -S ent -G ent
 
 WORKDIR /app
-RUN mkdir -p /app/backups && chown ent:ent /app/backups
+RUN mkdir -p /app/backups /var/data/doniso-backups && chown -R ent:ent /app/backups /var/data
 
 # Copie uniquement le nécessaire depuis le builder
 COPY --from=builder --chown=ent:ent /app/dist/      ./dist/

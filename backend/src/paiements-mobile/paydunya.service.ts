@@ -234,7 +234,7 @@ export class PaydunyaService {
     branding?: PaydunyaStoreBranding,
   ): PaydunyaStorePayload {
     const store: PaydunyaStorePayload = {
-      name: this.cleanText(storeName, 80) ?? 'Doniso',
+      name: this.cleanText(storeName, 80) ?? 'DONISO',
     };
 
     const tagline = this.cleanText(branding?.tagline, 160);

@@ -9,7 +9,7 @@ describe('SendVoiceMessageDto', () => {
       ecoleId: '64f1a7e8f2a6b1c3d4e5f600',
       destinataireIds: userId,
       sujet: 'Message vocal',
-      corps: 'Message vocal Doniso',
+      corps: 'Message vocal DONISO',
     });
 
     const errors = await validate(dto);
@@ -25,7 +25,7 @@ describe('SendVoiceMessageDto', () => {
       ecoleId: '64f1a7e8f2a6b1c3d4e5f600',
       destinataireIds: `${userA},${userB}`,
       sujet: 'Message vocal',
-      corps: 'Message vocal Doniso',
+      corps: 'Message vocal DONISO',
     });
 
     const errors = await validate(dto);
@@ -42,7 +42,7 @@ describe('SendVoiceMessageDto', () => {
         (_, index) => `64f1a7e8f2a6b1c3d4e5f6${String(index).padStart(2, '0')}`,
       ),
       sujet: 'Message vocal',
-      corps: 'Message vocal Doniso',
+      corps: 'Message vocal DONISO',
     });
 
     const errors = await validate(dto);

@@ -80,7 +80,7 @@ describe('BulletinScolaireService', () => {
     expect(bulletin.format).toBe('competences');
     if (bulletin.format !== 'competences') throw new Error('format inattendu');
     expect(bulletin.niveau).toBe('CP2');
-    expect(bulletin.periode).toBe('2025-S1');
+    expect(bulletin.periode).toBe('2025-2026-T1');
     expect(bulletin.parDomaine.flatMap((d) => d.items)).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -94,7 +94,7 @@ describe('BulletinScolaireService', () => {
     expect(bulletin.synthese.total).toBe(REFERENTIEL_PRIMAIRE_CI.CP2.length);
     expect(evaluationsService.getBulletinTrimestre).not.toHaveBeenCalled();
     expect(acquisModel.find).toHaveBeenCalledWith(
-      expect.objectContaining({ periode: '2025-S1' }),
+      expect.objectContaining({ periode: '2025-2026-T1' }),
     );
   });
 

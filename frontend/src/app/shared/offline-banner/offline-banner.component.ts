@@ -1,13 +1,14 @@
 import { Component, inject, signal, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { OfflineSyncService } from '../../core/services/offline-sync.service';
+import { ConfirmService } from '../../core/services/confirm.service';
 
 @Component({
   selector: 'app-offline-banner',
   standalone: true,
   imports: [CommonModule],
   template: `
-    @if (!online() || pendingCount() > 0) {
+    @if (!online() || pendingCount() > 0 || syncError()) {
       <div class="offline-banner" [class.syncing]="syncing()">
         <span class="offline-dot"></span>
         @if (!online()) {
@@ -20,6 +21,14 @@ import { OfflineSyncService } from '../../core/services/offline-sync.service';
         } @else if (pendingCount() > 0) {
           <span>{{ pendingCount() }} action{{ pendingCount() > 1 ? 's' : '' }} à synchroniser</span>
           <button type="button" class="sync-btn" (click)="sync()">Synchroniser</button>
+        }
+        @if (syncError()) {
+          <span role="alert">{{ syncError() }}</span>
+          @if (failedRequest()) {
+            <button type="button" class="sync-btn" [disabled]="syncing()" (click)="abandonner()">
+              Abandonner la saisie en erreur
+            </button>
+          }
         }
       </div>
     }
@@ -35,6 +44,7 @@ import { OfflineSyncService } from '../../core/services/offline-sync.service';
         background: rgba(15, 23, 42, 0.94);
         color: #f8fafc;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: 0.6rem;
         padding: 0.7rem 0.9rem;
@@ -68,7 +78,7 @@ import { OfflineSyncService } from '../../core/services/offline-sync.service';
         font-size: 0.78rem;
         font-weight: 700;
         cursor: pointer;
-        min-height: 36px;
+        min-height: 44px;
         &:hover {
           background: rgba(255, 255, 255, 0.2);
         }
@@ -94,10 +104,13 @@ import { OfflineSyncService } from '../../core/services/offline-sync.service';
 })
 export class OfflineBannerComponent implements OnInit, OnDestroy {
   private syncSvc = inject(OfflineSyncService);
+  private confirmSvc = inject(ConfirmService);
 
   readonly online = signal(navigator.onLine);
   readonly pendingCount = this.syncSvc.pendingCount;
   readonly syncing = this.syncSvc.isSyncing;
+  readonly syncError = this.syncSvc.syncError;
+  readonly failedRequest = this.syncSvc.failedRequest;
 
   private onOnline = () => this.online.set(true);
   private onOffline = () => this.online.set(false);
@@ -114,5 +127,24 @@ export class OfflineBannerComponent implements OnInit, OnDestroy {
 
   sync(): void {
     this.syncSvc.sync();
+  }
+
+  async abandonner(): Promise<void> {
+    const failure = this.failedRequest();
+    if (!failure) return;
+    const accepted = await this.confirmSvc.confirm({
+      title: 'Abandonner cette saisie ?',
+      message: `${failure.label} : le résultat serveur de cette saisie doit être vérifié avant de la ressaisir ou de l'abandonner.`,
+      details: [
+        failure.summary?.eleveNom
+          ? `Élève : ${failure.summary.eleveNom}`
+          : `Élève : ${failure.summary?.eleveId ?? 'saisie groupée ou historique'}`,
+        `Date : ${failure.summary?.date ?? 'non renseignée'}`,
+        'La copie en attente sur cet appareil sera supprimée.',
+      ],
+      confirmLabel: 'Abandonner',
+      type: 'danger',
+    });
+    if (accepted) await this.syncSvc.discardFailedRequest(failure);
   }
 }

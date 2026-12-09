@@ -2,9 +2,9 @@ name: CI/CD — Tests, Coverage & Docker
 
 on:
   push:
-    branches: ['main']
+    branches: ["main", "dev"]
   pull_request:
-    branches: ['main', 'claude/setup-docs-backlog-HonHT']
+    branches: ["main", "dev"]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -32,8 +32,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: "22"
+          cache: "npm"
           cache-dependency-path: backend/package-lock.json
 
       - name: Install dependencies
@@ -49,16 +49,19 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Unit Tests + Coverage
-        run: npm run test:cov
+        run: npm run test:cov -- --runInBand
         env:
           NODE_ENV: test
+          MONGO_URI: mongodb://127.0.0.1:1/doniso-test-uninitialized
+          REDIS_ENABLED: "false"
+          SMS_ENABLED: "false"
           JWT_SECRET: ci-test-secret-256-bits-minimum-length-here
           ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
           VAULT_ADDR: http://localhost:8200
           VAULT_TOKEN: ci-test-token
           MINIO_ENDPOINT: localhost
-          MINIO_PORT: '9000'
-          MINIO_USE_SSL: 'false'
+          MINIO_PORT: "9000"
+          MINIO_USE_SSL: "false"
           MINIO_ACCESS_KEY: minioadmin
           MINIO_SECRET_KEY: ci-test-secret
           MINIO_BUCKET_PHOTOS: ent-photos-test
@@ -70,25 +73,27 @@ jobs:
         run: npm run test:e2e:isolation
         env:
           NODE_ENV: test
+          MONGO_URI: mongodb://127.0.0.1:1/doniso-test-uninitialized
+          REDIS_ENABLED: "false"
+          SMS_ENABLED: "false"
           JWT_SECRET: ci-test-secret-256-bits-minimum-length-here
           ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
 
-      # E2E complet non-bloquant : app.e2e-spec exige une infra réelle (MinIO +
-      # Vault) non provisionnée ici — health check 503 sinon. Les barrières
-      # réelles : tsc + tests unitaires + coverage + E2E isolation ci-dessus.
-      # Remédiation prévue : provisionner MinIO/Vault OU rendre app.e2e-spec autonome.
-      - name: API Tests (E2E complet) + Coverage
-        run: npm run test:e2e:cov
-        continue-on-error: true
+      # Toutes les suites utilisent des bases temporaires ; aucune erreur masquée.
+      - name: API Tests (E2E complet, bloquant)
+        run: npm run test:e2e -- --runInBand
         env:
           NODE_ENV: test
+          MONGO_URI: mongodb://127.0.0.1:1/doniso-test-uninitialized
+          REDIS_ENABLED: "false"
+          SMS_ENABLED: "false"
           JWT_SECRET: ci-test-secret-256-bits-minimum-length-here
           ENCRYPTION_KEY: 0000000000000000000000000000000000000000000000000000000000000000
           VAULT_ADDR: http://localhost:8200
           VAULT_TOKEN: ci-test-token
           MINIO_ENDPOINT: localhost
-          MINIO_PORT: '9000'
-          MINIO_USE_SSL: 'false'
+          MINIO_PORT: "9000"
+          MINIO_USE_SSL: "false"
           MINIO_ACCESS_KEY: minioadmin
           MINIO_SECRET_KEY: ci-test-secret
           MINIO_BUCKET_PHOTOS: ent-photos-test
@@ -126,16 +131,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
+          node-version: "22"
+          cache: "npm"
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install dependencies
         run: npm ci
 
-      # Lint BLOQUANT : gate de format Prettier (`npm run lint` = prettier --check).
-      # Le frontend est entièrement formaté ; tout fichier non formaté fait
-      # échouer la CI. (Lint de règles Angular ESLint = chantier séparé à venir.)
+      # Contrôle de format du périmètre défini dans package.json ; tests complets et build ci-dessous.
       - name: Lint
         run: npm run lint
 
@@ -143,12 +146,12 @@ jobs:
       # Indispensable car prettier + jest ne détectent pas les erreurs de
       # template (ex. propriété inexistante) — une page peut casser sans alerte.
       - name: Build (compile + templates)
-        run: npm run build -- --configuration development
+        run: npm run build -- --configuration production
 
       - name: Unit Tests + Coverage
         run: npm run test:cov
         env:
-          CI: 'true'
+          CI: "true"
 
       - name: Upload Coverage — Frontend
         uses: actions/upload-artifact@v4

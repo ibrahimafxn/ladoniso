@@ -95,14 +95,7 @@ export class BulletinsSectionComponent implements OnInit {
 
   /** Période « acquis » (semestre technique) dérivée de l'année + du trimestre. */
   readonly trimestrePeriode = computed(() => {
-    const [y0, y1] = this.periode().split('-');
-    const y1n = y1 ?? String(+y0 + 1);
-    const map: Record<'T1' | 'T2' | 'T3', string> = {
-      T1: `${y0}-S1`,
-      T2: `${y0}-S2`,
-      T3: `${y1n}-S1`,
-    };
-    return map[this.trimestre()];
+    return `${this.periode()}-${this.trimestre()}`;
   });
 
   readonly trimestreCourantLabel = computed(() => this.trimestreLabel(this.trimestre()));

@@ -130,15 +130,35 @@ describe('AdminService', () => {
   describe('getEcoles', () => {
     it('enrichit les écoles avec le nombre d’élèves et d’utilisateurs', async () => {
       schoolModel.find.mockReturnValue(
-        makeExecQuery([{ _id: 's1', nom: 'École A' }]),
+        makeExecQuery([
+          {
+            _id: 's1',
+            nom: 'École A',
+            logoMinioPath: 'schools/s1/branding/logo.webp',
+            loginMarketingMinioPath: 'schools/s1/branding/login-visual.webp',
+          },
+        ]),
       );
       eleveModel.countDocuments.mockReturnValue(makeCountQuery(10));
       userModel.countDocuments.mockReturnValue(makeCountQuery(5));
+      config.get.mockImplementation((key: string) =>
+        key === 'MINIO_PUBLIC_URL' ? 'https://cdn.test' : undefined,
+      );
 
       const result = await service.getEcoles('active');
 
       expect(result).toEqual([
-        { _id: 's1', nom: 'École A', nbEleves: 10, nbUtilisateurs: 5 },
+        {
+          _id: 's1',
+          nom: 'École A',
+          logoMinioPath: 'schools/s1/branding/logo.webp',
+          loginMarketingMinioPath: 'schools/s1/branding/login-visual.webp',
+          logoUrl: 'https://cdn.test/schools/s1/branding/logo.webp',
+          loginMarketingUrl:
+            'https://cdn.test/schools/s1/branding/login-visual.webp',
+          nbEleves: 10,
+          nbUtilisateurs: 5,
+        },
       ]);
       expect(schoolModel.find).toHaveBeenCalledWith({ statut: 'active' });
     });

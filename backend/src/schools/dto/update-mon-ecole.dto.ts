@@ -1,6 +1,10 @@
 import {
+  ArrayNotEmpty,
+  ArrayUnique,
+  Allow,
   IsEnum,
   IsEmail,
+  IsArray,
   IsISO8601,
   IsNumber,
   IsOptional,
@@ -14,13 +18,15 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { EstTelephoneAfriqueOuest } from '../../common/validators/telephone-afrique-ouest.validator';
+import { SCHOOL_THEME_PRESETS } from '../school.schema';
+import type { SchoolThemePreset } from '../school.schema';
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
 
 export class SchoolThemeDto {
   @IsOptional()
-  @IsEnum(['standard-doniso', 'premium-noir-or'])
-  preset?: 'standard-doniso' | 'premium-noir-or';
+  @IsEnum(SCHOOL_THEME_PRESETS)
+  preset?: SchoolThemePreset;
 
   @IsOptional() @Matches(HEX_COLOR_RE) primary?: string;
   @IsOptional() @Matches(HEX_COLOR_RE) primaryDark?: string;
@@ -55,7 +61,7 @@ import type {
  *
  * Volontairement restreint : le directeur ne peut PAS toucher à
  * `adminEmail`, `statut`, `trialEndsAt`, `setupToken`, `adminCompteActif`
- * — ces champs relèvent de l'administration SaaS Doniso. Il ne peut
+ * — ces champs relèvent de l'administration SaaS DONISO. Il ne peut
  * pas non plus changer `pays` (fixé à CI).
  */
 export class UpdateMonEcoleDto {
@@ -227,4 +233,12 @@ export class UpdateMonEcoleDto {
   @ValidateNested()
   @Type(() => SchoolThemeDto)
   theme?: SchoolThemeDto | null;
+
+  @IsOptional()
+  @Allow()
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique()
+  @IsEnum(SCHOOL_THEME_PRESETS, { each: true })
+  allowedThemePresets?: SchoolThemePreset[];
 }

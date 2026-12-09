@@ -97,10 +97,15 @@ export class PointageComponent implements OnInit, OnDestroy {
     });
   }
 
+  private nomEleve(id: string): string | undefined {
+    const eleve = this.entries().find((entry) => entry.eleveId === id);
+    return eleve ? `${eleve.prenom} ${eleve.nom}` : undefined;
+  }
+
   pointerArrivee(eleveId: string): void {
     if (this.saving.has(eleveId + 'A')) return;
     this.saving.add(eleveId + 'A');
-    this.pointageApi.pointerArrivee(eleveId, this.today()).subscribe({
+    this.pointageApi.pointerArrivee(eleveId, this.today(), this.nomEleve(eleveId)).subscribe({
       next: () => {
         this.saving.delete(eleveId + 'A');
         this.load();
@@ -112,7 +117,7 @@ export class PointageComponent implements OnInit, OnDestroy {
   pointerDepart(eleveId: string): void {
     if (this.saving.has(eleveId + 'D')) return;
     this.saving.add(eleveId + 'D');
-    this.pointageApi.pointerDepart(eleveId, this.today()).subscribe({
+    this.pointageApi.pointerDepart(eleveId, this.today(), this.nomEleve(eleveId)).subscribe({
       next: () => {
         this.saving.delete(eleveId + 'D');
         this.load();

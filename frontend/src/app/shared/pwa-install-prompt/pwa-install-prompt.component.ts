@@ -16,13 +16,13 @@ interface BeforeInstallPromptEvent extends Event {
   imports: [CommonModule],
   template: `
     @if (visible()) {
-      <section class="pwa-install" role="dialog" aria-live="polite" aria-label="Installer Doniso">
+      <section class="pwa-install" role="dialog" aria-live="polite" aria-label="Installer DONISO">
         <div class="pwa-install__copy">
           <strong>Installer l'application de l'école</strong>
           @if (isIos()) {
             <span>Dans Safari, touchez Partager puis "Sur l'écran d'accueil".</span>
           } @else {
-            <span>Ajoutez Doniso à l'écran d'accueil pour recevoir les alertes parents.</span>
+            <span>Ajoutez DONISO à l'écran d'accueil pour recevoir les alertes parents.</span>
           }
         </div>
         <div class="pwa-install__actions">

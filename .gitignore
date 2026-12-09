@@ -44,3 +44,10 @@ Thumbs.db
 .vscode/
 *.swp
 *.swo
+
+# Production infrastructure (keep private certificates and local env out of Git).
+!/.github/
+!/production.env.example
+!/render.yaml
+nginx/certs/
+vault/data/

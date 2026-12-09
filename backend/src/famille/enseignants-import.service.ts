@@ -49,7 +49,7 @@ export class EnseignantsImportService {
   /** Génère le modèle Excel d'import des enseignants. */
   async genererTemplate(): Promise<Buffer> {
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'Doniso ENT';
+    wb.creator = 'DONISO ENT';
     const ws = wb.addWorksheet('Enseignants');
     ws.columns = COLONNES.map((c) => ({ header: c, key: c, width: 24 }));
     ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };

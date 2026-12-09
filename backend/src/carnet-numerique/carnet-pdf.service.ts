@@ -232,7 +232,7 @@ export class CarnetPdfService {
       .fillColor(COULEUR_GRIS)
       .font('Helvetica')
       .text(
-        `Document généré par Donisô le ${new Date().toLocaleDateString('fr-FR')}.`,
+        `Document généré par DONISO le ${new Date().toLocaleDateString('fr-FR')}.`,
         { align: 'center' },
       );
   }

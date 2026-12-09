@@ -1016,6 +1016,31 @@
       }
     </dialog>
 
+    <!-- ── Aperçu intégré d'un fichier ────────────────────────────────── -->
+    <dialog
+      #dialogueApercu
+      class="dos-dialogue dos-apercu-dialogue"
+      aria-label="Aperçu du document"
+      (close)="fermerApercu()"
+      (click)="fermerSiFondClique($event, dialogueApercu)"
+    >
+      @if (apercu(); as a) {
+        <div class="dos-apercu-panneau">
+          <header class="dos-apercu-tete">
+            <span class="dos-apercu-nom">{{ a.nom }}</span>
+            <button type="button" class="dos-apercu-fermer" (click)="fermerApercu()">✕</button>
+          </header>
+          <div class="dos-apercu-contenu">
+            @if (a.type === 'image') {
+              <img [src]="a.safeUrl" [alt]="a.nom" class="dos-apercu-img" />
+            } @else {
+              <iframe [src]="a.safeUrl" class="dos-apercu-pdf" title="Aperçu PDF"></iframe>
+            }
+          </div>
+        </div>
+      }
+    </dialog>
+
     <div class="dd-pied">
       <a class="dn-retour" routerLink="/inscriptions">← Revenir aux dossiers</a>
     </div>

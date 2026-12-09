@@ -13,9 +13,18 @@ export type TypeEtablissement =
   | 'lycee' // Secondaire 2nd cycle — 2nde→Tle (général/technique/professionnel)
   | 'mixte'; // établissement couvrant plusieurs cycles (très fréquent en CI)
 export type StatutEcole = 'trial' | 'active' | 'suspended';
+export const SCHOOL_THEME_PRESETS = [
+  'standard-doniso',
+  'premium-noir-or',
+] as const;
+export type SchoolThemePreset = (typeof SCHOOL_THEME_PRESETS)[number];
+export const DEFAULT_ALLOWED_THEME_PRESETS: SchoolThemePreset[] = [
+  'standard-doniso',
+  'premium-noir-or',
+];
 
 export interface SchoolThemeConfig {
-  preset?: 'standard-doniso' | 'premium-noir-or';
+  preset?: SchoolThemePreset;
   primary?: string;
   primaryDark?: string;
   primaryLight?: string;
@@ -256,7 +265,7 @@ export class School {
     type: {
       preset: {
         type: String,
-        enum: ['standard-doniso', 'premium-noir-or'],
+        enum: SCHOOL_THEME_PRESETS,
         required: false,
       },
       primary: String,
@@ -283,6 +292,13 @@ export class School {
     default: null,
   })
   theme: SchoolThemeConfig | null;
+
+  @Prop({
+    type: [String],
+    enum: SCHOOL_THEME_PRESETS,
+    default: () => [...DEFAULT_ALLOWED_THEME_PRESETS],
+  })
+  allowedThemePresets: SchoolThemePreset[];
 
   @Prop({ type: String, default: null, index: true })
   anneeScolaireActive: string | null;

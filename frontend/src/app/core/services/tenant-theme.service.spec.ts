@@ -83,7 +83,7 @@ describe('TenantThemeService', () => {
     );
   });
 
-  it('permet de revenir explicitement au preset DONISÔ Standard', () => {
+  it('permet de revenir explicitement au preset DONISO Standard', () => {
     const branding = {
       _id: 'tenant-generic',
       slug: 'ecole-generique',
@@ -101,5 +101,42 @@ describe('TenantThemeService', () => {
         navBackground: '#173b2e',
       }),
     );
+  });
+
+  it('ignore le preset Premium quand supervision le désactive pour le tenant', () => {
+    const branding = {
+      _id: 'tenant-generic',
+      slug: 'ecole-generique',
+      nom: 'École Générique',
+      ville: 'Abidjan',
+      typeEtablissement: 'mixte',
+      logoUrl: null,
+      loginMarketingUrl: null,
+      allowedThemePresets: ['standard-doniso' as const],
+      theme: { preset: 'premium-noir-or' as const, primary: '#141414' },
+    };
+    expect(service.presetId(branding)).toBeNull();
+    expect(service.resolve(branding)).toEqual(
+      expect.objectContaining({
+        primary: '#16603f',
+        accent: '#f68f22',
+        navBackground: '#173b2e',
+      }),
+    );
+  });
+
+  it('retire le fallback Premium Ladonisô quand supervision le désactive', () => {
+    const branding = {
+      _id: 'tenant-ladoniso',
+      slug: 'ladoniso',
+      nom: 'LadoniSô',
+      ville: 'Bamako',
+      typeEtablissement: 'mixte',
+      logoUrl: null,
+      loginMarketingUrl: null,
+      allowedThemePresets: ['standard-doniso' as const],
+    };
+    expect(service.presetId(branding)).toBeNull();
+    expect(service.resolve(branding).accent).toBe('#f68f22');
   });
 });

@@ -1,6 +1,10 @@
 import {
+  ArrayNotEmpty,
+  ArrayUnique,
+  Allow,
   IsEmail,
   IsEnum,
+  IsArray,
   IsNotEmpty,
   IsOptional,
   IsNumber,
@@ -10,13 +14,16 @@ import {
   Max,
   Min,
   MinLength,
+  ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-import type { TypeEtablissement } from '../school.schema';
+import { SCHOOL_THEME_PRESETS } from '../school.schema';
+import type { SchoolThemePreset, TypeEtablissement } from '../school.schema';
+import { SchoolThemeDto } from './update-mon-ecole.dto';
 
 /**
  * Fiche signalétique d'un établissement conforme au format STATMEN / MENA-CI.
- * Utilisée par le SUPER_ADMIN (concepteur Doniso) pour enrôler une école
+ * Utilisée par le SUPER_ADMIN (concepteur DONISO) pour enrôler une école
  * directement sans flow d'auto-inscription par email.
  */
 export class CreateSchoolDto {
@@ -150,4 +157,18 @@ export class CreateSchoolDto {
   @IsOptional()
   @MaxLength(80)
   adminPrenom?: string;
+
+  // ── Identité visuelle initiale ───────────────────────────────────────────
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SchoolThemeDto)
+  theme?: SchoolThemeDto | null;
+
+  @IsOptional()
+  @Allow()
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique()
+  @IsEnum(SCHOOL_THEME_PRESETS, { each: true })
+  allowedThemePresets?: SchoolThemePreset[];
 }

@@ -1,11 +1,12 @@
 <header class="aurore-topbar">
   <img
     class="aurore-topbar__brandmark"
-    [src]="schoolLogoUrl() || 'assets/icons/doniso-symbol.svg'"
-    [alt]="branding()?.nom || 'Doniso'"
+    [src]="schoolLogoUrl() || 'assets/icons/doniso-logo.jpg'"
+    (error)="onSchoolLogoError($event)"
+    [alt]="branding()?.nom || 'DONISO'"
   />
   <div class="aurore-topbar__brandtext">
-    <strong>{{ branding()?.nom || 'Doniso' }}</strong>
+    <strong>{{ branding()?.nom || 'DONISO' }}</strong>
     <span>{{ ts.t('aurore.espaceParent') }}</span>
   </div>
   <button

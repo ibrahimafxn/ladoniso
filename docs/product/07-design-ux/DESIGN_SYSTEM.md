@@ -1,14 +1,39 @@
 ---
 id: DESIGN_SYSTEM
-titre: Design System Donisô
-version: 1.1
-date: 2026-07-18
+titre: Design System DONISO
+version: 1.2
+date: 2026-12-09
 référence: [Material 3, Tokens DS]
 owner: UX Lead + Lead Front
 statut: REVIEW
 ---
 
-# 🧩 Design System Donisô
+# 🧩 Design System DONISO
+
+## Identité de la plateforme
+
+Le nom public de l'application est **DONISO**, « la maison du savoir » en
+bambara. Son logo source est le fichier
+[doniso-logo.jpg](../../../frontend/src/assets/icons/doniso-logo.jpg).
+
+Chaque école utilise ce logo par défaut. Un logo téléversé dans les paramètres
+de l'établissement devient prioritaire pour sa connexion, sa navigation et
+son manifeste PWA. Un logo personnalisé indisponible revient au logo DONISO.
+Le nom et le logo configurés d'une école ne sont pas remplacés par ceux d'une
+autre école lors d'un changement de session.
+
+Les paramètres montrent le logo par défaut avant tout téléversement. La photo
+de profil d'un utilisateur et le visuel de fond de connexion sont des images
+distinctes du logo de l'établissement.
+
+Les icônes web/PWA, favicons, icônes natives et écrans de lancement sont dérivés
+du même fichier source avec `node frontend/scripts/sync-brand-assets.mjs`,
+depuis la racine du dépôt, après installation des dépendances backend
+(`sharp`). Les identifiants des applications natives et des PWA restent stables.
+
+Les adresses des services déployés et les slugs existants des établissements
+conservent leurs valeurs ; un renommage de marque ne constitue pas une
+migration de domaine ou de données.
 
 ## 1. Tokens (Design Tokens W3C-like)
 

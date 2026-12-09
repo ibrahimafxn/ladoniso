@@ -1,8 +1,8 @@
 apply plugin: 'com.android.application'
 
 // Nom affiché sous l'icône — surchargé par école lors des builds APK dédiés :
-// ./gradlew assembleRelease -PdonisoAppName="Doniso — Nom École"
-def donisoAppName = (project.findProperty('donisoAppName') ?: 'Ladonisô').toString()
+// ./gradlew assembleRelease -PdonisoAppName="DONISO — Nom École"
+def donisoAppName = (project.findProperty('donisoAppName') ?: 'DONISO').toString()
 
 android {
     namespace = "ci.doniso.app"

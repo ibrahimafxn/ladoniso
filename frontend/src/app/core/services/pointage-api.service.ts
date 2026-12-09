@@ -1,5 +1,6 @@
+import { OFFLINE_REQUEST_SUMMARY } from './offline-request-context';
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpContext } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export interface PointageEntry {
@@ -34,16 +35,26 @@ export class PointageApiService {
     return this.http.get<PointageEntry[]>(this.base, { params });
   }
 
-  pointerArrivee(eleveId: string, date: string) {
-    return this.http.patch(`${this.base}/${eleveId}/arrivee`, null, {
-      params: new HttpParams().set('date', date),
-    });
+  pointerArrivee(eleveId: string, date: string, eleveNom?: string) {
+    return this.http.patch(
+      `${this.base}/${eleveId}/arrivee`,
+      { occurredAt: new Date().toISOString() },
+      {
+        params: new HttpParams().set('date', date),
+        context: new HttpContext().set(OFFLINE_REQUEST_SUMMARY, { eleveNom, eleveId, date }),
+      },
+    );
   }
 
-  pointerDepart(eleveId: string, date: string) {
-    return this.http.patch(`${this.base}/${eleveId}/depart`, null, {
-      params: new HttpParams().set('date', date),
-    });
+  pointerDepart(eleveId: string, date: string, eleveNom?: string) {
+    return this.http.patch(
+      `${this.base}/${eleveId}/depart`,
+      { occurredAt: new Date().toISOString() },
+      {
+        params: new HttpParams().set('date', date),
+        context: new HttpContext().set(OFFLINE_REQUEST_SUMMARY, { eleveNom, eleveId, date }),
+      },
+    );
   }
 
   reset(eleveId: string, date: string) {

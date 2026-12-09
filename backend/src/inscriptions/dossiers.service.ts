@@ -4,10 +4,12 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { randomUUID } from 'node:crypto';
+import { compare } from 'bcryptjs';
 import { Eleve, EleveDocument } from '../eleves/eleve.schema';
 import { User, UserDocument } from '../auth/user.schema';
 import { Role } from '../common/enums/roles.enum';
@@ -2007,26 +2009,25 @@ export class DossiersService {
    */
 
   /**
-   * Suppression physique d'un dossier non validé.
+   * Suppression définitive d'un dossier, quel que soit son statut, après
+   * ressaisie du mot de passe du compte connecté.
    *
-   * Interdite dès qu'un élève est créé/rattaché, qu'une admission est
-   * prononcée ou qu'une trace de paiement existe.
-   */
-  /**
-   * Suppression définitive d'un dossier NON VALIDÉ.
-   *
-   * Refusée dès qu'une admission a été prononcée, qu'un élève est rattaché
-   * ou qu'une trace de paiement existe. Le cloisonnement `ecoleId` est
-   * réappliqué ici même si le contrôleur est déjà protégé par TenantGuard.
+   * La trace de paiement reste bloquante : un paiement relève de la
+   * comptabilité et ne doit pas disparaître via une suppression de dossier.
+   * Le cloisonnement `ecoleId` est réappliqué ici même si le contrôleur est
+   * déjà protégé par TenantGuard.
    */
   async supprimerDefinitivement(
     ecoleIdStr: string,
     id: string,
     acteur: string,
+    acteurUserId: string,
+    password: string,
   ) {
     if (!Types.ObjectId.isValid(ecoleIdStr) || !Types.ObjectId.isValid(id)) {
       throw new BadRequestException('Dossier introuvable');
     }
+    await this.assertMotDePasseSuppression(acteurUserId, password);
 
     const ecoleId = new Types.ObjectId(ecoleIdStr);
     const dossierId = new Types.ObjectId(id);
@@ -2043,62 +2044,10 @@ export class DossiersService {
       throw new NotFoundException('Dossier introuvable');
     }
 
-    if (
-      dossier.eleveId ||
-      dossier.statut === 'ACCEPTE_SOUS_RESERVE_PAIEMENT' ||
-      dossier.statut === 'INSCRIT'
-    ) {
-      throw new ConflictException(
-        'Ce dossier est déjà validé ou rattaché à un élève. Il doit être conservé dans l’historique scolaire.',
-      );
-    }
-
     if (await this.dossierAPaiementInscription(dossier)) {
       throw new ConflictException(
         'Ce dossier contient une trace de paiement et ne peut pas être supprimé définitivement.',
       );
-    }
-
-    if ((dossier.comptesFamille?.length ?? 0) > 0) {
-      if (!['REFUSE', 'ANNULE'].includes(dossier.statut)) {
-        await this.dossierModel
-          .updateOne(
-            {
-              _id: dossierId,
-              ecoleId,
-              eleveId: null,
-              statut: { $nin: ['ACCEPTE_SOUS_RESERVE_PAIEMENT', 'INSCRIT'] },
-            },
-            {
-              $set: { statut: 'ANNULE' satisfies StatutDossier },
-              $push: {
-                historique: {
-                  de: dossier.statut,
-                  vers: 'ANNULE',
-                  par: acteur,
-                  motif:
-                    'Dossier annulé par la direction. Le compte parent sera supprimé automatiquement sous 30 jours si aucun enfant inscrit n’y est rattaché.',
-                  le: new Date(),
-                },
-              },
-            },
-          )
-          .exec();
-      }
-
-      this.logger.warn(
-        `Dossier ${dossier.numeroDossier} basculé en état terminal par ${acteur} pour préserver le suivi famille.`,
-      );
-
-      return {
-        message:
-          'Dossier annulé. La famille conserve uniquement l’accès au suivi de décision pendant 30 jours.',
-        id,
-        numeroDossier: dossier.numeroDossier,
-        piecesSupprimees: 0,
-        fichiersSupprimes: 0,
-        fichiersPartagesConserves: 0,
-      };
     }
 
     // Le service des pièces fait d'abord le préflight MinIO. En cas de
@@ -2115,8 +2064,6 @@ export class DossiersService {
       .deleteOne({
         _id: dossierId,
         ecoleId,
-        eleveId: null,
-        statut: { $nin: ['ACCEPTE_SOUS_RESERVE_PAIEMENT', 'INSCRIT'] },
         $and: [
           {
             $or: [
@@ -2154,6 +2101,23 @@ export class DossiersService {
       fichiersSupprimes: nettoyage.fichiers,
       fichiersPartagesConserves: nettoyage.fichiersPartages,
     };
+  }
+
+  private async assertMotDePasseSuppression(
+    acteurUserId: string,
+    password: string,
+  ): Promise<void> {
+    if (!Types.ObjectId.isValid(acteurUserId) || !password) {
+      throw new UnauthorizedException('Mot de passe requis pour supprimer ce dossier.');
+    }
+
+    const user = await this.userModel
+      .findById(new Types.ObjectId(acteurUserId))
+      .select('passwordHash')
+      .exec();
+    if (!user || !(await compare(password, user.passwordHash))) {
+      throw new UnauthorizedException('Mot de passe incorrect.');
+    }
   }
 
   async mettreAJourFiche(

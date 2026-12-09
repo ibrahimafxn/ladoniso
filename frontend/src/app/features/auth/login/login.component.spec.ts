@@ -113,7 +113,7 @@ describe('LoginComponent', () => {
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain("Installer l'application Doniso");
+    expect(text).toContain("Installer l'application DONISO");
     expect(text).toContain("Si le bouton d'installation n'apparaît pas");
     expect(text).toContain('Connexion famille');
     expect(text).not.toContain('Équipe école');
@@ -130,7 +130,7 @@ describe('LoginComponent', () => {
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Connexion équipe école');
     expect(text).not.toContain('Parents et élèves');
-    expect(text).not.toContain("Installer l'application Doniso");
+    expect(text).not.toContain("Installer l'application DONISO");
   });
 
   it("déclenche le prompt d'installation PWA quand le navigateur le permet", async () => {
@@ -174,7 +174,7 @@ describe('LoginComponent', () => {
     fixture.detectChanges();
 
     expect((fixture.nativeElement as HTMLElement).textContent ?? '').toContain(
-      "Installer l'application Doniso",
+      "Installer l'application DONISO",
     );
 
     window.dispatchEvent(new Event('appinstalled'));
@@ -182,7 +182,7 @@ describe('LoginComponent', () => {
 
     expect(pwaBranding.markPwaInstalledForSchool).toHaveBeenCalledWith('school-1', null);
     expect((fixture.nativeElement as HTMLElement).textContent ?? '').not.toContain(
-      "Installer l'application Doniso",
+      "Installer l'application DONISO",
     );
   });
 
@@ -209,7 +209,7 @@ describe('LoginComponent', () => {
 
     expect(pwaBranding.markPwaInstalledForSchool).toHaveBeenCalledWith(null, 'ladoniso');
     expect((fixture.nativeElement as HTMLElement).textContent ?? '').not.toContain(
-      "Installer l'application Doniso",
+      "Installer l'application DONISO",
     );
   });
 

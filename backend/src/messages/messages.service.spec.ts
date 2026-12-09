@@ -474,7 +474,7 @@ describe('MessagesService', () => {
           ecoleId: ECOLE_ID.toHexString(),
           destinataireIds: [USER_B.toHexString()],
           sujet: 'Réunion demain',
-          corps: 'Message vocal Doniso',
+          corps: 'Message vocal DONISO',
           audioDurationSeconds: 18,
         },
         {

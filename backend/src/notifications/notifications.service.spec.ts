@@ -201,7 +201,7 @@ describe('NotificationsService', () => {
       expect(arg.ressourceId.toHexString()).toBe(ressourceId);
     });
 
-    it('persiste en base mais ne push pas si le type est désactivé dans les préférences', async () => {
+    it('ignore complètement la notification si le type est désactivé pour cet utilisateur', async () => {
       const model = makeModel({
         countDocuments: jest
           .fn()
@@ -226,12 +226,60 @@ describe('NotificationsService', () => {
 
       const result = await service.create(baseDto);
 
-      // La notification in-app est toujours créée et émise via WebSocket.
-      expect(result).not.toBeNull();
-      expect(model.create).toHaveBeenCalled();
-      expect(gateway.notifyNewNotification).toHaveBeenCalled();
-      // Mais les canaux push (FCM, Web Push) sont bloqués.
+      expect(result).toBeNull();
+      expect(model.create).not.toHaveBeenCalled();
+      expect(model.countDocuments).not.toHaveBeenCalled();
+      expect(gateway.notifyNewNotification).not.toHaveBeenCalled();
       expect(fcm.send).not.toHaveBeenCalled();
+    });
+
+    it('désactive seulement le destinataire concerné et laisse les autres recevoir', async () => {
+      const otherUserId = new Types.ObjectId();
+      const settingsModel = makeSettingsModel(null, {
+        findOne: jest
+          .fn()
+          .mockImplementation(({ userId }: { userId: Types.ObjectId }) => ({
+            lean: jest.fn().mockReturnThis(),
+            exec: jest
+              .fn()
+              .mockResolvedValue(
+                userId.toHexString() === USER_ID.toHexString()
+                  ? { message: false }
+                  : { message: true },
+              ),
+          })),
+      });
+      const model = makeModel();
+      const fcm = makeFcm();
+      const gateway = makeGateway();
+      const service = new NotificationsService(
+        model as never,
+        settingsModel as never,
+        fcm as never,
+        gateway as never,
+      );
+
+      await service.create(baseDto);
+      const resultForOtherUser = await service.create({
+        ...baseDto,
+        destinataireId: otherUserId.toHexString(),
+      });
+
+      expect(resultForOtherUser).not.toBeNull();
+      expect(model.create).toHaveBeenCalledTimes(1);
+      expect(model.create.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          ecoleId: ECOLE_ID,
+          destinataireId: otherUserId,
+        }),
+      );
+      expect(fcm.send).toHaveBeenCalledTimes(1);
+      expect(fcm.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ecoleId: ECOLE_ID.toHexString(),
+          destinataireId: otherUserId.toHexString(),
+        }),
+      );
     });
 
     it('ne recrée pas une notification avec la même clé de dédoublonnage', async () => {

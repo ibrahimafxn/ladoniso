@@ -129,7 +129,7 @@ function styleTotal(row: ExcelJS.Row): void {
 export class BilanNationalXlsxFormatter {
   async format(data: BilanNationalData): Promise<Buffer> {
     const wb = new ExcelJS.Workbook();
-    wb.creator = 'Doniso ENT — MENA-CI / DESPS';
+    wb.creator = 'DONISO ENT — MENA-CI / DESPS';
     wb.created = new Date();
 
     this.buildSynthese(wb, data);

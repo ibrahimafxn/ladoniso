@@ -1,5 +1,7 @@
+import { PointageEventDto } from './dto/pointage-event.dto';
 import {
   Controller,
+  Body,
   Get,
   Patch,
   Delete,
@@ -94,11 +96,18 @@ export class PointageController {
     @Param('eleveId') eleveId: string,
     @Request() req: AuthRequest,
     @Query('date') date: string,
+    @Body() dto: PointageEventDto,
   ) {
-    return this.pointageService.pointerArrivee(ecoleId, eleveId, date, {
-      userId: req.user.userId,
-      roles: req.user.roles,
-    });
+    return this.pointageService.pointerArrivee(
+      ecoleId,
+      eleveId,
+      date,
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
+      dto?.occurredAt,
+    );
   }
 
   @Patch(':eleveId/depart')
@@ -115,11 +124,18 @@ export class PointageController {
     @Param('eleveId') eleveId: string,
     @Request() req: AuthRequest,
     @Query('date') date: string,
+    @Body() dto: PointageEventDto,
   ) {
-    return this.pointageService.pointerDepart(ecoleId, eleveId, date, {
-      userId: req.user.userId,
-      roles: req.user.roles,
-    });
+    return this.pointageService.pointerDepart(
+      ecoleId,
+      eleveId,
+      date,
+      {
+        userId: req.user.userId,
+        roles: req.user.roles,
+      },
+      dto?.occurredAt,
+    );
   }
 
   @Delete(':eleveId')

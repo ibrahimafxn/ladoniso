@@ -12,6 +12,7 @@ export class DevicesController {
   async register(@Req() req: any, @Body() dto: RegisterPushTokenDto) {
     await this.devicesSvc.registerToken(
       req.user.userId,
+      req.user.ecoleId,
       dto.fcmToken,
       dto.platform,
     );

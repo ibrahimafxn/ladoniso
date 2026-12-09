@@ -56,6 +56,27 @@ function makeService(doc: unknown, crypto = makeCrypto()) {
 }
 
 describe('ExportService', () => {
+  it("exporte uniquement les trois trimestres explicites de l'année scolaire", async () => {
+    const acquisModel = makeAcquisModel();
+    const service = new ExportService(
+      makeModel(baseEleve) as never,
+      acquisModel as never,
+      makeCrypto(),
+      mockEleveAccess as never,
+    );
+    const pdf = await service.exportAcquisPdf(
+      baseEleve._id,
+      { userId: 'direction', roles: ['DIRECTEUR'] },
+      undefined,
+      '2026-2027',
+    );
+    expect(pdf.toString('ascii', 0, 4)).toBe('%PDF');
+    expect(acquisModel.find).toHaveBeenCalledWith({
+      eleveId: new Types.ObjectId(baseEleve._id),
+      periode: { $in: ['2026-2027-T1', '2026-2027-T2', '2026-2027-T3'] },
+    });
+  });
+
   beforeEach(() => {
     mockEleveAccess.assertCanAccessEleve.mockResolvedValue(undefined);
   });

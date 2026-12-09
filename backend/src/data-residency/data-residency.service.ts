@@ -162,7 +162,7 @@ export class DataResidencyService {
   getAttestation() {
     const tb = this.getTableauBord();
     return {
-      titre: 'Attestation de résidence des données — Doniso (ADAMA SYSTEMS)',
+      titre: 'Attestation de résidence des données — DONISO (ADAMA SYSTEMS)',
       dateEmission: new Date().toISOString(),
       declaration: tb.synthese.conforme
         ? "L'ensemble des composants configurés est déclaré dans l'espace CEDEAO, sans transfert hors-zone."

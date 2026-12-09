@@ -119,6 +119,8 @@ export class LoginComponent {
           : null,
   );
   readonly effectiveSchoolBranding = computed(() => this.schoolBranding() ?? this.slugBranding());
+  readonly failedLogoUrl = signal<string | null>(null);
+  readonly failedVisualUrl = signal<string | null>(null);
   /** Id d'école : issu du param `:schoolId` ou résolu depuis le branding par slug. */
   private schoolId = signal<string | null>(this.route.snapshot.paramMap.get('schoolId'));
   readonly isSchoolLogin = computed(
@@ -302,28 +304,43 @@ export class LoginComponent {
   }
 
   visualImageUrl(): string {
-    return (
+    const visual =
       this.pwaBranding.loginVisualUrlFor(this.schoolBranding()) ??
       this.pwaBranding.loginVisualUrlFor(this.slugBranding()) ??
-      'assets/images/login-school-marketing.jpg'
-    );
+      null;
+    return visual && visual !== this.failedVisualUrl()
+      ? visual
+      : 'assets/images/login-school-marketing.jpg';
   }
 
   visualBackgroundStyle(): string {
     const visual = this.pwaBranding.loginVisualUrlFor(this.effectiveSchoolBranding());
-    return visual ? `url("${visual}")` : 'none';
+    return visual && visual !== this.failedVisualUrl() ? `url("${visual}")` : 'none';
   }
 
   logoUrl(): string {
-    return (
+    const logo =
       this.pwaBranding.logoUrlFor(this.effectiveSchoolBranding()) ??
-      'assets/icons/doniso-symbol.svg'
-    );
+      null;
+    return logo && logo !== this.failedLogoUrl() ? logo : 'assets/icons/doniso-logo.jpg';
   }
 
   schoolLogoBackground(): string {
     const logo = this.pwaBranding.logoUrlFor(this.effectiveSchoolBranding());
-    return logo ? `url("${logo}")` : 'none';
+    return logo && logo !== this.failedLogoUrl() ? `url("${logo}")` : 'none';
+  }
+
+  onLogoLoadError(event: Event): void {
+    const failed = (event.target as HTMLImageElement | null)?.currentSrc || this.logoUrl();
+    if (failed.includes('assets/icons/doniso-logo.jpg')) return;
+    this.failedLogoUrl.set(failed);
+  }
+
+  onVisualLoadError(event: Event): void {
+    const failed =
+      (event.target as HTMLImageElement | null)?.currentSrc || this.visualImageUrl();
+    if (failed.includes('assets/images/login-school-marketing.jpg')) return;
+    this.failedVisualUrl.set(failed);
   }
 
   onSubmit() {
@@ -582,6 +599,8 @@ export class LoginComponent {
     this.brandingLoading.set(true);
     source.pipe(finalize(() => this.brandingLoading.set(false))).subscribe({
       next: (branding) => {
+        this.failedLogoUrl.set(null);
+        this.failedVisualUrl.set(null);
         this.adoptSchoolBranding(branding, knownSchoolId, knownSchoolId ?? this.slug);
       },
       error: () => {

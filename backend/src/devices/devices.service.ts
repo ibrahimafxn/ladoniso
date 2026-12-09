@@ -12,6 +12,7 @@ export class DevicesService {
 
   async registerToken(
     userId: string,
+    ecoleId: string | null | undefined,
     fcmToken: string,
     platform: string,
   ): Promise<void> {
@@ -19,6 +20,7 @@ export class DevicesService {
     const update = {
       $set: {
         userId: new Types.ObjectId(userId),
+        ecoleId: this.asObjectIdOrNull(ecoleId),
         fcmToken,
         platform,
         lastSeenAt: new Date(),
@@ -38,11 +40,10 @@ export class DevicesService {
     });
 
     try {
-      await this.tokenModel.findOneAndUpdate(
-        { _id: tokenId },
-        update,
-        { upsert: true, returnDocument: 'after' },
-      );
+      await this.tokenModel.findOneAndUpdate({ _id: tokenId }, update, {
+        upsert: true,
+        returnDocument: 'after',
+      });
     } catch (error) {
       /*
        * Deux premières revendications réellement simultanées peuvent toutes
@@ -51,24 +52,35 @@ export class DevicesService {
        * dernier enregistrement gagne, sans créer de doublon ni retourner 500.
        */
       if (!this.isDuplicateKeyError(error)) throw error;
-      await this.tokenModel.findOneAndUpdate(
-        { _id: tokenId },
-        update,
-        { upsert: false, returnDocument: 'after' },
-      );
+      await this.tokenModel.findOneAndUpdate({ _id: tokenId }, update, {
+        upsert: false,
+        returnDocument: 'after',
+      });
     }
   }
 
-  async getTokensForUser(userId: string): Promise<string[]> {
+  async getTokensForUser(
+    userId: string,
+    ecoleId?: string | null,
+  ): Promise<string[]> {
     const docs = await this.tokenModel
-      .find({ userId: new Types.ObjectId(userId) })
+      .find({
+        userId: new Types.ObjectId(userId),
+        ...(ecoleId ? { ecoleId: new Types.ObjectId(ecoleId) } : {}),
+      })
       .lean();
     return docs.map((d) => d.fcmToken);
   }
 
-  async getTokensForUsers(userIds: string[]): Promise<string[]> {
+  async getTokensForUsers(
+    userIds: string[],
+    ecoleId?: string | null,
+  ): Promise<string[]> {
     const docs = await this.tokenModel
-      .find({ userId: { $in: userIds.map((id) => new Types.ObjectId(id)) } })
+      .find({
+        userId: { $in: userIds.map((id) => new Types.ObjectId(id)) },
+        ...(ecoleId ? { ecoleId: new Types.ObjectId(ecoleId) } : {}),
+      })
       .lean();
     return docs.map((d) => d.fcmToken);
   }
@@ -91,7 +103,10 @@ export class DevicesService {
   }
 
   private tokenDocumentId(fcmToken: string): Types.ObjectId {
-    const hex = createHash('sha256').update(fcmToken).digest('hex').slice(0, 24);
+    const hex = createHash('sha256')
+      .update(fcmToken)
+      .digest('hex')
+      .slice(0, 24);
     return new Types.ObjectId(hex);
   }
 
@@ -102,5 +117,11 @@ export class DevicesService {
       'code' in error &&
       (error as { code: unknown }).code === 11000
     );
+  }
+
+  private asObjectIdOrNull(
+    value: string | null | undefined,
+  ): Types.ObjectId | null {
+    return value ? new Types.ObjectId(value) : null;
   }
 }

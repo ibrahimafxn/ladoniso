@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { HttpClient, HttpContext, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { of } from 'rxjs';
+import { OFFLINE_REQUEST_SCOPE, offlineSessionScope } from '../services/offline-request-context';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { jwtInterceptor } from './jwt.interceptor';
@@ -15,6 +17,7 @@ const MOCK_JWT =
   btoa(
     JSON.stringify({
       sub: 'uid1',
+      ecole_id: 'school-A',
       email: 'a@b.com',
       realm_access: { roles: ['ENSEIGNANT'] },
     }),
@@ -62,6 +65,52 @@ describe('jwtInterceptor', () => {
     const req = httpMock.expectOne('/api/v1/eleves');
     expect(req.request.headers.get('Authorization')).toBe(`Bearer ${MOCK_JWT}`);
     req.flush([]);
+  });
+
+  it('refuse un replay appartenant à une autre session avant tout appel réseau', () => {
+    tokenStorage.setTokens(MOCK_JWT, 'ref');
+    let status: number | undefined;
+    http
+      .post(
+        '/api/v1/acquis',
+        {},
+        {
+          context: new HttpContext().set(OFFLINE_REQUEST_SCOPE, 'autre utilisateur'),
+        },
+      )
+      .subscribe({
+        error: (error) => {
+          status = error.status;
+        },
+      });
+    expect(status).toBe(409);
+    httpMock.expectNone('/api/v1/acquis');
+  });
+
+  it('ne rejoue pas avec B si le compte change pendant un refresh de A', () => {
+    tokenStorage.setTokens(MOCK_JWT, 'ref');
+    const otherToken = `header.${btoa(JSON.stringify({ sub: 'uid2', ecole_id: 'school-A' }))}.sig`;
+    jest.spyOn(authService, 'refreshToken').mockImplementation(() => {
+      tokenStorage.setTokens(otherToken, 'ref-B');
+      return of({ access_token: otherToken, refresh_token: 'ref-B', expires_in: 3600 });
+    });
+    let status: number | undefined;
+    http
+      .post(
+        '/api/v1/acquis',
+        {},
+        {
+          context: new HttpContext().set(OFFLINE_REQUEST_SCOPE, offlineSessionScope(MOCK_JWT)),
+        },
+      )
+      .subscribe({
+        error: (error) => {
+          status = error.status;
+        },
+      });
+    httpMock.expectOne('/api/v1/acquis').flush('Expiré', { status: 401, statusText: 'Expiré' });
+    expect(status).toBe(409);
+    httpMock.expectNone('/api/v1/acquis');
   });
 
   it("n'ajoute pas de header si pas de token", () => {

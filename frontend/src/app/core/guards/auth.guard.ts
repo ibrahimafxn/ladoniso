@@ -1,12 +1,26 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, RouterStateSnapshot } from '@angular/router';
 import { AuthService } from '../auth/auth.service';
+import { needsMfaChallenge } from '../auth/mfa-policy';
 
 export const authGuard: CanActivateFn = (route, state: RouterStateSnapshot) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
   if (auth.isAuthenticated()) {
+    const user = auth.currentUser();
+    const path = state?.url?.split(/[?#]/)[0] ?? '';
+    // Le parcours d'authentification doit précéder les appels métier des
+    // autres gardes, notamment la consultation des politiques à accepter.
+    if (path === '/securite/mot-de-passe') return true;
+    if (user?.mustChangePassword) {
+      return router.createUrlTree(['/securite/mot-de-passe'], {
+        queryParams: { returnUrl: state.url },
+      });
+    }
+    if (needsMfaChallenge(user) && path !== '/securite/mfa') {
+      return router.createUrlTree(['/securite/mfa'], { queryParams: { returnUrl: state.url } });
+    }
     return true;
   }
 

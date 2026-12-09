@@ -383,7 +383,7 @@ export class StaffAideMaisonComponent implements OnInit {
       .join('; ');
     const parts = [
       manualQuestion,
-      recoContext ? `Recommandations Donisô existantes: ${recoContext}.` : '',
+      recoContext ? `Recommandations DONISO existantes: ${recoContext}.` : '',
     ].filter(Boolean);
     const merged = parts.join(' ');
     return merged ? merged.slice(0, 500) : undefined;

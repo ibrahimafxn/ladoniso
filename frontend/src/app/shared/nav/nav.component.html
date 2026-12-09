@@ -30,11 +30,12 @@
     <div class="nav-brand">
       <img
         class="nav-logo"
-        [src]="schoolLogoUrl() || 'assets/icons/doniso-symbol.svg'"
-        [alt]="schoolBranding()?.nom || 'Doniso'"
+        [src]="schoolLogoUrl() || 'assets/icons/doniso-logo.jpg'"
+        (error)="onSchoolLogoError($event)"
+        [alt]="schoolBranding()?.nom || 'DONISO'"
       />
       <div class="nav-brand-text">
-        <span class="nav-school-name">{{ schoolBranding()?.nom || 'Donisô' }}</span>
+        <span class="nav-school-name">{{ schoolBranding()?.nom || 'DONISO' }}</span>
         @if (isMena()) {
           <span class="nav-school-sub">🇨🇮 {{ ts.t('nav.cabinetMinisteriel') }}</span>
         } @else if (isSuperviseur()) {

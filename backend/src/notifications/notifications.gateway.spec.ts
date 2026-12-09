@@ -1,78 +1,78 @@
 import { NotificationsGateway } from './notifications.gateway';
 import * as wsTokenUtil from '../auth/ws-token.util';
-
 jest.mock('../auth/ws-token.util');
-const mockedVerify = wsTokenUtil.verifyWsAccessToken as jest.Mock;
+const verify = wsTokenUtil.verifyWsAccessToken as jest.Mock;
+const socket = () => ({
+  handshake: { auth: { token: 'token' } },
+  join: jest.fn(),
+  disconnect: jest.fn(),
+  emit: jest.fn(),
+});
 
-function makeConfig() {
-  return { getOrThrow: jest.fn().mockReturnValue('secret') };
-}
-
-function makeSocket(token?: string) {
-  return {
-    handshake: { auth: token !== undefined ? { token } : {} },
-    disconnect: jest.fn(),
-    join: jest.fn().mockResolvedValue(undefined),
-  };
-}
-
-describe('NotificationsGateway', () => {
+describe('NotificationsGateway — émissions authentifiées', () => {
   let gateway: NotificationsGateway;
-
   beforeEach(() => {
-    jest.clearAllMocks();
+    jest.resetAllMocks();
+    verify.mockResolvedValue({ sub: 'user-1' });
     gateway = new NotificationsGateway(
       {} as never,
-      makeConfig() as never,
+      { getOrThrow: () => 'secret' } as never,
       {} as never,
     );
   });
+  afterEach(() => gateway.onModuleDestroy());
 
-  describe('handleConnection', () => {
-    it('déconnecte le client si le jeton est invalide/absent', async () => {
-      mockedVerify.mockResolvedValue(null);
-      const socket = makeSocket();
-      await gateway.handleConnection(socket as never);
-      expect(socket.disconnect).toHaveBeenCalled();
-      expect(socket.join).not.toHaveBeenCalled();
-    });
-
-    it('rejoint la room user:<sub> pour un jeton valide', async () => {
-      mockedVerify.mockResolvedValue({ sub: 'user-1' });
-      const socket = makeSocket('good-token');
-      await gateway.handleConnection(socket as never);
-      expect(socket.join).toHaveBeenCalledWith('user:user-1');
-    });
+  it('refuse la connexion lorsque la session est refusée', async () => {
+    verify.mockResolvedValue(null);
+    const client = socket();
+    await gateway.handleConnection(client as never);
+    expect(client.disconnect).toHaveBeenCalledWith(true);
+    expect(client.join).not.toHaveBeenCalled();
   });
 
-  describe('handleDisconnect', () => {
-    it("ne lève pas d'erreur", () => {
-      expect(() => gateway.handleDisconnect({} as never)).not.toThrow();
-    });
+  it('revalide avant notification et ne diffuse qu’au destinataire', async () => {
+    const client = socket();
+    await gateway.handleConnection(client as never);
+    await gateway.notifyNewNotification('user-1', { titre: 'x' });
+    expect(verify).toHaveBeenCalledTimes(2);
+    expect(client.emit).toHaveBeenCalledWith('notification', { titre: 'x' });
+    await gateway.notifyNewNotification('other-user', { titre: 'x' });
+    expect(client.emit).toHaveBeenCalledTimes(1);
   });
 
-  describe('notifyNewNotification / notifySettingsUpdated', () => {
-    it('émet notification dans la room du destinataire', () => {
-      const emit = jest.fn();
-      const to = jest.fn().mockReturnValue({ emit });
-      gateway.server = { to } as never;
-      gateway.notifyNewNotification('user-2', { titre: 'x' });
-      expect(to).toHaveBeenCalledWith('user:user-2');
-      expect(emit).toHaveBeenCalledWith('notification', { titre: 'x' });
-    });
+  it('coupe une session révoquée avant notification', async () => {
+    const client = socket();
+    await gateway.handleConnection(client as never);
+    verify.mockResolvedValue(null);
+    await gateway.notifyNewNotification('user-1', { titre: 'x' });
+    expect(client.emit).not.toHaveBeenCalled();
+    expect(client.disconnect).toHaveBeenCalledWith(true);
+  });
 
-    it('émet settings_updated dans la room du destinataire', () => {
-      const emit = jest.fn();
-      const to = jest.fn().mockReturnValue({ emit });
-      gateway.server = { to } as never;
-      gateway.notifySettingsUpdated('user-3', { son: true });
-      expect(to).toHaveBeenCalledWith('user:user-3');
-      expect(emit).toHaveBeenCalledWith('settings_updated', { son: true });
-    });
+  it('revalide avant settings_updated et ne diffuse qu’au destinataire', async () => {
+    const client = socket();
+    await gateway.handleConnection(client as never);
+    await gateway.notifySettingsUpdated('user-1', { son: true });
+    expect(verify).toHaveBeenCalledTimes(2);
+    expect(client.emit).toHaveBeenCalledWith('settings_updated', { son: true });
+    await gateway.notifySettingsUpdated('other-user', { son: true });
+    expect(client.emit).toHaveBeenCalledTimes(1);
+  });
 
-    it("n'échoue pas si server est indéfini (optional chaining)", () => {
-      gateway.server = undefined as never;
-      expect(() => gateway.notifyNewNotification('user-4', {})).not.toThrow();
-    });
+  it('coupe une session révoquée avant settings_updated', async () => {
+    const client = socket();
+    await gateway.handleConnection(client as never);
+    verify.mockResolvedValue(null);
+    await gateway.notifySettingsUpdated('user-1', { son: true });
+    expect(client.emit).not.toHaveBeenCalled();
+    expect(client.disconnect).toHaveBeenCalledWith(true);
+  });
+
+  it('ne diffuse plus après une déconnexion', async () => {
+    const client = socket();
+    await gateway.handleConnection(client as never);
+    gateway.handleDisconnect(client as never);
+    await gateway.notifyNewNotification('user-1', {});
+    expect(client.emit).not.toHaveBeenCalled();
   });
 });

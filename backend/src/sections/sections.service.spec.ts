@@ -253,7 +253,7 @@ describe('SectionsService', () => {
           ecoleId: ECOLE_ID.toHexString(),
           nom: 'PS A',
           niveau: NiveauSection.PS,
-          anneeScol: '2025-2026',
+          anneeScol: '2026-2027',
         }),
       ).rejects.toThrow(ConflictException);
     });
@@ -265,7 +265,7 @@ describe('SectionsService', () => {
         ecoleId: ECOLE_ID.toHexString(),
         nom: 'GS B',
         niveau: NiveauSection.GS,
-        anneeScol: '2025-2026',
+        anneeScol: '2026-2027',
       });
       expect(model.create).toHaveBeenCalled();
     });
@@ -277,7 +277,7 @@ describe('SectionsService', () => {
         ecoleId: ECOLE_ID.toHexString(),
         nom: 'MS',
         niveau: NiveauSection.MS,
-        anneeScol: '2025-2026',
+        anneeScol: '2026-2027',
       });
       const arg = model.create.mock.calls[0][0] as { capacite: number };
       expect(arg.capacite).toBe(25);

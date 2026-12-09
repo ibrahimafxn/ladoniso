@@ -50,7 +50,7 @@ if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(slug)) {
   fail(`Slug invalide « ${slug} » : minuscules, chiffres et tirets uniquement.`);
 }
 
-const appName = name ?? (slug === 'ladoniso' ? 'Ladonisô' : 'Doniso');
+const appName = name ?? 'DONISO';
 const buildType = debug ? 'debug' : 'release';
 
 // Garde-fous avant de lancer 5 minutes de build.

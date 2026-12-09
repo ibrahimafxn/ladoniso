@@ -268,6 +268,42 @@
                             : ts.t('supervision.visuel')
                         }}</span>
                       </label>
+                      <div class="branding-style-panel">
+                        <label class="style-default-select">
+                          <span>Style par défaut</span>
+                          <select
+                            [value]="currentThemePreset(school)"
+                            [disabled]="isThemeBusy(school._id)"
+                            (change)="setDefaultTheme(school, $any($event.target).value)"
+                          >
+                            @for (preset of themePresets; track preset.id) {
+                              <option
+                                [value]="preset.id"
+                                [disabled]="!isThemePresetAllowed(school, preset.id)"
+                              >
+                                {{ preset.label }}
+                              </option>
+                            }
+                          </select>
+                        </label>
+                        <div class="style-toggle-list" aria-label="Styles activables">
+                          @for (preset of themePresets; track preset.id) {
+                            <label class="style-toggle">
+                              <input
+                                type="checkbox"
+                                [checked]="isThemePresetAllowed(school, preset.id)"
+                                [disabled]="isThemeBusy(school._id)"
+                                (change)="toggleThemePreset(school, preset.id, $any($event.target).checked)"
+                              />
+                              <span class="theme-swatch" [class]="preset.swatchClass"></span>
+                              <span>
+                                <strong>{{ preset.label }}</strong>
+                                <small>{{ preset.detail }}</small>
+                              </span>
+                            </label>
+                          }
+                        </div>
+                      </div>
                     </div>
                   </td>
                   <td class="actions-cell">

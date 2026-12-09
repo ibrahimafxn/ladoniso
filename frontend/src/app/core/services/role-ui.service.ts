@@ -116,7 +116,7 @@ const ROLE_PRIORITY: Array<{ roles: Role[]; profile: RoleUiProfile }> = [
 const GUEST_PROFILE: RoleUiProfile = {
   audience: 'guest',
   accent: 'school',
-  label: 'Doniso',
+  label: 'DONISO',
   shellClass: 'app-shell--guest',
   navClass: 'nav--guest',
   density: 'balanced',

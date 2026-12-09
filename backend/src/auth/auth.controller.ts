@@ -28,6 +28,7 @@ import { Role } from '../common/enums/roles.enum';
 import { AdminAuditService } from '../admin/admin-audit.service';
 import { auditContext } from '../admin/audit-context';
 import type { AuthRequest } from './interfaces/auth-request.interface';
+import { AllowPendingAuth } from './session-policy';
 
 @Controller('api/v1/auth')
 export class AuthController {
@@ -98,6 +99,7 @@ export class AuthController {
 
   /** POST /logout — pas de throttle (route bénigne, déjà JWT-gated). */
   @Post('logout')
+  @AllowPendingAuth('logout')
   @SkipThrottle()
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(JwtAuthGuard)
@@ -135,6 +137,7 @@ export class AuthController {
    * Throttle « login » : le mot de passe actuel est un secret brute-forçable.
    */
   @Post('change-password')
+  @AllowPendingAuth('password')
   @Throttle({ login: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
@@ -228,6 +231,7 @@ export class AuthController {
    * cassable en quelques minutes.
    */
   @Post('mfa/verify')
+  @AllowPendingAuth('mfa')
   @Throttle({ login: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
@@ -240,6 +244,7 @@ export class AuthController {
    * Le secret n'est validé que par /mfa/activate.
    */
   @Post('mfa/enroll')
+  @AllowPendingAuth('mfa-setup')
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
   async enrollMfa(@Request() req: AuthRequest) {
@@ -257,6 +262,7 @@ export class AuthController {
    * le secret. Throttle pour empêcher le brute-force du setup.
    */
   @Post('mfa/activate')
+  @AllowPendingAuth('mfa-setup')
   @Throttle({ login: { limit: 5, ttl: 60_000 } })
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
@@ -282,6 +288,7 @@ export class AuthController {
    * informations n'existent pas dans le JWT.
    */
   @Get('mfa/status')
+  @AllowPendingAuth('mfa')
   @UseGuards(JwtAuthGuard)
   getMfaStatus(@Request() req: AuthRequest) {
     return this.authService.getMfaStatus(req.user.userId);

@@ -16,7 +16,11 @@ import {
   AdminSubscriptionsOverview,
   PlanAbonnement,
 } from '../../core/services/admin-subscriptions-api.service';
-import { SchoolsApiService } from '../../core/services/schools-api.service';
+import {
+  SCHOOL_THEME_PRESETS,
+  SchoolsApiService,
+  SchoolThemePreset,
+} from '../../core/services/schools-api.service';
 import { TranslationService } from '../../core/services/translation.service';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 import { formatDateNumerique } from '../../shared/utils/date-format';
@@ -51,6 +55,13 @@ interface ZoneAggregate {
   schools: SupervisionSchool[];
 }
 
+interface ThemePresetOption {
+  id: SchoolThemePreset;
+  label: string;
+  detail: string;
+  swatchClass: string;
+}
+
 @Component({
   selector: 'app-supervision',
   standalone: true,
@@ -82,6 +93,20 @@ export class SupervisionComponent implements OnInit {
   readonly grantFormOpenId = signal<string | null>(null);
   readonly grantForm = signal<GrantForm>({ plan: 'standard', dureeJours: 30, montant: null });
   readonly subscriptionActionId = signal<string | null>(null);
+  readonly themePresets: ThemePresetOption[] = [
+    {
+      id: 'standard-doniso',
+      label: 'DONISO Standard',
+      detail: 'Vert institutionnel, ivoire et orange.',
+      swatchClass: 'theme-swatch--standard',
+    },
+    {
+      id: 'premium-noir-or',
+      label: 'Premium Noir & Or',
+      detail: 'Noir profond, jaune or et rouge d’accent.',
+      swatchClass: 'theme-swatch--premium',
+    },
+  ];
 
   readonly filteredSchools = computed(() => {
     const query = this.search().trim().toLowerCase();
@@ -574,6 +599,91 @@ export class SupervisionComponent implements OnInit {
 
   uploadSchoolLoginVisual(school: SupervisionSchool, event: Event): void {
     this.uploadSchoolBranding(school, event, 'login-visual');
+  }
+
+  currentThemePreset(school: SupervisionSchool): SchoolThemePreset {
+    const preset = school.theme?.preset;
+    return SCHOOL_THEME_PRESETS.includes(preset as SchoolThemePreset)
+      ? (preset as SchoolThemePreset)
+      : 'standard-doniso';
+  }
+
+  allowedThemePresets(school: SupervisionSchool): SchoolThemePreset[] {
+    const allowed = school.allowedThemePresets?.filter((preset) =>
+      SCHOOL_THEME_PRESETS.includes(preset),
+    );
+    return allowed?.length ? allowed : [...SCHOOL_THEME_PRESETS];
+  }
+
+  isThemePresetAllowed(school: SupervisionSchool, preset: SchoolThemePreset): boolean {
+    return this.allowedThemePresets(school).includes(preset);
+  }
+
+  isThemeBusy(schoolId: string): boolean {
+    return this.brandingLoadingId() === `${schoolId}:theme`;
+  }
+
+  setDefaultTheme(school: SupervisionSchool, preset: SchoolThemePreset): void {
+    if (this.currentThemePreset(school) === preset || this.isThemeBusy(school._id)) return;
+    if (!this.isThemePresetAllowed(school, preset)) {
+      this.error.set('Activez ce style avant de le choisir par défaut.');
+      return;
+    }
+    this.updateSchoolTheme(school, this.allowedThemePresets(school), preset);
+  }
+
+  toggleThemePreset(
+    school: SupervisionSchool,
+    preset: SchoolThemePreset,
+    enabled: boolean,
+  ): void {
+    if (this.isThemeBusy(school._id)) return;
+    const currentAllowed = this.allowedThemePresets(school);
+    const nextAllowed = enabled
+      ? [...new Set([...currentAllowed, preset])]
+      : currentAllowed.filter((item) => item !== preset);
+
+    if (nextAllowed.length === 0) {
+      this.error.set('Au moins un style doit rester activé pour cette école.');
+      return;
+    }
+
+    const currentPreset = this.currentThemePreset(school);
+    const nextPreset = nextAllowed.includes(currentPreset) ? currentPreset : nextAllowed[0];
+    this.updateSchoolTheme(school, nextAllowed, nextPreset);
+  }
+
+  private updateSchoolTheme(
+    school: SupervisionSchool,
+    allowedThemePresets: SchoolThemePreset[],
+    preset: SchoolThemePreset,
+  ): void {
+    this.brandingLoadingId.set(`${school._id}:theme`);
+    this.success.set(null);
+    this.error.set(null);
+
+    this.schoolsApi
+      .updateSchool(school._id, {
+        allowedThemePresets,
+        theme: { preset },
+      })
+      .pipe(finalize(() => this.brandingLoadingId.set(null)))
+      .subscribe({
+        next: (updated) => {
+          this.schools.update((list) =>
+            list.map((item) => (item._id === school._id ? { ...item, ...updated } : item)),
+          );
+          this.success.set(`Style mis à jour: ${school.nom}`);
+        },
+        error: (err) => {
+          const message = err?.error?.message;
+          this.error.set(
+            Array.isArray(message)
+              ? message.join(' · ')
+              : (message ?? `Impossible de mettre à jour le style de ${school.nom}.`),
+          );
+        },
+      });
   }
 
   private uploadSchoolBranding(

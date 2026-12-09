@@ -94,7 +94,7 @@ export class MessagesApiService {
     }
     if (dto.destinataireId) form.append('destinataireId', dto.destinataireId);
     form.append('sujet', dto.sujet);
-    form.append('corps', dto.corps || 'Message vocal Doniso');
+    form.append('corps', dto.corps || 'Message vocal DONISO');
     if (dto.audioDurationSeconds) {
       form.append('audioDurationSeconds', String(dto.audioDurationSeconds));
     }

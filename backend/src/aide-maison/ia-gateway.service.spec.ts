@@ -246,7 +246,7 @@ describe('IaGatewayService', () => {
       const result = await service.generateStructuredJson(PROMPT, fallback);
       expect(result.content.limites).toEqual([
         'déjà présente',
-        'La reponse IA externe etait invalide; Doniso a conserve le fallback structure.',
+        'La reponse IA externe etait invalide; DONISO a conserve le fallback structure.',
       ]);
     });
 

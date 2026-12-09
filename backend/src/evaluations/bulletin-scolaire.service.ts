@@ -248,12 +248,7 @@ export class BulletinScolaireService {
   }
 
   private periodeAcquis(anneeScol: string, trimestre: Trimestre): string {
-    const [debut, fin] = anneeScol.split('-');
-    return {
-      [Trimestre.T1]: `${debut}-S1`,
-      [Trimestre.T2]: `${debut}-S2`,
-      [Trimestre.T3]: `${fin}-S1`,
-    }[trimestre];
+    return `${anneeScol}-${trimestre}`;
   }
 
   private validerParametres(anneeScol: string, trimestre: Trimestre): void {

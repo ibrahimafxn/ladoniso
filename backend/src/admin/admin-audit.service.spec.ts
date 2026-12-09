@@ -208,7 +208,7 @@ describe('AdminAuditService', () => {
     it('filtre par actorEmail en minuscules', async () => {
       const model = makeModel();
       const service = new AdminAuditService(model as never);
-      await service.list({ actorEmail: 'ADMIN@Doniso.ci' });
+      await service.list({ actorEmail: 'ADMIN@DONISO.ci' });
       expect(model.find).toHaveBeenCalledWith(
         expect.objectContaining({ actorEmail: 'admin@doniso.ci' }),
       );

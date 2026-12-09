@@ -1,3 +1,4 @@
+import { APP_TAGLINE } from '../../../core/branding/app-brand';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -20,6 +21,7 @@ import { TranslationService } from '../../../core/services/translation.service';
   styleUrl: './access-portal.component.scss',
 })
 export class AccessPortalComponent {
+  readonly appTagline = APP_TAGLINE;
   readonly ts = inject(TranslationService);
   private readonly schoolsApi = inject(SchoolsApiService);
   private readonly pwaBranding = inject(PwaBrandingService);

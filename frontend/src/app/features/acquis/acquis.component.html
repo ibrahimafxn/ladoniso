@@ -411,6 +411,7 @@
                           class="btn-edit-acquis"
                           dnActionButton="edit"
                           (click)="startEditNiveau(acquis)"
+                          [disabled]="acquisPeriode() === 'legacy'"
                           [title]="ts.t('common.edit')"
                         >
                           ✏️
@@ -419,6 +420,7 @@
                           class="btn-delete-acquis"
                           dnActionButton="delete"
                           (click)="deleteAcquis(acquis)"
+                          [disabled]="acquisPeriode() === 'legacy'"
                           [title]="ts.t('common.supprimer')"
                         >
                           🗑️
@@ -466,14 +468,21 @@
                       @for (p of acquisPeriodesOptions(); track p.value) {
                         <option [value]="p.value">{{ p.label }}</option>
                       }
+                      <option value="legacy">Anciennes périodes — lecture seule</option>
                     </select>
+                    @if (acquisPeriode() === 'legacy') {
+                      <p role="status">
+                        Historique conservé. L'année et le trimestre de ces anciennes saisies
+                        doivent être vérifiés avant reprise dans un bulletin.
+                      </p>
+                    }
                   </div>
                 </div>
                 <button
                   class="btn-secondary"
                   dnActionButton="load"
                   (click)="applyReferentiel()"
-                  [disabled]="applyLoading() || loading()"
+                  [disabled]="applyLoading() || loading() || acquisPeriode() === 'legacy'"
                 >
                   @if (applyLoading()) {
                     {{ ts.t('acquis.applicationEnCours') }}

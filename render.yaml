@@ -1,0 +1,86 @@
+# Configuration reviewable pour le service existant. Ne pas appliquer sans
+# vérifier le nom du service, le plan et les variables secrètes existantes.
+services:
+  - type: web
+    name: ladoniso-1
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: 0.5c-512mb
+    branch: main
+    autoDeployTrigger: checksPass
+    healthCheckPath: /api/health/readiness
+    maxShutdownDelaySeconds: 60
+    disk:
+      name: doniso-backups
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: BACKUP_DIR
+        value: /var/data/doniso-backups
+      - key: BACKUP_RETENTION_DAYS
+        value: "30"
+      - key: REDIS_ENABLED
+        value: "true"
+      - key: MINIO_USE_SSL
+        value: "true"
+      - key: MINIO_PORT
+        value: "443"
+      - key: SMS_ENABLED
+        value: "false"
+      - key: FCM_ENABLED
+        value: "false"
+      - key: WEB_PUSH_ENABLED
+        value: "false"
+      - key: DONISO_AI_EXTERNAL_ENABLED
+        value: "false"
+      - key: APP_URL
+        sync: false
+      - key: APP_API_URL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: MONGO_URI
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: BACKUP_ENCRYPTION_KEY
+        sync: false
+      - key: SUPERVISION_CONSOLE_PASSWORD
+        sync: false
+      - key: MINIO_ENDPOINT
+        sync: false
+      - key: MINIO_ACCESS_KEY
+        sync: false
+      - key: MINIO_SECRET_KEY
+        sync: false
+      - key: MINIO_BUCKET_PHOTOS
+        sync: false
+      - key: MINIO_REGION
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: DPO_NOM
+        sync: false
+      - key: DPO_EMAIL
+        sync: false
+      - key: RESIDENCY_ZONE_DB
+        sync: false
+      - key: RESIDENCY_ZONE_STORAGE
+        sync: false
+      - key: RESIDENCY_ZONE_CACHE
+        sync: false

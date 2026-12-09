@@ -1006,7 +1006,7 @@ export class AideMaisonService {
       messageParentPret: this.buildFallbackMessageParent(cibles),
       brouillonGuide: this.buildFallbackBrouillonGuide(objectif, cibles),
       limites: [
-        'Réponse générée par le moteur Doniso sans appel IA externe.',
+        'Réponse générée par le moteur DONISO sans appel IA externe.',
         "Les conseils ne remplacent pas la validation de l'enseignant ou de la direction.",
       ],
     };
@@ -1082,7 +1082,7 @@ export class AideMaisonService {
         dureeMinutes: 10,
         frequence: 'revue hebdomadaire',
         materiel: [
-          'recommandation Donisô',
+          'recommandation DONISO',
           'guide maison',
           'retour enseignant',
         ],
@@ -1187,7 +1187,7 @@ export class AideMaisonService {
         acteur: 'enseignant',
         action: 'Observer si la difficulté diminue après quelques séances.',
         echeance: 'Dans 7 jours',
-        critereReussite: 'Un progrès ou un blocage est noté dans Doniso.',
+        critereReussite: 'Un progrès ou un blocage est noté dans DONISO.',
       },
     ];
   }

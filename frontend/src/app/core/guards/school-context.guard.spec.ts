@@ -35,7 +35,23 @@ describe('schoolContextGuard', () => {
     const result = TestBed.runInInjectionContext(() =>
       schoolContextGuard(makeRoute('ecole-b'), {} as never),
     );
-    expect(result).toEqual(router.createUrlTree(['/ecole-a/logiciel']));
+    expect(result).toEqual(router.parseUrl('/ecole-a/logiciel/dashboard'));
+  });
+
+  it.each([
+    ['PARENT', 'parent/dashboard'],
+    ['ENSEIGNANT', 'tableau-de-bord-enseignant'],
+    ['ATSEM', 'tableau-de-bord-enseignant'],
+    ['ADMIN', 'dashboard'],
+    ['SURVEILLANT', 'surveillance'],
+    ['GESTIONNAIRE_CANTINE', 'cantine-repas'],
+    ['RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE', 'mon-activite'],
+  ])('renvoie le rôle %s vers son accueil après une tentative inter-écoles', (role, home) => {
+    authService.currentUser.mockReturnValue({ roles: [role], ecoleSlug: 'ecole-a' });
+    const result = TestBed.runInInjectionContext(() =>
+      schoolContextGuard(makeRoute('ecole-b'), {} as never),
+    );
+    expect(result).toEqual(router.parseUrl(`/ecole-a/logiciel/${home}`));
   });
 
   it('redirige un compte sans école (rôle transversal égaré) vers son atterrissage canonique', () => {

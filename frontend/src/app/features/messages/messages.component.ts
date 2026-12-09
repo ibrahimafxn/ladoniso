@@ -444,7 +444,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
 
   applyVoiceCategory(category: VoiceCategory): void {
     this.newSujet.set(this.ts.t(`messages.voiceCategories.${category.key}.subject`));
-    if (!this.newCorps().trim() || this.newCorps() === 'Message vocal Doniso') {
+    if (!this.newCorps().trim() || this.newCorps() === 'Message vocal DONISO') {
       this.newCorps.set(this.ts.t(`messages.voiceCategories.${category.key}.fallback`));
     }
   }
@@ -630,7 +630,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
       ecoleId: this.ecoleId,
       destinataireIds,
       sujet: this.newSujet(),
-      corps: this.newCorps() || 'Message vocal Doniso',
+      corps: this.newCorps() || 'Message vocal DONISO',
       audioDurationSeconds: this.voiceDurationSeconds() ?? undefined,
     };
     const request = hasVoice

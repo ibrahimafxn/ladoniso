@@ -1,5 +1,6 @@
+import { OFFLINE_REQUEST_SUMMARY } from './offline-request-context';
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpContext } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 
 export type SessionPresence = 'matin' | 'apres_midi';
@@ -100,8 +101,10 @@ export class PresencesApiService {
     return this.http.post<void>(`${this.base}/bulk`, dto);
   }
 
-  declarerAbsenceJustifiee(formData: FormData) {
-    return this.http.post<AbsenceJustification>(`${this.base}/justifications`, formData);
+  declarerAbsenceJustifiee(formData: FormData, eleveNom?: string) {
+    return this.http.post<AbsenceJustification>(`${this.base}/justifications`, formData, {
+      context: new HttpContext().set(OFFLINE_REQUEST_SUMMARY, { eleveNom }),
+    });
   }
 
   getJustifications(statut: StatutAbsenceJustification | 'toutes' = 'en_attente') {

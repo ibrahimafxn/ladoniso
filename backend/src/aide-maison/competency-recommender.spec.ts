@@ -37,6 +37,22 @@ describe('competency-recommender', () => {
       expect(lacunes.map((l) => l.competence).sort()).toEqual(['B', 'C']);
     });
 
+    it('privilégie une évaluation explicite aux clés historiques et retire une lacune désormais acquise', () => {
+      const lacunes = extraireLacunes([
+        acq({
+          competence: 'Lecture',
+          niveau: NiveauMaitrise.EN_COURS,
+          periode: '2026-S1',
+        }),
+        acq({
+          competence: 'Lecture',
+          niveau: NiveauMaitrise.ACQUIS,
+          periode: '2026-2027-T1',
+        }),
+      ]);
+      expect(lacunes).toEqual([]);
+    });
+
     it('déduplique par compétence en gardant la période la plus récente', () => {
       const lacunes = extraireLacunes([
         acq({

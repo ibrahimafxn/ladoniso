@@ -1,3 +1,4 @@
+import { assertProductionConfig } from './config/production-config';
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -26,6 +27,7 @@ function getAllowedOrigins(): string[] {
 }
 
 async function bootstrap() {
+  assertProductionConfig(process.env);
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['error', 'warn', 'log'],
   });
@@ -36,6 +38,7 @@ async function bootstrap() {
   // celle du proxy. Sans cela, le throttler login (SEC-10) verrait tous les
   // appels arriver depuis la même IP et bloquerait des utilisateurs légitimes.
   app.set('trust proxy', 1);
+  app.enableShutdownHooks();
 
   // ── Sécurité HTTP — Helmet ──────────────────────────────────────────────
   app.use(
@@ -75,7 +78,12 @@ async function bootstrap() {
       callback(null, false);
     },
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Request-ID',
+      'Idempotency-Key',
+    ],
     exposedHeaders: ['Content-Disposition'],
     credentials: true,
     maxAge: 86_400, // preflight mis en cache 24h
@@ -93,9 +101,9 @@ async function bootstrap() {
   // ── Swagger / OpenAPI ───────────────────────────────────────────────────
   if (process.env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
-      .setTitle('Doniso ENT — API')
+      .setTitle('DONISO ENT — API')
       .setDescription(
-        "API REST de l'ENT Doniso pour les établissements scolaires de Côte d'Ivoire. " +
+        "API REST de l'ENT DONISO pour les établissements scolaires de Côte d'Ivoire. " +
           'Toutes les routes sont protégées par JWT Bearer. ' +
           'Données sensibles chiffrées AES-256-GCM. ' +
           'Conforme RGPD et loi ivoirienne 2013-450 (ARTCI).',

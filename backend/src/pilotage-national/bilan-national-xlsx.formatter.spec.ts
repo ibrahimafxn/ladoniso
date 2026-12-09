@@ -35,7 +35,7 @@ const DATA: BilanNationalData = {
     parMatiere: [{ matiere: 'Français', moyenne: 12.5, nbNotes: 400 }],
     distribution: [{ mention: 'Bien', count: 150 }],
     topEcoles: [
-      { nom: 'EPP Doniso', ville: 'Bamako', region: 'Bamako', moyenne: 16.2 },
+      { nom: 'EPP DONISO', ville: 'Bamako', region: 'Bamako', moyenne: 16.2 },
     ],
   },
   financier: {
@@ -147,7 +147,7 @@ describe('BilanNationalXlsxFormatter', () => {
     expect(values).toEqual(
       expect.arrayContaining([
         expect.arrayContaining(['Français', 12.5, 400]),
-        expect.arrayContaining(['EPP Doniso', 'Bamako', 'Bamako', 16.2]),
+        expect.arrayContaining(['EPP DONISO', 'Bamako', 'Bamako', 16.2]),
       ]),
     );
   });

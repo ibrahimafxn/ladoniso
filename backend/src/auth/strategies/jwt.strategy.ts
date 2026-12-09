@@ -3,6 +3,10 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { TokenBlocklistService } from '../token-blocklist.service';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { School, SchoolDocument } from '../../schools/school.schema';
+import { assertSchoolNotSuspended } from '../../schools/school-access';
 
 /** Usage pour lequel un jeton a été émis. Seul `access` ouvre l'API. */
 export const TOKEN_USE_ACCESS = 'access';
@@ -42,6 +46,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     config: ConfigService,
     private blocklist: TokenBlocklistService,
+    @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -90,6 +95,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     const cutoffMs = await this.blocklist.getUserRevocationCutoff(payload.sub);
     if (cutoffMs > 0 && payload.iat && payload.iat * 1000 < cutoffMs) {
       throw new UnauthorizedException('Session révoquée (compte)');
+    }
+
+    // Une session déjà ouverte perd aussi l'accès dès la suspension.
+    // Les comptes plateforme sans école restent utilisables pour réactiver.
+    if (payload.ecole_id) {
+      const school = await this.schoolModel
+        .findById(payload.ecole_id)
+        .select('statut')
+        .lean()
+        .exec();
+      assertSchoolNotSuspended(school);
     }
 
     return {

@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 /**
  * Registre IA & transparence algorithmique (US-SEC-05).
  *
- * Documente chaque traitement algorithmique de Doniso de façon lisible et
+ * Documente chaque traitement algorithmique de DONISO de façon lisible et
  * vérifiable, conformément à la gouvernance de l'IA portée par l'ARTCI
  * (feuille de route RAPDP 2026-2030). Le registre est **déclaratif et
  * versionné** : il décrit les algorithmes du produit eux-mêmes (moteurs

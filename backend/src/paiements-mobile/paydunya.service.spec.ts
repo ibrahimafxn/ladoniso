@@ -19,7 +19,7 @@ function makeParams(
     transactionId: 'DON-1',
     amount: 1000,
     description: 'Frais scolaires',
-    storeName: 'Doniso',
+    storeName: 'DONISO',
     customer: { name: 'A B', phone: '0700000000' },
     returnUrl: 'https://app.example/retour',
     cancelUrl: 'https://app.example/retour',

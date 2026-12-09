@@ -64,7 +64,7 @@ export class FacturesService {
         .fill('#ffffff')
         .fontSize(24)
         .font('Helvetica-Bold')
-        .text('Donisô', 60, 32);
+        .text('DONISO', 60, 32);
       doc
         .fontSize(11)
         .font('Helvetica')
@@ -125,7 +125,7 @@ export class FacturesService {
         .fill(black)
         .fontSize(10)
         .font('Helvetica')
-        .text(`Abonnement Donisô ${planLabel} — 1 mois`, 72, rowTop + 8)
+        .text(`Abonnement DONISO ${planLabel} — 1 mois`, 72, rowTop + 8)
         .text(
           `${subscription.montant.toLocaleString('fr-CI')} XOF`,
           430,
@@ -181,7 +181,7 @@ export class FacturesService {
       doc
         .fill('#90caf9')
         .fontSize(9)
-        .text("Donisô — ENT maternelle & primaire, Côte d'Ivoire", 60, 785, {
+        .text("DONISO — ENT maternelle & primaire, Côte d'Ivoire", 60, 785, {
           align: 'center',
         });
 

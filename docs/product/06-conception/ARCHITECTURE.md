@@ -188,6 +188,11 @@ nommée, testable et documentée avant d'être branchée dans un module métier.
 
 ## 5.2 Année scolaire active et historique
 
+Les acquis utilisent une période explicite `AAAA-AAAA-T1/T2/T3` pour éviter
+les collisions entre deux années scolaires successives. Les anciennes clés
+restent consultables sans réattribution automatique. Voir [ADR-021](adr/ADR-021-periodes-acquis-et-file-hors-ligne.md)
+pour la compatibilité des données et les garanties de la file hors ligne.
+
 `anneeScol` reste la clé métier transversale des collections existantes
 (`sections`, `eleves`, `presences`, `frais`, `bulletins`, exports SIGE/STATMEN).
 Pour éviter que chaque écran calcule sa propre période par défaut, l'école
@@ -216,6 +221,12 @@ Règles d'architecture :
   mutations doivent être refusées ou explicitement auditées.
 - La préparation de l'année suivante ne modifie pas l'année active tant que la
   direction n'a pas déclenché l'activation.
+
+Les inscriptions manuelles et les transferts contrôlent la capacité dans une
+transaction MongoDB. Les saisies hors ligne possèdent un reçu de rejeu unique,
+un verrou entre onglets et des horodatages distincts de saisie et de réception.
+La reprise vérifiée des anciennes périodes et ces mécanismes sont décrits dans
+[ADR-022](adr/ADR-022-concurrence-et-rejeu-hors-ligne.md).
 
 ## 6. Multi-tenant — détail
 

@@ -267,15 +267,28 @@ export class AdminService {
     // Enrichir avec le compte d'élèves par école
     return Promise.all(
       ecoles.map(async (ecole) => {
-        const nbEleves = await this.eleveModel
-          .countDocuments({ ecoleId: ecole._id, actif: true })
-          .exec();
-        const nbUtilisateurs = await this.userModel
-          .countDocuments({ ecoleId: ecole._id.toString() })
-          .exec();
-        return { ...ecole, nbEleves, nbUtilisateurs };
+        const [nbEleves, nbUtilisateurs, logoUrl, loginMarketingUrl] =
+          await Promise.all([
+            this.eleveModel
+              .countDocuments({ ecoleId: ecole._id, actif: true })
+              .exec(),
+            this.userModel
+              .countDocuments({ ecoleId: ecole._id.toString() })
+              .exec(),
+            Promise.resolve(this.publicBrandingAssetUrl(ecole.logoMinioPath)),
+            Promise.resolve(
+              this.publicBrandingAssetUrl(ecole.loginMarketingMinioPath),
+            ),
+          ]);
+        return { ...ecole, logoUrl, loginMarketingUrl, nbEleves, nbUtilisateurs };
       }),
     );
+  }
+
+  private publicBrandingAssetUrl(objectPath?: string | null): string | null {
+    if (!objectPath) return null;
+    const publicBase = this.config.get<string>('MINIO_PUBLIC_URL')?.trim();
+    return publicBase ? `${publicBase.replace(/\/$/, '')}/${objectPath}` : null;
   }
 
   /**

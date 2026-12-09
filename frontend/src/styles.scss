@@ -7,8 +7,12 @@
 @use './native.scss' as *;
 @use './platform-normalization.scss' as *;
 
-/* ---------- Google Fonts ---------- */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+/* ---------- Police locale : build reproductible et lecture hors ligne ---------- */
+@import '@fontsource/poppins/latin-400.css';
+@import '@fontsource/poppins/latin-500.css';
+@import '@fontsource/poppins/latin-600.css';
+@import '@fontsource/poppins/latin-700.css';
+@import '@fontsource/poppins/latin-800.css';
 
 /* ---------- Variables ---------- */
 :root {

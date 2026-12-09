@@ -11,6 +11,10 @@ import { from, of, throwError } from 'rxjs';
 import { catchError, map, switchMap, tap } from 'rxjs/operators';
 import { TokenStorageService } from '../auth/token-storage.service';
 import type { OfflineCachedResponse } from '../services/offline-db.service';
+import {
+  OFFLINE_REQUEST_SCOPE,
+  OFFLINE_REQUEST_SUMMARY,
+} from '../services/offline-request-context';
 
 /** Méthodes mutantes qui doivent être mises en file d'attente hors-ligne */
 const QUEUEABLE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -26,11 +30,12 @@ function isCriticalRoute(url: string): boolean {
 }
 
 function isCacheableRead(req: HttpRequest<unknown>): boolean {
+  const path = new URL(req.url, window.location.origin).pathname;
   return (
     req.method === 'GET' &&
     req.responseType === 'json' &&
-    req.url.includes('/api/v1/') &&
-    !req.url.includes('/auth/')
+    // Liste explicite : aucune fiche élève, santé, famille, message ou URL de pièce.
+    /\/api\/v1\/sections\/?$/.test(path)
   );
 }
 
@@ -46,15 +51,30 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
   }
 }
 
-function cacheScopeFromToken(token: string | null): string {
-  if (!token) return 'anonymous';
+function cacheScopeFromToken(token: string | null): string | null {
+  if (!token) return null;
   const payload = decodeJwtPayload(token);
-  if (!payload) return 'invalid-token';
+  if (
+    !payload ||
+    !payload['sub'] ||
+    !payload['ecole_id'] ||
+    typeof payload['exp'] !== 'number' ||
+    payload['exp'] * 1000 <= Date.now() ||
+    payload['must_change_password'] ||
+    payload['mfa_setup_required'] ||
+    (payload['mfa_required'] && !payload['mfa_verified'])
+  )
+    return null;
   const roles = ((payload['realm_access'] as { roles?: unknown[] } | undefined)?.roles ?? [])
     .map((role) => String(role))
     .sort()
     .join(',');
-  return [payload['sub'] ?? 'unknown-user', payload['ecole_id'] ?? 'national', roles].join('|');
+  return [
+    payload['sub'],
+    payload['ecole_id'],
+    roles,
+    payload['impersonation_session_id'] ?? '',
+  ].join('|');
 }
 
 function cacheKeyFor(req: HttpRequest<unknown>, scope: string): string {
@@ -90,11 +110,14 @@ async function cacheHttpResponse(
   key: string,
   scope: string,
   event: HttpResponse<unknown>,
+  isCurrentSession: () => boolean,
 ): Promise<void> {
   if (event.status < 200 || event.status >= 300) return;
   try {
     const { OfflineDbService } = await import('../services/offline-db.service');
-    await injector.get(OfflineDbService).putCachedResponse({
+    if (!isCurrentSession()) return;
+    const db = injector.get(OfflineDbService);
+    await db.putCachedResponse({
       key,
       scope,
       url: event.url ?? '',
@@ -103,6 +126,8 @@ async function cacheHttpResponse(
       statusText: event.statusText,
       savedAt: Date.now(),
     });
+    // Couvre également une déconnexion survenue pendant l'écriture IndexedDB.
+    if (!isCurrentSession()) await db.clearCachedResponses();
   } catch {
     // Le cache offline ne doit jamais casser la navigation en ligne.
   }
@@ -116,27 +141,33 @@ export const offlineInterceptor: HttpInterceptorFn = (
   const storage = inject(TokenStorageService);
   const token = storage.getAccessToken();
 
-  if (isCacheableRead(req)) {
-    const scope = cacheScopeFromToken(token);
+  const scope = cacheScopeFromToken(token);
+  if (isCacheableRead(req) && scope) {
+    const isCurrentSession = () =>
+      storage.getAccessToken() === token && cacheScopeFromToken(token) === scope;
     const key = cacheKeyFor(req, scope);
 
     if (!navigator.onLine) {
       return from(readCachedResponse(injector, key)).pipe(
-        switchMap((cached) => (cached ? of(responseFromCache(cached)) : next(req))),
+        switchMap((cached) =>
+          cached && isCurrentSession() ? of(responseFromCache(cached)) : next(req),
+        ),
       );
     }
 
     return next(req).pipe(
       tap((event) => {
         if (event instanceof HttpResponse) {
-          void cacheHttpResponse(injector, key, scope, event);
+          void cacheHttpResponse(injector, key, scope, event, isCurrentSession);
         }
       }),
       catchError((error: unknown) => {
         if (error instanceof HttpErrorResponse && error.status === 0) {
           return from(readCachedResponse(injector, key)).pipe(
             switchMap((cached) =>
-              cached ? of(responseFromCache(cached)) : throwError(() => error),
+              cached && isCurrentSession()
+                ? of(responseFromCache(cached))
+                : throwError(() => error),
             ),
           );
         }
@@ -150,9 +181,22 @@ export const offlineInterceptor: HttpInterceptorFn = (
   }
 
   // Hors-ligne + mutation critique → on met en queue
+  if (req.context.get(OFFLINE_REQUEST_SCOPE)) {
+    return throwError(() => new HttpErrorResponse({ status: 0, statusText: 'Hors ligne' }));
+  }
   return from(import('../services/offline-sync.service')).pipe(
     switchMap(({ OfflineSyncService }) =>
-      from(injector.get(OfflineSyncService).enqueue(req.url, req.method, req.body, token ?? '')),
+      from(
+        injector
+          .get(OfflineSyncService)
+          .enqueue(
+            req.urlWithParams,
+            req.method,
+            req.body,
+            token ?? '',
+            req.context.get(OFFLINE_REQUEST_SUMMARY) ?? undefined,
+          ),
+      ),
     ),
     map(() => new HttpResponse({ status: 202, body: { queued: true } })),
   );

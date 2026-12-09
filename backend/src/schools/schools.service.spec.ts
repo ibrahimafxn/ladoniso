@@ -82,6 +82,7 @@ describe('SchoolsService', () => {
     uploadService = {
       getSignedUrl: jest.fn().mockResolvedValue(null),
       uploadFile: jest.fn().mockImplementation(async (path: string) => path),
+      objectExists: jest.fn().mockResolvedValue(true),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -549,6 +550,55 @@ describe('SchoolsService', () => {
       ).$set;
       expect($set.statutGeolocalisation).toBe('validee');
     });
+
+    it('met à jour les styles autorisés et le style par défaut du tenant', async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(mockSchoolDoc()),
+        }),
+      });
+      schoolModel.findByIdAndUpdate.mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(
+            mockSchoolDoc({
+              allowedThemePresets: ['premium-noir-or'],
+              theme: { preset: 'premium-noir-or' },
+            }),
+          ),
+        }),
+      });
+
+      await service.updateById('school-id-1', {
+        allowedThemePresets: ['premium-noir-or'],
+        theme: { preset: 'premium-noir-or' },
+      });
+
+      const $set = (
+        schoolModel.findByIdAndUpdate.mock.calls[0][1] as {
+          $set: Record<string, unknown>;
+        }
+      ).$set;
+      expect($set).toMatchObject({
+        allowedThemePresets: ['premium-noir-or'],
+        theme: { preset: 'premium-noir-or' },
+      });
+    });
+
+    it('rejette un style par défaut désactivé par supervision', async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: jest.fn().mockReturnValue({
+          exec: jest.fn().mockResolvedValue(mockSchoolDoc()),
+        }),
+      });
+
+      await expect(
+        service.updateById('school-id-1', {
+          allowedThemePresets: ['standard-doniso'],
+          theme: { preset: 'premium-noir-or' },
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(schoolModel.findByIdAndUpdate).not.toHaveBeenCalled();
+    });
   });
 
   describe('annees scolaires', () => {
@@ -706,12 +756,33 @@ describe('SchoolsService', () => {
         }),
       );
     });
+
+    it('persiste le style par défaut et les styles activés à la création', async () => {
+      schoolModel.findOne.mockResolvedValue(null);
+      schoolModel.create.mockResolvedValue(mockSchoolDoc());
+
+      await service.create({
+        nom: 'École Premium',
+        ville: 'Abidjan',
+        typeEtablissement: 'mixte',
+        adminEmail: 'admin.premium@pilote.ci',
+        allowedThemePresets: ['premium-noir-or'],
+        theme: { preset: 'premium-noir-or' },
+      });
+
+      expect(schoolModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          allowedThemePresets: ['premium-noir-or'],
+          theme: { preset: 'premium-noir-or' },
+        }),
+      );
+    });
   });
 
   /**
    * MANIFESTE PWA — identité de l'application installée.
    *
-   * Un parent ayant des enfants dans DEUX écoles Doniso installe deux PWA
+   * Un parent ayant des enfants dans DEUX écoles DONISO installe deux PWA
    * distinctes : c'est `id` (à défaut `start_url`) qui les différencie.
    *
    * `id` est la clé d'identité des installations DÉJÀ en place chez les
@@ -751,6 +822,51 @@ describe('SchoolsService', () => {
         'https://ladoniso.ci/login/ecole/6a484582e1b2c3d4e5f60718?audience=family',
       );
       expect(manifest.id).toBe(manifest.start_url);
+    });
+
+    it('utilise les icônes DONISO lorsqu’aucun logo école n’est enregistré', async () => {
+      const manifest = await service.getPublicManifest(
+        '6a484582e1b2c3d4e5f60718',
+      );
+      expect(manifest.icons[0].src).toBe(
+        'https://ladoniso.ci/assets/icons/doniso-icon-192.png',
+      );
+      expect(manifest.icons[1].src).toBe(
+        'https://ladoniso.ci/assets/icons/doniso-icon-512.png',
+      );
+      expect(manifest.icons[0].type).toBe('image/png');
+    });
+
+    it('le logo de l’école reste prioritaire dans le manifeste installé', async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: jest
+          .fn()
+          .mockReturnValue({
+            exec: jest
+              .fn()
+              .mockResolvedValue(
+                mockSchoolDoc({
+                  _id: '6a484582e1b2c3d4e5f60718',
+                  logoMinioPath:
+                    'schools/6a484582e1b2c3d4e5f60718/branding/logo.webp',
+                }),
+              ),
+          }),
+      });
+      uploadService.getSignedUrl.mockResolvedValue(
+        'https://cdn.test/logo-ecole.webp',
+      );
+      const manifest = await service.getPublicManifest(
+        '6a484582e1b2c3d4e5f60718',
+      );
+      expect(
+        manifest.icons.every(
+          (icon) => icon.src === 'https://cdn.test/logo-ecole.webp',
+        ),
+      ).toBe(true);
+      expect(manifest.icons.every((icon) => icon.type === 'image/webp')).toBe(
+        true,
+      );
     });
 
     it('donne une identité DIFFÉRENTE à deux écoles (2 PWA installables)', async () => {

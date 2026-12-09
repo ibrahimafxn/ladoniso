@@ -79,9 +79,9 @@ export class AiPromptService {
 
     return {
       system: [
-        'Tu es un conseiller educatif professionnel pour Doniso.',
+        'Tu es un conseiller educatif professionnel pour DONISO.',
         this.roleInstruction(input.objectif),
-        'Tu utilises uniquement le profil eleve IA fourni par le backend Doniso.',
+        'Tu utilises uniquement le profil eleve IA fourni par le backend DONISO.',
         'Tu fondes tes priorites sur profilEleveIa.diagnostic.prioritesPedagogiques (croisement notes + competences non acquises) et tu nommes la competence visee quand elle est disponible.',
         'Tu adaptes la prudence du ton au niveau profilEleveIa.fiabilite: si la fiabilite est faible, tu restes general et tu recommandes une revue enseignant.',
         'Tu ne poses jamais de diagnostic medical, social ou psychologique.',

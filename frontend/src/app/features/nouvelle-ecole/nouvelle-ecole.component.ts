@@ -5,6 +5,10 @@ import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AdminApiService, CreateSchoolPayload } from '../../core/services/admin-api.service';
 import {
+  SCHOOL_THEME_PRESETS,
+  SchoolThemePreset,
+} from '../../core/services/schools-api.service';
+import {
   DrenaAvecIepps,
   ReferentielTerritorialApiService,
 } from '../../core/services/referentiel-territorial-api.service';
@@ -78,6 +82,11 @@ export class NouvelleEcoleComponent implements OnInit {
     adminPassword: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
     adminNom: ['', [Validators.maxLength(80)]],
     adminPrenom: ['', [Validators.maxLength(80)]],
+
+    // Identité visuelle initiale
+    themePreset: this.fb.control<SchoolThemePreset>('standard-doniso', { nonNullable: true }),
+    allowStandardTheme: this.fb.control(true, { nonNullable: true }),
+    allowPremiumTheme: this.fb.control(true, { nonNullable: true }),
   });
 
   ngOnInit(): void {
@@ -128,6 +137,21 @@ export class NouvelleEcoleComponent implements OnInit {
     'prive_protestant',
     'prive_musulman',
     'communautaire',
+  ];
+
+  readonly themePresets = [
+    {
+      id: 'standard-doniso' as const,
+      label: 'DONISO Standard',
+      detail: 'Vert institutionnel, ivoire et orange.',
+      control: 'allowStandardTheme' as const,
+    },
+    {
+      id: 'premium-noir-or' as const,
+      label: 'Premium Noir & Or',
+      detail: 'Noir profond, jaune or et rouge d’accent.',
+      control: 'allowPremiumTheme' as const,
+    },
   ];
 
   typeEtablissementLabel(v: string): string {
@@ -181,12 +205,25 @@ export class NouvelleEcoleComponent implements OnInit {
       this.error.set(this.ts.t('nouvelleEcole.erreurLatLng'));
       return;
     }
+    const allowedThemePresets = this.selectedAllowedThemePresets();
+    const themePreset = this.form.controls.themePreset.value;
+    if (allowedThemePresets.length === 0) {
+      this.error.set('Au moins un style doit être activé pour cette école.');
+      return;
+    }
+    if (!allowedThemePresets.includes(themePreset)) {
+      this.error.set('Le style par défaut doit faire partie des styles activés.');
+      return;
+    }
     this.saving.set(true);
     this.error.set(null);
     this.success.set(null);
 
     // On ne transmet pas les champs vides — le backend les laisse à null.
     const raw = { ...this.form.value } as Record<string, string | number | null | undefined>;
+    delete raw['themePreset'];
+    delete raw['allowStandardTheme'];
+    delete raw['allowPremiumTheme'];
     // Si la création du compte ADMIN est désactivée, on purge ses champs.
     if (!this.creerCompteAdmin()) {
       delete raw['adminPassword'];
@@ -196,6 +233,8 @@ export class NouvelleEcoleComponent implements OnInit {
     const payload: CreateSchoolPayload = Object.fromEntries(
       Object.entries(raw).filter(([, v]) => v !== '' && v !== null && v !== undefined),
     ) as unknown as CreateSchoolPayload;
+    payload.theme = { preset: themePreset };
+    payload.allowedThemePresets = allowedThemePresets;
 
     const compteCree = this.creerCompteAdmin();
     this.api
@@ -224,5 +263,12 @@ export class NouvelleEcoleComponent implements OnInit {
 
   annuler(): void {
     void this.router.navigate(['/supervision']);
+  }
+
+  private selectedAllowedThemePresets(): SchoolThemePreset[] {
+    const allowed: SchoolThemePreset[] = [];
+    if (this.form.controls.allowStandardTheme.value) allowed.push('standard-doniso');
+    if (this.form.controls.allowPremiumTheme.value) allowed.push('premium-noir-or');
+    return allowed.filter((preset) => SCHOOL_THEME_PRESETS.includes(preset));
   }
 }

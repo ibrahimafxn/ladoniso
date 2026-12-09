@@ -25,14 +25,14 @@ describe('push-content.util', () => {
       const body = neutralPushBody(type);
       expect(title).not.toMatch(/Awa|Coulibaly|125000|absence depuis/i);
       expect(body).not.toMatch(/Awa|Coulibaly|125000|absence depuis/i);
-      expect(body).toContain('Doniso');
+      expect(body).toContain('DONISO');
     }
   });
 
   it('utilise un titre générique pour toute priorité urgente', () => {
     for (const type of Object.values(TypeNotification)) {
       expect(neutralPushTitle(PrioriteNotification.URGENTE, type)).toBe(
-        'Alerte Doniso',
+        'Alerte DONISO',
       );
     }
   });
@@ -45,7 +45,7 @@ describe('push-content.util', () => {
       ),
     ).toBe('Nouveau message');
     expect(neutralPushBody(TypeNotification.NOUVEAU_MESSAGE)).toBe(
-      'Vous avez reçu un nouveau message dans Doniso.',
+      'Vous avez reçu un nouveau message dans DONISO.',
     );
 
     expect(
@@ -55,7 +55,7 @@ describe('push-content.util', () => {
       ),
     ).toBe('Paiement');
     expect(neutralPushBody(TypeNotification.PAIEMENT_ECHEANCE)).toBe(
-      'Une information de paiement est disponible dans Doniso.',
+      'Une information de paiement est disponible dans DONISO.',
     );
   });
 });

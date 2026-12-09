@@ -14,6 +14,7 @@ export class UploadService implements OnModuleInit {
   private readonly logger = new Logger(UploadService.name);
   private client: Minio.Client;
   private bucket: string;
+  private signingClient: Minio.Client;
 
   constructor(private config: ConfigService) {
     const endpoint = this.resolveEndpointConfig();
@@ -26,6 +27,24 @@ export class UploadService implements OnModuleInit {
       region: this.config.get<string>('MINIO_REGION') ?? 'auto',
     });
     this.bucket = this.config.getOrThrow<string>('MINIO_BUCKET_PHOTOS');
+    const signingEndpoint = this.config.get<string>('MINIO_SIGNING_ENDPOINT');
+    if (signingEndpoint) {
+      const publicUrl = new URL(signingEndpoint);
+      this.signingClient = new Minio.Client({
+        endPoint: publicUrl.hostname,
+        useSSL: publicUrl.protocol === 'https:',
+        port: publicUrl.port
+          ? Number(publicUrl.port)
+          : publicUrl.protocol === 'https:'
+            ? 443
+            : 80,
+        accessKey: this.config.getOrThrow<string>('MINIO_ACCESS_KEY'),
+        secretKey: this.config.getOrThrow<string>('MINIO_SECRET_KEY'),
+        region: this.config.get<string>('MINIO_REGION') ?? 'us-east-1',
+      });
+    } else {
+      this.signingClient = this.client;
+    }
   }
 
   async onModuleInit() {
@@ -38,6 +57,10 @@ export class UploadService implements OnModuleInit {
         );
       }
     } catch (error) {
+      if (this.config.get('NODE_ENV') === 'production')
+        throw new ServiceUnavailableException(
+          'Stockage privé indisponible au démarrage.',
+        );
       this.logger.warn(
         `Stockage fichiers indisponible au démarrage bucket=${this.bucket} cause=${this.errorSummary(error)}`,
       );
@@ -101,14 +124,25 @@ export class UploadService implements OnModuleInit {
     expirySeconds = 604800,
   ): Promise<string> {
     const publicBase = this.config.get<string>('MINIO_PUBLIC_URL');
-    if (publicBase) {
+    if (publicBase && this.config.get('NODE_ENV') !== 'production') {
       return `${publicBase.replace(/\/$/, '')}/${objectPath}`;
     }
-    return this.client.presignedGetObject(
+    return this.signingClient.presignedGetObject(
       this.bucket,
       objectPath,
       expirySeconds,
     );
+  }
+
+  async objectExists(objectPath: string): Promise<boolean> {
+    try {
+      await this.client.statObject(this.bucket, objectPath);
+      return true;
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (code === 'NotFound' || code === 'NoSuchKey') return false;
+      throw error;
+    }
   }
 
   /**
@@ -139,7 +173,9 @@ export class UploadService implements OnModuleInit {
   } {
     const rawEndpoint = this.config.getOrThrow<string>('MINIO_ENDPOINT').trim();
     const configuredSsl = this.config.get<string>('MINIO_USE_SSL') === 'true';
-    const configuredPort = this.parsePort(this.config.get<string>('MINIO_PORT'));
+    const configuredPort = this.parsePort(
+      this.config.get<string>('MINIO_PORT'),
+    );
 
     if (/^https?:\/\//i.test(rawEndpoint)) {
       const url = new URL(rawEndpoint);
@@ -150,7 +186,9 @@ export class UploadService implements OnModuleInit {
       };
     }
 
-    const parsed = new URL(`${configuredSsl ? 'https' : 'http'}://${rawEndpoint}`);
+    const parsed = new URL(
+      `${configuredSsl ? 'https' : 'http'}://${rawEndpoint}`,
+    );
     return {
       endPoint: parsed.hostname,
       port: this.parsePort(parsed.port) ?? configuredPort,

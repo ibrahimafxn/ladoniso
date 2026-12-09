@@ -11,6 +11,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import {
   Completude,
@@ -275,6 +276,7 @@ export class DossierDetailComponent {
   private readonly confirmSvc = inject(ConfirmService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly sanitizer = inject(DomSanitizer);
 
   readonly dossierId = this.route.snapshot.paramMap.get('id') ?? '';
 
@@ -321,6 +323,10 @@ export class DossierDetailComponent {
 
   readonly statuts = STATUTS;
 
+  // ── Aperçu intégré des fichiers ──────────────────────────────────────
+  readonly apercu = signal<{ url: string; safeUrl: SafeResourceUrl; type: 'image' | 'pdf'; nom: string } | null>(null);
+  private readonly dialogueApercu = viewChild<ElementRef<HTMLDialogElement>>('dialogueApercu');
+
   /*
    * Les deux panneaux modaux sont des <dialog> natifs, toujours présents dans
    * le gabarit et pilotés ici. Le cadre de route porte `isolation: isolate` et
@@ -341,6 +347,9 @@ export class DossierDetailComponent {
     effect(() =>
       this.synchroniserDialogue(this.dialogueComptes(), this.comptesOuverts().length > 0),
     );
+    effect(() =>
+      this.synchroniserDialogue(this.dialogueApercu(), this.apercu() !== null),
+    );
   }
 
   /** Aligne l'état natif du <dialog> sur le signal qui le commande. */
@@ -356,7 +365,18 @@ export class DossierDetailComponent {
    * est un clic sur le fond : la zone peinte en ::backdrop.
    */
   fermerSiFondClique(evenement: MouseEvent, dialogue: HTMLDialogElement): void {
-    if (evenement.target === dialogue) this.abandonnerDerogation();
+    if (evenement.target !== dialogue) return;
+    if (dialogue === this.dialogueApercu()?.nativeElement) {
+      this.fermerApercu();
+    } else {
+      this.abandonnerDerogation();
+    }
+  }
+
+  fermerApercu(): void {
+    const ancien = this.apercu();
+    this.apercu.set(null);
+    if (ancien) URL.revokeObjectURL(ancien.url);
   }
 
   charger(): void {
@@ -968,19 +988,19 @@ export class DossierDetailComponent {
   readonly resteAPayer = computed(() => this.dossier()?.resteAPayer ?? null);
 
   /**
-   * Ouvre un justificatif dans un onglet.
+   * Affiche un justificatif dans l’aperçu intégré.
    *
-   * L'URL est demandée au moment du clic, jamais rendue avec la page : une
-   * URL signée qui traîne dans le HTML d'un écran resté ouvert survivrait à
-   * la session qui l'a obtenue.
+   * Le blob est demandé au moment du clic, jamais rendu avec la page : une
+   * URL d’objet qui traîne dans le HTML d’un écran resté ouvert survivrait à
+   * la session qui l’a obtenue.
    */
   ouvrirJustificatif(index: number): void {
     this.api.blobJustificatif(this.dossierId, index).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
-        window.open(url, '_blank', 'noopener,noreferrer');
-        // Libérer l’objet URL après un délai suffisant pour l’ouverture.
-        setTimeout(() => URL.revokeObjectURL(url), 30_000);
+        const type = blob.type.startsWith('image/') ? 'image' as const : 'pdf' as const;
+        const safeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(url);
+        this.apercu.set({ url, safeUrl, type, nom: `Justificatif ${index + 1}` });
       },
       error: () => this.toast.error('Impossible d’ouvrir ce justificatif.'),
     });
@@ -1258,13 +1278,23 @@ export class DossierDetailComponent {
   }
 
   /**
-   * Ouvre un fichier dans un nouvel onglet via une URL signée demandée à
-   * l'instant. Rien n'est mis en cache : un lien qui traîne est un lien
-   * partageable.
+   * Affiche un fichier de pièce dans l’aperçu intégré. Le blob est demandé
+   * via le proxy backend (même route que les justificatifs) pour éviter les
+   * problèmes CORS des URL signées R2.
    */
   ouvrirFichier(piece: Piece, index: number): void {
+    const fichier = piece.fichiers.find((f) => f.index === index);
+    const nom = fichier?.nomOriginal || `${piece.libelle} (${index + 1})`;
+    const mime = fichier?.mimeType ?? '';
+
     this.api.urlFichier(piece.id, index).subscribe({
-      next: (res) => window.open(res.url, '_blank', 'noopener'),
+      next: (res) => {
+        const type = mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|svg)$/i.test(res.url)
+          ? 'image' as const
+          : 'pdf' as const;
+        const safeUrl = this.sanitizer.bypassSecurityTrustResourceUrl(res.url);
+        this.apercu.set({ url: res.url, safeUrl, type, nom });
+      },
       error: (e: { error?: { message?: string } }) => {
         this.toast.error(messageErreurApi(e, 'Ce document n’a pas pu être ouvert.'));
       },

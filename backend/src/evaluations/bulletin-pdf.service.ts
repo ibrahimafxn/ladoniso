@@ -601,7 +601,7 @@ export class BulletinPdfService {
     const y = doc.page.height - 35;
     doc.fontSize(7).fillColor('#888').font('Helvetica');
     doc.text(
-      `Document généré par Doniso ENT — ${ecole.nom}, ${ecole.ville}. ` +
+      `Document généré par DONISO ENT — ${ecole.nom}, ${ecole.ville}. ` +
         `Conforme au système éducatif ivoirien (MENA-CI / DECO). ` +
         `Édité le ${new Date().toLocaleDateString('fr-FR')}.`,
       50,

@@ -740,4 +740,53 @@
       </div>
     }
   </dialog>
+
+  @if (suppressionMotDePasseDossier(); as dossierSuppression) {
+    <div
+      class="dos-password-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="dos-password-title"
+      (click)="annulerMotDePasseSuppression()"
+    >
+      <form
+        class="dos-password-dialog"
+        (ngSubmit)="confirmerMotDePasseSuppression()"
+        (click)="$event.stopPropagation()"
+      >
+        <h2 id="dos-password-title">Confirmer par mot de passe</h2>
+        <p>{{ dossierSuppression.numeroDossier }} · {{ nomEnfant(dossierSuppression.enfant) }}</p>
+        <label class="dos-label">
+          Mot de passe administrateur
+          <input
+            type="password"
+            class="dos-input"
+            autocomplete="current-password"
+            [ngModel]="suppressionMotDePasse()"
+            (ngModelChange)="suppressionMotDePasse.set($event)"
+            name="suppressionMotDePasse"
+            required
+          />
+        </label>
+        <div class="dos-password-actions">
+          <button
+            type="button"
+            class="dos-btn dos-btn--ghost"
+            dnActionButton="cancel"
+            (click)="annulerMotDePasseSuppression()"
+          >
+            Annuler
+          </button>
+          <button
+            type="submit"
+            class="dos-btn dos-btn--delete"
+            dnActionButton="delete"
+            [disabled]="!suppressionMotDePasse()"
+          >
+            Supprimer
+          </button>
+        </div>
+      </form>
+    </div>
+  }
 </main>

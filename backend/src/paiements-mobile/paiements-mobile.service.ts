@@ -297,7 +297,7 @@ export class PaiementsMobileService {
             transactionId,
             amount: frais.totalParent,
             description,
-            storeName: (school as any)?.nom ?? 'Doniso',
+            storeName: (school as any)?.nom ?? 'DONISO',
             store: this.buildPaydunyaStoreBranding(school, base),
             customer: {
               name: `${parent?.prenom ?? 'Parent'} ${parent?.nom ?? ''}`.trim(),
@@ -470,7 +470,7 @@ export class PaiementsMobileService {
   private buildDefaultPaydunyaLogoUrl(appBaseUrl: string): string | null {
     const base = this.publicRemoteUrlOrNull(appBaseUrl);
     return base
-      ? `${base.replace(/\/+$/, '')}/assets/icons/ladoniso-logo.jpg`
+      ? `${base.replace(/\/+$/, '')}/assets/icons/doniso-logo.jpg`
       : null;
   }
 

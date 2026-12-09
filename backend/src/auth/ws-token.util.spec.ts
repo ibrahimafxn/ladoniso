@@ -1,5 +1,6 @@
 import { JwtService } from '@nestjs/jwt';
 import { verifyWsAccessToken } from './ws-token.util';
+import { JwtStrategy } from './strategies/jwt.strategy';
 
 /**
  * SEC — le temps réel (WebSocket) doit appliquer LES MÊMES règles que l'API.
@@ -14,11 +15,26 @@ describe('verifyWsAccessToken (SEC — authentification WebSocket)', () => {
   const jwt = new JwtService({ secret: SECRET });
 
   function blocklistMock(over: Partial<Record<string, unknown>> = {}) {
-    return {
+    const blocklist = {
       isRevoked: jest.fn().mockResolvedValue(false),
       getUserRevocationCutoff: jest.fn().mockResolvedValue(0),
       ...over,
-    } as never;
+    };
+    return new JwtStrategy(
+      { getOrThrow: () => SECRET } as never,
+      blocklist as never,
+      {
+        findById: () => ({
+          select() {
+            return this;
+          },
+          lean() {
+            return this;
+          },
+          exec: async () => ({ statut: 'active' }),
+        }),
+      } as never,
+    );
   }
 
   it('ACCEPTE un véritable jeton d’accès', async () => {
@@ -101,5 +117,47 @@ describe('verifyWsAccessToken (SEC — authentification WebSocket)', () => {
     expect(
       await verifyWsAccessToken(jwt, SECRET, blocklistMock(), 'pas-un-jwt'),
     ).toBeNull();
+  });
+
+  it.each([
+    { mfa_required: true, mfa_verified: false },
+    { mfa_required: false, must_change_password: true },
+  ])('refuse une session incomplète %j', async (claims) => {
+    const token = jwt.sign({ sub: 'user-1', token_use: 'access', ...claims });
+    expect(
+      await verifyWsAccessToken(jwt, SECRET, blocklistMock(), token),
+    ).toBeNull();
+  });
+
+  it('refuse une école suspendue, y compris lors de la revalidation d’un jeton', async () => {
+    let statut = 'active';
+    const strategy = new JwtStrategy(
+      { getOrThrow: () => SECRET } as never,
+      {
+        isRevoked: async () => false,
+        getUserRevocationCutoff: async () => 0,
+      } as never,
+      {
+        findById: () => ({
+          select() {
+            return this;
+          },
+          lean() {
+            return this;
+          },
+          exec: async () => ({ statut }),
+        }),
+      } as never,
+    );
+    const token = jwt.sign({
+      sub: 'user-1',
+      token_use: 'access',
+      ecole_id: 'school-a',
+    });
+    expect(
+      await verifyWsAccessToken(jwt, SECRET, strategy, token),
+    ).not.toBeNull();
+    statut = 'suspended';
+    expect(await verifyWsAccessToken(jwt, SECRET, strategy, token)).toBeNull();
   });
 });

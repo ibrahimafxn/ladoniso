@@ -17,7 +17,7 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
  * Connecteur SIGE — page concepteur permettant de prévisualiser puis
  * d'exporter les indicateurs nationaux au format attendu par le SIGE/DSPS.
  *
- * Argumentaire ministériel : "Les écoles connectées à Doniso remontent
+ * Argumentaire ministériel : "Les écoles connectées à DONISO remontent
  * automatiquement leurs données au SIGE, en temps réel, dans le format
  * officiel — fin du double encodage, fin des formulaires papier."
  */

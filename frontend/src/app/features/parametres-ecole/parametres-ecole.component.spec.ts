@@ -116,6 +116,37 @@ describe('ParametresEcoleComponent', () => {
     expect(component.anneeScolaireActive()).toBe('2025-2026');
   });
 
+  it('affiche DONISO par défaut puis le logo enregistré par l’école', () => {
+    const school = component.ecole()!;
+    expect(component.logoDisplayUrl({ ...school, logoUrl: null })).toBe(
+      'assets/icons/doniso-logo.jpg',
+    );
+    expect(component.logoDisplayUrl({ ...school, logoUrl: 'https://cdn.test/ecole.webp' })).toBe(
+      'https://cdn.test/ecole.webp',
+    );
+  });
+
+  it('le téléversement remplace immédiatement le logo par défaut et mémorise le logo de l’école', () => {
+    const createObjectURL = URL.createObjectURL;
+    const revokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = jest.fn().mockReturnValue('blob:logo-preview');
+    URL.revokeObjectURL = jest.fn();
+    try {
+      const school = { ...component.ecole()!, logoUrl: 'https://cdn.test/ecole.webp' };
+      schoolsApi.uploadMonEcoleLogo.mockReturnValue(of({ school, url: school.logoUrl }));
+      const file = new File(['image'], 'logo.png', { type: 'image/png' });
+      component.uploadLogo({ target: { files: [file], value: 'logo.png' } } as unknown as Event);
+      expect(schoolsApi.uploadMonEcoleLogo).toHaveBeenCalledWith(file);
+      expect(pwaBranding.schoolLogoUrl()).toBe(school.logoUrl);
+      expect(pwaBranding.getCachedLoginBranding(school._id)?.logoUrl).toBe(school.logoUrl);
+      component.logoPreviewUrl.set(null);
+      expect(component.logoDisplayUrl(component.ecole()!)).toBe(school.logoUrl);
+    } finally {
+      URL.createObjectURL = createObjectURL;
+      URL.revokeObjectURL = revokeObjectURL;
+    }
+  });
+
   it('normalise les valeurs enregistrées du régime et de la zone pour synchroniser les selects', async () => {
     schoolsApi.getMonEcole.mockReturnValue(
       of({
@@ -222,8 +253,8 @@ describe('ParametresEcoleComponent', () => {
     const officialEmailInput = () =>
       fixture.nativeElement.querySelector('input[type="email"]') as HTMLInputElement;
 
-    expect(phoneInputs()[0].placeholder).toBe('+225 27 20 00 00 00');
-    expect(phoneInputs()[1].placeholder).toBe('+225 ...');
+    expect(phoneInputs()[0].placeholder).toBe('+225 XX XX XX XX XX');
+    expect(phoneInputs()[1].placeholder).toBe('+225 XX XX XX XX XX');
     expect(officialEmailInput().placeholder).toBe('contact@ecole.ci');
 
     pwaBranding.currentBranding.set({
@@ -237,8 +268,8 @@ describe('ParametresEcoleComponent', () => {
     });
     fixture.detectChanges();
 
-    expect(phoneInputs()[0].placeholder).toBe('+223 20 00 00 00');
-    expect(phoneInputs()[1].placeholder).toBe('+223 ...');
+    expect(phoneInputs()[0].placeholder).toBe('+225 XX XX XX XX XX');
+    expect(phoneInputs()[1].placeholder).toBe('+225 XX XX XX XX XX');
     expect(officialEmailInput().placeholder).toBe('contact@ecole.ml');
   });
 

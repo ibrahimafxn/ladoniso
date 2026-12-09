@@ -443,7 +443,7 @@ export class RgpdService {
         .fontSize(9)
         .font('Helvetica')
         .fillColor('#555')
-        .text(`Responsable de traitement : Direction Donisô ENT`, {
+        .text(`Responsable de traitement : Direction DONISO ENT`, {
           align: 'left',
         })
         .text(
@@ -775,7 +775,7 @@ export class RgpdService {
     const dpoEmail = process.env.DPO_EMAIL?.trim();
     return {
       responsable:
-        process.env.DPO_RESPONSABLE?.trim() || 'Direction Donisô ENT',
+        process.env.DPO_RESPONSABLE?.trim() || 'Direction DONISO ENT',
       dpo: dpoNom
         ? dpoEmail
           ? `${dpoNom} <${dpoEmail}>`

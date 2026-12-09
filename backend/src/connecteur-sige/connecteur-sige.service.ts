@@ -78,7 +78,7 @@ export class ConnecteurSigeService {
         nbEtablissements: ecoles.length,
         nbEleves: lignes.reduce((s, l) => s + l.NB_ELEVES_TOTAL, 0),
         nbEnseignants: lignes.reduce((s, l) => s + l.NB_ENSEIGNANTS, 0),
-        emetteur: 'Doniso ENT',
+        emetteur: 'DONISO ENT',
         cible: 'SIGE / DSPS — MENA-CI',
       },
       etablissements: lignes,

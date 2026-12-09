@@ -22,6 +22,10 @@ export type ZoneImplantation = 'urbaine' | 'periurbaine' | 'rurale';
 export type RegimeEtablissement = 'externat' | 'demi_pension' | 'internat' | 'mixte';
 
 export type SchoolThemePreset = 'standard-doniso' | 'premium-noir-or';
+export const SCHOOL_THEME_PRESETS: readonly SchoolThemePreset[] = [
+  'standard-doniso',
+  'premium-noir-or',
+] as const;
 
 export interface SchoolThemeConfig {
   preset?: SchoolThemePreset;
@@ -86,6 +90,7 @@ export interface SchoolProfile {
   logoUrl?: string | null;
   loginMarketingUrl?: string | null;
   theme?: SchoolThemeConfig | null;
+  allowedThemePresets?: SchoolThemePreset[];
   adminCompteActif?: boolean;
   anneeScolaireActive?: string | null;
   anneesScolaires?: AnneeScolaireConfig[];
@@ -125,6 +130,7 @@ export interface SchoolLoginBranding {
   logoUrl: string | null;
   loginMarketingUrl: string | null;
   theme?: SchoolThemeConfig | null;
+  allowedThemePresets?: SchoolThemePreset[];
 }
 
 export interface SchoolLoginDirectoryItem {
@@ -167,6 +173,7 @@ export interface UpdateMonEcoleDto {
   logoMinioPath?: string;
   loginMarketingMinioPath?: string;
   theme?: SchoolThemeConfig | null;
+  allowedThemePresets?: SchoolThemePreset[];
 }
 
 export interface SchoolProfileLeger {
@@ -185,6 +192,7 @@ export interface SchoolProfileLeger {
   numeroAgrement: string | null;
   directeurNom: string | null;
   theme?: SchoolThemeConfig | null;
+  allowedThemePresets?: SchoolThemePreset[];
 }
 
 @Injectable({ providedIn: 'root' })

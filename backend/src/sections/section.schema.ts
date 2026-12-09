@@ -117,6 +117,9 @@ export class Section {
 
   @Prop({ default: true })
   active: boolean;
+
+  @Prop({ type: Number, default: 0 })
+  affectationVersion: number;
 }
 
 export const SectionSchema = SchemaFactory.createForClass(Section);

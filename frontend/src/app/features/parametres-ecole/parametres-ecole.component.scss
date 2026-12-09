@@ -603,6 +603,11 @@
 .theme-preset:hover {
   transform: translateY(-1px);
 }
+.theme-preset:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+}
 .theme-preset.is-selected {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 14%, transparent);

@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
+import { hashSync } from 'bcryptjs';
 import { DossiersService } from './dossiers.service';
 import { transitionAutorisee } from './dossier-scolarite.schema';
 import { NotificationRulesService } from '../notifications/notification-rules.service';
@@ -11,6 +12,8 @@ const SECTION_ID = new Types.ObjectId();
 const CAMPAGNE_ID = new Types.ObjectId();
 const DOSSIER_ID = new Types.ObjectId();
 const DIRECTRICE_ID = new Types.ObjectId();
+const MOT_DE_PASSE_DIRECTRICE = 'Secret123!';
+const HASH_DIRECTRICE = hashSync(MOT_DE_PASSE_DIRECTRICE, 4);
 
 /**
  * Chiffrement factice mais réversible : préfixe `enc:`. Il permet de
@@ -223,6 +226,11 @@ function makeUserModel(destinataires: Array<{ _id: unknown }> = []) {
   return {
     find: jest.fn().mockReturnValue({
       select: () => ({ lean: () => ({ exec: async () => destinataires }) }),
+    }),
+    findById: jest.fn().mockReturnValue({
+      select: () => ({
+        exec: async () => ({ _id: DIRECTRICE_ID, passwordHash: HASH_DIRECTRICE }),
+      }),
     }),
   };
 }
@@ -1122,7 +1130,7 @@ describe('DossiersService — inscription effective', () => {
 });
 
 describe('DossiersService — cloisonnement et suivi parent', () => {
-  it('annule au lieu de supprimer définitivement un dossier visible par un compte famille', async () => {
+  it('supprime définitivement un dossier visible par un compte famille après mot de passe', async () => {
     const dossier = {
       _id: DOSSIER_ID,
       ecoleId: ECOLE_ID,
@@ -1144,16 +1152,37 @@ describe('DossiersService — cloisonnement et suivi parent', () => {
       ECOLE_ID.toHexString(),
       DOSSIER_ID.toHexString(),
       'directrice@ladoniso.test',
+      DIRECTRICE_ID.toHexString(),
+      MOT_DE_PASSE_DIRECTRICE,
     );
 
-    expect(result.message).toContain('Dossier annulé');
-    expect(dossierModel.updateOne).toHaveBeenCalledWith(
+    expect(result.message).toContain('Dossier supprimé');
+    expect(dossierModel.updateOne).not.toHaveBeenCalled();
+    expect(dossierModel.deleteOne).toHaveBeenCalledWith(
       expect.objectContaining({ _id: DOSSIER_ID, ecoleId: ECOLE_ID }),
-      expect.objectContaining({
-        $set: { statut: 'ANNULE' },
-        $push: expect.objectContaining({ historique: expect.objectContaining({ vers: 'ANNULE' }) }),
-      }),
     );
+    expect(piecesService.supprimerPourDossier).toHaveBeenCalledWith(ECOLE_ID, DOSSIER_ID);
+  });
+
+  it('refuse la suppression si le mot de passe du compte connecté est faux', async () => {
+    const dossierModel = makeDossierModel({
+      findOne: jest.fn().mockReturnValue(selectLeanExecOf({ _id: DOSSIER_ID })),
+      deleteOne: jest.fn().mockReturnValue(execOf({ deletedCount: 1 })),
+    });
+    const piecesService = makePiecesService();
+    const service = makeService({ dossierModel, piecesService });
+
+    await expect(
+      service.supprimerDefinitivement(
+        ECOLE_ID.toHexString(),
+        DOSSIER_ID.toHexString(),
+        'directrice@ladoniso.test',
+        DIRECTRICE_ID.toHexString(),
+        'mauvais',
+      ),
+    ).rejects.toThrow(/Mot de passe incorrect/);
+
+    expect(dossierModel.findOne).not.toHaveBeenCalled();
     expect(dossierModel.deleteOne).not.toHaveBeenCalled();
     expect(piecesService.supprimerPourDossier).not.toHaveBeenCalled();
   });
@@ -1183,6 +1212,8 @@ describe('DossiersService — cloisonnement et suivi parent', () => {
         ECOLE_ID.toHexString(),
         DOSSIER_ID.toHexString(),
         'directrice@ladoniso.test',
+        DIRECTRICE_ID.toHexString(),
+        MOT_DE_PASSE_DIRECTRICE,
       ),
     ).rejects.toThrow(/trace de paiement/);
 

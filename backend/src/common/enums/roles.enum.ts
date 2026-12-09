@@ -18,7 +18,7 @@ export enum Role {
   // l'ENT ni aux autres activités, même de la même école.
   RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE = 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE',
 
-  // Concepteur / éditeur SaaS Doniso — accès console multi-écoles, gestion
+  // Concepteur / éditeur SaaS DONISO — accès console multi-écoles, gestion
   // abonnements, création/suspension d'écoles, audit de la plateforme.
   // Distinct de Role.ADMIN (qui n'est que l'administrateur d'UNE école).
   SUPER_ADMIN = 'SUPER_ADMIN',
