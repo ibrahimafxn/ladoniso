@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model, Types, ClientSession } from 'mongoose';
 import {
   EcoleProgramme,
   EcoleProgrammeDocument,
@@ -107,7 +107,11 @@ export class ReferentielCiService {
    * Bootstrap : crée les programmes officiels pour les cycles choisis par l'école.
    * Idempotent — n'écrase pas un programme déjà customisé.
    */
-  async bootstrap(ecoleId: string, dto: BootstrapEcoleDto) {
+  async bootstrap(
+    ecoleId: string,
+    dto: BootstrapEcoleDto,
+    session?: ClientSession,
+  ) {
     const ecoleObjId = new Types.ObjectId(ecoleId);
     const cyclesActifs = new Set<CycleScolaire>(dto.cycles);
     const niveauxSupp = new Set<NiveauSection>(
@@ -123,15 +127,15 @@ export class ReferentielCiService {
     let ignores = 0;
 
     for (const prog of programmesACrer) {
-      const existing = await this.model
+      const lookup = this.model
         .findOne({
           ecoleId: ecoleObjId,
           niveau: prog.niveau,
           serie: prog.serie ?? null,
         })
-        .select('_id customise')
-        .lean()
-        .exec();
+        .select('_id customise');
+      if (session) lookup.session(session);
+      const existing = await lookup.lean().exec();
 
       if (existing?.customise) {
         ignores++;
@@ -147,7 +151,11 @@ export class ReferentielCiService {
             customise: false,
           },
         },
-        { upsert: true, setDefaultsOnInsert: true },
+        {
+          upsert: true,
+          setDefaultsOnInsert: true,
+          ...(session ? { session } : {}),
+        },
       );
       crees++;
     }

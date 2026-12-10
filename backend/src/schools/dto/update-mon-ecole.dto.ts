@@ -101,14 +101,14 @@ export class UpdateMonEcoleDto {
   @IsNumber()
   @Min(-90)
   @Max(90)
-  latitude?: number;
+  latitude?: number | null;
 
   @IsOptional()
   @Type(() => Number)
   @IsNumber()
   @Min(-180)
   @Max(180)
-  longitude?: number;
+  longitude?: number | null;
 
   @IsOptional()
   @IsEnum(['non_renseignee', 'a_verifier', 'a_valider', 'validee'])
@@ -169,8 +169,8 @@ export class UpdateMonEcoleDto {
   @IsString()
   @MaxLength(60)
   codeIepp?: string;
-  @IsOptional() @IsMongoId() ieppId?: string;
-  @IsOptional() @IsMongoId() drenaId?: string;
+  @IsOptional() @IsMongoId() ieppId?: string | null;
+  @IsOptional() @IsMongoId() drenaId?: string | null;
 
   @IsOptional()
   @IsString()

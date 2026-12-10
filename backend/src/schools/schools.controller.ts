@@ -23,6 +23,7 @@ import { SchoolsService } from './schools.service';
 import { CreateSchoolDto } from './dto/create-school.dto';
 import { RegisterSchoolDto } from './dto/register-school.dto';
 import { SetupSchoolDto } from './dto/setup-school.dto';
+import { UpdateSchoolDto } from './dto/update-school.dto';
 import { UpdateMonEcoleDto } from './dto/update-mon-ecole.dto';
 import { UpdateAnneesScolairesDto } from './dto/update-annees-scolaires.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -308,11 +309,12 @@ export class SchoolsController {
    * PATCH /:id — mise à jour d'un établissement par le SUPER_ADMIN.
    */
   @Patch(':id')
+  @RequireRecentAuth()
   @Roles(Role.SUPER_ADMIN)
   @HttpCode(HttpStatus.OK)
   async updateById(
     @Param('id') id: string,
-    @Body() dto: UpdateMonEcoleDto,
+    @Body() dto: UpdateSchoolDto,
     @Req() req: Request,
   ) {
     const ecole = await this.schoolsService.updateById(id, dto);

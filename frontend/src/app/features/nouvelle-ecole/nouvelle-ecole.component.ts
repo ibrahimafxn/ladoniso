@@ -1,10 +1,17 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AdminApiService, CreateSchoolPayload } from '../../core/services/admin-api.service';
-import { SCHOOL_THEME_PRESETS, SchoolThemePreset } from '../../core/services/schools-api.service';
+import {
+  SchoolsApiService,
+  SchoolProfile,
+  UpdateSchoolDto,
+  SCHOOL_THEME_PRESETS,
+  SchoolThemePreset,
+} from '../../core/services/schools-api.service';
 import {
   DrenaAvecIepps,
   ReferentielTerritorialApiService,
@@ -15,8 +22,8 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 
 /**
  * Formulaire concepteur (SUPER_ADMIN) pour enrôler une école avec tous les
- * champs MENA-CI / STATMEN. Pas de flow email — création immédiate ;
- * un compte ADMIN école distinct devra être créé séparément ensuite.
+ * champs MENA-CI / STATMEN. Réutilisé pour modifier une école existante.
+ * Un compte ADMIN distinct est proposé par défaut.
  */
 @Component({
   selector: 'app-nouvelle-ecole',
@@ -27,6 +34,15 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 })
 export class NouvelleEcoleComponent implements OnInit {
   private api = inject(AdminApiService);
+  private schoolsApi = inject(SchoolsApiService);
+  private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
+  readonly schoolId = signal<string | null>(null);
+  readonly editing = computed(() => !!this.schoolId());
+  readonly loading = signal(false);
+  readonly loadFailed = signal(false);
+  readonly adminExists = signal(false);
+  private loadedSchool: SchoolProfile | null = null;
   private referentiel = inject(ReferentielTerritorialApiService);
   private router = inject(Router);
   private fb = inject(FormBuilder);
@@ -39,7 +55,7 @@ export class NouvelleEcoleComponent implements OnInit {
   success = signal<string | null>(null);
 
   /** Pilote l'affichage et la validation des champs du compte ADMIN. */
-  creerCompteAdmin = signal(false);
+  creerCompteAdmin = signal(true);
   readonly step = signal(0);
   readonly steps = ['Identité', 'Localisation', 'Configuration', 'Direction', 'Validation'];
   private creationKey = crypto.randomUUID();
@@ -159,7 +175,7 @@ export class NouvelleEcoleComponent implements OnInit {
     numeroAgrement: ['', [Validators.maxLength(60)]],
 
     // Compte de connexion ADMIN (créé en même temps si activé)
-    adminPassword: ['', [Validators.minLength(12), Validators.maxLength(72)]],
+    adminPassword: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(72)]],
     adminNom: ['', [Validators.maxLength(80)]],
     adminPrenom: ['', [Validators.maxLength(80)]],
 
@@ -170,10 +186,85 @@ export class NouvelleEcoleComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const id = params.get('id');
+      this.schoolId.set(id);
+      if (id) this.loadSchool(id);
+    });
     this.referentiel.getArborescence().subscribe({
       next: (arbo) => this.arborescence.set(arbo),
       error: () => this.error.set(this.ts.t('nouvelleEcole.erreurReferentiel')),
     });
+  }
+
+  private loadSchool(id: string): void {
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.loadedSchool = null;
+    this.schoolsApi
+      .getSchool(id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (school) => {
+          if (this.schoolId() !== id) return;
+          this.loadedSchool = school;
+          this.adminExists.set(school.adminCompteActif === true);
+          this.creerCompteAdmin.set(!this.adminExists());
+          this.form.patchValue({
+            nom: school.nom,
+            ville: school.ville,
+            pays: school.pays,
+            typeEtablissement:
+              school.typeEtablissement === 'maternelle' ? 'prescolaire' : school.typeEtablissement,
+            typeGestion: school.typeGestion ?? 'prive_laic',
+            telephone: school.telephone ?? '',
+            adresse: school.adresse ?? '',
+            latitude: school.latitude ?? null,
+            longitude: school.longitude ?? null,
+            adminEmail: school.adminEmail,
+            adminPassword: '',
+            adminNom: '',
+            adminPrenom: '',
+            ieppId: school.ieppId ?? '',
+            numeroAgrement: school.numeroAgrement ?? '',
+            isDemo: school.isDemo ?? false,
+            anneeScolaire: school.anneeScolaireActive ?? this.defaultYear(),
+            themePreset: school.theme?.preset ?? 'standard-doniso',
+            allowStandardTheme: (school.allowedThemePresets ?? [...SCHOOL_THEME_PRESETS]).includes(
+              'standard-doniso',
+            ),
+            allowPremiumTheme: (school.allowedThemePresets ?? [...SCHOOL_THEME_PRESETS]).includes(
+              'premium-noir-or',
+            ),
+          });
+          this.form.controls.cycles.setValue(
+            school.cycles?.length ? school.cycles : this.availableCycles(),
+          );
+          this.drenaSelectionnee.set(school.drenaId ?? '');
+          this.classes.set([]);
+          for (const key of ['pays', 'anneeScolaire', 'trialDays'] as const)
+            this.form.controls[key].disable();
+          this.updatePasswordValidators();
+          this.loading.set(false);
+        },
+        error: () => {
+          if (this.schoolId() !== id) return;
+          this.loading.set(false);
+          this.loadFailed.set(true);
+          this.error.set('Impossible de charger cette école. Revenez à sa fiche puis réessayez.');
+        },
+      });
+  }
+
+  private updatePasswordValidators(): void {
+    const pwd = this.form.controls.adminPassword;
+    pwd.setValidators(
+      this.creerCompteAdmin()
+        ? [Validators.required, Validators.minLength(12), Validators.maxLength(72)]
+        : [],
+    );
+    if (!this.creerCompteAdmin()) pwd.setValue('');
+    pwd.updateValueAndValidity();
   }
 
   /** Quand la DRENA change, on réinitialise l'IEPP sélectionné. */
@@ -184,16 +275,9 @@ export class NouvelleEcoleComponent implements OnInit {
 
   /** Active/désactive les validateurs du mot de passe selon la case à cocher. */
   toggleCompteAdmin(): void {
-    const next = !this.creerCompteAdmin();
-    this.creerCompteAdmin.set(next);
-    const pwd = this.form.get('adminPassword');
-    if (next) {
-      pwd?.addValidators([Validators.required, Validators.minLength(12)]);
-    } else {
-      pwd?.clearValidators();
-      pwd?.setValue('');
-    }
-    pwd?.updateValueAndValidity();
+    if (this.adminExists()) return;
+    this.creerCompteAdmin.update((value) => !value);
+    this.updatePasswordValidators();
   }
 
   /**
@@ -274,6 +358,7 @@ export class NouvelleEcoleComponent implements OnInit {
   }
 
   submit(): void {
+    if (this.loading() || this.loadFailed() || (this.editing() && !this.loadedSchool)) return;
     if (this.step() < 4) {
       this.nextStep();
       return;
@@ -319,6 +404,56 @@ export class NouvelleEcoleComponent implements OnInit {
     const payload: CreateSchoolPayload = Object.fromEntries(
       Object.entries(raw).filter(([, v]) => v !== '' && v !== null && v !== undefined),
     ) as unknown as CreateSchoolPayload;
+    if (this.editing()) {
+      const update = payload as UpdateSchoolDto & Record<string, unknown>;
+      for (const key of ['pays', 'anneeScolaire', 'trialDays', 'creationKey', 'initialClasses'])
+        delete update[key];
+      // Les champs effacés doivent réellement être vidés, contrairement à la création.
+      update.telephone = this.form.controls.telephone.value ?? '';
+      update.adresse = this.form.controls.adresse.value ?? '';
+      update.numeroAgrement = this.form.controls.numeroAgrement.value ?? '';
+      const ieppId = this.form.controls.ieppId.value || null;
+      const drenaId = this.drenaSelectionnee() || null;
+      if (
+        ieppId !== (this.loadedSchool?.ieppId ?? null) ||
+        drenaId !== (this.loadedSchool?.drenaId ?? null)
+      ) {
+        update.ieppId = ieppId;
+        update.drenaId = drenaId;
+      } else {
+        delete update.ieppId;
+        delete update.drenaId;
+      }
+      if (
+        latitude === (this.loadedSchool?.latitude ?? null) &&
+        longitude === (this.loadedSchool?.longitude ?? null)
+      ) {
+        delete update.latitude;
+        delete update.longitude;
+      } else if (latitude === null && longitude === null) {
+        update.latitude = null;
+        update.longitude = null;
+      }
+      update.theme = { ...this.loadedSchool?.theme, preset: themePreset };
+      update.allowedThemePresets = allowedThemePresets;
+      this.schoolsApi
+        .updateSchool(this.schoolId()!, update)
+        .pipe(finalize(() => this.saving.set(false)))
+        .subscribe({
+          next: () => {
+            void this.router.navigate(['/supervision/ecoles', this.schoolId()]);
+          },
+          error: (err) => {
+            const message = err?.error?.message;
+            this.error.set(
+              Array.isArray(message)
+                ? message.join(' · ')
+                : (message ?? 'La modification n’a pas été enregistrée.'),
+            );
+          },
+        });
+      return;
+    }
     payload.creationKey = this.creationKey;
     payload.drenaId = this.drenaSelectionnee() || undefined;
     payload.initialClasses = this.classes();
@@ -351,7 +486,9 @@ export class NouvelleEcoleComponent implements OnInit {
   }
 
   annuler(): void {
-    void this.router.navigate(['/supervision']);
+    void this.router.navigate(
+      this.editing() ? ['/supervision/ecoles', this.schoolId()] : ['/supervision'],
+    );
   }
 
   private defaultYear(): string {

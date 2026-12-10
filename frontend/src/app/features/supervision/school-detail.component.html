@@ -32,6 +32,11 @@
     </div>
 
     <div class="detail-hero__side">
+      @if (school(); as school) {
+        <a class="btn-primary" [routerLink]="['/supervision/ecoles', school._id, 'modifier']"
+          >Modifier l’école</a
+        >
+      }
       <div class="school-year">
         <span>{{ ts.t('bulletin.anneeScolaireLabel') }}</span>
         <select [value]="anneeScol()" (change)="onSchoolYearChange($any($event.target).value)">

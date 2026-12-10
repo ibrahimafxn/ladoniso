@@ -2,10 +2,13 @@
   <header class="hero premium-page-header" data-page-icon="🏫">
     <div>
       <span class="eyebrow">{{ ts.t('nouvelleEcole.eyebrow') }}</span>
-      <h1>{{ ts.t('nouvelleEcole.title') }}</h1>
+      <h1>{{ editing() ? 'Modifier l’école' : ts.t('nouvelleEcole.title') }}</h1>
       <p class="sous-titre">
-        Créez une école et préparez son espace en cinq étapes. Les champs marqués * sont
-        obligatoires.
+        {{
+          editing()
+            ? 'Modifiez les informations de l’école. Les données existantes sont conservées.'
+            : 'Créez une école et préparez son espace en cinq étapes. Les champs marqués * sont obligatoires.'
+        }}
       </p>
     </div>
   </header>
@@ -17,14 +20,22 @@
     <div class="banner banner-success">{{ success() }}</div>
   }
 
-  <nav class="wizard-steps" aria-label="Étapes de création">
+  @if (loading()) {
+    <p role="status">Chargement de l’école…</p>
+  }
+  <nav class="wizard-steps" aria-label="Étapes du formulaire école">
     @for (label of steps; track label; let i = $index) {
       <span [class.current]="step() === i" [attr.aria-current]="step() === i ? 'step' : null"
         >{{ i + 1 }}. {{ label }}</span
       >
     }
   </nav>
-  <form [formGroup]="form" (ngSubmit)="submit()" class="form-card">
+  <form
+    [hidden]="loading() || loadFailed()"
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+    class="form-card"
+  >
     <!-- Section 1 — Identité -->
     <fieldset [hidden]="step() !== 0">
       <legend>{{ ts.t('nouvelleEcole.section1') }}</legend>
@@ -260,10 +271,17 @@
         </label>
       </div>
 
-      <label class="toggle-row">
-        <input type="checkbox" [checked]="creerCompteAdmin()" (change)="toggleCompteAdmin()" />
-        <span>{{ ts.t('nouvelleEcole.creerCompteAdmin') }}</span>
-      </label>
+      @if (!adminExists()) {
+        <label class="toggle-row">
+          <input type="checkbox" [checked]="creerCompteAdmin()" (change)="toggleCompteAdmin()" />
+          <span>{{ ts.t('nouvelleEcole.creerCompteAdmin') }}</span>
+        </label>
+      } @else {
+        <p class="hint">
+          Le compte direction existe déjà. Modifier son email met aussi à jour son identifiant de
+          connexion ; son mot de passe est conservé.
+        </p>
+      }
 
       @if (creerCompteAdmin()) {
         <div class="grid compte-admin">
@@ -299,7 +317,7 @@
             <small class="hint-inline">{{ ts.t('nouvelleEcole.motDePasseHint') }}</small>
           </label>
         </div>
-      } @else {
+      } @else if (!adminExists()) {
         <p class="hint">
           Un lien sécurisé sera envoyé à la direction pour choisir son mot de passe. L’envoi et
           l’activation seront suivis sur la fiche école.
@@ -317,9 +335,11 @@
         <label class="field"
           >Année scolaire<input formControlName="anneeScolaire" placeholder="2026-2027"
         /></label>
-        <label class="field"
-          >Essai en jours<input type="number" formControlName="trialDays" min="1" max="90"
-        /></label>
+        @if (!editing()) {
+          <label class="field"
+            >Essai en jours<input type="number" formControlName="trialDays" min="1" max="90"
+          /></label>
+        }
       </div>
       <div class="cycle-options">
         @for (cycle of availableCycles(); track cycle) {
@@ -337,67 +357,85 @@
         ><input type="checkbox" formControlName="isDemo" /> École de démonstration (exclue des
         indicateurs commerciaux)</label
       >
-      <h3>Classes initiales (facultatif)</h3>
-      <p>
-        Vérifiez les noms, niveaux et capacités. Vous pourrez aussi créer vos classes après
-        l’activation.
-      </p>
-      @for (classe of classes(); track $index; let i = $index) {
-        <div class="class-row">
-          <label
-            >Nom<input
-              [value]="classe.nom"
-              (input)="updateClass(i, 'nom', $any($event.target).value)"
-          /></label>
-          <label
-            >Niveau<select
-              [value]="classe.niveau"
-              (change)="updateClass(i, 'niveau', $any($event.target).value)"
+      @if (editing()) {
+        <p class="hint">
+          Le pays et l’année active sont conservés. Les années scolaires, l’essai et les abonnements
+          se gèrent depuis les outils dédiés de l’école. Les classes existantes se modifient dans la
+          gestion des classes.
+        </p>
+      } @else {
+        <h3>Classes initiales (facultatif)</h3>
+        <p>
+          Vérifiez les noms, niveaux et capacités. Vous pourrez aussi créer vos classes après
+          l’activation.
+        </p>
+        @for (classe of classes(); track $index; let i = $index) {
+          <div class="class-row">
+            <label
+              >Nom<input
+                [value]="classe.nom"
+                (input)="updateClass(i, 'nom', $any($event.target).value)"
+            /></label>
+            <label
+              >Niveau<select
+                [value]="classe.niveau"
+                (change)="updateClass(i, 'niveau', $any($event.target).value)"
+              >
+                @for (niveau of levels(); track niveau) {
+                  <option [value]="niveau">{{ niveau }}</option>
+                }
+              </select></label
             >
-              @for (niveau of levels(); track niveau) {
-                <option [value]="niveau">{{ niveau }}</option>
-              }
-            </select></label
-          >
-          <label
-            >Capacité<input
-              type="number"
-              min="1"
-              max="80"
-              [value]="classe.capacite"
-              (input)="updateClass(i, 'capacite', $any($event.target).value)"
-          /></label>
-          <button type="button" class="btn-ghost" (click)="removeClass(i)">Retirer</button>
-        </div>
+            <label
+              >Capacité<input
+                type="number"
+                min="1"
+                max="80"
+                [value]="classe.capacite"
+                (input)="updateClass(i, 'capacite', $any($event.target).value)"
+            /></label>
+            <button type="button" class="btn-ghost" (click)="removeClass(i)">Retirer</button>
+          </div>
+        }
+        <button type="button" class="btn-ghost" (click)="addClass()">Ajouter une classe</button>
       }
-      <button type="button" class="btn-ghost" (click)="addClass()">Ajouter une classe</button>
     </fieldset>
     @if (step() === 4) {
       <article class="creation-summary">
-        <h2>Vérifier et créer</h2>
+        <h2>{{ editing() ? 'Vérifier et enregistrer' : 'Vérifier et créer' }}</h2>
         <p>
           <strong>{{ form.controls.nom.value }}</strong> · {{ form.controls.ville.value }} ·
           {{ form.controls.pays.value }}
         </p>
         <p>
           Année {{ form.controls.anneeScolaire.value }} ·
-          {{ form.controls.cycles.value.join(', ') }} · {{ classes().length }} classe(s)
+          {{ form.controls.cycles.value.join(', ') }}
+          @if (!editing()) {
+            · {{ classes().length }} classe(s)
+          }
         </p>
         <p>
           Direction : {{ form.controls.adminEmail.value }} ·
           {{
             creerCompteAdmin()
               ? 'Compte avec changement de mot de passe obligatoire'
-              : 'Invitation sécurisée'
+              : adminExists()
+                ? 'Compte existant conservé'
+                : 'Invitation sécurisée'
           }}
         </p>
         <p>
-          Essai : {{ form.controls.trialDays.value }} jours.
+          @if (!editing()) {
+            Essai : {{ form.controls.trialDays.value }} jours.
+          }
           {{ form.controls.isDemo.value ? 'École de démonstration.' : 'École réelle.' }}
         </p>
         <p>
-          Les programmes et l’année seront préparés automatiquement. Les références administratives
-          et le calendrier restent à valider.
+          {{
+            editing()
+              ? 'Les classes, l’historique, les abonnements et l’année active sont conservés. Les programmes des nouveaux cycles seront préparés.'
+              : 'Les programmes et l’année seront préparés automatiquement. Les références administratives et le calendrier restent à valider.'
+          }}
         </p>
       </article>
     }
@@ -429,13 +467,17 @@
         [hidden]="step() !== 4"
         type="submit"
         class="btn-primary"
-        dnActionButton="new"
+        [dnActionButton]="editing() ? 'save' : 'new'"
         [disabled]="saving()"
       >
         {{
           saving()
-            ? ts.t('nouvelleEcole.creationEnCours')
-            : ts.t('nouvelleEcole.creerEtablissement')
+            ? editing()
+              ? 'Enregistrement…'
+              : ts.t('nouvelleEcole.creationEnCours')
+            : editing()
+              ? 'Enregistrer les modifications'
+              : ts.t('nouvelleEcole.creerEtablissement')
         }}
       </button>
     </div>

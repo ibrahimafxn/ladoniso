@@ -156,16 +156,16 @@ export interface SchoolLoginDirectoryItem {
 }
 
 export interface UpdateMonEcoleDto {
-  ieppId?: string;
-  drenaId?: string;
+  ieppId?: string | null;
+  drenaId?: string | null;
   nom?: string;
   ville?: string;
   telephone?: string;
   adresse?: string;
   emailEtablissement?: string;
   siteWeb?: string;
-  latitude?: number;
-  longitude?: number;
+  latitude?: number | null;
+  longitude?: number | null;
   statutGeolocalisation?: StatutGeolocalisation;
   sourceGeolocalisation?: string;
   typeEtablissement?: TypeEtablissement;
@@ -190,6 +190,15 @@ export interface UpdateMonEcoleDto {
   loginMarketingMinioPath?: string;
   theme?: SchoolThemeConfig | null;
   allowedThemePresets?: SchoolThemePreset[];
+}
+
+export interface UpdateSchoolDto extends UpdateMonEcoleDto {
+  adminEmail?: string;
+  adminPassword?: string;
+  adminNom?: string;
+  adminPrenom?: string;
+  isDemo?: boolean;
+  cycles?: string[];
 }
 
 export interface SchoolProfileLeger {
@@ -244,7 +253,7 @@ export class SchoolsApiService {
     );
   }
 
-  updateSchool(id: string, dto: UpdateMonEcoleDto) {
+  updateSchool(id: string, dto: UpdateSchoolDto) {
     return this.http.patch<SchoolProfile>(`${this.base}/${id}`, dto);
   }
 

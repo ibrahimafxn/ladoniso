@@ -169,6 +169,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'supervision/ecoles/:id/modifier',
+        loadComponent: () =>
+          import('./features/nouvelle-ecole/nouvelle-ecole.component').then(
+            (m) => m.NouvelleEcoleComponent,
+          ),
+      },
+      {
         path: 'supervision/ecoles/:id',
         loadComponent: () =>
           import('./features/supervision/school-detail.component').then(
