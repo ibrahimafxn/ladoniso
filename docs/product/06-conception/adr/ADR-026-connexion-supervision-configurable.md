@@ -23,11 +23,11 @@ Le rôle SUPER_ADMIN, les contrôles JWT, la limitation des tentatives, les rév
 
 ## Exploitation
 
-Le fichier local `.env` est un export privé ignoré par Git. Render ne le lit pas automatiquement : importer les valeurs dans Environment et redéployer le backend. Pour modifier le mot de passe, modifier la variable serveur correspondante et redéployer. Une modification manuelle du mot de passe en base ou depuis l'application sera écrasée au prochain démarrage si la synchronisation reste activée.
+Le fichier local `.env` est un export privé ignoré par Git. Déposer le même contenu dans Render → Environment → Secret Files, sous le nom `.env`, puis redéployer le backend. Pour modifier le mot de passe, modifier ce fichier et actualiser sa copie sur Render. Une modification manuelle du mot de passe en base ou depuis l'application sera écrasée au prochain démarrage si la synchronisation reste activée.
 
 Connexion : `/super-admin/login`, puis `/supervision`. Au passage en production définitive, remettre les deux indicateurs à `true` et suivre l'enrôlement MFA. Garder Redis authentifié et les autres contrôles de production actifs.
 
-En local, le backend lit uniquement les six variables `SUPERVISION_*` décrites ici depuis le fichier `.env` à la racine du dépôt. Elles ont priorité sur les valeurs locales de supervision. Le reste de cet export (notamment NODE_ENV, MongoDB, Redis, SMTP et les clés de chiffrement) reste ignoré : les fichiers `.env` locaux continuent de configurer l’infrastructure. Un redémarrage du backend applique les changements. En production, le fichier `.env` n’est jamais chargé automatiquement ; les variables du service restent la référence.
+Le chargement utilise désormais un seul fichier `.env` pour le local et Render, avec les surcharges locales dans ce même fichier. Voir [ADR-029](ADR-029-source-unique-env.md). Les identifiants de supervision sont communs sauf surcharge explicite `LOCAL_SUPERVISION_*`. Un redémarrage applique les changements.
 
 La validation TOTP exige strictement `verifySync(...).valid === true` (otplib 13). Le même contrôle sert à l’activation, à la vérification de session et à la désactivation. Les tests simulent les objets retournés par cette version ; un contrôle exécuté en CI sur le code compilé utilise la vraie bibliothèque et vérifie aussi le refus des codes incorrects, expirés et malformés sans connexion à une base. Après activation, la déconnexion choisit le portail correspondant au rôle, sans navigation concurrente vers le portail générique.
 

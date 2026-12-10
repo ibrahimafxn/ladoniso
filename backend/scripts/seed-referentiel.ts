@@ -9,10 +9,9 @@
  */
 
 import mongoose, { Types } from 'mongoose';
-import * as dotenv from 'dotenv';
-import * as path from 'path';
+import { loadApplicationEnv } from '../src/config/application-env';
 
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
+loadApplicationEnv();
 
 // ─── Schéma minimal ───────────────────────────────────────────────────────────
 const CompetenceRefSchema = new mongoose.Schema(

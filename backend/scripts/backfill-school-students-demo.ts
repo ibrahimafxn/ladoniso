@@ -10,7 +10,8 @@
  * - les sections actives existantes sont réutilisées ;
  * - aucune donnée existante n'est supprimée ou remplacée.
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import { NOMS, PRENOMS_F, PRENOMS_M } from './lib/noms-ivoiriens';
 

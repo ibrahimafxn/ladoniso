@@ -12,7 +12,8 @@
  * Usage :
  *   cd backend && npx ts-node -r tsconfig-paths/register scripts/seed-bouake1-demo.ts
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
 import { requireSeedPassword } from './lib/seed-credentials';

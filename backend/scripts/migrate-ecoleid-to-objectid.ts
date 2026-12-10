@@ -31,7 +31,8 @@
  * Idempotent. Usage :
  *   cd backend && npx ts-node -r tsconfig-paths/register scripts/migrate-ecoleid-to-objectid.ts [--dry-run]
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 
 if (process.env.NODE_ENV === 'production') {

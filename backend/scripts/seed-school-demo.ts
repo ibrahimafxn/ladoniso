@@ -20,7 +20,8 @@
  * Le script nettoie uniquement les donnees rattachees a cette ecole et
  * conserve les comptes de direction deja crees.
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
 import * as crypto from 'crypto';

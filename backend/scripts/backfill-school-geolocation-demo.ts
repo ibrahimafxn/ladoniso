@@ -10,7 +10,8 @@
  * Les points restent explicitement "a_verifier" : ce ne sont pas des relevés
  * terrain et ils ne doivent jamais être présentés comme validés.
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose from 'mongoose';
 import { DRENA_OFFICIELLES } from './data/drena-officielles';
 

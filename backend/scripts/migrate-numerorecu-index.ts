@@ -19,7 +19,8 @@
  * Usage :
  *   cd backend && npx ts-node -r tsconfig-paths/register scripts/migrate-numerorecu-index.ts [--dry-run]
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose from 'mongoose';
 
 if (process.env.NODE_ENV === 'production') {

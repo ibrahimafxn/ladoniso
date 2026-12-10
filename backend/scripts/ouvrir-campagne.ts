@@ -16,7 +16,8 @@
  * Exemple :
  *   npx ts-node scripts/ouvrir-campagne.ts ladoniso 2026-2027 --dry-run
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose from 'mongoose';
 import {
   CampagneInscription,

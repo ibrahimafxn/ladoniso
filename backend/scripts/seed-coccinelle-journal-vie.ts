@@ -10,7 +10,8 @@
  * - generer des publications du journal de vie depuis la rentree jusqu'a la date cible
  * - uploader des visuels SVG artificiels visibles par les parents dans le journal
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import * as Minio from 'minio';
 

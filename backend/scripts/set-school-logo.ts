@@ -13,7 +13,8 @@
  *   npm run school:set-logo -- "coccinelle" ../frontend/src/assets/icons/coccinelle.svg
  *   npm run school:set-logo -- 65f1ab23... ./logo.png
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import * as fs from 'fs';
 import * as path from 'path';
 import * as Minio from 'minio';

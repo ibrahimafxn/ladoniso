@@ -12,7 +12,8 @@
  * Usage :
  *   npm run seed:jin-a-presentation -- [--dry-run] [--par-classe=14]
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
 import { requireSeedPassword } from './lib/seed-credentials';

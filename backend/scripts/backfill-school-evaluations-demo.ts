@@ -8,7 +8,8 @@
  * Une école possédant déjà une évaluation pour l'année scolaire est ignorée.
  * Le script est donc non destructif et réexécutable sans doublon.
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 
 if (process.env.NODE_ENV === 'production') {

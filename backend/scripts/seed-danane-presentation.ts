@@ -8,7 +8,8 @@
  * Usage:
  *   npx ts-node -r tsconfig-paths/register scripts/seed-danane-presentation.ts <ecoleId>
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import { spawnSync } from 'child_process';
 import path from 'path';
 

@@ -12,7 +12,8 @@
  * Usage :
  *   cd backend && npx ts-node -r tsconfig-paths/register scripts/purge-national-dataset.ts [--dry-run]
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 
 if (process.env.NODE_ENV === 'production') {

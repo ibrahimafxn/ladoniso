@@ -16,7 +16,7 @@
  * cette école (sourceDemo=DEMO_MARKER) avant de les réinsérer. Ré-exécution
  * sûre.
  */
-require('dotenv/config');
+require('./load-env.cjs');
 const mongoose = require('mongoose');
 const zlib = require('zlib');
 const crypto = require('crypto');

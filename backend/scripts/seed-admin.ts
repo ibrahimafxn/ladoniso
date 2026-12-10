@@ -2,7 +2,8 @@
  * Script de seed — crée le premier compte ADMIN
  * Usage : npx ts-node -r tsconfig-paths/register scripts/seed-admin.ts
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose from 'mongoose';
 import { hash } from 'bcryptjs';
 import { requireSeedPassword } from './lib/seed-credentials';

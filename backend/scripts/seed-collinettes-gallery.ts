@@ -9,7 +9,8 @@
  *   npm run seed:collinettes-galerie
  *   npm run seed:collinettes-galerie -- --dry-run
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import mongoose, { Types } from 'mongoose';

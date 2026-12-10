@@ -7,7 +7,8 @@
  * Le script s'appuie sur l'agenda existant de l'ecole et cree plusieurs
  * images artificielles par evenement dans `galerie_photos`.
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import * as Minio from 'minio';
 

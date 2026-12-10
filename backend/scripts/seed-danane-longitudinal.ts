@@ -9,7 +9,8 @@
  * septembre 2025 a la date cible: cours, presences, absences, evaluations,
  * agenda, cantine, frais, paiements, messages et statistiques de pilotage.
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
 import * as crypto from 'crypto';

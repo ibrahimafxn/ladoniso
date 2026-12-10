@@ -4,7 +4,8 @@
  * Usage:
  *   npm run seed:coccinelle-paiements -- [ecoleId|nom_ou_partie_du_nom] [--dry-run]
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 
 if (process.env.NODE_ENV === 'production') {

@@ -21,7 +21,8 @@
  *
  * Refuse de tourner en production.
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose from 'mongoose';
 import { hash } from 'bcryptjs';
 

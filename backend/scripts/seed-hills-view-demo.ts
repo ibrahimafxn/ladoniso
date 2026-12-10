@@ -15,7 +15,8 @@
  * Usage :
  *   npm run seed:hills-view-demo -- [--dry-run] [--par-classe=10] [--semaines=8]
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
 import * as crypto from 'crypto';

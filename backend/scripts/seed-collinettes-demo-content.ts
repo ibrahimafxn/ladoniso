@@ -12,7 +12,8 @@
  *   - l'école EPV Les Collinettes existe (npm run seed:collinettes)
  *   - ENCRYPTION_KEY est défini (64 caractères hexadécimaux)
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import * as crypto from 'crypto';
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';

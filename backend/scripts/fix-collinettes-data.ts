@@ -13,7 +13,8 @@
  * Usage :
  *   cd backend && npx ts-node -r tsconfig-paths/register scripts/fix-collinettes-data.ts
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import { PRENOMS_F, PRENOMS_M, NOMS } from './lib/noms-ivoiriens';
 

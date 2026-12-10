@@ -11,7 +11,8 @@
  * Le flag --no-clean désactive ce nettoyage — à réserver à une base vide.
  * À NE JAMAIS lancer en production. Vérifiez votre MONGO_URI avant exécution.
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
 import { DRENA_OFFICIELLES } from './data/drena-officielles';

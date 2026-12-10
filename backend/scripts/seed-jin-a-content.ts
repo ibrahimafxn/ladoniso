@@ -10,7 +10,8 @@
  *
  * Usage : npm run seed:jin-a-content -- [--semaines=8] [--dry-run]
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import * as crypto from 'crypto';
 

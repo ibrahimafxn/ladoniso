@@ -10,7 +10,7 @@
  * Additif : nettoie uniquement les données de présentation rattachées à
  * cette école avant de les réinsérer. Ré-exécution sûre.
  */
-require('dotenv/config');
+require('./load-env.cjs');
 const mongoose = require('mongoose');
 const zlib = require('zlib');
 const crypto = require('crypto');

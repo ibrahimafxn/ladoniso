@@ -9,7 +9,7 @@
  *   node scripts/copy-gallery-to-school.cjs --from=jin-a-school --to=hills-view-international-school
  *   node scripts/copy-gallery-to-school.cjs --from=jin-a-school --to=hills-view-international-school --fallback-from=epv-les-collinettes
  */
-require('dotenv/config');
+require('./load-env.cjs');
 
 const path = require('node:path');
 const mongoose = require('mongoose');

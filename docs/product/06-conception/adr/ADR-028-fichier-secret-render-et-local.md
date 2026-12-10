@@ -1,11 +1,13 @@
 ---
 id: ADR-028
 titre: Fichier secret Render et configuration locale déterministe
-statut: Accepted
+statut: Superseded
 date: 2026-12-10
 ---
 
 # Fichier secret Render et configuration locale déterministe
+
+La politique de fichiers et de priorité est remplacée par [ADR-029](ADR-029-source-unique-env.md). La décision sur l’enrôlement MFA reste applicable.
 
 ## Contexte
 

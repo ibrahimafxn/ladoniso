@@ -75,12 +75,9 @@ import { BreachNotificationModule } from './breach-notification/breach-notificat
 import { ExtraScolaireModule } from './extra-scolaire/extra-scolaire.module';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
-import { resolve } from 'node:path';
 import { loadApplicationEnv } from './config/application-env';
-import { loadLocalSupervisionEnv } from './config/local-supervision-env';
 
 loadApplicationEnv();
-loadLocalSupervisionEnv(resolve(__dirname, '../../.env'));
 
 function envFlag(name: string): boolean {
   return process.env[name]?.trim().toLowerCase() === 'true';

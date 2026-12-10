@@ -4,7 +4,8 @@
  * Usage:
  *   npm run seed:coccinelle-fatou-journal -- [ecoleId|nom_ou_partie_du_nom] [--to=YYYY-MM-DD] [--dry-run]
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import * as Minio from 'minio';
 

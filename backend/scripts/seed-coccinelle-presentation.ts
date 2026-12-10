@@ -11,7 +11,8 @@
  * - couvrir agenda, communications parents-ecole, acquis, evaluations,
  *   presence, cantine, frais, paiements, appreciations et pilotage.
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import { hash } from 'bcryptjs';
 import * as crypto from 'crypto';

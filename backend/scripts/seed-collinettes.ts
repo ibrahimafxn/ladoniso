@@ -14,7 +14,8 @@
  *   nom exact de la directrice, email officiel, agrément, effectifs, coordonnées.
  *   Source coordonnées : annuaire GoAfricaOnline (Cocody Angré, près du CHU).
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose from 'mongoose';
 import { hash } from 'bcryptjs';
 import { requireSeedPassword } from './lib/seed-credentials';

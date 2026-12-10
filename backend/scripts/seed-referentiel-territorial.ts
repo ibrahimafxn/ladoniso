@@ -10,7 +10,8 @@
  * Les codes IEPP sont des codes internes Donisô générés depuis les libellés
  * DELC : le libellé, le rattachement DRENA et l'email restent tracés.
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose from 'mongoose';
 import { DRENA_OFFICIELLES } from './data/drena-officielles';
 import { IEPP_DELC_SOURCE, IEPP_OFFICIELLES_DELC } from './data/iepp-officielles-delc';

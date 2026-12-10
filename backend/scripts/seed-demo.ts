@@ -26,7 +26,8 @@
  * Usage :
  *   npx ts-node -r tsconfig-paths/register scripts/seed-demo.ts <ecoleId> [--par-niveau=1]
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import { spawnSync } from 'child_process';
 import path from 'path';

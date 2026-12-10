@@ -1,4 +1,5 @@
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import mongoose, { Types } from 'mongoose';
 import { SchoolDocument, SchoolSchema } from '../src/schools/school.schema';
 import { CampagneInscriptionDocument, CampagneInscriptionSchema } from '../src/inscriptions/campagne-inscription.schema';

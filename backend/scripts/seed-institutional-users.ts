@@ -7,7 +7,8 @@
  * Si INSTITUTIONAL_DEMO_PASSWORD est absent, un mot de passe temporaire est
  * généré et affiché. À ne pas utiliser pour des comptes officiels nominatifs.
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import { randomUUID } from 'crypto';
 import mongoose from 'mongoose';
 import { hash } from 'bcryptjs';

@@ -7,7 +7,8 @@
  * Usage :
  *   npm run seed:collinettes-health
  */
-import 'dotenv/config';
+import { loadApplicationEnv } from '../src/config/application-env';
+loadApplicationEnv();
 import * as crypto from 'crypto';
 import mongoose, { Types } from 'mongoose';
 
