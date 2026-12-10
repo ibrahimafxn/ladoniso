@@ -49,6 +49,29 @@ import { genererSlugUniqueUtil } from './slug.util';
 
 const SETUP_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const SALT_ROUNDS = 12;
+const THEME_COLOR_KEYS = new Set([
+  'primary',
+  'primaryDark',
+  'primaryLight',
+  'secondary',
+  'accent',
+  'accentDark',
+  'accentLight',
+  'background',
+  'surface',
+  'surfaceAlt',
+  'text',
+  'textMuted',
+  'border',
+  'navBackground',
+  'navBackgroundStrong',
+  'navText',
+  'navActiveText',
+  'navText',
+  'success',
+  'warning',
+  'danger',
+]);
 const ANNEE_SCOLAIRE_RE = /^(\d{4})-(\d{4})$/;
 
 @Injectable()
@@ -1232,7 +1255,18 @@ export class SchoolsService {
       );
     }
     return {
-      theme: { ...requestedTheme, preset },
+      theme: {
+        ...Object.fromEntries(
+          Object.entries(requestedTheme).filter(
+            ([key, value]) =>
+              key === 'preset' ||
+              (THEME_COLOR_KEYS.has(key) &&
+                typeof value === 'string' &&
+                /^#[0-9a-f]{6}$/i.test(value)),
+          ),
+        ),
+        preset,
+      },
       allowedThemePresets: allowed,
     };
   }
@@ -1424,8 +1458,8 @@ export class SchoolsService {
     const ext = file.mimetype.split('/')[1] ?? 'jpg';
     const objectPath =
       kind === 'logo'
-        ? `schools/${ecoleId}/branding/logo.${ext}`
-        : `schools/${ecoleId}/branding/login-visual.${ext}`;
+        ? `schools/${ecoleId}/branding/logo.${randomUUID()}.${ext}`
+        : `schools/${ecoleId}/branding/login-visual.${randomUUID()}.${ext}`;
     const field = kind === 'logo' ? 'logoMinioPath' : 'loginMarketingMinioPath';
     const uploadedPath = await this.uploadService.uploadFile(
       objectPath,
@@ -1649,6 +1683,12 @@ export class SchoolsService {
     ]);
     return {
       ...school,
+      theme: school.theme
+        ? this.normalizeThemeConfiguration(
+            school.theme,
+            school.allowedThemePresets,
+          ).theme
+        : null,
       ...this.resolveAnneesScolaires(school),
       allowedThemePresets: this.normalizeAllowedThemePresets(
         school.allowedThemePresets,

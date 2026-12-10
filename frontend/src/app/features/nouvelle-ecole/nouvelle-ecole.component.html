@@ -1,7 +1,9 @@
 <div class="page nouvelle-ecole">
   <header class="hero premium-page-header" data-page-icon="🏫">
     <div>
-      <span class="eyebrow">{{ ts.t('nouvelleEcole.eyebrow') }}</span>
+      <span class="eyebrow">{{
+        editing() ? 'Administration de l’établissement' : ts.t('nouvelleEcole.eyebrow')
+      }}</span>
       <h1>{{ editing() ? 'Modifier l’école' : ts.t('nouvelleEcole.title') }}</h1>
       <p class="sous-titre">
         {{
@@ -25,11 +27,26 @@
   }
   <nav class="wizard-steps" aria-label="Étapes du formulaire école">
     @for (label of steps; track label; let i = $index) {
-      <span [class.current]="step() === i" [attr.aria-current]="step() === i ? 'step' : null"
-        >{{ i + 1 }}. {{ label }}</span
-      >
+      @if (editing()) {
+        <button
+          type="button"
+          class="step-link"
+          [class.current]="step() === i"
+          [attr.aria-current]="step() === i ? 'step' : null"
+          (click)="goToStep(i)"
+        >
+          {{ i + 1 }}. {{ label }}
+        </button>
+      } @else {
+        <span [class.current]="step() === i" [attr.aria-current]="step() === i ? 'step' : null"
+          >{{ i + 1 }}. {{ label }}</span
+        >
+      }
     }
   </nav>
+  <p class="step-status" role="status">
+    Étape {{ step() + 1 }} / {{ steps.length }} · {{ steps[step()] }}
+  </p>
   <form
     [hidden]="loading() || loadFailed()"
     [formGroup]="form"
@@ -92,10 +109,20 @@
     <!-- Section 2 — Identité visuelle -->
     <fieldset [hidden]="step() !== 4">
       <legend>Identité visuelle</legend>
+      @if (brandingSchool(); as school) {
+        <app-school-branding
+          [school]="school"
+          (updated)="onBrandingUpdated($event)"
+          (selectionChange)="brandingPending.set($event)"
+        />
+      }
       <div class="grid">
         <label class="field span-2">
           <span>Style par défaut</span>
-          <select formControlName="themePreset">
+          <select
+            formControlName="themePreset"
+            (change)="chooseThemePreset($any($event.target).value)"
+          >
             @for (preset of themePresets; track preset.id) {
               <option [value]="preset.id">{{ preset.label }}</option>
             }
@@ -106,7 +133,11 @@
       <div class="theme-toggle-grid" aria-label="Styles activables par supervision">
         @for (preset of themePresets; track preset.id) {
           <label class="theme-toggle-card">
-            <input type="checkbox" [formControlName]="preset.control" />
+            <input
+              type="checkbox"
+              [checked]="form.controls[preset.control].value"
+              (change)="toggleAllowedTheme(preset.id, $any($event.target).checked)"
+            />
             <span
               class="theme-toggle-card__swatch"
               [class.theme-toggle-card__swatch--premium]="preset.id === 'premium-noir-or'"
@@ -119,14 +150,29 @@
         }
       </div>
       <p class="hint">
-        Le style par défaut doit rester dans la liste des styles activés pour cette école.
+        Choisir un style par défaut l’active automatiquement. Les autres styles peuvent rester
+        disponibles pour l’école.
       </p>
     </fieldset>
 
     <!-- Section 2 — Rattachement administratif -->
     <fieldset [hidden]="step() !== 1">
       <legend>{{ ts.t('nouvelleEcole.section2') }}</legend>
-      @if (referentielVide()) {
+      @if (savedTerritory(); as territory) {
+        <p class="hint">
+          Rattachement enregistré : <strong>{{ territory }}</strong>
+        </p>
+      }
+      @if (territoryLoading()) {
+        <p role="status">Chargement du référentiel…</p>
+      }
+      @if (territoryError()) {
+        <p class="hint hint-warn">
+          Le référentiel est indisponible. Le rattachement enregistré sera conservé.
+          <button type="button" class="btn-ghost" (click)="loadTerritories()">Réessayer</button>
+        </p>
+      }
+      @if (!territoryLoading() && !territoryError() && referentielVide()) {
         <p class="hint hint-warn">
           ⚠️ {{ ts.t('nouvelleEcole.referentielVide1') }}
           <a routerLink="/referentiel-territorial">Configurer le référentiel territorial</a>
@@ -137,11 +183,16 @@
         <label class="field">
           <span>{{ ts.t('nouvelleEcole.drena') }}</span>
           <select
-            [value]="drenaSelectionnee()"
+            [formControl]="drenaControl"
             (change)="onDrenaChange($any($event.target).value)"
-            [disabled]="referentielVide()"
+            [attr.aria-busy]="territoryLoading()"
           >
             <option value="">{{ ts.t('nouvelleEcole.selectionnerDrena') }}</option>
+            @if (hasMissingDrenaOption()) {
+              <option [value]="drenaSelectionnee()">
+                {{ savedTerritory() || 'DRENA enregistrée (hors référentiel actif)' }}
+              </option>
+            }
             @for (d of arborescence(); track d._id) {
               <option [value]="d._id">{{ d.nom }}</option>
             }
@@ -158,6 +209,11 @@
                   : ts.t('nouvelleEcole.choisirDrenaDabord')
               }}
             </option>
+            @if (hasMissingIeppOption()) {
+              <option [value]="form.controls.ieppId.value">
+                IEPP enregistrée ({{ savedTerritory() }})
+              </option>
+            }
             @for (i of ieppsDisponibles(); track i._id) {
               <option [value]="i._id">{{ i.nom }} ({{ i.code }})</option>
             }
@@ -319,8 +375,11 @@
         </div>
       } @else if (!adminExists()) {
         <p class="hint">
-          Un lien sécurisé sera envoyé à la direction pour choisir son mot de passe. L’envoi et
-          l’activation seront suivis sur la fiche école.
+          {{
+            editing()
+              ? 'Aucun compte direction actif. Activez cette option pour le créer sans attendre une invitation.'
+              : 'Un lien sécurisé sera envoyé à la direction pour choisir son mot de passe. L’envoi et l’activation seront suivis sur la fiche école.'
+          }}
         </p>
       }
     </fieldset>
@@ -421,7 +480,9 @@
               ? 'Compte avec changement de mot de passe obligatoire'
               : adminExists()
                 ? 'Compte existant conservé'
-                : 'Invitation sécurisée'
+                : editing()
+                  ? 'Activation à finaliser'
+                  : 'Invitation sécurisée'
           }}
         </p>
         <p>

@@ -280,74 +280,24 @@
                   </td>
                   <td>
                     <div class="login-branding-cell">
-                      @if (school.logoUrl) {
-                        <img [src]="school.logoUrl" [alt]="school.nom" />
-                      } @else {
-                        <span class="logo-empty">{{ ts.t('supervision.logo') }}</span>
-                      }
-                      <a class="school-login-link" [routerLink]="['/login/ecole', school._id]">{{
-                        ts.t('supervision.ouvrir')
-                      }}</a>
-                      <label class="mini-upload">
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          (change)="uploadSchoolLogo(school, $event)"
-                        />
-                        <span>{{
-                          isBrandingBusy(school._id, 'logo') ? '…' : ts.t('supervision.logo')
-                        }}</span>
-                      </label>
-                      <label class="mini-upload">
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          (change)="uploadSchoolLoginVisual(school, $event)"
-                        />
-                        <span>{{
-                          isBrandingBusy(school._id, 'login-visual')
-                            ? '…'
-                            : ts.t('supervision.visuel')
-                        }}</span>
-                      </label>
-                      <div class="branding-style-panel">
-                        <label class="style-default-select">
-                          <span>Style par défaut</span>
-                          <select
-                            [value]="currentThemePreset(school)"
-                            [disabled]="isThemeBusy(school._id)"
-                            (change)="setDefaultTheme(school, $any($event.target).value)"
-                          >
-                            @for (preset of themePresets; track preset.id) {
-                              <option
-                                [value]="preset.id"
-                                [disabled]="!isThemePresetAllowed(school, preset.id)"
-                              >
-                                {{ preset.label }}
-                              </option>
-                            }
-                          </select>
-                        </label>
-                        <div class="style-toggle-list" aria-label="Styles activables">
-                          @for (preset of themePresets; track preset.id) {
-                            <label class="style-toggle">
-                              <input
-                                type="checkbox"
-                                [checked]="isThemePresetAllowed(school, preset.id)"
-                                [disabled]="isThemeBusy(school._id)"
-                                (change)="
-                                  toggleThemePreset(school, preset.id, $any($event.target).checked)
-                                "
-                              />
-                              <span class="theme-swatch" [class]="preset.swatchClass"></span>
-                              <span>
-                                <strong>{{ preset.label }}</strong>
-                                <small>{{ preset.detail }}</small>
-                              </span>
-                            </label>
-                          }
-                        </div>
-                      </div>
+                      <img
+                        [src]="school.logoUrl || 'assets/icons/doniso-logo.jpg'"
+                        (error)="schoolLogoFallback($event)"
+                        [alt]="school.nom"
+                      />
+                      <a
+                        class="school-login-link"
+                        [routerLink]="
+                          school.slug ? ['/login', school.slug] : ['/login/ecole', school._id]
+                        "
+                        >Portail de connexion</a
+                      >
+                      <a
+                        class="school-detail-link"
+                        [routerLink]="['/supervision/ecoles', school._id, 'modifier']"
+                        [queryParams]="{ etape: 'identite' }"
+                        >Logo et styles</a
+                      >
                     </div>
                   </td>
                   <td class="actions-cell">

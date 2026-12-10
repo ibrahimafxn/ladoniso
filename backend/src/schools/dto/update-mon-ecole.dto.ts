@@ -225,12 +225,12 @@ export class UpdateMonEcoleDto {
   @IsOptional()
   @IsString()
   @MaxLength(500)
-  logoMinioPath?: string;
+  logoMinioPath?: string | null;
 
   @IsOptional()
   @IsString()
   @MaxLength(500)
-  loginMarketingMinioPath?: string;
+  loginMarketingMinioPath?: string | null;
 
   @IsOptional()
   @ValidateNested()

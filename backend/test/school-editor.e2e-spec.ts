@@ -237,6 +237,60 @@ describe('Modification supervision — transactions école et direction', () => 
       }),
     ).rejects.toThrow('supervision');
   });
+
+  it('retire les métadonnées des thèmes historiques et accepte leur modification', async () => {
+    const school = await fixture();
+    await schools.collection.updateOne(
+      { _id: school._id },
+      {
+        $set: {
+          theme: {
+            _id: new Types.ObjectId(),
+            preset: 'premium-noir-or',
+            primary: '#123456',
+          },
+          allowedThemePresets: ['premium-noir-or'],
+        },
+      },
+    );
+    const profile = await service.findById(String(school._id));
+    expect(
+      (profile.theme as unknown as Record<string, unknown>)._id,
+    ).toBeUndefined();
+    expect(
+      await validate(
+        plainToInstance(UpdateSchoolDto, { theme: profile.theme }),
+        { whitelist: true, forbidNonWhitelisted: true },
+      ),
+    ).toHaveLength(0);
+    const updated = await service.updateById(String(school._id), {
+      theme: { preset: 'standard-doniso' },
+      allowedThemePresets: ['premium-noir-or', 'standard-doniso'],
+    });
+    expect(updated.theme!.preset).toBe('standard-doniso');
+  });
+  it('rétablir DONISO pour une école ne change pas le logo d’une autre école', async () => {
+    const school = await fixture();
+    const otherId = new Types.ObjectId();
+    await schools.collection.insertOne({
+      _id: otherId,
+      nom: 'Autre école',
+      adminEmail: 'other@example.invalid',
+      ville: 'Abidjan',
+      logoMinioPath: `schools/${otherId}/branding/logo.png`,
+    });
+    await schools.updateOne(
+      { _id: school._id },
+      { $set: { logoMinioPath: `schools/${school._id}/branding/logo.jpeg` } },
+    );
+    const updated = await service.updateById(String(school._id), {
+      logoMinioPath: null,
+    });
+    expect(updated.logoMinioPath).toBeNull();
+    expect(
+      (await schools.collection.findOne({ _id: otherId }))!.logoMinioPath,
+    ).toBe(`schools/${otherId}/branding/logo.png`);
+  });
   it('permet d’effacer les coordonnées GPS uniquement ensemble', async () => {
     const school = await fixture();
     await service.updateById(String(school._id), {

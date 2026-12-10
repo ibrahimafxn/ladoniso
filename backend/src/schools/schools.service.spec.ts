@@ -276,6 +276,30 @@ describe('SchoolsService', () => {
   });
 
   describe('uploadBrandingAsset()', () => {
+    it('versionne chaque image afin qu’un remplacement ne réutilise pas une ancienne URL en cache', async () => {
+      schoolModel.findById.mockReturnValue({
+        lean: () => ({ exec: async () => mockSchoolDoc() }),
+      });
+      schoolModel.findByIdAndUpdate.mockReturnValue({
+        lean: () => ({ exec: async () => mockSchoolDoc() }),
+      });
+      uploadService.uploadFile.mockImplementation(async (path: string) => path);
+      await service.uploadBrandingAsset('school-id-1', 'logo', {
+        buffer: Buffer.from('image'),
+        mimetype: 'image/png',
+      } as Express.Multer.File);
+      await service.uploadBrandingAsset('school-id-1', 'logo', {
+        buffer: Buffer.from('image'),
+        mimetype: 'image/png',
+      } as Express.Multer.File);
+      const first = uploadService.uploadFile.mock.calls[0][0];
+      const second = uploadService.uploadFile.mock.calls[1][0];
+      expect(first).toMatch(
+        /^schools\/school-id-1\/branding\/logo\.[a-f0-9-]+\.png$/,
+      );
+      expect(second).not.toBe(first);
+    });
+
     it('téléverse un logo école et met à jour le profil', async () => {
       schoolModel.findById
         .mockReturnValueOnce({

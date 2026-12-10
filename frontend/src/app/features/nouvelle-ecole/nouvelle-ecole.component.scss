@@ -440,3 +440,25 @@ fieldset {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+.wizard-steps .step-link {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 10px;
+  padding: 0.7rem 0.8rem;
+  min-height: 44px;
+  font: inherit;
+  background: #e8edef;
+  cursor: pointer;
+}
+.wizard-steps .step-link.current {
+  background: #165c49;
+  color: white;
+}
+
+.step-status {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #155d49;
+}

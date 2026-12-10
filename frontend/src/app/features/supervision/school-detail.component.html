@@ -13,7 +13,12 @@
       @if (school(); as school) {
         <div class="hero-brand">
           @if (school.logoUrl) {
-            <img class="hero-logo" [src]="school.logoUrl" [alt]="school.nom" />
+            <img
+              class="hero-logo"
+              [src]="school.logoUrl"
+              [alt]="school.nom"
+              (error)="schoolLogoFallback($event)"
+            />
           } @else {
             <img class="hero-logo" src="assets/icons/doniso-logo.jpg" alt="DONISO" />
           }
@@ -104,6 +109,11 @@
   }
 
   @if (!loading() && school(); as school) {
+    <app-school-branding
+      [school]="school"
+      (updated)="onBrandingUpdated($event)"
+      (selectionChange)="brandingPending.set($event)"
+    />
     <section class="panel preparation-panel">
       <h2>Préparation et accès</h2>
       <p>

@@ -186,8 +186,8 @@ export interface UpdateMonEcoleDto {
   directeurTelephone?: string;
   directeurEmail?: string;
   whatsappNumero?: string;
-  logoMinioPath?: string;
-  loginMarketingMinioPath?: string;
+  logoMinioPath?: string | null;
+  loginMarketingMinioPath?: string | null;
   theme?: SchoolThemeConfig | null;
   allowedThemePresets?: SchoolThemePreset[];
 }

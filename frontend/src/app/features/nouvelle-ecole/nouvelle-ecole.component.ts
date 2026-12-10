@@ -1,7 +1,8 @@
+import { SchoolBrandingComponent } from '../../shared/school-branding/school-branding.component';
 import { Component, OnInit, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AdminApiService, CreateSchoolPayload } from '../../core/services/admin-api.service';
@@ -18,6 +19,7 @@ import {
 } from '../../core/services/referentiel-territorial-api.service';
 import { getBrowserCoordinates } from '../../shared/utils/browser-geolocation';
 import { TranslationService } from '../../core/services/translation.service';
+import { themeForSave } from '../../shared/utils/school-theme-config';
 import { ActionButtonDirective } from '../../shared/action-button/action-button.directive';
 
 /**
@@ -28,7 +30,13 @@ import { ActionButtonDirective } from '../../shared/action-button/action-button.
 @Component({
   selector: 'app-nouvelle-ecole',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, ActionButtonDirective],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    RouterLink,
+    ActionButtonDirective,
+    SchoolBrandingComponent,
+  ],
   templateUrl: './nouvelle-ecole.component.html',
   styleUrls: ['./nouvelle-ecole.component.scss'],
 })
@@ -43,9 +51,11 @@ export class NouvelleEcoleComponent implements OnInit {
   readonly loadFailed = signal(false);
   readonly adminExists = signal(false);
   private loadedSchool: SchoolProfile | null = null;
+  readonly brandingSchool = signal<SchoolProfile | null>(null);
   private referentiel = inject(ReferentielTerritorialApiService);
   private router = inject(Router);
   private fb = inject(FormBuilder);
+  readonly brandingPending = signal(false);
   readonly ts = inject(TranslationService);
 
   saving = signal(false);
@@ -57,7 +67,13 @@ export class NouvelleEcoleComponent implements OnInit {
   /** Pilote l'affichage et la validation des champs du compte ADMIN. */
   creerCompteAdmin = signal(true);
   readonly step = signal(0);
-  readonly steps = ['Identité', 'Localisation', 'Configuration', 'Direction', 'Validation'];
+  readonly steps = [
+    'Identité',
+    'Localisation',
+    'Configuration',
+    'Direction',
+    'Logo, style et validation',
+  ];
   private creationKey = crypto.randomUUID();
   readonly classes = signal<Array<{ nom: string; niveau: string; capacite: number }>>([]);
   readonly allCycles = ['maternelle', 'primaire', 'college', 'lycee'];
@@ -136,6 +152,9 @@ export class NouvelleEcoleComponent implements OnInit {
   // ── Référentiel territorial (cascade DRENA → IEPP) ─────────────────────────
   arborescence = signal<DrenaAvecIepps[]>([]);
   drenaSelectionnee = signal<string>('');
+  readonly drenaControl = this.fb.nonNullable.control('');
+  readonly territoryLoading = signal(true);
+  readonly territoryError = signal(false);
 
   /** IEPP de la DRENA sélectionnée, pour le second menu déroulant. */
   ieppsDisponibles = computed(() => {
@@ -191,10 +210,7 @@ export class NouvelleEcoleComponent implements OnInit {
       this.schoolId.set(id);
       if (id) this.loadSchool(id);
     });
-    this.referentiel.getArborescence().subscribe({
-      next: (arbo) => this.arborescence.set(arbo),
-      error: () => this.error.set(this.ts.t('nouvelleEcole.erreurReferentiel')),
-    });
+    this.loadTerritories();
   }
 
   private loadSchool(id: string): void {
@@ -208,8 +224,9 @@ export class NouvelleEcoleComponent implements OnInit {
         next: (school) => {
           if (this.schoolId() !== id) return;
           this.loadedSchool = school;
+          this.brandingSchool.set(school);
           this.adminExists.set(school.adminCompteActif === true);
-          this.creerCompteAdmin.set(!this.adminExists());
+          this.creerCompteAdmin.set(false);
           this.form.patchValue({
             nom: school.nom,
             ville: school.ville,
@@ -229,7 +246,8 @@ export class NouvelleEcoleComponent implements OnInit {
             numeroAgrement: school.numeroAgrement ?? '',
             isDemo: school.isDemo ?? false,
             anneeScolaire: school.anneeScolaireActive ?? this.defaultYear(),
-            themePreset: school.theme?.preset ?? 'standard-doniso',
+            themePreset:
+              school.theme?.preset ?? school.allowedThemePresets?.[0] ?? 'standard-doniso',
             allowStandardTheme: (school.allowedThemePresets ?? [...SCHOOL_THEME_PRESETS]).includes(
               'standard-doniso',
             ),
@@ -241,6 +259,8 @@ export class NouvelleEcoleComponent implements OnInit {
             school.cycles?.length ? school.cycles : this.availableCycles(),
           );
           this.drenaSelectionnee.set(school.drenaId ?? '');
+          this.drenaControl.setValue(school.drenaId ?? '');
+          if (this.route.snapshot?.queryParamMap?.get('etape') === 'identite') this.step.set(4);
           this.classes.set([]);
           for (const key of ['pays', 'anneeScolaire', 'trialDays'] as const)
             this.form.controls[key].disable();
@@ -254,6 +274,82 @@ export class NouvelleEcoleComponent implements OnInit {
           this.error.set('Impossible de charger cette école. Revenez à sa fiche puis réessayez.');
         },
       });
+  }
+
+  onBrandingUpdated(school: SchoolProfile): void {
+    this.brandingSchool.set(school);
+    if (this.loadedSchool)
+      this.loadedSchool = {
+        ...this.loadedSchool,
+        logoMinioPath: school.logoMinioPath,
+        logoUrl: school.logoUrl,
+        loginMarketingMinioPath: school.loginMarketingMinioPath,
+        loginMarketingUrl: school.loginMarketingUrl,
+      };
+  }
+
+  loadTerritories(): void {
+    this.territoryLoading.set(true);
+    this.territoryError.set(false);
+    this.referentiel
+      .getArborescence()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (arbo) => {
+          this.arborescence.set(arbo);
+          this.territoryLoading.set(false);
+        },
+        error: () => {
+          this.territoryError.set(true);
+          this.territoryLoading.set(false);
+        },
+      });
+  }
+
+  savedTerritory(): string | null {
+    if (!this.loadedSchool) return null;
+    return (
+      [this.loadedSchool.regionDrena, this.loadedSchool.codeIepp].filter(Boolean).join(' · ') ||
+      null
+    );
+  }
+
+  hasMissingDrenaOption(): boolean {
+    return (
+      !!this.drenaSelectionnee() &&
+      !this.arborescence().some((d) => d._id === this.drenaSelectionnee())
+    );
+  }
+
+  hasMissingIeppOption(): boolean {
+    const id = this.form.controls.ieppId.value;
+    return !!id && !this.ieppsDisponibles().some((i) => i._id === id);
+  }
+
+  chooseThemePreset(preset: SchoolThemePreset): void {
+    this.form.controls.themePreset.setValue(preset);
+    this.form.controls[
+      preset === 'premium-noir-or' ? 'allowPremiumTheme' : 'allowStandardTheme'
+    ].setValue(true);
+    this.error.set(null);
+  }
+
+  toggleAllowedTheme(preset: SchoolThemePreset, enabled: boolean): void {
+    const control = preset === 'premium-noir-or' ? 'allowPremiumTheme' : 'allowStandardTheme';
+    this.form.controls[control].setValue(enabled);
+    const allowed = this.selectedAllowedThemePresets();
+    if (!allowed.length) {
+      this.form.controls[control].setValue(true);
+      this.error.set('Conservez au moins un style activé pour cette école.');
+      return;
+    }
+    if (!allowed.includes(this.form.controls.themePreset.value))
+      this.form.controls.themePreset.setValue(allowed[0]);
+    this.error.set(null);
+  }
+
+  goToStep(index: number): void {
+    if (this.editing()) this.step.set(index);
   }
 
   private updatePasswordValidators(): void {
@@ -270,6 +366,7 @@ export class NouvelleEcoleComponent implements OnInit {
   /** Quand la DRENA change, on réinitialise l'IEPP sélectionné. */
   onDrenaChange(drenaId: string): void {
     this.drenaSelectionnee.set(drenaId);
+    this.drenaControl.setValue(drenaId);
     this.form.get('ieppId')?.setValue('');
   }
 
@@ -358,6 +455,13 @@ export class NouvelleEcoleComponent implements OnInit {
   }
 
   submit(): void {
+    if (this.brandingPending()) {
+      this.step.set(4);
+      this.error.set(
+        'Enregistrez ou annulez l’image sélectionnée avant d’enregistrer le formulaire.',
+      );
+      return;
+    }
     if (this.loading() || this.loadFailed() || (this.editing() && !this.loadedSchool)) return;
     if (this.step() < 4) {
       this.nextStep();
@@ -434,7 +538,7 @@ export class NouvelleEcoleComponent implements OnInit {
         update.latitude = null;
         update.longitude = null;
       }
-      update.theme = { ...this.loadedSchool?.theme, preset: themePreset };
+      update.theme = themeForSave(this.loadedSchool?.theme, themePreset);
       update.allowedThemePresets = allowedThemePresets;
       this.schoolsApi
         .updateSchool(this.schoolId()!, update)

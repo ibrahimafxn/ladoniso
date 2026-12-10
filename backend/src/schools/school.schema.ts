@@ -338,6 +338,7 @@ export class School {
    */
   @Prop({
     type: {
+      _id: false,
       preset: {
         type: String,
         enum: SCHOOL_THEME_PRESETS,

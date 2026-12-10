@@ -1,3 +1,5 @@
+import { schoolLogoFallback } from '../../shared/utils/school-logo-fallback';
+import { SchoolBrandingComponent } from '../../shared/school-branding/school-branding.component';
 import {
   ReferentielTerritorialApiService,
   DrenaAvecIepps,
@@ -45,12 +47,14 @@ interface SchoolDraft extends UpdateMonEcoleDto {
 @Component({
   selector: 'app-school-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, ActionButtonDirective],
+  imports: [CommonModule, FormsModule, RouterLink, ActionButtonDirective, SchoolBrandingComponent],
   templateUrl: './school-detail.component.html',
   styleUrls: ['./school-detail.component.scss'],
 })
 export class SchoolDetailComponent implements OnInit {
+  readonly brandingPending = signal(false);
   readonly ts = inject(TranslationService);
+  readonly schoolLogoFallback = schoolLogoFallback;
   private territoriesApi = inject(ReferentielTerritorialApiService);
   readonly territories = signal<DrenaAvecIepps[]>([]);
   readonly selectedDrena = signal('');
@@ -100,13 +104,15 @@ export class SchoolDetailComponent implements OnInit {
   readonly logRows = computed(() => this.logs()?.items ?? []);
   readonly logPages = computed(() => this.logs()?.pages ?? 0);
 
+  onBrandingUpdated(school: SchoolProfile): void {
+    this.school.set(school);
+  }
+
   ngOnInit(): void {
-    this.territoriesApi
-      .getArborescence()
-      .subscribe({
-        next: (data) => this.territories.set(data),
-        error: () => this.toast.error('Référentiel territorial indisponible.'),
-      });
+    this.territoriesApi.getArborescence().subscribe({
+      next: (data) => this.territories.set(data),
+      error: () => this.toast.error('Référentiel territorial indisponible.'),
+    });
     this.loadAll();
   }
 
@@ -246,6 +252,10 @@ export class SchoolDetailComponent implements OnInit {
   }
 
   async saveSchool(): Promise<void> {
+    if (this.brandingPending()) {
+      this.error.set('Enregistrez ou annulez l’image sélectionnée avant d’enregistrer la fiche.');
+      return;
+    }
     const id = this.schoolId();
     const school = this.school();
     if (!id || !school) return;

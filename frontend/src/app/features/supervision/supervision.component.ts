@@ -1,3 +1,5 @@
+import { schoolLogoFallback } from '../../shared/utils/school-logo-fallback';
+import { themeForSave } from '../../shared/utils/school-theme-config';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Component, DestroyRef, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -74,6 +76,7 @@ interface ThemePresetOption {
 })
 export class SupervisionComponent implements OnInit, OnDestroy {
   readonly ts = inject(TranslationService);
+  readonly schoolLogoFallback = schoolLogoFallback;
   private destroyRef = inject(DestroyRef);
   private confirm = inject(ConfirmService);
   private route = inject(ActivatedRoute);
@@ -712,7 +715,7 @@ export class SupervisionComponent implements OnInit, OnDestroy {
     this.schoolsApi
       .updateSchool(school._id, {
         allowedThemePresets,
-        theme: { preset },
+        theme: themeForSave(school.theme, preset),
       })
       .pipe(finalize(() => this.brandingLoadingId.set(null)))
       .subscribe({

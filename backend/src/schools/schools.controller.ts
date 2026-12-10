@@ -252,6 +252,7 @@ export class SchoolsController {
   }
 
   @Post(':id/logo')
+  @RequireRecentAuth()
   @Roles(Role.SUPER_ADMIN)
   @UseInterceptors(
     FileInterceptor('photo', {
@@ -260,15 +261,27 @@ export class SchoolsController {
     }),
   )
   @HttpCode(HttpStatus.CREATED)
-  uploadSchoolLogo(
+  async uploadSchoolLogo(
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
+    @Req() req: Request,
   ) {
     if (!file) throw new BadRequestException('Aucune image fournie');
-    return this.schoolsService.uploadBrandingAsset(id, 'logo', file);
+    const result = await this.schoolsService.uploadBrandingAsset(
+      id,
+      'logo',
+      file,
+    );
+    await this.audit.log({
+      ...auditContext(req),
+      action: 'SCHOOL.LOGO_UPDATE',
+      targetId: id,
+    });
+    return result;
   }
 
   @Post(':id/login-visual')
+  @RequireRecentAuth()
   @Roles(Role.SUPER_ADMIN)
   @UseInterceptors(
     FileInterceptor('photo', {
@@ -277,12 +290,23 @@ export class SchoolsController {
     }),
   )
   @HttpCode(HttpStatus.CREATED)
-  uploadSchoolLoginVisual(
+  async uploadSchoolLoginVisual(
     @Param('id') id: string,
     @UploadedFile() file: Express.Multer.File,
+    @Req() req: Request,
   ) {
     if (!file) throw new BadRequestException('Aucune image fournie');
-    return this.schoolsService.uploadBrandingAsset(id, 'login-marketing', file);
+    const result = await this.schoolsService.uploadBrandingAsset(
+      id,
+      'login-marketing',
+      file,
+    );
+    await this.audit.log({
+      ...auditContext(req),
+      action: 'SCHOOL.LOGIN_VISUAL_UPDATE',
+      targetId: id,
+    });
+    return result;
   }
 
   /**

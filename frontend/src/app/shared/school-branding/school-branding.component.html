@@ -1,0 +1,86 @@
+<details class="branding-panel" aria-label="Logo et photo de connexion de l’école">
+  <summary>
+    <img class="summary-logo" [src]="logoSrc()" alt="" (error)="onLogoError()" />
+    <span
+      ><strong>Images de l’école</strong
+      ><small>Logo et photo de connexion · ouvrir pour gérer</small></span
+    >
+  </summary>
+  <p>Les images s’enregistrent séparément du formulaire. Le logo DONISO est utilisé par défaut.</p>
+  @if (error()) {
+    <p class="message error" role="alert">{{ error() }}</p>
+  }
+  @if (success()) {
+    <p class="message success" role="status">{{ success() }}</p>
+  }
+  <div class="branding-grid">
+    <article>
+      <h3>Logo</h3>
+      <img
+        class="logo-preview"
+        [src]="logoSrc()"
+        [alt]="'Logo de ' + school().nom"
+        (error)="onLogoError()"
+      />
+      @if (school().logoMinioPath && (!school().logoUrl || failedLogo() === school().logoUrl)) {
+        <p class="message">
+          Le logo enregistré est indisponible. L’aperçu utilise DONISO ; actualisez ou remplacez
+          l’image.
+        </p>
+      }
+      <label class="upload-button"
+        >Choisir un logo<input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          [disabled]="busy()"
+          (change)="select($event, 'logo')"
+      /></label>
+      <small>JPEG, PNG ou WebP · 5 Mo maximum.</small>
+      @if (school().logoMinioPath) {
+        <button type="button" class="secondary" [disabled]="busy()" (click)="reset('logo')">
+          Rétablir DONISO
+        </button>
+      }
+    </article>
+    <article>
+      <h3>Photo de connexion</h3>
+      @if (visualSrc(); as url) {
+        <img
+          class="visual-preview"
+          [src]="url"
+          alt="Visuel du portail de connexion"
+          (error)="onVisualError()"
+        />
+      } @else {
+        <div class="empty-preview">Aucune photo de connexion disponible</div>
+      }
+      <label class="upload-button"
+        >Choisir une photo<input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          [disabled]="busy()"
+          (change)="select($event, 'visual')"
+      /></label>
+      <small>JPEG, PNG ou WebP · 10 Mo maximum.</small>
+      @if (school().loginMarketingMinioPath) {
+        <button type="button" class="secondary" [disabled]="busy()" (click)="reset('visual')">
+          Retirer la photo
+        </button>
+      }
+    </article>
+  </div>
+  @if (pending(); as image) {
+    <div class="pending-actions">
+      <p>Nouvel aperçu : {{ image.file.name }}. Confirmez pour l’appliquer à cette école.</p>
+      <button type="button" [disabled]="busy()" (click)="save()">
+        {{ busy() ? 'Enregistrement…' : 'Enregistrer l’image' }}
+      </button>
+      <button type="button" class="secondary" [disabled]="busy()" (click)="cancelSelection()">
+        Annuler l’image
+      </button>
+    </div>
+  }
+  <button type="button" class="secondary" [disabled]="busy()" (click)="refresh()">
+    Actualiser les aperçus
+  </button>
+</details>

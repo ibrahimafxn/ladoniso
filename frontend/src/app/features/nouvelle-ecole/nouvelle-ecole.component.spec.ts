@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
-import { BehaviorSubject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { NouvelleEcoleComponent } from './nouvelle-ecole.component';
 import { SchoolsApiService } from '../../core/services/schools-api.service';
 import { AdminApiService } from '../../core/services/admin-api.service';
@@ -140,7 +140,8 @@ describe('Assistant de création SaaS', () => {
     );
     params.next(convertToParamMap({ id: 'school-1' }));
     component.ngOnInit();
-    expect(component.creerCompteAdmin()).toBe(true);
+    expect(component.creerCompteAdmin()).toBe(false);
+    component.toggleCompteAdmin();
     component.step.set(4);
     component.submit();
     expect(schoolApi.updateSchool).not.toHaveBeenCalled();
@@ -179,5 +180,85 @@ describe('Assistant de création SaaS', () => {
     component.submit();
     expect(component.error()).toBe('Email déjà utilisé');
     expect(router.navigate).not.toHaveBeenCalled();
+  });
+  it('active automatiquement le nouveau style choisi sans envoyer de métadonnée Mongo', () => {
+    schoolApi.getSchool.mockReturnValue(
+      of({
+        ...existing,
+        theme: { preset: 'premium-noir-or', _id: 'mongo-id' },
+        allowedThemePresets: ['premium-noir-or'],
+      }),
+    );
+    params.next(convertToParamMap({ id: 'school-1' }));
+    component.ngOnInit();
+    component.chooseThemePreset('standard-doniso');
+    component.step.set(4);
+    component.submit();
+    const payload = schoolApi.updateSchool.mock.calls[0][1];
+    expect(payload.allowedThemePresets).toContain('standard-doniso');
+    expect(payload.theme).toEqual({ preset: 'standard-doniso' });
+  });
+  it('garde toujours un style par défaut disponible lorsqu’un style est désactivé', () => {
+    component.chooseThemePreset('premium-noir-or');
+    component.toggleAllowedTheme('premium-noir-or', false);
+    expect(component.form.controls.themePreset.value).toBe('standard-doniso');
+    component.toggleAllowedTheme('standard-doniso', false);
+    expect(component.form.controls.allowStandardTheme.value).toBe(true);
+  });
+  it('laisse modifier le style sans imposer la création d’un compte direction manquant', () => {
+    schoolApi.getSchool.mockReturnValue(of({ ...existing, adminCompteActif: false }));
+    params.next(convertToParamMap({ id: 'school-1' }));
+    component.ngOnInit();
+    component.step.set(4);
+    component.submit();
+    expect(schoolApi.updateSchool).toHaveBeenCalled();
+    expect(schoolApi.updateSchool.mock.calls[0][1].adminPassword).toBeUndefined();
+  });
+  it('affiche la DRENA préremplie même si ses options arrivent après l’école', async () => {
+    const territories = new Subject<unknown[]>();
+    TestBed.inject(ReferentielTerritorialApiService).getArborescence = jest
+      .fn()
+      .mockReturnValue(territories);
+    params.next(convertToParamMap({ id: 'school-1' }));
+    const fixture = TestBed.createComponent(NouvelleEcoleComponent);
+    fixture.detectChanges();
+    territories.next([
+      {
+        _id: 'drena-1',
+        nom: 'Abidjan 1',
+        code: 'DRENA-ABJ-1',
+        actif: true,
+        iepps: [{ _id: 'iepp-1', nom: 'Cocody Akouédo', code: 'IEPP-AKOUEDO' }],
+      },
+    ]);
+    fixture.detectChanges();
+    const select = fixture.nativeElement.querySelector('select[aria-busy]') as HTMLSelectElement;
+    expect(select.value).toBe('drena-1');
+    expect(select.selectedOptions[0].textContent).toContain('Abidjan 1');
+    const iepp = fixture.nativeElement.querySelector(
+      'select[formcontrolname=ieppId]',
+    ) as HTMLSelectElement;
+    expect(iepp.value).toBe('iepp-1');
+    fixture.destroy();
+  });
+  it('choisit le style autorisé si une ancienne école ne possède pas encore de preset', () => {
+    schoolApi.getSchool.mockReturnValue(
+      of({ ...existing, theme: null, allowedThemePresets: ['premium-noir-or'] }),
+    );
+    params.next(convertToParamMap({ id: 'school-1' }));
+    component.ngOnInit();
+    expect(component.form.controls.themePreset.value).toBe('premium-noir-or');
+    component.step.set(4);
+    component.submit();
+    expect(schoolApi.updateSchool).toHaveBeenCalled();
+  });
+  it('ne perd pas une image prévisualisée lors de l’enregistrement du formulaire', () => {
+    params.next(convertToParamMap({ id: 'school-1' }));
+    component.ngOnInit();
+    component.brandingPending.set(true);
+    component.step.set(4);
+    component.submit();
+    expect(schoolApi.updateSchool).not.toHaveBeenCalled();
+    expect(component.error()).toContain('image sélectionnée');
   });
 });
