@@ -15,7 +15,8 @@ export function loadLocalSupervisionEnv(
   path: string,
   env: NodeJS.ProcessEnv = process.env,
 ): void {
-  if (env.NODE_ENV === 'production' || !existsSync(path)) return;
+  if (['production', 'test'].includes(env.NODE_ENV ?? '') || !existsSync(path))
+    return;
   const values = parse(readFileSync(path));
   for (const key of SUPERVISION_KEYS) {
     if (values[key] !== undefined) env[key] = values[key];

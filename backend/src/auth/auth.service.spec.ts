@@ -862,6 +862,50 @@ describe('AuthService', () => {
 
   // ── activation / désactivation au choix (ADMIN, DIRECTEUR) ───────────────
 
+  describe('enrollMfa — QR stable jusqu’à activation', () => {
+    it('réutilise l’enrôlement en attente sans changer la clé déjà scannée', async () => {
+      userModel.findById.mockResolvedValueOnce({
+        ...mockUser,
+        pendingMfaSecret: 'EXISTINGBASE32KEY',
+      });
+      const result = await service.enrollMfa(USER_ID);
+      expect(result.manualKey).toBe('EXISTINGBASE32KEY');
+      expect(new URL(result.otpauthUrl).searchParams.get('issuer')).toBe(
+        'Doniso',
+      );
+      expect(userModel.updateOne).not.toHaveBeenCalled();
+      expect(generateSecret).not.toHaveBeenCalled();
+    });
+    it('renvoie la clé réellement enregistrée si deux demandes se croisent', async () => {
+      userModel.findById
+        .mockResolvedValueOnce({ ...mockUser, pendingMfaSecret: null })
+        .mockResolvedValueOnce({
+          ...mockUser,
+          pendingMfaSecret: 'FIRSTREQUESTKEY',
+        });
+      (generateSecret as jest.Mock).mockReturnValueOnce('SECONDREQUESTKEY');
+      const result = await service.enrollMfa(USER_ID);
+      expect(userModel.updateOne).toHaveBeenCalledWith(
+        { _id: USER_ID, pendingMfaSecret: null },
+        { $set: { pendingMfaSecret: 'SECONDREQUESTKEY' } },
+      );
+      expect(result.manualKey).toBe('FIRSTREQUESTKEY');
+      expect(result.otpauthUrl).not.toContain('SECONDREQUESTKEY');
+    });
+    it('ne fournit pas un QR périmé si l’enrôlement a été validé entre-temps', async () => {
+      userModel.findById
+        .mockResolvedValueOnce({ ...mockUser, pendingMfaSecret: null })
+        .mockResolvedValueOnce({
+          ...mockUser,
+          pendingMfaSecret: null,
+          mfaSecret: 'ACTIVEKEY',
+        });
+      await expect(service.enrollMfa(USER_ID)).rejects.toThrow(
+        'enrôlement MFA a changé',
+      );
+    });
+  });
+
   describe('activateMfa', () => {
     it('refuse un résultat objet valid=false sans activer de secret', async () => {
       mockedVerify.mockReturnValueOnce({ valid: false });

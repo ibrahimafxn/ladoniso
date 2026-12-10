@@ -7,11 +7,9 @@ import { SmsService, SMS_QUEUE } from './sms.service';
 import { SmsProcessor } from './sms.processor';
 import { SmsController } from './sms.controller';
 import { User, UserSchema } from '../auth/user.schema';
-import { resolve } from 'node:path';
-import { config as loadEnv } from 'dotenv';
+import { loadApplicationEnv } from '../config/application-env';
 
-loadEnv({ path: resolve(process.cwd(), '.env') });
-loadEnv({ path: resolve(process.cwd(), 'backend', '.env') });
+loadApplicationEnv();
 
 function envFlag(name: string): boolean {
   return process.env[name]?.trim().toLowerCase() === 'true';

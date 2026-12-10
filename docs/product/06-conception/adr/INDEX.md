@@ -51,3 +51,4 @@ date: 2026-05-27
 - [ADR-025 — Supervision SaaS](ADR-025-supervision-saas.md) — Accepted
 - [ADR-026 — Connexion supervision configurable](ADR-026-connexion-supervision-configurable.md) — Accepted
 - [ADR-027 — Modification des écoles en supervision](ADR-027-modification-ecoles-supervision.md) — Accepted
+- [ADR-028 — Fichier secret Render et configuration locale](ADR-028-fichier-secret-render-et-local.md) — Accepted

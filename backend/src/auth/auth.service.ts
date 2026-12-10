@@ -741,15 +741,23 @@ export class AuthService {
   ): Promise<{ otpauthUrl: string; manualKey: string }> {
     const user = await this.userModel.findById(userId);
     if (!user) throw new UnauthorizedException('Utilisateur introuvable');
-    const secret = generateSecret();
+    let secret = user.pendingMfaSecret;
+    if (!secret) {
+      const proposed = generateSecret();
+      // La première demande gagne : une seconde page ne remplace pas le QR déjà scanné.
+      await this.userModel.updateOne(
+        { _id: userId, pendingMfaSecret: null },
+        { $set: { pendingMfaSecret: proposed } },
+      );
+      const current = await this.userModel.findById(userId);
+      secret = current?.pendingMfaSecret ?? null;
+      if (!secret)
+        throw new ConflictException(
+          'L’enrôlement MFA a changé. Rechargez la page de sécurité.',
+        );
+    }
     const label = encodeURIComponent(user.email);
     const otpauthUrl = `otpauth://totp/Doniso:${label}?secret=${secret}&issuer=Doniso&algorithm=SHA1&digits=6&period=30`;
-
-    // On stocke temporairement dans un champ libre — confirmé par activateMfa.
-    await this.userModel.updateOne(
-      { _id: userId },
-      { $set: { pendingMfaSecret: secret } },
-    );
     return { otpauthUrl, manualKey: secret };
   }
 

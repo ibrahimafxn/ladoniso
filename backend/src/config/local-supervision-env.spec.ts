@@ -8,7 +8,7 @@ describe('Identifiants supervision partagés en local', () => {
   let path: string;
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'doniso-local-supervision-'));
-    path = join(dir, '.env.render');
+    path = join(dir, '.env');
     writeFileSync(
       path,
       [
@@ -56,5 +56,10 @@ describe('Identifiants supervision partagés en local', () => {
     const env = { NODE_ENV: 'development' };
     loadLocalSupervisionEnv(join(dir, 'absent'), env);
     expect(env).toEqual({ NODE_ENV: 'development' });
+  });
+  it('ne copie jamais les identifiants réels dans un processus de test', () => {
+    const env = { NODE_ENV: 'test' };
+    loadLocalSupervisionEnv(path, env);
+    expect(env).toEqual({ NODE_ENV: 'test' });
   });
 });

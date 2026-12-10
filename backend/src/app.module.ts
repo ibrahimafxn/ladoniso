@@ -76,12 +76,11 @@ import { ExtraScolaireModule } from './extra-scolaire/extra-scolaire.module';
 import { BullModule } from '@nestjs/bull';
 import { ScheduleModule } from '@nestjs/schedule';
 import { resolve } from 'node:path';
-import { config as loadEnv } from 'dotenv';
+import { loadApplicationEnv } from './config/application-env';
 import { loadLocalSupervisionEnv } from './config/local-supervision-env';
 
-loadEnv({ path: resolve(process.cwd(), '.env') });
-loadEnv({ path: resolve(process.cwd(), 'backend', '.env') });
-loadLocalSupervisionEnv(resolve(__dirname, '../../.env.render'));
+loadApplicationEnv();
+loadLocalSupervisionEnv(resolve(__dirname, '../../.env'));
 
 function envFlag(name: string): boolean {
   return process.env[name]?.trim().toLowerCase() === 'true';
@@ -93,13 +92,8 @@ const redisQueuesEnabled = envFlag('REDIS_ENABLED') && envFlag('SMS_ENABLED');
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      // Fonctionne aussi bien depuis `backend/` que depuis la racine du dépôt.
-      // Le fichier backend garde la priorité, le fichier racine complète les
-      // variables d'infrastructure partagées (notamment REDIS_URL).
-      envFilePath: [
-        resolve(__dirname, '../.env'),
-        resolve(__dirname, '../../.env'),
-      ],
+      // Déjà chargé avant l'évaluation des modules et des files SMS.
+      ignoreEnvFile: true,
     }),
     ScheduleModule.forRoot(),
     OfflineOperationsModule,
