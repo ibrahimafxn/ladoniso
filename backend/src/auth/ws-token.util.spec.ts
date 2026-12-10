@@ -34,6 +34,7 @@ describe('verifyWsAccessToken (SEC — authentification WebSocket)', () => {
           exec: async () => ({ statut: 'active' }),
         }),
       } as never,
+      {} as never,
     );
   }
 
@@ -148,6 +149,7 @@ describe('verifyWsAccessToken (SEC — authentification WebSocket)', () => {
           exec: async () => ({ statut }),
         }),
       } as never,
+      {} as never,
     );
     const token = jwt.sign({
       sub: 'user-1',

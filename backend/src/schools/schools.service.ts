@@ -45,7 +45,7 @@ import {
   isSchoolAssetPath,
   SchoolAssetKind,
 } from '../upload/school-asset-path';
-import { genererSlugUniqueUtil } from './slug.util';
+import { assertSchoolSlug, genererSlugUniqueUtil } from './slug.util';
 
 const SETUP_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 const SALT_ROUNDS = 12;
@@ -236,7 +236,7 @@ export class SchoolsService {
           { _id: ecole._id },
           { $set: { adminCompteActif: true, invitationStatus: null } },
         );
-      } catch (error) {
+      } catch {
         // L'école reste reprenable via une invitation ; aucun secret temporaire n'est conservé.
         await this.schoolModel.updateOne(
           { _id: ecole._id },
@@ -332,7 +332,7 @@ export class SchoolsService {
           { $set: { provisioningStatus: 'ready', provisioningError: null } },
         );
       }
-    } catch (error) {
+    } catch {
       await this.schoolModel.updateOne(
         { _id: school._id },
         {
@@ -904,6 +904,15 @@ export class SchoolsService {
     ecoleId: string,
     dto: UpdateSchoolDto,
   ): Promise<SchoolDocument> {
+    if (dto.slug !== undefined) {
+      assertSchoolSlug(dto.slug);
+      if (
+        await this.schoolModel.exists({ slug: dto.slug, _id: { $ne: ecoleId } })
+      )
+        throw new ConflictException(
+          'Ce lien est déjà utilisé par une autre école.',
+        );
+    }
     const {
       adminEmail,
       adminPassword,
@@ -1070,7 +1079,11 @@ export class SchoolsService {
       return result!;
     } catch (error) {
       if ((error as { code?: number }).code === 11000)
-        throw new ConflictException('Cet email est déjà utilisé.');
+        throw new ConflictException(
+          (error as { keyPattern?: { slug?: number } }).keyPattern?.slug
+            ? 'Ce lien est déjà utilisé par une autre école.'
+            : 'Cet email est déjà utilisé.',
+        );
       throw error;
     } finally {
       await session.endSession();
@@ -1105,6 +1118,8 @@ export class SchoolsService {
           'allowedThemePresets',
         ].includes(k)
       )
+        continue;
+      if (['mfaRequiredRoles', 'slug'].includes(k) && !canValidateGeolocation)
         continue;
       if (v !== undefined) $set[k] = v;
     }
@@ -1198,19 +1213,27 @@ export class SchoolsService {
     if (Object.keys($set).length === 0) {
       return this.findByEcoleId(ecoleId);
     }
-    const school = await this.schoolModel
-      .findByIdAndUpdate(
-        ecoleId,
-        { $set },
-        {
-          returnDocument: 'after',
-          ...(session ? { session, runValidators: true } : {}),
-        },
-      )
-      .lean()
-      .exec();
-    if (!school) throw new NotFoundException('Établissement introuvable');
-    return this.enrichSchool(school);
+    try {
+      const school = await this.schoolModel
+        .findByIdAndUpdate(
+          ecoleId,
+          { $set },
+          {
+            returnDocument: 'after',
+            ...(session ? { session, runValidators: true } : {}),
+          },
+        )
+        .lean()
+        .exec();
+      if (!school) throw new NotFoundException('Établissement introuvable');
+      return this.enrichSchool(school);
+    } catch (error) {
+      if ((error as { code?: number }).code === 11000)
+        throw new ConflictException(
+          'Ce lien est déjà utilisé par une autre école.',
+        );
+      throw error;
+    }
   }
 
   private geolocationFields(

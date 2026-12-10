@@ -33,7 +33,14 @@ export class MfaApiService {
   }
 
   activate(code: string) {
-    return this.http.post<{ activated: true }>(`${this.base}/mfa/activate`, { code });
+    return this.http.post<{ activated: true; recoveryCodes: string[] }>(
+      `${this.base}/mfa/activate`,
+      { code },
+    );
+  }
+
+  regenerateRecoveryCodes(code: string) {
+    return this.http.post<{ recoveryCodes: string[] }>(`${this.base}/mfa/recovery-codes`, { code });
   }
 
   status() {

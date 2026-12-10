@@ -1,3 +1,4 @@
+import { MfaSecurityService } from './mfa-security.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -60,6 +61,18 @@ describe('AuthService — rotation et révocation refresh (SEC-09)', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        {
+          provide: MfaSecurityService,
+          useValue: {
+            protect: (_id: string, value: string) => value,
+            reveal: (_id: string, value: string) => value,
+            newRecoveryCodes: () => ({
+              codes: ['AAAAA-BBBBB-CCCCC-DDDDD'],
+              hashes: ['hash'],
+            }),
+            consumeRecoveryCode: jest.fn(),
+          },
+        },
         { provide: getModelToken(User.name), useValue: userModel },
         {
           provide: getModelToken(School.name),

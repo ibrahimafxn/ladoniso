@@ -54,3 +54,6 @@ date: 2026-05-27
 - [ADR-028 — Fichier secret Render et configuration locale](ADR-028-fichier-secret-render-et-local.md) — Superseded
 
 - [ADR-029 — Source unique des secrets](ADR-029-source-unique-env.md) — Accepted
+
+- [ADR-030 — MFA personnelle et politique par école](ADR-030-mfa-personnelle-et-politique-ecole.md) — Accepted
+- [ADR-031 — Modification explicite du lien école](ADR-031-modification-explicite-slug-ecole.md) — Accepted

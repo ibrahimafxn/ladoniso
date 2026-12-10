@@ -21,7 +21,7 @@ Les modifications de l'école, du compte direction et des programmes des nouveau
 
 Créer un compte manquant annule le jeton et le suivi de l'ancienne invitation, sans envoyer de courriel. Une modification touchant la direction attend la fin d'un envoi déjà en cours. Les cycles contenant des classes ne peuvent pas être supprimés. Les programmes personnalisés sont conservés.
 
-Le pays, l'année active, les dates d'essai, les abonnements, les classes existantes et l'historique ne sont pas rejoués par l'assistant : ils restent gérés par leurs outils dédiés. Le slug est conservé pour maintenir les liens de connexion. Les couleurs personnalisées du thème sont conservées lors de la modification du preset.
+Le pays, l'année active, les dates d'essai, les abonnements, les classes existantes et l'historique ne sont pas rejoués par l'assistant : ils restent gérés par leurs outils dédiés. Le slug est conservé par défaut ; sa modification explicite dans le formulaire est décrite par [ADR-031](ADR-031-modification-explicite-slug-ecole.md). Les couleurs personnalisées du thème sont conservées lors de la modification du preset.
 
 ## Validation
 

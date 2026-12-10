@@ -1,3 +1,5 @@
+import { CryptoModule } from '../crypto/crypto.module';
+import { MfaSecurityService } from './mfa-security.service';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
@@ -19,6 +21,7 @@ import { School, SchoolSchema } from '../schools/school.schema';
 @Module({
   imports: [
     PassportModule,
+    CryptoModule,
     AdminModule,
     LogsModule,
     MongooseModule.forFeature([
@@ -38,6 +41,7 @@ import { School, SchoolSchema } from '../schools/school.schema';
   providers: [
     SupervisionAccountService,
     AuthService,
+    MfaSecurityService,
     JwtStrategy,
     RolesGuard,
     MfaGuard,

@@ -1,3 +1,6 @@
+import { IsIn } from 'class-validator';
+import { Role } from '../../common/enums/roles.enum';
+import { SCHOOL_MFA_ROLES } from '../../auth/school-mfa-policy';
 import {
   IsOptional,
   IsEmail,
@@ -9,12 +12,26 @@ import {
   ArrayNotEmpty,
   ArrayUnique,
   IsEnum,
+  Matches,
 } from 'class-validator';
 import { UpdateMonEcoleDto } from './update-mon-ecole.dto';
 import { CycleScolaire } from '../../sections/section.schema';
 
 /** Réservé à la supervision ; ne jamais utiliser sur /mon-ecole. */
 export class UpdateSchoolDto extends UpdateMonEcoleDto {
+  @IsOptional()
+  @IsString()
+  @MinLength(3)
+  @MaxLength(80)
+  @Matches(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  slug?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(SCHOOL_MFA_ROLES, { each: true })
+  mfaRequiredRoles?: Role[];
+
   @IsOptional() @IsEmail() @MaxLength(120) adminEmail?: string;
   @IsOptional() @IsBoolean() isDemo?: boolean;
   @IsOptional()

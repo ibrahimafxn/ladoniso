@@ -183,7 +183,7 @@ describe('AuthController', () => {
   });
 
   describe('verifyMfa', () => {
-    it("vérifie le code MFA avec l'utilisateur authentifié", () => {
+    it("vérifie le code MFA avec l'utilisateur authentifié", async () => {
       const tokens = {
         access_token: 'access-mfa',
         refresh_token: 'refresh-mfa',
@@ -191,7 +191,7 @@ describe('AuthController', () => {
       };
       mockAuthService.verifyMfaForUser.mockReturnValueOnce(tokens);
       const req = { user: { userId: 'uid' } };
-      const result = controller.verifyMfa(
+      const result = await controller.verifyMfa(
         { totp_code: '123456', refresh_token: 'refresh-old' },
         req as never,
       );

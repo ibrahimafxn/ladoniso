@@ -1,7 +1,8 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, OnInit, DestroyRef, inject, signal } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { MfaApiService } from '../../core/services/mfa-api.service';
 import { AuthService } from '../../core/auth/auth.service';
@@ -22,7 +23,8 @@ import { toQrDataUrl } from '../../shared/utils/qrcode';
   templateUrl: './securite-mfa.component.html',
   styleUrls: ['./securite-mfa.component.scss'],
 })
-export class SecuriteMfaComponent {
+export class SecuriteMfaComponent implements OnInit {
+  private destroyRef = inject(DestroyRef);
   private api = inject(MfaApiService);
   private auth = inject(AuthService);
   private router = inject(Router);
@@ -34,7 +36,36 @@ export class SecuriteMfaComponent {
     this.location.back();
   }
 
-  step = signal<'idle' | 'enroll' | 'activate' | 'verify' | 'done'>(this.initialStep());
+  step = signal<
+    'loading' | 'load-error' | 'idle' | 'enroll' | 'activate' | 'verify' | 'manage' | 'done'
+  >('loading');
+  recoveryMode = signal(false);
+  recoveryCodes = signal<string[]>([]);
+  recoverySaved = signal(false);
+  accountEmail = this.auth.currentUser()?.email ?? '';
+
+  ngOnInit(): void {
+    this.loadStatus();
+  }
+
+  loadStatus(): void {
+    this.error.set(null);
+    this.step.set('loading');
+    this.api
+      .status()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (status) => {
+          if (status.enabled)
+            this.step.set(this.auth.currentUser()?.mfaVerified ? 'manage' : 'verify');
+          else this.demarrer();
+        },
+        error: () => {
+          this.error.set('Impossible de vérifier l’état MFA. Réessayez avant de saisir un code.');
+          this.step.set('load-error');
+        },
+      });
+  }
   otpauthUrl = signal<string | null>(null);
   manualKey = signal<string | null>(null);
   code = signal('');
@@ -52,18 +83,24 @@ export class SecuriteMfaComponent {
   qrDataUrl = signal<string | null>(null);
 
   demarrer(): void {
+    if (this.loading()) return;
+    this.code.set('');
+    this.qrDataUrl.set(null);
     this.step.set('enroll');
     this.loading.set(true);
     this.error.set(null);
     this.api
       .enroll()
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false)),
+      )
       .subscribe({
         next: (r) => {
           this.otpauthUrl.set(r.otpauthUrl);
           this.manualKey.set(r.manualKey);
           this.step.set('activate');
-          toQrDataUrl(r.otpauthUrl, { width: 240, margin: 1 })
+          toQrDataUrl(r.otpauthUrl, { width: 280, margin: 4 })
             .then((dataUrl) => this.qrDataUrl.set(dataUrl))
             .catch(() => this.qrDataUrl.set(null));
         },
@@ -76,15 +113,24 @@ export class SecuriteMfaComponent {
 
   verifier(): void {
     const c = this.code().trim();
-    if (!/^\d{6}$/.test(c)) {
-      this.error.set(this.ts.t('securiteMfa.erreurFormatCode'));
+    if (
+      !(this.recoveryMode() ? /^[A-Fa-f0-9]{5}(?:-[A-Fa-f0-9]{5}){3}$/.test(c) : /^\d{6}$/.test(c))
+    ) {
+      this.error.set(
+        this.recoveryMode()
+          ? 'Saisissez un code de récupération au format XXXXX-XXXXX-XXXXX-XXXXX.'
+          : this.ts.t('securiteMfa.erreurFormatCode'),
+      );
       return;
     }
     this.loading.set(true);
     this.error.set(null);
     this.auth
-      .completeMfa(c)
-      .pipe(finalize(() => this.loading.set(false)))
+      .completeMfa(c, this.recoveryMode())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false)),
+      )
       .subscribe({
         next: () => {
           this.verificationDone.set(true);
@@ -108,24 +154,64 @@ export class SecuriteMfaComponent {
     this.error.set(null);
     this.api
       .activate(c)
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false)),
+      )
       .subscribe({
-        next: () => {
+        next: (result) => {
+          this.recoveryCodes.set(result.recoveryCodes);
+          this.recoverySaved.set(false);
+          this.clearEnrollment();
           this.verificationDone.set(false);
           this.step.set('done');
-          // Forcer un re-login pour rafraîchir le payload JWT (mfa_setup_required → false).
-          setTimeout(() => {
-            this.auth.logout();
-          }, 2500);
+          // Laisser le temps de sauvegarder les codes avant la reconnexion.
         },
         error: (err) =>
           this.error.set(err?.error?.message ?? this.ts.t('securiteMfa.erreurCodeInvalide')),
       });
   }
 
-  private initialStep(): 'idle' | 'verify' {
-    const user = this.auth.currentUser();
-    return user && !user.mfaVerified && user.mfaSetupRequired !== true ? 'verify' : 'idle';
+  toggleRecovery(): void {
+    this.recoveryMode.update((value) => !value);
+    this.code.set('');
+    this.error.set(null);
+  }
+
+  regenerateRecoveryCodes(): void {
+    const code = this.code().trim();
+    if (!/^\d{6}$/.test(code) || this.loading()) return;
+    this.loading.set(true);
+    this.error.set(null);
+    this.api
+      .regenerateRecoveryCodes(code)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false)),
+      )
+      .subscribe({
+        next: (result) => {
+          this.recoveryCodes.set(result.recoveryCodes);
+          this.recoverySaved.set(false);
+          this.verificationDone.set(false);
+          this.step.set('done');
+          this.code.set('');
+        },
+        error: (err) => this.error.set(err?.error?.message ?? 'Code TOTP invalide'),
+      });
+  }
+
+  finishEnrollment(): void {
+    if (!this.recoverySaved()) return;
+    this.recoveryCodes.set([]);
+    this.auth.logout();
+  }
+
+  private clearEnrollment(): void {
+    this.manualKey.set(null);
+    this.otpauthUrl.set(null);
+    this.qrDataUrl.set(null);
+    this.code.set('');
   }
 
   private returnUrl(): string {

@@ -1,9 +1,15 @@
-import { IsOptional, IsString, Length } from 'class-validator';
+import { IsOptional, IsString, Matches } from 'class-validator';
 
 export class MfaVerifyDto {
+  @IsOptional()
   @IsString()
-  @Length(6, 6)
-  totp_code: string;
+  @Matches(/^\d{6}$/)
+  totp_code?: string;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Fa-f0-9]{5}(?:-[A-Fa-f0-9]{5}){3}$/)
+  recovery_code?: string;
 
   @IsOptional()
   @IsString()

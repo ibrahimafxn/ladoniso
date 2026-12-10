@@ -33,6 +33,8 @@ erDiagram
 
     Ecole {
         ObjectId _id
+        string[] mfaRequiredRoles
+        string slug
         string codeMENET
         string nom
         enum typeEtablissement
@@ -51,6 +53,9 @@ erDiagram
         string phone
         string passwordHash
         string[] roles
+        string mfaSecret
+        string pendingMfaSecret
+        string[] mfaRecoveryHashes
         boolean mfaEnabled
         Date lastLoginAt
     }
@@ -567,3 +572,9 @@ const presence = await Presence.create({
 - [ADR-001](adr/ADR-001-mongodb-multitenant.md)
 - [GLOSSAIRE](../GLOSSAIRE.md)
 - [REGLES_DE_GESTION](../02-expression-besoin/REGLES_DE_GESTION.md)
+
+## MFA et portail des écoles
+
+`User.mfaSecret` et `pendingMfaSecret` contiennent une enveloppe AES-256-GCM versionnée et liée au titulaire, jamais la clé TOTP en clair après migration au démarrage. `mfaRecoveryHashes` contient uniquement les empreintes des codes personnels encore disponibles, consommés atomiquement. Voir [ADR-030](adr/ADR-030-mfa-personnelle-et-politique-ecole.md).
+
+`School.mfaRequiredRoles` est une liste de rôles métier imposés par la supervision, vide par défaut. Le contrôle utilise l'école du compte authentifié. `School.slug` reste unique ; la supervision peut le modifier explicitement sans modifier l'identifiant multi-tenant `_id`. Voir [ADR-031](adr/ADR-031-modification-explicite-slug-ecole.md).

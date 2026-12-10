@@ -1,6 +1,7 @@
 import { RequireRecentAuth } from './session-policy';
 import {
   Controller,
+  Header,
   Get,
   Post,
   Patch,
@@ -239,14 +240,25 @@ export class AuthController {
   @Throttle({ login: { limit: 5, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
-  verifyMfa(@Body() dto: MfaVerifyDto, @Request() req: AuthRequest) {
-    return this.authService.verifyMfaForUser(req.user.userId, dto);
+  async verifyMfa(@Body() dto: MfaVerifyDto, @Request() req: AuthRequest) {
+    const result = await this.authService.verifyMfaForUser(
+      req.user.userId,
+      dto,
+    );
+    if (dto.recovery_code)
+      await this.audit.log({
+        ...auditContext(req as unknown as ExpressRequest),
+        action: 'AUTH.MFA_RECOVERY_USE',
+        targetId: req.user.userId,
+      });
+    return result;
   }
 
   /**
    * POST /mfa/enroll — SEC-08 étape 1/2. Génère un secret + QR (otpauthUrl).
    * Le secret n'est validé que par /mfa/activate.
    */
+  @Header('Cache-Control', 'no-store')
   @Post('mfa/enroll')
   @AllowPendingAuth('mfa-setup')
   @UseGuards(JwtAuthGuard)
@@ -265,15 +277,13 @@ export class AuthController {
    * POST /mfa/activate — SEC-08 étape 2/2. Valide le code TOTP et fige
    * le secret. Throttle pour empêcher le brute-force du setup.
    */
+  @Header('Cache-Control', 'no-store')
   @Post('mfa/activate')
   @AllowPendingAuth('mfa-setup')
   @Throttle({ login: { limit: 5, ttl: 60_000 } })
   @UseGuards(JwtAuthGuard)
   @HttpCode(HttpStatus.OK)
-  async activateMfa(
-    @Body() body: { code: string },
-    @Request() req: AuthRequest,
-  ) {
+  async activateMfa(@Body() body: MfaDisableDto, @Request() req: AuthRequest) {
     const result = await this.authService.activateMfa(
       req.user.userId,
       body.code,
@@ -287,10 +297,30 @@ export class AuthController {
   }
 
   /**
-   * GET /mfa/status — état du second facteur pour l'écran de profil : actif
-   * ou non, imposé par le rôle ou laissé au choix. Ces deux dernières
-   * informations n'existent pas dans le JWT.
+   * POST /mfa/recovery-codes — nouveaux secours après preuve TOTP.
+   * Les anciens secours sont annulés ; aucune clé n'est incluse dans l'audit.
    */
+  @Header('Cache-Control', 'no-store')
+  @Post('mfa/recovery-codes')
+  @Throttle({ login: { limit: 5, ttl: 60_000 } })
+  @UseGuards(JwtAuthGuard, MfaGuard)
+  @HttpCode(HttpStatus.OK)
+  async regenerateRecoveryCodes(
+    @Body() body: MfaDisableDto,
+    @Request() req: AuthRequest,
+  ) {
+    const result = await this.authService.regenerateMfaRecoveryCodes(
+      req.user.userId,
+      body.code,
+    );
+    await this.audit.log({
+      ...auditContext(req as unknown as ExpressRequest),
+      action: 'AUTH.MFA_RECOVERY_REGENERATE',
+      targetId: req.user.userId,
+    });
+    return result;
+  }
+
   @Get('mfa/status')
   @AllowPendingAuth('mfa')
   @UseGuards(JwtAuthGuard)

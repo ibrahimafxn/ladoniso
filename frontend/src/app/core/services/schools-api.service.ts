@@ -52,6 +52,7 @@ export interface SchoolThemeConfig {
 }
 
 export interface SchoolProfile {
+  mfaRequiredRoles?: string[];
   slug?: string | null;
   drenaId?: string | null;
   ieppId?: string | null;
@@ -193,6 +194,8 @@ export interface UpdateMonEcoleDto {
 }
 
 export interface UpdateSchoolDto extends UpdateMonEcoleDto {
+  slug?: string;
+  mfaRequiredRoles?: string[];
   adminEmail?: string;
   adminPassword?: string;
   adminNom?: string;

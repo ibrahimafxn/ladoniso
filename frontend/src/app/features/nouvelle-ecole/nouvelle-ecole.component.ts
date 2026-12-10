@@ -76,6 +76,29 @@ export class NouvelleEcoleComponent implements OnInit {
   ];
   private creationKey = crypto.randomUUID();
   readonly classes = signal<Array<{ nom: string; niveau: string; capacite: number }>>([]);
+  readonly portalOrigin = typeof window === 'undefined' ? '' : window.location.origin;
+  portalLink(): string {
+    const slug = this.form.controls.slug.value || this.loadedSchool?.slug;
+    return slug ? `${this.portalOrigin}/login/${slug}` : '';
+  }
+  readonly mfaRoleOptions = [
+    { value: 'ADMIN', label: 'Administrateurs' },
+    { value: 'DIRECTEUR', label: 'Direction' },
+    { value: 'ENSEIGNANT', label: 'Enseignants' },
+    { value: 'ATSEM', label: 'ATSEM' },
+    { value: 'SURVEILLANT', label: 'Surveillants' },
+    { value: 'GESTIONNAIRE_CANTINE', label: 'Cantine' },
+    { value: 'RESPONSABLE_ACTIVITE_EXTRA_SCOLAIRE', label: 'Activités extrascolaires' },
+    { value: 'PARENT', label: 'Parents' },
+  ];
+  toggleMfaRole(role: string, checked: boolean): void {
+    const control = this.form.controls.mfaRequiredRoles;
+    control.setValue(
+      checked
+        ? [...new Set([...control.value, role])]
+        : control.value.filter((value) => value !== role),
+    );
+  }
   readonly allCycles = ['maternelle', 'primaire', 'college', 'lycee'];
   readonly cycleLevels: Record<string, string[]> = {
     maternelle: ['PS', 'MS', 'GS'],
@@ -131,7 +154,7 @@ export class NouvelleEcoleComponent implements OnInit {
   }
   nextStep(): void {
     const groups = [
-      ['nom', 'ville', 'pays', 'typeEtablissement'],
+      ['nom', 'ville', 'pays', 'typeEtablissement', 'slug'],
       ['telephone', 'adresse', 'latitude', 'longitude'],
       ['anneeScolaire', 'trialDays', 'cycles'],
       ['adminEmail', ...(this.creerCompteAdmin() ? ['adminPassword'] : [])],
@@ -168,6 +191,14 @@ export class NouvelleEcoleComponent implements OnInit {
   readonly form = this.fb.group({
     // Identité
     nom: ['', [Validators.required, Validators.maxLength(160)]],
+    slug: [
+      '',
+      [
+        Validators.minLength(3),
+        Validators.maxLength(80),
+        Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+      ],
+    ],
     ville: ['', [Validators.required, Validators.maxLength(80)]],
     pays: ['CI', [Validators.required, Validators.pattern(/^[A-Z]{2}$/)]],
     anneeScolaire: [this.defaultYear(), [Validators.required, Validators.pattern(/^\d{4}-\d{4}$/)]],
@@ -197,6 +228,8 @@ export class NouvelleEcoleComponent implements OnInit {
     adminPassword: ['', [Validators.required, Validators.minLength(12), Validators.maxLength(72)]],
     adminNom: ['', [Validators.maxLength(80)]],
     adminPrenom: ['', [Validators.maxLength(80)]],
+
+    mfaRequiredRoles: this.fb.control<string[]>([], { nonNullable: true }),
 
     // Identité visuelle initiale
     themePreset: this.fb.control<SchoolThemePreset>('standard-doniso', { nonNullable: true }),
@@ -228,6 +261,8 @@ export class NouvelleEcoleComponent implements OnInit {
           this.adminExists.set(school.adminCompteActif === true);
           this.creerCompteAdmin.set(false);
           this.form.patchValue({
+            mfaRequiredRoles: school.mfaRequiredRoles ?? [],
+            slug: school.slug ?? '',
             nom: school.nom,
             ville: school.ville,
             pays: school.pays,
@@ -500,6 +535,7 @@ export class NouvelleEcoleComponent implements OnInit {
     delete raw['allowStandardTheme'];
     delete raw['allowPremiumTheme'];
     // Si la création du compte ADMIN est désactivée, on purge ses champs.
+    if (!this.editing()) delete raw['slug'];
     if (!this.creerCompteAdmin()) {
       delete raw['adminPassword'];
       delete raw['adminNom'];

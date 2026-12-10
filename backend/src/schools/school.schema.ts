@@ -1,4 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Role } from '../common/enums/roles.enum';
+import { SCHOOL_MFA_ROLES } from '../auth/school-mfa-policy';
 import { HydratedDocument } from 'mongoose';
 
 export type SchoolDocument = HydratedDocument<School>;
@@ -81,6 +83,9 @@ export interface AnneeScolaireConfig {
 
 @Schema({ timestamps: true, collection: 'schools' })
 export class School {
+  @Prop({ type: [String], enum: SCHOOL_MFA_ROLES, default: [] })
+  mfaRequiredRoles: Role[];
+
   @Prop({ required: true })
   nom: string;
 

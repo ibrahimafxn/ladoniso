@@ -29,6 +29,7 @@ describe('JwtStrategy', () => {
       mockConfig as ConfigService,
       mockBlocklist as never,
       schoolModel as never,
+      {} as never,
     );
   });
 

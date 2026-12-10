@@ -1,3 +1,4 @@
+import { MfaSecurityService } from './mfa-security.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthService } from './auth.service';
 import { TokenBlocklistService } from './token-blocklist.service';
@@ -108,6 +109,18 @@ describe('AuthService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        {
+          provide: MfaSecurityService,
+          useValue: {
+            protect: (_id: string, value: string) => value,
+            reveal: (_id: string, value: string) => value,
+            newRecoveryCodes: () => ({
+              codes: ['AAAAA-BBBBB-CCCCC-DDDDD'],
+              hashes: ['hash'],
+            }),
+            consumeRecoveryCode: jest.fn(),
+          },
+        },
         { provide: getModelToken(User.name), useValue: userModel },
         { provide: getModelToken(School.name), useValue: schoolModel },
         {
@@ -886,7 +899,7 @@ describe('AuthService', () => {
       (generateSecret as jest.Mock).mockReturnValueOnce('SECONDREQUESTKEY');
       const result = await service.enrollMfa(USER_ID);
       expect(userModel.updateOne).toHaveBeenCalledWith(
-        { _id: USER_ID, pendingMfaSecret: null },
+        { _id: USER_ID, pendingMfaSecret: null, mfaSecret: null },
         { $set: { pendingMfaSecret: 'SECONDREQUESTKEY' } },
       );
       expect(result.manualKey).toBe('FIRSTREQUESTKEY');
@@ -929,9 +942,13 @@ describe('AuthService', () => {
       await service.activateMfa(USER_ID, '123456');
 
       expect(userModel.updateOne).toHaveBeenCalledWith(
-        { _id: USER_ID },
+        { _id: USER_ID, pendingMfaSecret: 'PENDING', mfaSecret: null },
         expect.objectContaining({
-          $set: { mfaSecret: 'PENDING', mfaEnabled: true },
+          $set: {
+            mfaSecret: 'PENDING',
+            mfaEnabled: true,
+            mfaRecoveryHashes: ['hash'],
+          },
         }),
       );
     });
@@ -955,7 +972,7 @@ describe('AuthService', () => {
       expect(userModel.updateOne).toHaveBeenCalledWith(
         { _id: USER_ID },
         expect.objectContaining({
-          $set: { mfaEnabled: false, mfaSecret: null },
+          $set: { mfaEnabled: false, mfaSecret: null, mfaRecoveryHashes: [] },
         }),
       );
     });
@@ -991,7 +1008,7 @@ describe('AuthService', () => {
       expect(userModel.updateOne).toHaveBeenCalledWith(
         { _id: USER_ID },
         expect.objectContaining({
-          $set: { mfaEnabled: false, mfaSecret: null },
+          $set: { mfaEnabled: false, mfaSecret: null, mfaRecoveryHashes: [] },
         }),
       );
     });

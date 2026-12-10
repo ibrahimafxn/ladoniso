@@ -1,3 +1,6 @@
+import { IsIn } from 'class-validator';
+import { Role } from '../../common/enums/roles.enum';
+import { SCHOOL_MFA_ROLES } from '../../auth/school-mfa-policy';
 import {
   IsUUID,
   IsBoolean,
@@ -44,6 +47,12 @@ export class InitialClassDto {
  * directement sans flow d'auto-inscription par email.
  */
 export class CreateSchoolDto {
+  @IsOptional()
+  @IsArray()
+  @ArrayUnique()
+  @IsIn(SCHOOL_MFA_ROLES, { each: true })
+  mfaRequiredRoles?: Role[];
+
   // ── Identité ──────────────────────────────────────────────────────────────
   @IsString()
   @IsNotEmpty({ message: "Le nom de l'établissement est obligatoire." })

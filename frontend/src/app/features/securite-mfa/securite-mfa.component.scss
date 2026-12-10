@@ -14,10 +14,10 @@
 }
 
 .mfa-qr {
-  width: 200px;
-  height: 200px;
-  max-width: 60vw;
-  max-height: 60vw;
+  width: 240px;
+  height: auto;
+  max-width: 100%;
+  aspect-ratio: 1;
   border-radius: var(--ios-radius-sm);
   background: #fff;
   padding: 0.5rem;
@@ -71,4 +71,23 @@
 
 .mfa-warning {
   color: var(--ios-orange);
+}
+
+.mfa-recovery-codes {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  user-select: all;
+  font-size: 0.95rem;
+  @media (min-width: 700px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.mfa-code-input--recovery {
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
 }

@@ -13,6 +13,8 @@ import { JwtService } from '@nestjs/jwt';
 import { hash, compare } from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { verifySync as totpVerify, generateSecret } from 'otplib';
+import { MfaSecurityService } from './mfa-security.service';
+import { schoolRequiresMfa } from './school-mfa-policy';
 import { User, UserDocument } from './user.schema';
 import { School, SchoolDocument } from '../schools/school.schema';
 import { genererSlugUniqueUtil } from '../schools/slug.util';
@@ -135,6 +137,7 @@ export class AuthService {
     private blocklist: TokenBlocklistService,
     private logs: LogsService,
     private adminAudit: AdminAuditService,
+    private mfaSecurity: MfaSecurityService,
   ) {
     this.jwtSecret = this.config.getOrThrow<string>('JWT_SECRET');
   }
@@ -532,7 +535,8 @@ export class AuthService {
     // ayant désactivé la MFA (son ancien refresh token porte
     // `mfa_required: false`), qui se retrouvait bloqué par MfaGuard dès la
     // première rotation de jeton.
-    const { requiresMfa: currentRequiresMfa } = this.resolveMfaRegime(user);
+    const { requiresMfa: currentRequiresMfa } =
+      await this.resolveMfaRegime(user);
     const preserveVerifiedMfa =
       currentRequiresMfa &&
       payload.mfa_required === true &&
@@ -627,7 +631,7 @@ export class AuthService {
 
   // ── Vérification TOTP ────────────────────────────────────────────────────
   verifyTotp(dto: MfaVerifyDto, secret: string): { mfaVerified: boolean } {
-    if (/^\d{6}$/.test(dto.totp_code)) {
+    if (typeof dto.totp_code === 'string' && /^\d{6}$/.test(dto.totp_code)) {
       try {
         const result = totpVerify({
           token: dto.totp_code,
@@ -659,7 +663,13 @@ export class AuthService {
       throw new BadRequestException('MFA non configurée pour ce compte');
     }
 
-    this.verifyTotp(dto, user.mfaSecret);
+    if (Boolean(dto.totp_code) === Boolean(dto.recovery_code))
+      throw new BadRequestException(
+        'Fournissez un code TOTP ou un code de récupération',
+      );
+    if (dto.recovery_code)
+      await this.mfaSecurity.consumeRecoveryCode(userId, dto.recovery_code);
+    else this.verifyTotp(dto, this.mfaSecurity.reveal(userId, user.mfaSecret));
     await this.revokePresentedRefreshToken(dto.refresh_token, userId);
     return this.issueTokens(user, { mfaVerified: true });
   }
@@ -741,12 +751,16 @@ export class AuthService {
   ): Promise<{ otpauthUrl: string; manualKey: string }> {
     const user = await this.userModel.findById(userId);
     if (!user) throw new UnauthorizedException('Utilisateur introuvable');
+    if (user.mfaSecret)
+      throw new ConflictException(
+        'La MFA est déjà active. Utilisez votre entrée DONISO existante ou la procédure de récupération.',
+      );
     let secret = user.pendingMfaSecret;
     if (!secret) {
-      const proposed = generateSecret();
+      const proposed = this.mfaSecurity.protect(userId, generateSecret());
       // La première demande gagne : une seconde page ne remplace pas le QR déjà scanné.
       await this.userModel.updateOne(
-        { _id: userId, pendingMfaSecret: null },
+        { _id: userId, pendingMfaSecret: null, mfaSecret: null },
         { $set: { pendingMfaSecret: proposed } },
       );
       const current = await this.userModel.findById(userId);
@@ -756,6 +770,7 @@ export class AuthService {
           'L’enrôlement MFA a changé. Rechargez la page de sécurité.',
         );
     }
+    secret = this.mfaSecurity.reveal(userId, secret);
     const label = encodeURIComponent(user.email);
     const otpauthUrl = `otpauth://totp/Doniso:${label}?secret=${secret}&issuer=Doniso&algorithm=SHA1&digits=6&period=30`;
     return { otpauthUrl, manualKey: secret };
@@ -768,25 +783,37 @@ export class AuthService {
   async activateMfa(
     userId: string,
     code: string,
-  ): Promise<{ activated: true }> {
+  ): Promise<{ activated: true; recoveryCodes: string[] }> {
     const user = await this.userModel.findById(userId);
     if (!user) throw new UnauthorizedException('Utilisateur introuvable');
+    if (user.mfaSecret) throw new ConflictException('La MFA est déjà active');
     const pending = user.pendingMfaSecret;
     if (!pending)
       throw new BadRequestException('Aucun enrôlement MFA en cours');
 
-    this.verifyTotp({ totp_code: code }, pending);
+    const secret = this.mfaSecurity.reveal(userId, pending);
+    this.verifyTotp({ totp_code: code }, secret);
+    const recovery = this.mfaSecurity.newRecoveryCodes(userId);
 
-    await this.userModel.updateOne(
-      { _id: userId },
+    const activation = await this.userModel.updateOne(
+      { _id: userId, pendingMfaSecret: pending, mfaSecret: null },
       {
         // `mfaEnabled` grave le choix : pour un rôle où la MFA est facultative,
         // activer un secret VAUT opt-in, et l'opt-in survit à la déconnexion.
-        $set: { mfaSecret: pending, mfaEnabled: true },
+        $set: {
+          mfaSecret: this.mfaSecurity.protect(userId, secret),
+          mfaEnabled: true,
+          mfaRecoveryHashes: recovery.hashes,
+        },
         $unset: { pendingMfaSecret: '' },
       },
     );
-    return { activated: true };
+    if (activation.modifiedCount !== 1)
+      throw new ConflictException(
+        'L’enrôlement MFA a changé. Rechargez la page de sécurité.',
+      );
+    await this.blocklist.revokeAllForUser(userId);
+    return { activated: true, recoveryCodes: recovery.codes };
   }
 
   /**
@@ -803,7 +830,7 @@ export class AuthService {
     const user = await this.userModel.findById(userId);
     if (!user) throw new UnauthorizedException('Utilisateur introuvable');
 
-    const { mandatory, configured } = this.resolveMfaRegime(user);
+    const { mandatory, configured } = await this.resolveMfaRegime(user);
     if (mandatory) {
       throw new ForbiddenException(
         'La double authentification est obligatoire pour votre rôle : elle ne peut pas être désactivée.',
@@ -815,15 +842,19 @@ export class AuthService {
       );
     }
 
-    this.verifyTotp({ totp_code: code }, user.mfaSecret);
+    this.verifyTotp(
+      { totp_code: code },
+      this.mfaSecurity.reveal(userId, user.mfaSecret),
+    );
 
     await this.userModel.updateOne(
       { _id: userId },
       {
-        $set: { mfaEnabled: false, mfaSecret: null },
+        $set: { mfaEnabled: false, mfaSecret: null, mfaRecoveryHashes: [] },
         $unset: { pendingMfaSecret: '' },
       },
     );
+    await this.blocklist.revokeAllForUser(userId);
     return { disabled: true };
   }
 
@@ -842,13 +873,35 @@ export class AuthService {
     const user = await this.userModel.findById(userId);
     if (!user) throw new UnauthorizedException('Utilisateur introuvable');
 
-    const { mandatory, optional, configured } = this.resolveMfaRegime(user);
+    const { mandatory, optional, configured } =
+      await this.resolveMfaRegime(user);
     return {
       enabled: configured,
       mandatory,
       canChoose: optional,
       canDisable: !mandatory && configured,
     };
+  }
+
+  async regenerateMfaRecoveryCodes(
+    userId: string,
+    code: string,
+  ): Promise<{ recoveryCodes: string[] }> {
+    const user = await this.userModel.findById(userId);
+    if (!user?.mfaSecret)
+      throw new BadRequestException('MFA non configurée pour ce compte');
+    this.verifyTotp(
+      { totp_code: code },
+      this.mfaSecurity.reveal(userId, user.mfaSecret),
+    );
+    const recovery = this.mfaSecurity.newRecoveryCodes(userId);
+    const result = await this.userModel.updateOne(
+      { _id: userId, mfaSecret: user.mfaSecret },
+      { $set: { mfaRecoveryHashes: recovery.hashes } },
+    );
+    if (result.modifiedCount !== 1)
+      throw new ConflictException('La configuration MFA a changé');
+    return { recoveryCodes: recovery.codes };
   }
 
   /**
@@ -879,16 +932,21 @@ export class AuthService {
    * renoncé à la MFA se voyait refuser `mfaVerified` au premier refresh et
    * restait bloqué sur toutes les routes protégées par MfaGuard.
    */
-  private resolveMfaRegime(user: UserDocument): {
+  private async resolveMfaRegime(user: UserDocument): Promise<{
     mandatory: boolean;
     optional: boolean;
     configured: boolean;
     requiresMfa: boolean;
     setupRequired: boolean;
-  } {
+  }> {
     const roles = user.roles ?? [];
-    const mandatory = isMfaMandatory(roles);
-    const optional = isMfaOptional(roles);
+    const school = user.ecoleId
+      ? await this.schoolModel.findById(user.ecoleId).exec()
+      : null;
+    const mandatory =
+      isMfaMandatory(roles) ||
+      schoolRequiresMfa(roles, school?.mfaRequiredRoles);
+    const optional = !mandatory && isMfaOptional(roles);
     const configured = !!user.mfaSecret;
 
     // Deux garde-fous sur la branche « au choix » :
@@ -926,7 +984,7 @@ export class AuthService {
     // l'enrôlement et la vérification TOTP ne sont pas terminés.
     const rolesArr = user.roles ?? [];
     const { requiresMfa, setupRequired: mfaSetupRequired } =
-      this.resolveMfaRegime(user);
+      await this.resolveMfaRegime(user);
     const mfaVerified = options.mfaVerified ?? !requiresMfa;
     const ecoleSlug = await this.resolveEcoleSlug(user.ecoleId);
 

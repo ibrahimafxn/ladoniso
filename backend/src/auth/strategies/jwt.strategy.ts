@@ -1,3 +1,6 @@
+import { Role } from '../../common/enums/roles.enum';
+import { User, UserDocument } from '../user.schema';
+import { schoolRequiresMfa } from '../school-mfa-policy';
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -49,6 +52,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     config: ConfigService,
     private blocklist: TokenBlocklistService,
     @InjectModel(School.name) private schoolModel: Model<SchoolDocument>,
+    @InjectModel(User.name) private userModel: Model<UserDocument>,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -101,13 +105,37 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     // Une session déjà ouverte perd aussi l'accès dès la suspension.
     // Les comptes plateforme sans école restent utilisables pour réactiver.
+    let policyRequiresMfa = false;
+    let policySetupRequired = false;
     if (payload.ecole_id) {
       const school = await this.schoolModel
         .findById(payload.ecole_id)
-        .select('statut provisioningStatus archivedAt')
+        .select('statut provisioningStatus archivedAt mfaRequiredRoles')
         .lean()
         .exec();
       assertSchoolNotSuspended(school);
+      // Une session d’assistance signée suit la politique plateforme du superadmin,
+      // sans réclamer le téléphone personnel du directeur incarné.
+      const supportSession =
+        payload.impersonated === true &&
+        !!payload.impersonated_by_user_id &&
+        payload.impersonated_by_roles?.includes(Role.SUPER_ADMIN);
+      policyRequiresMfa =
+        !supportSession &&
+        schoolRequiresMfa(
+          payload.realm_access?.roles ?? [],
+          school?.mfaRequiredRoles,
+        );
+      if (policyRequiresMfa) {
+        const account = await this.userModel
+          .findById(payload.sub)
+          .select('ecoleId mfaSecret')
+          .lean()
+          .exec();
+        if (!account || String(account.ecoleId) !== String(payload.ecole_id))
+          throw new UnauthorizedException('Compte non valide pour cette école');
+        policySetupRequired = !account.mfaSecret;
+      }
     }
 
     return {
@@ -116,9 +144,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       prenom: payload.prenom ?? null,
       nom: payload.nom ?? null,
       roles: payload.realm_access?.roles ?? [],
-      mfaVerified: payload.mfa_verified ?? false,
-      mfaRequired: payload.mfa_required,
-      mfaSetupRequired: payload.mfa_setup_required ?? false,
+      mfaVerified: policyRequiresMfa
+        ? payload.mfa_required === true &&
+          payload.mfa_verified === true &&
+          !policySetupRequired
+        : (payload.mfa_verified ?? false),
+      mfaRequired: policyRequiresMfa || payload.mfa_required,
+      mfaSetupRequired: policyRequiresMfa
+        ? policySetupRequired
+        : (payload.mfa_setup_required ?? false),
       mustChangePassword: payload.must_change_password ?? false,
       ecoleId: payload.ecole_id,
       ecoleSlug: payload.ecole_slug ?? null,

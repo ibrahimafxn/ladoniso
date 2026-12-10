@@ -21,6 +21,15 @@
   }
 
   @switch (step()) {
+    @case ('loading') {
+      <p role="status">Vérification de la configuration MFA…</p>
+    }
+    @case ('enroll') {
+      <p role="status">Préparation de votre QR code personnel…</p>
+    }
+    @case ('load-error') {
+      <button type="button" class="np-btn np-btn--primary" (click)="loadStatus()">Réessayer</button>
+    }
     @case ('idle') {
       <section class="np-section">
         <div class="np-section__header">{{ ts.t('securiteMfa.preparation') }}</div>
@@ -66,6 +75,7 @@
     }
 
     @case ('verify') {
+      <p>Validez la connexion de {{ accountEmail }} avec l’entrée DONISO déjà configurée.</p>
       <section class="np-section">
         <div class="np-section__header">{{ ts.t('securiteMfa.verification') }}</div>
         <div class="np-list">
@@ -73,11 +83,13 @@
             <input
               type="text"
               class="mfa-code-input"
+              [class.mfa-code-input--recovery]="recoveryMode()"
+              aria-label="Code DONISO ou code de récupération"
               [ngModel]="code()"
               (ngModelChange)="code.set($event)"
-              placeholder="000000"
-              maxlength="6"
-              inputmode="numeric"
+              [placeholder]="recoveryMode() ? 'XXXXX-XXXXX-XXXXX-XXXXX' : '000000'"
+              [maxlength]="recoveryMode() ? 23 : 6"
+              [attr.inputmode]="recoveryMode() ? 'text' : 'numeric'"
               autocomplete="one-time-code"
               [disabled]="loading()"
             />
@@ -98,14 +110,36 @@
           </button>
         </div>
       </section>
+      <button type="button" class="np-btn" (click)="toggleRecovery()" [disabled]="loading()">
+        {{ recoveryMode() ? 'Utiliser Google Authenticator' : 'Utiliser un code de récupération' }}
+      </button>
     }
 
     @case ('activate') {
-      <!-- Module QR masqué temporairement (à la demande) — la clé manuelle
-           ci-dessous reste le chemin d'enrôlement MFA fonctionnel. -->
+      <section class="np-section np-card mfa-qr-card" aria-label="Configurer Google Authenticator">
+        <h2>1. Ajoutez votre compte DONISO</h2>
+        <p>{{ accountEmail }}</p>
+        <p>
+          Dans Google Authenticator, appuyez sur + puis « Scanner un code QR ». Scannez ce QR
+          personnel.
+        </p>
+        @if (qrDataUrl()) {
+          <img class="mfa-qr" [src]="qrDataUrl()" alt="QR code personnel d’enrôlement DONISO" />
+        } @else {
+          <p role="status">QR indisponible ? Utilisez la clé manuelle ci-dessous.</p>
+        }
+        <p class="mfa-qr-hint">
+          Sur le même téléphone, choisissez « Saisir une clé de configuration », nommez le compte
+          DONISO et sélectionnez une clé basée sur l’heure.
+        </p>
+        <p class="mfa-qr-hint">
+          Utilisez le code de cette nouvelle entrée DONISO, pas celui de votre compte Google ni
+          d’une ancienne entrée Ladonisô. Activez l’heure automatique du téléphone.
+        </p>
+      </section>
 
       <section class="np-section">
-        <div class="np-section__header">{{ ts.t('securiteMfa.cleManuelle') }}</div>
+        <div class="np-section__header">Clé de configuration personnelle — à garder privée</div>
         <div class="np-list">
           <div class="np-row">
             <div class="np-row__body">
@@ -149,19 +183,69 @@
       </section>
     }
 
+    @case ('manage') {
+      <section class="np-section np-card mfa-qr-card">
+        <h2>Votre MFA est active</h2>
+        <p>
+          Pour obtenir dix nouveaux codes de récupération, saisissez le code actuel de votre entrée
+          DONISO. Les anciens codes de récupération seront annulés.
+        </p>
+        <label
+          >Code DONISO à six chiffres
+          <input
+            class="mfa-code-input"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            [ngModel]="code()"
+            (ngModelChange)="code.set($event)"
+          />
+        </label>
+        <button
+          type="button"
+          class="np-btn np-btn--primary"
+          (click)="regenerateRecoveryCodes()"
+          [disabled]="loading() || code().length !== 6"
+        >
+          Générer mes codes de récupération
+        </button>
+      </section>
+    }
     @case ('done') {
-      <section class="np-empty">
-        <div class="np-empty__icon mfa-success-icon">✓</div>
-        <p>
-          <strong>{{
-            verificationDone() ? 'Code MFA validé' : ts.t('securiteMfa.mfaActivee')
-          }}</strong>
-        </p>
-        <p>
-          {{
-            verificationDone() ? 'Retour à votre espace...' : ts.t('securiteMfa.redirectionLogin')
-          }}
-        </p>
+      <section class="np-section np-card mfa-qr-card">
+        <h2>{{ verificationDone() ? 'Code MFA validé' : 'Votre MFA est prête' }}</h2>
+        @if (verificationDone()) {
+          <p>Retour à votre espace…</p>
+        } @else {
+          <h3>Conservez vos codes de récupération</h3>
+          <p>
+            Ils ne seront affichés qu’une fois. Gardez-les dans un endroit privé, distinct de votre
+            téléphone. Chaque code permet une seule connexion après votre mot de passe.
+          </p>
+          <ul class="mfa-recovery-codes">
+            @for (recoveryCode of recoveryCodes(); track recoveryCode) {
+              <li>
+                <code>{{ recoveryCode }}</code>
+              </li>
+            }
+          </ul>
+          <label
+            ><input
+              type="checkbox"
+              [ngModel]="recoverySaved()"
+              (ngModelChange)="recoverySaved.set($event)"
+            />
+            J’ai sauvegardé mes codes de récupération.</label
+          >
+          <button
+            type="button"
+            class="np-btn np-btn--primary"
+            (click)="finishEnrollment()"
+            [disabled]="!recoverySaved()"
+          >
+            Me reconnecter avec DONISO
+          </button>
+        }
       </section>
     }
   }
@@ -169,7 +253,8 @@
   <section class="np-section">
     <div class="np-section__footer mfa-warning">
       <strong>{{ ts.t('securiteMfa.avertissementTitre') }}</strong>
-      {{ ts.t('securiteMfa.avertissementTexte') }}
+      Gardez votre application Authenticator et vos codes de récupération dans des endroits privés
+      et distincts. En cas de perte des deux, contactez l’administration DONISO.
     </div>
   </section>
 </div>

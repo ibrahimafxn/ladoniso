@@ -288,6 +288,7 @@ export class AdminApiService {
 
 /** Payload accepté par POST /api/v1/schools (SUPER_ADMIN). */
 export interface CreateSchoolPayload {
+  mfaRequiredRoles?: string[];
   nom: string;
   ville: string;
   creationKey?: string;

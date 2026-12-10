@@ -261,4 +261,34 @@ describe('Assistant de création SaaS', () => {
     expect(schoolApi.updateSchool).not.toHaveBeenCalled();
     expect(component.error()).toContain('image sélectionnée');
   });
+  it('conserve le slug au changement de nom et permet sa modification explicite', () => {
+    schoolApi.getSchool.mockReturnValue(
+      of({ ...existing, slug: 'ancien-portail', mfaRequiredRoles: ['ADMIN'] }),
+    );
+    params.next(convertToParamMap({ id: 'school-1' }));
+    component.ngOnInit();
+    component.form.controls.nom.setValue('Nouveau nom');
+    expect(component.form.controls.slug.value).toBe('ancien-portail');
+    component.form.controls.slug.setValue('clair-de-lune');
+    component.toggleMfaRole('DIRECTEUR', true);
+    component.step.set(4);
+    component.submit();
+    expect(schoolApi.updateSchool).toHaveBeenCalledWith(
+      'school-1',
+      expect.objectContaining({
+        nom: 'Nouveau nom',
+        slug: 'clair-de-lune',
+        mfaRequiredRoles: ['ADMIN', 'DIRECTEUR'],
+      }),
+    );
+    expect(component.portalLink()).toContain('/login/clair-de-lune');
+  });
+  it('empêche l’envoi d’un lien mal formé', () => {
+    params.next(convertToParamMap({ id: 'school-1' }));
+    component.ngOnInit();
+    component.form.controls.slug.setValue('Mon École');
+    component.step.set(4);
+    component.submit();
+    expect(schoolApi.updateSchool).not.toHaveBeenCalled();
+  });
 });

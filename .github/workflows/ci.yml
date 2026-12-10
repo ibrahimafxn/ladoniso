@@ -51,6 +51,9 @@ jobs:
       - name: TOTP runtime contract (real library, no mocks)
         run: npm run build && node scripts/check-totp-runtime.cjs
 
+      - name: MFA end-to-end (real library, isolated MongoDB)
+        run: node scripts/check-mfa-e2e.cjs
+
       - name: Unit Tests + Coverage
         run: npm run test:cov -- --runInBand
         env:

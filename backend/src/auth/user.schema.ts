@@ -89,6 +89,10 @@ export class User {
   @Prop({ type: Boolean, default: false })
   mfaEnabled: boolean;
 
+  /** Empreintes uniquement : les codes de secours ne sont affichés qu’une fois. */
+  @Prop({ type: [String], default: [] })
+  mfaRecoveryHashes: string[];
+
   @Prop({ type: String, default: null })
   telephone: string | null;
 

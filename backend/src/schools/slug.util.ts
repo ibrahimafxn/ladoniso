@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Model } from 'mongoose';
 import { SchoolDocument } from './school.schema';
 
@@ -61,4 +62,18 @@ export async function genererSlugUniqueUtil(
     slug = `${base}-${++n}`;
   }
   return slug;
+}
+
+/** Un slug saisi doit être explicite : aucune normalisation silencieuse d’un lien choisi. */
+export function assertSchoolSlug(value: unknown): asserts value is string {
+  if (
+    typeof value !== 'string' ||
+    value.length < 3 ||
+    value.length > 80 ||
+    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) ||
+    RESERVED_SCHOOL_SLUGS.has(value)
+  )
+    throw new BadRequestException(
+      'Identifiant du portail invalide ou réservé : utilisez 3 à 80 lettres minuscules, chiffres et tirets.',
+    );
 }

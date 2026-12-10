@@ -41,8 +41,7 @@ export class ProfilComponent implements OnInit {
   telephone = signal('');
   smsOptIn = signal(true);
   saving = signal(false);
-  readonly placeholderTelephone = () =>
-    placeholderTelephonePourSlugOuPays(this.user()?.ecoleSlug);
+  readonly placeholderTelephone = () => placeholderTelephonePourSlugOuPays(this.user()?.ecoleSlug);
 
   uploadingPhoto = signal(false);
 
@@ -128,9 +127,8 @@ export class ProfilComponent implements OnInit {
           this.mfaDesactivationOuverte.set(false);
           this.mfaCode.set('');
           this.toast.show(this.ts.t('securiteMfa.toastDesactivee'), 'success');
-          // Relecture serveur plutôt que mise à jour optimiste : le statut
-          // dépend de règles de rôle qui ne sont pas connues du client.
-          this.chargerStatutMfa();
+          // Les sessions sont révoquées après un changement du second facteur.
+          this.auth.logout();
         },
         error: (err) =>
           this.mfaError.set(err?.error?.message ?? this.ts.t('securiteMfa.erreurCodeInvalide')),

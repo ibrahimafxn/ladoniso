@@ -98,10 +98,10 @@ export class AuthService {
       .pipe(tap((tokens) => this.applyTokenResponse(tokens)));
   }
 
-  completeMfa(totpCode: string) {
+  completeMfa(totpCode: string, recovery = false) {
     return this.http
       .post<TokenResponse>(`${environment.apiUrl}/auth/mfa/verify`, {
-        totp_code: totpCode,
+        ...(recovery ? { recovery_code: totpCode } : { totp_code: totpCode }),
         refresh_token: this.tokenStorage.getRefreshToken(),
       })
       .pipe(tap((tokens) => this.applyTokenResponse(tokens)));

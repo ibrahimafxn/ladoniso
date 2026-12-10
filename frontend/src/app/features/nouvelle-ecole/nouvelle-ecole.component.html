@@ -69,6 +69,32 @@
           }
         </label>
 
+        @if (editing()) {
+          <label class="field span-2">
+            <span>Identifiant du portail (slug)</span>
+            <input
+              type="text"
+              formControlName="slug"
+              placeholder="clair-de-lune"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+            />
+            <small
+              >Le lien se modifie séparément du nom. Utilisez des minuscules, chiffres et tirets. Un
+              champ vide conserve le lien existant.</small
+            >
+            @if (err('slug'); as error) {
+              <small class="err">{{ error }}</small>
+            }
+          </label>
+          @if (portalLink()) {
+            <p class="span-2" style="overflow-wrap: anywhere">
+              Lien à partager : {{ portalLink() }}
+            </p>
+          }
+        }
+
         <label class="field">
           <span>{{ ts.t('nouvelleEcole.ville') }} <span class="req-mark">*</span></span>
           <input
@@ -412,6 +438,24 @@
           >
         }
       </div>
+      <h3>Double authentification obligatoire</h3>
+      <p>
+        Choisissez les comptes qui doivent configurer leur propre application Authenticator. La
+        règle s’applique uniquement à cette école, y compris aux sessions déjà ouvertes. Chaque
+        personne conserve son QR code personnel.
+      </p>
+      <div class="cycle-options">
+        @for (option of mfaRoleOptions; track option.value) {
+          <label
+            ><input
+              type="checkbox"
+              [checked]="form.controls.mfaRequiredRoles.value.includes(option.value)"
+              (change)="toggleMfaRole(option.value, $any($event.target).checked)"
+            />
+            {{ option.label }}</label
+          >
+        }
+      </div>
       <label class="toggle-row"
         ><input type="checkbox" formControlName="isDemo" /> École de démonstration (exclue des
         indicateurs commerciaux)</label
@@ -472,6 +516,22 @@
           @if (!editing()) {
             · {{ classes().length }} classe(s)
           }
+        </p>
+        @if (editing() && portalLink()) {
+          <p style="overflow-wrap: anywhere">Lien à partager : {{ portalLink() }}</p>
+          @if (form.controls.slug.value && form.controls.slug.value !== brandingSchool()?.slug) {
+            <p>
+              Après enregistrement, partagez ce nouveau lien : l’ancien lien de connexion ne sera
+              plus disponible.
+            </p>
+          }
+        }
+        <p>
+          MFA obligatoire :
+          {{
+            form.controls.mfaRequiredRoles.value.join(', ') ||
+              'aucun rôle imposé ; activation personnelle possible'
+          }}.
         </p>
         <p>
           Direction : {{ form.controls.adminEmail.value }} ·
