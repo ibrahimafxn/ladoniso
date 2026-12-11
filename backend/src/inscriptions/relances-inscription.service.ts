@@ -88,7 +88,13 @@ export class RelancesInscriptionService {
    * Publique pour être déclenchable à la main depuis la direction — un cron
    * qu'on ne peut pas rejouer est un cron qu'on ne peut pas déboguer.
    */
-  async relancerEcole(ecoleId: Types.ObjectId): Promise<{
+  async relancerEcole(
+    ecoleId: Types.ObjectId,
+    filtres: {
+      anneeScol?: string;
+      typeDemande?: 'INSCRIPTION' | 'REINSCRIPTION';
+    } = {},
+  ): Promise<{
     dossiers: number;
     famillesRelancees: number;
   }> {
@@ -100,6 +106,8 @@ export class RelancesInscriptionService {
       .find({
         ecoleId,
         statut: 'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        ...(filtres.anneeScol ? { anneeScol: filtres.anneeScol } : {}),
+        ...(filtres.typeDemande ? { typeDemande: filtres.typeDemande } : {}),
         // Aucun versement encaissé : le point de complétude est bloquant.
         $or: [
           { 'financier.premierVersement': null },

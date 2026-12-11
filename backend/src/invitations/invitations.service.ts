@@ -1,3 +1,5 @@
+import type { TypeDemande } from '../inscriptions/dossier-scolarite.schema';
+import { assertSchoolNotSuspended } from '../schools/school-access';
 import {
   Injectable,
   BadRequestException,
@@ -32,6 +34,12 @@ import {
   normaliserTelephone,
 } from '../common/validators/telephone-afrique-ouest.validator';
 import { indicatifPourPays } from '../common/utils/indicatifs-pays';
+
+export interface CampaignMailContext {
+  anneeScol: string;
+  typesDemande: TypeDemande[];
+  familyUrl: string;
+}
 
 const SALT_ROUNDS = 10;
 
@@ -135,6 +143,7 @@ export class InvitationsService {
     firstName?: string,
     lastName?: string,
     createdBy?: string,
+    campaign?: CampaignMailContext,
   ): Promise<{
     invitation: ParentInvitationDocument;
     token: string;
@@ -160,6 +169,7 @@ export class InvitationsService {
           invitationUrl,
           existing.firstName,
           existing.lastName,
+          campaign,
         );
         return {
           invitation: existing,
@@ -194,6 +204,7 @@ export class InvitationsService {
       invitationUrl,
       firstName,
       lastName,
+      campaign,
     );
 
     return { invitation, token, invitationUrl, emailSent };
@@ -246,7 +257,7 @@ export class InvitationsService {
     }
 
     const invitationUrl = `${frontendUrl}/invitation/${schoolSlug}?code=${groupInv.code || code}`;
-    const whatsappMessage = `📢 *Inscriptions ${anneeScol} — ${schoolName}*\n\nChers parents,\nLes inscriptions et réinscriptions sont ouvertes !\n\nPour inscrire votre enfant en ligne :\n1️⃣ Cliquez sur le lien : ${invitationUrl}\n2️⃣ Créez votre mot de passe parent\n3️⃣ Remplissez le formulaire d'inscription\n\n🔑 *Code d'accès école* : ${groupInv.code || code}`;
+    const whatsappMessage = `Accès famille ${anneeScol} — ${schoolName}\n\nSans compte parent : ${invitationUrl}\nAvec un compte parent : ${frontendUrl}/login/${schoolSlug}?audience=family\n\nLes démarches disponibles dépendent de la campagne ouverte par l’école.`;
 
     return {
       code: groupInv.code || code,
@@ -255,6 +266,158 @@ export class InvitationsService {
       whatsappMessage,
       schoolName,
       schoolSlug,
+    };
+  }
+
+  private async campaignContext(schoolId: string, typeDemande?: TypeDemande) {
+    const school = await this.getSchool(schoolId);
+    assertSchoolNotSuspended(school);
+    const campaign = await this.campagneModel
+      .findOne({ ecoleId: new Types.ObjectId(schoolId), ouverte: true })
+      .sort({ anneeScol: -1 })
+      .lean()
+      .exec();
+    const now = new Date();
+    if (
+      !campaign ||
+      (campaign.dateOuverture && now < new Date(campaign.dateOuverture)) ||
+      (campaign.dateFermeture && now > new Date(campaign.dateFermeture))
+    )
+      throw new BadRequestException(
+        'Aucune campagne actuellement ouverte. Enregistrez une campagne ouverte avant de la diffuser.',
+      );
+    const opened: TypeDemande[] = campaign.typesDemandeOuverts?.length
+      ? campaign.typesDemandeOuverts
+      : ['INSCRIPTION', 'REINSCRIPTION'];
+    if (typeDemande && !opened.includes(typeDemande))
+      throw new BadRequestException(
+        'Ce type de demande n’est pas ouvert dans la campagne.',
+      );
+    const typesDemande = typeDemande ? [typeDemande] : opened;
+    const schoolSlug = await this.assurerSlug(school);
+    const requestedType =
+      typesDemande.length === 1 ? `?demande=${typesDemande[0]}` : '';
+    const returnUrl = `/${schoolSlug}/logiciel/inscription${requestedType}`;
+    const familyUrl = `${this.urlPublique()}/login/${schoolSlug}?audience=family&returnUrl=${encodeURIComponent(returnUrl)}`;
+    return {
+      school,
+      schoolSlug,
+      familyUrl,
+      anneeScol: campaign.anneeScol,
+      typesDemande,
+    };
+  }
+
+  async campaignCommunication(
+    schoolId: string,
+    typeDemande?: TypeDemande,
+    createdBy?: string,
+  ) {
+    const context = await this.campaignContext(schoolId, typeDemande);
+    const acceptsNew = context.typesDemande.includes('INSCRIPTION');
+    const group = acceptsNew
+      ? await this.getOrCreateGroupCode(schoolId, undefined, createdBy)
+      : null;
+    const title =
+      context.typesDemande.length === 2
+        ? 'Inscriptions et réinscriptions'
+        : acceptsNew
+          ? 'Premières inscriptions'
+          : 'Réinscriptions';
+    const lines = [
+      `${title} ${context.anneeScol} — ${context.school.nom}`,
+      '',
+      'Chers parents,',
+    ];
+    if (acceptsNew)
+      lines.push(
+        'Pour une première inscription :',
+        `• Sans compte parent : ${group!.invitationUrl}`,
+        `• Avec un compte parent : ${context.familyUrl}`,
+        'Depuis votre espace famille, choisissez « Inscrire un enfant ».',
+      );
+    if (context.typesDemande.includes('REINSCRIPTION'))
+      lines.push(
+        '',
+        'Pour réinscrire un enfant déjà scolarisé :',
+        context.familyUrl,
+        'Connectez-vous avec votre compte parent habituel, puis choisissez la réinscription de votre enfant. Ne créez pas de nouveau compte.',
+      );
+    return {
+      anneeScol: context.anneeScol,
+      typesDemande: context.typesDemande,
+      schoolName: context.school.nom,
+      schoolSlug: context.schoolSlug,
+      familyUrl: context.familyUrl,
+      registrationUrl: group?.invitationUrl ?? null,
+      whatsappMessage: lines.join('\n'),
+      mailStatus: this.mail.deliveryStatus(),
+    };
+  }
+
+  async sendCampaignEmail(
+    schoolId: string,
+    email: string,
+    typeDemande?: TypeDemande,
+    firstName?: string,
+    lastName?: string,
+    createdBy?: string,
+  ) {
+    const context = await this.campaignContext(schoolId, typeDemande);
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await this.userModel.findOne({ email: normalizedEmail });
+    if (
+      user &&
+      (String(user.ecoleId) !== schoolId || !user.roles?.includes(Role.PARENT))
+    )
+      throw new BadRequestException(
+        'Cette adresse ne correspond pas à un compte parent de votre école.',
+      );
+    const mailContext: CampaignMailContext = {
+      anneeScol: context.anneeScol,
+      typesDemande: context.typesDemande,
+      familyUrl: context.familyUrl,
+    };
+    if (!user) {
+      if (!context.typesDemande.includes('INSCRIPTION'))
+        throw new BadRequestException(
+          'La réinscription nécessite un compte parent déjà rattaché à votre école. Vérifiez son adresse avec la famille.',
+        );
+      const invitation = await this.createInvitation(
+        schoolId,
+        normalizedEmail,
+        firstName,
+        lastName,
+        createdBy,
+        mailContext,
+      );
+      return {
+        emailSent: invitation.emailSent,
+        accessUrl: invitation.invitationUrl,
+        accountExists: false,
+        anneeScol: context.anneeScol,
+        mailStatus: this.mail.deliveryStatus(),
+      };
+    }
+    let emailSent = false;
+    try {
+      await this.mail.sendCampaignInvitation({
+        to: normalizedEmail,
+        nomEcole: context.school.nom,
+        ...mailContext,
+        accessUrl: context.familyUrl,
+        accountExists: true,
+      });
+      emailSent = true;
+    } catch {
+      /* L’opérateur reçoit l’échec et peut copier le lien sans annoncer un envoi. */
+    }
+    return {
+      emailSent,
+      accessUrl: context.familyUrl,
+      accountExists: true,
+      anneeScol: context.anneeScol,
+      mailStatus: this.mail.deliveryStatus(),
     };
   }
 
@@ -364,7 +527,9 @@ export class InvitationsService {
       profilParent: {
         schemaVersion: 1,
         qualite: parentProfile.qualite,
-        adresseChiffree: this.crypto.encryptIfPresent(parentProfile.adresse?.trim()),
+        adresseChiffree: this.crypto.encryptIfPresent(
+          parentProfile.adresse?.trim(),
+        ),
         situationFamilialeChiffree: this.crypto.encryptIfPresent(
           parentProfile.situationFamiliale?.trim(),
         ),
@@ -465,8 +630,19 @@ export class InvitationsService {
     invitationUrl: string,
     firstName?: string,
     lastName?: string,
+    campaign?: CampaignMailContext,
   ): Promise<boolean> {
     try {
+      if (campaign) {
+        await this.mail.sendCampaignInvitation({
+          to,
+          nomEcole: school.nom,
+          ...campaign,
+          accessUrl: invitationUrl,
+          accountExists: false,
+        });
+        return true;
+      }
       await this.mail.sendParentInvitation({
         to,
         nomEcole: school.nom || 'Établissement',

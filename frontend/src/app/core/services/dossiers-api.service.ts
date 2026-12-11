@@ -499,10 +499,10 @@ export class DossiersApiService {
    * Le cron hebdomadaire fait le travail de fond ; ce geste sert à la
    * direction qui veut agir tout de suite, ou à rejouer une passe manquée.
    */
-  relancerPaiements() {
+  relancerPaiements(filtres: { anneeScol?: string; typeDemande?: TypeDemande } = {}) {
     return this.http.post<{ dossiers: number; famillesRelancees: number }>(
       `${this.base}/relances-paiement`,
-      {},
+      filtres,
     );
   }
 

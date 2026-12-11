@@ -1,6 +1,8 @@
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  ArrayNotEmpty,
+  ArrayUnique,
   IsBoolean,
   IsDate,
   IsIn,
@@ -47,12 +49,12 @@ export class DefinirCampagneDto {
   @IsOptional()
   @Type(() => Date)
   @IsDate()
-  dateOuverture?: Date;
+  dateOuverture?: Date | null;
 
   @IsOptional()
   @Type(() => Date)
   @IsDate()
-  dateFermeture?: Date;
+  dateFermeture?: Date | null;
 
   /**
    * Montants attendus par type d'entrée, en francs CFA entiers.
@@ -67,9 +69,11 @@ export class DefinirCampagneDto {
   @Type(() => FraisInscriptionDto)
   fraisInscription?: FraisInscriptionDto;
 
-  /** Vide ou absent = les deux types d'entrée sont acceptés. */
+  /** Une sélection explicite contient au moins un type. */
   @IsOptional()
   @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique()
   @IsIn(['INSCRIPTION', 'REINSCRIPTION'], { each: true })
   typesDemandeOuverts?: TypeDemande[];
 

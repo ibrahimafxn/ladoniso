@@ -3,6 +3,7 @@ import { messageErreurApi } from '../../core/http/message-erreur';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectionStrategy,
+  DestroyRef,
   Component,
   computed,
   ElementRef,
@@ -24,7 +25,10 @@ import {
   TypeDemande,
 } from '../../core/services/dossiers-api.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { InvitationsApiService } from '../../core/services/invitations-api.service';
+import {
+  CampaignCommunication,
+  InvitationsApiService,
+} from '../../core/services/invitations-api.service';
 import { synchroniserDialogueModal } from '../../core/model/dialogue-modal';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
@@ -84,6 +88,8 @@ const NIVEAUX: Array<{ code: string; libelle: string }> = [
 })
 export class DossiersComponent {
   private readonly api = inject(DossiersApiService);
+  private readonly destroyRef = inject(DestroyRef);
+  private confirmationEmailVisible = false;
   private readonly toast = inject(ToastService);
   private readonly confirmSvc = inject(ConfirmService);
   private readonly anneeActive = inject(AnneeScolaireActiveService);
@@ -97,6 +103,9 @@ export class DossiersComponent {
   readonly suppressionEnCours = signal<Set<string>>(new Set());
   readonly dossiers = signal<DossierSummary[]>([]);
   readonly compteurs = signal<Partial<Record<StatutDossier, number>>>({});
+  readonly filtreType = signal<TypeDemande | ''>('');
+  readonly anneeActiveEcole = signal('');
+  private listRequest = 0;
   readonly filtreStatut = signal<StatutDossier | ''>('');
   readonly anneeScol = signal('');
   readonly suppressionMotDePasseDossier = signal<DossierSummary | null>(null);
@@ -120,10 +129,26 @@ export class DossiersComponent {
   /** Toutes les campagnes de l'école, telles qu'elles sont en base. */
   readonly campagnes = signal<Campagne[]>([]);
   readonly campagnesChargees = signal(false);
+  readonly campagnesErreur = signal(false);
   readonly campagneOuverte = signal(false);
 
   /** Affiche le formulaire avancé de configuration de la campagne. */
   readonly configurationCampagneVisible = signal(false);
+  readonly diffusionType = signal<'TOUTES' | TypeDemande>('TOUTES');
+  readonly communication = signal<CampaignCommunication | null>(null);
+  readonly emailEnvoye = signal<boolean | null>(null);
+  private communicationRequest = 0;
+  private emailRequest = 0;
+  readonly campagneDatesOuverture = signal('');
+  readonly campagneDatesFermeture = signal('');
+  readonly campagneMode = computed(() =>
+    this.campagneTypes().length === 2 ? 'TOUTES' : (this.campagneTypes()[0] ?? 'INSCRIPTION'),
+  );
+  changerModeCampagne(mode: string): void {
+    this.campagneTypes.set(
+      mode === 'TOUTES' ? ['INSCRIPTION', 'REINSCRIPTION'] : [mode as TypeDemande],
+    );
+  }
   readonly campagneTypes = signal<TypeDemande[]>(['INSCRIPTION', 'REINSCRIPTION']);
 
   /**
@@ -148,10 +173,15 @@ export class DossiersComponent {
 
   /** Années proposables : l'année en cours et les deux suivantes. */
   readonly anneesCampagne = computed(() => {
-    const active = this.anneeScol();
+    const active = this.anneeActiveEcole() || this.anneeScol();
     const debut = Number.parseInt(active.slice(0, 4), 10);
     if (Number.isNaN(debut)) return [];
-    return [0, 1, 2].map((n) => `${debut + n}-${debut + n + 1}`);
+    return [
+      ...new Set([
+        ...this.campagnes().map((c) => c.anneeScol),
+        ...[0, 1, 2].map((n) => `${debut + n}-${debut + n + 1}`),
+      ]),
+    ].sort();
   });
 
   /**
@@ -172,7 +202,15 @@ export class DossiersComponent {
      * que le compilateur signalait comme inutile le `?.` du gabarit — celui-là
      * même qui empêche l'écran de tomber quand aucune campagne n'est ouverte.
      */
-    return ouvertes.at(0) ?? null;
+    const candidate = ouvertes.at(0);
+    if (!candidate) return null;
+    const now = Date.now();
+    if (
+      (candidate.dateOuverture && new Date(candidate.dateOuverture).getTime() > now) ||
+      (candidate.dateFermeture && new Date(candidate.dateFermeture).getTime() < now)
+    )
+      return null;
+    return candidate;
   });
 
   /** Les types cochés dans le formulaire, avant enregistrement. */
@@ -185,8 +223,8 @@ export class DossiersComponent {
   });
 
   readonly libellesTypesOuverts = computed(() => {
-    const types = this.campagneActive()?.typesDemandeOuverts ?? [];
-    if (types.length === 0) return 'aucun type ouvert';
+    const stored = this.campagneActive()?.typesDemandeOuverts;
+    const types: TypeDemande[] = stored?.length ? stored : ['INSCRIPTION', 'REINSCRIPTION'];
     return types
       .map((t) => (t === 'INSCRIPTION' ? '1re inscription' : 'réinscription'))
       .join(' et ');
@@ -201,12 +239,21 @@ export class DossiersComponent {
    * Ce que voit réellement une famille sur le portail public. C'est la seule
    * information qui compte : tout le reste est de la configuration.
    */
-  readonly portailOuvert = computed(() => {
+  readonly campagneAccessible = computed(() => {
     const c = this.campagne();
     if (!c?.ouverte) return false;
-    const types = c.typesDemandeOuverts ?? [];
-    return types.length === 0 || types.includes('INSCRIPTION');
+    const now = Date.now();
+    return (
+      !(c.dateOuverture && new Date(c.dateOuverture).getTime() > now) &&
+      !(c.dateFermeture && new Date(c.dateFermeture).getTime() < now)
+    );
   });
+  readonly portailOuvert = computed(
+    () =>
+      this.campagneAccessible() &&
+      (!this.campagne()?.typesDemandeOuverts?.length ||
+        this.campagne()!.typesDemandeOuverts.includes('INSCRIPTION')),
+  );
 
   // ── Pièces justificatives ────────────────────────────────────────────
 
@@ -356,14 +403,18 @@ export class DossiersComponent {
   }
 
   /** Reflète l'état réel du portail, au lieu de le supposer fermé. */
-  private chargerCampagnes(): void {
+  chargerCampagnes(): void {
     this.api.campagnes().subscribe({
       next: (campagnes) => {
+        this.campagnesErreur.set(false);
         this.campagnes.set(campagnes);
         this.campagnesChargees.set(true);
         this.refleterCampagne();
       },
-      error: () => this.campagnesChargees.set(true),
+      error: () => {
+        this.campagnesErreur.set(true);
+        this.campagnesChargees.set(true);
+      },
     });
   }
 
@@ -372,8 +423,14 @@ export class DossiersComponent {
     const c = this.campagne();
     this.campagneOuverte.set(c?.ouverte ?? false);
     this.campagneTypes.set(
-      c?.typesDemandeOuverts?.length ? c.typesDemandeOuverts : ['INSCRIPTION'],
+      c
+        ? c.typesDemandeOuverts?.length
+          ? c.typesDemandeOuverts
+          : ['INSCRIPTION', 'REINSCRIPTION']
+        : ['INSCRIPTION'],
     );
+    this.campagneDatesOuverture.set(c?.dateOuverture?.slice(0, 16) ?? '');
+    this.campagneDatesFermeture.set(c?.dateFermeture?.slice(0, 16) ?? '');
     this.fraisInscription.set(c?.fraisInscription?.INSCRIPTION ?? null);
     this.fraisReinscription.set(c?.fraisInscription?.REINSCRIPTION ?? null);
   }
@@ -385,17 +442,26 @@ export class DossiersComponent {
 
   charger(): void {
     this.chargement.set(true);
-    this.api.lister({ anneeScol: this.anneeScol() || undefined }).subscribe({
-      next: (liste) => {
-        this.dossiers.set(liste.items);
-        this.compteurs.set(liste.compteurs);
-        this.chargement.set(false);
-      },
-      error: (e: { error?: { message?: string } }) => {
-        this.toast.error(messageErreurApi(e, 'Impossible de charger les dossiers.'));
-        this.chargement.set(false);
-      },
-    });
+    this.dossiers.set([]);
+    this.compteurs.set({});
+    const request = ++this.listRequest;
+    this.api
+      .lister({
+        anneeScol: this.anneeScol() || undefined,
+        ...(this.filtreType() ? { typeDemande: this.filtreType() as TypeDemande } : {}),
+      })
+      .subscribe({
+        next: (liste) => {
+          if (request !== this.listRequest) return;
+          this.dossiers.set(liste.items);
+          this.compteurs.set(liste.compteurs);
+          this.chargement.set(false);
+        },
+        error: (e: { error?: { message?: string } }) => {
+          this.toast.error(messageErreurApi(e, 'Impossible de charger les dossiers.'));
+          this.chargement.set(false);
+        },
+      });
   }
 
   /**
@@ -566,14 +632,7 @@ export class DossiersComponent {
    * compte, celui-là au parent qui doit encore en créer un.
    */
   readonly lienPortailFamille = computed(() => {
-    const grp = this.codeGroupeWhatsapp();
-    if (!grp?.url || !grp.schoolSlug) return null;
-    try {
-      const origine = new URL(grp.url).origin;
-      return `${origine}/login/${grp.schoolSlug}?audience=family`;
-    } catch {
-      return null;
-    }
+    return this.communication()?.familyUrl ?? null;
   });
 
   readonly relanceEnCours = signal(false);
@@ -588,7 +647,7 @@ export class DossiersComponent {
   async relancerPaiements(): Promise<void> {
     const ok = await this.confirmSvc.confirm({
       title: 'Relancer les familles qui n’ont pas versé ?',
-      message: 'Tous les dossiers acceptés dont le versement manque seront relancés.',
+      message: `Année ${this.anneeScol()} · ${this.filtreType() || 'inscriptions et réinscriptions'} : dossiers acceptés dont le versement manque.`,
       details: [
         'Un courriel part à chaque famille concernée.',
         'Les familles sans adresse au dossier ne recevront rien : le compte rendu les signale.',
@@ -598,23 +657,28 @@ export class DossiersComponent {
     if (!ok) return;
 
     this.relanceEnCours.set(true);
-    this.api.relancerPaiements().subscribe({
-      next: ({ dossiers, famillesRelancees }) => {
-        this.relanceEnCours.set(false);
-        if (dossiers === 0) {
-          this.toast.success('Aucun dossier accepté n’attend de versement.');
-          return;
-        }
-        this.toast.success(
-          `${famillesRelancees} famille${famillesRelancees > 1 ? 's' : ''} relancée${famillesRelancees > 1 ? 's' : ''} ` +
-            `sur ${dossiers} dossier${dossiers > 1 ? 's' : ''} en attente.`,
-        );
-      },
-      error: (e: { error?: { message?: string } }) => {
-        this.relanceEnCours.set(false);
-        this.toast.error(messageErreurApi(e, 'Les relances n’ont pas pu être envoyées.'));
-      },
-    });
+    this.api
+      .relancerPaiements({
+        anneeScol: this.anneeScol(),
+        ...(this.filtreType() ? { typeDemande: this.filtreType() as TypeDemande } : {}),
+      })
+      .subscribe({
+        next: ({ dossiers, famillesRelancees }) => {
+          this.relanceEnCours.set(false);
+          if (dossiers === 0) {
+            this.toast.success('Aucun dossier accepté n’attend de versement.');
+            return;
+          }
+          this.toast.success(
+            `${famillesRelancees} famille${famillesRelancees > 1 ? 's' : ''} relancée${famillesRelancees > 1 ? 's' : ''} ` +
+              `sur ${dossiers} dossier${dossiers > 1 ? 's' : ''} en attente.`,
+          );
+        },
+        error: (e: { error?: { message?: string } }) => {
+          this.relanceEnCours.set(false);
+          this.toast.error(messageErreurApi(e, 'Les relances n’ont pas pu être envoyées.'));
+        },
+      });
   }
 
   async enregistrerCampagne(): Promise<void> {
@@ -624,13 +688,23 @@ export class DossiersComponent {
       return;
     }
 
+    if (!this.campagneTypes().length) {
+      this.toast.error('Choisissez au moins un type de demande.');
+      return;
+    }
+    if (
+      this.campagneDatesOuverture() &&
+      this.campagneDatesFermeture() &&
+      this.campagneDatesFermeture() < this.campagneDatesOuverture()
+    ) {
+      this.toast.error('La fermeture doit suivre l’ouverture.');
+      return;
+    }
     const ouverte = this.campagneOuverte();
     const ok = await this.confirmSvc.confirm({
-      title: ouverte
-        ? `Ouvrir les inscriptions ${anneeScol} ?`
-        : `Fermer les inscriptions ${anneeScol} ?`,
+      title: ouverte ? `Ouvrir la campagne ${anneeScol} ?` : `Fermer la campagne ${anneeScol} ?`,
       message: ouverte
-        ? 'Le formulaire public deviendra accessible aux familles.'
+        ? 'Les démarches sélectionnées seront accessibles aux familles selon les dates définies.'
         : 'Le formulaire public cessera d’accepter de nouveaux dossiers.',
       details: ouverte
         ? [
@@ -651,6 +725,12 @@ export class DossiersComponent {
         anneeScol,
         ouverte: this.campagneOuverte(),
         typesDemandeOuverts: this.campagneTypes(),
+        dateOuverture: this.campagneDatesOuverture()
+          ? this.campagneDatesOuverture() + ':00.000Z'
+          : null,
+        dateFermeture: this.campagneDatesFermeture()
+          ? this.campagneDatesFermeture() + ':00.000Z'
+          : null,
         /*
          * Un champ vidé doit EFFACER le barème, pas le laisser en place :
          * une école qui retire son tarif ne veut pas continuer à l'annoncer.
@@ -668,10 +748,13 @@ export class DossiersComponent {
             c,
             ...liste.filter((existante) => existante.anneeScol !== c.anneeScol),
           ]);
+          this.communicationRequest++;
+          this.communication.set(null);
+          if (this.invitationOuverte()) this.chargerCodeGroupeWhatsapp();
           this.toast.success(
             this.campagneOuverte()
-              ? `Inscriptions ouvertes pour ${anneeScol}.`
-              : `Inscriptions fermées pour ${anneeScol}.`,
+              ? `Campagne ouverte pour ${anneeScol}.`
+              : `Campagne fermée pour ${anneeScol}.`,
           );
         },
         error: (e: { error?: { message?: string } }) => {
@@ -798,18 +881,9 @@ export class DossiersComponent {
   readonly invitationNom = signal('');
   readonly invitationChargement = signal(false);
   readonly invitationErreur = signal<string | null>(null);
-  readonly invitationGeneree = signal<{ url: string; token: string } | null>(null);
+  readonly invitationGeneree = signal<{ url: string } | null>(null);
   readonly invitationCopiee = signal(false);
 
-  // Groupe WhatsApp
-  readonly codeGroupeWhatsapp = signal<{
-    code: string;
-    url: string;
-    message: string;
-    ecoleNom: string;
-    /** Slug de l'école : c'est lui qui compose l'adresse du portail famille. */
-    schoolSlug: string;
-  } | null>(null);
   readonly chargementCodeGroupe = signal(false);
   /**
    * Pourquoi le code de groupe manque.
@@ -820,10 +894,13 @@ export class DossiersComponent {
    */
   readonly erreurCodeGroupe = signal<string | null>(null);
   readonly messageWhatsappCopie = signal(false);
-  readonly codeWhatsappCopie = signal(false);
-  readonly afficherFormulaireIndividuel = signal(false);
 
   ouvrirModalInvitation(): void {
+    this.emailRequest++;
+    this.invitationChargement.set(false);
+    this.diffusionType.set('TOUTES');
+    this.communication.set(null);
+    this.emailEnvoye.set(null);
     this.invitationOuverte.set(true);
     this.invitationEmail.set('');
     this.invitationPrenom.set('');
@@ -832,8 +909,6 @@ export class DossiersComponent {
     this.invitationGeneree.set(null);
     this.invitationCopiee.set(false);
     this.messageWhatsappCopie.set(false);
-    this.codeWhatsappCopie.set(false);
-    this.afficherFormulaireIndividuel.set(false);
     synchroniserDialogueModal(this.dialogueInvitation()?.nativeElement, true);
     this.chargerCodeGroupeWhatsapp();
   }
@@ -846,84 +921,78 @@ export class DossiersComponent {
 
     this.chargementCodeGroupe.set(true);
     this.erreurCodeGroupe.set(null);
-    this.invitationsApi.getGroupCode(schoolId).subscribe({
-      next: (res) => {
-        this.chargementCodeGroupe.set(false);
-        this.codeGroupeWhatsapp.set({
-          code: res.code,
-          url: res.invitationUrl,
-          message: res.whatsappMessage,
-          ecoleNom: res.schoolName,
-          schoolSlug: res.schoolSlug,
-        });
-        if (!this.messageWhatsappPersonnalise()) {
+    const request = ++this.communicationRequest;
+    const type = this.diffusionType();
+    this.communication.set(null);
+    this.messageWhatsappPersonnalise.set('');
+    this.invitationsApi
+      .campaignCommunication(schoolId, type === 'TOUTES' ? undefined : type)
+      .subscribe({
+        next: (res) => {
+          if (request !== this.communicationRequest) return;
+          this.chargementCodeGroupe.set(false);
+          this.communication.set(res);
           this.messageWhatsappPersonnalise.set(res.whatsappMessage);
-        }
-      },
-      error: (e: unknown) => {
-        this.chargementCodeGroupe.set(false);
-        this.erreurCodeGroupe.set(
-          messageErreurApi(e, "Le code d'accès de l'école n'a pas pu être récupéré."),
-        );
-      },
-    });
+        },
+        error: (e) => {
+          if (request !== this.communicationRequest) return;
+          this.chargementCodeGroupe.set(false);
+          this.erreurCodeGroupe.set(
+            messageErreurApi(e, 'La diffusion est indisponible. Vérifiez la campagne enregistrée.'),
+          );
+        },
+      });
+  }
+
+  changerCibleDiffusion(type: 'TOUTES' | TypeDemande): void {
+    this.diffusionType.set(type);
+    this.messageWhatsappCopie.set(false);
+    this.invitationGeneree.set(null);
+    this.emailEnvoye.set(null);
+    this.chargerCodeGroupeWhatsapp();
   }
 
   reinitialiserMessageWhatsapp(): void {
-    const grp = this.codeGroupeWhatsapp();
-    if (grp) {
-      this.messageWhatsappPersonnalise.set(grp.message);
-      this.toast.info('Modèle initial du message rétabli.');
-    }
+    const message = this.communication()?.whatsappMessage;
+    if (message) this.messageWhatsappPersonnalise.set(message);
   }
 
   copierMessageWhatsapp(): void {
-    const grp = this.codeGroupeWhatsapp();
-    const messageAEnvoyer = this.messageWhatsappPersonnalise().trim() || grp?.message;
-    if (!messageAEnvoyer) return;
-
-    navigator.clipboard.writeText(messageAEnvoyer).then(
+    const message =
+      this.messageWhatsappPersonnalise().trim() || this.communication()?.whatsappMessage;
+    if (!message || !this.communication()) return;
+    navigator.clipboard.writeText(message).then(
       () => {
         this.messageWhatsappCopie.set(true);
-        this.toast.success(
-          'Message WhatsApp copié ! Vous pouvez le coller dans votre groupe parents.',
-        );
-        setTimeout(() => this.messageWhatsappCopie.set(false), 3500);
+        this.toast.success('Message copié. Collez-le dans votre conversation WhatsApp.');
       },
-      () => {
-        this.toast.error('Erreur lors de la copie du message.');
-      },
-    );
-  }
-
-  copierCodeWhatsapp(): void {
-    const grp = this.codeGroupeWhatsapp();
-    if (!grp) return;
-
-    navigator.clipboard.writeText(grp.code).then(
-      () => {
-        this.codeWhatsappCopie.set(true);
-        this.toast.success(`Code ${grp.code} copié !`);
-        setTimeout(() => this.codeWhatsappCopie.set(false), 3000);
-      },
-      () => {
-        this.toast.error('Erreur lors de la copie du code.');
-      },
+      () => this.toast.error('Copie impossible. Sélectionnez le texte du message.'),
     );
   }
 
   ouvrirPartageWhatsapp(): void {
-    const grp = this.codeGroupeWhatsapp();
-    const messageAEnvoyer = this.messageWhatsappPersonnalise().trim() || grp?.message;
-    if (!messageAEnvoyer) return;
+    const messageAEnvoyer =
+      this.messageWhatsappPersonnalise().trim() || this.communication()?.whatsappMessage;
+    if (!messageAEnvoyer || !this.communication()) return;
 
     const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(messageAEnvoyer)}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
+  invitationFermee(): void {
+    // Une confirmation globale doit passer devant le dialogue natif : sa fermeture
+    // temporaire ne ferme pas le parcours, et un ancien événement close est ignoré.
+    if (this.confirmationEmailVisible || this.dialogueInvitation()?.nativeElement.open) return;
+    this.invitationOuverte.set(false);
+    this.communicationRequest++;
+    this.emailRequest++;
+  }
+
   fermerModalInvitation(): void {
     synchroniserDialogueModal(this.dialogueInvitation()?.nativeElement, false);
     this.invitationOuverte.set(false);
+    this.communicationRequest++;
+    this.communication.set(null);
   }
 
   fermerInvitationParFond(evenement: MouseEvent): void {
@@ -932,7 +1001,18 @@ export class DossiersComponent {
     }
   }
 
-  genererInvitation(): void {
+  private montrerResultatEmail(): void {
+    const dialog = this.dialogueInvitation()?.nativeElement;
+    if (!dialog?.open) return;
+    requestAnimationFrame(() => {
+      if (!this.destroyRef.destroyed && dialog.open)
+        dialog
+          .querySelector('.dos-email-section')
+          ?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    });
+  }
+
+  async genererInvitation(): Promise<void> {
     const email = this.invitationEmail().trim();
     if (!email) {
       this.invitationErreur.set('Merci de renseigner l’adresse e-mail du parent.');
@@ -944,24 +1024,60 @@ export class DossiersComponent {
       return;
     }
 
+    if (this.invitationChargement() || !this.communication()) return;
     this.invitationChargement.set(true);
+    const request = ++this.emailRequest;
+    this.confirmationEmailVisible = true;
+    synchroniserDialogueModal(this.dialogueInvitation()?.nativeElement, false);
+    const confirmed = await this.confirmSvc.confirm({
+      title: 'Envoyer le courriel ?',
+      message: `Destinataire : ${email}`,
+      details: [
+        `Campagne ${this.communication()!.anneeScol}`,
+        `Demandes : ${this.communication()!.typesDemande.join(', ')}`,
+      ],
+      confirmLabel: 'Envoyer',
+      type: 'primary',
+    });
+    if (this.destroyRef.destroyed) return;
+    synchroniserDialogueModal(this.dialogueInvitation()?.nativeElement, true);
+    this.confirmationEmailVisible = false;
+    if (!confirmed) {
+      this.invitationChargement.set(false);
+      return;
+    }
+    if (request !== this.emailRequest) return;
     this.invitationErreur.set(null);
     this.invitationsApi
-      .createInvitation(
+      .sendCampaignEmail(
         schoolId,
         email,
+        this.diffusionType() === 'TOUTES' ? undefined : (this.diffusionType() as TypeDemande),
         this.invitationPrenom().trim() || undefined,
         this.invitationNom().trim() || undefined,
       )
       .subscribe({
         next: (res) => {
+          if (request !== this.emailRequest) return;
           this.invitationChargement.set(false);
-          this.invitationGeneree.set({ url: res.invitationUrl, token: res.token });
-          this.toast.success('Lien d’invitation généré avec succès !');
+          this.invitationGeneree.set({ url: res.accessUrl });
+          this.emailEnvoye.set(res.emailSent);
+          if (res.mailStatus)
+            this.communication.update((current) =>
+              current ? { ...current, mailStatus: res.mailStatus! } : current,
+            );
+          if (res.emailSent) this.toast.success('Courriel envoyé au parent.');
+          else
+            this.invitationErreur.set(
+              'Le courriel n’a pas pu être envoyé. Vous pouvez copier le lien ci-dessous pour le transmettre personnellement.',
+            );
+          this.montrerResultatEmail();
         },
         error: (e: { error?: { message?: string } }) => {
+          if (request !== this.emailRequest) return;
           this.invitationChargement.set(false);
-          this.invitationErreur.set(messageErreurApi(e, 'Impossible de générer l’invitation.'));
+          this.invitationErreur.set(messageErreurApi(e, 'Le courriel n’a pas pu être envoyé.'));
+          this.montrerResultatEmail();
         },
       });
   }

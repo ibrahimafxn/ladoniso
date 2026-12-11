@@ -1,3 +1,4 @@
+import { AdminAuditService } from '../admin/admin-audit.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { InvitationsController } from './invitations.controller';
@@ -9,6 +10,8 @@ describe('InvitationsController', () => {
 
   const mockInvitationsService = {
     createInvitation: jest.fn(),
+    campaignCommunication: jest.fn(),
+    sendCampaignEmail: jest.fn(),
     validateToken: jest.fn(),
     acceptInvitation: jest.fn(),
     revokeInvitation: jest.fn(),
@@ -21,6 +24,10 @@ describe('InvitationsController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [InvitationsController],
       providers: [
+        {
+          provide: AdminAuditService,
+          useValue: { log: jest.fn().mockResolvedValue(undefined) },
+        },
         {
           provide: InvitationsService,
           useValue: mockInvitationsService,
@@ -173,5 +180,53 @@ describe('InvitationsController', () => {
     expect(res.success).toBe(true);
     expect(res.count).toBe(1);
     expect(res.invitations[0].email).toBe('parent@example.com');
+  });
+  it('refuse la diffusion et les emails visant une autre école', async () => {
+    const req = {
+      user: { ecoleId: 'ecole-1', roles: [Role.DIRECTEUR] },
+      headers: {},
+    } as never;
+    expect(() => controller.campaignCommunication('ecole-2', {}, req)).toThrow(
+      ForbiddenException,
+    );
+    await expect(
+      controller.sendCampaignEmail(
+        'ecole-2',
+        { email: 'parent@example.invalid' },
+        req,
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(mockInvitationsService.sendCampaignEmail).not.toHaveBeenCalled();
+  });
+  it('annonce exactement le résultat du fournisseur email', async () => {
+    mockInvitationsService.sendCampaignEmail.mockResolvedValueOnce({
+      emailSent: false,
+      accessUrl: 'https://app.example.invalid/login/ecole-1',
+      anneeScol: '2027-2028',
+      accountExists: true,
+    });
+    const req = {
+      user: {
+        userId: 'direction',
+        ecoleId: 'ecole-1',
+        email: 'direction@example.invalid',
+        roles: [Role.DIRECTEUR],
+      },
+      headers: {},
+    } as never;
+    const result = await controller.sendCampaignEmail(
+      'ecole-1',
+      { email: 'parent@example.invalid', typeDemande: 'REINSCRIPTION' },
+      req,
+    );
+    expect(result.emailSent).toBe(false);
+    expect(mockInvitationsService.sendCampaignEmail).toHaveBeenCalledWith(
+      'ecole-1',
+      'parent@example.invalid',
+      'REINSCRIPTION',
+      undefined,
+      undefined,
+      'direction@example.invalid',
+    );
   });
 });

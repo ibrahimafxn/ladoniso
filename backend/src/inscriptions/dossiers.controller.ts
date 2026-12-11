@@ -1,3 +1,4 @@
+import { RelancesPaiementDto } from './dto/relances-paiement.dto';
 import {
   Body,
   Controller,
@@ -307,8 +308,11 @@ export class DossiersController {
   @Post('relances-paiement')
   @Roles(Role.ADMIN, Role.DIRECTEUR)
   @HttpCode(HttpStatus.OK)
-  relancerPaiements(@CurrentEcole() ecoleId: string) {
-    return this.relances.relancerEcole(new Types.ObjectId(ecoleId));
+  relancerPaiements(
+    @CurrentEcole() ecoleId: string,
+    @Body() dto: RelancesPaiementDto = {},
+  ) {
+    return this.relances.relancerEcole(new Types.ObjectId(ecoleId), dto);
   }
 
   @Post('campagne')

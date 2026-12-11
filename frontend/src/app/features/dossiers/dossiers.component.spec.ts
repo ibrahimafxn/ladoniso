@@ -10,7 +10,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { InvitationsApiService } from '../../core/services/invitations-api.service';
 
 describe('DossiersComponent', () => {
-  let invitationsApi: { getGroupCode: jest.Mock; createInvitation: jest.Mock };
+  let invitationsApi: { campaignCommunication: jest.Mock; sendCampaignEmail: jest.Mock };
   // Les actions conséquentes passent par une modale ; les tests qui ne la
   // visent pas répondent « oui » pour continuer d'observer l'action.
   let confirmSvc: { confirm: jest.Mock };
@@ -163,23 +163,27 @@ describe('DossiersComponent', () => {
         {
           provide: InvitationsApiService,
           useValue: (invitationsApi = {
-            getGroupCode: jest.fn().mockReturnValue(
+            campaignCommunication: jest.fn().mockReturnValue(
               of({
                 success: true,
                 code: 'ECOLE-2026',
                 token: 'tok-grp-123',
-                invitationUrl: 'http://localhost:4200/invitation/ecole-a?code=ECOLE-2026',
+                registrationUrl: 'http://localhost:4200/invitation/ecole-a?code=ECOLE-2026',
+                familyUrl: 'http://localhost:4200/login/ecole-a?audience=family',
+                anneeScol: '2027-2028',
+                typesDemande: ['INSCRIPTION', 'REINSCRIPTION'],
+                mailStatus: { available: true },
                 whatsappMessage: '📢 Inscriptions ouvertes...',
                 schoolName: 'École A',
                 schoolSlug: 'ecole-a',
               }),
             ),
-            createInvitation: jest.fn().mockReturnValue(
+            sendCampaignEmail: jest.fn().mockReturnValue(
               of({
                 success: true,
                 message: 'Invitation envoyée',
-                token: 'tok-123',
-                invitationUrl: 'http://localhost:4200/invitation/ecole-a?token=tok-123',
+                accessUrl: 'http://localhost:4200/invitation/ecole-a?token=tok-123',
+                emailSent: true,
                 invitation: { id: 'inv1', email: 'parent@example.com', status: 'PENDING' },
               }),
             ),
@@ -620,21 +624,20 @@ describe('DossiersComponent', () => {
   });
 
   describe('invitation d’un parent', () => {
-    it('génère un lien d’invitation et permet de le copier', () => {
+    it('envoie un courriel après confirmation et permet de copier le lien', async () => {
       const { comp } = creer();
       comp.ouvrirModalInvitation();
       expect(comp.invitationOuverte()).toBe(true);
-      expect(comp.codeGroupeWhatsapp()?.code).toBe('ECOLE-2026');
+      expect(comp.communication()?.anneeScol).toBe('2027-2028');
 
       comp.invitationEmail.set('parent@example.com');
       comp.invitationPrenom.set('Aminata');
       comp.invitationNom.set('Touré');
 
-      comp.genererInvitation();
+      await comp.genererInvitation();
 
       expect(comp.invitationGeneree()).toEqual({
         url: 'http://localhost:4200/invitation/ecole-a?token=tok-123',
-        token: 'tok-123',
       });
       expect(toast.success).toHaveBeenCalled();
     });
@@ -667,7 +670,7 @@ describe('DossiersComponent', () => {
     // ce refus doit arriver jusqu'à la direction, sinon elle voit un blanc.
     const fixture = TestBed.createComponent(DossiersComponent);
     fixture.detectChanges();
-    invitationsApi.getGroupCode.mockReturnValue(
+    invitationsApi.campaignCommunication.mockReturnValue(
       throwError(() => ({
         error: {
           message:
@@ -679,7 +682,7 @@ describe('DossiersComponent', () => {
     fixture.componentInstance.chargerCodeGroupeWhatsapp();
 
     expect(fixture.componentInstance.erreurCodeGroupe()).toContain('APP_URL');
-    expect(fixture.componentInstance.codeGroupeWhatsapp()).toBeNull();
+    expect(fixture.componentInstance.communication()).toBeNull();
   });
 
   describe('confirmation des actions conséquentes', () => {
@@ -722,5 +725,45 @@ describe('DossiersComponent', () => {
         }),
       );
     });
+  });
+  it('ne confirme pas un email refusé et garde le lien de secours', async () => {
+    const { comp } = creer();
+    comp.ouvrirModalInvitation();
+    comp.invitationEmail.set('parent@example.invalid');
+    invitationsApi.sendCampaignEmail.mockReturnValueOnce(
+      of({
+        emailSent: false,
+        accessUrl: 'https://app.example.invalid/login/ecole-a',
+        accountExists: true,
+      }),
+    );
+    await comp.genererInvitation();
+    expect(comp.emailEnvoye()).toBe(false);
+    expect(comp.invitationErreur()).toContain('n’a pas pu être envoyé');
+    expect(comp.invitationGeneree()?.url).toContain('/login/ecole-a');
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+  it('ne transmet aucun courriel si la confirmation est annulée', async () => {
+    const { comp } = creer();
+    comp.ouvrirModalInvitation();
+    comp.invitationEmail.set('parent@example.invalid');
+    confirmSvc.confirm.mockResolvedValueOnce(false);
+    await comp.genererInvitation();
+    expect(invitationsApi.sendCampaignEmail).not.toHaveBeenCalled();
+    expect(comp.invitationChargement()).toBe(false);
+  });
+  it('ignore les réponses de diffusion d’une ancienne sélection', () => {
+    const { comp } = creer();
+    const old = new Subject<any>();
+    invitationsApi.campaignCommunication.mockReturnValueOnce(old);
+    comp.ouvrirModalInvitation();
+    comp.changerCibleDiffusion('REINSCRIPTION');
+    const currentMessage = comp.messageWhatsappPersonnalise();
+    old.next({ whatsappMessage: 'ancienne campagne', familyUrl: 'https://obsolete.invalid' });
+    expect(comp.messageWhatsappPersonnalise()).toBe(currentMessage);
+    expect(invitationsApi.campaignCommunication).toHaveBeenLastCalledWith(
+      expect.any(String),
+      'REINSCRIPTION',
+    );
   });
 });

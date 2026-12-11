@@ -1,3 +1,4 @@
+import { GoneException } from '@nestjs/common';
 import {
   Controller,
   Get,
@@ -150,6 +151,11 @@ export class ReinscriptionsPublicController {
   @Post(':slug')
   @HttpCode(HttpStatus.CREATED)
   deposer(@Param('slug') slug: string, @Body() dto: CreateReinscriptionDto) {
-    return this.inscriptionsService.deposerReinscription(slug, dto);
+    void dto;
+    throw new GoneException({
+      message:
+        'Ce formulaire anonyme a été remplacé. Connectez-vous au portail famille de votre école pour inscrire ou réinscrire un enfant.',
+      familyLoginPath: `/login/${encodeURIComponent(slug)}?audience=family`,
+    });
   }
 }

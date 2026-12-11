@@ -1,4 +1,12 @@
 import {
+  CampaignCommunicationQueryDto,
+  SendCampaignEmailDto,
+} from './dto/campaign-communication.dto';
+import { Throttle } from '@nestjs/throttler';
+import { AdminAuditService } from '../admin/admin-audit.service';
+import { auditContext } from '../admin/audit-context';
+import type { Request as ExpressRequest } from 'express';
+import {
   Controller,
   Post,
   Get,
@@ -21,7 +29,10 @@ import { AcceptParentInvitationDto } from './dto/accept-parent-invitation.dto';
 
 @Controller('api/v1/invitations')
 export class InvitationsController {
-  constructor(private readonly invitationsService: InvitationsService) {}
+  constructor(
+    private readonly invitationsService: InvitationsService,
+    private readonly audit: AdminAuditService,
+  ) {}
 
   /**
    * Créer une invitation pour un parent (protégé pour directeurs/admins)
@@ -98,6 +109,54 @@ export class InvitationsController {
   /**
    * Valider un token ou un code d'invitation (endpoint public)
    */
+  @Get('school/:ecoleId/campaign-communication')
+  @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
+  campaignCommunication(
+    @Param('ecoleId') schoolId: string,
+    @Query() query: CampaignCommunicationQueryDto,
+    @Req() req: AuthRequest,
+  ) {
+    const target = this.resolveTargetSchoolId(schoolId, req.user);
+    return this.invitationsService.campaignCommunication(
+      target,
+      query.typeDemande,
+      req.user.email,
+    );
+  }
+
+  @Post('school/:ecoleId/campaign-email')
+  @Throttle({ login: { limit: 5, ttl: 60_000 } })
+  @UseGuards(JwtAuthGuard, RolesGuard, TenantGuard)
+  @Roles(Role.DIRECTEUR, Role.ADMIN, Role.SUPER_ADMIN)
+  @HttpCode(200)
+  async sendCampaignEmail(
+    @Param('ecoleId') schoolId: string,
+    @Body() dto: SendCampaignEmailDto,
+    @Req() req: AuthRequest,
+  ) {
+    const target = this.resolveTargetSchoolId(schoolId, req.user);
+    const result = await this.invitationsService.sendCampaignEmail(
+      target,
+      dto.email,
+      dto.typeDemande,
+      dto.firstName,
+      dto.lastName,
+      req.user.email,
+    );
+    await this.audit.log({
+      ...auditContext(req as unknown as ExpressRequest),
+      action: 'CAMPAGNE.EMAIL',
+      targetId: target,
+      metadata: {
+        anneeScol: result.anneeScol,
+        typeDemande: dto.typeDemande ?? 'TOUTES',
+        emailSent: result.emailSent,
+      },
+    });
+    return result;
+  }
+
   @Post('validate')
   @HttpCode(200)
   async validateToken(

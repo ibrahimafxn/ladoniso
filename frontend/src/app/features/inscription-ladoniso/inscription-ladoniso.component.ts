@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   CreateInscriptionPayload,
+  EnfantReinscription,
   InscriptionNiveau,
   InscriptionsPubliquesApiService,
 } from '../../core/services/inscriptions-publiques-api.service';
@@ -148,6 +149,65 @@ export class InscriptionLadonisoComponent {
   readonly paysEcole = signal<string | null>(null);
   readonly niveauxOuverts = signal<string[]>([]);
   readonly inscriptionOuverte = signal(true);
+  readonly typesOuverts = signal<Array<'INSCRIPTION' | 'REINSCRIPTION'>>(['INSCRIPTION']);
+  readonly typeDemande = signal<'INSCRIPTION' | 'REINSCRIPTION'>('INSCRIPTION');
+  readonly enfantsReinscription = signal<EnfantReinscription[]>([]);
+  readonly enfantReinscriptionId = signal('');
+  readonly enfantsChargement = signal(false);
+  private demandeEnfants = 0;
+  readonly parcoursOuvert = computed(() => this.typesOuverts().includes(this.typeDemande()));
+
+  choisirType(type: 'INSCRIPTION' | 'REINSCRIPTION'): void {
+    if (!this.typesOuverts().includes(type) || this.loading()) return;
+    if (this.brouillonsFratrie().length > 1) {
+      this.error.set('Terminez les dossiers en cours avant de changer de démarche.');
+      return;
+    }
+    this.typeDemande.set(type);
+    this.enfantReinscriptionId.set('');
+    this.error.set(null);
+    if (type !== 'REINSCRIPTION') {
+      this.demandeEnfants++;
+      return;
+    }
+    if (!this.estParentConnecte()) {
+      this.error.set('Connectez-vous avec votre compte parent pour réinscrire un enfant.');
+      return;
+    }
+    const request = ++this.demandeEnfants;
+    this.enfantsChargement.set(true);
+    this.api.enfantsReinscription(this.slug).subscribe({
+      next: (result) => {
+        if (request !== this.demandeEnfants) return;
+        this.enfantsReinscription.set(result.enfants);
+        this.enfantsChargement.set(false);
+      },
+      error: () => {
+        if (request !== this.demandeEnfants) return;
+        this.enfantsChargement.set(false);
+        this.error.set(
+          'Impossible de charger les enfants rattachés à votre compte. Réessayez ou contactez l’école.',
+        );
+      },
+    });
+  }
+
+  choisirEnfantReinscription(id: string): void {
+    const enfant = this.enfantsReinscription().find((item) => item._id === id);
+    this.enfantReinscriptionId.set(enfant?._id ?? '');
+    if (!enfant) return;
+    this.form.update((current) => ({
+      ...current,
+      enfant: {
+        ...current.enfant,
+        prenom: enfant.prenom,
+        nom: enfant.nom,
+        dateNaissance: enfant.dateNaissance,
+        genre: enfant.genre,
+        nationalite: enfant.nationalite || current.enfant.nationalite,
+      },
+    }));
+  }
   readonly campagneIndisponible = signal(false);
   readonly campagneChargee = computed(() => this.anneeScol() !== null);
   readonly numeroDossier = signal<string | null>(null);
@@ -314,6 +374,13 @@ export class InscriptionLadonisoComponent {
         this.niveauxOuverts.set(campagne.niveauxOuverts ?? []);
         const types = campagne.typesDemandeOuverts ?? [];
         this.inscriptionOuverte.set(types.length === 0 || types.includes('INSCRIPTION'));
+        this.typesOuverts.set(types.length ? types : ['INSCRIPTION', 'REINSCRIPTION']);
+        const requested = this.route.snapshot.queryParamMap?.get('demande');
+        if (
+          this.estParentConnecte() &&
+          (!this.inscriptionOuverte() || requested === 'REINSCRIPTION')
+        )
+          this.choisirType('REINSCRIPTION');
         this.campagneIndisponible.set(false);
       },
       error: () => {
@@ -393,6 +460,7 @@ export class InscriptionLadonisoComponent {
   }
 
   ajouterEnfant(): void {
+    if (this.typeDemande() === 'REINSCRIPTION') return;
     if (!this.estParentConnecte()) {
       this.error.set(
         'Pour inscrire plusieurs enfants ensemble, connectez-vous à votre espace parent.',
@@ -739,11 +807,7 @@ export class InscriptionLadonisoComponent {
     }
 
     const payloads = brouillons.map((brouillon) =>
-      this.normaliserPayload(
-        brouillon.form,
-        brouillon.idempotencyKey,
-        brouillon.qualiteDeclarant,
-      ),
+      this.normaliserPayload(brouillon.form, brouillon.idempotencyKey, brouillon.qualiteDeclarant),
     );
 
     this.loading.set(true);
@@ -808,9 +872,12 @@ export class InscriptionLadonisoComponent {
     }
 
     const payload = payloads[0];
-    const envoi = this.estParentConnecte()
-      ? this.api.submitConnecte(this.slug, payload)
-      : this.api.submit(this.slug, payload);
+    const envoi =
+      this.typeDemande() === 'REINSCRIPTION'
+        ? this.api.submitReinscription(this.slug, this.enfantReinscriptionId(), payload)
+        : this.estParentConnecte()
+          ? this.api.submitConnecte(this.slug, payload)
+          : this.api.submit(this.slug, payload);
 
     envoi.subscribe({
       next: (res) => {
@@ -921,7 +988,12 @@ export class InscriptionLadonisoComponent {
   }
 
   private isValid(payload: FormModel): boolean {
-    if (!this.campagneChargee() || !this.inscriptionOuverte()) return false;
+    if (!this.campagneChargee() || !this.parcoursOuvert()) return false;
+    if (
+      this.typeDemande() === 'REINSCRIPTION' &&
+      (!this.estParentConnecte() || !this.enfantReinscriptionId())
+    )
+      return false;
     return this.getChampsObligatoiresManquants(payload).length === 0;
   }
 

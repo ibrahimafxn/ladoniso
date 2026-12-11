@@ -114,3 +114,7 @@ Voir [US-INS-19](../../04-backlog/user-stories/US-INS-19-fiche-allegee-entretien
 - [US-INS-16](../../04-backlog/user-stories/US-INS-16-information-famille-etapes.md) — information de la famille à chaque étape
 - [US-INS-19](../../04-backlog/user-stories/US-INS-19-fiche-allegee-entretien.md) — fiche allégée et entretien de présentation
 - [ADR-018](ADR-018-dossier-scolarite.md) — dossier de scolarité et chiffrement au champ
+
+## Réinscription authentifiée
+
+La politique de réinscription est désormais définie par [ADR-032](ADR-032-campagnes-et-reinscription-famille.md) : le compte parent et son rattachement à l'enfant remplacent toute preuve anonyme. Les autres décisions d'accès et de consentement de cette ADR restent applicables.

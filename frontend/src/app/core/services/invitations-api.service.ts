@@ -51,6 +51,24 @@ export interface GroupCodeResponse {
   schoolSlug: string;
 }
 
+export interface CampaignCommunication {
+  mailStatus: { available: boolean | null; error: string | null; checkedAt: string | null };
+  anneeScol: string;
+  typesDemande: Array<'INSCRIPTION' | 'REINSCRIPTION'>;
+  schoolName: string;
+  schoolSlug: string;
+  familyUrl: string;
+  registrationUrl: string | null;
+  whatsappMessage: string;
+}
+export interface CampaignEmailResult {
+  mailStatus?: CampaignCommunication['mailStatus'];
+  emailSent: boolean;
+  accessUrl: string;
+  accountExists: boolean;
+  anneeScol: string;
+}
+
 export interface AcceptInvitationPayload {
   token?: string;
   code?: string;
@@ -95,6 +113,27 @@ export class InvitationsApiService {
       firstName,
       lastName,
     });
+  }
+
+  campaignCommunication(schoolId: string, typeDemande?: 'INSCRIPTION' | 'REINSCRIPTION') {
+    return this.http.get<CampaignCommunication>(
+      `${this.base}/school/${encodeURIComponent(schoolId)}/campaign-communication`,
+      {
+        params: typeDemande ? { typeDemande } : {},
+      },
+    );
+  }
+  sendCampaignEmail(
+    schoolId: string,
+    email: string,
+    typeDemande?: 'INSCRIPTION' | 'REINSCRIPTION',
+    firstName?: string,
+    lastName?: string,
+  ) {
+    return this.http.post<CampaignEmailResult>(
+      `${this.base}/school/${encodeURIComponent(schoolId)}/campaign-email`,
+      { email, typeDemande, firstName, lastName },
+    );
   }
 
   getGroupCode(schoolId: string): Observable<GroupCodeResponse> {

@@ -1,3 +1,4 @@
+import { AdminModule } from '../admin/admin.module';
 import { Module, forwardRef } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { InvitationsService } from './invitations.service';
@@ -26,6 +27,7 @@ import { CryptoModule } from '../crypto/crypto.module';
     ]),
     forwardRef(() => AuthModule),
     MailModule,
+    AdminModule,
     CryptoModule,
   ],
   providers: [InvitationsService],

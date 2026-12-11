@@ -123,6 +123,15 @@ export interface CreateInscriptionPayload {
   };
 }
 
+export interface EnfantReinscription {
+  _id: string;
+  prenom: string;
+  nom: string;
+  dateNaissance: string;
+  genre: 'Fille' | 'Garçon';
+  nationalite: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class InscriptionsPubliquesApiService {
   private readonly http = inject(HttpClient);
@@ -134,6 +143,19 @@ export class InscriptionsPubliquesApiService {
 
   submit(slug: string, payload: CreateInscriptionPayload) {
     return this.http.post<DepotDossierReponse>(`${this.base}/${encodeURIComponent(slug)}`, payload);
+  }
+
+  enfantsReinscription(slug: string) {
+    return this.http.get<{ anneeScol: string; enfants: EnfantReinscription[] }>(
+      `${environment.apiUrl}/portail-famille/reinscription/${encodeURIComponent(slug)}/enfants`,
+    );
+  }
+
+  submitReinscription(slug: string, eleveId: string, payload: CreateInscriptionPayload) {
+    return this.http.post<DepotDossierReponse>(
+      `${environment.apiUrl}/portail-famille/reinscription/${encodeURIComponent(slug)}/${encodeURIComponent(eleveId)}`,
+      payload,
+    );
   }
 
   submitConnecte(slug: string, payload: CreateInscriptionPayload) {

@@ -3873,4 +3873,161 @@ describe('DossiersService — intégration MongoDB', () => {
       });
     });
   });
+  describe('réinscription authentifiée dans la campagne', () => {
+    const parent = new Types.ObjectId(),
+      autre = new Types.ObjectId();
+    const compte = { userId: parent.toString(), ecoleId: ECOLE_A.toString() };
+    async function enfant(parentIds = [parent]) {
+      return eleveModel.create({
+        ecoleId: ECOLE_A,
+        prenom: 'Enfant existant',
+        nom: 'Famille',
+        dateNaissance: new Date('2023-04-12'),
+        genre: 'Fille',
+        parentIds,
+      });
+    }
+    it('réutilise l’identité vérifiée et garde un dossier en attente sans dupliquer l’élève', async () => {
+      const eleve = await enfant();
+      const response = await service.deposer(
+        'ladoniso',
+        dossierPS(),
+        compte,
+        eleve.id,
+      );
+      const dossier = await dossierModel.findById(response.id).lean();
+      expect(response.typeDemande).toBe('REINSCRIPTION');
+      expect(response.numeroDossier).toMatch(/^REI-/);
+      expect(dossier!.eleveReinscriptionId!.toString()).toBe(eleve.id);
+      expect(dossier!.eleveId).toBeNull();
+      expect(dossier!.enfant.prenom).toBe('Enfant existant');
+      expect(
+        (await service.mesDossiers(parent.toString(), ECOLE_A.toString()))[0]
+          .inscrit,
+      ).toBe(false);
+      expect(await eleveModel.countDocuments({})).toBe(1);
+    });
+    it('refuse l’enfant d’un autre parent et un portail d’une autre école', async () => {
+      const eleve = await enfant([autre]);
+      await expect(
+        service.deposer('ladoniso', dossierPS(), compte, eleve.id),
+      ).rejects.toThrow('Enfant introuvable');
+      await expect(
+        service.deposer('autre-ecole', dossierPS(), compte, eleve.id),
+      ).rejects.toThrow('autre établissement');
+      expect(await dossierModel.countDocuments({})).toBe(0);
+    });
+    it('une seule demande est créée si les deux parents soumettent en même temps', async () => {
+      const eleve = await enfant([parent, autre]);
+      const results = await Promise.all([
+        service.deposer(
+          'ladoniso',
+          dossierPS({ idempotencyKey: 'parent-a' }),
+          compte,
+          eleve.id,
+        ),
+        service.deposer(
+          'ladoniso',
+          dossierPS({ idempotencyKey: 'parent-b' }),
+          { userId: autre.toString(), ecoleId: ECOLE_A.toString() },
+          eleve.id,
+        ),
+      ]);
+      expect(results[0].id).toBe(results[1].id);
+      expect(
+        await dossierModel.countDocuments({ typeDemande: 'REINSCRIPTION' }),
+      ).toBe(1);
+      const dossier = await dossierModel.findById(results[0].id).lean();
+      expect(dossier!.comptesFamille.map(String).sort()).toEqual(
+        [String(parent), String(autre)].sort(),
+      );
+    });
+    it('refuse les dépôts et les listes de réinscription d’une école suspendue', async () => {
+      await schoolModel.updateOne(
+        { _id: ECOLE_A },
+        { $set: { statut: 'suspended' } },
+      );
+      await expect(service.deposer('ladoniso', dossierPS())).rejects.toThrow(
+        'suspendu',
+      );
+      await expect(
+        service.enfantsReinscription('ladoniso', compte),
+      ).rejects.toThrow('suspendu');
+      expect(await dossierModel.countDocuments({})).toBe(0);
+    });
+    it('applique les trois modes côté serveur', async () => {
+      const eleve = await enfant();
+      await campagneModel.updateOne(
+        { ecoleId: ECOLE_A },
+        { $set: { typesDemandeOuverts: ['INSCRIPTION'] } },
+      );
+      await expect(
+        service.deposer('ladoniso', dossierPS(), compte, eleve.id),
+      ).rejects.toThrow('réinscription');
+      await campagneModel.updateOne(
+        { ecoleId: ECOLE_A },
+        { $set: { typesDemandeOuverts: ['REINSCRIPTION'] } },
+      );
+      await expect(
+        service.deposer('ladoniso', dossierPS(), compte),
+      ).rejects.toThrow('nouvelle inscription');
+      expect(
+        (await service.deposer('ladoniso', dossierPS(), compte, eleve.id))
+          .typeDemande,
+      ).toBe('REINSCRIPTION');
+    });
+    it('refuse les dates incohérentes et une sélection explicitement vide', async () => {
+      await expect(
+        service.definirCampagne(String(ECOLE_A), '2027-2028', {
+          typesDemandeOuverts: [],
+        }),
+      ).rejects.toThrow();
+      await expect(
+        service.definirCampagne(String(ECOLE_A), '2027-2028', {
+          dateOuverture: new Date('2027-09-10'),
+          dateFermeture: new Date('2027-09-01'),
+        }),
+      ).rejects.toThrow('fermeture');
+    });
+    it('réadmet l’enfant existant dans la nouvelle classe sans nouvelle fiche', async () => {
+      const eleve = await enfant();
+      await sectionModel.create({
+        ecoleId: ECOLE_A,
+        nom: 'PS rentrée',
+        niveau: 'PS',
+        capacite: 25,
+        anneeScol: '2026-2027',
+        active: true,
+      });
+      const response = await service.deposer(
+        'ladoniso',
+        dossierPS(),
+        compte,
+        eleve.id,
+      );
+      await service.changerStatut(
+        String(ECOLE_A),
+        response.id,
+        'EN_INSTRUCTION',
+        'direction@test.invalid',
+      );
+      await service.changerStatut(
+        String(ECOLE_A),
+        response.id,
+        'ACCEPTE_SOUS_RESERVE_PAIEMENT',
+        'direction@test.invalid',
+      );
+      await validerToutesLesPieces(response.id);
+      await menerEntretien(response.id);
+      await service.inscrireDepuisDossier(
+        String(ECOLE_A),
+        response.id,
+        'direction@test.invalid',
+      );
+      const dossier = await dossierModel.findById(response.id).lean();
+      expect(String(dossier!.eleveId)).toBe(eleve.id);
+      expect(dossier!.statut).toBe('INSCRIT');
+      expect(await eleveModel.countDocuments({})).toBe(1);
+    });
+  });
 });

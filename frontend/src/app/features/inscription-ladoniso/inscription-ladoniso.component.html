@@ -10,12 +10,75 @@
       >
     }
     <span>{{ anneeScol() ? 'Année scolaire ' + anneeScol() : 'Année scolaire —' }}</span>
-    <h1>Inscription en ligne</h1>
+    <h1>
+      {{ typeDemande() === 'REINSCRIPTION' ? 'Réinscription en ligne' : 'Inscription en ligne' }}
+    </h1>
     <p>
       Un seul dossier, de la crèche au CM2. Commencez par choisir la classe : le formulaire s’y
       adapte. Vos informations sont transmises de manière sécurisée à l’école.
     </p>
   </section>
+
+  @if (!submitted() && campagneChargee()) {
+    <section class="re-card">
+      <h2>Votre démarche</h2>
+      @if (estParentConnecte()) {
+        <label
+          >Demande
+          <select
+            [ngModel]="typeDemande()"
+            (ngModelChange)="choisirType($event)"
+            [disabled]="loading()"
+          >
+            @for (type of typesOuverts(); track type) {
+              <option [value]="type">
+                {{
+                  type === 'INSCRIPTION'
+                    ? 'Inscrire un nouvel enfant'
+                    : 'Réinscrire un enfant déjà scolarisé'
+                }}
+              </option>
+            }
+          </select>
+        </label>
+        @if (typeDemande() === 'REINSCRIPTION') {
+          @if (enfantsChargement()) {
+            <p role="status">Chargement de vos enfants…</p>
+          } @else {
+            <label
+              >Enfant à réinscrire
+              <select
+                [ngModel]="enfantReinscriptionId()"
+                (ngModelChange)="choisirEnfantReinscription($event)"
+                [disabled]="loading()"
+              >
+                <option value="">Choisir un enfant</option>
+                @for (enfant of enfantsReinscription(); track enfant._id) {
+                  <option [value]="enfant._id">{{ enfant.prenom }} {{ enfant.nom }}</option>
+                }
+              </select>
+            </label>
+            @if (!enfantsReinscription().length) {
+              <p>
+                Aucun enfant rattaché à votre compte. Contactez l’école pour vérifier votre
+                rattachement.
+              </p>
+            }
+          }
+        }
+      } @else if (!inscriptionOuverte()) {
+        <p>Cette campagne est réservée aux réinscriptions.</p>
+        <a [routerLink]="['/login', slug]" [queryParams]="{ audience: 'family' }"
+          >Me connecter avec mon compte parent</a
+        >
+      } @else {
+        <p>
+          Première inscription d’un enfant. Les familles déjà scolarisées peuvent se connecter à
+          leur espace parent pour une réinscription.
+        </p>
+      }
+    </section>
+  }
 
   @if (submitted()) {
     <section class="re-success">
@@ -114,7 +177,7 @@
         <div class="re-error" role="alert">{{ error() }}</div>
       }
 
-      @if (estParentConnecte()) {
+      @if (estParentConnecte() && typeDemande() === 'INSCRIPTION') {
         <section class="re-fratrie" aria-label="Enfants à inscrire">
           <div class="re-fratrie-header">
             <div>
@@ -261,7 +324,7 @@
                 : 'Chargement des classes ouvertes en cours…'
             }}
           </small>
-        } @else if (!inscriptionOuverte()) {
+        } @else if (!parcoursOuvert()) {
           <div class="re-error" role="alert">
             Cet établissement n’accepte pas de nouvelle inscription pour cette campagne. Merci de
             contacter l’école.
@@ -320,6 +383,7 @@
             Prénom de l’enfant
             <input
               id="champ-enfantPrenom"
+              [readonly]="typeDemande() === 'REINSCRIPTION'"
               [ngModel]="form().enfant.prenom"
               (ngModelChange)="update('enfant.prenom', $event)"
               name="enfantPrenom"
@@ -332,6 +396,7 @@
             Nom de l’enfant
             <input
               id="champ-enfantNom"
+              [readonly]="typeDemande() === 'REINSCRIPTION'"
               [ngModel]="form().enfant.nom"
               (ngModelChange)="update('enfant.nom', $event)"
               name="enfantNom"
@@ -347,6 +412,7 @@
             <input
               id="champ-dateNaissance"
               type="date"
+              [readonly]="typeDemande() === 'REINSCRIPTION'"
               [ngModel]="form().enfant.dateNaissance"
               (ngModelChange)="update('enfant.dateNaissance', $event)"
               name="dateNaissance"
@@ -356,6 +422,7 @@
           <label>
             Genre
             <select
+              [disabled]="typeDemande() === 'REINSCRIPTION'"
               [ngModel]="form().enfant.genre"
               (ngModelChange)="update('enfant.genre', $event)"
               name="genre"
@@ -797,7 +864,9 @@
         </span>
         <span class="re-submit-text">
           <strong>{{ loading() ? 'Transmission...' : 'Valider et transmettre' }}</strong>
-          <small>{{ formValide() ? 'Le dossier part à la direction' : 'Complétez les champs requis' }}</small>
+          <small>{{
+            formValide() ? 'Le dossier part à la direction' : 'Complétez les champs requis'
+          }}</small>
         </span>
       </button>
 

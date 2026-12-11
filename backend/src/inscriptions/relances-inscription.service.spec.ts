@@ -185,4 +185,18 @@ describe('RelancesInscriptionService', () => {
     await expect(service.relancesHebdomadaires()).resolves.toBeUndefined();
     expect(relancerEcole).toHaveBeenCalledTimes(2);
   });
+  it('limite les relances manuelles à l’année et au type demandés', async () => {
+    const { service, dossierModel } = creer([]);
+    await service.relancerEcole(ECOLE, {
+      anneeScol: '2027-2028',
+      typeDemande: 'REINSCRIPTION',
+    });
+    expect(dossierModel.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ecoleId: ECOLE,
+        anneeScol: '2027-2028',
+        typeDemande: 'REINSCRIPTION',
+      }),
+    );
+  });
 });

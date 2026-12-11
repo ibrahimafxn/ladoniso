@@ -578,3 +578,7 @@ const presence = await Presence.create({
 `User.mfaSecret` et `pendingMfaSecret` contiennent une enveloppe AES-256-GCM versionnée et liée au titulaire, jamais la clé TOTP en clair après migration au démarrage. `mfaRecoveryHashes` contient uniquement les empreintes des codes personnels encore disponibles, consommés atomiquement. Voir [ADR-030](adr/ADR-030-mfa-personnelle-et-politique-ecole.md).
 
 `School.mfaRequiredRoles` est une liste de rôles métier imposés par la supervision, vide par défaut. Le contrôle utilise l'école du compte authentifié. `School.slug` reste unique ; la supervision peut le modifier explicitement sans modifier l'identifiant multi-tenant `_id`. Voir [ADR-031](adr/ADR-031-modification-explicite-slug-ecole.md).
+
+## Réinscription authentifiée et campagnes
+
+`DossierScolarite.eleveReinscriptionId` désigne la fiche élève existante vérifiée par le rattachement `Eleve.parentIds`. La référence de dépôt est distincte de `eleveId` posé par le parcours d'admission. `reinscriptionKey` contient le triplet école/année/enfant et porte un index unique partiel sur les chaînes, pour protéger les nouveaux dépôts concurrents sans contrainte rétroactive sur les anciens dossiers. `CampagneInscription.typesDemandeOuverts` accepte inscription, réinscription ou les deux. Les relances manuelles sont filtrées par année et type. Voir [ADR-032](adr/ADR-032-campagnes-et-reinscription-famille.md).

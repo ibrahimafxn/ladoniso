@@ -59,6 +59,34 @@ export class PortailFamilleController {
    * Le profil parent est lu une seule fois et sert de valeur par défaut aux
    * dossiers du lot ; chaque enfant garde toutefois ses corrections propres.
    */
+  @Get('reinscription/:slug/enfants')
+  enfantsReinscription(
+    @Param('slug') slug: string,
+    @Request() req: AuthRequest,
+  ) {
+    return this.dossiers.enfantsReinscription(slug, {
+      userId: req.user.userId,
+      ecoleId: req.user.ecoleId,
+    });
+  }
+
+  @Post('reinscription/:slug/:eleveId')
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @HttpCode(HttpStatus.CREATED)
+  deposerReinscription(
+    @Param('slug') slug: string,
+    @Param('eleveId') eleveId: string,
+    @Body() dto: DeposerDossierDto,
+    @Request() req: AuthRequest,
+  ) {
+    return this.depotFamille.deposer(
+      slug,
+      dto,
+      { userId: req.user.userId, ecoleId: req.user.ecoleId },
+      eleveId,
+    );
+  }
+
   @Post('dossiers/:slug/fratrie')
   @Throttle({ default: { limit: 3, ttl: 60_000 } })
   @HttpCode(HttpStatus.CREATED)

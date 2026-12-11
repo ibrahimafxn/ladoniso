@@ -67,11 +67,18 @@ export class DossierFamillePrefillService {
     slug: string,
     dto: DeposerDossierDto,
     compte: CompteFamille,
+    reinscriptionEleveId?: string,
   ) {
     const profil = await this.chargerProfil(compte);
     const enrichi = this.completer(dto, profil);
-    const reponse = await this.dossiers.deposer(slug, enrichi, compte);
-    await this.figerResponsables(reponse.id, compte, enrichi);
+    const reponse = await this.dossiers.deposer(
+      slug,
+      enrichi,
+      compte,
+      reinscriptionEleveId,
+    );
+    if (!reponse.rejoue)
+      await this.figerResponsables(reponse.id, compte, enrichi);
     return reponse;
   }
 
@@ -90,11 +97,12 @@ export class DossierFamillePrefillService {
     const reponse = await this.dossiers.deposerFratrie(slug, enrichi, compte);
 
     for (let index = 0; index < reponse.dossiers.length; index += 1) {
-      await this.figerResponsables(
-        reponse.dossiers[index].id,
-        compte,
-        dossiers[index],
-      );
+      if (!reponse.dossiers[index].rejoue)
+        await this.figerResponsables(
+          reponse.dossiers[index].id,
+          compte,
+          dossiers[index],
+        );
     }
     return reponse;
   }
@@ -143,9 +151,7 @@ export class DossierFamillePrefillService {
     const parents = {
       pere: { ...(dto.parents?.pere ?? {}) },
       mere: { ...(dto.parents?.mere ?? {}) },
-      ...(dto.parents?.tuteur
-        ? { tuteur: { ...dto.parents.tuteur } }
-        : {}),
+      ...(dto.parents?.tuteur ? { tuteur: { ...dto.parents.tuteur } } : {}),
     };
     const cible: IdentiteDossier = { ...(parents[relation] ?? {}) };
 
@@ -154,11 +160,7 @@ export class DossierFamillePrefillService {
     this.remplirSiVide(cible, 'email', profil.email);
     this.remplirSiVide(cible, 'telephone', profil.telephone);
     this.remplirSiVide(cible, 'adresse', profil.adresse);
-    this.remplirSiVide(
-      cible,
-      'situationFamiliale',
-      profil.situationFamiliale,
-    );
+    this.remplirSiVide(cible, 'situationFamiliale', profil.situationFamiliale);
     if (
       cible.autoriteParentale === undefined &&
       profil.autoriteParentale !== null
@@ -220,8 +222,7 @@ export class DossierFamillePrefillService {
           telephone: personne?.telephone?.trim() || null,
           email: personne?.email?.trim() || null,
           adresse: personne?.adresse?.trim() || null,
-          situationFamiliale:
-            personne?.situationFamiliale?.trim() || null,
+          situationFamiliale: personne?.situationFamiliale?.trim() || null,
           autoriteParentale: personne?.autoriteParentale ?? true,
         };
       })

@@ -13,6 +13,33 @@ describe('InscriptionLadonisoComponent', () => {
   };
 
   const api = {
+    enfantsReinscription: jest
+      .fn()
+      .mockReturnValue(
+        of({
+          anneeScol: '2026-2027',
+          enfants: [
+            {
+              _id: 'enfant-1',
+              prenom: 'Awa',
+              nom: 'Coulibaly',
+              dateNaissance: '2023-04-12',
+              genre: 'Fille',
+              nationalite: 'Malienne',
+            },
+          ],
+        }),
+      ),
+    submitReinscription: jest
+      .fn()
+      .mockReturnValue(
+        of({
+          id: 'reinscription-1',
+          numeroDossier: 'REI-2026-00001',
+          typeDemande: 'REINSCRIPTION',
+          message: 'Dossier reçu',
+        }),
+      ),
     // La campagne dit quels niveaux sont ouverts et pour quelle année : le
     // formulaire ne peut rien proposer avant cet appel.
     campagne: jest.fn().mockReturnValue(
@@ -1081,5 +1108,31 @@ describe('InscriptionLadonisoComponent', () => {
       expect(comp.champsObligatoiresManquants().join(' ')).toContain('mère');
       expect(api.submitConnecte).not.toHaveBeenCalled();
     });
+  });
+  it('réinscrit un enfant rattaché depuis le parcours connecté, sans appeler le dépôt public', () => {
+    mockAuthService.currentUser.mockReturnValue({ userId: 'parent-1', roles: ['PARENT'] });
+    mockAuthService.isAuthenticated.mockReturnValue(true);
+    const component = TestBed.createComponent(InscriptionLadonisoComponent).componentInstance;
+    component.choisirType('REINSCRIPTION');
+    component.choisirEnfantReinscription('enfant-1');
+    remplirDossierComplet(component, 'PS', '2023-04-12');
+    component.submit();
+    expect(api.submitReinscription).toHaveBeenCalledWith(
+      'ladoniso',
+      'enfant-1',
+      expect.any(Object),
+    );
+    expect(api.submit).not.toHaveBeenCalled();
+    expect(api.submitConnecte).not.toHaveBeenCalled();
+    expect(component.typeDemande()).toBe('REINSCRIPTION');
+  });
+  it('ne peut pas soumettre une réinscription sans choisir son enfant', () => {
+    mockAuthService.currentUser.mockReturnValue({ userId: 'parent-1', roles: ['PARENT'] });
+    mockAuthService.isAuthenticated.mockReturnValue(true);
+    const component = TestBed.createComponent(InscriptionLadonisoComponent).componentInstance;
+    component.choisirType('REINSCRIPTION');
+    remplirDossierComplet(component, 'PS', '2023-04-12');
+    component.submit();
+    expect(api.submitReinscription).not.toHaveBeenCalled();
   });
 });

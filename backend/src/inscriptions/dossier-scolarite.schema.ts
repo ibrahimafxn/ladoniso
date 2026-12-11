@@ -411,6 +411,13 @@ export class NotificationFamille {
 
 @Schema({ timestamps: true, collection: 'dossiers_scolarite' })
 export class DossierScolarite {
+  /** Enfant existant, vérifié via parentIds ; distinct d’eleveId posé à l’admission. */
+  @Prop({ type: Types.ObjectId, default: null })
+  eleveReinscriptionId: Types.ObjectId | null;
+
+  @Prop({ type: String })
+  reinscriptionKey?: string;
+
   @Prop({ type: Types.ObjectId, required: true, index: true })
   ecoleId: Types.ObjectId;
 
@@ -615,5 +622,13 @@ DossierScolariteSchema.index(
   {
     unique: true,
     partialFilterExpression: { idempotencyKey: { $type: 'string' } },
+  },
+);
+
+DossierScolariteSchema.index(
+  { reinscriptionKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { reinscriptionKey: { $type: 'string' } },
   },
 );

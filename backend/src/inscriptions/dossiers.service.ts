@@ -1,3 +1,4 @@
+import { assertSchoolNotSuspended } from '../schools/school-access';
 import {
   BadRequestException,
   ConflictException,
@@ -163,13 +164,50 @@ export class DossiersService {
    * avant la moindre écriture — campagne ouverte, type ouvert, niveau ouvert.
    * Le numéro de dossier n'est consommé qu'une fois la demande acceptée.
    *
-   * Le portail ne dépose que des PREMIÈRES INSCRIPTIONS. La réinscription en
-   * ligne est retirée le temps d'en arrêter la politique : rien ne relie donc
-   * un dossier à une fiche élève existante, et le type n'est pas laissé au
-   * client — il serait sinon possible de forger un dossier de réinscription
-   * en appelant la route publique directement.
+   * La route publique dépose uniquement les premières inscriptions. Une
+   * réinscription exige une route famille authentifiée et un enfant dont
+   * parentIds contient le compte appelant ; le type ne vient jamais du DTO.
    */
-  async deposer(slug: string, dto: DeposerDossierDto, compte?: CompteDeposant) {
+  async enfantsReinscription(slug: string, compte: CompteDeposant) {
+    const school = await this.findSchoolBySlug(slug);
+    if (
+      !compte.ecoleId ||
+      compte.ecoleId !== String(school._id) ||
+      !Types.ObjectId.isValid(compte.userId)
+    )
+      throw new NotFoundException('Établissement introuvable pour ce compte');
+    const campaign = await this.assertCampagneOuverte(school._id);
+    this.assertTypeOuvert(campaign, 'REINSCRIPTION');
+    const enfants = await this.eleveModel
+      .find({
+        ecoleId: school._id,
+        parentIds: new Types.ObjectId(compte.userId),
+      })
+      .select('_id prenom nom dateNaissance genre nationalite')
+      .sort({ prenom: 1 })
+      .lean()
+      .exec();
+    return {
+      anneeScol: campaign.anneeScol,
+      enfants: enfants.map((enfant) => ({
+        _id: String(enfant._id),
+        prenom: enfant.prenom,
+        nom: enfant.nom,
+        dateNaissance: new Date(enfant.dateNaissance)
+          .toISOString()
+          .slice(0, 10),
+        genre: enfant.genre,
+        nationalite: enfant.nationalite,
+      })),
+    };
+  }
+
+  async deposer(
+    slug: string,
+    dto: DeposerDossierDto,
+    compte?: CompteDeposant,
+    reinscriptionEleveId?: string,
+  ) {
     const school = await this.findSchoolBySlug(slug);
     const ecoleId = new Types.ObjectId(school._id.toString());
 
@@ -188,8 +226,65 @@ export class DossiersService {
     const userIdStr = compte?.userId;
     const campagne = await this.assertCampagneOuverte(ecoleId);
 
-    const typeDemande: TypeDemande = 'INSCRIPTION';
+    const typeDemande: TypeDemande = reinscriptionEleveId
+      ? 'REINSCRIPTION'
+      : 'INSCRIPTION';
     this.assertTypeOuvert(campagne, typeDemande);
+
+    let reinscriptionKey: string | undefined;
+    if (reinscriptionEleveId) {
+      if (
+        !compte?.userId ||
+        !Types.ObjectId.isValid(compte.userId) ||
+        !Types.ObjectId.isValid(reinscriptionEleveId)
+      )
+        throw new NotFoundException('Enfant introuvable pour ce compte');
+      const enfant = await this.eleveModel
+        .findOne({
+          _id: new Types.ObjectId(reinscriptionEleveId),
+          ecoleId,
+          parentIds: new Types.ObjectId(compte.userId),
+        })
+        .lean()
+        .exec();
+      if (!enfant)
+        throw new NotFoundException('Enfant introuvable pour ce compte');
+      reinscriptionKey = `${String(ecoleId)}:${campagne.anneeScol}:${String(enfant._id)}`;
+      const precedent = await this.dossierModel
+        .findOne({ ecoleId, reinscriptionKey })
+        .exec();
+      if (precedent) {
+        await this.rattacherCompteAuDossier(precedent._id, compte.userId);
+        return this.reponseDepot(precedent, true);
+      }
+      if (enfant.sectionId) {
+        const section = await this.sectionModel
+          .findOne({
+            _id: enfant.sectionId,
+            ecoleId,
+            anneeScol: campagne.anneeScol,
+          })
+          .lean()
+          .exec();
+        if (section)
+          throw new BadRequestException(
+            'Cet enfant est déjà inscrit pour l’année de cette campagne.',
+          );
+      }
+      // L’identité vient de la fiche existante, jamais d’un identifiant et d’un nom forgés dans le navigateur.
+      dto = {
+        ...dto,
+        enfant: {
+          ...dto.enfant,
+          prenom: enfant.prenom,
+          nom: enfant.nom,
+          dateNaissance: new Date(enfant.dateNaissance)
+            .toISOString()
+            .slice(0, 10),
+          genre: enfant.genre,
+        },
+      };
+    }
 
     const niveauDemande = dto.niveauDemande;
     this.assertNiveauOuvert(campagne, niveauDemande);
@@ -199,6 +294,10 @@ export class DossiersService {
     // créer un second.
     const existant = await this.retrouverParIdempotence(ecoleId, dto);
     if (existant) {
+      if (reinscriptionKey && existant.reinscriptionKey !== reinscriptionKey)
+        throw new ConflictException(
+          'Cette clé de soumission appartient à un autre dossier.',
+        );
       // Un dépôt rejoué depuis une session connectée doit tout de même
       // rattacher le compte : c'est le cas du parent qui recharge la page.
       await this.rattacherCompteAuDossier(existant._id, userIdStr);
@@ -290,10 +389,13 @@ export class DossiersService {
             le: new Date(),
           },
         ],
-        // Aucun élève n'est rattaché au dépôt : le jeton nominatif, qui le
-        // permettait, a été retiré et la politique de réinscription reste à
-        // définir. C'est la direction qui fait le lien à l'instruction.
+        // eleveId marque l’admission ; la référence de réinscription séparée
+        // ne transforme pas un dossier encore soumis en enfant déjà admis.
         eleveId: null,
+        eleveReinscriptionId: reinscriptionEleveId
+          ? new Types.ObjectId(reinscriptionEleveId)
+          : null,
+        ...(reinscriptionKey ? { reinscriptionKey } : {}),
         idempotencyKey: dto.idempotencyKey?.trim() || null,
       },
       this.crypto,
@@ -305,8 +407,13 @@ export class DossiersService {
     } catch (erreur) {
       // Course entre deux soumissions concurrentes portant la même clé :
       // l'index unique tranche, on renvoie le dossier gagnant.
-      const rejoue = await this.retrouverParIdempotence(ecoleId, dto);
-      if (rejoue) return this.reponseDepot(rejoue, true);
+      const rejoue = reinscriptionKey
+        ? await this.dossierModel.findOne({ ecoleId, reinscriptionKey }).exec()
+        : await this.retrouverParIdempotence(ecoleId, dto);
+      if (rejoue) {
+        await this.rattacherCompteAuDossier(rejoue._id, userIdStr);
+        return this.reponseDepot(rejoue, true);
+      }
       throw erreur;
     }
 
@@ -471,7 +578,10 @@ export class DossiersService {
           eleveId.toString(),
           montantPaye,
           modePaiement,
-          this.referencePremierVersement(dossier._id, versement?.reference ?? null),
+          this.referencePremierVersement(
+            dossier._id,
+            versement?.reference ?? null,
+          ),
           versement?.encaissePar ?? acteur,
         );
       }
@@ -505,13 +615,19 @@ export class DossiersService {
       typeDemande: TypeDemande;
       campagneId?: Types.ObjectId | null;
       niveauDemande?: string;
-      enfant: { prenom: string; nom: string; dateNaissance: string; genre: string };
+      enfant: {
+        prenom: string;
+        nom: string;
+        dateNaissance: string;
+        genre: string;
+      };
       eleveId?: Types.ObjectId | null;
+      eleveReinscriptionId?: Types.ObjectId | null;
     },
-    acteur: string,
+    _acteur: string,
   ): Promise<boolean> {
     try {
-      let eleveId = dossier.eleveId;
+      let eleveId = dossier.eleveId ?? dossier.eleveReinscriptionId;
 
       // Créer un élève provisoire si aucun n'existe encore.
       if (!eleveId) {
@@ -519,7 +635,9 @@ export class DossiersService {
           ecoleId: dossier.ecoleId,
           prenom: dossier.enfant.prenom,
           nom: dossier.enfant.nom,
-          dateNaissance: new Date(`${dossier.enfant.dateNaissance}T00:00:00.000Z`),
+          dateNaissance: new Date(
+            `${dossier.enfant.dateNaissance}T00:00:00.000Z`,
+          ),
           genre: dossier.enfant.genre as 'Fille' | 'Garçon',
           actif: false,
         })) as EleveDocument;
@@ -2108,7 +2226,9 @@ export class DossiersService {
     password: string,
   ): Promise<void> {
     if (!Types.ObjectId.isValid(acteurUserId) || !password) {
-      throw new UnauthorizedException('Mot de passe requis pour supprimer ce dossier.');
+      throw new UnauthorizedException(
+        'Mot de passe requis pour supprimer ce dossier.',
+      );
     }
 
     const user = await this.userModel
@@ -2317,7 +2437,10 @@ export class DossiersService {
         "Le passage à INSCRIT s'effectue via l'inscription effective du dossier.",
       );
     }
-    if (vers === 'ANNULE' && (await this.dossierAPaiementInscription(dossier))) {
+    if (
+      vers === 'ANNULE' &&
+      (await this.dossierAPaiementInscription(dossier))
+    ) {
       throw new ConflictException(
         "Ce dossier contient un paiement de frais d'inscription. Il ne peut pas être annulé.",
       );
@@ -2666,7 +2789,7 @@ export class DossiersService {
       unknown
     > | null;
 
-    let eleveId = brut.eleveId;
+    let eleveId = brut.eleveId ?? brut.eleveReinscriptionId;
     if (eleveId) {
       const existe = await this.eleveModel
         .findOne({ _id: eleveId, ecoleId })
@@ -2679,7 +2802,10 @@ export class DossiersService {
       const santePatch = construireSantePatch(autorisations);
       if (santePatch) {
         await this.eleveModel
-          .updateOne({ _id: eleveId, ecoleId, sante: null }, { $set: { sante: {} } })
+          .updateOne(
+            { _id: eleveId, ecoleId, sante: null },
+            { $set: { sante: {} } },
+          )
           .exec();
       }
       // Les champs de santé sont écrits un par un : remplacer le
@@ -2977,11 +3103,39 @@ export class DossiersService {
     patch: Partial<CampagneInscription>,
   ) {
     const ecoleId = new Types.ObjectId(ecoleIdStr);
+    if (
+      patch.typesDemandeOuverts !== undefined &&
+      (!patch.typesDemandeOuverts?.length ||
+        new Set(patch.typesDemandeOuverts).size !==
+          patch.typesDemandeOuverts.length)
+    )
+      throw new BadRequestException(
+        'Sélectionnez au moins un type de demande, sans doublon.',
+      );
+    if (
+      patch.dateOuverture !== undefined ||
+      patch.dateFermeture !== undefined
+    ) {
+      const current = await this.campagneModel
+        .findOne({ ecoleId, anneeScol })
+        .lean()
+        .exec();
+      const opening =
+        patch.dateOuverture === undefined
+          ? current?.dateOuverture
+          : patch.dateOuverture;
+      const closing =
+        patch.dateFermeture === undefined
+          ? current?.dateFermeture
+          : patch.dateFermeture;
+      if (opening && closing && new Date(closing) < new Date(opening))
+        throw new BadRequestException('La fermeture doit suivre l’ouverture.');
+    }
     return this.campagneModel
       .findOneAndUpdate(
         { ecoleId, anneeScol },
         { $set: { ...patch, ecoleId, anneeScol } },
-        { returnDocument: 'after', upsert: true },
+        { returnDocument: 'after', upsert: true, runValidators: true },
       )
       .lean()
       .exec();
@@ -2995,6 +3149,7 @@ export class DossiersService {
       .lean()
       .exec();
     if (!school) throw new NotFoundException('École introuvable');
+    assertSchoolNotSuspended(school);
     return school;
   }
 
@@ -3304,6 +3459,7 @@ export class DossiersService {
       anneeScol: dossier.anneeScol,
       typeDemande: dossier.typeDemande,
       statut: dossier.statut,
+      rejoue,
       message: rejoue
         ? 'Votre dossier avait déjà été reçu. Conservez votre numéro de dossier.'
         : 'Votre dossier a bien été reçu. Conservez votre numéro de dossier pour suivre son avancement.',

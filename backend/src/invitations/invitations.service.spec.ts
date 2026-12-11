@@ -56,6 +56,10 @@ describe('InvitationsService', () => {
 
   const mockMailService = {
     sendParentInvitation: jest.fn(),
+    sendCampaignInvitation: jest.fn(),
+    deliveryStatus: jest
+      .fn()
+      .mockReturnValue({ available: true, error: null, checkedAt: null }),
   };
 
   const mockCryptoService = {
@@ -196,7 +200,12 @@ describe('InvitationsService', () => {
     mockSchoolModel.findById.mockReturnValue({
       exec: jest
         .fn()
-        .mockResolvedValue({ _id: schoolId, slug: 'ecole-a', nom: 'École A', pays: 'ML' }),
+        .mockResolvedValue({
+          _id: schoolId,
+          slug: 'ecole-a',
+          nom: 'École A',
+          pays: 'ML',
+        }),
     });
 
     const res = await service.validateToken('valid-tok');
@@ -294,7 +303,12 @@ describe('InvitationsService', () => {
     mockSchoolModel.findById.mockReturnValue({
       exec: jest
         .fn()
-        .mockResolvedValue({ _id: schoolId, slug: 'ladoniso', nom: 'Ladoniso', pays: 'ML' }),
+        .mockResolvedValue({
+          _id: schoolId,
+          slug: 'ladoniso',
+          nom: 'Ladoniso',
+          pays: 'ML',
+        }),
     });
 
     await expect(
@@ -670,7 +684,7 @@ describe('InvitationsService', () => {
       const res = await service.getOrCreateGroupCode(schoolId);
 
       expect(res.code).toBe('LADONISO-2031');
-      expect(res.whatsappMessage).toContain('Inscriptions 2031-2032');
+      expect(res.whatsappMessage).toContain('Accès famille 2031-2032');
     });
 
     it("crée et enregistre le slug d'une école qui n'en a pas encore", async () => {
@@ -694,6 +708,151 @@ describe('InvitationsService', () => {
       // Sans rattrapage, l'ObjectId servait de segment : /login/:slug ne sait
       // pas le résoudre après l'acceptation de l'invitation.
       expect(res.invitationUrl).not.toContain(schoolId);
+    });
+  });
+  describe('diffusion des campagnes', () => {
+    const schoolId = new Types.ObjectId().toString();
+    const school = {
+      _id: new Types.ObjectId(schoolId),
+      slug: 'ecole-a',
+      nom: 'École A',
+      statut: 'active',
+    };
+    function campagne(types: string[], extra = {}) {
+      mockSchoolModel.findById.mockReturnValue({ exec: async () => school });
+      mockCampagneModel.findOne.mockReturnValue({
+        sort: () => ({
+          lean: () => ({
+            exec: async () => ({
+              anneeScol: '2027-2028',
+              ouverte: true,
+              typesDemandeOuverts: types,
+              ...extra,
+            }),
+          }),
+        }),
+      });
+      mockMailService.sendCampaignInvitation.mockResolvedValue(undefined);
+    }
+    it('ne fabrique aucun code de création de compte pour une réinscription seule', async () => {
+      campagne(['REINSCRIPTION']);
+      const message = await service.campaignCommunication(schoolId);
+      expect(message.registrationUrl).toBeNull();
+      expect(message.whatsappMessage).toContain('Réinscriptions 2027-2028');
+      expect(message.whatsappMessage).toContain(
+        'Ne créez pas de nouveau compte',
+      );
+      expect(mockInvitationModel.create).not.toHaveBeenCalled();
+    });
+    it('annonce seulement les premières inscriptions et propose les deux accès parent', async () => {
+      campagne(['INSCRIPTION']);
+      mockInvitationModel.findOne.mockResolvedValue({
+        code: 'A-2027',
+        token: 'fixture',
+      });
+      const message = await service.campaignCommunication(schoolId);
+      expect(message.typesDemande).toEqual(['INSCRIPTION']);
+      expect(message.whatsappMessage).toContain('Sans compte parent');
+      expect(message.whatsappMessage).not.toContain('Pour réinscrire');
+    });
+    it('annonce les deux démarches seulement quand elles sont ouvertes', async () => {
+      campagne(['INSCRIPTION', 'REINSCRIPTION']);
+      mockInvitationModel.findOne.mockResolvedValue({
+        code: 'A-2027',
+        token: 'fixture',
+      });
+      const message = await service.campaignCommunication(schoolId);
+      expect(message.whatsappMessage).toContain(
+        'Inscriptions et réinscriptions',
+      );
+      expect(message.whatsappMessage).toContain('Pour réinscrire');
+    });
+    it('refuse un type fermé ou une diffusion hors période', async () => {
+      campagne(['REINSCRIPTION']);
+      await expect(
+        service.campaignCommunication(schoolId, 'INSCRIPTION'),
+      ).rejects.toThrow(BadRequestException);
+      campagne(['INSCRIPTION'], { dateFermeture: new Date(0) });
+      await expect(service.campaignCommunication(schoolId)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockMailService.sendCampaignInvitation).not.toHaveBeenCalled();
+    });
+    it('envoie une connexion existante au bon parent sans régénérer ses identifiants', async () => {
+      campagne(['REINSCRIPTION']);
+      mockUserModel.findOne.mockResolvedValue({
+        ecoleId: schoolId,
+        roles: [Role.PARENT],
+      });
+      const result = await service.sendCampaignEmail(
+        schoolId,
+        'PARENT@example.invalid',
+      );
+      expect(result.emailSent).toBe(true);
+      expect(result.accountExists).toBe(true);
+      expect(mockMailService.sendCampaignInvitation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: 'parent@example.invalid',
+          accessUrl: expect.stringContaining(
+            'https://app.doniso.ci/login/ecole-a?audience=family',
+          ),
+        }),
+      );
+      expect(mockInvitationModel.create).not.toHaveBeenCalled();
+      expect(mockUserModel.create).not.toHaveBeenCalled();
+    });
+    it('ne transmet aucun lien à un compte d’une autre école ni à un compte personnel', async () => {
+      campagne(['INSCRIPTION', 'REINSCRIPTION']);
+      mockUserModel.findOne.mockResolvedValue({
+        ecoleId: new Types.ObjectId().toString(),
+        roles: [Role.PARENT],
+      });
+      await expect(
+        service.sendCampaignEmail(schoolId, 'parent@example.invalid'),
+      ).rejects.toThrow(BadRequestException);
+      mockUserModel.findOne.mockResolvedValue({
+        ecoleId: schoolId,
+        roles: [Role.ADMIN],
+      });
+      await expect(
+        service.sendCampaignEmail(schoolId, 'admin@example.invalid'),
+      ).rejects.toThrow(BadRequestException);
+      expect(mockMailService.sendCampaignInvitation).not.toHaveBeenCalled();
+    });
+    it('refuse une réinscription sans compte et conserve un statut honnête après échec SMTP', async () => {
+      campagne(['REINSCRIPTION']);
+      mockUserModel.findOne.mockResolvedValue(null);
+      await expect(
+        service.sendCampaignEmail(schoolId, 'new@example.invalid'),
+      ).rejects.toThrow(BadRequestException);
+      mockUserModel.findOne.mockResolvedValue({
+        ecoleId: schoolId,
+        roles: [Role.PARENT],
+      });
+      mockMailService.sendCampaignInvitation.mockRejectedValueOnce(
+        new Error('SMTP'),
+      );
+      expect(
+        (await service.sendCampaignEmail(schoolId, 'parent@example.invalid'))
+          .emailSent,
+      ).toBe(false);
+    });
+    it('crée une invitation nominative pour une nouvelle famille et ne double pas l’email', async () => {
+      campagne(['INSCRIPTION']);
+      mockUserModel.findOne.mockResolvedValue(null);
+      mockInvitationModel.findOne.mockResolvedValue(null);
+      mockInvitationModel.create.mockImplementation(async (document) => ({
+        ...document,
+        _id: new Types.ObjectId(),
+      }));
+      const result = await service.sendCampaignEmail(
+        schoolId,
+        'new@example.invalid',
+      );
+      expect(result.accountExists).toBe(false);
+      expect(result.accessUrl).toContain('?token=');
+      expect(mockMailService.sendCampaignInvitation).toHaveBeenCalledTimes(1);
+      expect(mockMailService.sendParentInvitation).not.toHaveBeenCalled();
     });
   });
 });
