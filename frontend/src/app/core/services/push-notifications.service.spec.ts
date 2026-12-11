@@ -6,7 +6,7 @@ import { SwPush } from '@angular/service-worker';
 import { Capacitor } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { of } from 'rxjs';
-import { PushNotificationsService } from './push-notifications.service';
+import { PushNotificationsService, pushNotificationRoute } from './push-notifications.service';
 import { TokenStorageService } from '../auth/token-storage.service';
 
 jest.mock('@capacitor/core', () => ({
@@ -152,4 +152,14 @@ describe('PushNotificationsService — cycle device natif', () => {
 
     expect(nativePush.register).not.toHaveBeenCalled();
   });
+});
+
+describe('Destination des notifications de dossier', () => {
+  it.each(['DOSSIER_DEPOSE', 'DOSSIER_MODIFIE_FAMILLE'])(
+    '%s ouvre directement son dossier',
+    (type) => {
+      expect(pushNotificationRoute(type, 'dossier-2027')).toBe('/inscriptions/dossier-2027');
+      expect(pushNotificationRoute(type)).toBe('/inscriptions');
+    },
+  );
 });

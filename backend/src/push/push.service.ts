@@ -312,7 +312,9 @@ export class PushService implements OnModuleInit {
           : '/sante';
       case TypeNotification.DOSSIER_DEPOSE:
       case TypeNotification.DOSSIER_MODIFIE_FAMILLE:
-        return '/inscriptions';
+        return payload.ressourceId
+          ? `/inscriptions/${encodeURIComponent(payload.ressourceId)}`
+          : '/inscriptions';
       case TypeNotification.DOSSIER_INSCRIT:
         return '/parent/dashboard';
       case TypeNotification.CONSENTEMENT_EXPIRE:

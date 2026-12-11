@@ -459,6 +459,22 @@ describe('PushService', () => {
       expect(payload.notification.data.deepLink).toBe('/sante?eleve=eleve-1');
     });
 
+    it.each([
+      TypeNotification.DOSSIER_DEPOSE,
+      TypeNotification.DOSSIER_MODIFIE_FAMILLE,
+    ])(
+      '%s ouvre directement le dossier transmis, quelle que soit son année',
+      async (type) => {
+        const payload = await sendAndCapture({
+          type,
+          ressourceId: 'dossier-2027',
+        });
+        expect(payload.notification.data.deepLink).toBe(
+          '/inscriptions/dossier-2027',
+        );
+      },
+    );
+
     it('deepLink /notifications par défaut pour un type non mappé', async () => {
       const payload = await sendAndCapture({
         type: 'TYPE_INCONNU' as TypeNotification,

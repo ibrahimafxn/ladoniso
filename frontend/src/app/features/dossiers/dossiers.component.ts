@@ -106,6 +106,7 @@ export class DossiersComponent {
   readonly filtreType = signal<TypeDemande | ''>('');
   readonly anneeActiveEcole = signal('');
   private listRequest = 0;
+  private anneeDossiersChoisie = false;
   readonly filtreStatut = signal<StatutDossier | ''>('');
   readonly anneeScol = signal('');
   readonly suppressionMotDePasseDossier = signal<DossierSummary | null>(null);
@@ -388,10 +389,11 @@ export class DossiersComponent {
       .resolve()
       .pipe(takeUntilDestroyed())
       .subscribe((annee) => {
+        this.anneeActiveEcole.set(annee ?? '');
         this.anneeScol.set(annee ?? '');
         // La campagne prépare la rentrée SUIVANTE, pas l'année en cours.
         this.anneeCampagne.set(this.anneesCampagne()[1] ?? this.anneeScol());
-        this.charger();
+        this.chargement.set(true);
         this.chargerCampagnes();
       });
 
@@ -410,13 +412,45 @@ export class DossiersComponent {
         this.campagnes.set(campagnes);
         this.campagnesChargees.set(true);
         this.refleterCampagne();
+        this.appliquerAnneeDossiersAutomatique();
+        this.charger();
       },
       error: () => {
         this.campagnesErreur.set(true);
         this.campagnesChargees.set(true);
+        this.charger();
       },
     });
   }
+
+  /** Le filtre suit le portail public, jusqu'à un choix explicite de la direction. */
+  private appliquerAnneeDossiersAutomatique(): void {
+    if (!this.anneeDossiersChoisie) {
+      this.anneeScol.set(this.campagneActive()?.anneeScol ?? this.anneeActiveEcole());
+    }
+  }
+
+  changerAnneeDossiers(annee: string): void {
+    this.anneeDossiersChoisie = true;
+    this.anneeScol.set(annee);
+    this.charger();
+  }
+
+  afficherCampagneActive(): void {
+    this.anneeDossiersChoisie = false;
+    this.appliquerAnneeDossiersAutomatique();
+    this.charger();
+  }
+
+  readonly anneesDossiers = computed(() =>
+    [
+      ...new Set([
+        ...this.anneesCampagne(),
+        ...this.dossiers().map((d) => d.anneeScol),
+        ...(this.anneeScol() ? [this.anneeScol()] : []),
+      ]),
+    ].sort(),
+  );
 
   /** Recopie la campagne sélectionnée dans les contrôles du formulaire. */
   private refleterCampagne(): void {
@@ -645,6 +679,10 @@ export class DossiersComponent {
    * le savoir pour décrocher son téléphone.
    */
   async relancerPaiements(): Promise<void> {
+    if (!this.anneeScol()) {
+      this.toast.error('Sélectionnez une année avant de relancer les frais impayés.');
+      return;
+    }
     const ok = await this.confirmSvc.confirm({
       title: 'Relancer les familles qui n’ont pas versé ?',
       message: `Année ${this.anneeScol()} · ${this.filtreType() || 'inscriptions et réinscriptions'} : dossiers acceptés dont le versement manque.`,
@@ -748,6 +786,8 @@ export class DossiersComponent {
             c,
             ...liste.filter((existante) => existante.anneeScol !== c.anneeScol),
           ]);
+          this.appliquerAnneeDossiersAutomatique();
+          this.charger();
           this.communicationRequest++;
           this.communication.set(null);
           if (this.invitationOuverte()) this.chargerCodeGroupeWhatsapp();

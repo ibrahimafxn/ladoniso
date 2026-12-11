@@ -3,7 +3,8 @@
     <div>
       <h1>Dossiers d'inscription</h1>
       <p class="dos-sub">
-        Année {{ anneeScol() || '—' }} · {{ aTraiter() }} dossier(s) en attente d'une décision
+        Dossiers : {{ anneeScol() || 'toutes les années' }} · {{ aTraiter() }} dossier(s) en attente
+        d'une décision
       </p>
       <!--
         L'état de la campagne se lit ici, en tête : le portail public est muet
@@ -51,7 +52,7 @@
         type="button"
         class="dos-btn dos-btn--ghost"
         dnActionButton="send"
-        [disabled]="relanceEnCours()"
+        [disabled]="relanceEnCours() || !anneeScol()"
         (click)="relancerPaiements()"
       >
         {{ relanceEnCours() ? 'Envoi…' : 'Relancer les frais impayés' }}
@@ -60,12 +61,26 @@
         type="button"
         class="dos-btn dos-btn--ghost"
         dnActionButton="load"
-        (click)="charger(); chargerCampagnes()"
+        (click)="chargerCampagnes()"
       >
         Actualiser
       </button>
     </div>
   </header>
+
+  @if (campagneActive(); as active) {
+    @if (anneeScol() && anneeScol() !== active.anneeScol) {
+      <section class="dos-card" aria-label="Dossiers de la campagne ouverte">
+        <p>
+          Les nouvelles demandes sont déposées pour {{ active.anneeScol }}. Le filtre affiche
+          {{ anneeScol() }}.
+        </p>
+        <button type="button" class="dos-btn dos-btn--ghost" (click)="afficherCampagneActive()">
+          Voir les dossiers {{ active.anneeScol }}
+        </button>
+      </section>
+    }
+  }
 
   <!-- ── Campagne ───────────────────────────────────────────────────── -->
   <section class="dos-card dos-campagne-card">
@@ -125,7 +140,8 @@
             }
           </select>
           <small class="dos-help">
-            Une campagne prépare la rentrée à venir. L'année en cours est {{ anneeScol() || '—' }}.
+            Une campagne prépare la rentrée à venir. L'année en cours est
+            {{ anneeActiveEcole() || '—' }}.
           </small>
         </label>
 
@@ -263,8 +279,9 @@
     <div class="dos-frais" aria-label="Filtrer les dossiers">
       <label class="dos-label"
         >Année des dossiers
-        <select [ngModel]="anneeScol()" (ngModelChange)="anneeScol.set($event); charger()">
-          @for (annee of anneesCampagne(); track annee) {
+        <select [ngModel]="anneeScol()" (ngModelChange)="changerAnneeDossiers($event)">
+          <option value="">Toutes les années</option>
+          @for (annee of anneesDossiers(); track annee) {
             <option [value]="annee">{{ annee }}</option>
           }
         </select>
@@ -311,7 +328,7 @@
       <p class="dos-help">Chargement…</p>
     } @else if (vue() === 'tableau') {
       @if (dossiers().length === 0) {
-        <p class="dos-vide">Aucun dossier pour {{ anneeScol() || 'cette année' }}.</p>
+        <p class="dos-vide">Aucun dossier pour {{ anneeScol() || 'toutes les années' }}.</p>
       } @else {
         <p class="dos-help">
           Faites glisser un dossier d'une colonne à l'autre pour le faire avancer. Seules les
@@ -378,7 +395,7 @@
     } @else if (dossiersAffiches().length === 0) {
       <p class="dos-vide">
         Aucun dossier{{ filtreStatut() ? ' dans cet état' : '' }} pour
-        {{ anneeScol() || 'cette année' }}.
+        {{ anneeScol() || 'toutes les années' }}.
       </p>
     } @else {
       <div class="dos-scroll">

@@ -53,6 +53,13 @@ const NOTIFICATION_ROUTES: Record<string, string> = {
   ALERTE_ACCES: '/notifications',
 };
 
+export function pushNotificationRoute(type?: string, ressourceId?: string): string {
+  if ((type === 'DOSSIER_DEPOSE' || type === 'DOSSIER_MODIFIE_FAMILLE') && ressourceId) {
+    return `/inscriptions/${encodeURIComponent(ressourceId)}`;
+  }
+  return type ? (NOTIFICATION_ROUTES[type] ?? '/notifications') : '/notifications';
+}
+
 @Injectable({ providedIn: 'root' })
 export class PushNotificationsService {
   private http = inject(HttpClient);
@@ -182,7 +189,10 @@ export class PushNotificationsService {
           'pushNotificationActionPerformed',
           (action: ActionPerformed) => {
             const type = action.notification.data?.['type'] as string | undefined;
-            const route = type ? (NOTIFICATION_ROUTES[type] ?? '/notifications') : '/notifications';
+            const route = pushNotificationRoute(
+              type,
+              action.notification.data?.['ressourceId'] as string | undefined,
+            );
             void this.router.navigateByUrl(route);
           },
         );
@@ -205,8 +215,10 @@ export class PushNotificationsService {
     if (this.webListenersReady || !this.swPush.isEnabled) return;
     this.webListenersReady = true;
     this.swPush.notificationClicks.subscribe(({ notification }) => {
-      const data = notification.data as { deepLink?: string; type?: string } | undefined;
-      const route = data?.deepLink || (data?.type ? NOTIFICATION_ROUTES[data.type] : null);
+      const data = notification.data as
+        | { deepLink?: string; type?: string; ressourceId?: string }
+        | undefined;
+      const route = data?.deepLink || pushNotificationRoute(data?.type, data?.ressourceId);
       void this.router.navigateByUrl(route || '/notifications');
     });
   }

@@ -200,6 +200,54 @@ describe('DossiersComponent', () => {
     expect(comp.dossiers()).toHaveLength(2);
   });
 
+  it('affiche les dossiers de la campagne ouverte même si l’année active est différente', () => {
+    api.campagnes.mockReturnValue(of([{ anneeScol: '2027-2028', ouverte: true }]));
+    const { comp } = creer();
+    expect(comp.anneeActiveEcole()).toBe('2026-2027');
+    expect(comp.anneeScol()).toBe('2027-2028');
+    expect(api.lister).toHaveBeenLastCalledWith({ anneeScol: '2027-2028' });
+    expect(api.lister).not.toHaveBeenCalledWith({ anneeScol: '2026-2027' });
+  });
+
+  it('préserve le filtre choisi lors d’une actualisation et permet de revenir à la campagne', () => {
+    api.campagnes.mockReturnValue(of([{ anneeScol: '2027-2028', ouverte: true }]));
+    const { comp } = creer();
+    comp.changerAnneeDossiers('2026-2027');
+    comp.chargerCampagnes();
+    expect(comp.anneeScol()).toBe('2026-2027');
+    expect(api.lister).toHaveBeenLastCalledWith({ anneeScol: '2026-2027' });
+    comp.afficherCampagneActive();
+    expect(comp.anneeScol()).toBe('2027-2028');
+    expect(api.lister).toHaveBeenLastCalledWith({ anneeScol: '2027-2028' });
+  });
+
+  it('permet toutes les années sans étendre les relances de paiement', async () => {
+    const { comp } = creer();
+    comp.changerAnneeDossiers('');
+    expect(api.lister).toHaveBeenLastCalledWith({ anneeScol: undefined });
+    await comp.relancerPaiements();
+    expect(api.relancerPaiements).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Sélectionnez une année'));
+    comp.chargerCampagnes();
+    expect(comp.anneeScol()).toBe('');
+  });
+
+  it('charge les dossiers malgré une indisponibilité de la configuration de campagne', () => {
+    api.campagnes.mockReturnValue(throwError(() => new Error('indisponible')));
+    const { comp } = creer();
+    expect(comp.campagnesErreur()).toBe(true);
+    expect(api.lister).toHaveBeenLastCalledWith({ anneeScol: '2026-2027' });
+    expect(comp.dossiers()).toHaveLength(2);
+  });
+
+  it('ne choisit pas une campagne dont la date d’ouverture est future', () => {
+    api.campagnes.mockReturnValue(
+      of([{ anneeScol: '2027-2028', ouverte: true, dateOuverture: '2099-01-01T00:00:00Z' }]),
+    );
+    const { comp } = creer();
+    expect(comp.anneeScol()).toBe('2026-2027');
+  });
+
   it('compte ce qui appelle une décision, pas les dossiers déjà tranchés', () => {
     const { comp } = creer();
 

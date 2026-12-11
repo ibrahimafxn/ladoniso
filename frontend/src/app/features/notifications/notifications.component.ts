@@ -37,7 +37,7 @@ const PRIORITY_LABELS: Record<string, string> = {
  * `deepLinkFor()` côté backend (push.service.ts) pour un comportement
  * cohérent entre le tap d'une notif OS et le clic dans la liste in-app.
  */
-function routeFor(
+export function routeFor(
   n: AppNotification,
 ): { path: string; queryParams?: Record<string, string> } | null {
   switch (n.type) {
@@ -71,7 +71,11 @@ function routeFor(
         : { path: '/sante' };
     case 'DOSSIER_DEPOSE':
     case 'DOSSIER_MODIFIE_FAMILLE':
-      return { path: '/inscriptions' };
+      return {
+        path: n.ressourceId
+          ? `/inscriptions/${encodeURIComponent(n.ressourceId)}`
+          : '/inscriptions',
+      };
     case 'DOSSIER_INSCRIT':
       return { path: '/parent/dashboard' };
     case 'CONSENTEMENT_EXPIRE':
