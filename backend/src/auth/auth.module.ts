@@ -1,3 +1,4 @@
+import { TenantAccountIndexService } from './tenant-account-index.service';
 import { CryptoModule } from '../crypto/crypto.module';
 import { MfaSecurityService } from './mfa-security.service';
 import { Module } from '@nestjs/common';
@@ -39,6 +40,7 @@ import { School, SchoolSchema } from '../schools/school.schema';
   ],
   controllers: [AuthController],
   providers: [
+    TenantAccountIndexService,
     SupervisionAccountService,
     AuthService,
     MfaSecurityService,

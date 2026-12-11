@@ -44,7 +44,7 @@ export const ProfilParentSchema = SchemaFactory.createForClass(ProfilParent);
 
 @Schema({ timestamps: true })
 export class User {
-  @Prop({ required: true, unique: true, lowercase: true, trim: true })
+  @Prop({ required: true, lowercase: true, trim: true })
   email: string;
 
   @Prop({ required: true })
@@ -154,3 +154,9 @@ export class User {
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
+
+// Un compte indépendant par école ; null réserve les comptes plateforme.
+UserSchema.index(
+  { email: 1, ecoleId: 1 },
+  { unique: true, name: 'email_ecole_unique' },
+);

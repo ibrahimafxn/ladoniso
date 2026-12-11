@@ -109,10 +109,19 @@ async function listSchools(): Promise<void> {
   }
 }
 
+// Une adresse peut désigner plusieurs comptes indépendants. Refuser toute
+// mutation ambiguë plutôt que sélectionner arbitrairement un établissement.
+async function assertUnambiguousEmail(email: string): Promise<void> {
+  if ((await User.countDocuments({ email })) > 1) {
+    throw new Error('Plusieurs comptes pour cet email. Utilisez la gestion des utilisateurs de l’école concernée (identifiant du compte requis).');
+  }
+}
+
 // ── diag ─────────────────────────────────────────────────────────────────────
 async function diag(emailArg: string | undefined): Promise<void> {
   if (!emailArg) { console.error('Usage : diag <email>'); return; }
   const email = emailArg.toLowerCase();
+  await assertUnambiguousEmail(email);
   const user = await User.findOne({ email }).lean() as LooseDoc | null;
 
   console.log(`\n🔍  Diagnostic pour ${email}\n`);
@@ -149,6 +158,7 @@ async function diag(emailArg: string | undefined): Promise<void> {
 async function resetPassword(emailArg: string | undefined, pwd: string | undefined): Promise<void> {
   if (!emailArg || !pwd) { console.error('Usage : reset-password <email> <motDePasse>'); return; }
   const email = emailArg.toLowerCase();
+  await assertUnambiguousEmail(email);
   const user = await User.findOne({ email }).select({ _id: 1 }).lean() as LooseDoc | null;
   if (!user) { console.error(`✗  Utilisateur ${email} introuvable.`); return; }
 
@@ -211,6 +221,7 @@ async function attachOrphans(targetEcoleId: string | undefined): Promise<void> {
 async function promoteSuperAdmin(emailArg: string | undefined): Promise<void> {
   if (!emailArg) { console.error('Usage : promote-super-admin <email>'); return; }
   const email = emailArg.toLowerCase();
+  await assertUnambiguousEmail(email);
   const user = await User.findOne({ email }).lean() as LooseDoc | null;
   if (!user) {
     console.error(`✗  Utilisateur ${email} introuvable. Utilisez plutôt :`);
@@ -232,7 +243,7 @@ async function promoteSuperAdmin(emailArg: string | undefined): Promise<void> {
 async function createSuperAdmin(emailArg: string | undefined, pwd: string | undefined): Promise<void> {
   if (!emailArg || !pwd) { console.error('Usage : create-super-admin <email> <motDePasse>'); return; }
   const email = emailArg.toLowerCase();
-  const exists = await User.findOne({ email }).select({ _id: 1 }).lean();
+  const exists = await User.findOne({ email, ecoleId: null }).select({ _id: 1 }).lean();
   if (exists) {
     console.error(`✗  ${email} existe déjà. Utilisez plutôt promote-super-admin.`);
     return;

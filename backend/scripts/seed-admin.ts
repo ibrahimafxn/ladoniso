@@ -12,7 +12,7 @@ const MONGO_URI = process.env.MONGO_URI ?? 'mongodb://localhost:27017/doniso';
 
 const UserSchema = new mongoose.Schema(
   {
-    email: { type: String, required: true, unique: true },
+    email: { type: String, required: true },
     passwordHash: { type: String, required: true },
     roles: { type: [String], default: ['ADMIN'] },
     ecoleId: { type: String, required: true },
@@ -32,7 +32,7 @@ async function seed() {
   const password = requireSeedPassword('ADMIN_SEED_PASSWORD');
   const ecoleId = '65f0000000000000000ec01e'; // ObjectId 24 hex valide
 
-  const exists = await UserModel.findOne({ email });
+  const exists = await UserModel.findOne({ email, ecoleId });
   if (exists) {
     console.log(`Compte ${email} déjà existant — rien à faire.`);
     await mongoose.disconnect();

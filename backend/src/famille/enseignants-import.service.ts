@@ -81,7 +81,7 @@ export class EnseignantsImportService {
       '',
       "1. Une ligne par enseignant dans l'onglet « Enseignants ».",
       '2. Colonnes obligatoires : Prénom, Nom, Email.',
-      "3. L'email sert d'identifiant de connexion — il doit être unique.",
+      "3. L'email sert d'identifiant de connexion — il doit être unique dans cette école.",
       "4. Mot de passe : laissez VIDE pour qu'il soit généré automatiquement.",
       '   Si rempli : 8 caractères minimum.',
       "5. Après import, la liste des mots de passe s'affiche : communiquez-les",
@@ -117,9 +117,9 @@ export class EnseignantsImportService {
     const ws = wb.getWorksheet('Enseignants') ?? wb.worksheets[0];
     if (!ws) throw new BadRequestException('Aucune feuille de calcul trouvée.');
 
-    // Emails déjà pris (toutes écoles — l'email est un identifiant global).
+    // Un email ne doit être unique que dans cet établissement.
     const emailsExistants = new Set(
-      (await this.userModel.find({}).select('email').lean()).map((u) =>
+      (await this.userModel.find({ ecoleId }).select('email').lean()).map((u) =>
         String((u as { email: string }).email).toLowerCase(),
       ),
     );

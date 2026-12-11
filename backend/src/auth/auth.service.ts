@@ -171,7 +171,8 @@ export class AuthService {
     }
 
     const exists = await this.userModel.findOne({
-      email: dto.email.toLowerCase(),
+      email: dto.email.trim().toLowerCase(),
+      ecoleId: dto.ecoleId ?? null,
     });
     if (exists)
       throw new ConflictException('Un compte existe déjà pour cet email');
@@ -199,8 +200,24 @@ export class AuthService {
 
   // ── Connexion ────────────────────────────────────────────────────────────
   async login(dto: LoginDto, ctx: AuthRequestContext = {}) {
-    const email = dto.email.toLowerCase();
-    const user = await this.userModel.findOne({ email });
+    const email = dto.email.trim().toLowerCase();
+    const filter: { email: string; ecoleId?: string | null } = { email };
+    if (dto.portal === 'ecole') {
+      if (!dto.schoolId)
+        throw new UnauthorizedException('Portail école requis');
+      filter.ecoleId = dto.schoolId;
+    } else if (dto.portal === 'ministere') {
+      filter.ecoleId = null;
+    }
+    // Une seule lecture pour le mode historique sans portail : ne jamais
+    // choisir arbitrairement un compte si l'adresse désigne plusieurs écoles.
+    const candidates = await this.userModel.find(filter).limit(2);
+    if (candidates.length > 1) {
+      throw new UnauthorizedException(
+        'Connectez-vous depuis le portail de votre école ou de la plateforme.',
+      );
+    }
+    const user = candidates[0];
     if (!user) {
       await this.journaliserAuth(ActionLog.LOGIN_FAILED, null, email, ctx, {
         motif: 'compte inconnu',
@@ -771,7 +788,10 @@ export class AuthService {
         );
     }
     secret = this.mfaSecurity.reveal(userId, secret);
-    const label = encodeURIComponent(user.email);
+    const space = user.ecoleId
+      ? ((await this.resolveEcoleSlug(user.ecoleId)) ?? user.ecoleId)
+      : 'plateforme';
+    const label = encodeURIComponent(`${space} - ${user.email}`);
     const otpauthUrl = `otpauth://totp/Doniso:${label}?secret=${secret}&issuer=Doniso&algorithm=SHA1&digits=6&period=30`;
     return { otpauthUrl, manualKey: secret };
   }

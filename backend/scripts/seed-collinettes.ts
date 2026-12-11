@@ -147,7 +147,7 @@ async function main() {
   // ── Compte de direction (démo, UPSERT par email) ──
   const passwordHash = await hash(ADMIN_PASSWORD, 10);
   await User.updateOne(
-    { email: ADMIN_EMAIL },
+    { email: ADMIN_EMAIL, ecoleId: ECOLE_ID },
     {
       $set: {
         passwordHash,

@@ -153,7 +153,7 @@ async function ensureUser(input: {
 }): Promise<UserDoc> {
   const passwordHash = await hash(DEMO_PASSWORD, 10);
   await User.updateOne(
-    { email: input.email },
+    { email: input.email, ecoleId: ECOLE_ID.toString() },
     {
       $set: {
         email: input.email,
@@ -171,7 +171,7 @@ async function ensureUser(input: {
     { upsert: true },
   );
 
-  const user = await User.findOne({ email: input.email })
+  const user = await User.findOne({ email: input.email, ecoleId: ECOLE_ID.toString() })
     .lean<UserDoc>()
     .exec();
   if (!user) {

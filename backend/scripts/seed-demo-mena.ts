@@ -189,7 +189,7 @@ const EleveSchema = new mongoose.Schema(
 
 const UserSchema = new mongoose.Schema(
   {
-    email: { type: String, unique: true },
+    email: { type: String },
     passwordHash: String,
     roles: [String],
     ecoleId: String,

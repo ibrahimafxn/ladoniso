@@ -126,7 +126,7 @@ Tout document métier comporte :
 - `{ecoleId: 1, classeId: 1}` sur Eleve, Presence, JournalVie.
 - `{ecoleId: 1, date: -1}` sur Presence, AuditLog.
 - `{matriculeNational: 1}` unique sur Eleve.
-- `{email: 1}` unique sur User (+ `{phone: 1}` unique partielle).
+- `{email: 1, ecoleId: 1}` unique sur User (`email_ecole_unique`) ; `ecoleId: null` pour la plateforme.
 
 ### 2.3 Validation Mongoose
 
@@ -202,9 +202,9 @@ uniquement le référentiel des années et la valeur active par défaut.
 
 | Champ          | Type                 | Notes                                                                               |
 | -------------- | -------------------- | ----------------------------------------------------------------------------------- |
-| ecoleId        | ObjectId             |                                                                                     |
-| email          | string               | unique                                                                              |
-| phone          | string               | unique partiel                                                                      |
+| ecoleId        | string ou null       |                                                                                     |
+| email          | string               | unique par école ou plateforme                                                                              |
+| telephone      | string               | optionnel, sans unicité globale                                                                      |
 | passwordHash   | string               | bcrypt cost 12                                                                      |
 | roles          | enum[]               | ADMIN, DIRECTEUR, ENSEIGNANT, ATSEM, SURVEILLANT, PARENT, ELEVE, DREN, DGPE, DPS, DISI, MINISTRE |
 | mfaEnabled     | boolean              |                                                                                     |
@@ -582,3 +582,19 @@ const presence = await Presence.create({
 ## Réinscription authentifiée et campagnes
 
 `DossierScolarite.eleveReinscriptionId` désigne la fiche élève existante vérifiée par le rattachement `Eleve.parentIds`. La référence de dépôt est distincte de `eleveId` posé par le parcours d'admission. `reinscriptionKey` contient le triplet école/année/enfant et porte un index unique partiel sur les chaînes, pour protéger les nouveaux dépôts concurrents sans contrainte rétroactive sur les anciens dossiers. `CampagneInscription.typesDemandeOuverts` accepte inscription, réinscription ou les deux. Les relances manuelles sont filtrées par année et type. Voir [ADR-032](adr/ADR-032-campagnes-et-reinscription-famille.md).
+
+### Unicité des comptes par établissement
+
+Depuis [ADR-034](adr/ADR-034-comptes-par-ecole.md), une même adresse normalisée
+peut désigner plusieurs utilisateurs, chacun avec son propre identifiant,
+mot de passe, profil, secret MFA et codes de secours. L’index unique
+`email_ecole_unique` porte sur `(email, ecoleId)` ; les comptes plateforme
+restent dans l’espace `ecoleId: null`. Un compte d’une autre école n’est jamais
+réutilisé pour rattacher un parent à un enfant.
+
+La migration de démarrage crée cet index avant de retirer l’ancien index
+unique sur `email`. Elle ne modifie aucun utilisateur. La connexion école
+sélectionne `(email, schoolId)` ; la connexion plateforme sélectionne
+`(email, null)`. Une connexion historique sans contexte est refusée si
+plusieurs comptes correspondent. Les JWT et les opérations MFA continuent
+de cibler l’identifiant du compte, jamais son adresse seule.

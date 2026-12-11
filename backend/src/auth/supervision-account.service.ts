@@ -34,7 +34,7 @@ export class SupervisionAccountService implements OnApplicationBootstrap {
         'Identifiants supervision invalides : email et mot de passe de 16 caractères minimum requis (72 octets maximum).',
       );
     }
-    const user = await this.users.findOne({ email }).exec();
+    const user = await this.users.findOne({ email, ecoleId: null }).exec();
     if (!user) {
       await this.users.create({
         email,

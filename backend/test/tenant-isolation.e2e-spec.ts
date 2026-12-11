@@ -1,3 +1,5 @@
+import { hash } from 'bcryptjs';
+import { User, UserDocument } from '../src/auth/user.schema';
 /**
  * Tests d'isolation multi-tenant.
  * Valide que le TenantGuard rejette systématiquement les accès cross-tenant
@@ -332,6 +334,78 @@ describe('Isolation multi-tenant (e2e)', () => {
         .expect(200);
 
       expect(Array.isArray(res.body)).toBe(true);
+    });
+  });
+  describe('Même email dans plusieurs écoles et en supervision', () => {
+    const email = 'shared@tenant-e2e.test';
+    const passwords = [
+      'MotDePasseEcoleA123!',
+      'MotDePasseEcoleB456!',
+      'MotDePassePlateforme789!',
+    ];
+    let accounts: UserDocument[];
+    beforeAll(async () => {
+      const users = app.get<Model<UserDocument>>(getModelToken(User.name));
+      accounts = await users.create([
+        {
+          email,
+          ecoleId: ecoleA.toString(),
+          roles: ['PARENT'],
+          passwordHash: await hash(passwords[0], 4),
+        },
+        {
+          email,
+          ecoleId: ecoleB.toString(),
+          roles: ['PARENT'],
+          passwordHash: await hash(passwords[1], 4),
+        },
+        {
+          email,
+          ecoleId: null,
+          roles: ['SUPER_ADMIN'],
+          passwordHash: await hash(passwords[2], 4),
+        },
+      ]);
+    });
+    it('authentifie chaque compte dans son portail avec son propre identifiant et ses rôles', async () => {
+      for (let i = 0; i < accounts.length; i++) {
+        const account = accounts[i];
+        const response = await request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .send({
+            email,
+            password: passwords[i],
+            portal: i === 2 ? 'ministere' : 'ecole',
+            ...(i === 2
+              ? {}
+              : { schoolId: account.ecoleId, audience: 'family' }),
+          })
+          .expect(200);
+        const claims = jwtService.verify(response.body.access_token);
+        expect(claims.sub).toBe(account.id);
+        expect(claims.ecole_id).toBe(account.ecoleId);
+        expect(claims.realm_access.roles).toEqual(account.roles);
+      }
+    });
+    it('refuse le mot de passe d’une autre école', async () => {
+      for (const password of [passwords[1]]) {
+        await request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .send({
+            email,
+            password,
+            portal: 'ecole',
+            schoolId: ecoleA.toString(),
+            audience: 'family',
+          })
+          .expect(401);
+      }
+    });
+    it('refuse une connexion ambiguë sans portail', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email, password: passwords[0] })
+        .expect(401);
     });
   });
 });

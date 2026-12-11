@@ -51,14 +51,22 @@ const mockUser = {
 };
 
 function makeUserModel(overrides: Record<string, jest.Mock> = {}) {
-  return {
+  const model = {
     findOne: jest.fn().mockResolvedValue(null),
     findById: jest.fn().mockResolvedValue(null),
     findByIdAndUpdate: jest.fn().mockResolvedValue(mockUser),
     updateOne: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
     create: jest.fn().mockResolvedValue(mockUser),
+    find: jest.fn(),
     ...overrides,
   };
+  model.find.mockImplementation((filter: unknown) => ({
+    limit: async () => {
+      const user = await model.findOne(filter);
+      return user ? [user] : [];
+    },
+  }));
+  return model;
 }
 
 function makeSchoolModel(overrides: Record<string, jest.Mock> = {}) {

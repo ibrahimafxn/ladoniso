@@ -60,3 +60,5 @@ date: 2026-05-27
 
 - [ADR-032 — Campagnes ciblées et réinscription famille](ADR-032-campagnes-et-reinscription-famille.md) — Accepted
 - [ADR-033 — Disponibilité indépendante du SMTP](ADR-033-disponibilite-smtp-independante.md) — Accepted
+
+- [ADR-034 — Comptes par école et plateforme](ADR-034-comptes-par-ecole.md) — Accepted

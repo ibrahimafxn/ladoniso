@@ -180,7 +180,8 @@ export class FamilleService {
     const previousUserId = responsable.userId;
 
     const existing = await this.userModel.findOne({
-      email: dto.email.toLowerCase(),
+      email: dto.email.trim().toLowerCase(),
+      ecoleId,
     });
 
     let result: {
@@ -477,6 +478,7 @@ export class FamilleService {
       if (normalizedEmail !== targetUser.email.toLowerCase()) {
         const existing = await this.userModel.findOne({
           email: normalizedEmail,
+          ecoleId: targetUser.ecoleId ?? null,
           _id: { $ne: targetUser._id },
         });
         if (existing) {

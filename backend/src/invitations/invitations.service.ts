@@ -365,7 +365,10 @@ export class InvitationsService {
   ) {
     const context = await this.campaignContext(schoolId, typeDemande);
     const normalizedEmail = email.trim().toLowerCase();
-    const user = await this.userModel.findOne({ email: normalizedEmail });
+    const user = await this.userModel.findOne({
+      email: normalizedEmail,
+      ecoleId: schoolId,
+    });
     if (
       user &&
       (String(user.ecoleId) !== schoolId || !user.roles?.includes(Role.PARENT))
@@ -507,37 +510,49 @@ export class InvitationsService {
       schoolCountry,
     );
     const passwordHash = await hash(password, SALT_ROUNDS);
-    const existant = await this.userModel.findOne({ email: normalizedEmail });
+    const existant = await this.userModel.findOne({
+      email: normalizedEmail,
+      ecoleId: invitation.schoolId.toString(),
+    });
     if (existant) {
       throw new ConflictException(
-        'Un compte existe déjà avec cette adresse e-mail. Connectez-vous ' +
+        'Un compte existe déjà avec cette adresse e-mail dans cette école. Connectez-vous ' +
           'avec votre mot de passe habituel, ou utilisez « Mot de passe ' +
           'oublié » depuis la page de connexion.',
       );
     }
 
-    await this.userModel.create({
-      email: normalizedEmail,
-      passwordHash,
-      roles: [Role.PARENT],
-      ecoleId: invitation.schoolId.toString(),
-      nom: lastName?.trim() || null,
-      prenom: firstName?.trim() || null,
-      telephone: telephoneNormalise,
-      profilParent: {
-        schemaVersion: 1,
-        qualite: parentProfile.qualite,
-        adresseChiffree: this.crypto.encryptIfPresent(
-          parentProfile.adresse?.trim(),
-        ),
-        situationFamilialeChiffree: this.crypto.encryptIfPresent(
-          parentProfile.situationFamiliale?.trim(),
-        ),
-        autoriteParentale: parentProfile.autoriteParentale,
-      },
-      mfaSecret: null,
-      mustChangePassword: false,
-    });
+    try {
+      await this.userModel.create({
+        email: normalizedEmail,
+        passwordHash,
+        roles: [Role.PARENT],
+        ecoleId: invitation.schoolId.toString(),
+        nom: lastName?.trim() || null,
+        prenom: firstName?.trim() || null,
+        telephone: telephoneNormalise,
+        profilParent: {
+          schemaVersion: 1,
+          qualite: parentProfile.qualite,
+          adresseChiffree: this.crypto.encryptIfPresent(
+            parentProfile.adresse?.trim(),
+          ),
+          situationFamilialeChiffree: this.crypto.encryptIfPresent(
+            parentProfile.situationFamiliale?.trim(),
+          ),
+          autoriteParentale: parentProfile.autoriteParentale,
+        },
+        mfaSecret: null,
+        mustChangePassword: false,
+      });
+    } catch (error: unknown) {
+      if ((error as { code?: number }).code === 11000) {
+        throw new ConflictException(
+          'Un compte existe déjà avec cette adresse e-mail dans cette école. Connectez-vous depuis le portail de cette école.',
+        );
+      }
+      throw error;
+    }
 
     if (!isGroupCode) {
       invitation.status = 'ACCEPTED';
@@ -551,6 +566,9 @@ export class InvitationsService {
     const tokens = await this.authService.login({
       email: normalizedEmail,
       password,
+      portal: 'ecole',
+      schoolId: invitation.schoolId.toString(),
+      audience: 'family',
     });
 
     return {

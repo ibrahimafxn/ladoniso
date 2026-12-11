@@ -31,7 +31,7 @@ if (process.env.NODE_ENV === 'production') {
 
 const UserSchema = new mongoose.Schema(
   {
-    email: { type: String, unique: true, lowercase: true, trim: true },
+    email: { type: String, lowercase: true, trim: true },
     passwordHash: String,
     roles: [String],
     ecoleId: { type: String, default: null },
@@ -88,7 +88,7 @@ async function main() {
 
   for (const account of accounts) {
     await User.updateOne(
-      { email: account.email },
+      { email: account.email, ecoleId: null },
       {
         $set: {
           passwordHash,

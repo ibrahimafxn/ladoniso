@@ -141,7 +141,9 @@ export class ComptesParentsService {
     email: string,
     responsable: ResponsableSource,
   ): Promise<CompteParentResultat> {
-    const existant = await this.userModel.findOne({ email }).exec();
+    const existant = await this.userModel
+      .findOne({ email, ecoleId: ecoleId.toString() })
+      .exec();
 
     if (existant) {
       // L'unicité de l'adresse est GLOBALE, pas par école : une adresse déjà
@@ -210,7 +212,9 @@ export class ComptesParentsService {
     } catch (erreur) {
       // Course entre deux inscriptions de fratrie traitées en même temps :
       // l'index unique tranche, et le gagnant devient le compte à relier.
-      const rejoue = await this.userModel.findOne({ email }).exec();
+      const rejoue = await this.userModel
+        .findOne({ email, ecoleId: ecoleId.toString() })
+        .exec();
       if (!rejoue) throw erreur;
       if (rejoue.ecoleId !== ecoleId.toString()) {
         return {

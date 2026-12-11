@@ -161,10 +161,6 @@ export class SchoolsService {
       throw new ConflictException(
         'Un établissement existe déjà pour cet email admin',
       );
-    if (await this.userModel.findOne({ email: adminEmail }))
-      throw new ConflictException(
-        'Un compte utilisateur existe déjà pour cet email.',
-      );
     if (dto.ieppId) {
       const territory = await this.referentiel.resoudreRattachement(dto.ieppId);
       if (dto.drenaId && dto.drenaId !== territory.drenaId)
@@ -501,6 +497,7 @@ export class SchoolsService {
 
     const existingUser = await this.userModel.findOne({
       email: school.adminEmail,
+      ecoleId: school._id.toString(),
     });
     if (existingUser)
       throw new ConflictException('Un compte existe déjà pour cet email');
@@ -969,7 +966,11 @@ export class SchoolsService {
           .lean()
           .exec();
         const duplicateUser = await this.userModel
-          .findOne({ email, ...(owner ? { _id: { $ne: owner._id } } : {}) })
+          .findOne({
+            email,
+            ecoleId,
+            ...(owner ? { _id: { $ne: owner._id } } : {}),
+          })
           .session(session)
           .lean()
           .exec();

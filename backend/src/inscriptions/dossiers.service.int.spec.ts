@@ -1601,9 +1601,8 @@ describe('DossiersService — intégration MongoDB', () => {
     });
 
     /**
-     * L'unicité de l'adresse est globale. Rattacher un compte d'une autre
-     * école ouvrirait le dossier d'un enfant à un inconnu : le service
-     * refuse, sans rien modifier du compte visé.
+     * La même adresse crée un compte local indépendant : le compte de
+     * l'autre école ne doit jamais être modifié ni lié à cet enfant.
      */
     it('ne détourne pas un compte appartenant à une autre école', async () => {
       await classePS();
@@ -1629,8 +1628,16 @@ describe('DossiersService — intégration MongoDB', () => {
       const refus = res.comptesParents.find(
         (c) => c.email === 'adama.coulibaly@example.ml',
       );
-      expect(refus!.statut).toBe('IGNORE');
-      expect(refus!.motif).toContain('autre établissement');
+      expect(refus!.statut).toBe('CREE');
+      const local = await userModel.findOne({
+        email: 'adama.coulibaly@example.ml',
+        ecoleId: ECOLE_A.toString(),
+      });
+      expect(local).not.toBeNull();
+      expect(local!.roles).toEqual(['PARENT']);
+      expect((eleve!.parentIds ?? []).map((p) => p.toString())).toContain(
+        local!.id,
+      );
     });
 
     /**

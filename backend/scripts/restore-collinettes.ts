@@ -140,7 +140,7 @@ async function main() {
 
   // ── 4. Rebrancher le compte de direction sur l'école d'origine ─────────────
   const admin = await users.updateOne(
-    { email: ADMIN_EMAIL },
+    { email: ADMIN_EMAIL, ecoleId: { $in: [OLD_ID, NEW_ID] } },
     { $set: { ecoleId: OLD_ID, roles: ['ADMIN', 'DIRECTEUR'] } },
   );
   console.log(

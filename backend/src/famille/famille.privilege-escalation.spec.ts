@@ -171,6 +171,7 @@ describe('FamilleService — cloisonnement de l’administration de comptes', ()
 
       expect(userModel.findOne).toHaveBeenCalledWith({
         email: 'ibrahima.fxn@gmail.com',
+        ecoleId: target.ecoleId,
         _id: { $ne: target._id },
       });
       expect(findByIdAndUpdate).not.toHaveBeenCalled();

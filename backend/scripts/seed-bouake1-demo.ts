@@ -87,7 +87,7 @@ const EleveSchema = new mongoose.Schema(
 );
 const UserSchema = new mongoose.Schema(
   {
-    email: { type: String, unique: true },
+    email: { type: String },
     passwordHash: String,
     roles: [String],
     ecoleId: String,
@@ -353,7 +353,7 @@ async function main(): Promise<void> {
 
   // 2) Compte DREN repointé sur « Bouaké 1 »
   await User.updateOne(
-    { email: DREN_EMAIL },
+    { email: DREN_EMAIL, ecoleId: null },
     {
       $set: {
         email: DREN_EMAIL,
