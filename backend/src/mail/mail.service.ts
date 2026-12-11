@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
-import type { Transporter } from 'nodemailer';
+import type { SendMailOptions, Transporter } from 'nodemailer';
 
 @Injectable()
 export class MailService implements OnModuleInit {
@@ -15,9 +15,14 @@ export class MailService implements OnModuleInit {
   private readonly appUrlBrute: string;
   private readonly logger = new Logger(MailService.name);
   private readonly production: boolean;
+  private readonly requireOnStartup: boolean;
+  private deliveryAvailable: boolean | null = null;
+  private deliveryError: string | null = null;
+  private checkedAt: string | null = null;
 
   constructor(config: ConfigService) {
     this.production = config.get('NODE_ENV') === 'production';
+    this.requireOnStartup = config.get('SMTP_REQUIRE_ON_STARTUP') === 'true';
     this.from = config.get<string>('SMTP_FROM', 'DONISO <noreply@doniso.ci>');
     this.appUrlBrute = config.get<string>('APP_URL', '');
 
@@ -60,9 +65,51 @@ export class MailService implements OnModuleInit {
     if (!this.production) return;
     try {
       await this.transporter.verify();
-    } catch {
-      throw new Error(
-        'Production : serveur de courriel indisponible ou authentification refusée.',
+      this.recordDelivery(true);
+    } catch (error) {
+      this.recordDelivery(false, error);
+      this.logger.warn(
+        `Courriel indisponible (${this.deliveryError}). Le serveur reste accessible ; les envois échoueront explicitement jusqu’au rétablissement SMTP.`,
+      );
+      if (this.requireOnStartup)
+        throw new Error(
+          `SMTP_REQUIRE_ON_STARTUP=true : courriel indisponible (${this.deliveryError}).`,
+        );
+    }
+  }
+
+  deliveryStatus() {
+    return {
+      available: this.deliveryAvailable,
+      error: this.deliveryError,
+      checkedAt: this.checkedAt,
+    };
+  }
+
+  private recordDelivery(available: boolean, error?: unknown): void {
+    this.deliveryAvailable = available;
+    this.checkedAt = new Date().toISOString();
+    const details = error as
+      | { responseCode?: number; code?: string }
+      | undefined;
+    this.deliveryError = available
+      ? null
+      : details?.responseCode === 525
+        ? 'BREVO_IP_NON_AUTORISEE'
+        : details?.responseCode === 535 || details?.code === 'EAUTH'
+          ? 'AUTHENTIFICATION_SMTP_REFUSEE'
+          : 'CONNEXION_SMTP_INDISPONIBLE';
+  }
+
+  private async sendMail(options: SendMailOptions): Promise<unknown> {
+    try {
+      const result: unknown = await this.transporter.sendMail(options);
+      this.recordDelivery(true);
+      return result;
+    } catch (error) {
+      this.recordDelivery(false, error);
+      throw new ServiceUnavailableException(
+        `Courriel non envoyé : ${this.deliveryError}.`,
       );
     }
   }
@@ -135,7 +182,7 @@ export class MailService implements OnModuleInit {
 </html>`;
 
     try {
-      await this.transporter.sendMail({
+      await this.sendMail({
         from: this.from,
         to: opts.to,
         subject: `Activez votre compte DONISO — ${opts.nomEcole}`,
@@ -180,11 +227,48 @@ export class MailService implements OnModuleInit {
       null,
     );
 
-    await this.transporter.sendMail({
+    await this.sendMail({
       from: this.from,
       to: opts.to,
       subject: `Invitation DONISO — ${opts.nomEcole}`,
       html,
+    });
+  }
+
+  async sendCampaignInvitation(opts: {
+    to: string;
+    nomEcole: string;
+    anneeScol: string;
+    typesDemande: Array<'INSCRIPTION' | 'REINSCRIPTION'>;
+    accessUrl: string;
+    familyUrl: string;
+    accountExists: boolean;
+  }): Promise<void> {
+    const title =
+      opts.typesDemande.length === 2
+        ? 'Inscriptions et réinscriptions'
+        : opts.typesDemande[0] === 'REINSCRIPTION'
+          ? 'Réinscriptions'
+          : 'Premières inscriptions';
+    const instruction = opts.accountExists
+      ? 'Connectez-vous avec votre compte parent habituel. Vos identifiants restent inchangés.'
+      : 'Créez votre espace parent avec le lien personnel ci-dessous. Si vous avez déjà un compte, utilisez la connexion famille.';
+    const actions = opts.typesDemande
+      .map((type) =>
+        type === 'INSCRIPTION'
+          ? '<li>Première inscription : choisissez « Inscrire un enfant » dans votre espace famille.</li>'
+          : '<li>Réinscription : sélectionnez votre enfant déjà scolarisé, sans créer de nouveau compte.</li>',
+      )
+      .join('');
+    await this.sendMail({
+      from: this.from,
+      to: opts.to,
+      subject: `${title} ${opts.anneeScol} — ${opts.nomEcole}`,
+      html: this.gabaritDossier(
+        `${title} ${opts.anneeScol}`,
+        `<p>Bonjour,</p><p>${this.echapper(opts.nomEcole)} ouvre sa campagne ${this.echapper(opts.anneeScol)}.</p><p>${instruction}</p><ul>${actions}</ul><p><a href="${this.echapper(opts.accessUrl)}">${opts.accountExists ? 'Ouvrir mon espace famille' : 'Créer mon espace parent'}</a></p><p>Connexion famille : <a href="${this.echapper(opts.familyUrl)}">${this.echapper(opts.familyUrl)}</a></p>`,
+        null,
+      ),
     });
   }
 
@@ -357,7 +441,7 @@ export class MailService implements OnModuleInit {
       opts.logoUrl,
     );
 
-    await this.transporter.sendMail({
+    await this.sendMail({
       from: this.from,
       to: opts.to,
       subject: `Dossier bien reçu — ${opts.numeroDossier}`,
@@ -399,7 +483,7 @@ export class MailService implements OnModuleInit {
       opts.logoUrl,
     );
 
-    await this.transporter.sendMail({
+    await this.sendMail({
       from: this.from,
       to: opts.to,
       subject: `Pièces manquantes — dossier ${opts.numeroDossier}`,
@@ -427,7 +511,7 @@ export class MailService implements OnModuleInit {
       opts.logoUrl,
     );
 
-    await this.transporter.sendMail({
+    await this.sendMail({
       from: this.from,
       to: opts.to,
       subject: `Dossier accepté — ${opts.numeroDossier}`,
@@ -475,7 +559,7 @@ export class MailService implements OnModuleInit {
       opts.logoUrl,
     );
 
-    await this.transporter.sendMail({
+    await this.sendMail({
       from: this.from,
       to: opts.to,
       subject: `Votre accès à l'espace parent — ${opts.nomEcole}`,
@@ -518,7 +602,7 @@ export class MailService implements OnModuleInit {
       opts.logoUrl,
     );
 
-    await this.transporter.sendMail({
+    await this.sendMail({
       from: this.from,
       to: opts.to,
       subject: `Frais d'inscription en attente — ${opts.numeroDossier}`,
@@ -553,7 +637,7 @@ export class MailService implements OnModuleInit {
       opts.logoUrl,
     );
 
-    await this.transporter.sendMail({
+    await this.sendMail({
       from: this.from,
       to: opts.to,
       subject: `Réponse à votre demande — dossier ${opts.numeroDossier}`,
@@ -584,7 +668,7 @@ export class MailService implements OnModuleInit {
       opts.logoUrl,
     );
 
-    await this.transporter.sendMail({
+    await this.sendMail({
       from: this.from,
       to: opts.to,
       subject: `Dossier en cours d\u2019examen \u2014 ${opts.numeroDossier}`,
@@ -620,7 +704,7 @@ export class MailService implements OnModuleInit {
       opts.logoUrl,
     );
 
-    await this.transporter.sendMail({
+    await this.sendMail({
       from: this.from,
       to: opts.to,
       subject: `Liste d\u2019attente \u2014 dossier ${opts.numeroDossier}`,
@@ -654,7 +738,7 @@ export class MailService implements OnModuleInit {
       opts.logoUrl,
     );
 
-    await this.transporter.sendMail({
+    await this.sendMail({
       from: this.from,
       to: opts.to,
       subject: `Dossier annul\u00e9 \u2014 ${opts.numeroDossier}`,
@@ -689,7 +773,7 @@ export class MailService implements OnModuleInit {
       opts.logoUrl,
     );
 
-    await this.transporter.sendMail({
+    await this.sendMail({
       from: this.from,
       to: opts.to,
       subject: `Inscription confirm\u00e9e \u2014 ${this.echapper(opts.enfant)} \u2014 ${opts.nomEcole}`,
@@ -727,7 +811,7 @@ export class MailService implements OnModuleInit {
 </html>`;
 
     try {
-      await this.transporter.sendMail({
+      await this.sendMail({
         from: this.from,
         to: opts.to,
         subject: `Votre espace DONISO est prêt — ${opts.nomEcole}`,
@@ -788,7 +872,7 @@ export class MailService implements OnModuleInit {
 </html>`;
 
     try {
-      await this.transporter.sendMail({
+      await this.sendMail({
         from: this.from,
         to: opts.to,
         subject: `Paiement confirmé — DONISO ${opts.plan}`,
@@ -835,7 +919,7 @@ export class MailService implements OnModuleInit {
 </html>`;
 
     try {
-      await this.transporter.sendMail({
+      await this.sendMail({
         from: this.from,
         to: opts.to,
         subject: `Accès DONISO suspendu — ${opts.nomEcole}`,
@@ -881,7 +965,7 @@ export class MailService implements OnModuleInit {
 </html>`;
 
     try {
-      await this.transporter.sendMail({
+      await this.sendMail({
         from: this.from,
         to: opts.to,
         subject: `Abonnement DONISO expire dans ${opts.joursRestants} jour${opts.joursRestants > 1 ? 's' : ''}`,
@@ -924,7 +1008,7 @@ export class MailService implements OnModuleInit {
 </html>`;
 
     try {
-      await this.transporter.sendMail({
+      await this.sendMail({
         from: this.from,
         to: opts.to,
         subject: `⚠️ Votre essai DONISO expire dans ${opts.joursRestants} jour${opts.joursRestants > 1 ? 's' : ''}`,
@@ -982,7 +1066,7 @@ export class MailService implements OnModuleInit {
 </html>`;
 
     try {
-      await this.transporter.sendMail({
+      await this.sendMail({
         from: this.from,
         to: opts.to,
         subject,

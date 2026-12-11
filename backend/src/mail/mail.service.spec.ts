@@ -373,7 +373,7 @@ describe('MailService', () => {
 });
 
 describe('MailService — disponibilité production', () => {
-  it('refuse le démarrage si le SMTP ne répond pas, sans envoyer de message', async () => {
+  it('laisse démarrer le serveur si le SMTP ne répond pas, sans envoyer de message', async () => {
     const verify = jest.fn().mockRejectedValue(new Error('SMTP indisponible'));
     mockCreateTransport.mockReturnValueOnce({
       sendMail: mockSendMail,
@@ -384,7 +384,65 @@ describe('MailService — disponibilité production', () => {
         name === 'NODE_ENV' ? 'production' : configService.get(name, fallback),
     };
     const mail = new MailService(config as never);
-    await expect(mail.onModuleInit()).rejects.toThrow('courriel indisponible');
+    await expect(mail.onModuleInit()).resolves.toBeUndefined();
+    expect(mail.deliveryStatus().available).toBe(false);
     expect(mockSendMail).not.toHaveBeenCalled();
+  });
+});
+
+describe('MailService — erreur SMTP et rétablissement', () => {
+  it('respecte un contrôle strict explicitement demandé', async () => {
+    mockCreateTransport.mockReturnValueOnce({
+      sendMail: mockSendMail,
+      verify: jest.fn().mockRejectedValue({ code: 'EAUTH', responseCode: 525 }),
+    } as never);
+    const mail = new MailService({
+      get: (name: string, fallback?: unknown) =>
+        name === 'NODE_ENV'
+          ? 'production'
+          : name === 'SMTP_REQUIRE_ON_STARTUP'
+            ? 'true'
+            : configService.get(name, fallback),
+    } as never);
+    await expect(mail.onModuleInit()).rejects.toThrow(
+      'SMTP_REQUIRE_ON_STARTUP=true',
+    );
+    expect(mail.deliveryStatus().error).toBe('BREVO_IP_NON_AUTORISEE');
+  });
+  it('signale un envoi refusé puis reconnaît le rétablissement sans redémarrage', async () => {
+    mockSendMail.mockRejectedValueOnce({ code: 'EAUTH', responseCode: 535 });
+    const message = {
+      to: 'parent@example.invalid',
+      nomEcole: 'École',
+      invitationUrl: 'https://doniso.test/link',
+    };
+    await expect(service.sendParentInvitation(message)).rejects.toThrow(
+      'Courriel non envoyé',
+    );
+    expect(service.deliveryStatus().available).toBe(false);
+    mockSendMail.mockResolvedValueOnce({});
+    await service.sendParentInvitation(message);
+    expect(service.deliveryStatus().available).toBe(true);
+    expect(service.deliveryStatus().error).toBeNull();
+  });
+});
+
+describe('Courriels de campagne', () => {
+  it('garde le bon destinataire et n’impose aucune création de compte en réinscription', async () => {
+    await service.sendCampaignInvitation({
+      to: 'parent@example.invalid',
+      nomEcole: 'École <script>',
+      anneeScol: '2027-2028',
+      typesDemande: ['REINSCRIPTION'],
+      accessUrl: 'https://doniso.test/login/ecole',
+      familyUrl: 'https://doniso.test/login/ecole',
+      accountExists: true,
+    });
+    const message = mockSendMail.mock.calls[0][0];
+    expect(message.to).toBe('parent@example.invalid');
+    expect(message.subject).toBe('Réinscriptions 2027-2028 — École <script>');
+    expect(message.html).not.toContain('<script>');
+    expect(message.html).not.toContain('Créer mon espace parent');
+    expect(message.html).toContain('Vos identifiants restent inchangés');
   });
 });

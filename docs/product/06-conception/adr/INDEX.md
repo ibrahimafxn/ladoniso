@@ -57,3 +57,5 @@ date: 2026-05-27
 
 - [ADR-030 — MFA personnelle et politique par école](ADR-030-mfa-personnelle-et-politique-ecole.md) — Accepted
 - [ADR-031 — Modification explicite du lien école](ADR-031-modification-explicite-slug-ecole.md) — Accepted
+
+- [ADR-033 — Disponibilité indépendante du SMTP](ADR-033-disponibilite-smtp-independante.md) — Accepted
