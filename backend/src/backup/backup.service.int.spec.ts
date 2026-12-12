@@ -37,6 +37,13 @@ describe('Sauvegarde chiffrée et vraie restauration isolée', () => {
       montant: mongo.Decimal128.fromString('12.50'),
       code: 'A1',
     });
+    // Plusieurs lots de curseur et plusieurs blocs de 256 Kio, avec UTF-8.
+    await source.insertMany(
+      Array.from({ length: 5000 }, (_, index) => ({
+        code: `B${index}`,
+        nom: 'Élève — données de test '.repeat(20),
+      })),
+    );
     await source.createIndex({ code: 1 }, { unique: true });
     const audit = jest.fn(async () => undefined);
     const values: Record<string, unknown> = {
@@ -85,7 +92,7 @@ describe('Sauvegarde chiffrée et vraie restauration isolée', () => {
     expect(audit).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'RESTORE.TEST_SUCCESS' }),
     );
-    expect(await source.countDocuments()).toBe(1);
+    expect(await source.countDocuments()).toBe(5001);
     expect(
       (
         await connection.getClient().db('admin').admin().listDatabases()

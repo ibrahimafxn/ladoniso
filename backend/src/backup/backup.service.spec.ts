@@ -1,4 +1,4 @@
-import { mkdtemp, rm, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, readFile, writeFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { BackupService } from './backup.service';
@@ -31,7 +31,12 @@ function makeConnection(data: Record<string, unknown[]>) {
         toArray: async () => Object.keys(data).map((name) => ({ name })),
       }),
       collection: (name: string) => ({
-        find: () => data[name],
+        find: () => ({
+          [Symbol.asyncIterator]: async function* () {
+            yield* data[name];
+          },
+          close: async () => undefined,
+        }),
         listIndexes: () => ({
           toArray: async () => [{ key: { _id: 1 }, name: '_id_' }],
         }),
@@ -153,5 +158,139 @@ describe('BackupService', () => {
     await service.performRestoreTest();
 
     expect(auditLog).not.toHaveBeenCalled();
+  });
+  function serviceFor(connection: ReturnType<typeof makeConnection>) {
+    return new BackupService(
+      connection as never,
+      makeConfig({
+        BACKUP_DIR: backupDir,
+        BACKUP_ENCRYPTION_KEY: 'a'.repeat(64),
+      }) as never,
+      { log: auditLog } as never,
+    );
+  }
+
+  it('recommence toutes les collections avec une nouvelle session après SnapshotTooOld', async () => {
+    const connection = makeConnection({ a: [{ _id: 'a' }], b: [{ _id: 'b' }] });
+    const sessions: { endSession: jest.Mock }[] = [];
+    jest.spyOn(connection, 'startSession').mockImplementation(async () => {
+      const session = { endSession: jest.fn(async () => undefined) };
+      sessions.push(session);
+      return session;
+    });
+    const original = connection.db.collection;
+    const reads: string[] = [];
+    let failed = false;
+    jest.spyOn(connection.db, 'collection').mockImplementation((name) => ({
+      ...original(name),
+      find: () => ({
+        [Symbol.asyncIterator]: async function* () {
+          reads.push(name);
+          yield { _id: name };
+          if (name === 'b' && !failed) {
+            failed = true;
+            throw Object.assign(new Error('Read timestamp too old'), {
+              code: 239,
+              codeName: 'SnapshotTooOld',
+            });
+          }
+        },
+        close: async () => undefined,
+      }),
+    }));
+    const result = await serviceFor(connection).performBackup();
+    expect(reads).toEqual(['a', 'b', 'a', 'b']);
+    expect(sessions).toHaveLength(2);
+    expect(sessions.every((s) => s.endSession.mock.calls.length === 1)).toBe(
+      true,
+    );
+    expect(await readdir(backupDir)).toEqual([result.timestamp]);
+    expect(auditLog).toHaveBeenCalledTimes(1);
+    expect(auditLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'BACKUP.DAILY_SUCCESS',
+        metadata: expect.objectContaining({ attempts: 2 }),
+      }),
+    );
+    await serviceFor(connection).performRestoreTest();
+    expect(auditLog).toHaveBeenLastCalledWith(
+      expect.objectContaining({ action: 'RESTORE.TEST_SUCCESS' }),
+    );
+  });
+
+  it('borne les reprises et supprime toutes les archives partielles après échec persistant', async () => {
+    const connection = makeConnection({ a: [] });
+    const close = jest.fn(async () => undefined);
+    const original = connection.db.collection('a');
+    jest.spyOn(connection.db, 'collection').mockReturnValue({
+      ...original,
+      find: () => ({
+        [Symbol.asyncIterator]: async function* () {
+          yield { _id: 'partial' };
+          throw Object.assign(new Error('snapshot expired'), { code: 239 });
+        },
+        close,
+      }),
+    });
+    await expect(serviceFor(connection).performBackup()).rejects.toThrow(
+      'snapshot expired',
+    );
+    expect(close).toHaveBeenCalledTimes(2);
+    expect(await readdir(backupDir)).toEqual([]);
+    expect(auditLog).toHaveBeenCalledTimes(1);
+    expect(auditLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'BACKUP.DAILY_FAILURE',
+        metadata: expect.objectContaining({ attempts: 2 }),
+      }),
+    );
+  });
+
+  it('ne reprend pas une erreur différente et libère le verrou pour un prochain essai', async () => {
+    const connection = makeConnection({ a: [{ _id: 'a' }] });
+    const original = connection.startSession;
+    const start = jest
+      .spyOn(connection, 'startSession')
+      .mockRejectedValueOnce(new Error('permission denied'));
+    start.mockImplementationOnce(original);
+    const service = serviceFor(connection);
+    await expect(service.performBackup()).rejects.toThrow('permission denied');
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(await readdir(backupDir)).toEqual([]);
+    await expect(service.performBackup()).resolves.toMatchObject({
+      format: 'ejson-v2',
+    });
+    expect(start).toHaveBeenCalledTimes(2);
+  });
+
+  it('partage la même sauvegarde entre deux appels concurrents', async () => {
+    const connection = makeConnection({ a: [{ _id: 'a' }] });
+    const start = jest.spyOn(connection, 'startSession');
+    const service = serviceFor(connection);
+    const first = service.performBackup();
+    const second = service.performBackup();
+    expect(first).toBe(second);
+    const [a, b] = await Promise.all([first, second]);
+    expect(a.timestamp).toBe(b.timestamp);
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(auditLog).toHaveBeenCalledTimes(1);
+    expect(await readdir(backupDir)).toEqual([a.timestamp]);
+  });
+
+  it('charge le catalogue avant de démarrer la session snapshot', async () => {
+    const connection = makeConnection({ a: [{ _id: 'a' }], b: [{ _id: 'b' }] });
+    const start = jest.spyOn(connection, 'startSession');
+    const original = connection.db.collection;
+    const list = jest.fn(async () => {
+      expect(start).not.toHaveBeenCalled();
+      return [{ key: { _id: 1 }, name: '_id_' }];
+    });
+    jest.spyOn(connection.db, 'collection').mockImplementation((name) => ({
+      ...original(name),
+      listIndexes: () => ({ toArray: list }),
+    }));
+    await serviceFor(connection).performBackup();
+    expect(list).toHaveBeenCalledTimes(2);
+    expect(start).toHaveBeenCalledTimes(1);
   });
 });

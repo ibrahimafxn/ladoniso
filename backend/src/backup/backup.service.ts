@@ -70,6 +70,7 @@ export class BackupService implements OnModuleInit {
   private readonly backupDir: string;
   private readonly retentionDays: number;
   private readonly backupKey: Buffer | null;
+  private backupInFlight: Promise<BackupManifest> | null = null;
 
   constructor(
     @InjectConnection() private readonly connection: Connection,
@@ -106,96 +107,148 @@ export class BackupService implements OnModuleInit {
   }
 
   /** Sauvegarde quotidienne — 01h30, hors heures de classe. */
-  @Cron('30 1 * * *')
+  @Cron('30 1 * * *', { name: 'daily-backup', waitForCompletion: true })
   async runDailyBackup(): Promise<void> {
     await this.performBackup();
   }
 
   /** Test de restauration hebdomadaire — dimanche 04h00. */
-  @Cron('0 4 * * 0')
+  @Cron('0 4 * * 0', { name: 'weekly-restore-test', waitForCompletion: true })
   async runWeeklyRestoreTest(): Promise<void> {
     await this.performRestoreTest();
   }
 
-  async performBackup(): Promise<BackupManifest> {
+  performBackup(): Promise<BackupManifest> {
+    // Même instance : un second appel rejoint le travail en cours.
+    if (this.backupInFlight) return this.backupInFlight;
+    this.backupInFlight = this.performBackupWithRetry().finally(() => {
+      this.backupInFlight = null;
+    });
+    return this.backupInFlight;
+  }
+
+  private async performBackupWithRetry(): Promise<BackupManifest> {
     const startedAt = Date.now();
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const dir = join(this.backupDir, timestamp);
-    await mkdir(dir, { recursive: true, mode: 0o700 });
-
-    const session = await this.connection.startSession({ snapshot: true });
+    let attempt = 0;
     try {
-      const collections = await this.listDataCollections();
-      const manifestCollections: ManifestCollection[] = [];
-
-      for (const name of collections) {
-        const fileName = `${name}.ndjson.gz${this.backupKey ? '.enc' : ''}`;
-        const documentCount = await this.dumpCollection(
-          name,
-          join(dir, fileName),
-          session,
-        );
-        const indexes = await this.connection
-          .db!.collection(name)
-          .listIndexes()
-          .toArray();
-        const sha256 = await this.fileHash(join(dir, fileName));
-        manifestCollections.push({
-          name,
-          documentCount,
-          fileName,
-          indexes,
-          sha256,
-          encrypted: !!this.backupKey,
-        });
+      let manifest: BackupManifest;
+      for (;;) {
+        attempt++;
+        try {
+          manifest = await this.exportSnapshot(startedAt);
+          break;
+        } catch (error: unknown) {
+          const details = error as { code?: number; codeName?: string };
+          if (
+            attempt >= 2 ||
+            (details.code !== 239 && details.codeName !== 'SnapshotTooOld')
+          )
+            throw error;
+          this.logger.warn(
+            'Instantané MongoDB expiré : archive partielle supprimée, reprise complète avec un nouvel instantané (2/2).',
+          );
+        }
       }
-
-      const durationMs = Date.now() - startedAt;
-      const manifest: BackupManifest = {
-        timestamp,
-        format: 'ejson-v2',
-        collections: manifestCollections,
-        durationMs,
-      };
-      await writeFile(
-        join(dir, 'manifest.json'),
-        JSON.stringify(manifest, null, 2),
-        { encoding: 'utf-8', mode: 0o600 },
-      );
-
       await this.pruneOldBackups();
-
-      const totalDocuments = manifestCollections.reduce(
+      const totalDocuments = manifest.collections.reduce(
         (sum, c) => sum + c.documentCount,
         0,
       );
       await this.adminAudit.log({
         ...SYSTEM_ACTOR,
         action: 'BACKUP.DAILY_SUCCESS',
-        targetLabel: timestamp,
+        targetLabel: manifest.timestamp,
         metadata: {
-          collections: manifestCollections.length,
+          collections: manifest.collections.length,
           totalDocuments,
-          durationMs,
-          path: dir,
+          durationMs: manifest.durationMs,
+          path: join(this.backupDir, manifest.timestamp),
+          attempts: attempt,
         },
       });
       this.logger.log(
-        `Sauvegarde ${timestamp} réussie : ${manifestCollections.length} collections, ${totalDocuments} documents (${durationMs} ms)`,
+        `Sauvegarde ${manifest.timestamp} réussie : ${manifest.collections.length} collections, ${totalDocuments} documents (${manifest.durationMs} ms, ${attempt} tentative(s))`,
       );
       return manifest;
-    } catch (err) {
-      const message = (err as Error).message;
-      this.logger.error(`Échec de la sauvegarde ${timestamp} : ${message}`);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `Échec de la sauvegarde après ${attempt} tentative(s) : ${message}`,
+      );
       await this.adminAudit.log({
         ...SYSTEM_ACTOR,
         action: 'BACKUP.DAILY_FAILURE',
-        targetLabel: timestamp,
-        metadata: { error: message },
+        targetLabel: new Date(startedAt).toISOString(),
+        metadata: { error: message, attempts: attempt },
       });
-      throw err;
+      throw error;
+    }
+  }
+
+  private async exportSnapshot(startedAt: number): Promise<BackupManifest> {
+    // UUID évite les collisions entre deux sauvegardes très rapprochées.
+    const timestamp = `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID()}`;
+    const dir = join(this.backupDir, timestamp);
+    await mkdir(dir, { recursive: true, mode: 0o700 });
+    let session: mongo.ClientSession | undefined;
+    try {
+      // Les index ne participent pas aux lectures snapshot : ne pas consommer
+      // la fenêtre d'historique pour ces allers-retours de catalogue.
+      const collections = await this.listDataCollections();
+      const manifestCollections: ManifestCollection[] = [];
+      for (const name of collections) {
+        const indexes = await this.connection
+          .db!.collection(name)
+          .listIndexes()
+          .toArray();
+        manifestCollections.push({
+          name,
+          documentCount: 0,
+          fileName: `${name}.ndjson.gz${this.backupKey ? '.enc' : ''}`,
+          indexes,
+          encrypted: !!this.backupKey,
+        });
+      }
+      session = await this.connection.startSession({ snapshot: true });
+      try {
+        // Une seule session pour toutes les collections : conserver la
+        // cohérence inter-collections, y compris lors d'une reprise.
+        for (const col of manifestCollections) {
+          col.documentCount = await this.dumpCollection(
+            col.name,
+            join(dir, col.fileName),
+            session,
+          );
+        }
+      } finally {
+        await session.endSession();
+        session = undefined;
+      }
+      // Empreintes et publication après la fermeture de l'instantané.
+      for (const col of manifestCollections) {
+        col.sha256 = await this.fileHash(join(dir, col.fileName));
+      }
+      const manifest: BackupManifest = {
+        timestamp,
+        format: 'ejson-v2',
+        collections: manifestCollections,
+        durationMs: Date.now() - startedAt,
+      };
+      await writeFile(
+        join(dir, 'manifest.json'),
+        JSON.stringify(manifest, null, 2),
+        {
+          encoding: 'utf-8',
+          mode: 0o600,
+        },
+      );
+      return manifest;
+    } catch (error: unknown) {
+      // Ne jamais laisser une archive partielle passer pour restaurable.
+      await rm(dir, { recursive: true, force: true });
+      throw error;
     } finally {
-      await session.endSession();
+      if (session) await session.endSession();
     }
   }
 
@@ -319,31 +372,47 @@ export class BackupService implements OnModuleInit {
     let count = 0;
 
     async function* toNdjsonLines() {
+      // Regrouper les lignes évite un passage dans gzip/chiffrement par document.
+      let lines: string[] = [];
+      let bytes = 0;
       for await (const doc of cursor) {
         count++;
-        yield mongo.BSON.EJSON.stringify(doc, { relaxed: false }) + '\n';
+        const line = mongo.BSON.EJSON.stringify(doc, { relaxed: false }) + '\n';
+        lines.push(line);
+        bytes += Buffer.byteLength(line);
+        if (bytes >= 256 * 1024) {
+          yield lines.join('');
+          lines = [];
+          bytes = 0;
+        }
       }
+      if (lines.length) yield lines.join('');
     }
 
-    if (this.backupKey) {
-      const iv = randomBytes(12);
-      const cipher = createCipheriv('aes-256-gcm', this.backupKey, iv);
-      const output = createWriteStream(filePath, { mode: 0o600 });
-      output.write(Buffer.concat([Buffer.from('DNS2'), iv]));
-      await pipeline(
-        Readable.from(toNdjsonLines()),
-        createGzip(),
-        cipher,
-        output,
-      );
-      await appendFile(filePath, cipher.getAuthTag());
-    } else {
-      await pipeline(
-        Readable.from(toNdjsonLines()),
-        createGzip(),
-        createWriteStream(filePath, { mode: 0o600 }),
-      );
+    try {
+      if (this.backupKey) {
+        const iv = randomBytes(12);
+        const cipher = createCipheriv('aes-256-gcm', this.backupKey, iv);
+        const output = createWriteStream(filePath, { mode: 0o600 });
+        output.write(Buffer.concat([Buffer.from('DNS2'), iv]));
+        await pipeline(
+          Readable.from(toNdjsonLines()),
+          createGzip({ level: 1 }),
+          cipher,
+          output,
+        );
+        await appendFile(filePath, cipher.getAuthTag());
+      } else {
+        await pipeline(
+          Readable.from(toNdjsonLines()),
+          createGzip({ level: 1 }),
+          createWriteStream(filePath, { mode: 0o600 }),
+        );
+      }
+    } finally {
+      await cursor.close();
     }
+
     return count;
   }
 

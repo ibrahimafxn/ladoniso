@@ -1,6 +1,5 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ScheduleModule } from '@nestjs/schedule';
 import { PurgeService } from './purge.service';
 import { Eleve, EleveSchema } from '../eleves/eleve.schema';
 import { Presence, PresenceSchema } from '../presences/presence.schema';
@@ -20,7 +19,6 @@ import { User, UserSchema } from '../auth/user.schema';
 
 @Module({
   imports: [
-    ScheduleModule.forRoot(),
     MongooseModule.forFeature([
       { name: Eleve.name, schema: EleveSchema },
       { name: Presence.name, schema: PresenceSchema },
