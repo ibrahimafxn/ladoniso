@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DONISO × Clair de Lune — Démonstration</title>
+    <style>
+      :root {
+        --ink: #103d32;
+        --green: #145b47;
+        --gold: #d8aa43;
+        --cream: #f7f3e9;
+        --muted: #60746a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #deded5;
+        color: var(--ink);
+        font:
+          15px/1.5 system-ui,
+          -apple-system,
+          Segoe UI,
+          sans-serif;
+      }
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 3;
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        padding: 12px;
+        background: #103d32;
+        color: white;
+      }
+      .toolbar a,
+      .toolbar button {
+        color: inherit;
+        background: transparent;
+        border: 1px solid #ffffff50;
+        border-radius: 20px;
+        padding: 7px 15px;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      .slide {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 20px auto;
+        background: var(--cream);
+        padding: 15mm;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        box-shadow: 0 12px 45px #143d3220;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: space-between;
+      }
+      .school {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .school img {
+        width: 55px;
+        height: 55px;
+        object-fit: contain;
+        background: white;
+        padding: 5px;
+        border-radius: 14px;
+      }
+      .school strong {
+        display: block;
+        font-size: 18px;
+      }
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        font-weight: 800;
+        color: #8e6825;
+      }
+      .brand-label {
+        border: 1px solid #c8d3c7;
+        border-radius: 30px;
+        padding: 8px 13px;
+        font-size: 12px;
+        letter-spacing: 1.5px;
+        font-weight: 800;
+      }
+      h1 {
+        font-size: 48px;
+        line-height: 1.07;
+        letter-spacing: -2px;
+        margin: 9px 0 15px;
+      }
+      h2 {
+        font-size: 32px;
+        line-height: 1.13;
+        letter-spacing: -1px;
+        margin: 4px 0 9px;
+      }
+      h3 {
+        margin: 0 0 6px;
+        font-size: 18px;
+      }
+      .lead {
+        font-size: 17px;
+        color: var(--muted);
+        max-width: 620px;
+        margin: 0;
+      }
+      .hero {
+        height: 320px;
+        width: 100%;
+        object-fit: cover;
+        border-radius: 22px;
+        box-shadow: 0 14px 30px #173a3020;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        padding: 7px 12px;
+        background: #e6eadb;
+        border-radius: 25px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+      .card {
+        background: white;
+        border: 1px solid #e3e5d8;
+        border-radius: 20px;
+        padding: 20px;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .accent {
+        background: var(--ink);
+        color: #fff;
+      }
+      .accent p {
+        color: #dbe8df;
+      }
+      .phone {
+        width: 100%;
+        height: 520px;
+        overflow: hidden;
+        border: 7px solid #183d33;
+        border-radius: 28px;
+        background: #fff;
+        box-shadow: 0 12px 25px #143d3220;
+      }
+      .phone img {
+        width: 100%;
+        display: block;
+      }
+      .phone.short {
+        height: 460px;
+      }
+      .screen {
+        background: #fff;
+        border-radius: 16px;
+        border: 1px solid #cad6cc;
+        overflow: hidden;
+        box-shadow: 0 8px 20px #163c3110;
+      }
+      .screen img {
+        width: 100%;
+        display: block;
+      }
+      .screen.crop {
+        height: 360px;
+      }
+      .wide-shot {
+        width: 100%;
+        max-height: 690px;
+        object-fit: contain;
+        object-position: top;
+        background: white;
+        border-radius: 16px;
+        border: 1px solid #d5dccf;
+      }
+      .benefits {
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 9px;
+        margin: 8px 0;
+      }
+      .benefits li {
+        padding-left: 22px;
+        position: relative;
+      }
+      .benefits li:before {
+        content: "✓";
+        position: absolute;
+        left: 0;
+        color: #a57828;
+        font-weight: 900;
+      }
+      .caption {
+        font-size: 12px;
+        color: var(--muted);
+        margin: 7px 0 0;
+      }
+      .foot {
+        margin-top: auto;
+        padding-top: 12px;
+        border-top: 1px solid #d7ddce;
+        font-size: 9px;
+        color: #778478;
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .note {
+        font-size: 11px;
+        color: var(--muted);
+        padding: 11px 15px;
+        border-left: 3px solid var(--gold);
+        background: #eeeadd;
+      }
+      .module-icon {
+        font-size: 26px;
+        margin-bottom: 8px;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .feature-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      .feature-list .card {
+        padding: 17px;
+      }
+      .feature-list h3 {
+        font-size: 16px;
+      }
+      .feature-list p {
+        font-size: 13px;
+      }
+      .big-number {
+        font-size: 44px;
+        font-weight: 850;
+        line-height: 1;
+        color: #c59531;
+      }
+      .mini {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      @media (max-width: 820px) {
+        .slide {
+          width: 100%;
+          min-height: auto;
+          margin: 0 auto 15px;
+          padding: 24px;
+          gap: 18px;
+        }
+        .brand-label {
+          font-size: 10px;
+          padding: 6px;
+        }
+        h1 {
+          font-size: 36px;
+        }
+        h2 {
+          font-size: 28px;
+        }
+        .hero {
+          height: 260px;
+        }
+        .phone {
+          height: 600px;
+          max-width: 310px;
+          margin: auto;
+        }
+        .grid,
+        .split {
+          grid-template-columns: 1fr;
+        }
+        .feature-list {
+          grid-template-columns: 1fr 1fr;
+        }
+        .foot {
+          margin-top: 20px;
+        }
+        .toolbar {
+          flex-wrap: wrap;
+        }
+        .wide-shot {
+          max-height: none;
+        }
+      }
+      @page {
+        size: A4;
+        margin: 0;
+      }
+      @media print {
+        .grid,
+        .split {
+          grid-template-columns: 1fr 1fr;
+        }
+        .foot {
+          margin-top: auto;
+        }
+        .phone img.focus-presence {
+          margin-top: -200px;
+        }
+        body {
+          background: white;
+          font-size: 13px;
+        }
+        .toolbar {
+          display: none;
+        }
+        .slide {
+          width: 210mm;
+          height: 297mm;
+          min-height: 297mm;
+          margin: 0;
+          box-shadow: none;
+          page-break-after: always;
+          break-after: page;
+          padding: 14mm;
+          gap: 13px;
+        }
+        .slide:last-child {
+          page-break-after: auto;
+          break-after: auto;
+        }
+        .phone {
+          height: 490px;
+        }
+        .phone.short {
+          height: 440px;
+        }
+        .hero {
+          height: 315px;
+        }
+        .card {
+          padding: 17px;
+        }
+        .lead {
+          font-size: 16px;
+        }
+        .wide-shot {
+          max-height: 700px;
+        }
+        .foot {
+          font-size: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="toolbar">
+      <a href="#parents">L’espace parent</a
+      ><a href="#galerie">Galerie & anniversaire</a
+      ><a href="#paiements">Paiements</a
+      ><button onclick="window.print()">Imprimer / PDF</button>
+    </nav>
+    <section class="slide" id="accueil">
+      <header class="brand">
+        <div class="school">
+          <img src="logo-clair-de-lune.webp" alt="Logo Clair de Lune" />
+          <div>
+            <strong>Clair de Lune</strong
+            ><span class="mini">École & familles, au même endroit</span>
+          </div>
+        </div>
+        <span class="brand-label">DONISO</span>
+      </header>
+      <div>
+        <span class="eyebrow">Une journée d’école, un lien continu</span>
+        <h1>
+          Les beaux moments.<br />Les informations utiles.<br />Le lien avec les
+          parents.
+        </h1>
+        <p class="lead">
+          Une démonstration de DONISO pour accompagner le quotidien de Clair de
+          Lune, de l’appel du matin au suivi de chaque famille.
+        </p>
+      </div>
+      <img
+        class="hero"
+        src="../../../backend/assets/clair-de-lune-gallery/anniversaire-fete.webp"
+        alt="Scène fictive d’anniversaire à l’école"
+      />
+      <div class="chips">
+        <span class="chip">📸 5 albums illustratifs</span
+        ><span class="chip">✅ Matin & après-midi</span
+        ><span class="chip">💬 Échanges école–famille</span
+        ><span class="chip">💳 Suivi des règlements</span>
+      </div>
+      <p class="note">
+        Support de démonstration : les personnes, événements, messages, données
+        médicales et montants présentés sont fictifs.
+      </p>
+      <footer class="foot">
+        <span>DONISO × Clair de Lune · Démonstration</span><span>01 / 08</span>
+      </footer>
+    </section>
+    <section class="slide" id="parents">
+      <header class="brand">
+        <span class="eyebrow">L’essentiel pour les parents</span
+        ><span class="brand-label">DONISO</span>
+      </header>
+      <h2>Moins de recherches.<br />Plus de visibilité sur son enfant.</h2>
+      <p class="lead">
+        Un espace personnel pour suivre le quotidien et retrouver les
+        informations partagées par l’école.
+      </p>
+      <div class="grid">
+        <div>
+          <div class="phone">
+            <img
+              src="15-espace-parent-mobile.png"
+              alt="Capture mobile de l’espace parent avec enfant fictif"
+            />
+          </div>
+          <h3>Le quotidien, en un regard</h3>
+          <p class="caption">
+            Présences, repas, messages et prochains événements selon les
+            informations publiées par l’école.
+          </p>
+        </div>
+        <div>
+          <div class="phone">
+            <img
+              src="14-messagerie-parent-mobile.png"
+              alt="Capture de la messagerie parent avec messages fictifs"
+            />
+          </div>
+          <h3>Un échange direct avec l’école</h3>
+          <p class="caption">
+            Une messagerie interne pour lire les informations, retrouver les
+            échanges et contacter les interlocuteurs autorisés.
+          </p>
+        </div>
+      </div>
+      <div class="card accent">
+        <h3>Un compte parent, des informations qui le concernent</h3>
+        <p>
+          La navigation suit les droits du compte et les enfants qui lui sont
+          rattachés.
+        </p>
+      </div>
+      <footer class="foot">
+        <span>Captures de la vraie interface · Données de démonstration</span
+        ><span>02 / 08</span>
+      </footer>
+    </section>
+    <section class="slide" id="galerie">
+      <header class="brand">
+        <span class="eyebrow">Photos & souvenirs</span
+        ><span class="brand-label">DONISO</span>
+      </header>
+      <h2>Partager la vie de l’école.<br />Faire sourire les familles.</h2>
+      <p class="lead">
+        Un anniversaire, une découverte, une création : des albums pour raconter
+        les moments qui comptent.
+      </p>
+      <img
+        class="wide-shot"
+        src="01-galerie-albums-desktop.png"
+        alt="Galerie Clair de Lune avec cinq albums de démonstration"
+      />
+      <div class="chips">
+        <span class="chip">🎂 Anniversaire à l’école</span
+        ><span class="chip">📖 Lecture</span
+        ><span class="chip">🎨 Créativité</span
+        ><span class="chip">🏃 Motricité</span
+        ><span class="chip">🌿 Jardin</span>
+      </div>
+      <p class="caption">
+        10 visuels fictifs dans 5 albums. Consultation mobile, album détaillé et
+        diaporama illustrés dans les captures jointes.
+      </p>
+      <footer class="foot">
+        <span
+          >Les images ne représentent aucun élève ni événement réel de Clair de
+          Lune</span
+        ><span>03 / 08</span>
+      </footer>
+    </section>
+    <section class="slide">
+      <header class="brand">
+        <span class="eyebrow">Santé & cantine</span
+        ><span class="brand-label">DONISO</span>
+      </header>
+      <h2>Des informations utiles<br />pour mieux accompagner l’enfant.</h2>
+      <div class="grid">
+        <div>
+          <div class="phone">
+            <img
+              src="12-sante-parent-mobile.png"
+              alt="Fiche santé parent contenant des informations entièrement fictives"
+            />
+          </div>
+          <h3>Partager les informations de santé</h3>
+          <ul class="benefits">
+            <li>Consulter la fiche accessible au parent.</li>
+            <li>Proposer une correction à la direction.</li>
+            <li>Garder les informations dans le cadre du compte.</li>
+          </ul>
+        </div>
+        <div>
+          <div class="phone">
+            <img
+              src="13-cantine-parent-mobile.png"
+              alt="Historique fictif des repas d’un enfant de démonstration"
+            />
+          </div>
+          <h3>Retrouver les repas déclarés</h3>
+          <ul class="benefits">
+            <li>Voir les menus renseignés.</li>
+            <li>Consulter les retours sur le repas.</li>
+            <li>Suivre l’historique partagé par l’équipe.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note">
+        Les informations médicales et repas de ces captures sont des exemples de
+        présentation, sans dossier réel associé.
+      </p>
+      <footer class="foot">
+        <span
+          >Fonctionnalités présentées selon les accès et les données de
+          l’école</span
+        ><span>04 / 08</span>
+      </footer>
+    </section>
+    <section class="slide">
+      <header class="brand">
+        <span class="eyebrow">Présences · Deux temps distincts</span
+        ><span class="brand-label">DONISO</span>
+      </header>
+      <h2>L’appel du matin.<br />L’appel de l’après-midi.</h2>
+      <p class="lead">
+        Une saisie par session pour suivre la journée sans confondre les deux
+        appels.
+      </p>
+      <div class="grid">
+        <div>
+          <div class="phone">
+            <img
+              class="focus-presence"
+              src="08-presences-matin-mobile.png"
+              alt="Saisie illustrative des présences du matin"
+            />
+          </div>
+          <h3>🌅 Le matin</h3>
+          <p class="caption">
+            Présent, absent, justifié ou cantine : les statuts de la session
+            sont visibles pour chaque enfant de l’exemple.
+          </p>
+        </div>
+        <div>
+          <div class="phone">
+            <img
+              class="focus-presence"
+              src="09-presences-apres-midi-mobile.png"
+              alt="Saisie illustrative des présences de l’après-midi"
+            />
+          </div>
+          <h3>🌤 L’après-midi</h3>
+          <p class="caption">
+            La seconde session possède ses propres statuts et sa propre saisie,
+            pour la même date.
+          </p>
+        </div>
+      </div>
+      <div class="card accent">
+        <h3>Un suivi quotidien plus lisible</h3>
+        <p>
+          La direction et les enseignants disposent de l’appel ; les parents
+          retrouvent les informations qui leur sont accessibles.
+        </p>
+      </div>
+      <footer class="foot">
+        <span
+          >Élèves et présences fictifs · Aucune présence réelle modifiée</span
+        ><span>05 / 08</span>
+      </footer>
+    </section>
+    <section class="slide">
+      <header class="brand">
+        <span class="eyebrow">L’agenda des sorties</span
+        ><span class="brand-label">DONISO</span>
+      </header>
+      <h2>Préparer les sorties.<br />Informer les familles.</h2>
+      <p class="lead">
+        Le programme, les horaires et les informations pratiques regroupés dans
+        l’agenda partagé.
+      </p>
+      <div class="grid">
+        <div>
+          <div class="phone">
+            <img
+              src="11-agenda-sorties-parent-mobile.png"
+              alt="Agenda parent avec sorties fictives"
+            />
+          </div>
+        </div>
+        <div>
+          <div class="card">
+            <span class="module-icon">🌿</span>
+            <h3>Une sortie nature</h3>
+            <p>
+              Donner envie de découvrir et présenter les informations à prévoir.
+            </p>
+          </div>
+          <br />
+          <div class="card">
+            <span class="module-icon">📚</span>
+            <h3>Une découverte culturelle</h3>
+            <p>
+              Rendre visibles le programme et les horaires partagés par l’école.
+            </p>
+          </div>
+          <br />
+          <div class="card">
+            <span class="module-icon">🏅</span>
+            <h3>Une rencontre sportive</h3>
+            <p>
+              Préparer la participation et centraliser les détails utiles aux
+              familles.
+            </p>
+          </div>
+        </div>
+      </div>
+      <p class="note">
+        Ces sorties sont simulées dans l’aperçu. Aucun événement ni invitation
+        n’a été créé dans l’agenda réel.
+      </p>
+      <footer class="foot">
+        <span
+          >Une présentation des usages, sans annonce de sorties effectives</span
+        ><span>06 / 08</span>
+      </footer>
+    </section>
+    <section class="slide" id="paiements">
+      <header class="brand">
+        <span class="eyebrow">Paiement & suivi des règlements</span
+        ><span class="brand-label">DONISO</span>
+      </header>
+      <h2>
+        Comprendre ce qui reste à payer.<br />Retrouver ce qui a été réglé.
+      </h2>
+      <div class="grid">
+        <div>
+          <div class="phone">
+            <img
+              src="17-paiements-parent-mobile.png"
+              alt="Paiements parent illustrés avec des montants et transactions fictifs"
+            />
+          </div>
+          <h3>Côté parent</h3>
+          <p class="caption">
+            Frais dus, paiements partiels, reste à régler et historique des
+            transactions. Le parcours de paiement dépend du fournisseur
+            configuré.
+          </p>
+        </div>
+        <div>
+          <div class="screen crop">
+            <img
+              src="18-paiements-suivi-direction.png"
+              alt="Tableau de suivi des paiements avec chiffres fictifs"
+            />
+          </div>
+          <h3>Côté direction</h3>
+          <ul class="benefits">
+            <li>Suivre les montants dus et encaissés.</li>
+            <li>Distinguer soldés, partiels et impayés.</li>
+            <li>Retrouver les règlements par enfant.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note">
+        Montants, taux, reçus et transactions exclusivement illustratifs. Aucun
+        paiement lancé. La configuration et les frais réels doivent être
+        vérifiés avant une utilisation en production.
+      </p>
+      <footer class="foot">
+        <span>Démonstration du module · Aucune opération financière réelle</span
+        ><span>07 / 08</span>
+      </footer>
+    </section>
+    <section class="slide">
+      <header class="brand">
+        <div class="school">
+          <img src="logo-clair-de-lune.webp" alt="Logo Clair de Lune" /><strong
+            >Clair de Lune</strong
+          >
+        </div>
+        <span class="brand-label">DONISO</span>
+      </header>
+      <span class="eyebrow">La promesse du quotidien</span>
+      <h2>Une école plus proche<br />de chaque famille.</h2>
+      <p class="lead">
+        Les principales fonctionnalités parent, réunies dans un parcours simple
+        à présenter.
+      </p>
+      <div class="feature-list">
+        <article class="card">
+          <div class="module-icon">👨‍👩‍👧</div>
+          <h3>Suivre son enfant</h3>
+          <p>
+            Retrouver les informations du quotidien et les éléments partagés par
+            l’école.
+          </p>
+        </article>
+        <article class="card">
+          <div class="module-icon">💬</div>
+          <h3>Échanger avec l’équipe</h3>
+          <p>Consulter les messages et joindre les interlocuteurs autorisés.</p>
+        </article>
+        <article class="card">
+          <div class="module-icon">📸</div>
+          <h3>Voir les moments précieux</h3>
+          <p>
+            Parcourir les albums, photos et souvenirs accessibles à sa famille.
+          </p>
+        </article>
+        <article class="card">
+          <div class="module-icon">📅</div>
+          <h3>Anticiper les sorties</h3>
+          <p>
+            Retrouver le programme et les informations publiées dans l’agenda.
+          </p>
+        </article>
+        <article class="card">
+          <div class="module-icon">🍽️</div>
+          <h3>Consulter les repas</h3>
+          <p>Lire les menus et les retours renseignés par l’équipe.</p>
+        </article>
+        <article class="card">
+          <div class="module-icon">🏥</div>
+          <h3>Tenir les informations à jour</h3>
+          <p>Consulter la santé et proposer une correction à la direction.</p>
+        </article>
+        <article class="card">
+          <div class="module-icon">💳</div>
+          <h3>Suivre les règlements</h3>
+          <p>
+            Comprendre les frais, le solde restant et l’historique disponible.
+          </p>
+        </article>
+        <article class="card">
+          <div class="module-icon">✅</div>
+          <h3>Comprendre la journée</h3>
+          <p>
+            Retrouver le suivi des présences selon les droits de son compte.
+          </p>
+        </article>
+      </div>
+      <div class="card accent">
+        <h3>Pour la démonstration</h3>
+        <p>
+          Commencer par l’espace parent, ouvrir l’album anniversaire, puis
+          montrer les messages, la cantine et le suivi des paiements. Terminer
+          par le point de vue direction.
+        </p>
+      </div>
+      <footer class="foot">
+        <span
+          >Support de démonstration · Visuels générés avec imagegen et captures
+          de l’interface Doniso</span
+        ><span>08 / 08</span>
+      </footer>
+    </section>
+  </body>
+</html>

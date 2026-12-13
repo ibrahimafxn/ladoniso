@@ -1,0 +1,67 @@
+{
+  "schoolId": "6b19e6a83e4bb8ed148fda2f",
+  "sourceDemo": "clair-de-lune-gallery-demo-v1",
+  "description": "Images fictives de démonstration ; aucun événement réel de Clair de Lune représenté.",
+  "assets": [
+    {
+      "file": "lecture-bibliotheque.webp",
+      "album": "Démo · Lecture & découverte",
+      "legende": "Un livre, mille découvertes : le plaisir de lire ensemble. Visuel de démonstration généré par IA — personnages et scène fictifs.",
+      "provenance": "OpenAI imagegen — création Clair de Lune"
+    },
+    {
+      "file": "lecture-partagee.webp",
+      "album": "Démo · Lecture & découverte",
+      "legende": "Écouter, observer, raconter : chacun trouve sa place autour du livre. Visuel de démonstration généré par IA — personnages et scène fictifs.",
+      "provenance": "OpenAI imagegen — bibliothèque de démonstration Doniso"
+    },
+    {
+      "file": "atelier-couleurs.webp",
+      "album": "Démo · Ateliers créatifs",
+      "legende": "Des couleurs et des idées : apprendre en créant. Visuel de démonstration généré par IA — personnages et scène fictifs.",
+      "provenance": "OpenAI imagegen — création Clair de Lune"
+    },
+    {
+      "file": "arts-plastiques.webp",
+      "album": "Démo · Ateliers créatifs",
+      "legende": "Peindre, modeler, imaginer : place à la créativité. Visuel de démonstration généré par IA — personnages et scène fictifs.",
+      "provenance": "OpenAI imagegen — bibliothèque de démonstration Doniso"
+    },
+    {
+      "file": "parcours-cerceaux.webp",
+      "album": "Démo · Sport & motricité",
+      "legende": "Bouger, coopérer et prendre confiance, un pas à la fois. Visuel de démonstration généré par IA — personnages et scène fictifs.",
+      "provenance": "OpenAI imagegen — création Clair de Lune"
+    },
+    {
+      "file": "relais-sportif.webp",
+      "album": "Démo · Sport & motricité",
+      "legende": "Le plaisir du jeu et la force du collectif. Visuel de démonstration généré par IA — personnages et scène fictifs.",
+      "provenance": "OpenAI imagegen — bibliothèque de démonstration Doniso"
+    },
+    {
+      "file": "petits-explorateurs.webp",
+      "album": "Démo · Jardin pédagogique",
+      "legende": "Observer les feuilles, arroser et découvrir le vivant. Visuel de démonstration généré par IA — personnages et scène fictifs.",
+      "provenance": "OpenAI imagegen — création Clair de Lune"
+    },
+    {
+      "file": "jardin-pedagogique.webp",
+      "album": "Démo · Jardin pédagogique",
+      "legende": "De petites graines pour de grandes découvertes. Visuel de démonstration généré par IA — personnages et scène fictifs.",
+      "provenance": "OpenAI imagegen — bibliothèque de démonstration Doniso"
+    },
+    {
+      "file": "anniversaire-fete.webp",
+      "album": "Démo · Anniversaire à l’école",
+      "legende": "Un moment de joie à partager ensemble, à l’école. Visuel de démonstration généré par IA — personnages et scène fictifs.",
+      "provenance": "OpenAI imagegen — création Clair de Lune"
+    },
+    {
+      "file": "anniversaire-cartes.webp",
+      "album": "Démo · Anniversaire à l’école",
+      "legende": "De petites attentions et de grandes émotions : cartes et couronne d’anniversaire. Visuel de démonstration généré par IA — personnages et scène fictifs.",
+      "provenance": "OpenAI imagegen — création Clair de Lune"
+    }
+  ]
+}
