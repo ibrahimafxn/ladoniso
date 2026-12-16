@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520">
+  <title>Le sapin de Noël de Clair de Lune</title>
+  <defs>
+    <radialGradient id="fond" cy=".7" r=".75">
+      <stop stop-color="#237678"/><stop offset="1" stop-color="#052a44"/>
+    </radialGradient>
+    <pattern id="ciel" width="212" height="149" patternUnits="userSpaceOnUse">
+      <circle cx="23" cy="72" r="2" fill="#ffefca"/>
+      <circle cx="162" cy="124" r="3" fill="#f3cb7c"/>
+      <path d="M92 21l2 9 9 2-9 2-2 9-2-9-9-2 9-2Z" fill="#fbdb94"/>
+    </pattern>
+    <path id="etoile" d="M0-40 11-13 40-12 18 7 24 34 0 19-24 34-18 7-40-12-11-13Z" fill="#ffd46a"/>
+    <g id="boule">
+      <path d="M0 0V-320" stroke="#fdd789" stroke-width="3"/>
+      <rect x="-12" y="-55" width="24" height="19" rx="4" fill="#ffcf73"/>
+      <circle r="44" fill="currentColor"/>
+      <path d="M-43-7l15 13 14-13 14 13L14-7 28 6 43-7" fill="none" stroke="#ffedc5" stroke-width="6"/>
+      <circle cx="-16" cy="-24" r="6" fill="#fff" opacity=".6"/>
+    </g>
+    <g id="cadeau">
+      <rect x="-48" y="-69" width="96" height="69" rx="5" fill="currentColor"/>
+      <rect x="-54" y="-81" width="108" height="19" rx="4" fill="currentColor"/>
+      <path d="M0 0v-83c-65-5-23-54 0 0 18-51 64-7 0 0" fill="none" stroke="#ffe29d" stroke-width="10"/>
+    </g>
+  </defs>
+  <rect width="1200" height="520" fill="url(#fond)"/>
+  <rect width="1200" height="520" fill="url(#ciel)"/>
+  <path d="M-10 34Q290 222 600-25Q910 222 1210 34" fill="none" stroke="#ffd484" stroke-width="4"/>
+  <use href="#boule" transform="translate(78 239) scale(1.3)" color="#e65754"/>
+  <use href="#boule" transform="translate(207 175) scale(.8)" color="#efac3e"/>
+  <use href="#boule" transform="translate(338 258)" color="#f36c55"/>
+  <use href="#boule" transform="translate(1095 184)" color="#f9aa3b"/>
+  <use href="#boule" transform="translate(975 278) scale(1.2)" color="#dc4653"/>
+  <path d="M847 119a73 73 0 1 0 34 106 64 64 0 0 1-34-106" fill="#fff2b0"/>
+  <ellipse cx="604" cy="450" rx="330" ry="26" fill="#092a39" opacity=".6"/>
+  <path d="M580 388h40v65h-40z" fill="#d58a55"/>
+  <path d="M600 174 416 405Q600 454 784 405Z" fill="#0b997d"/>
+  <path d="M600 135 454 323Q600 368 746 323Z" fill="#1eb28a"/>
+  <path d="M600 98 493 242Q600 276 707 242Z" fill="#4bcc9b"/>
+  <path d="M536 192Q580 230 666 201M508 260Q597 333 700 272M476 339Q596 430 724 339" fill="none" stroke="#ffdc84" stroke-width="8" stroke-linecap="round"/>
+  <use href="#etoile" x="600" y="106"/>
+  <g fill="#ec5554">
+    <circle cx="574" cy="221" r="13"/><circle cx="645" cy="308" r="15"/><circle cx="516" cy="373" r="15"/><circle cx="688" cy="374" r="14"/>
+  </g>
+  <use href="#cadeau" transform="translate(421 447)" color="#e95552"/>
+  <use href="#cadeau" transform="translate(498 464) scale(.7)" color="#f59d43"/>
+  <use href="#cadeau" transform="translate(762 459) scale(1.15)" color="#e95552"/>
+</svg>

@@ -4,6 +4,27 @@
 - [Présentation HTML responsive](presentation.html)
 - [Archive des 19 captures](../../DONISO-Clair-de-Lune-Captures.zip)
 
+## Démo de la direction pour 2026–2027
+
+Dans **Dossiers d’inscription**, vérifier que les premières inscriptions sont ouvertes pour 2026–2027. La campagne 2027–2028 reste en préparation. Ouvrir les dépôts pour une autre année ferme immédiatement la campagne précédente et conserve les dossiers déposés. L’année scolaire active se règle séparément dans les paramètres de l’école. Elle détermine les classes et l’inscription définitive.
+
+1. Filtrer les dossiers sur 2026–2027 et ouvrir un dossier `DEMO-CDL-2026`. Montrer les pièces et le justificatif de versement fictif.
+2. Ouvrir **TPS Démo** puis la fiche d’un enfant. Montrer les coordonnées du responsable, les deux champs e-mail, les autorisations et la fiche santé.
+3. Parcourir les présences, le suivi des repas, les acquis et le portfolio de la classe.
+4. Filtrer les frais sur cette classe. Les lignes DÉMO et les reçus `DEMO-CDL-2026` sont inclus dans les totaux de l’école. Les données initiales représentent 7 760 000 FCFA dus, 3 935 000 FCFA réglés fictivement et 3 825 000 FCFA restant dus. Aucune transaction bancaire n’a eu lieu.
+5. Dans **Agenda**, ouvrir la fête de Noël du 18 décembre 2026 à 9 h, heure d’Abidjan. Huit événements sont visibles par les familles de TPS Démo. La réunion de préparation du 16 décembre est réservée à l’équipe.
+6. Dans **Messages**, retrouver la préparation du coin calme, la tenue de Noël et la lecture à deux voix du 14 janvier. Le compte de direction contient dix messages reçus et sept réponses ou initiatives dans les envois. Ces échanges simulés sont marqués DÉMO et déjà lus.
+7. Dans **Présences**, ouvrir les deux mots de famille en attente des 1er et 2 décembre. Les PDF sont des spécimens. Accepter ou refuser une demande change son état et la retire de cette liste. Huit autres justificatifs couvrent quatre journées, à raison d’un par demi-journée.
+8. Dans **Extra-scolaire**, afficher **DÉMO · Initiation à l’islam** le mercredi de 15 h 30 à 16 h. Trois enfants fictifs sur huit participent à cet atelier gratuit. Leur accord familial simulé de novembre est postérieur au dossier initial de septembre. Le suivi couvre les séances des 25 novembre, 2 et 9 décembre.
+
+### Script dédié
+
+Depuis `backend/`, lancer `npm run seed:clair-de-lune -- --dry-run` pour simuler la préparation ou vérifier la classe existante. Le [script de classe](../../../backend/scripts/seed-clair-de-lune-classe.cjs) vérifie l’école, la campagne et la grille publiée. L’option `--apply` crée les huit profils si la classe est absente. Une nouvelle exécution conserve les données existantes. Le marqueur `sourceDemo` vaut `clair-de-lune-tps-demo-2026-2027`. Les fichiers sont des spécimens ou des illustrations. Les comptes de démonstration utilisent des adresses fictives et des mots de passe aléatoires non communiqués.
+
+Le [complément de vie scolaire](../../../backend/scripts/lib/clair-de-lune-vie.cjs) s’applique à la classe déjà créée, avec les appels de décembre 2026. Lancer `npm run seed:clair-de-lune -- --vie-scolaire --dry-run` depuis `backend/` pour contrôler les données. Remplacer `--dry-run` par `--apply` pour installer le scénario une seule fois. Cette option ajoute les échanges à la messagerie du compte administrateur de l’école, sans envoi externe ni notification. Une nouvelle exécution vérifie les données et conserve les décisions prises pendant la démo.
+
+**Ne pas lancer le script général `seed:demo` sur cette école.** Il efface des données de l’établissement. Les profils fictifs et leurs frais doivent être distingués des données réelles lors des bilans et avant toute mise en production.
+
 ## Galerie ajoutée dans l’école
 
 Cinq albums de deux photos : **anniversaire à l’école**, lecture et découverte,
