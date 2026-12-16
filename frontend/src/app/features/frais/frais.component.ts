@@ -1,3 +1,4 @@
+import { switchMap } from 'rxjs';
 import { RouterLink } from '@angular/router';
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
@@ -182,14 +183,18 @@ export class FraisComponent implements OnInit {
     if (!this.eleves().length && !this.elevesLoading()) this.loadEleves();
   }
 
-  loadDashboard(): void {
+  loadDashboard(recontroler = false): void {
     const anneeScol = this.anneeScol().trim();
     if (!anneeScol) return;
 
     const requestId = ++this.dashboardRequestId;
     this.dashboardLoading.set(true);
     this.dashboardError.set(null);
-    this.fraisApi.getDashboard(anneeScol).subscribe({
+    const lecture = this.fraisApi.getDashboard(anneeScol);
+    const requete = recontroler
+      ? this.fraisApi.verifierIntegrite(anneeScol).pipe(switchMap(() => lecture))
+      : lecture;
+    requete.subscribe({
       next: (d) => {
         if (requestId !== this.dashboardRequestId || anneeScol !== this.anneeScol().trim()) {
           return;

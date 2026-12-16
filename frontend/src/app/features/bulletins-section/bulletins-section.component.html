@@ -17,6 +17,9 @@
 
   <!-- ── Toolbar no-print ── -->
   <div class="bs-toolbar no-print">
+    <a class="btn-primary" routerLink="/bulletin-trimestre"
+      >{{ ts.t('bulletin.progression') }} · PDF</a
+    >
     <div class="bs-controls">
       <select [value]="periode()" (change)="periode.set($any($event.target).value); load()">
         <option value="2024-2025">2024-2025</option>

@@ -11,6 +11,7 @@ import { Trimestre } from './evaluation.schema';
 import { NiveauMaitrise } from '../acquis/acquis.schema';
 import {
   BulletinScolaireService,
+  BulletinCompetences,
   DomaineAcquisBulletin,
   SyntheseAcquisBulletin,
 } from './bulletin-scolaire.service';
@@ -101,6 +102,12 @@ export class BulletinPdfService {
       doc.on('end', () => resolve(Buffer.concat(chunks)));
       doc.on('error', reject);
 
+      if (bulletin.cycle === 'maternelle') {
+        this.drawProgression(doc, bulletin, ecole, eleve, section);
+        doc.end();
+        return;
+      }
+
       // ─── Bandeau couleurs CI (orange / blanc / vert) ─────────────────
       this.drawCiBanner(doc);
 
@@ -135,6 +142,80 @@ export class BulletinPdfService {
   }
 
   // ── Sections PDF ──────────────────────────────────────────────────────
+
+  private drawProgression(
+    doc: PDFKit.PDFDocument,
+    bulletin: BulletinCompetences,
+    ecole: School,
+    eleve: Eleve,
+    section: Section | null,
+  ): void {
+    const largeur = doc.page.width - 100;
+    const encre = '#12394B';
+    const accent = '#00685F';
+    const { synthese } = bulletin;
+    doc.font('Helvetica-Bold').fillColor(accent).fontSize(11).text(ecole.nom);
+    doc
+      .moveDown(0.5)
+      .fontSize(21)
+      .fillColor(encre)
+      .text('Bulletin de progression');
+    doc
+      .moveDown(0.25)
+      .font('Helvetica')
+      .fontSize(11)
+      .text(
+        [section?.nom, TRIMESTRE_LABELS[bulletin.trimestre], bulletin.anneeScol]
+          .filter(Boolean)
+          .join('   /   '),
+      );
+    doc
+      .moveDown()
+      .font('Helvetica-Bold')
+      .fontSize(15)
+      .text(eleve.prenom + ' ' + eleve.nom);
+    doc.moveDown(0.6).font('Helvetica').fontSize(11);
+    if (!synthese.total) {
+      doc.text('Aucune compétence renseignée pour ce trimestre.');
+      return;
+    }
+    doc.text(
+      [
+        'Acquis : ' + synthese.acquis,
+        'En cours : ' + synthese.enCours,
+        'À évaluer : ' + synthese.nonEvalue,
+      ].join('       '),
+    );
+    for (const domaine of bulletin.parDomaine) {
+      if (doc.y > doc.page.height - 138) doc.addPage();
+      doc
+        .moveDown()
+        .font('Helvetica-Bold')
+        .fontSize(12)
+        .fillColor(accent)
+        .text(domaine.domaine);
+      for (const item of domaine.items) {
+        doc.font('Helvetica').fontSize(10);
+        const libelle =
+          item.competence + '  —  ' + NIVEAU_MAITRISE_LABEL[item.niveau];
+        const hauteur =
+          doc.heightOfString(libelle, { width: largeur }) +
+          (item.commentaire
+            ? doc.heightOfString(item.commentaire, { width: largeur })
+            : 0);
+        if (doc.y + hauteur > doc.page.height - 75) doc.addPage();
+        doc.moveDown(0.45).fillColor(encre).text(libelle);
+        if (item.commentaire)
+          doc.moveDown(0.2).fillColor('#455C68').text(item.commentaire);
+      }
+    }
+    doc
+      .moveDown(1.5)
+      .font('Helvetica-Oblique')
+      .fontSize(9)
+      .fillColor('#455C68')
+      .text('DONISO   /   Suivi des apprentissages en maternelle');
+  }
 
   private drawCiBanner(doc: PDFKit.PDFDocument): void {
     const w = doc.page.width;

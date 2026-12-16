@@ -11,11 +11,15 @@
 
   <header class="np-large-title premium-page-header page-header no-print" data-page-icon="📝">
     <h1>{{ ts.t('evaluations.titre') }}</h1>
-    <p class="hint">
-      {{ ts.t('evaluations.hint1') }}
-      <a routerLink="/acquis">{{ ts.t('nav.acquis') }}</a
-      >{{ ts.t('evaluations.hint2') }}
-    </p>
+    @if (maternelle()) {
+      <a routerLink="/bulletin-trimestre">{{ ts.t('bulletin.progression') }}</a>
+    } @else {
+      <p class="hint">
+        {{ ts.t('evaluations.hint1') }}
+        <a routerLink="/acquis">{{ ts.t('nav.acquis') }}</a
+        >{{ ts.t('evaluations.hint2') }}
+      </p>
+    }
   </header>
 
   <div class="page evaluations">
@@ -55,7 +59,7 @@
         <input
           type="text"
           [value]="anneeScol()"
-          (change)="anneeScol.set($any($event.target).value)"
+          (change)="changerAnnee($any($event.target).value)"
           placeholder="2025-2026"
         />
       </label>
@@ -157,72 +161,96 @@
             @for (group of parMatiere(); track group.matiere) {
               <article class="matiere-block">
                 <h3>{{ group.matiere }}</h3>
-                <div class="notes-table-wrap">
-                  <table class="notes-table">
-                    <colgroup>
-                      <col class="col-date" />
-                      <col class="col-type" />
-                      <col class="col-note" />
-                      <col class="col-bareme" />
-                      <col class="col-coef" />
-                      <col class="col-score" />
-                      @if (canEdit()) {
-                        <col class="col-action" />
+                @if (maternelle()) {
+                  @for (ev of group.evals; track ev._id) {
+                    <div class="observation">
+                      <strong
+                        >{{ ev.dateEval | date: 'dd/MM/yyyy' : 'UTC' }} · {{ ev.note }} /
+                        {{ ev.bareme }}</strong
+                      >
+                      @if (ev.commentaire) {
+                        <p>{{ ev.commentaire }}</p>
                       }
-                    </colgroup>
-                    <thead>
-                      <tr>
-                        <th>{{ ts.t('presences.colDate') }}</th>
-                        <th>{{ ts.t('evaluations.type') }}</th>
-                        <th class="num">{{ ts.t('evaluations.note') }}</th>
-                        <th class="num">{{ ts.t('evaluations.bareme') }}</th>
-                        <th class="num">{{ ts.t('bulletinTrimestre.coef') }}</th>
-                        <th class="num">/20</th>
+                      @if (canEdit()) {
+                        <button
+                          class="btn btn-danger btn-sm"
+                          dnActionButton="delete"
+                          [disabled]="periodeCloturee()"
+                          (click)="deleteEvaluation(ev)"
+                        >
+                          {{ ts.t('common.delete') }}
+                        </button>
+                      }
+                    </div>
+                  }
+                } @else {
+                  <div class="notes-table-wrap">
+                    <table class="notes-table">
+                      <colgroup>
+                        <col class="col-date" />
+                        <col class="col-type" />
+                        <col class="col-note" />
+                        <col class="col-bareme" />
+                        <col class="col-coef" />
+                        <col class="col-score" />
                         @if (canEdit()) {
-                          <th class="action-col">
-                            <span class="sr-only">{{ ts.t('frais.colActions') }}</span>
-                          </th>
+                          <col class="col-action" />
                         }
-                      </tr>
-                    </thead>
-                    <tbody>
-                      @for (ev of group.evals; track ev._id) {
+                      </colgroup>
+                      <thead>
                         <tr>
-                          <td class="date-cell">{{ ev.dateEval | date: 'dd-MM-yyyy' }}</td>
-                          <td>
-                            <span class="type-badge">{{ typeLabel(ev.type) }}</span>
-                          </td>
-                          <td class="num">
-                            <strong class="note-value">{{ ev.note | number: '1.0-2' }}</strong>
-                          </td>
-                          <td class="num">{{ ev.bareme }}</td>
-                          <td class="num">{{ ev.coefficient }}</td>
-                          <td class="num">
-                            <span class="score-pill">{{ noteSur20(ev) | number: '1.0-2' }}</span>
-                          </td>
+                          <th>{{ ts.t('presences.colDate') }}</th>
+                          <th>{{ ts.t('evaluations.type') }}</th>
+                          <th class="num">{{ ts.t('evaluations.note') }}</th>
+                          <th class="num">{{ ts.t('evaluations.bareme') }}</th>
+                          <th class="num">{{ ts.t('bulletinTrimestre.coef') }}</th>
+                          <th class="num">/20</th>
                           @if (canEdit()) {
-                            <td class="action-col">
-                              <button
-                                class="btn btn-danger btn-sm icon-btn"
-                                dnActionButton="delete"
-                                (click)="deleteEvaluation(ev)"
-                                [disabled]="periodeCloturee()"
-                                [title]="
-                                  periodeCloturee()
-                                    ? ts.t('evaluations.trimestreClotureStatut')
-                                    : ts.t('common.delete')
-                                "
-                                [attr.aria-label]="ts.t('evaluations.supprimerNote')"
-                              >
-                                🗑
-                              </button>
-                            </td>
+                            <th class="action-col">
+                              <span class="sr-only">{{ ts.t('frais.colActions') }}</span>
+                            </th>
                           }
                         </tr>
-                      }
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody>
+                        @for (ev of group.evals; track ev._id) {
+                          <tr>
+                            <td class="date-cell">{{ ev.dateEval | date: 'dd-MM-yyyy' }}</td>
+                            <td>
+                              <span class="type-badge">{{ typeLabel(ev.type) }}</span>
+                            </td>
+                            <td class="num">
+                              <strong class="note-value">{{ ev.note | number: '1.0-2' }}</strong>
+                            </td>
+                            <td class="num">{{ ev.bareme }}</td>
+                            <td class="num">{{ ev.coefficient }}</td>
+                            <td class="num">
+                              <span class="score-pill">{{ noteSur20(ev) | number: '1.0-2' }}</span>
+                            </td>
+                            @if (canEdit()) {
+                              <td class="action-col">
+                                <button
+                                  class="btn btn-danger btn-sm icon-btn"
+                                  dnActionButton="delete"
+                                  (click)="deleteEvaluation(ev)"
+                                  [disabled]="periodeCloturee()"
+                                  [title]="
+                                    periodeCloturee()
+                                      ? ts.t('evaluations.trimestreClotureStatut')
+                                      : ts.t('common.delete')
+                                  "
+                                  [attr.aria-label]="ts.t('evaluations.supprimerNote')"
+                                >
+                                  🗑
+                                </button>
+                              </td>
+                            }
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
               </article>
             }
           </div>

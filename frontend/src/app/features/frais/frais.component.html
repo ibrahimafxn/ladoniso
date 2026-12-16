@@ -211,7 +211,25 @@
           {{ dashboardError() }}
         </div>
       } @else if (dashboard(); as d) {
-        <!-- KPI cards -->
+        @if (d.exigible; as e) {
+          <section class="echu">
+            <h2>{{ ts.t('frais.exigible') }} · {{ e.au | date: 'dd/MM/yyyy' : 'UTC' }}</h2>
+            @if (e.taux !== null) {
+              <strong>{{ e.taux }} %</strong>
+              <span>{{ formatFCFA(e.paye) }} / {{ formatFCFA(e.du) }}</span>
+              <p>
+                {{ ts.t('frais.resteEchu') }} <b>{{ formatFCFA(e.reste) }}</b>
+              </p>
+            } @else {
+              <p>{{ ts.t('frais.aucunEchu') }}</p>
+            }
+            <small>{{ ts.t('frais.avances') }} · {{ formatFCFA(e.avances) }}</small>
+            @if (e.sansDate) {
+              <small>{{ ts.t('frais.sansDate') }} · {{ e.sansDate }}</small>
+            }
+          </section>
+        }
+        <h2 class="annee-kpi">{{ ts.t('frais.annuel') }} · {{ d.anneeScol }}</h2>
         <div class="kpi-grid">
           <div class="kpi-card kpi-primary">
             <div class="kpi-label">{{ ts.t('frais.kpiTotalAttendu') }}</div>
@@ -242,13 +260,26 @@
             [class.integrite-banner--warn]="!integrite.fiable"
           >
             @if (integrite.fiable) {
-              <span>✓ {{ ts.t('frais.integriteFiable') }}</span>
+              <span>✓ {{ ts.t('frais.integriteFiable') }} · 0 {{ ts.t('frais.ecarts') }}</span>
             } @else {
               <span>
                 ⚠️ {{ integrite.anomaliesDetectees }}
                 {{ ts.t('frais.integriteAnomalies') }}
               </span>
             }
+            <time [attr.datetime]="integrite.verifieLe">
+              {{ ts.t('frais.controle') }} ·
+              {{ integrite.verifieLe | date: 'dd/MM/yyyy HH:mm:ss' : 'UTC' }} UTC
+            </time>
+            <button
+              type="button"
+              class="controle"
+              data-button-action-ignore
+              [disabled]="dashboardLoading()"
+              (click)="loadDashboard(true)"
+            >
+              {{ ts.t(dashboardLoading() ? 'common.loading' : 'frais.recontroler') }}
+            </button>
           </div>
         }
 

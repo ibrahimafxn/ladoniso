@@ -98,6 +98,55 @@ describe('BulletinScolaireService', () => {
     );
   });
 
+  it('regroupe les acquis réels de TPS par domaine et période sans classement', async () => {
+    const { service, acquisModel, evaluationsService } = makeService('TPS', [
+      {
+        _id: 'a',
+        competence: 'Demander un objet',
+        domaine: 'Langage',
+        niveau: 'acquis',
+        commentaire: 'Avec deux mots',
+      },
+      {
+        _id: 'b',
+        competence: 'Nommer',
+        domaine: 'Langage',
+        niveau: 'en_cours',
+      },
+      { _id: 'c', competence: 'Marcher', niveau: 'non_evalue' },
+    ]);
+    const b = await service.getBulletinTrimestre(
+      ELEVE_ID,
+      ECOLE_ID,
+      '2026-2027',
+      Trimestre.T1,
+      true,
+      USER,
+    );
+    expect(b).toMatchObject({
+      cycle: 'maternelle',
+      format: 'competences',
+      sourceReferentiel: null,
+      synthese: { total: 3, acquis: 1, enCours: 1, nonEvalue: 1 },
+    });
+    expect(b).not.toHaveProperty('rang');
+    expect(b).not.toHaveProperty('moyenneGenerale');
+    if (b.format !== 'competences') throw new Error('Bilan attendu');
+    expect(b.parDomaine[0].items[0].commentaire).toBe('Avec deux mots');
+    expect(b.parDomaine).toHaveLength(2);
+    expect(acquisModel.find).toHaveBeenCalledWith({
+      ecoleId: new Types.ObjectId(ECOLE_ID),
+      eleveId: new Types.ObjectId(ELEVE_ID),
+      periode: '2026-2027-T1',
+    });
+    expect(evaluationsService.assertAccesEleve).toHaveBeenCalledWith(
+      ELEVE_ID,
+      ECOLE_ID,
+      USER,
+    );
+    expect(evaluationsService.getBulletinTrimestre).not.toHaveBeenCalled();
+  });
+
   it('conserve le bulletin par matières pour le secondaire', async () => {
     const { service, evaluationsService, acquisModel } = makeService('3e');
 

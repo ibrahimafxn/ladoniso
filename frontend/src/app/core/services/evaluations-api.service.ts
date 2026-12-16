@@ -68,6 +68,26 @@ export interface BulletinTrimestriel {
   effectifClasse: number | null;
 }
 
+export interface BulletinCompetences {
+  format: 'competences';
+  cycle: 'maternelle' | 'primaire';
+  anneeScol: string;
+  trimestre: Trimestre;
+  eleveId: string;
+  parDomaine: Array<{
+    domaine: string;
+    items: Array<{
+      code: string;
+      competence: string;
+      niveau: 'acquis' | 'en_cours' | 'non_evalue';
+      commentaire: string | null;
+    }>;
+  }>;
+  synthese: { acquis: number; enCours: number; nonEvalue: number; total: number };
+}
+
+export type BulletinScolaire = BulletinCompetences | (BulletinTrimestriel & { format: 'notes' });
+
 export interface StatutPeriode {
   anneeScol: string;
   trimestre: Trimestre;
@@ -134,7 +154,7 @@ export class EvaluationsApiService {
 
   getBulletin(eleveId: string, anneeScol: string, trimestre: Trimestre) {
     const params = new HttpParams().set('anneeScol', anneeScol).set('trimestre', trimestre);
-    return this.http.get<BulletinTrimestriel>(`${this.base}/bulletin/${eleveId}`, { params });
+    return this.http.get<BulletinScolaire>(`${this.base}/bulletin/${eleveId}`, { params });
   }
 
   classement(sectionId: string, anneeScol: string, trimestre: Trimestre) {

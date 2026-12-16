@@ -237,7 +237,11 @@
       background: linear-gradient(135deg, var(--dark-success-bg, #c8e6c9) 0%, #a5d6a7 100%);
     }
     &.mention-passable {
-      background: linear-gradient(135deg, var(--dark-warning-bg, #fff9c4) 0%, var(--dark-warning-bg, #fff59d) 100%);
+      background: linear-gradient(
+        135deg,
+        var(--dark-warning-bg, #fff9c4) 0%,
+        var(--dark-warning-bg, #fff59d) 100%
+      );
     }
     &.mention-insuffisant {
       background: linear-gradient(135deg, var(--dark-danger-bg, #ffcdd2) 0%, #ef9a9a 100%);
@@ -562,5 +566,40 @@
     box-shadow: none;
     border-radius: 0;
     padding: 1rem;
+  }
+}
+
+.progression {
+  overflow-wrap: anywhere;
+  h3 {
+    margin: 1.2rem 0 0.55rem;
+    font-size: 1rem;
+    break-after: avoid;
+  }
+  .reperes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .reperes span {
+    padding: 0.5rem 0.75rem;
+    background: #e4f3ef;
+    color: #075952;
+    border-radius: 0.6rem;
+  }
+  .competence {
+    display: grid;
+    gap: 0.3rem;
+    padding: 0.8rem 0;
+    border-top: 1px solid var(--dark-border, #d9e3eb);
+    break-inside: avoid;
+    @media (min-width: 640px) {
+      grid-template-columns: 1fr auto;
+    }
+    p {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 0.9rem;
+    }
   }
 }

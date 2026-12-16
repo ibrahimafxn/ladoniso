@@ -23,6 +23,16 @@
         </div>
         <a class="d-school-year__link" routerLink="/parametres-ecole">Gérer →</a>
       </section>
+      @if (auth.currentUser()?.ecoleSlug === 'groupe-scolaire-clair-de-lune') {
+        <a
+          class="d-school-year__link"
+          href="assets/demo-tps.html"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Présenter TPS Démo · Données fictives ↗
+        </a>
+      }
       @if (schoolYearError()) {
         <p class="d-school-year__error">{{ schoolYearError() }}</p>
       }

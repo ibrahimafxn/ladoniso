@@ -50,6 +50,15 @@ export interface DashboardFrais {
   tauxRecouvrement: number;
   anneeScol: string;
   integrite: IntegriteRecouvrement;
+  exigible?: {
+    au: string;
+    du: number;
+    paye: number;
+    reste: number;
+    taux: number | null;
+    avances: number;
+    sansDate: number;
+  };
 }
 
 export interface ImpayeFamille {
@@ -120,6 +129,10 @@ export class FraisApiService {
 
   downloadRecu(paiementId: string) {
     return this.http.get(`${this.base}/paiement/${paiementId}/recu`, { responseType: 'blob' });
+  }
+
+  verifierIntegrite(anneeScol: string) {
+    return this.http.get<unknown[]>(this.base + '/integrite', { params: { anneeScol } });
   }
 
   getDashboard(anneeScol: string) {

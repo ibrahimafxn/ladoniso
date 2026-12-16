@@ -582,7 +582,7 @@ async function bilan(ctx, direction) {
   const lire = (nom, filtre = {}) =>
     db
       .collection(nom)
-      .find({ ...scope, ...filtre })
+      .find({ ...scope, lotDemo: { $exists: false }, ...filtre })
       .toArray();
   const evenements = await lire('evenements', {
     sectionId,
@@ -709,4 +709,4 @@ async function enrichir(ctx) {
   await bilan(ctx, direction);
 }
 
-module.exports = { enrichir };
+module.exports = { enrichir, acteurs, inscrits };

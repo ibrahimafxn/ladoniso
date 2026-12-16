@@ -80,6 +80,41 @@ function makeSchoolModel() {
 }
 
 describe('BulletinPdfService', () => {
+  it('génère la progression de TPS avec les observations et sans notes', async () => {
+    const service = new BulletinPdfService(
+      makeEleveModel() as never,
+      makeSectionModel({ nom: 'TPS Démo', niveau: 'TPS' }) as never,
+      makeSchoolModel() as never,
+      makeBulletinScolaireService({
+        cycle: 'maternelle',
+        format: 'competences',
+        niveau: 'TPS',
+        parDomaine: [
+          {
+            domaine: 'Langage',
+            items: [
+              {
+                competence: 'Nommer un objet',
+                niveau: 'en_cours',
+                commentaire: 'Avec une image',
+              },
+            ],
+          },
+        ],
+        synthese: { total: 1, acquis: 0, enCours: 1, nonEvalue: 0 },
+        parMatiere: undefined,
+      }),
+    );
+    const pdf = await service.generateBulletinPdf(
+      ELEVE_ID.toString(),
+      ECOLE_ID.toString(),
+      '2025-2026',
+      'T2',
+      USER,
+    );
+    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
   it('génère un Buffer PDF valide (signature %PDF-)', async () => {
     const service = new BulletinPdfService(
       makeEleveModel() as never,

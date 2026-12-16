@@ -89,6 +89,31 @@ describe('BulletinTrimestreComponent — visibilité des sections par rôle', ()
     return fixture.componentInstance;
   }
 
+  it('affiche le bilan TPS sans tableau de notes et sans rang', async () => {
+    const c = await setup();
+    c.sections.set([{ ...SECTIONS[0], niveau: 'TPS', nom: 'TPS Démo' }]);
+    c.bulletin.set({
+      format: 'competences',
+      cycle: 'maternelle',
+      anneeScol: '2025-2026',
+      trimestre: 'T1',
+      eleveId: ENFANT._id,
+      synthese: { total: 1, acquis: 0, enCours: 1, nonEvalue: 0 },
+      parDomaine: [
+        {
+          domaine: 'Langage',
+          items: [
+            { code: 'a', competence: 'Nommer', niveau: 'en_cours', commentaire: 'Avec une image' },
+          ],
+        },
+      ],
+    });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Avec une image');
+    expect(fixture.nativeElement.querySelector('.table-matieres')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.rang-bloc')).toBeNull();
+  });
+
   it("un PARENT voit la section de son enfant, même si elle n'a pas d'enseignant assigné à son propre compte", async () => {
     const component = await setup();
     const sections = component.visibleSections();

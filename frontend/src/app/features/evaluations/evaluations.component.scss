@@ -135,7 +135,8 @@
 
   .eleves-card {
     background:
-      radial-gradient(circle at top left, rgba(21, 101, 192, 0.08), transparent 34rem), var(--dark-surface, #fff);
+      radial-gradient(circle at top left, rgba(21, 101, 192, 0.08), transparent 34rem),
+      var(--dark-surface, #fff);
   }
 
   .eleves-card__header {
@@ -328,7 +329,11 @@
       font-size: 1rem;
       color: var(--dark-info, #1565c0);
       border-bottom: 1px solid var(--eval-line);
-      background: linear-gradient(90deg, var(--dark-info-bg, #eff6ff), var(--dark-surface, #ffffff));
+      background: linear-gradient(
+        90deg,
+        var(--dark-info-bg, #eff6ff),
+        var(--dark-surface, #ffffff)
+      );
     }
   }
 
@@ -676,5 +681,17 @@
     .modal {
       margin-top: auto;
     }
+  }
+}
+
+.observation {
+  padding: 0.8rem 1rem;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--dark-border, #d9e3eb);
+  p {
+    margin: 0.4rem 0;
+  }
+  button {
+    min-height: 44px;
   }
 }

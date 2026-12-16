@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>DONISO · TPS Démo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f5;color:#10394b;font:1rem/1.5 system-ui,sans-serif}
+main{width:min(100%,960px);margin:auto;padding:1rem 1rem 3rem}
+header{padding:1.25rem;background:#10394b;color:white;border-radius:20px}
+header strong,header small{color:#ffda92;font-weight:700;letter-spacing:.08em}
+h1{font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.12;margin:.6rem 0}
+p{margin:.5rem 0} h2{font-size:1.25rem;line-height:1.3;margin:0 0 .65rem}
+header p,footer{font-size:.87rem}
+footer{color:#506772;margin-top:1.4rem}
+nav{display:grid;grid-template-columns:repeat(3,1fr);margin:1rem 0;background:#dfe9e8;border-radius:14px;padding:.25rem}
+label{display:grid;place-items:center;min-height:48px;color:#234954;font-weight:700;font-size:clamp(.76rem,3vw,1rem);cursor:pointer;border-radius:11px}
+input{position:absolute;width:1px;height:1px;opacity:0}
+#direction:checked~nav [for=direction],#classe:checked~nav [for=classe],#famille:checked~nav [for=famille]{background:white;color:#006655;box-shadow:0 1px 5px #153d4e22}
+#direction:focus-visible~nav [for=direction],#classe:focus-visible~nav [for=classe],#famille:focus-visible~nav [for=famille]{outline:3px solid #006655}
+section{display:none;gap:1rem}
+#direction:checked~.direction,#classe:checked~.classe,#famille:checked~.famille{display:grid}
+article{min-width:0;background:white;border:1px solid #dae5e5;padding:1.2rem;border-radius:16px}
+figure{margin:0 0 .85rem}img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px}figcaption{font-size:.87rem;font-weight:600;margin-top:.35rem}
+.big{font-size:2.1rem;font-weight:800;letter-spacing:-.03em;color:#006858}
+small{font-size:.82rem;color:#486270}
+summary{font-weight:bold;cursor:pointer;padding:.85rem 0;color:#006858}
+details{border-top:1px solid #dfe9e8;margin-top:.85rem}
+progress{width:100%;height:13px;accent-color:#078676}
+.row{display:grid;grid-template-columns:5rem 1fr 4rem;gap:.45rem;align-items:center;font-size:.88rem;margin:.9rem 0}
+.row b{text-align:right}
+blockquote{border-radius:16px 16px 16px 0;background:#e6f5ef;margin:.6rem 1rem .6rem 0;padding:.85rem}
+blockquote+blockquote{background:#edf1fa;border-radius:16px 16px 0 16px;margin:0 0 .6rem 1rem}
+@media(min-width:700px){main{padding-top:2rem}header{padding:2rem}section{grid-template-columns:1fr 1fr}.wide{grid-column:1/-1}article{padding:1.5rem}}
+</style>
+</head>
+<body><main>
+<header><strong>DONISO &nbsp; / &nbsp; TPS DÉMO</strong>
+<h1>Le premier trimestre en pratique</h1>
+<p>8 enfants fictifs · {{jours}} jours de classe · Du 01/09/2026 au {{fin}}</p>
+<small>LECTURE SEULE</small></header>
+<input type="radio" name="vue" id="direction" checked>
+<input type="radio" name="vue" id="classe">
+<input type="radio" name="vue" id="famille">
+<nav aria-label="Point de vue"><label for="direction">Direction</label><label for="classe">Enseignant</label><label for="famille">Parent</label></nav>
+<section class="direction" aria-label="Direction">
+<article><h2>Présences</h2><div class="big">{{tauxPresence}} %</div><p>{{presents}} présences sur {{appels}} demi-journées.</p>
+<details><summary>Refaire le calcul</summary>
+<p>8 enfants × 2 appels × {{jours}} jours. Sur {{appels}} appels, {{absents}} absences restent sans justification validée et {{justifies}} sont justifiées.</p><p>Les {{retards}} retards comptent parmi les présences.</p></details></article>
+<article><h2>Échéances déjà dues</h2><div class="big">{{tauxEchu}} %</div><p>{{resteEchu}} FCFA restent à encaisser.</p>
+<details><summary>Comparer avec l’année entière</summary><p>{{payeEchu}} FCFA sur {{duEchu}} FCFA échus.</p><p>Sur l’année, {{encaisse}} FCFA sur {{duAnnuel}} FCFA, soit {{tauxAnnuel}} %. Le montant encaissé comprend {{avance}} FCFA d’avance.</p><p>{{recus}} reçus rapprochés des frais de la classe.</p></details></article>
+<article><h2>Le cas du 11 décembre</h2><p>Une famille signale une absence pour la journée. Deux appels justifiés ramènent la présence à 14 sur 16, soit 88 % après arrondi.</p>
+<details><summary>Retrouver les conséquences</summary><p>Aucun pointage pour cet enfant. Le déjeuner est marqué absent. Aucun suivi de classe pour cette journée. La vue Parent reprend le dialogue.</p></details></article>
+<article><figure><img src="IMAGE-2026-10-07" alt="Conteuse avec un djembé"><figcaption>La conteuse et le tambour · 7 octobre</figcaption></figure><details><summary>Voir la répétition de Noël</summary><figure><img src="IMAGE-2026-12-14" alt="Petite chorale de maternelle"><figcaption>Répétition des comptines · 14 décembre</figcaption></figure></details></article>
+</section>
+<section class="classe" aria-label="Enseignant">
+<article><h2>Gestes réalisés sans aide</h2><small>Langage et motricité · Deux gestes par enfant</small>
+<div class="row">18 sept.<progress aria-label="Septembre" max="16" value="{{sept}}"></progress><b>{{sept}} / 16</b></div>
+<div class="row">22 oct.<progress aria-label="Octobre" max="16" value="{{oct}}"></progress><b>{{oct}} / 16</b></div>
+<div class="row">4 déc.<progress aria-label="Décembre" max="16" value="{{dec}}"></progress><b>{{dec}} / 16</b></div>
+<details><summary>Lire le bilan de compétences</summary><p>{{valides}} acquis validés sur {{competences}} observations de compétences. Le graphique porte sur deux exercices répétés, avec un seuil d’autonomie de 3 sur 4.</p></details></article>
+<article><figure><img src="IMAGE-2026-09-24" alt="Jardin pédagogique"><figcaption>Promenade au potager · 24 septembre</figcaption></figure><h2>Du potager à la bibliothèque</h2><p><b>24 septembre</b> · Arroser les semis.</p><p><b>15 octobre</b> · Choisir un album et raconter une page.</p><p><b>19 novembre</b> · Comparer les plantes aux premières photos.</p>
+<details><summary>Après la classe</summary><p>{{ateliers}} ateliers, {{inscrits}} inscriptions et {{attente}} demande en attente. L’éveil musical du jeudi a rempli ses cinq places.</p><p>{{presentsAteliers}} présences sur {{appelsAteliers}} appels en atelier.</p></details></article>
+<article class="wide"><h2>Du déjeuner au départ</h2><p>{{suivis}} suivis quotidiens et autant de pointages. {{menus}} menus archivés.</p><details><summary>Décomposer les repas</summary><p>{{mange}} repas complets, {{partiel}} partiels, {{nonMange}} non consommés et {{absent}} absences. Une absence le matin reste compatible avec une arrivée avant le déjeuner.</p></details></article>
+</section>
+<section class="famille" aria-label="Parent">
+<article><h2>Une absence signalée</h2><small>11 décembre · Dialogue reconstitué</small>
+<blockquote>Mon enfant sera absent toute la journée. Faut-il prévenir la cantine ?</blockquote>
+<blockquote>Nous prévenons la cantine. Merci de déposer votre mot pour les deux demi-journées.</blockquote>
+<details><summary>Suivre la demande</summary><p>Les deux justificatifs ont été acceptés. La cantine a enregistré l’absence.</p></details></article>
+<article><figure><img src="IMAGE-2026-11-06" alt="Atelier de tri des fruits"><figcaption>Le marché des fruits · 6 novembre</figcaption></figure><h2>Une journée à l’école</h2><small>Autre exemple · 1er décembre</small>
+<p><b>11 h 45</b> · Arrivée avant le déjeuner après une panne de voiture.</p>
+<p><b>Midi</b> · Déjeuner à l’école.</p><p><b>Après-midi</b> · Lecture au calme.</p>
+<details><summary>Retrouver les paiements</summary><p>La mensualité de novembre est soldée. Deux versements de 42 500 FCFA constituent les 85 000 FCFA dus. Le second reçu date du 7 décembre.</p></details></article>
+</section>
+<footer>DONISO · Scénario fictif vérifié au {{fin}}. Illustrations générées par IA. Exemples anonymes, sans connexion aux comptes de l’école.</footer>
+</main></body></html>

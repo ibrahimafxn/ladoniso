@@ -2,7 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { catchError, finalize, forkJoin, of, type Observable } from 'rxjs';
+import { Subscription, catchError, finalize, forkJoin, of, type Observable } from 'rxjs';
 import {
   EvaluationsApiService,
   Evaluation,
@@ -155,7 +155,7 @@ export class EvaluationsComponent implements OnInit {
       this.auth.hasRole('DIRECTEUR') || this.auth.hasRole('ADMIN')
         ? all
         : all.filter((s) => s.enseignantId === this.currentUserId);
-    return scoped.filter((s) => this.isEvaluationSection(s));
+    return scoped.filter((s) => s.active && s.anneeScol === this.anneeScol());
   });
 
   /** Élèves de la section sélectionnée. */
@@ -200,12 +200,25 @@ export class EvaluationsComponent implements OnInit {
     this.anneeActive.resolve().subscribe((code) => {
       this.anneeScol.set(code);
       this.loadStatutPeriode();
+      this.loadReferentiels();
     });
+  }
+
+  private requeteNotes?: Subscription;
+  private requeteStatut?: Subscription;
+  private requeteClasses?: Subscription;
+
+  changerAnnee(annee: string): void {
+    if (!annee.trim() || annee.trim() === this.anneeScol()) return;
+    this.anneeScol.set(annee.trim());
+    this.onSectionChange('');
+    this.loadStatutPeriode();
     this.loadReferentiels();
   }
 
   private loadStatutPeriode(): void {
-    this.api
+    this.requeteStatut?.unsubscribe();
+    this.requeteStatut = this.api
       .statutPeriode(this.anneeScol(), this.selectedTrimestre())
       .pipe(
         catchError(() =>
@@ -255,10 +268,13 @@ export class EvaluationsComponent implements OnInit {
   }
 
   private loadReferentiels(): void {
+    this.requeteClasses?.unsubscribe();
     this.loading.set(true);
     this.error.set(null);
-    forkJoin({
-      sections: this.sectionsApi.getByEcole(this.ecoleId).pipe(catchError(() => of<Section[]>([]))),
+    this.requeteClasses = forkJoin({
+      sections: this.sectionsApi
+        .getByEcole(this.ecoleId, this.anneeScol())
+        .pipe(catchError(() => of<Section[]>([]))),
       eleves: this.elevesApi.getEleves(this.ecoleId).pipe(catchError(() => of<Eleve[]>([]))),
     })
       .pipe(finalize(() => this.loading.set(false)))
@@ -276,12 +292,14 @@ export class EvaluationsComponent implements OnInit {
       });
   }
 
-  private isEvaluationSection(section: Section): boolean {
-    const cycle = NIVEAU_TO_CYCLE[section.niveau];
-    return cycle === 'primaire' || cycle === 'college' || cycle === 'lycee';
-  }
+  readonly maternelle = computed(() => {
+    const section = this.sections().find((s) => s._id === this.selectedSection());
+    return !!section && NIVEAU_TO_CYCLE[section.niveau] === 'maternelle';
+  });
 
   onSectionChange(sid: string): void {
+    this.requeteNotes?.unsubscribe();
+    this.closeForm();
     this.selectedSection.set(sid);
     this.selectedEleve.set('');
     this.evaluations.set([]);
@@ -290,7 +308,7 @@ export class EvaluationsComponent implements OnInit {
 
   private loadMatieresForSection(sid: string): void {
     const section = this.sections().find((s) => s._id === sid);
-    if (!section) {
+    if (!section || this.maternelle()) {
       this.matieresDisponibles.set([]);
       this.sourceMatieres.set(null);
       return;
@@ -329,11 +347,13 @@ export class EvaluationsComponent implements OnInit {
   }
 
   private loadEvaluations(): void {
+    this.requeteNotes?.unsubscribe();
+    this.evaluations.set([]);
     const eleveId = this.selectedEleve();
     if (!eleveId) return;
     this.loading.set(true);
     this.error.set(null);
-    this.api
+    this.requeteNotes = this.api
       .findByEleve(eleveId, this.anneeScol(), this.selectedTrimestre())
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
@@ -347,9 +367,9 @@ export class EvaluationsComponent implements OnInit {
     this.form.set({
       eleveId: this.selectedEleve(),
       matiere: this.suggestedMatiere(),
-      type: 'devoir',
+      type: this.maternelle() ? 'participation' : 'devoir',
       note: null,
-      bareme: 20,
+      bareme: this.maternelle() ? 4 : 20,
       coefficient: 1,
       commentaire: '',
     });

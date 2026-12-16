@@ -11,7 +11,9 @@
 
   <div class="np-large-title premium-page-header no-print" data-page-icon="📊">
     <h1>{{ ts.t('bulletinTrimestre.titre') }}</h1>
-    <p>{{ sousTitre() }}</p>
+    @if (bulletin()?.format === 'notes') {
+      <p>{{ sousTitre() }}</p>
+    }
   </div>
 
   @if (error()) {
@@ -93,14 +95,26 @@
     <article class="bulletin">
       <!-- En-tête (style officiel) -->
       <header class="bulletin-header">
-        <div class="entete-gauche">
-          <!-- En-tête officiel du pays de l'école (repli i18n : Côte d'Ivoire) -->
-          <strong>{{ entete()?.republique ?? ts.t('entete.republique') | uppercase }}</strong>
-          <span class="devise">{{ entete()?.devise ?? ts.t('entete.devise') }}</span>
-          <span class="ministere">{{ entete()?.ministere ?? ts.t('entete.ministere') }}</span>
-        </div>
+        @if (b.format === 'notes') {
+          <div class="entete-gauche">
+            <!-- En-tête officiel du pays de l'école (repli i18n : Côte d'Ivoire) -->
+            <strong>{{ entete()?.republique ?? ts.t('entete.republique') | uppercase }}</strong>
+            <span class="devise">{{ entete()?.devise ?? ts.t('entete.devise') }}</span>
+            <span class="ministere">{{ entete()?.ministere ?? ts.t('entete.ministere') }}</span>
+          </div>
+        }
         <div class="entete-centre">
-          <h2>{{ ts.t('bulletin.title') }}</h2>
+          <h2>
+            {{
+              ts.t(
+                b.format === 'competences'
+                  ? b.cycle === 'maternelle'
+                    ? 'bulletin.progression'
+                    : 'bulletin.bulletinCompetences'
+                  : 'bulletin.title'
+              )
+            }}
+          </h2>
           <span
             >{{ trimestreLabel(selectedTrimestre()) }} — {{ ts.t('bulletin.anneeScolaireLabel') }}
             {{ b.anneeScol }}</span
@@ -121,7 +135,34 @@
       </section>
 
       <!-- Tableau des notes par matière -->
-      @if (b.parMatiere.length === 0) {
+      @if (b.format === 'competences') {
+        <section class="progression">
+          @if (b.synthese.total) {
+            <h3>{{ ts.t('bulletin.bilanCompetences') }}</h3>
+            <div class="reperes">
+              <span>{{ ts.t('bulletin.niveaux.acquis') }} · {{ b.synthese.acquis }}</span>
+              <span>{{ ts.t('bulletin.niveaux.en_cours') }} · {{ b.synthese.enCours }}</span>
+              <span>{{ ts.t('bulletin.niveaux.non_evalue') }} · {{ b.synthese.nonEvalue }}</span>
+            </div>
+          }
+          @for (g of b.parDomaine; track g.domaine) {
+            <section>
+              <h3>{{ g.domaine }}</h3>
+              @for (item of g.items; track item.code) {
+                <div class="competence">
+                  <strong>{{ item.competence }}</strong>
+                  <span>{{ ts.t('bulletin.niveaux.' + item.niveau) }}</span>
+                  @if (item.commentaire) {
+                    <p>{{ item.commentaire }}</p>
+                  }
+                </div>
+              }
+            </section>
+          } @empty {
+            <p>{{ ts.t('bulletin.aucuneCompetence') }}</p>
+          }
+        </section>
+      } @else if (b.parMatiere.length === 0) {
         <p class="muted">{{ ts.t('bulletinsSection.aucuneEvaluation') }}</p>
       } @else {
         <table class="table-matieres">

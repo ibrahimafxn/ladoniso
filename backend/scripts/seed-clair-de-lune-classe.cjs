@@ -63,6 +63,10 @@ const modeles = {
   PieceJustificative: 'inscriptions/piece-justificative',
   Consentement: 'consentements/consentement',
   Presence: 'presences/presence',
+  CantineMenu: 'cantine/cantine',
+  VieQuotidienne: 'vie-quotidienne/vie-quotidienne',
+  Pointage: 'pointage/pointage',
+  Evaluation: 'evaluations/evaluation',
   CantineRepas: 'cantine/cantine-repas',
   Acquis: 'acquis/acquis',
   Appreciation: 'appreciations/appreciation',
@@ -84,7 +88,7 @@ const series = new Map();
 const fichiers = new Map();
 const model = new Map();
 const documents = [];
-function ajouter(nom, cle, valeurs) {
+function modele(nom) {
   if (!model.has(nom)) {
     const schema = require('../src/' + modeles[nom] + '.schema')[
       nom + 'Schema'
@@ -92,7 +96,10 @@ function ajouter(nom, cle, valeurs) {
     assert(schema, nom);
     model.set(nom, mongoose.model(nom, schema));
   }
-  const Modele = model.get(nom);
+  return model.get(nom);
+}
+function ajouter(nom, cle, valeurs) {
+  const Modele = modele(nom);
   const ligne = new Modele({ _id: id(cle), ecoleId, ...valeurs });
   documents.push(ligne);
   const collection = Modele.collection.name;
@@ -787,13 +794,63 @@ async function main() {
     .collection('sections')
     .findOne({ ecoleId, anneeScol, nom: classe });
   const vie = process.argv.includes('--vie-scolaire');
-  if (vie) assert(existante, 'Créer la classe de démonstration au préalable');
+  const historique = process.argv.includes('--historique');
+  const images = process.argv.includes('--images');
+  assert(!images || (!vie && !historique), 'Exécuter les images séparément');
+  const check = process.argv.includes('--check');
+  const fiche = process.argv.includes('--fiche');
+  assert(!fiche || check, 'La fiche requiert le contrôle en lecture seule');
+  assert(!check || (historique && !apply), 'Contrôle en lecture seule');
+  assert(!(vie && historique), 'Exécuter les deux étapes séparément');
+  if (vie || historique || images)
+    assert(existante, 'Créer la classe de démonstration au préalable');
   if (existante) {
     assert(
       existante._id.equals(sectionId) && existante.sourceDemo === sourceDemo,
       'Classe homonyme existante',
     );
     await verifierClasse(db, grille, campagne);
+    if (images) {
+      return require('./lib/clair-de-lune-images.cjs').illustrer({
+        db,
+        ecoleId,
+        sourceDemo,
+        sectionId,
+        enseignantId,
+        verifier,
+        id,
+        apply,
+        modele,
+        stockage: new UploadService(config),
+      });
+    }
+    if (historique) {
+      const { historiqueTps } = require('./lib/clair-de-lune-historique.cjs');
+      const kpi = await historiqueTps({
+        db,
+        apply,
+        check,
+        modele,
+        verifier,
+        ecoleId,
+        sourceDemo,
+        sectionId,
+        enseignantId,
+        id,
+        ajouter,
+        crypto,
+        documents,
+        series,
+        anneeScol,
+        jour,
+      });
+      if (fiche) {
+        const exportDemo = require('./lib/clair-de-lune-fiche.cjs');
+        await exportDemo.fiche(kpi);
+        await exportDemo.presentation(kpi);
+      }
+      return;
+    }
     if (vie) {
       const { enrichir } = require('./lib/clair-de-lune-vie.cjs');
       return enrichir({
@@ -883,13 +940,29 @@ async function main() {
   await verifierClasse(db, grille, campagne);
   console.log('Données de démonstration ajoutées et vérifiées.');
 }
-main()
-  .catch((e) => {
-    console.error(
-      e.name,
-      e.message?.slice(0, 380),
-      e.stack?.split('\n').slice(1, 4).join('\n'),
-    );
-    process.exitCode = 1;
-  })
-  .finally(() => mongoose.disconnect());
+
+// Le test d’intégration réutilise la même fabrique Mongoose, sans connexion.
+module.exports = {
+  modele,
+  ecoleId,
+  sourceDemo,
+  sectionId,
+  enseignantId,
+  id,
+  ajouter,
+  crypto,
+  documents,
+  series,
+  anneeScol,
+};
+if (require.main === module)
+  main()
+    .catch((e) => {
+      console.error(
+        e.name,
+        e.message?.slice(0, 380),
+        e.stack?.split('\n').slice(1, 4).join('\n'),
+      );
+      process.exitCode = 1;
+    })
+    .finally(() => mongoose.disconnect());

@@ -1,20 +1,16 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule, DecimalPipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { Subscription, catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   EvaluationsApiService,
-  BulletinTrimestriel,
+  BulletinScolaire,
   Trimestre,
   TRIMESTRE_LABELS,
   mentionKey,
 } from '../../core/services/evaluations-api.service';
 import { ElevesApiService, Eleve } from '../../core/services/eleves-api.service';
-import {
-  SectionsApiService,
-  Section,
-  NIVEAU_TO_CYCLE,
-} from '../../core/services/sections-api.service';
+import { SectionsApiService, Section } from '../../core/services/sections-api.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { AnneeScolaireActiveService } from '../../core/services/annee-scolaire-active.service';
 import { enteteOfficiellePourEcole } from '../../shared/utils/entete-officielle';
@@ -80,7 +76,7 @@ export class BulletinTrimestreComponent implements OnInit {
   });
 
   // Bulletin chargé
-  bulletin = signal<BulletinTrimestriel | null>(null);
+  bulletin = signal<BulletinScolaire | null>(null);
 
   loading = signal(false);
   error = signal<string | null>(null);
@@ -115,12 +111,7 @@ export class BulletinTrimestreComponent implements OnInit {
         .filter((id): id is string => Boolean(id)),
     );
     const borned = this.isParent() ? scoped.filter((s) => sectionIdsAutorises.has(s._id)) : scoped;
-    // Règle CI : le bulletin à notes /20 concerne primaire/collège/lycée.
-    // Repli : une école purement crèche/maternelle (ex. Ladonisô) n'aurait
-    // AUCUNE classe listée — on affiche alors toutes ses classes plutôt
-    // qu'un sélecteur vide.
-    const cyclesNotes = borned.filter((s) => this.isBulletinSection(s));
-    return cyclesNotes.length > 0 ? cyclesNotes : borned;
+    return borned.filter((s) => s.active && s.anneeScol === this.anneeScol());
   });
 
   elevesSection = computed(() => {
@@ -139,12 +130,14 @@ export class BulletinTrimestreComponent implements OnInit {
   /** Mention pédagogique selon la moyenne. */
   mentionLabel = computed(() => {
     const b = this.bulletin();
-    return b ? this.ts.t(`mentions20.${mentionKey(b.moyenneGenerale)}`) : '';
+    return b?.format === 'notes' ? this.ts.t(`mentions20.${mentionKey(b.moyenneGenerale)}`) : '';
   });
 
   /** Classe de couleur selon la moyenne (pour visuel ministre). */
   mentionClass = computed(() => {
-    const m = this.bulletin()?.moyenneGenerale ?? 0;
+    const b = this.bulletin();
+    if (b?.format !== 'notes') return '';
+    const m = b.moyenneGenerale;
     if (m >= 14) return 'mention-bien';
     if (m >= 10) return 'mention-passable';
     return 'mention-insuffisant';
@@ -165,44 +158,55 @@ export class BulletinTrimestreComponent implements OnInit {
   onAnneeChange(annee: string): void {
     const normalisee = annee.trim();
     if (!normalisee || normalisee === this.anneeScol()) return;
+    this.chargement?.unsubscribe();
+    this.selectedSection.set('');
+    this.selectedEleve.set('');
     this.anneeScol.set(normalisee);
     this.bulletin.set(null);
     this.loadReferentiels();
   }
 
+  private references?: Subscription;
+  private chargement?: Subscription;
+
   private loadReferentiels(): void {
+    this.references?.unsubscribe();
     this.loading.set(true);
-    forkJoin({
+    this.references = forkJoin({
       eleves: this.elevesApi.getEleves(this.ecoleId).pipe(catchError(() => of<Eleve[]>([]))),
       // Classes de l'année affichée sur le bulletin (année active résolue).
       sections: this.sectionsApi
         .getByEcole(this.ecoleId, this.anneeScol())
         .pipe(catchError(() => of<Section[]>([]))),
-    })
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: ({ eleves, sections }) => {
-          this.eleves.set(eleves);
-          this.sections.set(sections);
-          // Pré-sélection utile : d'abord une classe qui a des élèves
-          // (sinon la liste « Élève » paraît vide alors que d'autres
-          // classes sont peuplées) ; à défaut, la première classe.
-          const visibles = this.visibleSections();
-          const firstSection = visibles.find((s) => this.effectifSection(s._id) > 0) ?? visibles[0];
-          if (firstSection) {
-            this.selectedSection.set(firstSection._id);
-            const firstEleve = this.elevesSection()[0];
-            if (firstEleve) {
-              this.selectedEleve.set(firstEleve._id);
-              this.loadBulletin();
-            }
+    }).subscribe({
+      next: ({ eleves, sections }) => {
+        this.loading.set(false);
+        this.eleves.set(eleves);
+        this.sections.set(sections);
+        // Pré-sélection utile : d'abord une classe qui a des élèves
+        // (sinon la liste « Élève » paraît vide alors que d'autres
+        // classes sont peuplées) ; à défaut, la première classe.
+        const visibles = this.visibleSections();
+        const firstSection = visibles.find((s) => this.effectifSection(s._id) > 0) ?? visibles[0];
+        if (firstSection) {
+          this.selectedSection.set(firstSection._id);
+          const firstEleve = this.elevesSection()[0];
+          if (firstEleve) {
+            this.selectedEleve.set(firstEleve._id);
+            this.loadBulletin();
           }
-        },
-        error: () => this.error.set(this.ts.t('bulletinTrimestre.erreurReferences')),
-      });
+        }
+      },
+      error: () => {
+        this.loading.set(false);
+        this.error.set(this.ts.t('bulletinTrimestre.erreurReferences'));
+      },
+    });
   }
 
   onSectionChange(sectionId: string): void {
+    this.chargement?.unsubscribe();
+    this.loading.set(false);
     this.selectedSection.set(sectionId);
     this.selectedEleve.set('');
     this.bulletin.set(null);
@@ -214,6 +218,8 @@ export class BulletinTrimestreComponent implements OnInit {
   }
 
   selectEleve(eleveId: string): void {
+    this.chargement?.unsubscribe();
+    this.loading.set(false);
     this.selectedEleve.set(eleveId);
     this.bulletin.set(null);
     this.loadBulletin();
@@ -225,16 +231,26 @@ export class BulletinTrimestreComponent implements OnInit {
   }
 
   loadBulletin(): void {
+    this.chargement?.unsubscribe();
+    this.bulletin.set(null);
     const eleveId = this.selectedEleve();
     if (!eleveId) return;
     this.loading.set(true);
     this.error.set(null);
-    this.api
+    this.chargement = this.api
       .getBulletin(eleveId, this.anneeScol(), this.selectedTrimestre())
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        finalize(() => {
+          this.loading.set(false);
+        }),
+      )
       .subscribe({
-        next: (b) => this.bulletin.set(b),
-        error: () => this.error.set('Impossible de charger le bulletin.'),
+        next: (b) => {
+          this.bulletin.set(b);
+        },
+        error: () => {
+          this.error.set(this.ts.t('bulletin.erreurChargement'));
+        },
       });
   }
 
@@ -248,11 +264,6 @@ export class BulletinTrimestreComponent implements OnInit {
     if (!e?.sectionId) return '—';
     const s = this.sections().find((sec) => sec._id === e.sectionId);
     return s ? `${s.nom} (${s.niveau})` : '—';
-  }
-
-  private isBulletinSection(section: Section): boolean {
-    const cycle = NIVEAU_TO_CYCLE[section.niveau];
-    return cycle === 'primaire' || cycle === 'college' || cycle === 'lycee';
   }
 
   /** Lance l'impression navigateur (raccourci rapide). */
@@ -269,15 +280,16 @@ export class BulletinTrimestreComponent implements OnInit {
     if (!eleveId) return;
     this.loading.set(true);
     this.error.set(null);
+    const trimestre = this.selectedTrimestre();
     this.api
-      .getBulletinPdf(eleveId, this.anneeScol(), this.selectedTrimestre())
+      .getBulletinPdf(eleveId, this.anneeScol(), trimestre)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: (blob) => {
           const eleve = this.eleves().find((e) => e._id === eleveId);
           const nomFichier = eleve
-            ? `Bulletin-${this.selectedTrimestre()}-${eleve.nom}-${eleve.prenom}.pdf`
-            : `bulletin-${this.selectedTrimestre()}.pdf`;
+            ? `Bulletin-${trimestre}-${eleve.nom}-${eleve.prenom}.pdf`
+            : `bulletin-${trimestre}.pdf`;
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;

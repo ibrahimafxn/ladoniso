@@ -1345,6 +1345,11 @@ export class FraisService {
   // ── Dashboard recouvrement ─────────────────────────────────────────────
 
   async getDashboard(ecoleId: string, anneeScol: string) {
+    const au = new Date();
+    // Une échéance sans date reste dans le total annuel uniquement.
+    const dateConnue = { $eq: [{ $type: '$dateEcheance' }, 'date'] };
+    const echu = { $and: [dateConnue, { $lte: ['$dateEcheance', au] }] };
+    const futur = { $and: [dateConnue, { $gt: ['$dateEcheance', au] }] };
     const stats = await this.fraisModel.aggregate([
       { $match: { ecoleId: new Types.ObjectId(ecoleId), anneeScol } },
       {
@@ -1353,6 +1358,10 @@ export class FraisService {
           count: { $sum: 1 },
           totalDu: { $sum: '$montantDu' },
           totalPaye: { $sum: '$montantPaye' },
+          duEchu: { $sum: { $cond: [echu, '$montantDu', 0] } },
+          payeEchu: { $sum: { $cond: [echu, '$montantPaye', 0] } },
+          avances: { $sum: { $cond: [futur, '$montantPaye', 0] } },
+          sansDate: { $sum: { $cond: [dateConnue, 0, 1] } },
         },
       },
     ]);
@@ -1362,7 +1371,15 @@ export class FraisService {
       PARTIEL: { count: 0, totalDu: 0, totalPaye: 0 },
       SOLDE: { count: 0, totalDu: 0, totalPaye: 0 },
     };
+    let du = 0,
+      paye = 0,
+      avances = 0,
+      sansDate = 0;
     for (const s of stats) {
+      du += s.duEchu ?? 0;
+      paye += s.payeEchu ?? 0;
+      avances += s.avances ?? 0;
+      sansDate += s.sansDate ?? 0;
       result[s._id as StatutFrais] = {
         count: s.count,
         totalDu: s.totalDu,
@@ -1389,6 +1406,15 @@ export class FraisService {
       totalDu,
       totalEncaisse,
       tauxRecouvrement,
+      exigible: {
+        au,
+        du,
+        paye,
+        reste: du - paye,
+        avances,
+        sansDate,
+        taux: du > 0 ? Math.round((paye / du) * 100) : null,
+      },
       anneeScol,
       integrite,
     };

@@ -510,9 +510,16 @@ describe('FraisService', () => {
   describe('getDashboard', () => {
     it('calcule les indicateurs de recouvrement et le signal d’intégrité', async () => {
       fraisModel.aggregate.mockResolvedValue([
-        { _id: 'IMPAYE', count: 1, totalDu: 1000, totalPaye: 0 },
-        { _id: 'PARTIEL', count: 1, totalDu: 400, totalPaye: 200 },
-        { _id: 'SOLDE', count: 1, totalDu: 600, totalPaye: 600 },
+        { _id: 'IMPAYE', count: 1, totalDu: 1000, totalPaye: 0, sansDate: 1 },
+        {
+          _id: 'PARTIEL',
+          count: 1,
+          totalDu: 400,
+          totalPaye: 200,
+          duEchu: 400,
+          payeEchu: 200,
+        },
+        { _id: 'SOLDE', count: 1, totalDu: 600, totalPaye: 600, avances: 600 },
       ]);
       // Pas de cache d'intégrité encore calculé pour cette année : le
       // chemin rapide de getIntegriteRecouvrement retombe sur un calcul
@@ -527,6 +534,15 @@ describe('FraisService', () => {
       expect(result.totalDu).toBe(2000);
       expect(result.totalEncaisse).toBe(800);
       expect(result.tauxRecouvrement).toBe(40);
+      expect(result.exigible).toEqual({
+        au: expect.any(Date),
+        du: 400,
+        paye: 200,
+        reste: 200,
+        avances: 600,
+        sansDate: 1,
+        taux: 50,
+      });
       expect(result.IMPAYE.count).toBe(1);
       expect(result.integrite.fiable).toBe(true);
       expect(result.integrite.anomaliesDetectees).toBe(0);
@@ -544,6 +560,7 @@ describe('FraisService', () => {
 
       const result = await service.getDashboard(ECOLE_ID, '2025-2026');
 
+      expect(result.exigible.taux).toBeNull();
       expect(result.integrite).toEqual({
         fiable: false,
         anomaliesDetectees: 2,

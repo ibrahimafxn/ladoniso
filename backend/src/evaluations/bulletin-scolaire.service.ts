@@ -25,7 +25,6 @@ import {
 } from './evaluations.service';
 import {
   isNiveauPrimaire,
-  NiveauPrimaire,
   REFERENTIEL_PRIMAIRE_CI,
   sourceReferentielPrimaire,
   SourceReferentielPrimaire,
@@ -59,15 +58,15 @@ export interface SyntheseAcquisBulletin {
 
 export interface BulletinCompetences {
   format: 'competences';
-  cycle: 'primaire';
-  niveau: NiveauPrimaire;
+  cycle: 'primaire' | 'maternelle';
+  niveau: string;
   eleveId: string;
   trimestre: Trimestre;
   anneeScol: string;
   periode: string;
   parDomaine: DomaineAcquisBulletin[];
   synthese: SyntheseAcquisBulletin;
-  sourceReferentiel: SourceReferentielPrimaire;
+  sourceReferentiel: SourceReferentielPrimaire | null;
 }
 
 export interface BulletinNotes extends BulletinTrimestriel {
@@ -127,13 +126,17 @@ export class BulletinScolaireService {
     }
 
     const cycle = NIVEAU_TO_CYCLE[section.niveau];
-    if (cycle === CycleScolaire.PRIMAIRE && isNiveauPrimaire(section.niveau)) {
-      return this.getBulletinPrimaire(
+    if (
+      cycle === CycleScolaire.MATERNELLE ||
+      (cycle === CycleScolaire.PRIMAIRE && isNiveauPrimaire(section.niveau))
+    ) {
+      return this.getBulletinCompetences(
         eleveId,
         ecoleId,
         anneeScol,
         trimestre,
         section.niveau,
+        cycle,
       );
     }
 
@@ -154,17 +157,16 @@ export class BulletinScolaireService {
       };
     }
 
-    throw new BadRequestException(
-      'Ce bulletin est réservé au primaire, au collège et au lycée',
-    );
+    throw new BadRequestException('Niveau non pris en charge pour le bulletin');
   }
 
-  private async getBulletinPrimaire(
+  private async getBulletinCompetences(
     eleveId: string,
     ecoleId: string,
     anneeScol: string,
     trimestre: Trimestre,
-    niveau: NiveauPrimaire,
+    niveau: string,
+    cycle: CycleScolaire.MATERNELLE | CycleScolaire.PRIMAIRE,
   ): Promise<BulletinCompetences> {
     const periode = this.periodeAcquis(anneeScol, trimestre);
     const saisies = await this.acquisModel
@@ -177,26 +179,39 @@ export class BulletinScolaireService {
       .lean()
       .exec();
 
-    const parLibelle = new Map(
-      saisies.map((item) => [this.normaliser(item.competence), item]),
-    );
     const domaines = new Map<string, LigneAcquisBulletin[]>();
-
-    for (const reference of REFERENTIEL_PRIMAIRE_CI[niveau]) {
-      const cles = [reference.libelle, ...(reference.aliases ?? [])].map(
-        (libelle) => this.normaliser(libelle),
-      );
-      const saisie = cles.map((cle) => parLibelle.get(cle)).find(Boolean);
-      const ligne: LigneAcquisBulletin = {
-        code: reference.code,
-        domaine: reference.domaine,
-        competence: reference.libelle,
-        niveau: saisie?.niveau ?? NiveauMaitrise.NON_EVALUE,
-        commentaire: saisie?.commentaire ?? null,
-      };
-      const items = domaines.get(reference.domaine) ?? [];
+    const ajouter = (ligne: LigneAcquisBulletin) => {
+      const items = domaines.get(ligne.domaine) ?? [];
       items.push(ligne);
-      domaines.set(reference.domaine, items);
+      domaines.set(ligne.domaine, items);
+    };
+    if (cycle === CycleScolaire.MATERNELLE) {
+      // En maternelle, le bilan suit les compétences réellement saisies par l'équipe.
+      for (const item of saisies) {
+        ajouter({
+          code: String(item._id),
+          domaine: item.domaine?.trim() || 'Autres apprentissages',
+          competence: item.competence,
+          niveau: item.niveau,
+          commentaire: item.commentaire ?? null,
+        });
+      }
+    } else if (isNiveauPrimaire(niveau)) {
+      const parLibelle = new Map(
+        saisies.map((item) => [this.normaliser(item.competence), item]),
+      );
+      for (const reference of REFERENTIEL_PRIMAIRE_CI[niveau]) {
+        const saisie = [reference.libelle, ...(reference.aliases ?? [])]
+          .map((libelle) => parLibelle.get(this.normaliser(libelle)))
+          .find(Boolean);
+        ajouter({
+          code: reference.code,
+          domaine: reference.domaine,
+          competence: reference.libelle,
+          niveau: saisie?.niveau ?? NiveauMaitrise.NON_EVALUE,
+          commentaire: saisie?.commentaire ?? null,
+        });
+      }
     }
 
     const parDomaine = [...domaines.entries()].map(([domaine, items]) => ({
@@ -235,7 +250,7 @@ export class BulletinScolaireService {
 
     return {
       format: 'competences',
-      cycle: 'primaire',
+      cycle,
       niveau,
       eleveId,
       trimestre,
@@ -243,7 +258,9 @@ export class BulletinScolaireService {
       periode,
       parDomaine,
       synthese,
-      sourceReferentiel: sourceReferentielPrimaire(niveau),
+      sourceReferentiel: isNiveauPrimaire(niveau)
+        ? sourceReferentielPrimaire(niveau)
+        : null,
     };
   }
 
